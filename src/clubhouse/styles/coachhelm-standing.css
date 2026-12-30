@@ -255,6 +255,7 @@
   margin: 0;
 }
 .ch-hs-open {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -264,6 +265,13 @@
   color: var(--ch-green-700);
   text-decoration: none;
   border-radius: var(--ch-radius-sm);
+}
+@media (pointer: coarse) {
+  .ch-hs-open::after {
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) 0;
+    content: '';
+  }
 }
 @media (hover: hover) {
   .ch-hs-open:hover {
