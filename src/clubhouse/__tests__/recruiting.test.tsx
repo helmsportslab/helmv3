@@ -995,6 +995,44 @@ describe('Recruiting · desktop', () => {
     expect(stageOf('Mason Reilly')).toBe('Watched');
   });
 
+  it('CH-14907 a prospect deleted while a stage is on its way gets no second save and no failure toast', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await askDelete(user, 'Mason Reilly');
+    await user.click(within(dlg()).getByRole('button', { name: 'Delete prospect' }));
+    await expectCode('CH-14907', /Mason Reilly deleted/);
+    await act(async () => first.resolve({ success: false }));
+    expect(w.update).toHaveBeenCalledTimes(1);
+    expect(code('CH-14003')).toBeNull();
+  });
+
+  it('CH-1991 a stage picked after the coach stopped waiting says when it goes, and goes once the first save answers', async () => {
+    // Only the clock and timeouts: a faked animation frame would leave later tests' focus waiting on it.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const w = fakeWrites();
+      const first = deferred<{ success: boolean }>();
+      w.update.mockReturnValueOnce(first.promise);
+      wrap(PREVIEW_RECRUITING, w);
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Recruiting' }));
+      await act(async () => vi.advanceTimersByTime(20_500));
+      await user.click(within(code('CH-1990') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }));
+      await waitFor(() => expect(codes('CH-1991').map((t) => t.textContent).join(' ')).toMatch(/Mason Reilly moves to Watched when it does/));
+      expect(w.update).toHaveBeenCalledTimes(1);
+      await act(async () => first.resolve({ success: true }));
+      await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-14912 a refresh that lands while a stage is saving does not pull the control back to the stage before', async () => {
     const user = userEvent.setup();
     const w = fakeWrites();

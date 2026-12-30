@@ -27,7 +27,7 @@ import {
   type ChStage,
 } from '../../data/recruiting-shape';
 import { useChSessionState } from '../../lib/session-state';
-import { chTrail } from '../../lib/track';
+import { chReport, chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
@@ -101,6 +101,8 @@ export function RecruitingView({
   /** The stage move being saved, and the last one that was answered, with the stage it left the prospect in. */
   const moving = useRef<StageMove | null>(null);
   const moved = useRef<(StageMove & { from: ChStage }) | null>(null);
+  /** Prospects deleted here, so a stage still on its way for one of them sends nothing more and says nothing. */
+  const deleted = useRef(new Set<string>());
   if (data.prospects !== seen) {
     setSeen(data.prospects);
     // A stage still being saved stays where the coach put it: this list was read before that save landed.
@@ -371,9 +373,11 @@ export function RecruitingView({
         res = await writes.update(id, { status: sent });
       } catch (err) {
         thrown = err;
+        // A stop passed on the way: the answer told is the last one's, so this is the only record of it.
+        if (job.to !== sent) chReport(err, { surface: 'recruiting', action: 'recruiting.stage', severity: 'low' });
       }
       if (normalise(res).success) saved = { stage: sent, updatedAt: new Date().toISOString() };
-    } while (job.to !== sent);
+    } while (job.to !== sent && !deleted.current.has(id));
     moving.current = null;
     moved.current = { ...job, from: saved.stage };
     if (normalise(res).success) {
@@ -397,6 +401,7 @@ export function RecruitingView({
     // server's own sentence first, then the hint), since a refined hint is shown as written.
     (r, c) => {
       const job = moved.current;
+      if (job && deleted.current.has(job.p.id)) return { ...c, quiet: true };
       if (r.success) return job?.to === 'committed' ? { ...c, quiet: true } : c;
       const told = job ? moveCopy(job) : c;
       return { ...told, hint: friendlyReason(r.error) ?? told.hint };
@@ -407,6 +412,7 @@ export function RecruitingView({
   const deleteAction = async (p: ChProspect) => {
     const res = await writes.remove(p.id);
     if (normalise(res).success) {
+      deleted.current.add(p.id);
       setProspects((prev) => prev.filter((x) => x.id !== p.id));
       setSelectedId((id) => (id === p.id ? null : id));
       setDetailId((id) => (id === p.id ? null : id));
@@ -463,8 +469,8 @@ export function RecruitingView({
         // Their last pick is still being saved: this one goes out after it.
         job.to = to;
         setProspects((prev) => prev.map((x) => (x.id === p.id ? { ...x, stage: to } : x)));
-        // Refused while that save is out, silently, unless the coach stopped waiting for it: then it says the save hasn't answered (CH-1991).
-        void move.run(job);
+        // Out but no longer pending: the coach stopped waiting for it (CH-1991), so say when this pick goes.
+        if (!move.pending) toast({ title: 'Your last save hasn’t answered yet', body: `${p.name} moves to ${stageMeta(to).label} when it does.`, code: 'CH-1991' });
         return;
       }
       if (p.stage === to) return;
