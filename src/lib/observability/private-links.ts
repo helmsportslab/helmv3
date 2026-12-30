@@ -5,7 +5,7 @@
  * themselves, so there are two guards, and every tool uses both:
  *  1. `isPrivateLinkPage`: on these pages the tools do not start and count nothing.
  *  2. `cleanAddress`: everywhere else, the address each tool sends has no query, no fragment and no code in its path.
- * Crash reports (Sentry) are not a usage tool and have their own clean-up in redact-pii.ts.
+ * Crash reports (Sentry) are not a usage tool and have their own clean-up in remove-private-links.ts and redact-pii.ts.
  */
 
 const SPORTS = 'golf|baseball|lifting';
