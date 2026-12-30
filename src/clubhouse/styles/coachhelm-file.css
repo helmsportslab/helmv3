@@ -60,7 +60,6 @@
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-hf[data-ch-enter]:not(.is-phone) .ch-hf-flow { --ch-arrive-o: var(--ch-enter-from, 0.55); animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards; }
 }
-.ch-hf .dhead.is-week { margin-bottom: 24px; }
 /* Your week on a desk (fix wave 2026-11-11): the page's own measure and gutters, and the player's CoachHelm head over the
    cards (parts.tsx Head: the page title, the line, the views inside the gutter). It was a 15px title 24px in, with the views
    run to the page's edge. The page is the head's container, so the views drop under the line on a narrow desk as the board's. */
@@ -68,8 +67,9 @@
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .dfile { max-width: var(--ch-measure-page); margin: 0 auto; padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom); }
 /* The board's own head rows (coachhelm.css, .ch-hl[data-canopy] > .ch-hl-h), so the line sits as close under the title here. */
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .ch-hl-h { row-gap: 4px; margin-bottom: var(--ch-gap-section); }
-.ch-hf.is-phone .dhead.is-week { margin-top: 20px; display: block; }
-.ch-hf.is-phone .dhead.is-week p { margin-top: 4px; }
+/* The player's title on a phone, over the cards. */
+.ch-hf .ch-hf-title { margin: 20px 0 24px; }
+.ch-hf .ch-hf-title p { margin: 4px 0 0; font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 /* What CoachHelm is, under the head of the player's reads (CH-C6). No pull-up: the head is a card, and a negative margin hid the line under it. */
 .ch-hf .ch-hf-ai { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hf .feat { color: var(--ch-hf-a-feat-1); }

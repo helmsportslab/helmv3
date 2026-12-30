@@ -71,10 +71,10 @@ describe('Your week’s states', () => {
     expect(head.textContent).toMatch(/1 round(?!s)/);
   });
 
-  it('CH-C42 a failed or switched-off week keeps the page’s own title on a desk', () => {
-    for (const load of [{ status: 'failed' }, { status: 'off', reason: null }] as const) {
+  it('CH-C42 the page has one title in every state on a desk: loaded, failed and switched off all say Your reads', () => {
+    for (const load of [{ status: 'ready', data: previewPlayerWeek('default') }, { status: 'ready', data: previewPlayerWeek('empty') }, { status: 'failed' }, { status: 'off', reason: null }] as const) {
       render(<YourWeek load={load} />, { wrapper: Wrap });
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your week');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your reads');
       cleanup();
     }
   });

@@ -77,14 +77,12 @@ export function YourWeekSkeleton({ chained = false }: { chained?: boolean }) {
     >
       {phone && <PhoneTop start title="CoachHelm" />}
       {/* The screen's one h1 while it loads, for the page outline (P013 D8). */}
-      <h1 className="ch-sr-only">CoachHelm</h1>
+      <h1 className="ch-sr-only">Your reads</h1>
       <div className="dfile" aria-hidden="true">
         {phone ? (
-          <div className="dhead is-week">
-            <div>
-              <LargeTitleSkeleton width={150} />
-              <Skeleton width={120} height={13} />
-            </div>
+          <div className="ch-hf-title">
+            <LargeTitleSkeleton width={150} />
+            <Skeleton width={120} height={13} />
           </div>
         ) : (
           // The head's two lines at their loaded line heights (Head `tight`: the 48px title and the 21px line).

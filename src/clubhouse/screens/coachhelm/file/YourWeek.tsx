@@ -25,6 +25,25 @@ import { FileFailed, PartFailed } from './PlayerFile';
 import { HelmOff } from '../views/Frame';
 import { plural } from '../../../lib/plural';
 
+/**
+ * The page's one title, the same in every state (loaded, failed, off): it read "Your week" until the reads landed. A phone draws it
+ * as the large title under the bar, a desk as the page head.
+ */
+function WeekHead({ phone, line }: { phone: boolean; line?: string }) {
+  if (!phone)
+    return (
+      <Head title="Your reads" tight look="home">
+        {line ? <span className="ch-num">{line}</span> : undefined}
+      </Head>
+    );
+  return (
+    <div className="ch-hf-title">
+      <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
+      {line && <p className="ch-num">{line}</p>}
+    </div>
+  );
+}
+
 /** The player's own CoachHelm with the flag on (S-BOARD): the lens's cards, for real. Accept and Decline are today's `ProposalRow`, live. */
 export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLoad<ChPlayerWeek>; writes?: ChPlayerWrites }) {
   const phone = useChPhone();
@@ -40,10 +59,10 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // Off for this player (the team's switch, or not eligible) is a state, not a failure: Try again could never help (PL-CH-01).
   if (load.status === 'off') {
     return (
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off">
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
-          {!phone && <Head title="Your week" tight />}
+          <WeekHead phone={phone} />
           <div className="ch-hf-flow">
             <HelmOff reason={load.reason} />
           </div>
@@ -54,11 +73,10 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   if (!data) {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''}>
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
         {phone && <PhoneTop start title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
-          {/* CH-C42: on a desk the failure had no name of its own, only the top bar's. */}
-          {!phone && <Head title="Your week" tight />}
+          <WeekHead phone={phone} />
           <div className="ch-hf-flow">
             <FileFailed who="your CoachHelm" onRetry={() => refresh()} />
           </div>
@@ -110,18 +128,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
     <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'} data-ch="your-week" data-canopy={phone ? undefined : ''}>
       {phone && <PhoneTop start title="CoachHelm" />}
       <div className="dfile">
-        {phone ? (
-          <div className="dhead is-week">
-            <div>
-              <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
-              <p className="ch-num">{line}</p>
-            </div>
-          </div>
-        ) : (
-          <Head title="Your reads" tight>
-            <span className="ch-num">{line}</span>
-          </Head>
-        )}
+        <WeekHead phone={phone} line={line} />
         <div className="ch-hf-flow">
           {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
           {empty ? (
