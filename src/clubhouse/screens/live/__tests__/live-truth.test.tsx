@@ -125,6 +125,14 @@ describe('a narrowed page says so', () => {
     expect(container.querySelector('.ch-lv-panel [data-ch-code="CH-16618"]')).not.toBeNull();
   });
 
+  it('opens the round the list shows, never one it has dropped', () => {
+    const at = new Date(PREVIEW_LIVE_NOW - 5 * HOUR).toISOString();
+    const left = { ...SOFIA, roundId: 'left-open', heardAt: at, lastHoleAt: at, startedAt: at, courseName: 'Yesterday Links' };
+    const done = { ...SOFIA, roundId: 'today', phase: 'posted' as const, endedAt: SOFIA.heardAt, courseName: 'Today Links' };
+    const { container } = view({ ...PREVIEW_LIVE, lanes: [left, done] }, { playerId: SOFIA.playerId, label: 'Sofia Reyes' });
+    expect(container.querySelector('.ch-lv-panel__round')!.textContent).toContain('Today Links');
+  });
+
   it('opens the next player when the link changes with the page open, and none for everyone', () => {
     const { container, rerender } = view(PREVIEW_LIVE);
     const mateo = PREVIEW_LIVE.lanes[1]!;
@@ -166,6 +174,15 @@ describe('a tournament that is being played', () => {
     const { container } = view({ ...PREVIEW_LIVE_EVENT, lanes: [] });
     expect(screen.getByRole('link', { name: /Fall Invitational/ })).toBeTruthy();
     expect(container.querySelector('[data-ch-code="CH-16619"]')).toBeNull();
+  });
+});
+
+describe('a page narrowed to tournaments', () => {
+  it.each([false, true])('says so beside a tracked tournament with no round here (phone: %s)', (on) => {
+    phone.on = on;
+    const { container } = view({ ...PREVIEW_LIVE_EVENT, lanes: [] }, { type: 'tournament' });
+    expect(screen.getByRole('link', { name: /Fall Invitational/ })).toBeTruthy();
+    expect(within(container.querySelector<HTMLElement>('[data-ch-code="CH-16607"]')!).getByRole('link', { name: 'Show everyone' })).toBeTruthy();
   });
 });
 

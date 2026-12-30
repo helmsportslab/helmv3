@@ -53,6 +53,8 @@ export interface UseLiveRounds {
   /** When the feed last answered (a failed read never moves it), for the freshness chip. Null: it never has. */
   updatedAt: number | null;
   pending: number;
+  /** The update that is waiting (a second behind, or held), for a round open over the list. Null when nothing waits. */
+  waiting: LiveSnapshot | null;
   applyPending: () => void;
   refresh: () => Promise<void>;
 }
@@ -96,6 +98,9 @@ function sameLanes(a: readonly LiveLane[], b: readonly LiveLane[]): boolean {
   return b.every((l) => m.get(l.roundId) === laneSignature(l));
 }
 
+/** What a page is narrowed to, as one value: the same link read again is equal, whatever object it came in. */
+const scopeKey = (s: LiveScope | undefined): string => JSON.stringify([s?.eventId, s?.qualifierId, s?.playerId, s?.type, s?.day, s?.date, s?.courseId].map((v) => v ?? null));
+
 export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
   const { role, playerId = null, scope, hold = false, frozen = false, listen = role === 'coach' } = opts;
   const zone = opts.initial.zone;
@@ -120,13 +125,17 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
 
   // A new server snapshot (router.refresh) replaces what is on screen; it is data, not news. One that failed is a failed
   // read like a poll's: it keeps what is on screen and says so, even after a poll has answered (a card that has gone
-  // live would otherwise take its empty lanes for "no rounds" and draw nothing).
+  // live would otherwise take its empty lanes for "no rounds" and draw nothing). When the page now shows something else
+  // (another player's link), what is on screen answers the old question: the failure replaces it.
   const lastInitial = useRef(opts.initial);
+  const lastScope = useRef(scopeKey(scope));
   useEffect(() => {
     // The first snapshot is already on screen (and StrictMode's second run of this effect sees the same one).
     if (lastInitial.current === opts.initial) return;
     lastInitial.current = opts.initial;
-    if (opts.initial.error) {
+    const moved = lastScope.current !== scopeKey(scopeRef.current);
+    lastScope.current = scopeKey(scopeRef.current);
+    if (opts.initial.error && !moved) {
       setFeed('paused');
       return;
     }
@@ -136,7 +145,7 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     setQueued(null);
     setChanges(new Map());
     setUpdatedAt(readTime(opts.initial));
-    setFeed((f) => (f === 'paused' ? 'live' : f));
+    setFeed((f) => (opts.initial.error ? 'paused' : f === 'paused' ? 'live' : f));
   }, [opts.initial]);
 
   const commit = useCallback((next: LiveSnapshot) => {
@@ -253,6 +262,11 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
       const res = applyBroadcast(base.lanes, payload, base.roster);
       if (res.needsSnapshot) void read();
       // A lane whose player's name is not known yet waits for the snapshot that brings it.
+      // After a first read that failed, one player's message is not the team: the read answers, or the page keeps saying it failed.
+      if (shown.current.error && !queuedRef.current) {
+        if (!res.needsSnapshot) void read();
+        return;
+      }
       if (res.changed) incoming({ ...base, lanes: res.lanes.filter((l) => l.name), fetchedAt: new Date().toISOString(), error: false });
     },
     [read, incoming],
@@ -305,5 +319,5 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     await read();
   }, [read]);
 
-  return { lanes: snapshot.lanes, snapshot, moments, changes, feed, updatedAt, pending, applyPending, refresh };
+  return { lanes: snapshot.lanes, snapshot, waiting: queued, moments, changes, feed, updatedAt, pending, applyPending, refresh };
 }

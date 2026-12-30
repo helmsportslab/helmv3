@@ -44,7 +44,7 @@ export function LiveViewPhone({ v }: { v: LiveViewState }) {
         </SectionBoundary>
       )}
       <LiveAnnouncer moments={v.live.moments} enabled={v.announce} />
-      <PlayerLiveSheet lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} onClose={() => v.select(null)} />
+      <PlayerLiveSheet lane={v.selected} moments={v.moments} now={v.now} coach hours={v.hours} onClose={() => v.select(null)} />
     </main>
   );
 }

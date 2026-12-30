@@ -117,7 +117,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
   // R reads now (6): a page letter, through the shell's one guard (never with focus in a dialog, #2874) and desk gate.
   usePageKeys('Live', LIVE_KEYS, {
     r: () => {
-      if (v.selectedId) return false;
+      if (v.selected) return false;
       void v.live.refresh();
       return true;
     },
@@ -166,7 +166,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
                 >
                   <SectionBoundary surface="live.panel" label={`${v.selected.name}’s round`} code="CH-16294">
                     <PlayerPanelHead lane={v.selected} />
-                    <PlayerLiveBody lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} />
+                    <PlayerLiveBody lane={v.selected} moments={v.moments} now={v.now} coach hours={v.hours} />
                   </SectionBoundary>
                 </Tile>
               ) : (
@@ -181,7 +181,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
         </div>
       )}
       <LiveAnnouncer moments={v.live.moments} enabled={v.announce} />
-      {narrow && <PlayerLiveSheet lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} onClose={() => v.select(null)} />}
+      {narrow && <PlayerLiveSheet lane={v.selected} moments={v.moments} now={v.now} coach hours={v.hours} onClose={() => v.select(null)} />}
     </main>
   );
 }

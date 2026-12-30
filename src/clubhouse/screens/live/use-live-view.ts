@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { groupLanes, sortLanes, type LiveEventRow, type LiveGroups, type LiveLane, type LiveRoundType, type LiveSnapshot, type LiveSort } from '../../live/model';
+import { groupLanes, momentsFrom, sortLanes, type LiveEventRow, type LiveGroups, type LiveLane, type LiveMoment, type LiveRoundType, type LiveSnapshot, type LiveSort } from '../../live/model';
 import { laneMatchesScope, narrowingOf, type LiveNarrowing, type LiveScope } from '../../live/scope';
 import { useLiveRounds, type UseLiveRounds } from '../../live/use-live-rounds';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -87,6 +87,8 @@ export interface LiveViewState {
   everyone: LiveLane[];
   selectedId: string | null;
   selected: LiveLane | null;
+  /** The news the open round shows: what is on screen, and what a held update brings to it. */
+  moments: readonly LiveMoment[];
   select: (id: string | null) => void;
   /** Whether the desk draws the panel as a sheet: one value for the layout and the hold, so they never disagree. */
   narrow: boolean;
@@ -96,18 +98,20 @@ export interface LiveViewState {
   holdProps: { onPointerEnter: (e: React.PointerEvent) => void; onPointerLeave: () => void; onScrollCapture: () => void };
 }
 
-/** The round a `?player=` link opens: the one being played, else one waiting to be posted, else the last. */
-function linkedRound(lanes: readonly LiveLane[], playerId: string | undefined): string | null {
+/** The round a `?player=` link opens, from the ones the list draws: the one being played, else one waiting to be posted, else the last to end. */
+function linkedRound(lanes: readonly LiveLane[], playerId: string | undefined, now: number): string | null {
   if (!playerId) return null;
-  const theirs = lanes.filter((l) => l.playerId === playerId);
-  return (theirs.find((l) => l.phase === 'on_course') ?? theirs.find((l) => l.phase === 'finished') ?? theirs[0])?.roundId ?? null;
+  const g = groupLanes(lanes.filter((l) => l.playerId === playerId), now);
+  const out = [...g.onCourse, ...g.quiet];
+  const ended = [...g.finished].sort((a, b) => (b.endedAt ?? b.heardAt).localeCompare(a.endedAt ?? a.heardAt));
+  return (out.find((l) => l.phase === 'on_course') ?? out[0] ?? ended[0])?.roundId ?? null;
 }
 
 export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number): LiveViewState {
   const [filter, setFilter] = useState<'all' | LiveRoundType>('all');
   const [sort, setSortState] = useState<LiveSort>('to_par');
   const [announce, setAnnounceState] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(() => linkedRound(initial.lanes, scope?.playerId));
+  const [selectedId, setSelectedId] = useState<string | null>(() => linkedRound(initial.lanes, scope?.playerId, frozenNow ?? Date.now()));
   const [pointer, setPointer] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const scrollTimer = useRef<number | undefined>(undefined);
@@ -128,8 +132,8 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   useEffect(() => {
     if (linked.current === scope?.playerId) return;
     linked.current = scope?.playerId;
-    setSelectedId(linkedRound(initial.lanes, scope?.playerId));
-  }, [initial.lanes, scope?.playerId]);
+    setSelectedId(linkedRound(initial.lanes, scope?.playerId, frozenNow ?? Date.now()));
+  }, [initial.lanes, scope?.playerId, frozenNow]);
 
   // The remembered choices are read after mount, so the server's paint and the first client paint agree.
   useEffect(() => {
@@ -152,7 +156,16 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   const effective = filter !== 'all' && !types.includes(filter) ? 'all' : filter;
   const filtered = useMemo(() => (effective === 'all' ? scoped : scoped.filter((l) => l.roundType === effective)), [scoped, effective]);
   const groups = useMemo(() => groupLanes(filtered, now ?? Date.now(), sort), [filtered, now, sort]);
-  const selected = useMemo(() => scoped.find((l) => l.roundId === selectedId) ?? null, [scoped, selectedId]);
+  // The list holds still under an open sheet; the round in the sheet doesn't. It reads the update that is waiting, and says
+  // the news in it, so following a player never freezes.
+  const listed = useMemo(() => scoped.find((l) => l.roundId === selectedId) ?? null, [scoped, selectedId]);
+  const waiting = live.waiting;
+  const selected = useMemo(() => (listed && waiting?.lanes.find((l) => l.roundId === listed.roundId)) || listed, [listed, waiting]);
+  const moments = useMemo(() => {
+    if (!listed || !selected || selected === listed || !waiting) return live.moments;
+    const known = new Set(live.moments.map((m) => m.id));
+    return [...momentsFrom(listed, selected, waiting.fetchedAt).filter((m) => !known.has(m.id)), ...live.moments];
+  }, [listed, selected, waiting, live.moments]);
 
   const to = narrowingOf(scope);
   const narrowed = useMemo(() => (to ? { to, name: to === 'type' ? (scope?.type ?? null) : (scope?.label ?? null) } : null), [to, scope?.type, scope?.label]);
@@ -180,6 +193,7 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     everyone: sortLanes([...groups.onCourse, ...groups.quiet], 'to_par'),
     selectedId,
     selected,
+    moments,
     select: setSelectedId,
     narrow,
     setDeskWidth,

@@ -74,7 +74,7 @@ export function LiveEvents({ v }: { v: LiveViewState }) {
 
 /** What a link narrowed the page to, with the one tap back to everyone (CH-16607). An empty narrowed page says it itself. */
 export function LiveNarrowed({ v }: { v: LiveViewState }) {
-  if (!v.narrowed || (v.total === 0 && !v.failed)) return null;
+  if (!v.narrowed || (v.total === 0 && !v.events.length && !v.failed)) return null;
   return (
     <div className="ch-lv-only" data-ch-code="CH-16607">
       <span>{LIVE_COPY.narrowed(v.narrowed.to, v.narrowed.name)}</span>
