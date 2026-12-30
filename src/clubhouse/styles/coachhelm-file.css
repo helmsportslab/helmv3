@@ -98,6 +98,7 @@
 .ch-hf.ch-hf-sheet .sheet__f.is-discard p { flex-basis: 100%; margin: 0; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf.ch-hf-sheet .picks button { position: relative; }
 .ch-hf.ch-hf-sheet .picks button::after { content: ''; position: absolute; inset: -4px 0; }
+:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) .ch-hf-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { padding: 0; border: 0; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button { position: relative; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button::after { content: ''; position: absolute; inset: -4px 0; }
 .ch-hf .ch-hf-strip { display: flex; align-items: flex-end; gap: 6px; height: 64px; }

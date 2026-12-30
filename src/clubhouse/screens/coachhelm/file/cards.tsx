@@ -547,7 +547,7 @@ function LearningReads({ list, onOpen }: { list: readonly ChDeepInsight[]; onOpe
   );
 }
 
-export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed = false, covered = false }: { cards: ChFileCards; lens: FileLens; fa?: ChFocusActions; onOpen: (id: string) => void; moreLine?: string; /** S8: the dismissed reads did not load, so none are listed because of that, not because there are none. */ dismissedFailed?: boolean }) {
+export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed = false, covered = false }: { cards: ChFileCards; lens: FileLens; fa?: ChFocusActions; onOpen: (id: string) => void; moreLine?: string; /** S8: the dismissed reads did not load, so none are listed because of that, not because there are none. */ dismissedFailed?: boolean; /** Its notice shares the page's one Try again. */ covered?: boolean }) {
   const mine = lens === 'coach';
   const gone = fa?.dismissed ?? {};
   const open = cards.reads.filter((d) => !gone[d.base.id]);

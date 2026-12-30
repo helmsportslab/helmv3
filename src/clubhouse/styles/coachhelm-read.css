@@ -172,7 +172,7 @@
 
 /* is this right: the chips in a card of their own, at the end; the chips sit flat in it, for both roles */
 .ch-hr-page .ch-hr-cx { padding: var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
-.ch-hr-page .ch-hr-cx .ch-hl-cx { margin: 0; padding: 0; border: 0; }
+.ch-hr-cx .ch-hl-cx, :is([data-ui='clubhouse'], #ch-look) .ch-hr-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { margin: 0; padding: 0; border: 0; }
 .ch-hr-cx > .ch-hl-later { margin: 0 0 var(--ch-space-2); }
 
 /* more on this player: the board's rows, in one card like Home's lists */

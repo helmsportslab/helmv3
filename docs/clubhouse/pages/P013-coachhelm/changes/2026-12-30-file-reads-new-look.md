@@ -10,3 +10,6 @@
 - A player list, a dismissed list or a round-by-round trend that did not load
   says so and offers Try again. Two or more failed parts share one notice.
 - The read pop-up has one title and one Close.
+- Back on the phone never leaves the app: the file, the read and their loading
+  pages step back to CoachHelm (or the Monday brief) or open it.
+- "Is this read right?" sits flat in its card for a player.
