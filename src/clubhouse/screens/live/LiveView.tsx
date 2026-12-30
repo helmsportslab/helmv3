@@ -1,7 +1,7 @@
 'use client';
 
 import { House } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { LIVE_COPY } from '../../live/copy';
 import { Button } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
@@ -18,7 +18,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { CourseRibbon, PlayerLiveBody, PlayerLiveSheet, PlayerPanelHead } from './PlayerLiveSheet';
 import { LiveViewPhone } from './LiveViewPhone';
-import { LiveEmpty, LiveFilter, LiveGroupsList, LiveSortMenu, UpdatedPill } from './live-parts';
+import { LiveEmpty, LiveEvents, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
 import { useLiveView, type LiveViewState } from './use-live-view';
 import '../../styles/live.css';
 
@@ -77,8 +77,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
   // reads the same value.
   const { narrow, setDeskWidth } = v;
   const root = useRef<HTMLElement>(null);
-  const total = v.groups.onCourse.length + v.groups.finished.length + v.groups.quiet.length;
-  const { failed } = v;
+  const { failed, total } = v;
 
   // The split needs SPLIT_MIN_PX of the desk's own width; measured before paint so the panel never draws and then folds.
   useLayoutEffect(() => {
@@ -98,21 +97,23 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
     };
   }, [setDeskWidth]);
 
-  // Escape clears the selection and hands focus back to the lane (6).
+  // Closing the round (Escape, or its own key) shows everyone again and hands focus back to the lane (6).
+  const { selectedId, select } = v;
+  const close = useCallback(() => {
+    if (!selectedId) return;
+    select(null);
+    window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(selectedId)}"] .ch-lv-hit`)?.focus());
+  }, [selectedId, select]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       const t = e.target as HTMLElement | null;
       if (t?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
-      if (e.key === 'Escape' && v.selectedId) {
-        const id = v.selectedId;
-        v.select(null);
-        window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(id)}"] .ch-lv-hit`)?.focus());
-      }
+      if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [v]);
+  }, [close]);
   // R reads now (6): a page letter, through the shell's one guard (never with focus in a dialog, #2874) and desk gate.
   usePageKeys('Live', LIVE_KEYS, {
     r: () => {
@@ -131,21 +132,23 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
             <span data-ch-code="CH-16610">{LIVE_COPY.viewTitle}</span>
           </LargeTitle>
         </div>
-        <FreshnessChip feed={v.live.feed} failed={failed} idle={total === 0} updatedAt={v.live.updatedAt} onRefresh={v.live.refresh} />
+        <FreshnessChip feed={v.live.feed} failed={failed} idle={total === 0 && !v.events.length} updatedAt={v.live.updatedAt} onRefresh={v.live.refresh} />
       </header>
+      <LiveNarrowed v={v} />
       <div className="ch-lv-tools">
         <LiveFilter v={v} />
-        {total > 1 && <LiveSortMenu v={v} />}
+        {total > 1 && <LiveSortMenu v={v} keys />}
         <UpdatedPill v={v} />
       </div>
       {failed ? (
         <InlineNotice code="CH-16604" title={LIVE_COPY.cantRefresh} body={FAILURE_COPY.page} onRetry={() => void v.live.refresh()} />
       ) : total === 0 ? (
-        <LiveEmpty />
+        v.events.length ? <LiveEvents v={v} /> : <LiveEmpty v={v} />
       ) : (
         <div className="ch-lv-split" data-panel={narrow ? 'sheet' : 'side'}>
           {/* The lanes and the panel are sections (GAP-S-10): one that throws is named in place, and the other keeps working. */}
           <SectionBoundary surface="live.lanes" label="Players on the course" code="CH-16294">
+            <LiveEvents v={v} />
             <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} />
             {/* Inside the boundary, so the rows it walks are the ones drawn; the loaded desk, never its skeleton (live/loading.tsx). */}
             <RovingRows selector=".ch-lv-hit" within=".ch-lv--desk[aria-labelledby]" />
@@ -154,7 +157,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
             <aside className="ch-lv-panel" data-lenis-prevent="" aria-label={v.selected ? `${v.selected.name}, round` : LIVE_COPY.everyone}>
               {v.selected ? (
                 <SectionBoundary key={v.selected.roundId} surface="live.panel" label={`${v.selected.name}’s round`} code="CH-16294">
-                  <PlayerPanelHead lane={v.selected} />
+                  <PlayerPanelHead lane={v.selected} onClose={close} />
                   <PlayerLiveBody lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} />
                 </SectionBoundary>
               ) : (

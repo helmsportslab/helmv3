@@ -333,3 +333,32 @@ describe('useLiveRounds: the broadcast channel', () => {
     expect(channels).toHaveLength(0);
   });
 });
+
+describe('useLiveRounds: what a failed read leaves behind', () => {
+  const failing = { golf_round_live: { error: { code: '500', message: 'down' } } };
+
+  it('keeps the time of the last good read', async () => {
+    const { result } = await rig([round([4, 4])]);
+    expect(result.current.updatedAt).toBe(NOW.getTime());
+    await flush(POLL_MS + 10);
+    const good = result.current.updatedAt;
+    expect(good).toBeGreaterThan(NOW.getTime());
+    set([round([4, 4])], { ...names, ...failing });
+    await flush(POLL_MS + 10);
+    expect(result.current.feed).toBe('paused');
+    expect(result.current.updatedAt).toBe(good);
+  });
+
+  it('a first read that failed has no time, and a later one that finds nobody out clears the failure', async () => {
+    set([]);
+    const sb = (await fakeServer(tables).createClient()) as unknown as LiveClient;
+    const initial = { ...EMPTY_SNAPSHOT('t1'), error: true };
+    const { result } = renderHook(() => useLiveRounds({ initial, role: 'coach', client: () => sb, realtime: () => fakeRealtime().rt }));
+    expect(result.current.updatedAt).toBeNull();
+    expect(result.current.snapshot.error).toBe(true);
+    await flush(POLL_MS + 10);
+    await flush(QUEUE_MS + 10);
+    expect(result.current.feed).toBe('live');
+    expect(result.current.snapshot.error).toBe(false);
+  });
+});

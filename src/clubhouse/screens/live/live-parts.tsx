@@ -1,11 +1,13 @@
 'use client';
 
-import { ArrowDownUp, Radio } from 'lucide-react';
+import { ArrowDownUp, ChevronRight, Radio } from 'lucide-react';
+import Link from 'next/link';
 import { useId } from 'react';
-import { LIVE_COPY } from '../../live/copy';
+import { LIVE_COPY, LIVE_ROUTE } from '../../live/copy';
 import { plural } from '../../lib/plural';
 import { PlayerLane } from '../../live/PlayerLane';
 import type { LiveGroups, LiveLane, LiveSort } from '../../live/model';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu, type MenuItem } from '../../ui/Menu';
 import { Segmented } from '../../ui/Segmented';
@@ -57,6 +59,37 @@ export function LiveGroupsList({ v, onOpen, density }: { v: LiveViewState; onOpe
   );
 }
 
+/** The tournaments being played now, each a way to its own live page (CH-16685), as Home's card lists them. */
+export function LiveEvents({ v }: { v: LiveViewState }) {
+  if (!v.events.length) return null;
+  return (
+    <ul className="ch-lv-card ch-lv-events" aria-label="Tournaments being played">
+      {v.events.map((e) => (
+        <li key={e.tournamentId}>
+          <Link prefetch={false} href={`/golf/dashboard/tournaments/${e.tournamentId}/live`} className="ch-lv-eventrow" data-ch-code="CH-16685">
+            <span className="ch-lv-dot" aria-hidden="true" />
+            <span>{LIVE_COPY.tournamentLive(e.name)}</span>
+            <Icon icon={ChevronRight} size={16} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What a link narrowed the page to, with the one tap back to everyone (CH-16607). An empty narrowed page says it itself. */
+export function LiveNarrowed({ v }: { v: LiveViewState }) {
+  if (!v.narrowed || (v.total === 0 && !v.failed)) return null;
+  return (
+    <div className="ch-lv-only" data-ch-code="CH-16607">
+      <span>{LIVE_COPY.narrowed(v.narrowed.to, v.narrowed.name)}</span>
+      <Link href={LIVE_ROUTE} className="ch-lv-only__all">
+        {LIVE_COPY.showEveryone}
+      </Link>
+    </div>
+  );
+}
+
 /** The filter, shown only while two or more round types have lanes (CH-16611). */
 export function LiveFilter({ v }: { v: LiveViewState }) {
   if (v.types.length < 2) return null;
@@ -76,13 +109,13 @@ export function LiveFilter({ v }: { v: LiveViewState }) {
 
 const SORT_ORDER: readonly LiveSort[] = ['to_par', 'thru', 'name', 'tee'];
 
-/** The sort menu (CH-16615), with the live region's "Announce updates" switch and the refresh hint (6, 7). */
-export function LiveSortMenu({ v }: { v: LiveViewState }) {
+/** The sort menu (CH-16615), with the live region's "Announce updates" switch and Refresh now (6, 7); `keys` names the desk's R beside it. */
+export function LiveSortMenu({ v, keys = false }: { v: LiveViewState; keys?: boolean }) {
   const items: MenuItem[] = [
     ...SORT_ORDER.map((s): MenuItem => ({ label: LIVE_COPY.sort[s], checked: v.sort === s, onSelect: () => v.setSort(s) })),
     { kind: 'separator' },
     { label: 'Announce updates', checked: v.announce, onSelect: () => v.setAnnounce(!v.announce) },
-    { label: 'Refresh now (R)', onSelect: () => void v.live.refresh() },
+    { label: 'Refresh now', shortcut: keys ? 'R' : undefined, onSelect: () => void v.live.refresh() },
   ];
   return (
     <div data-ch-code="CH-16615">
@@ -117,6 +150,21 @@ export function UpdatedPill({ v }: { v: LiveViewState }) {
  * idioms; it is the shared page empty state the other pages draw, copy unchanged. The one empty-state design is the
  * owner's (W19/Q3) and lands in EmptyState for every page at once.
  */
-export function LiveEmpty() {
+export function LiveEmpty({ v }: { v: LiveViewState }) {
+  if (v.narrowed)
+    return (
+      <EmptyState
+        size="page"
+        kind="filtered"
+        code="CH-16608"
+        title={LIVE_COPY.narrowedEmpty(v.narrowed.to, v.narrowed.name)}
+        body={LIVE_COPY.narrowedEmptyBody}
+        action={
+          <Button variant="primary" href={LIVE_ROUTE}>
+            {LIVE_COPY.showEveryone}
+          </Button>
+        }
+      />
+    );
   return <EmptyState size="page" next="none" icon={Radio} code="CH-16619" title={LIVE_COPY.emptyTitle} body={LIVE_COPY.emptyBody} />;
 }

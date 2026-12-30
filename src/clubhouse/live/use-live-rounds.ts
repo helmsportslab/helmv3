@@ -50,7 +50,7 @@ export interface UseLiveRounds {
   moments: LiveMoment[];
   changes: ReadonlyMap<string, LaneChange>;
   feed: LiveFeed;
-  /** When the lanes on screen were read, for the freshness chip. */
+  /** When the feed last answered (a failed read never moves it), for the freshness chip. Null: it never has. */
   updatedAt: number | null;
   pending: number;
   applyPending: () => void;
@@ -82,6 +82,14 @@ function laneSignature(l: LiveLane): string {
   return JSON.stringify([l.phase, l.thru, l.toPar, l.share, l.currentHole, l.holes.map((h) => [h.n, h.score]), l.heardAt, l.name]);
 }
 
+/** When a snapshot was read; null for one that failed, which has nothing to date. */
+function readTime(snapshot: LiveSnapshot): number | null {
+  const at = snapshot.error ? NaN : Date.parse(snapshot.fetchedAt);
+  return Number.isFinite(at) ? at : null;
+}
+
+const sameEvents = (a: LiveSnapshot['events'], b: LiveSnapshot['events']): boolean => a.length === b.length && b.every((e, i) => a[i]!.tournamentId === e.tournamentId && a[i]!.name === e.name);
+
 function sameLanes(a: readonly LiveLane[], b: readonly LiveLane[]): boolean {
   if (a.length !== b.length) return false;
   const m = new Map(a.map((l) => [l.roundId, laneSignature(l)]));
@@ -95,7 +103,7 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
   const [moments, setMoments] = useState<LiveMoment[]>([]);
   const [changes, setChanges] = useState<ReadonlyMap<string, LaneChange>>(new Map());
   const [feed, setFeed] = useState<LiveFeed>(frozen ? 'live' : 'connecting');
-  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(() => readTime(opts.initial));
   const [queued, setQueued] = useState<LiveSnapshot | null>(null);
   const shown = useRef(snapshot);
   const counter = useRef(0);
@@ -127,6 +135,7 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     setSnapshot(opts.initial);
     setQueued(null);
     setChanges(new Map());
+    setUpdatedAt(readTime(opts.initial));
     setFeed((f) => (f === 'paused' ? 'live' : f));
   }, [opts.initial]);
 
@@ -159,16 +168,17 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
 
   const incoming = useCallback(
     (next: LiveSnapshot) => {
-      setUpdatedAt(Date.now());
       if (next.error) {
         // A failed read keeps what is on screen and says so.
         setFeed('paused');
         return;
       }
+      setUpdatedAt(Date.now());
       setFeed('live');
       const view = scopeRef.current;
       const scoped = view ? { ...next, lanes: next.lanes.filter((l) => laneMatchesScope(l, view)) } : next;
-      if (sameLanes(shown.current.lanes, scoped.lanes) && shown.current.events.length === scoped.events.length && shown.current.viewerOnCourse === scoped.viewerOnCourse) {
+      // A page whose first read failed takes the first good one even when it finds nobody out: that is news to it.
+      if (!shown.current.error && sameLanes(shown.current.lanes, scoped.lanes) && sameEvents(shown.current.events, scoped.events) && shown.current.viewerOnCourse === scoped.viewerOnCourse) {
         // Nothing new: only the clock of the read moves (and an update still waiting that this undoes is dropped).
         shown.current = { ...shown.current, fetchedAt: scoped.fetchedAt, roster: scoped.roster };
         if (queuedRef.current) {

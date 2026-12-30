@@ -5,7 +5,7 @@ const tables = vi.hoisted(() => ({ current: {} as import('../../__tests__/supaba
 vi.mock('@/lib/supabase/server', async () => (await import('../../__tests__/supabase-fake')).fakeServer(tables));
 
 import { chLogServer } from '../../lib/track-server';
-import { loadEventScope, loadLiveRounds, loadOwnLegs, loadOwnLiveRound, loadPlayerLive } from '../live-rounds';
+import { loadEventScope, loadLiveRounds, loadScopeName, loadOwnLegs, loadOwnLiveRound, loadPlayerLive } from '../live-rounds';
 
 const absent = { error: { code: '42P01', message: 'relation does not exist' } };
 const NOW = new Date('2026-10-14T18:40:00Z');
@@ -68,6 +68,25 @@ describe('loadEventScope', () => {
   it('is null for an event that is not the team’s', async () => {
     tables.current = { golf_team_settings: { data: { timezone: 'America/New_York' } }, golf_events: { data: null } };
     expect(await loadEventScope({ teamId: 't1', eventId: 'nope' })).toBeNull();
+  });
+});
+
+describe('what a narrowed page is called', () => {
+  it('an event brings its own title', async () => {
+    tables.current = { golf_team_settings: { data: { timezone: 'America/New_York' } }, golf_events: { data: { title: ' Fall Invitational ', start_time: '2026-10-15T01:30:00Z', course_id: null } } };
+    expect(await loadEventScope({ teamId: 't1', eventId: 'e1' })).toMatchObject({ label: 'Fall Invitational' });
+  });
+  it('a player is named from the roster, a qualifier by its own name', async () => {
+    tables.current = { ...profiles, golf_qualifiers: { data: { name: 'Spring Qualifier' } } };
+    expect(await loadScopeName({ teamId: 't1', scope: { playerId: 'p-a' } })).toBe('Ada Lin');
+    expect(await loadScopeName({ teamId: 't1', scope: { qualifierId: 'q1' } })).toBe('Spring Qualifier');
+  });
+  it('is null, and logged, when the name can’t be read, and nothing is read for the whole page', async () => {
+    tables.current = { golf_qualifiers: { error: { code: '57014', message: 'timeout' } } };
+    expect(await loadScopeName({ teamId: 't1', scope: { qualifierId: 'q1' } })).toBeNull();
+    expect(chLogServer).toHaveBeenCalledTimes(1);
+    expect(await loadScopeName({ teamId: 't1', scope: {} })).toBeNull();
+    expect(chLogServer).toHaveBeenCalledTimes(1);
   });
 });
 

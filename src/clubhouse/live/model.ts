@@ -113,9 +113,17 @@ export function toParOf(holes: ReadonlyArray<Pick<LiveHole, 'par' | 'score'>>): 
 
 export const thruOf = (holes: ReadonlyArray<Pick<LiveHole, 'score'>>): number => holes.filter((h) => h.score != null).length;
 
-/** The hole numbers in the order they are played: start 10 of 18 is 10..18 then 1..9. */
-export function beadOrder(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition'>): number[] {
-  return playOrder(lane.holesPlanned, lane.startPosition).map((i) => i + 1);
+/**
+ * How far a nine's own numbers sit from 1..9: 9 when its holes are kept as 10 to 18 (a nine played on the back, as older and
+ * imported rounds store it; the rounds pages read them the same way, data/hub-rounds-shape.ts), else 0.
+ */
+const nineOffset = (lane: Pick<LiveLane, 'holesPlanned'> & Partial<Pick<LiveLane, 'holes'>>): 0 | 9 =>
+  lane.holesPlanned === 9 && lane.holes?.length && lane.holes.every((h) => h.n > 9) ? 9 : 0;
+
+/** The hole numbers in the order they are played: start 10 of 18 is 10..18 then 1..9, a nine on the back 10..18. */
+export function beadOrder(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition'> & Partial<Pick<LiveLane, 'holes'>>): number[] {
+  const offset = nineOffset(lane);
+  return playOrder(lane.holesPlanned, lane.startPosition).map((i) => i + 1 + offset);
 }
 
 /** The lane's holes in play order, one per planned hole: a hole with no data yet is a placeholder. */
@@ -132,7 +140,8 @@ export function nextHole(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' |
   const order = beadOrder(lane);
   const byNumber = new Map(lane.holes.map((h) => [h.n, h]));
   const open = (n: number) => byNumber.get(n)?.score == null;
-  const cur = lane.currentHole;
+  // A nine kept as 10 to 18 can still count its place 1 to 9.
+  const cur = lane.currentHole != null && !order.includes(lane.currentHole) ? lane.currentHole + nineOffset(lane) : lane.currentHole;
   let pick: number | undefined;
   if (cur != null && order.includes(cur)) {
     const from = order.indexOf(cur);

@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { groupLanes, sortLanes, type LiveGroups, type LiveLane, type LiveRoundType, type LiveSnapshot, type LiveSort } from '../../live/model';
-import { laneMatchesScope, type LiveScope } from '../../live/scope';
+import { groupLanes, sortLanes, type LiveEventRow, type LiveGroups, type LiveLane, type LiveRoundType, type LiveSnapshot, type LiveSort } from '../../live/model';
+import { laneMatchesScope, narrowingOf, type LiveNarrowing, type LiveScope } from '../../live/scope';
 import { useLiveRounds, type UseLiveRounds } from '../../live/use-live-rounds';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useChClock } from '../../lib/use-clock';
@@ -78,6 +78,12 @@ export interface LiveViewState {
   announce: boolean;
   setAnnounce: (v: boolean) => void;
   groups: LiveGroups;
+  /** Players the groups list. */
+  total: number;
+  /** Tournaments being played, which have their own live pages (CH-16685). None while the page shows one player or qualifier. */
+  events: readonly LiveEventRow[];
+  /** What the link narrowed the page to, and its name when it has one; null on the whole page. */
+  narrowed: { to: LiveNarrowing; name: string | null } | null;
   everyone: LiveLane[];
   selectedId: string | null;
   selected: LiveLane | null;
@@ -90,11 +96,18 @@ export interface LiveViewState {
   holdProps: { onPointerEnter: (e: React.PointerEvent) => void; onPointerLeave: () => void; onScrollCapture: () => void };
 }
 
+/** The round a `?player=` link opens: the one being played, else one waiting to be posted, else the last. */
+function linkedRound(lanes: readonly LiveLane[], playerId: string | undefined): string | null {
+  if (!playerId) return null;
+  const theirs = lanes.filter((l) => l.playerId === playerId);
+  return (theirs.find((l) => l.phase === 'on_course') ?? theirs.find((l) => l.phase === 'finished') ?? theirs[0])?.roundId ?? null;
+}
+
 export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = false, frozenNow?: number): LiveViewState {
   const [filter, setFilter] = useState<'all' | LiveRoundType>('all');
   const [sort, setSortState] = useState<LiveSort>('to_par');
   const [announce, setAnnounceState] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(() => linkedRound(initial.lanes, scope?.playerId));
   const [pointer, setPointer] = useState(false);
   const [scrolling, setScrolling] = useState(false);
   const scrollTimer = useRef<number | undefined>(undefined);
@@ -109,6 +122,14 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   const now = frozenNow ?? ticking?.getTime() ?? null;
   const hours = useChClock();
   const reduced = useChReducedMotion();
+
+  // The address can change under an open page (another player's link, or Show everyone): the open round follows it.
+  const linked = useRef(scope?.playerId);
+  useEffect(() => {
+    if (linked.current === scope?.playerId) return;
+    linked.current = scope?.playerId;
+    setSelectedId(linkedRound(initial.lanes, scope?.playerId));
+  }, [initial.lanes, scope?.playerId]);
 
   // The remembered choices are read after mount, so the server's paint and the first client paint agree.
   useEffect(() => {
@@ -133,6 +154,11 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   const groups = useMemo(() => groupLanes(filtered, now ?? Date.now(), sort), [filtered, now, sort]);
   const selected = useMemo(() => scoped.find((l) => l.roundId === selectedId) ?? null, [scoped, selectedId]);
 
+  const to = narrowingOf(scope);
+  const narrowed = useMemo(() => (to ? { to, name: to === 'type' ? (scope?.type ?? null) : (scope?.label ?? null) } : null), [to, scope?.type, scope?.label]);
+  // An event's own page is not one of the player's or the qualifier's rounds; a tournament filter keeps it, the others don't.
+  const wantsEvents = (effective === 'all' || effective === 'tournament') && (!to || (to === 'type' && scope?.type === 'tournament'));
+
   return {
     live,
     failed: !!live.snapshot.error && live.lanes.length === 0,
@@ -147,7 +173,11 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
     announce,
     setAnnounce,
     groups,
-    everyone: sortLanes(filtered.filter((l) => l.phase === 'on_course' || l.phase === 'finished'), 'to_par'),
+    total: groups.onCourse.length + groups.finished.length + groups.quiet.length,
+    events: wantsEvents ? live.snapshot.events : [],
+    narrowed,
+    // Everyone the list draws who still has a hole to play: a lane the list has dropped (four hours without a word) isn't out.
+    everyone: sortLanes([...groups.onCourse, ...groups.quiet], 'to_par'),
     selectedId,
     selected,
     select: setSelectedId,
