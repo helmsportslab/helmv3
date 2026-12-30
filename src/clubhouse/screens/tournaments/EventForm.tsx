@@ -19,6 +19,7 @@ import { refusalNotice, type TournamentRefusal } from './fields/refusals';
 import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, validate, type ChTourErrors, type ChTourState } from './fields/rounds-model';
 import { TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { useLeaveGuard } from './use-leave-guard';
 import { stateFromDraft, toUpdateInput } from './edit-model';
 import { needsReload, refusalText } from './tour-write';
 import type { ChTourFormData, EventFormProps } from './types';
@@ -97,6 +98,10 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
   const savedTrip = editing ? (data.initial.itineraryId ?? NO_TRIP) : NO_TRIP;
   const [tripId, setTripId] = useState(savedTrip);
   const [touched, setTouched] = useState(false);
+  const back = editing && data.eventId ? paths.desk(data.eventId) : paths.home();
+  const now = JSON.stringify([state, qualifierId, tripId]);
+  const [opened] = useState(now);
+  const { question, leave } = useLeaveGuard(now !== opened, back);
   const [said, setSaid] = useState('');
   const [stale, setStale] = useState(false);
   const [note, setNote] = useState<{ code: string; text: string } | null>(null);
@@ -136,7 +141,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
           const linked = tripId === savedTrip && !(tripId && dayGone) ? true : await linkTrip(savedTrip, tripId, kept[0] ?? null);
           haptic(linked ? 'success' : 'warning');
           toast({ title: `${state.name.trim()} is saved`, code: 'CH-16061', ...(linked ? {} : { body: 'The trip couldn’t be linked. Open Edit event to try again.' }) });
-          router.push(paths.desk(data.eventId));
+          leave(paths.desk(data.eventId));
         } else {
           haptic('error');
           setNote({ code: 'CH-16060', text: refusalText(res.code) });
@@ -161,7 +166,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
         haptic('success');
         const id = res.data.tournamentId;
         toast({ title: `${state.name.trim()} is set up in Tournaments`, code: 'CH-6040', ...(notSaved(res.data) ? { body: notSaved(res.data) } : {}), action: { label: 'Open', run: () => router.push(paths.desk(id)) } });
-        router.push(paths.desk(id));
+        leave(paths.desk(id));
       } else {
         const refusal = (res.code ?? 'failed') as TournamentRefusal;
         const n = refusalNotice(refusal, { save: 'create', name: state.name.trim() });
@@ -188,7 +193,6 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
     await save.run();
   };
 
-  const back = editing && data.eventId ? paths.desk(data.eventId) : paths.home();
   const heading = editing ? 'Edit event' : 'New event';
   return (
     <TourMain view="form" phone={phone} labelledBy={TITLE_ID} className="ch-tour-lu-form">
@@ -202,6 +206,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
         line={editing ? 'Change the days, the course or the format. Scores and the lineup stay as they are.' : 'Name it, pick the days and the course. The team’s lineup comes next.'}
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-027" href={back}>{editing ? data.initial.name || 'Event' : 'Tournaments'}</TourCrumb>}
       />
+      {question}
       <form
         className="ch-tour-lu-form__body"
         noValidate

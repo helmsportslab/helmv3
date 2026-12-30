@@ -28,6 +28,7 @@ import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { useLeaveGuard } from './use-leave-guard';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
 import '../../styles/tournaments-player.css';
@@ -631,10 +632,12 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
 /** The player's reflection: one text, saved to the row their coach reads in the review. Writing opens with their first score. */
 function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why it is not open yet; null when it is. */ wait: string | null; error: boolean; retry: { onRetry: () => void; retrying: boolean } }) {
   const router = useRouter();
+  const paths = useTourPaths();
   const saved = ev.reflection?.body ?? '';
   const [text, setText] = useState(saved);
   const [last, setLast] = useState(saved);
   const dirty = text.trim() !== last.trim();
+  const { question } = useLeaveGuard(dirty, paths.player());
   const left = TOUR_REFLECTION_MAX - text.length;
   const save = useAction<[], unknown>(
     'tournaments.reflection',
@@ -653,6 +656,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
   );
   return (
     <Section id="ch-tour-pl-reflect" title="Your reflection" meta="Your coach reads this in the event’s review">
+      {question}
       {error ? (
         <InlineNotice code="CH-16292" title="Your reflection didn’t load" body={FAILURE_COPY.shown} {...retry} />
       ) : wait ? (

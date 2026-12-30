@@ -202,6 +202,8 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
   const [ourPlace, setOurPlace] = useState(ours.place);
   const [ourTied, setOurTied] = useState(ours.tied);
   const [touched, setTouched] = useState(false);
+  const now = JSON.stringify([rows.map(({ key: _key, ...r }) => r), ourPlace, ourTied]);
+  const [opened] = useState(now);
   const invalid = badPlace(ourPlace) || rows.some((r) => r.name.trim() === '' || badPlace(r.place) || r.rounds.some(badTotal));
   const patch = (i: number, p: Partial<FieldRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
 
@@ -223,17 +225,20 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
     () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024' }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
+  const guard = useDiscardGuard({ open, dirty: now !== opened, busy: save.pending, onClose });
 
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={save.pending}
       width={620}
       title="The field"
       description="The other teams’ round totals and the host’s places. Our totals come from our own scores."
       footer={
         <>
-          <Button data-ctl="CTL-P016-148" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P016-148" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P016-149" variant="primary" busy={save.pending} onClick={() => void save.run()}>
@@ -298,6 +303,8 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
         <button data-ctl="CTL-P016-154" type="submit" aria-label="Save the field" hidden />
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 

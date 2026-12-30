@@ -17,6 +17,7 @@ import { EmptyState, SkelLine, Skeleton } from '../../ui/States';
 import { formatToPar } from './format';
 import { useTourPaths } from './paths';
 import type { ChTourLoad } from './types';
+import { leaveTour } from './use-leave-guard';
 import '../../styles/tournaments.css';
 
 /**
@@ -42,7 +43,7 @@ export function TourPhoneTop({ phone, title, back, add = false }: { phone: boole
   const paths = useTourPaths();
   if (!phone) return null;
   return back ? (
-    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => router.push(back.href) }} />
+    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => leaveTour(() => router.push(back.href)) }} />
   ) : (
     <PhoneTop heading={false} start title={title} action={add ? <PhoneIconAction data-ctl="CTL-P016-171" icon={Plus} label="Add event" onClick={() => router.push(paths.newEvent())} /> : undefined} />
   );

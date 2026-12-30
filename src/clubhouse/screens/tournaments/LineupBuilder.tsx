@@ -40,6 +40,7 @@ import {
 } from './lineup-model';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { useLeaveGuard } from './use-leave-guard';
 import type { ChTourCandidate, ChTourLineupData, ChTourPlayer, LineupBuilderProps } from './types';
 import '../../styles/tournaments-lineup.css';
 import { TourWash } from './TourWash';
@@ -108,6 +109,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const availability = useMemo(() => new Map(data.candidates.map((c) => [c.playerId, c.availability])), [data.candidates]);
   const player = (id: string) => data.players.find((p) => p.id === id);
   const dirty = !sameDraft(draft, saved);
+  const { question } = useLeaveGuard(dirty, paths.desk(e.id));
   const notes = notesOf(draft, data.players, availability);
   // An individual event has no team spots: its players are the individuals (and any spot an older save filled).
   const individual = e.format.kind === 'individual';
@@ -325,6 +327,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       <p className="ch-sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {question}
       {overdue && data.lineup.locksAt && (
         <p className="ch-tour-lu-hint" data-ch-code="CH-16382">
           The lock time, {tourDayTime(data.lineup.locksAt, data.timezone)}, has passed. Lock the lineup now; it locks itself when round 1 starts.
