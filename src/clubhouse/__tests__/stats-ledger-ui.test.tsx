@@ -159,8 +159,19 @@ describe('the ledger’s states (SCREENS.md)', () => {
   it('10: tournaments that didn’t load: no pins, the quiet Up next line, the footnote says so', () => {
     show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
     expect(document.querySelector('[data-ch-ledger-pin]')).toBeNull();
-    expect(text()).toContain('Next event didn’t load. Try again.');
+    expect(text()).toContain('Next event didn’t load');
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
+  });
+
+  it.each([
+    ['desktop', asDesktop],
+    ['phone', asPhone],
+  ])('10, %s: Up next that didn’t load can be tried again, and trying asks for the page again', (_name, as) => {
+    as();
+    show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
+    const tile = screen.getByText('Next event didn’t load').closest<HTMLElement>('.ch-stl-tile')!;
+    fireEvent.click(within(tile).getByRole('button', { name: /Try again/ }));
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
   });
 
   it('a heat row opens its player wherever it is clicked, as its arrow says; the name’s own link is not opened twice', () => {

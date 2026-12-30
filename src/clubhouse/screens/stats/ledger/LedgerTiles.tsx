@@ -6,9 +6,12 @@ import { ArrowDown, ArrowUp, CalendarDays, Medal, Users } from 'lucide-react';
 import type { ChLedgerMover } from '../../../data/stats-ledger';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatFixed, formatSigned } from '../../../lib/format';
+import { haptic } from '../../../lib/haptics';
 import { pluralWord } from '../../../lib/plural';
+import { useRefresh } from '../../../lib/use-refresh';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
+import { InlineNotice } from '../../../ui/Notices';
 import { LinkPending } from '../../../shell/LinkPending';
 import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
@@ -118,16 +121,28 @@ function BestTile({ data }: { data: ChTeamStats }) {
   );
 }
 
+/** The tournaments read failed: the tile says so and asks for the page again, which keeps what is on screen until it lands. */
+function NextFailed() {
+  const { refresh, refreshing } = useRefresh();
+  return (
+    <section className="ch-stl-card ch-stl-tile" aria-label="Up next">
+      <TileHead icon={CalendarDays} title="Up next" tone="green" />
+      <InlineNotice
+        title="Next event didn’t load"
+        retrying={refreshing}
+        onRetry={() => {
+          haptic('press');
+          refresh();
+        }}
+      />
+    </section>
+  );
+}
+
 function NextTile({ data }: { data: ChTeamStats }) {
   const e = data.nextEvent;
   const focus = focusLine(data.biggestGap);
-  if (data.eventsError || !e)
-    return (
-      <div className="ch-stl-card ch-stl-tile">
-        <TileHead icon={CalendarDays} title="Up next" tone="green" />
-        <p className="ch-stl-sub">Next event didn’t load. Try again.</p>
-      </div>
-    );
+  if (data.eventsError || !e) return <NextFailed />;
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
     <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
