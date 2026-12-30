@@ -57,7 +57,7 @@ function HomeShape({ desk }: { desk?: boolean }) {
     <div className={'ch-aka-home' + (desk ? ' is-desk' : '')}>
       <div className="ch-aka-home__hi">
         <Skeleton width={mark} height={mark} radius={mark / 2} />
-        <Skeleton width={desk ? 320 : 220} height={28} radius={8} />
+        <SkelLine line={41} bar={28} width={desk ? 348 : 300} />
       </div>
       {desk && (
         <div className="ch-aka-home__box">
@@ -65,7 +65,7 @@ function HomeShape({ desk }: { desk?: boolean }) {
         </div>
       )}
       <div className="ch-ask-sk__line">
-        <Skeleton width={180} height={16} radius={8} />
+        <SkelLine line={44} bar={14} width={176} />
       </div>
     </div>
   );
@@ -101,9 +101,9 @@ export function AskSkeleton({
               [52, [74, 82, 70]],
             ].map(([label, rows], g) => (
               <div key={g} className="ch-ask-sk__lines">
-                <SkelLine line={18} bar={10} width={label as number} />
+                <SkelLine line={30} bar={10} width={label as number} />
                 {(rows as number[]).map((w, i) => (
-                  <SkelLine key={i} line={34} bar={13} width={`${w}%`} />
+                  <SkelLine key={i} line={45} bar={13} width={`${w}%`} />
                 ))}
               </div>
             ))}

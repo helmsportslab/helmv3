@@ -990,10 +990,10 @@ describe('the states that stand in for the thread', () => {
     expect(code('CH-13320')).toBeNull();
   });
 
-  it('CH-13320 on the phone the alert points at History instead of "on the left"', () => {
+  it('CH-13320 on the phone the alert points at Chats instead of "on the left"', () => {
     phoneState.on = true;
     show(ready({ notFound: true }));
-    expect(code('CH-13320')!.textContent).toMatch(/Your other chats are under History\./);
+    expect(code('CH-13320')!.textContent).toMatch(/Your other chats are under Chats, at the top\./);
   });
 
   it('CH-13224 a conversation whose messages did not read is a notice with Try again, and no composer to write into it', async () => {
