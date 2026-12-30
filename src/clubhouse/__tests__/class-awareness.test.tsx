@@ -218,7 +218,7 @@ describe('Team no-class days', () => {
     set('Last day', '2026-10-13');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Fall break' } });
     await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
-    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-10-12', endsOn: '2026-10-13', label: 'Fall break' }));
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-10-12', endsOn: '2026-10-13', label: 'Fall break', requestId: expect.any(String) }));
     expect(await screen.findByText('Fall break · Oct 12 to 13')).toBeTruthy();
     expect(live.refetchTeam).toHaveBeenCalledWith('team-1');
     expect(hapticSpy).toHaveBeenCalledWith('success');
@@ -229,7 +229,7 @@ describe('Team no-class days', () => {
     sheet();
     set('First day', '2026-11-26');
     await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
-    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-11-26', endsOn: '2026-11-26', label: undefined }));
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-11-26', endsOn: '2026-11-26', label: undefined, requestId: expect.any(String) }));
   });
 
   it('CH-2176 and CH-2177 say what is wrong before anything is sent', async () => {

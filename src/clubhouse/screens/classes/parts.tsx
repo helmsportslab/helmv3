@@ -111,7 +111,7 @@ export function ClassCard({
           {noDays ? 'Add the days this class meets.' : noTime ? 'Add the time this class meets.' : 'Online or arranged. No fixed meeting.'}
         </span>
       ) : (
-        <span className="ch-cl-card__week" aria-hidden="true" style={{ ['--ch-cl-cols' as string]: strip.length }}>
+        <span className={'ch-cl-card__week' + (strip.length > 5 ? ' is-seven' : '')} aria-hidden="true">
           {strip.map((d) => {
             const on = c.days.includes(d);
             // A meeting is a raised paper tile with its start under the day; a day off is an outline. Today is ringed, and a
@@ -165,16 +165,13 @@ export function ClassCard({
 /** Who sees a class: its player and the coaches (golf_events_select_team since 20261031142000). One sentence, wherever it is said. */
 export const WHO_SEES_CLASSES = 'Your coaches can see your classes, when they meet and where. Your teammates can’t.';
 
-/** What the coach can and can't see. The board says "busy time only"; the read policy lets an active coach read the class row itself. */
+/** What the coach can and can't see, under the card of that name. The board says "busy time only"; the read policy lets an active coach read the class row itself. */
 export function CoachNote() {
   return (
-    <section className="ch-cl-card2 ch-cl-note">
+    <p className="ch-cl-note">
       <Icon icon={Eye} size={16} />
-      <div>
-        <b>What your coach sees</b>
-        <span>{WHO_SEES_CLASSES} Practice and travel are planned around them.</span>
-      </div>
-    </section>
+      <span>{WHO_SEES_CLASSES} Practice and travel are planned around them.</span>
+    </p>
   );
 }
 

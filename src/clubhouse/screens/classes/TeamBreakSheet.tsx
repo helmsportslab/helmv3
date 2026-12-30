@@ -2,12 +2,13 @@
 
 import { Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useId, useState } from 'react';
-import { addTeamBreak, removeTeamBreak } from '@/app/golf/actions/class-status';
+import { addTeamBreak, removeTeamBreak, saveTeamTerm } from '@/app/golf/actions/class-status';
 import { createClient } from '@/lib/supabase/client';
 import { refetchTeamClassDay } from '../../lib/use-class-day';
-import { loadTeamBreaks, type ChTeamBreak } from '../../data/class-day';
+import { loadTeamBreaks, loadTeamTerms, type ChTeamBreak } from '../../data/class-day';
 import { Button, IconButton } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
+import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../lib/use-action';
@@ -29,8 +30,15 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   const [shown, setShown] = useState(false);
   const [removing, setRemoving] = useState<ChTeamBreak | null>(null);
 
+  // The list didn't load: said, never shown as "none marked" (RD-024 I-17).
+  const [unread, setUnread] = useState(false);
+  const [reading, setReading] = useState(false);
+
   const reload = useCallback(async () => {
+    setReading(true);
     const next = await loadTeamBreaks(createClient(), teamId, today);
+    setReading(false);
+    setUnread(next == null);
     if (next) setRows(next);
   }, [teamId, today]);
   useEffect(() => {
@@ -46,13 +54,35 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   const remove = useAction('removeTeamBreak', removeTeamBreak, { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true });
 
   const toast = useToast();
-  const calendarBehind = (title: string) => toast({ tone: 'error', code: 'CH-2073', title, body: 'Save the term dates again to update them.' });
+  // The dates are saved and the calendar is behind: Try again runs only what brings the classes in line, never a second break (RD-024 I-18).
+  const calendarBehind = (title: string, again: () => void) => toast({ tone: 'error', code: 'CH-2073', title, body: 'They still show the old days.', action: { label: 'Try again', run: again } });
+  const addBreak = async (input: Parameters<typeof addTeamBreak>[0]) => {
+    const r = await add.run(input);
+    if (r.success && r.data?.classesBehind) calendarBehind('The break is saved, but class times on the calendar didn’t update', () => void addBreak(input));
+    return r;
+  };
+  // A removed break is gone, so there is nothing to remove again: saving the term as it stands is what updates the classes.
+  const catchUp = useAction(
+    'updateClassTimes',
+    async () => {
+      const term = (await loadTeamTerms(createClient(), teamId))?.[0];
+      if (!term) return { success: false, error: 'The term dates didn’t load' };
+      return saveTeamTerm({ id: term.id, teamId, label: term.label, classesStart: term.classesStart, classesEnd: term.classesEnd, examsEnd: term.examsEnd, timeZone: term.timeZone });
+    },
+    { done: 'Class times updated', failed: 'Class times didn’t update', hint: 'They still show the old days. Try again.', code: 'CH-2073' },
+  );
+  const removedBehind = () =>
+    calendarBehind('The break is removed, but class times on the calendar didn’t update', () => {
+      void catchUp.run().then((r) => {
+        if (r.success && (r.data as { classesBehind?: true } | undefined)?.classesBehind) removedBehind();
+      });
+    });
 
   const issue = validateBreak(startsOn, endsOn || startsOn);
   const submit = async () => {
     setShown(true);
     if (!startsOn || issue || add.pending) return;
-    const r = await add.run({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined });
+    const r = await addBreak({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined, requestId: crypto.randomUUID() });
     if (r.success) {
       setStartsOn('');
       setEndsOn('');
@@ -60,7 +90,6 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       setShown(false);
       await reload();
       void refetchTeamClassDay(teamId);
-      if (r.data?.classesBehind) calendarBehind('The break is saved, but class times on the calendar didn’t update');
     }
   };
   const confirmRemove = async () => {
@@ -70,7 +99,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       setRemoving(null);
       await reload();
       void refetchTeamClassDay(teamId);
-      if (r.data?.classesBehind) calendarBehind('The break is removed, but class times on the calendar didn’t update');
+      if (r.data?.classesBehind) removedBehind();
     }
   };
   const bad = shown && issue ? issue : null;
@@ -125,6 +154,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
             </span>
           )}
         </form>
+        {unread && <InlineNotice code="CH-2271" title="The days already marked didn’t load" body="Nothing you saved is lost. Try again." onRetry={() => void reload()} retrying={reading} />}
         {rows && rows.length > 0 && (
           <ul className="ch-ca-breaks" aria-label="Upcoming no-class days">
             {rows.map((b) => (

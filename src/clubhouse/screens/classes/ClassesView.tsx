@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, orderClasses, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
+import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, meetsOn, orderClasses, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -23,16 +22,17 @@ import { ClassCard, CoachNote, SyncStatus, timetableDays } from './parts';
 import { newClassId, type ChClassesWrites, type ChRemoveAllData, type ChSyncFrom } from './writes';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
-import { pluralWord } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { LargeTitle, LargeTitleContext } from '../../ui/LargeTitle';
 import { MenuSheet } from '../../ui/ContextMenu';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
 import { useHomeDayRollover } from '../home/use-day-rollover';
-import { Surface } from '../../ui/Surface';
+import { Tile } from '../../ui/Tile';
+import { PageRefreshNotice, RefreshNotice } from '../../ui/RefreshNotice';
 import { EmptyState } from '../../ui/States';
-import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { OverlapsCardCrh, TermCard, TodayCard } from './ClassesCrh';
 import { ListPresence } from '../../ui/ListPresence';
+import { useToast } from '../../ui/Toast';
 
 const label = (c: { code: string; name: string }) => c.code || c.name;
 
@@ -56,12 +56,14 @@ const offCalendar = (r: { success?: boolean; data?: unknown }) => !r.success && 
 export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPage; writes: ChClassesWrites; /** P-10: the Class status panel's writes; absent (the preview) draws no panel. */ statusWrites?: ChClassStatusWrites }) {
   const reduced = useChReducedMotion();
   const phone = useChPhone();
-  const router = useRouter();
   const [addMenu, setAddMenu] = useState(false);
   const [classes, setClasses] = useState(data.classes.list);
   // The classes missing from the calendar: the ones the load found with no meeting there, and the ones whose sync failed since.
   const [failedSync, setFailedSync] = useState<Set<string>>(() => new Set(data.offCalendar));
-  // Where each class's last sync started (an import from next Monday, see `syncStartFor`; a change from today), so a Retry starts where the attempt that failed did.
+  // Of those, the ones with no meeting there at all. Only these take their whole term when nothing says where to start: any other
+  // class has meetings already held, and a sync from the term's first day would move them (RD-024 I-11).
+  const [unplaced, setUnplaced] = useState<Set<string>>(() => new Set(data.offCalendar));
+  // Where each class's last sync that hasn't landed started (an import from next Monday, see `syncStartFor`; a change from today), so a Retry starts where the attempt that failed did.
   const startedFrom = useRef(new Map<string, ChSyncFrom | undefined>());
   const [openId, setOpenId] = useState<string | null>(null);
   // `id` is the new class's row id, made when the sheet opens: a retry, or a second tap on Add after an answer was lost, reaches the same row.
@@ -72,23 +74,33 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // The two lists under this term's classes (CAL-C74): terms that are over wait closed, terms still to come are open.
   const [showing, setShowing] = useState({ past: false, later: true });
   const [importing, setImporting] = useState(false);
+  // Read when an import lands: the sheet may have been closed while it saved, and then a short message gives the result (RD-024 I-23).
+  const importOpen = useRef(false);
+  importOpen.current = importing;
+  const toast = useToast();
   const [imported, setImported] = useState<{ classes: ChClass[]; skipped: string[] } | null>(null);
   // The server sent fresh classes (Try again): they win over what this page holds.
   useEffect(() => setClasses(data.classes.list), [data.classes.list]);
   // Added to, never replaced: a class whose new times didn't sync still has its old meetings, and the load can't tell.
-  useEffect(() => setFailedSync((prev) => (data.offCalendar?.some((id) => !prev.has(id)) ? new Set([...prev, ...data.offCalendar]) : prev)), [data.offCalendar]);
+  useEffect(() => {
+    const add = (prev: Set<string>) => (data.offCalendar?.some((id) => !prev.has(id)) ? new Set([...prev, ...data.offCalendar]) : prev);
+    setFailedSync(add);
+    setUnplaced(add);
+  }, [data.offCalendar]);
 
   const { term, week, todayIso } = data;
   const open = classes.find((c) => c.id === openId) ?? null;
-  const mark = (ids: string[], failed: boolean) =>
-    setFailedSync((prev) => {
+  const flag = (set: typeof setFailedSync, ids: string[], on: boolean) =>
+    set((prev) => {
       const next = new Set(prev);
       for (const id of ids) {
-        if (failed) next.add(id);
+        if (on) next.add(id);
         else next.delete(id);
       }
       return next;
     });
+  const mark = (ids: string[], failed: boolean) => flag(setFailedSync, ids, failed);
+  const markUnplaced = (ids: string[], on: boolean) => flag(setUnplaced, ids, on);
 
   // ── Calendar sync: one action for one class or many (CH-12002) ─────────────
   const syncAction = async (list: ChClass[], starts: Record<string, ChSyncFrom | undefined>): Promise<ServerResult<{ failed: string[]; total: number }>> => {
@@ -106,10 +118,11 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
             return { c, ok: r.success, error: r.success ? undefined : r.error };
           }),
         );
-    mark(
-      results.filter((x) => x.ok).map((x) => x.c.id),
-      false,
-    );
+    const landed = results.filter((x) => x.ok).map((x) => x.c.id);
+    mark(landed, false);
+    markUnplaced(landed, false);
+    // A start belongs to the change it was made for: once that has landed, a later Re-sync decides again.
+    for (const id of landed) startedFrom.current.delete(id);
     const bad = results.filter((x) => !x.ok);
     mark(
       bad.map((x) => x.c.id),
@@ -139,7 +152,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   );
   /**
    * Every sync starts here. `starts` says, per class, where on the calendar to start; left out, each class starts where its last
-   * attempt did, so a Retry (the header's, a sheet's) repeats what failed and the toast's Retry, which replays these arguments, does too.
+   * attempt that failed did, so a Retry (the header's, a sheet's) repeats what failed and the toast's Retry, which replays these arguments, does too.
+   * With nothing to repeat (Re-sync), a class that has meetings on the calendar starts today, and one that never got there takes its whole term.
    * A new class gets its whole term. An edit made once the term has begun starts today and leaves the meetings already held as they were, unless
    * the player says the whole term changes (CAL-C77) or the class never reached the calendar.
    *
@@ -148,7 +162,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
    * is flagged and the header offers Retry sync, so a saved class never quietly stays off the calendar.
    */
   const syncClasses = async (list: ChClass[], starts?: Record<string, ChSyncFrom | undefined>) => {
-    const from = starts ?? Object.fromEntries(list.map((c) => [c.id, startedFrom.current.get(c.id)]));
+    const fresh = (c: ChClass): ChSyncFrom | undefined => (!unplaced.has(c.id) && termUnderWay(c.semester, term, todayIso, data.teamTerms) ? { keepBefore: todayIso } : undefined);
+    const from = starts ?? Object.fromEntries(list.map((c) => [c.id, startedFrom.current.has(c.id) ? startedFrom.current.get(c.id) : fresh(c)]));
     for (const c of list) startedFrom.current.set(c.id, from[c.id]);
     const r = await sync.run(list, from);
     if (!r.success && (r.error === 'offline' || r.error === 'busy'))
@@ -169,7 +184,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       setForm(null);
       // The class exists now. Putting it on the calendar is its own action, so its Retry never repeats the insert, and it isn't waited on:
       // the sheet is free and "Class added" shows while the calendar is still being told (the header says so, CH-12403).
-      const fromToday = !!editing && !wholeTerm && !failedSync.has(saved.id) && saved.semester === editing.semester && termUnderWay(saved.semester, term, todayIso, data.teamTerms);
+      if (!editing) markUnplaced([saved.id], true);
+      const fromToday = !!editing && !wholeTerm && !unplaced.has(saved.id) && saved.semester === editing.semester && termUnderWay(saved.semester, term, todayIso, data.teamTerms);
       void syncClasses([saved], fromToday ? { [saved.id]: { keepBefore: todayIso } } : {});
     }
     return res;
@@ -185,7 +201,11 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const removeAction = async (c: ChClass) => {
     const res = await writes.remove(c.id);
     // Off the calendar but still saved: flag it (Retry sync puts it back; Remove again finishes the job).
-    if (offCalendar(res)) mark([c.id], true);
+    if (offCalendar(res)) {
+      mark([c.id], true);
+      markUnplaced([c.id], true);
+      startedFrom.current.delete(c.id);
+    }
     if (normalise(res).success) {
       setClasses((prev) => prev.filter((x) => x.id !== c.id));
       mark([c.id], false);
@@ -218,7 +238,11 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         for (const id of data.removed) startedFrom.current.delete(id);
         setOpenId((id) => (id && gone.has(id) ? null : id));
       }
-      if (data.offCalendar.length) mark(data.offCalendar, true);
+      if (data.offCalendar.length) {
+        mark(data.offCalendar, true);
+        markUnplaced(data.offCalendar, true);
+        for (const id of data.offCalendar) startedFrom.current.delete(id);
+      }
     }
     if (normalise(res).success) setAskingAll(false);
     return res;
@@ -268,7 +292,19 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       const recovered = (r.data?.known ?? []).filter((row) => !classes.some((c) => c.id === row.id)).map((row) => toChClass(row, 'mist'));
       const added = [...(r.data?.rows ?? []).map((row) => toChClass(row, 'mist')), ...recovered];
       setClasses((prev) => orderClasses([...prev, ...added.filter((a) => !prev.some((p) => p.id === a.id))]));
-      setImported({ classes: added, skipped: (r.data?.skipped ?? []).filter((name) => !recovered.some((c) => classNameOf(c.code, c.name) === name)) });
+      // One name can be two sections: each class brought back answers for one skipped name, never for every one alike.
+      const skipped = [...(r.data?.skipped ?? [])];
+      for (const c of recovered) {
+        const at = skipped.indexOf(classNameOf(c.code, c.name));
+        if (at >= 0) skipped.splice(at, 1);
+      }
+      setImported({ classes: added, skipped });
+      if (!importOpen.current)
+        toast({
+          title: added.length ? `${plural(added.length, 'class', 'classes')} imported` : 'Nothing new to import',
+          body: skipped.length ? `${skipped.length} already on your schedule and skipped.` : undefined,
+        });
+      markUnplaced(added.map((c) => c.id), true);
       // Like the current importer, each class starts from next Monday, so a schedule read mid-term doesn't fill the calendar with meetings already held,
       // but only inside its own term (a class in next term, or one imported before its term begins, has the whole term). Not waited on, like a save.
       if (added.length) void syncClasses(added, Object.fromEntries(
@@ -294,12 +330,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     () =>
       week.error
         ? []
-        : conflictsOf(
-            shelf.now,
-            week.events,
-            week.dates,
-          ),
-    [shelf, week],
+        : conflictsOf(shelf.now, week.events, week.dates, (c, day) => meetsOn(c, day, term, data.teamTerms)),
+    [shelf, week, term, data.teamTerms],
   );
   const groups = useMemo(() => groupConflicts(conflicts, classes), [conflicts, classes]);
   const clashes = useMemo(() => clashLines(classClashes(shelf.now, term.label)), [shelf, term.label]);
@@ -411,44 +443,50 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     </section>
   );
 
+  // What this page read and didn't get, said once at the top when it is more than one part (the recipe's failed parts).
+  const failedParts = data.classes.error
+    ? []
+    : [...(week.error ? ['practice and travel'] : []), ...(data.datesError ? ['your team’s term dates and no-class days'] : [])];
+  const covered = failedParts.length > 1;
   const crhOverlaps = (
     <SectionBoundary surface="classes.side" label="This week’s overlaps" code="CH-12203">
-            <div id="ch-cl-overlaps" className="ch-cl-overanchor">
-              <OverlapsCardCrh groups={groups} clashes={clashes} error={week.error} onRetry={() => router.refresh()} />
-            </div>
-          </SectionBoundary>
+      <div id="ch-cl-overlaps" className="ch-cl-overanchor">
+        <OverlapsCardCrh groups={groups} clashes={clashes} error={week.error} covered={covered || (phone && week.error)} />
+      </div>
+    </SectionBoundary>
   );
   const crhStatus = (
-    <Surface variant="card" padded={false}>
-            {statusWrites && (
-              <SectionBoundary surface="classes.status" label="Class status" code="CH-12203">
-                <ClassStatusPanel
-                  classes={classes}
-                  writes={statusWrites}
-                  onTagged={(termLabel) => setClasses((prev) => prev.map((c) => (c.semester ? c : { ...c, semester: termLabel })))}
-                  onResync={(id) => {
-                    const k = classes.find((x) => x.id === id);
-                    if (k) void syncClasses([k]);
-                  }}
-                  onFix={(id) => {
-                    const k = classes.find((x) => x.id === id);
-                    if (k) setForm({ editing: k, id: '' });
-                  }}
-                />
-              </SectionBoundary>
-            )}
-            <CoachNote />
-          </Surface>
+    <Tile title="What your coach sees" flush className="ch-cl-status">
+      {statusWrites && (
+        <SectionBoundary surface="classes.status" label="Class status" code="CH-12203">
+          <ClassStatusPanel
+            classes={classes}
+            writes={statusWrites}
+            termLabel={term.label}
+            onTagged={(termLabel) => setClasses((prev) => prev.map((c) => (c.semester ? c : { ...c, semester: termLabel })))}
+            onResync={(id) => {
+              const k = classes.find((x) => x.id === id);
+              if (k) void syncClasses([k]);
+            }}
+            onFix={(id) => {
+              const k = classes.find((x) => x.id === id);
+              if (k) setForm({ editing: k, id: '' });
+            }}
+          />
+        </SectionBoundary>
+      )}
+      <CoachNote />
+    </Tile>
   );
 
   return (
-    <main data-ch-crh="on" className={'ch-cl' + (phone ? ' is-phone' : '')} aria-labelledby={phone ? undefined : 'ch-cl-title'} aria-label={phone ? 'Classes' : undefined} data-canopy={undefined}>
+    <main data-ch-crh="on" className={'ch-cl' + (phone ? ' is-phone' : '')} aria-labelledby={phone ? undefined : 'ch-cl-title'} aria-label={phone ? 'Classes' : undefined} data-canopy="">
       {/* Phone: the section's create action is the top bar's plus (B10.1), shown when the head's Add class would be: a
           first run's empty state carries its own, and a failed read keeps it (CH-12201). */}
       {phone && (
         <PhoneTop title="Classes" start action={<PhoneIconAction data-ctl="CTL-P012-022" icon={Plus} label="Add or import a class" onClick={() => setAddMenu(true)} />} />
       )}
-      <header className="ch-cl-h" data-canopy-head={undefined}>
+      <header className="ch-cl-h ch-head--home" data-canopy-head="">
         <div>
           {!phone && (
             <span className="ch-cl-k">
@@ -472,17 +510,16 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
           )}
         </div>
         {/* The head keeps its actions when the classes didn't load (owner decision, 2026-10-08: a failed read keeps the head and its
-            primary action, CH-12201). Only a first run has none here, because its empty state carries them; Delete all classes stays
-            out until the classes are on the page (CH-12503). */}
-        {(data.classes.error || !nothing) && (
+            primary action, CH-12201). A first run's page carries Import itself, so the head has only Add class. On the phone both are the
+            top bar's plus. Delete all classes stays out until the classes are on the page (CH-12503). */}
+        {(!phone || sync.pending || failedList.length > 0) && (
           <div className="ch-cl-h__a">
-            {!data.classes.error && <SyncStatus failed={failedList.length} syncing={sync.pending} onRetry={() => void syncClasses(failedList)} />}
-            {!phone && (
+            {!data.classes.error && !nothing && <SyncStatus failed={failedList.length} syncing={sync.pending} onRetry={() => void syncClasses(failedList)} />}
+            {!phone && (data.classes.error || !nothing) && (
               <Button data-ctl="CTL-P012-023" leftIcon={Upload} onClick={startImport}>
                 Import schedule
               </Button>
             )}
-            {/* On the phone it is the top bar's plus. */}
             {!phone && (
               <Button data-ctl="CTL-P012-024" variant="primary" leftIcon={Plus} onClick={startAdd}>
                 Add class
@@ -493,38 +530,39 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       </header>
 
       {data.classes.error ? (
-        <Surface variant="card" level={2} title="Your classes">
-          <InlineNotice code="CH-12201" title="Classes didn’t load" body={FAILURE_COPY.page} onRetry={() => router.refresh()} />
-        </Surface>
+        <EmptyState size="page" tone="danger" code="CH-12201" title="Classes didn’t load" body="Nothing you saved is lost. Try again." />
       ) : nothing ? (
-        <Surface variant="card" level={2} padded={false} title="Your classes">
-          <EmptyState
-            kind="first-run"
-            code="CH-12301"
-            icon={GraduationCap}
-            title="No classes yet"
-            body="Add your schedule so practice and travel are planned around it. Your coach sees when you’re in class. Your teammates don’t."
-            action={
-              <Button data-ctl="CTL-P012-026" variant="primary" leftIcon={Upload} onClick={startImport}>
-                Import schedule
-              </Button>
-            }
-            secondaryAction={
-              <Button data-ctl="CTL-P012-027" leftIcon={Plus} onClick={startAdd}>
-                Add a class
-              </Button>
-            }
-          />
-        </Surface>
+        // The head keeps Add class (the phone's plus carries both), so the empty page has the one thing most players want.
+        <EmptyState
+          size="page"
+          kind="first-run"
+          code="CH-12301"
+          icon={GraduationCap}
+          title="No classes yet"
+          body="Add your schedule so practice and travel are planned around it. Your coach sees when you’re in class. Your teammates don’t."
+          action={
+            <Button data-ctl="CTL-P012-026" variant="primary" leftIcon={Upload} onClick={startImport}>
+              Import schedule
+            </Button>
+          }
+        />
       ) : (
         <>
+          <PageRefreshNotice parts={failedParts} code="CH-12209" />
+          {data.datesError && !covered && (
+            <RefreshNotice
+              code="CH-12208"
+              title="Your team’s term dates didn’t load"
+              body="The days here use the usual dates, so a break or the last day of classes may be missing. Try again."
+            />
+          )}
           <SectionBoundary surface="classes.term" label="The term overview" code="CH-12203">
             <TermCard desk={!phone} term={term} classes={classes} week={week} todayIso={todayIso} overlaps={groups.length + clashes.length} overlapsError={week.error} onOverlaps={() => chScrollIntoView(document.getElementById('ch-cl-overlaps'), reduced)} />
           </SectionBoundary>
           {phone ? (
             <>
               <SectionBoundary surface="classes.today" label="Today’s classes" code="CH-12203">
-                <TodayCard classes={classes} term={term} todayIso={todayIso} week={week} onOpen={(x) => setOpenId(x.id)} />
+                <TodayCard classes={classes} term={term} todayIso={todayIso} week={week} covered={covered} onOpen={(x) => setOpenId(x.id)} />
               </SectionBoundary>
               {crhOverlaps}
               <SectionBoundary surface="classes.deck" label="Your classes" code="CH-12203">
@@ -561,6 +599,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         c={open}
         todayIso={todayIso}
         term={term}
+        teamTerms={data.teamTerms}
         week={week}
         unsynced={open ? failedSync.has(open.id) : false}
         syncing={sync.pending}
@@ -582,7 +621,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         teamTerms={data.teamTerms}
         week={week}
         saving={save.pending}
-        asksFrom={!!form?.editing && !failedSync.has(form.editing.id) && termUnderWay(form.editing.semester, term, todayIso, data.teamTerms)}
+        asksFrom={!!form?.editing && !unplaced.has(form.editing.id) && termUnderWay(form.editing.semester, term, todayIso, data.teamTerms)}
         onSave={(input, editing, wholeTerm) => save.run(input, editing, form?.id || newClassId(), wholeTerm)}
         onClose={() => setForm(null)}
       />
@@ -598,6 +637,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         }}
         importing={doImport.pending}
         imported={importedNow}
+        classes={classes}
         syncState={importSync}
         todayIso={todayIso}
         term={term}

@@ -1,6 +1,6 @@
 import { isClassEvent } from '@/lib/calendar/class-events';
 import { inferTermForImport, parseSemesterDates, termInProgress } from '@/lib/golf/semester';
-import { classWindow, type TeamTermDates } from '@/lib/golf/class-calendar';
+import { classWindow, inBreak, type TeamBreakDates, type TeamTermDates } from '@/lib/golf/class-calendar';
 import type { ParsedClass } from '@/lib/utils/schedule-parser';
 import type { ChClock } from '../lib/clock-cookie';
 import { clockFromMinutes } from '../lib/clock-format';
@@ -326,12 +326,15 @@ export interface ChTerm {
   progress: number;
   /** The term a new class goes in: this one, or the coming one once this has under 21 days left (classes-01). */
   forNew: string;
+  /** The team's no-class days from this week on, as the coach saved them. No class meets on one, here or on the calendar. */
+  breaks?: ChTermBreak[];
 }
+export type ChTermBreak = TeamBreakDates & { label: string | null };
 
 const DAY_MS = 86_400_000;
 
 /** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
-export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = []): ChTerm | null {
+export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = [], breaks?: readonly ChTermBreak[]): ChTerm | null {
   const label = termInProgress(todayIso, tagged);
   const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
   if (!label || !window) return null;
@@ -347,6 +350,7 @@ export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = 
     weeks,
     startsIn: sinceStart < 0 ? -sinceStart : null,
     progress: span <= 0 ? 0 : Math.max(0, Math.min(1, (dateOf(todayIso).getTime() - dateOf(window.start).getTime()) / span)),
+    ...(breaks ? { breaks: [...breaks] } : {}),
   };
 }
 
@@ -375,6 +379,16 @@ export const termEnd = (semester: string | null, term: Pick<ChTerm, 'label' | 'e
 
 /** The days a term runs, the team's own when the coach saved them, or null when its name can't be read. */
 export const termWindow = (semester: string, teamTerms: readonly TeamTermDates[] = []) => classWindow(semester, { terms: [...teamTerms], breaks: [] });
+
+/**
+ * The class meets on that date: one of its weekdays, inside its own term, on no no-class day. The calendar sync's own rule
+ * (class-calendar `meetingDates`), so the page never lists a meeting the calendar and the coach don't have.
+ */
+export function meetsOn(c: Pick<ChClass, 'days' | 'semester'>, iso: string, term: Pick<ChTerm, 'label' | 'start' | 'end' | 'breaks'>, teamTerms: readonly TeamTermDates[] = []): boolean {
+  if (!c.days.includes(dayToken(iso)) || inBreak(iso, term.breaks ?? [])) return false;
+  const own = inTerm(c, term) ? term : termWindow(c.semester ?? '', teamTerms);
+  return !!own && own.start <= iso && iso <= own.end;
+}
 
 /** The class's term has begun and isn't over: some of its meetings may already have been held, so a change has a day it starts (CAL-C77). */
 export function termUnderWay(semester: string | null, term: Pick<ChTerm, 'label'>, todayIso: string, teamTerms: readonly TeamTermDates[] = []): boolean {
@@ -529,15 +543,15 @@ export function eventWhen(e: ChTeamEvent, date: string, hours: ChClock = '12'): 
 
 type Meeting = Pick<ChClass, 'id' | 'days' | 'start' | 'end'>;
 
-/** Each time a class meets during `dates` that a team event overlaps. Classes with no days or no times can't overlap anything. */
-export function conflictsOf(classes: readonly Meeting[], events: readonly ChTeamEvent[], dates: readonly string[]): ChConflict[] {
+/** Each time a class meets during `dates` that a team event overlaps. Classes with no days or no times can't overlap anything. `meets` rules out the days outside a class's term and in a break (`meetsOn`). */
+export function conflictsOf<T extends Meeting>(classes: readonly T[], events: readonly ChTeamEvent[], dates: readonly string[], meets?: (c: T, date: string) => boolean): ChConflict[] {
   const out: ChConflict[] = [];
   for (const c of classes) {
     const s = toMinutes(c.start);
     const e = toMinutes(c.end);
     if (s == null || e == null || e <= s) continue;
     for (const date of dates) {
-      if (!c.days.includes(dayToken(date))) continue;
+      if (!c.days.includes(dayToken(date)) || (meets && !meets(c, date))) continue;
       for (const ev of events) {
         const w = eventWindowOn(ev, date);
         if (w && w[0] < e && s < w[1]) out.push({ classId: c.id, date, event: ev });
@@ -748,13 +762,26 @@ export function lookAt(p: Pick<ChImportRow, 'code' | 'name' | 'days' | 'start' |
 }
 
 /** What the review says about each row, by key, beside the others it would be imported with. A row that reads as it should is not in it. */
-export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12'): Map<string, ChRowCheck> {
+export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12', saved: readonly ChClass[] = [], currentTerm = ''): Map<string, ChRowCheck> {
   const out = new Map<string, ChRowCheck>();
+  const nameOf = (c: Pick<ChClass, 'code' | 'name'>) => classNameOf(c.code, c.name);
+  const whenOf = (c: Pick<ChClass, 'days' | 'start' | 'end'>) => importKey('', '', c);
+  /** What this row would do beside the classes already saved: nothing, or a second one of the same name. */
+  const already = (r: ChClass): string | null => {
+    const same = saved.filter((c) => nameOf(c) === nameOf(r) && sameTerm(c.semester || currentTerm, r.semester ?? ''));
+    if (!same.length) return null;
+    return same.some((c) => whenOf(c) === whenOf(r)) ? 'Already on your schedule. It won’t be added again' : 'Already on your schedule at another time. Remove this one if it’s the same class';
+  };
   const classes = rows.map(rowAsClass);
   rows.forEach((r, i) => {
     const missing = lookAt(r);
     if (missing) {
       out.set(r.key, { text: missing, holds: true });
+      return;
+    }
+    const kept = already(classes[i]!);
+    if (kept) {
+      out.set(r.key, { text: kept, holds: false });
       return;
     }
     const s = toMinutes(r.start);
@@ -776,8 +803,8 @@ export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12'): 
 }
 
 /** The review's order: what holds the import, then what is worth a look, then the rest, each as the schedule had them. Set once, as the read lands, so a fixed row stays where it is. */
-export function reviewOrder(rows: readonly ChImportRow[]): ChImportRow[] {
-  const checks = checkRows(rows);
+export function reviewOrder(rows: readonly ChImportRow[], saved: readonly ChClass[] = [], currentTerm = ''): ChImportRow[] {
+  const checks = checkRows(rows, '12', saved, currentTerm);
   const rank = (r: ChImportRow) => (checks.get(r.key)?.holds ? 0 : checks.has(r.key) ? 1 : 2);
   return [...rows].sort((a, b) => rank(a) - rank(b));
 }
@@ -838,8 +865,12 @@ export function toImportRow(p: ParsedClass): ChImportRow {
   };
 }
 
-/** The importer's own duplicate check: the stored name plus the term. */
-export const importKey = (className: string, semester: string | null) => `${className}|||${semester ?? ''}`;
+/**
+ * The importer's own duplicate check: the stored name plus the term, and when it meets. A lecture and its lab, or two sections, share a name
+ * and are two classes (RD-024 I-1). `golf_import_player_classes` keys the same way.
+ */
+export const importKey = (className: string, semester: string | null, meets?: { days: readonly string[] | null; start: string | null; end: string | null }) =>
+  `${className}|||${semester ?? ''}` + (meets ? `|||${sortDays(meets.days ?? []).join(',')}|||${toHHMM(meets.start) ?? ''}|||${toHHMM(meets.end) ?? ''}` : '');
 
 // ---------------------------------------------------------------------------
 // The page
@@ -850,10 +881,10 @@ export const importKey = (className: string, semester: string | null) => `${clas
  * is still to come before the term ends, and none of the term's class meetings carries their tag. A class added after its
  * last meeting has nothing to put on the calendar, so it is never called missing.
  */
-export function classesOffCalendar(classes: readonly ChClass[], onCalendar: ReadonlySet<string>, term: Pick<ChTerm, 'label' | 'start' | 'end'>, todayIso: string): string[] {
+export function classesOffCalendar(classes: readonly ChClass[], onCalendar: ReadonlySet<string>, term: Pick<ChTerm, 'label' | 'start' | 'end' | 'breaks'>, todayIso: string): string[] {
   const first = todayIso < term.start ? term.start : addDays(todayIso, 1);
   const left = new Set<string>();
-  for (let day = first, i = 0; day <= term.end && i < 7; day = addDays(day, 1), i += 1) left.add(dayToken(day));
+  for (let day = first; day <= term.end && left.size < 7; day = addDays(day, 1)) if (!inBreak(day, term.breaks ?? [])) left.add(dayToken(day));
   return classes.filter((c) => inTerm(c, term) && !calendarGap(c) && c.days.some((d) => left.has(d)) && !onCalendar.has(c.id)).map((c) => c.id);
 }
 
@@ -865,6 +896,8 @@ export interface ChClassesPage {
   /** This term's classes with no meeting on the calendar (`classesOffCalendar`). Absent when that couldn't be read: nothing is claimed. */
   offCalendar?: string[];
   week: ChWeek;
+  /** The team's saved terms or no-class days didn't load, so the days here may be off. Said on the page, never read as "none saved". */
+  datesError?: boolean;
   /** The terms the coach has saved: a class ends with its own (classes-02). None saved, or not read: the usual dates. */
   teamTerms?: TeamTermDates[];
   /** The team's zone and day, so a page left open reads again at the team's midnight. Used behind the lane's flag. */

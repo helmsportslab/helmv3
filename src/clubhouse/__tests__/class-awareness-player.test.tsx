@@ -170,15 +170,16 @@ describe('Class status panel', () => {
     expect((p.getByRole('switch', { name: 'Share class status with coaches' }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it('CAL-C72 before the coach sets the term it is one quiet line under the classes, not the full panel', () => {
+  it('CAL-C72 before the coach sets the term it is one quiet line under the classes and the sharing switch, not the full panel', () => {
     live.day = myDay({ term: null, player: me({ tracked: false, blocks: [] }), blocks: [] });
     show();
-    expect(panel()).toBeNull();
     const line = screen.getByText('Class status starts when your coach sets this term’s dates.');
     expect(line.getAttribute('data-ch-code')).toBe('CH-12873');
     expect(document.querySelector('.ch-cl-deck')!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText('Coaches see')).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Share class status with coaches' })).toBeNull();
+    // Sharing is the player's to turn off before the season starts (RD-024 I-21); nothing that needs a term is offered.
+    expect(screen.getAllByRole('switch').map((x) => x.getAttribute('aria-label') ?? x.id)).toHaveLength(1);
+    expect(screen.getByRole('switch', { name: 'Share class status with coaches' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /No class today/ })).toBeNull();
   });
 
@@ -186,7 +187,7 @@ describe('Class status panel', () => {
     live.day = null;
     live.status = 'error';
     show();
-    await expectCode('CH-12270', /Class status didn’t load\./);
+    await expectCode('CH-12270', /Class status didn’t load/);
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(live.refetch).toHaveBeenCalled();
   });

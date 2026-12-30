@@ -6,7 +6,8 @@ import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
 import { TimeField } from '../../ui/TimeField';
-import { defaultExamLabel, examComplete, validateExam, type ExamValues } from './exam-form';
+import { addMinutes } from '../../ui/date-time';
+import { defaultExamLabel, examComplete, examLabelFor, validateExam, type ExamValues } from './exam-form';
 import '../../styles/class-awareness.css';
 import { Input } from '../../ui/Input';
 
@@ -41,12 +42,12 @@ export function ExamSheet({
       setShown(false);
     }
   }, [open, c]);
-  const issue = validateExam(v, term);
+  const issue = validateExam(v, term, today);
   const bad = shown && issue ? issue : null;
   const submit = () => {
     setShown(true);
-    if (!examComplete(v) || issue || pending) return;
-    onAdd(v);
+    if (!c || !examComplete(v) || issue || pending) return;
+    onAdd({ ...v, label: examLabelFor(v.label, c) });
   };
   return (
     <Modal
@@ -77,16 +78,16 @@ export function ExamSheet({
         <button data-ctl="CTL-P012-034" type="submit" hidden />
         <div className="ch-field">
           <span className="ch-field__label">Date</span>
-          <DateField value={v.on} onChange={(d) => setV((x) => ({ ...x, on: d }))} label="Exam date" today={today} anchor={term && today < term.classesStart ? term.classesStart : undefined} aria-invalid={bad?.field === 'on' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+          <DateField value={v.on} onChange={(d) => setV((x) => ({ ...x, on: d }))} label="Exam date" min={today} today={today} anchor={term && today < term.classesStart ? term.classesStart : undefined} aria-invalid={bad?.field === 'on' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
         </div>
         <div className="ch-ca-2">
           <div className="ch-field">
             <span className="ch-field__label">Starts</span>
-            <TimeField label="Exam start" value={v.start} onChange={(t) => setV((x) => ({ ...x, start: t }))} />
+            <TimeField label="Exam start" stepMinutes={5} value={v.start} onChange={(t) => setV((x) => ({ ...x, start: t }))} />
           </div>
           <div className="ch-field">
             <span className="ch-field__label">Ends</span>
-            <TimeField label="Exam end" value={v.end} onChange={(t) => setV((x) => ({ ...x, end: t }))} aria-invalid={bad?.field === 'end' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+            <TimeField label="Exam end" stepMinutes={5} min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => setV((x) => ({ ...x, end: t }))} aria-invalid={bad?.field === 'end' ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
           </div>
         </div>
         <div className="ch-field">

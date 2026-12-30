@@ -13,6 +13,7 @@ import {
   groupConflicts,
   inTerm,
   joinList,
+  meetsOn,
   reviewOrder,
   rowAsClass,
   rowsTerm,
@@ -94,6 +95,7 @@ export function ImportSchedule({
   onEdit,
   importing,
   imported,
+  classes,
   syncState,
   todayIso,
   term,
@@ -109,6 +111,8 @@ export function ImportSchedule({
   importing: boolean;
   /** Set once the import has saved: the classes now on the schedule, and the ones skipped as already there. */
   imported: { classes: ChClass[]; skipped: string[] } | null;
+  /** What is already on the schedule, so the review says which classes won't be added again. */
+  classes: readonly ChClass[];
   /** Whether the imported classes have reached the calendar. */
   syncState: 'syncing' | 'failed' | 'ok';
   /** Today in the team's zone, so a schedule read into a term that is over says so. */
@@ -217,7 +221,7 @@ export function ImportSchedule({
     if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
       // A schedule that names no term is for the one a new class is, and the review says which before anything is saved.
-      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew }))));
+      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew })), classes, term.label));
       setTouched(false);
       setFound(result.rows.length);
       setWarnings(result.warnings);
@@ -251,7 +255,7 @@ export function ImportSchedule({
   const description = done ? 'Saved to your schedule' : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
   const credits = rows.reduce((a, r) => a + (r.credits ?? 0), 0);
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
-  const checks = useMemo(() => checkRows(rows, hours), [rows, hours]);
+  const checks = useMemo(() => checkRows(rows, hours, classes, term.label), [rows, hours, classes, term.label]);
   const holding = rows.filter((r) => checks.get(r.key)?.holds).length;
   const semester = rowsTerm(rows);
   const terms = [...new Set(rows.map((r) => r.semester))];
@@ -628,7 +632,7 @@ function ImportedView({
   }
   // This week's overlaps are for the classes in this term: one in next term doesn't meet over practice this week.
   const thisTerm = imported.classes.filter((c) => inTerm(c, term));
-  const overlaps = week.error ? [] : groupConflicts(conflictsOf(thisTerm, week.events, week.dates), thisTerm);
+  const overlaps = week.error ? [] : groupConflicts(conflictsOf(thisTerm, week.events, week.dates, (c, day) => meetsOn(c, day, term, teamTerms)), thisTerm);
   const off = imported.classes.filter((c) => calendarGap(c) != null);
   const onCalendar = imported.classes.filter((c) => calendarGap(c) == null);
   const on = onCalendar.length;

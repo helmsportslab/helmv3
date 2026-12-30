@@ -1,3 +1,4 @@
+import { parseSemesterDates } from '@/lib/golf/semester';
 import type { ChClassDayPlayer, ChMyClassDay } from '@/lib/golf/class-day-shape';
 import { classLabel, classStatusFor, classStatusText, minutesOfDay, type ChClassStatus, type ChStatusTextOptions } from '../../data/class-status';
 import { clockFromMinutes } from '../../lib/clock-format';
@@ -69,8 +70,11 @@ export type PanelNotice =
   | { kind: 'times' | 'days'; classId: string; text: string; action: string }
   | { kind: 'calendar_mismatch'; classId: string; text: string; action: string };
 
+/** The term name classes are tagged with: the coach's own when the calendar can read it, else the page's ("Fall 2026"). A name with no season and year would keep the class off the calendar. */
+export const tagTerm = (coachLabel: string, pageLabel: string | undefined) => (!pageLabel || parseSemesterDates(coachLabel) ? coachLabel : pageLabel);
+
 /** The panel's quiet notices: classes ignored until tagged, classes that cannot be used, calendar times that disagree. */
-export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: string; code: string; name: string }>): PanelNotice[] {
+export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: string; code: string; name: string }>, tagAs = day.term?.label ?? ''): PanelNotice[] {
   const out: PanelNotice[] = [];
   const nameOf = (id: string) => {
     const c = classes.find((x) => x.id === id);
@@ -78,7 +82,7 @@ export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: str
   };
   if (day.untaggedClasses > 0 && day.term) {
     const n = day.untaggedClasses;
-    out.push({ kind: 'untagged', count: n, text: `${n} ${n === 1 ? 'class isn’t' : 'classes aren’t'} tagged with a term`, action: `Tag as ${day.term.label}` });
+    out.push({ kind: 'untagged', count: n, text: `${n} ${n === 1 ? 'class isn’t' : 'classes aren’t'} tagged with a term`, action: `Tag as ${tagAs}` });
   }
   for (const u of day.unusableClasses) {
     if (u.reason === 'calendar_mismatch') out.push({ kind: 'calendar_mismatch', classId: u.classId, text: `${nameOf(u.classId)}’s calendar times don’t match`, action: 'Re-sync' });

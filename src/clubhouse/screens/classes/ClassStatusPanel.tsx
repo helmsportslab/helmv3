@@ -16,8 +16,11 @@ import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
 import { WHO_SEES_CLASSES } from './parts';
 import { NoClassTodaySheet, type NoClassChoice } from './NoClassTodaySheet';
-import { coachesSee, panelNotices, panelTop, pushesRow } from './panel-model';
-import type { ChClassStatusWrites } from './class-status-writes';
+import { InlineNotice } from '../../ui/Notices';
+import { examsOfNoClass } from './exam-form';
+import { ExamList, RemoveExamAsk, useExams } from './exams';
+import { coachesSee, panelNotices, panelTop, pushesRow, tagTerm } from './panel-model';
+import type { ChClassStatusWrites, ChExam } from './class-status-writes';
 import '../../styles/class-awareness.css';
 
 /**
@@ -36,6 +39,7 @@ export function ClassStatusPanel({
   onTagged,
   onResync,
   onFix,
+  termLabel,
 }: {
   classes: ReadonlyArray<{ id: string; code: string; name: string }>;
   writes: ChClassStatusWrites;
@@ -43,12 +47,16 @@ export function ClassStatusPanel({
   onTagged: (term: string) => void;
   onResync: (classId: string) => void;
   onFix: (classId: string) => void;
+  /** The page's own name for this term, for a coach's term name the calendar can't read. */
+  termLabel?: string;
 }) {
   const { day, status, now, refetch } = useMyClassDay();
   const clock = useChClock();
   const toast = useToast();
   const [sheet, setSheet] = useState(false);
   const [override, setOverride] = useState<boolean | null>(null);
+  const [removing, setRemoving] = useState<ChExam | null>(null);
+  const { exams, reload: reloadExams } = useExams(writes, day?.on ?? '', !!day?.term);
   const opts = useMemo(() => (day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null), [clock, day]);
 
   const share = useAction('classes.share', (on: boolean) => writes.setShare(on), (on: boolean) => ({
@@ -83,24 +91,25 @@ export function ClassStatusPanel({
   if (!day || !opts || now == null) {
     if (status === 'error') {
       return (
-        <section className="ch-ca-panel" aria-label="Class status" data-ch-code="CH-12270">
-          <p className="ch-ca-panel__state">Class status didn’t load.</p>
-          <Button data-ctl="CTL-P012-014" size="sm" onClick={() => void refetch()}>
-            Try again
-          </Button>
+        <section className="ch-ca-panel" aria-label="Class status">
+          <InlineNotice code="CH-12270" title="Class status didn’t load" body="Nothing you set has changed. Try again." onRetry={() => void refetch()} />
         </section>
       );
     }
     // Loading: nothing yet. An RPC that is not there, or a player with no team, also draws nothing.
-    return status === 'loading' || status === 'idle' ? <section className="ch-ca-panel is-loading" aria-label="Class status" aria-busy="true" /> : null;
+    return status === 'loading' || status === 'idle' ? (
+      <section className="ch-ca-panel is-loading" aria-label="Class status" aria-busy="true">
+        <span className="ch-sr-only" role="status">Loading class status</span>
+      </section>
+    ) : null;
   }
 
   const top = panelTop(day, now, opts);
-  // Until the coach sets the term there is no status to show, share or hold: one quiet line, not a panel of switches that do nothing yet.
-  if (top.kind === 'no_term') return <p className="ch-ca-quiet" data-ch-code="CH-12873">{top.text}.</p>;
-  const see = coachesSee(day, now, opts);
   const shown = override ?? day.settings.shareStatus;
-  const notices = panelNotices(day, classes);
+  const see = coachesSee(day, now, opts);
+  const tagAs = tagTerm(day.term?.label ?? '', termLabel);
+  const notices = panelNotices(day, classes, tagAs);
+  const loose = examsOfNoClass(exams, classes);
   const pushes = pushesRow(day);
   const settingsHref = rebuiltHref('/golf/dashboard/settings/notifications', 'player');
   const sendNow = async () => {
@@ -139,6 +148,29 @@ export function ClassStatusPanel({
       });
     }
   };
+
+  const shareRow = (
+    <div className="ch-ca-panel__sec">
+      <div className="ch-ca-panel__row">
+        <div>
+          <p>Share class status with coaches</p>
+          <span>
+            {top.kind !== 'no_term' && 'Coaches see the line above. '}
+            {WHO_SEES_CLASSES}
+          </span>
+        </div>
+        <Switch checked={shown} onChange={(on) => void flip(on)} label="Share class status with coaches" hideLabel busy={share.pending} />
+      </div>
+    </div>
+  );
+  // Until the coach sets the term there is no status to show or hold: one quiet line, and the one choice that can be made ahead (RD-024 I-21).
+  if (top.kind === 'no_term')
+    return (
+      <section className="ch-ca-panel" aria-label="Class status">
+        <p className="ch-ca-quiet" data-ch-code="CH-12873">{top.text}.</p>
+        {shareRow}
+      </section>
+    );
 
   const mark = async (choice: NoClassChoice) => {
     const r = await noClass.run(choice);
@@ -184,15 +216,7 @@ export function ClassStatusPanel({
         />
       </div>
 
-      <div className="ch-ca-panel__sec">
-        <div className="ch-ca-panel__row">
-          <div>
-            <p>Share class status with coaches</p>
-            <span>Coaches see the line above. {WHO_SEES_CLASSES}</span>
-          </div>
-          <Switch checked={shown} onChange={(on) => void flip(on)} label="Share class status with coaches" hideLabel busy={share.pending} />
-        </div>
-      </div>
+      {shareRow}
 
       <div className="ch-ca-panel__sec" data-ch-code="CH-12271">
         <div className="ch-ca-panel__row">
@@ -231,7 +255,7 @@ export function ClassStatusPanel({
                 busy={n.kind === 'untagged' && tag.pending}
                 onClick={() => {
                   if (n.kind === 'untagged') {
-                    const term = day.term!.label;
+                    const term = tagAs;
                     void tag.run(term).then(async (r) => {
                       if (!r.success) return;
                       onTagged(term);
@@ -247,6 +271,22 @@ export function ClassStatusPanel({
           ))}
         </ul>
       )}
+
+      {loose.length > 0 && (
+        <div className="ch-ca-panel__sec">
+          <h3>Exams not in a class listed here</h3>
+          <ExamList exams={loose} onRemove={setRemoving} />
+        </div>
+      )}
+      <RemoveExamAsk
+        exam={removing}
+        writes={writes}
+        onClose={() => setRemoving(null)}
+        onRemoved={async () => {
+          await reloadExams();
+          await refetchMyClassDay();
+        }}
+      />
 
       <NoClassTodaySheet open={sheet} onClose={() => setSheet(false)} day={day} now={now} opts={opts} pending={noClass.pending} onMark={(c) => void mark(c)} />
     </section>

@@ -136,7 +136,10 @@ function Popover(props: InClassSheetProps & { model: ReturnType<typeof sheetMode
           <h2 tabIndex={-1}>{title}</h2>
           {model && <p>{sub}</p>}
         </div>
-        <IconButton data-ctl="CTL-P012-047" icon={X} label="Close" size="sm" onClick={onClose} />
+        <IconButton data-ctl="CTL-P012-047" icon={X} label="Close" size="sm" onClick={() => {
+            onClose();
+            triggerRef.current?.querySelector<HTMLElement>('button')?.focus();
+          }} />
       </header>
       <SheetBody {...props} model={model} />
     </div>
@@ -161,7 +164,7 @@ function SheetBody({ day, status, now, opts, onRetry, onEditTerm, onBreaks, onCl
       );
     }
     return (
-      <div className="ch-ca-state is-loading" data-ch-code={waited ? 'CH-2470' : undefined}>
+      <div className="ch-ca-state is-loading" role="status" data-ch-code={waited ? 'CH-2470' : undefined}>
         {waited && (
           <>
             <Spinner size="sm" />
@@ -196,6 +199,8 @@ function SheetBody({ day, status, now, opts, onRetry, onEditTerm, onBreaks, onCl
     <div className="ch-ca-body">
       {offline && updated && <p className="ch-ca-updated" data-ch-code="CH-2970">Updated {updated}</p>}
       {model.strip && <TodayStrip strip={model.strip} />}
+      {/* The strip is a drawing, and the rows below don't hold its one answer: when everyone is free (RD-024 I-27). */}
+      {model.strip?.free && <p className="ch-sr-only">{model.strip.free.label}</p>}
       {model.empty && (
         <p className="ch-ca-empty" data-ch-code="CH-2370">
           No one has a class today.
