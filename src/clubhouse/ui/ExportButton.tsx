@@ -17,6 +17,9 @@ export class ChExportReadError extends Error {
   }
 }
 
+/** Longer than a double tap, shorter than anyone waits to export again. */
+const DOUBLE_TAP_MS = 600;
+
 /**
  * Launch readiness F-02: the one Export key. It builds the file at the press (`file`, which may read the server), then
  * hands it over through `lib/csv.ts`: the share sheet on a phone, a download anywhere else. A secondary key, so the press
@@ -60,14 +63,18 @@ export function ExportButton({
   // Two presses in one moment (before React has drawn the busy key) still build and save one file (audit 2026-12-03, B7).
   const running = useRef(false);
 
+  // A small file is out before a double tap's second press lands, so the key rests a moment after a save.
+  const restsUntil = useRef(0);
+
   const run = async () => {
-    if (running.current) return;
+    if (running.current || Date.now() < restsUntil.current) return;
     running.current = true;
     setBusy(true);
     try {
       const f = await file();
       const how = await saveCsv(f, { share: phone });
       if (how === 'cancelled') return;
+      restsUntil.current = Date.now() + DOUBLE_TAP_MS;
       haptic('success');
       toast({ title: done(f), replace: 'ch-export' });
     } catch (err) {
