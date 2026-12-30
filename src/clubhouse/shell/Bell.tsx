@@ -184,6 +184,8 @@ export function Bell() {
   const [items, setItems] = useState<UnifiedNotificationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Try again is reading: its button says so until the feed answers.
+  const [retrying, setRetrying] = useState(false);
   const load = api.load;
 
   const close = useCallback((focus = true) => {
@@ -283,6 +285,7 @@ export function Bell() {
     load()
       .then((r) => {
         if (!live) return;
+        setRetrying(false);
         if (r && (r.success || r.ok) && r.data) {
           const next = r.data.items;
           // The same feed again keeps the same list, so a refresh that lands mid-drop re-renders nothing.
@@ -299,6 +302,7 @@ export function Bell() {
       })
       .catch((err: unknown) => {
         if (!live) return;
+        setRetrying(false);
         setFailed(true);
         chReport(err, { surface: 'shell.bell', action: 'load' });
       });
@@ -547,6 +551,12 @@ export function Bell() {
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
+  // An older list stays when its refresh fails, and says it may be behind.
+  const listStale = failed && !!items?.length;
+  const retry = () => {
+    setRetrying(true);
+    setAttempt((x) => x + 1);
+  };
   // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
   // reachable one by one, so the panel says so (Mark all read clears them).
   const listed = shown?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
@@ -658,10 +668,13 @@ export function Bell() {
                   open={open}
                   items={shown}
                   failed={listFailed}
+                  stale={listStale}
+                  retrying={retrying}
+                  expect={unread > 0 ? 'card' : 'list'}
                   olderUnread={olderUnread}
                   activeTeamId={activeTeamId}
                   markAllPending={markAll.pending}
-                  onRetry={() => setAttempt((x) => x + 1)}
+                  onRetry={retry}
                   onMarkAll={markAllNow}
                   onOpen={openItem}
                   onClear={clearItems}
@@ -716,10 +729,13 @@ export function Bell() {
                       open={open}
                       items={shown}
                       failed={listFailed}
+                      stale={listStale}
+                      retrying={retrying}
+                      expect={unread > 0 ? 'card' : 'list'}
                       olderUnread={olderUnread}
                       activeTeamId={activeTeamId}
                       markAllPending={markAll.pending}
-                      onRetry={() => setAttempt((x) => x + 1)}
+                      onRetry={retry}
                       onMarkAll={markAllNow}
                       onOpen={openItem}
                       onClear={clearItems}

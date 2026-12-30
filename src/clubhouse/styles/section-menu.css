@@ -31,7 +31,7 @@
     inset: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: var(--ch-menu-scrim);
+    background: var(--ch-page-paint);
     transform: translateX(-100%);
     transition: transform var(--ch-menu-out-dur) var(--ch-menu-out-ease);
     will-change: transform;
@@ -90,9 +90,9 @@
     margin-bottom: var(--ch-space-3);
     padding: 0 var(--ch-space-4);
     border: 0;
-    border-radius: var(--ch-radius-full);
-    background: var(--ch-menu-card);
-    box-shadow: var(--ch-menu-card-shadow);
+    border-radius: var(--ch-radius-md);
+    background: var(--ch-input-bg);
+    box-shadow: var(--ch-input-ring);
     color: var(--ch-text-secondary);
     font: var(--ch-type-callout);
     text-align: start;
@@ -110,9 +110,9 @@
     position: relative;
     display: block;
     padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
-    border-radius: var(--ch-radius-xl);
-    background: var(--ch-menu-hero-bg);
-    box-shadow: var(--ch-elevation-soft);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-feature-bg);
+    box-shadow: var(--ch-elevation-card-feature);
     color: var(--ch-menu-hero-ink);
     text-decoration: none;
   }
@@ -176,7 +176,7 @@
   }
   .ch-smenu-next__kind {
     font: var(--ch-type-footnote);
-    color: var(--ch-menu-hero-ink-2);
+    color: var(--ch-band-accent);
   }
   .ch-smenu-next__head {
     display: flex;
@@ -240,8 +240,8 @@
   }
   .ch-smenu-next__waits {
     display: flex;
-    flex-wrap: nowrap;
-    gap: var(--ch-space-2);
+    flex-wrap: wrap;
+    gap: var(--ch-space-2) var(--ch-space-1_5);
     overflow: hidden;
     margin-top: var(--ch-space-3);
     padding-top: var(--ch-space-3);
@@ -268,7 +268,7 @@
     height: 24px;
     border-radius: var(--ch-radius-full);
     background: var(--ch-menu-hero-ink);
-    color: var(--ch-menu-hero-bg);
+    color: var(--ch-feature-solid);
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-700);
   }
@@ -279,7 +279,8 @@
   /* ---------- Big tiles ---------- */
   .ch-smenu-tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* Two across, or one when large text needs the width. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(136px * var(--ch-type-scale, 1))), 1fr));
     gap: var(--ch-space-3);
     margin-top: var(--ch-space-3);
   }
@@ -290,17 +291,17 @@
     flex-direction: column;
     min-width: 0;
     min-height: 136px;
-    padding: var(--ch-space-3) var(--ch-space-2) var(--ch-space-4) var(--ch-space-3);
-    border-radius: var(--ch-radius-xl);
-    background: var(--ch-menu-card);
-    box-shadow: var(--ch-menu-card-shadow);
+    padding: var(--ch-space-4) var(--ch-space-2) var(--ch-space-4) var(--ch-space-4);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
     color: var(--ch-text-primary);
     text-decoration: none;
   }
   .ch-smenu-tile__head {
     display: flex;
     align-items: center;
-    gap: var(--ch-space-2);
+    gap: var(--ch-space-1_5);
     min-width: 0;
   }
   .ch-smenu-tile__well {
@@ -356,14 +357,31 @@
     font-weight: var(--ch-fw-600);
   }
 
+  /* The narrowest phones: the label and its line come before the chevron, and the line may take two rows. */
+  @media (max-width: 374px) {
+    .ch-smenu-tile {
+      padding-inline: var(--ch-space-3) var(--ch-space-2);
+    }
+    .ch-smenu-tile__chev {
+      display: none;
+    }
+    .ch-smenu-tile__well {
+      width: 28px;
+      height: 28px;
+    }
+    .ch-smenu-tile__line {
+      white-space: normal;
+    }
+  }
+
   /* ---------- List ---------- */
   .ch-smenu-list {
     display: block;
     overflow: hidden;
     margin-top: var(--ch-space-3);
-    border-radius: var(--ch-radius-xl);
-    background: var(--ch-menu-card);
-    box-shadow: var(--ch-menu-card-shadow);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-smenu-row {
     position: relative;

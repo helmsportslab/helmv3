@@ -477,7 +477,7 @@ function FocusCard({
         </b>
       </span>
       <div className="ch-bf-card__who">
-        <BellAvatar sender={sender} kind={item.category} size={44} />
+        <BellAvatar sender={sender} kind={item.category} size={40} />
         <span className="ch-bf-who">
           <b>{sender.name}</b>
           <span>
@@ -674,7 +674,7 @@ function FullView({
           <span className="ch-grab" />
         </div>
         <div className="ch-bf-x__head">
-          <BellAvatar sender={sender} kind={item.category} size={44} />
+          <BellAvatar sender={sender} kind={item.category} size={40} />
           <span className="ch-bf-who">
             <b>{sender.name}</b>
             <span>
@@ -702,7 +702,7 @@ function FullView({
               <Icon icon={Check} size={16} />
               Mark read
             </button>
-            <button data-ctl="CTL-P001-081" type="button" className="ch-bf-btn ch-bf-btn--quiet ch-bf-btn--keep" onClick={() => close(() => onAct('keep'))}>
+            <button data-ctl="CTL-P001-081" type="button" className="ch-bf-btn ch-bf-btn--quiet" onClick={() => close(() => onAct('keep'))}>
               <Icon icon={Clock} size={16} />
               Tomorrow
             </button>

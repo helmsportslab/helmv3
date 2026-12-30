@@ -1,11 +1,12 @@
 'use client';
 
-import { ArrowRight, BellOff, Check, Clock } from 'lucide-react';
+import { ArrowRight, Bell, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, unreadIn, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
 import { EmptyState } from '../ui/States';
-import { BellSkeleton } from './BellSkeleton';
+import { BellSkeleton, type BellShape } from './BellSkeleton';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
 import { BellAvatar } from './BellCards';
@@ -25,6 +26,8 @@ import { otherTeamOf } from './notification-team';
 export function BellBriefing({
   items,
   failed,
+  retrying = false,
+  expect = 'list',
   kept,
   olderUnread,
   activeTeamId,
@@ -38,6 +41,8 @@ export function BellBriefing({
 }: {
   items: readonly UnifiedNotificationItem[] | null;
   failed: boolean;
+  retrying?: boolean;
+  expect?: BellShape;
   kept: ReadonlySet<string>;
   olderUnread: number;
   activeTeamId: string | null;
@@ -81,14 +86,12 @@ export function BellBriefing({
 
       {failed ? (
         <div className="ch-bb__plate">
-          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={onRetry} />
+          <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={onRetry} retrying={retrying} />
         </div>
       ) : items === null ? (
-        <BellSkeleton />
+        <BellSkeleton shape={expect} />
       ) : all.length === 0 ? (
-        <div className="ch-bb__plate">
-          <EmptyState kind="first-run" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
-        </div>
+        <EmptyState size="page" next="none" icon={BellOff} code="CH-1302" title={EMPTY_COPY.feedEmpty} body="Messages, events, reminders and CoachHelm updates show up here." />
       ) : (
         <>
           {waiting.length > 0 ? (
@@ -102,9 +105,7 @@ export function BellBriefing({
                 {people.length > 0 && (
                   <span className="ch-bb__faces" aria-hidden="true">
                     {people.map(({ i, s }) => (
-                      <i key={notificationKey(i)} data-hue={s.kind === 'person' ? s.hue : undefined}>
-                        {s.kind === 'person' ? s.initials : null}
-                      </i>
+                      <Avatar key={notificationKey(i)} name={s.name} id={s.kind === 'person' ? s.id : undefined} size="sm" />
                     ))}
                   </span>
                 )}
@@ -128,17 +129,26 @@ export function BellBriefing({
                 <Icon icon={ArrowRight} size={16} />
               </span>
             </button>
+          ) : olderUnread > 0 ? (
+            // Everything listed is read, but the badge still counts more behind it: never "Nothing new".
+            <div className="ch-bb__caught" data-ch-code="CH-1307">
+              <span className="ch-bb__mk">
+                <Icon icon={Bell} size={28} />
+              </span>
+              <h3>{olderUnread} older unread</h3>
+              <p>{olderUnread === 1 ? 'It’s further back than this list goes. Mark all read clears it.' : 'They’re further back than this list goes. Mark all read clears them.'}</p>
+            </div>
           ) : (
             <div className="ch-bb__caught">
               <span className="ch-bb__mk">
                 <Icon icon={Check} size={28} />
               </span>
               <h3>{EMPTY_COPY.feedEmpty}</h3>
-              <p>{read.length ? 'Earlier items are below.' : 'Nothing new.'}</p>
+              <p>{keptItems.length ? 'What you kept is below.' : 'Earlier items are below.'}</p>
             </div>
           )}
 
-          {olderUnread > 0 && (
+          {waiting.length > 0 && olderUnread > 0 && (
             <p className="ch-bb__older" data-ch-code="CH-1307">
               {olderUnread} older unread {olderUnread === 1 ? 'isn’t' : 'aren’t'} listed here. Mark all read clears {olderUnread === 1 ? 'it' : 'them'}.
             </p>

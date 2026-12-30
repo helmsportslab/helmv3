@@ -6,10 +6,12 @@ import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unifi
 import { haptic } from '../lib/haptics';
 import { CH_DUR, CH_EASE_IOS, chFade } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
+import { InlineNotice } from '../ui/Notices';
 import { useToast } from '../ui/Toast';
 import { useVScroll } from '../ui/use-hscroll';
 import { BellBriefing } from './BellBriefing';
 import { BellFocus } from './BellFocus';
+import type { BellShape } from './BellSkeleton';
 import { KEPT_STORAGE_KEY, keepUntilTomorrow, liveKept, parseKept, pruneKept, type KeptMap } from './bell-briefing';
 import { notificationKey } from './notification-stacks';
 
@@ -44,6 +46,9 @@ export function BellSheet({
   open,
   items,
   failed,
+  stale = false,
+  retrying = false,
+  expect = 'list',
   olderUnread,
   activeTeamId,
   markAllPending,
@@ -56,6 +61,12 @@ export function BellSheet({
   open: boolean;
   items: UnifiedNotificationItem[] | null;
   failed: boolean;
+  /** The last refresh failed and this is the older feed: said above either view, with Try again. */
+  stale?: boolean;
+  /** Try again is reading. */
+  retrying?: boolean;
+  /** The view the badge says is coming, for the loading shape. */
+  expect?: BellShape;
   olderUnread: number;
   activeTeamId: string | null;
   markAllPending: boolean;
@@ -68,8 +79,9 @@ export function BellSheet({
 }) {
   const toast = useToast();
   const mode = useChMotionMode();
-  const [keptMap, setKeptMap] = useState<KeptMap>({});
-  useEffect(() => setKeptMap(readKept()), []);
+  // Read before the first draw (this part only ever mounts in the browser): a frame without it counted kept items as
+  // waiting, and a feed with nothing but kept items opened on the end of a run nobody made ("All clear").
+  const [keptMap, setKeptMap] = useState<KeptMap>(readKept);
   // An opened or read item, or one whose 6:00 AM has come, is no longer kept.
   useEffect(() => {
     if (!items) return;
@@ -127,6 +139,11 @@ export function BellSheet({
 
   return (
     <div className="ch-bs" data-view={view} data-glass={glass || undefined}>
+      {stale && (
+        <div className="ch-bs__stale">
+          <InlineNotice code="CH-1201" title="The latest didn’t load" body="These are from earlier." onRetry={onRetry} retrying={retrying} />
+        </div>
+      )}
       {view === 'focus' && items ? (
         <m.div key={`focus-${run}`} className="ch-bs__view" initial={enter} animate={shown}>
           <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
@@ -136,6 +153,8 @@ export function BellSheet({
           <BellBriefing
             items={items}
             failed={failed}
+            retrying={retrying}
+            expect={expect}
             kept={kept}
             olderUnread={olderUnread}
             activeTeamId={activeTeamId}

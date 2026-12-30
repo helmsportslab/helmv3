@@ -30,7 +30,7 @@ export function BellPane(props: BellSheetProps) {
               <InlineNotice code="CH-1201" title="Notifications didn’t load" body="Nothing you saved is lost." onRetry={retry} />
             </div>
           ) : (
-            <BellSkeleton />
+            <BellSkeleton shape={props.expect} />
           )}
         </div>
       </div>
