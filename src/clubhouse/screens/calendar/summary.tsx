@@ -50,7 +50,8 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
       {role === 'player' ? (
         <>
           {/* Approved design (Calendar, 2026-12-30): a player's panel is theirs. Their next event, then what needs them. */}
-          <MyNext events={events} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} />
+          {/* With the replies not loaded, whether they have accepted isn't known, so the card doesn't ask. */}
+          <MyNext events={events} now={now} viewerId={ctx.rsvpError ? null : ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} />
           {/* The replies that didn't load say so, over the overlaps, which are still known and still counted by the week's button. */}
           {ctx.rsvpError ? (
             <NeedsAttention ctx={ctx} />

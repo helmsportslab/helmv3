@@ -1,5 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { useLayoutEffect } from 'react';
@@ -85,6 +86,22 @@ describe('a player’s panel', () => {
     wrap({ ...PREVIEW_CALENDAR_PLAYER, rsvpError: true });
     expect(screen.getByRole('button', { name: /^Needs your attention · \d+$/ })).toBeTruthy();
     expect(within(q('[data-ch-attention]')!).getByRole('button', { name: /1:1 with Jonah/ })).toBeTruthy();
+  });
+
+  it('the next event’s card opens that event', async () => {
+    wrap(PREVIEW_CALENDAR_PLAYER);
+    // One heading: the card's own. Opened, the event's detail has it too.
+    expect(screen.getAllByRole('heading', { name: 'Short-game block' })).toHaveLength(1);
+    await userEvent.click(q('.ch-mynext__open')!);
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: 'Short-game block' })).toHaveLength(2));
+  });
+
+  it('with the replies not loaded, the card neither says accepted nor asks for it', () => {
+    const me = PREVIEW_CALENDAR_PLAYER.viewerPlayerId!;
+    const next = { ...PREVIEW_CALENDAR_PLAYER.events.find((e) => e.title === 'Short-game block')!, rsvpRequired: true, people: [me], rsvp: {} };
+    wrap({ ...PREVIEW_CALENDAR_PLAYER, events: [next], overlaps: [], rsvpError: true });
+    expect(q('.ch-mynext h2')!.textContent).toBe('Short-game block');
+    expect(within(q('.ch-mynext')!).queryByText(/^Accept/)).toBeNull();
   });
 });
 

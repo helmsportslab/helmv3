@@ -3967,7 +3967,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-cal[data-canopy] .ch-cal-surface {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-cal[data-canopy] .ch-wk__top {
     margin: 0;
