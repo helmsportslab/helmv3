@@ -683,9 +683,14 @@ function CalendarBody({
   // Where a step outside the loaded window is headed while its payload is on the way. The page keeps showing (and
   // labelling) the week it has; a second quick tap steps on from the target instead of asking for the same week again.
   const target = useRef<string | null>(null);
-  useEffect(() => {
+  // Followed in the render that brings the new events, never after it: a paint between the two showed the old week emptied.
+  const [followed, setFollowed] = useState({ view: data.view, anchor: data.anchor });
+  if (followed.view !== data.view || followed.anchor !== data.anchor) {
+    setFollowed({ view: data.view, anchor: data.anchor });
     setView(data.view);
     setAnchor(data.anchor);
+  }
+  useEffect(() => {
     target.current = null;
   }, [data.view, data.anchor]);
 

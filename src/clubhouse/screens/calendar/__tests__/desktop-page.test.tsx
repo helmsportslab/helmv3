@@ -1,5 +1,6 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The desktop page of the approved design (Calendar, 2026-12-30): one green masthead, 64px hours, the time now in the rail, the player's own panel. */
@@ -82,5 +83,35 @@ describe('a player’s panel', () => {
     wrap({ ...PREVIEW_CALENDAR_PLAYER, rsvpError: true });
     expect(screen.getByRole('button', { name: /^Needs your attention · \d+$/ })).toBeTruthy();
     expect(within(q('[data-ch-attention]')!).getByRole('button', { name: /1:1 with Jonah/ })).toBeTruthy();
+  });
+});
+
+/** I-22: a step past the loaded dates waits for its own events; they arrived one paint before the date did, so the week
+    being left showed empty for a frame and the slide carried that empty week off. */
+describe('a step outside the loaded dates', () => {
+  it('shows the new week and its events in one paint, as a step inside them does', () => {
+    const painted: string[] = [];
+    function Probe({ data }: { data: ChCalendarData }) {
+      useLayoutEffect(() => {
+        painted.push(q('.ch-cal-title')!.textContent ?? '');
+      }, [data]);
+      return null;
+    }
+    const page = (data: ChCalendarData) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <Calendar data={data} />
+            <Probe data={data} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(page(PREVIEW_CALENDAR));
+    rerender(page({ ...PREVIEW_CALENDAR, anchor: '2027-02-10', range: { from: '2027-01-24', to: '2027-03-20' }, events: [] }));
+    expect(painted[0]).toMatch(/Oct 11/);
+    expect(painted[1]).toMatch(/Feb 7/);
+    // Both are there for the slide: the week leaving and the one arriving.
+    expect(document.querySelectorAll('.ch-swap .ch-swap .ch-swap__item').length).toBe(2);
   });
 });
