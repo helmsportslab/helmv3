@@ -20,7 +20,7 @@ import { chTrail } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { ClosingMoves } from './ClosingMoves';
-import { formText, placesSplit, plural, stageNoteText, STATE_LABEL } from './model';
+import { STAGES, formText, placesSplit, plural, stageNoteText, STATE_LABEL } from './model';
 import { ToPar } from './parts';
 import { useStepBack } from './return-state';
 import { LIVE_SELECTION_WRITES, startSelecting, type ChQSelectionWrites } from './writes';
@@ -34,7 +34,6 @@ const LIST = '/golf/dashboard/qualifiers';
 
 /** Where the selection stands, as the coach reads it. */
 const STAGE: Record<ChQSelectionData['selectionState'], 0 | 1 | 2> = { open: 0, scoring: 0, closed: 1, selected: 2 };
-const STAGES = ['Standings', 'Coach’s picks', 'Squad confirmed'] as const;
 
 /**
  * Manage selections (the v2 detail's "Manage selections", coach only): who
@@ -281,7 +280,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
       <div className="ch-qf-back" onClickCapture={back.onClickCapture}>
         <BackLink data-ctl="CTL-P009-041" href={detailHref}>Qualifier</BackLink>
       </div>
-      <header className="ch-qf-head" data-canopy-head="tight">
+      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
         <div>
           <span className="ch-qf-eyebrow">Manage selections</span>
           <LargeTitle>{data.name}</LargeTitle>

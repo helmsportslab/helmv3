@@ -13,7 +13,6 @@ import type { QualifierDetail } from '../screens/qualifiers/QualifierDetail';
 import type { QualifierForm } from '../screens/qualifiers/QualifierForm';
 import type { QualifierSelection } from '../screens/qualifiers/QualifierSelection';
 import { BackToList } from '../screens/qualifiers/BackToList';
-import { RefreshNotice } from '../ui/RefreshNotice';
 import { EmptyState } from '../ui/States';
 import { Button } from '../ui/Button';
 import { resolveClubhouseTeam } from './team';
@@ -174,9 +173,11 @@ function SelectionDidNotLoad() {
   return (
     <Frame>
       {/* This page also follows a pick or a confirm whose re-read failed, under a toast that says it was made: never "nothing has changed". */}
-      <RefreshNotice
+      <EmptyState
+        tone="danger"
+        size="page"
         code="CH-09218"
-        title="Selections didn’t load."
+        title="Selections didn’t load"
         body="They couldn’t be read, so none are shown rather than a wrong list. Anything already saved is still saved. Try again."
       />
     </Frame>

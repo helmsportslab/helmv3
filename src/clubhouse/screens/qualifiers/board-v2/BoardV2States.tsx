@@ -9,6 +9,7 @@ import { Icon } from '../../../ui/Icon';
 import { EmptyState, Skeleton } from '../../../ui/States';
 import { plural, type ChQRow } from '../model';
 import type { LiveFeedView } from '../live';
+import { ButtonWords, PanelHead, TitleWords, Words } from '../SkeletonWords';
 import { clockLabel } from '../QualifierSections';
 import { offlineBanner, offlineLabel } from './derive';
 import { PlayerChips } from './BoardV2Zones';
@@ -110,64 +111,106 @@ export function BoardV2Empty({ entrants, rows }: { entrants: number; rows: reado
 
 /**
  * STATES.md, loading: the coach's phone board in waiting, in the loaded board's own classes (the forest band with its
- * pill, name and four tiles, the coach's key, three widgets, the pace card and five cards). No spinner; the skeletons
+ * pill, name and four tiles, the coach's key, three widgets, the pace card, Insights and five cards). No spinner; the skeletons
  * are the repo's static fill (lib/motion.ts CH_BUSY), so Reduce Motion changes nothing here.
  */
 export function BoardV2Skeleton() {
   return (
     <div className="ch-qv2-skel" data-ch-qv2-skel="">
       <div className="ch-qv2-head">
-        <div className="ch-qv2-head__k">
-          <Skeleton width={64} height={24} radius={12} />
-          <Skeleton width={150} height={12} />
+        <div className="ch-qv2-head__k" aria-hidden="true">
+          <span className="ch-qv2-pill ch-skel ch-qf-words">
+            Live
+          </span>
+          <span className="ch-qv2-when ch-num">
+            <Words>Sep 22 to Oct 1</Words>
+          </span>
         </div>
-        <Skeleton width={240} height={30} radius={8} />
-        <div className="ch-qv2-tiles">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i}>
-              <Skeleton width={26} height={26} radius={8} />
-              <Skeleton width={40} height={22} radius={6} />
-              <Skeleton width={52} height={10} />
+        <TitleWords>
+          <Words>The qualifier’s name</Words>
+        </TitleWords>
+        <p className="ch-qv2-about">
+          <Words>What the coach wrote about the qualifier, in a sentence or two under its name.</Words>
+        </p>
+        <dl className="ch-qv2-tiles">
+          {['Entrants', 'Rounds each', 'Spots', 'Rounds in'].map((label) => (
+            <div key={label}>
+              <dd className="ch-qv2-tiles__icon ch-skel" aria-hidden="true" />
+              <dd className="ch-qv2-tiles__v ch-num">
+                <Words>12</Words>
+              </dd>
+              <dt>{label}</dt>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
-      <div className="ch-qfm-acts">
-        <Skeleton width="100%" height={36} radius={12} />
-      </div>
-      <div className="ch-qf-panel ch-qv2-board">
-        <div className="ch-qf-panel__head">
-          <Skeleton width={128} height={22} />
-          <Skeleton width={120} height={20} radius={10} />
+      <div className="ch-qv2-sheet">
+        <div className="ch-qfm-acts" aria-hidden="true">
+          <ButtonWords>Manage selections</ButtonWords>
         </div>
-        <div className="ch-qv2-widgets">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="ch-qv2-widget">
-              <Skeleton width={60} height={12} />
-              <Skeleton width={44} height={26} radius={6} />
-              <Skeleton width={56} height={10} />
-            </div>
-          ))}
-        </div>
-        <div className="ch-qv2-race">
-          <Skeleton width={120} height={14} />
-          <Skeleton width="100%" height={146} radius={12} />
-        </div>
-        <ol className="ch-qv2-list ch-qv2-skel__cards">
-          {Array.from({ length: 5 }, (_, i) => (
-            <li key={i} className="ch-qv2-card">
-              <span className="ch-qv2-card__btn">
-                <Skeleton width={36} height={36} radius={18} />
-                <span className="ch-qv2-card__n">
-                  <Skeleton width={140} height={15} />
-                  <Skeleton width={96} height={11} />
+        <section className="ch-qf-panel ch-qf-board ch-qv2-board">
+          <PanelHead title="Leaderboard" />
+          <ul className="ch-qv2-widgets" aria-hidden="true">
+            {Array.from({ length: 3 }, (_, i) => (
+              <li key={i} className="ch-qv2-widget">
+                <span className="ch-qv2-widget__k">
+                  <Words>Leader</Words>
                 </span>
-                <Skeleton width={36} height={22} radius={6} />
-                <span />
-              </span>
-            </li>
-          ))}
-        </ol>
+                <b className="ch-qv2-widget__v ch-num">
+                  <Words>+2</Words>
+                </b>
+                <span className="ch-qv2-widget__s">
+                  <Words>Player</Words>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="ch-qv2-race">
+            <header className="ch-qv2-race__h">
+              <b>Pace to the line</b>
+              <span>Average to par a round</span>
+            </header>
+            <Skeleton width="100%" height={176} radius={8} shape="solid" />
+          </div>
+          <section className="ch-qv2-ins-card">
+            <div className="ch-qv2-ins-card__h">
+              <b>Insights</b>
+            </div>
+            <ul className="ch-qv2-ins-list" aria-hidden="true">
+              <li className="ch-qv2-ins">
+                <Skeleton width={32} height={32} radius={8} />
+                <span className="ch-qv2-ins__t">
+                  <Words>What stands out on the board so far.</Words>
+                </span>
+              </li>
+            </ul>
+          </section>
+          <div className="ch-qv2-zones" aria-hidden="true">
+            <section className="ch-qv2-zone">
+              <div className="ch-qv2-zhead">
+                <Skeleton width={92} height={24} radius={12} />
+                <span className="ch-qv2-zcap">
+                  <Words>4 players</Words>
+                </span>
+              </div>
+              <ol className="ch-qv2-list">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <li key={i} className="ch-qv2-card">
+                    <span className="ch-qv2-card__btn">
+                      <Skeleton width={36} height={36} radius={18} />
+                      <span className="ch-qv2-card__n">
+                        <Skeleton width={140} height={15} />
+                        <Skeleton width={96} height={11} />
+                      </span>
+                      <Skeleton width={36} height={22} radius={6} />
+                      <span />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
+        </section>
       </div>
     </div>
   );

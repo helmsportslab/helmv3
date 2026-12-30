@@ -48,6 +48,11 @@ Skeletons:               QualifiersSkeleton.tsx: QualifiersSkeleton (CH-09401), 
                          The phone skeletons draw the pages' own sentences from model.ts: listLede, FORM_LEDE,
                          FORM_HELP and stageNoteText, which QualifiersList, QualifierForm and QualifierSelection
                          render too.
+                         SkeletonWords.tsx (2026-12-30) draws a word still being read as the loaded markup with a
+                         bar over it, so each height is the finished page's. The steps come from model.ts STAGES.
+State words:             model.ts stateOf, over lib/event-state.ts: Upcoming, Today, Live, Needs closing (a player:
+                         Not final yet), Finished. What it waits on ("Waiting on 11 rounds") stands beside the word.
+Course list length:      model.ts COURSES_READ (50), read by writes.ts; the picker says when a list may be cut short.
 ```
 
 ## End-to-end graph
@@ -114,7 +119,7 @@ only the write (CHANGELOG).
 
 | Path | Purpose | States |
 | --- | --- | --- |
-| `screens/qualifiers/QualifiersList.tsx` | The list: pills, search (filter and search kept by the shell's `useChSessionState`), hero, Active and Concluded cards, the player's own first | 90101, 90401 to 90403, 90605, 90606, 90615, 91904 |
+| `screens/qualifiers/QualifiersList.tsx` | The list: pills, search (filter and search kept by the shell's `useChSessionState`), hero, Active and Finished cards (a player: Past), the player's own first | 90101, 90401 to 90403, 90605, 90606, 90615, 91904 |
 | `screens/qualifiers/QualifierDetail.tsx` | One qualifier: head, facts, `Leaderboard` (scorecard tray), round-by-round, Close and Reopen, the live listener | 90102, 90302, 90303, 90404, 90407, 90603, 90604, 90607, 90608, 90609, 90616 to 90619, 91001, 91101, 91803 |
 | `screens/qualifiers/QualifierSections.tsx` | Selections, Course per round (streamed) and the stale-standings notice | 90610, 90611 |
 | `screens/qualifiers/streamed.tsx` | `Streamed` (`use()` of the loader's `secondary` inside its own `Suspense`), `SecondaryProvider`, the placeholders `CoursesSkeleton`, `CardBodySkeleton`, `NinesSkeleton`, `ParLineSkeleton` | CH-09410 |

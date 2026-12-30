@@ -17,6 +17,7 @@ import { saveQualifierRules } from '@/app/golf/actions/qualifier-rules';
 import type { QualifierRules } from '@/lib/golf/qualifier-rules';
 import { saveQualifierExemptions } from '@/app/golf/actions/qualifier-exemptions';
 import type { QualifierExemption } from '@/lib/golf/qualifier-exemptions';
+import { COURSES_READ } from './model';
 import type { ServerResult } from '../../lib/use-action';
 import { chTrail } from '../../lib/track';
 
@@ -151,7 +152,7 @@ export const LIVE_WRITES: ChQWrites = {
   setStatus: (id, status) => updateQualifierStatus(id, status),
   courses: async (query) => {
     const q = query.trim();
-    const [library, saved] = await Promise.all([listCoursesStrict({ query: q || undefined, limit: 50 }), q ? Promise.resolve([]) : getTeamSavedCourses()]);
+    const [library, saved] = await Promise.all([listCoursesStrict({ query: q || undefined, limit: COURSES_READ }), q ? Promise.resolve([]) : getTeamSavedCourses()]);
     const seen = new Set<string>();
     const out: ChQCourseOption[] = [];
     const savedIds = new Set(saved.map((s) => s.course?.id).filter(Boolean));

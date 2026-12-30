@@ -6,22 +6,20 @@ import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
+import { eventStateWord, type ChEventState } from '../../../lib/event-state';
 import { formatToPar } from '../../../lib/format';
 import { SerifText } from '../../../ui/SerifText';
-import { closedNote, isMade, plural, roundsDue, shortRange, type ChQStatus } from '../model';
+import { closedNote, isMade, plural, roundsDue, shortRange, stateOf, type ChQStatus } from '../model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { namesOf, wonBy } from './derive';
 import { useRingTween } from './motion';
 import '../../../styles/qualifier-board-v2.css';
 
-type Pill = { tone: 'live' | 'final' | 'offline' | 'upcoming'; label: string };
+type Pill = { tone: ChEventState | 'offline'; label: string };
 
-/** SPEC §1 row 1: the pill's words and tone. A qualifier past its last day and still open says so rather than Live. */
-export function pillOf(status: ChQStatus, offline: boolean, ended: boolean): Pill {
-  if (offline) return { tone: 'offline', label: 'Offline' };
-  if (status === 'completed') return { tone: 'final', label: 'Final' };
-  if (status === 'upcoming') return { tone: 'upcoming', label: 'Upcoming' };
-  return { tone: 'live', label: ended ? 'Past last day' : 'Live' };
+/** SPEC §1 row 1: the pill, in the words every screen shares (lib/event-state). This band is the coach's; Offline is the feed's word. */
+export function pillOf(state: ChEventState, offline: boolean): Pill {
+  return offline ? { tone: 'offline', label: 'Offline' } : { tone: state, label: eventStateWord(state, 'coach') };
 }
 
 /**
@@ -52,7 +50,7 @@ export function BoardV2Head({
   const closed = closedNote(coach, data.selectionState);
   const b = data.board;
   const done = status === 'completed';
-  const pill = pillOf(status, offline, ended);
+  const pill = pillOf(stateOf({ status, startDate: data.startDate, today: data.today, ended }), offline);
   const topScore = Math.max(0, data.squad - data.picks);
   const due = roundsDue(b, data.entrants, data.numRounds);
   const submitted = b?.submitted ?? 0;
@@ -81,7 +79,7 @@ export function BoardV2Head({
       <div className="ch-qv2-head__k">
         <span className="ch-qv2-pill" data-tone={pill.tone}>
           {pill.tone === 'live' && <i className="ch-qv2-dot ch-pulse" aria-hidden="true" />}
-          {pill.tone === 'final' && <Icon icon={Star} size={14} />}
+          {pill.tone === 'finished' && <Icon icon={Star} size={14} />}
           {pill.tone === 'offline' && <Icon icon={WifiOff} size={14} />}
           {pill.label}
         </span>

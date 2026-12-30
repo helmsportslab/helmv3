@@ -121,7 +121,7 @@ Every save goes through `useAction`, so these belong to the shell:
 | --- | --- | --- | --- | --- |
 | CH-09301 | The team has no qualifiers | The page empty state (v2 medallion): Coach: "No qualifiers yet" + "Set up a qualifier to rank players across counted rounds and pick your lineup." + New qualifier (v2 copy). Player: "No qualifiers yet" + "Your coach’s qualifiers show here once they’re set up." | `EmptyState` | qualifiers.test › CH-09301 |
 | CH-09302 | Search or filter matches nothing | "No qualifiers match your filters." + Clear filters | `EmptyState` | qualifiers.test › CH-09302 |
-| CH-09303 | Nothing has concluded yet | "No concluded qualifiers yet." under Concluded | `EmptyState` | qualifiers.test › CH-09303 |
+| CH-09303 | Nothing has concluded yet | "No finished qualifiers yet" under Finished (a player: "No past qualifiers yet" under Past) | `EmptyState` | qualifiers.test › CH-09303 |
 | CH-09304 | No round is in yet | "Awaiting first round." + "7 players entered. Standings appear once a player submits a round." | `EmptyState` | qualifiers.test › CH-09304 |
 | CH-09305 | The roster has no active players (form) | Over the form, before any field: "No active players on the roster." + "A qualifier needs at least one entrant, so Create waits until players join." + Invite players (Roster's invite sheet). Create (and the phone bar's) is off; the Players head reads "Nobody to enter yet", never "0 of 0" | `EmptyState` | qualifiers.test › CH-09305 |
 | CH-09308 | A round has no hole-by-hole card | "No hole-by-hole card for this round. Only the total was recorded." | `Scorecard` | qualifiers.test › CH-09308 |
@@ -153,7 +153,7 @@ Every save goes through `useAction`, so these belong to the shell:
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-09501 | Close qualifier | "Close this qualifier?" + "Players won’t be able to start a round in Pinehurst qualifier until you reopen it. Rounds already started can still be sent in. It moves to Concluded." Keep it open / Close qualifier. "What changes" names who gains, loses or ties for a place on score, when anyone does | `Modal` | qualifiers.test › CH-09501 |
+| CH-09501 | Close qualifier | "Close this qualifier?" + "Players won’t be able to start a round in Pinehurst qualifier until you reopen it. Rounds already started can still be sent in. It moves to Finished." Keep it open / Close qualifier. "What changes" names who gains, loses or ties for a place on score, when anyone does | `Modal` | qualifiers.test › CH-09501 |
 | CH-09502 | Cancel or Back with unsaved changes in the form | "Discard your changes?" Keep editing / Discard | `Modal` | qualifiers.test › CH-09502 |
 | CH-09503 | Start selecting | "Start selecting?" + "Coach’s picks open. This step can’t be undone. The standings keep updating, and the places on score are set when you confirm the squad." Not yet / Start selecting. "What changes" names who gains, loses or ties for a place on score, when anyone does | `Modal` | qualifiers.test › CH-09503 |
 | CH-09504 | Remove a coach's pick | "Remove Ava Chen as a pick?" + "Their reason is removed with them. You can pick them again." Keep them / Remove | `Modal` | qualifiers.test › CH-09504 |

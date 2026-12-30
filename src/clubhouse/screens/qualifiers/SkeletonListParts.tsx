@@ -1,39 +1,93 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useClubhouseRole } from '../../shell/context';
 import { Skeleton } from '../../ui/States';
+import { ButtonWords, Words } from './SkeletonWords';
 import { listLede } from './model';
 
-// The list skeleton's parts that depend on who reads it (the shell's role, as SkeletonCoachActions). Without a role (a
-// test, the preview's coach) they draw the coach's list.
+// The skeletons' parts that depend on who reads them (the shell's role, as SkeletonCoachActions). Without a role (a
+// test, the preview's coach) they draw the coach's.
 
-/** Create qualifier's place: a coach's head has it. A player's has none, so on the phone nothing is held for it. */
-export function SkeletonListAction() {
-  const player = useClubhouseRole() === 'player';
-  const bar = <Skeleton width={160} height={38} radius={10} />;
-  // The desktop head keeps its shape for everyone, as before; only the phone drops a player's.
-  return player ? <span className="ch-qf-skel-desk">{bar}</span> : bar;
-}
-
-/**
- * The phone lede: the reader's own sentence drawn as a bar under each of its lines, so it wraps where the page's does
- * at any width.
- */
-export function SkeletonLede() {
-  const coach = useClubhouseRole() !== 'player';
+/** The line over a player's title: the team and the season, not known yet. A coach's list has none. */
+export function SkeletonListEyebrow() {
+  if (useClubhouseRole() !== 'player') return null;
   return (
-    <p className="ch-qf-skel-words" aria-hidden="true">
-      <span className="ch-skel">{listLede(coach)}</span>
-    </p>
+    <span className="ch-qf-eyebrow is-bare">
+      <Words>Team, season</Words>
+    </span>
   );
 }
 
-/** A player's own standing under a qualifier (the list's Mine line), at its loaded line's height; a coach has none. */
+/** New qualifier's place: a coach's head has it, a player's has none. */
+export function SkeletonListAction() {
+  if (useClubhouseRole() === 'player') return null;
+  return (
+    <div className="ch-qf-head__act">
+      <ButtonWords>New qualifier now</ButtonWords>
+    </div>
+  );
+}
+
+/** The lede is known before the read: the reader's own sentence. */
+export function SkeletonLede() {
+  return <p>{listLede(useClubhouseRole() !== 'player')}</p>;
+}
+
+/** What the last section holds, as the loaded list names it: Finished for a coach, Past for a player. */
+export function SkeletonDoneHeading() {
+  return <h2>{useClubhouseRole() === 'player' ? 'Past' : 'Finished'}</h2>;
+}
+
+/** A player's own standing under a qualifier (the list's Mine line); a coach has none. */
 export function SkeletonMine() {
   if (useClubhouseRole() !== 'player') return null;
   return (
-    <span className="ch-qf-held ch-qf-mine" style={{ height: 16.9 }} aria-hidden="true">
-      <Skeleton width={150} height={11} />
+    <span className="ch-qf-mine ch-qf-you-line__me ch-num">
+      <span className="ch-qf-mine__v">
+        <Skeleton width={40} height={24} radius={4} />
+        <Words>You’re 3rd, 2 of 3 rounds</Words>
+      </span>
     </span>
+  );
+}
+
+/** The rail's Selections card is a coach's while a squad is still open; a player sees it only once it is confirmed. */
+export function SkeletonForCoach({ children }: { children: ReactNode }) {
+  return useClubhouseRole() === 'player' ? null : <>{children}</>;
+}
+
+/** A player's own rounds lead their qualifier; a coach's page opens on the field. */
+export function SkeletonMyRounds() {
+  if (useClubhouseRole() !== 'player') return null;
+  return (
+    <section className="ch-qf-prounds ch-scoreboard ch-qf-skel-rounds">
+      <div className="ch-qf-prounds__head">
+        <h2>Your rounds</h2>
+      </div>
+      <div className="ch-qf-prounds__big" aria-hidden="true">
+        <b className="ch-num">
+          <Words>+4</Words>
+        </b>
+        <span className="ch-num">
+          <Words>148 strokes, 2 of 3 rounds</Words>
+        </span>
+      </div>
+      <ol className="ch-qf-prounds__list" aria-hidden="true">
+        {Array.from({ length: 3 }, (_, i) => (
+          <li key={i} className="ch-qf-prounds__r">
+            <span className="ch-qf-prounds__n">R{i + 1}</span>
+            <span className="ch-qf-prounds__m">
+              <b>
+                <Words>The course</Words>
+              </b>
+              <small>
+                <Words>Sep 22</Words>
+              </small>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

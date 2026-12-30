@@ -109,7 +109,7 @@ export function QualifierDetail({
     version: fresh,
     updatedAt: forcedFeed?.updatedAt,
     refresh: liveFeed.refresh,
-    // P009-D3: still open after its last day reads "Waiting on n rounds" (or "Past last day"), never Live.
+    // P009-D3: still open after its last day needs closing, and is never Live.
     ended: endedLive({ status, endDate: data.endDate, startDate: data.startDate, today: data.today, entrants: data.entrants, numRounds: data.numRounds, submitted: data.board?.submitted ?? null, owed: data.board?.owed ?? null }),
   };
 
@@ -167,7 +167,7 @@ export function QualifierDetail({
       width={460}
       icon={Lock}
       title="Close this qualifier?"
-      description={`${short.length ? `${short.join('. ')}. ` : ''}Players won’t be able to start a round in ${data.name} until you reopen it. Rounds already started can still be sent in. It moves to Concluded.`}
+      description={`${short.length ? `${short.join('. ')}. ` : ''}Players won’t be able to start a round in ${data.name} until you reopen it. Rounds already started can still be sent in. It moves to Finished.`}
       footer={
         <>
           <Button data-ctl="CTL-P009-009" variant="ghost" onClick={() => setConfirmClose(false)}>
@@ -227,12 +227,12 @@ export function QualifierDetail({
         <div className="ch-qf-back" onClickCapture={back.onClickCapture}>
           <BackLink data-ctl="CTL-P009-011" href={LIST_HREF}>Qualifiers</BackLink>
         </div>
-        <header className="ch-qf-head" data-canopy-head="tight">
+        <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
           <div>
             <span className="ch-qf-eyebrow">
               {/* L6 (motion audit 2026-12-03): a close, reopen or the last card in lands on the status with the changed-wash. */}
               <span className="ch-qf-wash" data-changed={statusWashed || undefined}>
-                <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
+                <StatusPill status={status} startDate={data.startDate} today={data.today} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
               </span>
               <span>Qualifier</span>
             </span>

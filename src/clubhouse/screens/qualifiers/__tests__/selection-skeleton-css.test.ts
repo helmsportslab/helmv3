@@ -1,6 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { QualifierSelectionSkeleton } from '../QualifiersSkeleton';
 
 const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/qualifiers.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -33,12 +36,18 @@ describe('Manage selections while it loads, on a phone', () => {
     const p = sheet.phone;
     // Loaded, the phone names only the step you are on.
     expect(p).toMatch(/\.ch-qfs-steps li:not\(\.is-now\) \.ch-qfs-steps__l\s*\{[^}]*clip-path/);
-    // Loading, only the first step keeps its name bar: three bars wrapped the strip to two rows (76 against 36).
-    expect(p).toMatch(/\.ch-qfs\[aria-busy='true'\] \.ch-qfs-steps li:not\(:first-child\) > \.ch-skel:last-child\s*\{\s*display:\s*none;/);
+    // Loading draws the same steps on the same classes, the first one current, so that rule hides the other two names there
+    // too: three names wrapped the strip to two rows (76 against 36).
+    const strip = /<ol class="ch-qfs-steps".*?<\/ol>/.exec(renderToStaticMarkup(createElement(QualifierSelectionSkeleton)))![0];
+    const steps = strip.split('<li').slice(1);
+    expect(steps.map((li) => li.startsWith(' class="is-now"'))).toEqual([true, false, false]);
+    expect(steps.map((li) => /<span class="ch-qfs-steps__l">([^<]*)</.exec(li)?.[1])).toEqual(['Standings', 'Coach’s picks', 'Squad confirmed']);
+    // Nothing in the sheet draws a loading step any other way.
+    expect(css).not.toMatch(/aria-busy[^{]*\.ch-qfs-steps/);
   });
 
-  it('a desk keeps a name bar on each step, as its loaded strip names all three', () => {
-    expect(sheet.rest).not.toMatch(/\.ch-qfs\[aria-busy='true'\] \.ch-qfs-steps li:not\(:first-child\) > \.ch-skel:last-child/);
+  it('a desk keeps a name on each step, as its loaded strip names all three', () => {
+    expect(sheet.rest).not.toMatch(/\.ch-qfs-steps li:not\(\.is-now\) \.ch-qfs-steps__l/);
   });
 });
 
