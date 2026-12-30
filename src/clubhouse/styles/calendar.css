@@ -5511,6 +5511,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal .ch-wk__head {
     background: none;
   }
+  /* The app's print rule drops buttons; this one is the sheet's title. */
+  .ch-cal .ch-cal-title {
+    display: flex !important;
+  }
+  .ch-cal .ch-cal-title > svg {
+    display: none;
+  }
   [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1,
   .ch-cal :is(.ch-cal-title, .ch-cal-title__yr, .ch-cal-head .ch-cal-sub, .ch-wk__d, .ch-wk__n) {
     color: var(--ch-text-primary);

@@ -1,5 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -113,5 +115,15 @@ describe('a step outside the loaded dates', () => {
     expect(painted[1]).toMatch(/Feb 7/);
     // Both are there for the slide: the week leaving and the one arriving.
     expect(document.querySelectorAll('.ch-swap .ch-swap .ch-swap__item').length).toBe(2);
+  });
+});
+
+/** Print week: the app's print rule drops every button, and the week's dates are the button that opens the date picker, so the sheet had day numbers and no month. */
+describe('the printed week', () => {
+  it('keeps its dates, in ink', () => {
+    const css = readFileSync(join(import.meta.dirname, '../../../styles/calendar.css'), 'utf8');
+    const print = css.slice(css.lastIndexOf('@media print {'));
+    expect(print).toMatch(/\.ch-cal \.ch-cal-title \{\s*display: flex !important;/);
+    expect(print).toMatch(/\.ch-cal-title h1,[\s\S]*?color: var\(--ch-text-primary\);/);
   });
 });
