@@ -42,7 +42,9 @@ import {
   CALENDAR_KINDS,
   errorWithCalendarLink,
   expectErrorClean,
+  expectLogClean,
   expectTraceClean,
+  logWithCalendarLink,
   ordinaryTrace,
   traceWithCalendarLink,
 } from '@/test/observability/calendar-link-events';
@@ -143,6 +145,17 @@ describe('instrumentation privacy sentinel (server) — scrubPii / beforeSendMet
         expect(beforeSendTransaction!(ordinaryTrace())).toEqual(ordinaryTrace());
         const out = beforeSend!({ message: 'Failed for a@example.com', request: { url: 'https://helm.app/golf/dashboard' } });
         expect(out).toMatchObject({ message: 'Failed for a***@example.com', request: { url: 'https://helm.app/golf/dashboard' } });
+      });
+
+      it.each(CALENDAR_KINDS)('beforeSendLog removes a private %s calendar link from the text and every attribute', async (kind) => {
+        const { beforeSendLog } = await initOptionsForRuntime(runtime);
+        expectLogClean(beforeSendLog!(logWithCalendarLink(kind)), kind);
+      });
+
+      it('beforeSendLog leaves an ordinary line as it was', async () => {
+        const { beforeSendLog } = await initOptionsForRuntime(runtime);
+        const log = { level: 'info', message: 'GET /golf/dashboard 200', severityNumber: 9, attributes: { path: '/golf/dashboard', ms: 12 } };
+        expect(beforeSendLog!(log)).toEqual(log);
       });
     });
   }

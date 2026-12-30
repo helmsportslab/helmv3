@@ -200,4 +200,11 @@ describe('enforceLogAttributeAllowlist (beforeSendLog second line of defence)', 
     expect(() => { out = enforceLogAttributeAllowlist(hostile); }).not.toThrow();
     expect(out!.attributes).toEqual({});
   });
+
+  it('withholds the text too when the link cleaner fails', () => {
+    const nested = { get bad(): string { throw new Error('boom'); } };
+    const out = enforceLogAttributeAllowlist({ level: 'warn' as const, message: 'some text' as unknown, attributes: { nested } });
+    expect(out.message).toBe('[withheld: this log could not be cleaned]');
+    expect(out.attributes).toEqual({});
+  });
 });
