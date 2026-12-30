@@ -24,6 +24,37 @@ function Dots({ dots, lead }: { dots: string[]; lead: string | undefined }) {
   );
 }
 
+/** The four largest kinds as rows of their own, each one tap from the place it is answered; the list holds the rest. */
+function Kinds({ model }: { model: QueueTileModel }) {
+  const top = model.kinds.slice(0, 4);
+  return (
+    <>
+      <span className="ch-h-kinds__bar" aria-hidden="true">
+        {top.flatMap((k, n) => Array.from({ length: Math.min(k.count, 12) }, (_, i) => <i key={`${k.key}${i}`} data-kind={n} />))}
+      </span>
+      <ul className="ch-h-kinds">
+        {top.map((k, n) => (
+          <li key={k.key}>
+            <span className="ch-h-kinds__key" data-kind={n} aria-hidden="true" />
+            {k.href ? (
+              <Link data-ctl="CTL-P002-111" prefetch={false} href={k.href} className="ch-h-kinds__row" title={k.title} onClick={() => chTrail('home open waiting kind')}>
+                <span className="ch-num">{k.text}</span>
+                {k.sub && <small>{k.sub}</small>}
+                <Icon icon={ChevronRight} size={16} />
+              </Link>
+            ) : (
+              <span className="ch-h-kinds__row">
+                <span className="ch-num">{k.text}</span>
+                {k.sub && <small>{k.sub}</small>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** The empty card's outline: a large 0 in tertiary ink over three hollow dots. */
 function OutlineZero() {
   return (
@@ -84,17 +115,23 @@ export function QueueTile({
     <>
       <HomeTile {...base} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`} ctl={who === 'coach' ? 'CTL-P002-008' : 'CTL-P002-002'}>
         <p className="ch-h-total ch-num">{model.total}</p>
-        <Dots dots={model.dots} lead={lead} />
-        {model.first ? (
-          <>
-            <p className="ch-h-qline">{model.first.title}</p>
-            <p className="ch-h-qline is-quiet ch-num">
-              {t(model.first.note)}
-              {model.first.more > 0 && ` · and ${model.first.more} more`}
-            </p>
-          </>
+        {who === 'coach' ? (
+          <Kinds model={model} />
         ) : (
-          model.line && <p className="ch-h-qline ch-num">{model.line}</p>
+          <>
+            <Dots dots={model.dots} lead={lead} />
+            {model.first ? (
+              <>
+                <p className="ch-h-qline">{model.first.title}</p>
+                <p className="ch-h-qline is-quiet ch-num">
+                  {t(model.first.note)}
+                  {model.first.more > 0 && ` · and ${model.first.more} more`}
+                </p>
+              </>
+            ) : (
+              model.line && <p className="ch-h-qline ch-num">{model.line}</p>
+            )}
+          </>
         )}
         {model.partial && (
           <p className="ch-h-qline is-quiet" data-ch-code="CH-2220">
@@ -110,7 +147,10 @@ export function QueueTile({
                 {k.href ? (
                   <Link data-ctl="CTL-P002-097" prefetch={false} href={k.href} className="ch-h-qsheet__row" title={k.title} onClick={() => chTrail('home open waiting kind')}>
                     <span className="ch-h-qsheet__n ch-num">{k.count}</span>
-                    <span className="ch-h-qsheet__t">{k.text.replace(/^\d+ /, '')}{k.sub ? <small> · {k.sub}</small> : null}</span>
+                    <span className="ch-h-qsheet__t">
+                      {k.text.replace(/^\d+ /, '')}
+                      {k.sub ? <small> · {k.sub}</small> : null}
+                    </span>
                     <Icon icon={ChevronRight} size={18} />
                   </Link>
                 ) : null}

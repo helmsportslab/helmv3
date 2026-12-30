@@ -2609,6 +2609,14 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-type-ask-button: 650 calc(16 * var(--ch-type-k-read))/1.2 var(--ch-font-sans);
   --ch-track-ask-greeting: -0.025em;
   --ch-track-ask-headline: -0.015em;
+  /* Coach Home's display figures: the dial's clock and count, a card's one number, the greeting. */
+  --ch-type-home-clock: 500 calc(84 * var(--ch-type-k))/calc(100 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-count: 500 calc(64 * var(--ch-type-k))/calc(96 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-figure: 500 calc(60 * var(--ch-type-k))/1 var(--ch-font-sans);
+  --ch-type-home-greeting: 400 calc(34 * var(--ch-type-k))/calc(40 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-home-greeting-desk: 500 calc(44 * var(--ch-type-k))/calc(48 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-track-home-clock: -0.055em;
+  --ch-track-home-figure: -0.045em;
   --ch-track-ask-figure: -0.03em;
   --ch-track-ask-stat: -0.045em;
   /* Ask's own sizes (RD-010, the Build Doc's values), where a rule changes a role's size and keeps its weight and leading. */

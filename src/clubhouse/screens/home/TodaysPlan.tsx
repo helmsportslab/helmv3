@@ -67,10 +67,13 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
       <div className="ch-h-plan__bar" {...(outline ? { 'aria-hidden': true } : { role: 'img', 'aria-label': stripLabel(blocks) })}>
         {blocks.map((b) => (
           <i key={b.key} className="ch-h-plan__seg" data-state={b.state} style={{ flexGrow: b.min }}>
-            {b.fits && (
+            {(b.fits || b.short) && (
               <>
-                <span>{b.name}</span>
-                <small>{b.min} min</small>
+                <span className={b.fits ? undefined : 'is-short'}>{b.fits ? b.name : b.short}</span>
+                <small>
+                  {b.min}
+                  <span> min</span>
+                </small>
               </>
             )}
           </i>
@@ -100,7 +103,17 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
 const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: '', fits: false, state: 'later' }));
 
 /** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
-export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: { view: TodaysPlanView; who: Who; /** Two or more cards failed: this one keeps its title and says "Didn’t load" (C-7). */ quiet?: boolean; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
+export function TodaysPlanCard({
+  view,
+  who,
+  withAction = true,
+  quiet = false,
+}: {
+  view: TodaysPlanView;
+  who: Who;
+  /** Two or more cards failed: this one keeps its title and says "Didn’t load" (C-7). */ quiet?: boolean;
+  /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean;
+}) {
   if (view.kind === 'hidden') return null;
   if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet={quiet} />;
   if (view.kind === 'none') {
@@ -196,6 +209,9 @@ export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: 
     );
   }
   const detail = [view.place, view.minutes ? `${view.minutes} min` : ''].filter(Boolean).join(' · ');
+  /* A block with most of the strip says its own name, so the line above it would only repeat it. */
+  const total = view.blocks.reduce((n, b) => n + b.min, 0);
+  const named = view.blocks.some((b) => b.name === view.label && b.min >= total / 3);
   return (
     <HomeTile data-ctl="CTL-P002-103" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan" ctl="CTL-P002-110">
       <div className="ch-h-plan__head">
@@ -207,7 +223,7 @@ export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: 
       </div>
       {view.blocks.length > 0 && (
         <>
-          {view.label && <p className="ch-h-plan__label">{view.label}</p>}
+          {view.label && !named && <p className="ch-h-plan__label">{view.label}</p>}
           <PlanStrip blocks={view.blocks} ends={view.ends} />
         </>
       )}

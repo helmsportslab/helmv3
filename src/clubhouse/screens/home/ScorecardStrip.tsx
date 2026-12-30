@@ -18,11 +18,11 @@ export interface StripHole {
   score: number | null;
 }
 
-type Mark = ScoreKind | 'par' | 'open';
+export type Mark = ScoreKind | 'par' | 'open';
 
-const markOf = (h: StripHole): Mark => (h.score == null || h.par == null ? 'open' : scoreKind(h.score, h.par) || 'par');
+export const markOf = (h: StripHole): Mark => (h.score == null || h.par == null ? 'open' : scoreKind(h.score, h.par) || 'par');
 
-const total = (list: readonly StripHole[]): number | null => (list.length > 0 && list.every((h) => h.score != null) ? list.reduce((s, h) => s + (h.score as number), 0) : null);
+export const total = (list: readonly StripHole[]): number | null => (list.length > 0 && list.every((h) => h.score != null) ? list.reduce((s, h) => s + (h.score as number), 0) : null);
 
 const COUNT_WORD: Record<'eagle' | 'birdie' | 'bogey' | 'double', [string, string]> = {
   eagle: ['eagle', 'eagles'],

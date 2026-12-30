@@ -166,12 +166,14 @@ describe('Skeletons draw the loaded page\'s lines', () => {
   it('Home: a coach\'s head is followed by the tile board the loaded desk page draws (CoachHome, RD-002), never the retired sheet, form band or leaderboard, and its Up next card has its coin row and Nudge pill; a player\'s has neither, nor the brief (review 2026-10-18)', () => {
     const coach = render(<HomeSkeleton />);
     const main = coach.container.querySelector('main')!;
+    // The coach's head and Up next share the green hero (RD-011); the board follows it.
     const order = [...main.children].map((c) => c.className.split(' ')[0]);
-    expect(order.slice(order.indexOf('ch-h-head'))).toEqual(['ch-h-head', 'ch-h-board']);
+    expect(order.slice(order.lastIndexOf('ch-h-hero'))).toEqual(['ch-h-hero', 'ch-h-board']);
+    expect([...main.querySelector(':scope > .ch-h-hero')!.children].map((c) => c.className.split(' ')[0])).toEqual(['ch-h-head', 'ch-h-lead']);
     expect(main.querySelector('.ch-h-sheet, .ch-h-form, .ch-h-legs, .ch-h-lb')).toBeNull();
-    expect(main.querySelectorAll(':scope > .ch-h-board > *')).toHaveLength(6);
+    expect(main.querySelectorAll(':scope > .ch-h-board > *')).toHaveLength(5);
     expect(main.querySelector('.ch-h-head')!.children).toHaveLength(4);
-    expect(main.querySelector(':scope > .ch-h-board .ch-h-up__f')).not.toBeNull();
+    expect(main.querySelector(':scope > .ch-h-hero .ch-h-up .is-foot')).not.toBeNull();
     coach.unmount();
     // The shell's role prop (a variable, as classes.test passes it: jsx-a11y reads a literal as an ARIA role).
     const shellRole = 'player' as const;

@@ -32,9 +32,9 @@ describe('coach Home desktop, the cuts', () => {
     expect(main.hasAttribute('data-ch-crh')).toBe(false);
     expect(main.querySelector('.ch-h-board')!.classList.contains('is-phone')).toBe(false);
     expect([...container.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
-    // Up next is the green card and leads the board; its title is the event's.
+    // Up next leads the page in the green hero, above the board; its title is the event's.
     const up = container.querySelector('[data-tile="upnext"]')!;
-    expect(container.querySelector('.ch-h-board')!.firstElementChild!.contains(up)).toBe(true);
+    expect(container.querySelector('.ch-h-hero')!.contains(up)).toBe(true);
     expect(up.textContent).toContain(next.title);
     const heads = [...container.querySelectorAll('section h2')].map((h) => h.textContent);
     expect(heads).toEqual(['Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);

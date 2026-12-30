@@ -92,7 +92,7 @@ export function WeekTile({
         mode="empty"
         visual={<OutlineWeek todayAt={at < 0 ? 0 : at} />}
         line={EMPTY_COPY.noEvents('this week')}
-        sentence={who === 'coach' ? 'Events you add show as a dot on their day.' : 'Your coach’s events show as a dot on their day.'}
+        sentence={who === 'coach' ? 'Events you add stack up on their day.' : 'Your coach’s events show as a dot on their day.'}
         action={action}
       />
     );

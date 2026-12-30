@@ -12,6 +12,7 @@ import { PREVIEW_HOME } from './fixtures';
 const PAR = [4, 4, 3, 4, 4, 3, 4, 5, 4, 4, 4, 3, 5, 4, 4, 3, 4, 5];
 const card = (diffs: number[]): ChHoleScore[] => PAR.map((par, i) => ({ n: i + 1, par, score: par + (diffs[i] ?? 0) }));
 const total = (h: ChHoleScore[]) => h.reduce((a, x) => a + (x.score ?? 0), 0);
+const toPar = (h: ChHoleScore[]) => h.reduce((a, x) => a + (x.score ?? 0) - (x.par ?? 0), 0);
 const oak = card([0, -1, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0, -1, 0, 1, 0, 0, 0]);
 const pine = card([0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0]);
 
@@ -96,8 +97,8 @@ export const PREVIEW_PLAYER_HOME: ChPlayerHome = {
     error: false,
     holesError: false,
     rounds: [
-      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(oak), toPar: total(oak) - 72, holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
-      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(pine), toPar: total(pine) - 72, holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
+      { id: 'p1', playerId: 'theo', playerName: 'Theo', meta: 'Oakmont CC · Mon, Oct 12 · Member tees', score: total(oak), toPar: toPar(oak), holes: oak, gir: '14/18', putts: 28, sg: 2.4 },
+      { id: 'p2', playerId: 'theo', playerName: 'Theo', meta: 'Pine Needles · Sun, Oct 11 · Back tees', score: total(pine), toPar: toPar(pine), holes: pine, gir: '13/18', putts: 27, sg: 3.1 },
       { id: 'p3', playerId: 'theo', playerName: 'Theo', meta: 'Finley GC · Sun, Oct 4 · Blue tees', score: 71, toPar: -1, holes: null, gir: '12/18', putts: 29, sg: 1.2 },
     ],
   },

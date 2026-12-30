@@ -3744,6 +3744,8 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   .ch-navitem__label {
     min-width: 0;
     overflow: hidden;
+    /* The row's line is 1, which cut the tail off "Messages" and "Recruiting"; the row's height is fixed, so this moves nothing. */
+    line-height: var(--ch-lead-label);
   }
   .ch-navitem__label,
   .ch-nav__head > *,
