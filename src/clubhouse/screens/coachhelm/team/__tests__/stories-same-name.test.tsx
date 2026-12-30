@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { LazyMotion, domAnimation } from 'motion/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../../__tests__/dialog-polyfill';
@@ -81,6 +83,7 @@ describe('two players who share a name', () => {
 
   it('the desktop panel opens on the player whose story it is', async () => {
     await show();
+    const coins: string[] = [];
     for (const [title, where, cls] of [
       ['Two doubles from penalties', 'Thursday at Hilltop', ['is-double', 'is-double']],
       ['Lag putts come up short', 'Tuesday at Lakeside', ['is-birdie', '']],
@@ -90,14 +93,22 @@ describe('two players who share a name', () => {
       expect(within(panel).getByText(NAME)).toBeTruthy();
       expect(panel.textContent).toContain(where);
       expect(holes(panel, '.sto-hole')).toEqual(cls);
+      coins.push(panel.querySelector('.insh')!.firstElementChild!.outerHTML);
     }
+    expect(coins[0]).not.toBe(coins[1]);
   });
 
   it('a course’s "from this week" line opens the story of the player who played there', async () => {
-    await show({ initialOpen: { kind: 'course', id: 'hill' } });
+    await show({ initialOpen: { kind: 'course', id: 'lake' } });
     const panel = document.querySelector('.insp') as HTMLElement;
-    const link = [...panel.querySelectorAll('button')].find((b) => /Thursday/.test(b.textContent ?? ''))!;
+    const link = [...panel.querySelectorAll('button')].find((b) => /Tuesday/.test(b.textContent ?? ''))!;
     act(() => link.click());
-    expect(document.querySelector('.insp')!.textContent).toContain('Two doubles from penalties');
+    expect(document.querySelector('.insp')!.textContent).toContain('Lag putts come up short');
   });
+});
+
+it('the desktop panel is solid, so the board behind it never shows through', () => {
+  const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm-team.css'), 'utf8');
+  const fills = [...css.matchAll(/^\.ch-htb \.insp(?:\.on)? \{([^}]*)\}/gm)].flatMap((m) => [...m[1]!.matchAll(/background(?:-color)?:\s*([^;]+);/g)].map((b) => b[1]));
+  expect(fills).toEqual(['var(--ch-fsheet-bg)']);
 });
