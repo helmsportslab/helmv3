@@ -161,4 +161,20 @@ describe('CAL-1 on the phone', () => {
     render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...base, events: [...run, lesson] }));
     expect(within(screen.getByRole('region', { name: 'Needs your attention' })).getByText(/Thu 10:00/)).toBeTruthy();
   });
+
+  it.each(['day', 'month', 'agenda'] as const)('%s: the line under the date is always there, with its words or empty', (view) => {
+    const line = (data: ChCalendarData) => {
+      const { container, unmount } = render(tree({ ...data, view }));
+      const at = container.querySelector(view === 'day' ? '.ch-calm-needs' : '.ch-calm-lead');
+      const words = at && [...at.querySelectorAll('.ch-calm-needs__ok')].map((x) => x.textContent).join('|');
+      unmount();
+      return words;
+    };
+    const coach = { ...PREVIEW_CALENDAR, ...base, events: [] };
+    const far = { anchor: '2027-05-04', range: { from: '2027-03-14', to: '2027-07-17' } };
+    expect(line(coach)).toBe('Nothing needs you this week');
+    expect(line({ ...PREVIEW_CALENDAR_PLAYER, ...base, range: { from: '2026-10-18', to: '2027-02-13' }, events: [] })).toBe('Nothing coming up');
+    expect(line({ ...coach, eventsError: true })).toBe('Events didn’t load');
+    expect(line({ ...coach, ...far })).toBe('');
+  });
 });

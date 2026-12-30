@@ -106,6 +106,7 @@ export function PhoneHead({
   zone,
   zoneGap,
   lead,
+  said,
 }: {
   pv: ChCalPhoneView;
   setPv: (v: ChCalPhoneView) => void;
@@ -119,6 +120,8 @@ export function PhoneHead({
   zoneGap: string | null;
   /** The coach's line or the player's next event; Day shows it under the week strip instead (`DayTop`). */
   lead?: ReactNode;
+  /** A quiet line when nothing leads, as on Day. */
+  said?: string | null;
 }) {
   const date = useRef<HTMLDivElement | null>(null);
   const title = useRef<HTMLHeadingElement | null>(null);
@@ -150,7 +153,13 @@ export function PhoneHead({
               sheet with a title, a grab and a Close (CALMORE-03, S3.5). */}
           {!!more?.length && <Menu label="More" items={more} trigger={(t) => <IconButton data-ctl="CTL-P006-023" icon={Ellipsis} label="More" className="ch-calm-more" menu={t} />} />}
         </div>
-        {pv !== 'day' && lead}
+        {/* Always there, empty when nothing can be said, so the first card never moves. */}
+        {pv !== 'day' && (
+          <div className="ch-calm-lead">
+            {lead}
+            {said && <span className="ch-calm-needs__ok">{said}</span>}
+          </div>
+        )}
       </header>
       {/* B10.4: floats at the foot while the page is away from today, and fades when it is back. */}
       <button data-ctl="CTL-P006-020" type="button" className="ch-calm-today" data-on={away ? '' : undefined} inert={!away} aria-hidden={!away || undefined} onClick={(e) => {

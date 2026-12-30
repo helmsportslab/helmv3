@@ -5278,9 +5278,20 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     margin-bottom: calc(-1 * var(--ch-space-6));
     padding-bottom: var(--ch-space-3);
   }
-  /* Nothing leads: the date keeps clear of the card that tucks up under it. */
-  .ch-calm-mast:not([data-pv='day'], :has(.ch-calm-fold:not([data-off]), .ch-calm-next)) {
-    padding-bottom: var(--ch-space-6);
+  /* The green ends in Home's rounded lip, behind the first card: Day's under its line, Month's and List's under theirs. */
+  .ch-calm-mast:not([data-pv='day']),
+  .ch-calm-needs {
+    border-radius: 0 0 var(--ch-radius-xl) var(--ch-radius-xl);
+  }
+  /* The line under the date keeps its place when it has nothing to say. */
+  .ch-calm-lead {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: 58px;
+  }
+  .ch-calm-lead > .ch-calm-needs__ok {
+    padding: 0 0 14px;
   }
   .ch-calm-mast__row {
     display: flex;
@@ -5431,16 +5442,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     font: 500 calc(13 * var(--ch-type-k)) / calc(17 * var(--ch-type-k)) var(--ch-font-sans);
     color: var(--ch-on-green-ink-meta);
   }
-  .ch-calm-mast .ch-calm-next.is-none {
-    padding: 0 0 14px;
-  }
 
   /* Day: the same line under the week strip, with the day's two arrows at its end. */
   .ch-calm-needs {
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 46px;
+    min-height: 58px;
     margin: 0 calc(-1 * var(--ch-page-x-phone));
     padding-bottom: var(--ch-space-3);
     background: var(--ch-green-800);
@@ -5536,6 +5544,16 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background-color: var(--ch-on-green-wash-16);
   }
 
+  /* Month and List: the same plain card. */
+  .ch-calm > .ch-notice {
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
+  }
+  /* A coach's List that opens on the earlier days' key: only a card tucks up behind the green's lip. */
+  .ch-calm .ch-swap__body > .ch-ag:first-child:not(:has(> .ch-ag__day:first-child)) {
+    margin-top: calc(var(--ch-space-3) + var(--ch-space-6));
+  }
   /* The day's card is the notice's card, when the events didn't load. */
   .ch-calm-page > .ch-notice {
     margin-inline: calc(-1 * var(--ch-space-4));
@@ -5726,9 +5744,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-skel .ch-calm-mast__t {
     flex: 1;
   }
-  .ch-calm-skel .ch-calm-needs {
-    min-height: 58px;
-  }
   .ch-calm-skel__week + .ch-calm-needs + .ch-calm-skel__day {
     position: relative;
   }
@@ -5769,6 +5784,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 
 /* the player's card (iPhone and desktop: outside the phone query) */
 .ch-mt { margin: var(--ch-space-3) 0 0; padding: 14px var(--ch-space-4) var(--ch-space-1); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); color: var(--ch-text-primary); }
+/* List: the days start clear of it. */
+.ch-mt:has(+ .ch-ag) { margin-bottom: var(--ch-space-6); }
 .ch-mt--note { padding: 0; background: none; box-shadow: none; }
 .ch-mt.is-quiet { padding: 14px 16px; }
 .ch-mt.is-quiet p { margin: 0; color: var(--ch-text-secondary); font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
@@ -5832,6 +5849,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-today,
   .ch-calm-skel__week + .ch-calm-needs + .ch-calm-skel__day,
   .ch-calm-notes > *,
+  .ch-calm > .ch-notice,
   .ch-mt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

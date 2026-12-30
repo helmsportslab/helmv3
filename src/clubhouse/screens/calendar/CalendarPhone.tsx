@@ -156,7 +156,7 @@ export function CalendarPhone({
           )
         }
       />
-      <PhoneHead pv={pv} setPv={setPv} anchor={anchor} away={away} goToday={goToday} more={more} zone={data.zoneLabel} zoneGap={zoneGap} lead={lead} />
+      <PhoneHead pv={pv} setPv={setPv} anchor={anchor} away={away} goToday={goToday} more={more} zone={data.zoneLabel} zoneGap={zoneGap} lead={lead} said={said} />
       {pv !== 'day' && notices}
       {data.eventsError &&
         (pv === 'day' ? (

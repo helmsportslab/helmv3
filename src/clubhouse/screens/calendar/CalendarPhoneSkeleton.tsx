@@ -97,10 +97,12 @@ export function PhoneSkeleton({ view }: { view: ChCalView }) {
           <Skeleton width={28} height={28} radius={14} />
         </div>
         {pv !== 'day' && (
-          <span className="ch-calm-attn">
-            <Skeleton width={26} height={26} radius={13} />
-            <Skeleton width={170} height={12} radius={4} />
-          </span>
+          <div className="ch-calm-lead">
+            <span className="ch-calm-attn">
+              <Skeleton width={26} height={26} radius={13} />
+              <Skeleton width={170} height={12} radius={4} />
+            </span>
+          </div>
         )}
       </div>
       <PhoneView view={view} />
