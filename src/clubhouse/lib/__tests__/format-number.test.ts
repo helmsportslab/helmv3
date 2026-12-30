@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAvg, formatDistance, formatFixed, formatHcp, formatPct, formatSG, formatSigned, formatToPar, MINUS, NO_DATA, toParWords, trueMinus } from '../format';
+import { formatAvg, formatDistance, formatFixed, formatHcp, formatPct, formatSG, formatSigned, formatToPar, MINUS, NO_DATA, partsThatAddUp, toParWords, trueMinus } from '../format';
 import { plural } from '../plural';
 
 describe('one number voice', () => {
@@ -73,5 +73,24 @@ describe('one number voice', () => {
     expect([-2, 0, 3].map((v) => toParWords(v))).toEqual(['2 under par', 'even par', '3 over par']);
     expect(toParWords(null)).toBe('no score yet');
     expect([-2, 0, 3].map((v) => toParWords(v, { short: true }))).toEqual(['2 under', 'even', '3 over']);
+  });
+});
+
+describe('parts under their total (RND-C49)', () => {
+  const shown = (total: number, parts: Record<string, number | null>) => Object.values(partsThatAddUp(total, parts)).map((v) => formatSigned(v));
+  const tenths = (xs: string[]) => xs.reduce((a, x) => a + Math.round(Number(x.replace(MINUS, '-')) * 10), 0);
+  it('add up to the total as it is printed, moving the part closest to rounding the other way', () => {
+    const four = shown(1.76, { tee: 0.44, approach: 0.44, around: 0.44, putting: 0.44 });
+    expect(tenths(four)).toBe(18);
+    expect(shown(-1.2, { tee: 0.34, approach: -1.12, around: -0.24, putting: -0.18 })).toEqual(['+0.3', `${MINUS}1.1`, `${MINUS}0.2`, `${MINUS}0.2`]);
+    // 0.26 rounds up by the most, so it is the one that steps back.
+    expect(shown(0.72, { a: 0.26, b: 0.28, c: 0.18, d: 0 })).toEqual(['+0.2', '+0.3', '+0.2', '0.0']);
+  });
+  it('leave the parts alone when one isn’t known, or they never made the total', () => {
+    const some = { a: 0.44, b: null, c: 0.44 };
+    expect(partsThatAddUp(1.32, some)).toBe(some);
+    const off = { a: 0.44, b: 0.44 };
+    expect(partsThatAddUp(3, off)).toBe(off);
+    expect(partsThatAddUp(null, off)).toBe(off);
   });
 });

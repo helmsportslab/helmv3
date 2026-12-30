@@ -46,14 +46,24 @@ describe('roundsCsv', () => {
       'Greens hit',
       'Greens',
       'In averages',
-      'Hole 1',
+      'Event',
     ]);
-    expect(f.head).toHaveLength(15 + 36);
+    expect(f.head.slice(15, 24)).toEqual(['Event', 'Event round', 'Penalties', 'Strokes gained', 'SG off the tee', 'SG approach', 'SG around green', 'SG putting', 'Hole 1']);
+    expect(f.head).toHaveLength(23 + 36);
     expect(f.head.at(-1)).toBe('Par 18');
     const row = f.rows[0]!;
     expect(row.slice(0, 15)).toEqual(['2026-10-12', 'Finley GC', 'Blue tees', 'Qualifier', 18, 74, 2, 37, 37, 31, 9, 14, 10, 18, true]);
-    expect(row.slice(15, 18)).toEqual([5, 6, 4]);
-    expect(row.slice(33, 36)).toEqual([4, 5, 4]);
+    expect(row.slice(23, 26)).toEqual([5, 6, 4]);
+    expect(row.slice(41, 44)).toEqual([4, 5, 4]);
+  });
+
+  it('carries the event and which round of it, the penalties and the five strokes gained figures (RND-C41)', () => {
+    const holes = { r1: PARS.map((par, i) => ({ n: i + 1, par, score: par, penalties: i === 3 ? 1 : i === 7 ? 2 : 0 })) };
+    const details = { r1: { event: 'Fall Invitational', eventRound: 2, sg: { total: -1.234, tee: 0.5, approach: -1.1, around: null, putting: 0 } } };
+    const f = roundsCsv({ rounds: [round({ id: 'r1' }), round({ id: 'r2' })], holes, details, team: false, name: ['rounds'] });
+    expect(f.rows[0]!.slice(15, 23)).toEqual(['Fall Invitational', 2, 3, -1.23, 0.5, -1.1, null, 0]);
+    // A round with no event, no holes and no shots leaves them empty, never 0.
+    expect(f.rows[1]!.slice(15, 23)).toEqual([undefined, undefined, null, undefined, undefined, undefined, undefined, undefined]);
   });
 
   it('adds the player first for a coach, and keeps the order it was given', () => {
@@ -76,9 +86,9 @@ describe('roundsCsv', () => {
     const total = round({ id: 't', totalOnly: true });
     const holes = { n: PARS.slice(0, 9).map((par, i) => ({ n: i + 1, par, score: par })), t: [{ n: 1, par: 4, score: 9 }] };
     const f = roundsCsv({ rounds: [nine, total], holes, team: false, name: ['rounds'] });
-    expect(f.rows[0]!.slice(15, 33)).toEqual([...PARS.slice(0, 9), ...Array(9).fill(undefined)]);
+    expect(f.rows[0]!.slice(23, 41)).toEqual([...PARS.slice(0, 9), ...Array(9).fill(undefined)]);
     expect(f.rows[0]![14]).toBe(false);
-    expect(f.rows[1]!.slice(15)).toEqual(Array(36).fill(undefined));
+    expect(f.rows[1]!.slice(23)).toEqual(Array(36).fill(undefined));
   });
 
   it('says a practice round or a round that doesn’t count isn’t in the averages', () => {

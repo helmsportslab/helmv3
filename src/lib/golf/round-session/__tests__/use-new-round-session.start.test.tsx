@@ -95,6 +95,7 @@ import {
   type NewRoundStartForm,
 } from '@/lib/golf/round-session/use-new-round-session';
 import { LEGACY_ROUND_ROUTES } from '@/lib/golf/round-session/routes';
+import { loadLatestEmergencySave } from '@/lib/utils/emergency-save';
 
 // Stable, as a real renderer's ports are.
 const ports = {
@@ -233,6 +234,21 @@ describe('start(form)', () => {
       await first;
     });
     expect(hook.result.current.step).toBe('tracking');
+  });
+
+  it('keeps the qualifier and its round on the phone copy when Save for later has no signal', async () => {
+    mocks.getNextQualifierRoundNumber.mockResolvedValue({ success: true, data: { nextRoundNumber: 2, availableRounds: [2] } });
+    const hook = render();
+    await act(async () => {
+      await hook.result.current.start(form({
+        setup: { ...form().setup, roundType: 'qualifier' },
+        qualifierId: 'qualifier-1',
+        qualifierRoundNumber: 2,
+      }));
+    });
+    mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+    await act(async () => { await hook.result.current.handleSaveForLater(); });
+    expect(loadLatestEmergencySave('player-1')?.setupData).toMatchObject({ qualifierId: 'qualifier-1', qualifierRoundNumber: 2 });
   });
 
   it('keeps a qualifier round number the form decided, and does not leave for Continue when the round it made comes back as active', async () => {

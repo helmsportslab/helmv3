@@ -28,6 +28,27 @@ export function formatSigned(value: number | null | undefined, digits = 1): stri
   return (rounded > 0 ? '+' : MINUS) + Math.abs(rounded).toFixed(digits);
 }
 
+/**
+ * Parts printed under their total, each to `digits`, made to add up to the total as printed (RND-C49): 0.44 four times under
+ * 1.76 prints 0.5, 0.5, 0.4, 0.4 under 1.8, not four 0.4s. The leftover goes a last digit at a time to the parts whose own
+ * rounding was closest to going the other way. Left as they are when a part or the total isn't known, or when the parts
+ * don't make the total to begin with.
+ */
+export function partsThatAddUp<K extends string>(total: number | null | undefined, parts: Record<K, number | null>, digits = 1): Record<K, number | null> {
+  const keys = Object.keys(parts) as K[];
+  const known = keys.flatMap((k) => (parts[k] == null || Number.isNaN(parts[k]) ? [] : [{ k, v: parts[k]! }]));
+  if (total == null || Number.isNaN(total) || !keys.length || known.length < keys.length) return parts;
+  const unit = 10 ** digits;
+  if (Math.abs(known.reduce((a, p) => a + p.v, 0) - total) * unit >= 0.5) return parts;
+  const units = (v: number) => Math.round(Number(v.toFixed(digits)) * unit);
+  const shown = known.map(({ k, v }) => ({ k, n: units(v), left: v * unit - units(v) }));
+  const short = units(total) - shown.reduce((a, p) => a + p.n, 0);
+  const step = Math.sign(short);
+  const next = [...shown].sort((a, b) => (b.left - a.left) * step).slice(0, Math.abs(short));
+  if (!next.length) return parts;
+  return { ...parts, ...Object.fromEntries(next.map((p) => [p.k, (p.n + step) / unit])) };
+}
+
 /** A change rounded to the digits it is printed at (the same rounding `formatSigned` uses), with no negative zero (DF-C-15). */
 export function printedDelta(delta: number, digits: number): number {
   const v = Number(delta.toFixed(digits));

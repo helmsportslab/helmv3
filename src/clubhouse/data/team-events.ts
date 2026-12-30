@@ -157,7 +157,7 @@ function tournamentBoard(draft: Draft, names: ReadonlyMap<string, string>): { bo
   for (const [playerId, ms] of byPlayer) {
     const rounds = ms
       .filter((m): m is Member & { round: ChTeamRound } => m.round != null)
-      .map((m, i) => ({ n: m.n ?? i + 1, roundId: m.round.id, score: m.round.score as number | null, toPar: m.round.toPar }))
+      .map((m, i) => ({ n: m.n ?? i + 1, roundId: m.round.id, score: m.round.score as number | null, toPar: m.round.toPar, holes: m.round.holes }))
       .sort((a, b) => a.n - b.n);
     const status: ChEventStatus = ms.some((m) => m.status === 'dq') ? 'dq' : ms.some((m) => m.status === 'wd') ? 'wd' : 'ok';
     const wd = ms.find((m) => m.status === status && status !== 'ok');
@@ -233,11 +233,12 @@ const OUT_STATUS = { withdrawn: 'wd', disqualified: 'dq' } as const;
 /** `show`: the players this page lists; the rest keep their places on the qualifier page and are left off here. */
 function qualifierBoard(draft: Draft, show: ReadonlySet<string> | null): { board: ChEventEntry[]; roundsPlayed: number; countBest: number | null } {
   const board = draft.board ?? listedBoard(draft);
+  const holesOf = new Map(draft.members.flatMap((m) => (m.round ? [[m.round.id, m.round.holes] as const] : [])));
   const entry = (row: ChQRow): ChEventEntry => {
     // The rounds that count, in the slot each fills (the qualifier page's own rule), so a round with no stored number is not drawn twice.
     const counted = row.rounds.filter((r) => r.total != null && r.toPar != null);
     const slots = slottedRounds(counted.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })), draft.roundsPlanned);
-    const rounds = slots.map((s) => ({ n: s.slot, roundId: counted[s.index]!.id, score: counted[s.index]!.total, toPar: counted[s.index]!.toPar })).sort((a, b) => a.n - b.n);
+    const rounds = slots.map((s) => ({ n: s.slot, roundId: counted[s.index]!.id, score: counted[s.index]!.total, toPar: counted[s.index]!.toPar, holes: holesOf.get(counted[s.index]!.id) ?? null })).sort((a, b) => a.n - b.n);
     return { playerId: row.playerId, player: row.name, rounds, total: row.total, toPar: row.toPar, status: row.out && row.out !== 'left' ? OUT_STATUS[row.out] : 'ok', wdAfterHole: null, position: row.position, tied: row.tied };
   };
   const listed = (rows: readonly ChQRow[]) => rows.filter((r) => !show || show.has(r.playerId)).map(entry);
