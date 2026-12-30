@@ -1,0 +1,111 @@
+/* Yardage book chart and table skin. Real CoachHelm parts, same markup. S = scope, wins over the per-screen sheets. */
+:root{--yb-ink:#1c1912;--yb-soft:#4a463c;--yb-line:rgb(28 25 18/.16);--yb-tick:rgb(28 25 18/.42);--yb-g:#1f6b45;--yb-gd:#0f4a2f;--yb-loss:#8a4b08;--yb-well:#ece7da;--yb-mint:#d3e3d7}
+:root[data-fw-theme='dark']{--yb-ink:#f4efe2;--yb-soft:#cfc8b7;--yb-line:rgb(237 231 216/.16);--yb-tick:rgb(237 231 216/.45);--yb-g:#6db488;--yb-gd:#9dd6b3;--yb-loss:#e6a75c;--yb-well:#232924;--yb-mint:#1f3a2b}
+:root:root:root [data-ui='clubhouse'] .ch-aks{gap:20px;color:var(--yb-ink)}
+/* head: name left, quiet words right */
+:root:root:root [data-ui='clubhouse'] .ch-aks-title{color:var(--yb-soft);gap:16px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-title>span{color:var(--yb-ink);font-size:17px;line-height:22px;font-weight:650;letter-spacing:-.012em}
+:root:root:root [data-ui='clubhouse'] .ch-aks-title>small{color:var(--yb-soft);font-size:13px;line-height:20px;font-weight:450}
+:root:root:root [data-ui='clubhouse'] :is(.ch-aks-foot,.ch-aks-mx__notes,.ch-aks-mx__notes p,.ch-aks-compass figcaption,.ch-aks-compass__foot){color:var(--yb-soft);font-size:13px;line-height:19px;font-weight:450}
+/* rows: space does the work, no rules */
+:root:root:root [data-ui='clubhouse'] .ch-aks-rows>li,:root:root:root [data-ui='clubhouse'] .ch-aks-row,:root:root:root [data-ui='clubhouse'] .ch-aks-gc__row{border:0!important;box-shadow:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-rows>li::before,:root:root:root [data-ui='clubhouse'] .ch-aks-rows>li::after{display:none}
+:root:root:root [data-ui='clubhouse'] :is(.ch-aks-rank__who,.ch-aks-dist__band,.ch-aks-sg__label,.ch-aks-season__name){color:var(--yb-ink);font-size:15px;font-weight:600;letter-spacing:-.01em}
+:root:root:root [data-ui='clubhouse'] :is(.ch-aks-rank__of,.ch-aks-dist__refs,.ch-aks-season__name small,.ch-aks-gc__label small){color:var(--yb-soft);font-size:12.5px;font-weight:450}
+:root:root:root [data-ui='clubhouse'] :is(.ch-aks-rank__val,.ch-aks-dist__val,.ch-aks-season__val,.ch-aks-gc__vals b){font-size:20px;line-height:24px;font-weight:680;letter-spacing:-.02em;color:var(--yb-ink)}
+:root:root:root [data-ui='clubhouse'] .ch-aks [data-tone='gain']:is(b,span:not(.ch-aks-bar)),:root:root:root [data-ui='clubhouse'] .ch-aks b[data-tone='gain']{color:var(--yb-g)}
+:root:root:root [data-ui='clubhouse'] .ch-aks [data-tone='loss']:is(b,span:not(.ch-aks-bar)),:root:root:root [data-ui='clubhouse'] .ch-aks b[data-tone='loss']{color:var(--yb-loss)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-rank__n{color:var(--yb-soft);font-weight:600}
+:root:root:root [data-ui='clubhouse'] .ch-aks-open{color:var(--yb-g)}
+/* the ruler: ten ticks, a line to the value, an open ring on it. Dashed line = few shots */
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar{height:18px;margin-block:4px 2px;border-radius:0;overflow:visible;--r:var(--ch-bar-ink,var(--yb-g));
+ background:linear-gradient(var(--yb-tick),var(--yb-tick)) 0 9px/100% 1px no-repeat,repeating-linear-gradient(90deg,var(--yb-tick) 0 1px,transparent 1px calc((100% - 1px)/10)) 0 9px/100% 5px no-repeat}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-tone='gain']{--r:var(--yb-g)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-tone='loss']{--r:var(--yb-loss)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-on]{--r:var(--yb-ink)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar>.ch-aks-bar__fill{top:7.5px;bottom:auto;height:4px;border:0;border-radius:2px;background:var(--r)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-hollow]>.ch-aks-bar__fill{border:0;border-radius:0;background:repeating-linear-gradient(90deg,var(--r) 0 4px,transparent 4px 7px)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar::after{content:'';position:absolute;box-sizing:border-box;top:3px;left:clamp(0px,calc(var(--ch-bar-to) - 6.5px),calc(100% - 13px));width:13px;height:13px;border-radius:50%;border:3px solid var(--r);background:var(--ch-card-bg)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-ch-grow='right']::after{left:clamp(0px,calc(var(--ch-bar-from) - 6.5px),calc(100% - 13px))}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar[data-dot]>.ch-aks-bar__fill{opacity:0}
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar__axis{inset-block:1px;border-left:1.5px solid var(--yb-ink)}
+/* the table from his screenshot */
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx{--ch-mx-rule:0 solid transparent;--ch-mx-rule-strong:0 solid transparent;--ch-mx-divider:0 solid transparent}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table :is(th,td),:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table tbody td[data-lie],:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table thead th[data-lie]{background:none;border:0;padding:0 0 26px 6px;text-align:right}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table :is(th,td):first-child{padding-left:0;text-align:left}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table thead th,:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table thead th[data-lie]{color:var(--yb-soft);font-size:12.5px;line-height:16px;font-weight:550;padding-bottom:18px;vertical-align:bottom;white-space:normal}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table :is(td,th)[data-lie='finish']{padding-left:16px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__row{color:var(--yb-ink)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__row>span,:root:root:root [data-ui='clubhouse'] .ch-aks-mx__cell b{color:var(--yb-ink);font-size:17px;line-height:22px;font-weight:680;letter-spacing:-.02em}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__row>small,:root:root:root [data-ui='clubhouse'] .ch-aks-mx__cell small{color:var(--yb-soft);font-size:12.5px;line-height:17px;font-weight:450}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__ask{text-align:right;width:100%;padding:0;background:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__cell[data-few] b{font-weight:500;color:var(--yb-soft)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx__table .ch-aks-mx__group th{background:none;color:var(--yb-ink);font-size:15px;line-height:20px;font-weight:650;padding:4px 0 16px;border:0}
+:root:root:root [data-ui='clubhouse'] .ch-aks-mx .ch-scroll{margin-bottom:-14px}
+/* line: graph paper, open rings */
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__rule{stroke:var(--yb-line);stroke-dasharray:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__rule.is-minor{opacity:.55}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__svg{overflow:visible}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__axis{fill:var(--yb-soft);font-size:12.5px;font-weight:500}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__path{stroke:var(--yb-g);stroke-width:2.5px;stroke-linejoin:round;stroke-linecap:round;fill:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__pt{fill:var(--ch-card-bg);stroke:var(--yb-g);stroke-width:2.5px;r:4.5px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__pt.is-last{fill:var(--yb-g);stroke:var(--ch-card-bg);stroke-width:3px;r:8px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__first{fill:var(--yb-soft);font-size:12.5px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__last{fill:var(--yb-ink);font-size:20px;font-weight:680;transform:translate(-4px,2px)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-ruled__mean{stroke:var(--yb-ink);stroke-width:1.5px;stroke-dasharray:2 4}
+/* season range */
+:root:root:root [data-ui='clubhouse'] .ch-aks-season__range{stroke:var(--yb-tick);stroke-width:1.5px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-season__cap{stroke:var(--yb-tick);stroke-width:1.5px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-season__mean{fill:var(--ch-card-bg);stroke:var(--yb-soft);stroke-width:2.5px;r:5px}
+:root:root:root [data-ui='clubhouse'] .is-now .ch-aks-season__mean{fill:var(--yb-g);stroke:var(--yb-g)}
+:root:root:root [data-ui='clubhouse'] .is-now .ch-aks-season__range,:root:root:root [data-ui='clubhouse'] .is-now .ch-aks-season__cap{stroke:var(--yb-g);stroke-width:2px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-season__row:not(.is-now) .ch-aks-season__val{color:var(--yb-soft);font-weight:550}
+/* bars across people */
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__label span{color:var(--yb-ink);font-size:15px;font-weight:600}
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__aside{color:var(--yb-soft);font-size:13px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__lane{height:12px;background:repeating-linear-gradient(90deg,var(--yb-tick) 0 1px,transparent 1px calc((100% - 1px)/10)) 0 100%/100% 5px no-repeat;box-shadow:inset 0 -1px var(--yb-tick)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__bar{height:7px!important;top:0!important;color:var(--yb-g);border-radius:2px;overflow:hidden;background:var(--b,var(--yb-g))}
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__bar rect{fill:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__row:not([data-quiet]) .ch-aks-gc__bar{--b:var(--yb-loss)}
+/* misses: rings of a target, the worst side filled */
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__rose{border-radius:14px;gap:0;background:radial-gradient(circle at 50% 50%,transparent 0 17%,var(--yb-line) 17% calc(17% + 1px),transparent calc(17% + 1px) 34%,var(--yb-line) 34% calc(34% + 1px),transparent calc(34% + 1px) 51%,var(--yb-line) 51% calc(51% + 1px),transparent calc(51% + 1px)),var(--yb-well);padding:8px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__dir,:root:root:root [data-ui='clubhouse'] .ch-aks-compass__rose>*{border:0!important;background:none;text-align:center;justify-items:center;align-items:center;padding:10px 4px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__bar{display:none}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__n{font-size:22px;line-height:26px;font-weight:680;color:var(--yb-ink);letter-spacing:-.02em}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__word{font-size:12.5px;color:var(--yb-soft);font-weight:500}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__share{font-size:12.5px;color:var(--yb-soft)}
+/* board and other lists of rows */
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__head{color:var(--yb-soft);font-size:12.5px;font-weight:550}
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__head>span{color:var(--yb-soft)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__row{font-variant-numeric:tabular-nums}
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__row>b.is-num{font-size:17px;font-weight:680}
+:root:root:root [data-ui='clubhouse'] .ch-aks-fig__value{font-weight:680;letter-spacing:-.03em}
+:root:root:root [data-ui='clubhouse'] .ch-aks-fig__label{color:var(--yb-ink);font-weight:600}
+:root:root:root [data-ui='clubhouse'] .ch-aks-fig__sub{color:var(--yb-soft)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-hole__label,:root:root:root [data-ui='clubhouse'] .ch-aks-hole text{fill:var(--yb-ink)}
+/* critique round */
+:root:root:root [data-ui='clubhouse'] .ch-aks-bar{--ch-bar-ink:var(--yb-g)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__rose{background:radial-gradient(circle at 50% 50%,rgb(31 107 69/.20) 0 15%,rgb(31 107 69/.12) 15.2% 30%,rgb(31 107 69/.06) 30.2% 47%,transparent 47.2%)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__dir.is-most{background:#f3dfbd;border-radius:12px}
+:root[data-fw-theme='dark']:root:root [data-ui='clubhouse'] .ch-aks-compass__dir.is-most{background:#4a3414}
+:root:root:root [data-ui='clubhouse'] .ch-aks-round>*,:root:root:root [data-ui='clubhouse'] .ch-aks-round :is(section,div,p){border-color:var(--yb-line)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-title>span{text-wrap:pretty}
+:root:root:root [data-ui='clubhouse'] .ch-aks-title>small{max-width:42%}
+@container (max-width:420px){
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__rows{--ch-aks-cols:14px minmax(0,1fr) 42px 44px 32px 30px!important}
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__head{line-height:15px;align-items:end;white-space:nowrap;font-size:12px;letter-spacing:-.02em}
+:root:root:root [data-ui='clubhouse'] .ch-aks-board__row,:root:root:root [data-ui='clubhouse'] .ch-aks-board__head{column-gap:6px}
+}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__dir.is-most .ch-aks-compass__n{color:var(--yb-loss)}
+:root:root:root [data-ui='clubhouse'] .ch-aks-round__group{border-top:1px solid var(--yb-line);padding-top:16px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-round__nines>.ch-nine+.ch-nine{border-top:1px solid var(--yb-line)}
+/* last details */
+:root:root:root [data-ui='clubhouse'] .ch-aks-gc__note{border:0;padding-left:0;font-style:normal;color:var(--yb-soft);font-size:13px}
+:root:root:root [data-ui='clubhouse'] .ch-aks-compass__rose{margin-inline:auto;width:100%}
+:root:root:root [data-ui='clubhouse'] .ch-aks-hole{margin-inline:auto}
+/* every other table and scorecard in the app: same quiet heads, same figures */
+:root:root:root [data-ui='clubhouse'] .ch-dt__head{color:var(--yb-soft);font-weight:550}
+:root:root:root [data-ui='clubhouse'] .ch-dt__sort:not(.is-on){color:var(--yb-soft)}
+:root:root:root [data-ui='clubhouse'] .ch-dt__sort.is-on{color:var(--yb-ink);font-weight:650}
+:root:root:root [data-ui='clubhouse'] .ch-dt__row{font-variant-numeric:tabular-nums}
+:root:root:root [data-ui='clubhouse'] .ch-nine thead th{color:var(--yb-soft)}
