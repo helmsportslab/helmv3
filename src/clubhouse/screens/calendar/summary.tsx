@@ -51,9 +51,14 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
         <>
           {/* Approved design (Calendar, 2026-12-30): a player's panel is theirs. Their next event, then what needs them. */}
           <MyNext events={events} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} />
-          <div data-ch-attention="">
-            <MyTasks events={events} overlaps={ctx.overlaps} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} failed={ctx.rsvpError} covered={ctx.covered} days={7} quiet="Nothing to accept in the next 7 days." />
-          </div>
+          {/* The replies that didn't load say so, over the overlaps, which are still known and still counted by the week's button. */}
+          {ctx.rsvpError ? (
+            <NeedsAttention ctx={ctx} />
+          ) : (
+            <div data-ch-attention="">
+              <MyTasks events={events} overlaps={ctx.overlaps} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} covered={ctx.covered} days={7} quiet="Nothing to accept in the next 7 days." />
+            </div>
+          )}
         </>
       ) : (
         <>

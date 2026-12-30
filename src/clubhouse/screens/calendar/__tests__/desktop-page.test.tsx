@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** The desktop page of the approved design (Calendar, 2026-12-30): one green masthead, 64px hours, the time now in the rail, the player's own panel. */
@@ -75,5 +75,12 @@ describe('a player’s panel', () => {
     expect(panel.querySelector('.ch-mynext')).not.toBeNull();
     expect(panel.querySelector('[data-ch-attention] .ch-mt')).not.toBeNull();
     expect(within(panel).queryByText(/team events? today/)).toBeNull();
+  });
+
+  // The button counts the overlaps even when the replies didn't load, so the list it goes to still has to show them.
+  it('with the replies not loaded, the overlaps the button counts are still in the list it goes to', () => {
+    wrap({ ...PREVIEW_CALENDAR_PLAYER, rsvpError: true });
+    expect(screen.getByRole('button', { name: /^Needs your attention · \d+$/ })).toBeTruthy();
+    expect(within(q('[data-ch-attention]')!).getByRole('button', { name: /1:1 with Jonah/ })).toBeTruthy();
   });
 });
