@@ -1,0 +1,180 @@
+/**
+ * Adjust a player when a save fails or answers late (30 Dec 2026): "Try again" never sends numbers the coach has since
+ * changed, and an answer that lands after the form moved on leaves the open correction, and what was typed in it, alone.
+ */
+import { LazyMotion, domAnimation } from 'motion/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../../__tests__/dialog-polyfill';
+import type { ChQCandidate, ChQSelectionData } from '../../../data/qualifiers';
+import { ToastProvider } from '../../../ui/Toast';
+import { QualifierSelection } from '../QualifierSelection';
+import type { ChQSelectionWrites } from '../writes';
+
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh, back: vi.fn() }), usePathname: () => '/golf/dashboard/qualifiers/q1/selection' }));
+beforeEach(() => refresh.mockClear());
+afterEach(cleanup);
+
+const cand = (playerId: string, name: string, slots: Array<number | null>): ChQCandidate => ({ playerId, name, rank: 1, toPar: 2, total: 146, rounds: 2, onScore: true, pick: null, selected: false, slots });
+const DATA: ChQSelectionData = {
+  id: 'q1',
+  name: 'Fall qualifier',
+  status: 'in_progress',
+  selectionState: 'closed',
+  squad: 1,
+  picks: 0,
+  candidates: [cand('bea', 'Bea Lund', [77, 79]), cand('cal', 'Cal Reed', [81, 82])],
+  numRounds: 2,
+  roundPars: [{ number: 1, par: 72, from: 'tee', course: null, teeName: null }],
+};
+type Answer = { success: boolean; error?: string; data?: { notified: boolean } };
+const LANDED: Answer = { success: true, data: { notified: true } };
+const FAILED: Answer = { success: false };
+
+function draw() {
+  const user = userEvent.setup();
+  const answers: Array<(a: Answer) => void> = [];
+  const correct = vi.fn((_id: string, _entry: { playerId: string; total: number }) => new Promise<Answer>((resolve) => answers.push(resolve)));
+  render(
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>
+        <div className="ch-root" data-ui="clubhouse">
+          <QualifierSelection data={DATA} writes={{ correct, setEntryStatus: vi.fn() } as unknown as ChQSelectionWrites} />
+        </div>
+      </ToastProvider>
+    </LazyMotion>,
+  );
+  const sheet = () => screen.getByRole('dialog', { name: 'Adjust a player' });
+  const field = (name: string) => within(sheet()).getByLabelText(name) as HTMLInputElement;
+  const strokes = async (n: string) => {
+    await user.clear(field('Strokes'));
+    await user.type(field('Strokes'), n);
+  };
+  return {
+    user,
+    correct,
+    field,
+    strokes,
+    open: async () => {
+      await user.click(screen.getByRole('button', { name: 'Adjust a player' }));
+      await screen.findByRole('dialog', { name: 'Adjust a player' });
+    },
+    save: () => user.click(within(sheet()).getByRole('button', { name: 'Save correction' })),
+    cancel: async () => {
+      await user.click(within(sheet()).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adjust a player' })).toBeNull());
+    },
+    /** The nth save answers. */
+    answer: (n: number, a: Answer) => act(async () => answers[n]!(a)),
+    tryAgain: async () => user.click(await screen.findByRole('button', { name: 'Try again' })),
+    sent: () => correct.mock.calls.map(([, e]) => [e.playerId, e.total]),
+    closed: () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adjust a player' })).toBeNull()),
+  };
+}
+type Drawn = ReturnType<typeof draw>;
+
+/** Bea's round 1 corrected to 75 and Save pressed; the answer is still out. */
+async function saveBea(d: Drawn) {
+  await d.open();
+  await d.strokes('75');
+  await d.user.type(d.field('Note'), 'Card misread');
+  await d.save();
+  expect(d.sent()).toEqual([['bea', 75]]);
+}
+
+describe('Try again after a failed save', () => {
+  it('sends the same correction when nothing has changed, and closes the sheet once it lands', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.tryAgain();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 75]]);
+    await d.answer(1, LANDED);
+    await d.closed();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('sends nothing once the numbers changed, says so, and Save sends the new ones', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.strokes('76');
+    await d.tryAgain();
+    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    expect(screen.getByText('You’ve edited it since. Check it, then save.')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75]]);
+    expect(d.field('Strokes').value).toBe('76');
+    await d.save();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
+  });
+
+  it('sends nothing for the last player once another correction is open, and leaves it as it was', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.cancel();
+    await d.open();
+    await d.user.selectOptions(d.field('Player'), 'cal');
+    await d.strokes('80');
+    await d.tryAgain();
+    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    expect(screen.getByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75]]);
+    expect(d.field('Player').value).toBe('cal');
+    expect(d.field('Strokes').value).toBe('80');
+  });
+
+  it('sends nothing when the numbers changed and the sheet was then closed', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.strokes('76');
+    await d.cancel();
+    await d.tryAgain();
+    expect(await screen.findByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75]]);
+  });
+
+  it('still sends the correction when the sheet was only closed', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.cancel();
+    await d.tryAgain();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 75]]);
+  });
+});
+
+describe('a save that lands late', () => {
+  it('leaves the next correction open with what was typed, refreshes the page, and that one can be saved', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.cancel();
+    await d.open();
+    await d.user.selectOptions(d.field('Player'), 'cal');
+    await d.strokes('80');
+    await d.user.type(d.field('Note'), 'Wrong card');
+    await d.answer(0, LANDED);
+    expect(await screen.findByText('Round 1 corrected for Bea Lund')).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+    expect(d.field('Player').value).toBe('cal');
+    expect(d.field('Strokes').value).toBe('80');
+    expect(d.field('Note').value).toBe('Wrong card');
+    await d.save();
+    expect(d.sent()).toEqual([['bea', 75], ['cal', 80]]);
+    await d.answer(1, LANDED);
+    await d.closed();
+  });
+
+  it('leaves the sheet open when the same correction was edited meanwhile', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.strokes('76');
+    await d.answer(0, LANDED);
+    expect(await screen.findByText('Round 1 corrected for Bea Lund')).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+    expect(d.field('Strokes').value).toBe('76');
+  });
+});

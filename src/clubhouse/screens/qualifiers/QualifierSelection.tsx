@@ -607,10 +607,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
           initial={adjusting || null}
           writes={writes}
           onClose={() => setAdjusting(null)}
-          onDone={() => {
-            setAdjusting(null);
-            router.refresh();
-          }}
+          onDone={() => router.refresh()}
         />
       )}
       <PickDialog
