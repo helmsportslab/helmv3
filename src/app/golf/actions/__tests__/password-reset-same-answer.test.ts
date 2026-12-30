@@ -17,10 +17,6 @@ vi.mock('@/lib/auth/rate-limit', () => ({
   formatTimeRemaining: () => '',
   checkRateLimit: async (key: string) => ({ allowed: ![...refused].some((p) => key.startsWith(p)), remaining: 1, resetAt: 0 }),
 }));
-vi.mock('@/lib/auth/supabase-rate-limit', () => ({
-  RATE_LIMITS: {},
-  checkRateLimit: async (key: string) => ({ allowed: ![...refused].some((p) => key.startsWith(p)), remaining: 1, resetAt: 0 }),
-}));
 vi.mock('@/lib/auth/send-password-reset', () => ({ sendPasswordResetEmail: async () => outcome.value }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError, logServerException: vi.fn(async () => undefined), logServerEvent: vi.fn(async () => undefined) }));
 vi.mock('@/lib/admin-logger', () => ({ logSignup: vi.fn(async () => null), logLogin: vi.fn(async () => null), logSecurityEvent: vi.fn(async () => null) }));
@@ -29,6 +25,7 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }));
 vi.mock('@/app/golf/actions/teams', () => ({ redeemStaffInvite: vi.fn() }));
 vi.mock('@/lib/analytics/posthog-server', () => ({ captureServer: vi.fn(async () => undefined) }));
 
+import { isUserInputRejection } from '@/lib/admin/observe-action-result';
 import { requestPasswordResetAction } from '../auth';
 
 const ask = () => requestPasswordResetAction('player@example.test');
@@ -59,6 +56,9 @@ describe('asking for a reset link', () => {
 
   it('says it did not send when this network has asked too often, whatever the address', async () => {
     refused.add('password-reset:ip-all:');
-    expect(await ask()).toEqual({ success: false, error: expect.stringMatching(/couldn’t send/i) });
+    const r = await ask();
+    expect(r).toEqual({ success: false, error: expect.stringMatching(/couldn’t send/i) });
+    // A limit doing its job is not an incident.
+    expect(isUserInputRejection(r.error!)).toBe(true);
   });
 });

@@ -183,6 +183,8 @@ describe('a new coach whose account could not be checked', () => {
     expect(await ask({ name: 'AuthRetryableFetchError', status: 0 })).toEqual({ kind: 'failed' });
     expect(await ask({ name: 'AuthRetryableFetchError', status: 503 })).toEqual({ kind: 'failed' });
     expect(await ask({ status: 429 })).toEqual({ kind: 'failed' });
+    expect(await ask({ name: 'AuthApiError', status: 401 })).toEqual({ kind: 'failed' });
+    expect(await ask({ name: 'AuthApiError', status: 401, code: 'bad_jwt' })).toEqual(signIn);
     expect(await ask({ name: 'AuthRefreshDiscardedError', status: 409 })).toEqual({ kind: 'failed' });
   });
 });

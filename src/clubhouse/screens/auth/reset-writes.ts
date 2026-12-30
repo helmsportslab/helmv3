@@ -91,9 +91,8 @@ export const resetWrites: ResetWrites = {
       // Every GolfHelm reset link carries a token_hash, minted on the server and sent through Resend; there is no PKCE
       // code to exchange. A tampered one is refused and lands on "expired"; one without it never gets here.
       const { data, error } = await sb.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
-      // Not reported: a spent or expired link is the expected answer here, and the page says so. A 401 is about the app's
-      // own key, not the link.
-      if (error) return isAuthRefusal(error) && error.status !== 401 ? { ok: false } : { ok: false, unchecked: true };
+      // Not reported: a spent or expired link is the expected answer here, and the page says so.
+      if (error) return isAuthRefusal(error) ? { ok: false } : { ok: false, unchecked: true };
       rememberRecovery(data?.session?.access_token);
       const email = data?.user?.email ?? data?.session?.user?.email ?? '';
       const was = before?.email ?? null;

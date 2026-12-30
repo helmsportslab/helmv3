@@ -757,8 +757,7 @@ async function requestPasswordResetActionImpl(
 
   const resetIp = resolveClientIp(await headers());
   const ipAll = await checkRateLimit(`password-reset:ip-all:${resetIp}`, PASSWORD_RESET_IP_ALL_LIMIT);
-  // Counted for this network whatever address was typed (and refused for every address when the counter can't be read), so
-  // saying nothing was sent tells nobody whether one has an account.
+  // Counted for this network whatever address was typed, so saying nothing was sent tells nobody whether one has an account.
   if (!ipAll.allowed) return RESET_NOT_SENT;
 
   // Check rate limit

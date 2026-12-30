@@ -57,6 +57,7 @@ describe('checking the link', () => {
     ['a server fault', { name: 'AuthRetryableFetchError', status: 503 }],
     ['too many tries', { status: 429, code: 'over_request_rate_limit' }],
     ['an answer nobody can read', { name: 'AuthUnknownError' }],
+    ['the app’s own key refused', { name: 'AuthApiError', status: 401 }],
   ])('CH-15293 a link that could not be checked is not called expired: %s', async (_name, error) => {
     auth.verifyOtp.mockResolvedValue({ data: { user: null, session: null }, error });
     expect(await resetWrites.verifyLink('token')).toEqual({ ok: false, unchecked: true });
@@ -111,6 +112,16 @@ describe('a reload after the link was accepted', () => {
   it('CH-15293 a session that could not be checked asks to try again, and the next try can open it', async () => {
     await accept();
     auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: 'AuthRetryableFetchError', status: 0 } });
+    expect(await resetWrites.verifyLink('')).toEqual({ ok: false, unchecked: true });
+    expect(await resetWrites.verifyLink('')).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['the session could not be refreshed', () => auth.getSession.mockResolvedValueOnce({ data: { session: null }, error: { name: 'AuthRetryableFetchError', status: 0 } })],
+    ['the app’s own key was refused', () => auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: { name: 'AuthApiError', status: 401 } })],
+  ])('CH-15293 keeps waiting for an answer when %s', async (_name, fault) => {
+    await accept();
+    fault();
     expect(await resetWrites.verifyLink('')).toEqual({ ok: false, unchecked: true });
     expect(await resetWrites.verifyLink('')).toMatchObject({ ok: true });
   });
