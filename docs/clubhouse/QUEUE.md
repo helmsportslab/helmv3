@@ -49,8 +49,8 @@ slot from "Bridge IDs and CH codes", or none.
 ### Taken by premium-ui
 
 Checked 2026-12-30: the branch is 5 commits ahead of `main` and 5 behind. It
-conflicts with `main` in `src/clubhouse/styles/roster.css` since #3231. It changes 146 files, well
-beyond the four screens in its row:
+conflicts with `main` in `src/clubhouse/styles/roster.css` since #3231.
+It changes 146 files, well beyond the four screens in its row:
 
 - **Screens:** `home`, `stats`, `practice`, `messages/thread`,
   `coachhelm/team`, `coachhelm/chat/Ask.tsx`, `calendar/Calendar.tsx`,
