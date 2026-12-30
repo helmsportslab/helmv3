@@ -154,7 +154,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
             </span>
           )}
         </form>
-        {unread && <InlineNotice code="CH-2271" title="The days already marked didn’t load" body="Nothing you saved is lost. Try again." onRetry={() => void reload()} retrying={reading} />}
+        {unread && <InlineNotice code="CH-12211" title="The days already marked didn’t load" body="Nothing you saved is lost. Try again." onRetry={() => void reload()} retrying={reading} />}
         {rows && rows.length > 0 && (
           <ul className="ch-ca-breaks" aria-label="Upcoming no-class days">
             {rows.map((b) => (

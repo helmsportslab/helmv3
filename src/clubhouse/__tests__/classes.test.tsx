@@ -496,7 +496,9 @@ describe('Classes shaping', () => {
     expect(toImportRow({ ...PREVIEW_PARSED[0]!, building: '', room: '111', location: 'Hall 1 111' })).toMatchObject({ building: '', room: '111' });
     expect(importKey('STAT 201 - X', null)).toBe('STAT 201 - X|||');
     // The same class in another term is another class.
-    expect(importKey('STAT 201 - X', 'Fall 2026')).toBe('STAT 201 - X|||Fall 2026');
+    // A term is one term however it is typed, as `sameTerm` and the database function read it.
+    expect(importKey('STAT 201 - X', 'Fall 2026')).toBe('STAT 201 - X|||fall 2026');
+    expect(importKey('STAT 201 - X', ' fall  2026 ')).toBe(importKey('STAT 201 - X', 'Fall 2026'));
     expect(importKey('STAT 201 - X', 'Fall 2026')).not.toBe(importKey('STAT 201 - X', 'Spring 2027'));
   });
 });

@@ -138,12 +138,13 @@ describe('exams', () => {
     expect(validateExam({ on: '2026-10-13', start: '', end: '', label: '' }, TERM, '2026-10-14')).toMatchObject({ code: 'CH-12173', field: 'on' });
     expect(validateExam({ on: '2026-10-14', start: '', end: '', label: '' }, TERM, '2026-10-14')).toBeNull();
   });
-  it('I-17 a list that didn’t load says so, and Try again fills it', async () => {
+  it('I-17 CH-12210 a list that didn’t load says so, and Try again fills it', async () => {
     live.day = myDay();
     const loadExams = vi.fn<ChClassStatusWrites['loadExams']>(async () => null);
     show(PREVIEW_CLASSES, {}, { loadExams });
     const sheet = within(await openStat());
     expect(await sheet.findByText('Your exams didn’t load')).toBeTruthy();
+    expect(document.querySelector('[data-ch-code="CH-12210"]')).not.toBeNull();
     loadExams.mockResolvedValue([exam('STAT 201 exam')]);
     await userEvent.click(sheet.getByRole('button', { name: 'Try again' }));
     expect(await sheet.findByRole('button', { name: /^Remove STAT 201 exam/ })).toBeTruthy();
