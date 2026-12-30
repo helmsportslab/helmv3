@@ -198,6 +198,10 @@ describe('RoundsTile as the player’s Your rounds', () => {
     show(<RoundsTile who="player" rounds={[round(1, { id: REAL, holes: null, holesRecorded: 14 }), round(2)]} fail={false} />);
     const link = within(tile('rounds')).getByRole('link', { name: /Open recap/ });
     expect(link.getAttribute('href')).toBe(`/golf/dashboard/rounds/${REAL}?from=home`);
+    // The row that opens carries the arrow; the row that opens nothing has none.
+    expect(link.querySelectorAll('svg.ch-h-rd__go')).toHaveLength(1);
+    expect(tile('rounds').querySelector('.ch-h-rd__row.is-compact')!.closest('a')).toBeNull();
+    expect(tile('rounds').querySelectorAll('.ch-h-rd__go')).toHaveLength(1);
     expect(tile('rounds').querySelector('.ch-h-strip')).toBeNull();
     expect(tile('rounds').querySelector('.ch-h-rd__note')!.textContent).toBe('14 of 18 holes recorded. Open recap to see them.');
   });
