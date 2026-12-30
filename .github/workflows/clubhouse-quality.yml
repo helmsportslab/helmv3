@@ -75,17 +75,20 @@ env:
   CH_VISUAL_BASELINES: ${{ github.workspace }}/.helm/screenshots/clubhouse/quality-baselines
 
 jobs:
-  presentation:
-    # Skip while draft, like every gated job in ci.yml (owner decision, PR
-    # throughput): a draft cannot merge, so running a 35-minute browser suite on
-    # each draft push only burns runner slots. Written so workflow_dispatch,
-    # where there is no pull_request payload, still runs.
-    # Not on a follow-up push (2026-10-21, runner slots): it runs when the PR
-    # is opened, reopened or marked ready, and on demand
-    # (`gh workflow run clubhouse-quality.yml --ref <branch>`).
-    if: github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')
+  # One browser suite per job. Until 2026-12-30 they ran one after the other in a single job, about 2 hours 20 minutes on a PR;
+  # side by side the check takes as long as its slowest part. Each job has its own runner, so its own dev server on port 3100.
+  # `presentation` at the end is the one result to read.
+  #
+  # Every job skips while the PR is a draft, like every gated job in ci.yml (owner decision, PR throughput): a draft cannot
+  # merge, so running the browser suites on each draft push only burns runner slots. Written so workflow_dispatch, where there
+  # is no pull_request payload, still runs.
+  # Not on a follow-up push (2026-10-21, runner slots): they run when the PR is opened, reopened or marked ready, and on demand
+  # (`gh workflow run clubhouse-quality.yml --ref <branch>`).
+  checks:
+    name: Clubhouse scripts, catalog and CSS
+    if: ${{ !inputs.baselines && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -93,17 +96,24 @@ jobs:
           fetch-depth: 0
       - name: Setup Node and install dependencies
         uses: ./.github/actions/setup-node-npm
-      # Browsers first: when the catalog check failed before this step, every later step ran without a browser
-      # (six nights, 3 to 8 Dec 2026).
-      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       - run: node --test scripts/clubhouse/__tests__/*.test.mjs
-        if: ${{ !inputs.baselines }}
       - name: Component catalog is current
-        if: ${{ !inputs.baselines }}
         run: npm run clubhouse:catalog -- --check
       - name: Clubhouse CSS quality
-        if: ${{ !inputs.baselines }}
         run: npm run clubhouse:css
+
+  smoke:
+    name: Clubhouse smoke
+    if: ${{ !inputs.baselines && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Require reviewed baseline source for visual mode
         if: inputs.visual
         env:
@@ -122,7 +132,6 @@ jobs:
           run-id: ${{ inputs.baseline_run_id }}
           github-token: ${{ github.token }}
       - name: Smoke normal and reduced motion in Chromium and WebKit
-        if: ${{ !inputs.baselines }}
         # A PR runs 36 smoke tests (~11 min); a dispatch defaults to full (CH_FULL=1): 148 popup and size variants,
         # ~35 min, which ran out at 25 on 2026-12-10 (runs 48492205146, 48509945468, 104 of 148 done).
         timeout-minutes: ${{ env.CH_FULL == '1' && 50 || 25 }}
@@ -130,40 +139,68 @@ jobs:
           ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts
           --project chromium-no-preference --project chromium-reduce --project webkit-no-preference --project webkit-reduce
           --output test-results/clubhouse-quality/smoke
-      # A step that runs out of time is killed before Playwright can stop the next dev it started, and that server keeps
-      # port 3100: the next step's Playwright then refuses to start ("http://127.0.0.1:3100/manifest.json is already used";
-      # reuseExistingServer is off in CI). That stopped the nightly runs on main at the pixel step, so no pixel
-      # baseline was ever uploaded and every PR skipped its pixel comparison. Each later step that starts a server frees it first.
-      - name: Free the dev server port (presentation gate)
-        if: ${{ !cancelled() && !inputs.visual && !inputs.baselines }}
-        run: |
-          pkill -f 'next dev --webpack --hostname 127.0.0.1 --port 3100' || true
-          for pid in $(ss -ltnpH 'sport = :3100' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do echo "Stopping $pid, left on port 3100 by an earlier step."; kill "$pid" || true; done
-          for _ in $(seq 1 20); do [ -z "$(ss -ltnH 'sport = :3100')" ] && exit 0; sleep 0.5; done
-          echo 'Port 3100 is still taken.'; exit 1
+      - name: Upload screenshots, reports and failure traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: clubhouse-quality-evidence-smoke
+          path: |
+            test-results/clubhouse-quality/
+            playwright-report/clubhouse-quality/
+          if-no-files-found: warn
+          retention-days: 14
+
+  gate:
+    name: Clubhouse presentation gate (${{ matrix.size }})
+    if: ${{ !inputs.baselines && !inputs.visual && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [phone, desktop]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       # Boxes leaving their card, clipped text, nested cards, small type and targets, contrast, page edge: at 390x844 in WebKit and
       # 1440x900 in Chromium, light and dark, on stress fixtures. A known failure is marked with its bug and must keep failing until fixed.
-      # Each step keeps its own output folder: Playwright empties its output folder when it starts, so a shared one kept
-      # only the last step's evidence. The gate runs even when the smoke fails (it is a separate question).
       - name: Presentation gate
-        if: ${{ !cancelled() && !inputs.visual && !inputs.baselines }}
         # 144 page loads at about 10 s, and each failing case restarts its worker and loads its page again. With ~70 red
         # cases the 1,296 cases pass 40 minutes, and the step was killed before it printed one reason (24 and 25 Nov 2026).
         timeout-minutes: 60
         env:
           CH_GATE_REPORT: test-results/clubhouse-quality/gate-report.jsonl
-        run: ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts --project gate-phone --project gate-desktop --output test-results/clubhouse-quality/gate
-      - name: Free the dev server port (motion gate)
-        if: ${{ !cancelled() && !inputs.visual && !inputs.baselines }}
-        run: |
-          pkill -f 'next dev --webpack --hostname 127.0.0.1 --port 3100' || true
-          for pid in $(ss -ltnpH 'sport = :3100' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do echo "Stopping $pid, left on port 3100 by an earlier step."; kill "$pid" || true; done
-          for _ in $(seq 1 20); do [ -z "$(ss -ltnH 'sport = :3100')" ] && exit 0; sleep 0.5; done
-          echo 'Port 3100 is still taken.'; exit 1
+        run: ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts --project gate-${{ matrix.size }} --output test-results/clubhouse-quality/gate
+      - name: Upload screenshots, reports and failure traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: clubhouse-quality-evidence-gate-${{ matrix.size }}
+          path: |
+            test-results/clubhouse-quality/
+            playwright-report/clubhouse-quality/
+          if-no-files-found: warn
+          retention-days: 14
+
+  motion:
+    name: Clubhouse motion gate
+    if: ${{ !inputs.baselines && !inputs.visual && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       # Motion is a release gate (owner): what animates on every phone gate screen, from its first frame, with and
       # without Reduce Motion, against D-64 (e2e/clubhouse-motion-gate.spec.ts; known breaks may only shrink).
       - name: Motion gate (WebKit, phone)
-        if: ${{ !cancelled() && !inputs.visual && !inputs.baselines }}
         # Advisory for its first week on main: its known list was recorded on a Mac, and a week of Linux runs shows
         # whether timing moves any entry. Then remove this line so a new break fails the job.
         continue-on-error: true
@@ -172,39 +209,36 @@ jobs:
         env:
           CH_MOTION_REPORT: test-results/clubhouse-quality/motion-report.jsonl
         run: ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts --project motion-phone --output test-results/clubhouse-quality/motion
-      # Pixel regression (advisory). A `baselines` run on main renders the set; a PR or any other dispatch compares with
-      # the newest set from main, so both sides are the same Linux image and browser build.
-      - name: Free the dev server port (pixel baselines)
-        if: ${{ !cancelled() && inputs.baselines }}
-        run: |
-          pkill -f 'next dev --webpack --hostname 127.0.0.1 --port 3100' || true
-          for pid in $(ss -ltnpH 'sport = :3100' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do echo "Stopping $pid, left on port 3100 by an earlier step."; kill "$pid" || true; done
-          for _ in $(seq 1 20); do [ -z "$(ss -ltnH 'sport = :3100')" ] && exit 0; sleep 0.5; done
-          echo 'Port 3100 is still taken.'; exit 1
-      - name: Render pixel baselines
-        if: ${{ !cancelled() && inputs.baselines }}
-        # 144 screens on one worker: 18.6 minutes on 28 Nov 2026. On 29 Nov the same screens took 1.5 times as long on a
-        # slower runner (every step did; the UI check job beside it took its usual 16 minutes), so 25 minutes killed the
-        # step at screen 127 and the nightly failed with every gate green. Room for a slow runner, as the motion step has.
-        timeout-minutes: 45
-        env:
-          CH_PIXELS: '1'
-          CH_VISUAL_BASELINES: ${{ github.workspace }}/.helm/screenshots/clubhouse/pixel-baselines
-        run: >-
-          ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts
-          --project pixels-phone --project pixels-desktop --update-snapshots=all
-          --output test-results/clubhouse-quality/pixels
-      - name: Upload pixel baselines
-        if: ${{ !cancelled() && inputs.baselines }}
+      - name: Upload screenshots, reports and failure traces
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: clubhouse-pixel-baselines
-          path: .helm/screenshots/clubhouse/pixel-baselines/
-          if-no-files-found: error
-          retention-days: 30
+          name: clubhouse-quality-evidence-motion
+          path: |
+            test-results/clubhouse-quality/
+            playwright-report/clubhouse-quality/
+          if-no-files-found: warn
+          retention-days: 14
+
+  pixels:
+    name: Clubhouse pixel comparison (${{ matrix.size }})
+    if: ${{ !inputs.baselines && !inputs.visual && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [phone, desktop]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      # Pixel regression (advisory). A `baselines` run on main renders the set; a PR or any other dispatch compares with
+      # the newest set from main, so both sides are the same Linux image and browser build. With no set, the job ends here.
       - name: Fetch the newest pixel baselines from main
         id: baselines
-        if: ${{ !cancelled() && !inputs.baselines && !inputs.visual }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -224,46 +258,112 @@ jobs:
             exit 0
           done <<< "$runs"
           echo "::warning::No pixel baselines from main, so nothing was compared. Render them: gh workflow run clubhouse-quality.yml --ref main -f baselines=true"
-      - name: Free the dev server port (pixel comparison)
-        if: ${{ !cancelled() && steps.baselines.outputs.found == '1' }}
-        run: |
-          pkill -f 'next dev --webpack --hostname 127.0.0.1 --port 3100' || true
-          for pid in $(ss -ltnpH 'sport = :3100' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do echo "Stopping $pid, left on port 3100 by an earlier step."; kill "$pid" || true; done
-          for _ in $(seq 1 20); do [ -z "$(ss -ltnH 'sport = :3100')" ] && exit 0; sleep 0.5; done
-          echo 'Port 3100 is still taken.'; exit 1
+      - if: steps.baselines.outputs.found == '1'
+        run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Pixel comparison against main (advisory)
-        if: ${{ !cancelled() && steps.baselines.outputs.found == '1' }}
+        if: ${{ steps.baselines.outputs.found == '1' }}
         continue-on-error: true
         # The same 144 screens as the baseline render, so the same room.
         timeout-minutes: 45
         env:
           CH_PIXELS: '1'
           CH_VISUAL_BASELINES: ${{ github.workspace }}/.helm/screenshots/clubhouse/pixel-baselines
-        run: ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts --project pixels-phone --project pixels-desktop --output test-results/clubhouse-quality/pixels
+        run: ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts --project pixels-${{ matrix.size }} --output test-results/clubhouse-quality/pixels
+      - name: Upload screenshots, reports and failure traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: clubhouse-quality-evidence-pixels-${{ matrix.size }}
+          path: |
+            test-results/clubhouse-quality/
+            playwright-report/clubhouse-quality/
+          if-no-files-found: warn
+          retention-days: 14
+
+  baselines:
+    name: Render pixel baselines
+    if: inputs.baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Render pixel baselines
+        # 144 screens on one worker: 18.6 minutes on 28 Nov 2026. On 29 Nov the same screens took 1.5 times as long on a
+        # slower runner (every step did; the UI check job beside it took its usual 16 minutes), so 25 minutes killed the
+        # step at screen 127 and the nightly failed with every gate green. Room for a slow runner, as the motion step has.
+        timeout-minutes: 45
+        env:
+          CH_PIXELS: '1'
+          CH_VISUAL_BASELINES: ${{ github.workspace }}/.helm/screenshots/clubhouse/pixel-baselines
+        run: >-
+          ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts
+          --project pixels-phone --project pixels-desktop --update-snapshots=all
+          --output test-results/clubhouse-quality/pixels
+      - name: Upload pixel baselines
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: clubhouse-pixel-baselines
+          path: .helm/screenshots/clubhouse/pixel-baselines/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload screenshots, reports and failure traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: clubhouse-quality-evidence-baselines
+          path: |
+            test-results/clubhouse-quality/
+            playwright-report/clubhouse-quality/
+          if-no-files-found: warn
+          retention-days: 14
+
+  gallery:
+    name: Every public and fixture screen (gallery)
+    if: inputs.screens && !inputs.baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Setup Node and install dependencies
+        uses: ./.github/actions/setup-node-npm
+      - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       # Every screen that needs no session: the public pages of all three products and every Clubhouse fixture state
       # (scripts/screens/sweep.mjs, its own next dev with the env blanked). Mock data only, so the gallery is safe to upload.
       - name: Every public and fixture screen (gallery)
-        if: ${{ !cancelled() && inputs.screens }}
         timeout-minutes: 60
         run: node scripts/screens/sweep.mjs --start-dev --access public,fixture --out screens-gallery
       - name: Upload the screen gallery
-        if: ${{ !cancelled() && inputs.screens }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: screens-gallery-${{ github.run_id }}
           path: screens-gallery/
           if-no-files-found: warn
           retention-days: 14
-      - name: Upload diagnostic screenshots, reports and failure traces
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: clubhouse-quality-evidence
-          path: |
-            test-results/clubhouse-quality/
-            playwright-report/clubhouse-quality/
-          if-no-files-found: warn
-          retention-days: 14
+
+  # The one result: red when any part failed, was cancelled or ran out of time. A part this run did not ask for is skipped, and
+  # when the whole check is skipped (draft or follow-up push) this job skips too, as the single job did.
+  presentation:
+    needs: [checks, smoke, gate, motion, pixels, baselines, gallery]
+    if: ${{ always() && (github.event_name != 'pull_request' || (github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'any(.[]; .result == "success") and all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null
 
   # The Clubhouse UI check (design lab dsx-09, GAP-Q1): every live coach and player screen at a phone size (WebKit,
   # iPhone 17 Pro) and a desk size (Chromium, 1440x900) renders without an uncaught error, holds its axe record

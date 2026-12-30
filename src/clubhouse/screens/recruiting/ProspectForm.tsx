@@ -14,6 +14,7 @@ import {
   isPastClass,
   rebaseDraft,
   takeTheirs,
+  withStateCode,
   type ChClash,
   type ChDraft,
   type ChDraftField,
@@ -176,11 +177,12 @@ export function ProspectForm({
     const question = questionFor(agreed);
     setHeld((h) => ({ ...h, agreed, check: question }));
     if (question) return;
+    const sent = withStateCode(draft, held.opened);
     if (form.mode === 'add' || !form.prospect) {
-      onAdd(inputFromDraft(draft, { nextStep }), held.opening ?? form);
+      onAdd(inputFromDraft(sent, { nextStep }), held.opening ?? form);
       return;
     }
-    const { input, was } = changesFrom(held.opened, draft, { nextStep });
+    const { input, was } = changesFrom(held.opened, sent, { nextStep });
     // Nothing differs from the prospect as they are, so there is nothing to send.
     if (!Object.keys(input).length) onClose();
     else onEdit(form.prospect, input, was);
@@ -253,7 +255,7 @@ export function ProspectForm({
         <div className="ch-rec-form__grp">
           <Field uid={uid} name="hometown" kind="text" label="Hometown" draft={draft} problems={problems} onChange={setDraft} placeholder="City" />
           <div className="ch-rec-form__pair">
-            <Field uid={uid} name="state" kind="text" label="State" draft={draft} problems={problems} onChange={setDraft} autoCapitalize="characters" clean={(v) => v.toUpperCase().slice(0, 2)} />
+            <Field uid={uid} name="state" kind="text" label="State" draft={draft} problems={problems} onChange={setDraft} autoCapitalize="characters" clean={(v) => v.toUpperCase()} />
             <Field uid={uid} name="classYear" kind="numeric" label="Class of" draft={draft} problems={problems} onChange={setDraft} placeholder="e.g. 2028" clean={(v) => v.replace(/\D/g, '').slice(0, 4)} />
           </div>
         </div>
@@ -379,7 +381,7 @@ function Field({
   draft: ChDraft;
   problems: ChDraftProblem[];
   onChange: (d: ChDraft) => void;
-  /** Keeps the value in shape as it is typed (the state in capitals, the year in digits). */
+  /** Keeps the value in shape as it is typed (the state in capitals, the year in digits). It never cuts a state short: "Nevada" was NE. */
   clean?: (v: string) => string;
   /** The keyboard the field opens (ui/keyboard.ts); a `type="date"` field opens the date picker instead. */
   kind: ChInputKind;

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { parseRegistry, mapFilesToFeatures, selectContextDocs, docRetiredStatus } from '../registry.mjs';
+import { matchGlob, parseRegistry, mapFilesToFeatures, selectContextDocs, docRetiredStatus } from '../registry.mjs';
 
 describe('parseRegistry — coerceScalar inline arrays', () => {
   // Regression fixture: memory/registry.yml carried 16 features using this
@@ -94,6 +94,18 @@ features:
 `);
     const [feature] = mapFilesToFeatures(registry, ['src/app/golf/round/page.tsx']);
     expect(feature.id).toBe('golf_round_lifecycle');
+  });
+
+  // matchGlob keeps one compiled regex per pattern: a repeated call must answer for the file it is given, not repeat
+  // an earlier file's answer, and two patterns that differ only in their wildcard must stay apart.
+  it('answers each file on its own when a pattern is reused', () => {
+    for (let round = 0; round < 2; round += 1) {
+      expect(matchGlob('src/lib/*.ts', 'src/lib/a.ts')).toBe(true);
+      expect(matchGlob('src/lib/*.ts', 'src/lib/deep/a.ts')).toBe(false);
+      expect(matchGlob('src/lib/**.ts', 'src/lib/deep/a.ts')).toBe(true);
+      expect(matchGlob('./src/lib/a.ts', 'src\\lib\\a.ts')).toBe(true);
+      expect(matchGlob('src/lib/a.ts', 'src/lib/axts')).toBe(false);
+    }
   });
 });
 

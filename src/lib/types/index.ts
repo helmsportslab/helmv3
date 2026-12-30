@@ -45,7 +45,8 @@ export type Video = Tables['baseball_videos']['Row'];
 export type Message = Tables['baseball_messages']['Row'];
 export type Conversation = Tables['baseball_conversations']['Row'];
 // Golf Messaging types
-export type GolfMessageRow = Tables['golf_messages']['Row'];
+/** A stored message as `select('*')` returns it: `hidden_from_me` is computed, so it only comes back when asked for by name. */
+export type GolfMessageRow = Omit<Tables['golf_messages']['Row'], 'hidden_from_me'>;
 
 // ============================================
 // ENUM TYPES

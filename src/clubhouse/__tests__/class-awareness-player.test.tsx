@@ -211,7 +211,10 @@ describe('The sharing switch', () => {
     // Sharing off ends holds: what is waiting goes out now.
     await waitFor(() => expect(status.deliverNow).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(live.refetchMine).toHaveBeenCalled());
-    expect(await screen.findByText('Coaches no longer see when you’re in class')).toBeTruthy();
+    // Sharing stops the live status only: coaches still read the classes and their times (WHO_SEES_CLASSES), so the toast says so.
+    expect(await screen.findByText('Coaches no longer see your class status')).toBeTruthy();
+    expect(screen.getByText('They can still see your classes and when they meet.')).toBeTruthy();
+    expect(screen.queryByText(/no longer see when/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(status.setShare).toHaveBeenLastCalledWith(true));
   });
@@ -223,7 +226,7 @@ describe('The sharing switch', () => {
     await expectCode('CH-12070', /Couldn’t stop sharing your class status/);
     await waitFor(() => expect(sw.checked).toBe(true));
     expect(status.setShare).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Coaches no longer see when you’re in class')).toBeNull();
+    expect(screen.queryByText('Coaches no longer see your class status')).toBeNull();
   });
 });
 

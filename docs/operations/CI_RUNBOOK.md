@@ -19,7 +19,7 @@ run on a schedule. Each file's header comment has the detail.
 | `branch-cleanup.yml` | PR closed | Deletes the head branch of a PR closed without merging |
 | `feature-awareness.yml` | PR, on demand | Advisory: which features and docs a diff touches |
 | `baseball-readiness-matrix.yml` | push | Advisory check of the BaseballHelm readiness matrix doc |
-| `clubhouse-quality.yml` | PR, on demand | Clubhouse presentation gate on fixtures (no credentials) |
+| `clubhouse-quality.yml` | PR, on demand | Clubhouse presentation gate on fixtures (no credentials). One job per suite, side by side (2026-12-30); `presentation` is the combined result |
 | `clubhouse-journeys.yml` | on demand | Clubhouse write journeys on a seeded local Supabase stack |
 | `clubhouse-prod-public.yml` | on demand | The five public production pages, logged out, GET only |
 | `playwright.yml` | on demand | Full browser e2e suite |
