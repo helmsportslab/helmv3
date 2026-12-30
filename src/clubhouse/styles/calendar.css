@@ -3252,9 +3252,15 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm {
     display: flex;
     flex-direction: column;
-    gap: var(--ch-space-3);
-    /* The head starts at the bar; the foot leaves room for the floating Today key. */
-    padding: 0 var(--ch-page-x-phone) 104px;
+    gap: var(--ch-gap-group);
+    /* The head starts at the bar. */
+    padding: 0 var(--ch-page-x-phone) var(--ch-page-bottom-phone);
+  }
+  /* Room at the foot for the floating Today key. */
+  .ch-calm::after {
+    content: '';
+    flex: none;
+    height: 60px;
   }
   /* The view's swap (CH-6604) and the day's (CH-6606) stack their parts on the page's own rhythm. */
   .ch-calm > .ch-swap > .ch-swap__item > .ch-swap__body,
@@ -3280,7 +3286,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 2px;
     margin: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-page-x-phone));
-    padding: 2px var(--ch-space-3) 17px;
+    padding: 2px var(--ch-space-3) var(--ch-space-4);
+  }
+  /* The head's green, carried on under the strip as it loads. */
+  .ch-calm-ground {
     background: var(--ch-green-800);
   }
   /* A day's own height on the loaded strip. */
@@ -3562,7 +3571,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     color: var(--ch-text-primary);
   }
   .ch-calm-ev__b span {
-    font: var(--ch-type-15);
+    font: var(--ch-type-subhead);
     letter-spacing: 0;
     color: var(--ch-text-tertiary);
   }
@@ -5358,7 +5367,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-attn > svg {
     flex: none;
   }
-  .ch-calm-attn:active {
+  .ch-calm-attn[data-ch-pressed] {
     transform: scale(0.985);
   }
   .ch-calm-attn:focus-visible {
@@ -5570,7 +5579,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     position: fixed;
     bottom: calc(22px + var(--ch-dock-h, 0px) + env(safe-area-inset-bottom));
     left: 50%;
-    z-index: 30;
+    z-index: var(--ch-z-panel);
     display: inline-flex;
     align-items: center;
     gap: var(--ch-space-2);
@@ -5596,7 +5605,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     pointer-events: auto;
     transform: translate(-50%, 0);
   }
-  .ch-calm-today[data-on]:active {
+  .ch-calm-today[data-on][data-ch-pressed] {
     transform: translate(-50%, 0) scale(0.96);
   }
   .ch-calm-today:focus-visible {
@@ -5643,14 +5652,14 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   @media (prefers-reduced-motion: reduce) {
     .ch-calm-mast__t,
     .ch-calm-bartitle > span:is(span),
-    .ch-calm-attn:active {
+    .ch-calm-attn[data-ch-pressed] {
       transform: none;
     }
     .ch-calm-today:is(button) {
       transform: translate(-50%, 0);
     }
   }
-  [data-motion='off'] :is(.ch-calm-mast__t, .ch-calm-bartitle > span:is(span), .ch-calm-attn:active) {
+  [data-motion='off'] :is(.ch-calm-mast__t, .ch-calm-bartitle > span:is(span), .ch-calm-attn[data-ch-pressed]) {
     transform: none;
   }
   [data-motion='off'] .ch-calm-today:is(button) {
@@ -5668,8 +5677,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     opacity: 0.7;
   }
   /* As it loads: the head, the strip and the row under it at the loaded heights, on the same green. */
-  .ch-calm-skel :is(.ch-calm-mast, .ch-calm-skel__week, .ch-calm-needs) .ch-skel {
-    background: var(--ch-on-green-wash-16);
+  .ch-calm-skel > :is(.ch-calm-mast, .ch-calm-skel__week, .ch-calm-needs) {
+    --ch-skel-base: var(--ch-on-green-wash-16);
   }
   .ch-calm-skel .ch-calm-mast__t {
     flex: 1;
@@ -5737,9 +5746,14 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-mcard,
   .ch-calm-monthday,
   .ch-calm-today,
-  .ch-mt:not(.ch-mt--note) {
+  .ch-calm-skel__week + .ch-calm-needs + .ch-calm-skel__day,
+  .ch-calm-notes > *,
+  .ch-mt {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+  .ch-mt.ch-mt--note {
+    outline: 0;
   }
   /* The chosen day's plate and the marks are fills, which forced colours drop. */
   .ch-calm .ch-wks__d.is-on {

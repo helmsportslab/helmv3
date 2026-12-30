@@ -8,7 +8,7 @@ function PhoneView({ view }: { view: ChCalView }) {
   if (view === 'month' || view === 'agenda') return <OtherView view={view} />;
   return (
     <>
-      <div className="ch-calm-skel__week">
+      <div className="ch-calm-skel__week ch-calm-ground">
         {Array.from({ length: 7 }, (_, i) => (
           <span key={i} className="ch-calm-skel__d">
             <Skeleton width={10} height={10} radius={3} />
