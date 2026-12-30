@@ -3817,6 +3817,8 @@ p.ch-shs-mini-cap {
   }
   & .ch-shs-bands summary::marker { color:var(--ch-player-brass); }
   & .ch-shs-bands dl { margin:0; }
+  /* A closed list or table is not drawn at all: left in layout it sits past its card's edge. */
+  & .ch-shs-bands details:not([open]) > dl, &:is(.ch-shs-player) .ch-values:not([open]) > table { display:none; }
   & .ch-shs-bands details[open] > dl { --ch-arrive-t:translateY(calc(var(--ch-space-1) * -1)); animation:ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards; }
   & .ch-shs-bands dl div { display:flex; justify-content:space-between; gap:var(--ch-space-2); flex-wrap:wrap; padding-block:var(--ch-space-2); border-top:1px solid var(--ch-player-edge); }
   & .ch-shs-bands dt { font-weight:var(--ch-fw-600); }
