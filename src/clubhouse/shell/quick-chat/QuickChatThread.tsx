@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUpRight, MapPin, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
 import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
@@ -103,6 +103,17 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   // As in Ask: a thread that ends on a question nobody is answering says so, with Try again.
   const notice = chat.error ? describeChatError(chat.error) : !chat.busy && answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : null;
   const mic = useDictation((words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words)));
+  /** Words from the + menu, or from a chart's "Ask about this" (`ch-ask-fill`, as Ask's own box takes them): added, never sent. */
+  const addWords = useCallback((words: string) => {
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words));
+    field.current?.focus();
+  }, [setText, field]);
+  useEffect(() => {
+    if (!open) return;
+    const fill = (e: Event) => addWords((e as CustomEvent<string>).detail);
+    window.addEventListener('ch-ask-fill', fill);
+    return () => window.removeEventListener('ch-ask-fill', fill);
+  }, [open, addWords]);
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const [evidence, setEvidence] = useState<EvidenceFocus | null>(null);
   /** A row landing in the page behind, said once: "Added to Tasks: Putting ladder for Eli." */
@@ -443,10 +454,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
           )}
           <div className="cmp">
             <AskPlusMenu
-              onSeed={(seed) => {
-                setText((t) => (t.trim() ? `${t.trimEnd()} ${seed}` : seed));
-                field.current?.focus();
-              }}
+              onSeed={addWords}
               trigger={(t) => (
                 <button data-ctl="CTL-P001-051" {...t} type="button" className="cmp__plus" aria-label="Add to your question" data-ch-press="">
                   <Ico d="M12 5v14M5 12h14" size={18} />

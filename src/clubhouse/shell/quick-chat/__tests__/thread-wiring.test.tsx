@@ -150,7 +150,8 @@ describe('the quick chat’s wires', () => {
     expect(field().value).toBe('Remind me to');
   });
 
-  it('offline, nothing leaves and the words stay', () => {
+  it.each([['desktop', true], ['phone', false]])('offline, nothing leaves and the words stay (%s)', (_size, wide) => {
+    desk = wide;
     show({ ...seam, offline: true });
     fireEvent.change(field(), { target: { value: 'Add a practice' } });
     fireEvent.keyDown(field(), { key: 'Enter' });
@@ -158,13 +159,23 @@ describe('the quick chat’s wires', () => {
     expect(field().value).toBe('Add a practice');
   });
 
-  it('while an answer is on its way the key is Stop, and New chat waits for a chat to leave', () => {
+  it('while an answer is on its way the key is Stop, and with no chat yet New chat is off', () => {
     turn.busy = true;
     show(seam);
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(sent.stop).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'New chat' })).toHaveProperty('disabled', true);
+  });
+
+  it('a chart’s "Ask about this" puts its words in the field, after any already there, and sends nothing', () => {
+    show(seam);
+    const fill = (words: string) => act(() => void window.dispatchEvent(new CustomEvent('ch-ask-fill', { detail: words })));
+    fill('What about hole 7?');
+    expect(field().value).toBe('What about hole 7?');
+    fill('And hole 9?');
+    expect(field().value).toBe('What about hole 7? And hole 9?');
+    expect(sent.send).not.toHaveBeenCalled();
   });
 
   it('Open in Ask carries the conversation, and with none opens the new chat', () => {
