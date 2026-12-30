@@ -3001,7 +3001,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
       setupData: {
-        ...setupData,
+        ...buildRecoverySetupData(),
         ...(resolvedCourseIdRef.current ? { courseId: resolvedCourseIdRef.current } : {}),
         ...(selectedTeeIdRef.current ? { teeId: selectedTeeIdRef.current } : {}),
       },

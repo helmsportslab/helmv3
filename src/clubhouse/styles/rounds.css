@@ -6796,6 +6796,9 @@ div.ch-trb-r.is-link {
 }
 .ch-trb-rl.is-row {
   position: static;
+  /* The cells are a grid, where `z-index` still applies to a static item: without this the row's own link would
+     cover the earlier rounds' plates. */
+  z-index: auto;
 }
 .ch-trb-rl.is-row::after {
   position: absolute;
