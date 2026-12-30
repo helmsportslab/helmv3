@@ -1,0 +1,206 @@
+'use client';
+
+import { ArrowRight, BookOpen, CalendarCheck, ChevronRight, Lock, MailQuestion, Plus, TriangleAlert } from 'lucide-react';
+import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
+import { InlineNotice } from '../../ui/Notices';
+import { haptic } from '../../lib/haptics';
+import { pluralWord } from '../../lib/plural';
+import { useChClock } from '../../lib/use-clock';
+import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, rangeLabel, startLabel, type ChCalEvent } from './model';
+import { Fact, attentionOf, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
+
+/* Nothing selected: today, what needs attention, where the data comes from. */
+export function Summary({ ctx }: { ctx: InspCtx }) {
+  const { now, events, role } = ctx;
+  const clock = useChClock();
+  // A player's day is the events they are part of: one whose list leaves them out is on the grid, not on their plate.
+  const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
+  const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.start ?? -1) - (b.start ?? -1);
+  const today = team.filter((e) => e.date === now.date).sort(byStart);
+  // #2855: the next event is looked for across the loaded range, not only today, so an empty or finished day still
+  // says what is next.
+  const next = team
+    .filter((e) => (e.date === now.date ? !e.allDay && (e.start ?? 0) > now.hour : e.date > now.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0];
+  const nextToday = next?.date === now.date;
+  // Today is not done while an event is still running or the day holds an all-day event: only once every timed event
+  // has ended does the plate say "Done for today".
+  const todayOn = nextToday || today.some((e) => e.allDay || (e.end ?? e.start ?? 0) > now.hour);
+  const mins = next && nextToday ? Math.round(((next.start ?? 0) - now.hour) * 60) : 0;
+  const until = mins < 60 ? `in ${mins} min` : `in ${Math.floor(mins / 60)} h ${mins % 60 ? `${mins % 60} min` : ''}`.trim();
+  const nextDay = next && !nextToday ? (next.date === addDays(now.date, 1) ? 'Tomorrow' : `${dowOf(next.date)} ${dayNum(next.date)}`) : '';
+  const nextAt = next ? (next.allDay ? 'All day' : fmtHour(next.start!, false, clock)) : '';
+  const title =
+    today.length === 0 ? (
+      <span data-ch-code="CH-6302">{next ? 'Nothing today' : 'Nothing scheduled'}</span>
+    ) : todayOn ? (
+      `${today.length} team ${pluralWord(today.length, 'event')} today`
+    ) : (
+      `Done for today · ${today.length} team ${pluralWord(today.length, 'event')}`
+    );
+  // Who has classes saved is the roster's to say; the days loaded only say whether any fall in them (CAL-C48).
+  const shownOwners = new Set(events.filter((e) => e.type === 'class' && e.owner).map((e) => e.owner!));
+  const classOwners = new Set([...Object.keys(ctx.classTerms ?? {}), ...shownOwners]).size;
+
+  return (
+    <div className="ch-in">
+      {/* Owner, 2026-10-08: the day is a lit green plate at the head of the panel, not ink on parchment. */}
+      <div className="ch-in__today">
+        <div className="ch-in__kick">
+          <span>
+            Today · {dowOf(now.date)} {dayNum(now.date)}
+          </span>
+          <span className="ch-num">{fmtHour(now.hour, true, clock)}</span>
+        </div>
+        <h2 className="ch-in__title">
+        {title}
+      </h2>
+      {next && (
+        <button data-ctl="CTL-P006-117"
+          type="button"
+          className="ch-in__next"
+          onClick={() => {
+            haptic('select');
+            ctx.go({ kind: 'event', id: next.id, date: next.date });
+          }}
+        >
+          <span className="ch-in__at">{nextToday ? nextAt : nextDay}</span>
+          <span style={{ minWidth: 0 }}>
+            <span className="ch-in__na">{next.title}</span>
+            <span className="ch-in__nb">
+              {next.location ? `${next.location} · ` : ''}
+              {nextToday ? until : nextAt}
+            </span>
+          </span>
+          <Icon icon={ArrowRight} size={15} />
+        </button>
+      )}
+      {!next && today.length === 0 && role === 'coach' && ctx.onNew && (
+        <Button data-ctl="CTL-P006-181" variant="secondary" size="sm" leftIcon={Plus} onClick={ctx.onNew}>
+          New event
+        </Button>
+      )}
+      </div>
+
+      <NeedsAttention ctx={ctx} />
+
+      <div className="ch-in__sec">
+        <div className="ch-in__sechead">
+          <b>Sources</b>
+          <span className="ch-num">Checked {fmtHour(ctx.loadedHour, true, clock)}</span>
+        </div>
+        <div className="ch-in__facts">
+          <Fact icon={CalendarCheck} tone="team">Team events from Helm</Fact>
+          {role === 'coach' ? (
+            <>
+              <Fact icon={BookOpen} tone="class">
+                {/* W45: "for 0 players" read as broken; with none yet the line says so plainly. */}
+                {ctx.classTerms === null ? 'Class schedules didn’t load' : !classOwners ? 'No class schedules added yet' : shownOwners.size ? `Class schedules for ${classOwners} ${pluralWord(classOwners, 'player')}` : 'No classes this week'}
+              </Fact>
+              <Fact icon={Lock} tone="own">Your busy time · only you see it</Fact>
+            </>
+          ) : (
+            <Fact icon={Lock} tone="class">Your classes · only you and your coaches see them</Fact>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * What needs attention in the next 7 days (the Summary's list): a coach's overlaps and replies still pending, a player's
+ * own clashes and owed replies. The desk's Summary shows the first three replies; CAL-1's phone sheet shows them all.
+ */
+export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: number }) {
+  const { events, people, role } = ctx;
+  const clock = useChClock();
+  const nameOf = useNames(people);
+  const { pendingRows, weekOverlaps, heading } = attentionOf(ctx);
+  return (
+    <div className="ch-in__sec" data-ch-attention="">
+      <div className="ch-in__sechead">
+        <b>{heading}</b>
+        <span>Next 7 days</span>
+      </div>
+      {ctx.rsvpError && (
+        <InlineNotice code="CH-6204" title="Replies didn’t load." body="Pending replies aren’t counted until they do." onRetry={ctx.refresh} covered={ctx.covered} />
+      )}
+      {weekOverlaps.length + pendingRows.length === 0 && !ctx.rsvpError ? (
+        <p className="ch-in__quiet" data-ch-code="CH-6306">
+          {role === 'coach' ? 'No overlaps, and nothing waiting to be accepted.' : 'No overlaps, and nothing waiting for your reply.'}
+        </p>
+      ) : (
+        <div>
+          {role === 'coach' &&
+            weekOverlaps.map((o) => {
+              const e = find(events, o.eventId)!;
+              return (
+                <button data-ctl="CTL-P006-118" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'overlap', id: o.id })}>
+                  <span className="ch-in__ic">
+                    <Icon icon={TriangleAlert} size={14} />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <b>{e.title}</b>
+                    <span>
+                      {o.who === COACH_WHO ? 'Your blocked time' : nameOf(o.who)} overlaps · {dowOf(e.date)} {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}
+                    </span>
+                  </span>
+                  <Icon icon={ChevronRight} size={14} />
+                </button>
+              );
+            })}
+          {/* A player's own clash opens the event, where it says what to do (message the coach); it has no Overlap panel.
+              Its line is what it overlaps and the day, on one line in the 218px the panel gives it beside a view; with
+              the hours it wrapped inside them ("4:45–" / "5:00 PM · Wed"). The hours are in the event it opens. */}
+          {role === 'player' &&
+            weekOverlaps.map((o) => {
+              const e = find(events, o.eventId)!;
+              return (
+                <button data-ctl="CTL-P006-119" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'event', id: e.id, date: e.date })}>
+                  <span className="ch-in__ic">
+                    <Icon icon={TriangleAlert} size={14} />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <b>{e.title}</b>
+                    <span>
+                      {playerOverlapWith(events, o)} · {dowOf(e.date)}
+                    </span>
+                  </span>
+                  <Icon icon={ChevronRight} size={14} />
+                </button>
+              );
+            })}
+          {pendingRows.slice(0, limit).map(({ e, pending }) => (
+            <button data-ctl="CTL-P006-120" key={`${e.id}-p`} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'event', id: e.id, date: e.date })}>
+              <span className="ch-in__ic is-ok">
+                <Icon icon={MailQuestion} size={14} />
+              </span>
+              {/* Beside a clash the player's row says what it asks in words, as the coach's does ("1 reply pending"):
+                  the event and its time alone left the ask to the glyph. The event follows with its day and its start,
+                  on one line as the coach's is (the full range is in the event it opens). Under "Needs your reply"
+                  the heading has already said it, and the row stays the event. */}
+              <span style={{ minWidth: 0 }}>
+                <b>{role === 'coach' ? `${pending.length} not accepted` : weekOverlaps.length ? 'To accept' : e.title}</b>
+                <span>
+                  {role === 'coach'
+                    ? `${e.title} · ${pending.length <= 2 ? pending.map(nameOf).join(', ') : `${dowOf(e.date)} ${dayNum(e.date)}`}`
+                    : weekOverlaps.length
+                      ? `${e.title} · ${dowOf(e.date)} ${dayNum(e.date)} · ${startLabel(e, true, clock)}`
+                      : `${dowOf(e.date)} ${dayNum(e.date)} · ${rangeLabel(e, clock)}`}
+                </span>
+              </span>
+              <Icon icon={ChevronRight} size={14} />
+            </button>
+          ))}
+          {pendingRows.length > limit && (
+            <p className="ch-in__quiet ch-in__more">
+              {pendingRows.length - limit} more {pendingRows.length - limit === 1 ? 'event is' : 'events are'} waiting to be accepted this week.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

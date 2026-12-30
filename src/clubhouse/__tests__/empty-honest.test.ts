@@ -87,7 +87,7 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
 const LITERAL_NO_EVENTS = /['">`]\s*(Nothing scheduled|Nothing on (the|this) (team )?(calendar|day)|No events scheduled|No upcoming events|You’re all caught up)/;
 const ALLOW_LITERAL_NO_EVENTS: Record<string, number> = {
   'screens/calendar/CalendarPhone.tsx': 1,
-  'screens/calendar/inspector.tsx': 1,
+  'screens/calendar/summary.tsx': 1,
   // CoachHelm Ask's studio (`screens/coachhelm/chat/**`), another open change's area.
   'screens/coachhelm/chat/studio/components.tsx': 1,
 };
