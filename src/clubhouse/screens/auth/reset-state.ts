@@ -13,6 +13,9 @@ export const RESET_MISMATCH = 'These passwords don’t match.';
 export const RESET_COMMON = 'That password is too common. Pick something less guessable.';
 export const RESET_LINK_EXPIRED = 'Reset links work once and expire after 1 hour. Enter your email and we’ll send a new one.';
 
+/** The device signed in again after the form opened (CH-15930): the form is over, and nothing was saved. */
+export const RESET_FORM_REPLACED = 'This device has signed in again since you opened it. Your password wasn’t changed. Enter your email and we’ll send a new link.';
+
 export type ResetFieldProblem = { field: 'password' | 'confirm'; message: string; code: 'CH-15030' | 'CH-15130' | 'CH-15131' | 'CH-15132' | 'CH-15133' };
 
 /**
@@ -29,7 +32,7 @@ export function resetFieldProblem(password: string, confirm: string): ResetField
   return null;
 }
 
-export type ResetFailure = { kind: 'field'; message: string } | { kind: 'banner'; message: string } | { kind: 'expired' };
+export type ResetFailure = { kind: 'field'; message: string } | { kind: 'banner'; message: string } | { kind: 'expired' } | { kind: 'replaced' };
 
 interface AuthErrorLike {
   code?: string | null;

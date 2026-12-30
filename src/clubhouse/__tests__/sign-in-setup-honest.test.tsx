@@ -229,3 +229,28 @@ describe('a player’s handicap', () => {
     expect(screen.queryByRole('slider')).toBeNull();
   });
 });
+
+describe('a form or a check that is over says so', () => {
+  it('CH-15930 a reset form this device has signed in past says nothing was changed, and offers a new link', async () => {
+    const w = writes({ savePassword: vi.fn(async () => ({ ok: false as const, failure: { kind: 'replaced' as const } })) });
+    render(<ResetPassword writes={w} />);
+    await heading('Choose a new password');
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: GOOD } });
+    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: GOOD } });
+    fireEvent.click(screen.getByRole('button', { name: /Save password/ }));
+    await heading('This form is no longer open');
+    expect(screen.getByText(/Your password wasn’t changed/)).toBeTruthy();
+    expect(screen.queryByText('This link has expired')).toBeNull();
+    expect(screen.getByRole('button', { name: /Send a new link/ })).toBeTruthy();
+    expect(w.revokeOthers).not.toHaveBeenCalled();
+  });
+
+  it('CH-15010 a team code check with no answer stops waiting and can be tried again', async () => {
+    vi.useFakeTimers();
+    vi.mocked(validateAccessCode).mockReturnValueOnce(new Promise(() => {}));
+    const said = vi.fn();
+    void checkCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(said).toHaveBeenCalledWith({ kind: 'net' });
+  });
+});

@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { resolveClientIp } from '@/lib/security/client-ip';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/supabase-rate-limit';
+import { raceWithTimeout } from '@/lib/demo/gate-probe';
 import { logServerError, logServerEvent } from '@/lib/server-error-logger';
 
 /**
@@ -118,6 +119,9 @@ async function codeCheckAllowed(kind: 'gate' | 'verify', ip: string, code: strin
 }
 
 const LOOKUP_FAILED = 'lookup-failed';
+
+/** The whole interactive check, throttle included, answers within this: past it the person is told it could not be checked. */
+const CHECK_LIMIT_MS = 8_000;
 
 /** Logged with the table and the reason, never the code that was typed. */
 async function lookupFailed(table: string, reason: string): Promise<typeof LOOKUP_FAILED> {
@@ -323,12 +327,18 @@ export async function grantSignupAccessDetailed(
   // nothing. SIGNUP carries no blockDurationMs, so a DB blip fails OPEN here
   // rather than sealing off signup.
   const ip = await clientIp();
-  const allowed = await codeCheckAllowed('gate', ip, candidate);
-  // A throttle reads as "no", and reports kind 'none' — a rate-limited caller
-  // must not learn which namespace a code belongs to.
-  if (!allowed) return { granted: false, kind: 'none', teamName: null };
-
-  const { kind, teamName, unchecked } = await classifySignupCodeDetailed(candidate);
+  const check = async (): ReturnType<typeof classifySignupCodeDetailed> => {
+    // A throttle reads as "no", and reports kind 'none' — a rate-limited caller
+    // must not learn which namespace a code belongs to.
+    if (!(await codeCheckAllowed('gate', ip, candidate))) return { kind: 'none', teamName: null };
+    return classifySignupCodeDetailed(candidate);
+  };
+  // Out of time is one more way not to know: refused, and unchecked. The grant is
+  // written below, from this answer only, so one that arrives later opens nothing.
+  const { kind, teamName, unchecked } = await raceWithTimeout(check(), CHECK_LIMIT_MS).catch(async (error: unknown) => {
+    await lookupFailed('signup gate', error instanceof Error ? error.message : 'unknown');
+    return { kind: 'none' as const, teamName: null, unchecked: true as const };
+  });
   if (kind === 'none') return { granted: false, kind, teamName: null, ...(unchecked ? { unchecked } : {}) };
   await rememberSignupGrant(candidate);
   // The name is returned ONLY for a roster code. A staff or global code has no

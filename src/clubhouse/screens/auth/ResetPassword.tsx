@@ -11,7 +11,7 @@ import { OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateKey, PasswordInput, PasswordRules } from './gate-fields';
 import { isPlainClick, ResetForm, ResetSent, type ResetWords } from './ForgotPassword';
-import { RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
+import { RESET_FORM_REPLACED, RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
 import { resetWrites, type ResetWrites } from './reset-writes';
 import { Input } from '../../ui/Input';
 
@@ -36,6 +36,8 @@ const EXPIRED_WORDS: ResetWords = {
   working: 'Sending…',
 };
 
+const REPLACED_WORDS: ResetWords = { ...EXPIRED_WORDS, title: 'This form is no longer open', sub: RESET_FORM_REPLACED };
+
 /**
  * /golf/reset-password in Clubhouse: the page the reset email's button opens. Today's page, drawn in the sign-in
  * panel: the link's token is checked once, a new password is chosen with the sign-up rules ticking off as it is typed,
@@ -56,6 +58,8 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
   const [previous, setPrevious] = useState<string | null>(initial?.previous ?? null);
   const [leaving, setLeaving] = useState(false);
   const [othersOut, setOthersOut] = useState(true);
+  // The form ended because the device signed in again, not because the link ran out.
+  const [replaced, setReplaced] = useState(false);
   const [checking, setChecking] = useState(false);
   // A one-time token is spent by the first check: a development double effect must not make a second one.
   const started = useRef(false);
@@ -130,7 +134,10 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
             setOthersOut(others);
             go('saved');
           }}
-          onExpired={() => go('expired')}
+          onOver={(why) => {
+            setReplaced(why === 'replaced');
+            go('expired');
+          }}
           onSignIn={signIn}
         />
       ) : view === 'expired' ? (
@@ -139,7 +146,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
           focusOnMount={moved}
           stageRef={stageRef}
           requestReset={writes.requestReset}
-          words={EXPIRED_WORDS}
+          words={replaced ? REPLACED_WORDS : EXPIRED_WORDS}
           onSent={(sentTo) => {
             setEmail(sentTo);
             go('sent');
@@ -162,7 +169,7 @@ function NewPassword({
   focusOnMount,
   preview,
   onSaved,
-  onExpired,
+  onOver,
   onSignIn,
 }: {
   email: string;
@@ -172,7 +179,8 @@ function NewPassword({
   preview?: ResetPreview;
   /** Whether the other devices were signed out. */
   onSaved: (othersOut: boolean) => void;
-  onExpired: () => void;
+  /** The form can't save any more: its session ended, or this device signed in again. */
+  onOver: (why: 'expired' | 'replaced') => void;
   onSignIn: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const ids = useId();
@@ -240,9 +248,9 @@ function NewPassword({
       inFlight.current = false;
       setBusy(false);
       const { failure } = saved;
-      if (failure.kind === 'expired') {
+      if (failure.kind === 'expired' || failure.kind === 'replaced') {
         haptic('warning');
-        onExpired();
+        onOver(failure.kind);
         return;
       }
       if (failure.kind === 'field') {

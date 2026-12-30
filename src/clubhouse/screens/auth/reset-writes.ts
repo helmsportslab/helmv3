@@ -20,6 +20,7 @@ import { describeResetFailure, type ResetFailure } from './reset-state';
  *    recovery) even when someone is already signed in, which replaces that session with the account the link is for;
  *  - a reload after the link was accepted finds no link in the address: the form comes back only for the session that link
  *    made, while the auth server still says it is live (`reset-recovery.ts`), never for an ordinary sign-in;
+ *  - the form saves only for the session it was opened for: once this device has signed in again, nothing is changed;
  *  - the password is changed with `updateUser`, then every OTHER session is signed out (scope `others`, owner 2026-10-18),
  *    and this device stays signed in;
  *  - a spent or expired link asks for a new one through `requestPasswordResetAction`, which answers the same whether or
@@ -45,6 +46,9 @@ let client: Browser | null = null;
 // One browser client for the page, as today's page memoizes it, so the session the link made is the one that saves.
 const supabase = (): Browser => (client ??= createClient());
 
+/** The session the form on screen was opened for: the one its link made. A token refresh keeps the id; a new sign-in does not. */
+let formSession: string | null = null;
+
 /** The auth client gives up on a request after 10 seconds; this is for a wait that never became a request. */
 const RESUME_MS = 12_000;
 
@@ -63,6 +67,7 @@ async function resumeRecovery(): Promise<LinkCheck> {
     const answer = await raceWithTimeout(sb.auth.getUser(token), RESUME_MS);
     if (answer.error) return isAuthRefusal(answer.error) ? none() : { ok: false, unchecked: true };
     if (!answer.data.user) return none();
+    formSession = id;
     return { ok: true, email: answer.data.user.email ?? '', previous: null };
   } catch {
     // A timeout or a dropped connection: nothing was refused.
@@ -72,6 +77,7 @@ async function resumeRecovery(): Promise<LinkCheck> {
 
 export const resetWrites: ResetWrites = {
   async verifyLink(tokenHash) {
+    formSession = null;
     if (!tokenHash) return resumeRecovery();
     try {
       const sb = supabase();
@@ -93,6 +99,7 @@ export const resetWrites: ResetWrites = {
       const { data, error } = await sb.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
       // Not reported: a spent or expired link is the expected answer here, and the page says so.
       if (error) return isAuthRefusal(error) ? { ok: false } : { ok: false, unchecked: true };
+      formSession = sessionIdOf(data?.session?.access_token);
       rememberRecovery(data?.session?.access_token);
       const email = data?.user?.email ?? data?.session?.user?.email ?? '';
       const was = before?.email ?? null;
@@ -103,12 +110,25 @@ export const resetWrites: ResetWrites = {
     }
   },
   async savePassword(password) {
+    const over = (kind: 'expired' | 'replaced') => {
+      formSession = null;
+      forgetRecovery();
+      return { ok: false as const, failure: { kind } };
+    };
     try {
-      const { error } = await supabase().auth.updateUser({ password });
+      const { auth } = supabase();
+      const { data, error: unread } = await auth.getSession();
+      if (unread) {
+        const failure = describeResetFailure(unread);
+        return failure.kind === 'expired' ? over('expired') : { ok: false, failure };
+      }
+      const now = sessionIdOf(data.session?.access_token);
+      if (!formSession || !now) return over('expired');
+      if (now !== formSession) return over('replaced');
+      const { error } = await auth.updateUser({ password });
       if (error) {
         const failure = describeResetFailure(error);
-        if (failure.kind === 'expired') forgetRecovery();
-        return { ok: false, failure };
+        return failure.kind === 'expired' ? over('expired') : { ok: false, failure };
       }
       forgetRecovery();
       return { ok: true };
@@ -121,7 +141,8 @@ export const resetWrites: ResetWrites = {
     try {
       const { auth } = supabase();
       const { data, error: unread } = await auth.getSession();
-      const token = data.session?.access_token;
+      const held = data.session?.access_token;
+      const token = formSession && sessionIdOf(held) === formSession ? held : undefined;
       // The same request `signOut({ scope: 'others' })` makes with this person's own token. That call answers "no error" when
       // the server refused (401, 403, 404) or there was no session to ask with, so it cannot say whether anyone was signed out.
       const error = token ? (await auth.admin.signOut(token, 'others')).error : (unread ?? new Error('no session to sign the others out with'));
