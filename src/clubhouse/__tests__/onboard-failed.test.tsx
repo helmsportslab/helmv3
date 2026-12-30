@@ -30,6 +30,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   redirect.mockReset();
+  sent.headers = new Headers();
   vi.unstubAllGlobals();
 });
 
@@ -54,8 +55,8 @@ describe('player onboarding when the account read fails (GAP-S-04)', () => {
     expect(screen.getByRole('form', { name: 'player form' })).toBeTruthy();
   });
 
-  it('keeps the finished card on screen when the page is drawn again by the save that finished it', async () => {
-    load.current = { kind: 'onboarded' };
+  it.each(['onboarded', 'failed'])('keeps the finished card on screen when the save that finished it draws the page again: %s', async (kind) => {
+    load.current = { kind };
     sent.headers = new Headers({ 'next-action': 'a1' });
     render(await ClubhousePlayerOnboardRoute());
     expect(redirect).not.toHaveBeenCalled();

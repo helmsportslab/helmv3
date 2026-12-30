@@ -26,12 +26,7 @@ export async function resolveStaffInviteCode(code: string): Promise<string | nul
   const candidate = code.trim().toUpperCase();
   if (!candidate) return null;
 
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from('golf_staff_invite_codes')
-    .select('token')
-    .eq('code', candidate)
-    .maybeSingle();
+  const { data, error } = await read(candidate).catch((err: unknown) => ({ data: null, error: err }));
 
   if (error) {
     // A failed read must not read as "no such code": the person would be told to ask for a new one, and a caller
@@ -45,4 +40,8 @@ export async function resolveStaffInviteCode(code: string): Promise<string | nul
   }
 
   return data?.token ?? null;
+}
+
+async function read(code: string) {
+  return createAdminClient().from('golf_staff_invite_codes').select('token').eq('code', code).maybeSingle();
 }

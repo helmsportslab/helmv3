@@ -66,6 +66,26 @@ describe('asking for a reset link', () => {
     expect(logServerError).toHaveBeenCalledWith(expect.stringContaining(o), expect.anything());
   });
 
+  it('logs a mail that broke, and one that never finished', async () => {
+    sendPasswordResetEmail.mockRejectedValue(new Error('render broke'));
+    await ask();
+    await Promise.all(later.tasks.map((task) => task()));
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('render broke'), expect.anything());
+
+    later.tasks = [];
+    sendPasswordResetEmail.mockImplementation(() => new Promise(() => {}));
+    await ask();
+    vi.useFakeTimers();
+    try {
+      const sending = Promise.all(later.tasks.map((task) => task()));
+      await vi.advanceTimersByTimeAsync(20_000);
+      await sending;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(logServerError).toHaveBeenLastCalledWith(expect.stringContaining('no answer in time'), expect.anything());
+  });
+
   it('answers the same when one address has been asked for too often', async () => {
     refused.add('password-reset:email:');
     expect(await ask()).toEqual(SAME);

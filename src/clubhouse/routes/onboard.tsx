@@ -24,15 +24,13 @@ export async function ClubhousePlayerOnboardRoute({ searchParams }: { searchPara
     const code = cleanCode(Array.isArray(joinCode) ? (joinCode[0] ?? '') : (joinCode ?? ''));
     redirect(code.length >= CODE_MIN ? `/golf/login?returnTo=${encodeURIComponent(`/golf/join/${code}`)}` : '/golf/login');
   }
+  // The save that finishes a player draws this page again in its own answer. What is on screen then is the "You’re on the
+  // roster" card, so it stays (same screen, same place) and its button goes to the dashboard: neither sending them on nor
+  // a failed read may take it away.
+  if ((load.kind === 'onboarded' || load.kind === 'failed') && (await headers()).has('next-action')) return <Onboard start="done" />;
   // A failed read is said, with Try again (GAP-S-04): never the blank player form for someone who may be a coach or onboarded.
   if (load.kind === 'failed') return <GateFailed label="Your game" title="Your game" />;
-  if (load.kind === 'coach') redirect('/golf/dashboard');
-  if (load.kind === 'onboarded') {
-    // The save that finishes a player draws this page again in its own answer. Sending them on there would take away the
-    // "You’re on the roster" card as it appears, so the card stays and its button goes to the dashboard.
-    if ((await headers()).has('next-action')) return <Onboard start="done" />;
-    redirect('/golf/dashboard');
-  }
+  if (load.kind === 'coach' || load.kind === 'onboarded') redirect('/golf/dashboard');
   // Picks up at the first question the account does not already answer (name, class), so a resumed sign-in is never a dead end.
   return <Onboard start={resumeStep(load.seed)} seed={load.seed} />;
 }

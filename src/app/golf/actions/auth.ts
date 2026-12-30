@@ -21,8 +21,8 @@ import { grantCoachRole } from '@/lib/auth/grant-coach-role';
 import { logSignup, logLogin, logSecurityEvent } from '@/lib/admin-logger';
 import { logServerError } from '@/lib/server-error-logger';
 import { getAppBaseUrl } from '@/lib/app-base-url';
-import { passwordResetMailReady, sendPasswordResetEmail, type PasswordResetOutcome } from '@/lib/auth/send-password-reset';
-import { scheduleBridgeWrite } from '@/lib/admin/schedule-bridge-write';
+import { passwordResetMailReady, sendPasswordResetEmail } from '@/lib/auth/send-password-reset';
+import { scheduleBridgeWrite, withBoundedTimeout } from '@/lib/admin/schedule-bridge-write';
 import { DEMO_ENTER_EVENT } from '@/lib/demo/config';
 import { isDemoCoachEmail } from '@/lib/demo/config.server';
 import { captureServer } from '@/lib/analytics/posthog-server';
@@ -748,6 +748,9 @@ export type PasswordResetResult = {
 };
 
 /** Said only for a failure that is the same for every address (see where it is returned). */
+/** How long the mail may take, after the reply, before it is logged as unfinished. */
+const RESET_MAIL_LIMIT_MS = 20_000;
+
 const RESET_NOT_SENT: PasswordResetResult = {
   success: false,
   error: 'We couldn’t send a link just now. Try again in a little while.',
@@ -818,7 +821,7 @@ async function requestPasswordResetActionImpl(
   // Resend is already the transport for every other email here, on a verified
   // domain, and it writes to public.emails — so a reset that fails to deliver
   // is now visible instead of silent.
-  const report = (outcome: PasswordResetOutcome) =>
+  const report = (outcome: string) =>
     logServerError(`[Golf Auth Error]: password reset delivery: ${outcome}`, {
       action: 'auth.requestPasswordResetAction',
       source: 'auth',
@@ -831,8 +834,14 @@ async function requestPasswordResetActionImpl(
     // The rest runs once the reply has gone, and how it ended is logged there: the reply is the same for every address
     // and waits for none of it.
     await scheduleBridgeWrite(async () => {
-      const outcome = await sendPasswordResetEmail(normalizedEmail, `${getAppBaseUrl()}/golf/reset-password`, 'GolfHelm');
-      if (outcome === 'send-failed' || outcome === 'link-failed' || outcome === 'unconfigured') await report(outcome);
+      const outcome = await withBoundedTimeout(
+        sendPasswordResetEmail(normalizedEmail, `${getAppBaseUrl()}/golf/reset-password`, 'GolfHelm').catch((err: unknown) => ({ broke: describeError(err) })),
+        RESET_MAIL_LIMIT_MS,
+      );
+      // Nobody is waiting by now, so a mail that broke or never finished is only ever known from here.
+      if (outcome === undefined) await report('no answer in time');
+      else if (typeof outcome === 'object') await report(outcome.broke);
+      else if (outcome === 'send-failed' || outcome === 'link-failed' || outcome === 'unconfigured') await report(outcome);
     });
   }
 

@@ -4,14 +4,20 @@ vi.mock('server-only', () => ({}));
 const answer = vi.hoisted(() => ({ value: { data: null, error: null } as { data: { token: string } | null; error: unknown } }));
 const logServerError = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError }));
+const broken = vi.hoisted(() => ({ client: false }));
+const client = () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => answer.value }) }) }) });
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => answer.value }) }) }) }),
+  createAdminClient: () => {
+    if (broken.client) throw new Error('not set up');
+    return client();
+  },
 }));
 
 import { resolveStaffInviteCode } from '../staff-invite-lookup';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  broken.client = false;
   answer.value = { data: null, error: null };
 });
 
@@ -26,5 +32,8 @@ describe('finding the invite behind a staff code', () => {
     answer.value = { data: null, error: { message: 'timeout' } };
     await expect(resolveStaffInviteCode('ABCD2345')).rejects.toThrow();
     expect(logServerError).toHaveBeenCalledTimes(1);
+    broken.client = true;
+    await expect(resolveStaffInviteCode('ABCD2345')).rejects.toThrow();
+    expect(logServerError).toHaveBeenCalledTimes(2);
   });
 });
