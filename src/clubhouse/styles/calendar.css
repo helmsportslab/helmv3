@@ -2010,7 +2010,8 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 24px;
+  margin-block: calc(-1 * var(--ch-space-3));
+  padding-block: var(--ch-space-3);
   color: inherit;
   text-decoration: none;
 }
@@ -2033,7 +2034,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   flex-direction: column;
   gap: 8px;
   padding-top: 16px;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-in__sechead {
   display: flex;
@@ -2053,11 +2054,12 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-in__resp {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 0;
   padding: 8px 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-in__resp div {
   display: flex;
@@ -2066,7 +2068,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   gap: 6px;
 }
 .ch-in__resp div + div {
-  box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-border-hairline);
+  box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-separator);
 }
 .ch-in__resp dt {
   order: 2;
@@ -2297,59 +2299,25 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   background: color-mix(in oklab, var(--ch-champagne-500) 18%, var(--ch-bg-surface));
   color: color-mix(in oklab, var(--ch-champagne-500) 70%, var(--ch-ink-900));
 }
-/* The panel's head plate (owner, 2026-10-08: "black on ivory"): every event type opens on a lit plate in the colour its
-   block has on the grid, in ivory ink. data-tone: green practice, forest competition, slate class and travel, ink
-   meeting and other, champagne busy time, amber overlap. */
+/* The panel's head plate (Calendar masthead design, 30 Dec 2026): every event opens on the one green card, and its badge
+   says the type. The overlap panel keeps its amber plate until its own design lands. */
 .ch-in__plate {
-  --ch-plate: var(--ch-ink-700);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-light-sky), var(--ch-plate);
-  color: var(--ch-stage-ink);
-  box-shadow: var(--ch-elevation-soft);
-}
-.ch-in__plate[data-tone='green'] {
-  --ch-plate: var(--ch-green-fill-600);
-}
-.ch-in__plate[data-tone='forest'] {
-  --ch-plate: var(--ch-green-800);
-}
-.ch-in__plate[data-tone='slate'] {
-  --ch-plate: var(--ch-info-600);
-}
-.ch-in__plate[data-tone='champagne'] {
-  --ch-plate: color-mix(in oklab, var(--ch-champagne-500) 55%, var(--ch-ink-900));
+  padding: 16px;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-ink);
+  box-shadow: var(--ch-elevation-card-feature);
+  --ch-in-plate-ink: rgb(255 255 255 / 0.88);
 }
 .ch-in__plate[data-tone='amber'] {
-  --ch-plate: color-mix(in oklab, var(--ch-warning-600) 80%, var(--ch-ink-900));
-}
-/* At night the plate's inks (ink-700, info-600, and the mixes with ink-900) turn light, and the ivory title on them fell to
-   1.3 to 1.9:1 (A+ 4.15 F1, F1a, F1b). Each plate stays the colour of its block, drawn deep from the night tokens:
-   ink 8.8:1, slate 6.8:1, champagne 6.5:1, amber 6.4:1 under the ivory title (visual pass 2026-10-28). */
-html[data-fw-theme='dark'] .ch-in__plate {
-  --ch-plate: color-mix(in oklab, var(--ch-ink-700) 22%, var(--ch-bg-surface));
-}
-html[data-fw-theme='dark'] .ch-in__plate[data-tone='green'] {
-  --ch-plate: var(--ch-green-fill-600);
-}
-html[data-fw-theme='dark'] .ch-in__plate[data-tone='forest'] {
-  --ch-plate: var(--ch-green-800);
-}
-html[data-fw-theme='dark'] .ch-in__plate[data-tone='slate'] {
-  --ch-plate: color-mix(in oklab, var(--ch-info-600) 35%, var(--ch-info-100));
-}
-html[data-fw-theme='dark'] .ch-in__plate[data-tone='champagne'] {
-  --ch-plate: color-mix(in oklab, var(--ch-champagne-500) 40%, var(--ch-bg-surface));
+  background: var(--ch-light-sky), color-mix(in oklab, var(--ch-warning-600) 80%, var(--ch-ink-900));
+  box-shadow: var(--ch-elevation-soft);
 }
 html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
-  --ch-plate: color-mix(in oklab, var(--ch-warning-600) 40%, var(--ch-bg-surface));
-}
-/* 0.88, not 0.8: the dark green plate held 4.50:1 at 0.8 before the sky lit it (visual pass 2026-10-28). */
-.ch-in__plate {
-  --ch-in-plate-ink: rgb(255 255 255 / 0.88);
+  background: var(--ch-light-sky), color-mix(in oklab, var(--ch-warning-600) 40%, var(--ch-bg-surface));
 }
 .ch-in__plate .ch-in__kick {
   justify-content: flex-start;
@@ -2368,7 +2336,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   color: var(--ch-stage-ink);
 }
 .ch-in__plate .ch-cal-sub {
-  color: rgb(255 255 255 / 0.84);
+  color: inherit;
 }
 /* An all-day event's last day: its label and date on one line (CAL-C50). */
 .ch-ed__ends {
@@ -2384,7 +2352,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   gap: var(--ch-space-2);
 }
 .ch-in__plate .ch-in__fact,
-.ch-in__plate .ch-in__fact > svg,
 .ch-in__plate .ch-in__yours {
   color: var(--ch-in-plate-ink);
 }
@@ -2409,7 +2376,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-in__chip {
   padding: 4px 8px;
-  border-radius: var(--ch-radius-full);
+  border-radius: var(--ch-radius-sm);
   background: rgb(0 0 0 / 0.22);
   font: var(--ch-type-12-strong);
   color: var(--ch-stage-ink);
@@ -2504,7 +2471,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-lanes__axis span {
   position: absolute;
   transform: translateX(-50%);
-  font: 500 11px/1 var(--ch-font-sans);
+  font: 500 12px/1 var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
 }
@@ -2530,8 +2497,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   padding: 0 8px;
   overflow: hidden;
   border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-11-strong);
-  letter-spacing: var(--ch-track-11);
+  font: var(--ch-type-12-strong);
   line-height: var(--ch-lead-tight);
   white-space: nowrap;
 }
@@ -2566,7 +2532,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   box-shadow: 0 0 0 1px rgb(21 90 57 / 0.2);
 }
 .ch-lane__b.is-busy {
-  background: repeating-linear-gradient(135deg, #e3ded2 0 5px, #dcd6c8 5px 6px);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, var(--ch-separator) 5px 6px), var(--ch-card-bg);
   color: var(--ch-text-secondary);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
 }
@@ -3174,6 +3140,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   padding: 8px 0;
 }
 .ch-in__file-open {
+  position: relative;
   display: block;
   min-width: 0;
   padding: 0;
@@ -3183,6 +3150,12 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* The key reaches the row's own edges, so the whole row's height opens the file. */
+.ch-in__file-open::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-2)) 0;
+  content: '';
 }
 .ch-in__file-open:disabled {
   cursor: progress;
@@ -4144,14 +4117,14 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     padding: 4px 0 16px;
   }
   .ch-cal[data-canopy] .ch-in-wrap .ch-in__sec {
-    border-top-color: var(--ch-ledger-rule);
+    border-top-color: var(--ch-separator);
   }
   .ch-cal[data-canopy] .ch-in-wrap .ch-in__need,
   .ch-cal[data-canopy] .ch-in-wrap .ch-in__resp {
     border-color: var(--ch-ledger-rule-soft);
   }
   .ch-cal[data-canopy] .ch-in-wrap .ch-in__resp div + div {
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
+    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-separator);
   }
 
   /* A narrow canvas stacks the panel under the view: the column rule gives way to a rule above the panel. */
@@ -4302,10 +4275,6 @@ html[data-fw-theme='dark'] .ch-in__at {
 }
 html[data-fw-theme='dark'] .ch-lane__b.is-ev {
   box-shadow: 0 0 0 1px rgb(107 187 140 / 0.26);
-}
-html[data-fw-theme='dark'] .ch-lane__b.is-busy {
-  background: repeating-linear-gradient(135deg, #252b26 0 5px, #2c332d 5px 6px);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
 }
 html[data-fw-theme='dark'] .ch-lane__b.is-overlap {
   background: rgb(227 169 79 / 0.16);
@@ -5055,9 +5024,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 
 /* CAL-4 with the owner's accept (2026-12-03): the player's Accept section leads the sheet while owed; its heading wraps
    under a long "Open to the whole team" rather than crowding it, and the one button sits under it. */
-.ch-in__reply > button {
-  align-self: flex-start;
-}
 .ch-in__reply .ch-in__sechead {
   flex-wrap: wrap;
   row-gap: var(--ch-space-0_5);
@@ -5458,6 +5424,30 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-mynext__yes { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; color: var(--ch-on-green-ink); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
 
 /* Event panel and small sheets */
+
+/* The player's Accept is the panel's one main action; accepted, a check and the word stand in its place. */
+.ch-root .ch-in__reply > .ch-btn--primary { justify-content: center; width: 100%; min-height: 50px; font: 600 calc(17 * var(--ch-type-k)) / 1 var(--ch-font-sans); }
+.ch-in__reply .ch-in__said { display: inline-flex; align-items: center; gap: var(--ch-space-2); color: var(--ch-green-700); }
+
+/* A player's overlap reads across the card, with its one action under it. */
+[data-ch-role='player'] .ch-cal-warn { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--ch-space-1); }
+[data-ch-role='player'] .ch-cal-warn > :nth-child(3) { grid-column: 2; justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--ch-space-3)); }
+
+/* iPhone: the open event's small keys take a finger. */
+.ch-calm-sheet:is([data-kind='event'], [data-kind='attention']) .ch-btn--sm { min-height: 44px; }
+
+/* iPhone: the attention sheet's own head names the list, so the list keeps only its span. Its rows are plain, parted by a
+   hairline (the desktop panel's are Part 1's). */
+.ch-calm-sheet[data-kind='attention'] .ch-in__sechead b { display: none; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need { min-height: 66px; padding: 10px 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need:first-child { border-top: 0; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need + .ch-in__need { margin-top: 0; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need b { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need span span { font: var(--ch-type-15); letter-spacing: var(--ch-track-15); text-wrap: balance; }
+
+@media (forced-colors: active) {
+  .ch-cal-warn { outline: 1px solid CanvasText; outline-offset: -1px; }
+}
 
 /* Editor, List and Practice hours */
 

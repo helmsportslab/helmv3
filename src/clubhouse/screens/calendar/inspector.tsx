@@ -180,9 +180,6 @@ function Place({ type, name, address = name }: { type: ChCalType; name: string; 
   );
 }
 
-/** The panel plate's tone for an event type: the colour its block has on the grid, deepened for ivory ink. */
-const plateTone = (t: ChCalType) => (t === 'practice' ? 'green' : isMajor(t) ? 'forest' : t === 'travel' || t === 'class' ? 'slate' : t === 'busy' ? 'champagne' : 'ink');
-
 /** `closes`: it leaves the panel, which a sheet's own Close does, so the phone doesn't draw it (CAL-C66). */
 function Back({ label, onClick, closes = false, 'data-ctl': ctl }: { label: string; onClick: () => void; closes?: boolean; 'data-ctl'?: string }) {
   return (
@@ -450,7 +447,14 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
     <div className="ch-in__sec ch-in__reply">
       {accepted || lock ? (
         <div className="ch-in__sechead">
-          <b>{accepted ? 'Accepted' : 'Not accepted'}</b>
+          {accepted ? (
+            <b className="ch-in__said">
+              <Icon icon={Check} size={18} />
+              Accepted
+            </b>
+          ) : (
+            <b>Not accepted</b>
+          )}
         </div>
       ) : (
         <>
@@ -523,8 +527,8 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-122" closes label="Today" onClick={() => ctx.go(null)} />
-      <div className="ch-in__plate" data-tone={plateTone(e.type)}>
-<div className="ch-in__kick">
+      <div className="ch-in__plate">
+      <div className="ch-in__kick">
         <Badge tone={isMajor(e.type) ? 'info' : 'accent'}>{round ? `${TYPE_LABEL[e.type]} · ${rl.caption}` : TYPE_LABEL[e.type]}</Badge>
         {e.cancelled && <Badge tone="warning">Cancelled</Badge>}
         <Menu
@@ -720,7 +724,7 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
     <div className="ch-in">
       <Back data-ctl="CTL-P006-134" closes label="Today" onClick={() => ctx.go(null)} />
       {/* Owner, 2026-10-08: a class is a slate plate (who, the course code, the course), not ink on parchment. */}
-      <div className="ch-in__plate ch-in__class" data-tone="slate">
+      <div className="ch-in__plate ch-in__class">
         <div className="ch-in__kick">
           <span className="ch-in__chip">Class</span>
           <span>{mine ? 'Your class list' : owner ? `${first(owner.name)}’s class list` : 'Owner unknown'}</span>
@@ -781,7 +785,7 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-136" closes label="Today" onClick={() => ctx.go(null)} />
-      <div className="ch-in__plate" data-tone={plateTone(e.type)}>
+      <div className="ch-in__plate">
         <div className="ch-in__kick">
           <Badge tone="accent">{TYPE_LABEL[e.type]}</Badge>
         </div>

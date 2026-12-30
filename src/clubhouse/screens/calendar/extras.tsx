@@ -71,7 +71,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
       <BackLink data-ctl="CTL-P006-090" className="ch-in__up" onClick={onBack}>
         Today
       </BackLink>
-      <div className="ch-in__plate" data-tone="champagne">
+      <div className="ch-in__plate">
         <div className="ch-in__kick">
           <Badge tone="neutral">
             <Icon icon={Lock} size={11} />
@@ -185,7 +185,7 @@ export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; pr
       <BackLink data-ctl="CTL-P006-188" className="ch-in__up" onClick={onBack}>
         Today
       </BackLink>
-      <div className="ch-in__plate" data-tone="champagne">
+      <div className="ch-in__plate">
         <div className="ch-in__kick">
           <Badge tone="neutral">
             <Icon icon={Lock} size={11} />
