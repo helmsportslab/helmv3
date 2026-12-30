@@ -95,8 +95,8 @@ jobs:
           actionlint_sha256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
           actionlint_base="https://github.com/rhysd/actionlint/releases/download/v${actionlint_version}"
           actionlint_tgz="actionlint_${actionlint_version}_linux_amd64.tar.gz"
-          curl -fsSLO "${actionlint_base}/${actionlint_tgz}"
-          curl -fsSLO "${actionlint_base}/actionlint_${actionlint_version}_checksums.txt"
+          curl -fsSLO --retry 5 --retry-connrefused "${actionlint_base}/${actionlint_tgz}"
+          curl -fsSLO --retry 5 --retry-connrefused "${actionlint_base}/actionlint_${actionlint_version}_checksums.txt"
           grep -qx "${actionlint_sha256}  ${actionlint_tgz}" "actionlint_${actionlint_version}_checksums.txt"
           echo "${actionlint_sha256}  ${actionlint_tgz}" | sha256sum -c -
           tar -xzf "$actionlint_tgz" actionlint
@@ -149,7 +149,7 @@ jobs:
           shellcheck_version=0.11.0
           shellcheck_sha256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
           shellcheck_txz="shellcheck-v${shellcheck_version}.linux.x86_64.tar.xz"
-          curl -fsSLO "https://github.com/koalaman/shellcheck/releases/download/v${shellcheck_version}/${shellcheck_txz}"
+          curl -fsSLO --retry 5 --retry-connrefused "https://github.com/koalaman/shellcheck/releases/download/v${shellcheck_version}/${shellcheck_txz}"
           echo "${shellcheck_sha256}  ${shellcheck_txz}" | sha256sum -c -
           tar -xJf "$shellcheck_txz"
           sudo install -m 0755 "shellcheck-v${shellcheck_version}/shellcheck" /usr/local/bin/shellcheck
@@ -412,8 +412,8 @@ jobs:
             hadolint_sha256=c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
             hadolint_base="https://github.com/hadolint/hadolint/releases/download/v${hadolint_version}"
             hadolint_dir="$(mktemp -d)"
-            curl -fsSL "${hadolint_base}/hadolint-linux-x86_64" -o "${hadolint_dir}/hadolint-linux-x86_64"
-            curl -fsSL "${hadolint_base}/checksums.sha256" -o "${hadolint_dir}/checksums.sha256"
+            curl -fsSL --retry 5 --retry-connrefused "${hadolint_base}/hadolint-linux-x86_64" -o "${hadolint_dir}/hadolint-linux-x86_64"
+            curl -fsSL --retry 5 --retry-connrefused "${hadolint_base}/checksums.sha256" -o "${hadolint_dir}/checksums.sha256"
             grep -qx "${hadolint_sha256} \*hadolint-linux-x86_64" "${hadolint_dir}/checksums.sha256"
             echo "${hadolint_sha256}  ${hadolint_dir}/hadolint-linux-x86_64" | sha256sum -c -
             chmod +x "${hadolint_dir}/hadolint-linux-x86_64"
