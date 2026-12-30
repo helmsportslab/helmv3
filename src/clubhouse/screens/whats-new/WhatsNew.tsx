@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind, ChWhatsNewReads } from '../../data/whats-new-shape';
 import { playerFileHref, readHref } from '../../data/coachhelm-views-shape';
@@ -60,18 +60,22 @@ export function whatsNewLink(it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'ins
   return rebuiltHref(`/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
 }
 
-/** The open reads, once they land. The rows are drawn before them; only where a row leads changes, nothing the eye sees. */
-function useOpenReads(coming: Promise<ChWhatsNewReads> | undefined): ChWhatsNewReads {
+/**
+ * The open reads, once they land. The rows are drawn before them; only where a row leads changes, nothing the eye sees. A
+ * refresh that failed has none to give, so the week it leaves on screen keeps the ones it had.
+ */
+function useOpenReads(coming: Promise<ChWhatsNewReads> | undefined, failed: boolean): ChWhatsNewReads {
   const [reads, setReads] = useState<ChWhatsNewReads>({});
   useEffect(() => {
     let current = true;
+    if (failed) return;
     void coming?.then((r) => {
       if (current) setReads(r);
     });
     return () => {
       current = false;
     };
-  }, [coming]);
+  }, [coming, failed]);
   return reads;
 }
 
@@ -94,6 +98,15 @@ export function sentenceClamp(text: string, phone: boolean, max = 180): string {
   return out;
 }
 
+/**
+ * Sliding along the filter picks the option under the finger by its place across only, so on two rows (large text) it would pick
+ * from the wrong one. There a slide does nothing and a tap chooses.
+ */
+function holdOnTwoRows(e: PointerEvent<HTMLElement>) {
+  const options = e.currentTarget.querySelectorAll<HTMLElement>('.ch-seg__b');
+  if (options.length > 1 && options[0]!.offsetTop !== options[options.length - 1]!.offsetTop) e.stopPropagation();
+}
+
 /** The dot stays with the words before it, so a line that wraps never starts with one. */
 const DOT = '\u00a0· ';
 
@@ -112,10 +125,11 @@ function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem;
       meta={
         <span className="ch-wn-meta">
           <span className="ch-wn-who">
-            {phone && <span className="ch-num">{time}{repeat ? '' : DOT}</span>}
+            {phone && <span className="ch-num">{time}</span>}
             {/* L-065: the same player and kind as the row above is said once, on the first of the run. */}
             {/* VoiceOver still hears them on every row: someone moving row by row has no row above to read. */}
             <span className={repeat ? 'ch-sr-only' : undefined}>
+              {phone && DOT}
               {it.player}{DOT}<span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
             </span>
           </span>
@@ -152,7 +166,7 @@ function Days({ days, reads, phone }: { days: ChWhatsNewDay[]; reads: ChWhatsNew
  * viewer's zone (the Fairway feed threw React #418 on exactly that). Each row opens the player it is about.
  */
 export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Promise<ChWhatsNewReads> }) {
-  const open = useOpenReads(reads);
+  const open = useOpenReads(reads, Boolean(fresh.error));
   const phone = useChPhone();
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the week the coach was reading and says it may be out of date; a first load that fails is the error as it came.
@@ -168,7 +182,15 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
   // the rest of the week draws below it.
   const nothing = !data.error && !data.noTeam && data.total === 0 && data.failed.length === 0;
   const missing = data.failed.filter((k): k is ChWhatsNewKind => k !== 'names').map((k) => KIND_NAME[k]);
-  const countOf = (k: ChWhatsNewKind) => (data.failed.includes(k) ? '—' : String(c[k]));
+  const countOf = (k: ChWhatsNewKind) =>
+    data.failed.includes(k) ? (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="ch-sr-only">didn’t load</span>
+      </>
+    ) : (
+      c[k]
+    );
 
   return (
     <main className={'ch-tiles-page ch-tiles ch-wn' + (phone ? ' is-phone' : '')} aria-labelledby="ch-wn-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
@@ -208,7 +230,7 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
               retrying={refreshing}
             />
           )}
-          <div className="ch-wn-tools">
+          <div className="ch-wn-tools" onPointerMoveCapture={holdOnTwoRows}>
             <Segmented
               redraws
               label="Show"
@@ -226,7 +248,9 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
               ]}
             />
           </div>
-          {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? null : days.length === 0 && filter === 'all' ? (
+          {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? (
+            <EmptyState code="CH-13331" kind="filtered" compact title={`${KIND_NAME[filter]} didn’t load`} body="Pick All to see the rest of the week." />
+          ) : days.length === 0 && filter === 'all' ? (
             <EmptyState code="CH-13331" kind="filtered" compact title="Nothing else this week" body="The updates that loaded had nothing in the past seven days." />
           ) : days.length === 0 ? (
             <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />

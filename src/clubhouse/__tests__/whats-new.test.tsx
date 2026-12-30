@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WhatsNewItem } from '@/app/golf/actions/whats-new';
@@ -113,6 +113,42 @@ describe('WhatsNew', () => {
     expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
   });
 
+  it('CH-13230 a refresh that fails keeps each row’s exact read, along with the week', async () => {
+    const data = toWhatsNew([item({ insightId: 'a' })], { nowMs: NOW });
+    const { rerender } = render(<WhatsNew data={data} reads={Promise.resolve({ a: 'b' })} />);
+    await act(async () => {});
+    await act(async () => rerender(<WhatsNew data={WHATS_NEW_FAILED} reads={Promise.resolve({})} />));
+    expect(screen.getByText('This week may be out of date')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
+  });
+
+  it('CH-13285 picking the kind that didn’t load says so where its rows would be', async () => {
+    const user = userEvent.setup();
+    render(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
+    await user.click(screen.getByRole('radio', { name: 'Patterns didn’t load' }));
+    expect(screen.getByText('Patterns didn’t load')).toBeTruthy();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('on the phone a repeated player and kind still stand apart from the time for VoiceOver', () => {
+    phoneState.phone = true;
+    render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', title: 'First' }), item({ insightId: 'b', title: 'Second' })], { nowMs: NOW })} />);
+    expect(screen.getAllByRole('link')[1]!.textContent).toContain('1:00 PM\u00a0· Ada Park');
+  });
+
+  it('a slide along a filter on two rows (large text) picks nothing; on one row it still does', () => {
+    render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
+    const seen = vi.fn();
+    const group = screen.getByRole('radiogroup');
+    group.addEventListener('pointermove', seen);
+    const radios = screen.getAllByRole('radio');
+    fireEvent.pointerMove(radios[0]!);
+    expect(seen).toHaveBeenCalledTimes(1);
+    Object.defineProperty(radios[radios.length - 1]!, 'offsetTop', { value: 40 });
+    fireEvent.pointerMove(radios[0]!);
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
   it('a row about a player who left the team stays, and links nowhere', () => {
     const items = [item({ insightId: 'a' }), item({ type: 'focus_area_created', playerId: 'left', playerName: 'Lee Gone', title: 'Wedges', insightId: undefined, focusAreaId: 'f' })];
     render(<WhatsNew data={toWhatsNew(items, { nowMs: NOW, team: new Set(['p1']) })} />);
@@ -163,7 +199,8 @@ describe('WhatsNew', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
     expect(screen.getByText('Some updates didn’t load')).toBeTruthy();
     expect(screen.getByText(/^Patterns couldn’t be read just now/)).toBeTruthy();
-    expect(screen.getByRole('radio', { name: 'Patterns —' })).toBeTruthy();
+    // The eye gets a dash, VoiceOver the words.
+    expect(screen.getByRole('radio', { name: 'Patterns didn’t load' }).textContent).toContain('—');
     expect(screen.getByText('Short putts inside six feet')).toBeTruthy();
     expect(screen.queryByText('Nothing new this week')).toBeNull();
   });

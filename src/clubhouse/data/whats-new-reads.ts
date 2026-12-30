@@ -10,7 +10,7 @@ import { shapeReadsLifecycle } from './coachhelm-engine-shape';
 import type { ChWhatsNewReads } from './whats-new-shape';
 
 /** Players asked at once: a full roster's lists never land on the database in one burst. */
-const AT_ONCE = 4;
+const AT_ONCE = 2;
 
 /** Nothing here is drawn, so nothing is recorded as shown to the coach. */
 const NOTHING_DRAWN = () => Promise.resolve([] as readonly string[]);

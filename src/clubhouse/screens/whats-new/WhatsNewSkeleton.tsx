@@ -8,10 +8,10 @@ import { Skeleton } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
 import '../../styles/whats-new.css';
 
-/** A line of the loaded row with a bar for its words. The space keeps the line's own height, so it grows with Text Size. */
+/** A line of the loaded row with a bar for its words. The zero-width space gives the line its own height, so it grows with Text Size. */
 const Line = ({ width, bar = 11 }: { width: number | string; bar?: number }) => (
   <span className="ch-wn-line">
-    {'\u00a0'}
+    {'\u200b'}
     <Skeleton width={width} height={bar} />
   </span>
 );
@@ -38,7 +38,15 @@ export function WhatsNewSkeleton() {
       head={<PageHeader look="home" tight title="What’s new" eyebrow="Past 7 days" />}
     >
       <div className="ch-wn-tools ch-wn-tools--wait">
-        <Skeleton width="100%" height={phone ? 44 : 36} radius={999} shape="solid" />
+        {/* The filter's own labels, unseen, give the bar its size at any width and Text Size. */}
+        <span className={'ch-seg ch-seg--md' + (phone ? ' ch-seg--block' : '')} aria-hidden="true">
+          {['All 0', 'Insights 0', 'Patterns 0', 'Focus 0'].map((l) => (
+            <span key={l} className="ch-seg__b">
+              {l}
+            </span>
+          ))}
+        </span>
+        <Skeleton width="100%" radius={22} shape="solid" />
       </div>
       {DAYS.map((rows, i) => (
         <TileLoading key={i} title={<Line width={i ? 92 : 58} bar={16} />} meta={<Line width={60} />}>

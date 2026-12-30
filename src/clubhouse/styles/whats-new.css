@@ -6,8 +6,23 @@
   display: flex;
   min-width: 0;
 }
-.ch-wn-tools--wait > * {
-  max-width: 350px;
+/* In waiting, one bar the size of the filter it stands for. */
+.ch-wn .ch-wn-tools--wait {
+  position: relative;
+  width: fit-content;
+}
+.ch-wn-tools--wait .ch-seg {
+  visibility: hidden;
+}
+.ch-wn-tools--wait .ch-seg__b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ch-wn-tools--wait > .ch-skel {
+  position: absolute;
+  inset: 0;
+  min-height: 100%;
 }
 /* A row's lines. */
 .ch-wn-meta {
@@ -73,12 +88,16 @@
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-wn-tools > * {
     flex: 1;
-    max-width: none;
+  }
+  .ch-wn .ch-wn-tools--wait {
+    width: auto;
   }
   /* The filter fits any phone at any Text Size: when four kinds and their counts can't share a line they take two, never cut
      and never run into each other. The corner is one row's pill, so the taller track keeps the same end. */
-  .ch-wn-tools .ch-seg.ch-well {
+  .ch-wn-tools .ch-seg {
     flex-wrap: wrap;
+  }
+  .ch-wn-tools .ch-seg.ch-well {
     border-radius: var(--ch-radius-panel);
   }
   /* Only the first sentence is sent here, and large text must not cut it. */
@@ -90,7 +109,7 @@
 /* Desktop: the feed is a reading column, not the page's width (design review, 10 Nov 2026): the filter, the days and their rows
    stop at the reading measure while the head keeps the page's. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-wn[data-canopy] > :not(.ch-head, .ch-es, .ch-empty-page) {
+  .ch-wn[data-canopy] > :not(.ch-head, .ch-es, .ch-empty-page, .ch-wn-tools--wait) {
     width: 100%;
     max-width: var(--ch-measure-reading);
   }
