@@ -22861,13 +22861,24 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150624,
+    "page": "P015",
+    "category": 6,
+    "item": 24,
+    "name": "THE_RESET_LINK_COULD_NOT_BE_CHECKED",
+    "chCode": "CH-15293",
+    "meaning": "The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150690,
     "page": "P015",
     "category": 6,
     "item": 90,
     "name": "A_NEW_PLAYERS_QUESTIONS_THE_READ_OF",
     "chCode": "CH-15290",
-    "meaning": "A new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04)",
+    "meaning": "A new coach's questions (/golf/coach): the check of who is here got no answer (slow, offline, a server fault), and a new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -22889,7 +22900,7 @@
     "item": 5,
     "name": "THE_RESET_LINK_IS_SPENT_EXPIRED_OR",
     "chCode": "CH-15930",
-    "meaning": "The reset link is spent, expired or has no token (or the session ran out between the check and Save)",
+    "meaning": "The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out between the check and Save)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

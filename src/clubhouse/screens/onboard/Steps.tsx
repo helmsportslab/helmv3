@@ -732,8 +732,11 @@ const MARKS: Array<[number, string]> = [
 
 export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
   const [stErr, setStErr] = useState<string | null>(null);
-  const none = d.hcp == null;
-  const n = none ? 8 : d.hcp!;
+  // "I have one" opens the scale with its thumb at 8 and nothing chosen: only the player's own number is ever kept.
+  const [open, setOpen] = useState(false);
+  const unset = d.hcp == null;
+  const none = unset && !open;
+  const n = d.hcp ?? 8;
   const pct = ((n - HCP_MIN) / (HCP_MAX - HCP_MIN)) * 100;
   const set = (v: number) => up({ hcp: clampHcp(v) });
   // A stepper's change is a selection tick (MOTION-AND-VISUAL 3.10, D-70); a press at the end of the scale changes nothing and stays silent.
@@ -758,16 +761,20 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
             <span className="ch-ox-hcp__k" id="ch-ox-hcp-k">
               Handicap index
             </span>
-            <button data-ctl="CTL-P015-074" type="button" className="ch-ox-link" onClick={() => up({ hcp: none ? 8 : null })}>
+            <button data-ctl="CTL-P015-074" type="button" className="ch-ox-link" onClick={() => {
+                setOpen(none);
+                if (!unset) up({ hcp: null });
+              }}
+            >
               {none ? 'I have one' : 'I don’t have one yet'}
             </button>
           </div>
           <div className="ch-ox-hcp__row">
-            <span className="ch-ox-hcp__val" data-none={none ? '' : undefined} data-plus={!none && n < 0 ? '' : undefined} aria-live="polite">
+            <span className="ch-ox-hcp__val" data-none={unset ? '' : undefined} data-plus={!unset && n < 0 ? '' : undefined} aria-live="polite">
               {/* No handicap: the dash is seen, "No handicap yet" is heard, so the live region never reads a dash (G3 finding 9). */}
-              {none ? <NoData label="No handicap yet" /> : formatHcp(n)}
+              {unset ? <NoData label={none ? 'No handicap yet' : 'Not set yet'} /> : formatHcp(n)}
             </span>
-            <span className="ch-ox-hcp__desc">{hcpWords(none ? null : n)}</span>
+            <span className="ch-ox-hcp__desc">{unset && open ? 'Set your number below.' : hcpWords(d.hcp)}</span>
             {!none && (
               <span className="ch-ox-steps">
                 <Tooltip>
@@ -786,6 +793,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
           {!none && (
             <>
               <input
+                data-ctl="CTL-P015-108"
                 className="ch-ox-range"
                 type="range"
                 min={HCP_MIN}
@@ -794,8 +802,10 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
                 value={n}
                 style={{ ['--ch-ox-p' as string]: `${pct}%` }}
                 onChange={(e) => set(Number(e.target.value))}
+                // Pressing the thumb where it stands changes nothing, so the number it stands on is taken here.
+                onClick={(e) => unset && set(Number(e.currentTarget.value))}
                 aria-labelledby="ch-ox-hcp-k"
-                aria-valuetext={formatHcp(n)}
+                aria-valuetext={unset ? 'Not set yet' : formatHcp(n)}
               />
               <div className="ch-ox-scale" aria-hidden="true">
                 {MARKS.map(([v, l]) => (

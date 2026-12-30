@@ -2,6 +2,7 @@
 
 import { getGolfCoachEntry } from '@/app/golf/actions/coach-entry';
 import { createClient } from '@/lib/supabase/client';
+import { isAuthRefusal } from '../../lib/auth-refusal';
 import { chReport } from '../../lib/track';
 
 /**
@@ -10,14 +11,15 @@ import { chReport } from '../../lib/track';
  * and a team and makes the person its head coach:
  *
  *  - the session is read with a few tries (a fresh sign-up's cookie may not have landed), and no session is sign in;
+ *  - a check that got no answer (slow, offline, a server fault) says nothing about who is here: `failed`, with Try again;
  *  - a coach who already belongs to a program (an assistant, pending or approved) goes where `getGolfCoachEntry` says,
  *    because finishing this form would detach them from the program that invited them (the duplicate-program bug);
  *  - a player is sent to the dashboard: finishing it would give a player account a coach row.
  */
-export type CoachEntry = { kind: 'ready'; seed: { first: string; last: string; email: string } } | { kind: 'go'; to: string };
+export type CoachEntry = { kind: 'ready'; seed: { first: string; last: string; email: string } } | { kind: 'go'; to: string } | { kind: 'failed' };
 
 export interface CoachGuardDeps {
-  /** The session's user, null when there is none yet, `'timeout'` when the auth server did not answer in time. */
+  /** The session's user, null when nobody is signed in (yet); `failed` or `'timeout'` when the auth server did not say. */
   getUser: () => Promise<{ user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null } | null; failed: boolean } | 'timeout'>;
   entry: () => Promise<{ path: string } | null>;
   hasCoachRow: (userId: string) => Promise<boolean>;
@@ -26,12 +28,14 @@ export interface CoachGuardDeps {
 }
 
 const TRIES = 5;
+/** Past the auth client's own 10 second limit, so a slow answer is waited for and a wait that never ends is not. */
+const ANSWER_MS = 12_000;
 
 export async function resolveCoachEntry(deps: CoachGuardDeps): Promise<CoachEntry> {
   let user: NonNullable<Awaited<ReturnType<CoachGuardDeps['getUser']>>> extends infer R ? (R extends { user: infer U } ? U : never) : never = null;
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const r = await deps.getUser();
-    if (r === 'timeout' || r.failed) return { kind: 'go', to: '/golf/login' };
+    if (r === 'timeout' || r.failed) return { kind: 'failed' };
     if (r.user) {
       user = r.user;
       break;
@@ -56,9 +60,9 @@ export function browserCoachGuard(): CoachGuardDeps {
   const supabase = createClient();
   return {
     async getUser() {
-      const r = await Promise.race([supabase.auth.getUser(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500))]);
+      const r = await Promise.race([supabase.auth.getUser(), new Promise<null>((resolve) => setTimeout(() => resolve(null), ANSWER_MS))]);
       if (!r) return 'timeout';
-      return { user: r.data.user, failed: !!r.error };
+      return { user: r.data.user, failed: !!r.error && !isAuthRefusal(r.error) };
     },
     entry: () => getGolfCoachEntry(),
     // A read that fails keeps the person on this page: an unread coach row counts as present and an unread player row

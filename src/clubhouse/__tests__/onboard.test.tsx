@@ -502,6 +502,10 @@ describe('motion and feedback (CH-15620 to CH-15624)', () => {
     const hcp = () => [...document.querySelectorAll('.ch-ox-mc__f > div')].find((d) => d.firstElementChild?.textContent === 'Handicap')!.querySelector('.ch-ox-flash');
     expect(hcp()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'I have one' }));
+    // Nothing is on the card until the player sets a number.
+    expect(hcp()).toBeNull();
+    fireEvent.change(screen.getByRole('slider', { name: 'Handicap index' }), { target: { value: '8' } });
+    fireEvent.click(screen.getByRole('slider', { name: 'Handicap index' }));
     const el = hcp()!;
     expect(el.textContent).toBe('8.0');
     expect(el.hasAttribute('data-wet')).toBe(false);
