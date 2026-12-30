@@ -913,6 +913,18 @@
   line-height: var(--ch-lead-ask-small);
   color: var(--ch-ask-a-ink2);
 }
+/* What did not load, and its Try again beside it; under it where the words fill the line. */
+.ch-ask.ch-ask-a .ch-aka-gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--ch-space-3);
+}
+/* The key has no edge of its own, so its words stand on the sheet's. */
+.ch-ask.ch-ask-a .ch-aka-gap > .ch-btn {
+  margin-inline: calc(-1 * var(--ch-space-3));
+}
 .ch-ask.ch-ask-a .ch-aka-cards__gap {
   margin: 0;
   padding-block-start: var(--ch-space-2);

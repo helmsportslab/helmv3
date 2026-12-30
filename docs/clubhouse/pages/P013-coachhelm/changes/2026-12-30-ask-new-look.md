@@ -15,3 +15,5 @@
   leave the failed page up.
 - Quick chat: "Ask about this" on a chart puts its words in the box.
 - The practice plan card keeps its own colors inside Ask.
+- Home: when the team summary, or part of it, doesn't load, the line and its
+  sheet have a Try again. A digest no longer hides that the summary failed.
