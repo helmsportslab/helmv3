@@ -4056,6 +4056,21 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   .ch-offline__at {
     display: inline;
   }
+  /* Beside a bar of three keys the line starts under the name, which takes back its gap there (top-bar.css), and shows
+     "Offline · 2:41 PM", so it ends before the keys at 320 to 402 wide. "as of" stays in the words read out. */
+  .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline {
+    left: calc(var(--ch-space-2) - var(--ch-space-1));
+  }
+  .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline__asof {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* A narrow bar can hold the page's own key too (Tournaments' New event): the word stands without its mark. */
+  @media (max-width: 389px) {
+    .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline > svg {
+      display: none;
+    }
+  }
   /* The whole height of the row answers a tap: the title above it is plain text. */
   .ch-offline::before {
     position: absolute;

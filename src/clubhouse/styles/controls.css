@@ -2491,6 +2491,10 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
 .ch-modal.ch-modal--large .ch-modal__body {
   padding: 0 var(--ch-space-6) var(--ch-space-6);
 }
+/* With no description the first field or card stands clear of the title itself. */
+.ch-modal.ch-modal--large:not(:has(.ch-modal__desc)) .ch-modal__head {
+  padding-bottom: var(--ch-space-3);
+}
 .ch-modal.ch-modal--large .ch-modal__foot {
   display: flex;
   flex-wrap: wrap;

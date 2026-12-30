@@ -89,7 +89,7 @@ describe('the styles that carry them', () => {
   it('the large head outweighs a flagged page’s sheet rules, so Classes draws it too', () => {
     const rules = css.match(/^\s*[^\n{]*\.ch-modal--large[^\n{]*\{/gm) ?? [];
     expect(rules.length).toBeGreaterThan(8);
-    for (const r of rules) expect(r).toContain('.ch-modal.ch-modal--large ');
+    for (const r of rules) expect(r).toMatch(/\.ch-modal\.ch-modal--large[ :]/);
   });
 
   it('a pressed option on green keeps its word: the shared press colour is an on-green tint there', () => {
