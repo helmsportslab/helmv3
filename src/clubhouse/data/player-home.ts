@@ -13,7 +13,7 @@ import type { ChUnfinishedRound } from './rounds-shape';
 import { countsForScoring, isFull18, lastTenFloor, loadSeasonRounds, mean, type ChRound } from './season';
 import { legRows, type ChPlayerLeg } from './leg-rows';
 import { replyClosedAt } from '../screens/calendar/model';
-import { hubEventsSince, parsePlayerHubEvents } from '@/lib/golf/player-hub-events';
+import { readPlayerHubEvents } from '@/lib/golf/player-hub-events';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { loadOwedAcks } from './owed-acks';
 import { applySgPolicy, loadRoundCache, loadTourBenchmarks, sgAsCounted, teamTour, TEAM_TOUR_COLUMNS, type ChRoundCache } from './stats-common';
@@ -333,13 +333,12 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   // A throw is a failed read like any other (and never an unhandled rejection when an earlier read returns first).
   const owedRead = loadOwedAcks(supabase, { teamId: input.teamId, playerId: input.playerId }).catch((error: unknown) => ({ ok: false as const, error }));
   const [eventsRes, assignRes] = await Promise.all([
-    supabase.rpc('get_player_hub_events', { p_team_id: input.teamId, p_player_id: input.playerId, p_since: hubEventsSince(input.now.getTime()) }),
+    readPlayerHubEvents(supabase, { teamId: input.teamId, playerId: input.playerId, nowMs: input.now.getTime() }),
     // Open rows only: finished ones pile up over the years and would use up the cap.
     supabase.from('golf_task_assignments').select('task_id, status').eq('player_id', input.playerId).neq('status', 'completed').limit(1000),
   ]);
-  const parsed = eventsRes.error ? null : parsePlayerHubEvents(eventsRes.data);
-  if (!parsed?.ok) {
-    log('asksEvents', eventsRes.error ?? (parsed && !parsed.ok ? parsed.reason : 'no events'));
+  if (!eventsRes.ok) {
+    log('asksEvents', eventsRes.error);
     return null;
   }
   if (assignRes.error) {
@@ -347,7 +346,7 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
     return null;
   }
   // Only their own invitations, still unanswered (null: not invited, nothing to reply to).
-  const waiting = [...new Set(parsed.rows.filter((e) => e.event_type !== 'class' && e.rsvp_status === 'pending').map((e) => e.event_id))];
+  const waiting = [...new Set(eventsRes.rows.filter((e) => e.event_type !== 'class' && e.rsvp_status === 'pending').map((e) => e.event_id))];
   const openTasks = [...new Set((assignRes.data ?? []).filter((a) => a.status !== 'completed').map((a) => a.task_id))];
   const [rules, tasks] = await Promise.all([
     Promise.all(chunkIds(waiting).map((ids) => supabase.from('golf_events').select('id, status, cancelled_at, all_day, start_time, end_time, rsvp_deadline, requires_rsvp').in('id', ids))),
@@ -375,7 +374,7 @@ export async function loadPlayerAsks(supabase: Client, input: { teamId: string; 
   const tasksDue = due.length;
 
   // HOME-6: the same asks as items, on the same rules, in the order the page lists them.
-  const titleOf = new Map(parsed.rows.map((e) => [e.event_id, e.title]));
+  const titleOf = new Map(eventsRes.rows.map((e) => [e.event_id, e.title]));
   const replies: ChAskItem[] = [...open]
     .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
     .map((e) => ({ kind: 'event', id: e.id, title: titleOf.get(e.id) ?? 'Team event', when: askWhen(e.start_time, !!e.all_day, tz, input.now ?? new Date()) }));

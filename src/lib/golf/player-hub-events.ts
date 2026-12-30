@@ -1,4 +1,6 @@
-import type { Json } from '@/lib/types/database';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import type { Database, Json } from '@/lib/types/database';
 
 /**
  * How far back `get_player_hub_events` is asked to look (`p_since`, matched against the stored start). An all-day event is
@@ -102,4 +104,35 @@ export function parsePlayerHubEvents(data: Json | null): { ok: true; rows: HubEv
     });
   }
   return { ok: true, rows };
+}
+
+/** `get_player_hub_events` returns at most this many rows: team events first by start, then classes. */
+const HUB_EVENTS_CAP = 20;
+
+/**
+ * A player's hub events. The look back (`hubEventsSince`) can fill the function's cap with events that are over, and each
+ * one pushes a coming event off the end. When that happens the coming ones are read again from now and the two are joined.
+ * A failed read of either is a failed read, never a shorter list.
+ */
+export async function readPlayerHubEvents(
+  supabase: SupabaseClient<Database>,
+  { teamId, playerId, nowMs }: { teamId: string; playerId: string; nowMs: number },
+): Promise<{ ok: true; rows: HubEventRow[] } | { ok: false; error: unknown }> {
+  const read = async (since: string) => {
+    const { data, error } = await supabase.rpc('get_player_hub_events', { p_team_id: teamId, p_player_id: playerId, p_since: since });
+    if (error) return { ok: false as const, error };
+    const parsed = parsePlayerHubEvents(data);
+    return parsed.ok ? parsed : { ok: false as const, error: new Error(`unexpected get_player_hub_events shape: ${parsed.reason}`) };
+  };
+
+  const recent = await read(hubEventsSince(nowMs));
+  if (!recent.ok) return recent;
+  const team = recent.rows.filter((e) => e.event_type !== CLASS_EVENT_TYPE);
+  if (team.length < HUB_EVENTS_CAP || !team.some((e) => Date.parse(e.start_time) < nowMs)) return recent;
+
+  const coming = await read(new Date(nowMs).toISOString());
+  if (!coming.ok) return coming;
+  const seen = new Set(recent.rows.map((e) => e.event_id));
+  const rows = [...recent.rows, ...coming.rows.filter((e) => !seen.has(e.event_id))];
+  return { ok: true, rows: rows.sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time)) };
 }
