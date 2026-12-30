@@ -29,7 +29,7 @@
   /* A refusal about the fields shakes them once (the sign-up code's shake, --ch-ox-t-shake). */
   --ch-au-t-shake: 380ms;
   /* A character landing in the team code's box, and the caret that waits for the next (sign up's --ch-ox-t-key, --ch-ox-t-caret). */
-  --ch-au-t-key: 260ms;
+  --ch-au-t-key: 240ms;
   --ch-au-t-caret: 1s;
   --ch-au-t-sheet: 760ms;
   --ch-au-t-sheet-fade: 500ms;

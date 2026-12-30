@@ -48,6 +48,6 @@ export function CoachOnboard({ deps, entry: given }: { deps?: CoachGuardDeps; /*
   if (entry?.kind === 'failed') return <GateFailed label="Setting up your program" title="Set up your program" busy={checking} onRetry={() => void check()} />;
   // CH-15953: until it is known who is here, the sign-in room holds the place (the pane would otherwise flash for a
   // coach who belongs elsewhere, and be taken away).
-  if (!entry || entry.kind === 'go') return <GateLoading label="Setting up your program" title="Set up your program" line="Checking your account…" />;
+  if (!entry || entry.kind === 'go') return <GateLoading label="Setting up your program" title="Set up your program" line="Checking your account…" rows={0} />;
   return <Onboard start="cprogram" seed={{ intent: 'program', accountMade: true, first: entry.seed.first, last: entry.seed.last, email: entry.seed.email }} />;
 }

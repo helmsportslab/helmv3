@@ -5,5 +5,5 @@ import { GateLoading } from '@/clubhouse/screens/auth/GateLoading';
  * shows while it does: the sign-in room, never the dashboard's skeleton.
  */
 export default function Loading() {
-  return <GateLoading label="Your game" title="Your game" line="Checking your account…" />;
+  return <GateLoading label="Your game" title="Your game" line="Checking your account…" rows={0} />;
 }

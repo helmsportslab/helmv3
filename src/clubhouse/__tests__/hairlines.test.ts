@@ -15,7 +15,6 @@ const ONE_PX_ELEMENT = /^\s*(?:height|width|block-size|inline-size):\s*1px;/;
 const sheets = walk(join(ROOT, 'styles'), /\.css$/).filter((f) => !f.endsWith('tokens.css'));
 // shell.css counts lane A's sidebar foot, which the codemod skipped.
 const ALLOW_LINES: Record<string, number> = {
-  'styles/auth.css': 1,
   'styles/calendar.css': 3,
   'styles/classes.css': 2,
   'styles/command.css': 1,

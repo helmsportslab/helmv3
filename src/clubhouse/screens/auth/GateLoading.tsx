@@ -10,10 +10,10 @@ import { GateChecking, GateKey } from './gate-fields';
  * checked, waiting for approval): the sign-in room already up with a quiet "checking" line, so the step from the last
  * page is never the dashboard's skeleton or an empty frame.
  */
-export function GateLoading({ label, title, line, say, rows, newPassword }: { label: string; title: string; line: string; say?: { title: string; line: string }; rows?: number; newPassword?: boolean }) {
+export function GateLoading({ label, title, line, say, rows, newPassword, plate }: { label: string; title: string; line: string; say?: { title: string; line: string }; rows?: number; newPassword?: boolean; plate?: boolean }) {
   return (
     <GateFrame label={label} say={say ?? { title: 'GolfHelm for college golf.', line: 'Rounds, stats, travel and qualifiers in one place' }} viewKey="loading">
-      <GateChecking title={title} line={line} rows={rows} newPassword={newPassword} />
+      <GateChecking title={title} line={line} rows={rows} newPassword={newPassword} plate={plate} />
     </GateFrame>
   );
 }

@@ -402,7 +402,8 @@
    percent at most, none by day). The fibre tile is gone (Nick, 17 Dec 2026: "make it so it's not grainy"), so the paper
    is smooth. More contrast drops the wash. */
 .ch-au-panel {
-  background-image: linear-gradient(var(--ch-au-paper, transparent), var(--ch-au-paper, transparent));
+  /* The wash, over the app's own page (--ch-page-paint without its last, solid layer: that is the panel's colour). */
+  background-image: linear-gradient(var(--ch-au-paper, transparent), var(--ch-au-paper, transparent)), var(--ch-light-canvas), var(--ch-light-paper);
 }
 @media (prefers-contrast: more) {
   .ch-au-panel {
@@ -417,7 +418,7 @@
   width: var(--ch-au-pw);
   overflow: auto;
   border-radius: var(--ch-radius-lg);
-  background-color: var(--ch-bg-page);
+  background-color: var(--ch-workspace);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(0 0 0 / 0.12);
   display: flex;
   flex-direction: column;
@@ -505,10 +506,10 @@
 }
 .ch-au-form h1 {
   margin: 32px 0 0;
-  font: 600 34px/1.05 var(--ch-font-sans);
+  font: 600 calc(34 * var(--ch-type-k))/1.05 var(--ch-font-sans);
   letter-spacing: -0.026em;
   font-variation-settings: 'wdth' 96;
-  color: var(--ch-text-primary);
+  color: var(--ch-title-ink);
 }
 .ch-au-sub {
   font: 400 15px/1.5 var(--ch-font-sans);
@@ -1105,8 +1106,7 @@
   width: 30px;
   height: 30px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
+  background: var(--ch-green-50);
   color: var(--ch-green-700);
 }
 .ch-au-wl-t {
@@ -1145,18 +1145,21 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  align-self: flex-start;
   margin-top: 16px;
+  padding: var(--ch-space-1) var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  /* On its own paper: the scene behind it changes with the hour, so no ink is safe on it alone. */
+  background: var(--ch-bg-surface);
   font: 400 13px/1 var(--ch-font-sans);
-  /* Ink, not secondary: it sits on the fairway, not on paper (secondary measured under 4.5:1 there). */
-  color: var(--ch-text-primary);
+  color: var(--ch-text-secondary);
 }
 .ch-au-wl-hint kbd {
   padding: 4px 6px;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-mono);
   color: var(--ch-text-primary);
-  background: rgb(251 250 246 / 0.7);
-  box-shadow: inset 0 0 0 1px rgb(28 25 18 / 0.14);
+  box-shadow: inset 0 0 0 1px var(--ch-border-control);
 }
 @media (max-width: 1180px) {
   .ch-au-wl-news ul {
@@ -1185,9 +1188,6 @@
 .ch-au-wl[data-dark] h1 {
   color: var(--ch-au-ivory);
   text-shadow: none;
-}
-.ch-au-wl[data-dark] .ch-au-wl-hint {
-  color: #c9d2e0;
 }
 .ch-au-wl[data-dark] .ch-au-wl-mark span {
   color: var(--ch-au-ivory);
@@ -1735,12 +1735,6 @@ html[data-fw-theme='dark'] .ch-au-wl-l1 {
 html[data-fw-theme='dark'] .ch-au-wl-mark .ch-helm-mark {
   filter: none;
 }
-/* The keyboard hint sits on the fairway, which keeps the hour's light: its ink stays the day's ink (the night sky's own
-   colour, [data-dark], still wins after dark). */
-html[data-fw-theme='dark'] .ch-au-wl-hint,
-html[data-fw-theme='dark'] .ch-au-wl-hint kbd {
-  color: #1c1b18;
-}
 html[data-fw-theme='dark'] .ch-au {
   --ch-au-leave-top: var(--ch-frame);
   --ch-au-leave-bg: var(--ch-frame);
@@ -1846,6 +1840,10 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
   background: var(--ch-skel-base);
 }
+/* The card that is coming: Home's surface, two rows high. */
+.ch-au-ghost__plate {
+  height: 144px;
+}
 /* The rest of the form that is coming, at its own heights, so nothing moves when it arrives. */
 .ch-au-ghost__rules {
   height: 50px;
@@ -1895,7 +1893,7 @@ html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
 .ch-au-meter i {
   height: 4px;
   border-radius: var(--ch-radius-full);
-  /* An empty step is a visible track (3:1 against the paper), not ivory on ivory. */
+  /* An empty step is a quiet track, lighter than a filled one; the written rules below carry the meaning. */
   background: var(--ch-border-strong);
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
@@ -1920,7 +1918,7 @@ html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font: 400 13px/1 var(--ch-font-sans);
+  font: 400 calc(13 * var(--ch-type-k))/1 var(--ch-font-sans);
   color: var(--ch-text-secondary);
   transition: color var(--ch-dur-quick) var(--ch-ease-out);
 }
@@ -2022,7 +2020,7 @@ html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
 /* A quiet line under a field: what to do, or how far along it is. */
 .ch-au .ch-au-hint {
   margin-top: 12px;
-  font: 400 13px/1.4 var(--ch-font-sans);
+  font: 400 calc(13 * var(--ch-type-k))/1.4 var(--ch-font-sans);
   color: var(--ch-text-secondary);
 }
 
@@ -2058,16 +2056,16 @@ html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
   object-fit: contain;
 }
 .ch-au-plate__k {
-  font: 500 12px/1.2 var(--ch-font-sans);
+  font: 500 calc(12 * var(--ch-type-k))/1.2 var(--ch-font-sans);
   color: var(--ch-text-secondary);
 }
 .ch-au-plate b {
-  font: 600 16px/1.25 var(--ch-font-sans);
+  font: 600 calc(16 * var(--ch-type-k))/1.25 var(--ch-font-sans);
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
 }
 .ch-au-plate__s {
-  font: 400 13px/1.35 var(--ch-font-sans);
+  font: 400 calc(13 * var(--ch-type-k))/1.35 var(--ch-font-sans);
   color: var(--ch-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -2079,7 +2077,7 @@ html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
   border: 0;
   border-radius: var(--ch-radius-sm);
   background: none;
-  font: 500 14px/1 var(--ch-font-sans);
+  font: 500 calc(14 * var(--ch-type-k))/1 var(--ch-font-sans);
   color: var(--ch-green-700);
   cursor: pointer;
 }
@@ -2428,7 +2426,6 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   .ch-au[data-sheet='hug'] .ch-au-legal a {
     display: inline-flex;
     align-items: center;
-    min-height: 32px;
   }
   .ch-au[data-sheet='hug'] .ch-au-hsl {
     margin-top: 0;

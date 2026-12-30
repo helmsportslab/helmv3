@@ -15,19 +15,28 @@ Held items:     none
 
 ### Changed
 
-- **Page color.** Every sign-in and setup panel is the app's one page color, by
-  day and by night. The ivory gradient and the grain are gone. The sign-in glass
-  and the course stay.
+- **Page color.** Every gate and setup panel is painted like Home, by day and by
+  night. The ivory gradient and the grain are gone. The sign-in glass and the
+  course stay.
 - **Cards.** Class year, division, team, handicap, the matched team, the request
   summary and the list after setup are Home's card: same corner, surface and
   shadow. A chosen tile stays green.
-- **Titles.** A desktop question is 34 and a finished step 40. The gaps under
-  the small line and the title, which the shared reset had been removing, are
+- **Titles.** One title ink. Desktop titles are 34, a phone question is 28 and a
+  phone's finished step 34. The gaps that the shared reset had been removing are
   back.
-- **Waiting.** A link or session being checked shows the shape of the form that
-  is coming, at the form's own heights, with one line of words and no spinner.
+- **Waiting.** A check shows the shape of what usually follows, with one line of
+  words and no spinner. Sign up and setup, which open in another room, wait with
+  the line alone.
+- **Small and large.** Tiles go two or one to a row on a 320 phone or at a large
+  Text Size. The team card, the password rules and the hints grow with Text Size.
+  Privacy and Terms are 44 tall on the phone's sign in.
+- **Night.** The step rail's current step uses the app's chosen segment. The
+  welcome's keyboard hint sits on its own paper.
 - **Motion.** Questions, the progress rail, keys and hovers use the app's times.
-- **Photos.** A large or iPhone photo is made to fit instead of refused.
+- **Photos.** A large or iPhone photo is made to fit instead of refused, also
+  when the phone gives it no file type. Skip works while a photo uploads, an
+  upload that never answers ends after a minute, and the same photo can be
+  picked again.
 
 ### Verification
 

@@ -125,13 +125,14 @@ export function GateKey({ idle, working, busy = false, disabled = false, prehydr
 }
 
 /** A screen waiting on a read: its heading, one line saying what is being checked, and the shape of what is coming so nothing jumps when it arrives. */
-export function GateChecking({ title, line, rows = 2, newPassword = false, code }: { title: string; line: string; rows?: number; newPassword?: boolean; code?: string }) {
+export function GateChecking({ title, line, rows = 2, newPassword = false, plate = false, code }: { title: string; line: string; rows?: number; newPassword?: boolean; plate?: boolean; code?: string }) {
   return (
     <div className="ch-au-form" role="status" aria-live="polite" data-ch-code={code}>
       <h1>{title}</h1>
       <p className="ch-au-sub">
         {line}
       </p>
+      {plate && <div className="ch-au-plate ch-au-ghost__plate" aria-hidden="true" />}
       <div className="ch-au-fields ch-au-ghost" aria-hidden="true">
         {Array.from({ length: rows }, (_, i) => (
           <div className="ch-au-field" key={i}>
@@ -140,7 +141,7 @@ export function GateChecking({ title, line, rows = 2, newPassword = false, code 
             {newPassword && i === 0 && <div className="ch-au-ghost__rules" />}
           </div>
         ))}
-        {rows > 0 && <div className="ch-au-ghost__key" />}
+        {(rows > 0 || plate) && <div className="ch-au-ghost__key" />}
         {newPassword && <div className="ch-au-ghost__alt" />}
       </div>
     </div>

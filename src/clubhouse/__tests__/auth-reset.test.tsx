@@ -55,7 +55,7 @@ describe('the link is checked', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Checking your link');
     // The wait is the form's own shape, and says so in words: no spinner.
     expect(document.querySelectorAll('.ch-au-ghost .ch-au-input')).toHaveLength(2);
-    expect(document.querySelector('.ch-au-ghost__rules, .ch-au-ghost__key')).not.toBeNull();
+    for (const part of ['rules', 'key', 'alt']) expect(document.querySelector(`.ch-au-ghost__${part}`), part).not.toBeNull();
     expect(document.querySelector('.ch-spinner')).toBeNull();
     await heading('Choose a new password');
     expect(w.verifyLink).toHaveBeenCalledTimes(1);
