@@ -517,6 +517,8 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
     (f) => ({ done: '', failed: `Couldn’t open ${f.title}`, hint: 'The file may have been removed. Try again, or attach it again from Documents.', code: 'CH-6024' }),
   );
 
+  // One removal at a time: the row leaves at once, so a double tap would land on the next file's Remove.
+  const [removing, setRemoving] = useState(false);
   const detach = async (f: EventFile) => {
     // Same rule as every save (CH-1903): offline, nothing is sent and nothing changes.
     if (isOffline()) {
@@ -525,6 +527,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       return;
     }
     const prev = files;
+    setRemoving(true);
     setFiles((s) => (s ?? []).filter((x) => x.id !== f.id));
     try {
       const r = await detachDocumentFromEvent(eventId, f.id);
@@ -560,6 +563,8 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       chReport(err, { surface: 'calendar.files', action: 'calendar.detachFile' });
       haptic('error');
       toast({ tone: 'error', title: `Couldn’t remove ${f.title}`, body: 'It’s still attached. Try again.', code: 'CH-6008' });
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -607,7 +612,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
                 <span>{opening === f.id ? 'Opening…' : [fileSize(f.size), f.note].filter(Boolean).join(' · ')}</span>
               </button>
               {canEdit ? (
-                <IconButton data-ctl="CTL-P006-101" icon={X} size="sm" label={`Remove ${f.title}`} onClick={() => void detach(f)} />
+                <IconButton data-ctl="CTL-P006-101" icon={X} size="sm" label={`Remove ${f.title}`} disabled={removing} onClick={() => void detach(f)} />
               ) : (
                 <span />
               )}

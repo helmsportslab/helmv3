@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -129,5 +129,31 @@ describe('Calendar · files on an event open through a signed link', () => {
     } finally {
       line.mockRestore();
     }
+  });
+});
+
+// Wiring check (2026-12-30): the row leaves at once, so the next file's Remove slides under the finger.
+describe('Calendar · removing a file from an event', () => {
+  const pairings = { document: { id: 'd2', title: 'Pairings', file_url: PUBLIC_URL, file_size: 1000 }, note: null };
+
+  it('while one removal is out no other can be sent, so a double tap removes one file', async () => {
+    a.getEventDocuments.mockResolvedValue({ success: true, data: [localRules, pairings] });
+    let settle!: (v: unknown) => void;
+    a.ok.mockReset().mockReturnValue(new Promise((r) => (settle = r)));
+    wrap();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Local rules' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Pairings' }));
+    expect(a.ok).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Open Pairings' })).toBeTruthy();
+    await act(async () => settle({ success: true }));
+    expect((screen.getByRole('button', { name: 'Remove Pairings' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('a refused removal puts the file back and says so (CH-6008)', async () => {
+    a.ok.mockReset().mockResolvedValue({ success: false, error: 'no' });
+    wrap();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Local rules' }));
+    expect(await screen.findByText('Couldn’t remove Local rules')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open Local rules' })).toBeTruthy();
   });
 });
