@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { stepBackTo } from '../../lib/back-to';
+import { chPageBefore } from '../../lib/back-to';
 import { chNavStarted, usePushOnce } from '../../lib/nav-once';
 import { useSheetBack } from '../../lib/sheet-back';
 import { DiscardAsk } from '../../ui/DiscardAsk';
@@ -57,7 +57,13 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
   const back = () => {
     // On its way: the step this guard holds in the history isn't taken off under the page that opens (lib/sheet-back.ts).
     chNavStarted(parent);
-    if (!stepBackTo(parent, { any: true })) router.replace(parent);
+    const before = chPageBefore();
+    if (!before) return router.replace(parent);
+    // The Navigation API counts the steps this page holds open (this guard's, the question's); without it (an older iPhone)
+    // the trail counts pages, so they are added, or the step back would only land on this same form.
+    const held = (window.history.state as { chSheet?: number } | null)?.chSheet ?? 0;
+    const own = 'navigation' in window ? 0 : held;
+    window.history.go(-(before.steps + own));
   };
   const latest = useRef({ push });
   useEffect(() => {

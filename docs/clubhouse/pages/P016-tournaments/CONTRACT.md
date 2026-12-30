@@ -185,7 +185,7 @@ flags and its lane's rows.
 | 160639 | CH-16040 | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
 | 160640 | CH-16041 | `LINK_ROUNDS_PUTTING_BACK_A_ROUND_SET` | Link rounds: putting back a round set aside as not a tournament round fails |
 | 160641 | CH-16223 | `EVENT_DESK_OVERVIEW_THE_TRIP_READ_FAILS` | Event desk, Overview: the trip read fails (`errors.travel`) |
-| 160642 | CH-16239 | `LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL` | Link rounds: the rounds set aside fail to load (`errors.setAside`) |
+| 160642 | CH-16239 | `LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL` | Link rounds: the rounds set aside fail to load (`errors.aside`) |
 | 160643 | CH-16296 | `PLAYER_EVENT_THE_TRIP_READ_FAILS` | Player event: the trip read fails (`errors.trip`) |
 | 160644 | CH-16297 | `PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS` | Player event: the player’s own card fails to load (`errors.card`) |
 | 160680 | CH-16080 | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |

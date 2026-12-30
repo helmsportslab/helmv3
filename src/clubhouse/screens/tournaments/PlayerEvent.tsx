@@ -450,7 +450,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
     </TourCard>
   );
   // A re-read that loses the holes keeps the card on screen (and the sheet open over it); it is only said when there is none.
-  const shownCard = ev.card ?? (data.errors.card ? lastCard : null);
+  const shownCard = ev.card ?? (data.errors.card && e.rounds.some((r) => r.roundEventId === lastCard?.roundEventId && r.status === 'live') ? lastCard : null);
   const card = shownCard ? <MyCard me={data.me} card={shownCard} /> : data.errors.card && <InlineNotice code="CH-16297" title="Your card didn’t load" body="Every hole you saved is safe. Try again." {...retry} />;
   const trip = ev.trip ? <TripSection trip={ev.trip} className="ch-tour-pl-later" /> : data.errors.trip && <InlineNotice code="CH-16296" title="Your trip didn’t load" body={FAILURE_COPY.shown} {...retry} />;
   // Nothing in the app writes these yet, so an empty section would promise something that can't arrive. One already saved still shows.

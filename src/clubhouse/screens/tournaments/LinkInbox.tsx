@@ -138,7 +138,7 @@ function usePutBack(onBack: (roundId: string) => void) {
       }
       return res;
     },
-    (_, name) => ({ done: `${name}’s round is back in the list`, failed: `Couldn’t put ${name}’s round back`, hint: 'It is still set aside. Try again.', code: 'CH-16041' }),
+    (_, name) => ({ done: `${name}’s round is no longer set aside`, failed: `Couldn’t put ${name}’s round back`, hint: 'It is still set aside. Try again.', code: 'CH-16041' }),
     (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
   );
 }

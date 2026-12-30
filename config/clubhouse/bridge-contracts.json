@@ -24999,7 +24999,7 @@
     "item": 42,
     "name": "LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL",
     "chCode": "CH-16239",
-    "meaning": "Link rounds: the rounds set aside fail to load (`errors.setAside`)",
+    "meaning": "Link rounds: the rounds set aside fail to load (`errors.aside`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

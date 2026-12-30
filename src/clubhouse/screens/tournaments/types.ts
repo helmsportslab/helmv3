@@ -543,7 +543,12 @@ export interface ChTourDeskData {
   travel: ChTourTrip | null;
   adviceGivers: string[];
   /** The previous edition at the same course, for the desk's Compare (5.4). */
-  previous: { eventId: string; name: string } | null;
+  previous: {
+    eventId: string;
+    name: string;
+    /** Older than the rounds Compare reads, so a side set to it would be empty. */
+    beforePool?: true;
+  } | null;
   errors: Partial<Record<'rounds' | 'holes' | 'field' | 'review' | 'travel', true>>;
   /**
    * P-5 4.11.5: what the desk's Cancel tournament, Restore tournament and Stop tracking need. Null when it couldn't be

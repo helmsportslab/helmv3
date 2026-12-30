@@ -98,7 +98,7 @@ describe('Tournaments home, desktop', () => {
     expect(text(row)).toContain('Holly Ridge · 36 holes · Qualifier opens Oct 24');
     expect(text(row)).toContain('Upcoming');
     expect(row).toHaveAttribute('href', '/golf/dashboard/tournaments/e35');
-    expect(text(c.querySelector('#ch-tour-home-more-t')?.closest('section'))).toMatch(/^Coming up ?\d events?/);
+    expect(text(c.querySelector('#ch-tour-home-more-t')?.closest('section'))).toContain('Coming up 1 event');
   });
 
   it('draws the season ledger: finish, team total with its sign, and shot-data coverage per event', () => {

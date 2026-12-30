@@ -123,7 +123,8 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const [fielding, setFielding] = useState(false);
   // While a round is played the scores move under the page, so it re-reads itself as the live page does. It holds still while
   // a sheet is being filled in from what is on screen.
-  const following = live && !importing && !entering && !fielding;
+  const playing = e.show !== 'needs_closing' && e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
+  const following = playing && !importing && !entering && !fielding;
   const behind = useLiveRefresh(following, data.now);
   const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !e.cancelled && e.rounds.length > 0;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
@@ -274,7 +275,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         meta={
           live || (phone && official) ? (
             <div className="ch-tour-desk-under">
-              {live && <LiveStamp readAt={data.now} timezone={data.timezone} playing={following} behind={behind} />}
+              {playing && <LiveStamp readAt={data.now} timezone={data.timezone} playing={following} behind={behind} />}
               {phone && official}
             </div>
           ) : undefined
@@ -366,7 +367,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
               <Button data-ctl="CTL-P016-019" variant="secondary" leftIcon={GitCompare} href={paths.compare(e.id)}>
                 Compare {e.short}
               </Button>
-              {data.previous && (
+              {data.previous && !data.previous.beforePool && (
                 <Button data-ctl="CTL-P016-177" variant="secondary" leftIcon={GitCompare} href={againstHref(paths.compare(e.id), e.id, data.previous.eventId)}>
                   Compare with {data.previous.name}
                 </Button>

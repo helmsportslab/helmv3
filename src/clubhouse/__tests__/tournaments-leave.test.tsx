@@ -21,6 +21,9 @@ import { ImportResults } from '../screens/tournaments/ImportResults';
 import { LineupBuilder } from '../screens/tournaments/LineupBuilder';
 import { PlayerEvent } from '../screens/tournaments/PlayerEvent';
 import { FieldSheet } from '../screens/tournaments/round-actions';
+import { chTrailLeft, chTrailShown } from '../lib/back-to';
+import { chNavHeld, chNavOnceReset } from '../lib/nav-once';
+import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 import { leaveTour } from '../screens/tournaments/use-leave-guard';
 
 /**
@@ -56,6 +59,11 @@ const FORMS: Array<{ name: string; view: (phone: boolean) => ReactElement; edit:
   },
 ];
 
+/** Where the shell puts the page's top bar. */
+function BarSlot() {
+  return <div ref={usePhoneChromeState().setSlot} />;
+}
+
 const question = () => document.querySelector('dialog[open][data-ch-code="CH-8509"]');
 const answer = (name: string) => fireEvent.click(within(question() as HTMLElement).getByRole('button', { name }));
 /** A link elsewhere on the page (the desk rail): Next's Link is a plain anchor whose click navigates unless prevented. */
@@ -86,7 +94,10 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   document.body.replaceChildren();
-  await settle();
+  // Nothing opens here for real, so the hold is let go by hand, and the steps the form held come off before the next test.
+  chNavOnceReset();
+  chTrailLeft();
+  await act(async () => void (await new Promise((r) => setTimeout(r, 150))));
 });
 
 describe.each(FORMS)('leaving $name', ({ view, edit, still, parent }) => {
@@ -113,6 +124,37 @@ describe.each(FORMS)('leaving $name', ({ view, edit, still, parent }) => {
     expect(nav.replace).not.toHaveBeenCalled();
     answer('Discard');
     expect(nav.replace.mock.calls).toEqual([[parent]]);
+  });
+
+  it('by the browser’s Back on an older iPhone: Discard steps over the form’s own steps, to the page before', async () => {
+    window.history.replaceState(null, '', '/golf/dashboard/roster');
+    chTrailShown('/golf/dashboard/roster', false);
+    window.history.pushState(null, '', '/golf/dashboard/tournaments/here');
+    chTrailShown('/golf/dashboard/tournaments/here', false);
+    render(view(false));
+    edit();
+    await browserBack();
+    expect(question()).toBeInTheDocument();
+    await settle();
+    answer('Discard');
+    await waitFor(() => expect(window.location.pathname).toBe('/golf/dashboard/roster'));
+    expect(nav.replace).not.toHaveBeenCalled();
+  });
+
+  it('by the bar’s Back key: Discard opens the page and holds the history still until it is there', async () => {
+    render(
+      <PhoneChromeProvider>
+        <BarSlot />
+        {view(true)}
+      </PhoneChromeProvider>,
+    );
+    edit();
+    fireEvent.click(document.querySelector('.ch-pbar__back')!);
+    expect(question()).toBeInTheDocument();
+    expect(nav.push).not.toHaveBeenCalled();
+    answer('Discard');
+    expect(nav.push).toHaveBeenCalledTimes(1);
+    expect(chNavHeld()).toBe(true);
   });
 
   it('by the bar’s Back on a phone asks; clean, it just goes', async () => {

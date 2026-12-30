@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { chSwitchTo } from '../../lib/nav-motion';
+import { usePushOnce } from '../../lib/nav-once';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PageHeader } from '../../ui/Header';
@@ -43,10 +44,11 @@ export function useTourPhone(forced?: boolean): boolean {
  */
 export function TourPhoneTop({ phone, title, back, add = false }: { phone: boolean; title: string; back?: { label: string; href: string }; add?: boolean }) {
   const router = useRouter();
+  const push = usePushOnce(router);
   const paths = useTourPaths();
   if (!phone) return null;
   return back ? (
-    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => leaveTour(() => router.push(back.href)) }} />
+    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => leaveTour(() => push(back.href)) }} />
   ) : (
     <PhoneTop heading={false} start title={title} action={add ? <PhoneIconAction data-ctl="CTL-P016-171" icon={Plus} label="Add event" onClick={() => router.push(paths.newEvent())} /> : undefined} />
   );

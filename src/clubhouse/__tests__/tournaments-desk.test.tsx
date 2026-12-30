@@ -197,6 +197,10 @@ describe('Event desk, review and compare tabs', () => {
     cleanup();
     const prev = draw({ ...oak, previous: { eventId: 'e22', name: 'Holly Ridge Classic 2025' } }, tab('compare'));
     expect(within(prev as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2025' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e22');
+    // One from before the rounds Compare reads would open an empty side: it is only a link to itself.
+    const old = draw({ ...oak, previous: { eventId: 'e12', name: 'Holly Ridge Classic 2022', beforePool: true } }, tab('compare'));
+    expect(within(old as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2022' })).toBeInTheDocument();
+    expect(within(old as HTMLElement).queryByRole('link', { name: /^Compare with/ })).toBeNull();
     // Against the previous edition: both sides are set in the address, as the comparison writes them itself.
     const against = new URL((within(prev as HTMLElement).getByRole('link', { name: 'Compare with Holly Ridge Classic 2025' }) as HTMLAnchorElement).href).searchParams;
     expect([against.get('event'), parseScope(against.get('a'))?.context, parseScope(against.get('b'))?.context]).toEqual(['e33', { kind: 'event', id: 'e33', rounds: null }, { kind: 'event', id: 'e22', rounds: null }]);
@@ -216,6 +220,12 @@ describe('Event desk, review and compare tabs', () => {
       cleanup();
       router.refresh.mockClear();
       expect(draw(oak, tab('overview')).querySelector('[data-ch-live-asof]')).toBeNull();
+      cleanup();
+      // Begun, but nobody is out: between rounds, or left open after its last day.
+      for (const event of [{ ...live.event, rounds: live.event.rounds.map((r) => (r.status === 'live' ? { ...r, status: 'final' as const } : r)) }, { ...live.event, show: 'needs_closing' as const }]) {
+        expect(draw({ ...live, event }, tab('overview')).querySelector('[data-ch-live-asof]')).toBeNull();
+        cleanup();
+      }
       act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 2));
       expect(router.refresh).not.toHaveBeenCalled();
     } finally {

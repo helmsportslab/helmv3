@@ -548,17 +548,17 @@ async function readTrips(ctx: TourCtx, today: string): Promise<ChHomeTripRow[]> 
 }
 
 /** The team's last event before this one on one of its courses. Names, days and courses only: no other event's scores. */
-async function readPrevious(ctx: TourCtx, event: ChTourEvent): Promise<ChTourDeskData['previous']> {
+async function readPrevious(ctx: TourCtx, event: ChTourEvent, today: string): Promise<ChTourDeskData['previous']> {
   if (!event.courseIds.length) return null;
-  const earlier = await all<{ id: string; name: string; course_id: string | null }>('previousEvents', (from, to) =>
-    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
+  const earlier = await all<{ id: string; name: string; course_id: string | null; start_date: string }>('previousEvents', (from, to) =>
+    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id, start_date').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
   );
   const rounds = await allIn<{ tournament_id: string; course_id: string | null }>('previousRounds', earlier.map((t) => t.id), (chunk, from, to) =>
     tourTable(ctx.supabase, 'golf_tournament_rounds').select('tournament_id, course_id').in('tournament_id', chunk).order('round_event_id', { ascending: true }).range(from, to),
   );
   // A round with no course of its own is on the event's (`shapeEvent`).
   const found = earlier.find((t) => rounds.some((r) => r.tournament_id === t.id && event.courseIds.includes(r.course_id ?? t.course_id ?? '')));
-  return found ? { eventId: found.id, name: found.name } : null;
+  return found ? { eventId: found.id, name: found.name, ...(found.start_date < poolStart(today) ? { beforePool: true as const } : {}) } : null;
 }
 
 export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourDeskData>> {
@@ -601,7 +601,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
       return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
-    const previous = await section('desk', 'previous', () => readPrevious(ctx, event));
+    const previous = await section('desk', 'previous', () => readPrevious(ctx, event, info.today));
     return {
       kind: 'ready',
       data: {
@@ -840,8 +840,11 @@ export function poolRoundPar(own: readonly Pick<PoolHole, 'par'>[], holesPlayed:
 }
 
 /** Every round a comparison can draw on: the team's completed GolfHelm rounds this season and last, and entered tournament scores. */
+/** Compare reads this season's rounds and last season's. */
+const poolStart = (today: string) => `${Number(seasonIdOf(today).slice(0, 4)) - 1}-08-01`;
+
 async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly string[], today: string): Promise<ChTourCompareRound[]> {
-  const since = `${Number(seasonIdOf(today).slice(0, 4)) - 1}-08-01`;
+  const since = poolStart(today);
   const rounds = await allIn<PoolRound>('poolRounds', playerIds, (chunk, from, to) =>
     ctx.supabase
       .from('golf_rounds')
