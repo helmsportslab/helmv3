@@ -154,9 +154,14 @@
   }
 }
 .ch-qcs .scrim[hidden] { display: none; }
+/* On a desk the veil starts under the bar, whose key opened the panel, so its top edge fades in rather than cutting the page. */
+.ch-qcs.is-desk .scrim { -webkit-mask-image: linear-gradient(transparent, black var(--ch-space-8)); mask-image: linear-gradient(transparent, black var(--ch-space-8)); }
 /* Forced colours drop the shadow, so the panel keeps an edge. */
 @media (forced-colors: active) {
-  .ch-qcs .qc { outline: 1px solid CanvasText; }
+  .ch-qcs .qc,
+  .ch-qcs .qc .qc-starts,
+  .ch-qcs .qc .qc-starts.is-grid li { outline: 1px solid CanvasText; }
+  .ch-qcs .qc .qc-starts.is-grid { outline: 0; }
 }
 
 /* The header: the mark, the name, the way into Ask, Close. On the phone it is also the sheet's handle (MO-1-5). */
@@ -299,7 +304,7 @@
 .ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
 .ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }
-.ch-qcs .qc .cmp__send { background: var(--ch-qc-gr); color: var(--ch-qc-on-gr); box-shadow: none; }
+.ch-qcs .qc .cmp__send { background: var(--ch-primary-bg); color: var(--ch-action-ink); box-shadow: none; }
 .ch-qcs .qc .cmp__send.off { background: var(--ch-qc-sf2); color: var(--ch-qc-ink3); }
 .ch-qcs .qc .cmp__send.stop { background: var(--ch-qc-ink); color: var(--ch-qc-bg); }
 .ch-qcs .qc .qc-offline { padding: 0 var(--ch-space-3) var(--ch-space-2); font: var(--ch-type-qc-note); letter-spacing: normal; color: var(--ch-qc-ink3); }
@@ -314,7 +319,7 @@
 .ch-qcs .qc .qc-hi > span { display: block; }
 .ch-qcs .qc .qc-hi__q { color: var(--ch-qc-ink3); }
 .ch-qcs .qc .qc__inner > .qc-starts:not(.is-leaving) { margin-top: 0; }
-.ch-qcs .qc .qc-starts { padding: 0 calc(var(--ch-space-4) + var(--ch-space-0_5)); border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
+.ch-qcs .qc .qc-starts { padding: 0 calc(var(--ch-space-4) + var(--ch-space-0_5)); border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts li + li { border-top: var(--ch-hairline-w) solid var(--ch-qc-line); box-shadow: none; }
 .ch-qcs .qc .qc-start { grid-template-columns: minmax(0, 1fr) 20px; grid-template-rows: auto auto; row-gap: var(--ch-space-0_5); min-height: 64px; padding: var(--ch-space-3) 0; color: var(--ch-qc-ink); font: var(--ch-type-headline); letter-spacing: normal; }
 .ch-qcs .qc .qc-start__q { grid-column: 1; grid-row: 1; }
@@ -340,6 +345,6 @@
 .ch-qcs.is-desk .qc { width: min(520px, calc(100vw - 28px)); }
 .ch-qcs.is-desk .qc[data-fresh] { height: auto; min-height: 0; max-height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); }
 .ch-qcs .qc .qc-starts.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ch-space-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
+.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }

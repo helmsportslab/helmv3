@@ -866,6 +866,23 @@
   opacity: var(--ch-scrim-a, 1);
   transition: opacity var(--ch-scrim-dur, var(--ch-dur-base)) var(--ch-scrim-ease, var(--ch-ease-out));
 }
+/* By day the practice plan card keeps its own near-black ink inside Ask (coachhelm-ask-a.css). */
+html:not([data-fw-theme='dark']) .ch-ask:not(.qc) :is(.ch-cpv, .ch-cpv-full) {
+  --ch-text-primary: var(--ch-ink-950);
+}
+/* The page behind blurs, as behind every other sheet (controls.css). */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-reduce-transparency]) .ch-ask-drawer::backdrop {
+    -webkit-backdrop-filter: var(--ch-glass-filter);
+    backdrop-filter: var(--ch-glass-filter);
+  }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    html:not([data-reduce-transparency]) .ch-ask-drawer::backdrop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
 .ch-ask-hist.is-drawer {
   position: fixed;
   inset: auto var(--ch-space-2) var(--ch-space-2);

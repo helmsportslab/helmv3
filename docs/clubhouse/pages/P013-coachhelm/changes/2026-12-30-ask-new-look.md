@@ -11,3 +11,7 @@
 - Quick chat: tapping a suggested question no longer clears a half-typed one.
 - iPhone: Publish on a draft that can't go out (offline, or an answer still
   running) no longer closes the draft.
+- "Start a new chat" on a chat that didn't load opens an empty chat. It used to
+  leave the failed page up.
+- Quick chat: "Ask about this" on a chart puts its words in the box.
+- The practice plan card keeps its own colors inside Ask.

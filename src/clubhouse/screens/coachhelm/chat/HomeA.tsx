@@ -72,7 +72,8 @@ function HomeLine({ line, onOpen }: { line: ChAskHomeLine; onOpen: () => void })
   const words = (
     <span className="ch-aka-line__in">
       {line.mark?.kind === 'dot' && <i className="ch-aka-line__dot" data-tone={line.mark.tone} aria-hidden="true" />}
-      {line.mark?.kind === 'bar' && (
+      {/* Used up, there is no share left to draw. */}
+      {line.mark?.kind === 'bar' && line.mark.fill > 0 && (
         <span className="ch-aka-line__bar" data-tone={line.mark.tone} aria-hidden="true">
           <i style={{ inlineSize: `${line.mark.fill * 100}%` }} />
         </span>
