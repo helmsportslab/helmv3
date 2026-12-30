@@ -128,7 +128,7 @@ CoachHelm AI · active · criticality high · owner product
 
 - **Relations:** 5 doc/structurally-evidenced, 17 import-graph-only (weak)
 - **Tables:** `ask_credit_requests`, `ask_usage_weekly`, `golf_coach_read_feedback`, `golf_coach_read_focus`, `golf_coach_reads`, `golf_coachhelm_action_runs`, `golf_coachhelm_ask_digests`, `golf_coachhelm_chat_feedback`, `golf_coachhelm_coach_facts`, `golf_coachhelm_corrections`, `golf_coachhelm_player_state`, `golf_coachhelm_run_log`, `golf_insight_action`, `golf_insight_exposure`, `golf_insight_outcome`
-- **RPCs:** `claim_round_recap_lock`, `prune_stale_player_standing`, `refresh_division_cohort`, `refresh_player_standing`, `refresh_player_stats_cache`, `release_round_recap_lock`
+- **RPCs:** `claim_round_recap_lock`, `golf_ai_consent_of`, `prune_stale_player_standing`, `refresh_division_cohort`, `refresh_player_standing`, `refresh_player_stats_cache`, `release_round_recap_lock`
 - **Test surfaces:** 3
 - **Sentry/admin_events signals:** `coachhelm_ai_engine`, `coachhelm_analytics`, `insights_management`, `round_review_ai`
 
@@ -167,7 +167,7 @@ Feature Awareness System · active · criticality high · owner platform
 Golf Round Lifecycle · active · criticality high · owner product
 
 - **Relations:** 2 doc/structurally-evidenced, 31 import-graph-only (weak)
-- **Tables:** `golf_course_edit_history`, `golf_course_same_names`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
+- **Tables:** `golf_course_edit_history`, `golf_course_same_names`, `golf_course_tee_edit_history`, `golf_course_tee_holes`, `golf_course_tees`, `golf_demo_sessions`, `golf_round_corrections`, `golf_round_discards`, `golf_round_live`, `golf_round_live_prefs`, `golf_round_recap_locks`, `golf_round_recap_provenance`, `golf_team_saved_courses`, `helm_private`
 - **RPCs:** `golf_deleted_message_files`, `golf_player_private_fields`, `golf_player_profiles`, `golf_qualifier_board_rounds`, `golf_set_course_image`, `golf_teammate_round_totals`, `reclassify_golf_round`, `record_round_coachhelm_terminal_state`, `save_partial_round_atomic`, `submit_round_atomic`
 - **Test surfaces:** 4
 - **Sentry/admin_events signals:** `course_library`, `round_tracking`
