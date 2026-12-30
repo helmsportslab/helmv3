@@ -6,8 +6,8 @@ import { InlineNotice } from '../../ui/Notices';
 import { haptic } from '../../lib/haptics';
 import { pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
-import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, isPastEvent, rangeLabel, startLabel, type ChCalEvent } from './model';
-import { Fact, attentionOf, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
+import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, rangeLabel, startLabel, type ChCalEvent } from './model';
+import { Fact, attentionOf, clashOn, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
 import { MyNext, MyTasks } from './my-tasks';
 
 /* Nothing selected: today, what needs attention, where the data comes from. */
@@ -133,9 +133,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
   const nameOf = useNames(people);
   const { pendingRows, weekOverlaps, heading } = attentionOf(ctx);
   // The day an overlap happens: a run of days has one entry a day, all with one id, and its first is often not it.
-  const clashOf = (o: InspCtx['overlaps'][number]) =>
-    events.find((e) => e.id === o.eventId && !isPastEvent(e, ctx.now) && events.some((w) => w.id === o.withId && w.date === e.date && (w.start ?? 0) < (e.end ?? 24) && (w.end ?? 24) > (e.start ?? 0))) ??
-    find(events, o.eventId)!;
+  const clashOf = (o: InspCtx['overlaps'][number]) => clashOn(events, o, ctx.now)?.e ?? find(events, o.eventId)!;
   return (
     <div className="ch-in__sec" data-ch-attention="">
       <div className="ch-in__sechead">
