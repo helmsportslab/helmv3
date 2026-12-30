@@ -3333,7 +3333,7 @@ button.ch-prc-row {
     --ch-skel-base: var(--ch-on-green-rule);
     margin: calc(-1 * var(--ch-space-2)) calc(-1 * var(--ch-page-x-phone)) 0;
     padding: var(--ch-space-2) var(--ch-page-x-phone) 0;
-    background: var(--ch-frame);
+    background: var(--ch-green-800);
     position: relative;
     color: var(--ch-on-green-plate);
   }
@@ -3342,7 +3342,7 @@ button.ch-prc-row {
     content: '';
     position: absolute;
     inset: calc(-1 * var(--ch-space-10)) 0 100%;
-    background: var(--ch-frame);
+    background: var(--ch-green-800);
     pointer-events: none;
   }
   .ch-prc:has(> .ch-prc-tabs) > .ch-prc-h ~ .ch-prc-tabs {
@@ -3350,7 +3350,7 @@ button.ch-prc-row {
     margin: calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-page-x-phone)) 0;
     padding: var(--ch-space-4) var(--ch-page-x-phone) var(--ch-space-5);
     border-radius: 0 0 var(--ch-radius-xl) var(--ch-radius-xl);
-    background: var(--ch-frame);
+    background: var(--ch-green-800);
   }
   [data-ui='clubhouse'] .ch-prc:has(> .ch-prc-tabs) > .ch-prc-h .ch-large-title {
     color: var(--ch-on-green-plate);

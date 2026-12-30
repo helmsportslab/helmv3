@@ -1850,36 +1850,43 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-menu-badge-ink: #0c2618; /* 8.04:1 */
 }
 
-/* Coach workspace. Keep the player's palette and the data/chart scales independent.
+/* One look for both roles (owner, 30 Dec 2026): the coach's Home set the values and the player reads the same ones. The
+   selector names the role attribute, not a role, so the two cannot drift apart again and specificity is unchanged.
    Existing surface aliases resolve on this same root, including portalled tools. */
-[data-ui='clubhouse'][data-ch-role='coach'] {
+[data-ui='clubhouse'][data-ch-role] {
   --ch-panel-head-bg: var(--ch-card-bg);
   --ch-panel-head-ink: var(--ch-text-primary);
   --ch-panel-head-accent: var(--ch-text-secondary);
   --ch-selection-edge: inset 0 0 0 1px var(--ch-accent-ink);
   --ch-type-band-title: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
 }
-html:not([data-fw-theme='dark']) [data-ui='clubhouse'][data-ch-role='coach'] {
+html:not([data-fw-theme='dark']) [data-ui='clubhouse'][data-ch-role] {
   --ch-ink-900: #18362a;
   --ch-text-secondary: #43594d;
   --ch-text-tertiary: #52655a;
   --ch-bg-selected: #e1eee5;
   --ch-elevation-card-pressed: 0 0 0 1px var(--ch-accent-ink);
 }
-html[data-fw-theme='dark'] [data-ui='clubhouse'][data-ch-role='coach'] {
+html[data-fw-theme='dark'] [data-ui='clubhouse'][data-ch-role] {
   --ch-elevation-card-pressed: 0 0 0 1px var(--ch-accent-ink);
 }
 
+/* One set of times for both roles, on the one curve (the redesign's shared list, 30 Dec 2026): a press 140, a small
+   control 180, expanding or thumb travel 240, a desktop dialog 250 in and 180 out, a sheet 360 in and 240 out, a view
+   change 300. These reach what CSS moves; the springs a finger can catch (sheets, pushed pages) are timed in
+   lib/motion.ts and are the same for both roles already. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-ui='clubhouse']:where([data-ch-role='coach']) {
+  [data-ui='clubhouse']:where([data-ch-role]) {
     --ch-dur-press: 140ms;
     --ch-dur-quick: 180ms;
     --ch-dur-release: 180ms;
-    --ch-dur-base: 200ms;
-    --ch-dur-sheet: 220ms;
+    --ch-dur-base: 240ms;
+    --ch-dur-sheet: 360ms;
     --ch-dur-menu: 200ms;
-    --ch-motion-popup-in: var(--ch-dur-base) var(--ch-ease-out);
+    --ch-motion-popup-in: 250ms var(--ch-ease-out);
     --ch-motion-sheet-in: var(--ch-dur-sheet) var(--ch-ease-out);
+    --ch-motion-sheet-out: var(--ch-dur-base) var(--ch-ease-out);
+    --ch-motion-page: 300ms var(--ch-ease-out);
   }
 }
 
@@ -1906,8 +1913,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'][data-ch-role='coach'] {
        page, the recessed tile. Its own near-white faces (#fdfbf7, the raised gradient) are gone. */
     --ch-bg-hover: var(--ch-bg-subtle);
     --ch-bg-inset: #e8ede9;
-    /* The bar under the status bar is the frame's green in both themes (owner, 8 Oct; one rule per token, WR-04). */
-    --ch-phone-bar-bg: var(--ch-frame);
+    /* One green from under the status bar through the header's last row, on every screen and both themes, so no seam
+       shows where one part ends (the redesign's shared list, 30 Dec 2026; one rule per token, WR-04). */
+    --ch-phone-bar-bg: var(--ch-green-800);
     /* Glass, not a lid: the page shows through as it slides under (F-49). */
     --ch-phone-tabbar-bg: rgb(243 245 242 / 0.86);
   }

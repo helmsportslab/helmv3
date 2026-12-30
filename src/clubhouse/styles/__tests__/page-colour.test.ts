@@ -201,15 +201,30 @@ describe('cream cards on the canvas, never white', () => {
   });
 });
 
-it('gives both roles one page and keeps the coach\'s separate heading inks', () => {
-  const coach = new Map<string, string>();
+it('gives both roles one page and one set of heading inks', () => {
+  const shared = new Map<string, string>();
+  const oneRole: string[] = [];
   tokens.walkRules((rule) => {
-    if (rule.selector.includes("data-ch-role='coach'") && !rule.selector.startsWith("html[data-fw-theme='dark']")) {
-      rule.walkDecls((d) => { coach.set(d.prop, d.value); });
+    if (/data-ch-role=/.test(rule.selector)) oneRole.push(rule.selector);
+    if (rule.selector.includes('[data-ch-role]') && !rule.selector.startsWith("html[data-fw-theme='dark']")) {
+      rule.walkDecls((d) => { shared.set(d.prop, d.value); });
     }
   });
-  // The page itself is no longer a role's: nothing scoped to a role sets the canvas (Nick, 30 Dec 2026).
-  for (const prop of ['--ch-workspace', '--ch-bg-page', '--ch-light-canvas', '--ch-feature-bg', '--ch-radius-card']) expect(coach.has(prop), prop).toBe(false);
-  expect(coach.get('--ch-panel-head-ink')).toBe('var(--ch-text-primary)');
-  expect(coach.has('--ch-band-accent')).toBe(false);
+  // Neither role has a token of its own: one look (Nick, 30 Dec 2026).
+  expect(oneRole).toEqual([]);
+  // The page is set for everyone, not scoped to the role attribute at all.
+  for (const prop of ['--ch-workspace', '--ch-bg-page', '--ch-light-canvas', '--ch-feature-bg', '--ch-radius-card']) expect(shared.has(prop), prop).toBe(false);
+  expect(shared.get('--ch-panel-head-ink')).toBe('var(--ch-text-primary)');
+  expect(shared.has('--ch-band-accent')).toBe(false);
+});
+
+it('keeps the iPhone header one green, from the bar through its lip and whatever hangs under it', () => {
+  const bar: string[] = [];
+  tokens.walkDecls('--ch-phone-bar-bg', (d) => { bar.push(d.value); });
+  expect(bar).toEqual(['var(--ch-green-800)']);
+  const shell = readFileSync(join(process.cwd(), 'src/clubhouse/styles/shell.css'), 'utf8');
+  const lip = shell.slice(shell.indexOf(".ch-pbar::after {\n    --ch-lip"), shell.indexOf('translate: 0 -120px'));
+  expect(lip).toContain('background: var(--ch-phone-bar-bg);');
+  // Night no longer swaps the bar for the darker frame green, which left the lip a shade off.
+  expect(shell).not.toMatch(/background: var\(--ch-light-bar\), var\(--ch-frame\)/);
 });
