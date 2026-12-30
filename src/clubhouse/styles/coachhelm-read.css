@@ -38,7 +38,7 @@
    gain token (the dive's older is-good paints --ch-green-700, a shade darker). */
 .ch-hr-page .ch-hd-meas.is-gain,
 .ch-hr-page .ch-hd-tr li.is-gain { --ch-hd-fig: var(--ch-chart-gain); }
-.ch-hr-page .ch-hd-dos__h .ch-hd-read > div { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule); }
+.ch-hr-page .ch-hd-dos__h .ch-hd-read > div { grid-template-columns: minmax(48px, max-content) minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule); }
 .ch-hr-page .ch-hd-dos__h .ch-hd-read dt { color: var(--ch-on-green-ink-muted); }
 .ch-hr-page .ch-hd-dos__h .ch-hd-read dd { color: var(--ch-on-green-ink-soft); }
 .ch-hr-page .ch-hd-dos__h .ch-hd-read__lvl { background: var(--ch-hr-st-good-bg); color: var(--ch-hr-st-good); box-shadow: none; }
