@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
-import { dismissTournamentLink, enterTournamentScore, linkTournamentRound, type TourScoreNow } from '@/app/golf/actions/tournaments';
+import { dismissTournamentLink, enterTournamentScore, linkTournamentRound, restoreTournamentLink, type TourScoreNow } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { plural, pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
@@ -18,7 +18,7 @@ import { formatToPar, tourDay } from './format';
 import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption, startingPick, sureMatches, type ChSureLink } from './link-model';
 import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
-import type { ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
+import type { ChTourAsideRound, ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-links-title';
@@ -29,7 +29,8 @@ const NONE = '';
  * The round link inbox (plan 4.33, 5.12): GolfHelm rounds logged as tournament rounds, each with the event round it most
  * likely belongs to and how sure that match is, and the lineup players who have no round for a round that has started.
  * Coach only. Link writes `linkTournamentRound` (the same row the desk reads, so Fairway and Clubhouse agree) and "Not a
- * tournament round" writes `dismissTournamentLink`; neither changes the player's round itself (D-82). A row leaves the
+ * tournament round" writes `dismissTournamentLink`, undone by its toast or later from the set aside list
+ * (`restoreTournamentLink`); none of them changes the player's round itself (D-82). A row leaves the
  * list the moment its write lands. "Link 8 sure matches" links every row with the same day and course and only one round it
  * can be, with an Undo (TRN-C67); it never replaces a saved score, and two close matches stay the coach's call.
  */
@@ -57,6 +58,17 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
   const [changed, setChanged] = useState<ReadonlySet<string>>(() => new Set());
   const sure = useMemo(() => sureMatches(rows, data.events, changed), [rows, data.events, changed]);
   const all = useSureLinks(setGone);
+  // Rounds put back in this session, so a row leaves the set aside list at once; dismissing it again takes it off this list.
+  const [back, setBack] = useState<ReadonlySet<string>>(() => new Set());
+  const putBack = usePutBack((roundId) => {
+    setGone((g) => without(g, roundId));
+    setBack((b) => new Set(b).add(roundId));
+  });
+  const setAside = (c: ChTourLinkCandidate) => {
+    leave(c.roundId);
+    setBack((b) => without(b, c.roundId));
+  };
+  const aside = (data.aside ?? []).filter((r) => !back.has(r.roundId));
   const player = (id: string) => data.players.find((p) => p.id === id);
   const eventName = (id: string) => data.events.find((e) => e.id === id)?.name ?? 'an event';
 
@@ -66,7 +78,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
       {/* The phone's back label already says Tournaments, as on New event (F-0054). */}
       <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-067" href={paths.home()} />} eyebrow={phone ? undefined : 'Tournaments'} title="Link rounds" line={LINE} />
       <div className="ch-tour-links-body">
-        <Section id="ch-tour-links-rounds" title="Rounds to link" meta={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}${data.dismissed ? ` · ${data.dismissed} dismissed` : ''}`}
+        <Section id="ch-tour-links-rounds" title="Rounds to link" meta={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}`}
           actions={
             sure.length > 1 || all.pending ? (
               <Button data-ctl="CTL-P016-174" variant="secondary" size="sm" busy={all.pending} onClick={() => void all.link(sure)}>
@@ -82,7 +94,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
           ) : (
             <ul className="ch-tour-links-list">
               {rows.map((c) => (
-                <LinkRow key={c.roundId} candidate={c} player={player(c.playerId)} events={data.events} phone={phone} eventName={eventName} busyAll={all.pending} onChanged={() => setChanged((x) => new Set(x).add(c.roundId))} onDone={() => leave(c.roundId)} />
+                <LinkRow key={c.roundId} candidate={c} player={player(c.playerId)} events={data.events} phone={phone} eventName={eventName} busyAll={all.pending} onChanged={() => setChanged((x) => new Set(x).add(c.roundId))} onDone={() => leave(c.roundId)} onAside={() => setAside(c)} onUndoAside={(name) => void putBack.run(c.roundId, name)} />
               ))}
             </ul>
           )}
@@ -95,7 +107,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
                   <span>
                     {player(m.playerId)?.name ?? 'A player'} <span className="ch-tour-links-muted">· {eventName(m.eventId)} · R{m.roundNumber}</span>
                   </span>
-                  <Button data-ctl="CTL-P016-068" size="sm" href={paths.live(m.eventId)}>
+                  <Button data-ctl="CTL-P016-068" size="sm" href={paths.live(m.eventId, m.roundNumber)}>
                     Enter a score
                   </Button>
                 </li>
@@ -103,8 +115,61 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
             </ul>
           </Section>
         )}
+        {data.errors.aside ? (
+          <InlineNotice code="CH-16239" title="The rounds you set aside didn’t load" body="They are still set aside. Try again." onRetry={refresh} retrying={refreshing} />
+        ) : (
+          aside.length > 0 && <AsideRounds rounds={aside} player={player} busy={putBack.pending} onPutBack={(r, name) => void putBack.run(r.roundId, name)} />
+        )}
       </div>
     </TourMain>
+  );
+}
+
+const without = (set: ReadonlySet<string>, id: string): ReadonlySet<string> => new Set([...set].filter((x) => x !== id));
+
+/** The way back from "Not a tournament round": the toast's Undo and the set aside list's Put back are the same write. */
+function usePutBack(onBack: (roundId: string) => void) {
+  const router = useRouter();
+  return useAction<[string, string], null>(
+    'tournaments.restoreLink',
+    async (roundId) => {
+      const res = await restoreTournamentLink(roundId);
+      if (res.success) {
+        onBack(roundId);
+        router.refresh();
+      }
+      return res;
+    },
+    (_, name) => ({ done: `${name}’s round is back in the list`, failed: `Couldn’t put ${name}’s round back`, hint: 'It is still set aside. Try again.', code: 'CH-16041' }),
+    (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
+  );
+}
+
+/** The rounds the coach set aside, closed until asked for: each says whose it is and can be put back. */
+function AsideRounds({ rounds, player, busy, onPutBack }: { rounds: readonly ChTourAsideRound[]; player: (id: string) => ChTourPlayer | undefined; busy: boolean; onPutBack: (r: ChTourAsideRound, name: string) => void }) {
+  return (
+    <details className="ch-tour-links-aside">
+      <summary data-ctl="CTL-P016-175">{plural(rounds.length, 'round')} set aside as not a tournament round</summary>
+      <ul className="ch-tour-links-miss">
+        {rounds.map((r) => {
+          const p = player(r.playerId);
+          return (
+            <li key={r.roundId} className="ch-tour-links-miss__row">
+              <span>
+                {p?.name ?? 'A player'}{' '}
+                <span className="ch-tour-links-muted">
+                  · {tourDay(r.date)}
+                  {r.courseName ? ` · ${r.courseName}` : ''} · <span className="ch-num">{r.score}</span> (<span className="ch-num">{formatToPar(r.toPar)}</span>)
+                </span>
+              </span>
+              <Button data-ctl="CTL-P016-176" size="sm" disabled={busy} aria={{ label: `Put back ${p?.name ?? 'the player'}’s round of ${tourDay(r.date)}` }} onClick={() => onPutBack(r, p?.first ?? 'the player')}>
+                Put back
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 
@@ -166,6 +231,8 @@ function LinkRow({
   busyAll,
   onChanged,
   onDone,
+  onAside,
+  onUndoAside,
 }: {
   candidate: ChTourLinkCandidate;
   player: ChTourPlayer | undefined;
@@ -177,8 +244,13 @@ function LinkRow({
   /** The coach has picked for this row, so it is no longer one of the sure matches. */
   onChanged: () => void;
   onDone: () => void;
+  /** Set aside as not a tournament round. */
+  onAside: () => void;
+  /** Undo of that, by the player's name. */
+  onUndoAside: (name: string) => void;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const start = startingPick(c, events);
   const [eventId, setEventId] = useState(start?.eventId ?? c.suggestion?.eventId ?? NONE);
   const [roundEventId, setRoundEventId] = useState(start?.roundEventId ?? NONE);
@@ -213,12 +285,13 @@ function LinkRow({
     async () => {
       const res = await dismissTournamentLink(c.roundId);
       if (res.success) {
-        onDone();
+        onAside();
         router.refresh();
+        toast({ title: `${name}’s round won’t be suggested again`, replace: 'tour-link-aside', action: { label: 'Undo', run: () => onUndoAside(name) } });
       }
       return res;
     },
-    () => ({ done: `${name}’s round won’t be suggested again`, failed: `Couldn’t dismiss ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16039' }),
+    () => ({ done: '', failed: `Couldn’t dismiss ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16039' }),
     (result, copy) => (result.success ? copy : { ...copy, hint: result.error ?? copy.hint }),
   );
   const busy = link.pending || dismiss.pending || busyAll;

@@ -1036,6 +1036,13 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
     const starts = await section('links', 'starts', () =>
       allIn<{ id: string; created_at: string | null }>('linkStarts', rows.map((r) => r.round_id), (chunk, from, to) => ctx.supabase.from('golf_rounds').select('id, created_at').in('id', chunk).order('id').range(from, to)),
     );
+    const order = [...dismissed].sort((a, b) => b.dismissed_at.localeCompare(a.dismissed_at)).map((d) => d.round_id);
+    const aside = await section('links', 'aside', () =>
+      allIn<{ id: string; player_id: string; round_date: string; course_name: string | null; total_score: number | null; score_to_par: number | null }>('linkAside', order, (chunk, from, to) =>
+        ctx.supabase.from('golf_rounds').select('id, player_id, round_date, course_name, total_score, score_to_par').in('id', chunk).order('id').range(from, to),
+      ),
+    );
+    const asideRow = new Map((aside.ok ? aside.value : []).map((r) => [r.id, r]));
     const startOf = new Map((starts.ok ? starts.value : []).map((r) => [r.id, r.created_at]));
     const startedAt = (r: TourLinkCandidateRow) => {
       const at = startOf.get(r.round_id);
@@ -1074,7 +1081,11 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
             ),
         ),
         dismissed: dismissed.length,
-        errors: cands.ok ? {} : { candidates: true },
+        aside: order.flatMap((id) => {
+          const r = asideRow.get(id);
+          return r ? [{ roundId: r.id, playerId: r.player_id, date: r.round_date, courseName: r.course_name, score: r.total_score ?? 0, toPar: r.score_to_par }] : [];
+        }),
+        errors: { ...(cands.ok ? {} : { candidates: true as const }), ...(aside.ok ? {} : { aside: true as const }) },
       },
     };
   });

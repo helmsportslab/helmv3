@@ -163,6 +163,26 @@ describe('two rounds on one day in Link rounds', () => {
   });
 });
 
+describe('the rounds a coach set aside in Link rounds', () => {
+  const gone = (id: string, at: string) => ({ team_id: 'team', round_id: id, dismissed_at: at });
+  const saved = (id: string) => ({ id, player_id: 'p1', round_date: '2026-10-05', course_name: 'Pine Valley East', total_score: 81, score_to_par: 9, holes_played: 18 });
+
+  it('come back with who, where and what, the newest set aside first', async () => {
+    const load = await loadTournamentLinks(ctx({ ...base(18), golf_tournament_link_dismissals: ok([gone('a', '2026-10-05T12:00:00Z'), gone('b', '2026-10-06T12:00:00Z')]), golf_rounds: ok([saved('a'), saved('b')]) }));
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    expect(load.data.dismissed).toBe(2);
+    expect(load.data.aside?.map((r) => r.roundId)).toEqual(['b', 'a']);
+    expect(load.data.aside?.[0]).toMatchObject({ playerId: 'p1', date: '2026-10-05', courseName: 'Pine Valley East', score: 81, toPar: 9 });
+  });
+
+  it('that can’t be read say so, and the rounds to link still show', async () => {
+    const load = await loadTournamentLinks(ctx({ ...base(18), golf_tournament_link_dismissals: ok([gone('a', '2026-10-05T12:00:00Z')]), golf_rounds: { data: null, error: { code: '57014', message: 'canceling statement' } } }));
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    expect(load.data.errors).toEqual({ aside: true });
+    expect(load.data.dismissed).toBe(1);
+  });
+});
+
 describe('a player’s own list', () => {
   const own = (n: number, total: number, status = 'ok') => ({ round_event_id: `r${n}`, team_id: 'team', player_id: 'p1', round_id: null, entered_total: total, entered_front: null, entered_back: null, status, wd_after_hole: null, link_source: null, note: null, updated_at: '' });
 

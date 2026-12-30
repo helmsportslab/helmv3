@@ -679,6 +679,9 @@ export interface ChTourLinkCandidate {
   suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low'; ambiguous?: boolean } | null;
 }
 
+/** A round the coach said is not a tournament round. It is still the player's round; it is only not offered here. */
+export type ChTourAsideRound = Pick<ChTourLinkCandidate, 'roundId' | 'playerId' | 'date' | 'courseName' | 'score' | 'toPar'>;
+
 export interface ChTourLinksData {
   now: string;
   players: ChTourPlayer[];
@@ -687,7 +690,9 @@ export interface ChTourLinksData {
   /** Lineup players with no round for an event round ("1 lineup player has no round linked for R2"). */
   missing: Array<{ eventId: string; roundNumber: number; playerId: string }>;
   dismissed: number;
-  errors: Partial<Record<'candidates', true>>;
+  /** The set aside rounds themselves, the newest set aside first, so each can be put back (absent: not read). */
+  aside?: ChTourAsideRound[];
+  errors: Partial<Record<'candidates' | 'aside', true>>;
 }
 
 // ── Comparison (6, A.6.4) ──────────────────────────────────────────────────────────────────────────────────────
