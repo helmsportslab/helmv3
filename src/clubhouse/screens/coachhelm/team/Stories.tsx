@@ -4,7 +4,7 @@ import { FAILURE_COPY } from '../../../ui/Notices';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { storiesOf, type ChStoryRound, type ChTeamPlayer, type ChTeamStory } from '../../../data/coachhelm-team-shape';
+import { storiesOf, storyRoundOf, type ChStoryRound, type ChTeamPlayer, type ChTeamStory } from '../../../data/coachhelm-team-shape';
 import { formatWith } from '../../../lib/dates';
 import { formatFixed } from '../../../lib/format';
 import type { ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
@@ -340,9 +340,8 @@ export function StoriesCard({
     if (at >= 0) setOpen(at);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- answers the request alone
   }, [request]);
-  const byName = new Map(players.map((p) => [p.name, p]));
-  const coin = (s: ChTeamStory) => byName.get(s.who) ?? null;
-  const roundOf = (s: ChTeamStory) => rounds?.[s.who] ?? null;
+  const coin = (s: ChTeamStory) => players.find((p) => p.id === s.playerId) ?? null;
+  const roundOf = (s: ChTeamStory) => storyRoundOf(rounds, s);
   const week = brief?.week ?? 'This week';
   if (failed)
     return (

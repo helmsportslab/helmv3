@@ -1,5 +1,9 @@
 # START HERE: building the Clubhouse redesign
 
+> **History.** This package planned the 31 Oct 2026 refresh. To design a screen now, use the
+> [design guide](../../docs/design/DESIGN_GUIDE.md). Where a file here cites a law, a section or a banned list in
+> `DESIGN_LANGUAGE.md`, that text was retired on 30 Dec 2026 and no longer limits a design.
+
 You are a Claude Code agent in Nick's helmv3 repo. This folder holds nine approved redesigns, plus everything you need to build them so they look and move exactly like their design pages. Follow this file from top to bottom. Nick: "what is the point of redesigning it if it's not gonna actually look like that."
 
 ## 0. Rules (read twice)
@@ -28,7 +32,7 @@ When files disagree, the first one in this list wins:
 5. `BUILD_BRIEF.md`
 6. The hub page
 
-When a design page and `DESIGN_LANGUAGE.md` disagree, the language wins, and you say so in the PR. `DECISIONS.md` records every call Nick made. Don't reopen them.
+A design Nick approved wins over the values in `DESIGN_LANGUAGE.md`. `DECISIONS.md` records every call Nick made. Don't reopen them.
 
 ## Shared values (these beat every lane file)
 
@@ -59,7 +63,7 @@ One table, one source of truth. Where any lane file, design page or plan gives a
 ## 2. Read, in this order
 
 1. `README.md`: the lane list, status and design links.
-2. `DESIGN_LANGUAGE.md`: tokens, surfaces, type, motion, and the banned list.
+2. The [design guide](../../docs/design/DESIGN_GUIDE.md), then `DESIGN_LANGUAGE.md` for today's values.
 3. `ACCEPTANCE-SHARED.md`: SHARED-1 to SHARED-12, which every PR must pass.
 4. `BUILD_CONTRACT_STANDARD.md`: what 05 to 08 contain and how to read them.
 5. `BUILD_BRIEF.md`: every PR in order. Its first block is the original paste prompt. This file replaces that block as your entry point.

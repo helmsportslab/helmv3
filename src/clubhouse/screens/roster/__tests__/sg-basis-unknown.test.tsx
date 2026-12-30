@@ -79,7 +79,7 @@ describe('S10 the roster says when its strokes gained basis is unknown', () => {
   });
 
   it('the phone profile qualifies strokes gained inside "This season"', () => {
-    const props = { p: cole, notesLocked: false, statsError: false, onNoteSaved: vi.fn(), availability, helm: { status: 'off' as const }, clock: CLOCK, sgVs: 'vs Tour', onNoteDirty: vi.fn() };
+    const props = { p: cole, notesLocked: false, statsError: false, onRetry: vi.fn(), onNoteSaved: vi.fn(), availability, helm: { status: 'off' as const }, clock: CLOCK, sgVs: 'vs Tour', onNoteDirty: vi.fn() };
     const { container } = render(wrap(<RosterProfileCrh {...props} sgBasisUnknown />));
     expect(profileSg(container).textContent).toContain('SG basis unknown');
     cleanup();

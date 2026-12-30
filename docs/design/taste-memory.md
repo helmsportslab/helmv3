@@ -1,7 +1,8 @@
 # Taste memory
 
 Owner preferences recorded during redesigns. Each entry has the owner's
-choice, the context, and my inference (marked).
+choice, the context, and my inference (marked). A verdict is about that design;
+what governs a new one is in [DESIGN_GUIDE.md](DESIGN_GUIDE.md).
 
 ## 2026-12-09 · Readable first (Clubhouse, all screens)
 
@@ -29,6 +30,11 @@ choice, the context, and my inference (marked).
   header and footer may sit on the page when they pass, as in iOS Settings and
   Health. Body text, notes and empty states stay in their container
   (DESIGN_LANGUAGE law 1).
+- **Replaced (2026-12-30, Nick):** "You can have text without a card but there
+  needs to be contrast if there is". Any text may sit on the page, body text,
+  notes and empty states included. The contrast has to hold at the worst point
+  behind it. This replaces the card parts of the entry above and Nick's 23 Dec
+  "Never have text without a card".
 
 ## 2026-09-28 · Travel
 

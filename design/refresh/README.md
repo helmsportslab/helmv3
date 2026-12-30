@@ -1,5 +1,9 @@
 # Clubhouse redesign package
 
+> **History.** This package planned the 31 Oct 2026 refresh. To design a screen now, use the
+> [design guide](../../docs/design/DESIGN_GUIDE.md). Where a file here cites a law, a section or a banned list in
+> `DESIGN_LANGUAGE.md`, that text was retired on 30 Dec 2026 and no longer limits a design.
+
 Every plan and redesign for the Clubhouse refresh, in one place, ready for a Claude Code build on the Mac. Built 04 Nov 2026 00:46 UTC; completeness pass added 04 Nov 2026 (see `COMPLETENESS.md`). All nine lanes are complete.
 
 Prep only. Draft PRs only. No deploys, no flag flips, no migrations applied, and nothing changes what shot tracking collects. Keep the laptop light: one dev server, one browser, at most two subagents.
@@ -13,7 +17,7 @@ A Claude Code agent starts at `START_HERE.md`. It is the end-to-end runbook. The
 For a person reading this folder:
 
 1. Open the hub page: https://claude.ai/artifact/JpSA4THXgQkM6aCo66oMpz (a copy is in `hub/index.html`). It shows the status of every lane, the shared rules, today against each design, and the build order.
-2. Read `DESIGN_LANGUAGE.md`. It holds the house rules every screen follows.
+2. Read the [design guide](../../docs/design/DESIGN_GUIDE.md). `DESIGN_LANGUAGE.md` lists today's values.
 3. Read `BUILD_BRIEF.md`. It is the paste-ready Claude Code brief, with every PR in build order.
 4. Read the shared values table in `START_HERE.md`, then `BUILD_CONTRACT_STANDARD.md` and `ACCEPTANCE-SHARED.md`. They explain what "matches the design" means and how each PR is checked.
 5. Then work through the lane folders in order, reading each lane's own `README.md` first.

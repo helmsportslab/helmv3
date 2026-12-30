@@ -8,7 +8,7 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 import { previewTeamRounds } from '../../../preview/fixtures-team-rounds';
 import type { ChTeamEvent } from '../../../data/team-rounds-shape';
 import { shortName } from '../../../lib/names';
-import { dateRange, EventBoard, plateTone, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
+import { dateRange, EventBoard, ninesNote, plateTone, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
 import { teamRoundsLinks } from '../TeamRounds';
 
 const events = (state?: string) => previewTeamRounds(state).events;
@@ -36,8 +36,9 @@ describe('EventBoard · the board', () => {
     expect(rows[0]!.querySelector('.is-lead')).toBeTruthy();
   });
 
-  it('opens the latest round the player has in the event, with Back reading Rounds (A-5)', () => {
-    const e = byName(events(), 'Fall Finale');
+  it('opens the only round a player has straight away, with Back reading Rounds (A-5)', () => {
+    const whole = byName(events(), 'Fall Finale');
+    const e = { ...whole, board: whole.board.map((x) => ({ ...x, rounds: x.rounds.slice(0, 1) })) };
     draw({ event: e });
     const first = e.board[0]!;
     const latest = first.rounds[first.rounds.length - 1]!;
@@ -46,6 +47,36 @@ describe('EventBoard · the board', () => {
     // The row itself is the link, and carries the shared figure's mark.
     expect(link.getAttribute('data-ch-share')).toBe('round-score');
     expect(link.querySelector('.ch-trb-pos')).toBeTruthy();
+  });
+
+  it('RND-C40: on desktop every round is its own link, the latest one covering the row, and total strokes stand under to par', () => {
+    const whole = byName(events(), 'Fall Finale');
+    const first = whole.board[0]!;
+    const rounds = [1, 2, 3].map((n) => ({ n, roundId: `00000000-0000-4000-8000-00000000000${n}`, score: 70 + n, toPar: n - 2, holes: 18 }));
+    draw({ event: { ...whole, roundsPlanned: 3, board: [{ ...first, rounds, total: 216, toPar: 0 }] }, desk: true });
+    const row = document.querySelector<HTMLElement>('.ch-trb-rows .ch-trb-r')!;
+    const links = within(row).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(rounds.map((r) => `/golf/dashboard/rounds/${r.roundId}?from=rounds`));
+    expect(links[0]).toHaveAccessibleName(`Round 1, ${first.player}, −1`);
+    expect(links.map((a) => a.classList.contains('is-row'))).toEqual([false, false, true]);
+    expect(row.querySelector('.ch-trb-tot small')!.textContent).toBe('216 strokes');
+  });
+
+  it('RND-C40: on the phone a row of three rounds opens to three links, and closes again', () => {
+    const whole = byName(events(), 'Fall Finale');
+    const first = whole.board[0]!;
+    const rounds = [1, 2, 3].map((n) => ({ n, roundId: `00000000-0000-4000-8000-00000000000${n}`, score: n === 3 ? 36 : 70 + n, toPar: n - 2, holes: n === 3 ? 9 : 18 }));
+    draw({ event: { ...whole, roundsPlanned: 3, board: [{ ...first, rounds }] } });
+    expect(document.querySelectorAll('.ch-trb-rows a')).toHaveLength(0);
+    const row = document.querySelector<HTMLElement>('.ch-trb-rows button.ch-trb-r')!;
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(row);
+    const list = screen.getByRole('list', { name: `${first.player}, rounds` });
+    expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(rounds.map((r) => `/golf/dashboard/rounds/${r.roundId}?from=rounds`));
+    expect(within(list).getByRole('link', { name: `Round 3, ${first.player}, +1, 9 holes` })).toBeTruthy();
+    expect(screen.getByText(/^9 holes: \w+ round 3\.$/)).toBeTruthy();
+    fireEvent.click(row);
+    expect(row.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('a row is plain, not a link, when its review is not rebuilt', () => {
@@ -193,6 +224,15 @@ describe('EventBoard · small helpers', () => {
     expect(shortName('Cher')).toBe('Cher');
     expect(unrankedNote(byName(events(), 'Fall Finale'))).toBeNull();
     expect(unrankedNote(byName(events('wd'), 'Fall Finale'))).toBe('WD: withdrew during round 2, not ranked.');
+  });
+  it('RND-C40: a nine is never the team low while someone has a full round, and says 9 holes when it is', () => {
+    const e = byName(events(), 'Fall Finale');
+    const of = (rs: Array<[string, number, number]>) => ({ ...e, board: rs.map(([player, toPar, holes], i) => ({ ...e.board[0]!, player, playerId: `p${i}`, rounds: [{ n: 1, roundId: `r${i}`, score: 70, toPar, holes }] })) });
+    expect(teamLow(of([['Cole Example', 0, 18], ['Theo Example', -1, 9]]))).toBe('Team low E · Cole, round 1');
+    expect(teamLow(of([['Cole Example', 2, 9], ['Theo Example', -1, 9]]))).toBe('Team low −1 · Theo, round 1, 9 holes');
+    expect(ninesNote(of([['Cole Example', 0, 18], ['Theo Example', -1, 9]]))).toBe('9 holes: Theo round 1.');
+    expect(ninesNote(of([['Cole Example', 2, 9], ['Theo Example', -1, 9]]))).toBe('Every round was 9 holes.');
+    expect(ninesNote(of([['Cole Example', 0, 18]]))).toBeNull();
   });
   it('finds the team low', () => {
     expect(teamLow(byName(events(), 'Fall Finale'))).toMatch(/^Team low .+ · \w+, round [12]$/);

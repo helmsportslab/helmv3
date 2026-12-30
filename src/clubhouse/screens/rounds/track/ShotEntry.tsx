@@ -454,7 +454,7 @@ export function ShotEntry(p: ShotEntryProps) {
               // CH-11106: the 15-stroke limit, from shot 12.
               <p className="ch-rt-note is-warn ch-rt-note--flat" data-ch-code="CH-11106">
                 <Icon icon={TriangleAlert} size={15} />
-                <span>{p.currentShot >= 15 ? 'This is the most strokes a hole can record (15). Hole out or pick up.' : `Shot ${p.currentShot} of 15. ${15 - p.currentShot} more before the limit.`}</span>
+                <span>{p.currentShot >= 15 ? 'This is the most strokes a hole can record (15). Finish the hole to move on.' : `Shot ${p.currentShot} of 15. ${15 - p.currentShot} more before the limit.`}</span>
               </p>
             )}
 

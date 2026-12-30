@@ -3,8 +3,9 @@ import { classYearKey, classYearLineFor, type ChYearKey } from '../../lib/class-
 import { clockFromMinutes } from '../../lib/clock-format';
 import type { ChClock } from '../../lib/clock-cookie';
 import { isoDay, zoneWallParts } from '../../lib/dates';
-import { formatHcp, MINUS } from '../../lib/format';
+import { formatFixed, formatHcp, formatSigned, MINUS } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
+import { byLastName } from '../../lib/name-order';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
 import { plural } from '../../lib/plural';
 
@@ -204,21 +205,30 @@ const YEAR_WORD: Record<ChYearKey, [one: string, many: string]> = {
 
 export type ClassMixRow = { key: ChYearKey; count: number; label: string };
 
-/**
- * W23: the players whose class year is missing (or too far out to be a class), so the mix still adds up to the roster ("1 not set"). A
- * past year is set, and is counted by `classPast` instead (F-0022).
- */
-export function classUnset(players: ReadonlyArray<{ gradYear: number | null }>, clock: RosterClock): number {
-  return players.filter((p) => !yearKeyOf(p.gradYear, clock) && !isPastYear(p.gradYear, clock)).length;
+/** What a player with no class year reads, on every list of players (REC-C46). */
+export const CLASS_NOT_SET = 'Class not set';
+
+/** W23: the players whose class year is missing, so the mix still adds up to the roster ("1 not set"). A year that is set is never here (REC-C46). */
+export function classUnset(players: ReadonlyArray<{ gradYear: number | null }>): number {
+  return players.filter((p) => !p.gradYear).length;
 }
 
-export type ClassPastRow = { year: number; count: number; label: string };
+/**
+ * Where a class year goes in a list by class (REC-C46): the seniors first, down to the classes still in high school, then
+ * the past ones (a fifth year, or a row not moved on), then nobody's.
+ */
+export function classRank(gradYear: number | null | undefined, clock: RosterClock): number {
+  if (!gradYear) return 20_000;
+  return isPastYear(gradYear, clock) ? 10_000 + gradYear : gradYear;
+}
 
-/** F-0022: the players whose class year is set and past, one row a year, oldest first ("2 Class of 2026"). */
-export function classPast(players: ReadonlyArray<{ gradYear: number | null }>, clock: RosterClock): ClassPastRow[] {
+export type ClassYearRow = { year: number; count: number; label: string };
+
+/** F-0022, REC-C46: the players whose class year is set and is none of this season's four, one row a year in `classRank`'s order ("2 Class of 2026"). */
+export function classOther(players: ReadonlyArray<{ gradYear: number | null }>, clock: RosterClock): ClassYearRow[] {
   const counts = new Map<number, number>();
-  for (const p of players) if (isPastYear(p.gradYear, clock)) counts.set(p.gradYear, (counts.get(p.gradYear) ?? 0) + 1);
-  return [...counts].sort(([a], [b]) => a - b).map(([year, count]) => ({ year, count, label: `Class of ${year}` }));
+  for (const { gradYear } of players) if (gradYear && !yearKeyOf(gradYear, clock)) counts.set(gradYear, (counts.get(gradYear) ?? 0) + 1);
+  return [...counts].sort(([a], [b]) => classRank(a, clock) - classRank(b, clock)).map(([year, count]) => ({ year, count, label: `Class of ${year}` }));
 }
 
 /** The class mix in year order: one row per year, a year with none included (the legend shows 0, as drawn). An unknown year is not counted. */
@@ -264,7 +274,8 @@ export function teamCardFigures(players: ChRosterPlayer[], statsError = false): 
   };
 }
 
-export type RosterLeader = { kind: 'low' | 'heater' | 'look'; player: ChRosterPlayer; value: number };
+/** `tied` holds everyone who shares the figure as it is shown, the player included, in name order (REC-C39). */
+export type RosterLeader = { kind: 'low' | 'heater' | 'look'; player: ChRosterPlayer; value: number; tied: ChRosterPlayer[] };
 
 /**
  * The leader cards, in order: Lowest average (season, three or more counting rounds), Best last 3 (the mean of the last
@@ -273,7 +284,8 @@ export type RosterLeader = { kind: 'low' | 'heater' | 'look'; player: ChRosterPl
  * verdict on their golf, so in a quiet month it named whoever was lowest, roster-02); missing strokes gained hides
  * that card, and nobody with the note hides it too. A player takes one card at most (prod audit 2026-11-15, ROSTER-01: all
  * three cards named the same player, so one coach read "lowest average" and "needs a look" about one name): each later card
- * skips whoever another card already named (Needs a look is chosen before Best last 3).
+ * skips whoever another card already named (Needs a look is chosen before Best last 3). Players whose figures read the same
+ * share the card in last name order (REC-C39): one of two at 74.0 was named and the other wasn't, by the order they loaded in.
  */
 export function leaderPicks(players: ChRosterPlayer[], statsError = false): RosterLeader[] {
   // Display only: the caller already shows the failed notice, so no leaders is the honest card.
@@ -281,21 +293,22 @@ export function leaderPicks(players: ChRosterPlayer[], statsError = false): Rost
   const out: RosterLeader[] = [];
   const taken = new Set<string>();
   const free = (p: ChRosterPlayer) => !taken.has(p.id);
-  const low = pool.filter((p) => p.avg != null).sort((a, b) => a.avg! - b.avg!)[0];
-  if (low) {
-    out.push({ kind: 'low', player: low, value: low.avg! });
-    taken.add(low.id);
-  }
+  const best = (from: ChRosterPlayer[], figure: (p: ChRosterPlayer) => number, shown: (n: number) => string): Omit<RosterLeader, 'kind'> | null => {
+    if (!from.length) return null;
+    const value = Math.min(...from.map(figure));
+    const tied = from.filter((p) => shown(figure(p)) === shown(value)).sort(byLastName);
+    for (const p of tied) taken.add(p.id);
+    return { player: tied[0]!, value, tied };
+  };
+  const low = best(pool.filter((p) => p.avg != null), (p) => p.avg!, formatFixed);
+  if (low) out.push({ kind: 'low', ...low });
   // Needs a look is chosen before Best last 3, so a player who needs attention is never spent on the good-news card; the
   // cards still read in their fixed order.
-  const look = pool
-    .filter((p) => free(p) && p.attention?.tone === 'loss' && p.sgPerRound != null)
-    .sort((a, b) => a.sgPerRound! - b.sgPerRound!)[0];
-  if (look) taken.add(look.id);
+  const look = best(pool.filter((p) => free(p) && p.attention?.tone === 'loss' && p.sgPerRound != null), (p) => p.sgPerRound!, formatSigned);
   const lastThree = (p: ChRosterPlayer) => p.trend.slice(-3).reduce((a, b) => a + b, 0) / 3;
-  const hot = pool.filter((p) => free(p) && p.trend.length >= 3).sort((a, b) => lastThree(a) - lastThree(b))[0];
-  if (hot) out.push({ kind: 'heater', player: hot, value: lastThree(hot) });
-  if (look) out.push({ kind: 'look', player: look, value: look.sgPerRound! });
+  const hot = best(pool.filter((p) => free(p) && p.trend.length >= 3), lastThree, formatFixed);
+  if (hot) out.push({ kind: 'heater', ...hot });
+  if (look) out.push({ kind: 'look', ...look });
   return out;
 }
 

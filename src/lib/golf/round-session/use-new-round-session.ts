@@ -1,5 +1,6 @@
 'use client';
 
+import { reopenedOnCopy } from '@/lib/golf/round-session/reopened-holes';
 import { startTransition, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { HoleStats, ShotRecord, RoundHole } from '@/lib/types/golf';
@@ -31,7 +32,7 @@ import {
   type EmergencySaveData,
 } from '@/lib/utils/emergency-save';
 import { AutoSaveHeldError, isAutoSaveHeld } from '@/hooks/golf/use-shot-state-machine';
-import { describeRoundWriteFailure, describeRoundWriteResult, describeUnsentRound, writeRoundRecreatingIfMissing, isQualifierClosedError } from '@/lib/golf/round-missing-recovery';
+import { describeRoundWriteFailure, describeRoundWriteResult, describeUnsentRound, writeRoundRecreatingIfMissing, isQualifierClosedError, roundBehind, ROUND_BEHIND_ERROR, ROUND_BEHIND_MESSAGE, ROUND_BEHIND_OPENED_MESSAGE } from '@/lib/golf/round-missing-recovery';
 import { isUnreadableWriteFailure } from '@/lib/golf/round-write-outcome';
 import { updateRoundType } from '@/app/golf/actions/round-type';
 import { getRoundRecoverySnapshots } from '@/lib/offline/shot-storage';
@@ -50,7 +51,9 @@ import {
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
 import { finishedNine, type FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
 import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
+import { createConfirmedSave } from '@/lib/golf/round-session/confirmed-save';
 import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
+import { NEW_SAVED_ON_PHONE_MESSAGE, SAVED_ON_PHONE_MESSAGE } from '@/lib/golf/round-session/saved-on-phone';
 import { HOLE_ANSWER_WAIT_MS, useWaitingHoles, withinTryLimit, type HoleHandoff, type HoleSaveOutcome } from '@/lib/golf/round-session/waiting-holes';
 import { decidePostHoleCompleteAction, nextPlayIndex, normalizeStartHole } from '@/lib/golf/round-session/play-order';
 import {
@@ -281,6 +284,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   // store) is sufficient: an in-flight promise's closure still sees this
   // same ref object after the component unmounts and navigates away.
   const roundDiscardedRef = useRef(false);
+  // rounds-02: holes that had a score and were opened again here. A save may leave them out; any other scored hole it
+  // leaves out is refused (another phone scored it). A hole stays named until a save that named it is answered.
+  const reopenedHolesRef = useRef<Set<number>>(new Set());
+  // The qualifier picked on setup, readable by the lock save.
+  const qualifierPickRef = useRef<{ id: string | null; round: number | null }>({ id: null, round: null });
   // MASTER_BUG_REPORT_2026-09-02.md Part 1: the exit dialog's Save for later
   // (and Discard) navigate away with `router.push`, a client-side transition
   // that does not itself fire `beforeunload` — but `handleBeforeUnload`
@@ -480,6 +488,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     if (pendingUnreadableWriteRef.current) {
       pendingUnreadableWriteRef.current = false;
       if (knownCurrentUpdatedAt) {
+        confirmedSave.current.unreadLanded();
         lastServerUpdatedAtRef.current = knownCurrentUpdatedAt;
         return true;
       }
@@ -558,10 +567,13 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
    * write under the current token, exactly like a beacon.
    */
   const missedSaves = useRef(createMissedSaveCounter());
+  // EAR-C38: every write of the round goes past this, so the hidden page knows whether the server already has it.
+  const confirmedSave = useRef(createConfirmedSave());
   const savePartialRoundTracked = useCallback(async (
     data: PartialRoundData,
     targetRoundId: string | undefined,
   ) => {
+    const ticket = confirmedSave.current.started(data);
     try {
       // RND-C6: a save that never comes back would hold the save lock, and every later save behind it. Only a save that
       // carries the lock token is given up on: if it lands late, the server turns the older of the two away. A create
@@ -579,13 +591,21 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         roundDiscardedRef.current = true;
         markRoundDiscarded(targetRoundId, playerId);
       }
+      if (result.success) {
+        // An answer with no time on it is a round the server found, not one it wrote.
+        if (result.data.updatedAt) confirmedSave.current.landed(ticket);
+        for (const hole of data.reopenedHoles ?? []) reopenedHolesRef.current.delete(hole);
+      } else if (result.error === ROUND_BEHIND_ERROR) {
+        // This phone holds fewer scored holes than the saved round: stop writing until it is reloaded.
+        blockRoundForConflict(ROUND_BEHIND_MESSAGE);
+      }
       return result;
     } catch (err) {
       missedSaves.current.missed(holesWaitingCount());
       if (targetRoundId && isUnreadableWriteFailure(err)) pendingUnreadableWriteRef.current = true;
       throw err;
     }
-  }, [holesLanded, holesWaitingCount, playerId]);
+  }, [blockRoundForConflict, holesLanded, holesWaitingCount, playerId]);
 
   // Check for the freshest emergency save on mount. Restore always persists
   // through savePartialRound before reopening Continue Round. A recovery
@@ -714,6 +734,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       // 1. SYNCHRONOUS localStorage write — guaranteed to complete before page freeze
       // Fires on ALL steps so setup/holes data is preserved, not just tracking
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: savedRoundIdRef.current,
         timestamp: Date.now(),
@@ -742,6 +763,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         }));
       const saveData = {
         courseName: setup.courseName,
+        // Same links the ordinary save sends: without them a lock save dropped the round's tee (rounds-10).
+        courseId: resolvedCourseIdRef.current || undefined,
+        teeId: selectedTeeIdRef.current || undefined,
         courseCity: setup.courseCity || undefined,
         courseState: setup.courseState || undefined,
         courseRating: setup.courseRating ? parseFloat(setup.courseRating) : undefined,
@@ -749,6 +773,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         teesPlayed: setup.teesPlayed || undefined,
         roundType: setup.roundType,
         roundDate: setup.roundDate,
+        qualifierId: setup.roundType === 'qualifier' ? qualifierPickRef.current.id ?? undefined : undefined,
+        qualifierRoundNumber: setup.roundType === 'qualifier' ? qualifierPickRef.current.round ?? undefined : undefined,
         currentHole: Math.min(currentHole + 1, holesSnapshot.length),
         startHole: normalizeStartHole(setup.startHole, holesSnapshot.length),
         holesToPlay: holesSnapshot.length as 9 | 18,
@@ -757,6 +783,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
           (_, index) => statsSnapshot[index] ?? null,
         ),
         inProgressShots: inProgressArr,
+        ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
         holeConfigs: holesSnapshot.map(hole => ({
           holeNumber: hole.number,
           par: hole.par,
@@ -772,8 +799,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       // never reaches the server and can't be resumed. sendBeacon is guaranteed
       // to deliver during unload. The synchronous emergencySave above is the
       // hard fallback if even the beacon can't be queued.
+      if (confirmedSave.current.holds(saveData)) return;
       if (beaconPartialSave(saveData, savedRoundIdRef.current ?? undefined)) {
         beaconSentWhileHiddenRef.current = true;
+        confirmedSave.current.beaconed(saveData, !pendingUnreadableWriteRef.current);
         // B9: this write's response is unreadable — see pendingUnreadableWriteRef above.
         pendingUnreadableWriteRef.current = true;
       }
@@ -839,6 +868,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   const [loadingActiveQualifiers, setLoadingActiveQualifiers] = useState(true);
   const [selectedQualifierId, setSelectedQualifierId] = useState<string | null>(null);
   const [selectedRoundNumber, setSelectedRoundNumber] = useState<number | null>(null);
+  qualifierPickRef.current = { id: selectedQualifierId, round: selectedRoundNumber };
   const [availableRounds, setAvailableRounds] = useState<number[]>([]);
   const [qualifierError, setQualifierError] = useState<string | null>(null);
   const [qualifierRoundError, setQualifierRoundError] = useState<string | null>(null);
@@ -874,6 +904,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     };
 
     emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: currentRoundId,
       timestamp: Date.now(),
@@ -1407,6 +1438,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
 
     // Keep setup/hole-selection recovery local-only to avoid mixed draft/persisted round writes.
     emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
@@ -1589,10 +1621,12 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       clearPendingTeePick(playerId);
       setHoles(initialHoles);
       setCompletedHoleStats([]);
+      reopenedHolesRef.current.clear();
       setInProgressShotsByHole({});
       setCurrentHoleIndex(startIndex);
       activeProgressHoleRef.current = startIndex;
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: result.data.roundId,
         timestamp: Date.now(),
@@ -2111,6 +2145,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         (_, index) => statsToUse[index] ?? null,
       ),
       inProgressShots: inProgressShotsArr,
+      ...(reopenedHolesRef.current.size > 0 ? { reopenedHoles: [...reopenedHolesRef.current] } : {}),
       holeConfigs: roundHoles.map(hole => ({
         holeNumber: hole.number,
         par: hole.par,
@@ -2205,6 +2240,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
           if (await handleRoundSyncConflict('This round was updated on another device. Please reload.')) continue;
           return 'refused';
         }
+        // The tracked save already blocked the round and said so; sending the same holes again gets the same answer.
+        if (result.error === ROUND_BEHIND_ERROR) return 'refused';
         if (isCompletedRoundError(result.error)) {
           redirectToCompletedRound();
           return 'refused';
@@ -2258,6 +2295,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     const timestamp = Date.now();
     const inProgress = { ...inProgressShotsByHoleRef.current };
     backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp,
@@ -2321,6 +2359,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // Immediate localStorage backup of completed hole (synchronous, guaranteed)
     const emergencyTimestamp = Date.now();
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: emergencyTimestamp,
@@ -2390,7 +2429,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   const handleHoleStatsUpdate = useCallback((holeIndex: number, holeStats: HoleStats | null) => {
     const updatedHoles = [...holesRef.current];
     const updatedStats = [...completedHoleStatsRef.current];
+    const holeNumber = updatedHoles[holeIndex]?.number ?? holeIndex + 1;
     if (holeStats) {
+      reopenedHolesRef.current.delete(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: holeStats.score };
       updatedStats[holeIndex] = holeStats;
       const withoutCompletedHole = { ...inProgressShotsByHoleRef.current };
@@ -2398,6 +2439,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       inProgressShotsByHoleRef.current = withoutCompletedHole;
       setInProgressShotsByHole(withoutCompletedHole);
     } else {
+      if (updatedStats[holeIndex]) reopenedHolesRef.current.add(holeNumber);
       updatedHoles[holeIndex] = { ...updatedHoles[holeIndex]!, score: null };
       delete updatedStats[holeIndex];
     }
@@ -2436,6 +2478,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // React renders or the 15s network autosave timer has a chance to run.
     inProgressShotsByHoleRef.current = nextInProgress;
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
@@ -2480,6 +2523,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // SYNCHRONOUS localStorage backup — always runs, always completes
     const emergencyTimestamp = Date.now();
     const onDevice = backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: emergencyTimestamp,
@@ -2565,6 +2609,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
               true,
             );
             throw new AutoSaveHeldError(healed ? 'conflict' : 'blocked', onDevice);
+          } else if (result.error === ROUND_BEHIND_ERROR) {
+            throw new AutoSaveHeldError('blocked', onDevice);
           } else if (result.error === 'busy' || result.error === 'retry') {
             // Single-flight skip: another save for this round already holds the
             // row server-side (FOR UPDATE NOWAIT). Not a failure, so it must not
@@ -2718,6 +2764,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
 
       // Save pre-submit snapshot to localStorage as insurance
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: savedRoundIdRef.current,
         timestamp: Date.now(),
@@ -2942,7 +2989,44 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     }
   };
 
+  /**
+   * RND-C9: with no signal the round is kept on this phone and the player may leave. Continue offers the copy back, or
+   * New round when the server never had it. `roundExitedSafelyRef` stays off: with no signal the shell can refuse the
+   * move, and a player still on the round must keep saving.
+   */
+  const leaveWithPhoneCopy = (): boolean => {
+    const kept = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
+      playerId,
+      roundId: savedRoundIdRef.current,
+      timestamp: Date.now(),
+      setupData: {
+        ...buildRecoverySetupData(),
+        ...(resolvedCourseIdRef.current ? { courseId: resolvedCourseIdRef.current } : {}),
+        ...(selectedTeeIdRef.current ? { teeId: selectedTeeIdRef.current } : {}),
+      },
+      holes: holesRef.current,
+      completedHoleStats: completedHoleStatsRef.current,
+      inProgressShotsByHole: { ...inProgressShotsByHoleRef.current },
+      currentHoleIndex: currentHoleIndexRef.current,
+      holesPerRound: holesPerRoundRef.current,
+    });
+    if (!kept) return false;
+    setShowExitModal(false);
+    showToast(savedRoundIdRef.current ? SAVED_ON_PHONE_MESSAGE : NEW_SAVED_ON_PHONE_MESSAGE, 'info');
+    router.push(routesRef.current.library);
+    return true;
+  };
+
   const handleSaveForLater = async () => {
+    try {
+      await saveAndLeave();
+    } catch (error) {
+      if (!isUnreadableWriteFailure(error) || !leaveWithPhoneCopy()) throw error;
+    }
+  };
+
+  const saveAndLeave = async () => {
     // B2: a user-initiated "Save & Exit" must not be the write that
     // overwrites another device's newer holes, either.
     if (roundConflictBlockedRef.current) {
@@ -2983,6 +3067,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         await handleRoundSyncConflict('This round was updated on another device. Please reload.');
         return;
       }
+      if (result.error === ROUND_BEHIND_ERROR) return;
       if (isCompletedRoundError(result.error)) {
         redirectToCompletedRound();
         return;
@@ -3127,6 +3212,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       currentHole: Math.max(1, Math.min(rd.currentHoleIndex + 1, holesToPlay)),
       startHole: normalizeStartHole(rd.setupData.startHole, holesToPlay),
       holesToPlay,
+      ...(rd.reopenedHoles?.length ? { reopenedHoles: rd.reopenedHoles } : {}),
       holes: rd.completedHoleStats.filter((hole): hole is HoleStats => hole != null),
       inProgressShots,
       holeConfigs: rd.holes.map((hole, index) => ({
@@ -3156,6 +3242,14 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
         rd.roundId ?? undefined,
         { firstCallOptions: { allowReuse: true } },
       );
+      const behind = roundBehind(result);
+      if (behind) {
+        // The saved round has holes this copy does not (rounds-02). Open it, and keep the copy: nothing is lost.
+        showToast(ROUND_BEHIND_OPENED_MESSAGE, 'warning');
+        setShowNewRoundRecovery(false);
+        router.push(routesRef.current.continueRound(behind.roundId));
+        return;
+      }
       if (!result.success) {
         setError(describeRoundWriteFailure(result.error));
         return;
@@ -3180,6 +3274,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
   const handleConfirmBackToSetup = () => {
     setShowBackToSetupModal(false);
     setCompletedHoleStats([]);
+    reopenedHolesRef.current.clear();
     setInProgressShotsByHole({});
     setCurrentHoleIndex(0);
     activeProgressHoleRef.current = 0;

@@ -38,6 +38,41 @@ async function pickFinleyBlue(user: ReturnType<typeof userEvent.setup>) {
   await waitFor(() => expect(screen.getByRole('region', { name: 'Scorecard' })).toBeInTheDocument());
 }
 
+describe('Round setup: how many holes', () => {
+  const nineThenFull = () =>
+    setup({ teeHoles: vi.fn((id: string) => ok(id === 'finley-white' ? previewTeeHoles('finley-blue').slice(0, 9) : previewTeeHoles('finley-blue'))) });
+  const holesPicked = () => within(screen.getByRole('radiogroup', { name: 'Holes' })).getByRole('radio', { checked: true }).textContent;
+  const pickTees = async (user: ReturnType<typeof userEvent.setup>, tee: RegExp, first: boolean) => {
+    await user.click(screen.getByRole('button', { name: first ? /Browse courses/ : /^Change/ }));
+    await user.click(await within(code('CH-11510')!).findByRole('button', { name: /^Finley GC/ }));
+    await user.click(await screen.findByRole('button', { name: tee }));
+    await waitFor(() => expect(code('CH-11210')).toBeNull());
+  };
+
+  it('RND-C45: a nine hole tee sets 9, and the 18 hole tee picked after it goes back to 18', async () => {
+    const { user } = nineThenFull();
+    await pickTees(user, /Play the White tees/, true);
+    await waitFor(() => expect(holesPicked()).toBe('9 holes'));
+    await pickTees(user, /Play the Blue tees/, false);
+    await waitFor(() => expect(holesPicked()).toBe('18 holes'));
+  });
+
+  it('RND-C45: nine the player chose stays nine', async () => {
+    const { user } = nineThenFull();
+    await user.click(screen.getByRole('radio', { name: '9 holes' }));
+    // EAR-C85: before a course the held card has as many holes as the round will.
+    expect(code('CH-11309')!.querySelectorAll('.ch-rsu-hc__ghost > span')).toHaveLength(9);
+    await pickTees(user, /Play the Blue tees/, true);
+    await waitFor(() => expect(code('CH-11309')).toBeNull());
+    expect(holesPicked()).toBe('9 holes');
+  });
+
+  it('EAR-C85: 18 holes chosen, 18 held on the card', () => {
+    setup();
+    expect(code('CH-11309')!.querySelectorAll('.ch-rsu-hc__ghost > span')).toHaveLength(18);
+  });
+});
+
 describe('Round setup: rules', () => {
   const holes = previewTeeHoles('finley-blue');
   const form: ChSetupForm = {
@@ -118,7 +153,7 @@ describe('112401 Round setup: picking a course', () => {
     expect(code('CH-11309')).toHaveTextContent('Your scorecard appears here once you pick a course and tees.');
     // Wave 10 (D): the hole numbers hold the place, with no grey bars that read as loading.
     const ghost = code('CH-11309')!.querySelector('.ch-rsu-hc__ghost')!;
-    expect([...ghost.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect([...ghost.querySelectorAll('b')].map((b) => b.textContent)).toEqual(Array.from({ length: 18 }, (_, i) => String(i + 1)));
     expect(ghost.querySelectorAll('i, .ch-skel')).toHaveLength(0);
     expect(dock()).toHaveTextContent('Choose a course to start');
     expect(startBtn()).toBeDisabled();

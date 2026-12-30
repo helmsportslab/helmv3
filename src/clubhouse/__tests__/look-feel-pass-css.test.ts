@@ -4,7 +4,8 @@ import { join, relative } from 'node:path';
 import { code, hits, ratchet, ROOT, slack, walk, type Hit } from './_scan';
 
 /**
- * The look-and-feel pass (2026-10-22, mot-04 to mot-07): the rules only a stylesheet can hold. Placeholder text reads
+ * The look-and-feel pass (2026-10-22, mot-04 to mot-07): the rules only a stylesheet can hold. Which sizes and widths
+ * a page uses is the design's to choose (docs/design/DESIGN_GUIDE.md); that text scales, reads and comes from a role is not. Placeholder text reads
  * on one token in both themes, the weights stay on the scale's rungs, and the phone player's name wraps rather than
  * losing its surname to an ellipsis.
  */
@@ -66,23 +67,27 @@ describe('weights', () => {
   });
 });
 
-describe('the type scale (mot-08, owner-approved 2026-10-23)', () => {
-  it('every text size up to 36px sits on one of the 12 steps (the 11, plus the desktop large title 30, MOTION-AND-VISUAL 4.3)', () => {
-    const steps = [11, 12, 13, 14, 15, 16, 17, 20, 22, 28, 30, 34];
-    // Zones + Race, the coach's phone Qualifier board (docs/clubhouse/qualifier-leaderboard/SPEC.md): the picture Nick picked sets 10.5,
-    // 11.5, 12.5, 13.5, 14.5, 26 and 31, and he signed those sizes off in the session that built it (2026-12-17). Only the board's
-    // --ch-type-qb-* roles in tokens.css use them.
-    steps.push(10.5, 11.5, 12.5, 13.5, 14.5, 26, 31);
-    const size = String.raw`(?:calc\(\s*([\d.]+)\s*\*\s*var\(--ch-type-k\)\s*\)|([\d.]+)px)`;
-    const decl = new RegExp(String.raw`(?:font-size:\s*|(?:^|[;{\s])(?:font|--ch-type-[a-z0-9-]+):\s*(?:(?:italic|normal|\d{3})\s+)*)` + size, 'gm');
-    const off: string[] = [];
+describe('the smallest text', () => {
+  // Any size from the guide's floor up is the design's to choose (docs/design/DESIGN_GUIDE.md, Text size).
+  const FLOOR = 11;
+  // Today's one size under the floor, the phone Qualifier board's dot. It goes when the redesign lifts it: add nothing here.
+  const KNOWN_UNDER = ['tokens.css: --ch-type-qb-dot: 10.5'];
+
+  it('no text is set under 11 points, in any stylesheet or type role', () => {
+    const size = String.raw`(?:calc\(\s*([\d.]+)(?:px)?\s*\*\s*var\(--ch-type-k(?:-read)?\)\s*\)|([\d.]+)px)`;
+    const decl = new RegExp(String.raw`(?:^|[;{\s])(font-size|font|--ch-type-[a-z0-9-]+):\s*(?:(?:italic|normal|bold|\d{3})\s+)*` + size, 'gm');
+    let seen = 0;
+    const under: string[] = [];
     for (const f of readdirSync(dir).filter((x) => x.endsWith('.css'))) {
       for (const m of read(f).matchAll(decl)) {
-        const n = parseFloat(m[1] ?? m[2] ?? '');
-        if (n > 0 && n <= 36 && !steps.includes(n)) off.push(`${f}: ${m[0].trim()}`);
+        const n = parseFloat(m[2] ?? m[3] ?? '');
+        seen += 1;
+        // 0 hides text on purpose.
+        if (n > 0 && n < FLOOR) under.push(`${f}: ${m[1]}: ${n}`);
       }
     }
-    expect(off).toEqual([]);
+    expect(seen).toBeGreaterThan(100);
+    expect(under).toEqual(KNOWN_UNDER);
   });
 });
 
@@ -131,15 +136,6 @@ describe('type roles (B1)', () => {
     expect(over).toEqual([]);
     expect(stale).toEqual([]);
     expect(slack(found, OFF_TRACK)).toEqual([]);
-  });
-
-  it('two widths only, 88 for dense numbers and 96 for display, the sign-in pages too, and font-stretch as well', () => {
-    // Stats' condensed figures are 92, the one exception (owner, 2026-11-06).
-    const off = [
-      ...hits(/'wdth'\s*\d+/, css).filter((h) => !/'wdth' (88|96)\b/.test(h.text) && !(h.file.endsWith('stats-redesign.css') && /'wdth' 92\b/.test(h.text))),
-      ...hits(/font-stretch:/, css).filter((h) => !/font-stretch:\s*(88|96)%;/.test(h.text)),
-    ];
-    expect(off).toEqual([]);
   });
 
   /**
@@ -193,8 +189,7 @@ describe('type roles (B1)', () => {
   it('the bar title is the headline role, pushed or at a tab’s root, and the shell’s stand-in matches it', () => {
     const shell = read('shell.css');
     const rule = (sel: string) => shell.slice(shell.indexOf(sel), shell.indexOf('}', shell.indexOf(sel)));
-    expect(tokens).toMatch(/--ch-type-headline: 600 calc\(16 \* var\(--ch-type-k-read\)\)\/calc\(22 \* var\(--ch-type-k-read\)\)/);
-    expect(tokens).toMatch(/--ch-type-headline: 600 calc\(17 \* var\(--ch-type-k-read\)\)\/calc\(22 \* var\(--ch-type-k-read\)\)/);
+    expect(tokens).toMatch(/--ch-type-headline: \d{3} calc\([\d.]+ \* var\(--ch-type-k-read\)\)/);
     expect(rule('  .ch-pbar__title {')).toMatch(/font: var\(--ch-type-headline\);/);
     expect(rule('  .ch-pbar__title.is-start {')).not.toMatch(/font(-size)?:|letter-spacing:/);
     expect(rule('  .ch-topbar__ptitle {')).toMatch(/font: var\(--ch-type-headline\);/);
@@ -336,23 +331,6 @@ describe('section and card titles (row 32)', () => {
         const last = sel!.split(',').pop()!;
         if (/font: var\(--ch-type-20-strong\);/.test(body!) && /sec|section/.test(last)) off.push(`${f} ${sel!.trim()}`);
         if (/font: var\(--ch-type-17-strong\);/.test(body!) && /card[^ ]*(title|__t\b|__h\b|-t\b|-h\b)/.test(last)) off.push(`${f} ${sel!.trim()}`);
-      }
-    }
-    expect(off).toEqual([]);
-  });
-});
-
-describe('eyebrows (CONS-30)', () => {
-  it('every eyebrow and kicker is the one role, 13/500 with no tracking, or sets no type at all', () => {
-    expect(tokens).toMatch(/--ch-type-footnote: 500 calc\(13 \* var\(--ch-type-k-read\)\)\/calc\(18 \* var\(--ch-type-k-read\)\)/);
-    const off: string[] = [];
-    for (const f of readdirSync(dir).filter((x) => x.endsWith('.css') && x !== 'auth.css')) {
-      const src = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
-      for (const [, sel, body] of src.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-        if (!/eyebrow|kicker/.test(sel!)) continue;
-        for (const d of body!.match(/(?:font|font-size|letter-spacing):\s*[^;]+;/g) ?? []) {
-          if (d !== 'font: var(--ch-type-footnote);' && d !== 'letter-spacing: 0;') off.push(`${f} ${sel!.trim()}: ${d}`);
-        }
       }
     }
     expect(off).toEqual([]);

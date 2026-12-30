@@ -66,7 +66,7 @@ describe('a roster row’s figure rides the profile’s push (MO-11)', () => {
   });
 
   it('the profile marks where each lands in This season, with the same figure the row showed', () => {
-    const props = { p: sofia, notesLocked: false, statsError: false, onNoteSaved: vi.fn(), availability: { set: vi.fn(), pending: false }, helm: { status: 'off' as const }, clock: CLOCK, sgVs: 'vs Tour', onNoteDirty: vi.fn() };
+    const props = { p: sofia, notesLocked: false, statsError: false, onRetry: vi.fn(), onNoteSaved: vi.fn(), availability: { set: vi.fn(), pending: false }, helm: { status: 'off' as const }, clock: CLOCK, sgVs: 'vs Tour', onNoteDirty: vi.fn() };
     const { container } = render(
       <LazyMotion features={domAnimation}>
         <ToastProvider>

@@ -2,22 +2,22 @@
 
 import { MessageSquare } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { ChPlayerRoster, ChTeammate } from '../../data/roster-player';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
-import { InlineNotice } from '../../ui/Notices';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { formatHcp } from '../../lib/format';
-import { NoData } from '../../ui/NoData';
 import { TERMS } from '../../lib/glossary';
+import { useChSessionState } from '../../lib/session-state';
 import { useChPhone } from '../../lib/use-phone';
 import { coachMessageHref, TEAMMATES_ARRIVE, TeamRosterPhoneCrh } from './TeamRosterPhoneCrh';
 import { useHomeDayRollover } from '../home/use-day-rollover';
-import { yearKeyOf, yearLineOf, type RosterClock } from './format';
+import { CLASS_NOT_SET, yearKeyOf, yearLineOf, type RosterClock } from './format';
 import { sortTeammates, type TeamSort } from './team';
 import '../../styles/roster.css';
 import { SideScroll } from '../../ui/SideScroll';
@@ -37,8 +37,9 @@ function TeamDayRollover({ clock }: { clock: RosterClock }) {
 export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
   const router = useRouter();
   const phone = useChPhone();
-  const [q, setQ] = useState('');
-  const [sort, setSort] = useState<TeamSort>('name');
+  // REC-C15: the search and the order come back when the player returns, kept per team.
+  const [q, setQ] = useChSessionState('q', '');
+  const [sort, setSort] = useChSessionState<TeamSort>('sort', 'name');
 
   const { players } = data;
   // A joined player is always on their own roster, so a new team's first run is a roster of one (CH-3309).
@@ -48,8 +49,9 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
     return sortTeammates(
       players.filter((p) => p.name.toLowerCase().includes(needle)),
       sort,
+      data.clock,
     );
-  }, [players, q, sort]);
+  }, [players, q, sort, data.clock]);
 
   if (phone) {
     return (
@@ -78,7 +80,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
         </div>
       </header>
 
-      <TeamCoaches coaches={data.coaches} />
+      <TeamCoaches coaches={data.coaches} onRetry={() => router.refresh()} />
 
       {data.playersError ? (
         <InlineNotice
@@ -130,10 +132,11 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
 
 /**
  * The team's coaches above the players (wave 7): name and role in the roster's own Ledger (CH-3808), and Message (ROS-9: a
- * player starts a conversation with a coach from here; teammates' rows stay plain text). Left out when the staff didn't load
- * (logged) or the team has none on record.
+ * player starts a conversation with a coach from here; teammates' rows stay plain text). Left out when the team has none on
+ * record; when they didn't load, it says so (REC-C47).
  */
-function TeamCoaches({ coaches }: { coaches: ChPlayerRoster['coaches'] }) {
+function TeamCoaches({ coaches, onRetry }: { coaches: ChPlayerRoster['coaches']; onRetry: () => void }) {
+  if (coaches === null) return <InlineNotice title="Coaches didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />;
   if (!coaches?.length) return null;
   return (
     <SideScroll className="ch-rs-list ch-rs-list--team ch-rs-coaches ch-sheet" role="table" aria-label="Coaches" data-ch-code="CH-3808">
@@ -207,7 +210,7 @@ function TeammateList({ rows, q, onClearSearch, clock }: { rows: ChTeammate[]; q
             </span>
           </span>
           <span role="cell" className="ch-rs-num2">
-            {(yearLineOf(p.gradYear, clock)) ?? <NoData />}
+            {yearLineOf(p.gradYear, clock) ?? CLASS_NOT_SET}
           </span>
           <span role="cell" className="r ch-num ch-rs-num2">
             {formatHcp(p.handicap)}
