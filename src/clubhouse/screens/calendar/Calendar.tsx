@@ -34,7 +34,8 @@ import { RoundMoveConfirm, SeriesScopeMenu } from './drag-popovers';
 import { CH_TOAST_ACTION_MS, useToast } from '../../ui/Toast';
 import { friendlyReason, isOffline, normalise, useAction } from '../../lib/use-action';
 import { Attendance, EventDetail, Overlap, OverlapList, attentionLine, attentionOf, type ChInsp, type InspCtx } from './inspector';
-import { NeedsAttention, Summary } from './summary';
+import { PhoneSheets } from './phone-sheets';
+import { Summary } from './summary';
 import { CancelEvent, DeleteEvent, EventEditor, SubscribeSheet, type ChTournamentSaved, type EditorSeed } from './editor';
 import { setUpLanding } from './editor-tournament';
 import { roundsOverlay } from './round-overlay';
@@ -46,7 +47,6 @@ import { CopyWeekSheet } from './copy-week';
 import { CalendarPhone } from './CalendarPhone';
 import { CalendarLiveProvider } from './live-events';
 import type { LiveSnapshot } from '../../live/model';
-import { Modal } from '../../ui/Modal';
 import { useChPhone } from '../../lib/use-phone';
 import { useChInApp } from '../../lib/in-app-files';
 import { useChClock } from '../../lib/use-clock';
@@ -1348,33 +1348,14 @@ function CalendarBody({
           attention={attentionLine(ctx)}
           onAttention={() => setNeeds(true)}
         />
-        {/* CAL-1: the week's Needs attention, as the desk's Summary lists it; a row closes this and opens its event. */}
-        <Modal open={needs && !insp} onClose={() => setNeeds(false)} title={attention.heading}>
-          <div className="ch-calm-sheet" data-kind="attention">
-            <SectionBoundary surface="calendar.attention" label="Needs attention" code="CH-6211">
-              <div className="ch-in">
-                <NeedsAttention ctx={{ ...ctx, go: (i) => (setNeeds(false), ctx.go(i)) }} limit={Infinity} />
-              </div>
-            </SectionBoundary>
-          </div>
-        </Modal>
-        {/* The desktop's detail panel, as a sheet (board: event detail). */}
-        <Modal
-          open={!!insp}
-          onClose={() => setInsp(null)}
+        <PhoneSheets
+          ctx={ctx}
+          insp={insp}
           title={insp?.kind === 'overlaps' ? 'Schedule overlaps' : insp?.kind === 'overlap' ? (events.find((e) => e.id === overlaps.find((o) => o.id === insp.id)?.eventId)?.title ?? 'Schedule overlap') : insp?.kind === 'attendance' ? 'Attendance' : (sel?.title ?? 'Event')}
-          // Option C (owner pick, 2026-12-16): the tapped card's title flies into the sheet's as it rises.
-          titleFrom={insp?.kind === 'event' ? insp.id : undefined}
-        >
-          <div className="ch-calm-sheet" data-kind={insp?.kind}>
-            <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">
-              {insp?.kind === 'event' && <EventDetail key={`${insp.id}${insp.date}`} ctx={ctx} id={insp.id} date={insp.date} />}
-              {insp?.kind === 'attendance' && <Attendance key={insp.id} ctx={ctx} id={insp.id} date={insp.date} />}
-              {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} from={insp.from} />}
-              {insp?.kind === 'overlaps' && <OverlapList ctx={ctx} event={insp.event} />}
-            </SectionBoundary>
-          </div>
-        </Modal>
+          needs={needs}
+          onNeeds={setNeeds}
+          onInsp={setInsp}
+        />
         {moveAsk}
         {dialogs}
       </>
