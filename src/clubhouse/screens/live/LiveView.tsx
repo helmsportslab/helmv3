@@ -1,9 +1,9 @@
 'use client';
 
-import { House } from 'lucide-react';
+import { House, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { LIVE_COPY } from '../../live/copy';
-import { Button } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
 import { EmptyState } from '../../ui/States';
 import { FreshnessChip } from '../../live/FreshnessChip';
@@ -13,12 +13,12 @@ import type { LiveScope } from '../../live/scope';
 import { RovingRows } from '../../ui/RovingRows';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { useChPhone } from '../../lib/use-phone';
-import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
-import { LargeTitle } from '../../ui/LargeTitle';
+import { PageHeader } from '../../ui/Header';
+import { Tile } from '../../ui/Tile';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { CourseRibbon, PlayerLiveBody, PlayerLiveSheet, PlayerPanelHead } from './PlayerLiveSheet';
 import { LiveViewPhone } from './LiveViewPhone';
-import { LiveEmpty, LiveEvents, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
+import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
 import { useLiveView, type LiveViewState } from './use-live-view';
 import '../../styles/live.css';
 
@@ -125,15 +125,14 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
 
   return (
     <main ref={root} className="ch-lv ch-lv--desk" aria-labelledby="ch-lv-title" data-canopy="">
-      <header className="ch-lv-head" data-canopy-head="tight">
-        <div>
-          <span className="ch-lv-eyebrow">Today</span>
-          <LargeTitle id="ch-lv-title">
-            <span data-ch-code="CH-16610">{LIVE_COPY.viewTitle}</span>
-          </LargeTitle>
-        </div>
-        <FreshnessChip feed={v.live.feed} failed={failed} idle={total === 0 && !v.events.length} updatedAt={v.live.updatedAt} onRefresh={v.live.refresh} />
-      </header>
+      <PageHeader
+        look="home"
+        className="ch-lv-head"
+        titleId="ch-lv-title"
+        eyebrow="Today"
+        title={<span data-ch-code="CH-16610">{LIVE_COPY.viewTitle}</span>}
+        toolbar={<FreshnessChip feed={v.live.feed} failed={failed} idle={total === 0 && !v.events.length} updatedAt={v.live.updatedAt} onRefresh={v.live.refresh} />}
+      />
       <LiveNarrowed v={v} />
       <div className="ch-lv-tools">
         <LiveFilter v={v} />
@@ -141,34 +140,41 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
         <UpdatedPill v={v} />
       </div>
       {failed ? (
-        <InlineNotice code="CH-16604" title={LIVE_COPY.cantRefresh} body={FAILURE_COPY.page} onRetry={() => void v.live.refresh()} />
+        <LiveFailed />
       ) : total === 0 ? (
         v.events.length ? <LiveEvents v={v} /> : <LiveEmpty v={v} />
       ) : (
         <div className="ch-lv-split" data-panel={narrow ? 'sheet' : 'side'}>
           {/* The lanes and the panel are sections (GAP-S-10): one that throws is named in place, and the other keeps working. */}
           <SectionBoundary surface="live.lanes" label="Players on the course" code="CH-16294">
-            <LiveEvents v={v} />
-            <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} />
+            {/* One column of the split, whatever it holds. */}
+            <div className="ch-lv-main">
+              <LiveEvents v={v} />
+              <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} />
+            </div>
             {/* Inside the boundary, so the rows it walks are the ones drawn; the loaded desk, never its skeleton (live/loading.tsx). */}
             <RovingRows selector=".ch-lv-hit" within=".ch-lv--desk[aria-labelledby]" />
           </SectionBoundary>
           {!narrow && (
             <aside className="ch-lv-panel" data-lenis-prevent="" aria-label={v.selected ? `${v.selected.name}, round` : LIVE_COPY.everyone}>
               {v.selected ? (
-                <SectionBoundary key={v.selected.roundId} surface="live.panel" label={`${v.selected.name}’s round`} code="CH-16294">
-                  <PlayerPanelHead lane={v.selected} onClose={close} />
-                  <PlayerLiveBody lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} />
-                </SectionBoundary>
+                <Tile
+                  key={v.selected.roundId}
+                  title={v.selected.name}
+                  action={<IconButton data-ctl="CTL-P011-226" icon={X} label={`Close ${v.selected.name}’s round`} onClick={close} />}
+                  className="ch-lv-panel__round"
+                >
+                  <SectionBoundary surface="live.panel" label={`${v.selected.name}’s round`} code="CH-16294">
+                    <PlayerPanelHead lane={v.selected} />
+                    <PlayerLiveBody lane={v.selected} moments={v.live.moments} now={v.now} coach hours={v.hours} />
+                  </SectionBoundary>
+                </Tile>
               ) : (
-                <>
-                  <h2 className="ch-lv-panel__title" data-ch-code="CH-16618">
-                    {LIVE_COPY.everyone}
-                  </h2>
+                <Tile title={LIVE_COPY.everyone} code="CH-16618">
                   <SectionBoundary surface="live.ribbon" label={LIVE_COPY.everyone} code="CH-16294">
                     <CourseRibbon lanes={v.everyone} label={LIVE_COPY.everyone} />
                   </SectionBoundary>
-                </>
+                </Tile>
               )}
             </aside>
           )}

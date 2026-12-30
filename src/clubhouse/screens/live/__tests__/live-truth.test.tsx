@@ -157,6 +157,11 @@ describe('a tournament that is being played', () => {
     expect(screen.getByRole('link', { name: /Fall Invitational/ }).getAttribute('href')).toBe('/golf/dashboard/tournaments/tour-fall/live');
   });
 
+  it('sits in the players’ column, so the panel stays beside it', () => {
+    const { container } = view(PREVIEW_LIVE_EVENT);
+    expect(container.querySelector('.ch-lv-split')!.children).toHaveLength(2);
+  });
+
   it('is never “no one is on the course”', () => {
     const { container } = view({ ...PREVIEW_LIVE_EVENT, lanes: [] });
     expect(screen.getByRole('link', { name: /Fall Invitational/ })).toBeTruthy();

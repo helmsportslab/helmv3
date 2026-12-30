@@ -95,3 +95,29 @@ Held items:     none
   player's library and Player Home. `LiveNowCard` takes a `variant` (home, band,
 qualifier) and a `scope`; `laneMatchesScope`
   takes a `day`.
+
+## 2026-12-30 — Live in the new look, and its wrong numbers fixed
+
+```text
+Design package: screen refresh batch (docs/clubhouse/SCREEN-RECIPE.md)
+PR/commit:      claude/screen-refresh-live (joined with the other screens)
+Contract IDs:   CH-16607, CH-16608 (new); CH-16604, CH-16615, CH-16618, CH-16619
+Actions:        none
+Data impact:    two reads by id for a narrowed page's name; no writes
+Held items:     none
+```
+
+### Changed
+
+- The page uses the shared head, cards, loading, empty and failed states, and
+  the large sheet head. The layout stays.
+- The hole strip draws a whole foursome; past four it counts the rest, and
+  VoiceOver reads every name.
+- A nine played from the 10th shows holes 10 to 18.
+- Out and In compare the holes played, and say so while a nine is in play.
+- A link that narrows the page is named, opens its player, and never reads as
+  nobody out.
+- Tournaments being played are listed.
+- The feed's time is the last good read. A failed first read clears on the next
+  good one.
+- Bogey and double marks are square on every live surface.

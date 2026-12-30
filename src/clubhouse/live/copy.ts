@@ -42,6 +42,7 @@ export const LIVE_COPY = {
   /** CH-16619 */
   emptyTitle: 'No one is on the course right now.',
   emptyBody: 'Qualifier and tournament rounds show here as soon as a player starts one, and practice rounds a player shares with coaches.',
+  emptyAction: 'See finished rounds',
   /** CH-16607: a link narrowed the page. `name` is what it was narrowed to, null when it can't be named. */
   narrowed: (what: LiveNarrowing, name: string | null) => (what === 'type' ? `Showing ${name} rounds only` : `Showing ${name ?? `one ${what}`} only`),
   /** CH-16608: a narrowed page with nobody on it. */

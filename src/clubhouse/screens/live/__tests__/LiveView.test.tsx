@@ -31,9 +31,9 @@ afterEach(cleanup);
 describe('the live view', () => {
   it('groups lanes: on the course, finished today, and not heard from, each with its count', () => {
     view(PREVIEW_LIVE);
-    expect(screen.getByRole('heading', { name: 'On the course · 5' }).getAttribute('data-ch-code')).toBe('CH-16612');
-    expect(screen.getByRole('heading', { name: 'Finished today · 1' }).getAttribute('data-ch-code')).toBe('CH-16613');
-    expect(screen.getByRole('heading', { name: 'Not heard from · 1' }).getAttribute('data-ch-code')).toBe('CH-16614');
+    expect(screen.getByRole('heading', { name: 'On the course · 5' }).closest('section')!.getAttribute('data-ch-code')).toBe('CH-16612');
+    expect(screen.getByRole('heading', { name: 'Finished today · 1' }).closest('section')!.getAttribute('data-ch-code')).toBe('CH-16613');
+    expect(screen.getByRole('heading', { name: 'Not heard from · 1' }).closest('section')!.getAttribute('data-ch-code')).toBe('CH-16614');
     const quiet = screen.getByRole('heading', { name: 'Not heard from · 1' }).closest('section')!;
     expect(within(quiet).getByText('Noor Haddad')).toBeTruthy();
   });
@@ -86,6 +86,7 @@ describe('the live view', () => {
     expect(empty.querySelector('h2')!.textContent).toBe('No one is on the course right now');
     expect(empty.querySelector('.ch-es__body')!.textContent).toBe('Qualifier and tournament rounds show here as soon as a player starts one, and practice rounds a player shares with coaches.');
     expect(empty.querySelector('.ch-es__glyph svg')).not.toBeNull();
+    expect(within(empty as HTMLElement).getByRole('link', { name: 'See finished rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
     expect(container.querySelector('.ch-lv-group')).toBeNull();
   });
 
@@ -118,7 +119,10 @@ describe('the live view', () => {
     expect(main.getAttribute('aria-busy')).toBe('true');
     expect(main.querySelector('.ch-lv-head')).not.toBeNull();
     expect(main.querySelector('.ch-lv-tools')).not.toBeNull();
-    expect(main.querySelectorAll('.ch-lv-groups > .ch-lv-group .ch-lv-card')).toHaveLength(2);
+    // One group of lanes and the panel, both in the loaded page's cards; nothing nobody knows yet (how many, who has finished).
+    expect(main.querySelectorAll('.ch-lv-groups > .ch-lv-group.ch-tile .ch-lv-lane')).toHaveLength(4);
+    expect(main.querySelector('.ch-lv-panel > .ch-tile .ch-tile__title')!.textContent).toBe('Where everyone is');
+    expect(main.textContent).not.toMatch(/On the course|Finished/);
     expect(main.querySelector('[data-ch-large-title]')).toBeNull();
   });
 
@@ -151,12 +155,12 @@ describe('the live view', () => {
     expect(container.querySelector('.ch-lv-panel h2')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     await vi.waitFor(() => expect(document.activeElement).toBe(first));
-    expect(container.querySelector('.ch-lv-panel__title')!.getAttribute('data-ch-code')).toBe('CH-16618');
+    expect(container.querySelector('.ch-lv-panel > section')!.getAttribute('data-ch-code')).toBe('CH-16618');
   });
 
   it('with nothing selected the panel shows where everyone is (CH-16618)', () => {
     const { container } = view(PREVIEW_LIVE);
-    expect(container.querySelector('[data-ch-code="CH-16618"]')!.textContent).toBe('Where everyone is');
+    expect(container.querySelector('[data-ch-code="CH-16618"] h2')!.textContent).toBe('Where everyone is');
     expect(container.querySelectorAll('.ch-lv-ribbon__token').length).toBeGreaterThan(3);
   });
 

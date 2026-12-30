@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquare, Flag, X } from 'lucide-react';
+import { MessageSquare, Flag } from 'lucide-react';
 import { useMemo } from 'react';
 import { LIVE_COPY, MOMENTS_TITLE } from '../../live/copy';
 import { beadOrder, laneFreshness, laneSubline, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveHole, type LiveLane, type LiveMoment } from '../../live/model';
@@ -9,7 +9,7 @@ import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 import { NoData } from '../../ui/NoData';
 import { rebuiltHref } from '../../shell/nav';
-import { Button, IconButton } from '../../ui/Button';
+import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Avatar } from '../../ui/Avatar';
@@ -55,6 +55,7 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
   });
   const partial = nines.filter((n) => n.partial > 0);
   return (
+    <>
     <div className="ch-lv-scgrid">
       {nines.map((nine) => (
         <table key={nine.label} className="ch-lv-sc">
@@ -92,8 +93,9 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
           </tbody>
         </table>
       ))}
-      {partial.length > 0 && <p className="ch-lv-note">{partial.map((n) => `${n.cap} adds up the ${plural(n.partial, 'hole')} played so far.`).join(' ')}</p>}
     </div>
+    {partial.length > 0 && <p className="ch-lv-note">{partial.map((n) => `${n.cap} adds up the ${plural(n.partial, 'hole')} played so far.`).join(' ')}</p>}
+    </>
   );
 }
 
@@ -234,6 +236,10 @@ export function PlayerLiveBody({
   );
 }
 
+/** "Qualifier · Round 2 · Pine Hollow GC". */
+const roundLine = (lane: LiveLane): string =>
+  [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ');
+
 /** The sheet (phone, and a window under 1080 px wide). */
 export function PlayerLiveSheet({
   lane,
@@ -250,25 +256,20 @@ export function PlayerLiveSheet({
   hours: '12' | '24';
   onClose: () => void;
 }) {
-  const sub = lane ? [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ') : '';
+  const sub = lane ? roundLine(lane) : '';
   return (
-    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520}>
+    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520} head="large">
       {lane && <PlayerLiveBody lane={lane} moments={moments} now={now} coach={coach} hours={hours} />}
     </Modal>
   );
 }
 
-/** The desktop panel's head (the sheet gets its head from Modal). */
-export function PlayerPanelHead({ lane, onClose }: { lane: LiveLane; onClose: () => void }) {
-  const sub = [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ');
+/** What the player is playing, under their name in the desktop panel (the sheet says it in Modal's description). */
+export function PlayerPanelHead({ lane }: { lane: LiveLane }) {
   return (
-    <header className="ch-lv-panel__head">
+    <div className="ch-lv-panel__head">
       <Avatar name={lane.name} id={lane.playerId} size="md" />
-      <div>
-        <h2>{lane.name}</h2>
-        <p>{sub}</p>
-      </div>
-      <IconButton icon={X} label={`Close ${lane.name}’s round`} onClick={onClose} />
-    </header>
+      <p>{roundLine(lane)}</p>
+    </div>
   );
 }

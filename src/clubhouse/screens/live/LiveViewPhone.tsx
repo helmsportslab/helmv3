@@ -5,10 +5,9 @@ import { LIVE_COPY } from '../../live/copy';
 import { FreshnessChip } from '../../live/FreshnessChip';
 import { LiveAnnouncer } from '../../live/LiveAnnouncer';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { PlayerLiveSheet } from './PlayerLiveSheet';
-import { LiveEmpty, LiveEvents, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
+import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
 import type { LiveViewState } from './use-live-view';
 import '../../styles/live.css';
 
@@ -34,7 +33,7 @@ export function LiveViewPhone({ v }: { v: LiveViewState }) {
       </div>
       <UpdatedPill v={v} />
       {v.failed ? (
-        <InlineNotice code="CH-16604" title={LIVE_COPY.cantRefresh} body={FAILURE_COPY.page} onRetry={() => void v.live.refresh()} />
+        <LiveFailed />
       ) : total === 0 && !v.events.length ? (
         <LiveEmpty v={v} />
       ) : (
