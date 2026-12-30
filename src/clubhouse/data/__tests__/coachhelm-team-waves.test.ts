@@ -228,3 +228,32 @@ describe('F-0013 the coach board loader reads in few, wide rounds', () => {
     expect(record.load).not.toHaveBeenCalled();
   });
 });
+
+describe('the week’s rounds belong to a player, not to a name', () => {
+  it('two players who share a name each keep their own round', async () => {
+    const waves = readWaves();
+    arrange(waves);
+    const same = { first_name: 'Eli', last_name: 'Brandt', graduation_year: 2028 };
+    tables.current.golf_team_members = { data: [jonah.id, eli.id].map((id) => ({ player_id: id, player: { id, ...same } })) };
+    tables.current.golf_rounds = {
+      data: [
+        { id: 'round-a', player_id: jonah.id, round_date: '2026-11-12', course_name: 'Hilltop' },
+        { id: 'round-b', player_id: eli.id, round_date: '2026-11-11', course_name: 'Lakeside' },
+      ],
+    };
+    tables.current.golf_holes = {
+      data: [
+        { round_id: 'round-a', hole_number: 1, par: 4, score: 3, putts: 1, fairway_hit: true, gir: true },
+        { round_id: 'round-b', hole_number: 1, par: 4, score: 6, putts: 3, fairway_hit: false, gir: false },
+      ],
+    };
+    const { result: rounds } = await waves.run(loadCoachTeamBoard({ coachId: 'c1', teamId: 't1', now: NOW }).then((board) => board.storyRounds));
+    expect(rounds).toEqual({
+      status: 'ok',
+      value: {
+        [jonah.id]: { date: '2026-11-12', course: 'Hilltop', holes: [{ n: 1, toPar: -1 }], tracked: 1 },
+        [eli.id]: { date: '2026-11-11', course: 'Lakeside', holes: [{ n: 1, toPar: 2 }], tracked: 1 },
+      },
+    });
+  });
+});

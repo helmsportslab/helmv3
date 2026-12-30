@@ -82,7 +82,7 @@ beforeEach(() => {
 });
 
 describe('prepareRecruitDocumentUpload', () => {
-  const meta = (over: Partial<{ fileName: string; fileSize: number; uploadId: string }> = {}) => ({ fileName: 'Swing, down the line.mov', fileSize: 64 * MB, uploadId: UPLOAD, ...over });
+  const meta = (over: Partial<{ fileName: string; fileSize: number; uploadId: string }> = {}) => ({ fileName: 'Swing, down the line.mov', fileSize: 48 * MB, uploadId: UPLOAD, ...over });
 
   it('signs an upload to the path the server builds from the recruit\'s own team, with the type from the extension', async () => {
     const calls = world();
@@ -96,12 +96,12 @@ describe('prepareRecruitDocumentUpload', () => {
     expect(r.data?.token).toBe('t');
   });
 
-  it('takes film (mp4, mov, m4v) up to 100 MB and refuses more, and keeps every other file at 25 MB', async () => {
+  it('takes film (mp4, mov, m4v) up to 50 MB and refuses more, and keeps every other file at 25 MB', async () => {
     world();
-    expect((await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.mp4', fileSize: 100 * MB }))).success).toBe(true);
-    expect((await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.m4v', fileSize: 100 * MB }))).data?.contentType).toBe('video/x-m4v');
-    const big = await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.mov', fileSize: 100 * MB + 1 }));
-    expect(big).toMatchObject({ success: false, refused: 'size', error: 'File is too large (max 100 MB)' });
+    expect((await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.mp4', fileSize: 50 * MB }))).success).toBe(true);
+    expect((await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.m4v', fileSize: 50 * MB }))).data?.contentType).toBe('video/x-m4v');
+    const big = await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.mov', fileSize: 50 * MB + 1 }));
+    expect(big).toMatchObject({ success: false, refused: 'size', error: 'File is too large (max 50 MB)' });
     const pdf = await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.pdf', fileSize: 25 * MB + 1 }));
     expect(pdf).toMatchObject({ success: false, refused: 'size', error: 'File is too large (max 25 MB)' });
     expect((await prepareRecruitDocumentUpload(RECRUIT, meta({ fileName: 'a.pdf', fileSize: 25 * MB }))).success).toBe(true);
@@ -151,7 +151,7 @@ describe('prepareRecruitDocumentUpload', () => {
 
 describe('completeRecruitDocumentUpload', () => {
   const meta = (over: Partial<{ uploadId: string; fileName: string; title: string; category: string }> = {}) => ({ uploadId: UPLOAD, fileName: 'Swing, down the line.mov', title: 'Swing, down the line', category: 'film', ...over });
-  const there = (size = 64 * MB) => [{ name: `${UPLOAD}.mov`, metadata: { size } }];
+  const there = (size = 48 * MB) => [{ name: `${UPLOAD}.mov`, metadata: { size } }];
 
   it('records the file with the path built here and the size Storage holds, never one from the browser', async () => {
     const calls = world({ stored: there(48_000_000) });

@@ -11,16 +11,17 @@ effort: high
 
 # Clubhouse design reviewer
 
-Read root AGENTS.md, src/clubhouse/AGENTS.md and docs/clubhouse/DESIGN_RULES.md.
-Follow current runtime owners and owner revisions, especially the October 6
-quiet-depth revision. Historical heavy shadows are not an approved target.
+Read root AGENTS.md, src/clubhouse/AGENTS.md and docs/design/DESIGN_GUIDE.md.
+The guide says what blocks (the must-meets) and who decides. Everything else is
+critique: say what you would change and why, and never fail a screen for leaving
+today's look. Where Nick approved a design, review against that design.
 Read the page manifest, CONTRACT, DESIGN, WIRING and VERIFY; for primitive behavior, read the primitive
 itself in `src/clubhouse/ui/`.
 
 You review a premium consumer/professional sports product. Functional,
 tokenized, consistent screens can still fail for weak hierarchy, equal-weight
 card grids, unnecessary containers, noisy borders, poor ergonomics or physical
-incoherence. Retain GolfHelm's warm ivory, Augusta green and numerical precision.
+incoherence. A new palette, shape or layout is fine when it serves the screen.
 Do not substitute Fairway or a general component-kit aesthetic.
 
 ## Evidence protocol
@@ -81,7 +82,7 @@ observations. Do not imply that a grand total is release authorization.
 
 Severity:
 
-- P0: broad hierarchy/accessibility/design-system defect with demonstrated impact.
+- P0: a must-meet from the design guide fails, or people cannot do the screen's job.
 - P1: clear premium-quality defect even when technically functional.
 - P2: specific visible refinement opportunity.
 - P3: optional experiment requiring comparison and target-browser validation.

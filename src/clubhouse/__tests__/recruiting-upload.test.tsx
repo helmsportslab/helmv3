@@ -120,7 +120,7 @@ function drag(files: File[], opts: { folder?: boolean; types?: string[] } = {}) 
     },
   };
 }
-const film = (name = 'Swing, down the line.mov', size = 64 * MB) => {
+const film = (name = 'Swing, down the line.mov', size = 48 * MB) => {
   const f = new File(['x'], name, { type: 'video/quicktime' });
   Object.defineProperty(f, 'size', { value: size });
   return f;
@@ -138,13 +138,13 @@ beforeEach(() => {
 // ── The rules ────────────────────────────────────────────────────────────────
 
 describe('Recruiting · film and file drop · the rules', () => {
-  it('CH-14105 CH-14106 the picker offers film, and the page takes MP4, MOV and M4V to 100 MB and everything else to 25 MB', () => {
+  it('CH-14105 CH-14106 the picker offers film, and the page takes MP4, MOV and M4V to 50 MB and everything else to 25 MB', () => {
     expect(DOC_ACCEPT.split(',')).toEqual(expect.arrayContaining(['.mp4', '.mov', '.m4v', '.pdf']));
     // By type as well as by extension: on an iPhone a video type is what makes the picker offer the Photo Library.
     expect(DOC_ACCEPT.split(',')).toEqual(expect.arrayContaining(['video/mp4', 'video/quicktime', 'video/x-m4v']));
-    expect(MAX_FILM_BYTES).toBe(100 * MB);
-    expect(screenFile({ name: 'a.m4v', size: 100 * MB })).toBeNull();
-    expect(screenFile({ name: 'a.mov', size: 100 * MB + 1 })?.title).toBe('That film is over 100 MB');
+    expect(MAX_FILM_BYTES).toBe(50 * MB);
+    expect(screenFile({ name: 'a.m4v', size: 50 * MB })).toBeNull();
+    expect(screenFile({ name: 'a.mov', size: 60 * MB })?.title).toBe('That film is over 50 MB');
     expect(screenFile({ name: 'a.webm', size: 1 })?.code).toBe('CH-14106');
   });
 
@@ -167,9 +167,10 @@ describe('Recruiting · film and file drop · the rules', () => {
     expect(screenDrop({ count: 0, folder: false, file: null })?.code).toBe('CH-14110');
   });
 
-  it('the page refuses with the numbers the migration sets on the bucket: the same size cap, and only types the bucket takes', () => {
+  it('the page never takes more than the migration lets the bucket take: a size cap no higher, and only types the bucket takes', () => {
     const sql = readFileSync('supabase/migrations/20260930140000_recruit_documents_film.sql', 'utf8');
-    expect(sql).toContain(`file_size_limit = ${RECRUIT_FILM_MAX_BYTES}`);
+    // The project's file store stops at 50 MB, below the bucket's own cap (REC-C10).
+    expect(RECRUIT_FILM_MAX_BYTES).toBeLessThanOrEqual(Number(/^ +file_size_limit = (\d+)/m.exec(sql)![1]));
     const original = readFileSync('supabase/migrations/20260614020000_recruit_documents.sql', 'utf8');
     const allowed = new Set([...(/allowed_mime_types\)[\s\S]*?array\[([\s\S]*?)\]/i.exec(original)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1]));
     for (const ext of RECRUIT_FILM_EXTENSIONS) {
@@ -213,7 +214,7 @@ describe('Recruiting · film and file drop · the transfer to Storage', () => {
     const r = await uploadRecruitFile(i, 'p-mason', file, meta, { uploadId: UPLOAD, onProgress: (p) => progress.push(p) });
     expect(r).toEqual({ success: true, data: { id: 'doc-1' } });
     expect(log).toEqual(['prepare', 'put', 'complete']);
-    expect(fake.prepare).toHaveBeenCalledWith('p-mason', { fileName: file.name, fileSize: 64 * MB, uploadId: UPLOAD });
+    expect(fake.prepare).toHaveBeenCalledWith('p-mason', { fileName: file.name, fileSize: 48 * MB, uploadId: UPLOAD });
     expect(fake.put).toHaveBeenCalledWith('https://storage.example/sign?token=t', file, 'video/quicktime', expect.any(Function));
     expect(fake.complete).toHaveBeenCalledWith('p-mason', { uploadId: UPLOAD, fileName: file.name, title: 'Swing', category: 'film' });
     expect(progress).toEqual([40, 100]);
@@ -284,8 +285,8 @@ describe('Recruiting · film and file drop · the transfer to Storage', () => {
   });
 
   it('what the server refuses in prepare or complete comes back with its reason and the kind of refusal', async () => {
-    const tooBig = io({ prepare: { success: false, refused: 'size', error: 'File is too large (max 100 MB)' } });
-    expect(await uploadRecruitFile(tooBig.io, 'p-mason', film(), meta)).toEqual({ success: false, refused: 'size', error: 'File is too large (max 100 MB)' });
+    const tooBig = io({ prepare: { success: false, refused: 'size', error: 'File is too large (max 50 MB)' } });
+    expect(await uploadRecruitFile(tooBig.io, 'p-mason', film(), meta)).toEqual({ success: false, refused: 'size', error: 'File is too large (max 50 MB)' });
     expect(tooBig.fake.put).not.toHaveBeenCalled();
     const saveFailed = io({ complete: { success: false, error: 'Failed to save document' } });
     expect(await uploadRecruitFile(saveFailed.io, 'p-mason', film(), meta)).toEqual({ success: false, error: 'Failed to save document', refused: undefined });
@@ -367,7 +368,7 @@ describe('Recruiting · film and file drop · the transfer to Storage', () => {
     actions.complete.mockResolvedValue({ success: true, data: { id: 'doc-9' } });
     const file = film();
     expect(await w.documents.upload('p-mason', file, meta, { uploadId: UPLOAD })).toEqual({ success: true, data: { id: 'doc-9' } });
-    expect(actions.prepare).toHaveBeenCalledWith('p-mason', { fileName: file.name, fileSize: 64 * MB, uploadId: UPLOAD });
+    expect(actions.prepare).toHaveBeenCalledWith('p-mason', { fileName: file.name, fileSize: 48 * MB, uploadId: UPLOAD });
     expect(actions.complete).toHaveBeenCalledWith('p-mason', { uploadId: UPLOAD, fileName: file.name, title: 'Swing', category: 'film' });
   });
 });
@@ -450,13 +451,13 @@ describe('Recruiting · film and file drop · the page', () => {
     expect(code('CH-14110')?.textContent).toMatch(/It is empty, or it is a folder/);
   });
 
-  it('CH-14105 CH-14106 a dropped film over 100 MB, or a type the bucket does not take, is refused in the same dialog as a chosen one', async () => {
+  it('CH-14105 CH-14106 a dropped film over 50 MB, or a type the bucket does not take, is refused in the same dialog as a chosen one', async () => {
     const user = userEvent.setup();
     const w = fakeWrites();
     wrap(w);
     await within(panel('Mason Reilly')).findByRole('button', { name: /^Fall tournament schedule\.pdf/ });
-    fireEvent.drop(section(), drag([film('Whole summer.mov', 101 * MB)]));
-    expect(code('CH-14105')?.textContent).toMatch(/That film is over 100 MB.*Choose a shorter clip/);
+    fireEvent.drop(section(), drag([film('Whole summer.mov', 60 * MB)]));
+    expect(code('CH-14105')?.textContent).toMatch(/That film is over 50 MB.*Choose a shorter clip/);
     await user.click(within(dlg()).getByRole('button', { name: 'Cancel' }));
     fireEvent.drop(section(), drag([new File(['x'], 'Swing.avi', { type: 'video/x-msvideo' })]));
     expect(code('CH-14106')?.textContent).toMatch(/We can't take that file type/);
@@ -543,9 +544,9 @@ describe('Recruiting · film and file drop · the page', () => {
     w.documents.upload.mockImplementation(() => Promise.resolve({ success: false, refused: 'size', error: 'Storage refused Swing.mov: it is over the size it takes.' }));
     wrap(w);
     await within(panel('Mason Reilly')).findByRole('button', { name: /^Fall tournament schedule\.pdf/ });
-    fireEvent.drop(section(), drag([film('Swing.mov', 64 * MB)]));
+    fireEvent.drop(section(), drag([film('Swing.mov', 48 * MB)]));
     await user.click(within(dlg()).getByRole('button', { name: 'Upload' }));
-    await expectCode('CH-14108', /Storage won't take a file this large.*Swing\.mov \(64\.0 MB\) was refused, so nothing was added/);
+    await expectCode('CH-14108', /Storage won't take a file this large.*Swing\.mov \(48\.0 MB\) was refused, so nothing was added/);
     expect(code('CH-14005')).toBeNull();
   });
 
@@ -657,6 +658,8 @@ describe('Recruiting · an Add cannot add a prospect twice', () => {
     await waitFor(() => expect(dlg()).toBeNull());
     // A second Add with exactly the same contents is another prospect, and gets another id.
     await fillAndAdd(user, 'Elliene', 'Wilmington');
+    // She is on the list by now, so the form asks first (REC-C11).
+    await user.click(within(dlg()).getByRole('button', { name: 'Add anyway' }));
     await waitFor(() => expect(w.create).toHaveBeenCalledTimes(4));
     const [a, b, c, d] = sent(w);
     expect(b).toBe(a);

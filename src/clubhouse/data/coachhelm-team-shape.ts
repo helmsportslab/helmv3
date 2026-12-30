@@ -119,7 +119,7 @@ export interface ChTeamBoardData {
   themes?: Promise<ChTeamPart<Record<string, Record<string, ChDiveTheme>>>> | ChTeamPart<Record<string, Record<string, ChDiveTheme>>>;
   /** Each drawn read's worth, by read id, from the same theme reads as `themes` (so it lands when they do). Absent: nothing is drawn. */
   worth?: Promise<ChTeamPart<Record<string, ChReadWorth>>> | ChTeamPart<Record<string, ChReadWorth>>;
-  /** By player name, as stories are: the newest round inside the week. */
+  /** By player id (two players can share a name): the newest round inside the week. */
   storyRounds?: Promise<ChTeamPart<Record<string, ChStoryRound>>> | ChTeamPart<Record<string, ChStoryRound>>;
 }
 
@@ -232,14 +232,17 @@ export interface ChStoryRound {
 }
 
 export type ChTeamStory =
-  | { kind: 'read'; id: string; who: string; line: string; href: string; body?: string | null }
+  | { kind: 'read'; id: string; playerId: string | null; who: string; line: string; href: string; body?: string | null }
   | { kind: 'working'; id: string; playerId: string | null; who: string; title: string; line: string; href: string; progress?: { from: number; now: number; target: number } | null }
   | { kind: 'theme'; id: string; playerId: string; who: string; word: 'Improving' | 'Slipping'; line: string };
+
+/** A story's round, by its player's id; `who` is only what the story prints. */
+export const storyRoundOf = (rounds: Record<string, ChStoryRound> | null, s: ChTeamStory): ChStoryRound | null => (s.playerId ? rounds?.[s.playerId] : null) ?? null;
 
 /** Stories only from a structured source: the brief's rows, working rows and an Improving or Slipping theme. No round story, 9.3 A; "No clear change" never tells one. */
 export function storiesOf(brief: ChCoachBrief | null, themes: Record<string, Record<string, ChDiveTheme>> | null, names: ReadonlyMap<string, string>): ChTeamStory[] {
   const out: ChTeamStory[] = [];
-  for (const r of brief?.reads ?? []) if (r.kind === 'read') out.push({ kind: 'read', id: `read:${r.id}`, who: r.who, line: r.title, href: r.href, body: r.behind ?? r.next ?? null });
+  for (const r of brief?.reads ?? []) if (r.kind === 'read') out.push({ kind: 'read', id: `read:${r.id}`, playerId: r.playerId, who: r.who, line: r.title, href: r.href, body: r.behind ?? r.next ?? null });
   for (const w of brief?.working ?? ([] as ChBriefWorking[])) out.push({ kind: 'working', id: `working:${w.id}`, playerId: w.playerId ?? null, who: w.who, title: w.title, line: w.line ?? w.title, href: w.href, progress: w.progress ?? null });
   for (const [playerId, byCat] of Object.entries(themes ?? {})) {
     for (const [cat, t] of Object.entries(byCat)) {

@@ -24,17 +24,17 @@ mobile boards in `design/handoff/`, with the current Safari feedback recorded
 in `docs/clubhouse/CHANGELOG.md`. The golf-hole arrival is the signature moment;
 daily screens prioritize readable facts and actions. Clubhouse is the only
 GolfHelm coach and player UI in production (Fairway's coach and player screens
-were retired on 14 Nov 2026). Its design system, with token tables generated
-from the runtime tokens, is `design/refresh/DESIGN_LANGUAGE.md`.
+were retired on 14 Nov 2026). To design or restyle a Clubhouse screen, start
+with `docs/design/DESIGN_GUIDE.md`. This file describes today's look; it does not
+limit a new one.
 
 ## Colors
 
 Runtime tokens remain canonical (Model B). Clubhouse's scoped palette,
 semantic ink, status colors and phone overrides live in
 `src/clubhouse/styles/tokens.css`. Green identifies the frame and safe primary
-actions; cream cards sit on one flat light ivory page (DESIGN_LANGUAGE.md law 2),
-and nothing is pure white. Scoring colors retain their
-domain meanings. Other Helm surfaces retain `src/styles/design-tokens.css` and
+actions. Scoring colors retain their
+domain meanings. The current values are listed in `design/refresh/DESIGN_LANGUAGE.md`. Other Helm surfaces retain `src/styles/design-tokens.css` and
 their existing shared components. This index does not merge those systems.
 
 ## Typography
@@ -53,10 +53,9 @@ and the ownership map in `docs/clubhouse/UI_OWNERSHIP.md`.
 
 ## Elevation & Depth
 
-`design/refresh/DESIGN_LANGUAGE.md` §4 owns depth and wins over
-`design/handoff/depth.css`, which is history. Four named elevations (flat,
-card, raised, overlay) are the only depth: a hairline ring, a contact shadow
-and one ambient fall, with no lit inset rim. Green controls keep their inset
+`design/handoff/depth.css` is history. Today, four named elevations (flat,
+card, raised, overlay) carry depth: a hairline ring, a contact shadow
+and one ambient fall. Green controls keep their inset
 highlight as part of the control. The owner’s October 2 revision removes
 decorative green rails and outline rings from cards and quoted replies.
 Focus outlines and meaningful chart markings remain. Static cards remain readable immediately; motion does not hide
@@ -78,7 +77,7 @@ the active runtime tokens. This document does not generate CSS.
 
 ## Do's and Don'ts
 
-- Match the supplied designs and preserve their golf identity and depth.
+- Match the design Nick approved for the screen.
 - Keep pending, confirmed, empty, unavailable and failed data distinct.
 - Preserve known values on failure and provide the existing recovery path.
 - Use the shared controls, notices, dialogs and motion utilities.

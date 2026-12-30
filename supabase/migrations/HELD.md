@@ -55,6 +55,7 @@ wrong, and whether staging has kept up. Trust it over any count below.
 | Remove signed-out (`anon`) table access (Step 9 below) | `20261007102000` | No, extra safety: RLS is on for all 342 tables | Owner's yes. Reviewed "apply as is". 712 grants on 105 relations live; re-capture the rollback first. Rehearsed on staging 2026-12-21, rolled back: signed out, the three public views read and `golf_players`, `users` and `demo_requests` refuse |
 | Only the server makes someone a coach | `20261223050300` | No, but **the app must be live first**: before the app change in #3172, every new coach would stay a player | Owner's yes by name, after #3172 is live and this is reviewed |
 | Players read their practice reviews | `20261028120000` | No coach screen shares one yet | Apply with the feature |
+| A round save keeps scored holes and the tee | `20261223100000` | No, the app works without it, but the protection starts only once it is applied | Owner's yes, and **only after the app code that sends `reopened_holes` is live**: older app code that reopens a hole would have its save refused. Anchors match the live function (read only, 2026-12-22) |
 | Agent run log | `20260903150000` | No, the writer tolerates its absence | Not reviewed; do not apply |
 
 **Staging has everything production has** (the 19 files it was missing were applied on 2026-12-21). `npm run db:apply`

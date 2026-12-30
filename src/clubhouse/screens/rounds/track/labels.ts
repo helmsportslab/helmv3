@@ -162,14 +162,14 @@ export function isDistanceText(text: string): boolean {
 }
 
 /**
- * The quick picks under the distance box. On-green proximity uses the Fairway
- * entry's values (feet, or meters); a missed putt's leave the short ones most
- * misses leave (wave 9); off the green the board's yard picks, and their
- * nearest round meters in meters.
+ * The quick picks under the distance box: the distances a shot mostly leaves
+ * (RND-C52). On the green, 8 to 25 feet; after a missed putt, 2 to 8 feet;
+ * after a miss around the green, 10 to 25 yards; in meters, their nearest
+ * round ones.
  */
 export function quickPicks(context: 'feet' | 'putt' | 'tee' | 'approach', pref: DistancePreference): number[] {
-  if (context === 'feet') return pref === 'meters' ? [1, 2, 3, 5, 9, 12] : [5, 10, 15, 20, 30, 40];
-  if (context === 'putt') return pref === 'meters' ? [0.5, 1, 1.5, 2, 3, 4] : [2, 3, 4, 6, 8, 12];
+  if (context === 'feet') return pref === 'meters' ? [2, 3, 4, 5, 6, 8] : [8, 10, 12, 15, 20, 25];
+  if (context === 'putt') return pref === 'meters' ? [0.5, 1, 1.5, 2, 2.5, 3] : [2, 3, 4, 5, 6, 8];
   if (context === 'tee') return pref === 'meters' ? [110, 130, 145, 165] : [120, 140, 160, 180];
-  return pref === 'meters' ? [10, 20, 35, 75] : [10, 20, 40, 80];
+  return [10, 15, 20, 25];
 }

@@ -67,7 +67,7 @@ describe('F-0010 the desktop team rounds book skips its off-screen groups', () =
   it("each month’s or player’s group draws only near the screen, with an intrinsic size", () => {
     const r = rule(".ch-trd-tbl > [role='rowgroup'][aria-labelledby]");
     expect(r).toMatch(/content-visibility: auto;/);
-    expect(r).toMatch(/contain-intrinsic-size: auto \d+px;/);
+    expect(r).toMatch(/contain-intrinsic-size: auto calc\(44px \+ 56px \* var\(--ch-trd-n, 8\)\);/);
   });
 
   it('not the header group: it is always on screen and its labels line up with the rows', () => {
