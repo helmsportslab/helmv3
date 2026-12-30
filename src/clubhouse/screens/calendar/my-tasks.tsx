@@ -14,20 +14,36 @@ import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import { ACCEPT_LOCKED, playerOverlapWith } from './inspector';
 import type { ChNow } from './views';
-import { addDays, dayNum, dowOf, fmtHour, isPastEvent, monthName, playerReplyNeeded, rangeLabel, type ChCalEvent, type ChCalOverlap } from './model';
+import { addDays, dayNum, dowOf, fmtHour, isPastEvent, monthName, playerReplyNeeded, rangeLabel, runDay, type ChCalEvent, type ChCalOverlap } from './model';
 
 type Open = (id: string, date: string) => void;
 const mine = (e: ChCalEvent) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited;
 const at = (e: ChCalEvent) => e.date + String(Math.round((e.start ?? 0) * 100)).padStart(5, '0');
 const byWhen = (a: ChCalEvent, b: ChCalEvent) => at(a).localeCompare(at(b));
 
-/** The team event that is on now, or the next one ahead. */
+/** The team event that is on now, then the next one today, then today's all-day event, then the next one ahead. */
 export function nextFor(events: ChCalEvent[], now: ChNow): { e: ChCalEvent; live: boolean } | null {
   const team = events.filter(mine).sort(byWhen);
-  const live = team.find((e) => e.date === now.date && !e.allDay && e.start != null && e.start <= now.hour && (e.end ?? e.start) > now.hour);
+  const today = team.filter((e) => e.date === now.date);
+  const live = today.find((e) => !e.allDay && e.start != null && e.start <= now.hour && (e.end ?? e.start) > now.hour);
   if (live) return { e: live, live: true };
-  const e = team.find((x) => (x.date === now.date ? !x.allDay && (x.start ?? 0) > now.hour : x.date > now.date));
+  const soon = today.find((e) => !e.allDay && (e.start ?? 0) > now.hour);
+  if (soon) return { e: soon, live: false };
+  const allDay = today.find((e) => e.allDay);
+  if (allDay) return { e: allDay, live: true };
+  // A later day of a run already under way isn't what comes next.
+  const e = team.find((x) => x.date > now.date && !(x.span && x.span.from <= now.date));
   return e ? { e, live: false } : null;
+}
+
+/** An event that is on: "until 4:30 PM", "until Sat, Dec 12", "all day", "day 1 of 3", or null when its end isn't known. */
+function onUntil(e: ChCalEvent, clock: ReturnType<typeof useChClock>): string | null {
+  if (e.allDay) {
+    const d = runDay(e);
+    return d ? `day ${d.n} of ${d.of}` : 'all day';
+  }
+  if (e.span && e.span.to > e.date) return `until ${dowOf(e.span.to)}, ${monthName(e.span.to).slice(0, 3)} ${dayNum(e.span.to)}`;
+  return e.noEnd || e.end == null ? null : `until ${fmtHour(e.end, true, clock)}`;
 }
 
 /** "in 50 min", "in 2 h 10 min", "tomorrow" or "Fri, Oct 16". */
@@ -46,7 +62,7 @@ export function NextLine({ events, now, onOpen }: { events: ChCalEvent[]; now: C
   if (!n) return <span className="ch-calm-needs__ok ch-calm-next is-none">Nothing coming up</span>;
   const { e, live } = n;
   const when = live
-    ? `until ${fmtHour(e.end ?? e.start!, true, clock)}`
+    ? onUntil(e, clock)
     : e.date === now.date
       ? whenFor(e, now)
       : `${whenFor(e, now)}${e.allDay ? '' : `, ${fmtHour(e.start!, true, clock)}`}`;
@@ -55,7 +71,7 @@ export function NextLine({ events, now, onOpen }: { events: ChCalEvent[]; now: C
       <span className="ch-calm-attn__ic"><Icon icon={Clock} size={15} /></span>
       <span className="ch-calm-next__t">
         <b>{e.title}</b>{' '}
-        <span>{live ? 'Now, ' : 'Next, '}{when}</span>
+        <span>{[live ? (e.allDay ? 'Today' : 'Now') : 'Next', when].filter(Boolean).join(', ')}</span>
       </span>
       <Icon icon={ChevronRight} size={16} />
     </button>
@@ -249,8 +265,8 @@ function NextCard({ e, live, now, viewerId, onOpen, onRefresh }: { e: ChCalEvent
   return (
     <div className="ch-in__today ch-mynext">
       <div className="ch-in__kick">
-        <span>{live ? 'Now' : 'Next'}</span>
-        <span className="ch-num">{live ? `until ${fmtHour(e.end ?? e.start!, true, clock)}` : whenFor(e, now)}</span>
+        <span>{live ? (e.allDay ? 'Today' : 'Now') : 'Next'}</span>
+        <span className="ch-num">{live ? onUntil(e, clock) : whenFor(e, now)}</span>
       </div>
       <button type="button" className="ch-mynext__open" onClick={() => onOpen(e.id, e.date)}>
         <h2 className="ch-in__title">{e.title}</h2>
