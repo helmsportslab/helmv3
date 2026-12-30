@@ -22680,7 +22680,7 @@
     "item": 7,
     "name": "SIGN_UP_THE_TEAM_CODE_CANNOT_BE",
     "chCode": "CH-15010",
-    "meaning": "Sign up: the team code cannot be checked (the request never reached the server)",
+    "meaning": "Sign up: the team code cannot be checked (the request never reached the server, the lookup failed, or no answer came in time)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -22900,7 +22900,7 @@
     "item": 5,
     "name": "THE_RESET_LINK_IS_SPENT_EXPIRED_OR",
     "chCode": "CH-15930",
-    "meaning": "The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out between the check and Save)",
+    "meaning": "The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out, or this device signed in again, between the check and Save)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

@@ -4,11 +4,11 @@
  * A code whose lookup failed is not a wrong code. The gate still lets nobody through on it, and a throttled try still
  * reads as no match.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Answer = { data: unknown; error: { message: string } | null } | 'throws';
+type Answer = { data: unknown; error: { message: string } | null } | 'throws' | Promise<unknown>;
 const answers = vi.hoisted(() => ({ golf_teams: null as unknown, golf_staff_invite_codes: null as unknown }));
-const allowed = vi.hoisted(() => ({ value: true }));
+const allowed = vi.hoisted(() => ({ value: true, wait: null as Promise<void> | null }));
 const jar = vi.hoisted(() => new Map<string, string>());
 const logged = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
 
@@ -17,10 +17,13 @@ vi.mock('next/headers', () => ({
   headers: async () => new Map([['x-forwarded-for', '203.0.113.9']]),
   cookies: async () => ({ get: (n: string) => (jar.has(n) ? { name: n, value: jar.get(n) } : undefined), set: (n: string, v: string) => void jar.set(n, v) }),
 }));
-vi.mock('@/lib/server-error-logger', () => ({ logServerError: logged, logServerEvent: vi.fn(async () => undefined) }));
+vi.mock('@/lib/server-error-logger', () => ({ logServerError: logged, logServerException: logged, logServerEvent: vi.fn(async () => undefined) }));
 vi.mock('@/lib/auth/supabase-rate-limit', () => ({
   RATE_LIMITS: { SIGNUP: { maxAttempts: 10 }, SIGNUP_SAME_CODE: { maxAttempts: 60 }, SIGNUP_ALL: { maxAttempts: 200 } },
-  checkRateLimit: async () => ({ allowed: allowed.value, remaining: 5, resetAt: 0 }),
+  checkRateLimit: async () => {
+    await allowed.wait;
+    return { allowed: allowed.value, remaining: 5, resetAt: 0 };
+  },
 }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -51,8 +54,10 @@ const set = (team: Answer, staff: Answer) => Object.assign(answers, { golf_teams
 
 beforeEach(() => {
   allowed.value = true;
+  allowed.wait = null;
   jar.clear();
-  logged.mockClear();
+  logged.mockReset();
+  logged.mockResolvedValue(undefined);
 });
 
 describe('a code that could not be looked up', () => {
@@ -75,6 +80,52 @@ describe('a code that could not be looked up', () => {
     await validateAccessCode('K7PQX4MN');
     expect(logged).toHaveBeenCalled();
     expect(JSON.stringify(logged.mock.calls)).not.toContain('K7PQX4MN');
+  });
+});
+
+describe('a check that gets no answer', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('ends within 10 seconds as unchecked, and an answer that comes later opens nothing', async () => {
+    let answer: (a: unknown) => void = () => {};
+    set(new Promise((resolve) => (answer = resolve)), NONE);
+    const said = vi.fn();
+    void validateAccessCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
+    answer(TEAM);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(jar.size).toBe(0);
+  });
+
+  it('does not wait for its own log, and names the time limit in it', async () => {
+    logged.mockImplementation(() => new Promise(() => {}));
+    set(new Promise(() => {}), NONE);
+    const said = vi.fn();
+    void validateAccessCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
+    expect(JSON.stringify(logged.mock.calls)).toContain('no answer in time');
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('K7PQX4MN');
+  });
+
+  it('covers the wait before the lookup too', async () => {
+    allowed.wait = new Promise(() => {});
+    set(TEAM, NONE);
+    const said = vi.fn();
+    void validateAccessCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(9_500);
+    expect(said).toHaveBeenCalledWith({ scope: 'unchecked', teamName: null });
+  });
+
+  it('a slow answer inside the limit still counts', async () => {
+    set(new Promise((resolve) => setTimeout(() => resolve(TEAM), 5_000)), NONE);
+    const said = vi.fn();
+    void validateAccessCode('K7PQX4MN').then(said);
+    await vi.advanceTimersByTimeAsync(5_500);
+    expect(said).toHaveBeenCalledWith({ scope: 'roster', teamName: 'Varsity Golf' });
+    expect(jar.size).toBe(1);
   });
 });
 
