@@ -1,7 +1,7 @@
 'use client';
 
 import { Ban, Target, TriangleAlert } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { Icon } from '../../ui/Icon';
 import { WasValue } from '../../ui/WasValue';
 import { haptic } from '../../lib/haptics';
@@ -45,6 +45,7 @@ import {
 } from './model';
 
 import { TYPE_ICON } from './type-icon';
+import { useBand } from './use-band';
 import { useChTypeK } from './type-k';
 import { roundLabel, RoundTitle, ROUND_PILL_MIN_PX } from './round-label';
 export { TYPE_ICON };
@@ -74,7 +75,7 @@ export { clashesAt, snapTime as snapQuarter, type ChMoveTarget } from './drag-mo
 /** What drags in the time grid: one day's timed team event (a run over several days drags as a bar, P-4 4.5). */
 export const movable = (e: ChCalEvent) => draggable(e, true) === 'timed' && !e.span;
 
-/** P-4 4.1: a block's size tier by its drawn height (desktop hour 52px, so a quarter is 13px). */
+/** P-4 4.1: a block's size tier by its drawn height (desktop hour 64px, so a quarter is 16px). */
 export function blockTier(h: number): 'sliver' | 'short' | 'standard' | 'tall' {
   return h < 24 ? 'sliver' : h < 40 ? 'short' : h < 70 ? 'standard' : 'tall';
 }
@@ -120,7 +121,7 @@ export function EventBlock({
   onSelect,
   from,
   to,
-  hh = CAL_HH,
+  hh: hourPx,
   drag,
   state,
   past = false,
@@ -149,7 +150,7 @@ export function EventBlock({
   /** The grid's first and last hour. */
   from: number;
   to: number;
-  /** An hour's height in px: the desktop grid's 52 unless set (the phone's unfolded day is 64, P-4 4.7.2). */
+  /** An hour's height in px: the desktop grid's CAL_HH unless set (P-4 4.7.2). */
   hh?: number;
   /** P006-B3 / P-4: a coach's block can be picked up, stretched by its grips, or nudged with Alt and the arrows. */
   drag?: {
@@ -169,6 +170,9 @@ export function EventBlock({
   /** The hour another block starts lying over this one (coveredFrom): its words keep to the rows above it. */
   cover?: number;
 }) {
+  const hh = hourPx ?? CAL_HH;
+  /** The desktop's grid: the iPhone's day gives its own hour. */
+  const desk = hourPx == null;
   const clock = useChClock();
   const rowMark = useRowMark();
   const k = useChTypeK();
@@ -183,7 +187,7 @@ export function EventBlock({
   const drop = (start - first) * hh;
   // At least one line of title (A26): a 15-minute block was 20px and cut its title's descenders. The room for its words.
   const h = Math.max((end - start) * hh - 2, 22);
-  // The block's lines, as the CSS draws them at the reader's text size (calendar.css .ch-ev): the title 13/18, the time
+  // The block's lines, as the CSS draws them at the reader's text size (calendar.css .ch-ev): the title 14/18, the time
   // 12/16, 6px of padding and a gap of 2. A block too short for both on two lines is one row (40px at the default size).
   const titleLine = 18 * k;
   const timeLine = 16 * k;
@@ -237,7 +241,10 @@ export function EventBlock({
   // title takes only the lines that show whole there (one at least), and the time keeps its row only if it does too
   // (calendar.css, .ch-ev.is-covered .ch-ev__w): never a line cut off at the other block's side.
   const room = cover != null && cover < end ? Math.max(titleLine, (Math.max(cover, start) - start) * hh - 2 - top0) : null;
-  const held = Math.floor((h - top0 - (marked ? 2 + timeLine : 4) + 0.5) / titleLine);
+  const heldTimed = Math.floor((h - top0 - (marked ? 2 + timeLine : 4) + 0.5) / titleLine);
+  // Approved design (Calendar, 2026-12-30): in a shared column a name that needs a second line takes the time's row, since
+  // the grid already gives the time and half a name says nothing.
+  const held = desk && shared && heldTimed < 2 && title.length > 9 ? Math.floor((h - top0 - 4 + 0.5) / titleLine) : heldTimed;
   // A short block is one row, its title and (in a wide column) its time. In the narrow column the time is already gone,
   // and 45 minutes (37px) holds two title lines of 18: the title takes them there (calendar.css, .ch-ev--two) instead of
   // ending at "Putting lad…". Not where a round's pill or a change's glyph sits on the first line's end, and not under
@@ -341,6 +348,9 @@ export function EventBlock({
   );
 }
 
+/** How near now (in hours) an hour's label sits under the now label: 26px of label either side at 64px an hour. */
+const NOW_COVERS = 0.42;
+
 export function TimeGrid({
   dates,
   events,
@@ -355,7 +365,6 @@ export function TimeGrid({
   daylight,
   coach = false,
   viewerId,
-  legend,
   pack = false,
   classesUnder = false,
   onDraw,
@@ -386,8 +395,6 @@ export function TimeGrid({
   daylight?: (date: string) => ChDaylight;
   /** P006-C3: the hover card's Nudge is the coach's. */
   coach?: boolean;
-  /** The week's legend, drawn in the pinned head at the grid's right edge (owner, 2026-11-11); the day has none. */
-  legend?: ReactNode;
 }) {
   // 6 AM to 9 PM, widened to the hour around anything earlier or later on the days shown, so a 5 AM bus or a 9:30 PM
   // meeting is on the grid instead of dropped from it (CAL-07).
@@ -401,7 +408,9 @@ export function TimeGrid({
   const clock = useChClock();
   const nowLabel = fmtHour(now.hour, false, clock);
   const nowVisible = now.hour >= from && now.hour <= to;
+  const nowShown = nowVisible && dates.includes(now.date);
   const grid = useRef<HTMLDivElement | null>(null);
+  const dayRow = useBand();
   const refocus = useRef<string | null>(null);
   const drawer = useDrawCreate({ hourPx: CAL_HH, bounds: { from, to }, onDraw });
   const engine = useTimeDrag({
@@ -455,8 +464,7 @@ export function TimeGrid({
     >
       {/* The days and the all-day row stay pinned under the top bar while the hours scroll (P006-B1 opens mid-day). */}
       <div className="ch-wk__top">
-        {legend}
-        <div className="ch-wk__head">
+        <div className="ch-wk__head" ref={dayRow}>
           <div />
           {dates.map((d) => (
             <button data-ctl="CTL-P006-154"
@@ -506,10 +514,17 @@ export function TimeGrid({
           {hours.map(
             (h) =>
               h > from && (
-                <span key={h} style={{ top: (h - from) * CAL_HH }}>
+                // The now label covers the hour it sits on, so that hour's own label steps out.
+                <span key={h} style={{ top: (h - from) * CAL_HH }} data-near={nowShown && Math.abs(h - now.hour) < NOW_COVERS ? '' : undefined}>
                   {clockHourLabel(h, clock)}
                 </span>
               ),
+          )}
+          {/* The time in the rail, level with the line across today (which says it aloud, CH-6603). */}
+          {nowShown && (
+            <b className="ch-wk__nowlbl" aria-hidden="true" style={{ top: (now.hour - from) * CAL_HH }}>
+              {nowLabel}
+            </b>
           )}
         </div>
         {dates.map((d) => {
@@ -571,9 +586,7 @@ export function TimeGrid({
                 <OldSlotLine top={(slot.start - from) * CAL_HH} label={restyleClock(`Was ${slot.label}`, clock)} />
               )}
               {d === now.date && nowVisible && (
-                <div className="ch-wk__now" /* CH-6603: the current time, a line across today */ style={{ top: (now.hour - from) * CAL_HH }} role="separator" aria-label={`Now, ${fmtHour(now.hour, true, clock)}`}>
-                  <span className="ch-wk__nowlbl">{nowLabel}</span>
-                </div>
+                <div className="ch-wk__now" /* CH-6603: the current time, a line across today */ style={{ top: (now.hour - from) * CAL_HH }} role="separator" aria-label={`Now, ${fmtHour(now.hour, true, clock)}`} />
               )}
             </div>
           );
