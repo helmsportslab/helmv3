@@ -1821,22 +1821,12 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);
 }
-.ch-ag__when.is-today {
-  margin-left: -16px;
-  padding: 12px 16px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-green-50);
-  box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.12);
-}
 .ch-ag__when.is-today b,
 .ch-ag__when.is-today span {
   color: var(--ch-green-700);
 }
 .ch-ag__list {
   padding: 4px 0;
-}
-.ch-ag__day.is-today .ch-ag__list {
-  box-shadow: 0 0 0 1px rgb(21 90 57 / 0.16), var(--ch-elevation-soft);
 }
 .ch-ag__row {
   display: grid;
@@ -1931,12 +1921,12 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   margin-left: auto;
   padding: 4px 8px;
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-green-fill-600);
+  background: var(--ch-band-accent);
   font: var(--ch-type-11-strong);
   letter-spacing: var(--ch-track-11);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-text-on-accent);
+  color: var(--ch-on-brass-ink);
   transform: translateY(-1px);
 }
 
@@ -3822,46 +3812,33 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     height: 6px;
   }
 
-  /* List: the desktop agenda with each day a section on its own double rule (today's heading in green) and its
-     events as rows on soft seams. */
+  /* List: each day is a card, its head (today's in green) over its events, the rows on soft seams. */
   .ch-calm .ch-ag {
-    gap: 32px;
+    gap: var(--ch-space-3);
   }
-  .ch-calm .ch-ag__day,
-  .ch-calm .ch-ag__day.is-today {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+  .ch-calm .ch-ag__day {
+    display: block;
+    padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-1);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-home-paper);
   }
-  .ch-calm .ch-ag__when,
-  .ch-calm .ch-ag__when.is-today {
+  .ch-calm .ch-ag__when {
     position: static;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 4px 12px;
-    margin: 0;
-    padding: 12px 0 0;
-    border-top: var(--ch-ledger-rule-double);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+    padding: 0 0 var(--ch-space-1);
   }
   .ch-calm .ch-ag__when b {
-    font: var(--ch-type-20-strong);
-    line-height: var(--ch-lead-tight);
+    font: 600 calc(20 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans);
     letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
   .ch-calm .ch-ag__when.is-today b {
-    color: var(--ch-green-600);
+    color: var(--ch-primary-bg);
   }
   .ch-calm .ch-ag__when span,
   .ch-calm .ch-ag__when.is-today span {
@@ -3869,8 +3846,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     line-height: var(--ch-lead-caption);
     color: var(--ch-text-tertiary);
   }
-  .ch-calm .ch-ag__list,
-  .ch-calm .ch-ag__day.is-today .ch-ag__list {
+  .ch-calm .ch-ag__list {
+    margin-inline: calc(-1 * var(--ch-space-4));
     padding: 0;
     border-radius: 0;
     background: none;
@@ -3879,15 +3856,12 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm .ch-ag__row,
   .ch-calm .ch-ag__row:first-child {
     position: relative;
-    /* The time column grows with Dynamic Type, so "10:15 AM" holds one line at the largest size. */
-    grid-template-columns: calc(62 * var(--ch-type-k)) 8px minmax(0, 1fr) auto;
-    gap: 8px;
-    width: calc(100% + 24px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ch-space-1) var(--ch-space-2);
     min-height: 60px;
-    margin: 0 -12px;
-    padding: 8px 12px;
+    padding: 10px var(--ch-space-4);
     border-top: 0;
-    border-radius: var(--ch-radius-md);
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
   .ch-calm .ch-ag__row + .ch-ag__row::before {
@@ -3911,23 +3885,34 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
       box-shadow: none;
     }
   }
+  /* The time column grows with Dynamic Type, so "10:15 AM" holds one line at the largest size. */
   .ch-calm .ch-ag__t {
+    flex: 0 0 calc(62 * var(--ch-type-k));
     font-weight: 600;
     color: var(--ch-text-primary);
   }
+  /* The words keep a readable width: on a narrow phone or at enlarged text the row's tag drops under them. */
+  .ch-calm .ch-ag__dot {
+    flex: none;
+  }
+  .ch-calm .ch-ag__dot + * {
+    flex: 1 1 calc(120 * var(--ch-type-k));
+  }
+  .ch-calm .ch-ag__row > :nth-child(n + 4) {
+    margin-inline-start: auto;
+  }
+  /* A long title or a place beside a tag takes a second line; neither is cut. */
   .ch-calm .ch-ag__a,
   .ch-calm .ch-ag__b {
     display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .ch-calm .ch-ag__a {
     font-size: calc(15 * var(--ch-type-k));
     letter-spacing: var(--ch-track-15);
   }
   .ch-calm .ch-ag__now {
-    margin: 4px 0;
+    margin: var(--ch-space-1) var(--ch-space-4);
     padding: 0;
   }
   .ch-calm .ch-ag__now::before {
@@ -4075,25 +4060,33 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     }
   }
 
-  /* Agenda: each day opens on an engraved rule; its events are rows on the canvas with soft seams, their text on the
-     column's edge and their hover tint bleeding past it. */
+  /* Agenda: each day is a card, its head down the left (today's tinted green), its events as rows on soft seams. */
   .ch-cal[data-canopy] .ch-ag {
-    gap: 0;
-    padding: 4px 20px;
+    gap: var(--ch-space-4);
+    padding: var(--ch-space-3) 0 0;
   }
   .ch-cal[data-canopy] .ch-ag__day {
-    padding-bottom: 16px;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
+    grid-template-columns: 148px minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-home-paper);
+  }
+  .ch-cal[data-canopy] .ch-ag__when {
+    position: static;
+    align-self: stretch;
+    padding: var(--ch-space-4) var(--ch-space-3) var(--ch-space-4) var(--ch-space-5);
+  }
+  .ch-cal[data-canopy] .ch-ag__when b {
+    font: 600 calc(18 * var(--ch-type-k)) / calc(24 * var(--ch-type-k)) var(--ch-font-sans);
   }
   .ch-cal[data-canopy] .ch-ag__when.is-today {
-    margin: 6px 0 0 -12px;
-    padding: 6px 12px 12px;
-    box-shadow: none;
+    background: var(--ch-green-100);
   }
-  .ch-cal[data-canopy] .ch-ag__list,
-  .ch-cal[data-canopy] .ch-ag__day.is-today .ch-ag__list {
-    margin-inline: -12px;
+  .ch-cal[data-canopy] .ch-ag__list {
     padding: 0;
+    border-radius: 0;
+    background: none;
     box-shadow: none;
   }
   .ch-cal[data-canopy] .ch-ag__row {
@@ -4174,10 +4167,14 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-cal[data-canopy] .ch-cal-body[data-view='week'] > .ch-in-wrap.ch-cal-surface[data-under] {
     padding: 4px 20px;
   }
-  /* The agenda's single column: today's tint bleeds past both edges, as its rows' hover does. */
+  /* The agenda's single column: the head runs along the top of its day's card. */
   @container (max-width: 720px) {
-    .ch-cal[data-canopy] .ch-ag__when.is-today {
-      margin-right: -12px;
+    .ch-cal[data-canopy] .ch-ag__day {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .ch-cal[data-canopy] .ch-ag__when {
+      padding: var(--ch-space-3);
     }
   }
 }
@@ -4260,12 +4257,6 @@ html[data-fw-theme='dark'] .ch-mo__cell.is-sel {
 html[data-fw-theme='dark'] .ch-mo__cell.is-today.is-sel .ch-mo__n {
   box-shadow: 0 0 0 2px var(--ch-green-ring);
 }
-html[data-fw-theme='dark'] .ch-ag__when.is-today {
-  box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.18);
-}
-html[data-fw-theme='dark'] .ch-ag__day.is-today .ch-ag__list {
-  box-shadow: 0 0 0 1px rgb(107 187 140 / 0.2), var(--ch-elevation-soft);
-}
 @media (hover: hover) {
   html[data-fw-theme='dark'] .ch-ag__row:hover {
     background: var(--ch-bg-hover);
@@ -4335,11 +4326,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(201 173 116 / 0.08) 5px 6px);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  /* The phone's agenda is flush on the parchment: no today ring, no list plate, the press tint for a chosen row. */
-  html[data-fw-theme='dark'] .ch-calm .ch-ag__when.is-today,
-  html[data-fw-theme='dark'] .ch-calm .ch-ag__day.is-today .ch-ag__list {
-    box-shadow: none;
-  }
+  /* The phone's agenda: the press tint for a chosen row. */
   html[data-fw-theme='dark'] .ch-calm .ch-ag__row[data-ch-pressed],
   html[data-fw-theme='dark'] .ch-calm .ch-ag__row.is-sel {
     background-color: var(--ch-sel);
@@ -4360,12 +4347,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   html[data-fw-theme='dark'] .ch-calm-month__c i.is-major,
   html[data-fw-theme='dark'] .ch-calm-month__lg i.is-major {
     background: var(--ch-green-600);
-  }
-}
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  html[data-fw-theme='dark'] .ch-cal[data-canopy] .ch-ag__when.is-today,
-  html[data-fw-theme='dark'] .ch-cal[data-canopy] .ch-ag__day.is-today .ch-ag__list {
-    box-shadow: none;
   }
 }
 
@@ -5460,6 +5441,21 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* Event panel and small sheets */
 
 /* Editor, List and Practice hours */
+
+/* List: the pill that opens the earlier days */
+.ch-ag__earlier .ch-btn { height: max(40px, 1lh + 12px); border-radius: var(--ch-radius-full); background: var(--ch-card-bg); box-shadow: var(--ch-home-paper); }
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-ag__earlier { align-self: center; }
+  .ch-ag__earlier .ch-btn { height: max(44px, 1lh + 12px); }
+}
+/* Forced colours drop the cards' shadows and today's tint: each day keeps an edge. */
+@media (forced-colors: active) {
+  .ch-ag__day,
+  .ch-ag__earlier .ch-btn {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
 
 @media (forced-colors: active) {
   .ch-calm-dayv .ch-wks-page::before,

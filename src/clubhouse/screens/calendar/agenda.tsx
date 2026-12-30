@@ -65,7 +65,7 @@ export function AgendaView({
     <div className="ch-ag">
       {allPast && nothingAhead}
       {past.length > 0 && (
-        <div>
+        <div className="ch-ag__earlier">
           <Button data-ctl="CTL-P006-158" size="sm" variant="ghost" leftIcon={ChevronDown} aria={{ expanded: early }} onClick={() => setEarly(!early)}>
             {early ? 'Hide earlier days' : `Show ${past.length} earlier ${pluralWord(past.length, 'day')}`}
           </Button>
