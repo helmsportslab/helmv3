@@ -22,7 +22,9 @@ export function chSegFollow(well: HTMLElement | null | undefined, dir: 1 | -1, f
   if (!well || !on || !pill) return;
   const options = Array.from(well.querySelectorAll<HTMLElement>('.ch-seg__b'));
   const next = options[options.indexOf(on) + dir];
-  const shift = next && fraction > 0 ? Math.round(fraction * (next.offsetLeft - on.offsetLeft) * 10) / 10 : 0;
+  // An option on the row above or below (the switch wraps at large text) is not beside the chip: it stays home.
+  const beside = next && next.offsetTop === on.offsetTop;
+  const shift = beside && fraction > 0 ? Math.round(fraction * (next.offsetLeft - on.offsetLeft) * 10) / 10 : 0;
   pill.style.transition = animate && !shift ? `translate ${CH_THUMB.ms}ms ${CH_EASE_IOS_CSS}` : '';
   pill.style.translate = shift ? `${shift}px` : '';
   if (shift) carried.set(well, shift);
@@ -136,11 +138,14 @@ export function Segmented<V extends string>({
   // GES-12: the chosen plate can be dragged. A finger that lands on it and slides picks each option it passes, with the
   // selection haptic per stop (pick), as iOS's segmented control does; the plate glides on the same thumb tween.
   const dragging = useRef<number | null>(null);
-  const optionAt = (x: number): number => refs.current.findIndex((b) => {
-    if (!b || b.disabled) return false;
-    const r = b.getBoundingClientRect();
-    return x >= r.left && x < r.right;
-  });
+  // The option at the finger. The row comes first, since options wrap at large text: the row nearest the finger, so one that
+  // drifts above or below the control still picks, as iOS's does. On one row only the place across counts.
+  const optionAt = (x: number, y: number): number => {
+    const boxes = refs.current.map((b) => b?.getBoundingClientRect() ?? null);
+    const off = (r: DOMRect) => Math.max(r.top - y, y - r.bottom, 0);
+    const nearest = Math.min(...boxes.flatMap((r) => (r ? [off(r)] : [])));
+    return boxes.findIndex((r, i) => !!r && !refs.current[i]?.disabled && off(r) <= nearest + 1 && x >= r.left && x < r.right);
+  };
   const onDragStart = (e: PointerEvent) => {
     // A tap or a drag on the well picks with the selection tick: it wakes as the finger lands.
     if (e.button === 0) hapticPrepare('select');
@@ -151,7 +156,7 @@ export function Segmented<V extends string>({
   };
   const onDragMove = (e: PointerEvent) => {
     if (dragging.current !== e.pointerId) return;
-    const n = optionAt(e.clientX);
+    const n = optionAt(e.clientX, e.clientY);
     const o = n >= 0 ? options[n] : undefined;
     if (o && !o.disabled) pick(o.value);
   };
