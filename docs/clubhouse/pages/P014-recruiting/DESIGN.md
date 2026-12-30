@@ -121,8 +121,8 @@ fails. Every other tap is silent.
 The header holds the title, one line ("Prospects you're following, from first
 look to commitment."; "Only coaches see this page" moved to the first-run empty
 state, finding #6), the recruiting calendar line (CH-14808, below) and Add
-prospect. Under it the pipeline: four stages joined by a line, each a dot with
-its name and count (the "% of list" line is gone, finding #4); with next steps
+prospect. Under it the pipeline: four stages in columns with a hairline between,
+each a coin with its count and its name (the "% of list" line is gone, finding #4); with next steps
 the head adds "1 visit this month · 1 decision due". Below, two columns: the list
 (a search box, placeholder "Search prospects", and a sort above a table of
 Prospect with its monogram, Class, Hometown, Stage, Next step when the columns
@@ -167,17 +167,16 @@ sheets that drag to dismiss; the sort is a menu. The tab bar stays (since
 2026-10-13 the section strip).
 
 Its look is the Coach Home "Mobile clubhouse pass" board (owner, 2026-10-08:
-round 3, "fewer containers, one feature card"): the page opens on the engraved
-double rule with Recruiting in the bold condensed sans; the compact timeline
-sits between two hairlines; the prospects are rows on seams on the parchment.
+round 3), moved to the shared Clubhouse look on 2026-12-30: the page opens on
+the large title; the calendar, the compact timeline and the list are each a card,
+and the prospects are rows on seams inside theirs.
 A prospect's Stage is a full-width row (the most-changed control) with Email
 and Call as two smaller keys under it (finding #8, 2026-10-08); its parts open
 under the double rule, and a part with nothing yet is one row on a seam. The
 calendar line sits under the large title; a due next step is a small ruled plate
 under a row's class and town. The compact timeline's connectors run coin edge to
 coin edge (finding #9).
-No green feature card (nothing on the list outranks the rest), no white cards,
-no serif; the sheets keep their grouped forms.
+No green feature card (nothing on the list outranks the rest) and no serif; the sheets keep their grouped forms.
 
 ## Accessibility
 
@@ -253,8 +252,8 @@ the owner (proposed, not recorded in PROGRESS.md by this session):
    Upload button stays, as the keyboard path and the phone's only one; the phone has no drop and no hint.
 7. **Pronouns.** The boards' sample copy says "him" and "his". The page cannot know a prospect's pronouns, so its copy
    says "them" and "their".
-8. **A remembered filter.** The stage filter and the sort are kept per browser (`localStorage`), as on the current
-   page; the owner may prefer the page to always open unfiltered.
+8. **A remembered filter.** The search and the stage filter are kept for this visit, per team; the sort is kept per
+   browser (`localStorage`).
 
 ## Explicit non-goals
 
