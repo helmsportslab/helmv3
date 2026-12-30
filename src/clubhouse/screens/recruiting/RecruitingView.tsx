@@ -1,7 +1,6 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
@@ -85,7 +84,6 @@ export function RecruitingView({
   /** REC-C3: the prospect a link names (`?prospect=`, from Calendar and Home), open as the page arrives. */
   linked?: string | null;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const phone = useChPhone();
 
@@ -423,7 +421,6 @@ export function RecruitingView({
       reach: (p, how) => setReached({ id: p.id, how }),
     },
     // CH-14911: Try again asks the server for the list again.
-    tryAgain: () => router.refresh(),
     error: data.error,
     initialUpload: initial?.upload,
   };
@@ -462,6 +459,7 @@ export function RecruitingView({
           open={!!asking}
           onClose={() => !del.pending && setAsking(null)}
           width={460}
+          head="large"
           icon={Trash2}
           code="CH-14501"
           title={asking ? `Delete ${asking.name}?` : 'Delete prospect?'}

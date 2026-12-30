@@ -1,33 +1,14 @@
-/* Recruiting (P014). Boards: design/handoff/recruiting (Main, AddProspect, Empty, NoMatch, LoadFailed and the Phone* boards). */
+/* Recruiting (P014), in coach Home's look (30 Dec 2026): white cards on the page, corner 16, one card shadow. The desk is the
+   head, the pipeline card, and one sheet that holds the list and the open prospect; the phone is a column of cards. */
 
+/* One wide column; its own sheet sets the gaps between cards (16 on the desk, 12 on the phone). */
 .ch-rec {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
   max-width: var(--ch-measure-wide);
   margin: 0 auto;
   padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) 80px;
-}
-.ch-rec-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-}
-.ch-rec-head > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ch-rec-head h1 {
-  font: 400 calc(52 * var(--ch-type-k))/1.02 var(--ch-font-serif);
-  letter-spacing: -0.01em;
-}
-.ch-rec-head p {
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
 }
 /* No team (CH-14306): the page state alone, in the page's frame. Not .ch-rec, which is hidden under 820px until the phone view takes over. */
 .ch-rec-none {
@@ -36,116 +17,105 @@
   padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) 80px;
 }
 
-/* ── Pipeline: the four stages on one line, each a filter ─────────────────── */
-.ch-rec-pipe {
+/* ── The recruiting calendar (C2): the period, then its rule on a quieter line under it (L-079) ───────────── */
+.ch-rec-cal {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px 24px 20px;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rec-pipe__head {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  min-height: 28px;
-}
-.ch-rec-pipe__sum {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.ch-rec-pipe__sum b {
+  gap: 4px 8px;
+  margin: 0;
   font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-600);
-}
-.ch-rec-pipe__sum span {
-  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  font-variant-numeric: tabular-nums;
+  color: var(--ch-text-secondary);
+}
+.ch-rec-cal__t {
+  min-width: 0;
+  text-wrap: pretty;
+}
+.ch-rec-cal__more {
+  display: block;
+  font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
 }
-.ch-rec-pipe__all {
+.ch-rec-cal__pick {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 32px;
-  padding: 0 8px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0 6px;
   border: 0;
-  border-radius: var(--ch-radius-sm);
+  border-radius: var(--ch-radius-md);
   background: none;
-  font: var(--ch-type-footnote);
+  font: var(--ch-type-detail);
   line-height: var(--ch-lead-tight);
   color: var(--ch-green-600);
   cursor: pointer;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
 }
 @media (hover: hover) {
-  .ch-rec-pipe__all:hover {
-    background: var(--ch-green-50);
+  .ch-rec-cal__pick:hover {
+    background: var(--ch-bg-hover);
   }
 }
+.ch-rec-cal__pick[data-ch-pressed] {
+  background-color: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-rec-cal__pick:active {
+    background-color: var(--ch-sel);
+  }
+}
+.ch-rec-cal__pick:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* ── Pipeline: the four stages, each a filter ─────────────────────────────── */
 .ch-rec-pipe__line {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-/* The line between two stages deepens as the prospect gets closer. */
-.ch-rec-pipe__seg {
-  position: absolute;
-  top: 27px;
-  width: calc(25% - 64px);
-  height: 3px;
-  border-radius: var(--ch-radius-full);
-}
-.ch-rec-pipe__seg.is-1 {
-  left: calc(12.5% + 32px);
-  background: var(--ch-ivory-300);
-}
-.ch-rec-pipe__seg.is-2 {
-  left: calc(37.5% + 32px);
-  /* L-079: one quiet connector between every pair of stages. A line that darkened toward Committed drew its boldest
-     stroke into a stage that may hold no one; the stages' own coins carry the progression. */
-  background: var(--ch-ivory-300);
-}
-.ch-rec-pipe__seg.is-3 {
-  left: calc(62.5% + 32px);
-  background: var(--ch-ivory-300);
+  gap: 8px;
+  margin-inline: -12px;
 }
 .ch-rec-pipe__stage {
   position: relative;
-  z-index: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 76px;
   margin: 0;
-  padding: 0 8px 4px;
+  padding: 12px;
   border: 0;
+  border-radius: var(--ch-radius-md);
   background: none;
   font: inherit;
   color: inherit;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-rec-pipe__stage:disabled {
   cursor: default;
 }
+.ch-rec-pipe__stage:focus-visible {
+  outline-offset: -2px;
+}
+/* A coin per stage, deeper as a prospect gets closer; the count inside it. */
 .ch-rec-pipe__dot {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  font: 600 22px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
   --ch-rec-ring: var(--ch-ivory-400);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   background: var(--ch-ivory-25);
-  color: var(--ch-text-primary);
   box-shadow: 0 0 0 2px var(--ch-rec-ring);
-  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
 }
 .ch-rec-pipe__stage.is-recruiting > .ch-rec-pipe__dot {
   --ch-rec-ring: color-mix(in oklab, var(--ch-green-400) 60%, var(--ch-ivory-25));
@@ -162,24 +132,24 @@
   background: var(--ch-green-800);
   color: var(--ch-hero-mint);
 }
-.ch-rec-pipe__stage.is-watched:disabled .ch-rec-pipe__dot,
-.ch-rec-pipe__stage.is-recruiting:disabled .ch-rec-pipe__dot,
-.ch-rec-pipe__stage.is-offered:disabled .ch-rec-pipe__dot {
+/* W41 (12 Nov): a stage's tone is earned by the people in it, so a stage at 0 draws the quiet coin, whatever the stage. */
+.ch-rec-pipe__stage.is-zero > .ch-rec-pipe__dot {
+  --ch-rec-ring: var(--ch-ivory-400);
+  background: var(--ch-ivory-25);
   color: var(--ch-ink-500);
 }
-@media (hover: hover) {
-  .ch-rec-pipe__stage:not(:disabled):hover .ch-rec-pipe__dot {
-    transform: translateY(-1px);
-  }
-}
-/* Pressed: the stage the list is showing. A second ring, so it is seen without colour. */
-.ch-rec-pipe__stage[aria-pressed='true'] .ch-rec-pipe__dot {
-  box-shadow: 0 0 0 2px var(--ch-rec-ring), 0 0 0 6px rgb(21 90 57 / 0.16);
+/* The stage the list is showing: its coin turns brass inside a forest ring that stands off it, so it is seen by shape as
+   well as by colour. */
+.ch-rec-pipe__stage[aria-pressed='true'] > .ch-rec-pipe__dot {
+  background: var(--ch-band-accent);
+  box-shadow: 0 0 0 2px var(--ch-card-bg), 0 0 0 4px var(--ch-accent-ink);
+  color: var(--ch-on-brass-ink);
 }
 .ch-rec-pipe__txt {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 .ch-rec-pipe__txt b {
   font: var(--ch-type-subhead);
@@ -193,68 +163,68 @@
   color: var(--ch-text-tertiary);
 }
 
-/* ── The list and its panel ───────────────────────────────────────────────── */
+/* ── The list and the open prospect, on one sheet ─────────────────────────── */
+/* Side by side while the list keeps 400 of type beside the panel; at a large text size the panel goes under it. */
 .ch-rec-body {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 16px;
+  gap: 24px;
   min-width: 0;
+  padding: 16px 20px 12px;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-rec-list {
-  flex: 1 1 auto;
+  flex: 999 1 calc(400 * var(--ch-type-k));
   min-width: 0;
-  overflow: hidden;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
-  box-shadow: var(--ch-elevation-card);
   container-type: inline-size;
   container-name: ch-rec-list;
 }
 .ch-rec-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 16px 16px;
-  box-shadow: 0 1px 0 var(--ch-border-hairline);
+  padding-bottom: 16px;
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
 }
 .ch-rec-search {
-  flex: 1 1 auto;
+  flex: 1 1 calc(180 * var(--ch-type-k));
   min-width: 0;
 }
 .ch-rec-tb {
-  width: 100%;
   border-collapse: collapse;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
 }
+/* As wide as the sheet's column, with no pull past its sides (REC-C8). */
+.ch-rec[data-canopy] .ch-rec-tb {
+  width: 100%;
+  margin-inline: 0;
+}
 .ch-rec-tb th[scope='col'] {
-  padding: 8px 12px;
+  padding: 12px 12px 8px;
   font: var(--ch-type-caption);
   text-align: left;
   color: var(--ch-text-tertiary);
 }
-.ch-rec-tb th[scope='col']:first-child {
-  padding-left: 20px;
-}
 .ch-rec-tb tbody tr {
   height: 56px;
-  box-shadow: 0 -1px 0 var(--ch-border-hairline);
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-rec-tb tbody tr:first-child {
+/* Safari draws no shadow on a table row, so the seams are on the cells. */
+.ch-rec-tb tbody tr > * {
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
+}
+/* No seam runs along the open row's own edge. */
+.ch-rec-tb tbody tr.is-on > *,
+.ch-rec-tb tbody tr.is-on + tr > * {
   box-shadow: none;
-}
-@media (hover: hover) {
-  .ch-rec-tb tbody tr:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-rec-tb tbody tr.is-on {
-  background: var(--ch-bg-selected);
 }
 .ch-rec-tb th[scope='row'] {
   position: relative;
-  padding: 0 16px 0 20px;
+  padding: 0 12px;
   font-weight: 500;
   text-align: left;
 }
@@ -264,9 +234,20 @@
 .ch-rec-tb td.is-town {
   color: var(--ch-text-secondary);
 }
+.ch-rec-tb th.is-when,
 .ch-rec-tb .is-when {
-  padding-right: 20px;
   text-align: right;
+  white-space: nowrap;
+  color: var(--ch-text-tertiary);
+}
+.ch-rec-tb .is-next {
+  text-wrap: balance;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-rec-tb th.is-next {
+  font: var(--ch-type-caption);
   color: var(--ch-text-tertiary);
 }
 .ch-rec-tb__name {
@@ -291,9 +272,55 @@
   inset: 0 auto 0 0;
   width: 100cqi;
 }
+.ch-rec-tb__name:focus-visible {
+  outline: none;
+}
+.ch-rec-tb__name:focus-visible::after {
+  border-radius: var(--ch-radius-md);
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* A row's hover and open tint are drawn once, as one box behind the row's cells (the click target above them stays
+   clear): Safari paints a row's own background cell by cell, which leaves hairline gaps at fractional widths. */
+.ch-rec[data-canopy] .ch-rec-tb__name::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 100cqi;
+  border-radius: var(--ch-radius-md);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+  content: '';
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .ch-rec[data-canopy] .ch-rec-tb tbody tr:hover .ch-rec-tb__name::before {
+    background: var(--ch-bg-hover);
+    transition-duration: 0s;
+  }
+}
+/* The open prospect's row: the chosen tint inside a forest edge heavy enough to find at a glance. */
+.ch-rec[data-canopy] .ch-rec-tb tbody tr.is-on .ch-rec-tb__name::before {
+  background: var(--ch-bg-selected);
+  box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
+}
+/* A press deepens the row's tint over the press beat (the shell's CH-1606: a row never scales). */
+.ch-rec[data-canopy] .ch-rec-tb tbody tr .ch-rec-tb__name[data-ch-pressed]::before {
+  background: var(--ch-sel);
+  transition-duration: var(--ch-dur-press);
+}
+@media (hover: hover) {
+  .ch-rec[data-canopy] .ch-rec-tb tbody tr .ch-rec-tb__name:active::before {
+    background: var(--ch-sel);
+    transition-duration: var(--ch-dur-press);
+  }
+}
 .ch-rec-tb__name b {
   display: block;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ch-rec-tb tr.is-on .ch-rec-tb__name b {
+  font-weight: var(--ch-fw-600);
 }
 .ch-rec-tb__sub {
   display: none;
@@ -301,31 +328,53 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
-/* The list is narrower than the table needs once the panel is open: class and hometown move under the name, then the date goes. */
+/* The plate under a name, drawn only while sorted by next step, shows only once the Next step column is gone. */
+.ch-rec-tb__name .ch-rec-plate {
+  display: none;
+}
+/* The list is narrower than the table needs once the panel is open: hometown moves under the name, then class. */
 @container ch-rec-list (max-width: 660px) {
-  .ch-rec-tb .is-class,
   .ch-rec-tb .is-town {
+    display: none;
+  }
+}
+@container ch-rec-list (max-width: 620px) {
+  .ch-rec-tb .is-class {
     display: none;
   }
   .ch-rec-tb__sub {
     display: block;
   }
-}
-/* Narrower than a search and the sort sit side by side: the sort goes under the search. */
-@container ch-rec-list (max-width: 620px) {
-  .ch-rec-bar {
-    flex-wrap: wrap;
-  }
+  /* Narrower than a search and the sort sit side by side: the sort goes under the search. */
   .ch-rec-search {
     flex-basis: 100%;
   }
 }
-@container ch-rec-list (max-width: 500px) {
-  .ch-rec-tb .is-when {
+/* With the next step column, the list makes room for it first: class and hometown move under the name sooner. */
+@container ch-rec-list (max-width: 820px) {
+  .ch-rec-tb:has(th.is-next) .is-class,
+  .ch-rec-tb:has(th.is-next) .is-town {
     display: none;
   }
+  .ch-rec-tb:has(th.is-next) .ch-rec-tb__sub {
+    display: block;
+  }
 }
-/* ── Avatar and stage chip ────────────────────────────────────────────────── */
+@container ch-rec-list (max-width: 500px) {
+  .ch-rec-tb .is-when,
+  .ch-rec-tb .is-next {
+    display: none;
+  }
+  .ch-rec-tb__name .ch-rec-plate {
+    display: flex;
+    width: fit-content;
+  }
+  .ch-rec-tb__name:has(.ch-rec-plate) {
+    padding-block: 8px;
+  }
+}
+
+/* ── Avatar, stage chip, the next step ────────────────────────────────────── */
 .ch-rec-av {
   display: grid;
   flex: none;
@@ -341,20 +390,22 @@
   background: var(--ch-green-800);
   color: var(--ch-hero-mint);
 }
+/* The committed coin's gilt rim (B1), set off from the coin by the surface's own colour. */
+.ch-rec-av.is-gilt {
+  box-shadow: 0 0 0 2px var(--ch-bg-surface), 0 0 0 3.5px var(--ch-champagne-500);
+  /* motion audit F6: no paint-property transition */
+}
 .ch-rec-chip {
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 24px;
+  min-height: 24px;
   padding: 0 8px;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   line-height: var(--ch-lead-tight);
   white-space: nowrap;
-}
-.ch-rec-chip.is-lg {
-  font-size: calc(13 * var(--ch-type-k));
 }
 .ch-rec-chip.is-watched {
   background: var(--ch-ivory-150);
@@ -364,47 +415,86 @@
   background: var(--ch-green-50);
   color: var(--ch-green-600);
 }
+/* Offered carries an edge: its fill is the chosen row's tint, and the edge keeps it a chip there. */
 .ch-rec-chip.is-offered {
   background: var(--ch-green-100);
+  box-shadow: inset 0 0 0 1px var(--ch-green-400);
   color: var(--ch-forest-800);
 }
 .ch-rec-chip.is-committed {
   background: var(--ch-green-800);
   color: var(--ch-hero-mint);
 }
+/* C1: a due step is a small dated plate on its row, ruled, not filled. */
+.ch-rec-plate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0 4px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 24px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: var(--ch-radius-sm);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+  overflow-wrap: anywhere;
+}
+/* A step whose day has passed: "Overdue:" first, in warning ink and rule, as Team Hub marks an overdue task (red is kept
+   for under par). */
+.ch-rec-plate.is-late {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-warning-600) 45%, transparent);
+}
+.ch-rec-late {
+  font-weight: var(--ch-fw-600);
+  white-space: nowrap;
+}
+.ch-rec-tb .is-next.is-late,
+.ch-rec-next.is-late > svg,
+.ch-rec-next.is-late .ch-rec-row__v {
+  color: var(--ch-warning-600);
+}
+/* A step with no day, or one further off: its words alone, so the ruled plate still means "soon" (REC-C6). */
+.ch-rec-plate.is-quiet {
+  min-height: 0;
+  padding: 0;
+  box-shadow: none;
+}
 
-/* ── The open prospect ────────────────────────────────────────────────────── */
+/* ── The open prospect on the desk ────────────────────────────────────────── */
 .ch-rec-panel {
   position: sticky;
   top: 8px;
   display: flex;
-  flex: none;
+  flex: 1 0 420px;
   flex-direction: column;
-  width: 420px;
+  box-sizing: border-box;
+  min-width: 0;
   max-height: calc(100dvh - var(--ch-topbar-h) - 24px);
-  overflow: hidden;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
-  box-shadow: var(--ch-elevation-card);
+  padding: 8px 0 0 24px;
+  box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule);
 }
 .ch-rec-panel__top {
   display: flex;
   flex: none;
   flex-direction: column;
   gap: 16px;
-  padding: 24px 24px 16px;
-  box-shadow: 0 1px 0 var(--ch-border-hairline);
+  padding-bottom: 16px;
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
 }
 .ch-rec-panel__who {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
 }
 .ch-rec-panel__id {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 .ch-rec-panel__id h2 {
@@ -423,89 +513,77 @@
 }
 .ch-rec-stage .ch-seg__b {
   justify-content: center;
+  padding: 0 4px;
 }
+/* 4px of room inside the scroller so a focus ring at the column's edge isn't clipped. */
 .ch-rec-panel__body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   min-height: 0;
-  padding: 16px 24px;
+  margin-inline: -4px;
+  padding: 20px 4px;
   overflow: auto;
   overscroll-behavior: contain;
 }
 .ch-rec-panel__foot {
-  display: flex;
   flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 24px 16px;
-  box-shadow: 0 -1px 0 var(--ch-border-hairline);
+  padding-top: 12px;
+  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
 }
 .ch-rec-meta {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
-.ch-rec-danger {
-  height: 36px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: none;
-  font: var(--ch-type-detail);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-danger-600);
-  cursor: pointer;
+/* B1: under a committed prospect's stage, a 1px gilt rule, there at once (content never moves on its own,
+   MOTION-AND-VISUAL 3.1, 3.12). Waiting (the phone's sheet still open), it is not shown yet. */
+.ch-rec-commit {
+  display: block;
+  height: 1px;
+  margin-top: 8px;
+  background: var(--ch-champagne-500);
 }
-@media (hover: hover) {
-  .ch-rec-danger:hover {
-    background: var(--ch-danger-100);
-  }
-}
-.ch-rec-danger.is-block {
-  width: 100%;
-  height: 52px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-ivory-25);
-  font-size: calc(16 * var(--ch-type-k));
-  box-shadow: var(--ch-elevation-card);
+.ch-rec-commit.is-waiting {
+  clip-path: inset(0 100% 0 0);
 }
 /* Wide enough for both columns only above this; below it the panel goes under the list. */
 @container (max-width: 1000px) {
   .ch-rec-panel {
-    width: 360px;
+    flex-basis: 360px;
   }
 }
 @container (max-width: 860px) {
   .ch-rec-body {
-    flex-direction: column;
+    flex-flow: column;
     align-items: stretch;
+  }
+  .ch-rec-list,
+  .ch-rec-panel {
+    flex: none;
   }
   .ch-rec-panel {
     position: static;
-    width: auto;
     max-height: none;
-  }
-}
-@container (max-width: 640px) {
-  .ch-rec {
-    padding: 24px 16px 60px;
+    padding: 20px 0 0;
+    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
   }
 }
 
-/* The parts of a prospect: contact, notes, documents */
+/* ── The parts of a prospect: contact, next step, notes, documents ────────── */
 .ch-rec-sec {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 .ch-rec-sec h2,
 .ch-rec-sec h3 {
-  font: var(--ch-type-footnote);
+  font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-text-tertiary);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
 .ch-rec-sec__head {
   display: flex;
@@ -518,6 +596,7 @@
   align-items: center;
   gap: 6px;
   height: 32px;
+  margin-right: -8px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -532,25 +611,42 @@
     background: var(--ch-green-50);
   }
 }
-.ch-rec-rows {
-  overflow: hidden;
-  border-radius: var(--ch-radius-lg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+/* Rows on seams; the tint of a row reaches 8px past its words. */
+.ch-rec-rows,
+.ch-rec-docs {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
 }
 .ch-rec-row {
   display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
   min-height: 48px;
-  padding: 0 16px;
+  padding: 6px 8px;
+  border-radius: var(--ch-radius-md);
   color: inherit;
   text-decoration: none;
 }
-.ch-rec-row + .ch-rec-row {
-  box-shadow: 0 -1px 0 var(--ch-border-hairline);
+.ch-rec-row,
+.ch-rec-doc {
+  position: relative;
+}
+.ch-rec-row + .ch-rec-row::before,
+.ch-rec-doc + .ch-rec-doc::before {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  left: 8px;
+  height: var(--ch-hairline-w);
+  background: var(--ch-ledger-rule-soft);
+  content: '';
+  pointer-events: none;
 }
 @media (hover: hover) {
-  .ch-rec-row:hover {
+  .ch-rec-row:hover,
+  .ch-rec-doc__open:hover {
     background: var(--ch-bg-hover);
   }
 }
@@ -571,22 +667,42 @@
   line-height: var(--ch-lead-tight);
   color: var(--ch-green-600);
 }
-.ch-rec-notes {
-  padding: 12px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-ivory-100);
-  font: var(--ch-type-detail);
+.ch-rec-next {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ch-rec-next.is-static {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 8px;
+  cursor: default;
+}
+.ch-rec-next.is-static svg {
+  flex: none;
+  color: var(--ch-green-600);
+}
+.ch-rec-next:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* A Division I note under Email and Call: never a warning colour, the coach decides. */
+.ch-rec-hint {
+  margin: 0;
+  font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-rec-notes {
+  font: var(--ch-type-body);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-.ch-rec-docs {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  border-radius: var(--ch-radius-lg);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
 }
 .ch-rec-doc {
   display: flex;
@@ -594,12 +710,9 @@
   gap: 4px;
   min-height: 50px;
 }
-.ch-rec-doc + .ch-rec-doc {
-  box-shadow: 0 -1px 0 var(--ch-border-hairline);
-}
 .ch-rec-docs.is-loading .ch-rec-doc {
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 8px;
 }
 .ch-rec-doc__open {
   display: flex;
@@ -608,18 +721,14 @@
   gap: 12px;
   min-width: 0;
   min-height: 50px;
-  padding: 0 4px 0 16px;
+  padding: 6px 4px 6px 8px;
   border: 0;
+  border-radius: var(--ch-radius-md);
   background: none;
   font: inherit;
   color: inherit;
   text-align: left;
   cursor: pointer;
-}
-@media (hover: hover) {
-  .ch-rec-doc__open:hover {
-    background: var(--ch-bg-hover);
-  }
 }
 .ch-rec-doc__t {
   flex: 1;
@@ -642,7 +751,6 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  margin-right: 6px;
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -657,18 +765,10 @@
   }
 }
 /* Inset: the panel's scroller clips a ring drawn outside a row at its edge (as .ch-lgr__row in ui.css). */
-.ch-rec-panel__body :is(.ch-rec-row, .ch-rec-link, .ch-rec-doc__x):focus-visible {
+.ch-rec-panel__body :is(.ch-rec-row, .ch-rec-link, .ch-rec-doc__open, .ch-rec-doc__x):focus-visible {
   outline-offset: -2px;
 }
-.ch-rec-note {
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
-}
 /* The file drop (desktop): the section shows where a file will land while one is over it (CH-14111). */
-.ch-rec-sec {
-  position: relative;
-}
 .ch-rec-drop {
   position: absolute;
   inset: -6px;
@@ -707,14 +807,11 @@
   transform: translateX(-100%);
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);
 }
+/* A part with nothing in it yet: its glyph, what is missing, and the one way to add it. */
 .ch-rec-empty {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-ivory-25);
-  box-shadow: var(--ch-elevation-card);
 }
 .ch-rec-empty__ic {
   display: grid;
@@ -734,7 +831,7 @@
   min-width: 0;
 }
 .ch-rec-empty__t b {
-  font: var(--ch-type-detail);
+  font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
 }
 .ch-rec-empty__t span {
@@ -745,6 +842,7 @@
 .ch-rec-empty__a {
   flex: none;
   min-height: 32px;
+  margin-right: -8px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -759,17 +857,58 @@
     background: var(--ch-green-50);
   }
 }
+/* W42 (12 Nov): in the desk's pane, under its heading, an empty part is one line, so the pane reads as a form waiting to
+   be filled; the longer line describes the Add for a screen reader (aria-describedby). W19 B: glyph first, in the
+   section's small tinted tile. */
+.ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__ic {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__t b {
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__t span {
+  display: none;
+}
+/* A quiet line under the documents, and the box a new note is typed in (REC-C4), on the notes' own width. */
+.ch-rec-note {
+  display: grid;
+  gap: 8px;
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-tertiary);
+}
+.ch-rec-note__who {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-rec-note__who.is-full {
+  color: var(--ch-warning-600);
+}
+.ch-rec-note__do {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ch-rec-log {
+  width: fit-content;
+}
 
 /* ── The add and edit form ────────────────────────────────────────────────── */
-.ch-rec-form {
+.ch-rec-form,
+.ch-rec-up {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-.ch-rec-form__grid {
+.ch-rec-form__grid,
+.ch-rec-form > .ch-rec-form__next {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 16px;
+  gap: 16px;
 }
 .ch-rec-form__grp {
   display: contents;
@@ -785,37 +924,97 @@
   flex-direction: column;
   gap: 6px;
 }
-.ch-rec-up {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* P014 finding #2: the Add form's stage options fill their track instead of ending short of it. */
+.ch-rec-field .ch-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ch-rec-field .ch-seg__b {
+  justify-content: center;
+  /* "Committed" is 70px of 13px type: the control's 16px sides left it 52px at 390 and it ran past the well. */
+  padding: 0 4px;
+}
+.ch-rec-danger {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
+  box-shadow: inset 0 0 0 1px var(--ch-card-ring);
+  font: var(--ch-type-callout);
+  color: var(--ch-danger-600);
+  cursor: pointer;
 }
 
-/* ── Phone (owner boards Phone*; spec docs/clubhouse/phone/recruiting.md). RecruitingPhone renders only under 820px (useChPhone); the rules sit under the same query. ── */
+/* ── The desk ─────────────────────────────────────────────────────────────── */
+/* The shell sets every line in a framed head as the page's sentence; the calendar stays the quieter one under it. Its two
+   lines are held while it loads, so nothing under it moves. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-rec[data-canopy] .ch-rec-head .ch-rec-cal {
+    max-width: none;
+    min-height: calc(38 * var(--ch-type-k));
+    margin-top: 4px;
+    font: var(--ch-type-detail);
+    font-weight: var(--ch-fw-400);
+    color: var(--ch-text-secondary);
+  }
+  /* Four columns: the hairline between two stages, gone on either side of the one being shown. */
+  .ch-rec-pipe__stage + .ch-rec-pipe__stage::before {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: -4px;
+    width: var(--ch-hairline-w);
+    background: var(--ch-ledger-rule);
+    content: '';
+  }
+  .ch-rec-pipe__stage[aria-pressed='true']::before,
+  .ch-rec-pipe__stage[aria-pressed='true'] + .ch-rec-pipe__stage::before {
+    content: none;
+  }
+  @media (hover: hover) {
+    .ch-rec-pipe__stage:not(:disabled):hover {
+      background: var(--ch-bg-hover);
+      transition-duration: 0s;
+    }
+  }
+  .ch-rec-pipe__stage[data-ch-pressed]:not(:disabled) {
+    background: var(--ch-sel);
+    transition-duration: var(--ch-dur-press);
+  }
+  @media (hover: hover) {
+    .ch-rec-pipe__stage:active:not(:disabled) {
+      background: var(--ch-sel);
+      transition-duration: var(--ch-dur-press);
+    }
+  }
+  .ch-rec-pipe .ch-rec-pipe__stage[aria-pressed='true'] {
+    background: var(--ch-bg-selected);
+    box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
+  }
+  /* Too narrow for a coin and its words side by side: the words go under the coin, so no blurb breaks. */
+  @container (max-width: 960px) {
+    .ch-rec-pipe__stage {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+  }
+}
+
+/* ── Loading (CH-14401): the desk's frame and the phone's, switched here since the page is drawn on the server ─ */
 .ch-rec-skel-desk {
   display: contents;
 }
 .ch-recm-skel {
   display: none;
 }
-.ch-rec-skel-pipe {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.ch-rec-skel-seg {
+  flex: none;
 }
-.ch-rec-skel-pipe__s {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.ch-rec-skel-row {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  height: 56px;
-  padding: 0 20px;
-  box-shadow: 0 -1px 0 var(--ch-border-hairline);
-}
+
+/* ── Phone (owner boards Phone*; spec docs/clubhouse/phone/recruiting.md). RecruitingPhone renders only under 820px (useChPhone); the rules sit under the same query. ── */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   /* The server renders desktop. On a phone it stays hidden until the phone view takes over at hydration. */
   .ch-rec:not([aria-busy='true']) {
@@ -828,48 +1027,6 @@
   .ch-rec-skel-desk {
     display: none;
   }
-  .ch-recm-skel {
-    display: flex;
-  }
-  .ch-rec-pipe.is-compact.ch-recm-skel__pipe {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .ch-recm-skel__stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    min-height: 64px;
-  }
-  .ch-recm-skel__list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .ch-recm-skel__list > .ch-recm-count {
-    min-height: 44px;
-  }
-  .ch-recm-row__go {
-    flex: none;
-    margin-left: -8px;
-    color: var(--ch-ink-500);
-  }
-  .ch-recm-row--static {
-    cursor: default;
-  }
-  .ch-recm-row.ch-recm-row--static[data-ch-pressed] {
-    background: none;
-  }
-  @media (hover: hover) {
-    .ch-recm-row.ch-recm-row--static:active {
-      background: none;
-    }
-  }
-
-  /* The Mobile clubhouse pass (owner, 2026-10-08; the Coach Home board carried to every phone screen): the page opens on
-     the engraved double rule and the bold sans title, the timeline sits between two hairlines, and the prospects are
-     rows on seams on the parchment. No green feature card here: nothing on this list outranks the rest. */
   .ch-recm {
     display: flex;
     flex-direction: column;
@@ -879,82 +1036,74 @@
   .ch-recm-page {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
-  /* The list's swap (CH-14603) keeps the page's rhythm between the count and the list. */
-  .ch-recm-page > .ch-swap .ch-swap__body {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  /* The large title (.ch-large-title, shell.css) opens the page, 8px in, with no rule above it (ui.css .ch-intro; owner,
-     11 Nov 2026: the double rule there only drew a line under the bar). */
   .ch-recm-title {
     padding-top: 8px;
   }
-  /* The kit's field (its material kept), 36px drawn and 44px to the finger: the label's reach focuses the input, while
-     the input and its clear key sit above it and take their own taps. */
-  .ch-recm-search {
-    position: relative;
+
+  /* The calendar on its card (owner, 9 Dec 2026, readable first). It holds the room of its usual three lines, loading or
+     not, so the search under it stays where it is. */
+  .ch-rec-cal.is-phone {
+    box-sizing: border-box;
+    align-content: center;
+    min-height: calc(20 * var(--ch-type-k) + 38 * var(--ch-type-k-read) + 24px);
+    padding: 12px 16px;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
-  .ch-recm-search::after {
-    position: absolute;
-    inset: -4px 0;
-    content: '';
-  }
-  .ch-recm-search input {
-    position: relative;
-    z-index: 1;
-    font-size: max(16px, calc(16 * var(--ch-type-k)));
-  }
-  .ch-recm-search .ch-search__x {
-    position: relative;
-    z-index: 1;
+  .ch-rec-cal.is-phone .ch-rec-cal__pick {
+    min-height: 44px;
+    margin-left: -6px;
   }
 
-  /* The compact timeline: between two hairlines, as the board's figures, with no box around it. */
+  /* The pipeline: four coins on one line, coin edge to coin edge (P014 finding #9). */
   .ch-rec-pipe.is-compact {
+    padding: 8px 4px;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
+  }
+  .ch-rec-pipe.is-compact .ch-rec-pipe__line {
+    grid-template-columns: repeat(auto-fit, minmax(calc(68 * var(--ch-type-k)), 1fr));
     gap: 0;
-    padding: 16px 0 12px;
-    border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-    border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+    margin: 0;
   }
-  /* Coin edge to coin edge (P014 finding #9): the 40px coins' radius, so no connector floats short of its coins. */
-  .ch-rec-pipe.is-compact .ch-rec-pipe__seg {
-    top: 19px;
-    width: calc(25% - 40px);
+  /* From the coin before to this one. At a text size that sets the stages two by two (stages over 130px) there is none. */
+  .ch-rec-pipe.is-compact .ch-rec-pipe__stage + .ch-rec-pipe__stage::before {
+    position: absolute;
+    top: 27px;
+    left: calc(-50% + 26px);
+    width: min(100% - 52px, (130px - 100%) * 999);
     height: 2px;
-  }
-  .ch-rec-pipe.is-compact .ch-rec-pipe__seg.is-1 {
-    left: calc(12.5% + 20px);
-  }
-  .ch-rec-pipe.is-compact .ch-rec-pipe__seg.is-2 {
-    left: calc(37.5% + 20px);
-  }
-  .ch-rec-pipe.is-compact .ch-rec-pipe__seg.is-3 {
-    left: calc(62.5% + 20px);
+    background: var(--ch-ivory-300);
+    content: '';
   }
   .ch-rec-pipe.is-compact .ch-rec-pipe__stage {
-    min-height: 64px;
+    flex-direction: column;
+    justify-content: flex-start;
     gap: 8px;
-    padding: 0;
-  }
-  .ch-rec-pipe.is-compact .ch-rec-pipe__dot {
-    width: 40px;
-    height: 40px;
-    font-size: 16px;
+    padding: 8px 0;
+    text-align: center;
+    touch-action: manipulation;
   }
   .ch-rec-pipe.is-compact .ch-rec-pipe__txt b {
+    font: var(--ch-type-caption);
     font-size: calc(12 * var(--ch-type-k));
+    font-weight: var(--ch-fw-600);
+  }
+  /* The stage being shown: its word goes on a chosen pill under the brass coin. */
+  .ch-rec-pipe.is-compact .ch-rec-pipe__txt {
+    padding: 2px 4px;
+    border-radius: var(--ch-radius-full);
+  }
+  .ch-rec-pipe.is-compact .ch-rec-pipe__stage[aria-pressed='true'] .ch-rec-pipe__txt {
+    background: var(--ch-bg-selected);
+    box-shadow: var(--ch-selection-edge);
   }
   /* A stage answers the finger with the row press tint over its coin for the press beat (CH-14601), before the list
      settles (CH-14603); the coin never scales. */
-  .ch-rec-pipe.is-compact .ch-rec-pipe__stage {
-    touch-action: manipulation;
-  }
   .ch-rec-pipe.is-compact .ch-rec-pipe__dot {
     position: relative;
   }
@@ -980,19 +1129,29 @@
     }
   }
 
+  /* The list's swap (CH-14603) keeps the page's rhythm between the count and the list. */
+  .ch-recm-page > .ch-swap .ch-swap__body,
+  .ch-recm-skel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
   .ch-recm-count {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
   }
   .ch-recm-count > span {
+    min-width: 0;
     font: var(--ch-type-footnote);
-    font-variant-numeric: tabular-nums;
-    color: var(--ch-text-tertiary);
+    color: var(--ch-text-secondary);
   }
   /* The sort's trigger tints under the finger over the press beat, as a row does (CH-14604). */
   .ch-recm-sort {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 4px;
     min-height: 44px;
@@ -1016,29 +1175,41 @@
       background: var(--ch-sel);
     }
   }
-  /* The prospects: rows on seams under a hairline, with no card. */
+  /* The prospects: rows on seams in one card, each as wide as the card. */
   .ch-recm-list {
     margin: 0;
     padding: 0;
+    overflow: hidden;
     list-style: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-recm-list > li + li {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
+    position: relative;
   }
-  /* A row's tint reaches 12px past the text on each side, so the names and chips stay on the page's edge; a press lays
-     the row press tint over it for the press beat (CH-14604). */
+  .ch-recm-list > li + li::before {
+    position: absolute;
+    top: 0;
+    right: 16px;
+    left: 16px;
+    height: var(--ch-hairline-w);
+    background: var(--ch-ledger-rule-soft);
+    content: '';
+    pointer-events: none;
+  }
+  /* The name asks for 150pt at the reading scale, so at the accessibility sizes the stage chip and the chevron drop
+     under it, at the row's end, as iOS lists stack an accessory. At the default sizes they share one line. */
   .ch-recm-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 8px 12px;
     box-sizing: border-box;
-    width: calc(100% + 24px);
-    min-height: 66px;
-    margin: 0 -12px;
-    padding: 0 12px;
+    width: 100%;
+    min-height: 68px;
+    padding: 12px 16px;
     border: 0;
-    border-radius: var(--ch-radius-md);
     background: none;
     font: inherit;
     color: inherit;
@@ -1047,11 +1218,14 @@
     touch-action: manipulation;
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
-  .ch-recm-row[data-ch-pressed] {
+  .ch-recm-row--static {
+    cursor: default;
+  }
+  .ch-recm-row[data-ch-pressed]:not(.ch-recm-row--static) {
     background: var(--ch-sel);
   }
   @media (hover: hover) {
-    .ch-recm-row:active {
+    .ch-recm-row:active:not(.ch-recm-row--static) {
       background: var(--ch-sel);
     }
   }
@@ -1059,12 +1233,15 @@
     outline: 2px solid var(--ch-border-focus);
     outline-offset: -2px;
   }
-  .ch-recm-row__b {
+  .ch-recm-row > .ch-recm-row__b {
     display: flex;
-    flex: 1;
+    flex: 1 1 calc(150px * var(--ch-type-k-read));
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
+  }
+  .ch-recm-row > .ch-recm-row__b + * {
+    margin-left: auto;
   }
   .ch-recm-row__b b {
     font: var(--ch-type-callout);
@@ -1075,44 +1252,44 @@
        largest Text Sizes names split mid-word beside the stage chip (iPhone pass, 12 Dec 2026). */
     overflow-wrap: break-word;
   }
-  /* The name asks for 150pt at the reading scale, so at the accessibility sizes the stage chip and the chevron drop
-     under it, at the row's end, as iOS lists stack an accessory. At the default sizes they share one line. */
-  .ch-recm-row {
-    flex-wrap: wrap;
-    row-gap: var(--ch-space-2);
-    padding-block: var(--ch-space-2);
-  }
-  .ch-recm-row > .ch-recm-row__b {
-    flex: 1 1 calc(150px * var(--ch-type-k-read));
-  }
-  .ch-recm-row > .ch-recm-row__b + * {
-    margin-left: auto;
-  }
-  .ch-recm-row__b span {
+  .ch-recm-row__b > span {
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-400);
-    line-height: var(--ch-lead-caption);
     color: var(--ch-text-tertiary);
   }
-  /* A prospect: a pushed screen with its own scroll, on the same ledger. Who, then Stage with Email and Call as keys
-     drawn on the parchment, then the parts: a part with something in it opens under the double rule, a part with
-     nothing yet is one row on a seam. */
+  .ch-recm-row__b > .ch-rec-plate {
+    color: var(--ch-text-secondary);
+  }
+  .ch-recm-row__b > .ch-rec-plate.is-late,
+  .ch-recm-row__b .ch-rec-late {
+    font: var(--ch-type-footnote);
+    color: var(--ch-warning-600);
+  }
+  .ch-recm-row__go {
+    flex: none;
+    margin-left: -4px;
+    color: var(--ch-ink-500);
+  }
+
+  /* A prospect: a pushed screen with its own scroll. Who, on the page; then a card with the stage and the ways to reach
+     them, and a card for each part. */
   .ch-recm-scroll {
     flex: 1;
     min-height: 0;
-    padding: 24px 20px calc(32px + env(safe-area-inset-bottom));
+    padding: 20px var(--ch-page-x-phone) calc(32px + env(safe-area-inset-bottom));
     overflow: auto;
     overscroll-behavior: contain;
   }
   .ch-recm-det {
     display: flex;
     flex-direction: column;
+    gap: 12px;
   }
   .ch-recm-hero {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-bottom: 24px;
+    padding-bottom: 8px;
   }
   .ch-recm-hero > span:not(.ch-rec-av) {
     display: flex;
@@ -1122,299 +1299,203 @@
   }
   .ch-recm-hero b {
     font: var(--ch-type-display);
-    line-height: var(--ch-lead-tight);
     letter-spacing: var(--ch-track-28);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
     overflow-wrap: anywhere;
   }
   .ch-recm-hero > span > span {
-    font: var(--ch-type-detail);
-    font-weight: var(--ch-fw-400);
+    font: var(--ch-type-subhead);
     color: var(--ch-text-secondary);
   }
-  /* Email and Call: two smaller actions under the Stage row (P014 finding #8), one when only one is known. */
-  .ch-recm-tiles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 12px;
+  .ch-recm-card,
+  .ch-recm-det > .ch-rec-sec {
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
-  .ch-recm-tiles.is-one {
-    grid-template-columns: minmax(0, 1fr);
+  .ch-recm-card {
+    overflow: hidden;
   }
-  /* Keys on the parchment: a hairline ring, no card. The stage key keeps its stage's fill. A press lays the row press
-     tint over the key for the press beat; nothing scales (CH-14604). */
-  /* Each key shows the address or number it uses under its name, cut with an ellipsis (wave 6). */
+  .ch-recm-det > .ch-rec-sec {
+    padding: 16px;
+  }
+  /* Stage, then Email and Call: full-width rows on seams, tinting under the finger. Each way to reach them shows the whole
+     address or number it uses, however long. */
+  .ch-recm-stagerow,
   .ch-recm-tile {
     position: relative;
     display: flex;
-    flex-direction: row;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
-    min-width: 0;
-    min-height: 56px;
-    padding: 8px 16px;
-    border: 0;
-    border-radius: var(--ch-radius-md);
-    background: none;
-    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-ledger-rule);
-    font: var(--ch-type-footnote);
-    font-weight: var(--ch-fw-600);
-    color: var(--ch-green-600);
-    text-decoration: none;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .ch-recm-tile > svg {
-    flex: none;
-  }
-  .ch-recm-tile__t {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .ch-recm-tile__v {
-    overflow: hidden;
-    font: var(--ch-type-footnote);
-    font-weight: var(--ch-fw-400);
-    color: var(--ch-text-secondary);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-  .ch-recm-tile::after {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--ch-ledger-row-press);
-    opacity: 0;
-    transition: opacity var(--ch-dur-press) var(--ch-ease-out);
-    content: '';
-    pointer-events: none;
-  }
-  .ch-recm-tile[data-ch-pressed]::after {
-    opacity: 1;
-  }
-  @media (hover: hover) {
-    .ch-recm-tile:active::after {
-      opacity: 1;
-    }
-  }
-  .ch-recm-tile:focus-visible {
-    outline: 2px solid var(--ch-border-focus);
-    outline-offset: 2px;
-  }
-  /* Stage: one full-width row between two seams, tinting under the finger. */
-  .ch-recm-stagerow {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    gap: 12px;
     box-sizing: border-box;
-    width: calc(100% + 24px);
-    height: 56px;
-    margin: 0 -12px;
-    padding: 0 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 10px 16px;
     border: 0;
-    border-radius: var(--ch-radius-md);
     background: none;
     font: var(--ch-type-callout);
-    letter-spacing: var(--ch-track-16);
-    line-height: var(--ch-lead-tight);
+    letter-spacing: var(--ch-track-15);
     color: var(--ch-text-primary);
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
     transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
-  .ch-recm-stagerow::before,
-  .ch-recm-stagerow::after {
+  .ch-recm-tile::before {
     position: absolute;
-    right: 12px;
-    left: 12px;
+    top: 0;
+    right: 16px;
+    left: 16px;
     height: var(--ch-hairline-w);
     background: var(--ch-ledger-rule-soft);
     content: '';
     pointer-events: none;
   }
-  .ch-recm-stagerow::before {
-    top: 0;
-  }
-  .ch-recm-stagerow::after {
-    bottom: 0;
-  }
-  .ch-recm-stagerow[data-ch-pressed] {
+  .ch-recm-stagerow[data-ch-pressed],
+  .ch-recm-tile[data-ch-pressed] {
     background: var(--ch-sel);
   }
   @media (hover: hover) {
-    .ch-recm-stagerow:active {
+    .ch-recm-stagerow:active,
+    .ch-recm-tile:active {
       background: var(--ch-sel);
     }
   }
-  .ch-recm-stagerow:focus-visible {
+  .ch-recm-stagerow:focus-visible,
+  .ch-recm-tile:focus-visible {
     outline: 2px solid var(--ch-border-focus);
     outline-offset: -2px;
   }
   .ch-recm-stagerow > span:first-child {
     flex: 1;
+    font-weight: var(--ch-fw-600);
   }
   /* A row's chevron in ink-500 (3:1 and more as an icon on the phone page; ink-400 was 2.8:1). */
   .ch-recm-stagerow > svg {
+    margin-left: -4px;
     color: var(--ch-ink-500);
   }
-  /* A part with something in it opens under the double rule with its heading, as the board's sections. */
-  .ch-recm-det > .ch-rec-sec {
-    gap: 6px;
-    margin-top: 32px;
+  .ch-recm-stagerow > .ch-rec-commit {
+    position: absolute;
+    right: 16px;
+    bottom: 0;
+    left: 16px;
+    z-index: 1;
+    margin: 0;
   }
-  .ch-recm-det .ch-rec-sec > h2,
-  .ch-recm-det .ch-rec-sec__head {
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
+  .ch-recm-tile > svg {
+    flex: none;
+    color: var(--ch-green-600);
+  }
+  .ch-recm-tile__t {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-weight: var(--ch-fw-600);
+    color: var(--ch-green-600);
+  }
+  .ch-recm-tile__v {
+    font: var(--ch-type-subhead);
+    letter-spacing: var(--ch-track-15);
+    color: var(--ch-text-primary);
+    overflow-wrap: anywhere;
+  }
+  .ch-recm-card > .ch-rec-hint {
+    padding: 4px 16px 16px;
+  }
+  .ch-recm-card > .ch-rec-log {
+    margin: 4px 16px 16px;
   }
   .ch-recm-det .ch-rec-sec > h2,
   .ch-recm-det .ch-rec-sec__head h2 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-title);
-    font-variation-settings: 'wdth' 88;
-    color: var(--ch-text-primary);
-  }
-  .ch-recm-det .ch-rec-sec__head {
-    align-items: baseline;
-    min-height: 0;
+    font: var(--ch-type-headline);
+    letter-spacing: var(--ch-track-17);
   }
   /* The empty rows say what is missing themselves, so the heading above them would say it twice. */
   .ch-recm-det .ch-rec-sec:has(> .ch-rec-empty) > h2,
   .ch-recm-det .ch-rec-sec:has(> .ch-rec-empty) > .ch-rec-sec__head {
     display: none;
   }
-  /* A part with nothing in it yet is one row on a seam. Rows that follow the Stage row or each other run on as one
-     ledger; the first of a run after anything else opens on a seam of its own. */
-  .ch-recm-det > .ch-rec-sec:has(> .ch-rec-empty) {
-    margin-top: 24px;
-  }
-  .ch-recm-det > .ch-recm-stagerow + .ch-rec-sec:has(> .ch-rec-empty),
-  .ch-recm-det > .ch-rec-sec:has(> .ch-rec-empty) + .ch-rec-sec:has(> .ch-rec-empty) {
-    margin-top: 0;
-  }
   .ch-recm-det .ch-rec-empty {
     gap: 16px;
-    padding: 16px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
   }
-  .ch-recm-det > .ch-recm-tiles + .ch-rec-sec > .ch-rec-empty,
-  .ch-recm-det > .ch-rec-sec:not(:has(> .ch-rec-empty)) + .ch-rec-sec > .ch-rec-empty {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-recm-det .ch-rec-empty__t b {
-    font-size: calc(15 * var(--ch-type-k));
+  .ch-recm-det .ch-rec-empty__a,
+  .ch-recm-det .ch-rec-link {
+    touch-action: manipulation;
+    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
   }
   .ch-recm-det .ch-rec-empty__a {
     min-height: 44px;
-    margin-right: -8px;
-    font-size: calc(15 * var(--ch-type-k));
-    touch-action: manipulation;
-    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-  }
-  .ch-recm-det .ch-rec-empty__a[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
-    .ch-recm-det .ch-rec-empty__a:active {
-      background: var(--ch-sel);
-    }
   }
   /* 44px tall on the heading's line; it sits above the first row, so its reach is not cut by the row under it. */
   .ch-recm-det .ch-rec-link {
-    position: relative;
     z-index: 1;
     height: 44px;
-    margin: -12px -8px -12px 0;
-    font-size: calc(15 * var(--ch-type-k));
-    touch-action: manipulation;
-    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+    margin-block: -8px;
+    font: var(--ch-type-detail);
+    line-height: var(--ch-lead-tight);
   }
-  .ch-recm-det .ch-rec-link[data-ch-pressed] {
+  .ch-recm-det .ch-rec-empty__a[data-ch-pressed],
+  .ch-recm-det .ch-rec-link[data-ch-pressed],
+  .ch-recm-det .ch-rec-doc__open[data-ch-pressed],
+  .ch-recm-det .ch-rec-doc__x[data-ch-pressed],
+  .ch-recm-det .ch-rec-row[data-ch-pressed] {
     background: var(--ch-sel);
   }
   @media (hover: hover) {
-    .ch-recm-det .ch-rec-link:active {
-      background: var(--ch-sel);
-    }
-  }
-  .ch-recm-det .ch-rec-notes {
-    padding: 6px 0 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    font-size: calc(15 * var(--ch-type-k));
-    line-height: 1.55;
-    color: var(--ch-text-primary);
-  }
-  /* The documents: rows on seams, each opening with the row press tint; the remove key tints the same way. */
-  .ch-recm-det .ch-rec-docs,
-  .ch-recm-det .ch-rec-rows {
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-recm-det .ch-rec-doc + .ch-rec-doc {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-recm-det .ch-rec-docs.is-loading .ch-rec-doc {
-    padding: 0;
-  }
-  .ch-recm-det .ch-rec-doc__open {
-    min-height: 52px;
-    margin-left: -12px;
-    /* A title that wraps at a large Text Size keeps air above and below it (one line sits in the 52px as before). */
-    padding-block: 6px;
-    padding-left: 12px;
-    border-radius: var(--ch-radius-md);
-    touch-action: manipulation;
-    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-  }
-  .ch-recm-det .ch-rec-doc__open[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
-    .ch-recm-det .ch-rec-doc__open:active {
-      background: var(--ch-sel);
-    }
-  }
-  .ch-recm-det .ch-rec-doc__t {
-    font-size: calc(15 * var(--ch-type-k));
-  }
-  .ch-recm-det .ch-rec-doc__x {
-    width: 44px;
-    height: 44px;
-    margin-right: -8px;
-    touch-action: manipulation;
-    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-  }
-  .ch-recm-det .ch-rec-doc__x[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
+    .ch-recm-det .ch-rec-empty__a:active,
+    .ch-recm-det .ch-rec-link:active,
+    .ch-recm-det .ch-rec-doc__open:active,
     .ch-recm-det .ch-rec-doc__x:active {
       background: var(--ch-sel);
     }
   }
+  .ch-recm-det .ch-rec-notes {
+    font: var(--ch-type-subhead);
+    line-height: 1.5;
+  }
+  .ch-recm-det .ch-rec-row,
+  .ch-recm-det .ch-rec-doc__open {
+    min-height: 52px;
+    touch-action: manipulation;
+    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+  }
+  .ch-recm-det .ch-rec-doc__t,
+  .ch-recm-det .ch-rec-row__v {
+    font: var(--ch-type-subhead);
+  }
+  .ch-recm-det .ch-rec-doc__x {
+    width: 44px;
+    height: 44px;
+    touch-action: manipulation;
+    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+  }
   .ch-recm-det .ch-rec-note {
-    padding-top: 6px;
-    font-size: calc(13 * var(--ch-type-k));
+    font: var(--ch-type-footnote);
+    font-weight: var(--ch-fw-400);
   }
   .ch-recm-det > .ch-rec-meta {
-    margin-top: 16px;
-    font-size: calc(13 * var(--ch-type-k));
+    padding: 4px 16px 0;
   }
-  .ch-recm-det .ch-rec-row {
-    min-height: 52px;
+  /* Touch areas reach 44 x 44 without changing how they are drawn (W4b, 2026-10-19). */
+  .ch-rec-link,
+  .ch-rec-doc__x {
+    position: relative;
+  }
+  .ch-rec-link::after,
+  .ch-rec-doc__x::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+
+  /* Loading: the page's own classes, so the title, the calendar, the search, the timeline, the count and each row land where
+     the loaded page puts them. */
+  .ch-recm-skel {
+    display: flex;
   }
 
   /* The edit sheet's rows: labels at the left of a grouped card, as on the board */
@@ -1431,7 +1512,8 @@
     overflow: hidden;
     border-radius: var(--ch-radius-lg);
     background: var(--ch-ivory-25);
-    box-shadow: var(--ch-elevation-card);
+    /* The ring is drawn inside: the sheet's scroller cuts anything outside its sides. */
+    box-shadow: inset 0 0 0 1px var(--ch-card-ring);
   }
   .ch-rec-form.is-phone .ch-rec-form__pair {
     display: contents;
@@ -1523,8 +1605,9 @@
   .ch-recm-stages {
     overflow: hidden;
     border-radius: var(--ch-radius-lg);
-    background: var(--ch-ivory-25);
-    box-shadow: var(--ch-elevation-card);
+    background: var(--ch-card-bg);
+    outline: 1px solid var(--ch-card-ring);
+    outline-offset: -1px;
   }
   .ch-recm-stages__row {
     display: flex;
@@ -1532,7 +1615,7 @@
     gap: 12px;
     width: 100%;
     min-height: 60px;
-    padding: 0 16px;
+    padding: 8px 16px;
     border: 0;
     background: none;
     font: inherit;
@@ -1541,639 +1624,37 @@
     cursor: pointer;
   }
   .ch-recm-stages__row + .ch-recm-stages__row {
-    box-shadow: 0 -1px 0 var(--ch-border-hairline);
+    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
+  }
+  /* The stage they are in: the chosen tint and edge with the tick, not the tick alone. */
+  .ch-recm-stages__row[aria-checked='true'] {
+    border-radius: var(--ch-radius-lg);
+    background: var(--ch-bg-selected);
+    box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
+  }
+  .ch-recm-stages__row[aria-checked='true'] + .ch-recm-stages__row {
+    box-shadow: none;
   }
   .ch-recm-stages__t {
     display: flex;
     flex: 1;
     flex-direction: column;
     align-items: flex-start;
-    gap: 2px;
+    gap: 4px;
   }
   .ch-recm-stages__t > span:last-child {
     padding-left: 2px;
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-400);
-    color: var(--ch-text-tertiary);
-  }
-
-}
-
-/* Loading in the framed page head (desktop): the recruiting head holds the loaded head's measured height (WebKit 1440,
-   2026-12-10: 177px in the tight head with the one-line subtitle and the recruiting calendar line on its card; it was
-   152px with the line on the canvas), so nothing under it moves on load. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rec[aria-busy='true'][data-canopy] .ch-rec-head {
-    box-sizing: border-box;
-    min-height: 177px;
-  }
-}
-
-/* The Ledger on desktop Recruiting (owner, 2026-10-07: "flush, not so card heavy"). The pipeline, the prospect list and
-   the open prospect sit on the canvas: the pipeline is a section head over an engraved rule and four stage columns
-   split by hairlines (each still a filter); the table is rows and seams; the prospect is a column beside it, split
-   off by a hairline. Coins, stage chips, the search field, segmented controls and dialogs keep their material. The
-   loading screen draws the same head and stage heights, so the list doesn't move when the data lands. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rec[data-canopy] .ch-rec-head p {
-    text-wrap: pretty;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe {
-    gap: 0;
-    margin-top: 16px;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__head {
-    box-sizing: border-box;
-    align-items: flex-end;
-    min-height: 56px;
-    padding: 0 0 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__sum {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__sum b {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-20);
-    color: var(--ch-text-primary);
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__sum span {
-    font: var(--ch-type-footnote);
-    font-weight: var(--ch-fw-400);
-    line-height: var(--ch-lead-caption);
-    font-variant-numeric: tabular-nums;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__all {
-    margin-right: -8px;
-  }
-  /* Columns, not a timeline: the hairlines between stages replace the connecting line. */
-  .ch-rec[data-canopy] .ch-rec-pipe__seg {
-    display: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__line,
-  .ch-rec[data-canopy] .ch-rec-skel-pipe {
-    margin-inline: -12px;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage,
-  .ch-rec[data-canopy] .ch-rec-skel-pipe__s {
-    box-sizing: border-box;
-    flex-direction: row;
-    align-items: center;
-    gap: 16px;
-    min-height: 92px;
-    padding: 16px 24px;
-    text-align: left;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage.is-watched,
-  .ch-rec[data-canopy] .ch-rec-skel-pipe__s:first-child {
-    padding-left: 12px;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage.is-committed,
-  .ch-rec[data-canopy] .ch-rec-skel-pipe__s:last-child {
-    padding-right: 12px;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage + .ch-rec-pipe__stage,
-  .ch-rec[data-canopy] .ch-rec-skel-pipe__s + .ch-rec-skel-pipe__s {
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage {
-    transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-pipe__stage:not(:disabled):hover {
-      background: var(--ch-sel);
-      transition-duration: 0s;
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage[aria-pressed='true'] {
-    background: color-mix(in oklab, var(--ch-green-600) 8%, transparent);
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-pipe__stage[aria-pressed='true']:hover {
-      background: color-mix(in oklab, var(--ch-green-600) 8%, transparent);
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__stage:focus-visible {
-    outline-offset: -2px;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__dot {
-    flex: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__txt {
-    min-width: 0;
-  }
-  /* Too narrow for a coin and its words side by side: the words go under the coin, so no blurb breaks. */
-  @container (max-width: 1120px) {
-    .ch-rec[data-canopy] .ch-rec-pipe__stage,
-    .ch-rec[data-canopy] .ch-rec-skel-pipe__s {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 12px;
-      min-height: 160px;
-    }
-  }
-
-  /* The list: the search and sort head it over an engraved rule; the table is as wide as the sheet's column and its
-     row tint starts 12px before the text. It was bled 12px each side, which the list's swap cut off (REC-C8). Safari draws no shadow on a table row, so the seams are on
-     the cells. */
-  .ch-rec[data-canopy] .ch-rec-body {
-    gap: 32px;
-    margin-top: 16px;
-  }
-  .ch-rec[data-canopy] .ch-rec-list {
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-list > .ch-rec-bar {
-    padding: 0 0 16px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rec[data-canopy] .ch-rec-tb {
-    width: 100%;
-    margin-inline: 0;
-  }
-  .ch-rec[data-canopy] .ch-rec-tb th[scope='col'] {
-    padding-block: 16px 8px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rec[data-canopy] .ch-rec-tb th[scope='col']:first-child,
-  .ch-rec[data-canopy] .ch-rec-tb th[scope='row'] {
-    padding-left: 12px;
-  }
-  .ch-rec[data-canopy] .ch-rec-tb .is-when {
-    padding-right: 12px;
-  }
-  .ch-rec[data-canopy] .ch-rec-tb tbody tr,
-  .ch-rec[data-canopy] .ch-rec-tb tbody tr.is-on {
-    background: none;
-    box-shadow: none;
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-tb tbody tr:hover {
-      background: none;
-      box-shadow: none;
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-tb tbody tr + tr > * {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  /* A row's hover and selected tint are drawn once, as one box behind the row's cells (the click target above them
-     stays clear): Safari paints a row's own background cell by cell, which leaves hairline gaps at fractional widths. */
-  .ch-rec[data-canopy] .ch-rec-tb__name::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0 auto 0 0;
-    width: 100cqi;
-    transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-    content: '';
-    pointer-events: none;
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-tb tbody tr:hover .ch-rec-tb__name::before {
-      background: var(--ch-sel);
-      transition-duration: 0s;
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-tb tbody tr.is-on .ch-rec-tb__name::before {
-    background: var(--ch-bg-selected);
-    box-shadow: var(--ch-selection-edge);
-  }
-  /* A press deepens the row's tint over the press beat (the shell's CH-1606: a row never scales). */
-  .ch-rec[data-canopy] .ch-rec-tb tbody tr .ch-rec-tb__name[data-ch-pressed]::before {
-    background: var(--ch-sel);
-    transition-duration: var(--ch-dur-press);
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-tb tbody tr .ch-rec-tb__name:active::before {
-      background: var(--ch-sel);
-      transition-duration: var(--ch-dur-press);
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-skel-row {
-    padding: 0;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rec[data-canopy] .ch-rec-bar + .ch-rec-skel-row {
-    box-shadow: none;
-  }
-
-  /* The open prospect: a column beside the list, under its own rule. Contact rows and documents are seams on the
-     canvas, bled 10px for their hover tint; the notes are text; a part with nothing in it yet is a row with an
-     engraved key, not a card. */
-  .ch-rec[data-canopy] .ch-rec-panel {
-    padding-left: 32px;
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel__top {
-    padding: 0 0 20px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  /* 4px of room inside the scroller so a focus ring at the column's edge isn't clipped. */
-  .ch-rec[data-canopy] .ch-rec-panel__body {
-    gap: 24px;
-    margin-inline: -4px;
-    padding: 24px 4px;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel__foot {
-    padding: 16px 0 0;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel__foot .ch-rec-danger,
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-sec__head .ch-rec-link {
-    margin-right: -8px;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-rows,
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-docs {
-    margin-inline: -8px;
-    overflow: visible;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-row,
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-doc {
-    position: relative;
-    box-shadow: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-row + .ch-rec-row::before,
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-doc + .ch-rec-doc::before {
-    position: absolute;
-    top: 0;
-    right: 10px;
-    left: 10px;
-    height: var(--ch-hairline-w);
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-    content: '';
-    pointer-events: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-row {
-    padding: 0 8px;
-    border-radius: var(--ch-radius-md);
-  }
-  @media (hover: hover) {
-    .ch-rec[data-canopy] .ch-rec-panel .ch-rec-row:hover,
-    .ch-rec[data-canopy] .ch-rec-panel .ch-rec-doc__open:hover {
-      background: var(--ch-sel);
-      transition-duration: 0s;
-    }
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-doc__open {
-    padding-left: 8px;
-    border-radius: var(--ch-radius-md);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-doc__x {
-    margin-right: 1px;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-docs.is-loading .ch-rec-doc {
-    padding: 0 8px;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-notes {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty {
-    padding: 2px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  /* W42 (12 Nov): three empty states stood stacked here (Contact, Notes, Documents), each an icon tile, a bold line, a
-     grey line and its Add. Under its heading an empty part is one line now, what is missing and its Add, so the pane
-     reads as a form waiting to be filled; the longer line describes the Add for a screen reader (aria-describedby).
-     W19 B (12 Nov): the line keeps the empty states' order, glyph first, in the section's small tinted tile. */
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__ic {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--ch-radius-sm);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__t b {
-    font: var(--ch-type-detail);
-    font-weight: var(--ch-fw-400);
-    color: var(--ch-text-secondary);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__t span {
-    display: none;
-  }
-  .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__a {
-    margin-right: -8px;
-  }
-  @container (max-width: 860px) {
-    /* The prospect follows the list: its hairline runs across the top instead. */
-    .ch-rec[data-canopy] .ch-rec-panel {
-      padding: 32px 0 0;
-      box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
-    }
-  }
-}
-
-/* Dark (Clubhouse at night). The pipeline still deepens stage by stage, now by stepping lighter and greener off the
-   dark page; offered stages and avatars take the night greens with the light text green; ink rings, scrims and the
-   phone action sheet move to their night tones. `:where()` keeps each at its light rule's specificity. */
-/* ── Premium pass (P014): the recruiting calendar line, the Committed moment, the next step ─────────────── */
-
-/* C2: the recruiting calendar, one quiet line under the subtitle (a line under the large title on the phone). */
-.ch-rec-head .ch-rec-cal,
-.ch-rec-cal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 0;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
-.ch-rec-cal__t {
-  min-width: 0;
-}
-/* L-079: the calendar rule's second half, under the period. */
-.ch-rec-cal__more {
-  display: block;
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-tertiary);
-}
-.ch-rec-cal__pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
-  margin: 0;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: none;
-  font: var(--ch-type-detail);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-green-600);
-  cursor: pointer;
-  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-}
-@media (hover: hover) {
-  .ch-rec-cal__pick:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-/* A press tints the pick a beat after the finger lands, as a Ledger row does (CH-1606). */
-.ch-rec-cal__pick[data-ch-pressed] {
-  background-color: var(--ch-sel);
-}
-@media (hover: hover) {
-  .ch-rec-cal__pick:active {
-    background-color: var(--ch-sel);
-  }
-}
-.ch-rec-cal__pick:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-/* In the framed page head the shell sets every p as the page's sentence; the calendar line stays the quieter caption. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rec[data-canopy] .ch-rec-head .ch-rec-cal {
-    min-height: 24px;
-    max-width: none;
-    margin-top: 2px;
-    font: var(--ch-type-detail);
-    font-weight: var(--ch-fw-400);
     color: var(--ch-text-secondary);
   }
 }
-/* A Division I note under Email and Call: never a warning colour, the coach decides. */
-.ch-rec-hint {
-  margin: 8px 2px 0;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
 
-/* B1: under a committed prospect's stage, a 1px gilt rule, there at once (content never moves on its own,
-   MOTION-AND-VISUAL 3.1, 3.12: the left-to-right draw is gone). Waiting (the phone's sheet still open), it is not shown yet. */
-.ch-rec-commit {
-  display: block;
-  height: 1px;
-  margin-top: 8px;
-  background: var(--ch-champagne-500);
-}
-.ch-rec-commit.is-waiting {
-  clip-path: inset(0 100% 0 0);
-}
-/* The committed coin's gilt rim, set off from the coin by the surface's own colour. */
-.ch-rec-av.is-gilt {
-  box-shadow: 0 0 0 2px var(--ch-bg-surface), 0 0 0 3.5px var(--ch-champagne-500);
-  /* motion audit F6: no paint-property transition */
-}
-
-/* C1: the next step. A due step is a small dated plate on its row, ruled, not filled. */
-.ch-rec-plate {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  height: 20px;
-  margin-top: 4px;
-  padding: 0 8px;
-  border-radius: var(--ch-radius-sm);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule);
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
-  white-space: nowrap;
-}
-.ch-rec-next {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ch-rec-next.is-static {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  margin: 0;
-  padding: 0 16px;
-  cursor: default;
-}
-.ch-rec-next.is-static svg {
-  flex: none;
-  color: var(--ch-green-600);
-}
-.ch-rec-next:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-.ch-rec-tb .is-next {
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
-  white-space: nowrap;
-}
-/* The form's next step: label and day side by side on desktop; on the phone it is one more grouped card. */
-.ch-rec-form > .ch-rec-form__next {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 16px;
-}
-/* P014 finding #2: the Add form's stage options fill their track instead of ending short of it. */
-.ch-rec-field .ch-seg {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.ch-rec-field .ch-seg__b {
-  justify-content: center;
-  /* "Committed" is 70px of 13px type: the control's 16px sides left it 52px at 390 and it ran past the well. */
-  padding: 0 4px;
-}
-/* A step whose day has passed: warning ink and rule, as Team Hub marks an overdue task (red is kept for under par);
-   VoiceOver hears "Overdue:" first (wave 6). */
-.ch-rec-plate.is-late {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-warning-600) 45%, transparent);
-  color: var(--ch-warning-600);
-}
-.ch-rec-tb .is-next.is-late,
-.ch-rec-next.is-late .ch-rec-row__v {
-  color: var(--ch-warning-600);
-}
-.ch-rec-next.is-late > svg {
-  color: var(--ch-warning-600);
-}
-/* A step with no day, or one further off: its words alone, so the ruled plate still means "soon" (REC-C6). */
-.ch-rec-plate.is-quiet {
-  height: auto;
-  padding: 0;
-  box-shadow: none;
-  color: var(--ch-text-tertiary);
-}
-/* Adding a note (REC-C4): the box, who will read it, and its two keys, on the notes' own width. */
-.ch-rec-note {
-  display: grid;
-  gap: var(--ch-space-2);
-  margin: 0 0 var(--ch-space-3);
-}
-.ch-rec-note__who {
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-rec-note__who.is-full {
-  color: var(--ch-warning-600);
-}
-.ch-rec-note__do {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--ch-space-2);
-}
-.ch-rec-log {
-  justify-self: start;
-  width: fit-content;
-  margin-top: var(--ch-space-2);
-}
-/* The plate under a name, drawn only while sorted by next step, shows only once the Next step column is gone. */
-.ch-rec-tb__name .ch-rec-plate {
-  display: none;
-}
-/* With the next step column, the list makes room for it first: class and hometown move under the name sooner. */
-@container ch-rec-list (max-width: 820px) {
-  .ch-rec-tb:has(th.is-next) .is-class,
-  .ch-rec-tb:has(th.is-next) .is-town {
-    display: none;
-  }
-  .ch-rec-tb:has(th.is-next) .ch-rec-tb__sub {
-    display: block;
-  }
-}
-@container ch-rec-list (max-width: 500px) {
-  .ch-rec-tb .is-next {
-    display: none;
-  }
-  .ch-rec-tb__name .ch-rec-plate {
-    display: flex;
-    width: fit-content;
-  }
-  .ch-rec-tb__name:has(.ch-rec-plate) {
-    padding-block: 8px;
-  }
-}
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  /* On its card (owner, 9 Dec 2026, readable first): the period and its rules were three lines on the paint. */
-  .ch-rec-cal.is-phone {
-    margin: 0 0 var(--ch-space-3);
-    padding: var(--ch-space-3) var(--ch-space-4);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-    font-size: calc(14 * var(--ch-type-k));
-  }
-  .ch-rec-cal.is-phone .ch-rec-cal__pick {
-    min-height: 44px;
-    margin-left: -8px;
-    font-size: calc(14 * var(--ch-type-k));
-  }
-  .ch-recm-row:has(.ch-rec-plate) {
-    padding-block: 8px;
-  }
-  .ch-recm-row__b .ch-rec-plate {
-    margin-top: 4px;
-    font: var(--ch-type-caption);
-    line-height: var(--ch-lead-tight);
-    font-variant-numeric: tabular-nums;
-    color: var(--ch-text-secondary);
-  }
-  .ch-recm-row__b .ch-rec-plate.is-late {
-    color: var(--ch-warning-600);
-  }
-  /* The prospect's next step lines up with its heading and the notes under it, as the other parts do (wave 6). */
-  .ch-recm-det .ch-rec-next,
-  .ch-recm-det .ch-rec-next.is-static {
-    padding-inline: 0;
-  }
-  .ch-recm-stagerow > .ch-rec-commit {
-    position: absolute;
-    right: 12px;
-    bottom: 0;
-    left: 12px;
-    z-index: 1;
-    margin: 0;
-  }
-  .ch-recm-det > .ch-rec-hint {
-    margin-top: 8px;
-  }
-}
-
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__seg.is-1 {
-  background: var(--ch-ivory-300);
-}
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__seg.is-2,
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__seg.is-3 {
-  background: var(--ch-ivory-300);
-}
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__dot {
-  --ch-rec-ring: var(--ch-ivory-400);
-  box-shadow: 0 0 0 2px var(--ch-rec-ring);
-}
+/* ── Dark: the coins, chips and scrims step to their night tones. `:where()` keeps each at its light rule's weight. ── */
 :where(html[data-fw-theme='dark']) .ch-rec-pipe__stage.is-recruiting > .ch-rec-pipe__dot {
   --ch-rec-ring: #3d7a56;
 }
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__stage.is-offered > .ch-rec-pipe__dot {
-  --ch-rec-ring: var(--ch-green-400);
-}
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__stage[aria-pressed='true'] .ch-rec-pipe__dot {
-  box-shadow: 0 0 0 2px var(--ch-rec-ring), 0 0 0 6px rgb(107 187 140 / 0.2);
-}
-:where(html[data-fw-theme='dark']) .ch-rec-pipe__stage.is-offered > .ch-rec-pipe__dot,
+:where(html[data-fw-theme='dark']) .ch-rec-pipe__stage.is-offered:not(.is-zero, [aria-pressed='true']) > .ch-rec-pipe__dot,
 :where(html[data-fw-theme='dark']) .ch-rec-chip.is-offered {
   background: var(--ch-green-100);
   color: var(--ch-green-700);
@@ -2182,158 +1663,34 @@
   background: var(--ch-green-50);
   color: var(--ch-green-700);
 }
-:where(html[data-fw-theme='dark']) .ch-rec-rows,
-:where(html[data-fw-theme='dark']) .ch-rec-docs {
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
-}
 :where(html[data-fw-theme='dark']) .ch-rec-drop {
   background: rgb(21 36 27 / 0.94);
 }
 
-/* Premium polish (2026-10-10): the pipeline's coins and the stage chips are filled with a gradient and a soft shadow, and the open
-   prospect's row carries a green rail, so the page reads as one instrument. Tokens only; presentation only. */
-.ch-rec-pipe__stage.is-offered > .ch-rec-pipe__dot,
-.ch-rec-pipe__stage.is-recruiting > .ch-rec-pipe__dot {
-  box-shadow: 0 0 0 2px var(--ch-rec-ring), var(--ch-elevation-raised);
-}
-@media (hover: hover) {
-  .ch-rec-pipe__stage:not(:disabled):hover > .ch-rec-pipe__dot {
-    transform: translateY(-2px);
-  }
-}
-.ch-rec-pipe__stage:not(:disabled)[data-ch-pressed] > .ch-rec-pipe__dot {
-  transform: scale(0.96);
-  transition-duration: var(--ch-dur-press);
-}
-@media (hover: hover) {
-  .ch-rec-pipe__stage:not(:disabled):active > .ch-rec-pipe__dot {
-    transform: scale(0.96);
-    transition-duration: var(--ch-dur-press);
-  }
-}
-.ch-rec-pipe__seg {
-  transition: background-color var(--ch-dur-base) var(--ch-ease-out);
-}
-
-/* Phone: touch areas reach 44 x 44 without changing how they are drawn (W4b, 2026-10-19). */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rec-link,
-  .ch-rec-doc__x {
-    position: relative;
-  }
-  .ch-rec-link::after,
-  .ch-rec-doc__x::after {
-    content: '';
-    position: absolute;
-    inset: min(0px, calc(50% - 22px));
-  }
-}
-
-/* W41 (12 Nov): "Committed 0" was the only filled dark coin, so the stage with nobody in it was the loudest of the four.
-   A stage's tone is earned by the people in it: a stage at 0 draws the quiet coin, light and dark, after every stage
-   fill above so it wins whatever the stage. Pressed, it keeps its second ring. */
-.ch-rec-pipe__stage.is-zero > .ch-rec-pipe__dot {
-  --ch-rec-ring: var(--ch-ivory-400);
-  background: var(--ch-ivory-25);
-  color: var(--ch-ink-500);
-  box-shadow: 0 0 0 2px var(--ch-rec-ring);
-}
-.ch-rec-pipe__stage.is-zero[aria-pressed='true'] > .ch-rec-pipe__dot {
-  box-shadow: 0 0 0 2px var(--ch-rec-ring), 0 0 0 6px color-mix(in oklab, var(--ch-green-600) 16%, transparent);
-}
-
-/* Law 1 on the phone (Nick, 20 Nov 2026: "disorganized and no contrast"): the pipeline and the prospects are cards on the
-   page, not rows between rules on it. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rec-pipe.is-compact {
-    padding: 16px 12px 12px;
-    border: 0;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  .ch-recm-list {
-    padding: 4px 16px;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-}
-
-/* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
+/* Forced colours drop shadows and fills: each card keeps an edge, and so does each chosen thing (dsx-07). */
 @media (forced-colors: active) {
-  .ch-rec-pipe,
-  .ch-rec-list,
-  .ch-rec-panel,
-  .ch-rec-danger.is-block,
+  .ch-rec-body,
+  .ch-rec-danger,
   .ch-rec-form.is-phone .ch-rec-form__grp,
+  .ch-rec-cal.is-phone,
   .ch-rec-pipe.is-compact,
-  .ch-recm-list {
+  .ch-recm-list,
+  .ch-recm-card,
+  .ch-recm-det > .ch-rec-sec {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
-}
-
-/* Readable first on desktop Recruiting (owner, 9 Dec 2026; DESIGN_LANGUAGE law 1, after the Ledger of 7 Oct): the
-   recruiting calendar and the pipeline sit on paper, and the prospect list and the open prospect share one sheet, split
-   by the Ledger's hairline (chosen over three separate cards in a blind pair, run folder options/). */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rec[data-canopy] .ch-rec-head .ch-rec-cal {
-    box-sizing: border-box;
-    width: fit-content;
-    margin-top: var(--ch-space-3);
-    padding: var(--ch-space-2) var(--ch-space-4);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe {
-    padding: var(--ch-space-2) 0 var(--ch-space-3);
-    border-bottom: var(--ch-hairline-w) solid var(--ch-card-ring);
-  }
-  .ch-rec[data-canopy] .ch-rec-pipe__dot {
-    width: var(--ch-space-10);
-    height: var(--ch-space-10);
-    font: var(--ch-type-headline);
-  }
-  /* 20px in from the sheet's edges and 24px to the panel's rule keep the search and the sort on one row at 1440 with the
-     panel open (the list's container query wraps them at 620px). */
-  .ch-rec[data-canopy] .ch-rec-body {
-    gap: var(--ch-space-6);
-    padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-2);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  .ch-rec[data-canopy] .ch-rec-panel {
-    padding-top: var(--ch-space-2);
-    padding-left: var(--ch-space-6);
-  }
-  /* The sheet's edges take 32px from the list, which put it under the 660px at which class and hometown fold under the
-     name (636px at 1440 with the panel open; 668px before). On the sheet class keeps its column down to the 620px at
-     which the search and the sort wrap; hometown, the longer and less read of the two, goes first (REC-C8). With the next
-     step column the 820px rule still folds them, as before. */
-  @container ch-rec-list (width > 620px) and (width <= 660px) {
-    .ch-rec[data-canopy] .ch-rec-tb:not(:has(th.is-next)) :is(.is-class) {
-      display: table-cell;
-    }
-    .ch-rec[data-canopy] .ch-rec-tb:not(:has(th.is-next)) .ch-rec-tb__sub {
-      display: none;
-    }
+  .ch-rec-pipe__stage[aria-pressed='true'],
+  .ch-recm-stages__row[aria-checked='true'],
+  .ch-rec[data-canopy] .ch-rec-tb tbody tr.is-on .ch-rec-tb__name::before {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
-/* Readable first (9 Dec 2026): the new paper surfaces keep an edge where forced colours drop their shadow. */
-@media (forced-colors: active) {
-  .ch-rec[data-canopy] .ch-rec-head .ch-rec-cal,
-  .ch-rec[data-canopy] .ch-rec-pipe,
-  .ch-rec[data-canopy] .ch-rec-body,
+/* A narrow phone takes the calendar's rule on one line more. */
+@media (max-width: 360px) {
   .ch-rec-cal.is-phone {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
+    min-height: calc(40 * var(--ch-type-k) + 38 * var(--ch-type-k-read) + 24px);
   }
-}
-/* The calendar chip sits inside the header card, so it takes the small shadow, not a second card's lip. */
-:is([data-ui='clubhouse'], #ch-look) .ch-rec-head .ch-rec-cal {
-  box-shadow: var(--ch-elevation-soft);
 }

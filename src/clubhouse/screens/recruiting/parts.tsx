@@ -13,8 +13,8 @@ import { Textarea } from '../../ui/Input';
 import type { RecCtx, RecNote } from './ctx';
 
 /** The stage as a chip: Watched grey, Recruiting green, Offered deeper green, Committed the darkest. */
-export function StageChip({ stage, size = 'md' }: { stage: ChStage; size?: 'md' | 'lg' }) {
-  return <span className={`ch-rec-chip is-${stage}` + (size === 'lg' ? ' is-lg' : '')}>{stageMeta(stage).label}</span>;
+export function StageChip({ stage }: { stage: ChStage }) {
+  return <span className={`ch-rec-chip is-${stage}`}>{stageMeta(stage).label}</span>;
 }
 
 /** A monogram coin. The panel's and the detail's coin is the dark green once an offer is out, and takes a gilt rim once committed (B1). */
@@ -46,15 +46,15 @@ export function CommitRule({ p, beat, held = false, onEnd }: { p: ChProspect; be
   return <span className={'ch-rec-commit' + (mine && held ? ' is-waiting' : '')} aria-hidden="true" data-ch-code="CH-14806" />;
 }
 
-/** "Overdue: " or "Next step: " before a step's words, for VoiceOver; the plate's colour says it to the eye. */
-export function NextStepSrPrefix({ late, label = 'Next step' }: { late: boolean; label?: string }) {
-  return <span className="ch-sr-only">{late ? 'Overdue: ' : `${label}: `}</span>;
+/** A step whose day has passed says so in words, not by its ink alone. */
+export function LatePrefix() {
+  return <b className="ch-rec-late">Overdue: </b>;
 }
 
 /**
  * C1: the next step as a small dated plate, for a row whose step is due (today, past, or within two weeks), or any
  * step at all with `always` (the phone's list, and the desk's while sorted by it). A step whose day has passed is late:
- * warning ink and rule. One with no day, or a day further off, is quiet: the words with no rule round them (REC-C6).
+ * "Overdue:" first, in warning ink and rule. One with no day, or a day further off, is quiet: the words with no rule round them (REC-C6).
  */
 export function NextStepPlate({ p, now, tz, always = false }: { p: ChProspect; now: Date; tz?: string; always?: boolean }) {
   const line = nextStepLine(p, now, tz);
@@ -63,7 +63,7 @@ export function NextStepPlate({ p, now, tz, always = false }: { p: ChProspect; n
   const late = isNextStepLate(p, now, tz);
   return (
     <span className={'ch-rec-plate ch-num' + (late ? ' is-late' : due ? '' : ' is-quiet')}>
-      <NextStepSrPrefix late={late} />
+      {late ? <LatePrefix /> : <span className="ch-sr-only">Next step: </span>}
       {line}
     </span>
   );
@@ -82,7 +82,7 @@ export function NextStepSection({ p, now, tz, onEdit, level }: { p: ChProspect; 
   const late = isNextStepLate(p, now, tz);
   const value = (
     <span className="ch-rec-row__v ch-num">
-      {late && <NextStepSrPrefix late />}
+      {late && <LatePrefix />}
       {line}
     </span>
   );
