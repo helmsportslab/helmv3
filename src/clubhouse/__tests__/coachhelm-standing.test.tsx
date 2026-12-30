@@ -839,6 +839,23 @@ describe('the Standing screen', () => {
     expect(code('CH-13260')).not.toBeNull();
   });
 
+  it('the cards’ "ahead" counts add up to the board’s: a row ahead only of the team is not counted as ahead of the Tour', () => {
+    const teamOnly = PREVIEW_STANDING.groups.flatMap((g) => g.rows).filter((r) => !r.vsTour && r.vsTeam?.sense === 'ahead');
+    expect(teamOnly.length).toBeGreaterThan(0);
+    const sum = (sel: string) => [...document.querySelectorAll(sel)].reduce((n, e) => n + parseInt(e.textContent!, 10), 0);
+    show();
+    const { tour } = PREVIEW_STANDING.counts;
+    expect(document.querySelector('.ch-hs-hero')!.textContent).toContain(`Ahead of the Tour on ${tour.ahead} of ${tour.of} stats`);
+    expect(sum('.ch-hs-tally .is-ahead')).toBe(tour.ahead);
+    cleanup();
+    // With no Tour value on any row the board counts the team, and so do the cards.
+    const groups = PREVIEW_STANDING.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, tour: null, vsTour: null })) }));
+    const team = groups.flatMap((g) => g.rows).filter((r) => r.vsTeam?.sense === 'ahead').length;
+    show(standingLoad({ ...PREVIEW_STANDING, groups, counts: { ...PREVIEW_STANDING.counts, tour: { of: 0, ahead: 0 } } }));
+    expect(team).toBeGreaterThan(0);
+    expect(sum('.ch-hs-tally .is-ahead')).toBe(team);
+  });
+
   it('the player has no control over anyone else’s numbers: the page is links and a retry, nothing that writes', () => {
     show();
     expect(screen.queryByRole('button', { name: /Assign|Dismiss|Accept|Decline|Save/ })).toBeNull();

@@ -81,10 +81,13 @@ function Count({ ahead, of }: { ahead: number; of: number }) {
   );
 }
 
-/** A section's tally against the Tour: how many of its stats are ahead and how many behind, so the group reads at a glance. */
-function Tally({ rows }: { rows: ChStandRow[] }) {
-  const ahead = rows.filter((r) => senseOf(r) === 'ahead').length;
-  const behind = rows.filter((r) => senseOf(r) === 'behind').length;
+/**
+ * A section's tally: how many of its stats are ahead and how many behind, so the group reads at a glance. `by` is what the board above
+ * counts against (the Tour, or the team when no stat has a Tour value), so the sections always add up to its "ahead on 4 of 22".
+ */
+function Tally({ rows, by }: { rows: ChStandRow[]; by: 'vsTour' | 'vsTeam' }) {
+  const ahead = rows.filter((r) => r[by]?.sense === 'ahead').length;
+  const behind = rows.filter((r) => r[by]?.sense === 'behind').length;
   if (!ahead && !behind) return null;
   return (
     <span className="ch-hs-tally ch-num">
@@ -316,9 +319,9 @@ function Ladder({ s, voice = PLAYER_VOICE, covered = false }: { s: ChStanding; v
 }
 
 /** A group of stats: a card, its name and tally, then its rows. `about`: the note on how the figures are made, behind a disclosure at the card's foot (#2902). */
-function Group({ g, voice, readHref, about }: { g: ChStanding['groups'][number]; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
+function Group({ g, by, voice, readHref, about }: { g: ChStanding['groups'][number]; by: 'vsTour' | 'vsTeam'; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
   return (
-    <Tile title={g.label} meta={<Tally rows={g.rows} />} className="ch-hs-g">
+    <Tile title={g.label} meta={<Tally rows={g.rows} by={by} />} className="ch-hs-g">
       <p className="ch-hs-g__p">{g.description}</p>
       <ol className="ch-hs-rows">
         {g.rows.map((r) => (
@@ -390,6 +393,8 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
     game?.status === 'failed' && (f ? `how ${f} plays` : 'how you play'),
   ].filter((x): x is string => !!x);
   const covered = failed.length > 1;
+  // What the board's own count is against; every section counts the same.
+  const by = s.counts.tour.of > 0 ? 'vsTour' : 'vsTeam';
   return (
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
@@ -451,13 +456,13 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           {s.groups[0]?.id === 'sg' ? (
             <div className="ch-hs-pair">
               <Ladder s={s} voice={voice} covered={covered} />
-              <Group g={s.groups[0]} voice={voice} readHref={readHref} about={about} />
+              <Group g={s.groups[0]} by={by} voice={voice} readHref={readHref} about={about} />
             </div>
           ) : (
             <Ladder s={s} voice={voice} covered={covered} />
           )}
           {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g, i) => (
-            <Group key={g.id} g={g} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
+            <Group key={g.id} g={g} by={by} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
           ))}
           {game && <HowYouPlay load={game} voice={voice} covered={covered} />}
           {f ? (
