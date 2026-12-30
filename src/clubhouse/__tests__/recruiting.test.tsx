@@ -879,7 +879,7 @@ describe('Recruiting · desktop', () => {
     await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Committed'));
     expect(w.update).toHaveBeenCalledTimes(2);
-    expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' });
+    expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' }, { status: 'offered' });
   });
 
   it('CH-14003 a retry that fails again puts the prospect back again, and a write that throws is undone too', async () => {
@@ -969,7 +969,7 @@ describe('Recruiting · desktop', () => {
     await expectCode('CH-14003', /Couldn’t move Mason Reilly to Watched/);
     expect(stageOf('Mason Reilly')).toBe('Recruiting');
     await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }, { status: 'recruiting' }));
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Watched'));
   });
 
