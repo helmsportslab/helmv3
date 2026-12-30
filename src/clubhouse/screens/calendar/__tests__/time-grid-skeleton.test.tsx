@@ -5,7 +5,7 @@ import { CAL_END, CAL_HH, CAL_START } from '../model';
 
 /**
  * The week and the day in waiting are the time grid they land as (views.tsx TimeGrid), in its own classes and at its own size:
- * the pinned head (the week's legend, the days, the all-day row), then the hours' rail beside a column per day. They were one
+ * the pinned head (the days, the all-day row), then the hours' rail beside a column per day. They were one
  * 820px block (P006).
  */
 afterEach(cleanup);
@@ -14,7 +14,7 @@ const grid = (container: HTMLElement) => container.querySelector('.ch-cal-body >
 const classes = (els: Iterable<Element>) => [...els].map((el) => el.className);
 
 describe('the calendar’s time grid in waiting', () => {
-  it('CH-6401 the week: the legend in the week’s head, seven days, the all-day row, then the rail and seven columns', () => {
+  it('CH-6401 the week: seven days, the all-day row, then the rail and seven columns', () => {
     const { container } = render(<CalendarSkeleton view="week" />);
     const wk = grid(container);
     expect(wk.className).toBe('ch-wk ch-cal-surface');
@@ -23,7 +23,9 @@ describe('the calendar’s time grid in waiting', () => {
     expect(wk.style.getPropertyValue('--ch-hours')).toBe(String(CAL_END - CAL_START));
     expect(wk.style.getPropertyValue('--ch-hh')).toBe(`${CAL_HH}px`);
     expect(classes(wk.children)).toEqual(['ch-wk__top', 'ch-wk__grid']);
-    expect(classes(wk.querySelector('.ch-wk__top')!.children)).toEqual(['ch-cal-legend', 'ch-wk__head', 'ch-wk__allday']);
+    expect(classes(wk.querySelector('.ch-wk__top')!.children)).toEqual(['ch-wk__head', 'ch-wk__allday']);
+    // Approved design (Calendar, 2026-12-30): the legend is one row under the grid.
+    expect(wk.nextElementSibling!.className).toBe('ch-cal-foot');
     expect(wk.querySelectorAll('.ch-wk__head > .ch-wk__day').length).toBe(7);
     expect(wk.querySelectorAll('.ch-wk__grid > .ch-wk__col').length).toBe(7);
     // An hour's label at each rule after the first hour, where the loaded rail puts them.

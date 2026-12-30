@@ -9,11 +9,13 @@ import { pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
 import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, rangeLabel, startLabel, type ChCalEvent } from './model';
 import { Fact, attentionOf, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
+import { MyNext, MyTasks } from './my-tasks';
 
 /* Nothing selected: today, what needs attention, where the data comes from. */
 export function Summary({ ctx }: { ctx: InspCtx }) {
   const { now, events, role } = ctx;
   const clock = useChClock();
+  const onOpen = (id: string, date: string) => ctx.go({ kind: 'event', id, date });
   // A player's day is the events they are part of: one whose list leaves them out is on the grid, not on their plate.
   const team = events.filter((e) => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited);
   const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.start ?? -1) - (b.start ?? -1);
@@ -45,45 +47,57 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
 
   return (
     <div className="ch-in">
-      {/* Owner, 2026-10-08: the day is a lit green plate at the head of the panel, not ink on parchment. */}
-      <div className="ch-in__today">
-        <div className="ch-in__kick">
-          <span>
-            Today · {dowOf(now.date)} {dayNum(now.date)}
-          </span>
-          <span className="ch-num">{fmtHour(now.hour, true, clock)}</span>
-        </div>
-        <h2 className="ch-in__title">
-        {title}
-      </h2>
-      {next && (
-        <button data-ctl="CTL-P006-117"
-          type="button"
-          className="ch-in__next"
-          onClick={() => {
-            haptic('select');
-            ctx.go({ kind: 'event', id: next.id, date: next.date });
-          }}
-        >
-          <span className="ch-in__at">{nextToday ? nextAt : nextDay}</span>
-          <span style={{ minWidth: 0 }}>
-            <span className="ch-in__na">{next.title}</span>
-            <span className="ch-in__nb">
-              {next.location ? `${next.location} · ` : ''}
-              {nextToday ? until : nextAt}
-            </span>
-          </span>
-          <Icon icon={ArrowRight} size={15} />
-        </button>
-      )}
-      {!next && today.length === 0 && role === 'coach' && ctx.onNew && (
-        <Button data-ctl="CTL-P006-181" variant="secondary" size="sm" leftIcon={Plus} onClick={ctx.onNew}>
-          New event
-        </Button>
-      )}
-      </div>
+      {role === 'player' ? (
+        <>
+          {/* Approved design (Calendar, 2026-12-30): a player's panel is theirs. Their next event, then what needs them. */}
+          <MyNext events={events} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} />
+          <div data-ch-attention="">
+            <MyTasks events={events} overlaps={ctx.overlaps} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} failed={ctx.rsvpError} covered={ctx.covered} days={7} quiet="Nothing to accept in the next 7 days." />
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Owner, 2026-10-08: the day is a lit green plate at the head of the panel, not ink on parchment. */}
+          <div className="ch-in__today">
+            <div className="ch-in__kick">
+              <span>
+                Today · {dowOf(now.date)} {dayNum(now.date)}
+              </span>
+              <span className="ch-num">{fmtHour(now.hour, true, clock)}</span>
+            </div>
+            <h2 className="ch-in__title">
+            {title}
+          </h2>
+          {next && (
+            <button data-ctl="CTL-P006-117"
+              type="button"
+              className="ch-in__next"
+              onClick={() => {
+                haptic('select');
+                ctx.go({ kind: 'event', id: next.id, date: next.date });
+              }}
+            >
+              <span className="ch-in__at">{nextToday ? nextAt : nextDay}</span>
+              <span style={{ minWidth: 0 }}>
+                <span className="ch-in__na">{next.title}</span>
+                <span className="ch-in__nb">
+                  {next.location ? `${next.location}\u00a0· ` : ''}
+                  <span className="ch-in__nw">{nextToday ? until : nextAt}</span>
+                </span>
+              </span>
+              <Icon icon={ArrowRight} size={15} />
+            </button>
+          )}
+          {!next && today.length === 0 && ctx.onNew && (
+            <Button data-ctl="CTL-P006-181" variant="secondary" size="sm" leftIcon={Plus} onClick={ctx.onNew}>
+              New event
+            </Button>
+          )}
+          </div>
 
-      <NeedsAttention ctx={ctx} />
+          <NeedsAttention ctx={ctx} />
+        </>
+      )}
 
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
@@ -144,7 +158,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
                   <span style={{ minWidth: 0 }}>
                     <b>{e.title}</b>
                     <span>
-                      {o.who === COACH_WHO ? 'Your blocked time' : nameOf(o.who)} overlaps · {dowOf(e.date)} {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}
+                      {o.who === COACH_WHO ? 'Your blocked time' : nameOf(o.who)} overlaps · <span className="ch-in__nw">{dowOf(e.date)} {fmtHour(o.from, false, clock)}–{fmtHour(o.to, true, clock)}</span>
                     </span>
                   </span>
                   <Icon icon={ChevronRight} size={14} />

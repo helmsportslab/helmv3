@@ -33,17 +33,17 @@
   border: 0;
   border-radius: var(--ch-radius-md);
   background: transparent;
-  color: var(--ch-text-primary);
+  color: var(--ch-on-green-ink);
   cursor: pointer;
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
   .ch-cal-title:hover {
-    background: rgb(28 25 18 / 0.04);
+    background: var(--ch-on-green-wash-10);
   }
 }
 .ch-cal-title:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
+  outline: 2px solid var(--ch-on-green-ink);
   outline-offset: 2px;
 }
 /* A numeric title (Oct 11 – 17) stays in the sans: the display serif's 1 has no flag and 11 reads as ll. */
@@ -60,11 +60,11 @@
   line-height: var(--ch-lead-tight);
 
   font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
+  color: var(--ch-on-green-ink-meta);
 }
 .ch-cal-title svg {
   align-self: center;
-  color: var(--ch-text-tertiary);
+  color: inherit;
 }
 .ch-cal-sub {
   margin-top: 6px;
@@ -74,7 +74,10 @@
 .ch-cal-date-nav {
   display: flex;
   align-items: center;
-  gap: var(--ch-space-2);
+  align-self: flex-start;
+  gap: 6px;
+  height: 36px;
+  margin: 0 auto 0 18px;
 }
 .ch-cal-tools {
   margin-inline-start: auto;
@@ -162,12 +165,11 @@
 
 /* Toolbar */
 .ch-cal-bar {
-  padding-block: var(--ch-space-2);
-  border-block-end: var(--ch-hairline-w) solid var(--ch-card-ring);
   display: flex;
   align-items: center;
-  gap: 12px 16px;
+  gap: 12px;
   flex-wrap: wrap;
+  padding: 4px 16px 12px 20px;
 }
 .ch-cal-viewctl {
   display: flex;
@@ -185,24 +187,10 @@
 .ch-cal-legend {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-left: auto;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  color: var(--ch-text-tertiary);
-}
-/* The week's legend is in the week's pinned head, on a line of its own that ends at the grid's right edge (owner,
-   2026-11-11: with the week's button the toolbar wrapped it onto a second row). */
-.ch-wk__top > .ch-cal-legend {
   flex-wrap: wrap;
-  justify-content: flex-end;
-  margin: 0 0 var(--ch-space-2);
-}
-/* L-034: the legend wraps inside the head instead of clipping at the grid's right edge. */
-.ch-wk__top > .ch-cal-legend {
-  min-width: 0;
-  max-width: 100%;
-  row-gap: 4px;
+  gap: 12px;
+  font: 500 calc(13 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  color: var(--ch-text-secondary);
 }
 .ch-cal-legend i {
   display: inline-block;
@@ -249,50 +237,50 @@
 .ch-pp__trigger {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   height: 48px;
-  padding: 0 16px 0 8px;
+  padding: 0 14px 0 10px;
   border: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-flat);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-on-green-wash-10);
+  color: var(--ch-on-green-ink);
   cursor: pointer;
-  transition:
-    transform var(--ch-dur-quick) var(--ch-ease-out);
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
   .ch-pp__trigger:hover {
-    box-shadow: var(--ch-elevation-field-hover);
+    background: var(--ch-on-green-wash-16);
   }
 }
 .ch-pp__trigger[aria-expanded='true'] {
-  box-shadow: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
+  box-shadow: 0 0 0 1px var(--ch-on-green-ink-meta);
 }
 .ch-pp__trigger.is-on {
-  background: var(--ch-selected-bg);
-  box-shadow: 0 0 0 1px rgb(21 90 57 / 0.26);
+  background: var(--ch-on-green-wash-16);
+  box-shadow: 0 0 0 1px var(--ch-on-green-ink-meta);
 }
 .ch-pp__trigger:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
+  outline: 2px solid var(--ch-on-green-ink);
   outline-offset: 2px;
 }
 .ch-pp__trigger > svg {
-  color: var(--ch-text-tertiary);
+  color: inherit;
 }
 .ch-pp__stack {
   display: flex;
   align-items: center;
+  color: var(--ch-avatar-neutral-fg);
 }
 .ch-pp__stack > * {
   flex: none;
-  box-shadow: 0 0 0 2px var(--ch-bg-surface);
+  box-shadow: 0 0 0 2px var(--ch-green-800);
   border-radius: 50%;
 }
 /* 26px coins whose initials run nearly to their edge: an 8px overlap put the last stroke under the next coin (aesthetic
    audit C-2), and 4px still cut the M of "TM" at 1280 (visual pass 2026-10-28). The coins now meet only at their 2px
    surface rings, so every pair of initials reads whole. */
 .ch-pp__stack > * + * {
-  margin-left: -2px;
+  margin-left: 1px;
 }
 .ch-pp__more {
   display: grid;
@@ -309,24 +297,20 @@
 .ch-pp__txt {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 0;
   min-width: 0;
   max-width: 240px;
   text-align: left;
 }
 .ch-pp__txt b {
-  font: var(--ch-type-14-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-}
-.ch-pp__trigger.is-on .ch-pp__txt b {
-  color: var(--ch-green-700);
+  color: inherit;
+  font: 600 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
 }
 .ch-pp__txt span {
   overflow: hidden;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  color: var(--ch-text-tertiary);
+  color: inherit;
+  font: 400 calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -432,7 +416,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 8px 0 8px;
+  padding: 4px 0 8px;
   border: 0;
   border-radius: var(--ch-radius-md);
   background: transparent;
@@ -440,13 +424,12 @@
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-wk__day:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
+  outline: 2px solid var(--ch-on-green-ink);
   outline-offset: 2px;
 }
 .ch-wk__d {
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
+  font: 600 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  color: var(--ch-on-green-ink-meta);
 }
 .ch-wk__n {
   display: grid;
@@ -456,27 +439,25 @@
   border-radius: 50%;
   font: 600 17px/1 var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-text-primary);
-  transition: color var(--ch-dur-quick) var(--ch-ease-out);
+  color: var(--ch-on-green-ink);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
 }
 @media (hover: hover) {
   .ch-wk__day:hover .ch-wk__n {
-    color: var(--ch-green-700);
+    background: var(--ch-on-green-wash-16);
   }
 }
 .ch-wk__day.is-today .ch-wk__d {
-  font-weight: 600;
-  color: var(--ch-green-700);
+  color: var(--ch-on-green-ink);
 }
 .ch-wk__day.is-today .ch-wk__n {
-  background: var(--ch-action);
-  color: var(--ch-action-ink);
+  background: var(--ch-band-accent);
+  color: var(--ch-on-brass-ink);
 }
 .ch-wk__allday {
   align-items: center;
   min-height: 34px;
   padding: 8px 0 6px;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-wk__allday > span:first-child {
   font: var(--ch-type-13);
@@ -496,12 +477,14 @@
   position: absolute;
   right: 10px;
   transform: translateY(-50%);
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
+  font: 500 calc(12 * var(--ch-type-k)) / 1 var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
   white-space: nowrap;
+}
+/* The now label covers this hour's own. */
+.ch-wk__rail span[data-near] {
+  opacity: 0;
 }
 .ch-wk__col {
   position: relative;
@@ -621,26 +604,27 @@
    it is now. */
 .ch-wk__nowlbl {
   position: absolute;
-  right: 6px;
-  top: -9px;
-  transform: translateY(-100%);
-  padding: 2px 4px;
+  right: 4px;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 44px;
+  padding: 4px 0;
+  transform: translateY(-50%);
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-bg-surface);
-  font: var(--ch-type-11-strong);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
+  background: var(--ch-band-accent);
+  font: 600 calc(12 * var(--ch-type-k)) / 1 var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--ch-green-700);
+  text-align: center;
+  color: var(--ch-on-brass-ink);
 }
 
-/* P-4 4.2, the drag parts. The column under the card takes a faint green wash and its day's numeral goes green; no
+/* P-4 4.2, the drag parts. The column under the card takes a faint green wash and its day's numeral a cream ring; no
    side bar. */
 .ch-wk__col.is-target {
   background-color: color-mix(in oklab, var(--ch-green-600) 5%, transparent);
 }
 .ch-wk__day.is-target .ch-wk__n {
-  color: var(--ch-green-600);
+  box-shadow: 0 0 0 2px var(--ch-on-green-ink);
 }
 /* The card in hand (a mouse drag): full material, a touch larger, lifted on the overlay shadow, snapped to where it
    would land. It never takes the pointer, so the grid under it keeps hit-testing. */
@@ -804,7 +788,7 @@
     line-height: var(--ch-lead-label);
     text-align: start;
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
   }
   .ch-ev-bar--span > .ch-ev__g {
     align-self: flex-start;
@@ -1011,7 +995,9 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
 }
 .ch-ev__t {
   overflow: hidden;
-  font: var(--ch-type-13-strong);
+  font: 600 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  hyphens: auto;
+  -webkit-hyphens: auto;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1023,7 +1009,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
   line-clamp: var(--ch-ev-lines, 2);
   flex-shrink: 0;
   white-space: normal;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
 }
 .ch-ev__m {
   overflow: hidden;
@@ -1069,7 +1055,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
     line-clamp: var(--ch-ev-solo, 2);
     flex-shrink: 0;
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
   }
   .ch-ev .ch-ev__w > .ch-ev__m {
     display: flex;
@@ -1109,7 +1095,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
     flex: 1;
     min-width: 0;
     white-space: normal;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
   }
   /* A short block another lies over across its one row: the title goes to the top, under the 4px a cascaded block
      keeps there, clear of that block. (On the title: a block cannot answer its own container query.) */
@@ -1302,7 +1288,7 @@ html[data-fw-theme='dark'] .ch-cg__head {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
-  overflow-wrap: normal;
+  overflow-wrap: break-word;
   word-break: normal;
 }
 /* A cascaded event can be narrow (an overlap steps it in): it measures itself, and under 60px of text its title keeps one line,
@@ -2136,9 +2122,10 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   gap: 8px;
   align-items: center;
   width: 100%;
-  padding: 8px 0;
+  min-height: 56px;
+  padding: 11px 0;
   border: 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -2169,7 +2156,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-in__need b {
   display: block;
-  font: var(--ch-type-14-strong);
+  font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
   transition: color var(--ch-dur-quick) var(--ch-ease-out);
@@ -2180,8 +2167,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   }
 }
 .ch-in__need span span {
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
+  font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
 
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
@@ -2227,24 +2213,29 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-in__nb {
   display: block;
+  text-wrap: balance;
   font: var(--ch-type-13);
   line-height: var(--ch-lead-caption);
   color: var(--ch-on-green-ink-meta);
+}
+/* A day and its hours never part over two lines. */
+.ch-in__nw {
+  white-space: nowrap;
 }
 .ch-in__next > svg {
   color: #9fe0b6;
 }
 /* The panel with nothing selected (owner, 2026-10-08: "black text on ivory"). The day is a lit green plate; what
-   needs attention sits on raised tiles; each source keeps the colour it has on the grid. */
+   needs attention is a list of plain rows; each source keeps the colour it has on the grid. */
 .ch-in__today {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px 16px 16px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-light-sky), var(--ch-green-fill-700);
+  background: var(--ch-feature-bg);
   color: var(--ch-stage-ink);
-  box-shadow: var(--ch-elevation-soft);
+  box-shadow: var(--ch-elevation-card-feature);
 }
 .ch-in__today .ch-in__kick {
   color: var(--ch-on-green-ink-meta);
@@ -2258,16 +2249,6 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   /* Recessed into the plate, not lifted: a third white wash took its meta under 4.5:1 at night (F-0039). */
   background: rgb(0 0 0 / 0.18);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
-}
-.ch-in__sec .ch-in__need {
-  padding: 8px 12px;
-  border-top: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), var(--ch-elevation-flat);
-}
-.ch-in__sec .ch-in__need + .ch-in__need {
-  margin-top: 6px;
 }
 .ch-in__need .ch-in__ic.is-ok {
   background: var(--ch-green-50);
@@ -3088,9 +3069,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-ed__col + .ch-ed__col {
     padding-top: 16px;
     box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
-  }
-  .ch-cal-legend {
-    margin-left: 0;
   }
 }
 @media (max-width: 980px) {
@@ -3970,16 +3948,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   }
 }
 
-/* Loading in the framed page head (desktop): the masthead holds the loaded one's measured height (WebKit 1440 and
-   1100, 2026-10-07: 136px with the sans range title and the line, less the tight head's 20px), so the toolbar and the
-   week don't move on load. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-cal--skel[data-canopy] > .ch-cal-mast {
-    box-sizing: border-box;
-    min-height: 116px;
-  }
-}
-
 /* The Ledger on desktop Calendar (owner, 2026-10-07: "flush, not so card heavy"). The week, the month and the agenda
    lose their card and sit on the canvas with their own hairlines, set in the ledger's rules; the detail panel is a
    flush column behind one soft rule that runs the body's full height (the panel is sticky and usually shorter than
@@ -3993,29 +3961,16 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
-  /* Owner, 2026-10-08: the week sits in the day's light. The sun's wash falls across the grid from its side, and the
-     pinned days carry the same light so they don't read as a white card laid over it. */
-  /* L-069 (owner, 18 Nov 2026): one flat reading surface. The day's light wash read as a muddy band over the head and a
-     diagonal across the grid; the week now sits on the canvas, its seams the ledger's. */
-  /* G1b (owner, 19 Nov 2026): the week's grid sits on the reading surface's light (--ch-light-surface) over the card. */
-  .ch-cal[data-canopy] .ch-wk.ch-cal-surface {
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-light-surface), var(--ch-card-bg);
-  }
-  /* The head keeps to the week's own width. The card's 8px of side padding is gone here (.ch-wk below), and the head
-     still reached 8px past the grid on each side to cover it: its own light lay over bare canvas there, and at night
-     the head read as a lighter slab set on the page, wider than the week under it. */
   .ch-cal[data-canopy] .ch-wk__top {
-    margin-inline: 0;
-    padding-inline: 0;
-    border-radius: var(--ch-radius-lg) var(--ch-radius-lg) 0 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
     background: var(--ch-card-bg);
   }
   .ch-cal[data-canopy] .ch-cal-body {
     position: relative;
     grid-template-columns: minmax(0, 1fr) 332px;
-    gap: 32px;
-    margin-top: 8px;
+    gap: 16px;
   }
   /* The column rule went with the cards (G1b): the panel is its own card beside the view. */
 
@@ -4039,10 +3994,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     );
   }
   .ch-cal[data-canopy] .ch-wk__now::before {
+    background: var(--ch-band-accent);
     box-shadow: 0 0 0 2px var(--ch-chart-knockout);
-  }
-  .ch-cal[data-canopy] .ch-wk__nowlbl {
-    background: var(--ch-chart-knockout);
   }
   /* Not while it has keyboard focus: this outranks .ch-ev:focus-visible, and turned the focus ring the canvas's own
      colour on every cascaded block (cream on cream; a block on its own showed the green ring). */
@@ -4158,7 +4111,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   @container (max-width: 1060px) {
     .ch-cal[data-canopy] .ch-cal-body {
       grid-template-columns: minmax(0, 1fr);
-      gap: 32px;
     }
     .ch-cal[data-canopy] .ch-in-wrap.ch-cal-surface {
       padding: 4px 20px;
@@ -4187,20 +4139,12 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
    ramp is the dark surfaces at night), deep-green ink and marks that would sink into the ground, and the light washes
    (selection, today, travel, busy hatch) drawn as ink-on-paper literals. Event kinds keep their order of weight: a
    practice is a quiet green tint, a tournament the solid green, a class a hatch, busy time a champagne hatch. */
-@media (hover: hover) {
-  html[data-fw-theme='dark'] .ch-cal-title:hover {
-    background: rgb(237 231 216 / 0.05);
-  }
-}
 html[data-fw-theme='dark'] .ch-cal-jump__d.is-range {
   background: rgb(107 187 140 / 0.1);
 }
 html[data-fw-theme='dark'] .ch-dot-tournament,
 html[data-fw-theme='dark'] .ch-dot-qualifier {
   background: var(--ch-green-600);
-}
-html[data-fw-theme='dark'] .ch-pp__trigger.is-on {
-  box-shadow: 0 0 0 1px rgb(107 187 140 / 0.32);
 }
 html[data-fw-theme='dark'] .ch-wk__col.is-today {
   background-color: rgb(107 187 140 / 0.025);
@@ -5424,6 +5368,163 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
 }
 /* Desktop page */
+/* Approved design, 2026-12-30: one green masthead (the date, then the views), the grid hung from it with no gap, the
+   side panel beside or under it. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-cal:not(.ch-cal--page) {
+    gap: 0;
+    padding: 20px 28px 48px;
+  }
+  @container (max-width: 720px) {
+    .ch-cal:not(.ch-cal--page) {
+      padding-inline: 16px;
+    }
+  }
+  .ch-cal-notes {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .ch-cal-notes:empty {
+    display: none;
+  }
+  .ch-cal-head {
+    position: relative;
+    border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
+    background: var(--ch-feature-bg);
+  }
+  /* The panel beside the grid leaves the masthead's right corner free. */
+  .ch-cal:is(:not([data-view='week']), [data-panel]) .ch-cal-head {
+    border-bottom-right-radius: var(--ch-radius-card);
+  }
+  /* Named down from the page: the shell's framed head (shell.css, [data-canopy-head]) sets its padding and keyline. */
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-mast[data-canopy-head='tight'] {
+    gap: 6px;
+    padding: 14px 16px 6px 20px;
+    box-shadow: none;
+  }
+  .ch-cal-head .ch-cal-mast__l {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1 {
+    color: var(--ch-on-green-ink);
+  }
+  .ch-cal-head .ch-cal-sub {
+    color: var(--ch-on-green-ink-meta);
+    font: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+  .ch-cal-head .ch-zone-gap {
+    color: inherit;
+  }
+  .ch-cal-head .ch-cal-step .ch-btn {
+    color: var(--ch-on-green-ink);
+  }
+  .ch-cal-head :is(.ch-cal-tools .ch-iconbtn, .ch-cal-date-nav > .ch-btn, .ch-pp > .ch-btn) {
+    background: var(--ch-on-green-wash-10);
+    box-shadow: none;
+    color: var(--ch-on-green-ink);
+  }
+  .ch-cal-head :is(.ch-cal-tools .ch-btn--primary, .ch-cal-attn) {
+    background: var(--ch-band-accent);
+    color: var(--ch-on-brass-ink);
+  }
+  .ch-cal-head .ch-btn__kbd {
+    background: color-mix(in srgb, var(--ch-on-brass-ink) 14%, transparent);
+    color: inherit;
+    opacity: 1;
+  }
+  .ch-cal-head .ch-cal-attn {
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--ch-radius-full);
+    font: 600 calc(15 * var(--ch-type-k)) / 1 var(--ch-font-sans);
+  }
+  .ch-cal-head :is(.ch-cal-step .ch-btn, .ch-cal-date-nav > .ch-btn, .ch-cal-tools .ch-btn, .ch-pp > .ch-btn, .ch-cal-attn):focus-visible {
+    outline-color: var(--ch-on-green-ink);
+  }
+
+  /* The masthead and the week's day row paint one light, sized to the two together (use-band.ts measures them). */
+  .ch-cal[data-view='week'] .ch-cal-head {
+    background-repeat: no-repeat;
+    background-size: 100% var(--ch-cal-band-h, 226px);
+  }
+  .ch-cal .ch-wk__head {
+    margin-inline: -12px;
+    padding: 0 12px 4px;
+    background: var(--ch-feature-bg);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: var(--ch-cal-band-w, 100%) var(--ch-cal-band-h, 226px);
+  }
+  /* One day: the masthead already says which. */
+  .ch-cal[data-view='day'] .ch-wk__head {
+    display: none;
+  }
+
+  .ch-cal:not([data-view='agenda']) .ch-cal-body > div:first-child .ch-cal-surface {
+    border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+    /* The card's ring stops at its top edge, where it would draw a line across the green. */
+    clip-path: inset(0 -60px -60px);
+  }
+  /* The calendar that didn't load says so in the same place, full width. */
+  .ch-cal:has(> .ch-cal-surface) .ch-cal-head.ch-cal-head {
+    border-bottom-right-radius: 0;
+  }
+  .ch-cal > .ch-cal-surface {
+    padding: 16px 16px 16px 20px;
+    border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+    clip-path: inset(0 -60px -60px);
+  }
+  /* Two events side by side in a narrow column: a smaller title, so its first word stays whole. */
+  @container (max-width: 43px) {
+    .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__t {
+      width: calc(100% + 8px);
+      margin-inline: -4px;
+      font: var(--ch-type-12-strong);
+      letter-spacing: -0.01em;
+    }
+    .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__m {
+      margin-inline: -4px;
+    }
+  }
+  .ch-cal[data-view='agenda'] .ch-cal-body > div:first-child {
+    margin-top: 12px;
+  }
+  .ch-cal .ch-in-wrap {
+    margin-top: 16px;
+  }
+  .ch-cal-foot {
+    padding: 12px 16px 14px;
+    border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  }
+  /* Stacked, the grid runs the masthead's full width again. */
+  @container (max-width: 1060px) {
+    .ch-cal[data-view] .ch-cal-head {
+      border-bottom-right-radius: 0;
+    }
+  }
+}
+/* On paper the green is not printed, so the words that sat on it are ink. */
+@media print {
+  .ch-cal .ch-cal-head,
+  .ch-cal .ch-wk__head {
+    background: none;
+  }
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1,
+  .ch-cal :is(.ch-cal-title, .ch-cal-title__yr, .ch-cal-head .ch-cal-sub, .ch-wk__d, .ch-wk__n) {
+    color: var(--ch-text-primary);
+  }
+}
+@media (forced-colors: active) {
+  .ch-cal-head,
+  .ch-wk__nowlbl,
+  .ch-pp__trigger,
+  .ch-wk__day.is-today .ch-wk__n {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
 
 /* iPhone page */
 

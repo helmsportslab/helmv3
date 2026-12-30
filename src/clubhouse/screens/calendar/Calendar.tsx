@@ -21,6 +21,7 @@ import { Swap } from '../../ui/Swap';
 import { useNow } from '../../lib/use-now';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
+import { chReturning } from '../../lib/pop-mark';
 import { addDays, addMonths, CAL_HH, daylightOn, zonedNow, dayNum, dowOf, fmtHour, type ChDaylight, findOverlaps, flaggedEvents, focusHour, monthCells, monthKey, monthName, viewTitle, weekDates, yearOf, zoneGapMin, zoneGapWords, homeView, type ChCalEvent, type ChCalPerson, type ChCalType, type ChCalView } from './model';
 import { useDeviceZone } from './device-zone';
 import { AgendaView } from './agenda';
@@ -63,12 +64,12 @@ import { plural, pluralWord } from '../../lib/plural';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 
 /**
- * P006-B1: T or Today puts now (or the next event) about 30% down the canvas; the page itself opens at its top. A step
- * to another week keeps the canvas where it is, so the same hours stay in view. Instant with reduced motion; eased
+ * P006-B1: T or Today puts now (or the next event) about 30% down the canvas. The page opens there too, at once, when it
+ * opens on a Day or Week that holds today (`lead`), unless it came back to a place it was left at. A step to another week keeps the canvas where it is, so the same hours stay in view. Instant with reduced motion; eased
  * otherwise. `tick` asks again; the request waits until the grid for `first` (the
  * first day on show) is on the page, since Today may have to load another week first.
  */
-function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | null, reduced: boolean) {
+function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | null, reduced: boolean, lead: boolean) {
   const seen = useRef(0);
   const settle = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
@@ -78,10 +79,17 @@ function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | n
     if (!canvas || !grid) return;
     const opening = seen.current === 0;
     seen.current = tick;
-    // The page opens at its top (RouteFrame owns that); only T or Today moves the grid to now.
-    if (hour == null || opening) return;
+    if (hour == null || (opening && !lead)) return;
     const place = () =>
       Math.max(0, Math.round(grid.getBoundingClientRect().top - canvas.getBoundingClientRect().top + canvas.scrollTop + (hour - Number(grid.dataset.from ?? 0)) * CAL_HH - canvas.clientHeight * 0.3));
+    if (opening) {
+      // RouteFrame's own effect runs after this one: it puts a new page at its top, or a returning one where it was left.
+      // The next frame has not been painted yet, so the page is never seen anywhere else first.
+      requestAnimationFrame(() => {
+        if (grid.isConnected && canvas.scrollTop < 2 && !chReturning()) canvasScrollNow(place());
+      });
+      return;
+    }
     settle.current?.();
     if (!reduced) {
       const lenis = canvasLenis();
@@ -108,7 +116,7 @@ function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | n
     for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(t, stop, { capture: true, passive: true });
     settle.current = stop;
     hold();
-  }, [tick, first, on, hour, reduced]);
+  }, [tick, first, on, hour, reduced, lead]);
 }
 
 /** Widgets whose arrow keys move their own selection or focus, and the page's popovers (A-09). */
@@ -968,7 +976,8 @@ function CalendarBody({
     if (at && at !== document.body && !panel.current?.contains(at)) return;
     chFocusQuietly(el);
   }, [insp]);
-  useOpenOnNow(focusTick, dates[0]!, !phone && (view === 'week' || view === 'day') && !data.eventsError, focusHour(dates, events, now), reduced);
+  const [openedOn] = useState(view);
+  useOpenOnNow(focusTick, dates[0]!, !phone && (view === 'week' || view === 'day') && !data.eventsError, focusHour(dates, events, now), reduced, view === openedOn && dates.includes(now.date));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   const periodKey = view === 'week' ? weekDates(anchor)[0]! : view === 'month' ? monthKey(anchor) : view === 'day' ? anchor : 'agenda';
@@ -1068,13 +1077,13 @@ function CalendarBody({
       if (reduced) canvasScrollNow(top);
       else if (lenis) lenis.scrollTo(top);
       else canvas.scrollTo({ top, behavior: 'smooth' });
-      if (keyboard) sec.querySelector<HTMLElement>('.ch-in__need')?.focus({ preventScroll: true });
+      if (keyboard) sec.querySelector<HTMLElement>('.ch-in__need, .ch-mt button')?.focus({ preventScroll: true });
     });
   };
 
-  // Owner, 2026-11-11: the week's legend sits in the week's own pinned head, at the grid's right edge (views.tsx), so
-  // the toolbar holds on one row beside the week's button; it names Travel and Busy time too, whose tiles the week
-  // draws (busy time is the coach's alone). Day, Month and List keep theirs in the toolbar.
+  // Approved design (Calendar, 2026-12-30): what the colours mean, in one row under the grid (Day, Week and Month; the
+  // List names each event's kind). The week names Travel and Busy time too, whose tiles it draws (busy time is the
+  // coach's alone).
   const legend = (
     <div className="ch-cal-legend" aria-hidden="true">
       <span>
@@ -1365,7 +1374,7 @@ function CalendarBody({
   }
 
   return (
-    <main className="ch-cal" data-canopy="" aria-busy={pending} /* CH-6406: busy while a view, week or save is on its way; the page dims */>
+    <main className="ch-cal" data-canopy="" data-view={view} data-panel={insp ? 'open' : undefined} aria-busy={pending} /* CH-6406: busy while a view, week or save is on its way; the page dims */>
       {/* CH-6805: a completed move, said once (never during a drag): "Practice moved to 4:00 PM, Wednesday 15 October." */}
       <span className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-6805">
         {said}
@@ -1374,6 +1383,9 @@ function CalendarBody({
         {orderSaid}
       </span>
       {moveAsk}
+      <div className="ch-cal-notes">{notices}</div>
+      {/* The green masthead: the date and its arrows, then the views. The grid hangs from it with no gap. */}
+      <div className="ch-cal-head">
       <header className="ch-cal-mast" data-canopy-head="tight">
         <div className="ch-cal-mast__l">
           <button data-ctl="CTL-P006-010" ref={jumpBtn} type="button" className="ch-cal-title" onClick={() => setJump(!jump)} aria-expanded={jump} aria-haspopup="dialog" aria-label={`${title.main}${title.year ? ` ${title.year}` : ''}. Jump to a date`}>
@@ -1455,10 +1467,9 @@ function CalendarBody({
             {attention.heading} · {attention.count}
           </Button>
         )}
-        {view !== 'week' && legend}
+      </div>
       </div>
 
-      {notices}
       {data.eventsError ? (
         <div className="ch-cal-surface">
           <InlineNotice code="CH-6201" title="The calendar didn’t load." body="Nothing was changed. Try again." onRetry={refresh} covered={covered} />
@@ -1472,7 +1483,7 @@ function CalendarBody({
               <Swap swapKey={view}>
                 <Swap swapKey={period.key} kind="slide" dir={period.dir}>
                   {(view === 'week' || view === 'day') && (
-                    <TimeGrid pack={view === 'day' || view === 'week'} classesUnder={view === 'week'} dates={dates} events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={open} onDay={(d) => go('day', d)} legend={view === 'week' ? legend : undefined} onMove={coach ? onGridMove : undefined} onBarMove={coach ? (e, to) => onGridMove(e, to, 'bar') : undefined} daylight={daylight} coach={coach} viewerId={data.viewerPlayerId} onDraw={coach ? (d) => setEditor({ event: null, date: d.date, proposal: [d.start, d.end] }) : undefined} />
+                    <TimeGrid pack={view === 'day' || view === 'week'} classesUnder={view === 'week'} dates={dates} events={events} people={people} now={now} selId={selId} flagged={flagged} onSelect={open} onDay={(d) => go('day', d)} onMove={coach ? onGridMove : undefined} onBarMove={coach ? (e, to) => onGridMove(e, to, 'bar') : undefined} daylight={daylight} coach={coach} viewerId={data.viewerPlayerId} onDraw={coach ? (d) => setEditor({ event: null, date: d.date, proposal: [d.start, d.end] }) : undefined} />
                   )}
                   {view === 'month' && (
                     <MonthView
@@ -1533,6 +1544,7 @@ function CalendarBody({
                     ))}
                 </Swap>
               </Swap>
+              {view !== 'agenda' && <div className="ch-cal-foot">{legend}</div>}
             </SectionBoundary>
           </div>
           {/* Day, Month and List keep the panel beside them: the summary, or what is open. The week is full width with

@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Skeleton, SkelRows } from '../../ui/States';
 import { CAL_END, CAL_HH, CAL_START, type ChCalView } from './model';
+import { useBand } from './use-band';
 import { PhoneSkeleton } from './CalendarPhoneSkeleton';
 import '../../styles/calendar.css';
 
@@ -18,24 +19,20 @@ export function CalendarRouteSkeleton() {
 
 /**
  * The week's and the day's time grid in waiting (views.tsx TimeGrid), in its own classes and at its own size: the pinned head
- * (the week's legend, each day's name and number, the all-day row), then the hours' rail and the day columns with their hour
+ * (each day's name and number, the all-day row), then the hours' rail and the day columns with their hour
  * rules, from the calendar's first hour to its last. It was one 820px block, a little taller than the grid and nothing like it.
  */
-function TimeGridSkeleton({ cols, legend }: { cols: number; legend: boolean }) {
+function TimeGridSkeleton({ cols }: { cols: number }) {
   const hours = CAL_END - CAL_START;
+  const dayRow = useBand();
   return (
     <div className="ch-wk ch-cal-surface" style={{ ['--ch-cols' as string]: cols, ['--ch-hours' as string]: hours, ['--ch-hh' as string]: `${CAL_HH}px` }} aria-hidden="true">
       <div className="ch-wk__top">
-        {legend && (
-          <div className="ch-cal-legend">
-            <Skeleton width={333} height={18} radius={9} />
-          </div>
-        )}
-        <div className="ch-wk__head">
+        <div className="ch-wk__head" ref={dayRow}>
           <div />
           {Array.from({ length: cols }, (_, i) => (
             <div key={i} className="ch-wk__day" style={{ cursor: 'default' }}>
-              <span className="ch-wk__d">
+              <span className="ch-wk__d" style={{ display: 'grid', alignContent: 'center', height: '1lh' }}>
                 <Skeleton width={24} height={10} />
               </span>
               <span className="ch-wk__n">
@@ -66,12 +63,21 @@ function TimeGridSkeleton({ cols, legend }: { cols: number; legend: boolean }) {
   );
 }
 
+/** The legend's row under the grid (Day, Week and Month). */
+function LegendSkeleton() {
+  return (
+    <div className="ch-cal-foot" aria-hidden="true">
+      <Skeleton width={333} height={16} radius={8} />
+    </div>
+  );
+}
+
 /** The desktop's day, month and list in their loaded classes, the panel beside them as those views keep it. */
 function DeskView({ view }: { view: Exclude<ChCalView, 'week'> }) {
   return (
     <div className="ch-cal-body" data-view={view}>
       <div style={{ minWidth: 0 }}>
-        {view === 'day' && <TimeGridSkeleton cols={1} legend={false} />}
+        {view === 'day' && <TimeGridSkeleton cols={1} />}
         {view === 'month' && (
           <div className="ch-mo ch-cal-surface">
             <div className="ch-mo__dow" aria-hidden="true">
@@ -96,6 +102,7 @@ function DeskView({ view }: { view: Exclude<ChCalView, 'week'> }) {
             </div>
           </div>
         )}
+        {view !== 'agenda' && <LegendSkeleton />}
         {view === 'agenda' && (
           <div className="ch-ag" aria-hidden="true">
             {[3, 2, 2].map((rows, i) => (
@@ -127,10 +134,11 @@ function DeskView({ view }: { view: Exclude<ChCalView, 'week'> }) {
 /** Route loading for Calendar: masthead, toolbar, the view the address names (the week by default) and the panel, in place. */
 export function CalendarSkeleton({ view = 'week' }: { view?: ChCalView } = {}) {
   return (
-    <main className="ch-cal ch-cal--skel" aria-busy="true" aria-label="Loading the calendar" data-ch-code="CH-6401" data-canopy="">
+    <main className="ch-cal ch-cal--skel" aria-busy="true" aria-label="Loading the calendar" data-ch-code="CH-6401" data-canopy="" data-view={view}>
+      <div className="ch-cal-head">
       <header className="ch-cal-mast" data-canopy-head="tight">
         <div>
-          <Skeleton width={260} height={38} radius={10} />
+          <Skeleton width={200} height={41} radius={10} />
           <div style={{ height: 10 }} />
           <Skeleton width={240} height={14} />
         </div>
@@ -140,15 +148,18 @@ export function CalendarSkeleton({ view = 'week' }: { view?: ChCalView } = {}) {
         </div>
       </header>
       <div className="ch-cal-bar">
-        <Skeleton width={348} height={38} radius={12} />
-        <Skeleton width={333} height={48} radius={14} />
+        <Skeleton width={272} height={36} radius={18} />
+        <Skeleton width={328} height={48} radius={14} />
+      </div>
       </div>
       {/* The view and the panel in the loaded page’s own classes, so they sit flush on the Ledger like it does. Calendar
           opens on the week, whose panel lies under it on the desktop (owner, 2026-11-11), so the skeleton waits that way. */}
       {view === 'week' ? (
         <div className="ch-cal-body" data-view="week">
-          {/* The week's legend sits in the week's own head, as the loaded week draws it. */}
-          <TimeGridSkeleton cols={7} legend />
+          <div style={{ minWidth: 0 }}>
+            <TimeGridSkeleton cols={7} />
+            <LegendSkeleton />
+          </div>
           <div className="ch-in-wrap ch-cal-surface" data-under="">
             <div className="ch-in">
               <Skeleton width={120} height={12} />
