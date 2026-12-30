@@ -10,8 +10,8 @@ afterEach(cleanup);
 const CLOCK: RosterClock = { tz: 'America/New_York', day: '2026-10-14' };
 
 describe('W23 the class split adds up to the roster', () => {
-  it('classUnset counts a missing and a far year', () => {
-    expect(classUnset([{ gradYear: 2027 }, { gradYear: null }, { gradYear: 2040 }], CLOCK)).toBe(2);
+  it('classUnset counts a missing year only; a far one is a year (REC-C46)', () => {
+    expect(classUnset([{ gradYear: 2027 }, { gradYear: null }, { gradYear: 2040 }])).toBe(1);
   });
 
   it('the card shows "2 not set" and a segment for them; the label adds up', () => {

@@ -3,6 +3,7 @@ import type { ChPlayerHome } from '../../data/player-home';
 import type { LiveFeed } from '../../live/use-live-rounds';
 import type { ChForm } from '../../data/season';
 import { isOut, type ChAvailability } from '../../data/availability';
+import { formatWith } from '../../lib/dates';
 import { chipNames, firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 
@@ -50,12 +51,15 @@ export function quietDaysSince(roundDate: string, today: string): number {
  * How long a player has gone without a counted round, Home's brief and Roster's Needs a look alike (DF-C-04: a player with no round
  * this season had no count, so the quietest players were never named). `last` is the player's newest counted round in the read, which
  * reaches a year back, before the season. A player with none in it is quiet since the season started, or since they joined if that is
- * later, and `none` says so: they are named as having no round this season, never with a count that reads as a date.
+ * later, and `none` says so: they are named as having no round this season, never with a count that reads as a date. `joined` is that
+ * day when they came on this season: a coach can't read rounds posted for another team, so all the page knows of them is that there
+ * are none here yet (RND-C22).
  */
-export function quietOf(last: string | null, from: { seasonStart: string; joined?: string | null }, today: string): { days: number; none: boolean } {
+export function quietOf(last: string | null, from: { seasonStart: string; joined?: string | null }, today: string): { days: number; none: boolean; joined?: string } {
   if (last) return { days: quietDaysSince(last, today), none: false };
   const joined = from.joined?.slice(0, 10) ?? null;
-  return { days: quietDaysSince(joined && joined > from.seasonStart ? joined : from.seasonStart, today), none: true };
+  if (joined && joined > from.seasonStart) return { days: quietDaysSince(joined, today), none: true, joined };
+  return { days: quietDaysSince(from.seasonStart, today), none: true };
 }
 
 export { firstName };
@@ -99,6 +103,8 @@ export interface ChSublineRow {
   quietDays: number | null;
   /** No counted round this season or in the year before it: `quietDays` counts from the season's start or the player's joining (`quietOf`). */
   none?: boolean;
+  /** With `none`: the day they joined, when that was this season (`quietOf`). */
+  joined?: string;
   /** Injured or away: left out of "needs a look" and "on track" alike (the coach already knows). Absent reads as available. */
   availability?: ChAvailability;
 }
@@ -137,9 +143,13 @@ function namerFor(roster: readonly string[]): Namer {
   return (r) => ({ playerId: r.playerId ?? null, label: labels.get(r.name.trim()) ?? firstName(r.name), name: r.name.trim() });
 }
 
+/** "Oct 12" for a calendar day. */
+const dayWord = (day: string) => formatWith(Date.parse(`${day}T12:00:00Z`), { timeZone: 'UTC', month: 'short', day: 'numeric' });
+
 function reason(r: ChSublineRow, who: Namer): Parts {
   const quiet = r.quietDays != null && r.quietDays >= QUIET_DAYS;
   const name = who(r);
+  if (r.none && r.joined && quiet) return [name, `, who joined ${dayWord(r.joined)}, has no scoring round here yet`];
   if (r.none && quiet) return [name, ' hasn’t posted a scoring round this season'];
   if (r.status === 'slipping' && quiet) return [name, ` is slipping and hasn’t posted a scoring round in ${r.quietDays} days`];
   if (r.status === 'slipping') return [name, ' is slipping'];
@@ -154,7 +164,7 @@ function list(items: Parts[]): Parts {
 /** The players' reasons in one sentence. Two who are only quiet share theirs, so it is said once (EAR-C72). */
 function reasons(rows: ChSublineRow[], who: Namer): Parts {
   const [a, b] = rows;
-  if (rows.length !== 2 || !a || !b || rows.some((r) => r.status === 'slipping' || !isQuiet(r)) || !!a.none !== !!b.none) return list(rows.map((r) => reason(r, who)));
+  if (rows.length !== 2 || !a || !b || rows.some((r) => r.status === 'slipping' || !isQuiet(r) || r.joined) || !!a.none !== !!b.none) return list(rows.map((r) => reason(r, who)));
   const [x, y] = [a.quietDays ?? 0, b.quietDays ?? 0];
   const spell = a.none ? 'this season' : x === y ? `in ${x} days` : `in at least ${Math.min(x, y)} days`;
   return [who(a), ' and ', who(b), ` haven’t posted a scoring round ${spell}`];
@@ -185,7 +195,7 @@ function quietSentence(rows: readonly ChSublineRow[], who: Namer): Parts {
     const days = since(quiet);
     const same = quiet.every((r) => r.quietDays === days);
     const head: Parts = quiet.length === 1 ? [who(quiet[0]!), ` hasn’t posted a scoring round in ${days} days`] : [`${quiet.length} players haven’t posted a scoring round in ${days}${same ? '' : '+'} days`];
-    const tail: Parts = none.length === 1 ? [who(none[0]!), ' hasn’t posted one this season'] : [`${none.length} more haven’t posted one this season`];
+    const tail: Parts = none.length === 1 ? [who(none[0]!), none[0]!.joined ? ' hasn’t posted one here yet' : ' hasn’t posted one this season'] : [`${none.length} more haven’t posted one this season`];
     // L-067: two sentences, so a narrow line breaks at the full stop, not mid-clause on a semicolon.
     return [...head, '. ', ...tail, '.'];
   }
@@ -242,7 +252,7 @@ type SublineOpts = {
    * by their days since a counted round (a nine, or one before the season), or as having none this season. Without a count, as in
    * HOME-S5's own case, they are not named.
    */
-  unposted?: Array<Pick<ChSublineRow, 'name' | 'availability' | 'playerId'> & Partial<Pick<ChSublineRow, 'quietDays' | 'none'>>>;
+  unposted?: Array<Pick<ChSublineRow, 'name' | 'availability' | 'playerId'> & Partial<Pick<ChSublineRow, 'quietDays' | 'none' | 'joined'>>>;
   /**
    * Every player's full name on the roster, out players included (HOME-12): a first name two of them share is said with the
    * last initial ("Sam M."). Absent: the rows and `unposted` stand for the roster.

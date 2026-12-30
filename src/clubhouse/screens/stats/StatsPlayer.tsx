@@ -52,6 +52,7 @@ import { CACHE_ERROR, countWords, FORM_STEADY, shotsWords } from './notes';
 import { PlayerStage } from './PlayerStage';
 import { PrintHead, usePrinting } from './PrintHead';
 import { OverviewZones } from './OverviewZones';
+import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { Zone, ZoneBig as Big, Zones } from '../../ui/Zone';
 import { FilterEmpty, NineHint, StatsFilter } from './StatsFilter';
 import { devMetric, devProgress, devTitle, devValue, goalLine, progressOf } from './dev-format';
@@ -210,8 +211,8 @@ export function StatsPlayer({
   const messageHref = coach ? rebuiltHref(`/golf/dashboard/messages?player=${data.id}`) : null;
   // The board's Schedule 1:1: Calendar's editor with only this player invited (D-52).
   const planHref = coach ? rebuiltHref(`/golf/dashboard/calendar?new=1&with=${data.id}`) : null;
-  // The player's CoachHelm reads (Roster's "View insights" opens the same page): a coach reads a player's stats and insights together.
-  const insightsHref = coach ? rebuiltHref(`/golf/dashboard/coachhelm?player=${data.id}`, 'coach') : null;
+  // The player's CoachHelm reads, at the address Roster's links use (REC-C37): a coach reads a player's stats and insights together.
+  const insightsHref = coach ? rebuiltHref(coachPlayerHref('deep-dive', data.id), 'coach') : null;
 
   const heroFigs: Array<[string, string, string, string?, ReactNode?]> = [
     [TERMS.scoringAvg.short, failed ? NO_DATA : formatFixed(w.avg), failed ? 'Didn’t load' : coach && data.teamAvg != null ? `Team ${formatAvg(data.teamAvg)}` : `${w.rounds} rounds`],
