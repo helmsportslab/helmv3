@@ -15,8 +15,8 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
 // Both readers, or today's page still counts its hero figure up, and a slow run compares one page mid-count with one that has ended.
-const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
-vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode, chMotionModeNow: () => motion.mode }));
+const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off', asHydrating: null as 'full' | null }));
+vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.asHydrating ?? motion.mode, chMotionModeNow: () => motion.mode }));
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
@@ -40,6 +40,7 @@ beforeEach(() => {
   resetLedgerMotion();
   refreshSpy.mockClear();
   motion.mode = 'off';
+  motion.asHydrating = null;
 });
 afterEach(() => {
   cleanup();
@@ -388,6 +389,19 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(calls[0]!.el.getAttribute('data-ch-ledger')).toBe('desk');
     expect(calls[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(calls[0]!.opts.duration).toBe(CH_STATS_LEDGER.fadeMs);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+  });
+
+  // A page opened directly hydrates with the server's answer (full) before React reads the device's; the view that plays is decided then.
+  it.each([
+    ['fade', 1],
+    ['off', 0],
+  ] as const)('opened directly with the device on %s: the device’s setting decides, not the server’s', (mode, runs) => {
+    motion.mode = mode;
+    motion.asHydrating = 'full';
+    show(LEDGER, true);
+    expect(calls).toHaveLength(runs);
+    expect(calls.every((c) => c.el.hasAttribute('data-ch-ledger'))).toBe(true);
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
