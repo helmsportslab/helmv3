@@ -158,7 +158,7 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
   storyRounds: {
     status: 'ok',
     value: {
-      [PLAYERS.eli.name]: { date: '2026-10-29', course: 'Hilltop', tracked: 18, holes: [0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0].map((toPar, i) => ({ n: i + 1, toPar })) },
+      [PLAYERS.eli.id]: { date: '2026-10-29', course: 'Hilltop', tracked: 18, holes: [0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0].map((toPar, i) => ({ n: i + 1, toPar })) },
     },
   },
   brief: {
@@ -166,7 +166,7 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
     value: {
       team: '5 players',
       week: 'Oct 26 to Nov 1',
-      reads: [{ id: 'r1', kind: 'read', who: PLAYERS.eli.name, title: 'Two doubles from penalties', tag: 'Likely', strokes: null, next: null, behind: 'Holes 7 and 14: both drives went into the hazard, then a penalty drop. That’s the same leak as Eli’s open penalty read.', href: '#' }],
+      reads: [{ id: 'r1', kind: 'read', playerId: PLAYERS.eli.id, who: PLAYERS.eli.name, title: 'Two doubles from penalties', tag: 'Likely', strokes: null, next: null, behind: 'Holes 7 and 14: both drives went into the hazard, then a penalty drop. That’s the same leak as Eli’s open penalty read.', href: '#' }],
       counts: '4 rounds · 2 new reads · 1 cleared',
       cleared: [],
       outOfDate: null,
