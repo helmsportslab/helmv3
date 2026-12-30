@@ -221,6 +221,8 @@ describe('Export results', () => {
     expect(saved[0]!.name).toMatch(/^fall-invitational-results-/);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Results exported · 6 players' }));
     save.mockRejectedValueOnce(new Error('blocked'));
+    // A second export, not a double tap: the key rests 600ms after a save (ui/ExportButton).
+    await new Promise((r) => setTimeout(r, 650));
     fireEvent.click(within(who).getByRole('button', { name: 'Export' }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'Couldn’t export Fall Inv.’s results', code: 'CH-16082' })),
