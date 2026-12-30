@@ -3441,10 +3441,8 @@ p.ch-shs-mini-cap {
   .ch-shs-player .ch-shs-dfull .ch-shs-approach-lead { align-self:center; }
 }
 
-/* The canvas, score and analysis sheet share one ink. Reserve forest for the shell and gain semantics. */
-:is([data-ui='clubhouse'], #ch-look) .ch-canvas:has(.ch-shs-player) {
-  background:var(--ch-player-ground);
-}
+/* The score and analysis sheet share one ink. Reserve forest for the shell and gain semantics. The canvas and its cards
+   are every screen's (Nick, 30 Dec 2026). */
 .ch-root main:has(.ch-shs-player) {
   --ch-ink-900:var(--ch-player-ink);
   --ch-ink-700:var(--ch-player-text);
@@ -3452,13 +3450,12 @@ p.ch-shs-mini-cap {
   --ch-green-700:var(--ch-player-action);
   --ch-card-bg:var(--ch-player-paper);
   --ch-panel-head-bg:var(--ch-player-paper);
-  --ch-page-top:var(--ch-player-ground);
+  --ch-page-top:var(--ch-workspace);
   --ch-separator-strong:var(--ch-player-edge);
   --ch-border-focus:var(--ch-player-action);
   color:var(--ch-player-ink);
 }
 :is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) {
-  & .ch-shs-screen { background:var(--ch-player-ground); }
   & .ch-shs-dhead__act .ch-btn {
     background:var(--ch-player-paper);
     color:var(--ch-player-ink);

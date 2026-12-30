@@ -1812,7 +1812,7 @@ html[data-motion='off'] .ch-sl-tile {
 
 /* ---------- Boarding pass ---------- */
 .ch-sl-tile.ch-sl-pass {
-  --ch-panel-head-bg: var(--ch-feature-bg);
+  --ch-panel-head-bg: var(--ch-feature-solid);
   --ch-panel-head-ink: var(--ch-hn-forest-ink);
   --ch-panel-head-accent: var(--ch-hn-forest-ink);
   background: var(--ch-feature-bg);

@@ -896,7 +896,7 @@ html[data-fw-theme='dark'] .ch-ak-push .ch-btn--primary[data-ch-pressed]:not(:di
 .ch-isl .st .ms { font: var(--ch-type-caption); font-weight: var(--ch-fw-400); }
 /* What the step is touching: faces and names join as they are found, each once. */
 :is(.ch-isl, .ch-ak-isl) .subj { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding-top: 4px; }
-:is(.ch-isl, .ch-ak-isl) .subj .face { display: grid; margin-right: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ch-feature-bg); }
+:is(.ch-isl, .ch-ak-isl) .subj .face { display: grid; margin-right: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ch-feature-solid); }
 :is(.ch-isl, .ch-ak-isl) .subj .tag { margin-right: 4px; padding: 2px 8px; border-radius: var(--ch-radius-lg); background: var(--ch-feature-icon-bg); font: var(--ch-type-caption); font-weight: var(--ch-fw-400); color: var(--ch-feature-ink-2); }
 :is(.ch-isl, .ch-ak-isl) .subj .more { margin-left: 8px; font: var(--ch-type-caption); font-weight: var(--ch-fw-400); color: var(--ch-feature-ink-3); }
 :is(.ch-isl, .ch-ak-isl) .subj .tag + .more { margin-left: 2px; }

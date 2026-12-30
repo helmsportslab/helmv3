@@ -13,7 +13,7 @@ const InSurface = createContext(false);
  * right.
  *
  * `variant`: `card` is the refreshed card (the larger radius, the note as a band); `flat` is a ring with no depth, for
- * a surface inside another; `feature` is the view's one green card (flat `--ch-feature-bg`, `--ch-feature-shadow`,
+ * a surface inside another; `feature` is the view's one green card (`--ch-feature-bg`, `--ch-feature-shadow`,
  * on-green inks), at most one per view. A screen never writes its own card or feature shadow.
  */
 export function Surface({

@@ -75,7 +75,7 @@ describe('a busy page that is written out says Loading', () => {
  * still on their own are ratcheted here and may only fall. `.ch-ak-th .sk i` (Ask) is held by the Ask PR train (#2871).
  */
 const SKEL_SELECTOR = /skel|\.skl\b|\.sk\b|-sk\b/;
-const SKEL_FILL_OK = /^(var\(--ch-skel-base\)|none|transparent)|--ch-feature-(ink|bg)|--ch-on-green|--ch-ledger-rule|--ch-card-bg|--ch-hf-a-skel\b/; // --ch-hf-a-skel is --ch-skel-base
+const SKEL_FILL_OK = /^(var\(--ch-skel-base\)|none|transparent)|--ch-feature-(ink|bg|solid)|--ch-on-green|--ch-ledger-rule|--ch-card-bg|--ch-hf-a-skel\b/; // --ch-hf-a-skel is --ch-skel-base
 const ALLOW_SKEL_FILL: Record<string, number> = {
   'classes.css': 1, // a literal on-green ink on the term card
   'coachhelm-ask-v2.css': 1, // `.ch-ak-th .sk i` on --ch-ak-ak-track (#2871 owns this sheet)

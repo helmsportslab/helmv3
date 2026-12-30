@@ -1900,8 +1900,8 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     padding: 20px 0;
     box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
   }
-  /* The coach masthead stays on the canvas. Its keyline separates context and tools from the work. */
-  [data-ui='clubhouse'][data-ch-role='coach'] main[data-canopy] [data-canopy-head] {
+  /* The masthead stays on the canvas, for both roles. Its keyline separates context and tools from the work. */
+  [data-ui='clubhouse'][data-ch-role] main[data-canopy] [data-canopy-head] {
     padding-block: var(--ch-space-3) var(--ch-space-4);
     box-shadow: var(--ch-rule-bottom);
   }
@@ -4198,51 +4198,51 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
 /* Separate navigation from the page title. Preserve the search container's
    collapse rules, the rail's click target and each page's own slot. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  [data-ui='clubhouse'][data-ch-role='coach'] .ch-canvas .ch-topbar {
+  [data-ui='clubhouse'][data-ch-role] .ch-canvas .ch-topbar {
     background: var(--ch-card-bg);
     box-shadow: var(--ch-nav-edge);
   }
   /* Keep a flexible context area and gather search with the tools. The
      inserted page slot on other routes keeps its original allocation. */
-  [data-ch-role='coach'] .ch-topbar[data-home-tools] .ch-topbar__find {
+  [data-ch-role] .ch-topbar[data-home-tools] .ch-topbar__find {
     flex-basis: clamp(320px, 36%, 440px);
   }
-  [data-ch-role='coach'] .ch-topbar[data-home-tools] .ch-topbar__actions {
+  [data-ch-role] .ch-topbar[data-home-tools] .ch-topbar__actions {
     flex: 0 0 auto;
     border-inline-start: var(--ch-hairline-w) solid var(--ch-card-ring);
     padding-inline-start: var(--ch-space-3);
   }
-  [data-ch-role='coach'] .ch-topbar[data-home-tools] .ch-topbar__crumb b {
+  [data-ch-role] .ch-topbar[data-home-tools] .ch-topbar__crumb b {
     font: var(--ch-type-title);
     letter-spacing: var(--ch-track-20);
   }
-  [data-ch-role='coach'] .ch-topbar .ch-topbar__crumb b {
+  [data-ch-role] .ch-topbar .ch-topbar__crumb b {
     font: var(--ch-type-headline);
   }
-  [data-ch-role='coach'] .ch-topbar__crumb b > svg {
+  [data-ch-role] .ch-topbar__crumb b > svg {
     display: inline-block;
     vertical-align: -2px;
     margin-inline-end: var(--ch-space-2);
     color: var(--ch-accent-ink);
   }
-  [data-ch-role='coach'] .ch-topbar .ch-topbar__search--wide {
+  [data-ch-role] .ch-topbar .ch-topbar__search--wide {
     border-radius: var(--ch-radius-full);
     background: var(--ch-bg-page);
     box-shadow: var(--ch-nav-seat);
     padding-inline: var(--ch-space-4);
   }
-  [data-ui='clubhouse'][data-ch-role='coach'] .ch-topbar[data-scrolled]::before {
+  [data-ui='clubhouse'][data-ch-role] .ch-topbar[data-scrolled]::before {
     opacity: 0.4;
   }
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     @media (forced-colors: none) {
-      html:not([data-reduce-transparency]) [data-ui='clubhouse'][data-ch-role='coach'] .ch-canvas .ch-topbar[data-scrolled] {
+      html:not([data-reduce-transparency]) [data-ui='clubhouse'][data-ch-role] .ch-canvas .ch-topbar[data-scrolled] {
         background: var(--ch-nav-glass);
         -webkit-backdrop-filter: var(--ch-glass-filter);
         backdrop-filter: var(--ch-glass-filter);
       }
       @media (prefers-reduced-transparency: reduce) {
-        html:not([data-reduce-transparency]) [data-ui='clubhouse'][data-ch-role='coach'] .ch-canvas .ch-topbar[data-scrolled] {
+        html:not([data-reduce-transparency]) [data-ui='clubhouse'][data-ch-role] .ch-canvas .ch-topbar[data-scrolled] {
           background: var(--ch-card-bg);
           -webkit-backdrop-filter: none;
           backdrop-filter: none;
@@ -4252,14 +4252,14 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  [data-ch-role='coach'] .ch-topbar[data-home-tools] .ch-topbar__ptitle {
+  [data-ch-role] .ch-topbar[data-home-tools] .ch-topbar__ptitle {
     font: var(--ch-type-title);
     letter-spacing: var(--ch-track-20);
   }
-  [data-ch-role='coach'] .ch-topbar[data-home-tools] {
+  [data-ch-role] .ch-topbar[data-home-tools] {
     box-shadow: var(--ch-home-bar-rule);
   }
-  [data-ch-role='coach'] .ch-topbar .ch-topbar__ptitle {
+  [data-ch-role] .ch-topbar .ch-topbar__ptitle {
     font: var(--ch-type-headline);
     letter-spacing: var(--ch-track-17);
   }

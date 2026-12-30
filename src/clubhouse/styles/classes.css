@@ -2199,7 +2199,7 @@ html[data-fw-theme='dark'] [data-ch-crh='on'] .ch-cl-term__bar i {
   min-height: 52px;
   padding: var(--ch-space-2) var(--ch-space-4);
   border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
-  background-color: var(--ch-feature-bg);
+  background-color: var(--ch-feature-solid);
   background-image: var(--ch-band-bg); /* the loaded head's own ground */
   color: var(--ch-band-ink);
 }

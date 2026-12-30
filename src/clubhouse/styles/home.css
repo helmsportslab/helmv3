@@ -4242,18 +4242,11 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
     color: var(--ch-text-primary);
   }
 }
-/* Desktop: the coach's head is one paper card (owner, 9 Dec 2026, readable first; chosen over the brief alone on a card in
-   a blind pair, run folder options/): the date, the greeting, the brief and the actions, with the class line as its last
-   row under a hairline. The loading head wears the same card (SkeletonDeskHead), so nothing moves when it lands. The
-   player's head is held as built (owner, 7 Nov). */
+/* Desktop: the head sits on the canvas for both roles (Nick, 30 Dec 2026: one header style, coach Home's): the date,
+   the greeting, the brief and the actions, with the class line as its last row under a hairline. The loading head wears
+   the same classes (SkeletonDeskHead), so nothing moves when it lands. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  [data-ui='clubhouse']:not([data-ch-role='coach']) main.ch-h-main[data-canopy] > .ch-h-head.ch-h-head--card[data-canopy-head] {
-    padding: var(--ch-space-5) var(--ch-space-6);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  [data-ch-role='coach'] main.ch-h-main[data-canopy] > .ch-h-head[data-canopy-head] {
+  [data-ch-role] main.ch-h-main[data-canopy] > .ch-h-head[data-canopy-head] {
     padding-inline: 0;
     background: transparent;
   }
@@ -4274,9 +4267,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
 
 /* Readable first (9 Dec 2026): the new paper surfaces keep an edge where forced colours drop their shadow. */
 @media (forced-colors: active) {
-  .ch-hm > .ch-hm-hero > .ch-hm-hero__brief,
-  main.ch-h-main[data-canopy] > .ch-h-head.ch-h-head--card[data-canopy-head],
-  [data-ui='clubhouse']:not([data-ch-role='coach']) main.ch-h-main[data-canopy] > .ch-h-head.ch-h-head--card[data-canopy-head] {
+  .ch-hm > .ch-hm-hero > .ch-hm-hero__brief {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
@@ -4847,7 +4838,7 @@ button.ch-h-tile__go {
 .ch-h-up__coin {
   display: grid;
   border-radius: var(--ch-radius-full);
-  box-shadow: 0 0 0 2px var(--ch-feature-bg);
+  box-shadow: 0 0 0 2px var(--ch-feature-solid);
 }
 .ch-h-up__coin + .ch-h-up__coin {
   margin-inline-start: calc(var(--ch-space-1) * -1);
@@ -5467,23 +5458,14 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
 
 }
 
-/* Coach Home: the briefing sits on the canvas. The event is raised above
-   the work sheets. Week and queue are a compact, quieter reference column. */
-[data-ch-role='coach'] .ch-canvas:has(main.ch-h-main--board) {
-  --ch-light-canvas: var(--ch-home-wash);
-}
-[data-ch-role='coach'] main:is(.ch-h-main--board, .ch-hm--board) header :is(.ch-h-head__date, .ch-h-bhead__date) {
+/* Home: the briefing sits on the canvas, for both roles. The page colour, cards and corners are the shared tokens'
+   (tokens.css). For a coach, week and queue are a compact, quieter reference column. */
+[data-ch-role] main:is(.ch-h-main--board, .ch-hm--board) header :is(.ch-h-head__date, .ch-h-bhead__date) {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
   color: var(--ch-text-secondary);
   font: var(--ch-type-callout);
-}
-[data-ch-role='coach'] .ch-h-board {
-  --ch-elevation-card-banded: var(--ch-home-paper);
-  --ch-elevation-card-feature: var(--ch-home-raised);
-  --ch-feature-bg: var(--ch-home-light);
-  --ch-radius-card: var(--ch-radius-lg);
 }
 [data-ch-role='coach'] .ch-h-board .ch-h-up__k {
   font: var(--ch-type-headline);
@@ -5511,35 +5493,37 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   align-self: start;
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  [data-ui='clubhouse'][data-ch-role='coach'] main.ch-h-main--board[data-canopy] .ch-h-head[data-canopy-head] {
+  [data-ui='clubhouse'][data-ch-role] main.ch-h-main--board[data-canopy] .ch-h-head[data-canopy-head] {
     row-gap: var(--ch-space-1);
     padding-block: var(--ch-space-4) var(--ch-space-2);
     box-shadow: none;
   }
-  [data-ch-role='coach'] main.ch-h-main--board[data-canopy] .ch-h-head[data-canopy-head] h1 {
+  [data-ch-role] main.ch-h-main--board[data-canopy] .ch-h-head[data-canopy-head] h1 {
     font: var(--ch-type-display-xl);
     letter-spacing: var(--ch-track-34);
   }
-  [data-ch-role='coach'] main.ch-h-main--board .ch-h-head .ch-h-head__sub {
+  [data-ch-role] main.ch-h-main--board .ch-h-head .ch-h-head__sub {
     max-width: 65ch;
     line-height: var(--ch-lead-caption);
     text-wrap: pretty;
   }
-  [data-ch-role='coach'] .ch-h-head .ch-h-head__actions {
+  [data-ch-role] .ch-h-head .ch-h-head__actions {
     gap: var(--ch-space-2);
     align-self: end;
   }
-  [data-ch-role='coach'] .ch-h-head__actions .ch-btn {
+  [data-ch-role] .ch-h-head__actions .ch-btn {
     min-height: 40px;
     border-radius: var(--ch-radius-md);
   }
-  [data-ch-role='coach'] .ch-h-head__actions .ch-btn:first-child {
+  [data-ch-role] .ch-h-head__actions .ch-btn:first-child {
     background: transparent;
     box-shadow: var(--ch-nav-seat);
     color: var(--ch-text-primary);
   }
-  [data-ch-role='coach'] .ch-h-board:not(.is-phone) {
+  [data-ch-role] .ch-h-board:not(.is-phone) {
     margin-block-start: var(--ch-space-4);
+  }
+  [data-ch-role='coach'] .ch-h-board:not(.is-phone) {
     column-gap: var(--ch-space-5);
   }
   @media (min-width: 1280px) {
@@ -5594,7 +5578,7 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   [data-ch-role='coach'] .ch-h-board.is-phone:has(.ch-h-kind-list) > [data-tile='week'] {
     grid-column: 1 / -1;
   }
-  [data-ch-role='coach'] .ch-hm--board .ch-h-bhead h1 {
+  [data-ch-role] .ch-hm--board .ch-h-bhead h1 {
     font: var(--ch-type-large-title);
     overflow-wrap: anywhere;
   }
@@ -5645,7 +5629,7 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   background: var(--ch-bg-selected);
   box-shadow: var(--ch-nav-seat);
 }
-[data-ch-role='coach'] .ch-h-bhead .ch-h-bhead__brief {
+[data-ch-role] .ch-h-bhead .ch-h-bhead__brief {
   line-height: var(--ch-lead-caption);
   text-wrap: pretty;
 }

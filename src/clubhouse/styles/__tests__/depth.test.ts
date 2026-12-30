@@ -113,10 +113,12 @@ describe('the one card', () => {
 });
 
 describe('the one feature card', () => {
-  it('is flat: no radial light, by day or at night (DESIGN_LANGUAGE 4 and 9, SHARED-2)', () => {
-    // One forest in both themes (RD-011); --ch-green-700 turns light at night, so it is not read here.
-    expect(decls('--ch-feature-bg')).toEqual(['#0f4a2f']);
-    for (const file of ['ui.css', 'shell.css', 'base.css', 'controls.css']) {
+  it('wears coach Home\'s forest light on every screen, set once (Nick, 30 Dec 2026: one style; replaces the flat green)', () => {
+    // One forest in both themes; --ch-green-700 turns light at night, so it is not read here. Ink, fills and rings in the
+    // feature green read the solid, which a gradient can't give them.
+    expect(decls('--ch-feature-bg')).toEqual(['var(--ch-home-light)']);
+    expect(decls('--ch-feature-solid')).toEqual(['#0f4a2f']);
+    for (const file of ['ui.css', 'shell.css', 'base.css', 'controls.css', 'home.css']) {
       postcss.parse(read('src/clubhouse/styles', file)).walkDecls('--ch-feature-bg', (d) => {
         throw new Error(`${file} overrides --ch-feature-bg: ${d.value}`);
       });

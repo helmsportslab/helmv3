@@ -64,36 +64,36 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Token | Light | Dark | Role | On the page, light | On the page, dark |
 |---|---|---|---|---|---|
-| `--ch-workspace` | `#f3f5f2` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
-| `--ch-bg-page` | `#f3f5f2` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
-| `--ch-card-bg` | `#fefdf9` | `#2f3530` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.08 | 1.48 |
-| `--ch-bg-surface` | `#fefdf9` | `#2f3530` | Same card | 1.08 | 1.48 |
-| `--ch-bg-elevated` | `#fffefb` | `#39413a` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.09 | 1.76 |
-| `--ch-bg-subtle` | `#eef2ef` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.03 | 1.09 |
-| `--ch-bg-selected` | `#e1eee5` | `#3a423b` | Selected row or option, always with a non-colour cue (S1.8b) | 1.09 | 1.79 |
-| `--ch-feature-bg` | `#0f4a2f` | `#0f4a2f` | The one deep green feature card per view | 9.39 | 1.81 |
+| `--ch-workspace` | `#f4f3ec` | `#101411` | The linen page, under the light and the paper tint (S1.1) | — | — |
+| `--ch-bg-page` | `#f4f3ec` | `#101411` | The recessed page: desktop main column, inset grouped lists (S1.2) | 1.00 | 1.00 |
+| `--ch-card-bg` | `#fefdf9` | `#2f3530` | The one card; `--ch-bg-surface`, sheets, the chart paper and bubbles name it (S1.3) | 1.09 | 1.48 |
+| `--ch-bg-surface` | `#fefdf9` | `#2f3530` | Same card | 1.09 | 1.48 |
+| `--ch-bg-elevated` | `#fffefb` | `#39413a` | Raised surfaces: menus, popovers, the secondary key (S1.6) | 1.10 | 1.76 |
+| `--ch-bg-subtle` | `#eef2ef` | `#181d19` | Tiles and wells inside a card; `--ch-well-bg-flat` names it | 1.02 | 1.09 |
+| `--ch-bg-selected` | `#e1eee5` | `#3a423b` | Selected row or option, always with a non-colour cue (S1.8b) | 1.07 | 1.79 |
+| `--ch-feature-bg` | `radial-gradient(ellipse at 100% 0%, rgb(210 187 111 / 0.16), transparent 65%), linear-gradient(125deg, #104e35, #093924)` | `radial-gradient(ellipse at 100% 0%, rgb(210 187 111 / 0.16), transparent 65%), linear-gradient(125deg, #104e35, #093924)` | The one deep green feature card per view | — | — |
 
 #### Ink
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 15.71 on workspace | 10.64 on card-bg, 15.75 on workspace |
-| `--ch-text-secondary` | `#2b2925` | `#e2dccd` | Meta, notes, row subtitles | 14.26 on card-bg, 13.24 on workspace | 9.18 on card-bg, 13.58 on workspace |
-| `--ch-text-tertiary` | `#3a3833` | `#e2dccd` | Axis labels, timestamps; never a sentence | 11.50 on card-bg, 10.68 on workspace | 9.18 on card-bg, 13.58 on workspace |
-| `--ch-ink-500` | `#514e47` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 8.15 on card-bg, 7.57 on workspace | 6.71 on card-bg, 9.94 on workspace |
-| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 7.50 on workspace | 6.28 on card-bg, 9.29 on workspace |
-| `--ch-on-green-ink` | `#f4eedd` | `#f4eedd` | Text on the green frame and feature card | 8.88 on feature-bg | 8.88 on feature-bg |
+| `--ch-text-primary` | `#1c1b18` | `#f1ecdf` | Titles, values | 16.92 on card-bg, 15.48 on workspace | 10.64 on card-bg, 15.75 on workspace |
+| `--ch-text-secondary` | `#2b2925` | `#e2dccd` | Meta, notes, row subtitles | 14.26 on card-bg, 13.05 on workspace | 9.18 on card-bg, 13.58 on workspace |
+| `--ch-text-tertiary` | `#3a3833` | `#e2dccd` | Axis labels, timestamps; never a sentence | 11.50 on card-bg, 10.53 on workspace | 9.18 on card-bg, 13.58 on workspace |
+| `--ch-ink-500` | `#514e47` | `#c4bdad` | Placeholder and the quietest text (S1.7) | 8.15 on card-bg, 7.46 on workspace | 6.71 on card-bg, 9.94 on workspace |
+| `--ch-accent-ink` | `#155a39` | `#7cc79b` | Links and accent text; `--ch-accent` is the fill, never text | 8.08 on card-bg, 7.39 on workspace | 6.28 on card-bg, 9.29 on workspace |
+| `--ch-on-green-ink` | `#f4eedd` | `#f4eedd` | Text on the green frame and feature card |  |  |
 | `--ch-text-on-accent` | `#ffffff` | `#f4eedd` | Text on a primary key | 6.47 on primary-bg | 2.12 on primary-bg |
 
 #### Edges
 
 | Token | Light | Dark | Role | Light ratios | Dark ratios |
 |---|---|---|---|---|---|
-| `--ch-card-ring` | `#cbd6cc` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.47 on card-bg, 1.37 on workspace | 1.25 on card-bg, 1.20 on workspace |
+| `--ch-card-ring` | `#cbd6cc` | `rgb(241 236 223 / 0.08)` | The card edge, drawn as `0 0 0 1px` (S1.4); a boundary, not a 3:1 line | 1.47 on card-bg, 1.35 on workspace | 1.25 on card-bg, 1.20 on workspace |
 | `--ch-separator` | `rgb(28 27 24 / 0.1)` | `rgb(241 236 223 / 0.1)` | Row hairlines, inset 16 from the leading edge | 1.22 on card-bg | 1.33 on card-bg |
-| `--ch-input-edge` | `#66625a` | `#8e897c` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 5.96 on card-bg, 5.54 on workspace, 5.57 on input-bg | 3.60 on card-bg, 5.33 on workspace, 4.90 on input-bg |
-| `--ch-border-control` | `#66625a` | `#8e897c` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 5.96 on card-bg, 5.54 on workspace | 3.60 on card-bg, 5.33 on workspace |
-| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 5.90 on workspace | 5.10 on card-bg, 7.55 on workspace |
+| `--ch-input-edge` | `#66625a` | `#8e897c` | Every box a person types or picks in, 1.5px, on its own tint `--ch-input-bg` (owner, 2026-12-22; 3:1) | 5.96 on card-bg, 5.46 on workspace, 5.57 on input-bg | 3.60 on card-bg, 5.33 on workspace, 4.90 on input-bg |
+| `--ch-border-control` | `#66625a` | `#8e897c` | Checkboxes, chips, switch off-ring, chart track rings (S1.8, 3:1) | 5.96 on card-bg, 5.46 on workspace | 3.60 on card-bg, 5.33 on workspace |
+| `--ch-border-focus` | `#1f6b45` | `#6db488` | Keyboard focus ring, 2px | 6.35 on card-bg, 5.81 on workspace | 5.10 on card-bg, 7.55 on workspace |
 
 #### Data marks
 
@@ -167,7 +167,7 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-lg` | `16px` |
 | `--ch-radius-xl` | `20px` |
 | `--ch-radius-full` | `999px` |
-| `--ch-radius-card` | `14px` |
+| `--ch-radius-card` | `16px` |
 | `--ch-radius-xs` | `4px` |
 | `--ch-radius-bubble` | `18px` |
 | `--ch-radius-tail` | `6px` |
@@ -180,7 +180,7 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 
 | Role | Token | Desktop: weight, size / leading | Phone: weight, size / leading |
 |---|---|---|---|
-| Large title: the page title | `--ch-type-large-title` | 700, 40 / 46 | 700, 34 / 41 |
+| Large title: the page title | `--ch-type-large-title` | 700, 34 / 41 | 700, 34 / 41 |
 | Title: card hero titles, a hole number | `--ch-type-title` | 600, 22 / 28 | same |
 | Headline: card heads, bar titles, row titles that lead | `--ch-type-headline` | — | — |
 | Body: prose, CoachHelm answers | `--ch-type-body` | — | — |
