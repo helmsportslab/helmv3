@@ -40,7 +40,7 @@ export function SignedInReset({ email: initialEmail, requestReset }: { email: st
           onBack={back}
         />
       ) : (
-        <ResetSent email={email} focusOnMount={moved} onBack={back} requestReset={requestReset} />
+        <ResetSent email={email} focusOnMount={moved} onBack={back} onFix={() => go('form', -1)} requestReset={requestReset} />
       )}
     </GateFrame>
   );

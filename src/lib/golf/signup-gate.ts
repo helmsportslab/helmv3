@@ -4,7 +4,9 @@ import { cookies, headers } from 'next/headers';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { resolveClientIp } from '@/lib/security/client-ip';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/auth/supabase-rate-limit';
-import { logServerError, logServerEvent } from '@/lib/server-error-logger';
+import { DemoAuthProbeTimeoutError, raceWithTimeout } from '@/lib/demo/gate-probe';
+import { scheduleBridgeWrite } from '@/lib/admin/schedule-bridge-write';
+import { logServerError, logServerEvent, logServerException } from '@/lib/server-error-logger';
 
 /**
  * GolfHelm signup access-code gate.
@@ -117,13 +119,31 @@ async function codeCheckAllowed(kind: 'gate' | 'verify', ip: string, code: strin
   return true;
 }
 
+const LOOKUP_FAILED = 'lookup-failed';
+
+/** The whole interactive check, throttle included, answers within this: past it the person is told it could not be checked. */
+const CHECK_LIMIT_MS = 8_000;
+/** Only where the log can't be left for after the reply. */
+const LOG_WAIT_MS = 1_000;
+
+/** Logged with the table and the reason, never the code that was typed. */
+async function lookupFailed(table: string, reason: string): Promise<typeof LOOKUP_FAILED> {
+  await logServerError(
+    `signup code lookup failed (${table}): ${reason}`,
+    { action: 'access-code.validateAccessCode', source: 'auth' },
+    'warning',
+  ).catch(() => {});
+  return LOOKUP_FAILED;
+}
+
 /**
  * The signup gate runs pre-auth (anon), and RLS only exposes join_code
  * lookups to authenticated users, so this check uses the admin client.
- * Best-effort: any failure (e.g. service-role key unavailable) returns false
- * rather than throwing, so the gate never crashes signup.
+ * Best-effort: any failure (e.g. service-role key unavailable) returns
+ * LOOKUP_FAILED rather than throwing, so the gate never crashes signup. It opens
+ * nothing; it only keeps "could not look" apart from "looked and found nothing".
  */
-async function lookupTeamByJoinCode(code: string): Promise<{ id: string; name: string | null } | null> {
+async function lookupTeamByJoinCode(code: string): Promise<{ id: string; name: string | null } | null | typeof LOOKUP_FAILED> {
   try {
     const admin = createAdminClient();
     const { data, error } = await admin
@@ -132,10 +152,10 @@ async function lookupTeamByJoinCode(code: string): Promise<{ id: string; name: s
       .eq('join_code', code.toUpperCase())
       .limit(1)
       .maybeSingle();
-    if (error || !data) return null;
-    return { id: data.id, name: data.name ?? null };
-  } catch {
-    return null;
+    if (error) return await lookupFailed('golf_teams', error.message);
+    return data ? { id: data.id, name: data.name ?? null } : null;
+  } catch (error) {
+    return await lookupFailed('golf_teams', error instanceof Error ? error.message : 'unknown');
   }
 }
 
@@ -183,7 +203,7 @@ async function classifySignupCode(candidate: string): Promise<SignupCodeMatch> {
  */
 async function classifySignupCodeDetailed(
   candidate: string,
-): Promise<{ kind: SignupCodeMatch; teamName: string | null }> {
+): Promise<{ kind: SignupCodeMatch; teamName: string | null; unchecked?: true }> {
   // DS-B2: no committed fallback. An unset SIGNUP_ACCESS_CODE used to make the
   // source-published literal the live gate value; empty now fails the guard
   // below closed, leaving only the team join_code path.
@@ -203,15 +223,18 @@ async function classifySignupCodeDetailed(
   // for the joiner to pick and nothing to escalate. Typing the ROSTER join code
   // here can only ever produce a player — which is why the 2026-08-05 revert
   // (266d02d91) of "join code + role dropdown" stays reverted.
-  if (await isValidStaffInviteCode(candidate)) {
+  const staff = await isValidStaffInviteCode(candidate);
+  if (staff === true) {
     return { kind: 'staff_invite_code', teamName: null };
   }
 
   // Otherwise accept a real team join code so coach-invited players get in.
   const team = await lookupTeamByJoinCode(candidate);
-  return team
-    ? { kind: 'team_join_code', teamName: team.name }
-    : { kind: 'none', teamName: null };
+  if (team && team !== LOOKUP_FAILED) return { kind: 'team_join_code', teamName: team.name };
+  // Still 'none', so every caller refuses it. `unchecked` only says a lookup
+  // failed, never which one, so it hints at no namespace.
+  if (staff === LOOKUP_FAILED || team === LOOKUP_FAILED) return { kind: 'none', teamName: null, unchecked: true };
+  return { kind: 'none', teamName: null };
 }
 
 /**
@@ -221,7 +244,7 @@ async function classifySignupCodeDetailed(
  * signed token at redemption, never from this lookup. So the worst a forged row
  * in this table could do is open the signup gate — it cannot grant staff.
  */
-async function isValidStaffInviteCode(candidate: string): Promise<boolean> {
+async function isValidStaffInviteCode(candidate: string): Promise<boolean | typeof LOOKUP_FAILED> {
   try {
     const admin = createAdminClient();
     const { data, error } = await admin
@@ -230,10 +253,10 @@ async function isValidStaffInviteCode(candidate: string): Promise<boolean> {
       .eq('code', candidate.toUpperCase())
       .maybeSingle();
     // A failed read must not read as "valid" — fail closed to the join-code path.
-    if (error || !data) return false;
-    return new Date(data.expires_at).getTime() > Date.now();
-  } catch {
-    return false;
+    if (error) return await lookupFailed('golf_staff_invite_codes', error.message);
+    return data ? new Date(data.expires_at).getTime() > Date.now() : false;
+  } catch (error) {
+    return await lookupFailed('golf_staff_invite_codes', error instanceof Error ? error.message : 'unknown');
   }
 }
 
@@ -292,7 +315,7 @@ export async function grantSignupAccess(code: string): Promise<boolean> {
  */
 export async function grantSignupAccessDetailed(
   code: string,
-): Promise<{ granted: boolean; kind: SignupCodeMatch; teamName: string | null }> {
+): Promise<{ granted: boolean; kind: SignupCodeMatch; teamName: string | null; /** Refused because a lookup failed, not because the code is wrong. */ unchecked?: true }> {
   const candidate = code.trim();
   // never let a blank code authorize signup
   if (!candidate) return { granted: false, kind: 'none', teamName: null };
@@ -307,13 +330,28 @@ export async function grantSignupAccessDetailed(
   // nothing. SIGNUP carries no blockDurationMs, so a DB blip fails OPEN here
   // rather than sealing off signup.
   const ip = await clientIp();
-  const allowed = await codeCheckAllowed('gate', ip, candidate);
-  // A throttle reads as "no", and reports kind 'none' — a rate-limited caller
-  // must not learn which namespace a code belongs to.
-  if (!allowed) return { granted: false, kind: 'none', teamName: null };
-
-  const { kind, teamName } = await classifySignupCodeDetailed(candidate);
-  if (kind === 'none') return { granted: false, kind, teamName: null };
+  const check = async (): ReturnType<typeof classifySignupCodeDetailed> => {
+    // A throttle reads as "no", and reports kind 'none' — a rate-limited caller
+    // must not learn which namespace a code belongs to.
+    if (!(await codeCheckAllowed('gate', ip, candidate))) return { kind: 'none', teamName: null };
+    return classifySignupCodeDetailed(candidate);
+  };
+  // Out of time is one more way not to know: refused, and unchecked. The grant is
+  // written below, from this answer only, so one that arrives later opens nothing.
+  const checking = check();
+  const { kind, teamName, unchecked } = await raceWithTimeout(checking, CHECK_LIMIT_MS).catch(async (error: unknown) => {
+    // After the reply, never in front of it: what held the check up would hold its log up too. The check is let finish
+    // there as well, so a throttle it had started is still written down.
+    await scheduleBridgeWrite(
+      () =>
+        error instanceof DemoAuthProbeTimeoutError
+          ? Promise.allSettled([lookupFailed('signup gate', 'no answer in time'), checking])
+          : logServerException(error, { action: 'access-code.validateAccessCode', source: 'auth' }, 'warning'),
+      { timeoutMs: LOG_WAIT_MS },
+    );
+    return { kind: 'none' as const, teamName: null, unchecked: true as const };
+  });
+  if (kind === 'none') return { granted: false, kind, teamName: null, ...(unchecked ? { unchecked } : {}) };
   await rememberSignupGrant(candidate);
   // The name is returned ONLY for a roster code. A staff or global code has no
   // single team to name, and inventing one would be worse than saying nothing.
