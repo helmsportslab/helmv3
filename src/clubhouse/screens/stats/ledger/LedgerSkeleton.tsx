@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton, SkelLine } from '../../../ui/States';
 import { LEDGER_PILLARS } from './ledger-pillars';
+import { LedgerDot } from './LedgerParts';
 import '../../../styles/stats-ledger.css';
 
 /*
@@ -12,10 +13,18 @@ import '../../../styles/stats-ledger.css';
 /** Heights are the loaded cards' own (getBoundingClientRect at 1440 and 402 on the preview, 2026-12-30), so nothing shifts as it lands. */
 const tall = (px: number) => ({ height: `calc(${px} * var(--ch-type-k))` });
 
-function Card({ title, children, className = '', height }: { title: string; children: ReactNode; className?: string; height: number }) {
+/** `lead`: what stands before the title when it lands, a pillar's dot or a tile's icon plate, so the title doesn't step across. */
+function Card({ title, children, className = '', height, lead }: { title: string; children: ReactNode; className?: string; height: number; lead?: ReactNode }) {
   return (
     <div className={'ch-stl-card ch-stl-skel ' + className} style={tall(height)}>
-      <h3 className="ch-stl-title">{title}</h3>
+      {lead ? (
+        <span className="ch-stl-skel__head">
+          {lead}
+          <h3 className="ch-stl-title">{title}</h3>
+        </span>
+      ) : (
+        <h3 className="ch-stl-title">{title}</h3>
+      )}
       {children}
     </div>
   );
@@ -53,7 +62,7 @@ export function LedgerDeskSkeleton() {
       </div>
       <div className="ch-stl-pillars">
         {LEDGER_PILLARS.map((p) => (
-          <Card key={p.id} title={p.name} className="is-small" height={297}>
+          <Card key={p.id} title={p.name} className="is-small" height={297} lead={<LedgerDot token={p.token} square={p.kind.type === 'score'} />}>
             <Skeleton width={64} height={28} />
             <SkelLine line={18} bar={12} width={120} />
             <Skeleton width="100%" height={28} shape="solid" />
@@ -61,12 +70,12 @@ export function LedgerDeskSkeleton() {
         ))}
       </div>
       <div className="ch-stl-row3">
-        <Card title="Every player, every part of the game" height={522}>
+        <Card title="Every player, every part of the game" className="is-rows" height={522}>
           {rows(7, 180, 28)}
         </Card>
         <div className="ch-stl-tiles">
           {TILES.map(([title, height]) => (
-            <Card key={title} title={title} className="is-small" height={height}>
+            <Card key={title} title={title} className="is-small" height={height} lead={<span className="ch-stl-tile__ic" aria-hidden="true" />}>
               <SkelLine line={20} bar={14} width={140} />
               <Skeleton width={64} height={28} />
             </Card>
@@ -88,14 +97,14 @@ export function LedgerPhoneSkeleton() {
       </Card>
       <div className="ch-stl-tiles is-phone">
         {TILES.map(([title]) => (
-          <Card key={title} title={title} className="is-small" height={184}>
+          <Card key={title} title={title} className="is-small" height={184} lead={<span className="ch-stl-tile__ic" aria-hidden="true" />}>
             <SkelLine line={20} bar={14} width={100} />
             <Skeleton width={56} height={24} />
           </Card>
         ))}
       </div>
       <h2 className="ch-shs-sech">Five pillars</h2>
-      <div className="ch-stl-card ch-stl-skel" style={tall(379)}>
+      <div className="ch-stl-card ch-stl-skel is-rows" style={tall(379)}>
         {rows(5, 140)}
       </div>
       <Card title="Where the strokes go" height={388}>
@@ -105,7 +114,7 @@ export function LedgerPhoneSkeleton() {
         <h2 className="ch-shs-sech">Players</h2>
         <span className="ch-stl-key">tee · approach · short game · putting</span>
       </div>
-      <div className="ch-stl-card ch-stl-skel" style={tall(392)}>
+      <div className="ch-stl-card ch-stl-skel is-rows" style={tall(392)}>
         {rows(7, 140, 28)}
       </div>
     </div>

@@ -132,7 +132,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
               const chip = r.change == null ? null : changeChip({ delta: r.change, se: r.changeSe ?? null, lowerIsBetter: false, digits: 1, context: 'vs their earlier rounds' });
               return (
                 // The row’s own link is the control, for keys and screen readers; this only widens where a mouse can press it
-                <tr key={r.id} data-ch-ledger-open="" onClick={openRow}>
+                <tr data-ctl="CTL-P004-042" key={r.id} data-ch-ledger-open="" onClick={openRow}>
                   <th scope="row">
                     <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
                       <Avatar name={r.name} id={r.id} size="sm" />

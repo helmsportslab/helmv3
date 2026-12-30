@@ -30,6 +30,7 @@
   margin: 0;
   font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-sub {
@@ -113,6 +114,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ch-stl-heat .ch-stl-heat__t :is(th, td) {
+    padding-inline: var(--ch-space-1);
+  }
+
   .ch-stl-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -159,6 +164,11 @@
   white-space: nowrap;
   background: var(--ch-bg-subtle);
   color: var(--ch-text-primary);
+}
+
+.ch-stl-chip svg,
+.ch-stl-pillar__chev {
+  flex: none;
 }
 
 .ch-stl-chip.is-neutral {
@@ -215,6 +225,8 @@
 }
 
 .ch-stl-trend__svg {
+  --ch-type-stl-chart: calc(var(--ch-stl-chart-type) * min(var(--ch-type-k), 1.25px));
+
   display: block;
   width: 100%;
   height: auto;
@@ -235,7 +247,7 @@
 .ch-stl-trend__pin text,
 .ch-stl-trend__pinname {
   font: var(--ch-type-caption);
-  font-size: calc(var(--ch-stl-chart-type) * min(var(--ch-type-k), 1.25px));
+  font-size: var(--ch-type-stl-chart);
   fill: var(--ch-text-secondary);
 }
 
@@ -419,7 +431,7 @@
 }
 
 :is(.ch-stl-pillar, a.ch-stl-tile)[data-ch-pressed] {
-  background: var(--ch-press-well, var(--ch-card-bg));
+  background: color-mix(in srgb, var(--ch-text-primary) 8%, var(--ch-card-bg));
 }
 
 :is(.ch-stl-mrow, .ch-stl-prow, .ch-stl-plist__row)[data-ch-pressed] {
@@ -746,7 +758,7 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 /* The words keep room for a name at any text size; the change steps under them when there isn't. */
 .ch-stl-mrow__who {
   display: grid;
-  flex: 1 1 calc(72 * var(--ch-type-k));
+  flex: 1 1 min(calc(112 * var(--ch-type-k)), calc(100% - var(--ch-space-12)));
   min-width: 0;
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
@@ -848,8 +860,9 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-tiles.is-phone {
   display: flex;
   gap: var(--ch-space-3);
-  margin: 0 calc(-1 * var(--ch-space-4));
-  padding: 0 var(--ch-space-4) var(--ch-space-1);
+  /* Room inside the scroller for a tile's shadow and its focus ring, taken back outside it. */
+  margin: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-space-3));
+  padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-4);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--ch-space-4);
@@ -919,8 +932,10 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   white-space: nowrap;
 }
 
+/* Its rows run to the sides, so the card's corners cut their pressed wash. */
 .ch-stl-plist {
   gap: 0;
+  overflow: hidden;
   padding: 0;
 }
 
@@ -1044,15 +1059,15 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 }
 
 /* At the large text sizes (.is-big, the phone page's own mark) the name takes the row and its figures stand under it. */
-.ch-shs.is-big :is(.ch-stl-prow, .ch-stl-plist__row) {
+.is-big .ch-stl :is(.ch-stl-prow, .ch-stl-plist__row) {
   flex-wrap: wrap;
 }
 
-.ch-shs.is-big :is(.ch-stl-prow__id, .ch-stl-plist__id) {
+.is-big .ch-stl :is(.ch-stl-prow__id, .ch-stl-plist__id) {
   flex-basis: calc(100% - var(--ch-space-12));
 }
 
-.ch-shs.is-big :is(.ch-stl-prow__fig, .ch-stl-plist__v) {
+.is-big .ch-stl :is(.ch-stl-prow__fig, .ch-stl-plist__v) {
   margin-inline-start: auto;
 }
 
@@ -1116,7 +1131,9 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   color: var(--ch-text-primary);
 }
 
-.ch-stl-keep :is(.ch-yb__meta, .ch-st-card__head span, .ch-yb .ch-yb__note) {
+.ch-stl-keep .ch-yb__meta,
+.ch-stl-keep .ch-st-card__head span,
+.ch-stl-keep .ch-yb .ch-yb__note {
   font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
@@ -1134,6 +1151,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 }
 
 .ch-stl-keep .ch-best__r {
+  grid-template-columns: calc(110 * var(--ch-type-k)) minmax(0, 1fr) auto;
   padding-inline: var(--ch-space-5);
 }
 
@@ -1158,8 +1176,18 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
   font-weight: var(--ch-fw-600);
 }
 
-.ch-stl-skel__row {
+/* A card that is all rows shares its height between them, as the loaded lists do. */
+.ch-stl-skel.is-rows .ch-stl-skel__row {
   flex: 1;
+}
+
+.ch-stl-skel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+
+.ch-stl-skel__row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
