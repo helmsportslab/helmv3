@@ -793,6 +793,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
           {!none && (
             <>
               <input
+                data-ctl="CTL-P015-108"
                 className="ch-ox-range"
                 type="range"
                 min={HCP_MIN}

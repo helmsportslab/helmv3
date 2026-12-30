@@ -156,8 +156,8 @@ Both are logged.
 | 150621 | CH-15036 | `DEMO_ENTRY_THE_SERVER_REFUSES_OR_THE` | Demo entry: the server refuses (a rate limit, anything `enterDemo` words) or the request fails |
 | 150622 | CH-15291 | `GOLF_JOIN_CODE_THE_TEAM_CODE_LOOKUP` | `/golf/join/[code]`: the team code lookup fails, or the auth server could not be reached to check the session |
 | 150623 | CH-15292 | `GOLF_COACH_PENDING_THE_READ_OF_THE` | `/golf/coach/pending`: the read of the coach or of their approval (the staff row) fails |
-| 150624 | CH-15293 | `RESET_PASSWORD_THE_LINK_COULD_NOT_BE` | The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload |
-| 150690 | CH-15290 | `A_NEW_PLAYERS_QUESTIONS_THE_READ_OF` | A new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04) |
+| 150624 | CH-15293 | `THE_RESET_LINK_COULD_NOT_BE_CHECKED` | The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload |
+| 150690 | CH-15290 | `A_NEW_PLAYERS_QUESTIONS_THE_READ_OF` | A new coach's questions (/golf/coach): the check of who is here got no answer (slow, offline, a server fault), and a new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04) |
 
 ## 07 — Network / offline
 
@@ -168,7 +168,7 @@ A sign-in that cannot reach the server says so (CH-15004).
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 150701 | CH-15004 | `THE_SERVER_CANNOT_BE_REACHED` | The server cannot be reached |
-| 150705 | CH-15930 | `THE_RESET_LINK_IS_SPENT_EXPIRED_OR` | The reset link is spent, expired or has no token (or the session ran out between the check and Save) |
+| 150705 | CH-15930 | `THE_RESET_LINK_IS_SPENT_EXPIRED_OR` | The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out between the check and Save) |
 | 150706 | CH-15931 | `THE_RESET_LINK_WAS_OPENED_ON_A` | The reset link was opened on a device signed in as someone else |
 | 150707 | CH-15932 | `THE_PASSWORD_IS_SAVED` | The password is saved |
 | 150708 | CH-15933 | `GOLF_JOIN` | `/golf/join` |
