@@ -101,3 +101,16 @@ export const PREVIEW_ROUNDS_MANY = lib(WITH_NINE, [
     readyToSubmit: true,
   },
 ]);
+
+/** The posted rounds loaded, then a refresh failed: `PreviewRounds` hands the page this one second (CH-11213). */
+export const PREVIEW_ROUNDS_REFRESH_FAILED = lib([], [], { rounds: { list: [], error: true } });
+/** Two completed rounds with no score, which no row can draw (CH-11315). */
+export const PREVIEW_ROUNDS_UNSCORED = lib(WITH_NINE, [], { rounds: { list: WITH_NINE, error: false, unscored: 2 } });
+/** The open round's holes didn't load (CH-11214). */
+const HOLES_FAILED: ChUnfinishedRound = { ...PREVIEW_UNFINISHED, played: [], toParThru: null, holesError: true };
+export const PREVIEW_ROUNDS_HOLES_FAILED = lib(WITH_NINE, [HOLES_FAILED]);
+/** Every hole scored while the posted rounds couldn't be checked, so Post round is not offered (CH-11215). */
+const UNCHECKED: ChUnfinishedRound = { ...PREVIEW_ROUNDS_MANY.unfinished.list[2]!, readyToSubmit: false, submitUnchecked: true };
+export const PREVIEW_ROUNDS_UNCHECKED = lib(WITH_NINE, [UNCHECKED]);
+/** Several unfinished rounds, one with each of those failures. */
+export const PREVIEW_ROUNDS_MANY_FAILED = lib(WITH_NINE, [PREVIEW_UNFINISHED, { ...HOLES_FAILED, id: previewRoundId(32), course: 'Hope Valley CC', date: '2026-10-02' }, UNCHECKED]);

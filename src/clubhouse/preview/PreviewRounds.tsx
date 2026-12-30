@@ -6,7 +6,8 @@ import type { LiveShare, LiveSnapshot } from '../live/model';
 import type { LiveSharePorts } from '../live/share-ports';
 import type { ChTeamRounds } from '../data/team-rounds-shape';
 import { RoundsLibrary } from '../screens/rounds/RoundsLibrary';
-import { TeamRounds } from '../screens/rounds/TeamRounds';
+import { TeamRounds, type TeamView } from '../screens/rounds/TeamRounds';
+import type { ChReadRoundHoles } from '../screens/rounds/ExportRounds';
 import type { ChRoundsWrites } from '../screens/rounds/writes';
 import { previewReadRoundHoles } from './export-holes';
 
@@ -29,22 +30,32 @@ export function previewSharePorts(start: LiveShare = 'coaches'): LiveSharePorts 
   };
 }
 
-/** The Rounds library with fake writes for the dev preview (`?state=failwrites` makes them fail). Nothing reaches the server. */
-export function PreviewRounds({ data, state }: { data: ChRoundsLibrary; state?: string }) {
+/** Export's read, failing: pressing Export answers CH-11080. */
+const exportFailed: ChReadRoundHoles = () => wait({ success: false as const, error: 'Preview: this read is set to fail.' });
+
+/**
+ * The Rounds library with fake writes for the dev preview (`?state=failwrites` makes them fail, `export-failed` Export's read). Nothing
+ * reaches the server. `refreshed` is what the page is handed second: a refresh that failed, over the library it already shows (stale).
+ */
+export function PreviewRounds({ data, refreshed, state }: { data: ChRoundsLibrary; refreshed?: ChRoundsLibrary; state?: string }) {
+  const [shown, setShown] = useState(data);
+  // The refresh that failed arrives after the page is on screen.
+  useEffect(() => setShown(refreshed ?? data), [data, refreshed]);
   const fail = state === 'failwrites';
   const writes = useMemo<ChRoundsWrites>(() => ({ discard: () => wait(fail ? { success: false, error: 'Preview: this save is set to fail.' } : { success: true }) }), [fail]);
   const sharePorts = useMemo(() => previewSharePorts(), []);
-  const readHoles = useMemo(() => previewReadRoundHoles(data.rounds.list), [data.rounds.list]);
-  return <RoundsLibrary data={data} playerId="preview-player" writes={writes} sharePorts={sharePorts} readHoles={readHoles} />;
+  const readHoles = useMemo(() => (state === 'export-failed' ? exportFailed : previewReadRoundHoles(data.rounds.list)), [data.rounds.list, state]);
+  return <RoundsLibrary data={shown} playerId="preview-player" writes={writes} sharePorts={sharePorts} readHoles={readHoles} />;
 }
 
 /**
  * Team rounds for the dev preview: Export's holes are made up from the listed rounds, so nothing reaches the server.
  * `live` is the round in progress (state=live) and `liveNow` the clock it reads at. `stale` draws the page good first and then
  * hands it a failed refresh, the way a coach sees "may be out of date" (CH-11219). `player` is the fixture player the page opens
- * picked (`?player=<id>`); `state` opens the Practice tab (practice) and a search with no match (nomatch).
+ * picked (`?player=<id>`); `state` opens the Practice tab (practice, nopractice) and a search with no match (nomatch), and `view`
+ * (`?view=practice | all`) opens any other state on that tab.
  */
-export function PreviewTeamRounds({ data, live, liveNow, stale = false, player = null, state }: { data: ChTeamRounds; live?: LiveSnapshot; liveNow?: number; stale?: boolean; player?: string | null; state?: string }) {
+export function PreviewTeamRounds({ data, live, liveNow, stale = false, player = null, state, view }: { data: ChTeamRounds; live?: LiveSnapshot; liveNow?: number; stale?: boolean; player?: string | null; state?: string; view?: string }) {
   const [shown, setShown] = useState(data);
   useEffect(() => {
     // The refresh that failed arrives after the page is on screen.
@@ -53,6 +64,7 @@ export function PreviewTeamRounds({ data, live, liveNow, stale = false, player =
   }, [data, stale]);
   const readHoles = useMemo(() => previewReadRoundHoles(data.rounds.list), [data.rounds.list]);
   // The tab and the search are the screen's own state; the preview's states open on them (practice, nomatch).
-  const initial = useMemo(() => ({ player, view: state === 'practice' ? ('practice' as const) : undefined, q: state === 'nomatch' ? 'Brenden' : undefined }), [player, state]);
+  const tab: TeamView | undefined = state === 'practice' || state === 'nopractice' || view === 'practice' ? 'practice' : view === 'all' ? 'all' : undefined;
+  const initial = useMemo(() => ({ player, view: tab, q: state === 'nomatch' ? 'Brenden' : undefined }), [player, state, tab]);
   return <TeamRounds teamId="preview-team" data={shown} live={live} liveNow={liveNow} readHoles={readHoles} initial={initial} />;
 }
