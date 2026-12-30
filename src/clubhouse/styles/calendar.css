@@ -2084,10 +2084,13 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
 }
+.ch-root .ch-in__reply > .ch-btn--primary,
 .ch-in__resp dd {
-  margin: 0;
   font: var(--ch-type-17-strong);
   letter-spacing: var(--ch-track-17);
+}
+.ch-in__resp dd {
+  margin: 0;
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
@@ -5434,7 +5437,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* Event panel and small sheets */
 
 /* The player's Accept is the panel's one main action; accepted, a check and the word stand in its place. */
-.ch-root .ch-in__reply > .ch-btn--primary { justify-content: center; width: 100%; min-height: 50px; font: 600 calc(17 * var(--ch-type-k)) / 1 var(--ch-font-sans); }
+.ch-root .ch-in__reply > .ch-btn--primary { justify-content: center; width: 100%; min-height: 50px; }
 .ch-in__reply .ch-in__said { display: inline-flex; align-items: center; gap: var(--ch-space-2); color: var(--ch-green-700); }
 
 /* A player's overlap reads across the card, with its one action under it. */
@@ -5450,8 +5453,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-calm-sheet[data-kind='attention'] .ch-in__need { min-height: 66px; padding: var(--ch-space-2) 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); border-radius: 0; background: none; box-shadow: none; }
 .ch-calm-sheet[data-kind='attention'] .ch-in__need:first-child { border-top: 0; }
 .ch-calm-sheet[data-kind='attention'] .ch-in__need + .ch-in__need { margin-top: 0; }
-.ch-calm-sheet[data-kind='attention'] .ch-in__need b { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
-.ch-calm-sheet[data-kind='attention'] .ch-in__need span span { font: var(--ch-type-15); letter-spacing: var(--ch-track-15); text-wrap: balance; }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need b { font: var(--ch-type-headline); letter-spacing: var(--ch-track-17); }
+.ch-calm-sheet[data-kind='attention'] .ch-in__need span span { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); text-wrap: balance; }
 
 @media (forced-colors: active) {
   .ch-cal-warn { outline: 1px solid CanvasText; outline-offset: -1px; }
