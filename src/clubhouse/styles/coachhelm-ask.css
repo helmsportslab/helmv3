@@ -867,7 +867,8 @@
   transition: opacity var(--ch-scrim-dur, var(--ch-dur-base)) var(--ch-scrim-ease, var(--ch-ease-out));
 }
 /* By day the practice plan card keeps its own near-black ink inside Ask (coachhelm-ask-a.css). */
-html:not([data-fw-theme='dark']) .ch-ask:not(.qc) :is(.ch-cpv, .ch-cpv-full) {
+html:not([data-fw-theme='dark']) .ch-ask:not(.qc) [data-ch='plan-card'],
+html:not([data-fw-theme='dark']) .ch-ask:not(.qc) [data-ch='plan-intake'] {
   --ch-text-primary: var(--ch-ink-950);
 }
 /* The page behind blurs, as behind every other sheet (controls.css). */

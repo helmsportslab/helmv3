@@ -17,7 +17,7 @@
   --ch-ask-a-menu-fill: var(--ch-card-bg);
   --ch-ask-a-sf2: var(--ch-well-bg-flat);
   --ch-ask-a-bub: var(--ch-card-bg);
-  --ch-ask-a-bub-ring: 0 0 0 1px var(--ch-border-hairline);
+  --ch-ask-a-bub-ring: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   --ch-ask-a-sf3: color-mix(in srgb, var(--ch-text-primary) 12%, var(--ch-card-bg));
   --ch-ask-a-track: color-mix(in srgb, var(--ch-text-primary) 12%, var(--ch-card-bg));
   --ch-ask-a-line: var(--ch-border-hairline);
@@ -41,8 +41,8 @@
   --ch-ask-a-send-live: var(--ch-primary-bg);
   --ch-ask-a-send-on: var(--ch-action-ink);
   --ch-ask-a-send-idle: var(--ch-well-bg-flat);
-  --ch-ask-a-alt-ring: 0 0 0 1px var(--ch-border-control);
-  --ch-ask-a-follow-ring: 0 0 0 1px var(--ch-border-hairline);
+  --ch-ask-a-alt-ring: 0 0 0 var(--ch-space-px) var(--ch-border-control);
+  --ch-ask-a-follow-ring: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   --ch-ask-a-ring: 0 0 0 4px var(--ch-focus-halo);
   --ch-ask-a-underline: color-mix(in srgb, var(--ch-accent-ink) 50%, transparent);
   --ch-ask-a-card-shadow: var(--ch-elevation-card-banded);
@@ -60,7 +60,8 @@
   --ch-ask-plan-gain: var(--ch-ask-a-gr);
   --ch-ask-plan-loss: var(--ch-ask-a-loss);
 }
-.ch-ask.ch-ask-a:not(.qc) :is(.ch-cpv, .ch-cpv-full) {
+.ch-ask.ch-ask-a:not(.qc) [data-ch='plan-card'],
+.ch-ask.ch-ask-a:not(.qc) [data-ch='plan-intake'] {
   --ch-card-bg: var(--ch-ask-plan-sf);
   --ch-text-secondary: var(--ch-ask-plan-ink2);
   --ch-text-tertiary: var(--ch-ask-plan-ink2);

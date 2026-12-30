@@ -155,7 +155,7 @@
 }
 .ch-qcs .scrim[hidden] { display: none; }
 /* On a desk the veil starts under the bar, whose key opened the panel, so its top edge fades in rather than cutting the page. */
-.ch-qcs.is-desk .scrim { -webkit-mask-image: linear-gradient(transparent, black var(--ch-space-8)); mask-image: linear-gradient(transparent, black var(--ch-space-8)); }
+.ch-qcs.is-desk .scrim { -webkit-mask-image: linear-gradient(transparent, var(--ch-ink-950) var(--ch-space-8)); mask-image: linear-gradient(transparent, var(--ch-ink-950) var(--ch-space-8)); }
 /* Forced colours drop the shadow, so the panel keeps an edge. */
 @media (forced-colors: active) {
   .ch-qcs .qc,
