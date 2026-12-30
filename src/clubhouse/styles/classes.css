@@ -497,10 +497,10 @@
   padding-right: var(--ch-space-2);
 }
 /* The row is the button that opens the class form; its edge is the row's, so the ring sits inside. */
+/* The words take the row, less one key: beside both keys a phone squeezes them into a strip. */
 .ch-cl-rv__open {
   display: flex;
-  flex-wrap: wrap;
-  flex: 1;
+  flex: 1 1 calc(100% - 56px);
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -730,19 +730,11 @@
     margin-top: 8px;
   }
 
-  /* A player on no team (ClassesNoTeam, drawn on the server without the phone's layout): the phone's edge, and the top
-     bar stays the page's one visible heading, as on the classes themselves (the iPhone brief); the title still names the
-     page for a screen reader. */
+  /* A player on no team (ClassesNoTeam, drawn on the server without the phone's layout): the phone's edge and
+     the same large title as every other state of the page. */
   .ch-cl.is-noteam {
-    padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
-  }
-  .ch-cl.is-noteam > .ch-cl-h {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    gap: var(--ch-gap-group);
+    padding: 0 var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
   .ch-cl[data-ch-code='CH-12401'] {
     gap: var(--ch-gap-group);
@@ -1282,19 +1274,19 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   display: grid;
   gap: 0;
   padding: 0;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(128 * var(--ch-type-k-read))), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(50%, calc(128 * var(--ch-type-k-read)))), 1fr));
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-classes-x1);
+  overflow: hidden;
 }
+/* Each fact draws the line above it; the first row's falls outside the card and is clipped, however many share a row. */
 .ch-cl-facts.is-grid > div {
   display: grid;
   align-content: start;
   gap: 2px;
   min-width: 0;
   padding: 12px 16px;
-}
-.ch-cl-facts.is-grid > div:nth-child(n + 3) {
   box-shadow: var(--ch-classes-x7);
 }
 .ch-cl-facts.is-grid > .is-wide {
@@ -1348,7 +1340,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 }
 [data-ui='clubhouse'] {
   --ch-classes-x1: var(--ch-elevation-card-banded);
-  --ch-classes-x7: inset 0 0.66px 0 var(--ch-separator);
+  --ch-classes-x7: 0 -0.66px 0 var(--ch-separator);
 }
 
 /* Classes, desktop: coach Home's head and gaps, the term card as a row, the binders in 3 columns beside a 340 aside. */
@@ -1505,7 +1497,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 }
 [data-ch-crh='on'] .ch-cl-term__soon dd {
   margin: 4px 0 0;
-  font: var(--ch-type-subhead);
+  font: var(--ch-type-callout);
   letter-spacing: var(--ch-track-15);
   display: -webkit-box;
   overflow: hidden;
@@ -1612,7 +1604,7 @@ html[data-fw-theme='dark'] .ch-cl[data-ch-crh='on'] {
 .ch-cl-card__week {
   display: grid;
   /* A day is as wide as its start time, so large text takes a second row of days instead of spilling (RD-024 I-9). */
-  grid-template-columns: repeat(auto-fit, minmax(calc(37 * var(--ch-type-k-read)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(calc(36 * var(--ch-type-k-read)), 1fr));
   gap: 4px;
 }
 /* Seven days in a narrow card take two rows, four over three, never six over one. */
@@ -1724,17 +1716,25 @@ html[data-fw-theme='dark'] .ch-cl {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-cl-deck {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ch-gap-grid);
   }
   .ch-cl-card {
+    padding: var(--ch-space-5);
     grid-row: span 4;
     grid-template-rows: subgrid;
   }
   .ch-cl-card__f {
     align-self: start;
   }
-  @container chcl (max-width: 760px) {
+  /* Three to a row needs room for five day tiles with their times: under that two, and one beside the side cards on a small laptop. */
+  @container chcl (max-width: 1095px) {
     .ch-cl-deck {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container chcl (min-width: 761px) and (max-width: 860px) {
+    .ch-cl-deck {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 }

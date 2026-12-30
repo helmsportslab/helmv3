@@ -22,6 +22,20 @@ const BREAK = [{ startsOn: '2026-10-12', endsOn: '2026-10-13', label: 'Fall brea
 const week = (day: string, events: ChTeamEvent[] = [], error = false): ChWeek => ({ dates: weekDates(day), events, error });
 const practice = (date: string): ChTeamEvent => ({ id: `p${date}`, title: 'Practice', type: 'practice', startDate: date, startMin: 540, endDate: date, endMin: 660, allDay: false, where: 'Range' });
 
+describe('which term is on (I-5)', () => {
+  const saved = (label: string, start: string, end: string) => [{ label, start, end, timeZone: null }];
+  it('is the coach’s saved term that covers today, past the usual last day', () => {
+    expect(termOn('2027-06-02', ['Spring 2027'], saved('Spring 2027', '2027-01-11', '2027-06-11'))).toMatchObject({ label: 'Spring 2027', end: '2027-06-11' });
+    expect(termOn('2026-12-17', [], saved('Autumn semester', '2026-08-24', '2026-12-18'))).toMatchObject({ label: 'Fall 2026', end: '2026-12-18' });
+    expect(termOn('2027-02-10', ['Winter 2027'], saved('Winter 2027', '2027-01-04', '2027-03-19'))).toMatchObject({ label: 'Winter 2027', forNew: 'Winter 2027' });
+  });
+  it('is the usual one when no saved term covers today, and new classes leave a term about to end', () => {
+    expect(termOn('2026-10-12', [])!.label).toBe('Fall 2026');
+    expect(termOn('2026-12-17', [], FALL)!.label).toBe('Spring 2027');
+    expect(termOn('2027-06-02', [], saved('Spring 2027', '2027-01-11', '2027-06-11'))!.forNew).not.toBe('Spring 2027');
+  });
+});
+
 describe('the days a class meets', () => {
   const term = termOn('2026-10-12', [], FALL, BREAK)!;
   it('are its weekdays inside its term, with no no-class day', () => {

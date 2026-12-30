@@ -50,8 +50,12 @@ function begins(label: string, c: Named): boolean {
 /** What is saved: the typed name, with the class's code put back in front when it was typed over, so the class can always find it (RD-024 I-7). */
 export const examLabelFor = (typed: string, c: Named) => (begins(typed, c) ? typed.trim() : `${(c.code || c.name).trim()} ${typed.trim()}`.trim()).slice(0, 60);
 
-/** The exams that belong to a class: their label begins with its code (or its name when it has none). */
-export const examsOfClass = (exams: readonly ChExam[], c: Named): ChExam[] => exams.filter((e) => begins(e.label, c));
+/**
+ * The exams that belong to a class: their label begins with its code (or its name when it has none). With the player's other classes given, the
+ * longest code that fits claims it, so "BIO LAB exam" is not listed under BIO too. Two sections of one code share theirs: a label is all an exam has.
+ */
+export const examsOfClass = (exams: readonly ChExam[], c: Named, all: readonly Named[] = []): ChExam[] =>
+  exams.filter((e) => begins(e.label, c) && !all.some((o) => keyOf(o).length > keyOf(c).length && begins(e.label, o)));
 
 /** The exams no class on the page claims: one renamed before the code was kept in front, or whose class was renamed or removed. They still count as class time, so they are listed. */
 export const examsOfNoClass = (exams: readonly ChExam[], classes: readonly Named[]): ChExam[] => exams.filter((e) => !classes.some((c) => begins(e.label, c)));

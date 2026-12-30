@@ -88,7 +88,7 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
   const headingId = useId();
   const pct = `${Math.max(0, Math.min(1, term.progress)) * 100}%`;
   return (
-    <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-labelledby={headingId}>
+    <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-labelledby={headingId} data-on-green="">
       <div className="ch-cl-term__top">
         {term.week != null && (
           <span className="ch-cl-term__wk" aria-hidden="true">

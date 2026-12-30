@@ -401,7 +401,7 @@ describe('Classes · a class\u2019s sheet with class status on: what a refusal a
     await user.click(within(exam).getByRole('button', { name: 'Add exam' }));
     await expectCode('CH-12075', /Couldn’t add the exam/);
     expect(code('CH-12075')!.textContent).toMatch(/Nothing was changed\. Try again\./);
-    expect(status.addExam).toHaveBeenCalledWith({ on: '2026-12-14', start: '09:00', end: '11:00', label: 'ECON 310 exam' });
+    expect(status.addExam).toHaveBeenCalledWith({ id: expect.any(String), on: '2026-12-14', start: '09:00', end: '11:00', label: 'ECON 310 exam' });
     expect(exam.hasAttribute('open')).toBe(true);
     expect((within(exam).getByLabelText('Exam date') as HTMLInputElement).value).toBe('2026-12-14');
     expect((within(exam).getByLabelText('Exam end') as HTMLInputElement).value).toBe('11:00');
@@ -422,6 +422,6 @@ describe('Classes · a class\u2019s sheet with class status on: what a refusal a
     fireEvent.change(within(exam).getByLabelText('Exam end'), { target: { value: '13:00' } });
     await waitFor(() => expect(code('CH-12171')).toBeNull());
     await user.click(within(exam).getByRole('button', { name: 'Add exam' }));
-    await waitFor(() => expect(status.addExam).toHaveBeenCalledWith({ on: '2026-12-14', start: '09:00', end: '13:00', label: 'ECON 310 exam' }));
+    await waitFor(() => expect(status.addExam).toHaveBeenCalledWith({ id: expect.any(String), on: '2026-12-14', start: '09:00', end: '13:00', label: 'ECON 310 exam' }));
   });
 });

@@ -7,6 +7,7 @@ import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
 import { TimeField } from '../../ui/TimeField';
 import { addMinutes } from '../../ui/date-time';
+import { newClassId } from './writes';
 import { defaultExamLabel, examComplete, examLabelFor, validateExam, type ExamValues } from './exam-form';
 import '../../styles/class-awareness.css';
 import { Input } from '../../ui/Input';
@@ -31,26 +32,31 @@ export function ExamSheet({
   term: ChClassTerm | null;
   today: string;
   pending: boolean;
-  onAdd: (v: ExamValues) => void;
+  /** `id`: the row's own, made when the sheet opens, so pressing Add again after a lost answer finds the exam instead of adding a second. */
+  onAdd: (v: ExamValues & { id: string }) => void;
 }) {
   const id = useId();
   const [v, setV] = useState<ExamValues>({ on: '', start: '', end: '', label: '' });
   const [shown, setShown] = useState(false);
+  const [rowId, setRowId] = useState('');
   useEffect(() => {
     if (open && c) {
       setV({ on: '', start: '', end: '', label: defaultExamLabel(c) });
       setShown(false);
     }
   }, [open, c]);
+  // Changed values are another exam: the old id would answer with the one it first saved.
+  useEffect(() => setRowId(newClassId()), [v]);
   const issue = validateExam(v, term, today);
   const bad = shown && issue ? issue : null;
   const submit = () => {
     setShown(true);
     if (!c || !examComplete(v) || issue || pending) return;
-    onAdd({ ...v, label: examLabelFor(v.label, c) });
+    onAdd({ ...v, id: rowId, label: examLabelFor(v.label, c) });
   };
   return (
     <Modal
+      head="large"
       open={open}
       onClose={pending ? () => {} : onClose}
       width={440}

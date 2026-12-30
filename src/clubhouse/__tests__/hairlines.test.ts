@@ -36,7 +36,6 @@ const ALLOW_ELEMENTS: Record<string, number> = {
   'styles/auth.css': 4,
   'styles/base.css': 2,
   'styles/calendar.css': 1,
-  'styles/classes.css': 2,
   'styles/coachhelm-ask.css': 2,
   'styles/coachhelm-standing.css': 2,
   'styles/coachhelm-thread.css': 4,

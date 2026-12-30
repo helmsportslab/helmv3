@@ -44,6 +44,7 @@ import { plural } from '../../lib/plural';
  */
 export function ClassDetail({
   c,
+  classes = [],
   todayIso,
   term,
   teamTerms,
@@ -58,6 +59,8 @@ export function ClassDetail({
   onStatusEnabled,
 }: {
   c: ChClass | null;
+  /** All the player's classes: an exam goes to the one its name fits best. */
+  classes?: readonly ChClass[];
   todayIso: string;
   term: ChTerm;
   teamTerms?: ChClassesPage['teamTerms'];
@@ -87,13 +90,13 @@ export function ClassDetail({
     (id: string, on: boolean) => statusWrites!.setClassStatusEnabled(id, on),
     { done: '', failed: 'Couldn’t change class status for this class', hint: 'Nothing was changed. Try again.', code: 'CH-12074' },
   );
-  const addExam = useAction('classes.addExam', (v: { on: string; start: string; end: string; label: string }) => statusWrites!.addExam(v), {
+  const addExam = useAction('classes.addExam', (v: Parameters<ChClassStatusWrites['addExam']>[0]) => statusWrites!.addExam(v), {
     done: '',
     failed: 'Couldn’t add the exam',
     hint: 'Nothing was changed. Try again.',
     code: 'CH-12075',
   });
-  const mine2 = c ? examsOfClass(exams, c) : [];
+  const mine2 = c ? examsOfClass(exams, c, classes) : [];
   const meets = (x: ChClass, day: string) => meetsOn(x, day, term, teamTerms);
   const mine = c && !week.error ? conflictsOf([c], week.events, week.dates, meets) : [];
   // A class that isn't on the calendar (no days, or no full time) has no meetings to list.
@@ -105,6 +108,7 @@ export function ClassDetail({
   return (
     <>
     <Modal
+      head="large"
       open={!!c && !adding && !removing}
       onClose={onClose}
       detent={0.9}

@@ -50,6 +50,7 @@ export function RemoveExamAsk({ exam, writes, onClose, onRemoved }: { exam: ChEx
   const remove = useAction('classes.removeExam', (id: string) => writes.removeExam(id), { done: '', failed: 'Couldn’t remove the exam', hint: 'It is still on your list. Try again.', code: 'CH-12076', destructive: true });
   return (
     <Modal
+      head="large"
       open={!!exam}
       onClose={remove.pending ? () => {} : onClose}
       code="CH-12570"

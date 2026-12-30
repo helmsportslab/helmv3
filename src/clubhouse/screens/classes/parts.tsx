@@ -88,6 +88,7 @@ export function ClassCard({
     // its days and time are said in words after the instructor. No aria-label to disagree with what it shows.
     <PresenceRow as="button" data-ctl="CTL-P012-065"
       type="button"
+      data-class-card={c.id}
       className={`ch-cl-card ch-cl-t-${c.tone}`}
       onClick={() => {
         haptic('select');

@@ -64,6 +64,7 @@ export function ClassForm({
   saving,
   saveLabel = 'Save changes',
   asksFrom = false,
+  returnTo,
   onSave,
   onClose,
 }: {
@@ -78,6 +79,8 @@ export function ClassForm({
   saveLabel?: string;
   /** The class's term is under way and it is on the calendar: new days or times ask whether they start today or change the whole term (CAL-C77). */
   asksFrom?: boolean;
+  /** Where focus goes when what opened the form is gone. */
+  returnTo?: () => HTMLElement | null;
   onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
@@ -164,7 +167,9 @@ export function ClassForm({
     <>
       {/* The form steps aside while the discard question is up (one dialog at a time), and comes back with what was typed. */}
       <Modal
+        head="large"
         open={open && !discarding}
+        fallbackFocus={returnTo}
         onClose={requestClose}
         title={editing ? 'Edit class' : 'Add a class'}
         // A new class starts on its course code, so it can be typed at once. An edit keeps the heading first, and the phone
@@ -366,6 +371,7 @@ export function ClassForm({
         </form>
       </Modal>
       <Modal
+        head="large"
         open={discarding}
         onClose={() => setDiscarding(false)}
         icon={TriangleAlert}

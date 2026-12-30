@@ -253,7 +253,8 @@ export function ImportSchedule({
   const done = imported != null;
   const title = done ? (imported.classes.length ? 'Schedule imported' : 'Nothing new to import') : step === 'review' ? 'Review your schedule' : 'Import schedule';
   const description = done ? 'Saved to your schedule' : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
-  const credits = rows.reduce((a, r) => a + (r.credits ?? 0), 0);
+  // No total unless every class has its credits, as the page's own figure: a credit that wasn't read is not a zero.
+  const credits = rows.every((r) => r.credits != null) ? rows.reduce((a, r) => a + (r.credits ?? 0), 0) : '—';
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
   const checks = useMemo(() => checkRows(rows, hours, classes, term.label), [rows, hours, classes, term.label]);
   const holding = rows.filter((r) => checks.get(r.key)?.holds).length;
@@ -279,6 +280,7 @@ export function ImportSchedule({
     <>
       {/* The sheet steps aside while Start over is asked or a row is open in the class form (one dialog at a time), and comes back as it was. */}
       <Modal
+        head="large"
         open={guard.formOpen && !restarting && !editing}
         onClose={guard.requestClose}
         title={title}
@@ -559,6 +561,7 @@ export function ImportSchedule({
         </div>
       </Modal>
       <Modal
+        head="large"
         open={open && restarting}
         onClose={() => setRestarting(false)}
         icon={TriangleAlert}

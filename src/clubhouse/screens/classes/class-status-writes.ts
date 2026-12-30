@@ -40,7 +40,7 @@ export interface ChClassStatusWrites {
   tagUntagged(term: string): Promise<ServerResult>;
   /** The player's exams from `fromDay`; null when the read failed (the caller keeps what it has). */
   loadExams(fromDay: string): Promise<ChExam[] | null>;
-  addExam(input: { on: string; start: string; end: string; label: string }): Promise<ServerResult<{ id: string }>>;
+  addExam(input: { id?: string; on: string; start: string; end: string; label: string }): Promise<ServerResult<{ id: string }>>;
   removeExam(id: string): Promise<ServerResult>;
 }
 
@@ -126,10 +126,12 @@ export function createLiveClassStatusWrites(ctx: { playerId: string; teamId: str
       return out;
     },
 
-    async addExam({ on, start, end, label }) {
+    async addExam({ id: rowId, on, start, end, label }) {
       const { data, error } = await heldTable(sb, 'golf_class_exceptions')
-        .insert({ team_id: ctx.teamId, player_id: ctx.playerId, class_id: null, kind: 'extra', starts_on: on, ends_on: on, start_time: start, end_time: end, label: label.slice(0, 60) })
+        .insert({ ...(rowId ? { id: rowId } : {}), team_id: ctx.teamId, player_id: ctx.playerId, class_id: null, kind: 'extra', starts_on: on, ends_on: on, start_time: start, end_time: end, label: label.slice(0, 60) })
         .select('id');
+      // The row is there already: the first answer was lost, and this is the same exam.
+      if (rowId && error?.code === '23505') return { success: true, data: { id: rowId } };
       if (error) return fail(error);
       const id = Array.isArray(data) ? (data as Array<{ id: string }>)[0]?.id : undefined;
       return id ? { success: true, data: { id } } : { success: false, error: 'Nothing was saved.' };

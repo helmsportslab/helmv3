@@ -78,7 +78,7 @@ export function InClassSheet(props: InClassSheetProps) {
   const sub = model && props.scope ? `${model.inClass.length} of ${props.scope.total} in this group · Class names show to coaches only.` : model?.sub;
   if (phone) {
     return (
-      <Modal open={open} onClose={onClose} width={420} title={title} description={sub}>
+      <Modal head="large" open={open} onClose={onClose} width={420} title={title} description={sub}>
         <SheetBody {...props} model={model} />
       </Modal>
     );

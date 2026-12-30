@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, meetsOn, orderClasses, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
+import { clashLines, classClashes, classNameOf, conflictsOf, dayToken, groupConflicts, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termUnderWay, toChClass, type ChClass, type ChClassesPage, type ChClassInput, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -65,9 +65,14 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const [unplaced, setUnplaced] = useState<Set<string>>(() => new Set(data.offCalendar));
   // Where each class's last sync that hasn't landed started (an import from next Monday, see `syncStartFor`; a change from today), so a Retry starts where the attempt that failed did.
   const startedFrom = useRef(new Map<string, ChSyncFrom | undefined>());
+  // The newest version of each class sent to the calendar. A sync of an older one that lands late proves nothing about the newer.
+  const latest = useRef(new Map<string, ChClass>());
   const [openId, setOpenId] = useState<string | null>(null);
   // `id` is the new class's row id, made when the sheet opens: a retry, or a second tap on Add after an answer was lost, reaches the same row.
   const [form, setForm] = useState<{ editing: ChClass | null; id: string } | null>(null);
+  // Read as the form closes, when `form` is already empty.
+  const lastEdited = useRef<string | null>(null);
+  if (form) lastEdited.current = form.editing?.id ?? null;
   const [asking, setAsking] = useState<ChClass | null>(null);
   // "Delete all classes" is asked once for the whole list (CH-12503).
   const [askingAll, setAskingAll] = useState(false);
@@ -118,7 +123,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
             return { c, ok: r.success, error: r.success ? undefined : r.error };
           }),
         );
-    const landed = results.filter((x) => x.ok).map((x) => x.c.id);
+    const landed = results.filter((x) => x.ok && (latest.current.get(x.c.id) ?? x.c) === x.c).map((x) => x.c.id);
     mark(landed, false);
     markUnplaced(landed, false);
     // A start belongs to the change it was made for: once that has landed, a later Re-sync decides again.
@@ -164,7 +169,10 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const syncClasses = async (list: ChClass[], starts?: Record<string, ChSyncFrom | undefined>) => {
     const fresh = (c: ChClass): ChSyncFrom | undefined => (!unplaced.has(c.id) && termUnderWay(c.semester, term, todayIso, data.teamTerms) ? { keepBefore: todayIso } : undefined);
     const from = starts ?? Object.fromEntries(list.map((c) => [c.id, startedFrom.current.has(c.id) ? startedFrom.current.get(c.id) : fresh(c)]));
-    for (const c of list) startedFrom.current.set(c.id, from[c.id]);
+    for (const c of list) {
+      startedFrom.current.set(c.id, from[c.id]);
+      latest.current.set(c.id, c);
+    }
     const r = await sync.run(list, from);
     if (!r.success && (r.error === 'offline' || r.error === 'busy'))
       mark(
@@ -181,11 +189,14 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     if (r.success && r.data?.row) {
       const saved = toChClass(r.data.row, 'mist');
       setClasses((prev) => orderClasses(editing ? prev.map((c) => (c.id === saved.id ? saved : c)) : [...prev, saved]));
-      setForm(null);
+      // A save that answers late must not close a form opened since.
+      setForm((f) => (f && (editing ? f.editing?.id === editing.id : f.id === newId) ? null : f));
       // The class exists now. Putting it on the calendar is its own action, so its Retry never repeats the insert, and it isn't waited on:
       // the sheet is free and "Class added" shows while the calendar is still being told (the header says so, CH-12403).
       if (!editing) markUnplaced([saved.id], true);
-      const fromToday = !!editing && !wholeTerm && !unplaced.has(saved.id) && saved.semester === editing.semester && termUnderWay(saved.semester, term, todayIso, data.teamTerms);
+      // A whole-term change still waiting to reach the calendar stays one, whatever is edited after it.
+      const wholePending = startedFrom.current.has(saved.id) && startedFrom.current.get(saved.id) === undefined;
+      const fromToday = !!editing && !wholeTerm && !wholePending && !unplaced.has(saved.id) && sameTerm(saved.semester || term.label, editing.semester || term.label) && termUnderWay(saved.semester, term, todayIso, data.teamTerms);
       void syncClasses([saved], fromToday ? { [saved.id]: { keepBefore: todayIso } } : {});
     }
     return res;
@@ -597,6 +608,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         />
       <ClassDetail
         c={open}
+        classes={classes}
         todayIso={todayIso}
         term={term}
         teamTerms={data.teamTerms}
@@ -615,6 +627,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       />
       <ClassForm
         open={!!form}
+        // Edited from the class's own sheet, which is gone by then: focus goes to its card.
+        returnTo={() => (lastEdited.current ? document.querySelector<HTMLElement>(`[data-class-card="${lastEdited.current}"]`) : null)}
         editing={form?.editing ?? null}
         classes={classes}
         term={term}
@@ -645,6 +659,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         week={week}
       />
       <Modal
+        head="large"
         open={!!asking}
         onClose={() => setAsking(null)}
         icon={TriangleAlert}
@@ -671,6 +686,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         }
       />
       <Modal
+        head="large"
         open={askingAll}
         onClose={() => {
           if (!removeAll.pending) setAskingAll(false);

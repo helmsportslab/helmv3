@@ -333,9 +333,35 @@ export type ChTermBreak = TeamBreakDates & { label: string | null };
 
 const DAY_MS = 86_400_000;
 
+const SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
+/**
+ * The season name ("Fall 2026") a class in this saved term carries, since a coach can call the term anything: one of the player's own classes'
+ * names that the calendar reads as this term, else the coach's name when it is one, else the season this term mostly covers. Null when none is.
+ */
+export function seasonOf(saved: Pick<TeamTermDates, 'label' | 'start' | 'end'>, teamTerms: readonly TeamTermDates[], tagged: ReadonlyArray<string | null> = []): string | null {
+  const holds = (name: string) => {
+    const w = classWindow(name, { terms: [...teamTerms], breaks: [] });
+    return !!w && w.start === saved.start && w.end === saved.end;
+  };
+  const named = [...tagged, saved.label].find((t): t is string => !!t && holds(t));
+  if (named) return named.trim();
+  const year = Number(saved.start.slice(0, 4));
+  const shared = (name: string) => {
+    const w = parseSemesterDates(name)!;
+    return Math.min(dateOf(w.end).getTime(), dateOf(saved.end).getTime()) - Math.max(dateOf(w.start).getTime(), dateOf(saved.start).getTime());
+  };
+  return [year - 1, year].flatMap((y) => SEASONS.map((s) => `${s} ${y}`)).filter(holds).sort((a, b) => shared(b) - shared(a))[0] ?? null;
+}
+
+/** Days a term must have left for a new class to go in it, as `inferTermForImport` has it. */
+const ROOM_LEFT = 21;
+
 /** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
 export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = [], breaks?: readonly ChTermBreak[]): ChTerm | null {
-  const label = termInProgress(todayIso, tagged);
+  // The coach's saved term that covers today is the term, whatever the usual dates say (RD-024 I-5). They decide only when none does.
+  const covering = teamTerms.find((t) => t.start <= todayIso && todayIso <= t.end);
+  const own = covering ? seasonOf(covering, teamTerms, tagged) : null;
+  const label = own ?? termInProgress(todayIso, tagged);
   const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
   if (!label || !window) return null;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
@@ -343,7 +369,7 @@ export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = 
   const weeks = Math.ceil((span / DAY_MS + 1) / 7);
   return {
     label,
-    forNew: inferTermForImport(todayIso) ?? label,
+    forNew: own && dateOf(window.end).getTime() - dateOf(todayIso).getTime() >= ROOM_LEFT * DAY_MS ? own : (inferTermForImport(todayIso) ?? label),
     start: window.start,
     end: window.end,
     week: sinceStart < 0 ? null : Math.min(weeks, Math.floor(sinceStart / 7) + 1),

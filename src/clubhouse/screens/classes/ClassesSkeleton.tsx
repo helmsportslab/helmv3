@@ -27,7 +27,7 @@ function TermWaiting({ desk }: { desk: boolean }) {
       <div className="ch-cl-term__credits">
         {!desk && <GreenBar line={18} bar={12} width="100%" />}
         <span className="ch-cl-term__bar">
-          <i className="ch-cl-sk__bar" style={{ width: '100%' }} />
+          <i className="ch-cl-sk__bar" style={{ flexGrow: 1 }} />
         </span>
       </div>
       <span className="ch-cl-term__line" />
@@ -135,8 +135,10 @@ export function ClassesSkeleton() {
         <TileLoading title="Today" flush className="ch-cl-today">
           <div className="ch-cl-today2">
             <SkelLine line={18} bar={12} width={160} />
-            <span className="ch-cl-ribbon" />
-            <span className="ch-cl-ribbon__axis" />
+            <div className="ch-cl-ribbon-wrap">
+              <div className="ch-cl-ribbon" />
+              <span className="ch-cl-ribbon__axis" />
+            </div>
           </div>
           <SkelRows rows={3} lead />
         </TileLoading>

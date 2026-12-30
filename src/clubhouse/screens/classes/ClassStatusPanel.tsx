@@ -17,6 +17,7 @@ import { useToast } from '../../ui/Toast';
 import { WHO_SEES_CLASSES } from './parts';
 import { NoClassTodaySheet, type NoClassChoice } from './NoClassTodaySheet';
 import { InlineNotice } from '../../ui/Notices';
+import { SkelRows } from '../../ui/States';
 import { examsOfNoClass } from './exam-form';
 import { ExamList, RemoveExamAsk, useExams } from './exams';
 import { coachesSee, panelNotices, panelTop, pushesRow, tagTerm } from './panel-model';
@@ -56,7 +57,7 @@ export function ClassStatusPanel({
   const [sheet, setSheet] = useState(false);
   const [override, setOverride] = useState<boolean | null>(null);
   const [removing, setRemoving] = useState<ChExam | null>(null);
-  const { exams, reload: reloadExams } = useExams(writes, day?.on ?? '', !!day?.term);
+  const { exams, failed: examsFailed, loading: examsLoading, reload: reloadExams } = useExams(writes, day?.on ?? '', !!day?.term);
   const opts = useMemo(() => (day ? { clock, teamTz: day.teamTimeZone, classTz: day.classTimeZone } : null), [clock, day]);
 
   const share = useAction('classes.share', (on: boolean) => writes.setShare(on), (on: boolean) => ({
@@ -100,6 +101,7 @@ export function ClassStatusPanel({
     return status === 'loading' || status === 'idle' ? (
       <section className="ch-ca-panel is-loading" aria-label="Class status" aria-busy="true">
         <span className="ch-sr-only" role="status">Loading class status</span>
+        <SkelRows rows={3} />
       </section>
     ) : null;
   }
@@ -107,7 +109,7 @@ export function ClassStatusPanel({
   const top = panelTop(day, now, opts);
   const shown = override ?? day.settings.shareStatus;
   const see = coachesSee(day, now, opts);
-  const tagAs = tagTerm(day.term?.label ?? '', termLabel);
+  const tagAs = tagTerm(day.term, termLabel);
   const notices = panelNotices(day, classes, tagAs);
   const loose = examsOfNoClass(exams, classes);
   const pushes = pushesRow(day);
@@ -272,6 +274,7 @@ export function ClassStatusPanel({
         </ul>
       )}
 
+      {examsFailed && <InlineNotice code="CH-12210" title="Your exams didn’t load" body="Nothing you saved is lost. Try again." onRetry={() => void reloadExams()} retrying={examsLoading} />}
       {loose.length > 0 && (
         <div className="ch-ca-panel__sec">
           <h3>Exams not in a class listed here</h3>

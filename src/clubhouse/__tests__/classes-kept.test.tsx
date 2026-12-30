@@ -127,7 +127,7 @@ describe('A class’s sheet', () => {
     await type('Name', ' 2');
     await userEvent.dblClick(form.getByRole('button', { name: 'Add exam' }));
     await waitFor(() => expect(status.addExam).toHaveBeenCalledTimes(1));
-    expect(status.addExam).toHaveBeenCalledWith({ on: '2026-12-14', start: '09:00', end: '10:20', label: 'STAT 201 exam 2' });
+    expect(status.addExam).toHaveBeenCalledWith({ id: expect.any(String), on: '2026-12-14', start: '09:00', end: '10:20', label: 'STAT 201 exam 2' });
   });
 });
 

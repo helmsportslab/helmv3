@@ -92,6 +92,34 @@ describe('I-11 the calendar keeps the meetings already held', () => {
       await waitFor(() => expect((screen.getByRole('button', { name: 'More for your classes' }) as HTMLButtonElement).disabled).toBe(false));
     }
   });
+  it('a whole-term change that hasn’t reached the calendar stays one after another edit', async () => {
+    const w = show(PREVIEW_CLASSES, { sync: vi.fn(async () => ({ success: false, error: 'down' })) as never });
+    const first = await editStart('09:05');
+    await userEvent.click(first.getByRole('radio', { name: /Whole term/ }));
+    await userEvent.click(first.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect((screen.getByRole('button', { name: 'More for your classes' }) as HTMLButtonElement).disabled).toBe(false));
+    await openStat();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit class' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Edit class' }));
+    fireEvent.change(form.getByLabelText(/^Room/), { target: { value: '99' } });
+    await userEvent.click(form.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(2));
+    expect(w.sync.mock.calls[1]![1]).toBeUndefined();
+  });
+  it('a sync of an older version that lands late doesn’t clear the newer one’s flag', async () => {
+    let land!: (v: unknown) => void;
+    const w = show(PREVIEW_CLASSES, { sync: vi.fn(() => new Promise((r) => (land = r))) as never });
+    for (const at of ['09:05', '09:10']) await userEvent.click((await editStart(at)).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(w.save).toHaveBeenCalledTimes(2));
+    expect(w.sync).toHaveBeenCalledTimes(1);
+    land({ success: true });
+    const retry = await screen.findByRole('button', { name: 'Retry sync' });
+    await userEvent.click(retry);
+    await waitFor(() => expect(w.sync).toHaveBeenCalledTimes(2));
+    expect(w.sync.mock.calls[1]![0]).toMatchObject({ start: '09:10' });
+    expect(w.sync.mock.calls[1]![1]).toEqual({ keepBefore: '2026-10-14' });
+  });
   it('a class that never reached the calendar takes its whole term', async () => {
     const w = show({ ...PREVIEW_CLASSES, offCalendar: [STAT.id] });
     await userEvent.click(screen.getByRole('button', { name: 'Retry sync' }));
@@ -107,6 +135,9 @@ describe('I-15 a class saved with no term', () => {
     await userEvent.click(form.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.save).toHaveBeenCalled());
     expect((w.save.mock.calls[0]![0] as ChClassInput).semester).toBe('Fall 2026');
+    // Gaining its term's name is not a change of term: the meetings already held stay.
+    await waitFor(() => expect(w.sync).toHaveBeenCalled());
+    expect(w.sync.mock.calls[0]![1]).toEqual({ keepBefore: '2026-10-14' });
   });
 });
 
@@ -150,6 +181,23 @@ describe('exams', () => {
     expect(await sheet.findByRole('button', { name: /^Remove STAT 201 exam/ })).toBeTruthy();
     expect(sheet.queryByText('Your exams didn’t load')).toBeNull();
   });
+  it('I-7 goes to the class whose code fits best, not to every class it begins with', () => {
+    const bio = { code: 'BIO', name: 'Biology' };
+    const lab = { code: 'BIO LAB', name: 'Biology lab' };
+    expect(examsOfClass([exam('BIO LAB exam')], bio, [bio, lab])).toEqual([]);
+    expect(examsOfClass([exam('BIO LAB exam')], lab, [bio, lab])).toHaveLength(1);
+    expect(examsOfClass([exam('BIO exam')], bio, [bio, lab])).toHaveLength(1);
+  });
+  it('I-17 the status card says so too when the exams didn’t load', async () => {
+    live.day = myDay();
+    const loadExams = vi.fn<ChClassStatusWrites['loadExams']>(async () => null);
+    show(PREVIEW_CLASSES, {}, { loadExams });
+    const card = within(screen.getByRole('region', { name: 'Class status' }));
+    expect(await card.findByText('Your exams didn’t load')).toBeTruthy();
+    loadExams.mockResolvedValue([]);
+    await userEvent.click(card.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(card.queryByText('Your exams didn’t load')).toBeNull());
+  });
   it('I-7 an exam no class claims is listed in the status card, where it can be removed', async () => {
     live.day = myDay();
     const removeExam = vi.fn(async () => ({ success: true }));
@@ -173,8 +221,10 @@ describe('the rest', () => {
     expect(within(await openStat()).getByText('Bring a calculator')).toBeTruthy();
   });
   it('I-2 a term name the calendar can’t read is never put on a class', () => {
-    expect(tagTerm('Semester one', 'Fall 2026')).toBe('Fall 2026');
-    expect(tagTerm('Fall 2026', 'Spring 2027')).toBe('Fall 2026');
+    const dates = { classesStart: '2026-08-24', classesEnd: '2026-12-11' };
+    // In exam weeks the page is already on the next term; the class goes in the one it is in.
+    expect(tagTerm({ label: 'Semester one', ...dates }, 'Spring 2027')).toBe('Fall 2026');
+    expect(tagTerm({ label: 'Fall 2026', ...dates }, 'Spring 2027')).toBe('Fall 2026');
   });
   it('I-21 sharing can be turned off before the term is set', async () => {
     live.day = myDay({ term: null });

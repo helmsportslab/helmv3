@@ -1,7 +1,7 @@
 'use client';
 
 import { Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { addTeamBreak, removeTeamBreak, saveTeamTerm } from '@/app/golf/actions/class-status';
 import { createClient } from '@/lib/supabase/client';
 import { refetchTeamClassDay } from '../../lib/use-class-day';
@@ -43,6 +43,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   }, [teamId, today]);
   useEffect(() => {
     if (!open) return;
+    requestId.current = '';
     setStartsOn('');
     setEndsOn('');
     setLabel('');
@@ -50,23 +51,46 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
     void reload();
   }, [open, reload]);
 
-  const add = useAction('addTeamBreak', addTeamBreak, { done: '', failed: 'Couldn’t save the break', hint: 'Nothing was changed.', code: 'CH-2071' });
-  const remove = useAction('removeTeamBreak', removeTeamBreak, { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true });
-
   const toast = useToast();
   // The dates are saved and the calendar is behind: Try again runs only what brings the classes in line, never a second break (RD-024 I-18).
   const calendarBehind = (title: string, again: () => void) => toast({ tone: 'error', code: 'CH-2073', title, body: 'They still show the old days.', action: { label: 'Try again', run: again } });
-  const addBreak = async (input: Parameters<typeof addTeamBreak>[0]) => {
-    const r = await add.run(input);
-    if (r.success && r.data?.classesBehind) calendarBehind('The break is saved, but class times on the calendar didn’t update', () => void addBreak(input));
-    return r;
+  // One id for one filled-in form: pressing the button again, or Try again, after an answer was lost finds the days already marked instead of
+  // marking them twice. What follows a save is inside the action, so every Try again does it too.
+  const requestId = useRef('');
+  // Other days are another request: the old id would answer with the days it first saved.
+  const edited = (set: () => void) => {
+    requestId.current = '';
+    set();
   };
+  const add = useAction(
+    'addTeamBreak',
+    async (input: Parameters<typeof addTeamBreak>[0]) => {
+      const r = await addTeamBreak(input);
+      if (!r.success) return r;
+      // An answer that lands late leaves a form filled in since alone.
+      if (requestId.current === input.requestId) {
+        requestId.current = '';
+        setStartsOn('');
+        setEndsOn('');
+        setLabel('');
+        setShown(false);
+      }
+      await reload();
+      void refetchTeamClassDay(teamId);
+      if (r.data?.classesBehind) calendarBehind('The break is saved, but class times on the calendar didn’t update', () => void add.run(input));
+      return r;
+    },
+    { done: '', failed: 'Couldn’t save the break', hint: 'Nothing was changed.', code: 'CH-2071' },
+  );
   // A removed break is gone, so there is nothing to remove again: saving the term as it stands is what updates the classes.
   const catchUp = useAction(
     'updateClassTimes',
     async () => {
-      const term = (await loadTeamTerms(createClient(), teamId))?.[0];
-      if (!term) return { success: false, error: 'The term dates didn’t load' };
+      const terms = await loadTeamTerms(createClient(), teamId);
+      if (!terms) return { success: false, error: 'The term dates didn’t load' };
+      const term = terms[0];
+      // Days can be marked before any term is saved, and then there is no term to save again.
+      if (!term) return { success: false, error: 'Set your team’s term dates, and class times follow them' };
       return saveTeamTerm({ id: term.id, teamId, label: term.label, classesStart: term.classesStart, classesEnd: term.classesEnd, examsEnd: term.examsEnd, timeZone: term.timeZone });
     },
     { done: 'Class times updated', failed: 'Class times didn’t update', hint: 'They still show the old days. Try again.', code: 'CH-2073' },
@@ -78,35 +102,37 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       });
     });
 
-  const issue = validateBreak(startsOn, endsOn || startsOn);
-  const submit = async () => {
-    setShown(true);
-    if (!startsOn || issue || add.pending) return;
-    const r = await addBreak({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined, requestId: crypto.randomUUID() });
-    if (r.success) {
-      setStartsOn('');
-      setEndsOn('');
-      setLabel('');
-      setShown(false);
-      await reload();
-      void refetchTeamClassDay(teamId);
-    }
-  };
-  const confirmRemove = async () => {
-    if (!removing || remove.pending) return;
-    const r = await remove.run({ id: removing.id, teamId });
-    if (r.success) {
+  const remove = useAction(
+    'removeTeamBreak',
+    async (input: Parameters<typeof removeTeamBreak>[0]) => {
+      const r = await removeTeamBreak(input);
+      if (!r.success) return r;
       setRemoving(null);
       await reload();
       void refetchTeamClassDay(teamId);
       if (r.data?.classesBehind) removedBehind();
-    }
+      return r;
+    },
+    { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true },
+  );
+
+  const issue = validateBreak(startsOn, endsOn || startsOn);
+  const submit = async () => {
+    setShown(true);
+    if (!startsOn || issue || add.pending) return;
+    requestId.current ||= crypto.randomUUID();
+    await add.run({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined, requestId: requestId.current });
+  };
+  const confirmRemove = async () => {
+    if (!removing || remove.pending) return;
+    await remove.run({ id: removing.id, teamId });
   };
   const bad = shown && issue ? issue : null;
 
   return (
     <>
       <Modal
+        head="large"
         open={open && !removing}
         onClose={add.pending ? () => {} : onClose}
         width={460}
@@ -134,19 +160,19 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
           <button data-ctl="CTL-P012-058" type="submit" hidden />
           <div className="ch-field">
             <span className="ch-field__label">First day</span>
-            <DateField value={startsOn} onChange={(d) => setStartsOn(d)} label="First day" min={today} today={today} />
+            <DateField value={startsOn} onChange={(d) => edited(() => setStartsOn(d))} label="First day" min={today} today={today} />
           </div>
           <div className="ch-field">
             <span className="ch-field__label">
               Last day <span className="ch-field__opt">Optional</span>
             </span>
-            <DateField value={endsOn} onChange={(d) => setEndsOn(d)} label="Last day" min={startsOn || today} anchor={startsOn || undefined} clearable today={today} aria-invalid={bad ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+            <DateField value={endsOn} onChange={(d) => edited(() => setEndsOn(d))} label="Last day" min={startsOn || today} anchor={startsOn || undefined} clearable today={today} aria-invalid={bad ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
           </div>
           <div className="ch-field">
             <label htmlFor={`${id}-label`} className="ch-field__label">
               Name <span className="ch-field__opt">Optional</span>
             </label>
-            <Input kind="text" enterKeyHint="done" id={`${id}-label`} className="ch-input" value={label} maxLength={60} placeholder="e.g. Fall break" onChange={(e) => setLabel(e.target.value)} />
+            <Input kind="text" enterKeyHint="done" id={`${id}-label`} className="ch-input" value={label} maxLength={60} placeholder="e.g. Fall break" onChange={(e) => edited(() => setLabel(e.target.value))} />
           </div>
           {bad && (
             <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
@@ -167,6 +193,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
         )}
       </Modal>
       <Modal
+        head="large"
         code="CH-2570"
         open={open && !!removing}
         onClose={remove.pending ? () => {} : () => setRemoving(null)}
