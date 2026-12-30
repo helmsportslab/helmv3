@@ -120,7 +120,7 @@ export function useStageMoves({
         // A stop passed on the way: the answer told is the last one's, so this is the only record of it.
         if (job.to !== sent) chReport(err, { surface: 'recruiting', action: 'recruiting.stage', severity: 'low' });
       }
-      const newer = res && !res.success ? clashOf(res.data) : null;
+      const newer: ReturnType<typeof clashOf> = res && !res.success ? clashOf(res.data) : null;
       if (newer) {
         job.saved = { stage: newer.now.stage, updatedAt: newer.now.updatedAt };
         if (job.to === sent) {
