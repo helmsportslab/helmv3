@@ -6,6 +6,7 @@ import { completeCoachOnboarding, completePlayerOnboarding } from '@/app/golf/ac
 import { createTeamJoinRequest } from '@/app/golf/actions/teams';
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { DemoAuthProbeTimeoutError, raceWithTimeout } from '@/lib/demo/gate-probe';
+import { shrinkPhoto } from '@/lib/storage/shrink-photo';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
 import { deviceTeamZone, REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
@@ -104,8 +105,8 @@ export async function finishPlayer(p: ProfileInput, joinCode: string | null): Pr
   }
 }
 
-/** Uploads a photo to the avatars bucket in the player's own folder, as today's avatar upload does. */
-export async function uploadPhoto(file: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+/** Uploads a photo to the avatars bucket in the player's own folder, as today's avatar upload does, made to fit first (I-6). */
+export async function uploadPhoto(chosen: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   try {
     const supabase = createClient();
     const { data: s, error: se } = await supabase.auth.getSession();
@@ -115,6 +116,8 @@ export async function uploadPhoto(file: File): Promise<{ ok: true; url: string }
     }
     const uid = s.session?.user?.id;
     if (!uid) return { ok: false, error: 'Your session has expired. Sign in again to add a photo.' };
+    const file = await shrinkPhoto(chosen);
+    if (!file) return { ok: false, error: 'We couldn’t open that photo. Choose a JPG, PNG or WebP image.' };
     const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
     const { data, error } = await supabase.storage.from('avatars').upload(`${uid}/avatar-${Date.now()}.${ext}`, file, { cacheControl: '3600', upsert: true });
     if (error || !data) {

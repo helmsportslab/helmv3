@@ -304,11 +304,19 @@ describe('after the account (/golf/player)', () => {
     expect((screen.getByRole('button', { name: /Finish setup/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('refuses a photo the avatars bucket would refuse, before uploading', async () => {
+  it('sends an iPhone photo on, to be made to fit', async () => {
+    const w = makeWrites();
+    mount(w, 'photo', AFTER);
+    const photo = new File(['x'], 'me.heic', { type: 'image/heic' });
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [photo] } });
+    await waitFor(() => expect(w.uploadPhoto).toHaveBeenCalledWith(photo));
+  });
+
+  it('refuses a file that is not a photo, before uploading', async () => {
     const w = makeWrites();
     mount(w, 'photo', AFTER);
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['x'], 'me.heic', { type: 'image/heic' })] } });
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.pdf', { type: 'application/pdf' })] } });
     expect(await screen.findByText('Choose a JPG, PNG or WebP image.')).toBeTruthy();
     expect(w.uploadPhoto).not.toHaveBeenCalled();
   });

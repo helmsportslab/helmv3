@@ -123,10 +123,11 @@ describe('your game and photo', () => {
     expect(hometownProblem('', '')).toBeNull();
   });
 
-  it('takes only what the avatars bucket stores (JPEG, PNG, GIF, WebP) up to 2 MB', () => {
+  it('takes any photo, of any size, and nothing that is not one', () => {
     expect(photoProblem({ type: 'application/pdf', size: 10 })).toBe('Choose a JPG, PNG or WebP image.');
-    expect(photoProblem({ type: 'image/heic', size: 1024 })).toBe('Choose a JPG, PNG or WebP image.');
-    expect(photoProblem({ type: 'image/png', size: 3 * 1024 * 1024 })).toMatch(/over 2 MB/);
+    // I-6: a phone's own photo is taken, whatever its size or kind; the upload makes it fit.
+    expect(photoProblem({ type: 'image/heic', size: 1024 })).toBeNull();
+    expect(photoProblem({ type: 'image/jpeg', size: 9 * 1024 * 1024 })).toBeNull();
     expect(photoProblem({ type: 'image/webp', size: 1024 })).toBeNull();
   });
 });

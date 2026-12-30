@@ -329,16 +329,9 @@ export function hometownProblem(city: string, state: string): string | null {
 
 // ── Photo ────────────────────────────────────────────────────────────────────
 
-/**
- * The avatars bucket takes JPEG, PNG, GIF and WebP up to 2 MB (checked live
- * 2026-09-30), so HEIC is refused here rather than failing at the bucket.
- */
-export const PHOTO_MAX_MB = 2;
-export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const;
+/** Only a photo is taken. The bucket holds JPEG, PNG, GIF and WebP up to 2 MB; `uploadPhoto` makes any other photo fit (I-6). */
 export function photoProblem(file: { type: string; size: number }): string | null {
-  if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) return 'Choose a JPG, PNG or WebP image.';
-  if (file.size > PHOTO_MAX_MB * 1024 * 1024) return `That photo is over ${PHOTO_MAX_MB} MB. Try a smaller one.`;
-  return null;
+  return file.type.startsWith('image/') ? null : 'Choose a JPG, PNG or WebP image.';
 }
 
 // ── Request access ───────────────────────────────────────────────────────────
