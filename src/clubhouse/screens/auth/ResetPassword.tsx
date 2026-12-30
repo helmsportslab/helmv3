@@ -354,7 +354,7 @@ function Unchecked({ focusOnMount, busy, onRetry }: { focusOnMount: boolean; bus
         We couldn’t check your link
       </h1>
       <div className="ch-au-err">
-        <AuthNotice tone="danger">Your link may be fine. Check your connection, then try again.</AuthNotice>
+        <AuthNotice tone="danger">Your link may still work. Try again.</AuthNotice>
       </div>
       <GateKey data-ctl="CTL-P015-106" idle="Try again" working="Checking…" busy={busy} type="button" onClick={onRetry} />
     </div>
