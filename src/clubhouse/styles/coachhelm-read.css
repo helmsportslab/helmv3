@@ -75,11 +75,13 @@
 .ch-hr-tail { margin-top: var(--ch-space-3); }
 .ch-hr-lost { margin-bottom: var(--ch-space-4); }
 
-/* ---------- desktop: the green card, then one column of cards ---------- */
+/* ---------- desktop: the green card, then one column of cards; the list beside it is spaced as they are ---------- */
 .ch-hr-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ch-hr.is-desk .ch-hr-stack > .ch-hr-dos { margin-bottom: 8px; }
 .ch-hr-page .ch-hd-main { position: relative; min-width: 0; }
 /* The rail stays in view while the read scrolls; it rests under the top bar, which sits over the scrolling page, not behind it. */
+.ch-hr-page.is-desk :is(.ch-hd, .ch-hd-rail) { gap: 16px; }
+.ch-hr-page.is-desk .ch-hd-grp__h { padding: 0 0 4px; box-shadow: none; }
 .ch-hr.is-desk .ch-hd-rail { top: calc(var(--ch-topbar-h) + 16px); }
 .ch-hr-page .ch-hd-it { text-decoration: none; }
 
@@ -168,8 +170,9 @@
 .ch-hr-week .ch-hl-week__t { margin-bottom: 4px; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hr-week p + p { font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
 
-/* is this right: the chips in a card of their own, at the end; the shared sheet already draws a player's, this draws a coach's the same */
-.ch-hr-page .ch-hr-cx .ch-hl-cx { margin: 0; padding: var(--ch-space-4); border: 0; border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+/* is this right: the chips in a card of their own, at the end; the chips sit flat in it, for both roles */
+.ch-hr-page .ch-hr-cx { padding: var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-hr-page .ch-hr-cx .ch-hl-cx { margin: 0; padding: 0; border: 0; }
 .ch-hr-cx > .ch-hl-later { margin: 0 0 var(--ch-space-2); }
 
 /* more on this player: the board's rows, in one card like Home's lists */

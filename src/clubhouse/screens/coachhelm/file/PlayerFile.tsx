@@ -6,11 +6,11 @@ import { formatWith } from '../../../lib/dates';
 
 import { Check, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
 import { FILE_BYPASS, PLAYER_HELM_HREF, coachPlayerHref, playerFileHref, type ChViewLoad, type PlayerFileCard } from '../../../data/coachhelm-views-shape';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { usePageCrumbs } from '../../../shell/crumbs';
 import { rebuiltHref } from '../../../shell/nav';
@@ -106,13 +106,13 @@ export function FileFailed({ who }: { who: string }) {
 
 /** A coach's file on one player (S-FILE). */
 export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_WRITES, saveIntent = LIVE_SAVE_INTENT, initialLens = 'coach' }: FileHostProps) {
-  const router = useRouter();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const phone = useChPhone();
   if (load.status !== 'ready') {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
       <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-canopy={phone ? undefined : ''} aria-label="Player file">
-        {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title="CoachHelm" />}
+        {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
           {/* CH-C42: the page keeps a name of its own when the player's can't be read. */}
           {!phone && <Head title="Player file" tight look="home" />}
@@ -130,7 +130,7 @@ export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_
 function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: { data: ChPlayerFile; at?: PlayerFileCard; insight?: string; roster: ChFileRosterRow[] | null; writes: ChCoachHelmWrites; saveIntent: typeof LIVE_SAVE_INTENT; initialLens: FileLens }) {
   const { head } = data;
   const first = head.first;
-  const router = useRouter();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const phone = useChPhone();
   const wide = useWide();
   const fa = useFocusActions(writes);
@@ -228,6 +228,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     data.failed.plan && !isEmpty && `${first}’s plan`,
     data.failed.field && 'Last round in context',
     data.failed.sg && !isEmpty && 'Where the strokes go',
+    lens === 'coach' && data.failed.dismissed && !isEmpty && 'Dismissed reads',
     lens === 'coach' && data.failed.intent && `Your plan for ${first}`,
     lens === 'coach' && data.failed.track && `${first}’s track record`,
   ].filter((x): x is string => !!x);
@@ -261,7 +262,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     ),
     plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
     field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
-    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} /></Swap>,
+    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
     working: (
       <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
@@ -336,7 +337,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-label={`${head.name}’s file`} data-ch="player-file" data-canopy={phone ? undefined : ''}>
       {phone && (
         <PhoneTop
-          back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }}
+          back={{ label: 'CoachHelm', onBack: goBack }}
           title={head.name}
           action={more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => <PhoneIconAction data-ctl="CTL-P013-153" icon={Ellipsis} label={`More for ${first}`} onClick={p.onClick} />) as never)}
         />
@@ -412,8 +413,10 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   );
 }
 
-/** One part of the file that did not load: its card keeps its title and place, and says so with Try again (CH-13761). */
-/** `covered`: two or more parts failed, so the page's notice has the one Try again and the card only marks the gap. */
+/**
+ * One part of the file that did not load: its card keeps its title and place, and says so with Try again (CH-13761).
+ * `covered`: two or more parts failed, so the page's notice has the one Try again and the card only marks the gap.
+ */
 export function PartFailed({ title, anchor, covered = false }: { title: string; anchor?: PlayerFileCard; covered?: boolean }) {
   return (
     <FileCard title={title} anchor={anchor}>

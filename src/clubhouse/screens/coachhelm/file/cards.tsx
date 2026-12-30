@@ -547,7 +547,7 @@ function LearningReads({ list, onOpen }: { list: readonly ChDeepInsight[]; onOpe
   );
 }
 
-export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed = false }: { cards: ChFileCards; lens: FileLens; fa?: ChFocusActions; onOpen: (id: string) => void; moreLine?: string; /** S8: the dismissed reads did not load, so none are listed because of that, not because there are none. */ dismissedFailed?: boolean }) {
+export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed = false, covered = false }: { cards: ChFileCards; lens: FileLens; fa?: ChFocusActions; onOpen: (id: string) => void; moreLine?: string; /** S8: the dismissed reads did not load, so none are listed because of that, not because there are none. */ dismissedFailed?: boolean }) {
   const mine = lens === 'coach';
   const gone = fa?.dismissed ?? {};
   const open = cards.reads.filter((d) => !gone[d.base.id]);
@@ -598,7 +598,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       <LearningReads list={learning} onOpen={mine ? onOpen : null} />
       {mine && dismissedFailed && (
         <div className="ch-hf-failed">
-          <RefreshNotice code="CH-13948" title="Dismissed reads didn’t load" body="None are listed here to undo. Try again." />
+          <RefreshNotice code="CH-13948" title="Dismissed reads didn’t load" body="None are listed here to undo. Try again." covered={covered} />
         </div>
       )}
       {moreLine && <p className="ch-hf-n">{moreLine}</p>}

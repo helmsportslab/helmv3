@@ -1,11 +1,13 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { TileLoading } from '../../../ui/Tile';
 import { Head } from '../parts';
+import { readBack } from './read-back';
 
 /** The green head's four known labels, with the lines each takes on a phone and on a desk. */
 const ROWS = [
@@ -23,7 +25,9 @@ const ROWS = [
 export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
   const skel = chained ? 'chained' : undefined;
   const phone = useChPhone();
-  const router = useRouter();
+  const params = useSearchParams();
+  const back = readBack(params?.get('player') ?? null, params?.get('from'));
+  const goBack = useBackTo(back.href);
   const dos = (
     <article className="ch-hd-dos ch-hr-dos">
       <header className="ch-hd-dos__h">
@@ -79,7 +83,7 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
   if (phone) {
     return (
       <main className="ch-hl ch-hv ch-hr ch-hr-page is-phone" aria-busy="true" aria-label="Loading this read" data-skel={skel} data-ch-arrive="crossfade">
-        <PhoneTop back={{ label: 'CoachHelm', onBack: () => router.back() }} title="Read" />
+        <PhoneTop back={{ label: back.label, onBack: goBack }} title="Read" />
         <div aria-hidden="true" inert>
           {dos}
           <div className="ch-hr-tabs">

@@ -114,7 +114,8 @@ export const FieldWaiting = () => {
   );
 };
 
-export const StrokesWaiting = () => (
+/** `team`: the coach's card has the team's key under the legs, and names the rounds and the standing in two lines. */
+export const StrokesWaiting = ({ team = false }: { team?: boolean }) => (
   <TileLoading title="Where the strokes go" flush>
     <div className="ch-hf-b">
       <div className="sg">
@@ -126,10 +127,12 @@ export const StrokesWaiting = () => (
           </div>
         ))}
         <SkelLine line={18} bar={10} width="60%" />
+        {team && <SkelLine line={18} bar={10} width="34%" />}
       </div>
     </div>
     <div className="ch-hf-n">
       <SkelLine line={20} bar={11} width="72%" />
+      {team && <SkelLine line={20} bar={11} width="40%" />}
     </div>
   </TileLoading>
 );

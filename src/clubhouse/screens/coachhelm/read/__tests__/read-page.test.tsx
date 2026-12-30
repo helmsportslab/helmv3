@@ -451,13 +451,15 @@ describe('every state looks its own', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('the holes behind a counted cause that did not load say so in their own card, with Try again; the count above stays', async () => {
+  it('the holes behind a counted cause that did not load say so in their own card, under the one notice with Try again; the count above stays', async () => {
     show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true }, read: v.read && { ...v.read, cause: v.read.cause?.state === 'counted' ? { ...v.read.cause, holes: [] } : v.read.cause } }) });
     const card = sec('where') as HTMLElement;
     expect(card.textContent).toContain('Where it happened didn’t load');
     expect(card.querySelector('ol.ch-hr-holes')).toBeNull();
     expect((sec('cause') as HTMLElement).textContent).toContain('went this way');
-    await userEvent.click(within(card).getByRole('button', { name: 'Try again' }));
+    // The rounds card fails with it: two cards, one notice that names both, one way to try again.
+    expect(document.querySelector('[data-ch-code="CH-1209"]')?.textContent).toMatch(/rounds.*where it happened/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -643,7 +645,7 @@ describe('CH-C23 a read opened from the Monday brief goes back to it', () => {
     show('penalties', 'coach', { from: 'monday-brief' });
     expect(phoneBar.back?.label).toBe('Monday brief');
     phoneBar.back?.onBack();
-    expect(router.push).toHaveBeenCalledWith(COACH_MONDAY_BRIEF_HREF);
+    expect(router.replace).toHaveBeenCalledWith(COACH_MONDAY_BRIEF_HREF);
   });
 
   it('a read that is gone still opens that player’s reads, and a player is never sent to the brief', () => {

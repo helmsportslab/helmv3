@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { PLAYER_HELM_HREF } from '../../../data/coachhelm-views-shape';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { EntityHeader } from '../../../ui/Header';
@@ -20,7 +20,7 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
   const label = first ? `Loading ${first}’s file` : 'Loading this player’s file';
   const phone = useChPhone();
   const wide = useWide();
-  const router = useRouter();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const lens = (
     <Segmented
       label={`Whose view of ${first ? `${first}’s` : 'this player’s'} file`}
@@ -41,7 +41,7 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
     // The `Loading` label is how the shell knows a page is a route's loading state (RouteFrame's arrival fade, the top bar's hidden
     // actions, the sign-in curtain's wait): a busy page without it was none of those.
     <main className={'ch-hf is-loading ' + (phone ? 'is-phone' : 'is-desk')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined} data-canopy={phone ? undefined : ''}>
-      {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title={first ?? 'CoachHelm'} />}
+      {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title={first ?? 'CoachHelm'} />}
       <div className="dmain" aria-hidden="true" inert>
         <aside className="ch-hf-rail">
           <TileLoading title="By player" flush>
@@ -82,7 +82,7 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
                 <div className="col">
                   <FeatureWaiting coach />
                   {plan}
-                  <StrokesWaiting />
+                  <StrokesWaiting team />
                 </div>
                 <div className="col">
                   <FieldWaiting />
@@ -97,7 +97,7 @@ export function FileSkeleton({ first, chained = false }: { first: string | null;
                 {plan}
                 <FieldWaiting />
                 {reads}
-                <StrokesWaiting />
+                <StrokesWaiting team />
                 {intent}
                 {track}
               </>

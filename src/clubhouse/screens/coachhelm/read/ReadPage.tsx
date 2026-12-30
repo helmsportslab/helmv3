@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ChReadView } from '../../../data/coachhelm-read-view-shape';
-import { BRIEF_FROM, COACH_MONDAY_BRIEF_HREF, coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../data/coachhelm-views-shape';
+import { BRIEF_FROM, coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../data/coachhelm-views-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { usePageKeys, type ChPageKey } from '../../../shell/command/page-keys';
 import { usePageCrumbs } from '../../../shell/crumbs';
@@ -27,6 +28,7 @@ import { messageCoachHref } from '../../home/player-links';
 import { Head, useFocusActions } from '../parts';
 import { HelmOff } from '../views/Frame';
 import { LIVE_COACHHELM_WRITES, LIVE_PLAYER_WRITES, type ChCoachHelmWrites, type ChPlayerWrites } from '../writes';
+import { readBack } from './read-back';
 import { CoachActions, LIVE_READ_WRITES, PlayerActions, READ_HOLD_MS, type ChReadWrites, type ReadHeld } from './actions';
 import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Sure, Week, Where } from './parts';
 
@@ -91,7 +93,8 @@ export function ReadPage({
   const boardHref = coach ? coachBoardFor(coach.playerId) : PLAYER_HELM_HREF.board;
   // The brief is a coach's page, so a player's read never goes back to it.
   const origin = coach && from === BRIEF_FROM ? BRIEF_FROM : undefined;
-  const back = origin ? { label: 'Monday brief', href: COACH_MONDAY_BRIEF_HREF } : { label: 'CoachHelm', href: boardHref };
+  const back = readBack(coach?.playerId ?? null, from);
+  const goBack = useBackTo(back.href);
   const fa = useFocusActions(writes);
   const data = load.status === 'ready' ? load.data : null;
   const read = data?.read ?? null;
@@ -141,7 +144,7 @@ export function ReadPage({
   ];
   const bar = phone && (
     <PhoneTop
-      back={{ label: back.label, onBack: () => router.push(back.href) }}
+      back={{ label: back.label, onBack: goBack }}
       title={readBarTitle(coach ? coach.name : null, read?.insight.category ?? null)}
       titleId="ch-hr-bar-t"
       action={
@@ -227,8 +230,10 @@ export function ReadPage({
   // On a phone each tab stands alone, so the notice goes on the tab whose part is missing: the trend's chart is on Measured.
   const noteWithMeasured = phone && extrasFailed.includes('cache');
   // Two reads or more that failed are one page notice with the one Try again (ui/RefreshNotice); each card keeps its title.
-  const lost = [data.failed.rounds && 'The rounds', data.failed.plans && 'The plan', extrasFailed.includes('cache') && 'The trend', extrasFailed.includes('holes') && 'The hole scores'].filter((x): x is string => !!x);
-  const covered = [data.failed.rounds, data.failed.plans, extrasFailed.length > 0].filter(Boolean).length > 1;
+  // Rounds that failed empty a counted cause's holes too: two cards of this read.
+  const whereLost = data.failed.rounds && read.cause?.state === 'counted' && read.cause.holes.length === 0;
+  const lost = [data.failed.rounds && 'The rounds', whereLost && 'Where it happened', data.failed.plans && 'The plan', extrasFailed.includes('cache') && 'The trend', extrasFailed.includes('holes') && 'The hole scores'].filter((x): x is string => !!x);
+  const covered = [data.failed.rounds, whereLost, data.failed.plans, extrasFailed.length > 0].filter(Boolean).length > 1;
   const lostNote = covered && (
     <div className="ch-hr-lost">
       <PageRefreshNotice parts={lost} />
@@ -245,7 +250,7 @@ export function ReadPage({
     ) : null;
   const where = (
     <>
-      {!noteWithMeasured && extrasNote}
+      {(!noteWithMeasured || extrasFailed.includes('holes')) && extrasNote}
       <Where d={read} failed={data.failed.rounds} covered={covered} />
     </>
   );

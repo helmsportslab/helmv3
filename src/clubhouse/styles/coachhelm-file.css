@@ -25,9 +25,6 @@
   --ch-hf-c-neutral: var(--ch-text-tertiary);
   --ch-hf-c-track: var(--ch-chart-track);
   --ch-hf-c-zero: var(--ch-chart-zero);
-  --ch-hf-seg-a: var(--ch-green-fill-500);
-  --ch-hf-seg-b: var(--ch-green-600);
-  --ch-hf-seg-ink: var(--ch-on-green-ink);
   color: var(--ch-hf-a-ink);
   font-family: var(--ch-font-sans);
 }
@@ -46,8 +43,8 @@
   .ch-hf.is-desk .ch-hf-rail { display: block; padding: 16px 12px; border-right: var(--ch-hairline-w) solid var(--ch-hf-a-sep); max-height: calc(100dvh - 72px); overflow-y: auto; position: sticky; top: 0; }
 }
 @media (min-width: 1180px) { .ch-hf.is-desk .ch-hf-flow { max-width: none; } }
-/* The failed file is one card: it keeps the reading width at any desk size, where the ready file's two columns take the page. */
-.ch-hf.is-desk.is-failed .ch-hf-flow { max-width: var(--ch-measure-reading); }
+/* The failed file is one page notice, centred over the page's whole width as every failed page is. */
+.ch-hf.is-desk.is-failed .ch-hf-flow { max-width: none; }
 /* A switch of view from Your week (P1-56; use-view-switch.ts), the same rule as every CoachHelm view root (coachhelm.css): the
    strip has already moved and stays crisp, the cards stop answering taps from the tap on, and dim only once the switch has taken
    the busy delay, held at least the busy hold (data-ch-busy, lib/use-busy.ts; MOTION-AND-VISUAL 3.9). The view that lands
@@ -78,6 +75,7 @@
 .ch-hf .ch-hf-ai { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
 .ch-hf .feat { color: var(--ch-hf-a-feat-1); --ch-skel-base: var(--ch-on-green-rule); }
 .ch-hf .ch-hf-coachline { margin-inline: calc(-1 * var(--ch-tile-inset)); }
+.ch-hf .ch-hf-coachline .r__t b { white-space: normal; }
 .ch-hf .goal svg .gl { stroke: var(--ch-hf-c-gain); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .ch-hf .goal svg .pl { fill: none; stroke: var(--ch-hf-c-neutral); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ch-hf .goal svg .pt { fill: var(--ch-hf-c-neutral); stroke: var(--ch-hf-a-card); stroke-width: 1.5; }
@@ -91,6 +89,9 @@
 .ch-hf .feat__acts .ch-hf-prop { list-style: none; margin: 0; padding: 0; }
 .ch-hf .ch-hf-prop .ch-hl-prop__t { display: none; }
 .ch-hf .ch-hf-prop .ch-hl-prop__a { display: flex; gap: 8px; flex-wrap: wrap; }
+/* A pop-up reaches the phone's bottom edge: the page's own foot is not its. On a desk it stands free, so all four corners are round. */
+.ch-hf.ch-hf-sheet { padding-bottom: 0; }
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) { .ch-hf-sheet.ch-htb-sheet .ch-modal__panel { border-radius: var(--ch-radius-xl); } }
 .ch-hf.ch-hf-sheet .sheet__b { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 16px; }
 .ch-hf.ch-hf-sheet .sheet__f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ch-hf.ch-hf-sheet .sheet__f > button { flex: 1; min-height: 44px; }
@@ -149,6 +150,8 @@
 .ch-hf.is-phone :is(.feat__t, .feat__open) { font: var(--ch-type-title); letter-spacing: var(--ch-track-title); }
 .ch-hf .feat__open { position: relative; display: block; padding: 0; border: 0; background: none; text-align: start; cursor: pointer; }
 .ch-hf .feat__open::after { position: absolute; inset: -8px 0; content: ''; }
+/* On green the focus ring is the champagne one, as on every green surface (base.css). */
+.ch-hf .feat { --ch-border-focus: var(--ch-border-focus-on-dark); }
 .ch-hf .feat__open:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; border-radius: var(--ch-radius-sm); }
 .ch-hf .feat__cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 4px; border-block: var(--ch-hairline-w) solid var(--ch-on-green-rule); }
 /* Three figures on the card's own green, a hairline between them: no box inside the card. */
@@ -164,7 +167,7 @@
 .ch-hf .feat__p b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__ev { display: flex; flex-wrap: wrap; gap: 4px 0; }
 .ch-hf .feat__ev span { font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-1); }
-.ch-hf .feat__ev span + span::before { content: '·' / ''; margin-inline: 6px; color: var(--ch-hf-a-feat-2); }
+.ch-hf .feat__ev span:not(:last-child)::after { content: '·' / ''; margin-inline: 6px; color: var(--ch-hf-a-feat-2); }
 .ch-hf .feat__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 /* What already happened is a status line (a tick and the words) on its own row over the keys, never a filled box beside "Message":
    at a key's height, padding and radius it read as a second button (fix wave 2026-11-11). */
@@ -181,6 +184,8 @@
 .ch-hf .r__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ch-hf .r__t b { font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .r__t small { font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
+/* The rows run to the card's edge, which would cut a ring drawn outside them. */
+.ch-hf :is(button, a).r:focus-visible { outline-offset: -2px; }
 .ch-hf .r__e { display: flex; align-items: center; gap: 6px; color: var(--ch-hf-a-ink-3); }
 .ch-hf .r__e svg { width: 14px; height: 14px; }
 .ch-hf .r__ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-well); color: var(--ch-hf-a-ink-2); box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring); }
@@ -189,8 +194,8 @@
 .ch-hf .r.static[data-ch-pressed] { background: none; }
 .ch-hf .r.undo b { color: var(--ch-hf-a-ink-2); font-weight:var(--ch-fw-400); }
 .ch-hf .r.undo .lnk { color: var(--ch-hf-a-accent); font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
-.ch-hf .hs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 4px 0 2px; }
-.ch-hf .hs__s { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 20px; padding-right: 8px; }
+.ch-hf .hs { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 4px 0 2px; }
+.ch-hf .hs__s { position: relative; flex: 1 1 0; min-width: min-content; display: flex; flex-direction: column; gap: 4px; padding-top: 20px; padding-right: 8px; }
 .ch-hf .hs__s::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; background: var(--ch-hf-c-track); }
 .ch-hf .hs__s:first-child::before { left: 7px; }
 .ch-hf .hs__s:last-child::before { right: auto; width: 7px; }
@@ -200,9 +205,9 @@
 .ch-hf .hs__s i { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ch-hf-a-card); box-shadow: inset 0 0 0 2px var(--ch-hf-c-track); display: grid; place-items: center; }
 .ch-hf .hs__s.on i { background: var(--ch-hf-c-gain); box-shadow: none; }
 .ch-hf .hs__s i { transition: background-color var(--ch-dur-quick) var(--ch-ease-out), box-shadow var(--ch-dur-quick) var(--ch-ease-out); }
-.ch-hf .hs__s i svg { width: 9px; height: 9px; stroke: var(--ch-text-on-accent); stroke-width: 3.2; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset var(--ch-dur-base) var(--ch-dur-press) var(--ch-ease-out); }
+.ch-hf .hs__s i svg { width: 9px; height: 9px; stroke: var(--ch-hf-a-card); stroke-width: 3.2; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset var(--ch-dur-base) var(--ch-dur-press) var(--ch-ease-out); }
 .ch-hf .hs__s.on i svg { stroke-dashoffset: 0; }
-.ch-hf .hs__s b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; }
+.ch-hf .hs__s b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .hs__s small { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-3);  }
 .ch-hf .hs__s:not(.on) b { color: var(--ch-hf-a-ink-2); font-weight:var(--ch-fw-500); }
 .ch-hf .goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: end; margin-top: 16px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
@@ -287,7 +292,7 @@
 .ch-hf .ask__m { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
-.ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }
+.ch-hf .picks button[aria-pressed="true"] { background: var(--ch-primary-bg); color: var(--ch-action-ink); box-shadow: var(--ch-primary-shadow); font-weight:var(--ch-fw-600); }
 .ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
 .ch-hf .note::placeholder { color: var(--ch-text-placeholder); }
 /* A row's second line wraps: it ends on how firm the read is, the one word a cut would lose (CH-C40). */
@@ -321,7 +326,6 @@
   --ch-file-shadow-4: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring);
   --ch-file-shadow-5: inset 0 0 0 999px color-mix(in srgb, var(--ch-ivory-0) 5%, transparent), var(--ch-elevation-card);
   --ch-file-shadow-6: var(--ch-crh-btn-shadow);
-  --ch-file-shadow-7: none;
 }
 .ch-hf.is-phone .dmain { display: block; }
 .ch-hf .feat .ch-btn--ghost {
