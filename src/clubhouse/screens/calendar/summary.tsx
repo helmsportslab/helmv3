@@ -7,7 +7,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { haptic } from '../../lib/haptics';
 import { pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
-import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, rangeLabel, startLabel, type ChCalEvent } from './model';
+import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, isPastEvent, rangeLabel, startLabel, type ChCalEvent } from './model';
 import { Fact, attentionOf, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
 import { MyNext, MyTasks } from './my-tasks';
 
@@ -138,6 +138,10 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
   const clock = useChClock();
   const nameOf = useNames(people);
   const { pendingRows, weekOverlaps, heading } = attentionOf(ctx);
+  // The day an overlap happens: a run of days has one entry a day, all with one id, and its first is often not it.
+  const clashOf = (o: InspCtx['overlaps'][number]) =>
+    events.find((e) => e.id === o.eventId && !isPastEvent(e, ctx.now) && events.some((w) => w.id === o.withId && w.date === e.date && (w.start ?? 0) < (e.end ?? 24) && (w.end ?? 24) > (e.start ?? 0))) ??
+    find(events, o.eventId)!;
   return (
     <div className="ch-in__sec" data-ch-attention="">
       <div className="ch-in__sechead">
@@ -155,7 +159,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
         <div>
           {role === 'coach' &&
             weekOverlaps.map((o) => {
-              const e = find(events, o.eventId)!;
+              const e = clashOf(o);
               return (
                 <button data-ctl="CTL-P006-118" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'overlap', id: o.id })}>
                   <span className="ch-in__ic">
@@ -176,7 +180,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
               the hours it wrapped inside them ("4:45–" / "5:00 PM · Wed"). The hours are in the event it opens. */}
           {role === 'player' &&
             weekOverlaps.map((o) => {
-              const e = find(events, o.eventId)!;
+              const e = clashOf(o);
               return (
                 <button data-ctl="CTL-P006-119" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'event', id: e.id, date: e.date })}>
                   <span className="ch-in__ic">

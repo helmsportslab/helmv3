@@ -98,10 +98,30 @@ describe('a player’s panel', () => {
 
   it('with the replies not loaded, the card neither says accepted nor asks for it', () => {
     const me = PREVIEW_CALENDAR_PLAYER.viewerPlayerId!;
-    const next = { ...PREVIEW_CALENDAR_PLAYER.events.find((e) => e.title === 'Short-game block')!, rsvpRequired: true, people: [me], rsvp: {} };
-    wrap({ ...PREVIEW_CALENDAR_PLAYER, events: [next], overlaps: [], rsvpError: true });
+    const next = { ...PREVIEW_CALENDAR_PLAYER.events.find((e) => e.title === 'Short-game block')!, rsvpRequired: true, people: [me], rsvp: {}, startIso: '2026-10-14T19:30:00Z' };
+    wrap({ ...PREVIEW_CALENDAR_PLAYER, events: [next], rsvpError: true });
     expect(q('.ch-mynext h2')!.textContent).toBe('Short-game block');
     expect(within(q('.ch-mynext')!).queryByText(/^Accept/)).toBeNull();
+  });
+});
+
+/** A run of days has one entry a day, all with one id: the row named its first day, whichever day the overlap was on. */
+describe('an overlap on a later day of a run', () => {
+  const span = { from: '2026-10-15', to: '2026-10-17', start: 14, end: 12 };
+  const add = (data: ChCalendarData): ChCalendarData => {
+    const base = { ...data.events.find((e) => e.title === 'Short-game block')!, seriesId: null, recurring: null };
+    const day = (date: string, start: number, end: number) => ({ ...base, id: 'trip', title: 'Winter camp', people: ['jonah'], date, start, end, span });
+    const cls = { ...data.events.find((e) => e.type === 'class' && e.owner === 'jonah')!, id: 'late', date: '2026-10-17', start: 9, end: 10 };
+    return { ...data, events: [day('2026-10-15', 14, 24), day('2026-10-16', 0, 24), day('2026-10-17', 0, 12), cls] };
+  };
+  const row = () => [...document.querySelectorAll('[data-ch-attention] .ch-in__need')].find((r) => /overlaps/i.test(r.textContent ?? ''))!.textContent;
+
+  it('names the day it happens, for a coach and for a player', () => {
+    wrap(add(PREVIEW_CALENDAR));
+    expect(row()).toMatch(/Winter camp.*Sat 9/);
+    cleanup();
+    wrap({ ...add(PREVIEW_CALENDAR_PLAYER), rsvpError: true });
+    expect(row()).toMatch(/Winter camp.*Sat$/);
   });
 });
 
