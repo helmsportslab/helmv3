@@ -50,7 +50,7 @@
   color: var(--ch-text-primary);
 }
 .ch-tile__meta {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
 }

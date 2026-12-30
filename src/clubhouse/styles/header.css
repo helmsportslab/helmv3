@@ -203,7 +203,7 @@
     box-shadow: none;
   }
   [data-ui='clubhouse'] main[data-canopy] .ch-head--home[data-canopy-head] h1 {
-    font: var(--ch-type-34-strong);
+    font: var(--ch-type-display-xl);
     letter-spacing: var(--ch-track-34);
     font-variation-settings: normal;
   }
