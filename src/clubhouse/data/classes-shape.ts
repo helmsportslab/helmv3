@@ -870,7 +870,7 @@ export function toImportRow(p: ParsedClass): ChImportRow {
  * and are two classes (RD-024 I-1). `golf_import_player_classes` keys the same way.
  */
 export const importKey = (className: string, semester: string | null, meets?: { days: readonly string[] | null; start: string | null; end: string | null }) =>
-  `${className}|||${semester ?? ''}` + (meets ? `|||${sortDays(meets.days ?? []).join(',')}|||${toHHMM(meets.start) ?? ''}|||${toHHMM(meets.end) ?? ''}` : '');
+  `${className}|||${(semester ?? '').trim().replace(/\s+/g, ' ').toLowerCase()}` + (meets ? `|||${sortDays(meets.days ?? []).join(',')}|||${toHHMM(meets.start) ?? ''}|||${toHHMM(meets.end) ?? ''}` : '');
 
 // ---------------------------------------------------------------------------
 // The page
