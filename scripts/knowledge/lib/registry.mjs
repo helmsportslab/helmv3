@@ -167,11 +167,19 @@ export function mapFilesToFeatures(registry, files) {
   return features;
 }
 
+/**
+ * One compiled regex per pattern. The registry holds a fixed set of patterns, and the world model tests each against
+ * thousands of files: compiling on every call was most of its four-minute run (measured 2026-12-30).
+ */
+const compiledGlobs = new Map();
+
 export function matchGlob(pattern, file) {
-  const normalizedPattern = normalizePath(pattern);
-  const normalizedFile = normalizePath(file);
-  const regex = new RegExp(`^${globToRegex(normalizedPattern)}$`);
-  return regex.test(normalizedFile);
+  let regex = compiledGlobs.get(pattern);
+  if (!regex) {
+    regex = new RegExp(`^${globToRegex(normalizePath(pattern))}$`);
+    compiledGlobs.set(pattern, regex);
+  }
+  return regex.test(normalizePath(file));
 }
 
 function normalizePath(path) {

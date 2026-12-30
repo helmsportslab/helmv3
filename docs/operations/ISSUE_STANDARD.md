@@ -45,9 +45,8 @@ issue alone. If they would have to ask a question, the issue is not done.
    px,
    a duration in ms, a count. Say how it was measured (tool, element,
    background).
-   The targets are in `docs/design/UI_CONSTITUTION.md` and
-   `design/refresh/DESIGN_LANGUAGE.md`: text aims for 7:1, tap targets 44 × 44
-   pt.
+   The targets are the must-meets in `docs/design/DESIGN_GUIDE.md`: text at
+   least 4.5:1, tap targets 44 × 44 pt.
 7. **Code location as a permalink.** `path:line` plus a GitHub permalink pinned
    to a commit SHA
    (`https://github.com/njrini99-code/helmv3/blob/<sha>/<path>#L10-L20`),

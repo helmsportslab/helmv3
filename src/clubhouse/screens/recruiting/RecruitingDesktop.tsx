@@ -112,7 +112,7 @@ export function NoMatch({ query, stage, onClear, onAll, phone = false }: { query
   const body = q
     ? phone
       ? `Try another word${stage ? ', or look across every stage' : ''}.`
-      : `Search looks at names, hometowns, states, email and notes. Try another word${stage ? ', or look across every stage' : ''}.`
+      : `Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word${stage ? ', or look across every stage' : ''}.`
     : 'Nothing has reached this stage yet. Move a prospect here from their panel, or look across every stage.';
   const all = stage ? (
     <Button data-ctl="CTL-P014-019" variant={phone || !q ? 'primary' : 'secondary'} onClick={onAll}>

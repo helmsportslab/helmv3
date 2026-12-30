@@ -52,18 +52,16 @@ release state is in [STATUS.md](STATUS.md); this page is the map around it.
 
 ## Design system, and where the code breaks it
 
-The system is
-[`design/refresh/DESIGN_LANGUAGE.md`](../../design/refresh/DESIGN_LANGUAGE.md)
-(laws, surfaces, colour, type). The desk title is 40/46 px forest ink (owner,
-2026-11-24, #2614). The system comes with the rules in
-[DESIGN_RULES.md](DESIGN_RULES.md), the phone rules in [MOBILE.md](MOBILE.md)
-and the cross-product [UI Constitution](../design/UI_CONSTITUTION.md). The
-owner's latest direction (2026-12-09) is in
-[`docs/design/taste-memory.md`](../design/taste-memory.md): readable first,
-text on surfaces and cards, 7:1 for phone body text.
+Start with the [design guide](../design/DESIGN_GUIDE.md) (2026-12-30): what every
+screen must meet, the principles, Nick's decisions and who decides. Today's
+values are listed in
+[`DESIGN_LANGUAGE.md`](../../design/refresh/DESIGN_LANGUAGE.md), the code's
+behavior in [BUILD_NOTES.md](BUILD_NOTES.md), the phone build steps in
+[MOBILE.md](MOBILE.md). His verdicts on past designs are in
+[`taste-memory.md`](../design/taste-memory.md).
 
-The documents disagree with each other in places. Until the owner settles
-these, the newest owner decision wins:
+The table below was written before the guide. It records where the
+retired documents and the code differed, with line numbers from that time:
 
 | Topic | What the docs say | What the code does |
 | --- | --- | --- |

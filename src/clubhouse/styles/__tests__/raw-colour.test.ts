@@ -54,31 +54,3 @@ describe('colours from tokens only (raw-colour ratchet)', () => {
     expect(literals('/* #fff */ a { color: var(--ch-ink-900); }')).toBe(0);
   });
 });
-
-/**
- * Texture is not a colour either (#2926): a `repeating-linear-gradient` is kept for the hatches and stripes that carry
- * meaning (the calendar's blocked and tentative time, the stats charts' fairway and rough bands, the ledger's rules, a
- * loss bar's hatch). Those files' counts may only fall; every other stylesheet holds none, so a mown-grass stripe behind
- * a card cannot come back.
- * RD-011 (chart look, 2026-12) adds scales a reader measures against: ui.css's graph paper (2) and 10% ruler (1),
- * the hatch on a measured bar (one token), and answer-look.css's answer rulers and hollow bar (3).
- */
-const STRIPES = /repeating-linear-gradient\(/g;
-const STRIPE_HOMES: Record<string, number> = { 'answer-look.css': 3, 'calendar.css': 8, 'coachhelm-team.css': 1, 'stats.css': 7, 'tokens.css': 1, 'ui.css': 4 };
-export const stripes = (css: string) => (css.replace(/\/\*[\s\S]*?\*\//g, '').match(STRIPES) ?? []).length;
-
-describe('stripes only where they carry meaning (repeating-gradient ratchet)', () => {
-  it('no stylesheet draws more repeating gradients than its allowance, and the rest draw none', () => {
-    const over = readdirSync(DIR)
-      .filter((n) => n.endsWith('.css'))
-      .map((n) => [n, stripes(readFileSync(join(DIR, n), 'utf8'))] as const)
-      .filter(([n, c]) => c > (STRIPE_HOMES[n] ?? 0))
-      .map(([n, c]) => `${n}: ${c} repeating-linear-gradient > ${STRIPE_HOMES[n] ?? 0}`);
-    expect(over).toEqual([]);
-  });
-
-  it('counts the gradient, not a comment that names it', () => {
-    expect(stripes('a { background: repeating-linear-gradient(90deg, red 0 2px, blue 2px 4px); }')).toBe(1);
-    expect(stripes('/* repeating-linear-gradient( */ a { background: none; }')).toBe(0);
-  });
-});

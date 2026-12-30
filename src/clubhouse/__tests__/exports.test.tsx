@@ -80,15 +80,15 @@ describe('Export rounds', () => {
     const key = screen.getByRole('button', { name: 'Export' });
     await waitFor(() => expect(key).toHaveAttribute('aria-busy', 'true'));
     expect(document.querySelector('[data-ch-code="CH-11480"]')?.textContent).toBe('Exporting…');
-    // A round posted as a total only has no holes to read.
-    expect(read.mock.calls[0]![0]).toEqual(ROUNDS.filter((r) => !r.totalOnly).map((r) => r.id));
+    // Every round, one posted as a total only too: it has no holes, but it can belong to an event (RND-C41).
+    expect(read.mock.calls[0]![0]).toEqual(ROUNDS.map((r) => r.id));
     await act(async () => land(await ok(read.mock.calls[0]![0])));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const f = saved[0]!;
     expect(f.name).toMatch(/^rounds-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(f.rows).toHaveLength(ROUNDS.length);
     const first = ROUNDS[0]!;
-    const holes = f.rows[0]!.slice(15, 15 + first.holes);
+    const holes = f.rows[0]!.slice(23, 23 + first.holes);
     expect(holes.reduce<number>((a, v) => a + (v as number), 0)).toBe(first.score);
     expect(save.mock.calls[0]![1]).toEqual({ share: false });
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: `Rounds exported · ${ROUNDS.length} rounds` }));

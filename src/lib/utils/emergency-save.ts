@@ -83,6 +83,8 @@ export interface EmergencySaveData {
   inProgressShotsByHole: Record<number, ShotRecord[]>;
   currentHoleIndex: number;
   holesPerRound?: 9 | 18;
+  /** Hole numbers the player took the score off again: a restore must not bring the saved round's score back. */
+  reopenedHoles?: number[];
   /** Present only when a completed round could not be submitted. */
   submissionIntent?: 'submit';
   /**

@@ -1286,6 +1286,11 @@ describe('Settings · Golf profile shows one handicap, "Handicap index", the num
     expect(screen.getByLabelText('Handicap index')).toHaveValue(said);
   });
 
+  it('the field opens a keyboard with a plus on it (an iPad draws this card): the decimal pad has none', () => {
+    setup({ data: withHcp('', ''), section: 'golf' });
+    expect(screen.getByLabelText('Handicap index').getAttribute('inputmode')).toBe('text');
+  });
+
   it('with no handicap at all the field is empty and the formatter shows no number', () => {
     expect(sayHcp(null)).toBe('—');
     setup({ data: withHcp('', ''), section: 'golf' });
@@ -3134,6 +3139,21 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     const { user } = phone({ device: nativeDevice('denied', { openSettings: undefined }) });
     await openRow(user, /^Notifications/);
     expect(within(code('CH-8903') as HTMLElement).queryByRole('button', { name: 'Open iOS Settings' })).toBeNull();
+  });
+
+  it('81901 the phone\'s Handicap index opens a keyboard with a plus on it, and +1.2 saves', async () => {
+    const { user, writes } = phone({ data: withGolf({ handicap: '', handicapIndex: '' }) });
+    await user.click(await screen.findByRole('button', { name: /^Golf profile/ }));
+    const group = await screen.findByRole('region', { name: 'Golf details' });
+    await user.click(within(group).getByRole('button', { name: /^Handicap index/ }));
+    const field = within(screen.getByRole('dialog', { name: 'Golf details' })).getByLabelText('Handicap index');
+    // iOS has no plus on the decimal pad, and no decimal point on the phone pad: only the full keyboard has both.
+    expect(field.getAttribute('inputmode')).toBe('text');
+    expect(field.getAttribute('autocorrect')).toBe('off');
+    expect(field.getAttribute('autocapitalize')).toBe('none');
+    await user.type(field, '+1.2');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(writes.saveGolf).toHaveBeenCalledWith(expect.objectContaining({ handicapIndex: '+1.2' })));
   });
 
   it('81901 Golf profile on the phone shows one handicap, "Handicap index", with Home\'s number, and the sheet edits only that one', async () => {

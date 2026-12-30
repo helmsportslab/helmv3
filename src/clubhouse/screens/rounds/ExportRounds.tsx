@@ -5,16 +5,16 @@ import type { ChLibraryRound } from '../../data/rounds-shape';
 import { isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { ChExportReadError, ExportButton } from '../../ui/ExportButton';
-import { roundsCsv, type ChExportHole } from './export';
+import { roundsCsv, type ChExportDetails, type ChExportHole } from './export';
 
-/** The one read an export makes: the holes of the rounds it holds. The preview and tests pass their own. */
-export type ChReadRoundHoles = (roundIds: string[]) => Promise<{ success: true; data: Record<string, ChExportHole[]> } | { success: false; error: string }>;
+/** The one read an export makes: the holes, events and strokes gained of the rounds it holds. The preview and tests pass their own. */
+export type ChReadRoundHoles = (roundIds: string[]) => Promise<{ success: true; data: Record<string, ChExportHole[]>; details?: Record<string, ChExportDetails> } | { success: false; error: string }>;
 export const LIVE_READ_ROUND_HOLES: ChReadRoundHoles = (ids) => readRoundHolesForExport(ids);
 
 /**
  * Launch readiness F-02: Export on Rounds (the player's own) and Team rounds (the coach's). It exports the rounds the list
  * shows, search and player filter applied, with their holes read at the press (CH-11480 while they load). A failed read is
- * CH-11080 and nothing is exported; a round posted as a total only goes out with its total and no holes.
+ * CH-11080 and nothing is exported; a round posted as a total only goes out with its total, its event and no holes.
  */
 export function ExportRounds({
   rounds,
@@ -32,16 +32,18 @@ export function ExportRounds({
   icon?: boolean;
 }) {
   const file = async () => {
-    const ids = rounds.filter((r) => !r.totalOnly).map((r) => r.id);
+    const ids = rounds.map((r) => r.id);
     let holes: Record<string, ChExportHole[]> = {};
+    let details: Record<string, ChExportDetails> | undefined;
     if (ids.length) {
       const res = await read(ids).catch((err: unknown) => {
         throw new ChExportReadError(err instanceof Error ? err.message : 'export read failed');
       });
       if (!res.success) throw new ChExportReadError(res.error);
       holes = res.data;
+      details = res.details;
     }
-    return roundsCsv({ rounds, holes, team, name: [...name, isoDay(new Date())] });
+    return roundsCsv({ rounds, holes, details, team, name: [...name, isoDay(new Date())] });
   };
   return (
     <ExportButton data-ctl="CTL-P011-024"
