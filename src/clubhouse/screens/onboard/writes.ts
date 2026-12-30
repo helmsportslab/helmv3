@@ -33,6 +33,8 @@ export async function checkCode(code: string): Promise<CodeCheck> {
     const r = await validateAccessCode(code);
     if (r.scope === 'roster') return { kind: 'ok', code: 'roster', teamName: r.teamName };
     if (r.scope === 'staff') return { kind: 'ok', code: 'staff', teamName: null };
+    // The server could not look the code up: that is not a wrong code.
+    if (r.scope === 'unchecked') return { kind: 'net' };
     return { kind: 'bad' };
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.code', severity: 'medium' });

@@ -17,8 +17,11 @@ import { grantSignupAccessDetailed } from '@/lib/golf/signup-gate';
  * duplicate organization. The UI could not tell before, so it offered both and
  * relied on a paragraph of explanation — which two customers walked straight
  * past (UNCW 2026-08-18, Shenandoah 2026-08-19).
+ *
+ * `unchecked` opens nothing, like `invalid`: the lookup itself failed, so nobody can say the code is wrong. It is the same
+ * whichever lookup failed, and a rate-limited try is still `invalid`.
  */
-export type SignupCodeScope = 'staff' | 'roster' | 'generic' | 'invalid';
+export type SignupCodeScope = 'staff' | 'roster' | 'generic' | 'invalid' | 'unchecked';
 
 /**
  * Validates the code entered at the signup gate.
@@ -47,8 +50,8 @@ export interface SignupCodeCheck {
 }
 
 async function validateAccessCodeImpl(code: string): Promise<SignupCodeCheck> {
-  const { granted, kind, teamName } = await grantSignupAccessDetailed(code);
-  if (!granted) return { scope: 'invalid', teamName: null };
+  const { granted, kind, teamName, unchecked } = await grantSignupAccessDetailed(code);
+  if (!granted) return { scope: unchecked ? 'unchecked' : 'invalid', teamName: null };
   if (kind === 'staff_invite_code') return { scope: 'staff', teamName: null };
   if (kind === 'team_join_code') return { scope: 'roster', teamName };
   return { scope: 'generic', teamName: null };

@@ -196,7 +196,7 @@ describe('the reset form in the sign-in panel', () => {
     const rules = readFileSync('src/clubhouse/screens/auth/forgot-state.ts', 'utf8');
     for (const words of [RESET_EMPTY_MESSAGE, RESET_INVALID_MESSAGE, RESET_UNEXPECTED_MESSAGE]) expect(words.length).toBeGreaterThan(0);
     expect(rules).toMatch(/trim\(\)\.toLowerCase\(\)/);
-    for (const words of ['Reset password', 'Enter your email and we’ll send you a link.', 'Send reset link', 'Sending reset link…', 'Check your email', 'We sent a reset link to', 'Open the link in the email to choose a new password. It expires in 1 hour.', 'Remember it?']) {
+    for (const words of ['Reset password', 'Enter your email and we’ll send you a link.', 'Send reset link', 'Sending reset link…', 'Check your email', 'If this address has an account, a link is on its way.', 'Change it', 'Open the link in the email to choose a new password. It expires in 1 hour.', 'Remember it?']) {
       expect(panel).toContain(words);
     }
   });
@@ -205,7 +205,7 @@ describe('the reset form in the sign-in panel', () => {
 describe('CH-15923 nothing came: another link after a wait', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-  const sent = (address = 'coach@example.com') => render(<ResetSent email={address} focusOnMount={false} onBack={() => {}} requestReset={reset} />);
+  const sent = (address = 'coach@example.com') => render(<ResetSent email={address} focusOnMount={false} onBack={() => {}} onFix={() => {}} requestReset={reset} />);
   // One second at a time: each tick is its own render, as it is on a screen.
   const pass = (seconds: number) => {
     for (let i = 0; i < seconds; i += 1) act(() => void vi.advanceTimersByTime(1000));

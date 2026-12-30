@@ -15,7 +15,7 @@ import { FixedClock } from '@/clubhouse/screens/auth/use-hour';
 
 export type GateScreen = 'reset' | 'confirmemail' | 'join' | 'joinconfirm' | 'staff' | 'pending' | 'demo';
 
-const RESET_STAGES: readonly ResetStage[] = ['checking', 'form', 'expired', 'sent', 'saved'];
+const RESET_STAGES: readonly ResetStage[] = ['checking', 'unchecked', 'form', 'expired', 'sent', 'saved'];
 
 /**
  * The beside-sign-in screens over sample data, with the clock held still and every call faked (there is one database,

@@ -26,7 +26,7 @@ function writes(over: Partial<ResetWrites> = {}): ResetWrites {
   return {
     verifyLink: vi.fn(async () => ({ ok: true as const, email: 'maya@university.edu', previous: null })),
     savePassword: vi.fn(async () => ({ ok: true as const })),
-    revokeOthers: vi.fn(async () => undefined),
+    revokeOthers: vi.fn(async () => true),
     requestReset: vi.fn(async () => SENT),
     ...over,
   };
@@ -130,7 +130,7 @@ describe('choosing a password', () => {
     const order: string[] = [];
     const w = writes({
       savePassword: vi.fn(async () => (order.push('save'), { ok: true as const })),
-      revokeOthers: vi.fn(async () => void order.push('revoke')),
+      revokeOthers: vi.fn(async () => (order.push('revoke'), true)),
     });
     render(<ResetPassword writes={w} initial={{ stage: 'form', email: 'maya@university.edu' }} />);
     await user.type(newPw(), GOOD);
@@ -231,7 +231,7 @@ describe('the words and the calls are today’s', () => {
 
   it('the page calls the same three Supabase auth methods the old page did, in its order', () => {
     const mine = readFileSync('src/clubhouse/screens/auth/reset-writes.ts', 'utf8');
-    for (const call of ['verifyOtp(', "type: 'recovery'", 'updateUser({ password })', "scope: 'others'"]) expect(mine).toContain(call);
+    for (const call of ['verifyOtp(', "type: 'recovery'", 'updateUser({ password })', "admin.signOut(token, 'others')"]) expect(mine).toContain(call);
     expect(sameAccount(' Maya@x.edu', 'maya@x.edu')).toBe(true);
   });
 });
