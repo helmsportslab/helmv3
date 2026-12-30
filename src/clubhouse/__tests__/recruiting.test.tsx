@@ -1023,6 +1023,7 @@ describe('Recruiting · desktop', () => {
       await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Recruiting' }));
       await act(async () => vi.advanceTimersByTime(20_500));
       await user.click(within(code('CH-1990') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(code('CH-1991')).not.toBeNull());
       await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }));
       await waitFor(() => expect(codes('CH-1991').map((t) => t.textContent).join(' ')).toMatch(/Mason Reilly moves to Watched when it does/));
       expect(w.update).toHaveBeenCalledTimes(1);
