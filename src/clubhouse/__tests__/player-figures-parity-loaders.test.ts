@@ -140,7 +140,7 @@ describe('one player’s Last 10, the 14-round fixture, on every surface (launch
     expect([s.girTotal, s.girOpportunities, s.fairwaysHit, s.fairwayOpportunities]).toEqual([84, 162, 63, 126]);
     expect(s.puttsPerRound).toBeCloseTo(PUTTS, 9);
     expect([keyFigure(data, 'approach').value, keyFigure(data, 'tee').value, keyFigure(data, 'putting').value]).toEqual([String(Math.round(GIR)), '50', '32.0']);
-    expect(glanceTiles(data)[0]!.value).toBe(String(Math.round(GIR)));
+    expect(glanceTiles(data).find((t) => t.label === 'Greens')!.value).toBe(String(Math.round(GIR)));
   });
 
   it('My stats (the player’s own Stats) prints the same figures', async () => {

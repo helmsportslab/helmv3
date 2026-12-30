@@ -328,13 +328,11 @@ export async function readTourStandards(supabase: Supabase, tour: ChTour, surfac
     if (!gradesAgainstTour(r)) continue;
     const v = r.pga_tour_value == null ? null : Number(r.pga_tour_value);
     if (v == null || !Number.isFinite(v)) continue;
-    // Only the individual profile needs a season and a link to the named tour.
-    if (playerSources) {
-      const source = playerStandardSource(r, tour);
-      if (!source) continue;
-      playerSources.set(r.metric_id, source);
-    }
     values.set(r.metric_id, v);
+    // The individual profile also links the source, where the row names a season and the tour's own site.
+    // A row without both still grades: which rows grade is `gradesAgainstTour`'s call, the same on every screen.
+    const source = playerSources ? playerStandardSource(r, tour) : null;
+    if (source) playerSources?.set(r.metric_id, source);
   }
   return { values, error: false };
 }

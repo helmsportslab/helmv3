@@ -77,7 +77,8 @@ describe('flag on: the ledger', () => {
     show(LEDGER, true);
     expect(document.querySelector('[data-ch-ledger="phone"]')).not.toBeNull();
     expect(document.querySelector('[data-ch-ledger="desk"]')).toBeNull();
-    expect(screen.queryByRole('table')).toBeNull();
+    // The only tables a phone draws are a chart's exact values, behind their disclosure.
+    expect(screen.queryAllByRole('table').filter((t) => !t.closest('.ch-values'))).toHaveLength(0);
     expect(text()).toContain('Five pillars');
   });
 

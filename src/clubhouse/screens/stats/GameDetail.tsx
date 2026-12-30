@@ -794,7 +794,13 @@ export function GameDetail({
             ? `From ${worstProx.band} yards, ${worstProx.n} approaches finished an average of ${formatFixed(worstProx.value!)} ft away versus ${formatFixed(worstProx.bench!)} ft on Tour.`
             : mostPlayed
               ? `From ${mostPlayed.band} yards, ${mostPlayed.n} approaches finished an average of ${formatFixed(mostPlayed.value!)} ft from the hole, including misses.`
-              : asDetail ? '' : s.girPercentage == null ? 'No greens in regulation data in this window.' : `${first} ${verb('hits', 'hit')} ${Math.round(s.girPercentage)}% of greens in regulation.`
+              : asDetail
+                ? ''
+                : s.girPercentage == null
+                  ? 'No greens in regulation data in this window.'
+                  : sampleState('fraction', girRounds) === 'none'
+                    ? 'Greens in regulation needs two rounds before it reads as a rate.'
+                    : `${first} ${verb('hits', 'hit')} ${Math.round(s.girPercentage)}% of greens in regulation.`
         }
         figs={[
           floorFig('Greens in regulation', 'fraction', girRounds, s.girPercentage, bench.gir_pct != null ? `Tour ${bench.gir_pct}%` : null, tone(s.girPercentage, bench.gir_pct)),
@@ -827,7 +833,7 @@ export function GameDetail({
           title={hasProxStandard ? 'Proximity against the Tour' : 'Approach proximity'}
           wide={!asDetail}
           {...noteOf(
-            'Average finish in feet from approaches with recorded distances, hit or missed. Lay-ups are excluded. A range needs 10 shots. Shorter is better.',
+            `Average finish in feet from approaches with recorded distances, hit or missed. Lay-ups are excluded. A range needs 10 shots. Shorter is better.${hasProxStandard ? ' The dashed tick is the Tour average for that range.' : ''}`,
             hasProxStandard ? 'Shorter is better. Ticks show available Tour averages.' : 'Average feet remaining on hits and misses. Lay-ups excluded. At least 10 shots per band.',
           )}
         >

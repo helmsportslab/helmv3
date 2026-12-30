@@ -121,7 +121,7 @@ export function useBigText(): boolean {
  * `StatsPlayerPhone`, which stays exactly as it was for the flag off.
  */
 export function StatsPlayerPhoneShs({
-  data: profile,
+  data,
   initialTab,
   initialArea,
   reads,
@@ -158,18 +158,6 @@ export function StatsPlayerPhoneShs({
   /** The change-in-flight note, in the sticky controls. */
   updating?: ReactNode;
 }) {
-  // Embedded bands in older snapshots and previews can carry standalone numbers
-  // without a season or source. Preserve player values and samples in that case.
-  const data: ChPlayerProfile = profile.standardSources ? profile : {
-    ...profile,
-    bench: {},
-    puttBands: profile.puttBands?.map(b => ({ ...b, bench: null })) ?? null,
-    extra: {
-      ...profile.extra,
-      approach: profile.extra.approach?.map(b => ({ ...b, bench: null })) ?? null,
-      puttBandsNine: profile.extra.puttBandsNine?.map(b => ({ ...b, bench: null })) ?? null,
-    },
-  } satisfies ChPlayerProfile;
   const coach = data.viewer === 'coach';
   const toast = useToast();
   const big = useBigText();
@@ -747,6 +735,8 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
         </div>
       </div>
       {ready && <p className="ch-shs-mini-cap">{plural(data.win.sgRounds, 'round')} with strokes gained · per 18 holes</p>}
+      {/* Why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
+      {ready && <div className="ch-shs-cap">{`Strokes a round. ${sgBaseline(data.tour).why}`}</div>}
       <div className="ch-shs-contribution">
         <MiniDiverging rows={rows} ready={ready} fixedScale={scale} />
         {ready && <p className="ch-shs-mini-cap">Strokes per 18 · −{scale} to +{scale} · zero at center</p>}
@@ -1027,6 +1017,7 @@ function modelName(data: ChPlayerProfile) {
 
 function Sources({ data }: { data: ChPlayerProfile }) {
   const sources = Object.entries(data.standardSources ?? {});
+  const compared = Object.keys(data.bench ?? {}).length > 0;
   return (
     <details className="ch-shs-sources">
       <summary data-ctl="CTL-P005-058">How to read SG and Tour comparisons</summary>
@@ -1035,7 +1026,7 @@ function Sources({ data }: { data: ChPlayerProfile }) {
       <p>{data.tour ? 'The reference is a fixed model, not a season average. It uses Broadie’s PGA Tour table (2012), with separate putting and other-lie assumptions.' : 'The reference model is unavailable.'}
         {data.tour === 'lpga' && ' The women’s adjustment scales expected strokes by 1.083.'}</p>
       {sgMixWords(data.sgMix) && <p>{sgMixWords(data.sgMix)}</p>}
-      {!sources.length ? <p>Tour comparisons unavailable without a sourced season.</p> : (
+      {!sources.length ? (!compared && <p>Tour comparisons are not available.</p>) : (
         <>
           <p>{data.tour === 'lpga' ? 'LPGA' : 'PGA'} Tour standards by season, independent of the round filter</p>
           <ul>{sources.map(([id, src]) => <li key={id}><a data-ctl="CTL-P005-059" href={src.url} rel="noreferrer" target="_blank">{src.label} · {src.season} (opens in new tab)</a></li>)}</ul>

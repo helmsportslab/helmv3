@@ -273,7 +273,7 @@ it('keeps reconciled hole counts without score symbols, omitting incomplete part
   expect(document.querySelector('.ch-shs-outcomes')).toBeNull();
 });
 
-it('retains approach samples without claiming the unsourced Tour gap', async () => {
+it('retains approach samples and states the Tour gap with its sample size', async () => {
   showPlayer(PREVIEW_PLAYER_SHS);
   fireEvent.click(await painted('approach'));
   await waitFor(() => expect(detailShown()).toBe('gm-approach'));
@@ -283,7 +283,7 @@ it('retains approach samples without claiming the unsourced Tour gap', async () 
   expect(text).not.toContain('biggest gap to the Tour');
   expect(text).not.toContain('In short');
   expect(text).toContain('72 approaches finished an average of 40.0 ft');
-  expect(text).toContain('Tour comparisons unavailable');
+  expect(text).toContain('versus 30.0 ft on Tour');
 });
 
 it('keeps the illustrative shot counts without implying an impossible whole-hit rate', async () => {

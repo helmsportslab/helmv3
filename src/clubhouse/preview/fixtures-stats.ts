@@ -607,7 +607,7 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
     { label: 'Par 5 scoring', group: 'Scoring', you: 4.93, team: null, bench: 4.55, unit: '', digits: 2, lowerIsBetter: true },
     { label: 'Big numbers', group: 'Scoring', you: 6.7, team: 5.4, bench: 2, unit: '%', digits: 1, lowerIsBetter: true },
     { label: 'Fairways hit', group: 'Driving', you: 63, team: 62, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
-    { label: 'Greens in regulation', group: 'Approach', you: GIR_PERCENT, team: 61, bench: null, unit: '%', digits: 0, lowerIsBetter: false },
+    { label: 'Greens in regulation', group: 'Approach', you: GIR_PERCENT, team: 61, bench: 66, unit: '%', digits: 0, lowerIsBetter: false },
     { label: 'Proximity 50–125 yd', group: 'Approach', you: 26, team: null, bench: 18, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
     { label: 'Proximity 125–175 yd', group: 'Approach', you: 40, team: null, bench: 30, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
     { label: 'Proximity 175+ yd', group: 'Approach', you: null, team: null, bench: 45, unit: ' ft', digits: 0, lowerIsBetter: true, floor: 'Needs 10 approaches from the range.' },
@@ -633,7 +633,7 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
   cacheError: false,
   // The Tour's averages (golf_pga_standards, tour = pga).
   bench: {
-    // No verified season or source for the synthetic GIR benchmark.
+    gir_pct: 66,
     penalty_rate_per_round: 0.3,
     big_number_rate: 2,
     scoring_par_3: 3.0,

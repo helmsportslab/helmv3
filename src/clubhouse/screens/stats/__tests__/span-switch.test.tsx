@@ -168,7 +168,7 @@ describe('Coach Home’s Team scoring card', () => {
 
   it('desk: names the window it shows in the switch and in the verdict: each player’s last 10 by default, this season on Season, every round on All time', () => {
     render(tile(form, false));
-    expect(document.querySelector('.ch-h-avg > span')!.textContent).toBe('average');
+    expect(document.querySelector('.ch-h-avg > span')!.textContent).toBe('strokes per round');
     expect(verdict()).toBe('Team average, each player’s last rounds');
     // F-0002: the pill names the same window as the figure under it.
     expect(radio('Last 10')!.getAttribute('aria-checked')).toBe('true');

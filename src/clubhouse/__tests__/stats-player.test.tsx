@@ -1250,10 +1250,10 @@ describe('Stats player · what changed (row 70)', () => {
       expect(twins.some((el) => ink.test(el.getAttribute('class') ?? '')), `${b.textContent} toned alike below`).toBe(true);
     }
   };
-  const LINES = ['−0.8 Putts per round, better than previous 10', '−5.6 pts Greens in regulation, worse than previous 10'];
+  const LINES = ['−0.8 Putts per round, better than previous 10', '−5.8 pts Greens in regulation, worse than previous 10'];
   /**
    * The preview player with each change's error halved: a change is called at two standard errors since the stats and charts audit
-   * (CH-05), and the preview's putts (−0.8 on 0.7) and greens (−5.6 on 5.4) clear one, not two. Halved, they clear two and scoring
+   * (CH-05), and the preview's putts (−0.8 on 0.7) and greens (−5.8 on 5.4) clear one, not two. Halved, they clear two and scoring
    * (+0.7 on 0.8) and fairways (+1.6 on 3.0) still do not.
    */
   const sharp = () => {

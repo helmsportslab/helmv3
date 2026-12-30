@@ -608,7 +608,7 @@ describe('Game detail · More detail', () => {
     expect(vs.querySelectorAll('.ch-lad__bench')).toHaveLength(3);
     // The green-hit ladder counts greens found only, which is not the Tour's basis: no tick on it.
     expect(panel('Finish when the green is hit').querySelectorAll('.ch-lad__bench')).toHaveLength(0);
-    expect(section('approach').querySelector('.ch-gm__t p')!.textContent).toContain('The biggest gap to the Tour is from 125–175 yards, finishing 40 feet away against 30.');
+    expect(section('approach').querySelector('.ch-gm__t p')!.textContent).toContain('From 125–175 yards, 72 approaches finished an average of 40.0 ft away versus 30.0 ft on Tour.');
     const nums = panel('Approach numbers');
     expect(tile(nums, 'GIR per round').querySelector('dd')!.textContent).toBe('8.5');
     expect(tile(nums, 'Proximity · green hit').querySelector('dd')!.textContent).toBe('28.0 ft');
@@ -772,7 +772,7 @@ describe('Game detail · states', () => {
     showPlayer(withExtra({ holesError: true, toughest: null, opening: null, approachError: true, approach: null, sprayError: true, spray: null, puttsError: true }));
     await openTab(/Game detail/);
     expect(code('CH-5209')!.textContent).toContain('Toughest holes didn’t load');
-    expect(code('CH-5210')!.textContent).toContain('Proximity against the Tour didn’t load');
+    expect(code('CH-5210')!.textContent).toContain('Approach proximity didn’t load');
     expect(codes('CH-5212')).toHaveLength(2);
     expect(code('CH-5211')!.textContent).toContain('Putts past 20 feet didn’t load');
     // None of them is shown as "none logged".
