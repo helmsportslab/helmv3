@@ -305,8 +305,10 @@ export function ComposeSheet({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [aud, setAud] = useState<'all' | 'pick' | 'travel' | null>('all');
-  // The draft outlives the trip it was for: with no travelers to send to, nobody is chosen until the coach says who.
-  if (aud === 'travel' && !travel) setAud(null);
+  // The draft outlives the trip it was for: once that trip is gone, or another is next, nobody is chosen until the coach
+  // says who. The other trip's travelers are never put in its place.
+  const [travelFor, setTravelFor] = useState<string | null>(null);
+  if (aud === 'travel' && travel?.label !== travelFor) setAud(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [ack, setAck] = useState(true);
@@ -470,7 +472,10 @@ export function ComposeSheet({
               label="Send to"
               block
               value={aud}
-              onChange={setAud}
+              onChange={(k) => {
+                setAud(k);
+                setTravelFor(k === 'travel' ? (travel?.label ?? null) : null);
+              }}
               options={[
                 { value: 'all' as const, label: playersError ? 'Whole team' : `Whole team · ${players.length}` },
                 ...(travel ? [{ value: 'travel' as const, label: `Travelers · ${travel.ids.length}`, aria: `${travel.label} · ${travel.ids.length}` }] : []),

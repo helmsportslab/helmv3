@@ -1012,9 +1012,10 @@ describe('Team Hub · coach', () => {
   });
 
   it.each([
-    ['nobody ticked', false],
-    ['players ticked earlier', true],
-  ])('CH-10102 Travelers chosen, then the trip is gone when the sheet opens again (%s): nothing is chosen, Post sends nothing and asks who it is for', async (_name, ticked) => {
+    ['nobody ticked', false, false],
+    ['players ticked earlier', true, false],
+    ['another trip is next', false, true],
+  ])('CH-10102 Travelers chosen, then the trip is gone when the sheet opens again (%s): nothing is chosen, Post sends nothing and asks who it is for', async (_name, ticked, another) => {
     const user = userEvent.setup();
     const w = writes();
     const tree = (data: ChTeamHub) => (
@@ -1045,9 +1046,9 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New announcement' })).toBeNull());
 
-    page.rerender(tree({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: [] } }));
+    page.rerender(tree({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: another ? PREVIEW_HUB_COACH.trips.rows.map((t) => ({ ...t, name: 'Spring Opener' })) : [] } }));
     d = await open();
-    expect(d.queryByRole('radio', { name: /travelers/ })).toBeNull();
+    expect(d.queryAllByRole('radio', { name: /travelers/ })).toHaveLength(another ? 1 : 0);
     expect(d.queryByRole('radio', { checked: true })).toBeNull();
     await user.click(d.getByRole('button', { name: 'Post' }));
     expect(w.postAnnouncement).not.toHaveBeenCalled();

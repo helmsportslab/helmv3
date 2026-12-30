@@ -11,7 +11,9 @@ import { notifyDevPlanAssigned } from '@/lib/notifications';
 import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { verifyPlayerAccess } from '@/lib/auth/verify-player-access';
+import { cookies } from 'next/headers';
 import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
+import { ACTIVE_TEAM_COOKIE } from './team-switcher.constants';
 import { recordInsightAction } from '@/lib/coachhelm/v3/effectiveness/event-ledger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { describeError } from '@/lib/utils/describe-error';
@@ -1389,6 +1391,15 @@ async function resolvePlayerTeamAndCoach(
   return { teamId, coachId: staff?.coach_id ?? null };
 }
 
+/** The team chosen in the team switcher, or null outside a request. Not proof of access: match it to the coach's staff rows. */
+async function selectedTeamId(): Promise<string | null> {
+  try {
+    return (await cookies()).get(ACTIVE_TEAM_COOKIE)?.value ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Who a coach's focus is from: the signed-in coach, on a team they staff and the player is active on. Their selected
  * team when the player is on it, else the first of theirs they share (primary first, then oldest, as the team resolver
@@ -1400,7 +1411,7 @@ async function resolveAssigningCoach(
   userId: string,
 ): Promise<{ teamId: string; coachId: string } | null> {
   const [coach, memberships] = await Promise.all([
-    supabase.from('golf_coaches').select('id, organization_id').eq('user_id', userId).maybeSingle(),
+    supabase.from('golf_coaches').select('id').eq('user_id', userId).maybeSingle(),
     supabase.from('golf_team_members').select('team_id').eq('player_id', playerId).eq('status', 'active'),
   ]);
   const staff = coach.data
@@ -1426,9 +1437,9 @@ async function resolveAssigningCoach(
   const shared = (staff?.data ?? []).map((s) => s.team_id).filter((id) => playerTeams.has(id));
   if (shared.length === 0) return null;
 
-  const selected = shared.length > 1 ? await resolveCoachTeamIdWithCookie(supabase, coach.data.organization_id, coach.data.id) : null;
-  const teamId = selected && shared.includes(selected) ? selected : shared[0]!;
-  return { teamId, coachId: coach.data.id };
+  // The staff rows above already prove access, so the cookie only picks among them: a value that is not one of them is ignored.
+  const selected = shared.length > 1 ? await selectedTeamId() : null;
+  return { teamId: shared.find((id) => id === selected) ?? shared[0]!, coachId: coach.data.id };
 }
 
 const ASSIGNING_COACH_UNCONFIRMED = "Couldn't confirm this player is on your team. Please try again.";
