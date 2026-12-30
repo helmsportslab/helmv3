@@ -1,5 +1,6 @@
 'use client';
 
+import { reopenedOnCopy } from '@/lib/golf/round-session/reopened-holes';
 import { startTransition, useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { HoleStats, ShotRecord, RoundHole } from '@/lib/types/golf';
@@ -599,6 +600,7 @@ export function useContinueRoundSession({
       qualifierRoundNumber: recoverySetupData.qualifierRoundNumber,
     };
     emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp: Date.now(),
@@ -765,6 +767,7 @@ export function useContinueRoundSession({
 
       // 1. SYNCHRONOUS localStorage write — guaranteed to complete before page freeze
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId,
         timestamp: Date.now(),
@@ -1088,6 +1091,7 @@ export function useContinueRoundSession({
     const timestamp = Date.now();
     const inProgress = { ...inProgressShotsByHoleRef.current };
     backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp,
@@ -1154,6 +1158,7 @@ export function useContinueRoundSession({
     // Immediate localStorage backup of completed hole (synchronous, guaranteed)
     const emergencyTimestamp = Date.now();
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp: emergencyTimestamp,
@@ -1277,6 +1282,7 @@ export function useContinueRoundSession({
     // phone lock, app switch, crash, or connectivity drop can interrupt it.
     inProgressShotsByHoleRef.current = nextInProgress;
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp: Date.now(),
@@ -1331,6 +1337,7 @@ export function useContinueRoundSession({
     // SYNCHRONOUS localStorage backup — always runs, always completes
     const emergencyTimestamp = Date.now();
     const onDevice = backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp: emergencyTimestamp,
@@ -1541,6 +1548,7 @@ export function useContinueRoundSession({
     try {
       // Save pre-submit snapshot to localStorage as insurance
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId,
         timestamp: Date.now(),
@@ -1764,6 +1772,7 @@ export function useContinueRoundSession({
    */
   const leaveWithPhoneCopy = (): boolean => {
     const kept = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId,
       timestamp: Date.now(),
@@ -1904,11 +1913,15 @@ export function useContinueRoundSession({
     // an older copy must not take it away. Where both have a score, this copy's is the one the player asked for.
     const loadedStats = completedHoleStatsRef.current;
     const loadedHoles = holesRef.current;
-    const keptFromServer = (index: number) => !recoveryData.completedHoleStats?.[index] && !!loadedStats[index];
+    // Except a hole the player reopened on this phone: its missing score is what they asked for.
+    const reopened = new Set(recoveryData.reopenedHoles ?? []);
+    for (const hole of reopened) reopenedHolesRef.current.add(hole);
+    const keptFromServer = (index: number) =>
+      !recoveryData.completedHoleStats?.[index] && !!loadedStats[index] && !reopened.has(loadedHoles[index]?.number ?? index + 1);
     const mergedStats = recoveryData.completedHoleStats
       ? Array.from(
           { length: Math.max(loadedStats.length, recoveryData.completedHoleStats.length) },
-          (_, index) => recoveryData.completedHoleStats[index] ?? loadedStats[index],
+          (_, index) => recoveryData.completedHoleStats[index] ?? (keptFromServer(index) ? loadedStats[index] : undefined),
         ) as HoleStats[]
       : loadedStats;
     const mergedHoles = recoveryData.holes && recoveryData.holes.length > 0

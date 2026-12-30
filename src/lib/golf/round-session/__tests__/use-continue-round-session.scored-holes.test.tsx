@@ -283,6 +283,26 @@ describe('restoring this phone\'s copy', () => {
     expect(hook.result.current.holes[1]!.score).toBe(3);
     expect(hook.result.current.inProgressShotsByHole[1]).toBeUndefined();
   });
+
+  it('keeps a hole the player reopened open, with its shots', async () => {
+    copy(Date.now(), { completedHoleStats: [statsFor(1, 4)], inProgressShotsByHole: { 1: [shot(1), shot(2)] }, reopenedHoles: [2] });
+    const scoredHoles = [{ ...holes[0]!, score: 4 }, { ...holes[1]!, score: 3 }];
+    const hook = render({ holes: scoredHoles, completedHoleStats: [statsFor(1, 4), statsFor(2, 3)] });
+    await flush();
+    act(() => hook.result.current.handleRestoreRecovery());
+    expect(hook.result.current.completedHoleStats[1]).toBeUndefined();
+    expect(hook.result.current.inProgressShotsByHole[1]).toHaveLength(2);
+  });
+
+  it('writes the reopened hole into the phone copy', async () => {
+    const scoredHoles = [{ ...holes[0]!, score: 4 }, { ...holes[1]!, score: null }];
+    const hook = render({ holes: scoredHoles, completedHoleStats: [statsFor(1, 4)] });
+    await flush();
+    act(() => hook.result.current.handleHoleStatsUpdate(0, null));
+    mocks.savePartialRound.mockRejectedValue(new TypeError('Load failed'));
+    await autoSave(hook, [shot(1)]);
+    expect(loadEmergencySave('round-1', 'player-1')?.reopenedHoles).toEqual([1]);
+  });
 });
 
 // EAR-C38: hiding the page sends the round only when the server may not have it.

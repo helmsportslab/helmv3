@@ -64,6 +64,7 @@ function partialRoundOf(copy: ChDeviceCopy, scored: HoleStats[]): PartialRoundDa
     courseName: draft.setupData.courseName,
     ...(draft.setupData.courseId ? { courseId: draft.setupData.courseId } : {}),
     ...(draft.setupData.teeId ? { teeId: draft.setupData.teeId } : {}),
+    ...(draft.reopenedHoles?.length ? { reopenedHoles: draft.reopenedHoles } : {}),
     courseCity: draft.setupData.courseCity || undefined,
     courseState: draft.setupData.courseState || undefined,
     courseRating: draft.setupData.courseRating ? parseFloat(draft.setupData.courseRating) : undefined,

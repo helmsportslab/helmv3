@@ -1,5 +1,6 @@
 'use client';
 
+import { reopenedOnCopy } from '@/lib/golf/round-session/reopened-holes';
 import { startTransition, useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import type { HoleStats, ShotRecord, RoundHole } from '@/lib/types/golf';
@@ -733,6 +734,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       // 1. SYNCHRONOUS localStorage write — guaranteed to complete before page freeze
       // Fires on ALL steps so setup/holes data is preserved, not just tracking
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: savedRoundIdRef.current,
         timestamp: Date.now(),
@@ -902,6 +904,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     };
 
     emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: currentRoundId,
       timestamp: Date.now(),
@@ -1435,6 +1438,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
 
     // Keep setup/hole-selection recovery local-only to avoid mixed draft/persisted round writes.
     emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
@@ -1622,6 +1626,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       setCurrentHoleIndex(startIndex);
       activeProgressHoleRef.current = startIndex;
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: result.data.roundId,
         timestamp: Date.now(),
@@ -2290,6 +2295,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     const timestamp = Date.now();
     const inProgress = { ...inProgressShotsByHoleRef.current };
     backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp,
@@ -2353,6 +2359,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // Immediate localStorage backup of completed hole (synchronous, guaranteed)
     const emergencyTimestamp = Date.now();
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: emergencyTimestamp,
@@ -2471,6 +2478,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // React renders or the 15s network autosave timer has a chance to run.
     inProgressShotsByHoleRef.current = nextInProgress;
     const onDevice = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
@@ -2515,6 +2523,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
     // SYNCHRONOUS localStorage backup — always runs, always completes
     const emergencyTimestamp = Date.now();
     const onDevice = backupOnDevice({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: emergencyTimestamp,
@@ -2755,6 +2764,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
 
       // Save pre-submit snapshot to localStorage as insurance
       emergencySave({
+        ...reopenedOnCopy(reopenedHolesRef.current),
         playerId,
         roundId: savedRoundIdRef.current,
         timestamp: Date.now(),
@@ -2986,6 +2996,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
    */
   const leaveWithPhoneCopy = (): boolean => {
     const kept = emergencySave({
+      ...reopenedOnCopy(reopenedHolesRef.current),
       playerId,
       roundId: savedRoundIdRef.current,
       timestamp: Date.now(),
@@ -3201,6 +3212,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource, beforeT
       currentHole: Math.max(1, Math.min(rd.currentHoleIndex + 1, holesToPlay)),
       startHole: normalizeStartHole(rd.setupData.startHole, holesToPlay),
       holesToPlay,
+      ...(rd.reopenedHoles?.length ? { reopenedHoles: rd.reopenedHoles } : {}),
       holes: rd.completedHoleStats.filter((hole): hole is HoleStats => hole != null),
       inProgressShots,
       holeConfigs: rd.holes.map((hole, index) => ({
