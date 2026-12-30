@@ -92,9 +92,9 @@ failure toast carries Retry, which runs the whole action again (121401).
 | `screens/classes/exams.tsx` | The player's exams: the read, the list and the remove question, in a class's sheet and in the status card | CH-12210, CH-12570, CH-12076 |
 | `screens/classes/Classes.tsx` | The live wrapper: server data and the live writes | — |
 | `screens/classes/ClassesView.tsx` | The container: header, first run, the failed-read notice, overview, deck, Delete all classes, side column, every sheet, the calendar flags and every action | CH-12201, CH-12208, CH-12209, CH-12301, CH-12203, CH-12501, CH-12503, CH-12005, CH-12006, 120407 |
-| `screens/classes/parts.tsx` | `TermBar`, `ClassCard`, `AddTile`, `OverlapsCard`, `CoachNote`, `SyncStatus` | CH-12202, CH-12302, CH-12303, CH-12304, CH-12403, CH-12601, CH-12701, CH-12801 to CH-12803 |
+| `screens/classes/parts.tsx` | `ClassCard`, `CoachNote`, `SyncStatus` | CH-12303, CH-12304, CH-12403, CH-12601, CH-12701, CH-12801, CH-12802 |
 | `screens/classes/ClassForm.tsx` | Add and edit, and the discard question | CH-12101 to CH-12109, CH-12502, CH-12703, CH-12804 |
-| `screens/classes/ClassDetail.tsx` | One class: when, where, its next meetings, Edit and Remove | CH-12702, 120103, 121503 |
+| `screens/classes/ClassDetail.tsx` | One class: when, where, its next meetings, Edit and Remove | 120103, 121503 |
 | `screens/classes/ImportSchedule.tsx` | The import's steps (pick, reading, review, error, imported) and `ImportedView`; a review row opens `ClassForm` | CH-12110 to CH-12116, CH-12204, CH-12307, CH-12402, CH-12705, CH-12805, CH-12901, CH-12902, 120902 |
 | `screens/classes/import-read.ts` | The reader: `screenFile`, `classifyReadError`, `readScheduleLive` | CH-12111 to CH-12113 |
 | `screens/classes/writes.ts` | The writes interface and `createLiveClassesWrites`; `newClassId`; preview and tests pass their own set | — |
