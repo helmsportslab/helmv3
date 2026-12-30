@@ -5,6 +5,7 @@ import { signupAction } from '@/app/golf/actions/auth';
 import { completeCoachOnboarding, completePlayerOnboarding } from '@/app/golf/actions/onboarding';
 import { createTeamJoinRequest } from '@/app/golf/actions/teams';
 import { submitDemoRequest } from '@/app/actions/demo-request';
+import { DemoAuthProbeTimeoutError, raceWithTimeout } from '@/lib/demo/gate-probe';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
 import { deviceTeamZone, REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
@@ -21,6 +22,9 @@ const offlineLike = (e: unknown) => /fetch|network|load failed/i.test(e instance
 
 export type CodeCheck = { kind: 'ok'; code: CodeKind; teamName: string | null } | { kind: 'bad' } | { kind: 'net' };
 
+/** Past the server's own limit on the check (8 s), for a request that never comes back at all. */
+const CODE_ANSWER_MS = 12_000;
+
 /**
  * The gate. A throttled caller reads as "no match" on purpose (the server never
  * says which namespace a code belongs to when it refuses), so the design's
@@ -30,12 +34,14 @@ export type CodeCheck = { kind: 'ok'; code: CodeKind; teamName: string | null } 
  */
 export async function checkCode(code: string): Promise<CodeCheck> {
   try {
-    const r = await validateAccessCode(code);
+    const r = await raceWithTimeout(validateAccessCode(code), CODE_ANSWER_MS);
     if (r.scope === 'roster') return { kind: 'ok', code: 'roster', teamName: r.teamName };
     if (r.scope === 'staff') return { kind: 'ok', code: 'staff', teamName: null };
+    // The server could not look the code up: that is not a wrong code.
+    if (r.scope === 'unchecked') return { kind: 'net' };
     return { kind: 'bad' };
   } catch (e) {
-    if (!offlineLike(e)) chReport(e, { surface: 'onboard.code', severity: 'medium' });
+    if (!offlineLike(e) && !(e instanceof DemoAuthProbeTimeoutError)) chReport(e, { surface: 'onboard.code', severity: 'medium' });
     return { kind: 'net' };
   }
 }

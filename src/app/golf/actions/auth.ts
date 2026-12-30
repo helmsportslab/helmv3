@@ -741,6 +741,12 @@ export type PasswordResetResult = {
   message?: string;
 };
 
+/** Said only for a failure that is the same for every address (see where it is returned). */
+const RESET_NOT_SENT: PasswordResetResult = {
+  success: false,
+  error: 'We couldn’t send a link just now. Try again in a little while.',
+};
+
 /**
  * Password reset request with rate limiting (shared logic)
  */
@@ -751,12 +757,8 @@ async function requestPasswordResetActionImpl(
 
   const resetIp = resolveClientIp(await headers());
   const ipAll = await checkRateLimit(`password-reset:ip-all:${resetIp}`, PASSWORD_RESET_IP_ALL_LIMIT);
-  if (!ipAll.allowed) {
-    return {
-      success: true,
-      message: 'If an account exists with this email, a password reset link will be sent.',
-    };
-  }
+  // Counted for this network whatever address was typed, so saying nothing was sent tells nobody whether one has an account.
+  if (!ipAll.allowed) return RESET_NOT_SENT;
 
   // Check rate limit
   const rateLimit = await checkRateLimit(
@@ -831,6 +833,10 @@ async function requestPasswordResetActionImpl(
   // capture gap: logins/failed-logins/signups were already tracked, but
   // reset requests were invisible to the admin auth feed.
   logSecurityEvent('Password reset requested', 'info', { email: normalizedEmail, sport: 'golf' }).catch(() => {});
+
+  // 'unconfigured' is answered before the address is looked at, so it is the same for every one. 'send-failed' and
+  // 'link-failed' can depend on the address having an account: they are logged above and stay quiet here.
+  if (outcome === 'unconfigured') return RESET_NOT_SENT;
 
   // Generic response - don't reveal if email exists
   return {

@@ -1,5 +1,6 @@
 import '@supabase/supabase-js/tracing';
 import { createBrowserClient } from '@supabase/ssr';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import * as Sentry from '@sentry/nextjs';
 import { Database } from '@/lib/types/database';
 import { getPublishableKey } from '@/lib/supabase/keys.mjs';
@@ -75,4 +76,23 @@ export function createClient() {
   // explicit round/shot-count summaries instead.
   Sentry.instrumentSupabaseClient(client, { sendOperationData: false });
   return client;
+}
+
+/**
+ * A browser client that keeps its session in memory only. It reads and writes nothing the tabs share (cookies,
+ * storage, broadcast), so a call made with the session handed to it is about that session and no other, whoever this
+ * browser is signed in as by then. For one call at a time; everything else uses `createClient`.
+ */
+export function createDetachedClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!url || /placeholder\.supabase\.co/i.test(url)) {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL is missing or a placeholder. Check Vercel env.');
+  }
+  return createSupabaseClient<Database>(url, getPublishableKey(), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'helm-detached' },
+    global: {
+      fetch: (fetchUrl: RequestInfo | URL, options: RequestInit = {}) =>
+        fetch(fetchUrl, { ...options, signal: options.signal ?? AbortSignal.timeout(timeoutForRequest(fetchUrl)) }),
+    },
+  });
 }

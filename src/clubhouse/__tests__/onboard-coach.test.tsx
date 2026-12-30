@@ -245,8 +245,9 @@ describe('who may see it (today’s checks, in today’s order)', () => {
     const d = deps({ getUser: vi.fn(async () => ({ user: null, failed: false })) });
     expect(await resolveCoachEntry(d)).toEqual({ kind: 'go', to: '/golf/login' });
     expect(d.getUser).toHaveBeenCalledTimes(5);
-    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => 'timeout' as const) }))).toEqual({ kind: 'go', to: '/golf/login' });
-    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => ({ user: null, failed: true })) }))).toEqual({ kind: 'go', to: '/golf/login' });
+    // A check that got no answer says nothing about who is here (CH-15290).
+    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => 'timeout' as const) }))).toEqual({ kind: 'failed' });
+    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => ({ user: null, failed: true })) }))).toEqual({ kind: 'failed' });
   });
 
   it('CH-15952 an assistant (pending or approved) goes where the entry says, never to make a second program', async () => {
