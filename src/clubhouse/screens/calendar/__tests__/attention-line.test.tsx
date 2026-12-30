@@ -114,4 +114,17 @@ describe('CAL-1 on the phone', () => {
     expect(quiet.container.querySelector('.ch-mt')).toBeNull();
     expect(quiet.container.textContent).not.toMatch(/to accept/i);
   });
+
+  it('months from today, where this week was not read, neither head claims anything about it', () => {
+    const far = { ...base, anchor: '2027-05-04', range: { from: '2027-03-14', to: '2027-07-17' } };
+    const spring = ev('spring', { date: '2027-05-04', startIso: '2027-05-04T22:15:00Z' });
+    const coach = render(tree({ ...PREVIEW_CALENDAR, ...far, events: [spring] }));
+    expect(coach.container.textContent).not.toContain('Nothing needs you this week');
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeTruthy();
+    coach.unmount();
+    // The first event read is not their next one, and an empty window isn't "Nothing coming up".
+    const player = render(tree({ ...PREVIEW_CALENDAR_PLAYER, ...far, events: [spring] }));
+    expect(player.container.querySelector('.ch-calm-next')).toBeNull();
+    expect(player.container.textContent).not.toContain('Nothing coming up');
+  });
 });
