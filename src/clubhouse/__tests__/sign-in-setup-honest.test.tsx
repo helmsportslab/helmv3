@@ -98,6 +98,20 @@ describe('after a new password is saved', () => {
   });
 });
 
+describe('the way out of the new-password form', () => {
+  it('goes to the dashboard, because the link already signed this device in', () => {
+    render(<ResetPassword writes={writes()} initial={{ stage: 'form', email: 'player@example.test' }} />);
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to your dashboard' })).toHaveAttribute('href', '/golf/dashboard');
+  });
+
+  it('is still sign in while nobody is signed in', () => {
+    render(<ResetPassword writes={writes()} initial={{ stage: 'expired' }} />);
+    expect(screen.queryByRole('link', { name: /dashboard/i })).toBeNull();
+    expect(screen.getAllByText(/sign in/i).length).toBeGreaterThan(0);
+  });
+});
+
 describe('after asking for a reset link', () => {
   const askSignedIn = async (address: string) => {
     const user = userEvent.setup();

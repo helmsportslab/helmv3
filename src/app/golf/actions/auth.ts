@@ -21,7 +21,8 @@ import { grantCoachRole } from '@/lib/auth/grant-coach-role';
 import { logSignup, logLogin, logSecurityEvent } from '@/lib/admin-logger';
 import { logServerError } from '@/lib/server-error-logger';
 import { getAppBaseUrl } from '@/lib/app-base-url';
-import { sendPasswordResetEmail } from '@/lib/auth/send-password-reset';
+import { passwordResetMailReady, sendPasswordResetEmail, type PasswordResetOutcome } from '@/lib/auth/send-password-reset';
+import { scheduleBridgeWrite } from '@/lib/admin/schedule-bridge-write';
 import { DEMO_ENTER_EVENT } from '@/lib/demo/config';
 import { isDemoCoachEmail } from '@/lib/demo/config.server';
 import { captureServer } from '@/lib/analytics/posthog-server';
@@ -508,7 +509,12 @@ async function signupActionImpl(
   // link below carries the real token.
   let staffToken: string | null = null;
   if (gate.staffInviteCode) {
-    staffToken = await resolveStaffInviteCode(gate.staffInviteCode);
+    try {
+      staffToken = await resolveStaffInviteCode(gate.staffInviteCode);
+    } catch {
+      // Not looked up, so nothing is known about the code (the lookup logs it).
+      return { success: false, error: 'Could not verify that staff code. Please try again.' };
+    }
     if (!staffToken) {
       return {
         success: false,
@@ -812,20 +818,21 @@ async function requestPasswordResetActionImpl(
   // Resend is already the transport for every other email here, on a verified
   // domain, and it writes to public.emails — so a reset that fails to deliver
   // is now visible instead of silent.
-  const outcome = await sendPasswordResetEmail(
-    normalizedEmail,
-    `${getAppBaseUrl()}/golf/reset-password`,
-    'GolfHelm',
-  );
-  const error = outcome === 'send-failed' || outcome === 'link-failed' || outcome === 'unconfigured'
-    ? { message: `password reset delivery: ${outcome}` }
-    : null;
-
-  if (error) {
-    await logServerError(`[Golf Auth Error]: ${error.message}`, {
+  const report = (outcome: PasswordResetOutcome) =>
+    logServerError(`[Golf Auth Error]: password reset delivery: ${outcome}`, {
       action: 'auth.requestPasswordResetAction',
       source: 'auth',
       sport: 'golf',
+    });
+  // Read before the address is looked at, so it is the same for every one and can be said.
+  const mailReady = passwordResetMailReady();
+  if (!mailReady) await report('unconfigured');
+  else {
+    // The rest runs once the reply has gone, and how it ended is logged there: the reply is the same for every address
+    // and waits for none of it.
+    await scheduleBridgeWrite(async () => {
+      const outcome = await sendPasswordResetEmail(normalizedEmail, `${getAppBaseUrl()}/golf/reset-password`, 'GolfHelm');
+      if (outcome === 'send-failed' || outcome === 'link-failed' || outcome === 'unconfigured') await report(outcome);
     });
   }
 
@@ -834,9 +841,7 @@ async function requestPasswordResetActionImpl(
   // reset requests were invisible to the admin auth feed.
   logSecurityEvent('Password reset requested', 'info', { email: normalizedEmail, sport: 'golf' }).catch(() => {});
 
-  // 'unconfigured' is answered before the address is looked at, so it is the same for every one. 'send-failed' and
-  // 'link-failed' can depend on the address having an account: they are logged above and stay quiet here.
-  if (outcome === 'unconfigured') return RESET_NOT_SENT;
+  if (!mailReady) return RESET_NOT_SENT;
 
   // Generic response - don't reveal if email exists
   return {

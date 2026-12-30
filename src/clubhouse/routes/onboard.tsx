@@ -1,4 +1,5 @@
 import 'server-only';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { loadPlayerOnboard } from '../data/onboard';
 import { Onboard } from '../screens/onboard/Onboard';
@@ -25,7 +26,13 @@ export async function ClubhousePlayerOnboardRoute({ searchParams }: { searchPara
   }
   // A failed read is said, with Try again (GAP-S-04): never the blank player form for someone who may be a coach or onboarded.
   if (load.kind === 'failed') return <GateFailed label="Your game" title="Your game" />;
-  if (load.kind === 'coach' || load.kind === 'onboarded') redirect('/golf/dashboard');
+  if (load.kind === 'coach') redirect('/golf/dashboard');
+  if (load.kind === 'onboarded') {
+    // The save that finishes a player draws this page again in its own answer. Sending them on there would take away the
+    // "You’re on the roster" card as it appears, so the card stays and its button goes to the dashboard.
+    if ((await headers()).has('next-action')) return <Onboard start="done" />;
+    redirect('/golf/dashboard');
+  }
   // Picks up at the first question the account does not already answer (name, class), so a resumed sign-in is never a dead end.
   return <Onboard start={resumeStep(load.seed)} seed={load.seed} />;
 }

@@ -5,7 +5,8 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 
 /**
- * Resolve a typed staff invite code to its signed token, or null.
+ * Resolve a typed staff invite code to its signed token, or null when no invite has that code. Throws when the read
+ * fails, because that says nothing about the code.
  *
  * WHY THIS IS NOT IN actions/teams.ts
  * -----------------------------------
@@ -33,14 +34,14 @@ export async function resolveStaffInviteCode(code: string): Promise<string | nul
     .maybeSingle();
 
   if (error) {
-    // A failed read must not read as "no such code" to a caller that might
-    // treat that as a reason to fall through to some other credential path.
+    // A failed read must not read as "no such code": the person would be told to ask for a new one, and a caller
+    // might fall through to some other credential path.
     await logServerError(
       `[resolveStaffInviteCode] lookup failed: ${describeError(error)}`,
       { action: 'teams.resolveStaffInviteCode', featureArea: 'teams' },
       'warning',
     );
-    return null;
+    throw new Error('staff invite lookup failed');
   }
 
   return data?.token ?? null;

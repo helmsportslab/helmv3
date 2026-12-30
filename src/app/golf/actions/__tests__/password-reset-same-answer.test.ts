@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * with an account stays quiet.
  */
 const outcome = vi.hoisted(() => ({ value: 'sent' }));
+const later = vi.hoisted(() => ({ tasks: [] as (() => Promise<unknown>)[] }));
 const refused = vi.hoisted(() => new Set<string>());
 const logServerError = vi.hoisted(() => vi.fn(async () => undefined));
 
@@ -17,7 +18,9 @@ vi.mock('@/lib/auth/rate-limit', () => ({
   formatTimeRemaining: () => '',
   checkRateLimit: async (key: string) => ({ allowed: ![...refused].some((p) => key.startsWith(p)), remaining: 1, resetAt: 0 }),
 }));
-vi.mock('@/lib/auth/send-password-reset', () => ({ sendPasswordResetEmail: async () => outcome.value }));
+vi.mock('next/server', async (original) => ({ ...(await original<typeof import('next/server')>()), after: (task: () => Promise<unknown>) => void later.tasks.push(task) }));
+const sendPasswordResetEmail = vi.hoisted(() => vi.fn(async (): Promise<string> => outcome.value));
+vi.mock('@/lib/auth/send-password-reset', () => ({ passwordResetMailReady: () => outcome.value !== 'unconfigured', sendPasswordResetEmail }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError, logServerException: vi.fn(async () => undefined), logServerEvent: vi.fn(async () => undefined) }));
 vi.mock('@/lib/admin-logger', () => ({ logSignup: vi.fn(async () => null), logLogin: vi.fn(async () => null), logSecurityEvent: vi.fn(async () => null) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }));
@@ -34,12 +37,33 @@ const SAME = { success: true, message: 'If an account exists with this email, a 
 beforeEach(() => {
   outcome.value = 'sent';
   refused.clear();
+  later.tasks = [];
+  vi.clearAllMocks();
+  sendPasswordResetEmail.mockImplementation(async () => outcome.value);
 });
 
 describe('asking for a reset link', () => {
   it.each(['sent', 'no-account', 'send-failed', 'link-failed'])('answers the same when the outcome is %s', async (o) => {
     outcome.value = o;
     expect(await ask()).toEqual(SAME);
+  });
+
+  it('replies first and sends the mail after, so the reply never waits for it', async () => {
+    let finish = (_: string) => {};
+    sendPasswordResetEmail.mockImplementation(() => new Promise<string>((resolve) => (finish = resolve)));
+    expect(await ask()).toEqual(SAME);
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
+    const sending = Promise.all(later.tasks.map((task) => task()));
+    expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    finish('sent');
+    await sending;
+  });
+
+  it.each(['send-failed', 'link-failed'])('still logs a mail that ended as %s', async (o) => {
+    outcome.value = o;
+    await ask();
+    await Promise.all(later.tasks.map((task) => task()));
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining(o), expect.anything());
   });
 
   it('answers the same when one address has been asked for too often', async () => {

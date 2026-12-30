@@ -124,6 +124,16 @@ describe('signupAction — staff code', () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
+  it('says a staff code could not be checked when the lookup fails, never that it is no longer valid', async () => {
+    resolveStaffInviteCode.mockRejectedValue(new Error('lookup failed'));
+
+    const result = await signupAction('asst@uncw.edu', STRONG_PASSWORD, 'coach', 'Jane', 'Doe');
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('Could not verify that staff code. Please try again.');
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
   it('lands on the dashboard with staffJoined when redemption succeeds', async () => {
     resolveStaffInviteCode.mockResolvedValue(TOKEN);
     redeemStaffInvite.mockResolvedValue({ success: true });
