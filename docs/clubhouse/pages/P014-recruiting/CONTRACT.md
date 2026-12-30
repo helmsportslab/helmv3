@@ -48,7 +48,7 @@ P014 finding #4), the list by recently updated, and the first prospect's panel
 adds a Next step column, the panel a Next step part (CH-14307), the phone rows a
 dated plate for a due step (every step while sorted by Next step due, and under
 the name on a desktop list too narrow for the column; a step whose day has
-passed reads "Overdue"), the sort "Next step due" (a step with no day after the
+passed says "Overdue:" in words), the sort "Next step due" (a step with no day after the
 dated ones), and the pipeline head "n visits this month · n decisions due" (a
 committed prospect's decision is not counted); until then all of it is hidden
 and nothing names the columns in a read or a write. On a phone at 820px and
@@ -67,8 +67,9 @@ From the shell (P001): 10101 CH-1904, 10102 SHELL_READY,
 
 Status: DEFINED
 
-The route skeleton (140201, CH-14401) draws the header, the pipeline, the table
-and the panel in their final slots, and on a phone the search, the timeline and
+The route skeleton (140201, CH-14401) draws the page's own title, the line under
+it, the stage names, the table heads and the panel's section headings in their
+final slots, at the finished page's heights, and on a phone the search, the timeline and
 seven rows; it is `recruiting/loading.tsx`, through `ClubhouseSwitch`, so it
 shows only inside the Clubhouse (since 2026-11-14 the loading file draws it
 directly; `ClubhouseSwitch` was deleted with Fairway). A prospect's documents
@@ -321,7 +322,9 @@ before the server has answered: the row's chip, the panel's control, the
 pipeline's counts and shares (141301, CH-14909). If the save does not land, the
 prospect goes back to the stage it was in, the toast says so with a Retry
 (140603, CH-14003), and Retry moves them again and, if that fails too, puts them
-back again. The move and its undo are both inside the action, so a thrown error
+back again. Each prospect's stage saves by itself, so a second prospect can be
+moved while the first is saving. A Retry never puts its stage over a newer one,
+picked here or by another coach: it says which stage the prospect is in now. The move and its undo are both inside the action, so a thrown error
 is undone as well. Nothing else on the page is optimistic: an add, an edit, a
 delete and every document write wait for the server.
 

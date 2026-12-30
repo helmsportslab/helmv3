@@ -103,8 +103,8 @@ All 25 (CONTRACT.md).
 
 ## Motion intent
 
-A stage in the pipeline lifts its ring 1px on hover and takes a second ring
-while it is the filter (CH-14601); a prospect opens on the phone by sliding in
+A stage in the pipeline lifts its ring 1px on hover, and while it is the filter
+its column is tinted with a forest ring and its count is brass (CH-14601); a prospect opens on the phone by sliding in
 over the list (CH-14602, the shell's pushed screen). The rest is the shell's:
 the press (about 6px) and the first-paint rise. No count-ups and no stagger;
 this page's CSS uses only the v2 tokens (`--ch-dur-quick`, `--ch-dur-base`;
