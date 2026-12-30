@@ -22,16 +22,16 @@ const Card = ({ height, children }: { height: number; children: ReactNode }) => 
  * Each view in waiting: the cards it opens on, in their loaded order, with the titles that are already known. The route's
  * loading.tsx and the screen's own loading state both draw these, so the page never changes shape between the two.
  */
-const BODIES: Record<TourBarsView, (phone: boolean) => ReactNode> = {
+const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNode> = {
   home: (phone) => (
     <>
       <Feature height={phone ? 240 : 248} />
-      <TileLoading title="Season ledger" rows={phone ? 3 : 4} trail />
+      <TileLoading title={phone ? 'This season' : 'Season ledger'} rows={phone ? 3 : 4} trail />
     </>
   ),
   desk: (phone) => (
     <>
-      <Strip width={phone ? '100%' : 460} height={phone ? 44 : 36} />
+      <Strip width={phone ? '100%' : 460} height={phone ? 44 : 42} />
       <TileLoading title="Who counted" rows={phone ? 5 : 7} trail />
     </>
   ),
@@ -41,7 +41,7 @@ const BODIES: Record<TourBarsView, (phone: boolean) => ReactNode> = {
       <TileLoading title="Notes and reflections" rows={3} lead />
     </>
   ),
-  form: (phone) => (
+  form: (phone, editing) => (
     <div className="ch-tour-lu-form__body">
       <TileLoading title="Details">
         <div className="ch-tour-wait__f">
@@ -50,7 +50,7 @@ const BODIES: Record<TourBarsView, (phone: boolean) => ReactNode> = {
           ))}
         </div>
       </TileLoading>
-      {!phone && <TileLoading title="Summary" rows={1} />}
+      {!phone && <TileLoading title={editing ? 'Changes' : 'Summary'} rows={1} />}
     </div>
   ),
   lineup: () => (
@@ -88,7 +88,7 @@ const BODIES: Record<TourBarsView, (phone: boolean) => ReactNode> = {
         <TileLoading title="Across seasons" rows={7} trail />
       ) : (
         <TileLoading title="Across seasons">
-          <Plot height={340} />
+          <Plot height={398} />
         </TileLoading>
       )}
       {!phone && <TileLoading title="Every event" rows={5} trail />}
@@ -123,6 +123,6 @@ const BODIES: Record<TourBarsView, (phone: boolean) => ReactNode> = {
   },
 };
 
-export function TourBars({ view, phone }: { view: TourBarsView; phone: boolean }) {
-  return BODIES[view](phone);
+export function TourBars({ view, phone, editing = false }: { view: TourBarsView; phone: boolean; editing?: boolean }) {
+  return BODIES[view](phone, editing);
 }

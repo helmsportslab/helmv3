@@ -633,7 +633,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
         >
           <label className="ch-field">
             <span className="ch-field__label">What went well, what cost strokes, what you will work on</span>
-            <Textarea kind="notes" className="ch-input ch-tour-pl-reflect__box" rows={5} maxLength={TOUR_REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
+            <Textarea kind="notes" className="ch-textarea ch-tour-pl-reflect__box" rows={5} maxLength={TOUR_REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
           </label>
           <div className="ch-tour-pl-reflect__a">
             <span className="ch-tour-pl-muted">

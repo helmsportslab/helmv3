@@ -16,6 +16,12 @@
 [data-motion='off'] .ch-tour-desk-panel > * {
   animation: none;
 }
+/* Under Reduce Motion the cards still fade: nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-desk-panel > * {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 .ch-tour-desk.is-phone .ch-tour-desk-panel {
   gap: var(--ch-space-3);
 }
@@ -144,6 +150,16 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* On the phone the strip clips what it scrolls, so it keeps the room a finger's 44 needs around the switch. */
+.ch-tour-desk.is-phone .ch-tour-desk-rounds {
+  max-width: calc(100% + 12px);
+  margin: -6px;
+  padding: 6px;
+}
+.ch-tour-desk.is-phone .ch-tour-desk-tools,
+.ch-tour-desk.is-phone .ch-tour-desk-hg__tools {
+  row-gap: 12px;
+}
 .ch-tour-desk-rounds::-webkit-scrollbar {
   display: none;
 }
@@ -255,7 +271,7 @@
   justify-content: flex-end;
   gap: 4px;
   min-width: 64px;
-  height: 34px;
+  min-height: 34px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -336,7 +352,7 @@ button.ch-tour-desk-sc:focus-visible {
 }
 .ch-tour-desk-key .ch-tour-desk-sc {
   min-width: 0;
-  height: 22px;
+  min-height: 22px;
   padding: 0 6px;
   font: var(--ch-type-caption);
   line-height: var(--ch-lead-tight);
@@ -355,7 +371,7 @@ button.ch-tour-desk-sc:focus-visible {
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-sc {
   min-width: 44px;
-  height: 44px;
+  min-height: 44px;
   padding: 0 6px;
 }
 /* The mark goes under its number, so a column stays 48 wide. */
@@ -370,7 +386,7 @@ button.ch-tour-desk-sc:focus-visible {
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-key .ch-tour-desk-sc {
   min-width: 0;
-  height: 22px;
+  min-height: 22px;
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__n {
   font: var(--ch-type-detail);
@@ -490,7 +506,7 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-hg__nine > span {
   display: grid;
   place-items: center;
-  height: 32px;
+  min-height: 32px;
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
 }
@@ -503,19 +519,20 @@ button.ch-tour-desk-sc:focus-visible {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
+.ch-tour-desk-hg__row > :first-child {
+  place-items: center start;
+}
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row > :first-child {
   position: sticky;
   left: 0;
   z-index: 1;
-  justify-items: start;
-  place-items: center start;
   background: var(--ch-card-bg);
 }
 .ch-tour-desk-hg__row.is-head > span,
 .ch-tour-desk-hg__row.is-head .ch-tour-desk-hg__nine > span,
 .ch-tour-desk-hg__row.is-par > span,
 .ch-tour-desk-hg__row.is-par .ch-tour-desk-hg__nine > span {
-  height: 22px;
+  min-height: 22px;
   font: var(--ch-type-caption);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-secondary);
@@ -537,8 +554,9 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-hg__cell {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 32px;
+  width: 100%;
+  min-width: 34px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -571,8 +589,8 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-heat {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 22px;
+  min-width: 30px;
+  min-height: 22px;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
@@ -714,11 +732,11 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-ev__nine {
   display: grid;
   gap: 0;
-  min-width: 360px;
+  min-width: calc(272px * var(--ch-type-scale-read, 1));
 }
 .ch-tour-desk-ev__nine > [role='row'] {
   display: grid;
-  grid-template-columns: 40px repeat(9, minmax(22px, 1fr)) 34px;
+  grid-template-columns: calc(40px * var(--ch-type-scale-read, 1)) repeat(9, minmax(calc(22px * var(--ch-type-scale-read, 1)), 1fr)) calc(34px * var(--ch-type-scale-read, 1));
   align-items: center;
   justify-items: center;
   font: var(--ch-type-caption);
@@ -728,7 +746,7 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-ev__nine > [role='row'] > span {
   display: grid;
   place-items: center;
-  height: 26px;
+  min-height: 26px;
 }
 .ch-tour-desk-ev__nine > [role='row'] > span:first-child {
   justify-self: start;
@@ -770,12 +788,12 @@ button.ch-tour-desk-sc:focus-visible {
 
 /* A finger's size for every hole on the phone; the grid already scrolls sideways. */
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__cell {
-  width: 44px;
-  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row:not(.is-head, .is-par, .is-cost) .ch-tour-desk-hg__nine > span,
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row:not(.is-head, .is-par, .is-cost) > span {
-  height: 44px;
+  min-height: 44px;
 }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */

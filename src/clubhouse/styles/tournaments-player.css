@@ -102,7 +102,9 @@
 .ch-tour-pl-bits > span > span {
   position: relative;
   min-width: 0;
+  max-width: 100%;
   padding-left: 12px;
+  overflow-wrap: anywhere;
 }
 .ch-tour-pl-bits > span > span::before {
   position: absolute;
@@ -375,8 +377,9 @@
   box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-border-hairline);
 }
 .ch-tour-pl-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 16px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   min-height: 60px;
@@ -400,6 +403,8 @@
 }
 .ch-tour-pl-row__t {
   display: flex;
+  flex: 1 1 calc(100px * var(--ch-type-scale-read, 1));
+  max-width: calc(100% - 24px);
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -414,8 +419,16 @@
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
+/* The chevron keeps the row's end when the score takes a line of its own. */
+.ch-tour-pl-row .ch-tour-pl-row__go {
+  position: absolute;
+  top: calc(50% - 8px);
+  right: 12px;
+}
 .ch-tour-pl-row__r {
   display: flex;
+  margin-left: auto;
+  margin-right: 24px;
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
@@ -470,6 +483,7 @@
 }
 .ch-tour-pl-count li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--ch-space-2);

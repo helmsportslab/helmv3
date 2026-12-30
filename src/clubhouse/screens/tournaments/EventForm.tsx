@@ -43,7 +43,7 @@ export function EventForm({ data, load, phone: forced }: EventFormProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="form" phone={phone} title={title} className="ch-tour-lu-form">
-        <TourBars view="form" phone={phone} />
+        <TourBars view="form" phone={phone} editing={data.mode === 'edit'} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="form" phone={phone} id={TITLE_ID} eyebrow="Tournaments" title={title} className="ch-tour-lu-form" />,

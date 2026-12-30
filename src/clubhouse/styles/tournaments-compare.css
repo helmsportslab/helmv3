@@ -19,8 +19,8 @@
 .ch-tour-cmp-pre {
   display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: var(--ch-space-1) var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-bg-subtle);
@@ -41,7 +41,8 @@
 }
 .ch-tour-cmp.is-phone .ch-tour-cmp-pre,
 .ch-tour-cmp-edit .ch-tour-cmp-pre {
-  height: 44px;
+  min-height: 44px;
+  text-align: start;
 }
 
 /* The A and B tags */
@@ -529,8 +530,9 @@ html[data-fw-theme='dark'] .ch-tour-cmp-tl__dot.is-event {
 /* The well is still; the row of groups scrolls inside it, so the edge fade (.ch-hscroll) falls on the groups and the
    well keeps its own edge. */
 /* L-002: in place of the metrics while a side holds no rounds. */
-.ch-tour-cmp-none {
+.ch-tour-cmp .ch-tour-cmp-none {
   margin: 0;
+  padding: var(--ch-tile-inset);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
@@ -539,6 +541,11 @@ html[data-fw-theme='dark'] .ch-tour-cmp-tl__dot.is-event {
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* The scrolling row clips a finger's 44 without this room above and below. */
+.ch-tour-cmp.is-phone .ch-tour-cmp-groups {
+  margin-block: calc(-1 * var(--ch-space-1_5));
+  padding-block: var(--ch-space-1_5);
 }
 .ch-tour-cmp-groups::-webkit-scrollbar {
   display: none;

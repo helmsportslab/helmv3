@@ -178,6 +178,11 @@
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-secondary);
 }
+@media (max-width: 1100px) {
+  .ch-tour-rev-trend__labels li {
+    padding-inline: 4px;
+  }
+}
 .ch-tour-rev-trend__labels b {
   display: block;
   font: var(--ch-type-footnote);
@@ -224,16 +229,19 @@
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
 }
+/* Every row shares one split, so the bars stand on one rule; at a larger text size the name takes a line of its own. */
 .ch-tour-rev-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  column-gap: 12px;
+  gap: 4px 12px;
   min-height: 44px;
   padding-block: 6px;
   text-decoration: none;
 }
 .ch-tour-rev-bar__n {
+  flex: 1 1 calc(104px * var(--ch-type-scale-read, 1));
+  min-width: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   line-height: var(--ch-lead-caption);
@@ -242,7 +250,8 @@
 }
 .ch-tour-rev-bar__t {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  flex: 1.4 1 calc(124px * var(--ch-type-scale-read, 1));
+  grid-template-columns: minmax(0, 1fr) calc(44px * var(--ch-type-scale-read, 1));
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -420,8 +429,13 @@
   flex: 1 1 0;
   min-height: 44px;
 }
+.ch-tour-links-miss__row > span {
+  flex: 1 1 calc(110px * var(--ch-type-scale-read, 1));
+  min-width: 0;
+}
 .ch-tour-links-miss__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;

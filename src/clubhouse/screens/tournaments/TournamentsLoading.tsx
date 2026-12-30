@@ -27,7 +27,7 @@ export function TournamentsLoading({ title, view = 'home' }: { title: string; vi
   const phone = useTourPhone();
   return (
     <TourLoading view={view} phone={phone} title={title} className={CLASS[view]}>
-      <TourBars view={view} phone={phone} />
+      <TourBars view={view} phone={phone} editing={title === 'Edit event'} />
     </TourLoading>
   );
 }

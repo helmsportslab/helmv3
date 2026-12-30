@@ -85,17 +85,31 @@
   min-height: 40px;
 }
 /* A round's day and its tee time share the round's line on the phone, Add time at its end: with the fields drawn
-   flat the row has the room. A custom round, whose day is a field of its own, still drops the time under it. */
+   flat the row has the room, and drops the time under it where a larger text size takes it. A custom round, whose day is a field of its own, still drops the time under it. */
 @container (max-width: 359px) {
-  .ch-tour-lu-form .ch-tfx__round:has(> .ch-tfx__day > b) {
-    flex-wrap: nowrap;
+  .ch-tour-lu-form .ch-tfx__round > .ch-tfx__day:has(> b) {
+    flex: 1 1 calc(88px * var(--ch-type-scale-read, 1));
   }
   .ch-tour-lu-form .ch-tfx__round:has(> .ch-tfx__day > b) > .ch-tfx__tee {
+    flex: 0 1 auto;
     order: 0;
     width: auto;
     min-width: 104px;
     margin-left: 0;
     text-align: right;
+  }
+}
+/* A custom round's day is a field. Its options key holds the round's top corner, and the field keeps clear of it on the
+   first line; where a larger text size takes the line whole, the field drops under the round's number at full width. */
+@container (max-width: 359px) {
+  .ch-tour-lu-form .ch-tfx__round > .ch-tfx__day:not(:has(> b)) {
+    flex: 1 1 calc(170px * var(--ch-type-scale-read, 1) - 40px);
+    margin-right: clamp(0px, (1.5 - var(--ch-type-scale-read, 1)) * 1000px, 40px);
+  }
+  .ch-tour-lu-form .ch-tfx__round:not(:has(> .ch-tfx__day > b)) .ch-tfx__more-btn {
+    position: absolute;
+    top: var(--ch-space-2);
+    right: var(--ch-space-1);
   }
 }
 /* A tee time that drops under its day fills the row it dropped to, and no more: the shared 100% ran 44 past the card. */
@@ -276,6 +290,7 @@
 .ch-tour-lu-slot,
 .ch-tour-lu-r {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
@@ -307,7 +322,7 @@
 }
 .ch-tour-lu-slot__who,
 .ch-tour-lu-r__who {
-  flex: 1 1 auto;
+  flex: 1 1 calc(100px * var(--ch-type-scale-read, 1));
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -331,6 +346,7 @@
   align-items: center;
   gap: 8px;
   flex: none;
+  margin-left: auto;
 }
 .ch-tour-lu-muted {
   font: var(--ch-type-footnote);

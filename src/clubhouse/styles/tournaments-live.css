@@ -19,6 +19,9 @@
 .ch-tour-live-rounds {
   max-width: 320px;
 }
+.ch-tour-live.is-phone .ch-tour-live-rounds {
+  max-width: none;
+}
 .ch-tour-live-body {
   display: flex;
   flex-direction: column;
@@ -160,6 +163,7 @@
    rest (two full-width keys stacked were the loudest thing on the screen). */
 .ch-tour-live.is-phone .ch-tour-head__a .ch-tour-live-acts {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -218,8 +222,12 @@
   grid-area: go;
   color: var(--ch-text-secondary);
 }
-.ch-tour-live-sheet__holes {
+.ch-tour-live-sheet__holes.ch-btn {
   align-self: flex-start;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: start;
 }
 
 /* The field: place, team, to par. The to par sits in the lanes' score column, right-aligned and tabular. */
@@ -313,7 +321,7 @@
 }
 .ch-tour-live-sheet__nines {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(120px * var(--ch-type-scale-read, 1))), 1fr));
   gap: var(--ch-space-3);
 }
 /* KB-2: a score field the sheet may fill. The number keeps the field's size; what it is worked out from (the sum, or the

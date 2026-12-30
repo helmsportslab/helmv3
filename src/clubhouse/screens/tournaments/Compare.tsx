@@ -207,7 +207,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
       {/* L-002: with a side holding no rounds every metric is two empty wells; one line says which side, and the metrics
           come back once both sides have rounds. */}
       {!sumA.n || !sumB.n ? (
-        <p className="ch-tour-cmp-none" role="note">
+        <p className="ch-tile ch-tour-cmp-none" role="note">
           {!sumA.n && !sumB.n ? 'Neither sample has rounds in it.' : `${!sumA.n ? 'A' : 'B'} has no rounds in it.`} {phone ? 'Edit the comparison' : 'Pick another sample above'} and the figures show side by side.
         </p>
       ) : (

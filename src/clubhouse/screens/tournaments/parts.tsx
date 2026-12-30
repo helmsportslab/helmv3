@@ -238,7 +238,7 @@ export function TourLoading({ view, phone, title, className, children }: { view:
   const known = knownTitle(view, title);
   const line = waitingLine(view, title, phone);
   const event = view === 'player' && title !== 'Tournaments';
-  const rows = (event ? [24] : (HEAD_ROWS[view]?.[phone ? 'phone' : 'desk'] ?? [])).map((h, i) => (
+  const rows = (event ? (phone ? [24, 24] : [41]) : (HEAD_ROWS[view]?.[phone ? 'phone' : 'desk'] ?? [])).map((h, i) => (
     <Skeleton key={i} width={h === 44 || h === 48 ? '100%' : h > 50 ? '80%' : 240} height={h} radius={12} />
   ));
   return (
