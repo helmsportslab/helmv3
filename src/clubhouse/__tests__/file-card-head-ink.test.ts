@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { tokenHex, type Theme } from './_tokens';
+import { tokenHex, tokenValue, type Theme } from './_tokens';
 
 /**
  * The player file's card heads are the deep green title bar (look-09). What sits in a head must take the bar's inks: the
@@ -33,8 +33,12 @@ describe('player file card head inks', () => {
   });
 
   it('the bar ink holds 4.5:1 on the bar in both themes', () => {
+    // The bar is coach Home's forest light (--ch-home-light). Its lightest point is the brass glow (16%) over the top
+    // stop #104e35, which composites to #2f5f3e; the ink has to hold there.
+    expect(tokenValue('ch-home-light', 'light')).toContain('rgb(210 187 111 / 0.16)');
+    expect(tokenValue('ch-home-light', 'light')).toContain('#104e35');
     for (const theme of ['light', 'dark'] as Theme[]) {
-      const [hi, lo] = [lum(tokenHex('ch-feature-ink-2', theme)), lum(tokenHex('ch-feature-bg', theme))].sort((x, y) => y - x);
+      const [hi, lo] = [lum(tokenHex('ch-feature-ink-2', theme)), lum('#2f5f3e')].sort((x, y) => y - x);
       expect((hi! + 0.05) / (lo! + 0.05), theme).toBeGreaterThanOrEqual(4.5);
     }
   });

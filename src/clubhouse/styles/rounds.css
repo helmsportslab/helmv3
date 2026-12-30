@@ -7680,7 +7680,7 @@ button.ch-hip__row:focus-visible,
     inset: 0 0 auto;
     height: 265px;
     border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
-    background-color: var(--ch-feature-bg);
+    background-color: var(--ch-feature-solid);
     background-image: var(--ch-band-bg);
     content: '';
   }

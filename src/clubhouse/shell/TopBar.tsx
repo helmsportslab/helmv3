@@ -86,7 +86,7 @@ export function TopBar({
     <header
       ref={bar}
       className="ch-topbar"
-      data-home-tools={role === 'coach' && item?.id === 'home' ? '' : undefined}
+      data-home-tools={item?.id === 'home' ? '' : undefined}
       // The team the bar stands for, read by a printed page's head (qualifiers/PrintHead.tsx): the bar no longer draws it.
       data-team={teamName ?? undefined}
       data-phone={rootTitle ? 'start' : pageTop || standIn ? 'page' : 'root'}
@@ -113,7 +113,7 @@ export function TopBar({
               {i > 0 && <Icon icon={ChevronRight} size={13} />}
               {i === crumbs.length - 1 ? (
                 <b aria-current="page">
-                  {role === 'coach' && item?.id === 'home' && <Icon icon={House} size={17} />}
+                  {item?.id === 'home' && <Icon icon={House} size={17} />}
                   {shown}
                 </b>
               ) : href ? (

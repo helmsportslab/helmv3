@@ -367,7 +367,7 @@
 }
 .ch-htb .scn.early circle,
 .ch-htb .scn.is-more circle {
-  fill:var(--ch-feature-bg);
+  fill:var(--ch-feature-solid);
 }
 .ch-htb .scn.early circle {
   /* Hollow on the stage, so the dashed ring carries the coin: the full feature ink, not the solid coin's 55% rim. */
@@ -1574,7 +1574,7 @@
   }
 .ch-htb .holes18 i.dbl {
   background:var(--ch-feature-loss);
-  color:var(--ch-feature-bg);
+  color:var(--ch-feature-solid);
 }
 /* Static blocks that wait the busy delay, as .ch-skel does (MOTION-AND-VISUAL 3.9; shell.css ch-busy-wait). */
 .ch-htb .skl {
@@ -2131,7 +2131,7 @@
 }
 .ch-htb .sto-hole.is-double {
   background: var(--ch-feature-loss);
-  color:var(--ch-feature-bg);
+  color:var(--ch-feature-solid);
 }
 .ch-htb .sto-bars {
   display: grid;

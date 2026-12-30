@@ -2377,7 +2377,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 
 /* Clubhouse refresh, PR 2. A Surface takes the card's face; its head is title plus meta over a hairline inset 16, and
-   its note is a band inside the card. (The feature card is flat in tokens.css itself: --ch-feature-bg.) */
+   its note is a band inside the card. (The feature card's face is tokens.css: --ch-feature-bg.) */
 .ch-app[data-ch-refresh='on'] .ch-surface {
   background: var(--ch-card-bg);
 }

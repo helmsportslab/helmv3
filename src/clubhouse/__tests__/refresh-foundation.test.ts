@@ -32,12 +32,11 @@ describe('the refreshed shell', () => {
     for (const r of rules) expect(r.props.background ?? '').not.toBe('var(--ch-grouped-bg)');
   });
 
-  it('a feature card is flat at the token, so no scoped rule has to flatten it', () => {
-    // The flag is retired, so the flat green lives in tokens.css (styles/__tests__/depth.test.ts pins its value) and
-    // the scoped override that used to flatten a radial token is gone.
+  it('a feature card takes its face from the token, so no scoped rule has to restyle it', () => {
+    // The face lives in tokens.css (styles/__tests__/depth.test.ts pins it): coach Home's forest light on every screen
+    // (Nick, 30 Dec 2026: one style).
     expect(scopedRules('ui.css').filter((r) => r.props['--ch-feature-bg'])).toEqual([]);
-    expect(css('tokens.css')).toMatch(/--ch-feature-bg: #0f4a2f;/);
-    expect(css('tokens.css')).not.toMatch(/--ch-feature-bg:[^;]*gradient/);
+    expect(css('tokens.css')).toMatch(/--ch-feature-bg: var\(--ch-home-light\);/);
   });
 });
 

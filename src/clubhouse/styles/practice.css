@@ -1160,7 +1160,7 @@ html[data-fw-theme='dark'] .ch-prc-ribbon__mix [data-tone='pressure']::before { 
 html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary {
   background: var(--ch-on-green-ink);
   box-shadow: none;
-  color: var(--ch-feature-bg);
+  color: var(--ch-feature-solid);
   text-shadow: none;
 }
 html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary[data-ch-pressed]:not(:disabled) {
@@ -1172,7 +1172,7 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary[data-ch-pressed]:not(
   }
 }
 html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
-  box-shadow: 0 0 0 2px var(--ch-feature-bg), 0 0 0 4px var(--ch-border-focus-on-dark);
+  box-shadow: 0 0 0 2px var(--ch-feature-solid), 0 0 0 4px var(--ch-border-focus-on-dark);
 }
 /* Keyboard focus on the green card is the champagne ring, as Hub's and Tournaments' green cards draw it (CONS-36): the page's green ring was
    green on green by day, 1.5:1, around the text key and around the white one. */
@@ -1180,7 +1180,7 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
   outline-color: var(--ch-border-focus-on-dark);
 }
 .ch-root .ch-prc-feat .ch-btn:focus-visible {
-  box-shadow: 0 0 0 2px var(--ch-feature-bg), 0 0 0 4px var(--ch-border-focus-on-dark);
+  box-shadow: 0 0 0 2px var(--ch-feature-solid), 0 0 0 4px var(--ch-border-focus-on-dark);
 }
 .ch-prc-feat__more {
   min-height: 44px;

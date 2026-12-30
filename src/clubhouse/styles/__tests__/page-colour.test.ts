@@ -26,6 +26,10 @@ import { describe, expect, it } from 'vitest';
  * GolfHelm handoff, 29 Dec 2026, newest: the canvas is a near-neutral cool green-grey #f3f5f2 ("reject ... yellow
  * parchment"), with one quiet fall into #ecf0ec. Cards stay #fefdf9 and lift on a fine edge. Night is unchanged.
  */
+/*
+ * Nick, 30 Dec 2026, newest: "stick with one style". Every screen and both roles take coach Home's page: #f4f3ec under
+ * its wash (a soft light at the top left over #edece1 falling into #e2e9e0). Cards stay #fefdf9. Night is unchanged.
+ */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
 const shell = postcss.parse(read('shell.css'));
@@ -82,16 +86,16 @@ const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
 describe('the page: a near-neutral canvas under the cards', () => {
-  it('--ch-workspace is the cool canvas by day, #101411 at night', () => {
+  it('--ch-workspace is Home\'s canvas by day, #101411 at night', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#f3f5f2', dark: false },
+      { value: '#f4f3ec', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
 
   it('--ch-bg-page is the same canvas by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#f3f5f2', dark: false },
+      { value: '#f4f3ec', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
@@ -111,7 +115,7 @@ describe('the page: a near-neutral canvas under the cards', () => {
 
   it('the light is one smooth fall from the top left in both themes, and the paper tint stays clear', () => {
     expect(values('--ch-light-canvas').map((v) => v.value.replace(/\s+/g, ' '))).toEqual([
-      'linear-gradient(155deg, #f3f5f2 0%, #ecf0ec 100%)',
+      'radial-gradient(ellipse at 4% 0%, #f9f7ed, transparent 62%), linear-gradient(145deg, #edece1, #e2e9e0)',
       'radial-gradient(130% 760px at 0% 0%, #1b211c 0%, rgb(16 20 17 / 0) 100%)',
     ]);
     expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
@@ -187,8 +191,8 @@ describe('cream cards on the canvas, never white', () => {
   );
 
   it('solid bars take the canvas itself, so they never read as a band', () => {
-    expect(resolve('--ch-page-top', false)).toBe('#f3f5f2');
-    expect(resolve('--ch-page-mid', false)).toBe('#f3f5f2');
+    expect(resolve('--ch-page-top', false)).toBe('#f4f3ec');
+    expect(resolve('--ch-page-mid', false)).toBe('#f4f3ec');
   });
 
   it('at night the card is #2f3530 and lifts off the page', () => {
@@ -197,16 +201,15 @@ describe('cream cards on the canvas, never white', () => {
   });
 });
 
-it('uses a bounded coach daylight canvas with separate heading and feature inks', () => {
+it('gives both roles one page and keeps the coach\'s separate heading inks', () => {
   const coach = new Map<string, string>();
   tokens.walkRules((rule) => {
     if (rule.selector.includes("data-ch-role='coach'") && !rule.selector.startsWith("html[data-fw-theme='dark']")) {
       rule.walkDecls((d) => { coach.set(d.prop, d.value); });
     }
   });
-  expect(coach.get('--ch-workspace')).toBe('#f4f3ec');
-  expect(coach.get('--ch-bg-page')).toBe('var(--ch-workspace)');
-  expect(coach.get('--ch-light-canvas')).toBe('linear-gradient(155deg, #f4f3ec, #e9ede5)');
+  // The page itself is no longer a role's: nothing scoped to a role sets the canvas (Nick, 30 Dec 2026).
+  for (const prop of ['--ch-workspace', '--ch-bg-page', '--ch-light-canvas', '--ch-feature-bg', '--ch-radius-card']) expect(coach.has(prop), prop).toBe(false);
   expect(coach.get('--ch-panel-head-ink')).toBe('var(--ch-text-primary)');
   expect(coach.has('--ch-band-accent')).toBe(false);
 });
