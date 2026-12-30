@@ -2,7 +2,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 /**
  * P001: a stored link to the screen already open, naming another item (the bell's `?conversation=` while Messages is
@@ -22,6 +22,10 @@ import { PUSH_NAVIGATE_EVENT } from '@/lib/utils/push-registration';
 import { Bell, BellSourceProvider, type ChBellApi } from '../shell/Bell';
 import { addressKey, armRelink, CH_RELINK_EVENT, relinkFor, useRelinkEpoch } from '../shell/relink';
 import { ToastProvider } from '../ui/Toast';
+import { bellCards } from '../shell/BellPane';
+
+// The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(() => bellCards.load());
 
 afterEach(() => routerSpy.push.mockClear());
 

@@ -19,6 +19,12 @@ export const AUTH_ROOMS = {
     line: 'Opening…',
     say: { title: 'Back on the course in a minute.', line: 'A new password, and you’re in' },
   },
+  '/golf/confirm-email': {
+    label: 'Your new email',
+    title: 'Your new email',
+    line: 'Opening…',
+    say: { title: 'Same account, new address.', line: 'Your rounds and your team stay put' },
+  },
   '/golf/demo': {
     label: 'Try the live demo',
     title: 'Try the live demo',

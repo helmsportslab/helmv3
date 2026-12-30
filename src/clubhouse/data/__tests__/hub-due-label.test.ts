@@ -16,8 +16,8 @@ describe('Team Hub due label', () => {
   });
 
   it('names a day within the week by its weekday and date', () => {
-    expect(f.due('2026-11-13', today)).toBe('Fri 13');
-    expect(f.due('2026-11-24', today)).toBe('Tue 24');
+    expect(f.due('2026-11-13', today)).toBe('Fri, Nov 13');
+    expect(f.due('2026-11-24', today)).toBe('Tue, Nov 24');
   });
 
   it('gives the month to a day outside the week, earlier this month or months ago', () => {

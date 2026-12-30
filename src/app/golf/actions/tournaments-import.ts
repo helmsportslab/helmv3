@@ -66,7 +66,7 @@ const importInput = z.object({
 export type TourImportInput = z.infer<typeof importInput>;
 
 /** Why a row was left as it was. */
-export type TourImportKept = 'submitted' | 'entered' | 'card' | 'not_in_lineup' | 'failed';
+export type TourImportKept = 'submitted' | 'entered' | 'card' | 'not_in_lineup' | 'logged' | 'failed';
 
 export interface TourImportResult {
   /** Rounds written: cards made or corrected, and scores entered. */
@@ -169,6 +169,9 @@ async function writeCards(
   if (linked.error) return { refused: tourRefusalOf(linked.error) };
   const submitted = new Set(((linked.data ?? []) as Array<{ id: string; status: string | null }>).filter((r) => r.status === 'completed').map((r) => r.id));
 
+  const logged = await loggedRounds(supabase, ctx, ctx.cards.filter((c) => c.holes && !rows.get(`${c.roundEventId}|${c.playerId}`)?.round_id && plays(c)));
+  if ('refused' in logged) return logged;
+
   const kept: TourImportResult['kept'] = [];
   const outcomes = await inBatches(ctx.cards, 4, async (c): Promise<boolean> => {
     const keep = (why: TourImportKept) => {
@@ -184,6 +187,10 @@ async function writeCards(
         return (await writeHoles(supabase, row.round_id, c)) && (await setStatus(supabase, c)) ? true : keep('failed');
       }
       if (row?.entered_total != null && !c.replace) return keep('entered');
+      // The player already logged this round: their own round is linked, never copied into a second one.
+      const own = logged.byCard.get(c);
+      if (own === 'unsure') return keep('logged');
+      if (own) return (await linkCard(supabase, ctx.teamId, own, c)) ? true : keep('failed');
       return (await makeCard(supabase, ctx, c)) ? true : keep('failed');
     }
     if (row?.round_id && !c.replace) return keep('card');
@@ -198,6 +205,59 @@ async function writeCards(
     return true;
   });
   return { written: outcomes.filter(Boolean).length, kept };
+}
+
+type Logged = { id: string; player_id: string; round_date: string | null; round_type: string | null; status: string | null; holes_played: number | null; total_score: number | null; course_id: string | null };
+
+/**
+ * The round each player already logged for a card about to be made: the same day, on this course or one with no course
+ * saved, and not linked to a tournament yet. One submitted round with the file's own total is that card. Anything else
+ * they logged that day (a different total, still being played, or two that fit) is for the coach to match.
+ */
+async function loggedRounds(
+  supabase: Db,
+  ctx: { teamId: string; tour: { holes_per_round: number; course_id: string | null }; roundById: Map<string, { course_id: string | null }> },
+  cards: readonly CardIn[],
+): Promise<{ byCard: Map<CardIn, string | 'unsure'> } | { refused: TourRefusalCode }> {
+  const byCard = new Map<CardIn, string | 'unsure'>();
+  if (!cards.length) return { byCard };
+  const found = await supabase
+    .from('golf_rounds')
+    .select('id, player_id, round_date, round_type, status, holes_played, total_score, course_id')
+    .eq('team_id', ctx.teamId)
+    .in('player_id', [...new Set(cards.map((c) => c.playerId))])
+    .in('round_date', [...new Set(cards.map((c) => c.date))]);
+  if (found.error) return { refused: tourRefusalOf(found.error) };
+  const all = ((found.data ?? []) as Logged[]).filter((r) => r.status === 'completed' || r.status === 'in_progress');
+  if (!all.length) return { byCard };
+  const taken = await tourTable(supabase, 'golf_tournament_player_rounds').select('round_id').in('round_id', all.map((r) => r.id));
+  if (taken.error) return { refused: tourRefusalOf(taken.error) };
+  const used = new Set(((taken.data ?? []) as Array<{ round_id: string | null }>).map((r) => r.round_id));
+
+  const fits = (c: CardIn) => {
+    const course = ctx.roundById.get(c.roundEventId)?.course_id ?? ctx.tour.course_id;
+    return all.filter((r) => !used.has(r.id) && r.player_id === c.playerId && r.round_date === c.date && (!course || !r.course_id || r.course_id === course));
+  };
+  const same = (c: CardIn, r: Logged) => r.status === 'completed' && r.holes_played === c.holes!.length && c.holes!.every((h) => h != null) && r.total_score === c.holes!.reduce<number>((n, h) => n + (h ?? 0), 0);
+  // Exact matches first, so on a 36 hole day the other round's card isn't held up by the one that is already found.
+  for (const c of cards) {
+    const exact = fits(c).filter((r) => same(c, r));
+    if (exact.length !== 1) continue;
+    byCard.set(c, exact[0]!.id);
+    used.add(exact[0]!.id);
+  }
+  for (const c of cards) if (!byCard.has(c) && fits(c).some((r) => r.round_type !== 'practice' || same(c, r))) byCard.set(c, 'unsure');
+  return { byCard };
+}
+
+/** The player's own submitted round on their tournament row. The round itself is never written (D-82). */
+async function linkCard(supabase: Db, teamId: string, roundId: string, c: CardIn): Promise<boolean> {
+  const { error } = await tourTable(supabase, 'golf_tournament_player_rounds').upsert(
+    { round_event_id: c.roundEventId, team_id: teamId, player_id: c.playerId, round_id: roundId, entered_total: null, entered_front: null, entered_back: null, status: c.status, link_source: 'coach' },
+    { onConflict: 'round_event_id,player_id' },
+  );
+  if (error) await logServerError(`[tournaments] importTournamentResults link failed: ${describeError(error)}`, { action: 'importTournamentResults', featureArea: 'calendar_events', errorCode: error.code ?? undefined });
+  return !error;
 }
 
 async function writeHoles(supabase: Db, roundId: string, c: CardIn): Promise<boolean> {
@@ -233,14 +293,9 @@ async function makeCard(supabase: Db, ctx: { teamId: string; tour: { holes_per_r
     return false;
   }
   const roundId = made.data.id as string;
-  const link = await tourTable(supabase, 'golf_tournament_player_rounds').upsert(
-    { round_event_id: c.roundEventId, team_id: ctx.teamId, player_id: c.playerId, round_id: roundId, entered_total: null, entered_front: null, entered_back: null, status: c.status, link_source: 'coach' },
-    { onConflict: 'round_event_id,player_id' },
-  );
-  if (link.error) {
+  if (!(await linkCard(supabase, ctx.teamId, roundId, c))) {
     // Nothing half-made: the round that could not be linked goes again (it has no holes yet).
     await supabase.from('golf_rounds').delete().eq('id', roundId);
-    await logServerError(`[tournaments] importTournamentResults link failed: ${describeError(link.error)}`, { action: 'importTournamentResults', featureArea: 'calendar_events', errorCode: link.error.code ?? undefined });
     return false;
   }
   return writeHoles(supabase, roundId, c);

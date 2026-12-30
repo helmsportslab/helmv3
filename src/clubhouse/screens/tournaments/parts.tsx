@@ -1,13 +1,15 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { chSwitchTo } from '../../lib/nav-motion';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PageHeader } from '../../ui/Header';
 import { Icon } from '../../ui/Icon';
+import { PhoneIconAction } from '../../ui/PhoneBar';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import { PageIntro } from '../../ui/Ledger';
 import { Segmented } from '../../ui/Segmented';
@@ -32,14 +34,17 @@ export function useTourPhone(forced?: boolean): boolean {
 /**
  * The phone's top bar. A root (Events, Compare, History) is the section's name at the left; a pushed page (an event)
  * goes back to the season. Desktop ignores it.
+ * `add`: Events, Compare and History carry Add event as the bar's plus, the same key in the same place on all three
+ * (it was a full-width button under the switch, and the next event started a third of the way down).
  */
-export function TourPhoneTop({ phone, title, back }: { phone: boolean; title: string; back?: { label: string; href: string } }) {
+export function TourPhoneTop({ phone, title, back, add = false }: { phone: boolean; title: string; back?: { label: string; href: string }; add?: boolean }) {
   const router = useRouter();
+  const paths = useTourPaths();
   if (!phone) return null;
   return back ? (
     <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => router.push(back.href) }} />
   ) : (
-    <PhoneTop heading={false} start title={title} />
+    <PhoneTop heading={false} start title={title} action={add ? <PhoneIconAction data-ctl="CTL-P016-171" icon={Plus} label="Add event" onClick={() => router.push(paths.newEvent())} /> : undefined} />
   );
 }
 
@@ -98,14 +103,15 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
 }
 
 /**
- * Events, Compare and History: three routes of one page, switched like a section (it swaps at once).
+ * Events, Compare and History: three routes of one page, switched in place with the fade Practice's tabs use.
  * `held`: drawn by the route's loading state, inert and hidden from assistive tech, at the view the address names, so the switch
  * a tap just used stays where it is while the next view loads (it was missing from the loading head, then appeared).
  */
 export function TourViewSwitch({ current, phone, held = false }: { current: 'home' | 'compare' | 'history'; phone: boolean; held?: boolean }) {
   const router = useRouter();
   const paths = useTourPaths();
-  const go = (v: 'home' | 'compare' | 'history') => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history());
+  const go = (v: 'home' | 'compare' | 'history') =>
+    chSwitchTo(() => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history()));
   return (
     <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
@@ -131,6 +137,16 @@ export function TourCrumb({ href, children = 'Tournaments', 'data-ctl': ctl }: {
       <Icon icon={ChevronLeft} size={15} />
       {children}
     </Link>
+  );
+}
+
+/** The host's own results page, opened beside the app: the coach's event page and the player's say it the same way. */
+export function OfficialResults({ href, 'data-ctl': ctl }: { href: string; 'data-ctl': string }) {
+  return (
+    <a data-ctl={ctl} className="ch-tour-official" href={href} target="_blank" rel="noopener noreferrer">
+      <Icon icon={ArrowUpRight} size={15} />
+      <span>Official results</span>
+    </a>
   );
 }
 
@@ -175,14 +191,27 @@ export function TourLoading({ view, phone, title, className, children }: { view:
   const held = SWITCHED.has(view) ? (
     <>
       <TourViewSwitch current={view as 'home' | 'compare' | 'history'} phone={phone} held />
-      {view === 'home' && links && <Skeleton width={phone ? '100%' : 150} height={phone ? 44 : 36} radius={12} />}
-      <Skeleton width={phone ? '100%' : 108} height={phone ? 44 : 36} radius={12} />
+      {!phone && view === 'home' && links && <Skeleton width={150} height={36} radius={12} />}
+      {!phone && <Skeleton width={108} height={36} radius={12} />}
     </>
   ) : null;
   return (
     <TourMain view={view} phone={phone} busy label={`Loading ${title.toLowerCase()}`} className={'ch-tour--skel' + (className ? ` ${className}` : '')}>
       {phone ? (
         <>
+          {/* The bar keeps Add event's plus through a switch, still, where the loaded views draw it. */}
+          {SWITCHED.has(view) && (
+            <PhoneTop
+              heading={false}
+              start
+              title={title}
+              action={
+                <span className="ch-pbar__icon" aria-hidden="true">
+                  <Icon icon={Plus} size={20} />
+                </span>
+              }
+            />
+          )}
           {/* The phone's head is the kit's PageIntro (TourHead above): the eyebrow's line where the view has one (New event
               and Link rounds have none), then the large title's own block, so the title stands where it will and the bar
               hides its copy while loading as it does once the page lands (CONS-13). The view switch under it is the real

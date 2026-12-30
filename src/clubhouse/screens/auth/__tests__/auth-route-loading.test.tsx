@@ -39,7 +39,7 @@ afterEach(() => {
 const skeleton = <div data-testid="dashboard-skeleton" />;
 
 describe('the /golf loading boundary on the way into the front door', () => {
-  it.each(['/golf/login', '/golf/signup', '/golf/forgot-password', '/golf/reset-password', '/golf/demo', '/golf/login/'])(
+  it.each(['/golf/login', '/golf/signup', '/golf/forgot-password', '/golf/reset-password', '/golf/confirm-email', '/golf/demo', '/golf/login/'])(
     '%s draws the sign-in room, not the dashboard skeleton',
     (p) => {
       path = p;

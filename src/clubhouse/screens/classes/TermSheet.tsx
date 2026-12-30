@@ -7,6 +7,7 @@ import type { ChClassTerm } from '@/lib/golf/class-day-shape';
 import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { Select } from '../../ui/Select';
 import { useAction } from '../../lib/use-action';
 import { TIMEZONE_OPTIONS } from '../settings/model';
@@ -66,19 +67,33 @@ export function TermSheet({
   };
   const issue = validateTerm(v, others.filter((o) => o.id !== editing?.id));
   const complete = termComplete(v);
+  const toast = useToast();
   const save = useAction(
     'saveTeamTerm',
     saveTeamTerm,
     { done: '', failed: 'Couldn’t save the term dates', hint: 'Nothing was changed.', code: 'CH-2070' },
   );
+  const write = async (id: string | undefined, dates: TermValues) => {
+    const r = await save.run({ teamId, id, ...dates });
+    if (!r.success) return false;
+    void refetchTeamClassDay(teamId);
+    // Saved either way: only the class times on the calendar are behind, and the same save brings them along.
+    const saved = r.data;
+    if (saved?.classesBehind) {
+      toast({
+        tone: 'error',
+        code: 'CH-2073',
+        title: 'The term dates are saved, but class times on the calendar didn’t update',
+        body: 'They still show the old dates.',
+        action: { label: 'Try again', run: () => void write(saved.id, dates) },
+      });
+    }
+    return true;
+  };
   const submit = async () => {
     setShown(true);
     if (!complete || issue || save.pending) return;
-    const r = await save.run({ teamId, id: editing?.id, ...v });
-    if (r.success) {
-      void refetchTeamClassDay(teamId);
-      onClose();
-    }
+    if (await write(editing?.id, v)) onClose();
   };
   const zones = TIMEZONE_OPTIONS.some((z) => z.value === v.timeZone) ? [...TIMEZONE_OPTIONS] : [...TIMEZONE_OPTIONS, { value: v.timeZone, label: v.timeZone.replace(/_/g, ' ') }];
   const bad = shown && issue ? issue : null;
@@ -90,7 +105,7 @@ export function TermSheet({
       onClose={save.pending ? () => {} : onClose}
       width={460}
       title={`${v.label.trim() || 'This'} term`}
-      description="Class status uses these dates. Outside them, no one shows as in class."
+      description="Class status uses these dates. Outside them, no one shows as in class. Classes on the calendar follow these dates from today on."
       initialFocus={editing ? undefined : `[id="${id}-label"]`}
       footer={
         <>
@@ -147,7 +162,7 @@ export function TermSheet({
             {bad.message}
           </span>
         )}
-        {suggested && !bad && <span className="ch-field__help">Suggested from your school’s usual calendar. Check against the academic calendar.</span>}
+        {suggested && !bad && <span className="ch-field__help">These are typical dates. Check them against your college’s calendar.</span>}
       </form>
     </Modal>
   );

@@ -1,4 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const openRound = vi.hoisted(() => ({ forget: vi.fn(async () => undefined) }));
+vi.mock('@/lib/native/open-round', () => ({ forgetOpenRound: openRound.forget }));
+
 import { clearPrivateServiceWorkerCaches, isPrivateServiceWorkerCache, PRIVATE_CACHE_CLEAR_WAIT_MS } from '../private-caches';
 
 afterEach(() => {
@@ -7,6 +11,12 @@ afterEach(() => {
 });
 
 describe('clearPrivateServiceWorkerCaches', () => {
+  it('also forgets the round this phone had open, in the app where there is no cache store', async () => {
+    vi.stubGlobal('caches', undefined);
+    await clearPrivateServiceWorkerCaches();
+    expect(openRound.forget).toHaveBeenCalled();
+  });
+
   it("deletes the worker's page and API caches and keeps static build assets", async () => {
     const deleted: string[] = [];
     vi.stubGlobal('caches', {

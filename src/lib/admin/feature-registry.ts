@@ -181,6 +181,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
     actions: {
       'src/app/golf/actions/round-drafts.ts': 'ALL',
       'src/app/golf/actions/round-submit.ts': ['submitGolfRoundComprehensive'],
+      'src/app/golf/actions/round-correction.ts': ['loadHoleForCorrection', 'correctPostedHole', 'decideHoleCorrection'],
       'src/app/golf/actions/round-partial.ts': ['savePartialRound', 'deleteInProgressRound'],
       'src/app/golf/actions/round-live.ts': ['setLiveShare', 'setNextLiveShare', 'setLivePrefs'],
       'src/app/golf/actions/shot-actions.ts': ['deleteShot', 'updateShot', 'getRoundShotDetails'],
@@ -266,6 +267,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'getPlayerEventRSVP',
         'getEventRSVP',
       ],
+      'src/app/golf/actions/new-player-events.ts': ['newPlayerEvents', 'addPlayerToComingEvents'],
       'src/app/golf/actions/calendar-blocked-time.ts': [
         'addCoachBlockedTime',
         'deleteCoachBlockedTime',
@@ -467,6 +469,8 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
         'acceptJoinRequest',
         'rejectJoinRequest',
         'cancelJoinRequest',
+        'leaveGolfTeam',
+        'haveILeftGolfTeam',
         'getPlayerJoinRequests',
         'addSecondTeam',
       ],
@@ -500,6 +504,7 @@ export const FEATURE_REGISTRY: readonly FeatureDef[] = [
     app: 'golfhelm',
     actions: {
       'src/app/golf/actions/course-library.ts': 'ALL',
+      'src/app/golf/actions/course-names.ts': 'ALL',
       'src/app/golf/actions/saved-courses.ts': [
         'getPlayerSavedCourses',
         'savePlayerCourse',

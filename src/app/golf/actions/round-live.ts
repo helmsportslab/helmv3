@@ -16,7 +16,7 @@ import { isLiveShareLevel, liveShareFailureFromError, liveShareFailureFromReason
 
 export type LiveShareResult =
   | { success: true; data: { share: LiveShareLevel; seq: number | null; clamped: boolean } }
-  | { success: false; error: string; code: LiveShareFailure['code']; retryable: boolean };
+  | ({ success: false } & LiveShareFailure);
 
 export type LivePrefsResult = { success: true; data: { practiceShare: LiveShareLevel } } | { success: false; error: string; code: LiveShareFailure['code']; retryable: boolean };
 
@@ -25,7 +25,7 @@ type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLi
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RETRY_AFTER_BUSY_MS = 1_000;
-const fail = (f: LiveShareFailure): { success: false; error: string; code: LiveShareFailure['code']; retryable: boolean } => ({ success: false, error: f.error, code: f.code, retryable: f.retryable });
+const fail = (f: LiveShareFailure): { success: false } & LiveShareFailure => ({ success: false, ...f });
 
 async function callShare(fn: string, args: Record<string, unknown>): Promise<{ result: Record<string, unknown> } | { failure: LiveShareFailure }> {
   const supabase = (await createClient()) as unknown as RpcClient;

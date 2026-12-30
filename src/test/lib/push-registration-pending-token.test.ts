@@ -107,3 +107,53 @@ describe('pending device token survives until a session exists', () => {
     expect(registerDeviceToken).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * Settings said "On" from iOS's permission alone, so a phone whose registration failed read as working (settings-58).
+ * The module now says whether this phone reached the server, and says when that changes.
+ */
+describe('whether this phone is connected for push', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is connected only once the server has saved the token, and says so', async () => {
+    const mod = await loadModule();
+    registerDeviceToken.mockResolvedValue({ success: true });
+    const seen: string[] = [];
+    const stop = mod.onPushConnectionChange((c) => seen.push(c));
+    expect(mod.pushConnection()).toBe('connecting');
+
+    await mod.__setPendingDeviceTokenForTest({ value: 'apns-tok', platform: 'ios' });
+    await mod.flushPendingDeviceToken();
+    expect(mod.pushConnection()).toBe('connected');
+    expect(seen.at(-1)).toBe('connected');
+    stop();
+  });
+
+  it('is failed when every try is refused, and Try again finishes the job', async () => {
+    const mod = await loadModule();
+    registerDeviceToken.mockResolvedValue(UNAUTHORIZED);
+    await mod.__setPendingDeviceTokenForTest({ value: 'apns-tok', platform: 'ios' });
+    const flushed = mod.flushPendingDeviceToken();
+    await vi.runAllTimersAsync();
+    await flushed;
+    expect(mod.pushConnection()).toBe('failed');
+
+    registerDeviceToken.mockResolvedValue({ success: true });
+    await mod.retryPushConnection();
+    expect(mod.pushConnection()).toBe('connected');
+  });
+
+  it('is failed when the server turns the token down for good', async () => {
+    const mod = await loadModule();
+    registerDeviceToken.mockResolvedValue({ success: false, error: 'Invalid device token payload' });
+    await mod.__setPendingDeviceTokenForTest({ value: 'bad', platform: 'ios' });
+    await mod.flushPendingDeviceToken();
+    expect(mod.pushConnection()).toBe('failed');
+  });
+});

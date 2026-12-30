@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/clubhouse/routes/auth', () => ({
   ClubhouseSignInRoute: () => <p>clubhouse sign in</p>,
   ClubhouseResetPasswordRoute: () => <p>clubhouse reset</p>,
+  ClubhouseConfirmEmailRoute: () => <p>clubhouse confirm email</p>,
   ClubhouseDemoRoute: () => <p>clubhouse demo</p>,
   ClubhouseWelcomeRoute: () => <p>clubhouse welcome</p>,
   ClubhouseStaffInviteRoute: ({ token }: { token: string }) => <p>clubhouse staff {token}</p>,
@@ -31,6 +32,7 @@ vi.mock('@/app/golf/actions/teams', () => ({ previewStaffInvite: preview }));
 import LoginPage from '../../app/golf/(auth)/login/page';
 import SignupPage from '../../app/golf/(auth)/signup/page';
 import ResetPage from '../../app/golf/(auth)/reset-password/page';
+import ConfirmEmailPage from '../../app/golf/(auth)/confirm-email/page';
 import DemoPage from '../../app/golf/(auth)/demo/page';
 import WelcomePage from '../../app/golf/(auth)/welcome/page';
 import JoinPage from '../../app/golf/join/page';
@@ -46,6 +48,7 @@ describe('every entrance page draws Clubhouse’s screen', () => {
     ['/golf/login', LoginPage, 'clubhouse sign in'],
     ['/golf/signup', SignupPage, 'clubhouse sign up'],
     ['/golf/reset-password', ResetPage, 'clubhouse reset'],
+    ['/golf/confirm-email', ConfirmEmailPage, 'clubhouse confirm email'],
     ['/golf/demo', DemoPage, 'clubhouse demo'],
     ['/golf/welcome', WelcomePage, 'clubhouse welcome'],
     ['/golf/join', JoinPage, 'clubhouse code'],

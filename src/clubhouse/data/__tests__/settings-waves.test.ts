@@ -18,7 +18,7 @@ vi.mock('@/lib/supabase/server', () => ({
     const builder = (table: string) => {
       reads.push(table);
       const chain: Record<string, unknown> = {};
-      for (const m of ['select', 'eq', 'in', 'order']) chain[m] = () => chain;
+      for (const m of ['select', 'eq', 'in', 'order', 'limit']) chain[m] = () => chain;
       chain.maybeSingle = () => Promise.resolve(answer);
       chain.then = (ok: (v: unknown) => unknown) => Promise.resolve(answer).then(ok);
       return chain;

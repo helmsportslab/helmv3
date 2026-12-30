@@ -70,6 +70,6 @@ describe('30390 pull to refresh · a page’s write in flight (ROS-7)', () => {
     const band = app(false);
     pull();
     expect(band().dataset.state).not.toBe('rest');
-    expect(hapticSpy).toHaveBeenCalledWith('threshold');
+    expect(hapticSpy).toHaveBeenCalledWith('press');
   });
 });

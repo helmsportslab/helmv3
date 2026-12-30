@@ -91,3 +91,30 @@ Hub's figures count (Nick's word). See `components/use-count-up.ts`.
 | `--ch-hub-pane-dx` | 14px | proposed |
 | `--ch-hub-cascade-start` / `step` / `dur` / `max` | 60ms / 40ms / 460ms / 8 | proposed (exception) |
 | `--ch-hub-menu-in` / `out` | 220 / 140ms | proposed |
+
+## 8. The board of score slips (RD-003, option C)
+
+This replaces sections 1 to 3 (the thumb, the panel swap and the in-tab
+cascade) for the page: they have nothing left to move. The numbers are
+`CH_HUB_SLIPS` in `lib/motion.ts`. Only transform, opacity and clip-path move.
+In **fade** every row below is one 180 ms crossfade; in **off** each lands on
+its final frame.
+
+| Motion | Trigger | Full | Notes |
+| -------- | --------- | ------ | ------- |
+| Tiles | First view of the session | On screen from the first frame: nothing is hidden and revealed in steps (AGENTS.md: no first-paint stagger; Nick, 23 Dec 2026) | The greens, meters and papers are in place too |
+| Counts | First view of the session | Run from 0 to the value, starting 150 + 35 x i + 120 ms after mount for tile i (held at six steps), 520ms ease-out | `HubFigure`; never on a revisit or over server HTML |
+| Press | pointer down | scale .97 in 110ms, back in 280ms | Reduce Motion: pressed tint, no scale |
+| Open | Tile pressed | The workspace grows from the tile's own box (clip-path, the tile's radius to the full area), 520ms iOS curve; the tile's face fades over the first 180ms; the scrim fades in over 260ms | Desktop clamps the tile's box into the panel |
+| Rise inside | with the open | Title, line and rows rise 10px from +120ms, 40ms apart, 260ms each, at most eight | |
+| Back | Close, Esc, scrim, Back | Shrinks to the tile over 312ms, its face fading from 156ms; the scrim fades with it | Phone edge swipe slides off instead, no shrink |
+| Back, no tile | tile moved, breakpoint changed | One 180ms fade | |
+| Deep link | `?tab=` | The workspace at once, with a 180ms fade | |
+
+Interruptions: a scroll, a press or new data finishes what is moving. Back
+while it opens reverses the grow over the share of the 312ms that is left. A
+second tile press waits for the settle. Leaving the page cancels everything.
+Focus goes to the title on open and back to the tile on settle.
+
+The arrival and the workspace are Web Animations, not `motion/react`
+components, because they animate over server-drawn tiles and a native dialog.

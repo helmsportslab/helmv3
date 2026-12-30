@@ -7,6 +7,7 @@ import { haptic } from '../lib/haptics';
 import { hapticPrepare } from '../lib/haptic-prepare';
 import { CH_DUR, CH_DUR_MS, CH_EASE_IOS_CSS, chSpringAt } from '../lib/motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
+import { Spinner } from '../ui/Spinner';
 import { chTranslateY } from '../lib/sheet-drag';
 import { useRefresh } from '../lib/use-refresh';
 import { touchClaim } from '../lib/touch-claim';
@@ -20,7 +21,6 @@ const PULL_HOLD = 52;
 export const PULL_MAX = 120;
 /** The spinner shows at least this long, so a refresh that lands at once still reads as one. */
 const PULL_MIN_SPIN_MS = CH_DUR.reveal * 1000;
-const SPOKES = 8;
 const PHONE = CH_PHONE_QUERY;
 
 /** UIScrollView's rubber band: the farther the finger goes, the less the page follows (0.55 of the screen's height). */
@@ -89,7 +89,7 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
     const el = band.current;
     if (!on || !el) return;
     const spin = el.firstElementChild as HTMLElement | null;
-    const spokes = spin ? (Array.from(spin.children) as HTMLElement[]) : [];
+    const ring = spin ? (spin.firstElementChild as HTMLElement | null) : null;
     const s = {
       mode: 'idle' as Mode,
       d: 0,
@@ -99,7 +99,6 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
       triggered: false,
       triggeredAt: 0,
       asked: false,
-      step: -1,
       samples: [] as [number, number][],
       parts: [] as HTMLElement[],
       stop: () => {},
@@ -113,13 +112,8 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
       if (spin) spin.style.translate = `-50% ${(13 - d / 2).toFixed(2)}px`;
       for (const part of s.parts) part.style.translate = d > 0.05 ? `0 ${d.toFixed(2)}px` : '';
       if (s.triggered) return;
-      // The spokes come in clockwise as the sheet comes down, the last of them at the trigger.
-      const step = Math.min(SPOKES, Math.floor((d / PULL_TRIGGER) * SPOKES));
-      if (step === s.step) return;
-      s.step = step;
-      spokes.forEach((spoke, i) => {
-        spoke.style.opacity = i < step ? '0.9' : '0';
-      });
+      // The ring comes up as the sheet comes down, whole at the trigger, where it starts to turn.
+      if (ring) ring.style.opacity = `${Math.min(1, Math.max(0, d / PULL_TRIGGER))}`;
     };
     const rest = () => {
       s.stop();
@@ -131,7 +125,6 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
       s.mode = 'idle';
       s.triggered = false;
       s.asked = false;
-      s.step = -1;
       el.dataset.state = 'rest';
       track();
     };
@@ -215,6 +208,8 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
         return;
       }
       s.mode = 'idle';
+      // I-5: the pull's read has landed.
+      haptic('success');
       home(rest);
     };
     const speed = () => {
@@ -279,11 +274,9 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
       if (!s.triggered && d >= PULL_TRIGGER) {
         s.triggered = true;
         s.triggeredAt = performance.now();
-        spokes.forEach((spoke) => {
-          spoke.style.opacity = '';
-        });
+        if (ring) ring.style.opacity = '1';
         el.dataset.state = 'spin';
-        haptic('threshold');
+        haptic('press');
       }
     };
     const onEnd = () => {
@@ -362,9 +355,7 @@ export function PullToRefresh({ pathname }: { pathname: string }) {
   return (
     <div ref={band} className="ch-ptr" aria-hidden="true" data-state="rest" data-ch-code="CH-1909">
       <span className="ch-ptr__spin">
-        {Array.from({ length: SPOKES }, (_, i) => (
-          <i key={i} />
-        ))}
+        <Spinner tone="current" />
       </span>
     </div>
   );

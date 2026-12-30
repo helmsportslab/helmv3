@@ -1,26 +1,44 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Capacitor } from '@capacitor/core';
 import { initCapacitor, isNativeApp, hideSplashScreen, syncStatusBarToTheme } from '@/lib/utils/capacitor';
 import { createClient } from '@/lib/supabase/client';
 import {
   initPushListeners,
-  flushPendingDeviceToken,
+  setPushOwner,
   PUSH_NAVIGATE_EVENT,
-  PUSH_RECEIVED_EVENT,
   type PushNavigateDetail,
-  type PushReceivedDetail,
 } from '@/lib/utils/push-registration';
-import { fairwayToast } from '@/components/fairway/feedback/ToastStack';
+
+/**
+ * Tells the phone's pushes who is signed in, read from the session itself. A session that can't be read (no signal
+ * while it renews) changes nothing.
+ */
+async function syncPushOwner(): Promise<void> {
+  try {
+    const { data, error } = await createClient().auth.getSession();
+    if (!error) await setPushOwner(data.session?.user.id ?? null);
+  } catch {
+    // Not known just now. The next page or session change asks again.
+  }
+}
 
 export function CapacitorProvider() {
   const router = useRouter();
+  const pathname = usePathname();
+
+  // Signing in, and an idle sign-out, happen on the server, so the session can change with no event in this page.
+  // Every one of them changes the page.
+  useEffect(() => {
+    if (isNativeApp()) void syncPushOwner();
+  }, [pathname]);
 
   /**
-   * Bridge the push listeners (plain module, registered once at boot) to the
-   * Next router and the toast stack, which only exist inside React.
+   * Bridge a tapped notification (plain module, registered once at boot) to
+   * the Next router, which only exists inside React. One that arrives while
+   * the app is open is the phone's to show: its banner is the only notice.
    *
    * Calling preventDefault() tells the emitter a listener handled the event,
    * so it skips its `window.location.href` fallback and we keep the SPA alive
@@ -35,21 +53,9 @@ export function CapacitorProvider() {
       router.push(url);
     };
 
-    const onReceived = (event: Event) => {
-      const { title, body, data } = (event as CustomEvent<PushReceivedDetail>).detail;
-      event.preventDefault();
-      const url = typeof data.url === 'string' ? data.url : null;
-      fairwayToast(title || 'New notification', {
-        description: body || undefined,
-        ...(url ? { action: { label: 'View', onClick: () => router.push(url) } } : {}),
-      });
-    };
-
     window.addEventListener(PUSH_NAVIGATE_EVENT, onNavigate);
-    window.addEventListener(PUSH_RECEIVED_EVENT, onReceived);
     return () => {
       window.removeEventListener(PUSH_NAVIGATE_EVENT, onNavigate);
-      window.removeEventListener(PUSH_RECEIVED_EVENT, onReceived);
     };
   }, [router]);
 
@@ -90,17 +96,14 @@ export function CapacitorProvider() {
       // Wire up push notification listeners WITHOUT prompting the user.
       initPushListeners();
 
-      // APNs hands us the device token once per launch — on a cold start that
-      // happens while the app is still on the login screen, so there is no
-      // session to attach it to and the token sits parked. Finish the handshake
-      // the moment one exists, otherwise the device registers no token at all
-      // for the whole launch and silently receives no push (6 of 7 attempts in
-      // the week to 2026-08-06).
+      // The phone can hand over its push address before anyone has signed in,
+      // and it is parked until someone does (6 of 7 were lost in the week to
+      // 2026-08-06). Every session change, a sign-out from any button included,
+      // is passed on. Read after the event, not inside it: the auth client holds
+      // its lock while it calls this.
       const authClient = createClient();
-      const { data: { subscription: authSub } } = authClient.auth.onAuthStateChange((event, session) => {
-        if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
-          void flushPendingDeviceToken();
-        }
+      const { data: { subscription: authSub } } = authClient.auth.onAuthStateChange(() => {
+        setTimeout(() => void syncPushOwner(), 0);
       });
       const pushAuthUnsubscribe = () => authSub.unsubscribe();
 

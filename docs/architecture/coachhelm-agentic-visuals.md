@@ -10,7 +10,7 @@ The full brief lives with the owner.
 
 Coach chat is Q&A with grounded interactive visuals, and creates goals, focus
 areas, tasks, announcements and recurring practices from chat, each only after
-the coach confirms. Every new visual and write ships behind a flag.
+the coach confirms. No feature flags (Nick, 17 Dec 2026).
 
 ## What exists (read from the code, 2026-10-25)
 

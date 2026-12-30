@@ -1,4 +1,4 @@
-import { TERM_WINDOWS } from '@/lib/golf/semester';
+import { suggestedDates } from '@/lib/golf/term-offer';
 import { shortDate } from '../home/home-line';
 
 /**
@@ -24,20 +24,7 @@ export const TERM_ERROR_CODES = {
 
 const DAY_MS = 86_400_000;
 const dayNumber = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
-const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 const validDay = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) && Number.isFinite(Date.parse(`${iso}T00:00:00Z`));
-
-/** "Fall 2026" to its usual window, or null when the label names no season and year. */
-export function suggestedDates(label: string): Pick<TermValues, 'classesStart' | 'classesEnd' | 'examsEnd'> | null {
-  const m = /\b(spring|summer|fall|autumn|winter)\s+(\d{4})\b/i.exec(label);
-  if (!m) return null;
-  const season = (m[1]!.toLowerCase() === 'autumn' ? 'fall' : m[1]!.toLowerCase()) as keyof typeof TERM_WINDOWS;
-  const year = Number(m[2]);
-  const start = TERM_WINDOWS[season].start(year);
-  const end = TERM_WINDOWS[season].end(year);
-  const classesEnd = dayNumber(end) - 7 >= dayNumber(start) + 27 ? addDays(end, -7) : end;
-  return { classesStart: start, classesEnd, examsEnd: end };
-}
 
 /** Shown as the sheet opens: the term's own dates when one is being edited, else the label's usual window, else empty. */
 export function termDefaults(o: { editing: (TermValues & { id: string }) | null; label: string | null; timeZone: string }): { values: TermValues; suggested: boolean } {

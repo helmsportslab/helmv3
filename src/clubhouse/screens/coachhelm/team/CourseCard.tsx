@@ -8,7 +8,7 @@ import { formatWith } from '../../../lib/dates';
 import { pluralWord } from '../../../lib/plural';
 
 import { Suspense, use, useRef, useState, type ReactNode } from 'react';
-import { courseReads, type ChTeamBoardData, type ChTeamPlayer, type ChTourRow } from '../../../data/coachhelm-team-shape';
+import { boardPlayerWords, courseReads, type ChTeamBoardData, type ChTeamPlayer, type ChTourRow } from '../../../data/coachhelm-team-shape';
 import type { CourseHistory, CourseHistoryRow } from '@/lib/coachhelm/v3/team-board/course-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
 import { weekShares } from '../../../lib/chart';
@@ -265,23 +265,30 @@ function AgainstWaiting() {
 
 function AgainstDrawn({ rows, failed }: { rows: ChTourRow[] | null; failed: ReactNode }) {
   if (!rows) return <>{failed}</>;
+  // Each figure is a plain average of the players' own values, so the card says how many (CH-C45): once for the card, and again on a row
+  // that fewer players reach.
+  const most = Math.max(0, ...rows.map((r) => (r.team == null ? 0 : r.n)));
   return (
-    <div className="shape">
-      {rows.map((row) => {
-        const w = TOUR_WORDS[row.id];
-        return (
-          <div key={row.id}>
-            <span className="sl">{w.label}</span>
-            <span className="sv">{row.team == null ? '—' : w.fmt(row.team)}</span>
-            {row.team != null && (
-              <span className="st">
-                {w.unit}
-                {row.tour != null ? ` · Tour ${w.fmt(row.tour)}` : ''}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
+    <>
+      {most > 0 && <p className="shpn">Each is the {boardPlayerWords(most)}</p>}
+      <div className="shape">
+        {rows.map((row) => {
+          const w = TOUR_WORDS[row.id];
+          return (
+            <div key={row.id}>
+              <span className="sl">{w.label}</span>
+              <span className="sv">{row.team == null ? '—' : w.fmt(row.team)}</span>
+              {row.team != null && (
+                <span className="st">
+                  {w.unit}
+                  {row.tour != null ? ` · Tour ${w.fmt(row.tour)}` : ''}
+                  {row.n < most ? ` · ${boardPlayerWords(row.n)}` : ''}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }

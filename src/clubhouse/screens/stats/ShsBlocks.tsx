@@ -86,8 +86,8 @@ export function Ribbon({
     <div className="ch-shs-rib">
       <div ref={drawRef} className="ch-shs-rib__in">
         {/* The line's stroke doesn't scale with the stretched viewBox, so a dash can't follow pathLength: the first view
-            wipes the drawing in from the left instead (data-ch-draw-wipe, useFirstViewDraw). */}
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" data-ch-draw-wipe={firstView != null ? '' : undefined}>
+            fades the drawing in instead (data-ch-draw-quick, useFirstViewDraw; a ribbon never wipes or grows). */}
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" data-ch-draw-quick={firstView != null ? '' : undefined}>
           {[0, 0.5, 1].map((t) => (
             <line key={t} className="g" x1="0" x2={W} y1={PAD + t * (H - PAD * 2)} y2={PAD + t * (H - PAD * 2)} />
           ))}

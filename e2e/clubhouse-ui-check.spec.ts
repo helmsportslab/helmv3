@@ -24,6 +24,8 @@ test.skip(process.env.CH_QUALITY !== '1', 'Use CH_QUALITY=1 with playwright.club
 
 const KNOWN_FILE = path.join(process.cwd(), 'e2e', 'clubhouse-ui-check', 'known-axe.json');
 const WRITE = process.env.CH_UI_WRITE_KNOWN === '1';
+/** Off in axe by default: a control's spoken name has to hold the words drawn on it, or voice control can't press it. */
+const AXE_RULES = { 'label-content-name-mismatch': { enabled: true } };
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 type Known = Record<string, string[]>;
@@ -75,7 +77,7 @@ for (const screen of UI_CHECK_SCREENS) {
     await page.screenshot({ path: file, fullPage: true, animations: 'disabled' });
     await testInfo.attach(`${screen.id}-${project}.png`, { path: file, contentType: 'image/png' });
 
-    const axe = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+    const axe = await new AxeBuilder({ page }).options({ rules: AXE_RULES }).withTags(AXE_TAGS).analyze();
     // An uncaught error is recorded as `pageerror: <its first words>`, beside the axe rule ids, under the same ratchet.
     const pageErrors = errors.map((e) => `pageerror: ${e.slice(0, 60)}`);
     const found = [...new Set([...axe.violations.map((v) => v.id), ...pageErrors])].sort();

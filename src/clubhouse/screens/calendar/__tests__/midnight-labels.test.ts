@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endLabel, fmtHour, rangeLabel, startLabel, type ChCalEvent } from '../model';
+import { endLabel, fmtHour, rangeLabel, rowTimes, startLabel, type ChCalEvent } from '../model';
 
 /**
  * Calendar tab scout (2026-12-03): an event crossing midnight showed its end as noon ("10:00 – 12:00 PM") in the range,
@@ -51,5 +51,17 @@ describe('an overnight event reads sensibly on both days', () => {
 
   it('an all-day row has no end line', () => {
     expect(endLabel({ allDay: true, start: null, end: null, date: '2026-12-05', span: null })).toBeNull();
+  });
+});
+
+describe('an event with no end time (CAL-C56)', () => {
+  const open = { allDay: false, start: 14, end: 15, noEnd: true as const, date: '2026-11-17', span: null };
+  it('says its start and nothing after it, in every label', () => {
+    expect(rangeLabel(open)).toBe('2:00 PM');
+    expect(rangeLabel(open, '24')).toBe('14:00');
+    expect(endLabel(open)).toBeNull();
+    expect(rowTimes(open)).toEqual({ top: '2:00 PM', end: null, through: false });
+    // The phone's bare start keeps its half when no end follows to say it.
+    expect(rowTimes(open, false)).toEqual({ top: '2:00 PM', end: null, through: false });
   });
 });

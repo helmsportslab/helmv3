@@ -58,8 +58,8 @@ SELECT is((SELECT choice FROM public.golf_message_responses
   'someone who left the group cannot change their old vote');
 
 SELECT is((SELECT count(*)::int FROM pg_policies
-  WHERE schemaname = 'public' AND tablename = 'golf_message_responses'), 4,
-  'still exactly four policies on votes');
+  WHERE schemaname = 'public' AND tablename = 'golf_message_responses' AND permissive = 'PERMISSIVE'), 4,
+  'still exactly four policies that grant on votes (20261223090000 adds one that only refuses)');
 SELECT ok(EXISTS (SELECT 1 FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'golf_message_responses'
     AND policyname = 'golf_message_responses_update'

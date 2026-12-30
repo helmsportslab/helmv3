@@ -8,6 +8,7 @@ import { tableOf } from './from';
 import type { StudioAsk, StudioProps, StudioSize } from './types';
 import type { CardPerson } from '../cards/types';
 import '../../../../styles/coachhelm-ask-studio.css';
+import '../../../../styles/answer-look.css';
 
 /**
  * The studio's registry and its one renderer. A kind maps to exactly one component, drawn in the size it is asked for.

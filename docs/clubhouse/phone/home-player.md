@@ -1,10 +1,10 @@
 # Phone design: Home (player)
 
-Status: approved. The owner's v2 boards are the spec (D-22): desktop `design/handoff/Player - Home.html` (`player-home.jsx`, `player-home.css`), phone `design/handoff/Player - Home - Mobile.html` (`m-player-home.jsx`, `m-player-home.css`). Built 2026-09-30 as `src/clubhouse/screens/home/PlayerHome.tsx` (desktop, the switch, first run, no team) and `PlayerHomePhone.tsx`, from `loadPlayerHome` (`src/clubhouse/data/player-home.ts`). The iPhone pass is open.
+Status: approved. The owner's v2 boards are the spec (D-22): desktop `design/handoff/Player - Home.html` (`player-home.jsx`, `player-home.css`), phone `design/handoff/Player - Home - Mobile.html` (`m-player-home.jsx`, `m-player-home.css`). Built 2026-09-30 as `src/clubhouse/screens/home/PlayerHome.tsx` (both sizes since the tile board, 2026-12-17, #3089; the layout table below is the page before it), from `loadPlayerHome` (`src/clubhouse/data/player-home.ts`). The iPhone pass is open.
 
 ## What it reads
 
-The player's own rounds only (a player is compared against D1, never against teammates, as on Stats). The week is the team's calendar through the loader Coach Home uses (`loadHomeWeek`), without who else is invited. The coach for Message coach is the coach who created the team when they have an account, otherwise a coach of the organisation who has one (the query sets no order, so which one is not fixed).
+The player's own rounds only (a player is compared with Tour, never with D1 or teammates, as on Stats). The week is the team's calendar through the loader Coach Home uses (`loadHomeWeek`), without who else is invited. The coach for Message coach is the coach who created the team when they have an account, otherwise a coach of the organisation who has one (the query sets no order, so which one is not fixed).
 
 ## Layout
 
@@ -18,12 +18,11 @@ The player's own rounds only (a player is compared against D1, never against tea
 | My latest round (1 of 3) | Desktop: the shared `LatestRound` in its player mode (a flag, the course as the title). Phone: the card inline with a pager, Out and In, GIR, putts and strokes gained |
 | Open recap | No single-round recap is rebuilt; the button is My stats, which holds every round |
 | Scoring, Last 5 / 10 / 20 | The scores against par (hatched below it) and the player's own mean, the best round pinned on desktop; four figures (average against the previous window, strokes gained a round, handicap, rounds under par) and a sentence (`scoringNote`) |
-| By part of the game | Off the tee (fairways), Approach (greens), Short game (scrambling), Putting (putts a round): the value over the last ten rounds, strokes gained, a seven-round spark, one line from the same rounds, and a D1 mark where `golf_pga_standards` has one |
+| By part of the game | Off the tee (fairways), Approach (greens), Short game (scrambling), Putting (putts a round): the value over the last ten rounds, strokes gained, a seven-round spark and one line from the same rounds |
 
 ## Differences from the board (Q-69)
 
 - **Post a round**, **Start a round** and **Add classes** wait for round entry and Classes to be rebuilt.
-- **D1 marks**: the benchmark table has greens in regulation only among these four stats, so Approach alone draws the D1 mark; the others show no mark rather than an invented one.
 - **"The best on the team"** in the brief would compare the player with teammates; it's left out.
 - **"Week 7 of 12"** has no source (no season calendar in the data) and isn't shown.
 - **Leg notes** are counts from the same rounds ("101 of 142 fairways in the last 10 rounds") rather than the board's shot-level lines (driver carry, proximity), which need shot data Home doesn't read.

@@ -42,7 +42,7 @@ describe('CH-13853: CoachVisualArtifact · sg_anatomy', () => {
     const putting = screen.getByRole('button', { name: /^Putting/ });
     fireEvent.click(putting);
     window.removeEventListener('ch-ask-fill', onFill);
-    expect(filled).toEqual(['Ask about this: strokes gained putting, −0.3']);
+    expect(filled).toEqual(['Ask about strokes gained putting, −0.3']);
     // A key, not a toggle: nothing is pressed, nothing else dims.
     expect(putting).not.toHaveAttribute('aria-pressed');
     expect(putting.getAttribute('data-ask-ref')).toBe('strokes_gained:va-preview0001:sg_putting');

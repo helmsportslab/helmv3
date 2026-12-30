@@ -1,3 +1,18 @@
+CREATE TABLE IF NOT EXISTS "public"."account_deletion_requests" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "company" "text" NOT NULL,
+    "user_id" "uuid",
+    "email" "text",
+    "requested_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "due_at" timestamp with time zone DEFAULT ("now"() + '30 days'::interval) NOT NULL,
+    "done_at" timestamp with time zone,
+    "answer" "text",
+    CONSTRAINT "account_deletion_requests_company_check" CHECK (("company" = ANY (ARRAY['sentry'::"text", 'datadog'::"text", 'posthog'::"text", 'resend'::"text", 'own_logs'::"text"]))),
+    CONSTRAINT "account_deletion_requests_done_forgets_person" CHECK ((("done_at" IS NULL) OR (("user_id" IS NULL) AND ("email" IS NULL))))
+);
+
+ALTER TABLE "public"."account_deletion_requests" OWNER TO "postgres";
+
 CREATE TABLE IF NOT EXISTS "public"."admin_allowlist" (
     "user_id" "uuid" NOT NULL,
     "email" "text" NOT NULL,

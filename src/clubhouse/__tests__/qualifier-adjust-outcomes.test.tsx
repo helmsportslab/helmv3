@@ -1,6 +1,6 @@
 /**
- * The outcomes the qualifiers catalog names for reopening the squad and adjusting a player (CH-09011 to CH-09014, CH-09506):
- * the failure toast, the "wasn’t told" toast and the confirmation dialog. The wider flows are in
+ * The outcomes the qualifiers catalog names for reopening the squad and adjusting a player (CH-09011 to CH-09015, CH-09506,
+ * CH-09507): the failure toast, the "wasn’t told" toast and the confirmation dialog. The wider flows are in
  * screens/qualifiers/__tests__/selection-adjust.test.tsx.
  */
 import { LazyMotion, domAnimation } from 'motion/react';
@@ -113,5 +113,27 @@ describe('outcomes a coach sees (Bridge contracts for reopenSquad and adjustPlay
     w.setEntryStatus.mockImplementation(async () => ({ success: true, data: { notified: false } }));
     await withdrawIt(w);
     await screen.findByText('Ana Ortiz wasn’t told');
+  });
+  it('CH-09015 selecting starts, and the coach is told an exempt player has no pick', async () => {
+    const w = writes();
+    w.advance.mockImplementation(async () => ({ success: true, data: { exemptNotPlaced: 1 } }));
+    const user = userEvent.setup();
+    draw(data({ selectionState: 'scoring', picks: 1, squad: 2 }), w);
+    await user.click(screen.getByRole('button', { name: 'Start selecting' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Start selecting?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Start selecting' }));
+    await screen.findByText('1 exempt player has no place yet');
+    expect(document.querySelector('[data-ch-code="CH-09015"]')).not.toBeNull();
+    expect(screen.getByText(/Selecting is open/)).toBeTruthy();
+  });
+  it('CH-09507 the reason for a place at the cut is asked in its own dialog, and nothing is saved until the coach says so', async () => {
+    const w = writes();
+    const user = userEvent.setup();
+    draw(data({ tie: { places: 1, chosen: 1 }, candidates: [cand('ana', 'Ana Ortiz', { tiedAtCut: true }), cand('bea', 'Bea Lund', { tiedAtCut: true, onScore: false })] }), w);
+    await user.click(screen.getByRole('button', { name: 'Add a reason for Ana Ortiz' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Why Ana Ortiz' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Reason' }), 'Won the playoff');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(w.chooseTie).not.toHaveBeenCalled();
   });
 });

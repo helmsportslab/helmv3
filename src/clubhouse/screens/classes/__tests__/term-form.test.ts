@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BREAK_ERROR_CODES, breakLine, suggestedDates, TERM_ERROR_CODES, termComplete, termDefaults, validateBreak, validateTerm, type TermValues } from '../term-form';
+import { suggestedDates } from '@/lib/golf/term-offer';
+import { BREAK_ERROR_CODES, breakLine, TERM_ERROR_CODES, termComplete, termDefaults, validateBreak, validateTerm, type TermValues } from '../term-form';
 
 const FALL: TermValues = { label: 'Fall 2026', classesStart: '2026-08-24', classesEnd: '2026-12-11', examsEnd: '2026-12-18', timeZone: 'America/New_York' };
 

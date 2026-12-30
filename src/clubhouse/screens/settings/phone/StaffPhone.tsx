@@ -15,12 +15,17 @@ import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 export function StaffPhone({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
   const invite = useStaffInvite(writes.staff);
-  const { members, requests, requestsFailed } = staff;
+  const { members, membersFailed, requests, requestsFailed } = staff;
   const deciding = staff.approve.pending || staff.decline.pending;
   // Decline sits beside Approve, so it asks first (CH-8511); the action sheet warns as it opens.
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
   return (
     <>
+      {!members && membersFailed && (
+        <Group title="Coaching staff" code="CH-8215" note="The coaching staff didn’t load. Nothing was changed.">
+          <ActionRow data-ctl="CTL-P008-126" label="Try again" onClick={staff.retry} />
+        </Group>
+      )}
       {members && members.length > 0 && (
         <Group title="Coaching staff" note="Everyone with coaching access to this team.">
           {members.map((m) => {

@@ -14,7 +14,8 @@ const access = vi.hoisted(() => ({
   roster: { ok: true } as { ok: boolean; reason?: string },
 }));
 const service = vi.hoisted(() => ({
-  transition: vi.fn(async () => ({ ok: true })),
+  // As the service answers: nobody exempt was left without a pick.
+  transition: vi.fn(async () => ({ ok: true, data: { exempt_not_placed: 0 as number | null } })),
   setPick: vi.fn(async () => ({ ok: true })),
   removePick: vi.fn(async () => ({ ok: true })),
   // Q-116: confirm says whether the players were told.

@@ -1,3 +1,5 @@
+GRANT ALL ON TABLE "public"."account_deletion_requests" TO "service_role";
+
 GRANT USAGE ON SCHEMA "extensions" TO "anon";
 
 GRANT USAGE ON SCHEMA "extensions" TO "authenticated";
@@ -316,7 +318,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
+-- Held migration 20261223233000: new tables name their own access.
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" REVOKE ALL ON TABLES FROM "authenticated";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 

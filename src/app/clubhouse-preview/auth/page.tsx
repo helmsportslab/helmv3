@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { PreviewAuth } from './PreviewAuth';
 import { PreviewGate, type GateScreen } from './PreviewGate';
 
-const GATE_SCREENS: readonly string[] = ['reset', 'join', 'joinconfirm', 'staff', 'pending', 'demo'];
+const GATE_SCREENS: readonly string[] = ['reset', 'confirmemail', 'join', 'joinconfirm', 'staff', 'pending', 'demo'];
 
 /**
  * Dev-only preview of the sign-in page and the welcome, over sample data, with
@@ -20,6 +20,7 @@ const GATE_SCREENS: readonly string[] = ['reset', 'join', 'joinconfirm', 'staff'
  *     reset:   &state=checking | form | expired | sent | saved | live (the whole flow, answering after a beat)
  *              &sim=expired | weak | same | rate | network | saveexpired | hold   &previous=1 (someone else was signed in)
  *              &fail=field | mismatch | banner (state=form with a refusal drawn)
+ *     confirmemail: &state=done | other | expired | checking   &sim=here (signed in on this browser)
  *     join:    &state=empty | partial | full | long (a ten-character code) | problem (too short, refused)
  *     joinconfirm: &state=confirm | joined | already | invalid | another | refused | long (long names)   &sim=already | another | refused | network | hold (what Join answers)
  *     staff:   &state=live (checks the session, then accept or create) | accept | create | problem | weak | wrong | failed | joined | expired | invalid | admin

@@ -207,7 +207,7 @@ SET LOCAL request.jwt.claims TO '{"sub": "00000000-0000-0000-0000-0000000a2b01",
 SELECT is(
   (SELECT count(*)::int FROM public.golf_conversations
     WHERE id IN ('00000000-0000-0000-0000-0000000a2501', '00000000-0000-0000-0000-0000000a2503')),
-  2, 'P1 can read the ids of the team''s groups (the select policy is unchanged, which is why the insert must refuse)');
+  0, 'P1 reads no row of a group they are not in (20261223090600; before it they could, and the insert still had to refuse)');
 SELECT throws_ok(
   $$INSERT INTO public.golf_conversation_participants (conversation_id, user_id)
     VALUES ('00000000-0000-0000-0000-0000000a2501', '00000000-0000-0000-0000-0000000a2b01')$$,

@@ -2,6 +2,7 @@
 
 import { ArrowUp } from 'lucide-react';
 import { useCallback, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useFlipRows } from '../lib/use-flip-rows';
 import { useRovingRows } from '../lib/roving';
 import { Icon } from './Icon';
 import { ListPresence, PresenceRow } from './ListPresence';
@@ -90,6 +91,8 @@ export function DataTable<T, K extends string = string>({
     [rootRef],
   );
   useRovingRows(root, primary, true, { letters: true });
+  // A sort glides the rows to their new places (RD-011), from where they stood when the header was chosen.
+  const capture = useFlipRows(root, sort ?? '');
   return (
     <div ref={setRoot} role="table" aria-label={label} className={join('ch-dt', classNames.table)}>
       <div role="row" className={join('ch-dt__head', classNames.head)}>
@@ -107,7 +110,7 @@ export function DataTable<T, K extends string = string>({
           const key = c.sortKey;
           return (
             <span key={c.id} role="columnheader" className={cls} aria-sort={on ? dir : 'none'}>
-              <button data-ctl="CTL-P003-053" type="button" className={join('ch-dt__sort', classNames.sort, on && 'is-on')} aria-label={c.headerLabel} onClick={() => onSort(key)}>
+              <button data-ctl="CTL-P003-053" type="button" className={join('ch-dt__sort', classNames.sort, on && 'is-on')} aria-label={c.headerLabel} onClick={() => { capture(); onSort(key); }}>
                 {c.header}
                 {/* The arrow’s room is kept on every sortable header, so a right-aligned label doesn’t move when it is chosen. */}
                 {/* One arrow that turns over for descending (styles/controls.css), instead of a glyph swapped in place. */}
@@ -129,6 +132,7 @@ export function DataTable<T, K extends string = string>({
             as="div"
             key={key}
             role="row"
+            data-flip={key}
             aria-current={isSel ? 'true' : undefined}
             {...own}
             className={join('ch-dt__row', classNames.row?.(row), own.className)}

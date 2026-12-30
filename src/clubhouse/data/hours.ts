@@ -1,13 +1,14 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { loadCalendar } from './calendar';
+import { loadCalendar, zoned } from './calendar';
 import { loadAttendanceCounts } from './attendance-counts';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
-import { addDays, type ChCalPerson } from '../screens/calendar/model';
-import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark } from '../screens/calendar/hours/model';
-import type { ChHoursSettings } from '../screens/calendar/hours/rules';
+import { addDays } from '../screens/calendar/model';
+import { classYearLabel, fullName } from './season';
+import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark, type ChHoursPerson } from '../screens/calendar/hours/model';
+import { seasonDecides, suggestSeasons, type ChHoursSettings } from '../screens/calendar/hours/rules';
 import { loadHoursSettings, type ChHoursSettingsFrom } from './hours-settings';
 import { adjustmentFromRow, hoursTables, isHoursStoreMissing, type HoursAdjustmentRow } from '@/lib/golf/practice-hours';
 
@@ -42,6 +43,8 @@ export interface ChHoursData {
   teamName: string | null;
   timezone: string;
   today: string;
+  /** The team's clock now, as a decimal hour, to tell hours done from hours planned (CAL-C54). */
+  nowHour: number;
   /** The team's week shown, seven dates from the day it starts. */
   days: string[];
   settings: ChHoursSettings;
@@ -56,8 +59,11 @@ export interface ChHoursData {
    * saved, so a save never overwrites the stored seasons and custom limits with the defaults (CH-6285).
    */
   settingsError: boolean;
+  /** Season dates to offer a coach whose team has none, from its tournaments (CAL-C53); null when there is nothing to offer. */
+  seasonIdea: ReturnType<typeof suggestSeasons>;
   events: ChHoursEventIn[];
-  people: ChCalPerson[];
+  /** The active roster, plus anyone off it now who attendance has at one of the week's events (CAL-C22). */
+  people: ChHoursPerson[];
   marks: Record<string, Record<string, ChHoursMark>>;
   adjustments: Record<string, ChHoursAdjustment>;
   eventsError: boolean;
@@ -75,6 +81,62 @@ function markOf(row: { attendance_status: string | null; checked_in: boolean | n
 }
 
 export { loadHoursSettings, type ChHoursSettingsRead } from './hours-settings';
+
+type FormerRow = { id: string; first_name: string | null; last_name: string | null; graduation_year: number | null; is_test: boolean | null };
+
+/**
+ * The people a week's attendance has who aren't on the active roster now (CAL-C22): without them a past week drops their
+ * hours the day they leave. The roster keeps no leave date, so a mark is the only proof they were there. Someone whose
+ * name this coach can't read any more is still a row, "Former player", so the week's hours are never quietly short.
+ */
+async function loadFormer(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, ids: string[], timezone: string): Promise<{ people: ChHoursPerson[]; error: { message: string } | null }> {
+  if (!ids.length) return { people: [], error: null };
+  const [players, members] = await Promise.all([
+    sb.from('golf_players').select('id, first_name, last_name, graduation_year, is_test').in('id', ids),
+    sb.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'inactive').in('player_id', ids),
+  ]);
+  const error = players.error ?? members.error;
+  if (error) return { people: [], error };
+  const byId = new Map(((players.data ?? []) as FormerRow[]).map((p) => [p.id, p]));
+  const inactive = new Set((members.data ?? []).map((m) => m.player_id));
+  const people = ids
+    .filter((id) => !byId.get(id)?.is_test)
+    .map((id): ChHoursPerson => {
+      const p = byId.get(id);
+      return { id, name: p ? fullName(p) : 'Former player', year: p ? classYearLabel(p.graduation_year, undefined, timezone) : null, former: inactive.has(id) ? 'inactive' : 'left' };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { people, error: null };
+}
+
+/**
+ * The tournaments of the season a week falls in (1 August to 31 July), as season dates to offer. Only a suggestion, so a
+ * failed read offers none and the coach writes their own.
+ */
+async function loadSeasonIdea(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, day: string, timezone: string, weekStartsOn: number): Promise<ReturnType<typeof suggestSeasons>> {
+  const year = Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) >= 8 ? 0 : 1);
+  const res = await fetchAllRowsResult<{ start_time: string; end_time: string | null; all_day: boolean | null }>((from, to) =>
+    sb
+      .from('golf_events')
+      .select('start_time, end_time, all_day')
+      .eq('team_id', teamId)
+      .eq('event_type', 'tournament')
+      .neq('status', 'cancelled')
+      .gte('start_time', `${year}-08-01`)
+      .lt('start_time', `${year + 1}-08-01`)
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  if (res.error) {
+    chLogServer('hours', 'season', res.error, 'calendar');
+    return null;
+  }
+  const dayOf = (iso: string, allDay: boolean | null) => (allDay ? iso.slice(0, 10) : zoned(iso, timezone).date);
+  return suggestSeasons(
+    (res.data ?? []).map((e) => ({ from: dayOf(e.start_time, e.all_day), to: dayOf(e.end_time ?? e.start_time, e.all_day) })),
+    weekStartsOn,
+  );
+}
 
 export async function loadHours(input: {
   role: 'coach' | 'player';
@@ -106,7 +168,7 @@ export async function loadHours(input: {
   const shown = cal.events.filter((e) => window.has(e.date) && e.type !== 'class' && e.type !== 'busy');
   const ids = [...new Set(shown.map((e) => e.id))];
 
-  const [marksRes, counts, adjRes] = await Promise.all([
+  const [marksRes, counts, adjRes, seasonIdea] = await Promise.all([
     ids.length
       ? readByEvents<MarkRow>(ids, (chunk, from, to) =>
           sb.from('golf_event_attendance').select('event_id, player_id, attendance_status, checked_in, checked_in_at').in('event_id', chunk).order('id', { ascending: true }).range(from, to),
@@ -118,6 +180,7 @@ export async function loadHours(input: {
           db.from('golf_hours_adjustments').select('event_id, counted, hours, note').eq('team_id', input.teamId).in('event_id', chunk).order('event_id', { ascending: true }).range(from, to),
         )
       : Promise.resolve({ data: [] as HoursAdjustmentRow[], error: null }),
+    input.role === 'coach' && !storeMissing && !settingsError && seasonDecides(settings) ? loadSeasonIdea(sb, input.teamId, days[0]!, cal.timezone, settings.weekStartsOn) : null,
   ]);
 
   let partial = false;
@@ -132,6 +195,18 @@ export async function loadHours(input: {
       if (input.role === 'player' && r.player_id !== input.viewerPlayerId) continue;
       (marks[r.event_id] ??= {})[r.player_id] = m;
     }
+  }
+  // Marked there and off the roster now: a coach's page only, and never on a guess when the roster itself didn't load.
+  const listed = new Set(cal.people.map((p) => p.id));
+  const weekIds = new Set(shown.filter((e) => days.includes(e.date)).map((e) => e.id));
+  const gone =
+    input.role === 'coach' && !cal.membersError
+      ? [...new Set(Object.entries(marks).flatMap(([eventId, by]) => (weekIds.has(eventId) ? Object.keys(by).filter((id) => by[id] !== 'no_show' && !listed.has(id)) : [])))]
+      : [];
+  const former = await loadFormer(sb, input.teamId, gone, cal.timezone);
+  if (former.error) {
+    chLogServer('hours', 'former', former.error, 'calendar');
+    partial = true;
   }
   if (counts?.kind === 'error') chLogServer('hours', 'counts', counts.error, 'calendar');
 
@@ -158,7 +233,8 @@ export async function loadHours(input: {
     title: e.title,
     date: e.date,
     start: e.start,
-    end: e.end,
+    // No stored end: the calendar draws an hour, and that hour is no one's practice time.
+    end: e.noEnd ? null : e.end,
     allDay: e.allDay,
     location: e.location,
     people: e.people,
@@ -174,14 +250,16 @@ export async function loadHours(input: {
     teamName: cal.teamName,
     timezone: cal.timezone,
     today: cal.today,
+    nowHour: cal.nowHour,
     days,
     settings,
     untimedHours,
     settingsFrom,
     storeMissing,
     settingsError,
+    seasonIdea,
     events,
-    people: cal.people,
+    people: [...cal.people, ...former.people],
     marks,
     adjustments,
     eventsError: cal.eventsError,

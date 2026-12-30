@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -99,7 +99,7 @@ describe('the one-at-a-time bell sheet', () => {
     expect(api.markRead).not.toHaveBeenCalled();
     await u.click(within(s).getByRole('button', { name: 'All' }));
     await within(s).findByRole('heading', { name: 'Kept until tomorrow' });
-    expect(within(s).getByRole('button', { name: /^2 unread\./ })).toBeTruthy();
+    expect(within(s).getByRole('button', { name: /2 ?unread.*Go through 2/ })).toBeTruthy();
   });
 
   it('More opens the full view as a dialog, and Close returns to More', async () => {
@@ -128,5 +128,51 @@ describe('the one-at-a-time bell sheet', () => {
     await within(s).findByRole('heading', { name: 'All clear' });
     expect(within(s).getByText('3 marked read')).toBeTruthy();
     expect(within(s).getByRole('button', { name: 'Back to the list' })).toBeTruthy();
+  });
+});
+
+describe('a drag that catches it on the way home (ALL-C18)', () => {
+  /** What the eye sees: jsdom runs no transition, so the computed matrix is given. */
+  const standsAt = (el: Element, x: number, y: number) => {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) =>
+      node === el ? ({ transform: `matrix(1, 0, 0, 1, ${x}, ${y})`, translate: 'none' } as CSSStyleDeclaration) : real(node, pseudo),
+    );
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('takes the card from where it is, not from its place', async () => {
+    const u = userEvent.setup();
+    openBell();
+    await u.click(screen.getByRole('button', { name: /Notifications, 3 unread/ }));
+    await within(sheet()).findByRole('heading', { name: 'Jonah’s approach play has slipped' });
+    const card = document.querySelector<HTMLElement>('.ch-bf-card:not([data-hidden])')!;
+    standsAt(card, 80, 0);
+    fireEvent.pointerDown(card, { pointerId: 1, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 107, clientY: 300 });
+    expect(card.style.transform).toContain('translateX(87px)');
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 300 });
+    expect(card.style.transform).toContain('translateX(40px)');
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    expect(card.style.transform).toBe('');
+  });
+
+  it('takes the full view from where it is', async () => {
+    const u = userEvent.setup();
+    openBell();
+    await u.click(screen.getByRole('button', { name: /Notifications, 3 unread/ }));
+    await within(sheet()).findByRole('heading', { name: 'Jonah’s approach play has slipped' });
+    await u.click(within(sheet()).getByRole('button', { name: /^More/ }));
+    const view = await waitFor(() => {
+      const open = document.querySelector<HTMLElement>('.ch-bf-x[data-phase="open"] .ch-bf-x__panel');
+      expect(open).not.toBeNull();
+      return open!;
+    });
+    standsAt(view, 0, 80);
+    fireEvent.pointerDown(view, { pointerId: 1, clientX: 100, clientY: 300 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 100, clientY: 308 });
+    expect(view.style.transform).toContain('translateY(88px)');
+    fireEvent.pointerCancel(window, { pointerId: 1 });
+    expect(view.style.transform).toBe('');
   });
 });

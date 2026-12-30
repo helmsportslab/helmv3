@@ -7,24 +7,24 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: 
 vi.mock('@/app/golf/actions/coachhelm-plan-format', () => ({ readPlanFormat: vi.fn(), setPlanFormat: vi.fn(), undoPlanFormat: vi.fn() }));
 vi.mock('@/app/golf/actions/documents', () => ({ createGolfDocument: vi.fn(), deleteGolfDocument: vi.fn(), uploadGolfDocument: vi.fn() }));
 
+import { PlanFormatSkeleton } from '../../screens/practice/PracticeSkeletons';
 import { PreviewPracticeFormat } from '../PreviewPracticeOther';
 
 afterEach(cleanup);
 
 /**
- * G15 (12 Nov): practice-format?state=empty matched the default. The real page always opens on the upload card (the
- * route passes no view), so that much is by design; what the empty state got wrong was the figure: "From the 6 plans
- * you've published" for a team that has published none. Empty is now a team with no plans published.
+ * PRAC-C28: a fixed "It learns as you go" card named three things nobody could see or change, for every team alike. It is
+ * gone from the page and from what stands in for it while it loads (G15's count of published plans went with it).
  */
-describe('Plan format preview, empty', () => {
-  it('says the plans you publish, with no count, for a team with none', () => {
-    const c = render(<PreviewPracticeFormat state="empty" />).container;
-    expect(c.textContent).toContain('From the plans you publish.');
-    expect(c.textContent).not.toMatch(/\d+ plans you’ve published/);
+describe('Plan format', () => {
+  it.each(['empty', undefined])('is the format card alone (%s)', (state) => {
+    const c = render(<PreviewPracticeFormat state={state} />).container;
+    expect(c.textContent).not.toMatch(/learns as you go|plans you’ve published|plans you publish/);
+    expect(c.querySelectorAll('.ch-cpv-fmt__cols > .art')).toHaveLength(1);
+    expect(c.textContent).toContain('Current format');
   });
 
-  it('the default keeps the six published plans', () => {
-    const c = render(<PreviewPracticeFormat />).container;
-    expect(c.textContent).toContain('From the 6 plans you’ve published.');
+  it('loads as the one card it becomes', () => {
+    expect(render(<PlanFormatSkeleton />).container.querySelectorAll('.ch-cpv-fmt__cols > .art')).toHaveLength(1);
   });
 });

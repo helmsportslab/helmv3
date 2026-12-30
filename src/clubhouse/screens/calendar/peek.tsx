@@ -22,6 +22,10 @@ import { eventIcsHref, offersAddToCalendar, openInCalendar, useLiveFeed } from '
  */
 const OFF_SITE = new Set(['qualifier', 'tournament', 'travel']);
 
+/** The way there in Maps, for an event off campus: "Practice green" is not a place a maps app can find. */
+export const directionsHref = (type: ChCalEvent['type'], place: string | null | undefined): string | null =>
+  place && OFF_SITE.has(type) ? `https://maps.apple.com/?q=${encodeURIComponent(place)}` : null;
+
 /**
  * The players a coach can nudge on an event: those still to reply on an event that asks for replies (one that doesn't has
  * no one to nudge, owner 2026-10-08), and only those still on the team: a player who has left reads "Former member" and
@@ -50,12 +54,13 @@ export function nudgeLink(e: ChCalEvent, waiting: string[], people: Map<string, 
 /** `addToCalendar`: offer NA-6's Add to Calendar (offersAddToCalendar decides; it needs the person's live-feed reading). */
 export function eventPeekActions(e: ChCalEvent, coach: boolean, people: Map<string, ChCalPerson>, onOpen: () => void, onAdjust?: () => void, addToCalendar = false): PeekAction[] {
   const nudge = coach ? nudgeLink(e, nudgeTargets(e, people), people) : null;
+  const way = directionsHref(e.type, e.location);
   return [
     { label: 'Open', icon: CalendarDays, onSelect: onOpen },
     // P-4 4.7.6: resize and fine moves on touch, where grips are no finger targets.
     ...(onAdjust && draggable(e, coach) === 'timed' && !e.span ? [{ label: 'Adjust time', icon: Clock, onSelect: onAdjust }] : []),
     ...(nudge ? [{ label: nudge.label, icon: MessageSquare, href: nudge.href }] : []),
-    ...(e.location && OFF_SITE.has(e.type) ? [{ label: 'Directions', icon: Navigation, href: `https://maps.apple.com/?q=${encodeURIComponent(e.location)}` }] : []),
+    ...(way ? [{ label: 'Directions', icon: Navigation, href: way }] : []),
     // NA-6: iOS's own event preview, with Add (a full navigation to the event's calendar file, not a page).
     ...(addToCalendar ? [{ label: 'Add to Calendar', icon: CalendarPlus, onSelect: () => openInCalendar(eventIcsHref(e.id)) }] : []),
   ];

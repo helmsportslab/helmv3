@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * GAP-S-10, the plan folder: a part of a practice plan's page that crashes while drawing fails on its own (CH-13204),
  * with its notice and Try again, and the rest of the page stays. The coach's page: the bar (status, Seen by, the live
- * run) and the sheet. The player's page: Your stops and Your sheet, each under the head, the switch and Documents.
+ * run) and the sheet. The player's page: Your stops and Your sheet, each under the head and the switch.
  */
 const crash = vi.hoisted(() => ({ sheet: false, bar: false, view: null as string | null }));
 
@@ -103,7 +103,7 @@ const DATA = {
   focus: '',
   group: null,
   stops: [{ time: '2:00', place: 'Range', line: 'Warm-up', startsAt: null, endsAt: null, now: false, next: false }],
-  documents: { label: 'Thursday practice.pdf', href: '/golf/dashboard/team?tab=documents' },
+  documents: { label: 'Thursday practice.pdf', href: '/golf/dashboard/team-hub?tab=docs' },
   planHref: null,
 };
 function Broken(): ReactElement {
@@ -111,13 +111,12 @@ function Broken(): ReactElement {
 }
 
 describe('the player’s plan page fails a view at a time (GAP-S-10)', () => {
-  it('keeps the head, the switch and Documents when Your sheet crashes', async () => {
+  it('keeps the head and the switch when Your sheet crashes', async () => {
     const { container } = render(<PlayerPractice data={DATA as never} everyone={<Broken />} />);
-    expect(screen.getByText('Range')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Range' })).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('radio', { name: 'Your sheet' }));
     expect(notice(container)!.textContent).toContain('Your sheet couldn’t be shown');
     expect(screen.getByText('Thursday practice')).toBeTruthy();
-    expect(screen.getByText('In Documents')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Your practice' })).toBeTruthy();
   });
 });

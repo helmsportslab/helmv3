@@ -14,7 +14,7 @@ vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => 
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_n: string, _m: unknown, fn: unknown) => fn }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-import { getUnifiedNotifications } from '../unified-notifications';
+import { getUnifiedNotifications, markNotificationRead } from '../unified-notifications';
 
 const GUILFORD = '11111111-1111-4111-8111-111111111111';
 const DEMO = '22222222-2222-4222-8222-222222222222';
@@ -162,5 +162,44 @@ describe('Team Hub keeps only this team’s updates', () => {
       GUILFORD,
     );
     expect(kept.map((i) => i.id)).toEqual(['mine', 'dm', 'older']);
+  });
+});
+
+describe('a chat’s messages are one line in the bell (messages-67)', () => {
+  const link = `/golf/dashboard/messages?conversation=${DEMO_CONV}`;
+  const row = (id: string, m: number, over: Record<string, unknown> = {}) => ({
+    id, user_id: 'coach-user', notification_type: 'message', title: 'Message from Cole Bennett', message: `words ${id}`, action_url: link, created_at: minutesAgo(m), read_at: null, event_id: null, ...over,
+  });
+  const chat = () => {
+    const rows = [
+      row('late', 1),
+      row('drawn', 5),
+      row('early', 9),
+      row('other', 12, { action_url: `/golf/dashboard/messages?conversation=${DM_CONV}` }),
+      row('theirs', 9, { user_id: 'someone-else' }),
+    ];
+    fake = createFakeSupabase({
+      user: { id: 'coach-user' },
+      tables: {
+        golf_calendar_notifications: rows,
+        notifications: [],
+        golf_conversations: [{ id: DEMO_CONV, title: null, is_team_chat: true, team_id: DEMO, team: { id: DEMO, name: 'Demo University Golf' } }],
+        golf_teams: [{ id: DEMO, name: 'Demo University Golf' }],
+      },
+    });
+    return rows;
+  };
+
+  it('names the chat and says how many', async () => {
+    chat();
+    const r = await getUnifiedNotifications({ limit: 30 });
+    expect(r.data!.items.map((i) => i.title)).toEqual(['Team chat, 3 new', 'Message from Cole Bennett']);
+  });
+
+  it('marking the line read reads its earlier rows, and nothing newer, in another chat or of another person', async () => {
+    const rows = chat();
+    expect(await markNotificationRead('drawn', 'golf_calendar_notifications')).toMatchObject({ success: true });
+    const unread = rows.filter((n) => !n.read_at).map((n) => n.id);
+    expect(unread).toEqual(['late', 'other', 'theirs']);
   });
 });

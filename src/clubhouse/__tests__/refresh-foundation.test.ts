@@ -21,14 +21,14 @@ const scopedRules = (f: string) => {
 };
 
 describe('the refreshed shell', () => {
-  it('sticky controls are clear over the lit page, and take its paper and linen once the page scrolls under them', () => {
+  it('sticky controls are clear over the lit page, and take the light at its head once the page scrolls under them', () => {
     // Nick, 15 Nov 2026 (audit WHITE-00): the ivory light is back on the page, so a sticky bar painted one flat colour
-    // would cut a band across it. At rest the bar shows the page; scrolled, it carries the paper over the linen.
+    // would cut a band across it. At rest the bar shows the page; scrolled, it carries the light at the page's head (RD-011).
     const rules = scopedRules('shell.css').filter((r) => /:is\(\[data-ch-sticky-controls\], \.ch-stickybar\)/.test(r.selector));
     const rest = rules.find((r) => !r.selector.includes('[data-scrolled]'));
     const scrolled = rules.find((r) => r.selector.includes(':has(.ch-topbar[data-scrolled])'));
     expect(rest?.props.background).toBe('transparent');
-    expect(scrolled?.props.background).toBe('var(--ch-light-paper), var(--ch-workspace)');
+    expect(scrolled?.props.background).toBe('var(--ch-page-top)');
     for (const r of rules) expect(r.props.background ?? '').not.toBe('var(--ch-grouped-bg)');
   });
 
@@ -36,7 +36,7 @@ describe('the refreshed shell', () => {
     // The flag is retired, so the flat green lives in tokens.css (styles/__tests__/depth.test.ts pins its value) and
     // the scoped override that used to flatten a radial token is gone.
     expect(scopedRules('ui.css').filter((r) => r.props['--ch-feature-bg'])).toEqual([]);
-    expect(css('tokens.css')).toMatch(/--ch-feature-bg: var\(--ch-green-800\);/);
+    expect(css('tokens.css')).toMatch(/--ch-feature-bg: #0f4a2f;/);
     expect(css('tokens.css')).not.toMatch(/--ch-feature-bg:[^;]*gradient/);
   });
 });

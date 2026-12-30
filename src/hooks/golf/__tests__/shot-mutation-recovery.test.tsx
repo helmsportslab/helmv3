@@ -5,6 +5,7 @@ import type { RoundHole, ShotRecord } from '@/lib/types/golf';
 import type { ShotAction, ShotTrackingState } from '../use-shot-state-machine';
 import { useEditShotModal } from '../use-edit-shot-modal';
 import { useUndoManager } from '../use-undo-manager';
+import { endsWithErrantStrokePair } from '../use-penalty-handler';
 
 const actionMocks = vi.hoisted(() => ({
   deleteShot: vi.fn(),
@@ -600,12 +601,13 @@ describe('the kind of shot is saved with a changed start', () => {
   ];
 
   /** Opens `shotNumber` in the edit sheet with `change` typed in, saves it, and returns what was sent and kept. */
-  async function save(shotNumber: number, change: Record<string, unknown>, shotHistory = hole()) {
+  async function save(shotNumber: number, change: Record<string, unknown>, shotHistory = hole(), insertingShot = false) {
     actionMocks.updateShot.mockReset();
     actionMocks.updateShot.mockResolvedValue({ success: true, data: undefined });
-    const shot = shotHistory[shotNumber - 1]!;
+    const shot = insertingShot ? { ...shotHistory[shotNumber - 1]!, id: undefined, missDirection: undefined } : shotHistory[shotNumber - 1]!;
     const state = {
       shotHistory,
+      insertingShot,
       editingShot: shot,
       editFormData: {
         clubType: shot.clubType, lieBefore: shot.lieBefore, result: shot.result,
@@ -659,6 +661,73 @@ describe('the kind of shot is saved with a changed start', () => {
 
     expect(sent[SHOT_ID]).toMatchObject({ shot_type: 'tee', distance_to_hole_before: 390 });
     expect(kept.filter((s) => s.shotType === 'penalty')).toHaveLength(1);
+  });
+
+  describe('Undo keeps a shot the player entered when the edit sheet makes it look like the Penalty tap wrote it', () => {
+    const entered = (shot: Partial<ShotRecord>): ShotRecord => ({ ...makeShot(), id: undefined, shotType: 'approach', clubType: 'non_driver', ...shot });
+    const penalty = (type: 'water' | 'ob', at: Partial<ShotRecord>): ShotRecord =>
+      entered({ shotType: 'penalty', result: 'penalty', shotDistance: 0, isPenalty: true, penaltyType: type, ...at });
+
+    it('after the shot behind a water penalty is moved to the rough', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'other', distanceToHoleAfter: 180, shotDistance: 220 }),
+        penalty('water', { shotNumber: 2, lieBefore: 'other', distanceToHoleBefore: 180, distanceToHoleAfter: 180 }),
+        entered({ shotNumber: 3, lieBefore: 'other', distanceToHoleBefore: 180, result: 'fairway', distanceToHoleAfter: 60, shotDistance: 120 }),
+      ];
+      const { kept } = await save(3, { lieBefore: 'rough' }, rows);
+      expect(kept[1]).toMatchObject({ lieBefore: 'rough', strokeAdded: false });
+      expect(endsWithErrantStrokePair(kept.slice(0, 2))).toBe(false);
+    });
+
+    it('after the shot before an out-of-bounds penalty is changed to one that went nowhere', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'other', distanceToHoleAfter: 180, shotDistance: 220 }),
+        penalty('ob', { shotNumber: 2, lieBefore: 'tee', distanceToHoleBefore: 400, distanceToHoleAfter: 400 }),
+      ];
+      const { kept } = await save(1, { distanceToHoleAfter: '400' }, rows);
+      expect(kept[0]).toMatchObject({ result: 'other', shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+    });
+
+    it('after a forgotten shot is put in before it, and still lifts a pair the tap wrote', async () => {
+      const tee = entered({ shotNumber: 1, shotType: 'tee', result: 'fairway', distanceToHoleAfter: 200, shotDistance: 200 });
+      const forgotten = { result: 'fairway', distanceToHoleAfter: '180' };
+      const own = [
+        tee,
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 200, result: 'other', distanceToHoleAfter: 180, shotDistance: 20 }),
+        penalty('ob', { shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 200, distanceToHoleAfter: 200 }),
+      ];
+      const { kept } = await save(2, forgotten, own, true);
+      expect(kept[2]).toMatchObject({ distanceToHoleBefore: 180, distanceToHoleAfter: 180, shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+
+      const tapped = [
+        tee,
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 200, result: 'fairway', distanceToHoleAfter: 150, shotDistance: 50 }),
+        entered({ shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'other', distanceToHoleAfter: 150, shotDistance: 0 }),
+        penalty('ob', { shotNumber: 4, lieBefore: 'fairway', distanceToHoleBefore: 150, distanceToHoleAfter: 150 }),
+        entered({ shotNumber: 5, lieBefore: 'fairway', distanceToHoleBefore: 150, result: 'green', distanceToHoleAfter: 5, shotDistance: 145 }),
+      ];
+      const { kept: after } = await save(2, forgotten, tapped, true);
+      expect(after).toHaveLength(6);
+      expect(endsWithErrantStrokePair(after.slice(0, 5))).toBe(true);
+    });
+
+    it('after an earlier shot is deleted and the ones behind it move', async () => {
+      const rows = [
+        entered({ shotNumber: 1, shotType: 'tee', result: 'fairway', distanceToHoleAfter: 180, shotDistance: 220 }),
+        entered({ shotNumber: 2, lieBefore: 'fairway', distanceToHoleBefore: 180, result: 'fairway', distanceToHoleAfter: 160, shotDistance: 20 }),
+        entered({ shotNumber: 3, lieBefore: 'fairway', distanceToHoleBefore: 160, result: 'other', distanceToHoleAfter: 180, shotDistance: 0 }),
+        penalty('ob', { shotNumber: 4, lieBefore: 'fairway', distanceToHoleBefore: 160, distanceToHoleAfter: 160 }),
+      ];
+      const dispatch = vi.fn<React.Dispatch<ShotAction>>();
+      const { result } = renderHook(() => useDeleteHandlers({ shotHistory: rows, editingShot: rows[1] } as unknown as ShotTrackingState, dispatch));
+      await act(async () => { await result.current.deleteFromEditor(); });
+      const done = dispatch.mock.calls.map(([a]) => a).find((a) => a.type === 'DELETE_COMPLETE');
+      const kept = (done as { payload: { newHistory: ShotRecord[] } }).payload.newHistory;
+      expect(kept[1]).toMatchObject({ distanceToHoleBefore: 180, distanceToHoleAfter: 180, shotDistance: 0 });
+      expect(endsWithErrantStrokePair(kept)).toBe(false);
+    });
   });
 });
 

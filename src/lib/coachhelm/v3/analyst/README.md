@@ -63,7 +63,7 @@ percentages. A value is `null`, with `withheld` saying what it needs, under the 
 | `fairways_hit` | fairways hit of fairways | round cache, as `rate` (`stats-common.ts`) | 2 rounds | Wilson | none |
 | `greens_in_regulation` | greens hit of greens | round cache, as `rate` | 2 rounds | Wilson | `gir_pct` |
 | `approach_proximity_50_125`, `_125_175`, `_175_plus` | mean finish in feet over every approach from the band, misses in, lay-ups out | `aggregateApproachBuckets` (`src/lib/golf/leak-map-buckets.ts`) | 10 approaches | the aggregator's own t range | `approach_proximity_*` |
-| `approach_green_hit_50_125`, `_125_175`, `_175_plus` | share of those approaches finishing on the green | the same call's `green_hit_pct` | 10 approaches | Wilson | men: 80 / 65 / 50, approximate (`greenHitAnchor`); women: none |
+| `approach_green_hit_50_125`, `_125_175`, `_175_plus` | share of those approaches finishing on the green | the same call's `green_hit_pct` | 10 approaches | Wilson | none (no Tour publishes one by band) |
 | `scrambling` | missed greens saved for par or better | round cache, as `rate` | 10 chances | Wilson | none |
 | `sand_saves` | the same from a greenside bunker | round cache, as `rate` | 10 chances | Wilson | `scrambling_pct_sand` |
 | `putts_per_round` | putts per round over rounds with putts recorded | round cache, as `cachedPutts` | 1 round | t | none |
@@ -134,8 +134,8 @@ From `golf_pga_standards` for the team's own tour (LPGA rows for a women's team;
 never the other tour's). `provenance` is `measured`, `approximate` or `by_definition`:
 
 - `approximate`: `big_number_rate`, `penalty_rate_per_round`, `practice_tournament_delta`, `opening_hole_delta` (the
-  seed rows' own source notes call them estimates) and the approach green-hit anchors (never cross-checked; none for
-  women).
+  seed rows' own source notes call them estimates).
+- Approach green-hit rates have no Tour figure for either tour: none is published by distance.
 - `by_definition`: measured strokes gained, whose Tour figure is zero.
 
 ## Part 2: notability

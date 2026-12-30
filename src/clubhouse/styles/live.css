@@ -27,7 +27,7 @@
 /* ---- A card of lanes (Home, the live view's groups) ---- */
 .ch-lv-card {
   background: var(--ch-bg-surface);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-elevation-card);
   overflow: hidden;
 }
@@ -559,8 +559,8 @@ section.ch-lv-card {
   padding: 0 var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
   cursor: pointer;
@@ -616,7 +616,7 @@ section.ch-lv-card {
   padding: var(--ch-space-4);
   overflow: auto;
   overscroll-behavior: contain;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
   box-shadow: var(--ch-elevation-card);
 }
@@ -990,7 +990,7 @@ section.ch-lv-card {
   min-height: 44px;
   padding: 0 var(--ch-space-3);
   border: 0;
-  border-radius: var(--ch-radius-md);
+  border-radius: var(--ch-radius-full);
   background: var(--ch-bg-subtle);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);

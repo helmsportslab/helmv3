@@ -36,7 +36,8 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
         <LedgerDot token={pillar.token} square={!sg} />
         <span className="ch-stl-prow__id" aria-hidden="true">
           <b>{pillar.name}</b>
-          <span className={weakest ? 'is-loss' : undefined}>{weakest ? 'Biggest gap' : key ? `${key.label} ${key.value}` : sg ? 'strokes a round vs Tour' : 'scoring average'}</span>
+          {weakest && <span className="ch-stl-badge">Biggest gap</span>}
+          <span>{key ? `${key.label} ${key.value}` : sg ? 'strokes a round vs Tour' : 'scoring average'}</span>
         </span>
         <LedgerSpark values={series} token={pillar.token} zero={sg} width={58} height={22} invert={!sg} />
         <span className="ch-stl-prow__fig" aria-hidden="true">
@@ -50,9 +51,13 @@ export function PillarWidget({ pillar, data, weakest, variant, onOpen, order = 0
       <span className="ch-stl-pillar__head" aria-hidden="true">
         <LedgerDot token={pillar.token} square={!sg} />
         <b>{pillar.name}</b>
-        {weakest && <span className="ch-stl-badge">Biggest gap</span>}
         <Icon icon={ChevronRight} size={16} className="ch-stl-pillar__chev" />
       </span>
+      {weakest && (
+        <span className="ch-stl-badge" aria-hidden="true">
+          Biggest gap
+        </span>
+      )}
       {v == null ? (
         <span className="ch-stl-empty" aria-hidden="true">
           {sg ? 'Fills in from rounds posted with shots.' : 'No scoring average yet.'}

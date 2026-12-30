@@ -1,12 +1,12 @@
-import { stationsLen, type PlanBlock, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { evenTurns, stationsLen, turnLens, type PlanBlock, type PlanBodyV2, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import { MAX_MIN } from './builder/builder-model';
 
 /**
  * Running late (PRAC-2, owner pick A, 3 Dec 2026): the pure half of Run's one sheet. During practice it moves the rest of
  * practice by growing or shrinking the block under way; before practice it moves the start (the calendar event's time), so
  * Warm-up keeps its length. The sheet shows each block's new time beside the old before anything is saved, and its key says
- * what really moves, which is not always the step chosen: a rotation moves a whole number of minutes a turn, and a block
- * never goes under 5 minutes.
+ * what really moves, which is not always the step chosen: a block never goes under 5 minutes, and a turn never ends before
+ * the minutes already played in it. Turns a rotation has finished keep their times (PRAC-C19).
  */
 
 /** The steps the sheet offers: earlier by 5, later by 5, 10 or 15. */
@@ -14,26 +14,62 @@ export const LATE_STEPS = [-5, 5, 10, 15] as const;
 export type LateStep = (typeof LATE_STEPS)[number];
 
 const MIN_BLOCK = 5;
+/** The longest turn the builder sets, and the longest `turnMin` a plan can store. */
 const MAX_TURN = 60;
+/** A saved length goes in 5s, so a rotation moves by 5, 10 or 15 minutes, or not at all. */
+const LEN_STEP = 5;
 
 /**
- * The block under way, `by` minutes longer (or shorter). A Team, Course, Own work or Break block changes its own length. A
- * Stations block keeps its stations in step: each turn changes by `by` shared across the turns, at least a minute, so a rotation
- * of three turns asked for 10 more minutes gives 3 a turn, 9 in all. Lengths stay inside the builder's bounds.
+ * A rotation `into` minutes in, moved by `by`. The turns already played stay as they were; the minutes go one at a time to the turn under
+ * way and those after it, so three turns left share 10 minutes as 4, 3 and 3. Time to change stations belongs to the turn that comes next.
+ * When the turns left can't give all of it, what they can give is taken in 5s.
  */
-export function lateBlock(b: PlanBlock, by: number): PlanBlock {
-  if (b.kind === 'stations') {
-    const per = Math.round(by / Math.max(1, b.turns)) || Math.sign(by);
-    const turnMin = Math.min(MAX_TURN, Math.max(MIN_BLOCK, b.turnMin + per));
-    const next = { ...b, turnMin };
+function lateRotation(b: StationsBlock, by: number, into: number): StationsBlock {
+  const was = turnLens(b);
+  let on = 0;
+  let from = 0;
+  while (on < b.turns - 1 && from + was[on]! <= into) from += was[on++]! + b.moveMin;
+  const floor = (t: number) => Math.max(MIN_BLOCK, t === on ? Math.ceil(into - from) : 0);
+  const share = (minutes: number): StationsBlock => {
+    const lens = [...was];
+    let left = Math.abs(minutes);
+    for (let moved = true; left > 0 && moved; ) {
+      moved = false;
+      for (let t = on; t < lens.length && left > 0; t++) {
+        if (minutes < 0 && lens[t]! <= floor(t)) continue;
+        lens[t]! += Math.sign(minutes);
+        left -= 1;
+        moved = true;
+      }
+    }
+    if (left > 0) return share(Math.sign(minutes) * Math.floor((Math.abs(minutes) - left) / LEN_STEP) * LEN_STEP);
+    if (minutes === 0) return b;
+    // Every turn still the same length the builder can set: it is simply that length.
+    const same = lens.every((m) => m === lens[0]) && lens[0]! % LEN_STEP === 0 && lens[0]! <= MAX_TURN;
+    const next: StationsBlock = same ? { ...evenTurns(b), turnMin: lens[0]! } : { ...b, turnMins: lens };
     return { ...next, len: stationsLen(next) };
-  }
+  };
+  return share(Math.min(by, Math.floor((MAX_MIN - b.len) / LEN_STEP) * LEN_STEP));
+}
+
+/**
+ * The block under way, `into` minutes in, `by` minutes longer (or shorter). A Team, Course, Own work or Break block changes its own
+ * length, inside the builder's bounds. A Stations block changes only its turns still to play.
+ */
+export function lateBlock(b: PlanBlock, by: number, into = 0): PlanBlock {
+  if (b.kind === 'stations') return lateRotation(b, by, into);
   return { ...b, len: Math.min(MAX_MIN, Math.max(MIN_BLOCK, b.len + by)) };
 }
 
-/** The plan with the block at `index` moved by `by` (the shift Run saves and republishes). */
-export function lateBody(body: PlanBodyV2, index: number, by: number): PlanBodyV2 {
-  const blocks = body.variants.main.blocks.map((b, i) => (i === index ? lateBlock(b, by) : b));
+/** Minutes since the block at `index` began. */
+export function minutesInto(body: PlanBodyV2, start: Date, index: number, now: number): number {
+  const before = body.variants.main.blocks.slice(0, index).reduce((n, b) => n + b.len, 0);
+  return Math.max(0, (now - start.getTime()) / 60_000 - before);
+}
+
+/** The plan with the block at `index` moved by `by`, `into` minutes after it began (the shift Run saves and republishes). */
+export function lateBody(body: PlanBodyV2, index: number, by: number, into = 0): PlanBodyV2 {
+  const blocks = body.variants.main.blocks.map((b, i) => (i === index ? lateBlock(b, by, into) : b));
   return { ...body, variants: { ...body.variants, main: { blocks } } };
 }
 
@@ -60,8 +96,8 @@ export interface LatePreview {
 }
 
 /** During practice: the block under way and every block after it, with their new times beside the old. */
-export function latePreview(body: PlanBodyV2, start: Date, index: number, by: number, eventEnd: Date | null): LatePreview {
-  const next = lateBody(body, index, by);
+export function latePreview(body: PlanBodyV2, start: Date, index: number, by: number, eventEnd: Date | null, into = 0): LatePreview {
+  const next = lateBody(body, index, by, into);
   const s = start.getTime();
   const before = body.variants.main.blocks;
   const after = next.variants.main.blocks;

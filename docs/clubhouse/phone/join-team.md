@@ -8,7 +8,7 @@ Routes: `/golf/join` (`JoinCode`) and `/golf/join/[code]` (`JoinTeam`, `JoinInva
 
 1. The code: heading "Join a team", one line, then the code as one box per character (eight and a dash; ten for an older team's longer code), 52px boxes over a single real input, so a tap anywhere is a tap in the field. The keyboard is the text keyboard in capitals, with the one-time-code suggestion.
 2. Paste fills every box at once; a pasted invite link gives up the code it carries. Under the boxes one quiet line says what to do or how far along it is. Continue is always lit; an empty or too-short code is said in a notice and the boxes ring.
-3. Confirm: heading "Join {team}", the program, place and season on one line, then two rows between a hairline: the team, and who is joining (with their class and address) and "Not you?". "Golf players are on one team at a time." Key "Join {team}", then "Not now".
+3. Confirm: heading "Join {team}", the program, place and season on one line, then two rows between a hairline: the team, and who is joining (with their class and address) and "Not you?". A player on another team also reads "You're on {other team}, and players are on one team at a time. Leave it in Settings first, then join." (CH-15983); nobody else does. Key "Join {team}", then "Not now".
 
 ## States
 

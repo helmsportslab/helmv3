@@ -69,22 +69,24 @@ describe('chLinearAccelerated: which engines run linear() on the compositor', ()
   });
 });
 
-describe('chCubicSettleMs: the iOS curve leaving at the finger speed (T = 2.25 / v, 200 to 520 ms)', () => {
-  it('matches the start slope: 2.25 / v seconds', () => {
-    expect(chCubicSettleMs(2.25 / 0.3, 520)).toBe(300);
-    expect(chCubicSettleMs(2.25 / 0.45, 520)).toBe(450);
+const SLOPE = 0.51 / 0.29;
+
+describe('chCubicSettleMs: the curve leaving at the finger speed (T = 1.76 / v, 200 to 600 ms)', () => {
+  it('matches the start slope: (0.51 / 0.29) / v seconds', () => {
+    expect(chCubicSettleMs(SLOPE / 0.3, 600)).toBe(300);
+    expect(chCubicSettleMs(SLOPE / 0.45, 600)).toBe(450);
   });
 
-  it('clamps a fast throw to 200 ms and a slow release to the kind settle, at most 520', () => {
-    expect(chCubicSettleMs(60, 520)).toBe(200);
-    expect(chCubicSettleMs(0.5, 900)).toBe(520);
+  it('clamps a fast throw to 200 ms and a slow release to the kind settle, at most 600', () => {
+    expect(chCubicSettleMs(60, 600)).toBe(200);
+    expect(chCubicSettleMs(0.5, 900)).toBe(600);
     expect(chCubicSettleMs(0.5, 462)).toBe(462);
   });
 
-  it('still, or thrown away from its mark, takes the kind settle (capped at 520)', () => {
+  it('still, or thrown away from its mark, takes the kind settle (capped at 600)', () => {
     expect(chCubicSettleMs(0, 462)).toBe(462);
     expect(chCubicSettleMs(-4, 462)).toBe(462);
-    expect(chCubicSettleMs(0, 1400)).toBe(520);
+    expect(chCubicSettleMs(0, 1400)).toBe(600);
     expect(chCubicSettleMs(Number.NaN, 462)).toBe(462);
     // A tiny spring never makes the cubic shorter than 200.
     expect(chCubicSettleMs(0, 120)).toBe(200);
@@ -92,7 +94,7 @@ describe('chCubicSettleMs: the iOS curve leaving at the finger speed (T = 2.25 /
 
   it('the initial speed matches the velocity it was given', () => {
     const v = 6; // progress per second
-    const ms = chCubicSettleMs(v, 520);
+    const ms = chCubicSettleMs(v, 600);
     const ease = chBezier(CH_EASE_IOS);
     const dp = 0.001;
     const start = ease(dp) / ((dp * ms) / 1000);
@@ -123,25 +125,25 @@ describe('chSpringCurve: linear() where accelerated, the iOS curve where not', (
     const c = chSpringCurve('smooth');
     expect(c.settle).toBe('linear');
     expect(c.linear).toMatch(/^linear\(0, /);
-    expect(c.ms).toBe(462);
+    expect(c.ms).toBe(592);
   });
 
-  it('the app WKWebView on 27.2 settles on the iOS curve, read back by ease', () => {
+  it('the app WKWebView on 27.2 settles on the curve, read back by ease', () => {
     setUa(UA.appWebView272);
     const c = chSpringCurve('smooth', { velocity: 7.5 });
     expect(c.settle).toBe('cubic');
     expect(c.linear).toBe(CH_EASE_IOS_CSS);
-    expect(c.ms).toBe(300);
+    expect(c.ms).toBe(chCubicSettleMs(7.5, CH_SPRING_SETTLE_MS));
     const bez = chBezier(CH_EASE_IOS);
     for (const p of [0, 0.1, 0.5, 0.9, 1]) expect(c.ease(p)).toBeCloseTo(bez(p), 6);
   });
 
-  it('still, it keeps the spring length (462 for smooth), and a long spring is capped at 520', () => {
+  it('still, it keeps the spring length (592 for smooth), never past 600', () => {
     setUa(UA.iPhoneSafari272);
-    expect(chSpringCurve('smooth').ms).toBe(462);
-    expect(chSpringCurve('settle').ms).toBe(462);
-    expect(chSpringCurve('gesture').ms).toBeLessThanOrEqual(520);
-    expect(chSpringCurve('reveal').ms).toBe(520);
+    expect(chSpringCurve('smooth').ms).toBe(592);
+    expect(chSpringCurve('settle').ms).toBeLessThan(592);
+    expect(chSpringCurve('gesture').ms).toBeLessThanOrEqual(600);
+    expect(chSpringCurve('reveal').ms).toBe(592);
   });
 
   it('never passes its mark on the cubic, hold or not', () => {
@@ -152,8 +154,8 @@ describe('chSpringCurve: linear() where accelerated, the iOS curve where not', (
     expect(c.ms).toBe(200);
   });
 
-  it('the shared settle stays 462 ms whatever the engine', () => {
-    expect(CH_SPRING_SETTLE_MS).toBe(462);
+  it('the shared settle stays 592 ms whatever the engine', () => {
+    expect(CH_SPRING_SETTLE_MS).toBe(592);
   });
 
   it('localStorage overrides it either way', () => {
@@ -202,10 +204,10 @@ describe('chSpringCurve: linear() where accelerated, the iOS curve where not', (
     vi.stubGlobal('CSS', { supports });
     try {
       const c = chSpringCurve('smooth');
-      expect(c.linear).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+      expect(c.linear).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
       expect(c.settle).toBe('cubic');
-      expect(c.ms).toBe(462);
-      expect(c.ease(0.5)).toBeCloseTo(chBezier([0.22, 1, 0.36, 1])(0.5), 6);
+      expect(c.ms).toBe(592);
+      expect(c.ease(0.5)).toBeCloseTo(chBezier([0.29, 0.51, 0.03, 1])(0.5), 6);
     } finally {
       vi.unstubAllGlobals();
     }

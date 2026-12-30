@@ -258,9 +258,11 @@ phone its rows are buttons marked `aria-current` (11814).
 ## Data assumptions
 
 Only data the app has. The v2 top bar's search field is the search pill
-(`shell/command/SearchPill.tsx`, desktop only): it opens the command palette,
-whose sources are the role's pages, a coach's players and the team's tournaments
-and qualifiers. There is no dead control.
+(`shell/command/SearchPill.tsx`): it opens the command palette on a desktop and
+a tablet, and a coach's phone has a search key in the bar and a row in the
+section menu that open the same search as a full sheet (SET-C32). Its sources
+are the role's pages, a coach's players and the team's tournaments and
+qualifiers. There is no dead control.
 
 ## Existing backend capabilities used
 

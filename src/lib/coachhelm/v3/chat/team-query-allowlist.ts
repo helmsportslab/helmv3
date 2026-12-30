@@ -92,8 +92,9 @@ export const TEAM_QUERY_TABLES = {
   golf_qualifier_entries: {
     label: 'qualifier entries',
     scope: 'player',
-    columns: ['qualifier_id', 'round_id', 'position', 'is_tied', 'rounds_completed', 'score', 'total_score', 'total_to_par', 'status'],
-    order: { column: 'position', ascending: true },
+    // Not `position` or `is_tied`: nothing fills those two any more, so they answer "not scored yet" about a player who has a place.
+    columns: ['qualifier_id', 'round_id', 'rounds_completed', 'score', 'total_score', 'total_to_par', 'status'],
+    order: { column: 'total_to_par', ascending: true },
   },
   golf_qualifier_selections: {
     label: 'qualifier selections',

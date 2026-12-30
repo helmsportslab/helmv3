@@ -69,6 +69,8 @@ export interface UseLiveRoundsOptions {
    * true, and a player who is on the course leaves the team topic whatever this says.
    */
   listen?: boolean;
+  /** Told each update this feed puts on screen (never the page's own snapshot), for a page that decides by the same lanes. */
+  onShown?: (snapshot: LiveSnapshot) => void;
   /** Test seam: the client the polls read with. */
   client?: () => LiveClient;
   /** Test seam: the Realtime client the channel is made with. */
@@ -105,6 +107,8 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
   holdRef.current = hold;
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
+  const onShownRef = useRef(opts.onShown);
+  onShownRef.current = opts.onShown;
 
   // A new server snapshot (router.refresh) replaces what is on screen; it is data, not news. One that failed is a failed
   // read like a poll's: it keeps what is on screen and says so, even after a poll has answered (a card that has gone
@@ -150,6 +154,7 @@ export function useLiveRounds(opts: UseLiveRoundsOptions): UseLiveRounds {
     setChanges(fresh);
     if (news.length) setMoments((cur) => [...news, ...cur].slice(0, MOMENT_CAP));
     setQueued(null);
+    onShownRef.current?.(next);
   }, []);
 
   const incoming = useCallback(

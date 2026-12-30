@@ -1,10 +1,11 @@
-import type { ChCoachQueue, ChHomeDay, ChLatestRound } from '../../data/home';
+import type { ChCoachQueue, ChHomeDay, ChLatestRound, ChNewestDay } from '../../data/home';
 import type { ChPlayerAsks } from '../../data/player-home';
 import type { ChPlayerHome } from '../../data/player-home';
-import { formatSigned } from '../../lib/format';
+import { weekdayMonthDay } from '../../lib/dates';
+import { formatSigned, toParWords } from '../../lib/format';
 import { changeSe, deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
 import { queueParts } from './CoachQueue';
-import { asksParts } from './asks-parts';
+import { askNote, asksParts, firstAsk } from './asks-parts';
 import { PLAN_REASSURE } from './todays-plan-model';
 
 /**
@@ -79,6 +80,8 @@ export interface QueueTileModel {
   dots: string[];
   /** The largest kind's words, or null with nothing waiting. */
   line: string | null;
+  /** The player's card names the ask to answer first, what it wants and by when, and how many more there are, in place of `line`. */
+  first?: { title: string; note: string; more: number };
   /** Part of the read didn't load: the total counts the rest, and the tile says "Some items didn’t load". */
   partial: boolean;
   /** Nothing loaded at all: the card failed (the caller draws the failed body, never a 0). */
@@ -109,20 +112,30 @@ const sortKinds = (kinds: QueueKind[]): QueueKind[] => [...kinds].sort((a, b) =>
 export function coachQueueTile(queue: ChCoachQueue | null | undefined): QueueTileModel {
   if (!queue) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const { parts, failed } = queueParts(queue);
-  const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null;
+  const allNull = queue.joinRequests == null && queue.replies == null && queue.overdueTasks == null && queue.unackedPosts == null && queue.endedQualifiers == null;
   const kinds = sortKinds(parts.map((p) => ({ key: p.key, count: p.count, text: p.text, href: p.href, title: p.title, sub: p.sub })));
   return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: failed && !allNull, failed: allNull };
 }
 
-/** The player's From your coach, from `asksParts` (rsvps, acks, tasks). */
-export function playerAsksTile(asks: ChPlayerAsks | null | undefined, error: boolean): QueueTileModel {
+/** The player's From your coach, from `asksParts` (rsvps, acks, tasks), naming the ask to answer first when the asks themselves loaded. */
+export function playerAsksTile(asks: ChPlayerAsks | null | undefined, error: boolean, today: string | null = null): QueueTileModel {
   if (error) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: true };
   if (!asks) return { total: 0, kinds: [], dots: [], line: null, partial: false, failed: false };
   const words = asksParts(asks);
   const counts = [asks.rsvps ?? 0, asks.acks ?? 0, asks.tasksDue ?? 0].filter((n) => n > 0);
   const keys = [asks.rsvps ? 'rsvps' : null, asks.acks ? 'acks' : null, asks.tasksDue ? 'tasks' : null].filter((k): k is string => !!k);
   const kinds = sortKinds(words.map((text, i) => ({ key: keys[i]!, count: counts[i]!, text, href: null })));
-  return { total: kinds.reduce((s, k) => s + k.count, 0), kinds, dots: queueDots(kinds), line: kinds[0]?.text ?? null, partial: false, failed: false };
+  const total = kinds.reduce((s, k) => s + k.count, 0);
+  const lead = asks.first ?? firstAsk(asks.items ?? [], today);
+  return {
+    total,
+    kinds,
+    dots: queueDots(kinds),
+    line: kinds[0]?.text ?? null,
+    ...(lead ? { first: { title: lead.title, note: askNote(lead, today), more: total - 1 } } : {}),
+    partial: false,
+    failed: false,
+  };
 }
 
 /* ── Recent rounds ── */
@@ -131,20 +144,24 @@ export interface RoundsTileModel {
   newest: ChLatestRound | null;
   /** The two compact rows under the newest round. */
   compact: ChLatestRound[];
-  /** "11 more" in the title row: the week's rounds past the three drawn, or the held rounds past them. */
-  more: number;
+  /** "7 on Tue, Dec 15" in the title row: every round of the newest day, when the rows can't show them all; null otherwise. */
+  dayTotal: string | null;
 }
 
 /**
- * The newest round in full, two compact rows, and how many more there are. `weekTotal` is This week's own count of rounds
- * (`roundsThisWeek`): when it is larger than the rounds the page holds, "more" says the difference too (HOME-8).
+ * The newest round in full, two compact rows, and how many rounds the newest day holds when it holds more than the rows show
+ * (HOME-C8): a tournament day posts more than three, and three rows alone read as all there were.
  */
-export function roundsTile(rounds: readonly ChLatestRound[], weekTotal: number | null = null): RoundsTileModel {
-  const [newest = null, ...rest] = rounds;
-  const compact = rest.slice(0, 2);
-  const held = Math.max(0, rounds.length - 3);
-  const weekMore = weekTotal != null ? Math.max(0, weekTotal - 3) : 0;
-  return { newest, compact, more: Math.max(held, weekMore) };
+export function roundsTile(rounds: readonly ChLatestRound[], newestDay: ChNewestDay | null = null): RoundsTileModel {
+  const shown = rounds.slice(0, 3);
+  const [newest = null, ...compact] = shown;
+  const drawn = newestDay ? shown.filter((r) => r.date?.slice(0, 10) === newestDay.date).length : 0;
+  return { newest, compact, dayTotal: newestDay && newestDay.count > drawn ? `${newestDay.count} on ${weekdayMonthDay(newestDay.date)}` : null };
+}
+
+/** "9 holes, 8 over": the holes when not 18, then to par; null with neither. */
+export function scoreNote(r: Pick<ChLatestRound, 'holesPlayed' | 'toPar'>): string | null {
+  return [r.holesPlayed ? `${r.holesPlayed} holes` : null, r.toPar == null ? null : toParWords(r.toPar, { short: true })].filter(Boolean).join(', ') || null;
 }
 
 /* ── Scoring (player) ── */

@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
+const native = vi.hoisted(() => ({ is: false }));
+vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => native.is }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn() }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }));
@@ -22,6 +24,7 @@ vi.mock('@/lib/supabase/client', () => ({
 import { ToastProvider } from '../ui/Toast';
 import {
   CourseLocationCard,
+  CourseLocationPhone,
   CourseSourceContext,
   isMissingColumn,
   liveCourseSource,
@@ -50,13 +53,23 @@ describe('the course location before its migration (CH-8320)', () => {
     await expect(liveCourseSource('team-1').read()).resolves.toEqual({ status: 'off' });
   });
 
-  it('draws nothing while the columns are missing or the read failed', async () => {
-    for (const read of [{ status: 'off' }, { status: 'failed' }] as ChCourseRead[]) {
-      const { container, unmount } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(fake(read)) });
-      await act(async () => {});
-      expect(container.textContent).toBe('');
-      unmount();
-    }
+  it('draws nothing while the columns are missing', async () => {
+    const { container } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(fake({ status: 'off' })) });
+    await act(async () => {});
+    expect(container.textContent).toBe('');
+  });
+});
+
+describe('a course location that will not load (CH-8320)', () => {
+  it.each(['card', 'phone'] as const)('%s: says so, and Try again reads it again', async (kind) => {
+    const View = kind === 'phone' ? CourseLocationPhone : CourseLocationCard;
+    const reads: ChCourseRead[] = [{ status: 'failed' }, { status: 'ok', value: { lat: 35.19, lng: -79.47, label: 'Pinehurst No. 2' } }];
+    const source: ChCourseSource = { read: async () => reads.shift()!, save: async () => ({ success: true }) };
+    render(<View teamId="team-1" />, { wrapper: wrap(source) });
+    await screen.findByText('Your course location didn’t load');
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    await screen.findByText('Pinehurst No. 2');
+    expect(screen.queryByText('Your course location didn’t load')).toBeNull();
   });
 });
 
@@ -64,7 +77,8 @@ describe('the course location once its columns exist', () => {
   it('shows what is set and clears it', async () => {
     const save = vi.fn(async () => ({ success: true }));
     render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: { lat: 35.19, lng: -79.47, label: 'Pinehurst No. 2' } }, save)) });
-    await screen.findByText('35.19, -79.47');
+    await screen.findByText('Pinehurst No. 2'); // the name, not the numbers behind it
+    expect(screen.queryByText('35.19, -79.47')).toBeNull();
     expect(screen.getByText('Set: Pinehurst No. 2')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(null));
@@ -118,7 +132,6 @@ describe('a location the device will not give (CH-8320)', () => {
   });
 
   it('on the phone too', async () => {
-    const { CourseLocationPhone } = await import('../screens/settings/course-location');
     Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true });
     render(<CourseLocationPhone teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: null })) });
     fireEvent.click(await screen.findByRole('button', { name: 'Use this phone’s location' }));
@@ -138,10 +151,57 @@ describe('without a Supabase client (CH-8320)', () => {
     spy.mockRestore();
   });
 
-  it('a read that throws leaves the row undrawn', async () => {
+  it('a read that throws says so, with Try again', async () => {
     const throwing: ChCourseSource = { read: async () => Promise.reject(new Error('dropped')), save: async () => ({ success: true }) };
-    const { container } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(throwing) });
-    await act(async () => {});
-    expect(container.textContent).toBe('');
+    render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(throwing) });
+    await screen.findByText('Your course location didn’t load');
+    expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
+  });
+});
+
+describe('in the iPhone app the page never asks for a location (APP-C20)', () => {
+  afterEach(() => {
+    native.is = false;
+  });
+  const asks = () => {
+    const getCurrentPosition = vi.fn();
+    Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition }, configurable: true });
+    return getCurrentPosition;
+  };
+
+  it('locateHere answers without calling the page’s own geolocation', async () => {
+    native.is = true;
+    const getCurrentPosition = asks();
+    await expect(locateHere()).resolves.toEqual({ problem: expect.stringMatching(/in a browser/) });
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it.each(['phone', 'card'] as const)('%s: offers no location button, and says where to set it', async (kind) => {
+    native.is = true;
+    const getCurrentPosition = asks();
+    const View = kind === 'phone' ? CourseLocationPhone : CourseLocationCard;
+    const { container } = render(<View teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: null })) });
+    await screen.findAllByText('Not set');
+    expect(screen.queryByRole('button', { name: /location/i })).toBeNull();
+    expect(screen.queryByLabelText('Name')).toBeNull(); // a name can't be saved without a point
+    expect(container.textContent).toContain('helmsportslabs.com');
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it('a course that is set can still be renamed and cleared there', async () => {
+    native.is = true;
+    const save = vi.fn(async () => ({ success: true }));
+    render(<CourseLocationPhone teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: { lat: 35.19, lng: -79.47, label: 'Home' } }, save)) });
+    expect(await screen.findByRole('button', { name: 'Clear' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Home course' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ lat: 35.19, lng: -79.47, label: 'Home course' }));
+  });
+
+  it('the note names what the location changes: sunset times', async () => {
+    const { container } = render(<CourseLocationCard teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: null })) });
+    await screen.findByText('Not set');
+    expect(container.textContent).toContain('sunset times match');
+    expect(container.textContent).not.toContain('The Clubhouse’s light');
   });
 });

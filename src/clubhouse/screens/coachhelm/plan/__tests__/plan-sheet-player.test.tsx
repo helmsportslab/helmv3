@@ -54,13 +54,24 @@ describe('a player’s sheet holds their own group only', () => {
     expect(model(sitsOut).rows).toEqual([]);
   });
 
-  it('shows a course block’s own pairing only, and no row when they aren’t in one', () => {
+  it('shows a course block’s own pairing only, and keeps the holes for a player in none (PRAC-C21)', () => {
     const [a, b] = [body.groups[0]!.players[0]!, me];
     const course = { id: 'c', kind: 'course', title: 'Holes', len: 60, coach: null, note: '', holeFrom: 1, holeTo: 6, format: 'stroke', pairings: [{ teeMin: 0, players: [a] }, { teeMin: 10, players: [b] }], qualifierId: null };
     const withCourse: PlanBodyV2 = { ...body, variants: { rain: null, main: { blocks: [course as never] } } };
     expect(model(withCourse).rows[0]!.who).toEqual([{ letter: 'B', text: 'Tee +10' }]);
     const notIn: PlanBodyV2 = { ...body, variants: { rain: null, main: { blocks: [{ ...course, pairings: [{ teeMin: 0, players: [a] }] } as never] } } };
-    expect(model(notIn).rows).toEqual([]);
+    const [row] = model(notIn).rows;
+    expect(row).toMatchObject({ title: 'Holes', detail: 'Holes 1 to 6 · No pairing yet', who: [] });
+    const html = renderToStaticMarkup(<PracticePlanSheet plan={model(notIn)} />);
+    expect(html).toContain('No pairing yet');
+    expect(html).not.toContain('Everyone');
+  });
+
+  it('has the viewer’s own work and nobody else’s (PRAC-C23)', () => {
+    const own = { id: 'o', kind: 'own', title: 'Own work', len: 20, coach: null, note: '', place: 'Range', lines: { [me]: 'Wedges 50 to 90', [body.groups[0]!.players[0]!]: 'Lag putts' } };
+    const withOwn: PlanBodyV2 = { ...body, variants: { rain: null, main: { blocks: [own as never] } } };
+    expect(model(withOwn).rows[0]!.lines).toEqual([{ name: PP_NAMES.get(me), line: 'Wedges 50 to 90' }]);
+    expect(JSON.stringify(model(withOwn))).not.toContain('Lag putts');
   });
 
   it('a later block’s clock is unmoved when an earlier one is left out', () => {

@@ -5,13 +5,17 @@ import { CH_DUR, CH_EASE } from '../lib/motion';
 import { useChPress } from '../lib/press';
 import { useChMotionMode, useChReducedMotion } from '../lib/reduced-motion';
 import { markAppRunning, RouteScope } from '../lib/session-state';
+import { chTrailLeft, chTrailShown } from '../lib/back-to';
 import { chReturning } from '../lib/pop-mark';
 import { canvasScrollNow } from '../lib/smooth-scroll';
 import { noteSectionsChanged, sectionsChangedAt, takeSectionSwitch } from '../lib/section-scroll';
 // Registers the Back that iOS animated itself, which turns off the crossfade for that one Back (CH-1908, shell.css).
+import { runCascade } from '../lib/cascade';
 import '../lib/ua-pop';
 // Knows which way a navigation moves (push, pop, a swap, or the crossfade) as the tap or the Back happens.
+import { chFocusQuietly } from '../lib/focus-quietly';
 import { chNavCrossfades, chNavShown } from '../lib/nav-motion';
+import { ROUTE_SKELETON, StallLine } from './StallLine';
 import { useRouteSwipe } from './use-route-swipe';
 
 /**
@@ -41,8 +45,6 @@ const scrolled = new Map<string, { canvas: number; win: number; at: number }>();
 /** The team the last frame showed: a switch to another drops every kept section place (NA-3). */
 let shownTeam: string | null = null;
 
-/** A route's loading skeleton, as each route's loading.tsx draws it (base.css fades it in by the same mark). */
-const ROUTE_SKELETON = "main[aria-busy='true'][aria-label^='Loading']";
 /** Set once the first frame of this document has hydrated: a frame mounted after it came by navigation. */
 let frameHydrated = false;
 
@@ -78,7 +80,7 @@ function fadeOutGhost(skeleton: Element, page: HTMLElement, duration: number, ea
  * page arriving takes the attribute off, which ends the old page's fade where it stands. A swap, a push and a pop show
  * the skeleton at once, whole (S4.4).
  *
- * The page that takes a skeleton's place fades in over the press beat (CH-1619, owner-approved 2026-10-08) only once the
+ * The page that takes a skeleton's place crossfades with it on the quick beat (CH-1619; RD-011), only once the
  * skeleton has been on screen and the crossfade is over: never two fades at once. Opacity only. It never runs on the
  * first paint of a server-rendered page, on a refresh or an update inside the page, or with reduced motion or
  * Animations off.
@@ -114,9 +116,9 @@ function useSkeletonReveal(frame: RefObject<HTMLDivElement | null>, routeKey: st
       const arrived = records
         .flatMap((r) => Array.from(r.addedNodes))
         .filter((n): n is HTMLElement => n instanceof HTMLElement && n.isConnected);
-      // A skeleton that asks for it (data-ch-arrive="crossfade", READ-S4) stays up and fades as the page does, on the quick beat, once its own fade in has finished. Opacity only, so it never moves anything.
-      const crossfade = skeleton instanceof HTMLElement && skeleton.dataset.chArrive === 'crossfade';
-      const duration = (crossfade ? CH_DUR.quick : CH_DUR.press) * 1000;
+      // RD-011: the placeholder fades out as the content fades in, the same frame, on the quick beat, with no travel.
+      // Opacity only, so it never moves anything.
+      const duration = CH_DUR.quick * 1000;
       const easing = `cubic-bezier(${CH_EASE.join(', ')})`;
       const tops = arrived.filter((n) => !arrived.some((o) => o !== n && o.contains(n)));
       for (const n of tops) {
@@ -127,7 +129,7 @@ function useSkeletonReveal(frame: RefObject<HTMLDivElement | null>, routeKey: st
         requestAnimationFrame(() => fade?.play());
       }
       // One skeleton left, so one copy, however many nodes took its place.
-      if (crossfade && skeleton && tops[0] && performance.now() - since >= VT_DONE_MS + CH_DUR.base * 1000) fadeOutGhost(skeleton, tops[0], duration, easing);
+      if (skeleton && tops[0] && performance.now() - since >= VT_DONE_MS + CH_DUR.base * 1000) fadeOutGhost(skeleton, tops[0], duration, easing);
     });
     watch.observe(el, { childList: true, subtree: true });
     return () => {
@@ -170,6 +172,44 @@ function restoreScroll(to: { canvas: number; win: number }): () => void {
 }
 
 /**
+ * VoiceOver lands on the new page's heading as the page changes, not when its move ends (RD-011). The heading is
+ * waited for while a skeleton stands. Focus is left where someone is typing and inside a dialog, which places its own.
+ */
+function useHeadingFocus(frame: RefObject<HTMLDivElement | null>, routeKey: string, armed: boolean): void {
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!armed || !el) return;
+    const busy = () => document.activeElement?.closest('input, textarea, select, [contenteditable="true"], dialog, [role="dialog"]');
+    const land = () => {
+      const heading = el.querySelector<HTMLElement>('main:not([aria-busy="true"]) h1');
+      if (!heading) return false;
+      if (!busy()) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        heading.setAttribute('data-ch-focus-heading', '');
+        heading.focus({ preventScroll: true });
+      }
+      return true;
+    };
+    if (land()) return;
+    const watch = new MutationObserver(() => {
+      if (land()) watch.disconnect();
+    });
+    watch.observe(el, { childList: true, subtree: true });
+    // A read that takes this long is read by hand: focus never jumps under someone who has moved on.
+    const lapse = window.setTimeout(() => watch.disconnect(), 8000);
+    const moved = () => watch.disconnect();
+    el.addEventListener('pointerdown', moved, { once: true });
+    el.addEventListener('keydown', moved, { once: true });
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(lapse);
+      el.removeEventListener('pointerdown', moved);
+      el.removeEventListener('keydown', moved);
+    };
+  }, [frame, routeKey, armed]);
+}
+
+/**
  * `scrollKey` names the screen for scroll memory when the address's query picks the screen (Stats' `?player=`: the team
  * page and a player's are one route). Back from a player returned the team page to its top (Simulator, 2026-10-14).
  * Defaults to `routeKey`; it never remounts the route.
@@ -194,7 +234,12 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
     const crossfade = chNavCrossfades();
     setMotion({ route: routeKey, boundary: crossfade ? routeKey : motion.boundary, crossfade });
   }
-  useLayoutEffect(() => chNavShown(routeKey.split('\u0000')[0] ?? routeKey, routeKey), [routeKey]);
+  useLayoutEffect(() => {
+    const page = routeKey.split('\u0000')[0] ?? routeKey;
+    chTrailShown(page);
+    chNavShown(page, routeKey);
+  }, [routeKey]);
+  useLayoutEffect(() => chTrailLeft, []);
   // A pushed page can be dragged back from the left edge, a push in flight included (C1, use-route-swipe.ts).
   useRouteSwipe(mode === 'full', routeKey);
   useSkeletonReveal(frame, routeKey, (cameByNavigation || navigated) && !reduced, motion.crossfade);
@@ -254,6 +299,43 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
     };
   }, [scrollKey]);
 
+  // RD-011: a page's first view cascades its cards, only on a section change the client draws with no placeholder:
+  // never server-drawn, after a push, on a return or under Reduce Motion. The layout effect above has run, so the
+  // first view is spent whatever the answer.
+  const arrived = cameByNavigation || navigated;
+  useHeadingFocus(frame, routeKey, arrived);
+  useLayoutEffect(() => {
+    const page = routeKey.split('\u0000')[0] ?? routeKey;
+    const plays = arrived && motion.crossfade && !reduced && mode === 'full' && !chReturning() && !frame.current?.querySelector(ROUTE_SKELETON);
+    return runCascade(frame.current, page, { plays });
+    // Decided once per route, as it arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
+
+  // I-1: iOS 16 and 17 have no view transitions, so a section switch fades the arriving page in itself.
+  useLayoutEffect(() => {
+    if (!motion.crossfade || reduced || mode !== 'full' || typeof document.startViewTransition === 'function') return;
+    // A skeleton has its own reveal above.
+    if (frame.current?.querySelector(ROUTE_SKELETON)) return;
+    frame.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR.quick * 1000, easing: `cubic-bezier(${CH_EASE.join(', ')})` });
+  }, [motion, reduced, mode]);
+
+  // A new page takes VoiceOver to its heading as it arrives, unless the page or an open dialog already holds focus.
+  const focusedKey = useRef(routeKey);
+  useEffect(() => {
+    if (focusedKey.current === routeKey) return;
+    focusedKey.current = routeKey;
+    const raf = requestAnimationFrame(() => {
+      const el = frame.current;
+      if (!el || el.contains(document.activeElement) || document.querySelector('dialog[open]')) return;
+      const heading = el.querySelector<HTMLElement>('h1') ?? document.querySelector<HTMLElement>("[data-ui='clubhouse'] h1");
+      if (!heading) return;
+      if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+      chFocusQuietly(heading);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [routeKey]);
+
   const page = (
     <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route">
       <RouteScope value={routeKey}>{children}</RouteScope>
@@ -265,37 +347,5 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
     <ViewTransition key={motion.boundary} name="ch-page" enter="ch-page" exit="ch-page" share="ch-page" update="none" default="none">
       {page}
     </ViewTransition>
-  );
-}
-
-/** ST-10: how long a route skeleton may stand before the page says so. */
-export const STALL_MS = 8000;
-
-/**
- * A stalled load says so (ST-10). When a route's skeleton has stood for 8 seconds, one quiet line under it says the page
- * is still coming and why it might not be; it goes the moment the page arrives. A status, so VoiceOver reads it once.
- */
-function StallLine({ frame, routeKey }: { frame: RefObject<HTMLDivElement | null>; routeKey: string }) {
-  const [stalled, setStalled] = useState(false);
-  useEffect(() => {
-    setStalled(false);
-    let since: number | null = null;
-    const tick = window.setInterval(() => {
-      const busy = !!frame.current?.querySelector(ROUTE_SKELETON);
-      if (!busy) {
-        since = null;
-        setStalled(false);
-        return;
-      }
-      since ??= performance.now();
-      if (performance.now() - since >= STALL_MS) setStalled(true);
-    }, 1000);
-    return () => window.clearInterval(tick);
-  }, [frame, routeKey]);
-  if (!stalled) return null;
-  return (
-    <p className="ch-stall" role="status">
-      Still loading. This is taking longer than usual.
-    </p>
   );
 }

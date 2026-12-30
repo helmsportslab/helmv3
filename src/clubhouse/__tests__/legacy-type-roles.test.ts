@@ -51,7 +51,8 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
     // 2026-12-13 (top bar package, no flags): the desktop bell popover's read went with the popover.
     // 2026-12-16 (#2958): the empty-conversation hello card's read in messages-details.css went with the card.
     // 2026-12-22: the shared switch's label reads the role (it was body, then calendar.css's 14 step once that sheet arrived).
-    expect(reads.length).toBe(276);
+    // 2026-12-22 (ALL-C23): the sidebar's label reads the role; it was a font shorthand of its own, 14 on a 14 line.
+    expect(reads.length).toBe(277);
   });
   it('no older named role is defined or read anywhere in Clubhouse', () => {
     expect(hits(OLD, walk(ROOT, /\.(tsx?|css)$/))).toEqual([]);
@@ -79,13 +80,13 @@ const STEP_READS: Record<string, number> = {
   'styles/messages-overlays.css': 9,
   'styles/messages.css': 109,
   'styles/onboard.css': 36,
-  'styles/practice.css': 118,
+  'styles/practice.css': 116,
   'styles/qualifiers.css': 66,
   'styles/roster.css': 66,
   'styles/rounds-setup.css': 48,
   'styles/rounds-track.css': 75,
   'styles/rounds.css': 152,
-  'styles/settings.css': 50,
+  'styles/settings.css': 42,
   'styles/shell.css': 37,
   'styles/stats-redesign.css': 91,
   'styles/stats.css': 180,

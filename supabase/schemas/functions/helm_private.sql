@@ -22,6 +22,17 @@ $_$;
 
 ALTER FUNCTION "helm_private"."configure_trace_context"("p_round_data" "jsonb") OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."email_pattern"("p_email" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $_$
+  select replace(replace(
+    regexp_replace(p_email, '([.\\+*?()\[\]{}|^$])', '\\\1', 'g'),
+    '\+', '(\+|%2B)'), '@', '(@|%40)');
+$_$;
+
+ALTER FUNCTION "helm_private"."email_pattern"("p_email" "text") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_holes_round_live"() RETURNS "trigger"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO 'public', 'pg_temp'
@@ -48,6 +59,214 @@ EXCEPTION WHEN OTHERS THEN
 END $$;
 
 ALTER FUNCTION "helm_private"."golf_live_broadcast"("p_topic" "text", "p_event" "text", "p_payload" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") RETURNS "void"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $_$
+declare
+    v_rule record;
+    v_write text := pg_catalog.current_setting(
+        'helm.golf_lifecycle_write', true
+    );
+begin
+    -- A finished round refuses every edit. This one takes away words, never a
+    -- score, so it uses the same key as the protected submit.
+    perform pg_catalog.set_config('helm.golf_lifecycle_write', 'atomic', true);
+
+    update public.golf_rounds
+    set
+        notes = null,
+        ai_recap = null,
+        ai_recap_generated_at = null,
+        coachhelm_failure_reason = null
+    where
+        player_id = p_player_id
+        and (
+            notes is not null
+            or ai_recap is not null
+            or ai_recap_generated_at is not null
+            or coachhelm_failure_reason is not null
+        );
+
+    update public.golf_holes as h
+    set notes = null
+    from public.golf_rounds as r
+    where
+        r.id = h.round_id
+        and r.player_id = p_player_id
+        and h.notes is not null;
+
+    update public.golf_shots as s
+    set notes = null
+    from public.golf_rounds as r
+    where
+        r.id = s.round_id
+        and r.player_id = p_player_id
+        and s.notes is not null;
+
+    perform pg_catalog.set_config(
+        'helm.golf_lifecycle_write', coalesce(v_write, ''), true
+    );
+
+    update public.golf_qualifier_entries
+    set notes = null
+    where player_id = p_player_id and notes is not null;
+
+    update public.golf_tournament_player_rounds
+    set note = null
+    where player_id = p_player_id and note is not null;
+
+    update public.golf_qualifier_selections
+    set coach_reasoning = null
+    where player_id = p_player_id and coach_reasoning is not null;
+
+    update public.golf_qualifier_score_corrections
+    set note = 'Removed with the account'
+    where player_id = p_player_id;
+
+    -- A practice group is a list of players in one row, not a link.
+    update public.golf_practice_groups
+    set player_ids = pg_catalog.array_remove(player_ids, p_player_id)
+    where p_player_id = any (player_ids);
+
+    -- The copy kept of a discarded round: its scores stay, its words go.
+    update public.golf_round_discards
+    set
+        round_before = round_before - array[
+            'notes', 'ai_recap', 'coachhelm_failure_reason'
+        ],
+        holes_before = helm_private.golf_without_notes(holes_before),
+        shots_before = helm_private.golf_without_notes(shots_before)
+    where player_id = p_player_id;
+
+    for v_rule in
+        select r.table_name, r.column_name, r.action
+        from helm_private.golf_player_unlink_rules() as r
+        where r.action <> 'keep'
+    loop
+        if v_rule.action = 'detach' then
+            execute pg_catalog.format(
+                'update public.%I set %I = null where %I = $1',
+                v_rule.table_name, v_rule.column_name, v_rule.column_name
+            ) using p_player_id;
+        else
+            execute pg_catalog.format(
+                'delete from public.%I where %I = $1',
+                v_rule.table_name, v_rule.column_name
+            ) using p_player_id;
+        end if;
+    end loop;
+end;
+$_$;
+
+ALTER FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_player_forget"("p_player_id" "uuid") IS 'Deletes everything about one player except their rounds and their nameless line in results. Called when their sign-in is deleted.';
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_player_forget_on_unlink"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+begin
+    perform helm_private.golf_player_forget(new.id);
+    return null;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_player_forget_on_unlink"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_player_unlink_rules"() RETURNS TABLE("table_name" "text", "column_name" "text", "action" "text")
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+    values
+        ('golf_qualifier_entries', 'player_id', 'keep'),
+        ('golf_qualifier_score_corrections', 'player_id', 'keep'),
+        ('golf_qualifier_selections', 'player_id', 'keep'),
+        ('golf_round_stats_cache', 'player_id', 'keep'),
+        ('golf_rounds', 'player_id', 'keep'),
+        ('golf_tournament_entries', 'player_id', 'keep'),
+        ('golf_tournament_player_rounds', 'player_id', 'keep'),
+        ('golf_tournament_round_lineups', 'player_id', 'keep'),
+        ('golf_coachhelm_llm_calls', 'player_id', 'detach'),
+        ('golf_tournament_coach_presence', 'with_player_id', 'detach'),
+        ('golf_tournament_round_lineups', 'substituted_for', 'keep'),
+        ('ask_credit_requests', 'player_id', 'delete'),
+        ('ask_usage_weekly', 'player_id', 'delete'),
+        ('golf_academic_exclusions', 'player_id', 'delete'),
+        ('golf_announcement_acknowledgements', 'player_id', 'delete'),
+        ('golf_announcement_recipients', 'player_id', 'delete'),
+        ('golf_attendance_summary', 'player_id', 'delete'),
+        ('golf_calendar_feeds', 'player_id', 'delete'),
+        ('golf_causal_relationships', 'player_id', 'delete'),
+        ('golf_class_exceptions', 'player_id', 'delete'),
+        ('golf_coach_insights', 'player_id', 'delete'),
+        ('golf_coach_player_intent', 'player_id', 'delete'),
+        ('golf_coach_read_feedback', 'player_id', 'delete'),
+        ('golf_coach_read_focus', 'player_id', 'delete'),
+        ('golf_coach_reads', 'player_id', 'delete'),
+        ('golf_coachhelm_action_runs', 'player_id', 'delete'),
+        ('golf_coachhelm_chat_conversations', 'player_id', 'delete'),
+        ('golf_coachhelm_chat_feedback', 'player_id', 'delete'),
+        ('golf_coachhelm_corrections', 'player_id', 'delete'),
+        ('golf_coachhelm_player_state', 'player_id', 'delete'),
+        ('golf_coachhelm_run_log', 'player_id', 'delete'),
+        ('golf_event_attendance', 'player_id', 'delete'),
+        ('golf_focus_area_criteria', 'player_id', 'delete'),
+        ('golf_focus_area_practice_sessions', 'player_id', 'delete'),
+        ('golf_goal_suggestions', 'player_id', 'delete'),
+        ('golf_goals', 'player_id', 'delete'),
+        ('golf_ingest_connections', 'player_id', 'delete'),
+        ('golf_ingest_sync_log', 'player_id', 'delete'),
+        ('golf_insight_action', 'player_id', 'delete'),
+        ('golf_insight_exposure', 'player_id', 'delete'),
+        ('golf_insight_generation_log', 'player_id', 'delete'),
+        ('golf_insight_outcome', 'player_id', 'delete'),
+        ('golf_insight_player_feedback', 'player_id', 'delete'),
+        ('golf_patterns_v2', 'player_id', 'delete'),
+        ('golf_player_availability_coach_notes', 'player_id', 'delete'),
+        ('golf_player_class_settings', 'player_id', 'delete'),
+        ('golf_player_classes', 'player_id', 'delete'),
+        ('golf_player_courses', 'player_id', 'delete'),
+        ('golf_player_focus_areas', 'player_id', 'delete'),
+        ('golf_player_genome', 'player_id', 'delete'),
+        ('golf_player_notification_state', 'player_id', 'delete'),
+        ('golf_player_standing', 'player_id', 'delete'),
+        ('golf_player_standing_season', 'player_id', 'delete'),
+        ('golf_player_stats_cache', 'player_id', 'delete'),
+        ('golf_practice_drill_results', 'player_id', 'delete'),
+        ('golf_practice_plan_line_done', 'player_id', 'delete'),
+        ('golf_practice_plan_lines', 'player_id', 'delete'),
+        ('golf_practice_plan_opens', 'player_id', 'delete'),
+        ('golf_practice_plan_versions', 'for_player_id', 'delete'),
+        ('golf_practice_plans', 'for_player_id', 'delete'),
+        ('golf_practice_sessions', 'player_id', 'delete'),
+        ('golf_prediction_validations', 'player_id', 'delete'),
+        ('golf_predictions', 'player_id', 'delete'),
+        ('golf_qualifier_entry_reasons', 'player_id', 'delete'),
+        ('golf_qualifier_exemptions', 'player_id', 'delete'),
+        ('golf_review_events', 'player_id', 'delete'),
+        ('golf_roster_exemptions', 'player_id', 'delete'),
+        ('golf_round_corrections', 'player_id', 'delete'),
+        ('golf_round_live', 'player_id', 'delete'),
+        ('golf_round_live_prefs', 'player_id', 'delete'),
+        ('golf_round_recap_provenance', 'player_id', 'delete'),
+        ('golf_round_reviews', 'player_id', 'delete'),
+        ('golf_task_assignments', 'player_id', 'delete'),
+        ('golf_tasks', 'assigned_to', 'delete'),
+        ('golf_team_join_requests', 'player_id', 'delete'),
+        ('golf_team_members', 'player_id', 'delete'),
+        ('golf_tournament_entry_notes', 'player_id', 'delete'),
+        ('golf_tournament_player_notes', 'player_id', 'delete'),
+        ('golf_tournament_reflections', 'player_id', 'delete'),
+        ('golf_tournament_score_notes', 'player_id', 'delete'),
+        ('golf_trip_travelers', 'player_id', 'delete')
+$$;
+
+ALTER FUNCTION "helm_private"."golf_player_unlink_rules"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_player_unlink_rules"() IS 'What happens to each table that points at a player when that player deletes their account: keep, detach or delete. Add a row here with every new table that references golf_players.';
 
 CREATE OR REPLACE FUNCTION "helm_private"."golf_round_live_emit"("p_new" "public"."golf_round_live", "p_old_team" "uuid", "p_old_share" "text", "p_changed" "jsonb", "p_late" boolean) RETURNS "void"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -429,6 +648,25 @@ END $$;
 
 ALTER FUNCTION "helm_private"."golf_team_today"("p_team" "uuid") OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_without_notes"("p_items" "jsonb") RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+    select case
+        when pg_catalog.jsonb_typeof(p_items) = 'array' then coalesce(
+            (
+                select pg_catalog.jsonb_agg(i.item - 'notes' order by i.place)
+                from pg_catalog.jsonb_array_elements(p_items)
+                    with ordinality as i (item, place)
+            ),
+            p_items
+        )
+        else p_items
+    end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_without_notes"("p_items" "jsonb") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."guard_golf_round_lifecycle"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public'
@@ -527,6 +765,46 @@ ALTER FUNCTION "helm_private"."guard_golf_round_lifecycle"() OWNER TO "postgres"
 
 COMMENT ON FUNCTION "helm_private"."guard_golf_round_lifecycle"() IS 'Blocks direct completed-round mutation and started-round identity changes. The protected atomic submit RPC is the sole terminal-write bypass and enforces its own player authorization and durable qualifier identity.';
 
+CREATE OR REPLACE FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(p_value = any (array[
+    lower(p_details ->> p_key),
+    lower(p_details -> 'metadata' ->> p_key),
+    lower(p_details -> 'extra' ->> p_key)
+  ]), false);
+$$;
+
+ALTER FUNCTION "helm_private"."log_details_hold"("p_details" "jsonb", "p_key" "text", "p_value" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") RETURNS "jsonb"
+    LANGUAGE "plpgsql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_gone constant text[] := array[
+    'ip', 'userAgent', 'browser', 'userEmail', 'email', 'userId'
+  ];
+  v_details jsonb := p_details;
+  v_part text;
+begin
+  if jsonb_typeof(v_details) = 'object' then
+    v_details := v_details - v_gone;
+    foreach v_part in array array['metadata', 'extra'] loop
+      if jsonb_typeof(v_details -> v_part) = 'object' then
+        v_details := jsonb_set(
+          v_details, array[v_part], (v_details -> v_part) - v_gone
+        );
+      end if;
+    end loop;
+  end if;
+  return helm_private.without_email(v_details::text, p_pattern)::jsonb;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."log_details_without_person"("p_details" "jsonb", "p_pattern" "text") OWNER TO "postgres";
+
 CREATE OR REPLACE FUNCTION "helm_private"."prevent_active_team_member_deactivation"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     SET "search_path" TO 'pg_catalog', 'public'
@@ -616,20 +894,32 @@ CREATE OR REPLACE FUNCTION "helm_private"."prevent_team_member_active_round_stra
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public', 'pg_temp'
     AS $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM public.golf_rounds
-    WHERE team_id = OLD.team_id
-      AND player_id = OLD.player_id
-      AND status = 'in_progress'
-  ) THEN
-    RAISE EXCEPTION USING
-      ERRCODE = '55000',
-      MESSAGE = 'This player has a saved round. Have them finish or explicitly discard it before removing them from the team.';
-  END IF;
-  RETURN OLD;
-END;
+begin
+    -- An account that is gone has nobody left to finish its round.
+    if exists (
+        select 1 from public.golf_players
+        where id = old.player_id and anonymized_at is not null
+    ) then
+        return old;
+    end if;
+
+    if exists (
+        select 1
+        from public.golf_rounds
+        where
+            team_id = old.team_id
+            and player_id = old.player_id
+            and status = 'in_progress'
+    ) then
+        raise exception using
+            errcode = '55000',
+            message
+            = 'This player has a saved round. Have them finish or explicitly '
+            || 'discard it before removing them from the team.';
+    end if;
+
+    return old;
+end;
 $$;
 
 ALTER FUNCTION "helm_private"."prevent_team_member_active_round_stranding"() OWNER TO "postgres";
@@ -1553,10 +1843,12 @@ END $$;
 ALTER FUNCTION "helm_private"."golf_ensure_team_channel"("p_team_id" "uuid") OWNER TO "postgres";
 
 -- Leaving a team (HELD 20261110090400): a person with no live link to the team leaves its channel and team chats
-CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") RETURNS integer
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
+CREATE OR REPLACE FUNCTION "helm_private"."golf_team_remove_departed"(p_team_id uuid, p_user_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
 DECLARE
   v_removed integer := 0;
 BEGIN
@@ -1588,6 +1880,23 @@ BEGIN
     RETURN 0;
   END IF;
 
+  -- Remember the groups (not the Team Channel, which follows the roster by
+  -- itself). Its own block: a failure here must never keep someone's seat.
+  BEGIN
+    INSERT INTO public.golf_conversation_departures (conversation_id, user_id, left_at)
+    SELECT cp.conversation_id, cp.user_id, now()
+    FROM public.golf_conversation_participants AS cp
+    INNER JOIN public.golf_conversations AS c ON c.id = cp.conversation_id
+    WHERE cp.user_id = p_user_id
+      AND c.team_id = p_team_id
+      AND c.is_team_chat IS TRUE
+      AND c.is_team_channel IS NOT TRUE
+    ON CONFLICT (conversation_id, user_id) DO UPDATE SET left_at = excluded.left_at;
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'golf group departure not recorded for team % user %: % (%)',
+      p_team_id, p_user_id, SQLERRM, SQLSTATE;
+  END;
+
   DELETE FROM public.golf_conversation_participants AS cp
   USING public.golf_conversations AS c
   WHERE cp.conversation_id = c.id
@@ -1596,7 +1905,7 @@ BEGIN
     AND (c.is_team_channel OR c.is_team_chat);
   GET DIAGNOSTICS v_removed = ROW_COUNT;
   RETURN v_removed;
-END $$;
+END $function$;
 
 ALTER FUNCTION "helm_private"."golf_team_remove_departed"("p_team_id" "uuid", "p_user_id" "uuid") OWNER TO "postgres";
 
@@ -2270,6 +2579,28 @@ $$;
 
 ALTER FUNCTION "helm_private"."golf_demo_write_guard"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text")
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+    select case
+        when p_start is null then null
+        when p_all_day is not true then p_start
+        else (
+            (
+                (case when p_end > p_start then p_end else p_start end)
+                at time zone 'UTC'
+            )::date + 1
+        )::timestamp at time zone p_time_zone
+    end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_replies_close_at"("p_start" timestamp with time zone, "p_end" timestamp with time zone, "p_all_day" boolean, "p_time_zone" "text") IS 'When an event stops taking replies: a timed one as it starts, an all-day one at midnight in the team''s zone after its last day (HUB-C18). Same rule as src/lib/calendar/reply-lock.ts.';
+
 CREATE OR REPLACE FUNCTION "helm_private"."golf_event_attendance_player_guard"()
 returns trigger
 language plpgsql
@@ -2289,7 +2620,8 @@ begin
         return new;
     end if;
 
-    select e.team_id, e.start_time, e.all_day, e.status, e.rsvp_deadline
+    select e.team_id, e.start_time, e.end_time, e.all_day, e.status,
+        e.rsvp_deadline
     into v_event
     from public.golf_events as e
     where e.id = new.event_id;
@@ -2347,11 +2679,15 @@ begin
         raise exception 'golf_event_attendance: the event is cancelled'
             using errcode = '42501';
     end if;
-    v_started := case
-        when v_event.start_time is null then null
-        when v_event.all_day then v_event.start_time + interval '24 hours'
-        else v_event.start_time
-    end;
+    v_started := helm_private.golf_replies_close_at(
+        v_event.start_time,
+        v_event.end_time,
+        v_event.all_day,
+        case
+            when v_event.all_day
+                then public.golf_team_timezone(v_event.team_id)
+        end
+    );
     if v_started is not null and v_started <= now() then
         raise exception 'golf_event_attendance: the event has started'
             using errcode = '42501';
@@ -2506,3 +2842,678 @@ end;
 $$;
 
 ALTER FUNCTION "helm_private"."helm_lifting_athlete_anonymize"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."users_forget_in_logs"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $_$
+declare
+  v_email text := lower(nullif(btrim(old.email), ''));
+  v_pattern text := helm_private.email_pattern(v_email);
+begin
+  delete from public.login_attempts as a where lower(a.email) = v_email;
+
+  insert into public.account_deletion_requests (company, user_id, email)
+  select c.company, old.id, v_email
+  from unnest(
+    array['sentry', 'datadog', 'posthog', 'resend', 'own_logs']
+  ) as c (company);
+
+  -- Only what the index on user_id finds: the person is waiting. The rest is
+  -- clear_deleted_person_from_logs.
+  update public.admin_events as e
+  set
+    user_id = null,
+    user_email = null,
+    browser_info = null,
+    session_id = null,
+    url = regexp_replace(e.url, '[?#].*$', ''),
+    title = helm_private.without_email(e.title, v_pattern),
+    message = helm_private.without_email(e.message, v_pattern),
+    stack_trace = helm_private.without_email(e.stack_trace, v_pattern),
+    metadata = helm_private.log_details_without_person(e.metadata, v_pattern)
+  where e.user_id = old.id;
+
+  update public.error_logs as l
+  set
+    user_id = null,
+    user_agent = null,
+    ip = null,
+    url = regexp_replace(l.url, '[?#].*$', ''),
+    message = helm_private.without_email(l.message, v_pattern),
+    stack = helm_private.without_email(l.stack, v_pattern),
+    context = helm_private.log_details_without_person(l.context, v_pattern)
+  where l.user_id = old.id;
+
+  return old;
+end;
+$_$;
+
+ALTER FUNCTION "helm_private"."users_forget_in_logs"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select case when p_pattern is null then p_text
+    else regexp_replace(p_text, p_pattern, '[removed]', 'gi') end;
+$$;
+
+ALTER FUNCTION "helm_private"."without_email"("p_text" "text", "p_pattern" "text") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_documents_mark_posts"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  UPDATE public.golf_announcements AS a
+     SET removed_attachments = a.removed_attachments + 1
+   WHERE a.id IN (
+     SELECT l.announcement_id
+       FROM public.golf_announcement_documents AS l
+      WHERE l.document_id = OLD.id
+   );
+  RETURN OLD;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_documents_mark_posts"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_announcements_mark_edited"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  NEW.edited_at := pg_catalog.now();
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_announcements_mark_edited"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_players_server_marks"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.is_test IS TRUE OR NEW.anonymized_at IS NOT NULL THEN
+      RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.is_test IS DISTINCT FROM OLD.is_test
+    OR NEW.anonymized_at IS DISTINCT FROM OLD.anonymized_at THEN
+    RAISE EXCEPTION 'golf_players_server_marks' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_players_server_marks"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- No signed-in person: the server's own work.
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM auth.users AS u
+    WHERE u.id = auth.uid()
+      AND pg_catalog.lower(pg_catalog.btrim(u.email))
+        = pg_catalog.lower(pg_catalog.btrim(OLD.email))
+  ) THEN
+    RAISE EXCEPTION 'staff_invite_wrong_email' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."baseball_staff_invite_accept_owner"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_messages_sync_bell"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare
+  v_text text := pg_catalog.btrim(coalesce(new.content, ''));
+begin
+  if coalesce(new.is_deleted, false) then
+    delete from public.golf_calendar_notifications n
+     where n.message_id = new.id;
+  elsif new.content is distinct from old.content
+        and v_text <> ''
+        and new.kind = 'text' then
+    update public.golf_calendar_notifications n
+       set message = case
+             when pg_catalog.length(v_text) > 80
+               then pg_catalog.left(v_text, 80) || '…'
+             else v_text
+           end
+     where n.message_id = new.id
+       and exists (
+         select 1
+           from public.golf_conversation_participants p
+          where p.conversation_id = new.conversation_id
+            and p.user_id = n.user_id
+       );
+  end if;
+  return null;
+end;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_messages_sync_bell"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_messages_sync_bell"() IS 'Keeps the bell true to its message: a delete removes the message''s bell rows, an edit rewrites their text for people still in the conversation.';
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_confirmed_squad_lock"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_rows jsonb[];
+  v_row jsonb;
+  v_state text;
+  v_changed boolean := false;
+BEGIN
+  -- Service role, migrations and the SQL editor carry no user.
+  IF auth.uid() IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  -- The qualifier's own row: the trigger's WHEN already says it was and stays
+  -- confirmed, and that its size, rounds or course changed.
+  IF TG_TABLE_NAME = 'golf_qualifiers' THEN
+    v_rows := ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)];
+    -- Its course is being deleted, which clears course_id and nothing else.
+    IF v_rows[2]->>'course_id' IS NULL
+      AND (v_rows[1] - 'course_id' - 'updated_at') = (v_rows[2] - 'course_id' - 'updated_at')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.golf_courses AS c WHERE c.id = (v_rows[1]->>'course_id')::uuid
+      ) THEN
+      RETURN NULL;
+    END IF;
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END IF;
+
+  v_rows := CASE TG_OP
+    WHEN 'INSERT' THEN ARRAY[pg_catalog.to_jsonb(NEW)]
+    WHEN 'DELETE' THEN ARRAY[pg_catalog.to_jsonb(OLD)]
+    ELSE ARRAY[pg_catalog.to_jsonb(OLD), pg_catalog.to_jsonb(NEW)]
+  END;
+
+  -- An update counts only when a column named by the trigger really changes, so
+  -- saving a form with nothing new in it goes through.
+  IF TG_OP = 'UPDATE' THEN
+    FOR i IN 0 .. TG_NARGS - 1 LOOP
+      v_changed := v_changed
+        OR (v_rows[1]->TG_ARGV[i]) IS DISTINCT FROM (v_rows[2]->TG_ARGV[i]);
+    END LOOP;
+    IF NOT v_changed THEN
+      RETURN NULL;
+    END IF;
+  END IF;
+
+  -- A place on score is written by the confirm itself, just after the state.
+  IF TG_TABLE_NAME = 'golf_qualifier_selections'
+    AND v_rows[1]->>'selection_type' <> 'coach_pick'
+    AND v_rows[pg_catalog.cardinality(v_rows)]->>'selection_type' <> 'coach_pick' THEN
+    RETURN NULL;
+  END IF;
+
+  FOREACH v_row IN ARRAY v_rows LOOP
+    -- FOR SHARE waits for a confirm or a reopen that is under way, then reads
+    -- the state it left. No row: the qualifier is being deleted.
+    SELECT q.selection_state INTO v_state
+      FROM public.golf_qualifiers AS q
+     WHERE q.id = (v_row->>'qualifier_id')::uuid
+       FOR SHARE;
+    CONTINUE WHEN v_state IS DISTINCT FROM 'selected';
+
+    -- The player's own row is gone: their account is being deleted.
+    CONTINUE WHEN TG_OP = 'DELETE' AND v_row ? 'player_id' AND NOT EXISTS (
+      SELECT 1 FROM public.golf_players AS p WHERE p.id = (v_row->>'player_id')::uuid
+    );
+
+    RAISE EXCEPTION 'The squad is confirmed. Reopen the squad first.' USING ERRCODE = '55000';
+  END LOOP;
+  RETURN NULL;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_confirmed_squad_lock"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_confirmed_squad_lock"() IS 'Refuses a change to who is entered, the courses, the coach''s picks, the rounds or the squad size while a qualifier''s squad is confirmed. Reopening is the way to change them.';
+
+-- Reports follow the seat (HELD 20261223220000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_content_reports_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- The message row decides, not the copies the report carries.
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = NEW.message_id
+      AND p.user_id = NEW.reporter_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    RAISE EXCEPTION 'Message not found' USING errcode = 'P0002';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_content_reports_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_content_reports_seat_start"() IS 'Before insert on golf_content_reports: a message from before the reporter''s own start in the conversation (sees_from) cannot be reported, so its text is never copied into a report they can read.';
+
+-- An edit follows where the alert's owner starts to read (HELD 20261223221000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.golf_messages m
+    JOIN public.golf_conversation_participants p
+      ON p.conversation_id = m.conversation_id
+    WHERE m.id = OLD.message_id
+      AND p.user_id = OLD.user_id
+      AND COALESCE(m.created_at, 'infinity'::timestamptz) < p.sees_from
+  ) THEN
+    NEW.message := OLD.message;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() IS 'Before update of golf_calendar_notifications.message: an alert about a message from before its owner''s own start in the conversation (sees_from) keeps the words it had, so an edit they cannot read never reaches them.';
+
+-- Round corrections (HELD 20261223170000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_hole_snapshot"("p_round_id" "uuid", "p_hole_number" integer) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object(
+    'hole', jsonb_build_object(
+      'hole_number', h.hole_number, 'par', h.par, 'yardage', h.yardage,
+      'score', h.score, 'putts', h.putts, 'fairway_hit', h.fairway_hit,
+      'gir', h.gir, 'penalty_strokes', h.penalty_strokes,
+      'up_and_down', h.up_and_down, 'sand_save', h.sand_save
+    ),
+    'shots', s.shots,
+    'putt_details', coalesce(s.putts, '[]'::jsonb),
+    'approach_details', coalesce(s.approaches, '[]'::jsonb)
+  )
+  from public.golf_holes as h
+  cross join lateral (
+    select
+      jsonb_agg(jsonb_build_object(
+        'shot_number', g.shot_number, 'shot_type', g.shot_type,
+        'club_type', g.club_type, 'lie_before', g.lie_before,
+        'lie_after', g.lie_after,
+        'distance_to_hole_before', g.distance_to_hole_before,
+        'distance_unit_before', g.distance_unit_before, 'result', g.result,
+        'distance_to_hole_after', g.distance_to_hole_after,
+        'distance_unit_after', g.distance_unit_after,
+        'shot_distance', g.shot_distance, 'miss_direction', g.miss_direction,
+        'putt_break', g.putt_break, 'putt_slope', g.putt_slope,
+        'putt_distance_feet', g.putt_distance_feet, 'putt_made', g.putt_made,
+        'is_penalty', g.is_penalty, 'penalty_type', g.penalty_type,
+        'lie_after_recovery', g.lie_after_recovery
+      ) order by g.shot_number) as shots,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_tags', to_jsonb(coalesce(d.miss_tags, '{}'::text[])),
+        'break_direction', d.break_direction,
+        'estimated_break_inches', d.estimated_break_inches,
+        'distance_feet', d.distance_feet, 'made', d.made
+      ) order by g.shot_number) filter (where d.shot_id is not null) as putts,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_direction', a.miss_direction, 'lie_type', a.lie_type,
+        'distance_from_green_yards', a.distance_from_green_yards
+      ) order by g.shot_number) filter (where a.shot_id is not null)
+        as approaches
+    from public.golf_shots as g
+    left join public.putt_details as d on d.shot_id = g.id
+    left join public.approach_miss_details as a on a.shot_id = g.id
+    where g.round_id = h.round_id and g.hole_number = h.hole_number
+  ) as s
+  where h.round_id = p_round_id
+    and h.hole_number = p_hole_number
+    and s.shots is not null
+$$;
+
+ALTER FUNCTION "helm_private"."golf_hole_snapshot"("p_round_id" "uuid", "p_hole_number" integer) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."apply_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_hole_id uuid;
+  v_shots_before jsonb;
+BEGIN
+  SELECT h.id INTO STRICT v_hole_id
+  FROM public.golf_holes AS h
+  WHERE h.round_id = p_round_id AND h.hole_number = p_hole_number;
+
+  -- Kept for the words written on each shot, which p_after does not carry.
+  SELECT jsonb_agg(to_jsonb(s)) INTO v_shots_before
+  FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
+
+  -- Transaction-local, as submit_round_atomic sets it: the guards on a
+  -- completed round's rows let postgres through under this mark only.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+  -- The totals are written once, after the hole is whole again.
+  PERFORM set_config('helm.defer_round_totals', 'on', true);
+
+  -- Putt and approach details go with their shot (ON DELETE CASCADE).
+  DELETE FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
+
+  INSERT INTO public.golf_shots (
+    round_id, hole_id, hole_number, shot_number,
+    shot_type, club_type, lie_before, lie_after, lie_after_recovery,
+    distance_to_hole_before, distance_unit_before,
+    result, distance_to_hole_after, distance_unit_after,
+    shot_distance, miss_direction,
+    putt_break, putt_slope, putt_distance_feet, putt_made,
+    is_penalty, penalty_type
+  )
+  SELECT
+    p_round_id, v_hole_id, p_hole_number, (s.shot ->> 'shot_number')::integer,
+    s.shot ->> 'shot_type', s.shot ->> 'club_type',
+    s.shot ->> 'lie_before', s.shot ->> 'lie_after',
+    (s.shot ->> 'lie_after_recovery')::boolean,
+    (s.shot ->> 'distance_to_hole_before')::numeric,
+    s.shot ->> 'distance_unit_before',
+    s.shot ->> 'result',
+    (s.shot ->> 'distance_to_hole_after')::numeric,
+    s.shot ->> 'distance_unit_after',
+    (s.shot ->> 'shot_distance')::numeric, s.shot ->> 'miss_direction',
+    s.shot ->> 'putt_break', s.shot ->> 'putt_slope',
+    (s.shot ->> 'putt_distance_feet')::numeric,
+    (s.shot ->> 'putt_made')::boolean,
+    coalesce((s.shot ->> 'is_penalty')::boolean, false),
+    s.shot ->> 'penalty_type'
+  FROM jsonb_array_elements(p_after -> 'shots') AS s (shot)
+  ORDER BY (s.shot ->> 'shot_number')::integer;
+
+  -- What was written on a shot stays with that shot. It is found again by what
+  -- it was, else by its place among the strokes (or the penalties) of the
+  -- hole. Words on a shot that is gone go to the hole's last shot.
+  WITH was AS (
+    SELECT
+      o.shot_number, o.notes, coalesce(o.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        o.shot_type, o.lie_before, o.distance_to_hole_before,
+        o.distance_unit_before, o.result, o.distance_to_hole_after,
+        o.distance_unit_after
+      ) AS content
+    FROM jsonb_populate_recordset(null::public.golf_shots, v_shots_before) AS o
+  ), now_is AS (
+    SELECT
+      g.id, g.shot_number, coalesce(g.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        g.shot_type, g.lie_before, g.distance_to_hole_before,
+        g.distance_unit_before, g.result, g.distance_to_hole_after,
+        g.distance_unit_after
+      ) AS content
+    FROM public.golf_shots AS g
+    WHERE g.round_id = p_round_id AND g.hole_number = p_hole_number
+  ), was_placed AS (
+    SELECT
+      w.*,
+      row_number() OVER (PARTITION BY w.penalty, w.content ORDER BY w.shot_number) AS twin,
+      row_number() OVER (PARTITION BY w.penalty ORDER BY w.shot_number) AS place
+    FROM was AS w
+  ), now_placed AS (
+    SELECT
+      n.*,
+      row_number() OVER (PARTITION BY n.penalty, n.content ORDER BY n.shot_number) AS twin,
+      row_number() OVER (PARTITION BY n.penalty ORDER BY n.shot_number) AS place
+    FROM now_is AS n
+  ), carried AS (
+    SELECT
+      coalesce(
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.content = w.content AND n.twin = w.twin),
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.place = w.place),
+        (SELECT n.id FROM now_placed AS n ORDER BY n.shot_number DESC LIMIT 1)
+      ) AS id,
+      w.shot_number, w.notes
+    FROM was_placed AS w
+    WHERE w.notes IS NOT NULL AND btrim(w.notes) <> ''
+  )
+  UPDATE public.golf_shots AS g
+  SET notes = c.notes
+  FROM (
+    SELECT k.id, string_agg(k.notes, E'\n' ORDER BY k.shot_number) AS notes
+    FROM carried AS k
+    GROUP BY k.id
+  ) AS c
+  WHERE g.id = c.id;
+
+  -- The same limits submit_round_atomic puts on the details.
+  INSERT INTO public.putt_details (
+    shot_id, miss_tags, break_direction, estimated_break_inches,
+    distance_feet, made
+  )
+  SELECT
+    g.id,
+    ARRAY(SELECT jsonb_array_elements_text(coalesce(d.putt -> 'miss_tags', '[]'::jsonb))),
+    CASE WHEN d.putt ->> 'break_direction' IN ('left_to_right', 'right_to_left', 'straight', 'multiple')
+      THEN d.putt ->> 'break_direction' END,
+    -- greatest() and least() skip nulls, so "not recorded" is kept apart.
+    CASE WHEN d.putt ->> 'estimated_break_inches' IS NOT NULL
+      THEN greatest(0, least(120, (d.putt ->> 'estimated_break_inches')::integer)) END,
+    CASE WHEN d.putt ->> 'distance_feet' IS NOT NULL
+      THEN greatest(0, least(500, (d.putt ->> 'distance_feet')::numeric)) END,
+    coalesce((d.putt ->> 'made')::boolean, false)
+  FROM jsonb_array_elements(coalesce(p_after -> 'putt_details', '[]'::jsonb)) AS d (putt)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.putt ->> 'shot_number')::integer;
+
+  INSERT INTO public.approach_miss_details (
+    shot_id, miss_direction, lie_type, distance_from_green_yards
+  )
+  SELECT
+    g.id,
+    CASE WHEN d.miss ->> 'miss_direction' IN ('short', 'long', 'left', 'right', 'short_left', 'short_right', 'long_left', 'long_right')
+      THEN d.miss ->> 'miss_direction' END,
+    CASE WHEN d.miss ->> 'lie_type' IN ('fairway', 'rough', 'sand', 'bunker', 'recovery', 'hazard', 'green', 'tee', 'other', 'penalty', 'deep_rough')
+      THEN d.miss ->> 'lie_type' END,
+    CASE WHEN d.miss ->> 'distance_from_green_yards' IS NOT NULL
+      THEN greatest(0, (d.miss ->> 'distance_from_green_yards')::numeric) END
+  FROM jsonb_array_elements(coalesce(p_after -> 'approach_details', '[]'::jsonb)) AS d (miss)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.miss ->> 'shot_number')::integer;
+
+  -- Score, putts and penalties are counted from the shots, never taken from
+  -- the caller. Par and yardage stay. The gir flag is the hole's own trigger's.
+  UPDATE public.golf_holes AS h
+  SET
+    score = c.strokes,
+    putts = c.putts,
+    penalty_strokes = c.penalties,
+    fairway_hit = (p_after #>> '{hole,fairway_hit}')::boolean,
+    up_and_down = (p_after #>> '{hole,up_and_down}')::boolean,
+    sand_save = (p_after #>> '{hole,sand_save}')::boolean
+  FROM (
+    SELECT
+      count(*)::integer AS strokes,
+      (count(*) FILTER (WHERE s.shot_type = 'putting' AND s.is_penalty IS NOT TRUE))::integer AS putts,
+      (count(*) FILTER (WHERE s.is_penalty))::integer AS penalties
+    FROM public.golf_shots AS s
+    WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number
+  ) AS c
+  WHERE h.id = v_hole_id;
+
+  PERFORM set_config('helm.defer_round_totals', '', true);
+  PERFORM public.recompute_golf_round_totals(p_round_id);
+  PERFORM public.recalculate_round_strokes_gained(p_round_id);
+
+  -- Both calls above end the mark they set, so it is set again here.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+
+  -- The figures recompute_golf_round_totals leaves alone. Naming status fires
+  -- the stats cache even when only a sand save or a penalty changed.
+  UPDATE public.golf_rounds AS r
+  SET
+    status = r.status,
+    front_nine = t.front_nine,
+    back_nine = t.back_nine,
+    total_penalties = t.penalties
+  FROM (
+    SELECT
+      sum(h.score) FILTER (WHERE h.hole_number <= 9) AS front_nine,
+      sum(h.score) FILTER (WHERE h.hole_number > 9) AS back_nine,
+      coalesce(sum(h.penalty_strokes), 0) AS penalties
+    FROM public.golf_holes AS h
+    WHERE h.round_id = p_round_id
+  ) AS t
+  WHERE r.id = p_round_id;
+
+  PERFORM set_config('helm.golf_lifecycle_write', '', true);
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."apply_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_correction_is_whole"("p_hole_number" integer, "p_after" "jsonb") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(
+    jsonb_typeof(p_after) = 'object'
+    and jsonb_typeof(p_after -> 'hole') = 'object'
+    and jsonb_typeof(p_after -> 'shots') = 'array'
+    and (p_after #>> '{hole,hole_number}')::integer = p_hole_number
+    and jsonb_array_length(p_after -> 'shots') between 1 and 20
+    and (p_after #>> '{hole,score}')::integer
+      = jsonb_array_length(p_after -> 'shots')
+    and p_after -> 'shots' -> -1 ->> 'result' = 'hole'
+    and not exists (
+      select 1
+      from jsonb_array_elements(p_after -> 'shots')
+        with ordinality as s (shot, place)
+      where (s.shot ->> 'shot_number')::integer is distinct from s.place
+        or (s.shot ->> 'result' = 'hole'
+          and s.place < jsonb_array_length(p_after -> 'shots'))
+    ),
+    false
+  )
+$$;
+
+ALTER FUNCTION "helm_private"."golf_correction_is_whole"("p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "uuid") RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(q.team_id, pr.team_id, r.team_id)
+  from public.golf_rounds as r
+  left join public.golf_qualifiers as q on q.id = r.qualifier_id
+  left join public.golf_tournament_player_rounds as pr on pr.round_id = r.id
+  where r.id = p_round_id
+$$;
+
+ALTER FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1
+    from public.golf_round_corrections as c
+    where c.round_id = p_round_id
+      and c.status = 'applied'
+      and not c.needs_coach
+  )
+$$;
+
+ALTER FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."guard_golf_corrected_round_type"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_team uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NOT (coalesce(NEW.round_type IN ('qualifier', 'qualifying', 'tournament'), false) OR NEW.qualifier_id IS NOT NULL) THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.round_type IS NOT DISTINCT FROM OLD.round_type
+    AND NEW.qualifier_id IS NOT DISTINCT FROM OLD.qualifier_id THEN
+    RETURN NEW;
+  END IF;
+  -- The new qualifier's team, which the round itself may not carry. With no
+  -- team anywhere the type counts in nobody's results.
+  v_team := coalesce(
+    (SELECT q.team_id FROM public.golf_qualifiers AS q WHERE q.id = NEW.qualifier_id),
+    NEW.team_id
+  );
+  IF v_team IS NULL OR coalesce(public.is_golf_team_coach(v_team), false) THEN
+    RETURN NEW;
+  END IF;
+  IF helm_private.golf_round_self_corrected(NEW.id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."guard_golf_corrected_round_type"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."guard_golf_corrected_round_link"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NEW.round_id IS NULL
+    OR coalesce(public.is_golf_team_coach(NEW.team_id), false) THEN
+    RETURN NEW;
+  END IF;
+  -- Behind a correction still being made, so neither misses the other. The
+  -- foreign key takes this same lock a moment later.
+  PERFORM 1 FROM public.golf_rounds AS r
+  WHERE r.id = NEW.round_id
+  FOR KEY SHARE;
+  IF helm_private.golf_round_self_corrected(NEW.round_id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."guard_golf_corrected_round_link"() OWNER TO "postgres";

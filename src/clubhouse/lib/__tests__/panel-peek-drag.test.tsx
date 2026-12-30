@@ -159,14 +159,14 @@ function Peek({ open, onClose, size = 200 }: { open: boolean; onClose: () => voi
 }
 
 describe("a peek's card pulled away (usePeekDrag)", () => {
-  it('closes past a quarter of its height, with one settle', () => {
+  it('closes past a quarter of its height, with one light tap', () => {
     const onClose = vi.fn();
     const { getByTestId } = render(<Peek open onClose={onClose} />);
     vi.spyOn(getByTestId('card'), 'offsetHeight', 'get').mockReturnValue(200);
     drag(getByTestId('card'), 300, 380, { steps: 8, ms: 30, hold: 120 });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(haptic).toHaveBeenCalledTimes(1);
-    expect(haptic).toHaveBeenCalledWith('settle');
+    expect(haptic).toHaveBeenCalledWith('press');
   });
 
   it('closes on a flick short of the quarter', () => {

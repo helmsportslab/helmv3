@@ -41,6 +41,9 @@ export type StudioTone = 'gain' | 'loss' | 'plain';
 export interface StudioFigure {
   key: string;
   label: string;
+  /** The label, and the line under it, as a question says them (ask-words.ts). */
+  said?: string;
+  saidSub?: string;
   /** As printed: "+0.42", "31.8", "58%". */
   value: string;
   /** The window and the sample, in words: "over 4 rounds". */

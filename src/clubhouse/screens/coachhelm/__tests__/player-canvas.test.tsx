@@ -28,11 +28,12 @@ describe('a player’s CoachHelm sits on the page canvas', () => {
     expect(src('screens/coachhelm/views/Skeletons.tsx')).toMatch(/className="ch-hl-h" data-canopy-head="tight"/);
   });
 
-  it('a page with the tight head drops the sheet, opens where a page with no eyebrow does, and its loading head is not held to the full head’s height', () => {
+  it('a page with the tight head has no sheet, opens where a page with no eyebrow does, and its loading head is not held to the full head’s height', () => {
     const css = src('styles/coachhelm.css');
     const tight = String.raw`\.ch-hl\[data-canopy\]:has\(> \[data-canopy-head='tight'\]\)`;
     expect(css).toMatch(new RegExp(String.raw`\n  ${tight} \{\s*padding-top: var\(--ch-page-top-no-eyebrow\);\s*\}`));
-    expect(css).toMatch(new RegExp(String.raw`html:not\(\[data-fw-theme='dark'\]\) ${tight} \{\s*margin-top: 0;\s*margin-bottom: 0;\s*border-radius: 0;\s*background: none;\s*box-shadow: none;\s*\}`));
+    // RD-011: no view draws the screen as one sheet any more; its cards sit on the canvas, the coach's too.
+    expect(css).not.toMatch(/html:not\(\[data-fw-theme='dark'\]\) \.ch-hl[\s:[{]/);
     expect(css).toMatch(/\.ch-hl\[aria-busy='true'\]\[data-canopy\] > \.ch-hl-h\[data-canopy-head='tight'\] \{\s*min-height: 0;\s*\}/);
   });
 });

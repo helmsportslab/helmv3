@@ -65,12 +65,12 @@ const ROUNDS = [
 
 const PATTERN: TeamPattern = {
   team_id: 'preview-team',
-  family: 'approach_green_hit|approach_proximity_50_125|short',
-  base_family: 'approach_green_hit',
+  family: 'approach_leave|approach_proximity_50_125|short',
+  base_family: 'approach_leave',
   metric: 'approach_proximity_50_125',
   side: 'short',
   label: 'Wedges 50–125 yd · finishing short',
-  unit: 'percent',
+  unit: 'feet',
   window_end: '2026-10-19',
   members: ['pv-lena', 'pv-ava', 'pv-noah', 'pv-sam', 'pv-maya'],
   member_reads: [],

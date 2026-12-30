@@ -81,6 +81,17 @@ describe('setLiveShare', () => {
     }
   });
 
+  it('says when the refusal means the round is on nobody’s live view (no team, or too old for one)', async () => {
+    for (const reason of ['no_team', 'not_live']) {
+      state.rpc = [{ data: { ok: false, error: reason }, error: null }];
+      expect(await setLiveShare(ROUND, 'off')).toMatchObject({ success: false, unseen: true });
+    }
+    for (const reason of ['not_found', 'not_in_progress', 'too_many_changes']) {
+      state.rpc = [{ data: { ok: false, error: reason }, error: null }];
+      expect(await setLiveShare(ROUND, 'off')).not.toHaveProperty('unseen');
+    }
+  });
+
   it('a missing function (PGRST202) is CH-16666, "Sharing isn’t available yet", and cannot be retried', async () => {
     state.rpc = [{ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }];
     expect(await setLiveShare(ROUND, 'team')).toEqual({ success: false, error: 'Sharing isn’t available yet.', code: 'CH-16666', retryable: false });

@@ -10,7 +10,9 @@ import {
   sendWebPush as v3SendWebPush,
   isWebPushAvailable,
 } from '@/lib/coachhelm/v3/foundation/push';
+import { gatedDelivery } from '@/lib/coachhelm/v3/notifications/types';
 import { getUserNotificationPreferences } from '@/lib/notifications/email';
+import { sendPushNotification } from '@/lib/notifications/push';
 import { gateCustomerEmail } from '@/lib/email/outbound-gate';
 import { describeError } from '@/lib/utils/describe-error';
 import { validateCoachTeamAccess } from '@/lib/golf/resolve-team';
@@ -756,7 +758,7 @@ async function sendReminderNotification(
 
     // Send push notification
     if (reminderType === 'push' || reminderType === 'all') {
-      await sendPushNotification(task, client);
+      await sendPushReminder(task, client);
     }
 
     return { success: true };
@@ -796,16 +798,21 @@ async function sendInAppNotification(task: GolfTask, client?: TaskReminderClient
   const dueOn = formatTaskDueDate(task.due_date);
   const body = `Reminder: "${task.title}" is due${dueOn ? ` on ${dueOn}` : ' soon'}`;
 
-  await supabase.from('notifications').insert(
+  const { error } = await supabase.from('notifications').insert(
     recipients.map((r) => ({
       user_id: r.userId,
       type: 'event_reminder' as const,
       title: 'Task Reminder',
       body,
+      // The bell opens a row by this column; the copy inside `data` alone left the row with nowhere to go.
+      action_url: notificationData.action_url,
       data: notificationData,
       read: false,
     })),
   );
+  if (error) {
+    await logServerError(`[TaskReminders] Bell notice not saved: ${describeError(error)}`, { action: 'task_reminders.sendInAppNotification' });
+  }
 }
 
 /**
@@ -834,7 +841,7 @@ async function sendEmailNotification(task: GolfTask, client?: TaskReminderClient
   for (const recipient of resolved) {
     if (!recipient.email || seenEmails.has(recipient.email)) continue;
     const prefs = await getUserNotificationPreferences(recipient.userId);
-    if (!prefs.email_task_reminders) continue;
+    if (!gatedDelivery(prefs, 'email_task_reminders')) continue;
     seenEmails.add(recipient.email);
     recipients.push(recipient.email);
   }
@@ -940,39 +947,43 @@ function escapeHtml(text: string): string {
 }
 
 /**
- * Send push notification using Web Push API
- *
- * This uses the web-push protocol to send notifications directly to subscribed browsers.
- * Push subscriptions are stored in the push_subscriptions table.
- *
- * If VAPID keys are not configured, falls back to logging only.
- * Note: The push_subscriptions table needs to be created via migration:
- *
- * CREATE TABLE push_subscriptions (
- *   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
- *   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- *   endpoint TEXT NOT NULL UNIQUE,
- *   keys JSONB NOT NULL,
- *   created_at TIMESTAMPTZ DEFAULT NOW()
- * );
+ * The push half of a reminder. Phones get it through the shared sender, which reads each person's registered devices, their
+ * Task reminders switch and quiet mode. Browsers that asked for notices are a separate list and get it over Web Push, for the
+ * same people and only where the same switch allows it.
  */
-async function sendPushNotification(task: GolfTask, client?: TaskReminderClient): Promise<void> {
-  // Configured VAPID keys are now a precondition of the v3 push wrapper.
-  if (!isWebPushAvailable()) {
-    return;
-  }
-
+async function sendPushReminder(task: GolfTask, client?: TaskReminderClient): Promise<void> {
   const supabase = client ?? (await createClient());
 
-  // Resolve real auth-user recipients. task.assigned_to / assigned_by are
-  // player/coach domain ids, not auth user ids, so they can't be used as
-  // push-subscription user ids directly.
+  // task.assigned_to / assigned_by are player and coach ids, not auth user ids.
   const recipients = await resolveTaskRecipients(supabase, task);
-  const userIds = recipients.map((r) => r.userId);
+  if (recipients.length === 0) return;
 
-  if (userIds.length === 0) {
-    return;
+  const dueOn = formatTaskDueDate(task.due_date);
+  await Promise.all(
+    recipients.map(async ({ userId }) => {
+      const result = await sendPushNotification('task_reminder', userId, { taskTitle: task.title, taskId: task.id, dueOn });
+      if (!result.success) {
+        await logServerError(`[TaskReminders] Phone push failed: ${String(result.error)}`, { action: 'task_reminders.sendPushReminder' });
+      }
+    }),
+  );
+
+  await sendBrowserPush(task, supabase, recipients);
+}
+
+async function sendBrowserPush(
+  task: GolfTask,
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  recipients: TaskRecipient[],
+): Promise<void> {
+  // Configured VAPID keys are a precondition of the v3 push wrapper.
+  if (!isWebPushAvailable()) return;
+
+  const userIds: string[] = [];
+  for (const { userId } of recipients) {
+    if (gatedDelivery(await getUserNotificationPreferences(userId), 'push_task_reminders')) userIds.push(userId);
   }
+  if (userIds.length === 0) return;
 
   // Read push subscriptions via the centralized untyped escape hatch
   // (push_subscriptions isn't in the generated Database types yet — to be
@@ -1002,7 +1013,7 @@ async function sendPushNotification(task: GolfTask, client?: TaskReminderClient)
 
     subscriptions = data ?? [];
   } catch (err) {
-    await logServerError(`[TaskReminders] Could not fetch push subscriptions: ${describeError(err)}`, { action: 'task_reminders.sendPushNotification' });
+    await logServerError(`[TaskReminders] Could not fetch push subscriptions: ${describeError(err)}`, { action: 'task_reminders.sendBrowserPush' });
     return;
   }
 
@@ -1011,7 +1022,7 @@ async function sendPushNotification(task: GolfTask, client?: TaskReminderClient)
   }
 
   // See the note above — DATE column. #1487.
-  const dueText = formatTaskDueDate(task.due_date) ?? 'soon';
+  const dueOn = formatTaskDueDate(task.due_date);
 
   // Send to each subscription via the v3 wrapper
   let sentCount = 0;
@@ -1028,7 +1039,7 @@ async function sendPushNotification(task: GolfTask, client?: TaskReminderClient)
         },
         {
           title: 'Task Reminder',
-          body: `Reminder: "${task.title}" is due ${dueText}`,
+          body: `Reminder: "${task.title}" is due ${dueOn ? `on ${dueOn}` : 'soon'}`,
           url: `/golf/dashboard/tasks?task=${task.id}`,
           data: {
             tag: `task-reminder-${task.id}`,
@@ -1043,7 +1054,7 @@ async function sendPushNotification(task: GolfTask, client?: TaskReminderClient)
         sentCount++;
       } else {
         failedCount++;
-        await logServerError(`[TaskReminders] Push failed for subscription ${subscription.id}: ${String(result.error)}`, { action: 'task_reminders.sendPushNotification' });
+        await logServerError(`[TaskReminders] Push failed for subscription ${subscription.id}: ${String(result.error)}`, { action: 'task_reminders.sendBrowserPush' });
 
         // 404/410 = subscription is dead; clean it up
         if (result.shouldDeleteSubscription) {
@@ -1052,7 +1063,7 @@ async function sendPushNotification(task: GolfTask, client?: TaskReminderClient)
       }
     } catch (err) {
       failedCount++;
-      await logServerError(`[TaskReminders] Error sending push to ${subscription.id}: ${describeError(err)}`, { action: 'task_reminders.sendPushNotification' });
+      await logServerError(`[TaskReminders] Error sending push to ${subscription.id}: ${describeError(err)}`, { action: 'task_reminders.sendBrowserPush' });
     }
   }
 

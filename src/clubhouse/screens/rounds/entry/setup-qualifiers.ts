@@ -1,4 +1,6 @@
-import type { ChSetupQualifier } from '../setup/shape';
+import type { PlannedRound } from '@/lib/golf/qualifier-round-plan';
+import { teeColorFor } from '../../../data/rounds-shape';
+import type { ChSetupPlan, ChSetupQualifier } from '../setup/shape';
 import { plural } from '../../../lib/plural';
 
 /*
@@ -34,12 +36,23 @@ export interface SetupQualifierRow {
   numRounds: number;
   roundsCompleted: number;
   courseName: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  /** The course and tees the coach set for each round, when they set any. */
+  plannedRounds?: PlannedRound[];
 }
+
+const planFor = (p: PlannedRound): ChSetupPlan => ({
+  round: p.roundNumber,
+  courseId: p.courseId,
+  courseName: p.courseName,
+  tee: p.tee ? { ...p.tee, color: teeColorFor(p.tee.color) ?? teeColorFor(p.tee.name) } : null,
+});
 
 /** The reads behind the list, and where a failure is reported. */
 export interface SetupQualifierReads {
   list: () => Promise<Result<SetupQualifierRow[]>>;
-  next: (qualifierId: string) => Promise<Result<{ nextRoundNumber: number; availableRounds: number[]; activeRoundId?: string }>>;
+  next: (qualifierId: string) => Promise<Result<{ nextRoundNumber: number; availableRounds: number[]; openRounds?: number[]; activeRoundId?: string }>>;
   report: (err: unknown, read: 'list' | 'next') => void;
 }
 
@@ -60,13 +73,23 @@ export async function readSetupQualifiers(reads: SetupQualifierReads): Promise<C
     const open = all.data.filter((q) => q.status !== 'completed');
     return await Promise.all(
       open.map(async (q): Promise<ChSetupQualifier> => {
-        const base = { id: q.id, name: q.name, courseId: null, courseName: q.courseName, teeId: null, teeName: null, rounds: q.numRounds, completed: q.roundsCompleted };
+        const base = { id: q.id, name: q.name, courseId: null, courseName: q.courseName, teeId: null, teeName: null, rounds: q.numRounds, completed: q.roundsCompleted, startDate: q.startDate ?? null, endDate: q.endDate ?? null };
+        const plans = q.plannedRounds?.map(planFor) ?? [];
         try {
           const next = await reads.next(q.id);
           if (!next.success) return { ...base, nextRound: null, blocked: qualifierBlockedReason(next, q.numRounds) };
           if (next.data.activeRoundId) return { ...base, nextRound: null, blocked: 'A round is already in progress. Continue it from Rounds.' };
           const round = next.data.availableRounds.includes(next.data.nextRoundNumber) ? next.data.nextRoundNumber : null;
-          return { ...base, nextRound: round, blocked: round == null ? 'No round is open to you right now.' : null };
+          if (round == null) return { ...base, nextRound: null, blocked: 'No round is open to you right now.' };
+          const plan = plans.find((p) => p.round === round);
+          return {
+            ...base,
+            ...(plan ? { courseId: plan.courseId, courseName: plan.courseName, teeId: plan.tee?.id ?? null, teeName: plan.tee?.name ?? null } : {}),
+            nextRound: round,
+            blocked: null,
+            ...(next.data.openRounds?.includes(round) ? { openRounds: next.data.openRounds } : {}),
+            ...(plans.length ? { plans } : {}),
+          };
         } catch (err) {
           reads.report(err, 'next');
           return { ...base, nextRound: null, blocked: 'We couldn’t check this qualifier. Try again.' };

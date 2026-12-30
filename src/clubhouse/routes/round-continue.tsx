@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { dataGapAsksForShotEntry } from '@/lib/coachhelm/data-gap/load-asks';
 import { dataPromptsV2ForShotEntry } from '@/lib/golf/data-prompts/canary';
+import { tournamentLinkOf } from '@/lib/golf/tournaments/round-link';
 import { chLogServer } from '../lib/track-server';
 import { ContinueRound, type ContinueRoundProps } from '../screens/rounds/entry/ContinueRound';
 import type { ChRoundTypeOptions, ChQualifierOption } from '../screens/rounds/entry/round-type';
@@ -61,20 +62,28 @@ export async function loadRoundTypeOptions(input: { playerId: string; roundId: s
   return { qualifiers, readFailed: false };
 }
 
+/** Whether the round is linked to a tournament: such a round isn't offered as nine holes (RND-C17). A failed read counts as linked. */
+async function inTournament(roundId: string): Promise<boolean> {
+  const link = await tournamentLinkOf(await createClient(), roundId);
+  if (link.error) chLogServer('rounds', 'roundTournamentLink', link.error, 'rounds');
+  return link.linked;
+}
+
 /**
  * /golf/dashboard/rounds/continue/[id] in Clubhouse, for players: a round already started, over the continue engine.
  * The page has already loaded and checked the round (its owner, that it is still in progress, its holes, shots and
  * course yardages, the qualifier round numbers left to choose), and hands over what the engine needs, so the loader
- * exists once and both UIs read the same round. This route adds the one read only Clubhouse draws here: the qualifiers
- * the live round's type can change to (the round-type sheet, CH-11521), and CoachHelm's one-tap data prompts, the two
+ * exists once and both UIs read the same round. This route adds the reads only Clubhouse draws here: the qualifiers
+ * the live round's type can change to (the round-type sheet, CH-11521), whether a tournament holds the round, and CoachHelm's one-tap data prompts, the two
  * reads the Fairway page makes (the putt-miss asks, CH-11960, and whether the recovery tap and the course nudge are on,
  * CH-11961 and CH-11962). For a player the HELM_COACHHELM_TEAMS canary leaves out they read nothing, and neither throws.
  */
-export async function ClubhouseContinueRoundRoute(props: Omit<ContinueRoundProps, 'roundTypeOptions' | 'dataGapAsks' | 'dataPromptsV2'>) {
-  const [roundTypeOptions, dataGapAsks, dataPromptsV2] = await Promise.all([
+export async function ClubhouseContinueRoundRoute(props: Omit<ContinueRoundProps, 'roundTypeOptions' | 'inTournament' | 'dataGapAsks' | 'dataPromptsV2'>) {
+  const [roundTypeOptions, linked, dataGapAsks, dataPromptsV2] = await Promise.all([
     loadRoundTypeOptions({ playerId: props.playerId, roundId: props.roundId }),
+    inTournament(props.roundId),
     dataGapAsksForShotEntry(props.playerId),
     dataPromptsV2ForShotEntry(props.playerId),
   ]);
-  return <ContinueRound {...props} roundTypeOptions={roundTypeOptions} dataGapAsks={dataGapAsks} dataPromptsV2={dataPromptsV2} />;
+  return <ContinueRound {...props} roundTypeOptions={roundTypeOptions} inTournament={linked} dataGapAsks={dataGapAsks} dataPromptsV2={dataPromptsV2} />;
 }

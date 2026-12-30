@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from 'react';
 import { fetchAhead, prefetchAllowed, whenIdle } from '../../shell/use-prefetch-tabs';
 import { CH_BUSY } from '../../lib/motion';
+import { chStayTo } from '../../lib/nav-motion';
 import { fullPrefetchAllowed } from '../../lib/prefetch-guard';
 import { useBusy } from '../../lib/use-busy';
 
@@ -56,7 +57,7 @@ export function useViewSwitch<V extends string>(active: V, hrefOf: (view: V) => 
     // A tap back to the view on screen ends the switch here: nothing new will land, so nothing is to settle in. A second tap
     // while the first is loading keeps the first tap's time, which is when the page began to dim.
     inFlight = view === active ? null : { href, at: inFlight && pending ? inFlight.at : now() };
-    start(() => router.push(href));
+    start(() => chStayTo(() => router.push(href)));
   };
   const enter = useEnter(hrefOf(active));
   // The switch ended and this owner is still the one on screen (the server answered with the same view, or the push was given

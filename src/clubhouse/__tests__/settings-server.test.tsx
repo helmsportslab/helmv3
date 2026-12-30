@@ -30,6 +30,12 @@ const client = vi.hoisted(() => ({
   upload: vi.fn(),
   getPublicUrl: vi.fn(),
 }));
+// The service-role read of a player's own inactive place (login-04) answers from the same tables.
+vi.mock('@/lib/supabase/admin', async () => {
+  const server = (await import('@/lib/supabase/server')) as unknown as { createClient: () => Promise<{ from: (t: string) => unknown }> };
+  const client = await server.createClient();
+  return { createAdminClient: () => client };
+});
 vi.mock('@/lib/supabase/client', async () => {
   const fake = await (await import('./supabase-fake')).fakeServer(clientTables).createClient();
   return {
@@ -51,6 +57,8 @@ const actions = vi.hoisted(() => ({
   cancelJoinRequest: vi.fn(),
   createTeamJoinRequest: vi.fn(),
   regenerateJoinCode: vi.fn(),
+  leaveGolfTeam: vi.fn(),
+  haveILeftGolfTeam: vi.fn(),
   saveCoachingPhilosophy: vi.fn(),
   clearActiveTeam: vi.fn(),
   clearAllCachedResources: vi.fn(),
@@ -66,6 +74,8 @@ vi.mock('@/app/golf/actions/teams', () => ({
   cancelJoinRequest: actions.cancelJoinRequest,
   createTeamJoinRequest: actions.createTeamJoinRequest,
   regenerateJoinCode: actions.regenerateJoinCode,
+  leaveGolfTeam: actions.leaveGolfTeam,
+  haveILeftGolfTeam: actions.haveILeftGolfTeam,
 }));
 vi.mock('@/app/golf/actions/v3/notification-prefs', () => ({ setAllChannels: vi.fn(), setCategoryChannel: vi.fn(), setQuietMode: vi.fn() }));
 vi.mock('@/app/golf/actions/coaching-philosophy', () => ({ revalidateCoachingPhilosophyPaths: vi.fn(), saveCoachingPhilosophy: actions.saveCoachingPhilosophy }));
@@ -136,7 +146,7 @@ function coachTables(over: ChFakeTables = {}): ChFakeTables {
           },
     golf_coach_philosophy: (f) => (selects(f, 'email_digest_enabled') ? { data: { email_digest_enabled: true } } : { data: null }),
     golf_team_settings: { data: { scoring_format: 'match_play', handicap_system: 'world', default_tees: 'gold', timezone: 'America/Chicago', event_reminders_enabled: true, event_reminder_early_hours: 48, event_reminder_late_minutes: 120 } },
-    golf_coachhelm_settings: { data: { enabled: true, auto_insights: true, weekly_summary: false, trend_alerts: true } },
+    golf_coachhelm_settings: { data: { enabled: true } },
     golf_team_coachhelm_settings: { data: { enabled: false, disabled_at: '2026-10-01T00:00:00Z' } },
     ...over,
   };
@@ -147,6 +157,7 @@ function playerTables(over: ChFakeTables = {}): ChFakeTables {
     golf_players: { data: { first_name: 'Jonah', last_name: 'Okafor', avatar_url: null, handicap: 2.4, handicap_index: 2.1, graduation_year: 2029, hometown: 'Charlotte', state: 'NC', phone: null } },
     golf_teams: (f) => (selects(f, 'name') ? { data: { name: 'Varsity' } } : { data: { id: 't1', name: 'Varsity', organization: { name: 'UNC' } } }),
     golf_player_notification_state: { data: { prefs: { new_insight: { push: true, email: false, in_app: true } }, quiet_mode: true } },
+    golf_rounds: { count: 29 },
     // The player's own phone comes through golf_player_private_fields (security review 2026-11-11, finding 1); none on file here.
     'rpc:golf_player_private_fields': { data: [] },
     ...over,
@@ -181,12 +192,12 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(coachSession, 't1');
     expect(data).toMatchObject({ role: 'coach', userId: 'u-maya', email: 'maya.reyes@unc.edu', teamId: 't1', teamName: 'Varsity', playerRouting: null, golf: null, membership: null });
     expect(data.profile).toEqual({ value: { firstName: '', lastName: '', fullName: 'Maya Reyes', avatarUrl: null, title: 'Assistant coach' }, error: false });
-    expect(data.scoring).toEqual({ value: { scoringFormat: 'match_play', handicapSystem: 'world', defaultTees: 'gold', timezone: 'America/Chicago' }, error: false });
+    expect(data.scoring).toEqual({ value: { defaultTees: 'gold', timezone: 'America/Chicago' }, error: false });
     expect(data.reminders).toEqual({ value: { enabled: true, earlyHours: 48, lateMinutes: 120 }, error: false });
     expect(data.joinCode).toEqual({ value: 'K7M2Q9XA', error: false });
-    expect(data.digest).toEqual({ value: true, error: false });
+    expect(data.digest).toEqual({ value: false, error: false });
     expect(data.team).toMatchObject({ error: false, value: { id: 't1', name: 'Varsity', season: '2026–27', org: { name: 'UNC', state: 'NC' } } });
-    expect(data.coachhelm).toMatchObject({ error: false, value: { coach: { enabled: true, showPredictions: false }, team: { enabled: true, isHeadCoach: true }, teamFailed: false } });
+    expect(data.coachhelm).toMatchObject({ error: false, value: { coach: { enabled: true }, team: { enabled: true, isHeadCoach: true }, teamFailed: false } });
     expect(logServer).not.toHaveBeenCalled();
   });
 
@@ -221,7 +232,22 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(coachSession, 't1');
     expect(calls).toEqual({ golf_teams: 1, golf_coach_philosophy: 1 });
     expect(data.teamName).toBe('Varsity');
-    expect(data.digest).toEqual({ value: true, error: false });
+    expect(data.digest).toEqual({ value: false, error: false });
+  });
+
+  it('82101 the weekly team email shows on for a coach who turned it on', async () => {
+    tables.current = coachTables({ golf_coach_philosophy: { data: { email_digest_enabled: true } } });
+    expect((await loadSettings(coachSession, 't1')).digest).toEqual({ value: true, error: false });
+  });
+
+  // SET-C10: the page said On while the Monday email read the same row as off.
+  it.each([
+    ['no saved row', null],
+    ['a row the coach never chose it on', { email_digest_enabled: null }],
+    ['a row that says off', { email_digest_enabled: false }],
+  ])('82101 the weekly team email shows off with %s, as the email jobs read it', async (_, row) => {
+    tables.current = coachTables({ golf_coach_philosophy: { data: row } });
+    expect((await loadSettings(coachSession, 't1')).digest).toEqual({ value: false, error: false });
   });
 
   it('82101 CH-8901 the loader says email is paused unless the outbound gate is exactly on', async () => {
@@ -251,6 +277,18 @@ describe('Settings · the server loader', () => {
     // No users row at all is the same untouched account.
     tables.current = coachTables({ users: { data: null } });
     expect((await loadSettings(coachSession, 't1')).delivery.value).toMatchObject({ push_events: true });
+  });
+
+  it('SET-C9 whether a phone is set up comes from this account’s own active phones; a failed read says nothing and is logged', async () => {
+    const phones = vi.fn((_: Array<[string, unknown[]]>) => ({ data: [] as unknown[] }));
+    tables.current = coachTables({ device_tokens: phones });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBe(false);
+    expect(phones.mock.calls[0]![0]).toEqual(expect.arrayContaining([['eq', ['user_id', coachSession.userId]], ['eq', ['active', true]]]));
+    tables.current = coachTables({ device_tokens: { data: [{ id: 'd1' }] } });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBe(true);
+    tables.current = coachTables({ device_tokens: { error: { message: 'boom' } } });
+    expect((await loadSettings(coachSession, 't1')).phoneSetUp).toBeNull();
+    expect(logServer).toHaveBeenCalledWith('settings', 'phones', { message: 'boom' }, 'notifications');
   });
 
   it('82101 a failed read of the saved keys keeps the action’s values and is logged', async () => {
@@ -384,7 +422,7 @@ describe('Settings · the server loader', () => {
     expect(data.golf).toEqual({ value: { handicap: '2.4', handicapIndex: '2.1', graduationYear: '2029', hometown: 'Charlotte', state: 'NC', phone: '' }, error: false });
     expect(data.playerRouting).toEqual({ value: { prefs: { new_insight: { push: true, email: false, in_app: true } }, quiet: true }, error: false });
     expect(data.membership).toEqual({
-      value: { team: { id: 't1', name: 'Varsity', orgName: 'UNC' }, requests: [{ id: 'r1', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' }] },
+      value: { team: { id: 't1', name: 'Varsity', orgName: 'UNC', rounds: 29 }, requests: [{ id: 'r1', teamName: 'Wake Forest Golf', createdAt: '2026-10-12T15:00:00Z' }] },
       error: false,
     });
     expect(logServer).not.toHaveBeenCalled();
@@ -433,6 +471,12 @@ describe('Settings · the server loader', () => {
     const data = await loadSettings(playerSession, null);
     expect(data.teamId).toBeNull();
     expect(data.membership).toMatchObject({ error: false, value: { team: null } });
+  });
+
+  it('login-04 a player whose only place is inactive is told which team still has them', async () => {
+    tables.current = playerTables({ golf_team_members: { data: { team_id: 't9', team: { name: 'Duke Golf' } } } });
+    const data = await loadSettings(playerSession, null);
+    expect(data.membership).toMatchObject({ error: false, value: { team: null, inactiveOn: { name: 'Duke Golf' } } });
   });
 });
 
@@ -540,6 +584,15 @@ describe('Settings · the live writes', () => {
     actions.clearActiveTeam.mockResolvedValue(undefined);
   });
 
+  it('SET-C29 saving the team defaults leaves the stored scoring format and handicap system alone', async () => {
+    clientTables.current = { golf_team_settings: record('golf_team_settings') };
+    expect((await coachWrites().saveScoring({ defaultTees: 'gold', timezone: 'America/Denver' })).success).toBe(true);
+    const row = called('golf_team_settings')[0]!.find(([k]) => k === 'upsert')![1][0] as Record<string, unknown>;
+    expect(row).toMatchObject({ team_id: 't1', default_tees: 'gold', timezone: 'America/Denver' });
+    expect(row).not.toHaveProperty('scoring_format');
+    expect(row).not.toHaveProperty('handicap_system');
+  });
+
   it('80806 a coach saves their own profile row, a player their own, by the signed-in user', async () => {
     clientTables.current = { golf_coaches: record('golf_coaches'), golf_players: record('golf_players') };
     await coachWrites().saveProfile({ firstName: '', lastName: '', fullName: ' Maya R ', avatarUrl: null, title: ' Assistant coach ' });
@@ -574,17 +627,46 @@ describe('Settings · the live writes', () => {
     expect(called('organizations')).toHaveLength(1);
   });
 
+  it('80806 two pages open on one team save different settings and both are kept: only what changed is sent', async () => {
+    clientTables.current = { organizations: record('organizations'), golf_teams: record('golf_teams'), golf_team_settings: record('golf_team_settings') };
+    const org = { id: 'org1', name: 'UNC', city: 'Chapel Hill', state: 'NC', division: 'D1', conference: 'ACC' };
+    const team = { id: 't1', name: 'Varsity', season: '', org };
+    // Page one renames the team, page two the conference, each from what it showed.
+    expect(await coachWrites().saveTeam({ ...team, name: 'Varsity A' }, team)).toEqual({ success: true });
+    expect(called('organizations')).toHaveLength(0);
+    expect(called('golf_teams')[0]![0]![1][0]).toEqual({ name: 'Varsity A', updated_at: expect.any(String) });
+    expect(await coachWrites().saveTeam({ ...team, org: { ...org, conference: 'SEC' } }, team)).toEqual({ success: true });
+    expect(called('golf_teams')).toHaveLength(1);
+    expect(called('organizations')[0]![0]![1][0]).toEqual({ conference: 'SEC', updated_at: expect.any(String) });
+
+    const sent = () => called('golf_team_settings').map((f) => f.find(([k]) => k === 'upsert')![1][0]);
+    const scoring = { defaultTees: 'blue', timezone: 'America/New_York' };
+    await coachWrites().saveScoring({ ...scoring, defaultTees: 'gold' } as never, scoring as never);
+    await coachWrites().saveScoring({ ...scoring, timezone: 'America/Denver' } as never, scoring as never);
+    const reminders = { enabled: true, earlyHours: 24, lateMinutes: 60 };
+    await coachWrites().saveReminders({ ...reminders, lateMinutes: 30 }, reminders);
+    const at = { team_id: 't1', updated_at: expect.any(String) };
+    expect(sent()).toEqual([{ ...at, default_tees: 'gold' }, { ...at, timezone: 'America/Denver' }, { ...at, event_reminder_late_minutes: 30 }]);
+
+    // Nothing changed: nothing is sent, and it is a save.
+    expect(await coachWrites().saveTeam(team, team)).toEqual({ success: true });
+    expect(await coachWrites().saveScoring(scoring as never, scoring as never)).toEqual({ success: true });
+    expect(await coachWrites().saveReminders(reminders, reminders)).toEqual({ success: true });
+    expect([called('golf_teams').length, called('organizations').length, sent().length]).toEqual([1, 1, 3]);
+  });
+
   it('80806 the coaching settings are updated on the row the screen holds, and the first save creates that coach’s row', async () => {
     clientTables.current = { golf_coach_philosophy: record('golf_coach_philosophy', { data: { id: 'ph-new' } }) };
-    expect(await coachWrites().savePhilosophy('ph1', { declineThreshold: 3 })).toEqual({ success: true, data: { id: 'ph1' } });
+    expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph1' } });
     expect(called('golf_coach_philosophy')[0]).toEqual([
-      ['update', [{ decline_threshold: 3 }, { count: 'exact' }]],
+      ['update', [{ min_insight_confidence: 0.8 }, { count: 'exact' }]],
       ['eq', ['id', 'ph1']],
     ]);
-    expect(await coachWrites().savePhilosophy(null, { declineThreshold: 3 })).toEqual({ success: true, data: { id: 'ph-new' } });
+    expect(await coachWrites().savePhilosophy(null, { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph-new' } });
     const [insert] = called('golf_coach_philosophy')[1]!;
     expect(insert![0]).toBe('insert');
-    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', decline_threshold: 3 });
+    // The column starts as true, so the row says off: only the weekly email switch turns it on (SET-C10).
+    expect(insert![1][0]).toMatchObject({ coach_id: 'c1', min_insight_confidence: 0.8, email_digest_enabled: false });
   });
 
   it('80808 an update the database hides the row from is a failure that says so, not a save', async () => {
@@ -594,16 +676,21 @@ describe('Settings · the live writes', () => {
     expect(await playerWrites().saveProfile({ firstName: 'Jonah', lastName: 'Okafor', fullName: '', avatarUrl: null, title: '' })).toEqual(none('Your profile'));
     expect(await playerWrites().saveGolf({ handicap: '', handicapIndex: '', graduationYear: '', hometown: '', state: '', phone: '' })).toEqual(none('Your golf profile'));
 
-    // A school the coach may not change stops the save there; the team row is not touched.
+    // The team and its school are the head coach's: an assistant's save says so. The school stops it; the team row is not touched.
+    const headOnly = { success: false, error: 'Only the head coach can change this.' };
     clientTables.current = { organizations: { count: 0 }, golf_teams: record('golf_teams') };
     const org = { id: 'org1', name: 'UNC', city: '', state: '', division: '', conference: '' };
-    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(none('The school'));
+    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(headOnly);
     expect(called('golf_teams')).toHaveLength(0);
+    // The school saved and the team didn't: it says which half is left, never that nothing was kept (settings-43).
     clientTables.current = { organizations: { count: 1 }, golf_teams: { count: 0 } };
-    expect(await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org })).toEqual(none('The team'));
+    const half = await coachWrites().saveTeam({ id: 't1', name: 'Varsity', season: '', org });
+    expect(half).toEqual({ success: false, error: 'Your school details were saved, but the team name wasn’t. Try again.' });
+    expect(friendlyReason(half.error)).toBe(half.error);
+    expect(friendlyReason(headOnly.error)).toBe(headOnly.error);
 
     clientTables.current = { golf_coach_philosophy: { count: 0 } };
-    expect(await coachWrites().savePhilosophy('ph1', { declineThreshold: 3 })).toEqual(none('Your coaching settings'));
+    expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual(none('Your coaching settings'));
 
     // The toast turns that into a sentence about access, not the connection hint a policy message gets.
     expect(friendlyReason(none('Your profile').error)).toBe('Your account doesn’t have access to do this.');
@@ -630,18 +717,24 @@ describe('Settings · the live writes', () => {
     expect(update![1][0]).toMatchObject({ handicap: -0.8, handicap_index: -1.2 });
   });
 
-  it('80806 leaving deletes the player’s own membership of that team, and a delete that removed nothing is a failure', async () => {
-    clientTables.current = { golf_team_members: record('golf_team_members', { count: 1 }) };
+  it('80806 leaving is one server step for this team, and an open round comes back with its id', async () => {
+    const refused = { success: false, error: 'You have a round in progress. Finish or discard it, then leave.', data: { roundId: 'r1' } };
+    actions.leaveGolfTeam.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce(refused);
+    expect(await playerWrites().leaveTeam()).toMatchObject({ success: true });
+    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: refused.error, openRoundId: 'r1' });
+    expect(actions.leaveGolfTeam).toHaveBeenCalledWith('t1');
+  });
+
+  it('80806 when the answer to leaving is lost, the server says whether they left', async () => {
+    const lost = new TypeError('Failed to fetch');
+    actions.leaveGolfTeam.mockRejectedValue(lost);
+    actions.haveILeftGolfTeam.mockResolvedValueOnce(true);
     expect(await playerWrites().leaveTeam()).toEqual({ success: true });
-    expect(called('golf_team_members')[0]).toEqual([
-      ['delete', [{ count: 'exact' }]],
-      ['eq', ['player_id', 'p1']],
-      ['eq', ['team_id', 't1']],
-    ]);
-    clientTables.current = { golf_team_members: { count: 0 } };
-    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: 'You are not on that team.' });
-    clientTables.current = { golf_team_members: { error: { message: 'rls' } } };
-    expect(await playerWrites().leaveTeam()).toEqual({ success: false, error: 'rls' });
+    expect(actions.haveILeftGolfTeam).toHaveBeenCalledWith('t1');
+    // Still there (an inactive place counts), or no answer again: the failure stands.
+    actions.haveILeftGolfTeam.mockResolvedValueOnce(false).mockRejectedValueOnce(lost);
+    await expect(playerWrites().leaveTeam()).rejects.toBe(lost);
+    await expect(playerWrites().leaveTeam()).rejects.toBe(lost);
   });
 
   it('80806 the server actions get the caller’s own ids: the player for a join request, the team for a new code and the team switch, the coach for the weekly email', async () => {
@@ -673,14 +766,14 @@ describe('Settings · the live writes', () => {
         return filters.some(([k]) => k === 'insert') ? {} : { data: [] };
       },
     };
-    expect(await w.setCoachHelmCoach({ showInsights: false })).toEqual({ success: true });
+    expect(await w.setCoachHelmCoach({ enabled: false })).toEqual({ success: true });
     const [update, insert] = called('golf_coachhelm_settings');
     expect(update).toEqual([
-      ['update', [{ auto_insights: false }]],
+      ['update', [{ enabled: false }]],
       ['eq', ['coach_id', 'c1']],
       ['select', ['id']],
     ]);
-    expect(insert).toEqual([['insert', [{ coach_id: 'c1', enabled: true, auto_insights: false, weekly_summary: true, trend_alerts: true }]]]);
+    expect(insert).toEqual([['insert', [{ coach_id: 'c1', enabled: false, auto_insights: true, weekly_summary: true, trend_alerts: true }]]]);
   });
 
   it('80807 a new password is set only after the current one signs in, and a wrong current password changes nothing', async () => {

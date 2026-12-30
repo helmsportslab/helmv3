@@ -9,6 +9,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { CoachContextError } from './context';
 import { turnContext } from './context/screen-context';
 import { costNotesOf, reportUnpriced } from './cost-notes';
+import { earlierBlock } from './earlier-words';
 import { anthropicModelClient, chatFeatures, PLAYER_MAX_STEPS, profileFor, promptTokens, turnCostUsd } from './engine/model';
 import { estimateCostUsd } from '@/lib/coachhelm/v3/llm/types';
 import { CHAT_STREAM_CONTENT_TYPE, encodeChatEvent, type ChatEvent } from './engine/protocol';
@@ -48,13 +49,13 @@ function later(work: () => Promise<unknown>): void {
  * allowance is claimed before the model runs (a week with too little left answers "out" and calls nothing) and settled for
  * the real cost when the turn ends.
  *
- * Nothing is stored: `store` is null, so each question is answered on its own and the browser's copy of the thread is
- * never replayed to the model. (Migration 20261101090200 is applied; the player-conversation table exists, but Ask does
+ * Nothing is stored: `store` is null. The last few things said come with the question from the player's own open page, and
+ * the model is given them as text the player sent (`earlier-words.ts`), never as its own turns or as figures. (Migration 20261101090200 is applied; the player-conversation table exists, but Ask does
  * not write to it yet.)
  */
 export async function runPlayerTurn(
   sb: SupabaseClient<Database>,
-  body: { text: string; clientTurnId: string; screen?: unknown; /** When the request came in, so a Stop pressed since then ends it. */ arrivedAt: number },
+  body: { text: string; clientTurnId: string; screen?: unknown; /** What the open page says came before, as sent. */ earlier?: unknown; /** When the request came in, so a Stop pressed since then ends it. */ arrivedAt: number },
   signal: AbortSignal,
   loadersFor: (who: PlayerChatContext) => ScreenLoaders,
 ): Promise<Response> {
@@ -165,6 +166,7 @@ export async function runPlayerTurn(
         profile,
         features: chatFeatures('player'),
         turnNote: context.line,
+        earlier: earlierBlock(body.earlier),
         screen: context.screen?.place ? { screen: context.screen.screen, label: context.screen.place.name } : null,
         // Not stored, so there is nothing to come back to: it ends with its browser where the platform says that has gone, and with Stop.
         requestSignal: signal,

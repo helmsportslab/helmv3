@@ -64,6 +64,8 @@ describe('Preview as a player', () => {
     expect(Array.from(picker().options).map((o) => o.textContent)).toEqual(['Ava Lind', 'Eli Brandt', 'Mia Cole', 'Noah Reed']);
     expect(dialog().textContent).toContain('Group A');
     expect(dialog().textContent).toContain('Putts inside 6 feet');
+    // PRAC-C5: the coach sees the time their players are told to be there.
+    expect(dialog().textContent).toMatch(/Starts 2:00\sPM · Be there at 1:45\sPM/);
     const r = rows();
     expect(r).toHaveLength(3);
     expect(r[0]).toContain('Warm-up');
@@ -84,17 +86,20 @@ describe('Preview as a player', () => {
     expect(r[2]).toContain('Putting green');
   });
 
-  it('gives a player in no group only the team’s stops, with no group named', () => {
+  // PRAC-C47: the preview is the player's own copy, so the stations block no longer drops out of it without a word.
+  it('gives a player in no group the team’s stops and a line about the stations, with no group or station named', () => {
     show();
     fireEvent.change(picker(), { target: { value: 'p4' } });
-    expect(rows()).toHaveLength(1);
+    expect(rows()).toHaveLength(2);
     expect(rows()[0]).toContain('Warm-up');
+    expect(rows()[1]).toContain('You’re not in a group yet. Ask your coach.');
+    expect(dialog().textContent).not.toMatch(/Putting green|Short game area/);
     expect(dialog().textContent).not.toContain('Group ');
   });
 
   it('says so when there is nothing at all for the player', () => {
     const body = plan();
-    show({ body: removeBlock(body, blocksOf(body)[0]!.id) });
+    show({ body: blocksOf(body).reduce((b, x) => removeBlock(b, x.id), body) });
     fireEvent.change(picker(), { target: { value: 'p4' } });
     expect(rows()).toHaveLength(0);
     expect(dialog().textContent).toContain('Nothing on this plan for Noah yet.');

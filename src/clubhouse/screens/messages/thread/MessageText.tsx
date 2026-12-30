@@ -49,16 +49,18 @@ export function replyName(api: ChMessagesApi, id: string): string {
 export function ReplyQuote({ api, replyToId }: { api: ChMessagesApi; replyToId: string }) {
   const reduced = useChReducedMotion();
   const parent = api.msgs.find((m) => m.id === replyToId);
+  // The original is further back than what is loaded: tapping the quote reads back to it (messages-01).
+  const further = !parent && !!api.older?.hasOlder && !!api.goToMessage;
   const name = parent ? (parent.mine ? "You" : personOf(api, parent.senderId)?.name ?? FORMER_MEMBER) : "Reply";
   return (
-    <button data-ctl="CTL-P007-131" type="button" className="ch-ms-quote" aria-label={`Reply to ${name}`} disabled={!parent}
-      onClick={() => document.getElementById(`ch-ms-message-${replyToId}`)?.scrollIntoView({
+    <button data-ctl="CTL-P007-131" type="button" className="ch-ms-quote" aria-label={`Reply to ${name}`} disabled={!parent && !further}
+      onClick={() => further ? api.goToMessage?.(replyToId) : document.getElementById(`ch-ms-message-${replyToId}`)?.scrollIntoView({
         block: "center",
         behavior: reduced ? "instant" : "smooth",
       })}>
       <b>{name}</b>
       <span>
-        {!parent ? "Original message unavailable" : parent.deleted ? "Message deleted" : parent.poll ? (
+        {further ? "See the original message" : !parent ? "Original message unavailable" : parent.deleted ? "Message deleted" : parent.poll ? (
           <>
             <Icon icon={ListChecks} size={13} className="ch-ms-row__poll" />
             {parent.poll.question}

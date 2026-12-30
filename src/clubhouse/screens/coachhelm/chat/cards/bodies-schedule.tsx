@@ -11,6 +11,7 @@ import { clockRange, countedFact, dayWords, daysBetween, factOf, namesIn, people
 import { Body, Change, Delivery, Notice, People, Thing, WasLine, Warning, Who, tense } from './kit';
 import { isSaved, type CardBodyProps, type CardPerson } from './types';
 import { WeekDraft } from '../parts/DraftVisual';
+import { useChClock } from '../../../../lib/use-clock';
 
 /** The bodies of the tasks that put something on the calendar or act on an event (CAPABILITIES.md A1 to A7, A19 to A22). */
 export type BodyProps = CardBodyProps & { copy: CardCopy };
@@ -29,6 +30,7 @@ const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function EventBody(props: BodyProps) {
+  const clock = useChClock();
   const { proposal: p, copy, phase, density, roster } = props;
   const cal = p.visual?.kind === 'cal' ? p.visual : null;
   const invited = peopleOf(p, roster, valueOf(p, 'Invited'));
@@ -49,7 +51,7 @@ export function EventBody(props: BodyProps) {
       </Who>
       <Thing
         title={cal?.title ?? p.summary}
-        lines={cal ? [<span className="ch-num">{[dayWords(cal.date, true), allDay ? 'All day' : clockRange(cal.start, cal.end)].join(' · ')}</span>, cal.where ?? <span data-unset="">No place set</span>] : []}
+        lines={cal ? [<span className="ch-num">{[dayWords(cal.date, true), allDay ? 'All day' : clockRange(cal.start, cal.end, clock)].join(' · ')}</span>, cal.where ?? <span data-unset="">No place set</span>] : []}
         meta={[valueOf(p, 'Type') && titleCase(valueOf(p, 'Type')!), replies && 'Replies asked']}
       />
       <WasLine />
@@ -110,6 +112,7 @@ function DayTiles({ dates, limit }: { dates: string[]; limit: number | null }) {
 }
 
 export function SeriesBody(props: BodyProps) {
+  const clock = useChClock();
   const { proposal: p, copy, phase, density, roster } = props;
   const people = peopleOf(p, roster);
   const n = copy.told || people.length;
@@ -129,7 +132,7 @@ export function SeriesBody(props: BodyProps) {
       <Who proposal={p} density={density}>
         <People people={people} density={density} everyone={!!roster?.length && people.length === roster.length} />
       </Who>
-      <Thing title={series?.title ?? p.summary} lines={[valueOf(p, 'Repeats'), (series || place) && <span className="ch-num">{[series && clockRange(series.start, series.end), place].filter(Boolean).join(' · ')}</span>, replies && <span className="ch-num">{replies}</span>]}>
+      <Thing title={series?.title ?? p.summary} lines={[valueOf(p, 'Repeats'), (series || place) && <span className="ch-num">{[series && clockRange(series.start, series.end, clock), place].filter(Boolean).join(' · ')}</span>, replies && <span className="ch-num">{replies}</span>]}>
         <DayTiles dates={dates} limit={density === 'compact' ? 4 : null} />
       </Thing>
       <Delivery proposal={p} phase={phase} density={density} />
@@ -142,6 +145,7 @@ export function SeriesBody(props: BodyProps) {
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function BlockedBody(props: BodyProps) {
+  const clock = useChClock();
   const { proposal: p } = props;
   // "2026-11-13, 13:00 to 15:00", or with a last day: "2026-11-13 to 2026-11-14, all day".
   const [days = '', hours] = (valueOf(p, 'When') ?? '').split(', ');
@@ -150,7 +154,7 @@ export function BlockedBody(props: BodyProps) {
   const lede = 'Only you see this. It is not on any player’s calendar.';
   return (
     <Body label={lede} card={props} rows={restOf(p, ['When'])}>
-      <Thing title={p.summary} lines={[day && <span className="ch-num">{[lastDay ? `${dayWords(day)} to ${dayWords(lastDay)}` : dayWords(day, true), to ? clockRange(from, to) : 'All day'].join(' · ')}</span>]} />
+      <Thing title={p.summary} lines={[day && <span className="ch-num">{[lastDay ? `${dayWords(day)} to ${dayWords(lastDay)}` : dayWords(day, true), to ? clockRange(from, to, clock) : 'All day'].join(' · ')}</span>]} />
     </Body>
   );
 }
@@ -185,12 +189,13 @@ export function TermBody(props: BodyProps) {
 const HOW: Record<string, string> = { bus: 'Bus', van: 'Van', flight: 'Flight', carpool: 'Carpool' };
 
 export function TripBody(props: BodyProps) {
+  const clock = useChClock();
   const { proposal: p } = props;
   const trip = p.visual?.kind === 'trip' ? p.visual : null;
   const how = HOW[trip?.how ?? ''] ?? titleCase(trip?.how ?? 'Transport');
   const told = p.notifications[0] ?? '';
   const lede = 'Players see it as new travel. Nobody is told.';
-  const back = stampWords(valueOf(p, 'Back'));
+  const back = stampWords(valueOf(p, 'Back'), clock);
   return (
     <Body label={lede} card={props} rows={restOf(p, ['Leaves', 'How', 'From', 'Back']).filter((f) => f.value !== 'Not set')}>
       {trip ? (
@@ -200,7 +205,7 @@ export function TripBody(props: BodyProps) {
             <>
               {how} from {trip.from ?? <span data-unset="">a place not set</span>} to {trip.to}
             </>,
-            <span className="ch-num">{[`Leaves ${stampWords(valueOf(p, 'Leaves')) || 'at a time not set'}`, back ? `Back ${back}` : 'No return set'].join(' · ')}</span>,
+            <span className="ch-num">{[`Leaves ${stampWords(valueOf(p, 'Leaves'), clock) || 'at a time not set'}`, back ? `Back ${back}` : 'No return set'].join(' · ')}</span>,
           ]}
         />
       ) : (

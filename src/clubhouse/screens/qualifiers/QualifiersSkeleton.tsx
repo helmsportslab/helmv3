@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
 import { SkeletonLede, SkeletonListAction, SkeletonMine } from './SkeletonListParts';
-import { FORM_HELP, FORM_LEDE, stageNoteText } from './model';
+import { FORM_LEDE, stageNoteText } from './model';
 import '../../styles/qualifiers.css';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
@@ -31,66 +31,86 @@ export function QualifiersSkeleton() {
         <Skeleton width={260} height={36} radius={10} />
         <Skeleton width={360} height={36} radius={10} />
       </div>
-      <div className="ch-qf-hero" style={{ cursor: 'default' }}>
-        <div className="ch-qf-hero__main">
-          <Skeleton width={56} height={22} radius={5} />
-          <Skeleton width={280} height={30} radius={8} />
-          <Skeleton width="80%" height={14} />
-          <Skeleton width={240} height={14} />
-        </div>
-        <Skeleton width="100%" height={180} radius={12} />
-      </div>
-      <div className="ch-qf-grid">
-        {Array.from({ length: 2 }, (_, i) => (
-          <div key={i} className="ch-qf-card" style={{ cursor: 'default' }}>
-            <Skeleton width={200} height={18} />
-            <Skeleton width="90%" height={13} />
-            <Skeleton width={220} height={13} />
+      {/* Desktop: the Active section and the rest, each under its heading as the loaded list draws them. */}
+      <div className="ch-qf-skel-desk">
+        <section className="ch-qf-sec is-focus">
+          <Held height={32}>
+            <Skeleton width={54} height={13} />
+          </Held>
+          <div className="ch-qf-hero" style={{ cursor: 'default' }}>
+            <div className="ch-qf-hero__main">
+              <Skeleton width={56} height={22} radius={5} />
+              <Skeleton width={280} height={30} radius={8} />
+              <Skeleton width="80%" height={14} />
+              <Skeleton width={240} height={14} />
+            </div>
+            <Skeleton width="100%" height={237} radius={12} />
           </div>
-        ))}
+        </section>
+        <section className="ch-qf-sec">
+          <Held height={32}>
+            <Skeleton width={70} height={13} />
+          </Held>
+          <div className="ch-qf-grid">
+            {Array.from({ length: 2 }, (_, i) => (
+              <div key={i} className="ch-qf-card" style={{ cursor: 'default' }}>
+                <Skeleton width={200} height={18} />
+                <Skeleton width="90%" height={13} />
+                <Skeleton width={220} height={13} />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
       {/* The phone's list (board 01) on the loaded page's own classes, each line at its loaded height (WebKit 390,
           2026-10-08): the live qualifier's place (its status, name, dates, three leaders and their caption, a player's
           standing and the link), then Active and Concluded under the double rule, their rows on seams. The desktop hero
           and cards above are hidden on the phone, and this on desktop (qualifiers.css). */}
       <div className="ch-qf-skel-phone" aria-hidden="true">
-        <div className="ch-qf-hero" style={{ cursor: 'default' }}>
-          <div className="ch-qf-hero__main">
-            <Skeleton width={52} height={22} radius={5} />
-            <Held height={26.45} top={4}>
-              <Skeleton width={190} height={20} radius={6} />
+        <section className="ch-qf-sec is-focus">
+          <div className="ch-qf-skel-h">
+            <Held height={27.8}>
+              <Skeleton width={64} height={16} />
             </Held>
-            <SkelMeta />
-            <SkeletonMine />
-            <span className="ch-qf-cta">
-              <Held height={16}>
-                <Skeleton width={128} height={12} />
-              </Held>
-            </span>
           </div>
-          <div className="ch-qf-lead ch-scoreboard">
-            {/* A div, not a Held span: the caption's first span is its hidden label (qualifiers.css). */}
-            <div className="ch-qf-lead__h">
-              <div className="ch-qf-held" style={{ height: 12 }}>
-                <Skeleton width={96} height={10} />
-              </div>
+          <div className="ch-qf-hero" style={{ cursor: 'default' }}>
+            <div className="ch-qf-hero__main">
+              <Skeleton width={52} height={22} radius={5} />
+              <Held height={26.45} top={4}>
+                <Skeleton width={190} height={20} radius={6} />
+              </Held>
+              <SkelMeta />
+              <SkeletonMine />
+              <span className="ch-qf-cta">
+                <Held height={16}>
+                  <Skeleton width={128} height={12} />
+                </Held>
+              </span>
             </div>
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i}>
-                <div className="ch-qf-lead__r">
-                  <Skeleton width={14} height={13} />
-                  <Skeleton width={120} height={13} />
-                  {/* The to par is a bare numeral on the phone (no plate), so its place is one. */}
-                  <Skeleton width={28} height={17} />
+            <div className="ch-qf-lead ch-scoreboard">
+              {/* A div, not a Held span: the caption's first span is its hidden label (qualifiers.css). */}
+              <div className="ch-qf-lead__h">
+                <div className="ch-qf-held" style={{ height: 12 }}>
+                  <Skeleton width={96} height={10} />
                 </div>
               </div>
-            ))}
+              {Array.from({ length: 3 }, (_, i) => (
+                <div key={i}>
+                  <div className="ch-qf-lead__r">
+                    <Skeleton width={14} height={13} />
+                    <Skeleton width={120} height={13} />
+                    {/* The to par is a bare numeral on the phone (no plate), so its place is one. */}
+                    <Skeleton width={28} height={17} />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </section>
         {PHONE_SECTIONS.map(({ heading, rows }, s) => (
           <section key={s} className="ch-qf-sec">
             <div className="ch-qf-skel-h">
-              <Held height={22.8}>
+              <Held height={27.8}>
                 <Skeleton width={heading} height={16} />
               </Held>
             </div>
@@ -167,23 +187,6 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
         </div>
         <SkeletonCoachActions />
       </header>
-      {/* The facts' four lines at their loaded heights: label, value, the line under it, and the drawing's line. */}
-      <div className="ch-qf-facts">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i}>
-            <Held height={13}>
-              <Skeleton width={70} height={12} />
-            </Held>
-            <Held height={24} top={4}>
-              <Skeleton width={90} height={22} radius={6} />
-            </Held>
-            <Held height={16}>
-              <Skeleton width={60} height={12} />
-            </Held>
-            <Held height={10} top={2} />
-          </div>
-        ))}
-      </div>
       <div className="ch-qf-body">
         <div className="ch-qf-panel ch-qf-skel">
           <Skeleton width={120} height={16} />
@@ -192,6 +195,23 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
           ))}
         </div>
         <div className="ch-qf-col">
+          {/* The facts' four lines at their loaded heights: label, value, the line under it, and the drawing's line. */}
+          <div className="ch-qf-facts">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i}>
+                <Held height={13}>
+                  <Skeleton width={70} height={12} />
+                </Held>
+                <Held height={24} top={4}>
+                  <Skeleton width={90} height={22} radius={6} />
+                </Held>
+                <Held height={16}>
+                  <Skeleton width={60} height={12} />
+                </Held>
+                <Held height={13} top={2} />
+              </div>
+            ))}
+          </div>
           <div className="ch-qf-side ch-qf-skel">
             <Skeleton width={100} height={16} />
             {Array.from({ length: 5 }, (_, i) => (
@@ -427,7 +447,7 @@ export function QualifierFormSkeleton() {
       </header>
       <div className="ch-qf-form">
         <div className="ch-qf-col">
-          {Array.from({ length: 3 }, (_, i) => (
+          {Array.from({ length: 2 }, (_, i) => (
             <div key={i} className="ch-qf-fs ch-qf-skel">
               <Skeleton width={120} height={16} />
               <Skeleton width="100%" height={38} radius={10} />
@@ -441,37 +461,24 @@ export function QualifierFormSkeleton() {
           <Skeleton width="100%" height={44} radius={12} />
         </div>
       </div>
-      {/* The phone's form on the loaded page's own classes, each line at its loaded height and each help its own sentence
-          (WebKit 390 and 430, 2026-10-08): Basics, Schedule, and Course and rules down to its rounds and course (all a
-          tall phone shows; paired fields sit side by side once there is room, as the page's do), then the other parts as
-          placeholders under the double rule. The desktop form above is hidden on the phone, and this on desktop. */}
+      {/* The phone's form on the loaded page's own classes, each line at its loaded height: Basics whole (name, dates and
+          rounds), then the players and the squad as placeholders under the double rule. The desktop form above is hidden
+          on the phone, and this on desktop. */}
       <div className="ch-qf-skel-phone" aria-hidden="true">
         <div className="ch-qf-form">
           <div className="ch-qf-col">
             <div className="ch-qf-fs">
               <div className="ch-qf-fs__h">
-                <SkelHeading title={64} line={190} />
+                <Held height={27.8}>
+                  <Skeleton width={64} height={16} />
+                </Held>
               </div>
               <SkelField label={110} />
-              <SkelField label={92} control={92} help={FORM_HELP.description} />
-            </div>
-            <div className="ch-qf-fs">
-              <div className="ch-qf-fs__h">
-                <SkelHeading title={86} line={250} />
-              </div>
               <div className="ch-qf-2">
                 <SkelField label={70} />
-                <SkelField label={76} help={FORM_HELP.endDate} />
+                <SkelField label={76} />
               </div>
-            </div>
-            <div className="ch-qf-fs">
-              <div className="ch-qf-fs__h">
-                <SkelHeading title={140} line={210} />
-              </div>
-              <div className="ch-qf-2">
-                <SkelField label={56} help={FORM_HELP.rounds} />
-                <SkelField label={52} />
-              </div>
+              <SkelField label={56} />
             </div>
             <div className="ch-qf-fs ch-qf-skel">
               <Skeleton width={120} height={16} />
@@ -494,7 +501,7 @@ export function QualifierFormSkeleton() {
 function SkelHeading({ title, line }: { title: number; line: number }) {
   return (
     <>
-      <Held height={22.8}>
+      <Held height={27.8}>
         <Skeleton width={title} height={16} />
       </Held>
       <Held height={18.2} top={3}>
@@ -504,19 +511,14 @@ function SkelHeading({ title, line }: { title: number; line: number }) {
   );
 }
 
-/** A form field at its loaded lines: the label, the control, and its help drawn as the form's own sentence. */
-function SkelField({ label, control = 38, help }: { label: number; control?: number; help?: string }) {
+/** A form field at its loaded lines: the label and the control. */
+function SkelField({ label, control = 38 }: { label: number; control?: number }) {
   return (
     <div className="ch-field">
       <Held height={16.9}>
         <Skeleton width={label} height={12} />
       </Held>
       <Skeleton width="100%" height={control} radius={10} />
-      {help && (
-        <span className="ch-field__help ch-qf-skel-words" aria-hidden="true">
-          <span className="ch-skel">{help}</span>
-        </span>
-      )}
     </div>
   );
 }

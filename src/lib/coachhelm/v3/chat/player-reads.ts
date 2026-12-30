@@ -4,6 +4,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { getInsightsForPlayer } from '@/app/golf/actions/insight-delivery';
+import { plural } from './card-truth';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
 import { readsClientFor } from '@/lib/coachhelm/delivery/own-reads-client';
 import { playerTitle } from '@/lib/coachhelm/reads/player-cause';
@@ -13,14 +15,40 @@ import { readUpcomingEventRows, replyOf } from './read-tools';
 
 type Sb = SupabaseClient<Database>;
 
-/** Own reads, read through the coach's own pipeline's reader but only titles and the read word: never a guessed cause (Read CR0). The evidence is read to judge the title, and stays here. */
+/** How many reads one answer names; the note says how many more the page has. */
+const READS_NAMED = 12;
+/** The most the page's feed is asked for. */
+const READS_ASKED = 30;
+
+/**
+ * Own reads, from the feed the player's own CoachHelm page draws, in its order: a read they set aside there is not offered back here.
+ * Only titles and the read word leave: never a guessed cause (Read CR0). The evidence is read to judge the title, and stays here.
+ * Nothing is recorded as shown: Ask names a read, it does not draw it.
+ */
 export async function myReads(sb: Sb, playerId: string): Promise<ToolEnvelope> {
+  const failed = (why: string) => unavailableEnvelope('Could not read your CoachHelm reads.', why);
   const reads = await readsClientFor(sb, playerId);
-  if (!reads) return unavailableEnvelope('Could not read your CoachHelm reads.', 'The player lookup failed.');
-  const { data, error } = await applyInsightVisibility(reads.from('golf_coach_insights').select('title, category, evidence').eq('player_id', playerId).not('evidence', 'is', null)).limit(12);
-  if (error) return unavailableEnvelope('Could not read your CoachHelm reads.', 'The reads query failed.');
-  const titles = (data ?? []).map((r) => ({ title: playerTitle(r.title, r.evidence), category: r.category }));
-  return { summary: `${titles.length} open reads.`, measurements: [], series: [], detail: { reads: titles }, coverage: titles.length ? 'complete' : 'empty', coverage_note: null, as_of: nowIso() };
+  if (!reads) return failed('The player lookup failed.');
+  const feed = await getInsightsForPlayer(playerId, { limit: READS_ASKED, includeMore: true, drawnLater: async () => [] }).catch(() => null);
+  if (!feed) return failed('The reads query failed.');
+  if (feed.length === 0) {
+    // The feed answers a failed read and an empty page alike, so an empty one is checked before it is called empty.
+    const { error } = await applyInsightVisibility(reads.from('golf_coach_insights').select('id').eq('player_id', playerId)).limit(1);
+    if (error) return failed('The reads query failed.');
+  }
+  const named = feed.slice(0, READS_NAMED).map((r) => ({ title: playerTitle(r.title, r.evidence), category: r.category }));
+  const more = feed.length - named.length;
+  const full = feed.length === READS_ASKED;
+  const total = full ? `${READS_ASKED} or more` : `${feed.length}`;
+  return {
+    summary: full ? `${total} open reads.` : `${plural(feed.length, 'open read')}.`,
+    measurements: [],
+    series: [],
+    detail: { reads: named },
+    coverage: more > 0 ? 'partial' : named.length ? 'complete' : 'empty',
+    coverage_note: more > 0 ? `These are the first ${named.length} of ${total}, in the order the CoachHelm page lists them.` : null,
+    as_of: nowIso(),
+  };
 }
 
 /**

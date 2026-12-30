@@ -30,14 +30,14 @@
  *   2. Compares make-% within each cut (distance held constant → the gap
  *      reflects pace control on that slope, not putt length).
  *   3. Gates the claim with a two-proportion z-test + effect-size floor,
- *      at a LOWER per-side sample floor (n>=8) than PuttBiasGenerator's
- *      break-direction test (n>=15) — production data showed the within-band
- *      slope gap is reliable at n>=8/side; see
- *      `src/lib/coachhelm/v3/stats/proportion-test.ts`'s `ProportionTestOptions`.
+ *      and asks for 30 downhill putts and 8 downhill misses first (CH-C55):
+ *      three misses in nine putts can pass a test and still be nothing.
  *   4. Only considers the 0-3 ft and 4-6 ft bands — the two bands production
  *      data showed a real, material penalty. 7-10 ft+ is deliberately
  *      excluded: the measured penalty there is noise (a few points, wrong
  *      sign as often as right), so claiming a gap there would be fabrication.
+ *      Putts from there answer one question only: whether the penalty is
+ *      smaller by then. The read says so only when they show it ("smaller beyond 6 ft").
  *   5. Only emits when DOWNHILL is the weaker side — a "significant" gap
  *      where downhill is actually the stronger side is never surfaced as a
  *      "downhill penalty" (that would be a backwards claim).
@@ -69,21 +69,34 @@ import type {
   InsightCategory,
   MetricId,
 } from '@/lib/coachhelm/v3/engine/types';
-import { twoProportionZTest } from '@/lib/coachhelm/v3/stats/proportion-test';
+import { MIN_EFFECT_PP, twoProportionZTest } from '@/lib/coachhelm/v3/stats/proportion-test';
+import { proportionDiffInterval } from '@/lib/coachhelm/v3/stats/intervals';
+import { rateGapStrokes } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
 import { inBothVoices } from '@/lib/coachhelm/v3/engine/coach-voice';
 
 /** Window for the shot-level putt-slope read (days), completed rounds only. */
 const WINDOW_DAYS = 90;
 
 /**
- * Per-side sample floor for the slope comparison. Lower than PuttBiasGenerator's
- * break-direction floor (15) — production data (13/42 - 13/40 qualifying
- * players across the two bands) showed the within-band downhill-vs-level gap
- * is a reliable signal at n>=8/side. MIN_EFFECT_PP is NOT overridden — the
- * module default (12pp) still applies, so a technically-significant but
- * coaching-trivial gap at larger n is still rejected.
+ * Per-side floor handed to the z-test: the module's own default and this
+ * family's floor (`support/families.ts`). It bites on the level side, which the
+ * claim is measured against. MIN_EFFECT_PP is NOT overridden: the module default
+ * (12pp) still applies, so a technically-significant but coaching-trivial gap
+ * at larger n is still rejected.
  */
-const MIN_PUTTS_PER_SIDE = 8;
+const MIN_PUTTS_PER_SIDE = 15;
+
+/** The downhill side carries the claim, so it needs more than the test's floor (CH-C55). */
+const MIN_DOWNHILL_PUTTS = 30;
+const MIN_DOWNHILL_MISSES = 8;
+
+/** Putts from 7 to 10 ft, the band that shows whether the penalty lasts. */
+const LONGER_MIN_FT = 7;
+/** Exclusive upper bound. */
+const LONGER_MAX_FT = 11;
+const LONGER_BAND_LABEL = '7-10 ft';
+/** Longer putts needed on each slope before anything is said about them. */
+const MIN_LONGER_PUTTS_PER_SIDE = 30;
 
 /**
  * Per-band significance level. The selector tests BOTH bands and keeps the
@@ -121,9 +134,7 @@ export function bandForSlopePenalty(distFt: number): SlopeBand | null {
 }
 
 /**
- * Only constructed when a qualifying downhill-vs-level cut exists — unlike
- * PuttBiasGenerator, this generator does NOT emit a "balanced, no penalty"
- * row when nothing qualifies (deliberate choice, see aggregate() below):
+ * Only constructed when a qualifying downhill-vs-level cut exists:
  * every field here is a real, significant measurement, never a placeholder.
  */
 export interface PuttSlopeBiasAggregate extends GeneratorAggregate {
@@ -138,6 +149,16 @@ export interface PuttSlopeBiasAggregate extends GeneratorAggregate {
   downhill_n: number;
   level_n: number;
   rounds_played: number;
+  /** Set only when longer putts show that the penalty is gone by then. */
+  longer: LongerPuttsLevelOut | null;
+}
+
+/** Make rates from 7-10 ft that show no penalty like the short one. */
+export interface LongerPuttsLevelOut {
+  downhill_pct: number;
+  level_pct: number;
+  downhill_n: number;
+  level_n: number;
 }
 
 /** One scored putt with a recorded slope and distance (feet). */
@@ -188,6 +209,7 @@ export function selectDownhillPenaltyCut(rows: PuttSlopeRow[]): WinningCut | nul
 
   let best: WinningCut | null = null;
   for (const [band, t] of cuts) {
+    if (t.downhillN < MIN_DOWNHILL_PUTTS || t.downhillN - t.downhillMade < MIN_DOWNHILL_MISSES) continue;
     // level is side A, downhill is side B — gapPp = level% - downhill%,
     // positive means downhill is the weaker side (the only claim this
     // generator is allowed to make).
@@ -210,6 +232,27 @@ export function selectDownhillPenaltyCut(rows: PuttSlopeRow[]): WinningCut | nul
     if (!best || cut.gap_pp > best.gap_pp) best = cut;
   }
   return best;
+}
+
+/**
+ * Do putts from 7-10 ft show that the short-range penalty is smaller by then?
+ * Only with 30 putts on each slope, a gap under the 12-point floor, and a 95%
+ * range on that gap that stays under the short one. Anything less is "not
+ * shown", which is a different thing from "no penalty", so it returns null.
+ */
+export function longerPuttsLevelOut(rows: readonly PuttSlopeRow[], shortGapPp: number): LongerPuttsLevelOut | null {
+  const longer = rows.filter((r) => r.dist_ft >= LONGER_MIN_FT && r.dist_ft < LONGER_MAX_FT);
+  const level = longer.filter((r) => r.putt_slope === 'level');
+  const downhill = longer.filter((r) => r.putt_slope === 'downhill');
+  if (level.length < MIN_LONGER_PUTTS_PER_SIDE || downhill.length < MIN_LONGER_PUTTS_PER_SIDE) return null;
+
+  const levelMade = level.filter((r) => r.made).length;
+  const downhillMade = downhill.filter((r) => r.made).length;
+  const levelPct = (levelMade / level.length) * 100;
+  const downhillPct = (downhillMade / downhill.length) * 100;
+  const range = proportionDiffInterval(levelMade, level.length, downhillMade, downhill.length);
+  if (!range || levelPct - downhillPct >= MIN_EFFECT_PP || range.high >= shortGapPp) return null;
+  return { downhill_pct: downhillPct, level_pct: levelPct, downhill_n: downhill.length, level_n: level.length };
 }
 
 export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate> {
@@ -286,24 +329,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     }
 
     const cut = selectDownhillPenaltyCut(rows);
-    // Deliberate design choice (differs from PuttBiasGenerator): no
-    // qualifying cut means NO insight — return null rather than composing a
-    // "balanced" placeholder row. Rationale:
-    //  1. The spec this generator was built against is explicit — "no
-    //     insight" for below-threshold / wrong-band / artifact cases, not
-    //     "an insight that says nothing happened."
-    //  2. PuttBiasGenerator already ships a low-priority "balanced" putting
-    //     row under this same insight_type when no break-direction bias
-    //     qualifies; stacking a second always-on "nothing to report" row
-    //     under the identical insight_type for the (majority-case) player
-    //     with no downhill penalty would double low-value feed rows without
-    //     adding information the coach can act on.
-    //  3. Returning null still heals correctly: BaseGenerator.run() calls
-    //     retractStaleInScope(null) on the null-aggregate ('no_data') path,
-    //     which archives any previously-emitted significant row in the
-    //     'putt_slope_bias:' scope the moment the penalty stops qualifying —
-    //     same lifecycle guarantee as putt-bias's "balanced heals the stale
-    //     directional row," just without a placeholder row standing in for it.
+    // No qualifying cut means no read: null archives any earlier row in scope.
     if (!cut) return null;
 
     // sampleN gates on ROUNDS so the base-class minSampleN(=5) still applies.
@@ -319,6 +345,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
       gap_pp: cut.gap_pp,
       downhill_n: cut.downhill_n,
       level_n: cut.level_n,
+      longer: longerPuttsLevelOut(rows, cut.gap_pp),
     };
     return base;
   }
@@ -327,11 +354,17 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
     const downhillDisp = `${Math.round(agg.downhill_pct)}%`;
     const levelDisp = `${Math.round(agg.level_pct)}%`;
     const gap = Math.round(agg.gap_pp);
+    // "Smaller beyond 6 ft" is a finding of its own, so it is said only when longer putts show it.
+    const beyondClause = agg.longer
+      ? `the gap is smaller beyond 6 ft. ` +
+        `From ${LONGER_BAND_LABEL} the rates are ${Math.round(agg.longer.downhill_pct)}% downhill and ` +
+        `${Math.round(agg.longer.level_pct)}% level.`
+      : null;
 
     return {
       ...inBothVoices((v) => ({
         title: `Downhill putts from ${agg.band}: a real penalty`,
-        content: `From ${agg.band}, ${v.pick("you're", 'the player is')} making ${downhillDisp} of downhill putts vs ${levelDisp} of level putts at the same distance, a ${gap}-point gap. Short putts carry the highest leverage per attempt in ${v.your} game (a miss costs a full stroke), so this gap is worth closing. It's consistent with a pace-control pattern rather than a green-reading one: the gap shows up inside 6 ft and not beyond it, where line matters more than speed. ${v.pick('Rehearse', 'Have the player rehearse')} a downhill-only ladder drill: start 2 ft below the hole and add a foot at a time, focused on dying the ball into the front of the cup rather than a firm strike.`,
+        content: `From ${agg.band}, ${v.pick("you're", 'the player is')} making ${downhillDisp} of downhill putts vs ${levelDisp} of level putts at the same distance, a ${gap}-point gap. Short putts carry the highest leverage per attempt in ${v.your} game (a miss costs a full stroke), so this gap is worth closing. ${beyondClause ? `It's consistent with a pace-control pattern rather than a green-reading one: ${beyondClause}` : `It's consistent with a pace-control problem, but the putts on file don't show whether it holds from longer range.`} ${v.pick('Rehearse', 'Have the player rehearse')} a downhill-only ladder drill: start 2 ft below the hole and add a foot at a time, focused on dying the ball into the front of the cup rather than a firm strike.`,
       })),
       priority: 'medium',
       signature: `putt_slope_bias:${agg.band}`,
@@ -354,7 +387,14 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
         window_days: WINDOW_DAYS,
         window_start: '',
         window_end: '',
-        strokes_impact: 0,
+        // Downhill putts a round in this band × the gap to the player's own level putts × one stroke a miss.
+        strokes_impact: rateGapStrokes({
+          metricId: this.metricId,
+          attemptsPerRound: agg.downhill_n / agg.rounds_played,
+          playerPct: agg.downhill_pct,
+          targetPct: agg.level_pct,
+          strokesPerEvent: 1,
+        }),
         strokes_impact_method: 'peer_delta',
         detail: {
           band: agg.band,
@@ -363,6 +403,7 @@ export class PuttSlopeBiasGenerator extends BaseGenerator<PuttSlopeBiasAggregate
           downhill_n: agg.downhill_n,
           level_n: agg.level_n,
           alpha: SLOPE_SEARCH_ALPHA,
+          longer_putts: agg.longer,
         },
         confidence: Math.min(1, (agg.downhill_n + agg.level_n) / 60),
         confidence_factors: {

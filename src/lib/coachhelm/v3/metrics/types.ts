@@ -39,9 +39,8 @@ export interface SupportFloorGap {
   required: number;
 }
 
-/** Mirrors `TeeStrategyShot.distance_method` (`engine/shot-source.ts`) — see
- *  its module doc comment's "RECORDED TRAVEL DISTANCE vs. DERIVED PROGRESS"
- *  section. `'derived_progress'` is hole yardage minus remaining distance
+/** How a distance was obtained: see `distance-profile.ts`, "RECORDED TRAVEL
+ *  DISTANCE vs. DERIVED PROGRESS". `'derived_progress'` is hole yardage minus remaining distance
  *  (an estimate of progress toward the hole, never a carry/travel distance)
  *  — a metric package that ever mixes the two must say which one produced
  *  a given row rather than let them silently blend into one average. */

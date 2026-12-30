@@ -209,13 +209,13 @@ export async function loadBriefInputs(supabase: SupabaseClient, teamId: string, 
   }
 }
 
-/** One team's brief at `now`, or null when a read failed. */
-export async function loadMondayBrief(supabase: SupabaseClient, teamId: string, now: Date = new Date()): Promise<MondayBrief | null> {
+/** One team's brief at `now`, or null when a read failed. `monday`: {@link MondayBriefInput.monday}. */
+export async function loadMondayBrief(supabase: SupabaseClient, teamId: string, now: Date = new Date(), monday?: string): Promise<MondayBrief | null> {
   const inputs = await loadBriefInputs(supabase, teamId, now);
   if (!inputs) return null;
   try {
     const { roster, reads, rounds, eligible, patterns, tz } = inputs;
-    return computeMondayBrief({ teamId, roster, reads, rounds, teamPattern: patterns?.patterns[0] ?? null, withEnoughRounds: eligible.size, now, tz });
+    return computeMondayBrief({ teamId, roster, reads, rounds, teamPattern: patterns?.patterns[0] ?? null, withEnoughRounds: eligible.size, now, tz, monday });
   } catch (err) {
     await note('brief', err);
     return null;

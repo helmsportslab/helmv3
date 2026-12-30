@@ -7,6 +7,7 @@ import { pageHeld } from '../lib/held-page';
 import { noteRefusedMove } from '../lib/refused-move';
 import { isOffline } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
+import { chNavigate } from '../lib/nav-motion';
 
 const samePage = (url: URL) => url.pathname === location.pathname && url.search === location.search;
 
@@ -64,8 +65,16 @@ export function OfflineNav({ children }: { children: ReactNode }) {
     if (!router) return router;
     return {
       ...router,
-      push: (...to) => (wouldLoseThePage(to[0]) ? refuse() : router.push(...to)),
-      replace: (...to) => (wouldLoseThePage(to[0]) ? refuse() : router.replace(...to)),
+      push: (...to) => {
+        if (wouldLoseThePage(to[0])) return refuse();
+        chNavigate(to[0]);
+        return router.push(...to);
+      },
+      replace: (...to) => {
+        if (wouldLoseThePage(to[0])) return refuse();
+        chNavigate(to[0], { replaced: true });
+        return router.replace(...to);
+      },
       refresh: () => {
         if (!isOffline()) router.refresh();
       },

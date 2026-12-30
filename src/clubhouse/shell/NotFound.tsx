@@ -14,15 +14,15 @@ import { EmptyState } from '../ui/States';
  * back to that section; the dashboard's own names nothing and goes Home. Only an answer of "no such row" reaches it:
  * a read that failed is the section's danger state with Try again, never this page.
  */
-export function ClubhouseNotFound({ thing, back }: { /** "This plan", "This drill": the title reads "{thing} isn’t here". */ thing?: string; /** The section to go back to, in place of Home. */ back?: { href: string; label: string } } = {}) {
+export function ClubhouseNotFound({ thing, title, body, back }: { /** The whole title and its line, when a section says it another way. */ title?: string; body?: string; /** "This plan", "This drill": the title reads "{thing} isn’t here". */ thing?: string; /** The section to go back to, in place of Home. */ back?: { href: string; label: string } } = {}) {
   return (
     <main className="ch-notyet">
       <EmptyState
         size="canvas"
         code="CH-1306"
         icon={Compass}
-        title={thing ? `${thing} isn’t here` : 'We couldn’t find that'}
-        body="It may have been deleted, or the link is wrong. Everything else is where you left it."
+        title={title ?? (thing ? `${thing} isn’t here` : 'We couldn’t find that')}
+        body={body ?? 'It may have been deleted, or the link is wrong. Everything else is where you left it.'}
         action={
           back ? (
             <Button data-ctl="CTL-P001-025" variant="primary" leftIcon={ChevronLeft} href={back.href}>

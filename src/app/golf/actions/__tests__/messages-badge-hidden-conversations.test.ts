@@ -96,6 +96,8 @@ const msg = (conversation_id: string, minutes: number, o: Partial<Row> = {}): Ro
   created_at: at(minutes),
   is_deleted: false,
   read: false,
+  is_test: false, // the counts leave out a check run's rows, so a made-up row says what it is
+  hidden_from_me: false, // the database's own answer (nobody blocked or reported here)
   ...o,
 });
 const part = (conversation_id: string, last_read_at: string | null, hidden_at: string | null = null): Row => ({
@@ -171,6 +173,8 @@ describe.each(counters)('$name: a deleted conversation', ({ unread }) => {
     expect(await unread()).toBe(3);
     expect(db.participantSelects).toEqual([
       'conversation_id, last_read_at, hidden_at, notification_level, muted_until',
+      // The Mark as unread read runs beside the seats (item 33).
+      'conversation_id, marked_unread_at',
       'conversation_id, last_read_at, notification_level, muted_until',
     ]);
   });

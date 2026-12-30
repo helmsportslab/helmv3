@@ -52,6 +52,13 @@ describe('saveTournamentReflection', () => {
     expect(state.calls[0]).toContain('"onConflict":"tournament_id,player_id"');
   });
 
+  it('takes 2,000 characters, what the table holds, and refuses one more before the write', async () => {
+    await expect(saveTournamentReflection(ID, 'a'.repeat(2000))).resolves.toMatchObject({ success: true });
+    state.calls.length = 0;
+    await expect(saveTournamentReflection(ID, 'a'.repeat(2001))).resolves.toMatchObject({ success: false, code: 'invalid' });
+    expect(state.calls).toHaveLength(0);
+  });
+
   it('refuses before any write: a coach, no session, no team, bad input', async () => {
     state.role = 'coach';
     await expect(saveTournamentReflection(ID, 'x')).resolves.toMatchObject({ success: false, code: 'off' });

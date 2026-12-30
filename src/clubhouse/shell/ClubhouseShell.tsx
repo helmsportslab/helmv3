@@ -15,6 +15,7 @@ import { ChMotionFeatures, ClubhouseFrame } from "./ClubhouseFrame";
 import { useWarmInbox } from "./use-warm-inbox";
 import { useWarmStyles } from "./use-warm-styles";
 import { useLastKnownShell } from "./shell-memory";
+import { AppIconNumber } from "./AppIconNumber";
 import { OfflineSync } from "./OfflineSync";
 import { DeepLinks } from "./DeepLinks";
 import { StatusTapToTop } from "./status-tap";
@@ -61,6 +62,7 @@ export function ClubhouseShell({
           <DeepLinks />
           <GolfUserProvider userData={userData}>
             <NotificationBadgeProvider>
+              <AppIconNumber />
               <ChMotionFeatures>
                 <ShellFrame userData={userData} shell={shell} folded={folded}>
                   {children}

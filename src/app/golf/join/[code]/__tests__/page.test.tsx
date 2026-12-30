@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   team: [] as unknown[],
   teamError: null as unknown,
   player: null as unknown,
+  place: null as unknown,
+  placeError: null as unknown,
 }));
 const logServerError = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
 
@@ -30,7 +32,8 @@ vi.mock('@/lib/supabase/server', () => ({
     auth: { getUser: async () => ({ data: { user: state.user }, error: state.authError }) },
     rpc: async () => (state.teamError ? { data: null, error: state.teamError } : { data: state.team, error: null }),
     from: (table: string) => {
-      const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: table === 'golf_players' ? state.player : null, error: null }) };
+      const read = () => (table === 'golf_team_members' ? { data: state.place, error: state.placeError } : { data: table === 'golf_players' ? state.player : null, error: null });
+      const chain = { select: () => chain, eq: () => chain, limit: () => chain, maybeSingle: async () => read() };
       return chain;
     },
   }),
@@ -48,6 +51,8 @@ beforeEach(() => {
   state.team = [];
   state.teamError = null;
   state.player = null;
+  state.place = null;
+  state.placeError = null;
   logServerError.mockClear();
 });
 
@@ -130,5 +135,33 @@ describe('CH-15291 a code that could not be checked is never a code that names n
     state.authError = new AuthSessionMissingError();
     expect(await go('k7pqx4mn')).toBe('/golf/signup?returnTo=%2Fgolf%2Fjoin%2FK7PQX4MN');
     expect(logServerError).not.toHaveBeenCalled();
+  });
+});
+
+describe('CH-15983 the team a player is on now is said before they press Join (login-14)', () => {
+  const current = async () => {
+    const el = (await Page({ params: Promise.resolve({ code: 'k7pqx4mn' }) })) as { props: { currentTeam: string | null } };
+    return el.props.currentTeam;
+  };
+  beforeEach(() => {
+    state.user = { id: 'u1', email: 'a@school.test' };
+    state.team = [{ id: 't1', name: 'Men’s Golf' }];
+    state.player = { id: 'p1', first_name: 'Sam', last_name: 'Lee', graduation_year: 2029, onboarding_completed: true };
+  });
+
+  it('names another team, and says nothing for this team or none', async () => {
+    state.place = { team_id: 't9', team: { name: 'Junior Varsity' } };
+    expect(await current()).toBe('Junior Varsity');
+    state.place = { team_id: 't1', team: { name: 'Men’s Golf' } };
+    expect(await current()).toBeNull();
+    state.place = null;
+    expect(await current()).toBeNull();
+    expect(logServerError).not.toHaveBeenCalled();
+  });
+
+  it('a read that failed is logged and never blocks the page', async () => {
+    state.placeError = { code: '57014', message: 'statement timeout' };
+    expect(await current()).toBeNull();
+    expect(logServerError).toHaveBeenCalledWith(expect.stringContaining('current team read failed'), expect.objectContaining({ action: 'golf.join.currentTeam' }), 'warning');
   });
 });

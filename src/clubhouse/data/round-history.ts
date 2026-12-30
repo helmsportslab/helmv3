@@ -5,6 +5,8 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { deriveRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { HISTORY_FAILED, historyHoleIds, toReviewHistory, type ChHistoryRound, type ChHistoryRoundRow, type ChReviewHistory } from './round-history-shape';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { underSameCourse } from './same-course';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
 import type { ChPlayHole } from './stats-extra';
 
@@ -57,6 +59,7 @@ export function startReviewHistory(
   input: { playerId: string; coachTeamId: string | null; zoneTeamId: string | null },
 ): (round: ChHistoryRound) => Promise<ChReviewHistory | null> {
   const zoneRead = input.zoneTeamId ? loadTeamZone(supabase, input.zoneTeamId, 'rounds.review') : Promise.resolve(SEASON_DEFAULT_TZ);
+  const namesRead = loadCourseNames(supabase, input.coachTeamId ?? input.zoneTeamId, (err) => log('course-names', err));
   const listRead = fetchAllRowsResult<ChHistoryRoundRow>(
     (from, to) => {
       let q = supabase.from('golf_rounds').select(LIST_COLUMNS).eq('player_id', input.playerId).eq('is_test', false).eq('status', 'completed');
@@ -70,7 +73,7 @@ export function startReviewHistory(
   // Held as settled values: the review may return before it asks for the history, and a read nobody awaits must not reject.
   const zone = zoneRead.then((tz) => ({ tz }), (err: unknown) => ({ err }));
   const listed = listRead.then((res) => ({ res }), (err: unknown) => ({ err }));
-  return async (round) => {
+  return async (asLogged) => {
     try {
       const l = await listed;
       if ('err' in l) throw l.err;
@@ -81,7 +84,12 @@ export function startReviewHistory(
       }
       // The record chips compare this round's canonical total (the review draws it) with the others', so the others use the same
       // total: front plus back where both are stored, as the library and the course page do (round-total.ts: ~5% drift by one).
-      const list = (listRes.data ?? []).map((r) => ({ ...r, total_score: deriveRoundTotal(r).total }));
+      const { lines } = await namesRead;
+      const list = underSameCourse(
+        (listRes.data ?? []).map((r) => ({ ...r, total_score: deriveRoundTotal(r).total })),
+        lines,
+      );
+      const [round] = underSameCourse([asLogged], lines) as [ChHistoryRound];
       const ids = historyHoleIds(round, list);
       const holes = new Map<string, ChPlayHole[]>();
       for (const chunk of chunkIds(ids)) {

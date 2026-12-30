@@ -85,17 +85,35 @@
   gap: var(--ch-space-4);
 }
 
-@media (max-width: 1180px) {
+/*
+ * The rows answer to the width the page has beside the menu, not the window's. Five pillars across need about 200 each to hold
+ * their name, chip and key stat; under that they take two rows, three then two, and both rows are full.
+ */
+.ch-stl--desk {
+  container: ch-stl-desk / inline-size;
+}
+
+@container ch-stl-desk (max-width: 1100px) {
+  .ch-stl-pillars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .ch-stl-pillars > * {
+    grid-column: span 2;
+  }
+
+  .ch-stl-pillars > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@container ch-stl-desk (max-width: 940px) {
   .ch-stl-row1,
   .ch-stl-row3 {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ch-stl-pillars {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ch-stl--desk .ch-stl-tiles {
+  .ch-stl-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -400,7 +418,14 @@
   color: var(--ch-ink-500);
 }
 
+/* A card this narrow wraps its chip rather than running past its edge. */
+.ch-stl-pillar .ch-stl-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .ch-stl-badge {
+  align-self: flex-start;
   padding: var(--ch-space-px) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   background: var(--ch-chart-loss-tint);
@@ -779,6 +804,12 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 }
 
 /* Phone (SPEC 2). */
+/* The phone's names are shorter than the desk card's, so the bars get the width. */
+.ch-stl--phone .ch-stl-legs__axis,
+.ch-stl--phone .ch-stl-legs__row {
+  grid-template-columns: 10px 104px minmax(0, 1fr) 44px;
+}
+
 .ch-stl--phone {
   gap: var(--ch-space-3);
 }
@@ -927,8 +958,12 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   white-space: nowrap;
 }
 
-.ch-stl-prow__id span.is-loss {
-  color: var(--ch-chart-loss);
+.ch-stl-prow__id .ch-stl-badge {
+  justify-self: start;
+  overflow: visible;
+  color: var(--ch-chart-loss-on-tint);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
 }
 
 .ch-stl-prow__fig {

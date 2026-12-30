@@ -14,6 +14,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { whoLeftTeam } from '@/lib/golf/who-left-team';
 import { logServerError } from '@/lib/server-error-logger';
 import { withGolfAction, captureGolfActionError } from '@/lib/golf/with-golf-action';
 import { describeError } from '@/lib/utils/describe-error';
@@ -52,6 +53,8 @@ export interface GolfConversationParticipantIdentity {
   subtitle: string;
   avatar: string | null;
   type: 'coach' | 'player' | 'member';
+  /** No longer on the team this two-person chat belongs to: it can be read, not written to (messages-40). */
+  leftTeam?: true;
 }
 
 interface ConversationParticipantRow {
@@ -72,6 +75,32 @@ interface PlayerIdentityRow {
   last_name: string | null;
   graduation_year: number | null;
   avatar_url: string | null;
+}
+
+/** `conversation:person` for everyone whose two-person chat belongs to a team they are no longer on. Null when that can't be told. */
+async function seatsOfPeopleWhoLeft(
+  admin: ReturnType<typeof createAdminClient>,
+  conversationIds: string[],
+  seats: ConversationParticipantRow[],
+  viewerId: string,
+): Promise<Set<string> | null> {
+  const { data, error } = await admin.from('golf_conversations').select('id, team_id').in('id', conversationIds);
+  if (error) {
+    await logServerError(`[getGolfConversationParticipantIdentities] Team lookup failed: ${describeError(error)}`, { action: 'messages.getGolfConversationParticipantIdentities' });
+    return null;
+  }
+  const teams = new Map<string, Array<{ conversation: string; person: string }>>();
+  for (const { id, team_id: team } of data ?? []) {
+    const people = seats.filter((s) => s.conversation_id === id && s.user_id && s.user_id !== viewerId);
+    if (!team || people.length !== 1) continue;
+    teams.set(team, [...(teams.get(team) ?? []), { conversation: id, person: people[0]!.user_id! }]);
+  }
+  const gone = new Set<string>();
+  await Promise.all([...teams].map(async ([team, chats]) => {
+    const left = await whoLeftTeam(admin, team, chats.map((c) => c.person), viewerId);
+    for (const c of chats) if (left?.has(c.person)) gone.add(`${c.conversation}:${c.person}`);
+  }));
+  return gone;
 }
 
 /**
@@ -169,6 +198,7 @@ export async function getGolfConversationParticipantIdentities(
       if (player.user_id) playerByUserId.set(player.user_id, player);
     }
 
+    const left = await seatsOfPeopleWhoLeft(admin, authorizedIds, rows, user.id);
     const seen = new Set<string>();
     const participants: GolfConversationParticipantIdentity[] = [];
     for (const row of rows) {
@@ -177,6 +207,7 @@ export async function getGolfConversationParticipantIdentities(
       if (seen.has(key)) continue;
       seen.add(key);
 
+      const leftTeam = left?.has(key) ? { leftTeam: true as const } : {};
       const coach = coachByUserId.get(row.user_id);
       if (coach) {
         participants.push({
@@ -186,6 +217,7 @@ export async function getGolfConversationParticipantIdentities(
           subtitle: coach.title?.trim() || 'Golf Coach',
           avatar: coach.avatar_url,
           type: 'coach',
+          ...leftTeam,
         });
         continue;
       }
@@ -199,6 +231,7 @@ export async function getGolfConversationParticipantIdentities(
           subtitle: player.graduation_year ? `Class of ${player.graduation_year}` : 'Golf Player',
           avatar: player.avatar_url,
           type: 'player',
+          ...leftTeam,
         });
         continue;
       }

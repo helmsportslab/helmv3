@@ -41,7 +41,7 @@ describe('Home: the team scoring average rolls its changed digits', () => {
     expect(animate).toHaveBeenCalledTimes(1);
     const [keyframes, options] = animate.mock.calls[0] as [Keyframe[], KeyframeAnimationOptions];
     expect(keyframes.map((k) => Object.keys(k))).toEqual([['transform'], ['transform']]);
-    expect(options).toMatchObject({ duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(options).toMatchObject({ duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     expect(avgFigure(container).querySelector('.ch-sr-only')!.textContent).toBe('73.8');
   });
 

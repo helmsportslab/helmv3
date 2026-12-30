@@ -35,7 +35,7 @@ type Rpc = (fn: string, args: object) => RpcBuilder;
  */
 export type PushDeps = {
   sendPushNotificationDirect: (type: NotificationType, userId: string, data: Record<string, unknown>) => Promise<{ success: boolean; delivered?: number }>;
-  shouldSendPush: (type: NotificationType, prefs: NotificationPreferences) => boolean;
+  shouldSendPush: (type: NotificationType, prefs: NotificationPreferences, data?: Record<string, unknown> | null) => boolean;
 };
 
 const rpcOf = (admin: SupabaseClient): Rpc => (admin as unknown as { rpc: Rpc }).rpc.bind(admin);
@@ -229,7 +229,7 @@ async function releaseClaimed(admin: SupabaseClient, userId: string, rows: HoldR
       drop('expired', row.id);
       continue;
     }
-    if (!shouldSendPush(row.notification_type as NotificationType, prefs)) {
+    if (!shouldSendPush(row.notification_type as NotificationType, prefs, row.data)) {
       drop('cancelled', row.id);
       continue;
     }

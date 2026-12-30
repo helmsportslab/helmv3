@@ -147,7 +147,6 @@ function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voic
           <span className="ch-num">
             {r.projection.from} to {r.projection.to}
           </span>
-          , typically in about {r.projection.weeks} {pluralWord(r.projection.weeks, 'week')}
           {r.projection.clamped ? '. The projection is capped, so it is a ceiling, not a forecast' : ''}.
         </p>
       )}

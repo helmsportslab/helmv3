@@ -76,6 +76,18 @@ describe('completePlayerOnboarding reports why a player is not on the team', () 
   });
 });
 
+describe('completePlayerOnboarding saves the handicap where the app reads it (SET-C36)', () => {
+  it('a scratch player keeps their 0, in the index', async () => {
+    await completePlayerOnboarding({ ...INPUT, handicap: 0 });
+    expect(tables.golf_players?.[0]).toMatchObject({ handicap_index: 0 });
+  });
+
+  it('no answer writes no handicap', async () => {
+    await completePlayerOnboarding(INPUT);
+    expect(tables.golf_players?.[0]).not.toHaveProperty('handicap_index');
+  });
+});
+
 describe('completePlayerOnboarding never turns a coach login into a player', () => {
   it('a coach login with no profile yet (a staff-code account) is refused before anything is written', async () => {
     tables = { golf_players: [], golf_coaches: [], users: [] };

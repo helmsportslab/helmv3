@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+/** A page fetched ahead is there at once; the waiting itself is tested in ahead-line.test.tsx. */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
 
-import { CH_SWEEP_AGAIN_MS, CH_SWEEP_AT_ONCE, CH_SWEEP_GAP_MS, resetPrefetchTabsForTests, sweepQueue, usePrefetchTabs } from '../use-prefetch-tabs';
+import { CH_SWEEP_AGAIN_MS, resetPrefetchTabsForTests, sweepQueue, usePrefetchTabs } from '../use-prefetch-tabs';
 
 const HOME = '/golf/dashboard';
 const CAL = '/golf/dashboard/calendar';
@@ -26,7 +28,7 @@ const advance = (ms: number) =>
   });
 /** The first page painted: two frames, and the tabs are asked for. */
 const painted = () => advance(40);
-/** The idle moment each batch waits for (a timeout in jsdom). */
+/** The idle moment each section waits for (a timeout in jsdom). */
 const idle = () => advance(400);
 
 beforeEach(() => {
@@ -40,25 +42,16 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('the idle sweep of the sections the strip reaches (L10)', () => {
-  it('asks for the tabs first, then the other sections, never more than two at a time', () => {
+  it('asks for the tabs first, then the other sections one at a time, each at an idle moment', () => {
     renderHook(() => usePrefetchTabs(TABS, HOME, SECTIONS));
     painted();
     expect(asked()).toEqual([CAL, STATS]);
-    idle();
-    expect(asked()).toEqual([CAL, STATS, MESSAGES, HUB]);
-    // The next batch waits for the gap, then for idle.
-    advance(CH_SWEEP_GAP_MS - 1);
-    expect(asked()).toHaveLength(4);
-    advance(1);
-    idle();
-    expect(asked().slice(4)).toEqual([ROSTER, QUALIFIERS]);
-    advance(CH_SWEEP_GAP_MS);
-    idle();
-    expect(asked().slice(6)).toEqual([RECRUITING, SETTINGS]);
-    advance(CH_SWEEP_GAP_MS);
-    idle();
-    expect(asked()).toHaveLength(8);
-    for (let i = 4; i < asked().length; i += CH_SWEEP_AT_ONCE) expect(asked().slice(i, i + CH_SWEEP_AT_ONCE).length).toBeLessThanOrEqual(CH_SWEEP_AT_ONCE);
+    for (let i = 1; i <= MORE.length; i++) {
+      idle();
+      expect(asked()).toEqual([CAL, STATS, ...MORE.slice(0, i)]);
+    }
+    advance(30_000);
+    expect(asked()).toHaveLength(2 + MORE.length);
   });
 
   it('every ask is a whole page, like the tabs', () => {
@@ -73,7 +66,7 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     renderHook(() => usePrefetchTabs(TABS, HOME, SECTIONS));
     painted();
     idle();
-    advance(CH_SWEEP_GAP_MS * 3);
+    advance(5000);
     expect(router.prefetch).not.toHaveBeenCalled();
 
     Object.defineProperty(window.navigator, 'connection', { value: undefined, configurable: true });
@@ -81,19 +74,19 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     renderHook(() => usePrefetchTabs(TABS, HOME, SECTIONS));
     painted();
     idle();
-    expect(asked()).toEqual([CAL, STATS, MESSAGES, HUB]);
+    expect(asked()).toEqual([CAL, STATS, MESSAGES]);
     Object.defineProperty(window.navigator, 'onLine', { value: false, configurable: true });
-    advance(CH_SWEEP_GAP_MS);
-    idle();
-    expect(asked()).toHaveLength(4);
+    advance(5000);
+    expect(asked()).toHaveLength(3);
   });
 
   it('leaves out the page on screen and a section the visit memory already asked for', () => {
     const view = renderHook(({ at }) => usePrefetchTabs(TABS, at, SECTIONS), { initialProps: { at: ROSTER } });
     painted();
     idle();
-    // Roster is the page on screen (not a tab): the three tabs, then the first two sections before it.
+    // Roster is the page on screen (not a tab): the three tabs, then the sections in the strip's order without it.
     expect(asked().slice(0, 3).sort()).toEqual([HOME, CAL, STATS].sort());
+    idle();
     expect(asked().slice(3)).toEqual([MESSAGES, HUB]);
     view.rerender({ at: HOME });
     idle();
@@ -105,23 +98,20 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     const view = renderHook(({ at }) => usePrefetchTabs(TABS, at, SECTIONS), { initialProps: { at: HOME } });
     painted();
     idle();
-    advance(CH_SWEEP_GAP_MS);
     idle();
     const before = asked().length;
     view.rerender({ at: CAL });
     idle();
+    idle();
     const sectionAsks = asked().slice(before).filter((h) => MORE.includes(h));
     // The next section in line, not the first ones again.
-    expect(sectionAsks.every((h) => [QUALIFIERS, RECRUITING, SETTINGS].includes(h))).toBe(true);
+    expect(sectionAsks).toEqual([ROSTER]);
   });
 
   it('a refresh drops what Next held, yet a section is not asked for again inside two minutes', () => {
     const view = renderHook(({ at }) => usePrefetchTabs(TABS, at, SECTIONS), { initialProps: { at: HOME } });
     painted();
-    for (let i = 0; i < 4; i++) {
-      idle();
-      advance(CH_SWEEP_GAP_MS);
-    }
+    for (let i = 0; i < MORE.length; i++) idle();
     const first = asked().filter((h) => h === MESSAGES).length;
     expect(first).toBe(1);
     // 40s on, a tab is revisited: held for more than 30s, it is refreshed, which drops every held page.
@@ -129,10 +119,7 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     view.rerender({ at: CAL });
     painted();
     expect(router.refresh).toHaveBeenCalledTimes(1);
-    for (let i = 0; i < 6; i++) {
-      advance(CH_SWEEP_GAP_MS);
-      idle();
-    }
+    for (let i = 0; i < 8; i++) idle();
     expect(asked().filter((h) => h === MESSAGES)).toHaveLength(1);
     // Past the rest, the next refresh lets the sweep ask again.
     advance(CH_SWEEP_AGAIN_MS);
@@ -142,10 +129,7 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     advance(40_000);
     view.rerender({ at: CAL });
     painted();
-    for (let i = 0; i < 6; i++) {
-      advance(CH_SWEEP_GAP_MS);
-      idle();
-    }
+    for (let i = 0; i < 8; i++) idle();
     expect(asked().filter((h) => h === MESSAGES).length).toBeGreaterThan(1);
   });
 
@@ -167,7 +151,7 @@ describe('the idle sweep of the sections the strip reaches (L10)', () => {
     idle();
     view.unmount();
     router.prefetch.mockClear();
-    advance(CH_SWEEP_GAP_MS * 4);
+    advance(6000);
     idle();
     expect(router.prefetch).not.toHaveBeenCalled();
   });

@@ -7,6 +7,9 @@ import { parseFilter, statsHref, type ChFilter } from '../../data/stats-filter';
 import { windowsAhead } from '../../screens/stats/window-ahead';
 import { resetPrefetchTabsForTests, useIdleFetchAhead } from '../use-prefetch-tabs';
 
+/** A page fetched ahead is there at once; the waiting itself is tested in ahead-line.test.tsx. */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
+
 /** Row 15: once a Stats page settles, the windows either side are fetched whole when idle, so a switch shows at once. */
 
 const prefetch = vi.fn();

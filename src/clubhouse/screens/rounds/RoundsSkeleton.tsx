@@ -19,17 +19,28 @@ export function RoundsSkeleton() {
         <header className="ch-rd-h" data-canopy-head="tight">
           <div>
             <SkelLine h={18} w={200} sh={13} />
-            <div style={{ height: 8 }} />
+            <div style={{ height: 7.5 }} />
             <SkelLine h={47.5} w={220} sh={36} r={10} />
           </div>
         </header>
         {/* The round card's content, and the season pane: its head, then the vs-par stage sized as the chart is (rounds.css). */}
         <div className="ch-rd-hero">
           <div className="ch-rd-sk-unf">
-            <Skeleton width="100%" height={331.8} radius={20} />
+            {/* Flat on the card, as the pane loads: its words, then the holes on their green plate, then the last round. */}
+            <div className="ch-rd-sk-unf__head">
+              <SkelLine h={28} w="54%" sh={16} />
+              <SkelLine h={34} w="62%" sh={22} />
+              <SkelLine h={38} w="88%" sh={11} />
+            </div>
+            <span className="ch-rd-sk-strip" aria-hidden="true" />
+            <SkelLine h={38} w="52%" sh={14} />
           </div>
           <div className="ch-rd-sk-pane">
-            <Skeleton width="100%" height={182.1} radius={20} />
+            <div className="ch-rd-sk-pane__h">
+              <SkelLine h={28} w={150} sh={16} />
+              <SkelLine h={68} w={110} sh={44} />
+              <SkelLine h={20} w="48%" sh={11} />
+            </div>
             <span className="ch-skel ch-skel--block ch-rd-sk-stage" aria-hidden="true">
               <span />
             </span>
@@ -45,8 +56,11 @@ export function RoundsSkeleton() {
             <SkelLine h={25} w={132} sh={17} />
           </div>
           <div className="ch-rd-book">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} width="100%" height={76} radius={12} />
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <span key={i} className="ch-rd-sk-bookrow">
+                <SkelLine h={22} w="24%" sh={13} />
+                <SkelLine h={20} w="16%" sh={11} />
+              </span>
             ))}
           </div>
         </section>
@@ -72,7 +86,7 @@ function PhoneRoundsSkeleton() {
         <LargeTitleSkeleton width={100} className="ch-rd-sk-title" />
       </header>
       <div className="ch-rd-sk-hero">
-        <Skeleton width="100%" height={315} radius={16} shape="feature" />
+        <Skeleton width="100%" height={315} radius={14} shape="feature" />
         <div className="ch-rd-sk-season">
           <SkelLine h={25} w={150} sh={17} r={6} />
           <SkelLine h={43.2} w={150} sh={40} r={8} />

@@ -36,6 +36,17 @@
 .ch-bs__view--scroll::-webkit-scrollbar {
   display: none;
 }
+/* More sits below: the foot fades, as the card's Up next does, until the list is at its end (ui/use-hscroll.ts). */
+.ch-bs__view--scroll[data-end='true'] {
+  -webkit-mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
+}
+@media (forced-colors: active) {
+  .ch-bs__view--scroll[data-end='true'] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
 
 /* ---------- Shared pieces ---------- */
 .ch-bs .ch-bf-av {

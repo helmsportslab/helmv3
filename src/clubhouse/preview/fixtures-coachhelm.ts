@@ -24,6 +24,8 @@ const evidence = (
   strokes_impact: 0,
   strokes_impact_method: 'peer_delta',
   confidence_factors: { sample_adequacy: 1, recency: 1, variance: 0.5 },
+  // Rated firm, as every read a card states is: one the support pass never rated is held back (CH-C35).
+  ...({ ladder: 'observed' } as Partial<InsightEvidence>),
   ...e,
 });
 
@@ -168,8 +170,8 @@ export const bigNumber = (playerId: string, id = 'in-dbl'): EvidenceInsight =>
   });
 
 /**
- * Cards that state no finding: what the generators write when they looked and found nothing to fix (tee-strategy.ts "inconclusive",
- * putt-bias.ts "balanced") or a standing description (par-type.ts, stamped `feed_exempt`). Stored signatures carry the `v3:` prefix.
+ * Cards that state no finding: what the generators write when they looked and found nothing to fix (putt-bias.ts "balanced", and the
+ * "inconclusive" driver rows stored before tee-strategy.ts stopped writing them) or a standing description (par-type.ts, stamped `feed_exempt`). Stored signatures carry the `v3:` prefix.
  */
 export const teeInconclusive = (playerId: string, id = 'in-tee'): EvidenceInsight =>
   insight(playerId, {

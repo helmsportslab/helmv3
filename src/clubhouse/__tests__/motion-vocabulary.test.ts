@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CH_BUSY, CH_DUR, CH_DUR_MS, CH_EASE_IOS, CH_EASE_OUT, CH_SHEET, CH_SPRING, CH_SWIPE, chSpring } from '../lib/motion';
 
 /**
- * The motion vocabulary (MOTION-AND-VISUAL 3.2): six durations, two curves and two loading beats in styles/tokens.css,
+ * The motion vocabulary (RD-011): five values, marks and the fade, one curve and two loading beats in styles/tokens.css,
  * mirrored in lib/motion.ts, and one critically damped spring. What the rest of the tree may still use outside it is
  * held by the motion gate (motion-gate.test.ts, 'retired-token').
  */
@@ -12,20 +12,20 @@ const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css
 const token = (name: string) => tokens.match(new RegExp(`--ch-${name}:\\s*([^;]+);`))?.[1]?.trim();
 
 describe('the motion vocabulary (3.2)', () => {
-  it('six durations, the same in CSS, in seconds and in milliseconds', () => {
-    expect(Object.keys(CH_DUR_MS)).toEqual(['press', 'quick', 'base', 'release', 'marks', 'reveal']);
-    expect(CH_DUR_MS).toEqual({ press: 110, quick: 180, base: 260, release: 280, marks: 360, reveal: 520 });
+  it('the durations, the same in CSS, in seconds and in milliseconds', () => {
+    expect(Object.keys(CH_DUR_MS)).toEqual(['press', 'quick', 'base', 'release', 'marks', 'reveal', 'standard', 'sheet', 'celebrate', 'fade']);
+    expect(CH_DUR_MS).toEqual({ press: 180, quick: 300, base: 300, release: 300, marks: 360, reveal: 525, standard: 525, sheet: 600, celebrate: 750, fade: 180 });
     for (const [name, ms] of Object.entries(CH_DUR_MS)) {
       expect(token(`dur-${name}`), name).toBe(`${ms}ms`);
       expect(Math.round(CH_DUR[name as keyof typeof CH_DUR] * 1000), name).toBe(ms);
     }
   });
 
-  it('two curves: the iOS curve travels, ease-out presses down and leaves', () => {
+  it('one curve for what nobody drags, under its travel and leaving names', () => {
     expect(token('ease-ios')).toBe(`cubic-bezier(${CH_EASE_IOS.join(', ')})`);
     expect(token('ease-out')).toBe(`cubic-bezier(${CH_EASE_OUT.join(', ')})`);
-    expect(CH_EASE_IOS).toEqual([0.32, 0.72, 0, 1]);
-    expect(CH_EASE_OUT).toEqual([0.22, 1, 0.36, 1]);
+    expect(CH_EASE_IOS).toEqual([0.29, 0.51, 0.03, 1]);
+    expect(CH_EASE_OUT).toEqual(CH_EASE_IOS);
     // The old name is the same curve, kept while its uses fall.
     expect(token('ease')).toBe('var(--ch-ease-out)');
   });
@@ -36,7 +36,7 @@ describe('the motion vocabulary (3.2)', () => {
     expect(token('dur-busy-min')).toBe(`${CH_BUSY.min}ms`);
   });
 
-  it('one spring, critically damped: the gesture spring a released drag finishes on', () => {
+  it('a released drag finishes on the sheet spring, critically damped', () => {
     expect(CH_SPRING.damping).toBeCloseTo(2 * Math.sqrt(CH_SPRING.stiffness * CH_SPRING.mass), 1);
     expect(chSpring('gesture')).toMatchObject({ stiffness: expect.closeTo(CH_SPRING.stiffness, 1), damping: expect.closeTo(CH_SPRING.damping, 1), mass: CH_SPRING.mass });
   });

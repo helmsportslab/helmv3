@@ -15,6 +15,7 @@ vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => native.is }));
 vi.mock('@/app/golf/actions/access-code', () => ({ validateAccessCode: vi.fn() }));
 vi.mock('@/app/golf/actions/auth', () => ({ signupAction: vi.fn() }));
 vi.mock('@/app/golf/actions/onboarding', () => ({ completePlayerOnboarding: vi.fn() }));
+vi.mock('@/app/golf/actions/teams', () => ({ createTeamJoinRequest: vi.fn() }));
 vi.mock('@/app/actions/demo-request', () => ({ submitDemoRequest: vi.fn() }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: ({ camera }: { camera?: unknown }) => <div data-testid="scene" data-camera={String(camera)} /> }));
@@ -58,6 +59,7 @@ function makeWrites(over: Partial<OnboardWrites> = {}): OnboardWrites {
     finishCoach: vi.fn(async () => ({ ok: true as const, joinCode: 'M4RT2KQ9' })),
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(async () => ({ ok: true as const })),
+    askToJoin: vi.fn(async () => ({ ok: true as const })),
     ...over,
   };
 }
@@ -249,14 +251,38 @@ describe('after the account (/golf/player)', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('wave 10 the next steps say New round, and Turn on notifications opens Settings on Notifications', async () => {
-    mount(makeWrites(), 'photo', AFTER);
-    fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
-    expect(await screen.findByRole('button', { name: /New round/ })).toBeTruthy();
-    expect(screen.queryByText(/Post your first round/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Turn on notifications/ }));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/golf/dashboard/settings?section=notifications'), { timeout: 5000 });
-    expect(router.push).not.toHaveBeenCalled();
+  describe('the next steps', () => {
+    const UA = {
+      computer: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0 Safari/537.36',
+      iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1',
+      app: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 HelmSportsLabsApp',
+    };
+    const finished = async (ua: string) => {
+      vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(ua);
+      mount(makeWrites(), 'photo', AFTER);
+      fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
+      const list = await screen.findByRole('list', { name: 'Next steps' });
+      return [...list.querySelectorAll('li b')].map((b) => b.textContent);
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it('in the app: New round first, and Turn on notifications opens Settings on Notifications; the app is not offered', async () => {
+      expect(await finished(UA.app)).toEqual(['New round', 'Add your class schedule', 'Turn on notifications']);
+      expect(screen.queryByText(/Post your first round/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /Turn on notifications/ }));
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/golf/dashboard/settings?section=notifications'), { timeout: 5000 });
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('on a computer: the app comes first, with a code to scan, and notifications are not offered', async () => {
+      expect(await finished(UA.computer)).toEqual(['Get GolfHelm on your iPhone', 'New round', 'Add your class schedule']);
+      expect(screen.getByRole('img', { name: 'Code that opens the app in the App Store' })).toBeTruthy();
+    });
+
+    it('in an iPhone browser: the app comes first and opens the App Store', async () => {
+      expect(await finished(UA.iphone)).toEqual(['Get GolfHelm on your iPhone', 'New round', 'Add your class schedule']);
+      expect(screen.getByRole('link', { name: /Get GolfHelm on your iPhone/ }).getAttribute('href')).toBe('https://apps.apple.com/app/id6761740758');
+    });
   });
 
   it('a join that failed saves the profile and offers the code again, with no member card issued', async () => {

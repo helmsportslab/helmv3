@@ -18,6 +18,10 @@ vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_n: string, 
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn() }));
 vi.mock('@/lib/cache/safe-update-tag', () => ({ updateTag: vi.fn() }));
 vi.mock('@/lib/golf/practice-publish-core', () => ({ practiceTeamZone: async () => 'America/New_York' }));
+const tell = vi.fn(async (..._a: unknown[]) => undefined);
+const live = vi.fn(async (..._a: unknown[]): Promise<unknown> => null);
+vi.mock('@/lib/golf/practice-time-notice', () => ({ livePlanTime: (...a: unknown[]) => live(...a), tellPlanTimeMoved: (...a: unknown[]) => tell(...a) }));
+vi.mock('next/server', () => ({ after: (fn: () => void) => fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 import { setPracticePlanTime } from '../practice-schedule';
@@ -26,6 +30,8 @@ beforeEach(() => {
   plan = { data: { id: 'p1', team_id: 't1' }, error: null };
   rpcResult = { data: null, error: null };
   rpc.mockClear();
+  tell.mockClear();
+  live.mockReset().mockResolvedValue(null);
 });
 
 describe('setPracticePlanTime', () => {
@@ -58,5 +64,26 @@ describe('setPracticePlanTime', () => {
     plan = { data: null, error: null };
     expect(await setPracticePlanTime({ planId: 'p1', clear: true })).toMatchObject({ success: false, error: 'That plan is gone.' });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('tells the players of a published plan its new time (PRAC-C1), and nobody when it is cleared, refused or a draft', async () => {
+    const was = { planId: 'p1', teamId: 't1', version: 2, start: '2026-12-18T21:00:00Z', end: null };
+    const move = { planId: 'p1', date: '2026-12-18', start: '15:00', end: '17:00' };
+    await setPracticePlanTime(move);
+    expect(tell).not.toHaveBeenCalled();
+    live.mockResolvedValue(was);
+    await setPracticePlanTime({ planId: 'p1', clear: true });
+    expect(tell).not.toHaveBeenCalled();
+    await setPracticePlanTime(move);
+    expect(tell).toHaveBeenCalledTimes(1);
+    expect(tell.mock.calls[0]!.slice(1)).toEqual([was, { start: '2026-12-18T20:00:00.000Z', end: '2026-12-18T22:00:00.000Z' }, 'America/New_York']);
+    rpcResult = { data: null, error: { message: 'practice_plan_event_cancelled' } };
+    await setPracticePlanTime(move);
+    expect(tell).toHaveBeenCalledTimes(1);
+  });
+
+  it('a notice that fails leaves the new time saved', async () => {
+    live.mockRejectedValue(new Error('timeout'));
+    expect(await setPracticePlanTime({ planId: 'p1', date: '2026-12-18', start: '15:00', end: null })).toMatchObject({ success: true });
   });
 });

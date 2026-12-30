@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn(), push: vi.fn(), refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+/** A page fetched ahead is there at once; the waiting itself is tested in ahead-line.test.tsx. */
+vi.mock('../../lib/held-page', () => ({ pageHeld: () => true }));
 
 import { CH_TAB_FRESH_MS, CH_TAB_HELD_MS, held, needsRefresh, resetPrefetchTabsForTests, usePrefetchTabs } from '../use-prefetch-tabs';
 
@@ -48,7 +50,7 @@ describe('usePrefetchTabs', () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it('a tab held for more than 30s is shown at once, then refreshed in place after it paints, and the other tabs are fetched again behind it', () => {
+  it('a tab held for more than 30s is shown at once, then refreshed in place after it paints; the other tabs are left until the next arrival (ALL-C24)', () => {
     const view = renderHook(({ at }) => usePrefetchTabs(TABS, at), { initialProps: { at: HOME } });
     settle();
     vi.advanceTimersByTime(CH_TAB_FRESH_MS + 5000);
@@ -61,12 +63,13 @@ describe('usePrefetchTabs', () => {
     act(() => {
       vi.advanceTimersByTime(1500);
     });
-    expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual([HOME, STATS]);
-    // Those were fetched just now (the refresh dropped them), so the next switch needs no refresh.
+    expect(router.prefetch).not.toHaveBeenCalled();
+    // The refresh dropped Stats, so this switch fetches it itself and needs no refresh; the others are asked for from it.
     router.refresh.mockClear();
     view.rerender({ at: STATS });
-    twoFrames();
+    settle();
     expect(router.refresh).not.toHaveBeenCalled();
+    expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual([HOME, CAL]);
   });
 
   it('the first page is as old as the document: shown again more than 30s after the load, it is refreshed', () => {

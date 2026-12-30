@@ -69,7 +69,8 @@
   gap: var(--ch-space-2);
 }
 .ch-hrs-step__t {
-  min-width: 112px;
+  min-width: 0;
+  text-wrap: balance;
   font: var(--ch-type-headline);
   letter-spacing: var(--ch-track-15);
   text-align: center;
@@ -99,6 +100,20 @@
 .ch-hrs-note b {
   font: var(--ch-type-callout);
   color: var(--ch-text-primary);
+}
+.ch-hrs-ask {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-1);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-ask .ch-input {
+  width: calc(64 * var(--ch-type-k));
+}
+.ch-hrs-ask .is-error {
+  flex-basis: 100%;
 }
 .ch-hrs-note.is-warn {
   background: var(--ch-warning-100);
@@ -170,6 +185,9 @@
   font: var(--ch-type-footnote);
   white-space: nowrap;
   color: var(--ch-text-tertiary);
+}
+.ch-hrs-pc__f {
+  display: block;
 }
 .ch-hrs-td {
   min-width: 36px;
@@ -301,6 +319,13 @@
   display: inline-grid;
   justify-items: end;
   gap: var(--ch-space-1);
+}
+/* Hours done and still planned, under the week's figure (CAL-C54). */
+.ch-hrs-split {
+  display: block;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-wrap: balance;
 }
 .ch-hrs-fill {
   display: block;

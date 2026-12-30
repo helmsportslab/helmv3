@@ -3,6 +3,8 @@ import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { toCourseHistory, type ChCourseListRow } from '../../../data/course-page-shape';
 import { CoursePage } from '../CoursePage';
+import { labelMismatches } from '../../../__tests__/label-in-name';
+import { PREVIEW_COURSE_HISTORY } from '../../../preview/fixtures-course-history';
 
 afterEach(cleanup);
 
@@ -41,5 +43,16 @@ describe('CoursePage (P-7 4.2)', () => {
     const { queryByRole, getByRole } = render(<CoursePage history={history()} playerName="Lena" playerId="p1" initialHole={null} />);
     expect(queryByRole('link', { name: 'Start a round here' })).toBeNull();
     expect(getByRole('heading', { name: 'Lena’s rounds here' })).toBeTruthy();
+  });
+
+  it('every link is spoken with the words it shows (axe label-content-name-mismatch)', () => {
+    for (const who of [null, 'Lena']) {
+      const { container, unmount } = render(<CoursePage history={PREVIEW_COURSE_HISTORY} playerName={who} playerId={who && 'p1'} initialHole={null} />);
+      expect(container.querySelectorAll('.ch-ch-fig__c.is-link').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.ch-hmap-d__pill').length).toBeGreaterThan(0);
+      // The hole tiles are radios that show a figure for a value, which axe leaves to a person; no link may differ.
+      expect(labelMismatches(container).filter((m) => m.startsWith('link'))).toEqual([]);
+      unmount();
+    }
   });
 });

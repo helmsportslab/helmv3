@@ -10,6 +10,8 @@ const ALLOWED = [/^var\(--ch-glass-filter\)$/, /^none$/, /^blur\(var\(--ch-scrim
 /** Liquid Glass is a recipe of its own (Nick, 22 Dec 2026), in two files only: Ask's message bar and its Latest key, and sign in's panel (23 Dec). */
 const LIQUID = ['coachhelm-ask-a.css', 'auth.css'];
 const isLiquidGlass = (file: string, v: string) => LIQUID.includes(file) && v === 'var(--ch-lg-filter)';
+/** Ask's pop-ups (RD-010, Nick's pick, 23 Dec 2026): the page behind is only blurred, and the line's sheet is frosted. Ask's file only. */
+const isAskPopUp = (file: string, v: string) => file === 'coachhelm-ask-a.css' && /^var\(--ch-ask-a-(?:pop-filter|pop-filter-desk|sheet-filter)\)$/.test(v);
 
 describe('one glass recipe (Mat1)', () => {
   it('every backdrop filter is the bar material, none, the scrim, or Liquid Glass where the owner asked for it', () => {
@@ -19,7 +21,7 @@ describe('one glass recipe (Mat1)', () => {
       const css = readFileSync(join(dir, f), 'utf8').replace(/@supports[^{]*\{/g, '{');
       for (const m of css.matchAll(/(?<![\w-])(?:-webkit-)?backdrop-filter:\s*([^;}]+)/g)) {
         const v = m[1]!.trim();
-        if (!isLiquidGlass(f, v) && !ALLOWED.some((re) => re.test(v))) bad.push(`${f}: ${v}`);
+        if (!isLiquidGlass(f, v) && !isAskPopUp(f, v) && !ALLOWED.some((re) => re.test(v))) bad.push(`${f}: ${v}`);
       }
     }
     expect(bad).toEqual([]);

@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '../../../lib/haptics';
 import { Eye } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SHARE_COPY, SHARE_LABEL } from '../../../live/copy';
@@ -50,11 +51,13 @@ export function LiveShareSheet({
   const change = async (next: LiveShare) => {
     const before = shown;
     setError(null);
+    haptic('press');
     setShown(next);
     setBusy(true);
     const result = await ports.setShare(roundId, next, false);
     if (!alive.current) return;
     setBusy(false);
+    haptic(result.success ? 'success' : 'error');
     if (result.success) {
       setShown(result.data.share);
       onChanged(result.data.share);

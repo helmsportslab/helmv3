@@ -3,10 +3,15 @@ import { useEffect } from 'react';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
-import { CommandLayer } from '../CommandLayer';
+import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
 import { CH_ONE_KEY_STORAGE_KEY, readOneKey, resetOneKey, setOneKey } from '../one-key';
 import { clearPeople, publishPeople, usePeople } from '../people';
 import { resetRecent } from '../recent';
+
+// Both are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(async () => {
+  await Promise.all([glassSearch.load(), shortcutsSheet.load()]);
+});
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }), usePathname: () => '/golf/dashboard' }));

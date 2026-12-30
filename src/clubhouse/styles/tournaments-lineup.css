@@ -166,11 +166,37 @@
   gap: var(--ch-space-2);
   margin-top: var(--ch-space-2);
 }
+/* A warning is a sentence: on a phone it wraps inside the page instead of running off its edge. */
+.ch-tour-lu-meta .ch-tour-chip.is-warn {
+  height: auto;
+  min-height: 24px;
+  padding-block: var(--ch-space-1);
+  border-radius: var(--ch-radius-lg);
+  white-space: normal;
+}
 .ch-tour-lu-hint {
   margin: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
+}
+.ch-tour-lu-clash,
+.ch-tour-lu-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+  border: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  font: var(--ch-type-body);
+}
+.ch-tour-lu-clash__a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
 }
 .ch-tour-lu-body {
   display: flex;

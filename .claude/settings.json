@@ -1,5 +1,17 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "claude-sonnet-5-6",
+  "effortLevel": "high",
+  "autoCompactWindow": 400000,
+  "modelSettings": {
+    "claude-sonnet-5-6": {
+      "effortLevel": "high",
+      "autoCompactWindow": 400000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 400000
+    }
+  },
   "permissions": {
     "allow": [
       "Bash",
@@ -174,6 +186,7 @@
     "update-config": "name-only",
     "keybindings-help": "name-only",
     "plugin-authoring": "name-only",
-    "workflow-authoring": "name-only"
+    "workflow-authoring": "name-only",
+    "anthropic-skills:golfhelm-ui-audit": "off"
   }
 }

@@ -496,7 +496,7 @@ RLS (from `pg_policies`, staging):
 
 | Table | SELECT | INSERT | UPDATE | DELETE |
 | --- | --- | --- | --- | --- |
-| `golf_messages` | member (`conversation_id IN user_conversation_ids()`); `admin_read_all` = `is_admin()` | sender = me and member | `golf_messages_update_v2`: `sender_id = me` (USING and WITH CHECK). **Any column.** | `golf_messages_delete`: `sender_id = me` (hard delete allowed) |
+| `golf_messages` | member (`conversation_id IN user_conversation_ids()`); `admin_read_all` = `is_admin()`, narrowed to conversations the admin is in once held `20261223235000` is applied | sender = me and member | `golf_messages_update_v2`: `sender_id = me` (USING and WITH CHECK). **Any column.** | `golf_messages_delete`: `sender_id = me` (hard delete allowed) |
 | `golf_conversations` | member, or team channel/chat of a team I coach or play on | `team_id IS NULL OR is_golf_team_coach OR is_golf_team_player` | `golf_conversations_update_v2`: member. **Any column, incl. `created_by`, `team_id`, `is_team_chat`.** | none |
 | `golf_conversation_participants` | own row or any row in a conversation I am in (so `last_read_at`, `muted_until`, `notification_level`, `hidden_at` of everyone) | `golf_participants_insert_v2`: self-join into creator's conversation or a team chat of my team; creator adding a team member to a team chat | `golf_participants_update`: `user_id = me`. **Any column incl. `conversation_id`.** | self, or creator removing another from a team chat |
 | `golf_conversation_read_marks` | `golf_read_marks_visible` (own; 2-person counterpart; team staff coach who is a participant) | none (trigger only) | none | none (trigger only) |

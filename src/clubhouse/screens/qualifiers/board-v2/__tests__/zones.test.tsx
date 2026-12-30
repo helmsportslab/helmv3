@@ -89,13 +89,15 @@ describe('the board v2 zones', () => {
     expect(yet.querySelectorAll('.ch-qv2-card')).toHaveLength(0);
   });
 
-  it('concluded and confirmed: Made the team and Missed, with the made-it cut line in shots', () => {
+  it('concluded and confirmed: Made the team, then Not selected, with no line drawn through the names', () => {
     const data = confirmed();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const pills = [...document.querySelectorAll('.ch-qv2-zpill')].map(text);
     expect(pills[0]).toBe('Made the team');
-    expect(text(document.querySelector('.ch-qv2-cut')!)).toBe('Jonah and Mia made the last spot by 2 shots');
-    expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(1);
+    expect(pills[1]).toBe('Not selected');
+    expect(document.querySelectorAll('.ch-qv2-cut')).toHaveLength(0);
+    // Nor a distance to a line that no longer decides anything.
+    expect(document.querySelector('.ch-qv2-zones')!.textContent).not.toMatch(/shots? (inside|back)/);
   });
 
   it('closed with nobody confirmed: every place a coach’s pick, and nobody is told they missed', () => {
@@ -107,7 +109,7 @@ describe('the board v2 zones', () => {
     data.board = buildBoard({ entrants: field, rounds, squad: data.squad, picks: data.squad, status: 'completed', selectionState: 'closed', selections: null, numRounds: data.numRounds });
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     expect([...document.querySelectorAll('.ch-qv2-zpill')].map(text)).toEqual(['Waiting on your picks']);
-    expect(document.querySelector('.ch-qv2-zones')!.textContent).not.toMatch(/Missed|Made the team/);
+    expect(document.querySelector('.ch-qv2-zones')!.textContent).not.toMatch(/Not selected|Made the team/);
     expect(document.querySelectorAll('.ch-qv2-card')).toHaveLength(data.board.rows.length);
   });
 

@@ -115,8 +115,8 @@ describe('Clubhouse in the iOS app', () => {
     try {
       expect(drag(page()).every((m) => m.defaultPrevented)).toBe(true);
       expect(pulled.refresh).toHaveBeenCalledTimes(1);
-      // Crossing the trigger is the rigid `threshold` (haptics v2; B7 had it the light `press`), not the medium `commit`.
-      expect(haptic).toHaveBeenCalledWith('threshold');
+      // Crossing the trigger is a light tap (RD-011's haptics map), not the medium `commit`.
+      expect(haptic).toHaveBeenCalledWith('press');
     } finally {
       document.body.className = '';
       vi.restoreAllMocks();

@@ -16,9 +16,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
+import { describeError } from '@/lib/utils/describe-error';
 import { requireCronAuth } from '@/lib/cron/auth';
-import { runSuggestionWriter } from '@/lib/coachhelm/v3/goals/suggestion-writer';
+import { runSuggestionWriter, weeklySuggestionCounts } from '@/lib/coachhelm/v3/goals/suggestion-writer';
 import { notifyEngineSuggestedGoals } from '@/lib/coachhelm/v3/notifications/notify';
+import { isWeeklyDigestDay } from '@/lib/coachhelm/v3/standing/percentile-shift';
 import { recordJobRun } from '@/lib/admin/job-log';
 
 export const runtime = 'nodejs';
@@ -49,11 +51,20 @@ async function handle(): Promise<NextResponse> {
       // double-write — the error is surfaced in the JSON body.
       return NextResponse.json(result, { status: 200 });
     }
-    // Audit row 53: players with new suggestions hear about them (throttled
-    // per player per day; never throws). Only after a clean insert.
-    for (const p of result.per_player) {
-      if (p.inserted > 0) {
-        await notifyEngineSuggestedGoals({ player_id: p.player_id, count: p.inserted });
+    // Audit row 53: players with new suggestions hear about them, once a week
+    // (Mondays, UTC, like the weekly summary) rather than every night the
+    // writer adds one. Only after a clean insert; the notice never throws.
+    const now = new Date();
+    if (isWeeklyDigestDay(now)) {
+      try {
+        for (const [playerId, count] of await weeklySuggestionCounts(supabase, now)) {
+          await notifyEngineSuggestedGoals({ player_id: playerId, count });
+        }
+      } catch (err) {
+        // The suggestions are already saved; only this week's notice is missed.
+        await logServerError(`goal-suggestions-write notice: ${describeError(err)}`, {
+          action: 'cron.v3.goal-suggestions-write.notice',
+        });
       }
     }
     return NextResponse.json(result, { status: 200 });

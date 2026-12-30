@@ -71,7 +71,7 @@ Generic research and planning use Claude's built-in Explore and Plan.
 
 ## Commands and workflows
 `/gates` (pick and run checks), `/worktree` (isolated checkout), `/status` (repo health), `/held`
-(held migrations), `/cleanup-db` (unused-object report), `/land` (merge, only when Nick says).
+(held migrations), `/cleanup-db` (unused-object report), `/land` (merge; who may: `AGENTS.md` "Invariants").
 Multi-agent workflows in `.claude/workflows/`: `/helm-review` and `/helm-fix-ci`.
 
 ## Hooks (registered in `.claude/settings.json`)
@@ -101,14 +101,14 @@ check and what each really blocks. No permission rule or hook blocks Bash or Git
 rollback, rolling-release, alias, domain-purchase, pause and firewall tools ask first; on Nick's machine a
 user-level hook (`~/.claude/hooks/vercel-deploy-ask.mjs`) also asks before any
 Vercel CLI deploy. Every other Vercel and Sentry connector tool, writes
-included, is allowed: the skills' "read-only" is a convention, not a rule. Supabase is the claude.ai connector with every tool available; nothing denies any of them. No hook blocks you from finishing a
+included, is allowed: the skills' "read-only" is a convention, not a rule. Supabase is the claude.ai connector with every tool available; nothing denies any of them, and `apply_migration` asks first. No hook blocks you from finishing a
 turn, and there is no edit-time context gate. No hook or permission rule blocks destructive SQL. Recursive `rm` is UNENFORCED.
 In an audit session (`HELM_AUDIT=1`) one hook refuses production targets. CI on `main` requires
 `CI aggregate`, `Review Gate aggregate`, CodeQL and `block-historical-edits`.
 
 Worktree cleanup: `npm run worktrees:park` / `worktrees:retire`. STANDING OWNER AUTHORIZATION covers
 checkouts the tool verdicts PARKABLE and branches it verdicts merged; `npm run pr:land -- <n>` runs `--retire`
-itself after a merge (and merging waits on Nick's word).
+itself after a merge.
 
 ## Drift between docs, settings and tools
 
@@ -132,8 +132,8 @@ connector or MCP package changes, run `npm run mcp:snapshot` (a signed-in
 4. Widen to design, database or history only when the problem needs it.
 
 ## Changing this layer
-Keep `AGENTS.md` under about 900 tokens and every rule path-scoped. Add knowledge to a hub, not to
-instructions. After a change, run `npm run docs:check` and measure a fresh session
+Keep `AGENTS.md` under about 1,400 tokens (1,358 on 23 Dec 2026) and every rule
+path-scoped. Add knowledge to a hub, not to instructions. After a change, run `npm run docs:check` and measure a fresh session
 (`claude -p "Reply with the single word ok." --output-format json --model sonnet`) against the previous
 number: 69,326 tokens before this layer, 56,004 after (9 Dec 2026). `/context`:
 18.9k → 17.9k after the context-budget settings (skills 9.9k → 3.5k).

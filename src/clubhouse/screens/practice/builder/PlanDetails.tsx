@@ -1,5 +1,6 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { ChevronLeft, Users } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
@@ -37,6 +38,7 @@ interface DetailsProps {
   /** The save caption at the right of the heading ("Saved"), as drawn (A_d_loaded). The top bar's caption is the one announced. */
   saveWords?: string;
   onPublishLater?: () => void;
+  onSaveTemplate?: () => void;
   onDelete?: () => void;
   /** Counts up each time something asks for Day and time (Extend, a late row's line): the time popover opens. */
   openTime?: number;
@@ -50,7 +52,7 @@ interface DetailsProps {
  * edits the plan as it changes, like a block in the inspector; only Day and time waits for its own Save (it moves the calendar's event, once).
  * Who's coming is a compact list, a row a group; a row opens the groups (GroupsPanel) as a page in the inspector, with Back to Plan details.
  */
-export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPublishLater, onDelete, openTime = 0, who = false, onWho = () => {} }: DetailsProps) {
+export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPublishLater, onSaveTemplate, onDelete, openTime = 0, who = false, onWho = () => {} }: DetailsProps) {
   const dateRef = useRef<HTMLButtonElement | null>(null);
   const timeRef = useRef<HTMLButtonElement | null>(null);
   const [pop, setPop] = useState<'date' | 'time' | null>(null);
@@ -90,7 +92,7 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
             Who’s coming
           </h2>
         </div>
-        <WhoPanel body={body} roster={data.roster} setBody={setBody} />
+        <WhoPanel body={body} roster={data.roster} saved={data.savedGroups} setBody={setBody} />
       </div>
     );
   }
@@ -132,11 +134,16 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
         <WhoRows ref={whoRows} body={body} roster={data.roster} onOpen={() => onWho(true)} />
       </section>
       <RainPlanSwitch {...rain} desk />
-      {(onPublishLater || onDelete) && (
+      {(onPublishLater || onSaveTemplate || onDelete) && (
         <div className="ch-prb-pd__quiet">
           {onPublishLater && (
             <button data-ctl="CTL-P017-211" type="button" onClick={onPublishLater}>
               Publish later
+            </button>
+          )}
+          {onSaveTemplate && (
+            <button data-ctl="CTL-P017-267" type="button" onClick={onSaveTemplate}>
+              Save as template
             </button>
           )}
           {onDelete && (
@@ -175,7 +182,7 @@ function WhoRows({ ref, body, roster, onOpen }: { ref: Ref<HTMLDivElement>; body
             {g.name}
           </span>,
           listOf(g.players),
-          `Group ${g.name}: ${listOf(g.players)}. Edit groups`,
+          `${groupLabel(g.name)}: ${listOf(g.players)}. Edit groups`,
         ),
       )}
       {body.groups.length > 0 && loose.length > 0 && row('loose', <Icon icon={Users} size={16} className="ch-prb-pd__wico" />, `Not in a group: ${listOf(loose)}`, `Not in a group: ${listOf(loose)}. Edit groups`)}
@@ -249,17 +256,17 @@ function WhoSheet({ open, onClose, data, body, setBody }: Omit<SheetsProps, 'onA
   const dirty = JSON.stringify([draft.groups, draft.players]) !== JSON.stringify([body.groups, body.players]);
   return (
     <FormSheet open={open} onClose={onClose} title="Who’s coming" actionLabel="Done" dirty={dirty} full onAction={() => { setBody((b) => ({ ...b, groups: draft.groups, players: draft.players })); onClose(); }}>
-      <WhoPanel body={draft} roster={data.roster} setBody={(fn) => setDraft(fn)} />
+      <WhoPanel body={draft} roster={data.roster} saved={data.savedGroups} setBody={(fn) => setDraft(fn)} />
     </FormSheet>
   );
 }
 
 /** The groups panel with its Split evenly sheet: who is in the practice and which group each player is in. */
-export function WhoPanel({ body, roster, setBody }: { body: PlanBodyV2; roster: ChBuilderData['roster']; setBody: (next: (b: PlanBodyV2) => PlanBodyV2) => void }) {
+export function WhoPanel({ body, roster, saved, setBody }: { body: PlanBodyV2; roster: ChBuilderData['roster']; saved?: ChBuilderData['savedGroups']; setBody: (next: (b: PlanBodyV2) => PlanBodyV2) => void }) {
   const [split, setSplit] = useState(false);
   return (
     <>
-      <GroupsPanel body={body} roster={roster} hasStations={body.variants.main.blocks.some((b) => b.kind === 'stations')} setBody={setBody} onSplitEvenly={() => setSplit(true)} />
+      <GroupsPanel body={body} roster={roster} hasStations={body.variants.main.blocks.some((b) => b.kind === 'stations')} setBody={setBody} saved={saved} onSplitEvenly={() => setSplit(true)} />
       <SplitSheet open={split} onClose={() => setSplit(false)} body={body} onSplit={(n) => setBody((b) => splitGroups(b, n))} />
     </>
   );

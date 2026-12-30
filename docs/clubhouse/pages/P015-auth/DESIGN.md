@@ -128,10 +128,11 @@ How it stays inside the rest of the doctrine:
 - Variants are defined outside components (`custom` carries
   `{ reduced, index }`), and the animation features load in their own chunk with
   `LazyMotion` and `m`.
-- Reduced motion, and Animations off in Settings, make every transition 1ms,
-  pause every loop, stop the camera short, put the ball on the green and turn
-  the hand-off into a quick fade (CH-15605). The phone camera stays at its
-  resting scale.
+- Reduced motion, and Animations off in Settings, move nothing: every loop
+  pauses, the camera stops short, the ball is on the green and the hand-off is a
+  quick fade (CH-15605). Under the phone's own Reduce Motion the views and the
+  welcome still fade in over the quick beat; Animations off makes them instant.
+  The phone camera stays at its resting scale.
 - Loops pause when the tab is hidden (CH-15606).
 
 ## Haptic intent
@@ -233,8 +234,8 @@ sign-in panel's own vocabulary and waits for owner review:
   Since 2026-11-18 the signed-in visitor gets Clubhouse's reset form, not the
   Fairway page: `SignedInReset` (`screens/auth/SignedInReset.tsx`) draws
   `ResetForm` and `ResetSent` in `GateFrame`, with their address filled in and
-  Settings as the way back. Every error page and the 404 outside the dashboard
-  are drawn in the same room too (`GateError`, `GateNotFound`).
+  Settings as the way back. Every front door error page and the 404 outside
+  the dashboard are drawn in the same room too (`GateErrorRoom`, `GateNotFound`).
 - Reset password itself (the email's link) is still today's
   `/golf/reset-password`: it builds the recovery session and was left alone on
   purpose.

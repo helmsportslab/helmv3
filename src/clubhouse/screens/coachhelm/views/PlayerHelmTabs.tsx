@@ -1,5 +1,6 @@
 'use client';
 
+import { chStayTo } from '../../../lib/nav-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { COACH_PLAYER_VIEWS, PLAYER_HELM_DEVELOPMENT_HREF, PLAYER_HELM_HREF, PLAYER_HELM_TAB_LABEL, type PlayerHelmView } from '../../../data/coachhelm-views-shape';
@@ -45,7 +46,7 @@ export function PlayerHelmTabs({ active, onGo, coach = false, held = false }: { 
   const router = useRouter();
   const helmViews = useHelmViews();
   const ask = !coach && !!helmViews.playerAsk;
-  const go = (v: PlayerTab) => (onGo ? onGo(v) : v === 'ask' ? router.push(PLAYER_ASK_HREF) : undefined);
+  const go = (v: PlayerTab) => (onGo ? onGo(v) : v === 'ask' ? chStayTo(() => router.push(PLAYER_ASK_HREF)) : undefined);
   const development = coach ? null : rebuiltHref(PLAYER_HELM_DEVELOPMENT_HREF, 'player');
   const views: readonly PlayerTab[] = coach ? COACH_PLAYER_VIEWS : ask ? [...VIEWS, 'ask'] : VIEWS;
   const labelOf = (v: PlayerTab) => (v === 'ask' ? 'Ask' : PLAYER_HELM_TAB_LABEL[v]);

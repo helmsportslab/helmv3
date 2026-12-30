@@ -1,8 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
+import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
-import { SAVE_COPY, useMembership } from '../hooks';
+import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction } from '../parts';
 import { golfReadsFailed } from '../Golf';
 import { LiveRoundsGroup } from '../LiveRounds';
@@ -101,7 +104,8 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
     setCode('');
     setNote('');
   };
-  const { requests, leave, join, cancel } = useMembership(m, writes, { onLeft: () => setLeaving(false), onJoined: clear });
+  const router = useRouter();
+  const { requests, leave, openRound, clearOpenRound, join, cancel } = useMembership(m, writes, { onLeft: () => setLeaving(false), onJoined: clear });
 
   if (m.team) {
     return (
@@ -122,7 +126,7 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
           onClose={() => setLeaving(false)}
           code="CH-8502"
           title={`Leave ${m.team.name}?`}
-          message="You come off the roster right away. To come back, you’ll need the team code or an invite link from your coach."
+          message={leaveTeamWords(m.team.rounds)}
           actions={[
             {
               label: 'Leave team',
@@ -133,13 +137,32 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
             },
           ]}
         />
+        <ActionSheet
+          open={!!openRound}
+          onClose={clearOpenRound}
+          code="CH-8514"
+          title="Finish your round first"
+          message={FINISH_ROUND_FIRST}
+          actions={[{ label: 'Open the round', onClick: () => router.push(continueRoundHref(openRound?.id ?? '')) }]}
+          cancelLabel="Not now"
+        />
       </>
     );
   }
 
   return (
     <>
-      <Group title="Join a team" code="CH-8302" note="Ask your coach for the team code. They approve your request from their roster.">
+      <Group
+        title={m.inactiveOn ? 'Team' : 'Join a team'}
+        code="CH-8302"
+        note={m.inactiveOn ? 'You can be on one team at a time.' : 'Ask your coach for the team code. They approve your request from their roster.'}
+      >
+        {m.inactiveOn && (
+          <div className="ch-setm-row is-info has-help">
+            <span className="ch-setm-row__l">{stillOnTeam(m.inactiveOn.name)}</span>
+            <span className="ch-setm-help">{inactiveNextStep()}</span>
+          </div>
+        )}
         {/* F3 / L1: a cancelled request leaves in place. */}
         <ListPresence>
         {requests.map((r) => (
@@ -152,7 +175,7 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
           </PresenceRow>
         ))}
         </ListPresence>
-        {requests.length === 0 && <NavRow data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
+        {requests.length === 0 && !m.inactiveOn && <NavRow data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
       </Group>
       <FormSheet
         open={joining}

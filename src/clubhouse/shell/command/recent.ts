@@ -48,7 +48,46 @@ export function noteVisit(userId: string, role: ChRole, pathname: string): ChRec
   return next;
 }
 
+const PLAYERS_KEY = 'ch.cmd.players.v1';
+const PLAYERS_KEEP = 5;
+let players = new Map<string, readonly string[]>();
+
+/**
+ * The players a coach opened in this tab, most recent first, for the person and the team (`scope`). Ids alone: the search
+ * reads each name from the list it holds in memory (people.ts, decision 16), so a name is never written to storage and a
+ * player who has left the team drops out by themself.
+ */
+export function readPlayers(scope: string): readonly string[] {
+  const held = players.get(scope);
+  if (held) return held;
+  try {
+    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(`${PLAYERS_KEY}.${scope}`) ?? '[]');
+    const list = Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string').slice(0, PLAYERS_KEEP) : [];
+    players.set(scope, list);
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+/** Notes the player an address opens (`/golf/dashboard/stats?player=<id>`) as the coach's latest; any other address changes nothing. */
+export function notePlayer(scope: string, role: ChRole, pathname: string, search: string): readonly string[] {
+  const current = readPlayers(scope);
+  const onStats = (pathname.replace(/\/$/, '') || '/') === '/golf/dashboard/stats';
+  const id = role === 'coach' && onStats ? new URLSearchParams(search).get('player') : null;
+  if (!id || current[0] === id) return current;
+  const next = [id, ...current.filter((p) => p !== id)].slice(0, PLAYERS_KEEP);
+  players.set(scope, next);
+  try {
+    window.sessionStorage.setItem(`${PLAYERS_KEY}.${scope}`, JSON.stringify(next));
+  } catch {
+    /* kept in memory */
+  }
+  return next;
+}
+
 /** For tests: forget what the module holds. */
 export function resetRecent(): void {
   memory = new Map();
+  players = new Map();
 }

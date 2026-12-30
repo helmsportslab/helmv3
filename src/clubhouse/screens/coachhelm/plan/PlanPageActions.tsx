@@ -46,7 +46,7 @@ export function PlanPageActions({ plan, playerPlanId, editHref = null, coachBar 
     if (!ok) toast(pdfFailedToast(inApp));
   };
   const from = useSearchParams().get('from');
-  const back = () => (from === 'coachhelm' ? router.push('/golf/dashboard/coachhelm/chat') : router.back());
+  const back = () => (from === 'coachhelm' ? router.push(playerPlanId ? '/golf/dashboard/coachhelm' : '/golf/dashboard/coachhelm?view=ask') : router.back());
   // A coach prints from the studio, where the pieces are chosen; a player prints the sheet they are reading.
   // In the app, printPlan hands a PDF to the share sheet; if nothing came of it, the player is told.
   const print = () => (printHref ? router.push(printHref) : void printPlan(plan).then((ok) => { if (!ok) toast(pdfFailedToast(inApp)); }));

@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CircleX, Ellipsis, RotateCcw } from 'lucide-react';
+import { Ban, CircleX, Ellipsis, Pencil, RotateCcw, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setTournamentCancelled, untrackTournament } from '@/app/golf/actions/tournaments-calendar';
@@ -34,7 +34,7 @@ export function stopTrackingBlock(t: Pick<ChTourTrack, 'official' | 'scoredRound
   return null;
 }
 
-export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined }) {
+export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** Manage lineup, where the head has no room for its own key (the phone). */ lineupHref?: string; /** Edit event, there for the same reason. */ editHref?: string }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -152,6 +152,9 @@ export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: str
 
   const block = stopTrackingBlock(track);
   const items: MenuItem[] = [
+    ...(lineupHref ? [{ label: 'Manage lineup', icon: Users, href: lineupHref }] : []),
+    ...(editHref ? [{ label: 'Edit event', icon: Pencil, href: editHref }] : []),
+    ...(lineupHref || editHref ? [{ kind: 'separator' as const }] : []),
     cancelled
       ? { label: 'Restore tournament', icon: RotateCcw, onSelect: () => void restore() }
       : { label: 'Cancel tournament', icon: CircleX, danger: true, onSelect: () => (setReason(''), setAsk('cancel')) },
@@ -188,7 +191,7 @@ export function DeskTrackMenu({ tournamentId, name, track }: { tournamentId: str
         }
       >
         <label className="ch-field">
-          <span className="ch-field__label">Reason · optional</span>
+          <span className="ch-field__label">Reason (optional)</span>
           <Input kind="text" enterKeyHint="done" className="ch-input" placeholder="Rain, frost, course closed" maxLength={120} value={reason} onChange={(ev) => setReason(ev.target.value)} />
         </label>
       </Modal>

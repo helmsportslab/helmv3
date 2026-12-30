@@ -2,8 +2,10 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { friendlyReason } from './friendly-reason';
+import { isOffline } from './connection';
 
 export { friendlyReason };
+export { isOffline };
 import { chReport, chTrail } from './track';
 import { chSignal, reportingSignal } from './signal';
 import { useDelayedToast, useToast } from '../ui/Toast';
@@ -68,11 +70,6 @@ export function serverCodeIn(message: string | undefined): string | undefined {
 
 /** How long the Bridge keeps an action's duration at most (the signal envelope's cap). */
 const SIGNAL_DURATION_MAX = 600_000;
-
-/** True when the browser says it has no network. */
-export function isOffline(): boolean {
-  return typeof navigator !== 'undefined' && navigator.onLine === false;
-}
 
 /**
  * Every Clubhouse button that changes something goes through this. The coach

@@ -4,12 +4,13 @@
  * not mark it read until the caller says the viewer engaged.
  */
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
   markRead: vi.fn(),
   getUser: vi.fn(),
   fetched: vi.fn(),
+  arrive: null as null | ((p: unknown) => void),
 }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
   auth: { getUser: mock.getUser },
@@ -24,7 +25,16 @@ vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({
     };
     return chain;
   },
-  channel: () => { const channel = { on: () => channel, subscribe: () => channel }; return channel; },
+  channel: () => {
+    const channel = {
+      on: (_kind: string, spec: { event: string; table?: string }, on: (p: unknown) => void) => {
+        if (spec.event === 'INSERT' && spec.table === 'golf_messages') mock.arrive = on;
+        return channel;
+      },
+      subscribe: () => channel,
+    };
+    return channel;
+  },
   removeChannel: vi.fn(),
 }) }));
 vi.mock('@/app/golf/actions/messages', () => ({
@@ -79,5 +89,26 @@ describe('useGolfMessages — deferMarkRead (DATA-01)', () => {
     rerender({ defer: false });
     await act(async () => {});
     expect(mock.fetched.mock.calls.length).toBe(fetchesBefore);
+  });
+});
+
+describe('useGolfMessages, a message that arrives behind a locked phone (messages-32)', () => {
+  const visibility = (state: 'hidden' | 'visible') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+  afterEach(() => visibility('visible'));
+
+  it('is marked read when the reader comes back, not at the next arrival', async () => {
+    const { result } = renderHook(() => useGolfMessages('c1', 'viewer'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(mock.markRead).toHaveBeenCalled());
+    mock.markRead.mockClear();
+    act(() => visibility('hidden'));
+    act(() => mock.arrive!({ new: { id: 'm1', conversation_id: 'c1', sender_id: 'ava', content: 'Hi', created_at: new Date().toISOString() } }));
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(mock.markRead).not.toHaveBeenCalled();
+    act(() => visibility('visible'));
+    await waitFor(() => expect(mock.markRead).toHaveBeenCalledTimes(1), { timeout: 3000 });
   });
 });

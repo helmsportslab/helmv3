@@ -1096,7 +1096,7 @@ describe('Stats player · a failed read is never drawn as zero', () => {
     expect(figs).toEqual([
       ['Scoring avg', '—'],
       ['Handicap', '3.9'],
-      ['SG / round', '—'],
+      ['Strokes gained', '—'],
       ['Rounds', '—'],
     ]);
     expect(document.querySelector('.ch-pf-hero__figs')!.textContent).not.toMatch(FALSE_ZEROS);

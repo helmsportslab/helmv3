@@ -87,11 +87,11 @@ function open(share = true) {
 const settle = () => act(() => new Promise<void>((r) => setTimeout(r, 80)));
 
 describe('a roster row’s figure rides the profile’s push (MO-11)', () => {
-  it('flies over the push’s 520 ms on the iOS curve, over the screen, the live figure and the target hidden meanwhile', async () => {
+  it('flies over the push’s 525 ms on the iOS curve, over the screen, the live figure and the target hidden meanwhile', async () => {
     open();
     await settle();
     expect(ghosts).toHaveLength(2);
-    for (const g of ghosts) expect(g.options).toMatchObject({ duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    for (const g of ghosts) expect(g.options).toMatchObject({ duration: 525, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     expect(new Set(ghosts.flatMap((g) => g.keyframes.flatMap((k) => Object.keys(k))))).toEqual(new Set(['transform', 'opacity']));
     // From the row to where the figure rests once the screen has landed (its left, 406, less the screen's 390).
     expect(ghosts[0]!.keyframes.at(-1)!.transform).toMatch(/^translate\(-304px, -200px\) scale\(1\.545/);

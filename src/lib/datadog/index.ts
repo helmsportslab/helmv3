@@ -64,8 +64,23 @@ export function cleanDatadogEvent(sent: object): boolean {
 // SDKs are lazy-loaded to avoid blocking initial page render (~150KB savings)
 
 let isInitialized = false;
+/** Whether the person shares how they use the app right now (Settings, off until yes). */
+let sharing = false;
+let tools: Array<{ setTrackingConsent: (consent: 'granted' | 'not-granted') => void }> = [];
 
+const consentNow = () => (sharing ? 'granted' : 'not-granted');
+const tellTools = () => tools.forEach((tool) => tool.setTrackingConsent(consentNow()));
+
+/** Stops sending at once. Does nothing when Datadog never started. */
+export function stopDatadog() {
+  sharing = false;
+  tellTools();
+}
+
+/** Starts Datadog, or starts it again after `stopDatadog`. Only call it for a person who shares how they use the app. */
 export function initDatadog() {
+  sharing = true;
+  tellTools();
   if (isInitialized || typeof window === 'undefined') {
     return;
   }
@@ -103,6 +118,7 @@ export function initDatadog() {
         import('@datadog/browser-rum'),
         import('@datadog/browser-logs'),
       ]);
+      tools = [datadogRum, datadogLogs];
 
       datadogRum.init({
         applicationId,
@@ -114,7 +130,7 @@ export function initDatadog() {
         sessionSampleRate: 100,
         sessionReplaySampleRate: datadogReplaySampleRate(isNativeAppBrowser()),
         trackUserInteractions: true,
-        trackingConsent: 'granted',
+        trackingConsent: consentNow(),
         enableExperimentalFeatures: [],
         trackResources: true,
         trackLongTasks: true,
@@ -148,6 +164,7 @@ export function initDatadog() {
         // v6 forwarded console.error as part of forwardErrorsToLogs.
         forwardConsoleLogs: ['error'],
         sessionSampleRate: 100,
+        trackingConsent: consentNow(),
         beforeSend: cleanDatadogEvent,
       });
     } catch (error) {

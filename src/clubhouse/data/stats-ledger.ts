@@ -2,7 +2,7 @@
  * Team stats "Strokes ledger" (docs/clubhouse/team-stats-ledger/DATA-CONTRACT.md): the figures the ledger adds to the team
  * page, each derived from a read `loadTeamStats` already makes. Pure, and every figure optional: absent means the widget
  * that reads it hides or shows its empty line, never a made-up value. Strokes gained here is the team's own baseline
- * (`ChTeamStats.tour`, PGA Tour or LPGA Tour), never D1 or college.
+ * (`ChTeamStats.tour`), never D1 or college.
  */
 import { deltaTone, diffSe, POOLED_LEG_SD, sampleSd, standardError, WEEK_MIN_ROUNDS } from '../lib/stats-signal';
 import { effectiveCount, weightedMean, windowChangeSe, type HoleCount } from './stats-weight';
@@ -43,6 +43,8 @@ export interface ChLedgerEvent {
   /** YYYY-MM-DD. */
   startDate: string;
   endDate: string;
+  /** `calendar`: only on the team's calendar, not set up under Tournaments, so it opens there. Absent is a tournament. */
+  source?: 'calendar';
 }
 
 /** The ledger's fields on `ChTeamStats`. Present only when the flag is on and the field has data. */

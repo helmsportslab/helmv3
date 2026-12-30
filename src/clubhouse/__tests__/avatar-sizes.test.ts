@@ -49,7 +49,7 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/recruiting/RecruitingPhone.tsx': 2,
   'screens/roster/RosterRequests.tsx': 1,
   'screens/stats/StatsPlayer.tsx': 1,
-  'screens/stats/StatsTeam.tsx': 1,
+  'screens/stats/SeasonBests.tsx': 1, // moved here from StatsTeam.tsx with the list it draws
   'screens/stats/StatsTeamIslands.tsx': 2,
   'shell/AccountSheet.tsx': 1,
   'shell/Sidebar.tsx': 1,

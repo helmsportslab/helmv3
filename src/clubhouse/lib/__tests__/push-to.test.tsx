@@ -13,7 +13,7 @@ type Fake = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOpti
 let anims: Fake[] = [];
 let phone = true;
 const realMatch = window.matchMedia;
-const IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const IOS = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
 const rect = (left: number, top: number, width: number, height: number) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 const ROUND = '/golf/dashboard/rounds/new';
@@ -45,7 +45,7 @@ function land() {
 }
 
 describe('MO-1: the posted round’s score carries into its review', () => {
-  it('a push whose copy beneath is the round page without the sheet; the score flies over the push’s 520 ms on the iOS curve', async () => {
+  it('a push whose copy beneath is the round page without the sheet; the score flies over the push’s 525 ms on the one curve', async () => {
     const go = vi.fn();
     chPushTo(document.querySelector('.ch-rt-subm'), go, { replaced: true });
     expect(go).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe('MO-1: the posted round’s score carries into its review', () => {
     expect(ghosts.map((g) => g.textContent)).toEqual(['74', '74']);
     const flight = anims.filter((a) => ghosts.includes(a.el as HTMLElement));
     expect(flight).toHaveLength(2);
-    for (const f of flight) expect(f.options).toMatchObject({ duration: 520, easing: IOS });
+    for (const f of flight) expect(f.options).toMatchObject({ duration: 525, easing: IOS });
     expect(new Set(flight.flatMap((f) => f.keyframes.flatMap((k) => Object.keys(k))))).toEqual(new Set(['transform', 'opacity']));
   });
 

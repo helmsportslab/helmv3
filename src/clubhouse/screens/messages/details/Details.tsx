@@ -18,6 +18,7 @@ import { LeaveGroupModal, AddMembersModal, RemoveMemberModal } from './group-mod
 import { InlineNotice } from '../../../ui/Notices';
 import { Skeleton } from '../../../ui/States';
 import { muteLabel } from './mute-label';
+import { useGroupAdmin, ReturnedMembers } from './group-admin';
 
 /* Details */
 
@@ -33,9 +34,11 @@ export function Details({
   const [leaving, setLeaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ChMember | null>(null);
+  const admin = useGroupAdmin(api, conv);
   const mayAdd = conv.group && conv.creatorId === api.viewer.userId;
   // Remove is the creator's too, on anyone but themselves (removeGolfGroupMember; Leave group is the creator's own way).
-  const mayRemove = mayAdd && !!api.removeMember;
+  // Never in the Team Channel: it follows the roster.
+  const mayRemove = mayAdd && !conv.channel && !!api.removeMember;
   const other = !conv.group
     ? personOf(api, conv.memberIds[0] ?? "")
     : undefined;
@@ -68,6 +71,7 @@ export function Details({
           )}
           <b>{conv.title}</b>
           <span>{detailsLine(conv, api.teamName, !!api.mute?.muted)}</span>
+          {admin.buttons}
         </div>
         {/* The mute setting is the first quick action; only its loading and its failure are drawn here (CH-7407, CH-7208). */}
         {api.muteError ? (
@@ -95,12 +99,15 @@ export function Details({
           <ThreadClassSection cls={api.classDay} conv={conv} other={other} wrap={(content) => <ClassStatusCard>{content}</ClassStatusCard>} />
         )}
 
+        <ReturnedMembers api={api} conv={conv} />
+
         {conv.group && <MembersCard api={api} conv={conv} onMessage={(id) => void api.startDirect(id)} onRemove={mayRemove ? setRemoving : undefined} />}
 
         <PhotosAndFiles api={api} conv={conv} />
 
         {/* Delete conversation is where the design draws it: the conversation row's own menu (MSG-111), not here. */}
       </div>
+      {admin.sheets}
       <LeaveGroupModal api={api} conv={conv} open={leaving} onClose={() => setLeaving(false)} onLeft={onClose} />
       {mayAdd && <AddMembersModal api={api} conv={conv} open={adding} onClose={() => setAdding(false)} />}
       {mayRemove && <RemoveMemberModal api={api} conv={conv} member={removing} onClose={() => setRemoving(null)} />}

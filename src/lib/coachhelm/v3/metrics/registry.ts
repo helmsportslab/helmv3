@@ -192,6 +192,7 @@ const METRIC_DIRECTION_ALIASES: Record<string, MetricDirection> = {
   approach_miss_recovery_cost: 'lower_better',
   // Slice 5b counted families and the C6 / C8 counted rewrites.
   par3_tee_sg_per_shot: 'higher_better',
+  driver_sg_per_shot: 'higher_better',
   approach_sg_per_shot_50_125: 'higher_better',
   approach_sg_per_shot_125_175: 'higher_better',
   approach_sg_per_shot_175_plus: 'higher_better',

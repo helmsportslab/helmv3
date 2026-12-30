@@ -249,8 +249,8 @@ describe('what is said while an answer is fetched again', () => {
       wait(TURN_TIMING.readHold);
       expect(work()).toBe('Getting your answer');
       expect(under()).toBeNull();
-      // The step is a row of its own again: nothing that was on screen is lost.
-      expect(document.querySelector('.ch-aka-work .steps')?.textContent).toContain('Reading Jonah’s strokes gained');
+      // RD-010: while it works there is the one line and nothing under it.
+      expect(document.querySelector('.ch-aka-work .steps')).toBeNull();
     });
 
     it('opened part-way: says what it is waiting for, and never that a wait it did not see has gone on too long', () => {

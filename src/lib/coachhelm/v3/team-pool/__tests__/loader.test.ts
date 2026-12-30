@@ -67,9 +67,9 @@ function fixture(teammates = 5, roundsEach = 4) {
         holes.push({ id: `h${n}-${h}`, round_id: id, par: 4, score: 4, putts: h === 0 ? 3 : 2, penalty_strokes: 0, gir: true, sand_save: null, up_and_down: null });
       }
       for (let p = 0; p < 30; p += 1) {
-        shots.push({ id: `s${n}-${p}`, round_id: id, shot_type: 'putting', distance_to_hole_before: 4, distance_unit_before: 'feet', distance_to_hole_after: 0, result: p < 24 ? 'hole' : 'green', lie_after: 'green', putt_made: p < 24 });
+        shots.push({ id: `s${n}-${p}`, round_id: id, shot_type: 'putting', distance_to_hole_before: 4, distance_unit_before: 'feet', distance_to_hole_after: 0, distance_unit_after: 'feet', lie_before: 'green', result: p < 24 ? 'hole' : 'green', lie_after: 'green', putt_made: p < 24 });
       }
-      shots.push({ id: `a${n}`, round_id: id, shot_type: 'approach', distance_to_hole_before: 150, distance_unit_before: 'yards', distance_to_hole_after: 20, result: 'green', lie_after: 'green', putt_made: null });
+      shots.push({ id: `a${n}`, round_id: id, shot_type: 'approach', distance_to_hole_before: 150, distance_unit_before: 'yards', distance_to_hole_after: 20, distance_unit_after: 'feet', lie_before: 'fairway', result: 'green', lie_after: 'green', putt_made: null });
     }
   }
   // A test round that must never reach the pool, and a test player.
@@ -123,7 +123,7 @@ describe('loadTeamPoolPlayers', () => {
       id: 't1-partial', player_id: 't1', round_date: '2026-09-25', status: 'completed', is_test: false,
       holes_played: 18, total_score: 40, front_nine: 40, back_nine: null, total_putts: 18,
     });
-    t.golf_shots.push({ id: 'a-partial', round_id: 't1-partial', shot_type: 'approach', distance_to_hole_before: 150, distance_unit_before: 'yards', distance_to_hole_after: 20, result: 'green', lie_after: 'green', putt_made: null });
+    t.golf_shots.push({ id: 'a-partial', round_id: 't1-partial', shot_type: 'approach', distance_to_hole_before: 150, distance_unit_before: 'yards', distance_to_hole_after: 20, distance_unit_after: 'feet', lie_before: 'fairway', result: 'green', lie_after: 'green', putt_made: null });
     const players = await loadTeamPoolPlayers(fakeSupabase(t), 'team-1', NOW);
     const partial = players!.find((p) => p.player_id === 't1')!.rounds.find((r) => r.id === 't1-partial');
     expect(partial?.approaches).toHaveLength(1);
@@ -166,21 +166,28 @@ describe('loadTeamPoolPlayers', () => {
 });
 
 describe('assembleTeamPlayers', () => {
-  it('bands approaches with the generator helper and judges the green the same way', () => {
+  it("bands approaches as the player's own read does: every finish in feet, tee shots and par-5 lay-ups left out", () => {
+    const approach = { round_id: 'r', shot_type: 'approach', distance_unit_before: 'yards', distance_unit_after: 'feet', lie_before: 'fairway', putt_made: null, golf_holes: { par: 4 } };
     const players = assembleTeamPlayers(
       ['p'],
       [{ id: 'r', player_id: 'p', round_date: '2026-09-10', is_test: false, holes_played: 18, total_score: 72, front_nine: 36, back_nine: 36, total_putts: 36 }],
       [],
       [
-        { round_id: 'r', shot_type: 'approach', distance_to_hole_before: 100, distance_unit_before: 'yards', distance_to_hole_after: 30, result: 'rough', lie_after: 'rough', putt_made: null },
-        { round_id: 'r', shot_type: 'approach', distance_to_hole_before: 390, distance_unit_before: 'feet', distance_to_hole_after: 10, result: null, lie_after: 'green', putt_made: null },
-        { round_id: 'r', shot_type: 'approach', distance_to_hole_before: 30, distance_unit_before: 'yards', distance_to_hole_after: 3, result: 'green', lie_after: 'green', putt_made: null },
-        { round_id: 'r', shot_type: 'approach', distance_to_hole_before: 160, distance_unit_before: 'yards', distance_to_hole_after: null, result: 'green', lie_after: 'green', putt_made: null },
+        { ...approach, distance_to_hole_before: 100, distance_to_hole_after: 30, distance_unit_after: 'yards', result: 'rough', lie_after: 'rough' },
+        { ...approach, distance_to_hole_before: 390, distance_unit_before: 'feet', distance_to_hole_after: 10, result: null, lie_after: 'green' },
+        // Under 50 yards, and no finish recorded.
+        { ...approach, distance_to_hole_before: 30, distance_to_hole_after: 3, result: 'green', lie_after: 'green' },
+        { ...approach, distance_to_hole_before: 160, distance_to_hole_after: null, result: 'green', lie_after: 'green' },
+        // A par-3 tee shot, a par-5 lay-up, and a par-5 shot that went for the green.
+        { ...approach, distance_to_hole_before: 160, distance_to_hole_after: 12, result: 'green', lie_after: 'green', lie_before: 'tee', golf_holes: { par: 3 } },
+        { ...approach, distance_to_hole_before: 240, distance_to_hole_after: 90, distance_unit_after: 'yards', result: 'fairway', lie_after: 'fairway', golf_holes: { par: 5 } },
+        { ...approach, distance_to_hole_before: 240, distance_to_hole_after: 20, distance_unit_after: 'yards', result: 'rough', lie_after: 'rough', golf_holes: { par: 5 } },
       ],
     );
     expect(players[0]!.rounds[0]!.approaches).toEqual([
-      { band: '50_125ft', green_hit: false },
-      { band: '125_175ft', green_hit: true },
+      { band: '50_125ft', leave_feet: 90 },
+      { band: '125_175ft', leave_feet: 10 },
+      { band: '175_plus_ft', leave_feet: 60 },
     ]);
   });
 });

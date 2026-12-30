@@ -56,17 +56,22 @@ describe('detectSemester picks a term whose window has not already closed', () =
   });
 
   it('rolls to Fall in the second half of August, not September', () => {
-    // The specific boundary that was wrong. Summer's window ends 15 Aug.
+    // The specific boundary that was wrong. Summer's window ends 15 Aug, and in its last three weeks
+    // a schedule being entered is the fall one (classes-01).
+    at('2026-08-06T12:00:00Z');
+    expect(detectSemester('')).toBe('Fall 2026');
     at('2026-08-14T12:00:00Z');
-    expect(detectSemester('')).toBe('Summer 2026');
+    expect(detectSemester('')).toBe('Fall 2026');
     at('2026-08-16T12:00:00Z');
     expect(detectSemester('')).toBe('Fall 2026');
   });
 
   it('rolls to Summer in the second half of May, not June', () => {
     // Same class of boundary at the other end: Spring's window ends 15 May.
-    at('2026-05-14T12:00:00Z');
+    at('2026-04-20T12:00:00Z');
     expect(detectSemester('')).toBe('Spring 2026');
+    at('2026-05-14T12:00:00Z');
+    expect(detectSemester('')).toBe('Summer 2026');
     at('2026-05-20T12:00:00Z');
     expect(detectSemester('')).toBe('Summer 2026');
   });
@@ -93,5 +98,37 @@ describe('detectSemester picks a term whose window has not already closed', () =
     expect(window).not.toBeNull();
     // Already over: this is the dead window players were getting.
     expect(new Date(`${window!.end}T23:59:59Z`).getTime()).toBeLessThan(when.getTime());
+  });
+});
+
+describe('detectSemester reads the term the schedule names, not a word that contains one (CAL-C31)', () => {
+  it('a heading with its year wins over another term’s name in the body', () => {
+    at('2026-10-20T12:00:00Z');
+    expect(detectSemester('Fall 2026 Schedule\nSTAT 201 MWF 9:00 AM\nSpring registration opens Nov 2')).toBe('Fall 2026');
+    expect(detectSemester('Spring registration opens Nov 2\nFall 2026 Schedule')).toBe('Fall 2026');
+  });
+
+  it('a season inside another word, or in a course name, is not the heading', () => {
+    at('2026-10-20T12:00:00Z');
+    expect(detectSemester('BIO 210 Parents and Offspring\nMWF 9:00 AM')).toBe(detectSemester(''));
+    expect(detectSemester('MUS 120 Winter Choir TR 2:00 PM')).toBe(detectSemester(''));
+    expect(detectSemester('MUS 120 Winter Choir TR 2:00 PM\nFall Semester')).toBe('Fall 2026');
+  });
+
+  it('a term with no year is the one that is on, or the next one to come, never one that is over', () => {
+    at('2026-12-22T12:00:00Z');
+    expect(detectSemester('Spring Semester')).toBe('Spring 2027');
+    at('2026-12-01T12:00:00Z');
+    expect(detectSemester('Fall Semester')).toBe('Fall 2026');
+    at('2027-01-05T12:00:00Z');
+    expect(detectSemester('Winter Term')).toBe('Winter 2026');
+  });
+
+  it('the year may stand first, after the word semester, or right against the season', () => {
+    at('2026-10-20T12:00:00Z');
+    expect(detectSemester('2027 Spring')).toBe('Spring 2027');
+    expect(detectSemester('Spring Semester 2027')).toBe('Spring 2027');
+    expect(detectSemester('Spring2027')).toBe('Spring 2027');
+    expect(detectSemester('Autumn 2027')).toBe('Fall 2027');
   });
 });

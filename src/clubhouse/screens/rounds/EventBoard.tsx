@@ -153,7 +153,8 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
 
   const row = (e: ChEventEntry) => {
     const last = latestRound(e);
-    const href = last ? rowHref(last.roundId) : null;
+    // A score the coach entered has no round behind it to open.
+    const href = last && !last.roundId.startsWith('entered:') ? rowHref(last.roundId) : null;
     const out = e.status !== 'ok';
     const pos = entryPosition(e);
     const total = e.toPar == null ? '–' : formatToPar(e.toPar);
@@ -287,7 +288,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
         </p>
       )}
       {nines && (
-        <p className="ch-trb-note" data-ch-code="CH-11947">
+        <p className="ch-trb-note" data-ch-code="CH-11950">
           {nines}
         </p>
       )}
@@ -296,6 +297,8 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
 
   const rounds = event.roundsPlanned ?? event.roundsPlayed;
   const course = event.course ? `${event.course} · ` : '';
+  // The total is over the counting rounds only, so the board says how many do.
+  const best = event.countBest != null && event.countBest < rounds ? ` · best ${event.countBest} count` : '';
 
   if (flat) {
     const low = teamLow(event);
@@ -311,6 +314,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
         <span className="ch-feat__line">
           {course}
           {plural(event.board.length, 'player')} · {plural(rounds, 'round')}
+          {best}
         </span>
         {list}
         <div className="ch-feat__foot ch-trb-foot">
@@ -344,7 +348,7 @@ export function EventBoard({ event, picked = null, flat = false, limit, folded, 
       id={`ch-trb-${event.key.replace(/\W+/g, '-')}`}
       className="ch-trb-ev"
       title={title}
-      meta={`${dateRange(event.start, event.end)}${event.course ? ` · ${event.course}` : ''}`}
+      meta={`${dateRange(event.start, event.end)}${event.course ? ` · ${event.course}` : ''}${best}`}
       actions={
         <>
           <TypePill type={event.kind} />

@@ -1,20 +1,19 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { SIGNAL_CONTROL_RANGES, STATS_BENCHMARK_WINDOWS, THRESHOLD_RANGES, confidenceFloorForSensitivity } from '@/lib/coachhelm/constants';
-import { ALERT_GROUPS, type CoachPhilosophy } from '@/lib/coachhelm/types';
-import { Button, IconButton } from '../../ui/Button';
+import { SIGNAL_CONTROL_RANGES, STATS_BENCHMARK_WINDOWS, confidenceFloorForSensitivity } from '@/lib/coachhelm/constants';
+import type { CoachPhilosophy } from '@/lib/coachhelm/types';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Slider } from '../../ui/Slider';
 import { useDelayedToast, useToast } from '../../ui/Toast';
-import { formatFixed } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
-import { moveOrder, orderToPriorities, PRIORITY_LABEL, priorityOrder, type ChCoachHelmSettings, type ChSettingsData, type ChSettingsWrites, type PriorityKey } from './model';
+import type { ChCoachHelmSettings, ChSettingsData, ChSettingsWrites } from './model';
 import { useCoachHelmPower } from './hooks';
 import { Card, ReadFailed, Row, saveFailureBody, SavedMark, SettingSwitch, useSavedKeys } from './parts';
 import { plural } from '../../lib/plural';
@@ -50,8 +49,8 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
   const current = useRef(p);
   current.current = p;
   // Each field's edit count. A failed save puts back only the fields nothing has changed since it was sent: two quick
-  // priority moves where the first fails and the second lands (the second carries the whole order) kept the screen on
-  // the order before the first move while the server had both (readiness audit, 2026-10-17).
+  // changes to one field where the first fails and the second lands kept the screen on the value before the first
+  // while the server had the second (readiness audit, 2026-10-17).
   const edits = useRef(new Map<string, number>());
   const initialOrCurrent = (k: string) => (current.current as unknown as Record<string, unknown>)[k];
   const toast = useToast();
@@ -137,18 +136,15 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
 function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
   const { p, change, saved, any } = usePhilosophy(initial.philosophy, writes);
   const floor = confidenceFloorForSensitivity(p.alertSensitivity);
-  const alertsOn = ALERT_GROUPS.reduce((n, g) => n + g.alerts.filter((a) => p[a.key as keyof CoachPhilosophy]).length, 0);
-  const alertsTotal = ALERT_GROUPS.reduce((n, g) => n + g.alerts.length, 0);
 
   return (
     <>
       <PowerCard initial={initial} writes={writes} />
 
-      <Card id="set-priorities" title="What matters most" description="CoachHelm weighs player ratings and needs-attention flags in this order." aside={<SavedMark show={any(...Object.keys(PRIORITY_LABEL))} />}>
-        <Priorities p={p} onChange={(order) => change(orderToPriorities(order))} />
-      </Card>
-
-      <Card id="set-sensitivity" title="How readily CoachHelm speaks up" description="The preset sets a confidence floor. The thresholds are the numbers that trip each kind of alert." aside={<SavedMark show={any('declineThreshold', 'pressureGapThreshold', 'bubbleZoneRange')} />}>
+      {/* Every control on this page is one CoachHelm or Stats reads (coachhelm-settings-read.test.ts). The priority order, the
+          alert kinds, their thresholds, the delivery choice and the insight, prediction and pattern switches were saved and read
+          by nothing, so they are gone; their saved columns stay. */}
+      <Card id="set-sensitivity" title="How sure CoachHelm must be" description="Below this, or before a player has enough rounds, CoachHelm says nothing." aside={<SavedMark show={any('minInsightConfidence', 'minRoundsForSignal')} />}>
         <Row label="Alert sensitivity" saved={saved.has('alertSensitivity')} help={`Needs at least ${Math.round(floor * 100)}% confidence.`}>
           <Segmented
             label="Alert sensitivity"
@@ -162,52 +158,6 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
             onChange={(v) => change({ alertSensitivity: v })}
           />
         </Row>
-        <div className="ch-set-sliders">
-          <Slider
-            label="Decline threshold"
-            description="Strokes gained lost over five rounds before a decline is flagged."
-            value={p.declineThreshold}
-            {...THRESHOLD_RANGES.declineThreshold}
-            format={(v) => `${formatFixed(v)} SG`}
-            onChange={(v) => change({ declineThreshold: v }, { debounce: 'declineThreshold' })}
-          />
-          <Slider
-            label="Pressure gap"
-            description="Practice-to-tournament scoring gap that raises a mental-game alert."
-            value={p.pressureGapThreshold}
-            {...THRESHOLD_RANGES.pressureGapThreshold}
-            format={(v) => `${formatFixed(v)} strokes`}
-            onChange={(v) => change({ pressureGapThreshold: v }, { debounce: 'pressureGapThreshold' })}
-          />
-          <Slider
-            label="Bubble zone"
-            description="Strokes-gained range around the qualifying cutoff that marks a player as on the bubble."
-            value={p.bubbleZoneRange}
-            {...THRESHOLD_RANGES.bubbleZoneRange}
-            format={(v) => `${formatFixed(v)} SG`}
-            onChange={(v) => change({ bubbleZoneRange: v }, { debounce: 'bubbleZoneRange' })}
-          />
-        </div>
-      </Card>
-
-      <Card id="set-alerts" title="Alerts" description="The kinds of alert CoachHelm raises." aside={<span className="ch-set-count ch-num">{alertsOn} of {alertsTotal} on</span>}>
-        {ALERT_GROUPS.map((g) => (
-          <div key={g.title} className="ch-set-group">
-            <div className="ch-set-sub">{g.title === 'Roster & Qualifying' ? 'Roster and qualifying' : g.title}</div>
-            {g.alerts.map((a) => {
-              const k = a.key as keyof CoachPhilosophy;
-              const label = a.label.replace('Hot/cold', 'Hot and cold');
-              return (
-                <Row key={a.key} label={label} saved={saved.has(a.key)}>
-                  <SettingSwitch label={label} hideLabel checked={!!p[k]} onChange={(v) => change({ [k]: v } as Partial<CoachPhilosophy>)} />
-                </Row>
-              );
-            })}
-          </div>
-        ))}
-      </Card>
-
-      <Card id="set-signal" title="Signal controls" description="How much evidence CoachHelm needs, and how alerts reach you." aside={<SavedMark show={any('minInsightConfidence', 'minRoundsForSignal')} />}>
         <div className="ch-set-sliders">
           <Slider
             label="Minimum confidence"
@@ -230,19 +180,6 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
             onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
           />
         </div>
-        <Row label="Alert delivery" saved={saved.has('alertDigest')}>
-          <Segmented
-            label="Alert delivery"
-            size="sm"
-            value={p.alertDigest}
-            options={[
-              { value: 'immediate', label: 'As they happen' },
-              { value: 'daily', label: 'Daily' },
-              { value: 'weekly', label: 'Weekly' },
-            ]}
-            onChange={(v) => change({ alertDigest: v })}
-          />
-        </Row>
       </Card>
 
       <Card id="set-windows" title="Analysis windows" description="How far back CoachHelm and Stats look." aside={<SavedMark show={any('minHolePlaysForRanking', 'patternLookbackDays')} />}>
@@ -257,7 +194,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
           />
           <Slider
             label="Pattern lookback"
-            description="The window CoachHelm mines for repeating patterns."
+            description="How far back CoachHelm looks for repeating patterns."
             value={p.patternLookbackDays}
             {...SIGNAL_CONTROL_RANGES.patternLookbackDays}
             format={(v) => `${v} days`}
@@ -275,7 +212,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
         </Row>
       </Card>
 
-      <Card id="set-display" title="Display" description="What CoachHelm shows on your dashboards. The strokes-gained baseline follows your team: the Tour for men’s teams, the women’s tour for women’s.">
+      <Card id="set-display" title="Display" description="How much each CoachHelm note says. The strokes-gained baseline follows your team: the Tour for men’s teams, the women’s tour for women’s.">
         {/* DF-C-11: "Show strokes gained" and "Show advanced statistics" were saved but no screen or CoachHelm read either, so
             turning one off changed nothing. They are gone until a screen honours them; the columns stay. */}
         <Row label="Insight detail" saved={saved.has('insightVerbosity')}>
@@ -295,37 +232,8 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
   );
 }
 
-function Priorities({ p, onChange }: { p: Phil; onChange: (order: PriorityKey[]) => void }) {
-  const order = priorityOrder(p);
-  const move = (k: PriorityKey, dir: -1 | 1) => {
-    const next = moveOrder(order, k, dir);
-    if (next === order) return;
-    haptic('select');
-    onChange(next);
-  };
-  return (
-    <ol className="ch-set-rank" aria-label="Priorities, most important first">
-      {order.map((k, i) => (
-        // CH-8606: the moved row takes its new place at once, with the select haptic (its green glow, a paint keyframe, is
-        // gone: MOTION-AND-VISUAL 3.12); on the phone it lifts while held, phone/Reorder.tsx.
-        <li key={k} className="ch-set-rank__i">
-          <span className="ch-set-rank__n ch-num">{i + 1}</span>
-          <span className="ch-set-rank__txt">
-            <b>{PRIORITY_LABEL[k].label}</b>
-            <span>{PRIORITY_LABEL[k].hint}</span>
-          </span>
-          <span className="ch-set-rank__acts">
-            <IconButton data-ctl="CTL-P008-010" icon={ArrowUp} size="sm" label={`Move ${PRIORITY_LABEL[k].label} up`} disabled={i === 0} onClick={() => move(k, -1)} />
-            <IconButton data-ctl="CTL-P008-011" icon={ArrowDown} size="sm" label={`Move ${PRIORITY_LABEL[k].label} down`} disabled={i === order.length - 1} onClick={() => move(k, 1)} />
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
-  const { coach, team, pending, saved, setC, setTeamOn } = useCoachHelmPower(initial, writes);
+  const { coach, team, pending, saved, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
   const [confirmOff, setConfirmOff] = useState(false);
   return (
     <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards." aside={<Icon icon={Sparkles} size={17} />}>
@@ -348,35 +256,22 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
           />
         </Row>
       )}
-      <Row label="On your dashboards" saved={saved.has('enabled')} help={coach.enabled ? 'Insights, predictions and patterns appear on your pages.' : 'Hidden on your pages. Your settings below are kept.'}>
+      <Row label="On your dashboards" saved={saved.has('enabled')} help={coach.enabled ? 'CoachHelm’s notes and Ask are on your pages.' : 'Hidden on your pages. Your settings below are kept.'}>
         <SettingSwitch
           label="CoachHelm on your dashboards"
           hideLabel
           checked={coach.enabled}
           busy={pending.has('enabled')}
-          onChange={(v) => (v ? void setC({ enabled: true }, "Couldn’t turn CoachHelm on") : setConfirmOff(true))}
+          onChange={(v) => (v ? setCoachOn(true) : setConfirmOff(true))}
         />
       </Row>
-      {coach.enabled && (
-        <>
-          <Row label="Insights" saved={saved.has('showInsights')} help="Coaching notes on what changed and why.">
-            <SettingSwitch label="Insights" hideLabel checked={coach.showInsights} busy={pending.has('showInsights')} onChange={(v) => void setC({ showInsights: v }, "Couldn’t change insights")} />
-          </Row>
-          <Row label="Predictions" saved={saved.has('showPredictions')} help="Where each player’s scoring is heading.">
-            <SettingSwitch label="Predictions" hideLabel checked={coach.showPredictions} busy={pending.has('showPredictions')} onChange={(v) => void setC({ showPredictions: v }, "Couldn’t change predictions")} />
-          </Row>
-          <Row label="Patterns" saved={saved.has('showPatterns')} help="Leaks and habits that repeat across rounds.">
-            <SettingSwitch label="Patterns" hideLabel checked={coach.showPatterns} busy={pending.has('showPatterns')} onChange={(v) => void setC({ showPatterns: v }, "Couldn’t change patterns")} />
-          </Row>
-        </>
-      )}
       <Modal
         open={confirmOff}
         code="CH-8505"
         onClose={() => setConfirmOff(false)}
         icon={Sparkles}
         title="Turn off CoachHelm on your dashboards?"
-        description="Insights, predictions and patterns stop appearing on your pages. You can turn it back on here any time."
+        description="CoachHelm’s notes and Ask stop appearing on your pages. You can turn it back on here any time."
         footer={
           <>
             <Button data-ctl="CTL-P008-012" variant="secondary" onClick={() => setConfirmOff(false)}>
@@ -388,7 +283,7 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
                 // The confirmed turn-off: its warning plays now, not as the question opened (Article XX).
                 haptic('warning');
                 setConfirmOff(false);
-                void setC({ enabled: false }, "Couldn’t turn CoachHelm off");
+                setCoachOn(false);
               }}
             >
               Turn off

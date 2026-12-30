@@ -262,7 +262,7 @@ export type ChAskLoad =
   /** An active roster of nobody: the page empty, no chat. */
   | { status: 'noRoster'; teamName: string }
   /** The chat context did not load (no active team, a dropped read): nothing to ask against. */
-  | { status: 'failed' };
+  | { status: 'failed'; player?: true };
 
 /**
  * Whether the roster has players and not one round between them. A rounds read that failed answers false: it leaves every player
@@ -272,30 +272,34 @@ export function noRoundsFrom(pulse: { active_roster: number; players_without_rou
   return !!pulse && !pulse.failed?.includes('rounds') && pulse.active_roster > 0 && pulse.players_without_rounds >= pulse.active_roster;
 }
 
-/** The `+` menu's seven starters. Each seeds the composer and never sends. */
+/**
+ * The `+` menu's seven starters. Each seeds the composer and never sends, so its words say what it types: the four that ask for
+ * something start "Ask for". `about` narrows a question; `for` asks CoachHelm to draft, which still waits for a Confirm.
+ */
 export interface ChAskStarter {
   id: 'add-player' | 'compare' | 'date-range' | 'practice' | 'focus' | 'task' | 'update';
+  group: 'about' | 'for';
   label: string;
   seed: string;
 }
 
 export const ASK_STARTERS: readonly ChAskStarter[] = [
-  { id: 'add-player', label: 'Add player', seed: '' },
-  { id: 'compare', label: 'Compare players', seed: 'Compare ' },
-  { id: 'date-range', label: 'Add date range', seed: 'Over the last 30 days, ' },
-  { id: 'practice', label: 'Create practice', seed: 'Create a recurring practice every ' },
-  { id: 'focus', label: 'Create focus area', seed: 'Create a focus area for ' },
-  { id: 'task', label: 'Assign task', seed: 'Assign a task to ' },
-  { id: 'update', label: 'Draft team update', seed: 'Draft a team update about ' },
+  { id: 'add-player', group: 'about', label: 'Ask about a player', seed: '' },
+  { id: 'compare', group: 'about', label: 'Compare players', seed: 'Compare ' },
+  { id: 'date-range', group: 'about', label: 'Choose dates', seed: '' },
+  { id: 'practice', group: 'for', label: 'Ask for a weekly practice', seed: 'Create a recurring practice every ' },
+  { id: 'focus', group: 'for', label: 'Ask for a focus area', seed: 'Create a focus area for ' },
+  { id: 'task', group: 'for', label: 'Ask for a task', seed: 'Assign a task to ' },
+  { id: 'update', group: 'for', label: 'Ask for a team update', seed: 'Draft a team update about ' },
 ];
 
-/** The date chip's choices and the sentence each adds to the question, visibly. */
+/** The date choices: the sentence the date chip adds to the question, and the words the `+` menu types into it. */
 export type ChAskRange = '7d' | '30d' | 'season';
 
-export const ASK_RANGES: ReadonlyArray<{ id: ChAskRange; label: string; clause: string }> = [
-  { id: '7d', label: 'Last 7 days', clause: 'Use the last 7 days.' },
-  { id: '30d', label: 'Last 30 days', clause: 'Use the last 30 days.' },
-  { id: 'season', label: 'This season', clause: 'Use this season.' },
+export const ASK_RANGES: ReadonlyArray<{ id: ChAskRange; label: string; clause: string; seed: string }> = [
+  { id: '7d', label: 'Last 7 days', clause: 'Use the last 7 days.', seed: 'Over the last 7 days, ' },
+  { id: '30d', label: 'Last 30 days', clause: 'Use the last 30 days.', seed: 'Over the last 30 days, ' },
+  { id: 'season', label: 'This season', clause: 'Use this season.', seed: 'This season, ' },
 ];
 
 /** The text that is sent: the question, then the chosen range's sentence, so the coach reads what the model was told. */
@@ -317,13 +321,13 @@ export function mentionQuery(value: string): string | null {
   return m ? (m[1] ?? '') : null;
 }
 
-/** Roster names matching the query, none already mentioned, at most 8 (the production picker). */
-export function matchPlayers(players: readonly ChAskPlayer[], query: string, mentioned: string): ChAskPlayer[] {
+/** Roster names matching the query, none already mentioned, at most `limit` (8 in the type-to-filter picker). */
+export function matchPlayers(players: readonly ChAskPlayer[], query: string, mentioned: string, limit = 8): ChAskPlayer[] {
   const q = query.trim().toLowerCase();
   return players
     .filter((p) => !mentioned.includes(`@${p.name}`))
     .filter((p) => !q || p.name.toLowerCase().includes(q))
-    .slice(0, 8);
+    .slice(0, limit);
 }
 
 /** Ask this week, as a word only (AK10b): the server never sends an amount. */

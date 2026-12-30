@@ -14,16 +14,14 @@ import { AskLoadingTop } from "./AskBack";
  * The switch is not drawn here: it is the route's, above the view (SwitchFrame, N13C-67), and loading.tsx holds it in that place.
  * Desktop is drawn in the loaded page's own classes (WebKit 1280 and 1440, 2026-10-29), so the existing layout places it: the
  * chats panel's head, New chat, search and two groups of rows (a coach's; a player has no chats column,
- * `is-solo`); the chat's "New chat" head, then the new chat's home (HomeA.tsx) in its own classes. It leads with what changed: the
- * mark and the greeting on one line, the box, the cards and the chips; on the phone, the greeting line, one card of three lines, and
- * the question rows over the composer. A player's has the line that says who reads it under the greeting, their focus, the week's
- * Ask word and one question.
+ * `is-solo`); the chat's "New chat" head, then the new chat's home (HomeA.tsx) in its own classes: the mark, the greeting, the
+ * box and the one line. A phone draws the same three over the box's capsule.
  *
  * It wears the look the page will have (`ch-ask-a`), so the phone's top bar is paper from the first frame: without it the shell's
  * forest bar stood over the skeleton and turned to paper as the page landed (review, 21 Dec 2026).
  *
  * `thread`: the address opens a saved chat (`?c=`), so the wait is drawn as that chat, not as the new chat's home: the question
- * at the right, the answer's leaf (its two-line lead, the body and a card) and the composer docked under it. A coach opening a
+ * at the right, three lines of the answer and its chart between two hairlines, and the composer docked under it. A coach opening a
  * chat from History saw the empty home, then the thread replaced it (#6, preview 12 Nov).
  */
 function ThreadShape() {
@@ -37,34 +35,38 @@ function ThreadShape() {
           <Skeleton width="52%" height={44} radius={22} />
         </div>
         <div className="ch-ask-sk__leaf">
-          <SkelLine line={30} bar={20} width="90%" />
-          <SkelLine line={30} bar={20} width="62%" />
-          <SkelLine line={24} bar={13} width="96%" />
-          <SkelLine line={24} bar={13} width="92%" />
-          <SkelLine line={24} bar={13} width="48%" />
-          <Skeleton width="100%" height={176} radius={16} shape="solid" />
+          <SkelLine line={26} bar={14} width="96%" />
+          <SkelLine line={26} bar={14} width="92%" />
+          <SkelLine line={26} bar={14} width="48%" />
+          <div className="ch-ask-sk__chart">
+            <Skeleton width="100%" height={154} radius={12} shape="solid" />
+          </div>
         </div>
       </div>
       <div className="ch-ask-sk__dock" aria-hidden="true">
-        <Skeleton width="100%" height={60} radius={24} />
+        <Skeleton width="100%" height={60} radius={26} />
       </div>
     </>
   );
 }
 
-/** The mark and the greeting on one line; a player's has the line that says who reads it under them. */
-function Greeting({ player, width, mark, bar }: { player?: boolean; width: number; mark: number; bar: number }) {
-  const lead = (
-    <div className="ch-ask-sk__lead">
-      <Skeleton width={mark} height={mark} radius={mark / 2} />
-      <Skeleton width={width} height={bar} radius={7} />
-    </div>
-  );
-  if (!player) return lead;
+/** The home on its way (RD-010): the helm, the greeting, the box on a desk, and the one line, where HomeA puts them. */
+function HomeShape({ desk }: { desk?: boolean }) {
+  const mark = desk ? 52 : 44;
   return (
-    <div className="ch-ask-sk__group">
-      {lead}
-      <SkelLine line={22} bar={13} width="70%" />
+    <div className={'ch-aka-home' + (desk ? ' is-desk' : '')}>
+      <div className="ch-aka-home__hi">
+        <Skeleton width={mark} height={mark} radius={mark / 2} />
+        <Skeleton width={desk ? 320 : 220} height={28} radius={8} />
+      </div>
+      {desk && (
+        <div className="ch-aka-home__box">
+          <Skeleton width="100%" height={162} radius={26} shape="solid" />
+        </div>
+      )}
+      <div className="ch-ask-sk__line">
+        <Skeleton width={180} height={16} radius={8} />
+      </div>
     </div>
   );
 }
@@ -119,42 +121,12 @@ export function AskSkeleton({
                 className="ch-ask-scroll is-home ch-ask-sk__desk"
                 aria-hidden="true"
               >
-                <div className="ch-aka-home is-desk">
-                  <Greeting player={player} width={600} mark={36} bar={30} />
-                  <Skeleton width="100%" height={170} radius={26} shape="solid" />
-                  <div className="ch-ask-sk__group">
-                    <SkelLine line={19} bar={12} width={player ? 80 : 150} />
-                    <div className="ch-ask-sk__cards">
-                      {(player ? [0, 1] : [0, 1, 2]).map((i) => (
-                        <Skeleton key={i} width="100%" height={player ? 56 : 136} radius={22} shape="solid" />
-                      ))}
-                    </div>
-                  </div>
-                  {player && <Skeleton width="100%" height={54} radius={22} shape="solid" />}
-                  <div className="ch-ask-sk__pills">
-                    {(player ? [178] : [230, 332, 252, 180]).map((w) => (
-                      <Skeleton key={w} width={w} height={44} radius={22} />
-                    ))}
-                  </div>
-                </div>
+                <HomeShape desk />
               </div>
-              {/* The phone's shape (CSS shows one or the other): the opener and its three question rows at the foot, over the
-              composer, as the new chat draws them. */}
+              {/* The phone's shape (CSS shows one or the other), over the capsule of the box. */}
               <div className="ch-ask-sk__ph" aria-hidden="true">
-                <Greeting player={player} width={214} mark={28} bar={20} />
-                <div className="ch-ask-sk__group">
-                  <SkelLine line={19} bar={12} width={player ? 80 : 150} />
-                  <Skeleton width="100%" height={player ? 130 : 292} radius={22} shape="solid" />
-                </div>
-                {player && <Skeleton width="100%" height={58} radius={22} shape="solid" />}
-                <ul className="ch-ask-sk__phrows">
-                  {(player ? [24] : [56, 88, 62, 44]).map((w, i) => (
-                    <li key={i}>
-                      <Skeleton width={`${w}%`} height={14} />
-                    </li>
-                  ))}
-                </ul>
-                <Skeleton width="100%" height={60} radius={24} />
+                <HomeShape />
+                <Skeleton width="100%" height={56} radius={28} />
               </div>
             </>
           )}

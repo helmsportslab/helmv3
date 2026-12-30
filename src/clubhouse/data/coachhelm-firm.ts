@@ -1,12 +1,13 @@
 import { rankFactorsFromEvidence } from '@/lib/coachhelm/v3/effectiveness/exposure-rows';
-import { isStillLearning } from '@/lib/coachhelm/read-state';
+import { readState } from '@/lib/coachhelm/read-state';
 import { supportOf } from './coachhelm-engine-shape';
 import { readTextFor, speak, type ChViewer } from './coachhelm-voice';
 
 /**
  * The coach board shows only reads at Working hypothesis or firmer (decided 2026-10-21, round 2C): a read the support pass rated
  * "Not enough yet" is not a card. Those reads sit in one collapsed line, "Not enough yet (N)", under the board, which opens in place
- * to each read's title and what it is waiting for. A read the pass has not rated (no `evidence.ladder`) is not held back.
+ * to each read's title and what it is waiting for. A read the pass has not rated (no `evidence.ladder`) is held back too: nothing has
+ * said it is firm (CH-C35).
  * Player surfaces are not touched: the player feed drops the ladder and never reads this.
  *
  * Pure: reads in, the split out. The delivery's own rank still picks each player's head; only a head rated Not enough yet is
@@ -42,8 +43,8 @@ interface Rated {
   evidence: unknown;
 }
 
-/** The support pass rated this read Not enough yet. */
-export const isNotEnoughYet = isStillLearning;
+/** The support pass has not rated this read firm: it said Not enough yet, or it has not rated the read at all. */
+export const isNotEnoughYet = (evidence: unknown): boolean => readState(evidence) !== 'firm';
 
 /** Strokes at stake times the rung weight (03 §2.2); 0 when the read carries neither. Only orders a replacement head. */
 const firmness = (evidence: unknown): number => {

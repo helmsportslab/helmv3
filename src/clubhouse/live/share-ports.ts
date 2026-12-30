@@ -19,6 +19,7 @@ export interface LiveSharePorts {
    * control. `pendingNext` is a setup choice the database still holds for the next round (one made in a setup that was
    * left without starting); round setup sends its own level at Start only when this differs from what it shows.
    */
+  /** `null` while the live table doesn't exist; rejects when the read fails, so nobody reads a failure as "not there". */
   loadPrefs: () => Promise<LivePrefs | null>;
   /** Round setup: the level for the round about to be created. */
   setNext: (share: LiveShare, remember: boolean) => Promise<LiveShareResult>;
@@ -38,12 +39,12 @@ export interface LivePrefs {
 
 const asShare = (value: unknown): LiveShare | null => (value === 'off' || value === 'coaches' || value === 'team' ? value : null);
 
-/** The player's own preference row, through their own session (RLS shows only theirs). */
+/** The player's own preference row, through their own session (RLS shows only theirs). Null without the table; a failed read throws. */
 export async function readPracticeShare(client: LiveClient): Promise<LivePrefs | null> {
   const { data, error } = await liveTable(client, 'golf_round_live_prefs').select('practice_share, next_share').limit(1).maybeSingle();
   if (error) {
-    if (!isMissing(error)) chReport(error, { surface: 'live.prefs', severity: 'low' });
-    return null;
+    if (isMissing(error)) return null;
+    throw error;
   }
   const row = data as { practice_share?: string; next_share?: string | null } | null;
   return { practiceShare: asShare(row?.practice_share) ?? 'off', pendingNext: asShare(row?.next_share) };
@@ -68,7 +69,7 @@ export const browserSharePorts: LiveSharePorts = {
       return await readPracticeShare(createClient() as LiveClient);
     } catch (error) {
       chReport(error, { surface: 'live.prefs', severity: 'low' });
-      return null;
+      throw error;
     }
   },
   loadRoundShare: async (roundId, type) => {

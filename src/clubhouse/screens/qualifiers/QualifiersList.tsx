@@ -19,7 +19,7 @@ import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { formatToPar } from '../../lib/format';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { ctaLabel, endedLive, listLede } from './model';
+import { ctaLabel, endedLive, listLede, roundsDue } from './model';
 import { Meta, Pos, StatusPill, ToParPlate, viewerStandingShare } from './parts';
 import { isPlainClick, noteOpenedFromList } from './return-state';
 import { playRoundHref } from './RoundsShowcase';
@@ -55,7 +55,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
   const [q, setQ] = useChSessionState('q', '');
 
   // Prod audit 2026-11-15, N13P-51: past its last day, a qualifier has nothing left for a player to do, so it files under Concluded and
-  // reads "Closed · awaiting coach’s final"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
+  // reads "Past last day · awaiting coach’s final"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
   // closing it is theirs (P009-D3).
   const open = (i: ChQListItem) => isActive(i) && (coach || !endedOf(i, data.standingsError, data.today));
   const act = data.items.filter(open);
@@ -93,13 +93,13 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
       <PhoneTop heading={false} title="Qualifiers" start />
       <header className="ch-qf-head" data-canopy-head="tight">
         <div>
-          {/* The filter pills below carry the active and concluded counts, so the eyebrow is the page's name alone (no second copy
-              of the counts, and no dashes when they failed to load). A player's title is that same name, so their eyebrow is the
-              squad and the season instead, as the Tournaments head; the name again only when the team didn't load. The phone's
-              top bar already names the page, so it has none. */}
-          <span className="ch-qf-eyebrow ch-num is-bare">
-            <span className="ch-qf-eyebrow__k">{(!coach && data.teamLabel) || 'Qualifiers'}</span>
-          </span>
+          {/* The title says the page's name, so the eyebrow never repeats it: a player's is the squad and the season, as the
+              Tournaments head; a coach, or a team that didn't load, has none. */}
+          {!coach && data.teamLabel && (
+            <span className="ch-qf-eyebrow ch-num is-bare">
+              <span className="ch-qf-eyebrow__k">{data.teamLabel}</span>
+            </span>
+          )}
           <LargeTitle>{title}</LargeTitle>
           <p>{lede}</p>
         </div>
@@ -292,7 +292,9 @@ function Mine({ item, carry = false }: { item: ChQListItem; carry?: boolean }) {
   // MO-6: the figure the player came to check carries into the qualifier's page; not when the tie rule didn't load (the
   // page may order a tie differently, Q15), and a player with no rounds in has no figure to carry.
   const share = carry ? viewerStandingShare(item.id) : null;
+  if (item.mine.out) return <Standing lead={item.mine.out === 'withdrawn' ? 'You withdrew' : item.mine.out === 'disqualified' ? 'You were disqualified' : 'You left the team'} />;
   if (!item.mine.entered) return <span className="ch-qf-mine ch-qf-you-line__me is-out">You aren’t entered</span>;
+  if (!item.mine.played && item.mine.squad != null) return <Standing lead={item.mine.squad ? 'You made the squad' : 'Not selected'} rest="no rounds in" />;
   if (!item.mine.played) return <Standing lead="You’re entered" rest="no rounds in yet" />;
   // Once the coach confirms the squad, the line says whether you made it (wave 7); before that, or with the read failed, the standing.
   if (item.mine.squad === true) return <Standing lead="You made the squad" place={placeOf(item.mine.position)} toPar={item.mine.toPar} share={share} />;
@@ -304,8 +306,8 @@ function Mine({ item, carry = false }: { item: ChQListItem; carry?: boolean }) {
  * The live qualifier's card. With a round of yours still to play it stands in a box that carries the card's material, and the round
  * is the action at the card's foot (the ivory key on the phone's green) with the way to the board beside it. The card is one link
  * already, so the foot is its sibling, never inside it: round setup with this qualifier chosen. The card's link still covers the
- * whole box, so "View leaderboard" at the foot is its words, not a second link. Not past the qualifier's last day, and not before
- * round setup is rebuilt for players.
+ * whole box, so "View leaderboard" at the foot is its words, not a second link. Not past the qualifier's last day (the
+ * player's page offers the round then), and not before round setup is rebuilt for players.
  */
 function HeroWithNext({ item, standingsError, today, line, coach = false, carry = false }: { item: ChQListItem; standingsError: boolean; today?: string; line?: ChQLiveLine; coach?: boolean; carry?: boolean }) {
   const next = item.mine?.next;
@@ -360,7 +362,7 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
             {/* This qualifier's standings, its top few (only the active qualifier shows a board). */}
             <span>Standings · top {item.leaders.length}</span>
             <span>
-              {item.submitted} of {item.entrants * item.numRounds} rounds in
+              {item.submitted} of {roundsDue(item, item.entrants, item.numRounds)} rounds in
             </span>
           </div>
           {item.leaders.map((r, i) => (

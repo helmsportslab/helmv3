@@ -12,7 +12,7 @@ const SPORTS = 'golf|baseball|lifting';
 
 /** Sign-in, reset, join and invite pages, for every sport. Whole path segments only. */
 const PRIVATE_PAGE = new RegExp(
-  `^/(?:(?:${SPORTS})/(?:login|forgot-password|reset-password|complete-signup|join|staff/join)|baseball/packet|auth)(?:/|$)`,
+  `^/(?:(?:${SPORTS})/(?:login|forgot-password|reset-password|confirm-email|complete-signup|join|staff/join)|baseball/packet|auth)(?:/|$)`,
 );
 
 /** Codes that sit in the path: join and staff invite links, shared packets, calendar feeds. */

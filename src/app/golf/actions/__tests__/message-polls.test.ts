@@ -85,7 +85,7 @@ describe('sendGolfPoll', () => {
     expect(row).toMatchObject({ kind: 'poll', sender_id: USER, conversation_id: CONVERSATION });
     expect(String(row.content)).toMatch(/^Poll: Which van Thursday\?\n/);
     // D22: email keeps "Poll: …"; push and the Bell get the poll's own title and body.
-    expect(state.notify).toHaveBeenCalledWith(CONVERSATION, USER, 'Poll: Which van Thursday?', expect.objectContaining({ pushBody: 'Which van Thursday?' }));
+    expect(state.notify).toHaveBeenCalledWith(CONVERSATION, USER, 'Poll: Which van Thursday?', expect.objectContaining({ pushBody: 'Which van Thursday?', messageId: expect.any(String) }));
     const opts = (state.notify.mock.calls[0] as unknown as [string, string, string, { titleFor: (n: string) => string }])[3];
     expect(opts.titleFor('Coach Reyes')).toBe('Poll from Coach Reyes');
   });

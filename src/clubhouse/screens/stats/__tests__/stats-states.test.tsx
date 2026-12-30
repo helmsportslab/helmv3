@@ -148,7 +148,7 @@ describe('My stats empty and early', () => {
     await waitFor(() => expect(code('CH-5305')).not.toBeNull());
     expect(code('CH-5305')!.textContent).toMatch(/^From 1 round\./);
     await painted('sg');
-    expect(document.querySelector('[data-go="sg"]')!.textContent).toContain('Strokes gained shows from 3 rounds');
+    expect(document.querySelector('[data-go="sg"]')!.textContent).toMatch(/Needs 3 rounds with shots\. .+ (has|have) \d/);
     expect(document.querySelectorAll('[data-go="sg"] .ch-shs-pill')).toHaveLength(0);
     expect(document.querySelectorAll('.ch-shs-feature .ch-shs-pill')).toHaveLength(0);
   });

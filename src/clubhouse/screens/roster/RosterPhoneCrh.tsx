@@ -43,6 +43,7 @@ import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLin
 import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, type RosterLimitControl } from './RosterLimit';
@@ -259,6 +260,11 @@ export function RosterPhoneCrh({
                 <InlineNotice code="CH-3202" title="Season stats didn’t load" body="The roster is complete, but averages, form and strokes gained are missing until the rounds load." onRetry={onRetry} covered={covered} />
               </div>
             )}
+            {!data.statsError && data.quietLine && (
+              <div className="ch-rsx-sec is-tight">
+                <RosterQuietLine text={data.quietLine} />
+              </div>
+            )}
             {/* Without season stats there is one order, by name, so there is nothing to choose and no control is drawn
                 (a one-option control read as a broken bar). */}
             {!data.statsError && (
@@ -287,8 +293,9 @@ export function RosterPhoneCrh({
                         level={2}
                         padded={false}
                         title="Can play"
-                        actions={<span className="ch-rsx-meta ch-num">{plural(playing.length, 'player')}</span>}
-                        footerNote={data.statsError ? undefined : playing.some((p) => p.trend.length > 0 && p.trend.length < 3) ? 'Bars are the last five rounds this season; two grey stubs mean fewer than three. Green beats the team average.' : 'Bars are the last five rounds this season. Green beats the team average.'}
+                        // REC-C45: the card above already counts the team; this list says its own number only when it is a part of it.
+                        actions={out.length + inactive.length > 0 ? <span className="ch-rsx-meta ch-num">{plural(playing.length, 'player')}</span> : undefined}
+                        footerNote={data.statsError ? undefined : playing.some((p) => p.trend.length > 0 && p.trend.length < 3) ? 'Dots are the last five rounds this season, a lower score higher up; two grey stubs mean fewer than three. Green beats the team average.' : 'Dots are the last five rounds this season, a lower score higher up. Green beats the team average.'}
                       >
                         <GroupList>
                           <ListPresence reorder={false}>
@@ -348,6 +355,7 @@ export function RosterPhoneCrh({
                   p={open}
                   notesLocked={data.notesError}
                   statsError={data.statsError}
+                  onRetry={onRetry}
                   onNoteSaved={onNoteSaved}
                   availability={availability}
                   helm={data.helm}
@@ -620,7 +628,7 @@ export function RosterRowCrh({
                 ranks by the leader cards' floor, so a player with one round no longer tops it unmarked. */}
             {/* S10 (owner decision 2 Dec): with the measured-rounds read failed the caption says the basis is unknown, in the
                 short form Stats gives a row (sgMixShort). */}
-            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
+            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : p.sgWindow ? `SG, last ${p.sgWindow.n}` : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
           </span>
           <span className="ch-rsm-row__chev" aria-hidden="true">
             <Icon icon={ChevronRight} size={15} />
@@ -723,7 +731,8 @@ export function RequestsSheetCrh({ open, atRest, onClose, data, jr, clock }: { o
                       <Button data-ctl="CTL-P003-040" size="sm" busy={jr.busy === r.id} disabled={jr.busy != null && jr.busy !== r.id} onClick={() => void jr.decide(r, false)}>
                         Decline
                       </Button>
-                      <Button data-ctl="CTL-P003-041" size="sm" variant="primary" busy={jr.busy === r.id} disabled={jr.busy != null && jr.busy !== r.id} feel={null} onClick={() => void jr.decide(r, true)}>
+                      {/* REC-C52: one main button on the sheet: Approve all when there are several, else this one. */}
+                      <Button data-ctl="CTL-P003-041" size="sm" variant={n >= 2 || jr.approvingAll ? 'secondary' : 'primary'} busy={jr.busy === r.id} disabled={jr.busy != null && jr.busy !== r.id} feel={null} onClick={() => void jr.decide(r, true)}>
                         Approve
                       </Button>
                     </span>
@@ -807,7 +816,7 @@ export function FirstRunCard({ teamName, code, onEmail }: { teamName: string; co
               Share invite link
             </Button>
           ) : (
-            <Button data-ctl="CTL-P003-060" variant="primary" size="lg" leftIcon={Copy} disabled={!invite.link} onClick={() => invite.link && void copy(invite.link, 'Invite link')}>
+            <Button data-ctl="CTL-P003-060" variant="primary" size="lg" leftIcon={Copy} busy={!invite.link} onClick={() => invite.link && void copy(invite.link, 'Invite link')}>
               Copy invite link
             </Button>
           )}

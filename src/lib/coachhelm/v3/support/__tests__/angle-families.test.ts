@@ -162,11 +162,11 @@ const SPECS: Record<AngleFamilyId, RowSpec> = {
     strokes: 0.4,
     gap: { kind: 'proportion', k: 20, n: 60, benchmark: 0.65, polarity: 'higher_better' },
   },
-  // 30 of 40 side-tagged breaking-putt misses low vs an even split; unsized.
+  // 30 of 40 side-tagged breaking-putt misses low vs the team pool's 50%; unsized.
   under_reading: {
     yourValue: 75,
     comparisonValue: 50,
-    comparisonSource: 'your_baseline',
+    comparisonSource: 'team_avg',
     sampleN: 40,
     roundsN: 10,
     strokes: 0,
@@ -211,7 +211,7 @@ describe('angle families: matched by metric, settings from ANGLE_FAMILIES', () =
 
   it('a non-angle row with an angle insight type keeps its old family', () => {
     expect(familyFor('putting', 'putts_made_3_5ft_pct').family).toBe('putt_distance');
-    expect(familyFor('approach', 'approach_proximity_50_125ft').family).toBe('approach_green_hit');
+    expect(familyFor('approach', 'approach_proximity_50_125ft').family).toBe('approach_leave');
     expect(familyFor('short_game', 'scrambling_pct_sand').family).toBe('sand_save');
     expect(familyFor('scoring', 'big_number_rate').family).toBe('big_number');
     // And the old metric-first match still wins for slope rows.

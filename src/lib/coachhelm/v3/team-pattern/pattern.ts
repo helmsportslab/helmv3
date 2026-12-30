@@ -81,7 +81,7 @@ export interface TeamPatternMember {
 export interface TeamPattern {
   team_id: string;
   family: string;
-  /** The support family alone (`approach_green_hit`, an angle id). */
+  /** The support family alone (`approach_leave`, an angle id). */
   base_family: string;
   metric: string;
   side: TeamPatternSide | null;

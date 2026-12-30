@@ -12,11 +12,11 @@ const UNDO_MS = 8_000;
 
 /** "Ask this week": a word only, never an amount, a percentage or a dollar sign (AK10b). */
 export function AllowanceMeter({ bucket }: { bucket: AskAllowanceBucket }) {
-  const word = bucket === 'plenty' ? 'Plenty left' : bucket === 'low' ? 'Low' : 'Paused';
+  const word = bucket === 'plenty' ? 'Plenty left' : bucket === 'low' ? 'Running low' : 'Paused';
   return (
     <section className={'ch-ak-meter' + (bucket !== 'plenty' ? ' is-low' : '')} aria-label={`Ask this week: ${word}, resets Monday`}>
       <b>Ask this week</b>
-      <span>{word} · resets Monday</span>
+      <span>{bucket === 'plenty' ? word : `${word}, resets Monday`}</span>
       {/* A bucket's level, never an amount (AK10b). */}
       <i aria-hidden="true" className={`is-${bucket}`} />
     </section>
@@ -45,7 +45,7 @@ export function OutCard({ live = false, sent = false, off = false, onRequest }: 
       </div>
       <div className="keep">
         <Icon icon={Check} size={16} />
-        <span>Your past answers and charts still open. Your stats and rounds are all still there.</span>
+        <span>Your stats and rounds are all still there.</span>
       </div>
       <div className={'ask' + (live ? ' is-late' : '') + (off ? ' is-off' : '')}>
         <span>{sent ? 'Request sent to Helm Sports Labs' : 'Need more before Monday?'}</span>
@@ -59,8 +59,8 @@ export function OutCard({ live = false, sent = false, off = false, onRequest }: 
 
 type Stage = 'idle' | 'confirm' | 'sending' | 'held' | 'undoing' | 'undone' | 'told' | 'cancelled';
 
-/** Request more (S-ASK.player.request): the kit's card and 8 second Undo. Undo in time deletes the row and nothing is sent. */
-export function PlayerOut({ live = false, from }: { live?: boolean; from: string }) {
+/** Where a Request more stands. Held above the card, so closing the sheet it sits in never drops its Undo. */
+export function useAskMore() {
   const [stage, setStage] = useState<Stage>('idle');
   const [already, setAlready] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,6 +101,15 @@ export function PlayerOut({ live = false, from }: { live?: boolean; from: string
     // Too late or unreachable: it's on its way, and the card says so rather than promising it was stopped.
     setStage(r.success ? 'undone' : 'told');
   };
+  return { stage, setStage, already, error, send, undo };
+}
+
+export type AskMore = ReturnType<typeof useAskMore>;
+
+/** Request more (S-ASK.player.request): the kit's card and 8 second Undo. Undo in time deletes the row and nothing is sent. */
+export function PlayerOut({ live = false, from, more }: { live?: boolean; from: string; more?: AskMore }) {
+  const own = useAskMore();
+  const { stage, setStage, already, error, send, undo } = more ?? own;
   const told = stage === 'told' || already;
   const showConfirm = stage === 'confirm' || stage === 'sending' || stage === 'held' || stage === 'undoing' || stage === 'told' || stage === 'undone' || stage === 'cancelled';
   return (

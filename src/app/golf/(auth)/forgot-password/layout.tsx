@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 
 export const metadata: Metadata = {
-  title: 'Forgot Password',
+  title: 'Forgot password',
   description: 'Reset your GolfHelm account password by entering your email address.',
 };
 

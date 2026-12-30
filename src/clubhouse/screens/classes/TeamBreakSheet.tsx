@@ -9,6 +9,7 @@ import { loadTeamBreaks, type ChTeamBreak } from '../../data/class-day';
 import { Button, IconButton } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { useAction } from '../../lib/use-action';
 import { breakLine, validateBreak } from './term-form';
 import '../../styles/class-awareness.css';
@@ -44,6 +45,9 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   const add = useAction('addTeamBreak', addTeamBreak, { done: '', failed: 'Couldn’t save the break', hint: 'Nothing was changed.', code: 'CH-2071' });
   const remove = useAction('removeTeamBreak', removeTeamBreak, { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true });
 
+  const toast = useToast();
+  const calendarBehind = (title: string) => toast({ tone: 'error', code: 'CH-2073', title, body: 'Save the term dates again to update them.' });
+
   const issue = validateBreak(startsOn, endsOn || startsOn);
   const submit = async () => {
     setShown(true);
@@ -56,6 +60,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       setShown(false);
       await reload();
       void refetchTeamClassDay(teamId);
+      if (r.data?.classesBehind) calendarBehind('The break is saved, but class times on the calendar didn’t update');
     }
   };
   const confirmRemove = async () => {
@@ -65,6 +70,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       setRemoving(null);
       await reload();
       void refetchTeamClassDay(teamId);
+      if (r.data?.classesBehind) calendarBehind('The break is removed, but class times on the calendar didn’t update');
     }
   };
   const bad = shown && issue ? issue : null;
@@ -76,7 +82,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
         onClose={add.pending ? () => {} : onClose}
         width={460}
         title="Mark a day with no classes"
-        description="No one shows as in class on these days, and waiting pushes are delivered."
+        description="No one shows as in class on these days, and waiting pushes are delivered. Classes come off the calendar on these days, from today on."
         footer={
           <>
             <Button data-ctl="CTL-P012-056" variant="ghost" disabled={add.pending} onClick={onClose}>
@@ -136,7 +142,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
         onClose={remove.pending ? () => {} : () => setRemoving(null)}
         width={420}
         title="Remove this break?"
-        description={removing ? `${breakLine(removing)}. Class status counts those days again.` : undefined}
+        description={removing ? `${breakLine(removing)}. Class status counts those days again, and their classes go back on the calendar.` : undefined}
         footer={
           <>
             <Button data-ctl="CTL-P012-060" variant="ghost" disabled={remove.pending} onClick={() => setRemoving(null)}>

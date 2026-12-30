@@ -5,7 +5,7 @@
 ```text
 Design package: none (root causes RND-C9, C14, C15, C34, C40, C41, C45, C47, C49 to C52 and EAR-C31, C38, C58, C84 to C86)
 PR/commit:      agent/rounds-polish
-Contract IDs:   CH-11947, CH-11948 (new); CH-11010, CH-11080, CH-11480, CH-11503, CH-11106 (what they say)
+Contract IDs:   CH-11950, CH-11948 (new); CH-11010, CH-11080, CH-11480, CH-11503, CH-11106 (what they say)
 Actions:        CTL-P011-222, CTL-P011-223 (new)
 Data impact:    read-only (the export also reads golf_rounds); no database change
 Held items:     none
@@ -19,7 +19,7 @@ Held items:     none
 - Hiding the page sends the round only when the server doesn't already have it.
   The copy on the phone is always kept.
 - Event boards: a row opens to its rounds, each a link to its review, and a line
-  names the nines (CH-11947).
+  names the nines (CH-11950).
 - Export carries the event, penalties and strokes gained as well as the holes.
 - Round review: the strokes gained parts add up to the total shown.
 - Penalty: a stroke not entered yet asks its club, and the sheet names the shot

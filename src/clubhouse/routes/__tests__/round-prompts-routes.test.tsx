@@ -83,4 +83,15 @@ describe('round entry routes: the data prompts', () => {
     expect(mocks.v2).toHaveBeenCalledWith('player-1');
     expect(props).toMatchObject({ playerId: 'player-1', dataGapAsks: [ASK], dataPromptsV2: true, roundTypeOptions: { qualifiers: [], readFailed: false } });
   });
+
+  it.each([
+    ['linked to a tournament', { data: { round_id: 'round-9' } }, true],
+    ['linked to none', { data: null }, false],
+    ['whose link couldn’t be read', { error: { message: 'boom' } }, true],
+  ])('RND-C17 continue round: a round %s says so, so nine holes are not offered as the event’s 18', async (_name, answer, inTournament) => {
+    mocks.tables.current = { golf_tournament_player_rounds: answer };
+    const route = continueModule.ClubhouseContinueRoundRoute as unknown as (p: Record<string, unknown>) => Promise<unknown>;
+    expect(propsOf(await route({ playerId: 'player-1', roundId: 'round-9' }))).toMatchObject({ inTournament });
+    mocks.tables.current = {};
+  });
 });

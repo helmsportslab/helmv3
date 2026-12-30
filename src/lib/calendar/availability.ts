@@ -14,7 +14,8 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
 import { classIdFromDescription, isClassEvent } from '@/lib/calendar/class-events';
 import { hideUninvitedMeetings, isMeetingEvent } from '@/lib/calendar/meeting-visibility';
 import { loadInvitedMeetingIds } from '@/lib/calendar/meeting-invites';
-import { parseSemesterDates } from '@/lib/golf/semester';
+import { classWindow, inBreak, NO_TEAM_DATES, type TeamClassDates } from '@/lib/golf/class-calendar';
+import { readTeamClassDates } from '@/lib/golf/class-calendar-rebuild';
 import { todayIsoInZone, wallClockInZone } from '@/lib/golf/timezone';
 import { parseRecurrenceRule, type RecurrenceRule } from '@/lib/golf/recurrence';
 import { DEFAULT_TIMEZONE, getValidTimezone, eventDaySpan, zonedMidnight } from '@/lib/calendar/timezone';
@@ -607,10 +608,20 @@ export async function getUserBusyPeriodsWithStatus(
       'warning',
     );
   }
-  if (classesResult.data) {
-    for (const cls of classesResult.data as GolfPlayerClass[]) {
-      if (classEventsByClassId.has(cls.id)) continue;
-      const classInstances = expandRecurringClass(cls, timeMin, timeMax, classTimeZone);
+  const unsynced = ((classesResult.data ?? []) as GolfPlayerClass[]).filter((cls) => !classEventsByClassId.has(cls.id));
+  if (unsynced.length > 0) {
+    // The same term dates and breaks the synced classes were written with (CAL-C04).
+    const team = await readTeamClassDates(supabase, teamIds);
+    if (team.error) {
+      partial = true;
+      await logServerError(
+        `[availability] team term read failed; unsynced class time may be shown on a break: ${team.error}`,
+        { action: 'calendar.getUserBusyPeriods', featureArea: 'calendar' },
+        'warning',
+      );
+    }
+    for (const cls of unsynced) {
+      const classInstances = expandRecurringClass(cls, timeMin, timeMax, classTimeZone, team.dates);
       busyPeriods.push(...classInstances.filter((instance) => !isClassDateExcluded(instance.start)));
     }
   }
@@ -904,6 +915,9 @@ const DAY_CODE_TO_INDEX: Record<string, number> = {
   sa: 6, sat: 6, saturday: 6,
 };
 
+/** The walk's own calendar day: it steps in the runtime's zone, as its `getDay` does. */
+const calendarDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 function weekdayIndex(dayCode: string): number | null {
   return DAY_CODE_TO_INDEX[dayCode.trim().toLowerCase()] ?? null;
 }
@@ -925,7 +939,9 @@ function expandRecurringClass(
   /** IANA zone the class's wall-clock times are written in — the team's.
    *  Null falls back to the runtime zone, which is right in a browser and
    *  wrong (UTC) on Vercel; see setTimeOnDate. */
-  timeZone: string | null
+  timeZone: string | null,
+  /** The team's saved terms and breaks; without any, the usual window for the class's semester. */
+  teamDates: TeamClassDates = NO_TEAM_DATES,
 ): BusyPeriod[] {
   const periods: BusyPeriod[] = [];
 
@@ -940,7 +956,7 @@ function expandRecurringClass(
 
   // A readable term clamps the walk. An unreadable one does NOT abort it.
   //
-  // This used to `return periods` when `parseSemesterDates` came back null, on
+  // This used to `return periods` when the semester could not be read, on
   // the reasoning that expanding without a term is a guess. The measurement
   // that reasoning was missing: ALL 43 golf_player_classes rows in production
   // have `semester = NULL`, so the early return fired every single time and
@@ -953,14 +969,14 @@ function expandRecurringClass(
   // expand is an invisible one, and on a scheduling surface a missed conflict
   // is the more expensive of the two. Rows written from now on carry a real
   // semester (both save paths persist it), so this fallback shrinks over time.
-  const term = parseSemesterDates(cls.semester);
+  const term = classWindow(cls.semester, teamDates);
   const termStart = term ? new Date(`${term.start}T00:00:00`) : timeMin;
   const termEnd = term ? new Date(`${term.end}T23:59:59`) : timeMax;
   const current = new Date(Math.max(timeMin.getTime(), termStart.getTime()));
   const until = new Date(Math.min(timeMax.getTime(), termEnd.getTime()));
 
   while (current <= until) {
-    if (daysOfWeek.has(current.getDay())) {
+    if (daysOfWeek.has(current.getDay()) && !inBreak(calendarDay(current), teamDates.breaks)) {
       const start = setTimeOnDate(current, cls.start_time, timeZone);
       const end = setTimeOnDate(current, cls.end_time, timeZone);
       // The walk starts on a partial first day, so a meeting can fall before

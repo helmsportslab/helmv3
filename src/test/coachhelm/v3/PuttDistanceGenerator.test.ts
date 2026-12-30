@@ -113,13 +113,13 @@ describe('PuttDistanceGenerator', () => {
   });
 
 describe('PuttDistanceGenerator — synthesized priority + action (PLAY: driver+action)', () => {
-  it('short-makeable band well below PGA → highest-leverage verdict + gate drill (Nick 3-5ft 46.5%)', () => {
+  it('short-makeable band well below PGA → regular-practice verdict + gate drill (Nick 3-5ft 46.5%)', () => {
     const c = new PuttDistanceGenerator(PLAYER_ID, '3_5ft')
       .composeContent(makeAgg({ bucket: '3_5ft', playerValue: 46.5, rounds_played: 15 }));
     // Quality contract: names the gap, the WHY (makeable distance), a SPECIFIC drill.
-    expect(c.content.toLowerCase()).toContain('highest-leverage');
+    expect(c.content.toLowerCase()).toContain('worth regular practice');
     expect(c.content.toLowerCase()).toMatch(/gate drill|short-putt/);
-    expect(c.content).toContain('91'); // cites the PGA 90.5% -> "91%" anchor (90.5.toFixed(0) === "91")
+    expect(c.content).toContain('88%'); // the PGA Tour's 88.03%, as a whole number
   });
 
   it('lag band below PGA → lag-speed / approach-proximity verdict, NOT a stroke fix', () => {
@@ -144,11 +144,11 @@ describe('PuttDistanceGenerator — synthesized priority + action (PLAY: driver+
   describe('gen-putt-distance-1 real PGA comparison_value', () => {
     it('each bucket carries its real PGA Tour make % (never 0)', () => {
       const expectations: Array<[ '3_5ft' | '5_10ft' | '10_15ft' | '15_25ft' | '25_plus_ft', number ]> = [
-        ['3_5ft', 90.5],
-        ['5_10ft', 62.2],
-        ['10_15ft', 35.7],
-        ['15_25ft', 15.4],
-        ['25_plus_ft', 5.5],
+        ['3_5ft', 88.03],
+        ['5_10ft', 56.64],
+        ['10_15ft', 30.82],
+        ['15_25ft', 16.35],
+        ['25_plus_ft', 5.47],
       ];
       for (const [bucket, pga] of expectations) {
         const c = new PuttDistanceGenerator(PLAYER_ID, bucket)
@@ -160,10 +160,10 @@ describe('PuttDistanceGenerator — synthesized priority + action (PLAY: driver+
     });
 
     it('content cites the PGA Tour anchor (not a bare make %)', () => {
-      // 90.5.toFixed(0) → "91" (PGA 3-5 ft Tour make %).
+      // 88.03 → "88" (PGA 3-5 ft Tour make %).
       const c = new PuttDistanceGenerator(PLAYER_ID, '3_5ft')
         .composeContent(makeAgg({ bucket: '3_5ft', playerValue: 95 }));
-      expect(c.content).toContain('PGA Tour players make 91%.');
+      expect(c.content).toContain('PGA Tour players make 88%.');
     });
   });
 
@@ -182,14 +182,14 @@ describe('PuttDistanceGenerator — synthesized priority + action (PLAY: driver+
       };
     }
 
-    it("women's 3-5ft anchor is the LPGA 86%, not the men's 90.5%", () => {
+    it("women's 3-5ft anchor is the LPGA 86%, not the men's 88%", () => {
       const c = new PuttDistanceGenerator(PLAYER_ID, '3_5ft').composeContent(aggG({ gender: 'womens' }));
       expect(c.evidence.comparison_value).toBe(86);
       expect(c.content).toContain('86%');
     });
-    it("men's 3-5ft anchor stays 90.5% (rounds to 90% in copy, unchanged)", () => {
+    it("men's 3-5ft anchor is the live PGA Tour 88.03% (CH-C31)", () => {
       const c = new PuttDistanceGenerator(PLAYER_ID, '3_5ft').composeContent(aggG({ gender: 'mens' }));
-      expect(c.evidence.comparison_value).toBe(90.5);
+      expect(c.evidence.comparison_value).toBe(88.03);
     });
   });
 });
@@ -279,7 +279,7 @@ vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({
 
 describe('PuttDistanceGenerator — player-own attempts per round (audit defect 7)', () => {
   it('sizes the 3-5 ft impact from the player\'s own attempts, not the fixed 0.10/pp constant', async () => {
-    // 60 band putts over 20 rounds = 3 per round, making 80% vs Tour 90.5%.
+    // 60 band putts over 20 rounds = 3 per round, making 80% vs Tour 88.03%.
     maybeSingleMock.mockResolvedValue({
       data: {
         player_id: 'p-d7',
@@ -294,13 +294,13 @@ describe('PuttDistanceGenerator — player-own attempts per round (audit defect 
     const g = new PuttDistanceGenerator('p-d7', '3_5ft');
     const agg = await g.aggregate();
     expect(agg?.attempts_per_round).toBe(3);
-    // 10.5 pp × 3 putts/round × 1 stroke = 0.315. The old constant path gave
-    // 10.5 × 0.10 = 1.05 — the audit's ~2× (here 3.3×) overstatement.
-    expect(agg?.strokes_impact).toBeCloseTo(0.315, 3);
+    // 8.03 pp × 3 putts/round × 1 stroke = 0.241. The old constant path gave
+    // The per-point constant (8.0 × 0.10 = 0.8) — the audit's ~2× (here 3.3×) overstatement.
+    expect(agg?.strokes_impact).toBeCloseTo(0.2409, 3);
     const c = g.composeContent(agg!);
     // Below the 0.3 display floor? No — but either way the row carries its
     // measured value, so it ranks on strokes rather than the priority floor.
-    expect(c.evidence.strokes_impact).toBeCloseTo(0.315, 3);
+    expect(c.evidence.strokes_impact).toBeCloseTo(0.2409, 3);
     expect(c.evidence.detail?.attempts_per_round).toBe(3);
   });
 

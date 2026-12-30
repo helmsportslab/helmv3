@@ -68,15 +68,12 @@ const NOT_IN_A_CONTRACT = new Set([
   'coachhelm.file.saveIntent',
   // P016: the tournament screens are not in the contract yet (their actions list no component).
   'tournaments.create',
-  'tournaments.dismissLink',
   'tournaments.hole',
   'tournaments.lineup.lock',
   'tournaments.lineup.publish',
   'tournaments.lineup.save',
-  'tournaments.link',
   'tournaments.reflection',
   'tournaments.roundStatus',
-  'tournaments.score',
   'tournaments.update',
 ]);
 

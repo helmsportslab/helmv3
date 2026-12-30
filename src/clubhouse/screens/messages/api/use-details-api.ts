@@ -5,14 +5,15 @@ import { haptic } from '../../../lib/haptics';
 import { sendGolfPoll, closeGolfPoll } from '@/app/golf/actions/message-polls';
 import { leaveGolfGroup, addGolfGroupMember, removeGolfGroupMember } from '@/app/golf/actions/messages';
 import { hideGolfConversation } from '@/app/golf/actions/conversation-hide';
+import { handOverGolfGroup, renameGolfGroup } from '@/app/golf/actions/group-admin';
 import { firstName, directWith } from '../model';
 
 /**
  * Package D: polls, members and group admin, attachments and files, New message, mute of the open thread.
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
-export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachments' | 'polls' | 'members' | 'membersError' | 'retryMembers' | 'leave' | 'deleteConversation' | 'addCandidates' | 'addMember' | 'removeMember' | 'files' | 'directory' | 'directoryError' | 'retryDirectory' | 'startDirect' | 'createGroup' | 'prefill' | 'clearPrefill' | 'mute' | 'muteError' | 'retryMute' | 'setMute'> {
-  const { data, addCandidates, attempt, badges, canHide, convs, createGroup, landDraft, loadAttachments, loadFiles, mark, members, membersError, msgs, mute, muteConversation, muteError, pendingDraft, prefill, quietMembers, refetch, responses, router, rowMutes, selected, selectedId, setMembers, setMembersAttempt, setMuteAttempt, setPrefill, setSelectedId, setStarted, startDirect, toast } = ctx;
+export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachments' | 'polls' | 'members' | 'membersError' | 'retryMembers' | 'leave' | 'deleteConversation' | 'addCandidates' | 'addMember' | 'removeMember' | 'renameGroup' | 'handOverGroup' | 'departed' | 'files' | 'directory' | 'directoryError' | 'retryDirectory' | 'startDirect' | 'createGroup' | 'prefill' | 'clearPrefill' | 'mute' | 'muteError' | 'retryMute' | 'setMute'> {
+  const { data, addCandidates, attempt, badges, canHide, canManageGroups, loadDeparted, convs, createGroup, landDraft, loadAttachments, loadFiles, mark, members, membersError, msgs, mute, muteConversation, muteError, pendingDraft, prefill, quietMembers, refetch, responses, router, rowMutes, selected, selectedId, setMembers, setMembersAttempt, setMuteAttempt, setPrefill, setSelectedId, setStarted, startDirect, toast } = ctx;
   return {
       attachments: loadAttachments,
       polls: {
@@ -100,10 +101,10 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
             })
         : null,
       addCandidates,
-      addMember: (userId, name) =>
+      addMember: (userId, name, shareLast) =>
         attempt('addMember', { failed: `Couldn’t add ${firstName(name)}`, hint: 'Try again.', code: 'CH-7018' }, async () => {
           if (!selectedId) throw new Error('No conversation open');
-          const res = await addGolfGroupMember(selectedId, userId);
+          const res = await addGolfGroupMember(selectedId, userId, { shareLast });
           if ('error' in res) throw new Error(res.error);
           haptic('success');
           toast({ title: `Added ${firstName(name)} to ${selected?.title ?? 'the group'}` });
@@ -129,6 +130,33 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
         if (!ok) setMembers(before);
         return ok;
       },
+      departed: loadDeparted,
+      ...(canManageGroups
+        ? {
+            renameGroup: (title: string) =>
+              attempt('renameGroup', { failed: 'Couldn’t rename the group', hint: 'Try again.', code: 'CH-7038' }, async () => {
+                if (!selectedId) throw new Error('No conversation open');
+                const res = await renameGolfGroup(selectedId, title);
+                if ('error' in res) throw new Error(res.error);
+                haptic('success');
+                toast({ title: 'Group renamed' });
+                setStarted((s) => (s?.id === selectedId ? { ...s, title } : s));
+                await refetch();
+              }),
+            handOverGroup: (userId: string, name: string) =>
+              attempt('handOverGroup', { failed: 'Couldn’t hand over the group', hint: 'Try again.', code: 'CH-7039' }, async () => {
+                if (!selectedId) throw new Error('No conversation open');
+                const res = await handOverGolfGroup(selectedId, userId);
+                if ('error' in res) throw new Error(res.error);
+                haptic('success');
+                toast({ title: `${firstName(name)} now manages this group` });
+                setStarted((s) => (s?.id === selectedId ? { ...s, creatorId: userId } : s));
+                quietMembers.current = true;
+                setMembersAttempt((n) => n + 1);
+                await refetch();
+              }),
+          }
+        : {}),
       files: loadFiles,
       directory: data.directory,
       directoryError: data.directoryError,

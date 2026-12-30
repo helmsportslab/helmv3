@@ -65,12 +65,38 @@ describe('a sheet let go short of closing', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('on WebKit before 27.3 (the cubic settle) the release and the dim ride the iOS cubic, not linear()', () => {
+  it('on WebKit before 27.3 (the cubic settle) the release and the dim ride the one cubic, not linear()', () => {
     localStorage.setItem(CH_SETTLE_KEY, 'cubic');
     chResetSettleMode();
     const { sheet, dialog } = dragAndLetGo();
-    expect(sheet.style.transition).toMatch(/^translate \d+ms cubic-bezier\(0\.32, 0\.72, 0, 1\)$/);
-    expect(dialog.style.getPropertyValue('--ch-scrim-ease')).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(sheet.style.transition).toMatch(/^translate \d+ms cubic-bezier\(0\.29, 0\.51, 0\.03, 1\)$/);
+    expect(dialog.style.getPropertyValue('--ch-scrim-ease')).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
+  });
+});
+
+describe('a sheet touched while it is still rising (every-page-05)', () => {
+  it('is taken from where it is, and its rise stops', () => {
+    render(<Sheet onClose={vi.fn()} />);
+    const sheet = document.querySelector<HTMLElement>('.sheet')!;
+    Object.defineProperty(sheet, 'offsetHeight', { value: 600 });
+    sheet.style.transform = 'translateY(240px)';
+    const rise = {
+      playState: 'running',
+      effect: { getKeyframes: () => [{ transform: 'translateY(100%)' }, { transform: 'none' }] },
+      finish: vi.fn(() => {
+        sheet.style.transform = '';
+      }),
+    };
+    const lift = { playState: 'running', effect: { getKeyframes: () => [{ translate: '0 0' }] }, finish: vi.fn() };
+    sheet.getAnimations = () => [rise, lift] as unknown as Animation[];
+    const grab = document.querySelector('.grab')!;
+    pointer(grab, 'pointerdown', 100, 0);
+    expect(rise.finish).toHaveBeenCalled();
+    expect(lift.finish).not.toHaveBeenCalled();
+    expect(sheet.style.translate).toBe(cssValue('translate', '0 240px'));
+    pointer(window, 'pointermove', 90, 16);
+    expect(sheet.style.translate).toBe(cssValue('translate', '0 230px'));
+    pointer(window, 'pointercancel', 90, 32);
   });
 });
 

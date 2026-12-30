@@ -196,7 +196,7 @@ describe('Export results', () => {
     const { event, pr, ROSTER, COURSE } = await import('../screens/tournaments/import/__tests__/fixtures');
     const desk = (ev = event()) => ({
       now: '2026-10-21T18:00:00Z',
-      teamName: 'Demo University',
+      timezone: 'America/New_York', teamName: 'Demo University',
       event: ev,
       players: ROSTER,
       courses: { pin: COURSE },

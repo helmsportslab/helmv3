@@ -56,7 +56,7 @@ export function EvidenceDrawer({ evidence, onClose }: { evidence: DeskEvidence |
             </div>
             <div>
               <dt>Out of</dt>
-              <dd>{ref.denominator}</dd>
+              <dd className={/\p{L}/u.test(ref.denominator) ? 'is-words' : 'ch-num'}>{ref.denominator}</dd>
             </div>
             <div>
               <dt>Used</dt>

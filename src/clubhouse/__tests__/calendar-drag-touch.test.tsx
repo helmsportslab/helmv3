@@ -106,7 +106,7 @@ function phone({ role = 'coach', onMove = vi.fn() as MoveFn, onDay = vi.fn() as 
         selId={null}
         notices={null}
         onView={(_, d) => onDay(d)}
-        onStep={() => {}}
+        onStep={() => false}
         onOpen={() => {}}
         onNew={() => {}}
         onSubscribe={() => {}}
@@ -253,7 +253,42 @@ describe('the drag', () => {
     expect(window.localStorage.getItem('ch-cal-drag-hint')).toBe('done');
   });
 
-  it('dropped back on its own slot: nothing is written and the fold is at once', () => {
+  // CAL-C24: a second finger used to end the drag wherever the card was, and steer it while it was down.
+  const finger = (identifier: number, y: number) => ({ identifier, clientX: 200, clientY: y });
+  const at16 = () => 20 + (16.5 - dayBounds([PRACTICE, CLASS], '2026-10-14').from) * PHONE_HH;
+  const inHand = () => {
+    const p = phone();
+    const touched = p.row();
+    fireEvent.touchStart(touched, { touches: [finger(7, 320)] });
+    fireEvent.pointerDown(touched, { pointerType: 'touch', isPrimary: true, pointerId: 1, clientX: 200, clientY: 320 });
+    hold();
+    fireEvent.pointerMove(touched, { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: 332 });
+    fireEvent.touchMove(touched, { touches: [finger(7, at16())] });
+    return { ...p, touched };
+  };
+
+  it('a second finger that lands cancels the drag: the event stays where it was', () => {
+    const { touched, onMove, container } = inHand();
+    fireEvent.touchStart(document.body, { touches: [finger(7, at16()), finger(8, 100)] });
+    fireEvent.touchEnd(touched, { touches: [finger(7, at16())], changedTouches: [finger(8, 100)] });
+    fireEvent.touchEnd(touched, { touches: [], changedTouches: [finger(7, at16())] });
+    expect(onMove).not.toHaveBeenCalled();
+    // The card eases back to its slot, then the day folds (CAL-C42).
+    act(() => void vi.advanceTimersByTime(FOLD_MS));
+    expect(container.querySelector('.ch-tl')).toBeNull();
+  });
+
+  it('only the finger that picked it up moves it, and only that finger’s lift drops it', () => {
+    const { touched, onMove } = inHand();
+    // Another finger's own events, listed first: neither moves nor drops the card.
+    fireEvent.touchMove(touched, { touches: [finger(8, 90), finger(7, at16())] });
+    fireEvent.touchEnd(touched, { touches: [finger(7, at16())], changedTouches: [finger(8, 90)] });
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.touchEnd(touched, { touches: [], changedTouches: [finger(7, at16())] });
+    expect(onMove).toHaveBeenCalledWith(PRACTICE, { date: '2026-10-14', start: 16.5, end: 18.5 }, 'move');
+  });
+
+  it('dropped back on its own slot: nothing is written and the day folds once the card is home', () => {
     const { row, container, onMove } = phone();
     const touched = row();
     down(touched);
@@ -263,6 +298,8 @@ describe('the drag', () => {
     touchMove(touched, 200, 20 + (15.5 - b.from) * PHONE_HH);
     fireEvent.touchEnd(touched);
     expect(onMove).not.toHaveBeenCalled();
+    // The card eases back to its slot, then the day folds (CAL-C42).
+    act(() => void vi.advanceTimersByTime(FOLD_MS));
     expect(container.querySelector('.ch-tl')).toBeNull();
   });
 });

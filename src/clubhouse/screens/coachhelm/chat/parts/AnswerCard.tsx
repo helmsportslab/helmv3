@@ -189,10 +189,9 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
   // In the flow the island speaks for the turn, so the work line and the read list are never drawn; the hook still times the turn's arrival.
   const work = useWork({ steps: turn.steps, live, sentAt, started, hasText: hasBody, waitingForCoach: waiting && !live, seconds, island: island ? { showing: island.showing } : flow ? { showing: false } : null });
   // The island in the flow: open by itself only while nothing is under it; the coach's own tap outranks that.
-  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [islandOpen, setIslandOpen] = useState(false);
   const ended = !!end || !!turn.stopped;
   const model = useMemo(() => (flow ? islandModel(turn, { live, hasText: hasBody, waitingForCoach: false, seconds, ended, ordered: true }) : null), [flow, turn, live, hasBody, seconds, ended]);
-  const islandOpen = chosen ?? (live && !hasBody && turn.steps.length > 0);
   const oneStep = turn.steps.length === 1 ? turn.steps[0] : null;
   // One step is named by what it did, or what it could not do; "Worked through 1 step" says nothing the coach can use.
   const summary = oneStep && !/^Read /.test(turn.work ?? '') ? (oneStep.state === 'failed' ? couldNot(oneStep.label) : pastOf(oneStep.done ?? oneStep.label)) : (turn.work ?? 'Done');
@@ -337,7 +336,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
     <div className={'ch-ak-turn' + (fresh ? ' is-new' : '') + (footed && watched.current ? ' is-settling' : '')}>
       <article className="msg-a" aria-label="CoachHelm answer" aria-busy={live || undefined}>
         {flow
-          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} instead={catching ? null : rejoin} open={islandOpen} all={chosen === true} since={sentAt} onToggle={() => setChosen(!islandOpen)} onShowAll={() => setChosen(true)} onOpenStep={onOpenRead} />
+          ? showIsland && model && <TurnIsland model={model} summary={summary} meta={meta} words={waitWords} instead={catching ? null : rejoin} open={islandOpen} onToggle={() => setIslandOpen(!islandOpen)} onOpenStep={onOpenRead} />
           : work.line.kind !== 'none' && (
               <div className="ch-ak-wlrow">
                 <WorkLine work={work} listId={listId} handle={island ? { open: island.open, onOpen: island.onOpen } : undefined} />

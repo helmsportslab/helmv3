@@ -4,6 +4,11 @@ import { MessageSquare, SquarePen } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 
+/** Who a first message can go to: a player starts chats with one person (D-15), a coach with a group or the team too. */
+export function firstWords(coach: boolean): string {
+  return coach ? 'Message a player, a coach or the whole team.' : 'Message a teammate or a coach.';
+}
+
 /**
  * CH-7309 (D-71): no conversation and no announcement yet, so the whole page
  * is the first-run empty with its one action, Start a conversation. With anything
@@ -11,14 +16,14 @@ import { EmptyState } from '../../ui/States';
  * take over. The shared page empty (W19 B, owner, 12 Nov 2026), not a drawing
  * of its own: one empty state across the app.
  */
-export function MessagesFirstRun({ onNew, teamName, onTeam }: { coach: boolean; onNew: () => void; teamName?: string; onTeam?: () => void }) {
+export function MessagesFirstRun({ coach, onNew, teamName, onTeam }: { coach: boolean; onNew: () => void; teamName?: string; onTeam?: () => void }) {
   return (
     <EmptyState
       size="page"
       code="CH-7309"
       icon={MessageSquare}
       title="No conversations yet"
-      body={`Message a player, a coach or the whole team. Everything stays inside ${teamName ?? 'your team'}.`}
+      body={`${firstWords(coach)} Everything stays inside ${teamName ?? 'your team'}.`}
       action={
         <Button data-ctl="CTL-P007-007" variant="primary" leftIcon={SquarePen} onClick={onNew}>
           Start a conversation

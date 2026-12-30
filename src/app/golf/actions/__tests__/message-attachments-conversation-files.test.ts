@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   eqFilters: [] as unknown[][],
   logServerError: vi.fn(async () => undefined),
   clubhouse: true,
+  ruleMissing: false,
   role: 'coach' as 'coach' | 'player' | 'dual-player' | null,
   isClubhouseFor: vi.fn((role: string | null | undefined) => (role === 'coach' || role === 'player') && mocks.clubhouse),
 }));
@@ -54,11 +55,12 @@ vi.mock('@/lib/supabase/server', () => ({
       }
       if (table === 'golf_message_attachments') {
         mocks.attachmentReads += 1;
+        let hides = false;
         const chain = {
-          eq: (...args: unknown[]) => (mocks.eqFilters.push(args), chain),
+          eq: (...args: unknown[]) => (mocks.eqFilters.push(args), (hides ||= args[0] === 'message.hidden_from_me'), chain),
           not: (...args: unknown[]) => (mocks.notFilters.push(args), chain),
           order: () => chain,
-          limit: async () => mocks.files,
+          range: async (from: number, to: number) => (hides && mocks.ruleMissing ? { data: null, error: { code: '42703', message: 'column golf_messages_1.hidden_from_me does not exist' } } : { ...mocks.files, data: mocks.files.data.slice(from, to + 1) }),
         };
         return { select: () => chain };
       }
@@ -67,6 +69,7 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }));
 
+import { __resetHiddenRuleForTests } from '@/lib/golf/hidden-messages';
 import { getGolfConversationFiles } from '../message-attachments';
 
 const row = (id: string, deleted: boolean | null) => ({
@@ -91,6 +94,8 @@ describe('getGolfConversationFiles', () => {
     mocks.clubhouse = true;
     mocks.role = 'coach';
     mocks.isClubhouseFor.mockClear();
+    mocks.logServerError.mockClear();
+    __resetHiddenRuleForTests();
   });
 
   it('72302 is HELD: refuses before any read unless the Clubhouse UI is on for the caller', async () => {
@@ -129,7 +134,7 @@ describe('getGolfConversationFiles', () => {
 
   it('reads only the conversation asked for, for a caller in more than one', async () => {
     await getGolfConversationFiles('c-A');
-    expect(mocks.eqFilters).toEqual([['message.conversation_id', 'c-A']]);
+    expect(mocks.eqFilters.filter(([column]) => column !== 'message.hidden_from_me')).toEqual([['message.conversation_id', 'c-A']]);
   });
 
   it('refuses a signed-out caller', async () => {
@@ -145,9 +150,18 @@ describe('getGolfConversationFiles', () => {
     expect(JSON.stringify(res)).not.toMatch(/storage|team\/conv|signed/i);
   });
 
-  it('leaves deleted messages out in the query, so they take no slots under the cap', async () => {
+  it('leaves deleted messages out in the query, so they take no slots in a page', async () => {
     await getGolfConversationFiles('c-1');
     expect(mocks.notFilters).toEqual([['message.is_deleted', 'is', true]]);
+  });
+
+  it('lists every file of a long chat, past the old 100 and past one page (messages-43)', async () => {
+    for (const count of [120, 500, 1_203]) {
+      mocks.files = { data: Array.from({ length: count }, (_, i) => row(`f${i}`, false)), error: null };
+      const res = await getGolfConversationFiles('c-1');
+      expect(res.files).toHaveLength(count);
+      expect(new Set(res.files?.map((f) => f.id)).size).toBe(count);
+    }
   });
 
   it('reports a failed read as an error, and logs it', async () => {
@@ -155,5 +169,20 @@ describe('getGolfConversationFiles', () => {
     const res = await getGolfConversationFiles('c-1');
     expect(res.error).toBe('Failed to load files');
     expect(mocks.logServerError).toHaveBeenCalled();
+  });
+
+  it('leaves out files on messages the reader hid, by the database rule', async () => {
+    await getGolfConversationFiles('c-1');
+    expect(mocks.eqFilters).toContainEqual(['message.hidden_from_me', false]);
+    expect(mocks.attachmentReads).toBe(1);
+  });
+
+  it('lists the files as before on a database without the rule', async () => {
+    mocks.ruleMissing = true;
+    mocks.files = { data: [row('a', false)], error: null };
+    const res = await getGolfConversationFiles('c-1');
+    expect(res.files?.map((f) => f.id)).toEqual(['a']);
+    expect(mocks.logServerError).not.toHaveBeenCalled();
+    mocks.ruleMissing = false;
   });
 });

@@ -15,6 +15,8 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { haptic, hapticScrub } from '../../lib/haptics';
+import { chSpringCurve } from '../../lib/motion';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chDragScrollBy, chDragScroller } from '../../lib/smooth-scroll';
 import { isOffline } from '../../lib/use-action';
 import { autoScrollStep, clashesAt, columnAt, draggable, FINE_SNAP_H, hourAt, MIN_LEN_H, moveTarget, resizeTarget, SNAP_H, type ChMoveTarget } from './drag-model';
@@ -59,13 +61,22 @@ const same = (a: ChMoveTarget | null, b: ChMoveTarget | null) => !!a && !!b && a
 
 export function useTimeDrag(opts: UseTimeDragOptions) {
   const [state, setState] = useState<ChTimeDrag | null>(null);
-  const live = useRef(opts);
-  live.current = opts;
+  const reduced = useChReducedMotion();
+  const live = useRef({ ...opts, reduced });
+  live.current = { ...opts, reduced };
   /** True from the 5px threshold until the click that follows the release has been swallowed. */
   const moved = useRef(false);
   const stop = useRef<(() => void) | null>(null);
+  /** A card put back is still gliding home (CAL-C42); a new drag takes over from it. */
+  const home = useRef(0);
 
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(
+    () => () => {
+      stop.current?.();
+      window.clearTimeout(home.current);
+    },
+    [],
+  );
 
   const start = useCallback((e: ChCalEvent, ev: PointerEvent<HTMLElement>, kind: ChDragKind, edge?: 'start' | 'end') => {
     if (ev.button !== 0 || ev.pointerType === 'touch') return;
@@ -160,6 +171,7 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
         }
         started = true;
         moved.current = true;
+        window.clearTimeout(home.current);
         // The pick-up (`lift`), then the scrub's detents; the drop snaps into its slot (`snap`) and the write's own
         // outcome follows when it lands.
         haptic('lift');
@@ -171,8 +183,7 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
     const key = (k: globalThis.KeyboardEvent) => {
       if (k.key === 'Escape') {
         k.preventDefault();
-        last = null;
-        finish();
+        finish(true);
         return;
       }
       if (k.key === 'Alt' && started) {
@@ -180,7 +191,8 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
         place();
       }
     };
-    const finish = () => {
+    /** `back`: nothing was dropped, so the card glides to where the event is before the grid lets it go (CAL-C42). */
+    const finish = (back = false) => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
@@ -189,23 +201,24 @@ export function useTimeDrag(opts: UseTimeDragOptions) {
       cancelAnimationFrame(raf);
       if (started) hapticScrub('end');
       stop.current = null;
-      setState(null);
+      if (back && started && last && !live.current.reduced) {
+        setState({ e, to: origin, kind, edge, pointer: 'mouse', clashes: new Set() });
+        window.clearTimeout(home.current);
+        home.current = window.setTimeout(() => setState(null), chSpringCurve('smooth').ms);
+      } else setState(null);
       // The click that follows this pointerup still sees `moved`; clear it after.
       window.setTimeout(() => (moved.current = false), 0);
     };
     const up = () => {
       const to = last;
       const did = started && to && !same(to, origin);
-      finish();
+      finish(!did);
       if (did) {
         haptic('snap');
         live.current.onDrop(e, to!, kind);
       }
     };
-    const cancel = () => {
-      last = null;
-      finish();
-    };
+    const cancel = () => finish(true);
     stop.current = cancel;
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

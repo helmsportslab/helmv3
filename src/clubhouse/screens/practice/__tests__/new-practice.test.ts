@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultNewPractice, newPracticeEvent, newPracticeMinutes, newPracticeProblem, nextWeekday, withStart } from '../new-practice';
+import { defaultNewPractice, newPracticeEvent, newPracticeMinutes, newPracticeProblem, nextFreeTime, nextWeekday, withStart } from '../new-practice';
 
 const NY = 'America/New_York';
 
@@ -57,5 +57,32 @@ describe('a new practice from the New plan sheet', () => {
   it('gives Ask CoachHelm the window in minutes', () => {
     expect(newPracticeMinutes({ date: '2026-11-17', start: '15:00', end: '17:30', place: '' })).toBe(150);
     expect(newPracticeMinutes({ date: '2026-11-17', start: '17:00', end: '15:00', place: '' })).toBeNull();
+  });
+});
+
+describe('a practice today, once 3:00 PM has gone', () => {
+  const at = (utc: string) => new Date(`2026-11-12T${utc}:00Z`); // New York is five hours behind.
+  const today = { date: '2026-11-12', start: '15:00', end: '17:00', place: 'Lakeside' };
+
+  it('starts at the next half hour and keeps its length', () => {
+    expect(nextFreeTime(today, at('23:05'), NY)).toEqual({ ...today, start: '18:30', end: '20:30' });
+    expect(nextFreeTime(today, at('23:00'), NY)).toEqual({ ...today, start: '18:30', end: '20:30' });
+  });
+  it('is left alone while its start is still to come, and on any other day', () => {
+    expect(nextFreeTime(today, at('15:00'), NY)).toBe(today);
+    const tomorrow = { ...today, date: '2026-11-13' };
+    expect(nextFreeTime(tomorrow, at('23:05'), NY)).toBe(tomorrow);
+  });
+  it('ends by 11:55 PM late in the evening, and offers no time when none is left', () => {
+    expect(nextFreeTime(today, new Date('2026-11-13T03:10:00Z'), NY)).toEqual({ ...today, start: '22:30', end: '23:55' });
+    expect(nextFreeTime(today, new Date('2026-11-13T04:40:00Z'), NY)).toBe(today);
+  });
+  it('says when the practice would already be over', () => {
+    const when = { now: at('23:05'), zone: NY };
+    expect(newPracticeProblem(today, when)).toBe('That time has passed. Pick a later one.');
+    // One that is on now can still be planned.
+    expect(newPracticeProblem({ ...today, end: '18:30' }, when)).toBeNull();
+    expect(newPracticeProblem({ ...today, date: '2026-11-13' }, when)).toBeNull();
+    expect(newPracticeProblem({ ...today, date: '2026-11-11' }, when)).toBe('That time has passed. Pick a later one.');
   });
 });

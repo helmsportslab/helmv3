@@ -58,9 +58,36 @@ describe('Team stats reads', () => {
     tables.current = base();
     const { result, waves: depth } = await waves.run(loadTeamStats({ teamId: 't1', window: 'last10', filter: filterFor('last10') }));
     // The team's zone (the season's turn, owner decision 9) is read in the first wave, beside the team.
-    expect(depth).toEqual([['golf_team_members', 'golf_team_settings', 'golf_teams'], ['golf_pga_standards', 'golf_rounds'], ['golf_round_stats_cache', 'golf_shots', 'golf_shots', 'golf_shots']]);
+    // So is its list of names that mean one course (RND-C23).
+    expect(depth).toEqual([['golf_course_same_names', 'golf_team_members', 'golf_team_settings', 'golf_teams'], ['golf_pga_standards', 'golf_rounds'], ['golf_round_stats_cache', 'golf_shots', 'golf_shots', 'golf_shots']]);
     expect(result.roundCount).toBe(20);
     expect(result.sgMix).toEqual({ measured: 20, estimated: 0, estimatedCounted: true });
+  });
+
+  it('the ledger’s tournaments and calendar start with the round figures, as soon as the rounds are in: no fourth step', async () => {
+    const waves = readWaves();
+    tables.gate = waves.gate;
+    tables.current = base();
+    const { waves: depth } = await waves.run(loadTeamStats({ teamId: 't1', window: 'last10', filter: filterFor('last10'), ledger: true }));
+    expect(depth).toHaveLength(3);
+    expect(depth[2]).toEqual(expect.arrayContaining(['golf_round_stats_cache', 'golf_shots', 'golf_tournaments', 'golf_events']));
+  });
+
+  it('a course under two spellings: the filter finds both, and every shot read is asked for both (RND-C23)', async () => {
+    // Every second round was typed "Pines GC"; the coach said it is Pines.
+    const typed = rounds.map((r, i) => (i % 2 ? { ...r, course_name: 'Pines GC' } : r));
+    const asked: string[][] = [];
+    tables.current = base({
+      golf_rounds: { data: typed },
+      golf_course_same_names: { data: [{ from_key: 'n-pines%20gc', from_name: 'Pines GC', to_key: 'n-pines', to_name: 'Pines', same_course: true }] },
+      golf_shots: (f) => {
+        if (!isLongest(f)) asked.push(inIds(f) ?? []);
+        return { data: [] };
+      },
+    });
+    const stats = await loadTeamStats({ teamId: 't1', window: 'last10', filter: { ...filterFor('last10'), courses: ['Pines'] } });
+    expect(stats.roundCount).toBe(20);
+    expect(new Set(asked[0])).toEqual(new Set(typed.filter((r) => Number(r.id.split('-r')[1]) < 10).map((r) => r.id)));
   });
 
   it('which rounds were shot-tracked: the first shot of every hole of the window’s rounds, then only the rounds that did not reach the coverage floor', async () => {

@@ -33,6 +33,8 @@ export interface QualifierRoundNumberOk {
    * differ, leave the player with two open attempts at once.
    */
   activeRoundId?: string;
+  /** Every configured round with no completed card, lowest first (`roundNumber` is the first). Absent beside `activeRoundId`. */
+  openRounds?: number[];
 }
 
 export interface QualifierRoundNumberErr {
@@ -163,5 +165,5 @@ export async function resolveQualifierRoundNumber(
     };
   }
 
-  return { success: true, roundNumber: nextRoundNumber };
+  return { success: true, roundNumber: nextRoundNumber, openRounds: unusedConfiguredRounds };
 }

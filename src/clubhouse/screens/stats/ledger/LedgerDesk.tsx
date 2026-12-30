@@ -14,7 +14,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
 /**
  * The Strokes ledger on a desk (SPEC 1): a 12-column grid. Hero (8) beside Where the strokes go (4); the five pillars in a row;
  * the heat table (9) beside the tiles (3); the footnote when something is estimated or a read is partial. What the page keeps
- * under it (Team putting, then Season bests: OPEN-DECISIONS 5) is the page's `extra`, drawn after this. Under 1180 wide the rows stack (stats-ledger.css).
+ * under it (Team putting, then Season bests: OPEN-DECISIONS 5) is the page's `extra`, drawn after this. How many cards sit in a row follows the page's own width (stats-ledger.css).
  */
 export function LedgerDesk({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
   const notes = footnotes(data);

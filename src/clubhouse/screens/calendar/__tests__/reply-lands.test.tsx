@@ -97,7 +97,7 @@ describe('CAL-12 with the owner’s accept: a confirmed accept lands on its row'
     expect(document.querySelector('li[data-ch-saved]')).toBeNull();
   });
 
-  it('the re-read that confirms the accept: Accept crossfades to Accepted and the row takes the wash for 520 ms', () => {
+  it('the re-read that confirms the accept: Accept crossfades to Accepted and the row takes the wash for 525 ms', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const view = render(tree([ev('a'), ev('b', { start: 15 })]));
     expect(row('a').querySelector('.ch-badge--warning')!.textContent).toBe('Accept');
@@ -108,7 +108,7 @@ describe('CAL-12 with the owner’s accept: a confirmed accept lands on its row'
     expect(mine.querySelector('.ch-calm-ev__mine-in')!.textContent).toBe('Accepted');
     expect(row('a').hasAttribute('data-ch-saved')).toBe(true);
     expect(row('b').hasAttribute('data-ch-saved')).toBe(false);
-    act(() => void vi.advanceTimersByTime(520));
+    act(() => void vi.advanceTimersByTime(525));
     expect(row('a').hasAttribute('data-ch-saved')).toBe(false);
     expect(row('a').querySelector('.is-landing')).toBeNull();
     expect(row('a').querySelector('.ch-calm-ev__mine')!.textContent).toBe('Accepted');

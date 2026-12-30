@@ -59,14 +59,3 @@ export function roundSaid(r: Pick<ChLatestRound, 'playerName' | 'score' | 'toPar
   const parts = [name ? r.playerName : null, String(r.score), toParWords(r.toPar), r.course ?? null, day].filter((p): p is string => !!p);
   return `${parts.join(', ')}. Round ${at + 1} of ${count}.`;
 }
-
-/**
- * HOME-8: how many more of the team's rounds were posted this week than the card pages through. `roundsThisWeek` is This
- * week's own count (HOME-P-14); the card's rounds dated inside the week are taken off it. Zero or less, or no count: null.
- */
-export function moreThisWeek(roundsThisWeek: number | null | undefined, shown: ReadonlyArray<Pick<ChLatestRound, 'date'>>, week: { from: string; to: string } | null): number | null {
-  if (roundsThisWeek == null || !week) return null;
-  const inWeek = shown.filter((r) => !!r.date && r.date.slice(0, 10) >= week.from && r.date.slice(0, 10) <= week.to).length;
-  const more = roundsThisWeek - inWeek;
-  return more > 0 ? more : null;
-}

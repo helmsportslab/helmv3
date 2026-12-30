@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { updateTag } from '@/lib/cache/safe-update-tag';
@@ -11,6 +12,7 @@ import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing, practiceErrorOf } from '@/lib/golf/practice-errors';
 import { practiceTeamZone } from '@/lib/golf/practice-publish-core';
 import { publishAtInstant } from '@/lib/golf/practice-schedule-time';
+import { livePlanTime, tellPlanTimeMoved } from '@/lib/golf/practice-time-notice';
 import type { PracticeResult } from './practice-plans';
 
 /*
@@ -133,11 +135,17 @@ async function movePracticeStartImpl(input: { planId: string; by: number; from: 
 
 const FAILED_TIME = 'Couldn’t save the plan’s time. Nothing changed.';
 
+/** A notice that could not be prepared or sent never undoes the new time. */
+function timeNoticeFailed(err: unknown): null {
+  void logServerError(`setPracticePlanTime notice failed: ${describeError(err)}`, { action: 'golf.setPracticePlanTime.notify', featureArea: 'practice' }, 'warning');
+  return null;
+}
+
 /**
  * O-2 (owner, 17 Dec 2026): "Move the calendar event too" Off. The plan takes its own time and the calendar event stays where it
  * is; players see the plan's time on the plan and the event's on their calendar. The day and times arrive as the team's wall clock
  * and are read in the team's zone here. A null start clears the plan's time, so it follows its event again (the switch On does
- * this after it moves the event). golf_practice_plan_set_time is the check that counts; it does not bump the plan's version.
+ * this after it moves the event). Players who have the plan are told its new time once. golf_practice_plan_set_time is the check that counts; it does not bump the plan's version.
  */
 async function setPracticePlanTimeImpl(input: { planId: string; date: string; start: string; end: string | null } | { planId: string; clear: true }): Promise<PracticeResult<{ start: string | null; end: string | null }>> {
   const sb = await createClient();
@@ -145,19 +153,26 @@ async function setPracticePlanTimeImpl(input: { planId: string; date: string; st
   if (!plan.ok) return { ...plan.result, code: 'CH-17021' };
   let start: Date | null = null;
   let end: Date | null = null;
+  let zone = '';
   if (!('clear' in input)) {
-    const zone = await practiceTeamZone(sb, plan.teamId);
+    zone = await practiceTeamZone(sb, plan.teamId);
     start = publishAtInstant(input.date, input.start, zone);
     end = input.end ? publishAtInstant(input.date, input.end, zone) : null;
     if (!start || (input.end && !end)) return { success: false, error: 'Pick a day and a start time.', code: 'CH-17021' };
     if (end && end.getTime() <= start.getTime()) return { success: false, error: 'End the plan after it starts.', code: 'CH-17021' };
   }
+  // Read before the write: the time players see now, on a plan they have. Clearing follows a calendar move, which tells them itself.
+  const was = start ? await livePlanTime(sb, input.planId).catch(timeNoticeFailed) : null;
   const { error } = await practiceRpc(sb, 'golf_practice_plan_set_time', { p_plan_id: input.planId, p_starts_at: start?.toISOString() ?? null, p_ends_at: end?.toISOString() ?? null });
   if (error) {
     const m = practiceErrorOf(error.message);
     if (!m.token) void logServerError(`setPracticePlanTime failed: ${describeError(error)}`, { action: 'golf.setPracticePlanTime', featureArea: 'practice' }, 'warning');
     const words = m.token === 'practice_plan_event_cancelled' ? 'This practice was cancelled, so its time can’t change.' : m.token ? m.message : FAILED_TIME;
     return { success: false, error: words, code: 'CH-17021', unavailable: isPracticeMissing(error.code) };
+  }
+  if (was && start) {
+    const now = { start: start.toISOString(), end: end?.toISOString() ?? null };
+    after(() => tellPlanTimeMoved(sb, was, now, zone).catch(timeNoticeFailed));
   }
   revalidatePath(`/golf/dashboard/practice/plan/${input.planId}`);
   revalidatePath('/golf/dashboard/practice');

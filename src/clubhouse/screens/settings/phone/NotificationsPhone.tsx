@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
+import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
-import { channelsFor, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
-import { useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
+import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
+import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
-import { DELIVERY_GROUPS } from '../Notifications';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
-import { ListSheet } from './sheets';
+import { ActionSheet, ListSheet } from './sheets';
 import { ActionRow, Group, InfoRow, NavRow, SwitchRow } from './ui';
 
 /**
@@ -26,7 +26,7 @@ export function NotificationsPhone({ data, writes, device }: { data: ChSettingsD
   return (
     <>
       <p className="ch-setm-lead">
-        Which updates reach you, and how. Changes save as you make them.{data.emailPaused && <> <EmailPaused /></>}
+        Which updates reach you, and how. Changes save as you make them.{data.role === 'coach' && !data.delivery.error && ` ${BELL_ONLY_FOR_COACH}`}{data.emailPaused && <> <EmailPaused /></>}
       </p>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
       {data.delivery.error ? (
@@ -69,15 +69,23 @@ function DeliveryPhone({
   const togglePush = usePushToggle(push);
   const test = useTestPush(push);
   const [kind, setKind] = useState<string | null>(null);
-  const open = DELIVERY_GROUPS.find((g) => g.id === kind);
+  const groups = noticeRowsFor(data.role);
+  const open = groups.find((g) => g.id === kind);
   const denied = push.status === 'denied';
   const native = device.nativePush;
   // Push is off on this device: the app's own push in the iOS app, the browser's elsewhere.
-  const offHere = native ? native.status !== 'granted' : push.status !== 'unsupported' && push.status !== 'subscribed';
+  const offHere = native ? nativePushOff(native) : push.status !== 'unsupported' && push.status !== 'subscribed';
+  // Push goes to the phones signed in to the app: with none on the account, that comes before anything about this device.
+  const pushNote =
+    data.phoneSetUp === false && native?.status !== 'granted'
+      ? 'No phone set up yet. Push starts once you sign in to the app on your phone and allow notifications.'
+      : offHere
+        ? 'Push is off on this device; push choices still apply to your other devices.'
+        : null;
   const silenced = (exempt: boolean) => quiet && !exempt;
-  const summary = (g: (typeof DELIVERY_GROUPS)[number]) => {
+  const summary = (g: (typeof groups)[number]) => {
     if (silenced(g.quietExempt)) return 'Paused';
-    const on = [p[g.emailKey] && 'Email', g.pushKey && p[g.pushKey] && 'Push'].filter((l): l is string => !!l);
+    const on = [g.emailKey && p[g.emailKey] && 'Email', g.pushKey && p[g.pushKey] && 'Push'].filter((l): l is string => !!l);
     return onList(on);
   };
 
@@ -95,7 +103,7 @@ function DeliveryPhone({
       )}
 
       {native ? (
-        <NativePushGroup push={native} />
+        <NativePushGroup push={native} test={push.test ? test : null} />
       ) : push.status !== 'unsupported' && (
         <Group title="This device">
           <SwitchRow
@@ -111,8 +119,8 @@ function DeliveryPhone({
         </Group>
       )}
 
-      <Group title="Email and push" note={offHere ? 'Push is off on this device; push choices still apply to your other devices.' : undefined}>
-        {DELIVERY_GROUPS.map((g) => (
+      <Group title="Email and push" note={pushNote}>
+        {groups.map((g) => (
           <NavRow data-ctl="CTL-P008-065" key={g.id} label={g.label} value={summary(g)} onClick={() => setKind(g.id)} />
         ))}
       </Group>
@@ -144,7 +152,8 @@ function DeliveryPhone({
             ? [
                 silenced(open.quietExempt) ? 'Paused by quiet mode. Turn it off to change these.' : open.quietExempt ? `${open.label} always reach you, even in quiet mode.` : null,
                 open.pushKey ? null : 'This one is email only.',
-                emailPaused ? 'Email is paused for everyone right now.' : null,
+                open.emailKey ? null : 'This one is push only.',
+                emailPaused && open.emailKey ? 'Email is paused for everyone right now.' : null,
                 'Each switch saves as you flip it.',
               ]
                 .filter(Boolean)
@@ -154,13 +163,15 @@ function DeliveryPhone({
       >
         {open && (
           <div className="ch-setm-card">
-            <SwitchRow
-              label="Email"
-              checked={!!p[open.emailKey]}
-              disabled={silenced(open.quietExempt) || emailPaused}
-              busy={pending.has(open.emailKey)}
-              onChange={flip(open.emailKey, `${open.label.toLowerCase()} email`)}
-            />
+            {open.emailKey && (
+              <SwitchRow
+                label="Email"
+                checked={!!p[open.emailKey]}
+                disabled={silenced(open.quietExempt) || emailPaused}
+                busy={pending.has(open.emailKey)}
+                onChange={flip(open.emailKey, `${open.label.toLowerCase()} email`)}
+              />
+            )}
             {open.pushKey && (
               <SwitchRow
                 label="Push"
@@ -179,19 +190,18 @@ function DeliveryPhone({
 
 /**
  * This device in the iOS app (CH-8902, CH-8903; docs/clubhouse/phone/push-opt-in.md): before iOS has asked, a switch
- * that shows its prompt; after, what iOS says, which only its Settings app changes, and the way there. No "Send a
- * test": the test route sends web push only.
+ * that shows its prompt; after, what iOS says, which only its Settings app changes, and the way there. "On" waits for
+ * the phone to reach the server: allowed and not connected is "Not connected", with Try again.
  */
-function NativePushGroup({ push }: { push: ChNativePush }) {
+function NativePushGroup({ push, test }: { push: ChNativePush; test: ReturnType<typeof useTestPush> | null }) {
   if (push.status === 'granted' || push.status === 'denied') {
-    const on = push.status === 'granted';
+    const words = nativePushWords(push);
+    const connected = push.status === 'granted' && push.connection === 'connected';
     return (
       <Group title="This device" code="CH-8903">
-        <InfoRow
-          label="Push on this device"
-          value={on ? 'On' : 'Off'}
-          help={on ? 'Turn it off in iOS Settings.' : 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.'}
-        />
+        <InfoRow label="Push on this device" value={words.value} help={words.help} />
+        {push.status === 'granted' && push.connection === 'failed' && <ActionRow data-ctl="CTL-P008-128" label="Try again" onClick={() => void push.retry()} />}
+        {connected && test && <ActionRow data-ctl="CTL-P008-129" label={test.busy ? 'Sending a test…' : 'Send a test'} disabled={test.busy} onClick={() => void test.run()} />}
         {push.openSettings && <ActionRow data-ctl="CTL-P008-066" label="Open iOS Settings" onClick={push.openSettings} />}
       </Group>
     );
@@ -217,7 +227,7 @@ const CHANNELS: Array<{ key: keyof ChannelPref; label: string }> = [
 
 /** What a kind of update covers, under its name in the sheet. */
 const KIND_HINT: Record<string, string> = {
-  'Rounds and reviews': 'A round review ready, or your team standing changed',
+  'Rounds and reviews': 'A round review your coach made, or your team standing changed',
   Goals: 'A goal assigned, reached, missed or suggested',
   Insights: 'A new insight, a pattern across rounds, or a comment from your coach',
 };
@@ -231,6 +241,7 @@ function channelState(prefs: PrefsByCategory, cats: NotificationCategory[], ch: 
 function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: PrefsByCategory; quiet: boolean }; writes: ChSettingsWrites; emailPaused: boolean }) {
   const r = useRouting(initial, writes);
   const [kind, setKind] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
   const open = ROUTING_GROUPS.find((g) => g.label === kind);
   // Quiet mode silences a kind unless one of its categories is exempt (round reviews, goals your coach assigns).
   const exempt = (cats: NotificationCategory[]) => cats.filter((c) => ROUTING_QUIET_EXEMPT.has(c));
@@ -254,6 +265,28 @@ function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: Pref
         ))}
         <SwitchRow label="Quiet mode for CoachHelm" checked={r.quiet} busy={r.pending.has('quiet')} onChange={r.flipQuiet} />
       </Group>
+      {/* The desktop card's three, over every kind at once (settings-61). */}
+      <Group title="All CoachHelm updates">
+        <ActionRow data-ctl="CTL-P008-118" label="Mute push" disabled={r.bulkBusy || r.groupBusy} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'push'), 'Couldn’t mute push')} />
+        <ActionRow data-ctl="CTL-P008-119" label="Mute email" disabled={r.bulkBusy || r.groupBusy || emailPaused} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'email'), 'Couldn’t mute email')} />
+        <ActionRow data-ctl="CTL-P008-120" label="Reset" disabled={r.bulkBusy || r.groupBusy} onClick={() => setResetting(true)} />
+      </Group>
+      <ActionSheet
+        open={resetting}
+        onClose={() => setResetting(false)}
+        code="CH-8504"
+        title={RESET_UPDATES.title}
+        message={RESET_UPDATES.body}
+        actions={[
+          {
+            label: RESET_UPDATES.action,
+            onClick: () => {
+              setResetting(false);
+              void r.bulk(resetPrefs(r.all), 'Couldn’t reset your updates');
+            },
+          },
+        ]}
+      />
 
       <ListSheet
         open={!!open}

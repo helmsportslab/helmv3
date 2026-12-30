@@ -186,7 +186,7 @@ export const QUERY_TABLE_NOTES: Record<TeamQueryTable, string> = {
   golf_focus_area_practice_sessions: 'one row per practice logged toward a focus area.',
   golf_focus_area_criteria: 'one row per criterion of a focus area, met or not.',
   golf_qualifiers: 'one row per qualifier.',
-  golf_qualifier_entries: 'one row per player entered; its stored position and totals can lag the board.',
+  golf_qualifier_entries: 'one row per player entered. No place here (get_qualifiers has it); totals can lag the board.',
   golf_qualifier_selections: 'one row per player selected, once the coach has confirmed the squad.',
   golf_events: 'one row per calendar event; times are stored in UTC, so give them in the team\'s timezone.',
   golf_event_attendance: 'one row per player and event: the reply and the check-in.',
@@ -240,7 +240,7 @@ export const NOT_RECORDED: readonly string[] = [
 export const NOT_READABLE: readonly string[] = [
   'Messages and announcements (you can open a draft; you cannot read a thread).',
   'The contents of documents.',
-  'Recruits and recruiting notes (you can add a recruit; you cannot read the list).',
+  'A recruit’s name, email or phone (the list gives labels).',
   'A player\'s contact details, grades, class timetable, handicap and coach\'s private availability notes.',
 ];
 

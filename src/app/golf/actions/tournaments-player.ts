@@ -11,7 +11,7 @@ import { describeError } from '@/lib/utils/describe-error';
 import { isUuid } from '@/lib/utils/uuid';
 import { getActivePlayerTeamMembership } from '@/lib/golf/dashboard-request-cache';
 import { TOUR_REFUSAL_COPY, tourRefusalOf, type TourRefusalCode } from '@/lib/golf/tournament-refusals';
-import { tourTable } from '@/lib/golf/tournaments-tables';
+import { TOUR_REFLECTION_MAX, tourTable } from '@/lib/golf/tournaments-tables';
 import type { ActionResult } from './golf-action-shared';
 
 /**
@@ -22,7 +22,7 @@ import type { ActionResult } from './golf-action-shared';
  * to anyone. Reveal, notes and the rest of the player's moments are held file 4 (100300).
  */
 
-const body = z.string().trim().min(1).max(4000);
+const body = z.string().trim().min(1).max(TOUR_REFLECTION_MAX);
 
 function refuse<T>(code: TourRefusalCode): ActionResult<T> {
   return { success: false, error: TOUR_REFUSAL_COPY[code], code };

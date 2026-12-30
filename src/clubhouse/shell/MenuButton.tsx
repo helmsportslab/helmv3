@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
 import { HelmGlyph } from '../ui/HelmGlyph';
 
@@ -10,9 +11,16 @@ import { HelmGlyph } from '../ui/HelmGlyph';
  */
 export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
   const menu = useSectionMenu();
+  const waiting = menu.model?.waiting ?? false;
+  // The dot pops in only when something new arrives while the person is here. One that was already waiting as the page
+  // opened is simply there: nothing moves as a screen opens (DESIGN_RULES motion, no first-paint entrances).
+  const known = menu.model != null;
+  const [clear, setClear] = useState(false);
+  useEffect(() => {
+    if (known && !waiting) setClear(true);
+  }, [known, waiting]);
   if (!menu.enabled) return null;
   const { open } = menu;
-  const waiting = menu.model?.waiting ?? false;
   return (
     <button data-ctl={ctl}
       type="button"
@@ -32,7 +40,7 @@ export function MenuButton({ 'data-ctl': ctl }: { 'data-ctl'?: string }) {
           <i />
           <i />
         </span>
-        {waiting && !open && <span className="ch-menubtn__dot" aria-hidden="true" data-arrived="true" />}
+        {waiting && !open && <span className="ch-menubtn__dot" aria-hidden="true" data-arrived={clear || undefined} />}
       </span>
       <span className="ch-menubtn__slice ch-topbar__glyph" aria-hidden="true">
         <HelmGlyph size={26} />

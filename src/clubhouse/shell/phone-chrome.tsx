@@ -1,11 +1,11 @@
 'use client';
 
 import { m } from 'motion/react';
-import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Ellipsis, Share, type LucideIcon } from 'lucide-react';
 import { CH_EASE_IOS, CH_EASE_IOS_CSS, CH_POP_BACK_MS, CH_PUSH_MS } from '../lib/motion';
+import { useBackTo } from '../lib/back-to';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { poppedByUA } from '../lib/ua-pop';
 import { Icon } from '../ui/Icon';
@@ -195,8 +195,7 @@ export function underlayParts(): HTMLElement[] {
   const parts: HTMLElement[] = [];
   const walk = (el: Element) => {
     for (const child of Array.from(el.children)) {
-      // The offline banner's anchor (OfflineBanner.tsx) is zero height: with no banner in it there is nothing to draw back.
-      if (!(child instanceof HTMLElement) || screens.includes(child) || child.matches('dialog, [popover], .ch-offline-anchor:empty')) continue;
+      if (!(child instanceof HTMLElement) || screens.includes(child) || child.matches('dialog, [popover]')) continue;
       if (screens.some((s) => child.contains(s)) || getComputedStyle(child).display === 'contents') walk(child);
       else parts.push(child);
     }
@@ -385,11 +384,8 @@ export function PhoneTop(props: ChPhoneBarParts) {
  * a pushed page still uses it.
  */
 export function useBackFromMore(): () => void {
-  const router = useRouter();
-  return useCallback(() => {
-    if (typeof window !== 'undefined' && window.history.length > 1) router.back();
-    else router.push('/golf/dashboard');
-  }, [router]);
+  // Only to a page of ours: a page opened from a mail or a search has history too, and its Back left the app (qualifiers-25).
+  return useBackTo('/golf/dashboard', { any: true });
 }
 
 /**
@@ -415,14 +411,14 @@ export function standInAction(top: ChPhonePushedTop, role: 'coach' | 'player' | 
  * it; a form's is its plain Cancel, which has nothing to lose yet.
  */
 export function PushedTopStandIn({ top }: { top: ChPhonePushedTop }) {
-  const router = useRouter();
   const backFromMore = useBackFromMore();
+  const backToParent = useBackTo(top.parent ?? '/golf/dashboard');
   const role = useClubhouseRole();
   const { parent } = top;
   const action = standInAction(top, role);
   return (
     <PhoneBarParts
-      back={{ label: top.back, chevron: !top.form, onBack: parent ? () => router.push(parent) : backFromMore }}
+      back={{ label: top.back, chevron: !top.form, onBack: parent ? backToParent : backFromMore }}
       title={top.quiet ? <span className="ch-sr-only">{top.title}</span> : top.title}
       heading={false}
       action={

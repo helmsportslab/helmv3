@@ -169,11 +169,11 @@ flush beneath it, set off by rules, never a card inside a card. The player chips
 and the view chips are drawn with a hairline (the chosen one green), not as
 lifted plates. A view that is empty as a whole (Standing's and the Deep dive's
 first run) is the page's empty state, centred on the parchment like the Board's;
-an empty part of a view stays a line. Ask sits on the same parchment; its bar's
-title is ivory on the green, its suggestions are hairline chips, and a failed
-answer is a flush notice (the danger rule, the message in the danger ink, no
-fill). While CoachHelm works, the shimmering current step is the status: the
-wheel stays still and no clock ticks; the finished line says the time once.
+an empty part of a view stays a line. Ask has its own look since 2026-12-23
+(Daylight, RD-010; `changes/2026-12-23-ask-daylight.md`): a centered first screen
+of mark, greeting and one line over the bar, the questions on tapping the box,
+and, while it works, one status line: a green dot that pings and the current step's words with a darker ink passing
+across them (no step list until the turn is over).
 Streamed text settles in, each new paragraph or list fading in on the base beat
 while the answer streams, and a finished or reloaded answer draws still
 (visual pass, 2026-10-28). Kept as material: the view switch, the chips, the
@@ -297,7 +297,7 @@ screen. A read opens with **the Read**, four lines under its title
   or a real `sg_baseline` or `peer_delta` estimate (nothing for a zero or a
   rough estimate, never "0.0 strokes"), and the confidence word.
 - **Why**: a cause seen in the shots, marked "Measured in your shots", with the
-  drivers' counts; otherwise "Not traced yet: the record does not say why."
+  drivers' counts; otherwise "The rounds don’t show why yet."
   A player never sees an inferred cause (owner default for supercharge open
   question 3, "hide"): no cause sentence and no "Likely, not measured" marker,
   here or in "Why CoachHelm thinks so". A coach's rendering keeps "Likely, not

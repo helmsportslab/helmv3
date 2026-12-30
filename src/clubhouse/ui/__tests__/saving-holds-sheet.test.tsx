@@ -126,12 +126,22 @@ it('a sheet that answers for its own save is still asked to close, so it can say
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
+/**
+ * The one surface that keeps its own lifetime, by the owner's decision (Nick, 23 Dec 2026: "Yes, merge Team Hub", answering whether
+ * to exempt it): Team Hub's workspace panel. Its RD-003 package specifies a motion no sheet has (a clip-path grow from the tile that
+ * opened it over 520 ms, a 312 ms shrink back, a 180 ms crossfade under Reduce Motion), and useDialogLifetime plays its own sheet
+ * entrance and exit and takes its own scroll lock, so the two would fight over showModal, the exit and the lock. HubWorkspace keeps
+ * what the lifetime guarantees: it is modal (showModal), Esc and the scrim close it, the scroll lock is held, and focus goes to
+ * its title on open and back to the tile on close (screens/hub/board/__tests__). Nothing else may join this list.
+ */
+const OWN_LIFETIME = new Set(['screens/hub/board/HubWorkspace.tsx']);
+
 it('no sheet opts out: every <dialog> in Clubhouse opens through the shared lifetime', () => {
   const root = join(process.cwd(), 'src/clubhouse');
   const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.includes('__tests__'));
   const outside = files.filter((f) => {
     const src = readFileSync(join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
-    return /<dialog[\s>]/.test(src) && !/\buseDialogLifetime\(/.test(src);
+    return /<dialog[\s>]/.test(src) && !/\buseDialogLifetime\(/.test(src) && !OWN_LIFETIME.has(f.split('\\').join('/'));
   });
   expect(outside.map((f) => relative('.', f))).toEqual([]);
 });

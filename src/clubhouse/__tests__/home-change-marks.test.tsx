@@ -213,6 +213,7 @@ describe('Home · Since you last looked, with schedule changes', () => {
     cleanup();
     try {
       localStorage.clear();
+      sessionStorage.clear();
     } catch {
       // jsdom always has storage; nothing to clear without it.
     }
@@ -226,7 +227,12 @@ describe('Home · Since you last looked, with schedule changes', () => {
     expect(items).toHaveLength(2);
     expect(JSON.parse(localStorage.getItem('ch.home.seen.v1')!).changes).toEqual(all.slice(0, 2).map((c) => c.changeId));
     cleanup();
+    // The same visit, opened again (a reload, or a tab away and back): still there.
+    show(all.slice(0, 2));
+    expect(within(screen.getByRole('region', { name: 'Since you last looked' })).getAllByRole('link')).toHaveLength(2);
+    cleanup();
     // Shown once, so the next visit lists nothing.
+    sessionStorage.clear();
     show(all.slice(0, 2));
     expect(screen.queryByRole('region', { name: 'Since you last looked' })).toBeNull();
   });

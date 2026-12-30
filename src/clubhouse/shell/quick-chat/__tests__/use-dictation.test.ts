@@ -3,9 +3,14 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useDictation } from '../useDictation';
 
+const app = vi.hoisted(() => ({ native: false }));
+vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => app.native }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  app.native = false;
+  delete (document as unknown as { featurePolicy?: unknown }).featurePolicy;
 });
 
 describe('the composer’s mic', () => {
@@ -44,5 +49,41 @@ describe('the composer’s mic', () => {
     });
     expect(words).toHaveBeenCalledWith('add a practice');
     expect(result.current.on).toBe(false);
+  });
+
+  it('in the iPhone app it isn’t offered, though the web view has the speech API: it lacks the permission', () => {
+    vi.stubGlobal('webkitSpeechRecognition', class {});
+    app.native = true;
+    const { result } = renderHook(() => useDictation(vi.fn()));
+    expect(result.current.available).toBe(false);
+  });
+
+  it('on a page this site keeps the microphone from it isn’t offered', () => {
+    vi.stubGlobal('webkitSpeechRecognition', class {});
+    Object.assign(document, { featurePolicy: { allowsFeature: (f: string) => f !== 'microphone' } });
+    const { result } = renderHook(() => useDictation(vi.fn()));
+    expect(result.current.available).toBe(false);
+  });
+
+  it('says why when it stops by itself, says nothing about silence, and starts clean', () => {
+    let made: { onerror: ((e: { error?: string }) => void) | null } | null = null;
+    class Fake {
+      onerror = null;
+      start = vi.fn();
+      stop = vi.fn();
+      constructor() {
+        made = this as never;
+      }
+    }
+    vi.stubGlobal('webkitSpeechRecognition', Fake);
+    const { result } = renderHook(() => useDictation(vi.fn()));
+    act(() => result.current.toggle());
+    act(() => made!.onerror!({ error: 'not-allowed' }));
+    expect(result.current.on).toBe(false);
+    expect(result.current.failed).toMatch(/needs the microphone/);
+    act(() => result.current.toggle());
+    expect(result.current.failed).toBeNull();
+    act(() => made!.onerror!({ error: 'no-speech' }));
+    expect(result.current.failed).toBeNull();
   });
 });

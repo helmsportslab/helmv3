@@ -83,6 +83,7 @@ and SG sort are local state and have no action record.
 | Path | Purpose | States |
 | --- | --- | --- |
 | `screens/stats/StatsTeam.tsx` | The server-rendered page: header, notices, the empty card, figures, putting, season bests | 40101, 40401, 40402, 40407, 40602 to 40604, 40605, 40608, 40609 |
+| `screens/stats/SeasonBests.tsx` | Season bests: a section of the computer page, and part of Team scoring on the phone | 40407, 40417, 40609 |
 | `screens/stats/StatsTeamIslands.tsx` | The client islands: `StatsTeamFrame` (window and filter changes: the offline refusal, the slow notice, the new address), `TeamHeadActions`, `ShowSeason`, `TeamFilter`, `TeamFilterEmpty`, `RetryNotice`, `TeamCharts` (trend, leg cards, grid) | 40301, 40403 to 40405, 40408, 40601, 40606, 40607, 40701, 40702, 41601, 41602 |
 | `screens/stats/StatsTeamPhoneShs.tsx` | The phone view (Stats v2, `clubhouse_stats_redesign_v1` removed 2026-11-11) | 41901 |
 | `screens/stats/StatsTeamPhone.tsx` | The phone parts `StatsTeamPhoneShs` reuses (`Players`, `Putting`, the figure and trend readings) and `ScoreLine` (also used by the player's phone profile) | 41901, 41805 |
@@ -110,6 +111,7 @@ render.
 
 | Name | Path | Existing/New/Held | Purpose |
 | --- | --- | --- | --- |
+| loadCalendarTournaments | `src/clubhouse/data/calendar-tournaments.ts` | New 2026-12-23 | tournaments that are only on the calendar, for Up next and the event marks |
 | loadTeamStats, loadPutts, seasonBests | `src/clubhouse/data/stats-team.ts` | Existing | the team's figures, trend, grid, putting and bests |
 | loadSeasonRounds, summarizePlayer | `src/clubhouse/data/season.ts` | Existing (shared with Home and Roster) | the season's countable rounds |
 | roundsInWindow, previousWindow, loadRoundCache, loadTourBenchmarks, parseWindow | `src/clubhouse/data/stats-common.ts` | Existing (shared with the profile) | windows, per-round figures, Tour benchmarks |

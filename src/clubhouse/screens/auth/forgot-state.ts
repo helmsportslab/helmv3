@@ -8,6 +8,9 @@ export const RESET_EMPTY_MESSAGE = 'Enter your email address.';
 export const RESET_INVALID_MESSAGE = 'Enter a valid email address.';
 export const RESET_UNEXPECTED_MESSAGE = AUTH_FAILURE_COPY.reset;
 
+/** Seconds before a link can be asked for again: long enough for a slow inbox, and the same for every address. */
+export const RESET_RESEND_SECONDS = 60;
+
 // Pragmatic format check, not a full RFC 5322 validator (today's).
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

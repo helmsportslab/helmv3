@@ -25,9 +25,10 @@ import { MessageHits } from '../message-hits';
 
 /**
  * The phone inbox (MSG-102 to MSG-115): search and New, the filter well, the Pinned card of faces and the Recent card.
- * No large title and no context line; the shell's green bar above it is unchanged. The Pinned card is drawn under every
- * filter and its people are not listed again in Recent (MSG-107), except while a search is asking, so a search always
- * returns the conversation it found.
+ * No large title and no context line; the shell's green bar above it is unchanged. Under All, pinned people are in the
+ * Pinned card and not again in Recent (MSG-107). Unread and Groups are answers to a question, so they list every
+ * conversation that fits, pinned ones too, and the Pinned card steps aside (MSG-C12: a pinned unread chat read as "nothing
+ * unread"). A search always returns the conversation it found.
  */
 export function PhoneInboxV2({ api, onNew, onTeam }: { api: ChMessagesApi; onNew: () => void; onTeam: () => void }) {
   const [filter, setFilter] = useState<ChConvFilter>(api.designFilter ?? "all");
@@ -46,7 +47,7 @@ export function PhoneInboxV2({ api, onNew, onTeam }: { api: ChMessagesApi; onNew
   const busy = useBusy(loading);
   const reveal = useBusyReveal<HTMLDivElement>(busy);
   const shown = busy === "skeleton" ? "skeleton" : loading ? "idle" : "ready";
-  const pinned = api.pins ? pinnedThreads(api.convs, api.pins.ids) : [];
+  const pinned = api.pins && filter === "all" ? pinnedThreads(api.convs, api.pins.ids) : [];
   const firstRun = isMessagesFirstRun(api);
   const searching = q.trim().length > 0;
   const pinIds = new Set(pinned.map((c) => c.id));
@@ -96,7 +97,7 @@ export function PhoneInboxV2({ api, onNew, onTeam }: { api: ChMessagesApi; onNew
             {recent.length > 0 && (
               <PresenceRow as="section" key="recent" className="ch-msv-card" aria-label={recentTitle}>
                 <h2 className="ch-msv-card__h">
-                  {recentTitle} <small className="ch-num">{recent.length}</small>
+                  {recentTitle}
                 </h2>
                 <ListPresence cut={changedScope}>
                   {recent.map((c) => (

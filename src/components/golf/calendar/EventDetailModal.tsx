@@ -1567,10 +1567,10 @@ function SeriesScopeDialog({ action, onCancel, onConfirm }: SeriesScopeDialogPro
     },
     {
       value: 'all',
-      label: 'All events in the series',
+      label: 'All upcoming events',
       sub: action === 'edit'
-        ? 'Every occurrence picks up the change.'
-        : 'Permanently removes the whole series, including past occurrences.',
+        ? 'Every occurrence still to come picks up the change. Past ones are left alone.'
+        : 'Permanently removes every occurrence still to come. Past ones are left alone.',
     },
   ];
 

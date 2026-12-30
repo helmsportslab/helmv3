@@ -29,6 +29,20 @@ export const EXEMPTION_REASON_MAX = 280;
 /** The reasoning an exemption's coach's pick is written with, so the squad says why. */
 export const exemptPickReason = (reason: string) => `Exempt: ${reason.trim()}`;
 
+/**
+ * Who takes a coach's pick when selection closes: the exempt players in the field without one, in the order they were
+ * exempted, up to the picks left. `over` are those the picks don't reach. The close writes this and the screen shows it
+ * before the coach confirms, so both say the same.
+ */
+export function exemptAtClose(
+  exemptions: readonly QualifierExemption[],
+  on: { entered: ReadonlySet<string>; picked: ReadonlySet<string>; slots: number },
+): { placed: QualifierExemption[]; over: QualifierExemption[] } {
+  const due = exemptions.filter((e) => on.entered.has(e.playerId) && !on.picked.has(e.playerId));
+  const room = Math.max(0, on.slots - on.picked.size);
+  return { placed: due.slice(0, room), over: due.slice(room) };
+}
+
 /** One qualifier's exemptions, through RLS (a player reads none). Never throws. */
 export async function readQualifierExemptions(sb: SupabaseClient<Database>, qualifierId: string): Promise<QualifierExemptionsRead> {
   try {

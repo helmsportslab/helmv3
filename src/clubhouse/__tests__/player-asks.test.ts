@@ -103,7 +103,27 @@ describe('From your coach: what the coach is waiting on', () => {
         { kind: 'task', id: 't-overdue', title: 'Task', due: '2026-10-01' },
         { kind: 'task', id: 't-soon', title: 'Task', due: '2026-10-17' },
       ],
+      // HOME: the ask Home names is the overdue task, not the first row of the list.
+      first: { kind: 'task', id: 't-overdue', title: 'Task', due: '2026-10-01' },
     });
+  });
+
+  it('an all-day event is still owed in the evening of its own day, until midnight in the team’s zone', async () => {
+    const start_time = '2026-10-14T00:00:00Z';
+    tables.current = {
+      ...tables.current,
+      // The function lists what starts at or after p_since, as the database does.
+      'rpc:get_player_hub_events': (calls: ReadonlyArray<readonly [string, readonly unknown[]]>) => {
+        const { p_since } = calls[0]![1][0] as { p_since: string };
+        return { data: [{ ...hubEvent('allday', 'pending'), start_time }].filter((e) => Date.parse(e.start_time) >= Date.parse(p_since)) };
+      },
+      golf_events: { data: [rule('allday', { all_day: true, start_time })] },
+    } as typeof tables.current;
+    const at = async (iso: string, tz: string) => (await loadPlayerAsks(await createClient(), { teamId: 't1', playerId: 'p1', now: new Date(iso), today: '2026-10-14', tz }))!.rsvps;
+    expect(await at('2026-10-15T00:30:00Z', 'America/New_York')).toBe(1);
+    expect(await at('2026-10-15T04:00:00Z', 'America/New_York')).toBe(0);
+    expect(await at('2026-10-15T09:59:00Z', 'Pacific/Honolulu')).toBe(1);
+    expect(await at('2026-10-15T10:00:00Z', 'Pacific/Honolulu')).toBe(0);
   });
 
   it('any read failing hides the row (null) and is logged, never an undercount', async () => {
@@ -126,7 +146,8 @@ describe('From your coach: what the coach is waiting on', () => {
 
   it('no posts yet counts zero to acknowledge, not a failure', async () => {
     tables.current = { ...tables.current, golf_announcements: { data: [] } };
-    const { items, ...counts } = (await load())!;
+    const { items, first, ...counts } = (await load())!;
+    expect(first).toMatchObject({ kind: 'task', id: 't-overdue' });
     expect(counts).toEqual({ rsvps: 1, acks: 0, tasksDue: 2 });
     expect(items?.some((x) => x.kind === 'ack')).toBe(false);
   });
@@ -141,7 +162,7 @@ describe('From your coach: what the coach is waiting on', () => {
       golf_announcements: (f) => (posts.push(...f), postRows as { data: unknown }),
       golf_announcement_acknowledgements: (f) => (acks.push(...f), ackRows as { data: unknown }),
     };
-    const { items: _items, ...counts } = (await load())!;
+    const { items: _items, first: _first, ...counts } = (await load())!;
     expect(counts).toEqual({ rsvps: 1, acks: 1, tasksDue: 2 });
     expect(posts).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['requires_acknowledgement', true]], ['eq', ['is_test', false]]]));
     expect(acks).toEqual(expect.arrayContaining([['eq', ['player_id', 'p1']], ['in', ['announcement_id', ['a1', 'a2']]]]));
@@ -183,5 +204,9 @@ describe('From your coach: what the coach is waiting on', () => {
       rule('j', { rsvp_deadline: '2026-10-15T00:00:00Z' }),
     ];
     for (const r of rows) expect(replyClosedAt(r, NOW.getTime()), r.id).toBe(replyIsClosed(r, NOW.getTime()));
+    // An all-day event is open until its day ends in the team's zone, 4 hours past UTC midnight here (team-hub-42).
+    const allDay = rule('k', { start_time: '2026-10-13T00:00:00Z', all_day: true });
+    expect(replyClosedAt(allDay, Date.parse('2026-10-14T03:59:00Z'), 'America/New_York')).toBe(false);
+    expect(replyClosedAt(allDay, Date.parse('2026-10-14T04:00:00Z'), 'America/New_York')).toBe(true);
   });
 });

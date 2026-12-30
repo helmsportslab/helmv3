@@ -181,7 +181,7 @@ describe('Team Stats, The round’s note', () => {
     await waitFor(() => expect([...document.querySelectorAll('.ch-shs-anote')].some((p) => p.textContent!.startsWith('Chips:'))).toBe(true));
     const note = [...document.querySelectorAll('.ch-shs-anote')].find((p) => p.textContent!.startsWith('Chips:'))!;
     expect(note.textContent).toMatch(/^Chips: the change vs each player’s previous \d+ rounds, grey when it is inside its likely error\./);
-    expect(note.textContent).not.toContain('countable rounds only');
+    expect(note.textContent).not.toMatch(/count(able|ed) rounds only/i);
     expect(note.textContent).not.toContain('Varsity');
   });
 

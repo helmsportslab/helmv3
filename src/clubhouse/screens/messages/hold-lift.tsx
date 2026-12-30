@@ -99,22 +99,50 @@ export function placeLift(g: LiftGeometry, box: { barW: number; menuW: number; m
 const HIDDEN = 'hidden';
 
 /**
+ * A pick in the lift (MSG-C26): it runs on the tap and the lift fades over it, not after the fade. `onClosed` goes to
+ * HoldLift. First the real row takes focus, still unseen under its copy, so whatever the pick opens or focuses starts from
+ * the message and comes back to it. One pick per lift: a second tap while it fades does nothing.
+ */
+export function useLiftPick(onClosed: () => void) {
+  const [closeSignal, setCloseSignal] = useState(0);
+  const picked = useRef(false);
+  return {
+    closeSignal,
+    pick: (messageId: string, then: () => void) => {
+      if (picked.current) return;
+      picked.current = true;
+      const row = rowOf(messageId);
+      if (row) {
+        row.style.opacity = '0';
+        row.style.visibility = '';
+        focusTargetOf(row)?.focus?.({ preventScroll: true });
+      }
+      setCloseSignal((n) => n + 1);
+      then();
+    },
+    onClosed: () => {
+      picked.current = false;
+      onClosed();
+    },
+  };
+}
+
+/**
  * The lift (MSG-402, MOT-HOLD-1..6): the held message's row is copied into an overlay at the same place, over a scrim blurred 14 px
  * (set once, only its opacity moves). The copy rises (`translateY(shift) scale(1.02)` on `lift`, from the live press scale) with the
  * reaction bar 56 above it (growing from its top corner on `pop`) and the menu 10 below it (unfolding 0.8 to 1 on `lift`). The real
  * row hides while the copy is up. Dismissing settles the copy home from where it is, shrinks the bar and menu over 160 ms, fades the
- * scrim over 280 ms, restores the row and returns focus to the bubble. Touching the copy while it settles takes it back from the live
- * frame. Reduce Motion: the copy appears in place and every part crossfades.
+ * scrim over 280 ms, restores the row and returns focus to the bubble (a pick has had its focus already, useLiftPick). Touching the
+ * copy while it settles takes it back from the live frame, unless something was picked. Reduce Motion: the copy appears in place and every part crossfades.
  */
-export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal, onReopen }: { /** A pick waiting on this dismiss is dropped when the lift is taken back. */ onReopen?: () => void; messageId: string; mine: boolean; bar: ReactNode; children: ReactNode; onClosed: () => void; /** Bumped by a pick, to run the dismiss. */ closeSignal: number }) {
+export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal }: { messageId: string; mine: boolean; bar: ReactNode; children: ReactNode; onClosed: () => void; /** Bumped by a pick, to run the dismiss. */ closeSignal: number }) {
   const reduced = useChReducedMotion();
   const scrim = useRef<HTMLDivElement | null>(null);
   const copy = useRef<HTMLDivElement | null>(null);
   const rbar = useRef<HTMLDivElement | null>(null);
   const menu = useRef<HTMLDivElement | null>(null);
   const closing = useRef(false);
-  const holdAfterCancel = useRef(onReopen);
-  holdAfterCancel.current = onReopen;
+  const picked = useRef(false);
   // The running exit: a touch on the settling copy reverses every part from where it is, never a second copy (MOT-HOLD-6).
   const outs = useRef<Animation[]>([]);
   const [geom] = useState<LiftGeometry | null>(() => (typeof document === 'undefined' ? null : measureLift(messageId)));
@@ -167,6 +195,7 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
     if (!(phone && document.activeElement instanceof HTMLTextAreaElement)) rbar.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
     return () => {
       el.style.visibility = '';
+      el.style.opacity = '';
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the lift opens
   }, []);
@@ -176,8 +205,12 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
     closing.current = true;
     const finish = () => {
       // The real row is back before focus moves to it (a hidden element cannot take focus).
-      if (row.current) row.current.style.visibility = '';
-      focusTargetOf(row.current)?.focus?.({ preventScroll: true });
+      if (row.current) {
+        row.current.style.visibility = '';
+        row.current.style.opacity = '';
+      }
+      // After a pick, focus is already where the pick put it (the reply field, a sheet), so it is left there.
+      if (!picked.current) focusTargetOf(row.current)?.focus?.({ preventScroll: true });
       onClosed();
     };
     const beat = { ms: MS_BEATS.fillInk, easing: sheetCloseCurve.easing };
@@ -202,9 +235,8 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
   };
 
   const reopen = () => {
-    if (!closing.current || !outs.current.length) return;
+    if (!closing.current || picked.current || !outs.current.length) return;
     closing.current = false;
-    holdAfterCancel.current?.();
     for (const x of outs.current) {
       x.onfinish = null;
       x.reverse();
@@ -216,6 +248,7 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
   useEffect(() => {
     if (signal.current === closeSignal) return;
     signal.current = closeSignal;
+    picked.current = true;
     dismiss();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on the signal alone
   }, [closeSignal]);

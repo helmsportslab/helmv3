@@ -24,13 +24,17 @@ describe("a prospect's row opens that prospect in Safari", () => {
   });
   it.each([
     ['.ch-rec-tb__name::after', '100cqi'],
-    ['.ch-rec[data-canopy] .ch-rec-tb__name::after', 'calc(100cqi + 24px)'],
-    ['.ch-rec[data-canopy] .ch-rec-tb__name::before', 'calc(100cqi + 24px)'],
+    ['.ch-rec[data-canopy] .ch-rec-tb__name::before', '100cqi'],
   ])('%s starts at the cell and is as wide as the table', (sel, width) => {
     expect(body(sel)).toContain(`width: ${width}`);
   });
   it('the list is the container those widths are measured from', () => {
     expect(body('.ch-rec-list')).toContain('container-type: inline-size');
-    expect(body('.ch-rec[data-canopy] .ch-rec-tb')).toContain('width: calc(100% + 24px)');
+    expect(body('.ch-rec[data-canopy] .ch-rec-tb')).toContain('width: 100%');
+  });
+  // REC-C8: the table was 24px wider than its sheet's column, and the words at both edges were cut off.
+  it('the table stays inside the sheet: as wide as the list, with no pull past its sides', () => {
+    expect(body('.ch-rec[data-canopy] .ch-rec-tb')).toContain('margin-inline: 0;');
+    expect(css).not.toContain('100cqi + 24px');
   });
 });

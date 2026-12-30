@@ -84,7 +84,8 @@ describe('the open player left the roster (W-CRH-20)', () => {
     expect(await screen.findByRole('button', { name: 'Player actions' })).toBeTruthy();
     rerender(ui({ ...PREVIEW_ROSTER, players: PREVIEW_ROSTER.players.filter((p) => p.id !== first.id) } as ChRoster));
     expect(await screen.findByText(`${first.firstName} is no longer on the roster.`)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Player actions' })).toBeNull();
+    // The profile leaves a moment after the words arrive, so wait for it to go.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Player actions' })).toBeNull());
   });
 
   it('a read that still has them keeps the profile, with no toast', async () => {

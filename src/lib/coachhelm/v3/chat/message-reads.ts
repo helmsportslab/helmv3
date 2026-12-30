@@ -60,6 +60,9 @@ async function namesFor(ctx: ToolContext, userIds: readonly string[]): Promise<M
   return names;
 }
 
+/** What a read says about its cover, in one line, or null for a whole one. */
+const joined = (...notes: Array<string | null>): string | null => notes.filter(Boolean).join(' ') || null;
+
 /** A capped read says so: `capped` is the sentence naming what was left out, and the read is then `partial`. */
 const envelope = (summary: string, lines: string[], detail: unknown, capped: string | null = null): ToolResult => ({
   summary,
@@ -82,9 +85,10 @@ async function threads(ctx: ToolContext): Promise<ToolResult | ToolEnvelope> {
     .limit(THREADS + 1);
   if (error) return failed('your threads');
   const more = (data ?? []).length > THREADS;
-  const rows = (data ?? []).slice(0, THREADS).map((c) => ({ thread_id: c.id, title: c.title ?? 'Untitled thread', last_activity: c.updated_at }));
+  const writing = freeWriting(ctx.who);
+  const rows = (data ?? []).slice(0, THREADS).map((c) => ({ thread_id: c.id, title: writing.title(c.title) ?? 'Untitled thread', last_activity: c.updated_at }));
   if (!rows.length) return notice('You are in no threads on this team yet.');
-  return envelope(`Your ${rows.length} most recent threads.`, [`Your ${rows.length} most recent threads, newest first:`, ...rows.map((r) => `${r.title}, last active ${String(r.last_activity ?? '').slice(0, 16).replace('T', ' ')} [thread ${r.thread_id}]`)], { threads: rows }, more ? `Only your ${THREADS} most recent threads are listed; you are in more. Use find_thread for an older one.` : null);
+  return envelope(`Your ${rows.length} most recent threads.`, [`Your ${rows.length} most recent threads, newest first:`, ...rows.map((r) => `${r.title}, last active ${String(r.last_activity ?? '').slice(0, 16).replace('T', ' ')} [thread ${r.thread_id}]`)], { threads: rows }, joined(more ? `Only your ${THREADS} most recent threads are listed; you are in more. Use find_thread for an older one.` : null, writing.note()));
 }
 
 /** Which of these accounts (the signed-in coach aside) have not allowed CoachHelm's AI. A lookup that fails counts as not allowed. */
@@ -137,7 +141,7 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
   const present = members.filter((id) => !out.has(id));
   const names = await namesFor(ctx, [...present, ...live.map((m) => m.sender_id), ...votes.map((v) => v.user_id)]);
   const who = (id: string) => names.get(id) ?? 'Someone';
-  const title = conv.title ?? 'this thread';
+  const title = writing.title(conv.title) ?? 'this thread';
   const pollLines = (p: { m: { id: string; sender_id: string }; poll: Poll }): { line: string; detail: unknown } => {
     if (voteError) return { line: `Poll "${p.poll.question}": its answers could not be read.`, detail: { poll_id: p.m.id, question: p.poll.question, answers: 'unavailable' } };
     const tally = tallyPoll(p.poll, votes as Array<{ message_id: string; user_id: string; choice: string }>, p.m.id, ctx.who.user_id);
@@ -155,9 +159,9 @@ async function thread(ctx: ToolContext, threadId: string): Promise<ToolResult | 
     ...live.map((m) => `${String(m.created_at ?? '').slice(0, 16).replace('T', ' ')} ${who(m.sender_id)}: ${m.kind === 'poll' ? '(a poll, below)' : clip(m.content ?? '')}`),
     ...polled.map((p) => p.line),
   ];
-  const notes = [leftOutNote(out.size), writing.note(), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null].filter((n): n is string => n !== null);
+  const note = joined(leftOutNote(out.size), writing.note(), older ? `Only the last ${MESSAGES} messages are read; the thread has older ones, and polls among them are not counted here.` : null);
   const words_from = [...new Set([...present, ...live.map((m) => m.sender_id), ...votes.map((v) => v.user_id)])].filter((id) => id !== ctx.who.user_id);
-  return { ...envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, notes.length ? notes.join(' ') : null), words_from };
+  return { ...envelope(`${live.length} recent messages in ${title}.`, lines, { thread_id: conv.id, title, messages: live.map((m) => ({ at: m.created_at, from: who(m.sender_id), text: m.kind === 'poll' ? null : clip(m.content ?? '') })), polls: polled.map((p) => p.detail) }, note), words_from };
 }
 
 async function acknowledgements(ctx: ToolContext): Promise<ToolResult | ToolEnvelope> {
@@ -173,6 +177,7 @@ async function acknowledgements(ctx: ToolContext): Promise<ToolResult | ToolEnve
   ]);
   if (recipients.error || acks.error) return failed('who has acknowledged');
   const nameOf = (id: string) => ctx.who.roster.find((p) => p.id === id)?.name ?? null;
+  const writing = freeWriting(ctx.who);
   const rows = recent.map((a) => {
     const to = (recipients.data ?? []).filter((r) => r.announcement_id === a.id).map((r) => r.player_id);
     // No recipient rows is a whole-team announcement: it is counted against the active roster as it is now.
@@ -180,13 +185,13 @@ async function acknowledgements(ctx: ToolContext): Promise<ToolResult | ToolEnve
     const acked = new Set((acks.data ?? []).filter((r) => r.announcement_id === a.id).map((r) => r.player_id));
     const has = expected.filter((id) => acked.has(id)).map(nameOf).filter((n): n is string => !!n);
     const hasNot = expected.filter((id) => !acked.has(id)).map(nameOf).filter((n): n is string => !!n);
-    return { announcement_id: a.id, title: a.title, sent: a.created_at, to: to.length ? 'named players' : 'the whole team (as the roster is now)', acknowledged: has, not_acknowledged: hasNot };
+    return { announcement_id: a.id, title: writing.title(a.title), sent: a.created_at, to: to.length ? 'named players' : 'the whole team (as the roster is now)', acknowledged: has, not_acknowledged: hasNot };
   });
   return envelope(
     `${rows.length} announcements that ask for acknowledgement.`,
     rows.map((r) => `"${r.title}" (${String(r.sent ?? '').slice(0, 10)}, to ${r.to}): ${r.acknowledged.length} acknowledged (${listed(r.acknowledged)}); not yet: ${listed(r.not_acknowledged)}. [announcement ${r.announcement_id}]`),
     { announcements: rows },
-    earlier ? `Only the last ${ANNOUNCEMENTS} announcements that ask for acknowledgement are read; there are earlier ones.` : null,
+    joined(earlier ? `Only the last ${ANNOUNCEMENTS} announcements that ask for acknowledgement are read; there are earlier ones.` : null, writing.note()),
   );
 }
 

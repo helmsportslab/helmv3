@@ -1104,13 +1104,13 @@ export class StatsInsightGenerator {
           playerId: this.playerId,
           category: 'approach',
           headline: `${zone.range} Approach Weakness`,
-          body: `GIR from ${zone.range}: ${zone.pct.toFixed(0)}% (target: ${zone.benchmark}%). This distance band is significantly below expectations and worth focused practice.`,
+          body: `Greens hit from ${zone.range}: ${zone.pct.toFixed(0)}% (target: ${zone.benchmark}%). This distance band is significantly below expectations and worth focused practice.`,
           strokeImpact: deficit / 100 * 3 * 0.5, // ~3 approaches/round in each zone
           recommendation: `Dial in your carry from ${zone.range}. Practice this specific distance with target focus, not just swing thoughts.`,
           priority: 'medium',
           confidence: 0.75,
           evidenceMetrics: [
-            { label: `GIR ${zone.range}`, value: `${zone.pct.toFixed(0)}%`, benchmark: zone.benchmark },
+            { label: `Greens hit from ${zone.range}`, value: `${zone.pct.toFixed(0)}%`, benchmark: zone.benchmark },
           ],
           comparisonToBenchmark: {
             playerValue: zone.pct,
@@ -1131,15 +1131,15 @@ export class StatsInsightGenerator {
           id: 'approach-fairway-vs-rough',
           playerId: this.playerId,
           category: 'approach',
-          headline: 'Large Fairway vs Rough GIR Gap',
-          body: `GIR from fairway: ${stats.girPctFromFairway.toFixed(0)}%, from rough: ${stats.girPctFromRough.toFixed(0)}% (${fwRoughGap.toFixed(0)}% gap). Your approach play suffers significantly from the rough.`,
+          headline: 'Large Gap in Greens Hit: Fairway vs Rough',
+          body: `Greens hit from the fairway: ${stats.girPctFromFairway.toFixed(0)}%, from the rough: ${stats.girPctFromRough.toFixed(0)}% (${fwRoughGap.toFixed(0)}% gap). Your approach play suffers significantly from the rough.`,
           strokeImpact: fwRoughGap / 100 * 6 * 0.2, // conservative multiplier
           recommendation: 'Practice from rough lies. Focus on ball-first contact and consider a carry adjustment (play for more carry) from rough.',
           priority: 'medium',
           confidence: 0.8,
           evidenceMetrics: [
-            { label: 'GIR from Fairway', value: `${stats.girPctFromFairway.toFixed(0)}%` },
-            { label: 'GIR from Rough', value: `${stats.girPctFromRough.toFixed(0)}%` },
+            { label: 'Greens hit from the fairway', value: `${stats.girPctFromFairway.toFixed(0)}%` },
+            { label: 'Greens hit from the rough', value: `${stats.girPctFromRough.toFixed(0)}%` },
             { label: 'Gap', value: `${fwRoughGap.toFixed(0)}%` },
           ],
         });
@@ -1554,7 +1554,7 @@ export class StatsInsightGenerator {
         if (strokeCostFromChain > 0.5) {
           const chainSteps: string[] = [];
           chainSteps.push(`Hitting ${fwPct.toFixed(0)}% fairways (${missedFairwayRate.toFixed(0)}% miss rate)`);
-          chainSteps.push(`GIR from rough is ${stats.girPctFromRough.toFixed(0)}% vs ${stats.girPctFromFairway.toFixed(0)}% from fairway (${girGap.toFixed(0)}% gap)`);
+          chainSteps.push(`Greens hit from the rough: ${stats.girPctFromRough.toFixed(0)}% vs ${stats.girPctFromFairway.toFixed(0)}% from the fairway (${girGap.toFixed(0)}% gap)`);
           chainSteps.push(`This creates ~${extraGirMissesFromRough.toFixed(1)} extra missed greens per round`);
           if (stats.scramblingPercentage < 50) {
             chainSteps.push(`Scrambling at only ${stats.scramblingPercentage.toFixed(0)}% means most of these become bogey or worse`);
@@ -1572,8 +1572,8 @@ export class StatsInsightGenerator {
             confidence: 0.88,
             evidenceMetrics: [
               { label: 'Fairway %', value: `${fwPct.toFixed(0)}%`, benchmark: BENCHMARKS.fairwayPct },
-              { label: 'GIR from Fairway', value: `${stats.girPctFromFairway.toFixed(0)}%` },
-              { label: 'GIR from Rough', value: `${stats.girPctFromRough.toFixed(0)}%` },
+              { label: 'Greens hit from the fairway', value: `${stats.girPctFromFairway.toFixed(0)}%` },
+              { label: 'Greens hit from the rough', value: `${stats.girPctFromRough.toFixed(0)}%` },
               { label: 'Cascade Cost', value: `${strokeCostFromChain.toFixed(1)} strokes/round` },
             ],
           });
@@ -1649,7 +1649,7 @@ export class StatsInsightGenerator {
         ];
         for (const zone of girByDist) {
           if (zone.pct !== null && zone.pct < zone.bench - 10) {
-            weakZones.push(`${zone.range} yards (${zone.pct.toFixed(0)}% GIR)`);
+            weakZones.push(`${zone.range} yards (${zone.pct.toFixed(0)}% greens hit)`);
           }
         }
 
@@ -1938,13 +1938,13 @@ export class StatsInsightGenerator {
         playerId: this.playerId,
         category: 'approach',
         headline: `Biggest Approach Weakness: ${worstZone.label}`,
-        body: `GIR at ${worstZone.label}: ${worstZone.girPct?.toFixed(0)}% (benchmark: ${worstZone.girBench}%). This ${worstZone.girDeficit.toFixed(0)}% deficit is your worst distance zone.${specificCause} Focus your range sessions on this exact distance.`,
+        body: `Greens hit from ${worstZone.label}: ${worstZone.girPct?.toFixed(0)}% (benchmark: ${worstZone.girBench}%). This ${worstZone.girDeficit.toFixed(0)}% deficit is your worst distance zone.${specificCause} Focus your range sessions on this exact distance.`,
         strokeImpact: worstZone.girDeficit / 100 * 3 * 0.5,
         recommendation: `Dedicated practice: hit 20 balls to a target at ${worstZone.label} distance. Track how many land on a green-sized circle. Identify if it's a distance control issue (long/short) or direction issue (left/right). Also check: do you have a stock shot for this distance, or does it fall between your full-swing carry numbers?`,
         priority: 'high',
         confidence: 0.82,
         evidenceMetrics: [
-          { label: `GIR ${worstZone.label}`, value: `${worstZone.girPct?.toFixed(0) ?? 'N/A'}%`, benchmark: worstZone.girBench },
+          { label: `Greens hit from ${worstZone.label}`, value: `${worstZone.girPct?.toFixed(0) ?? 'N/A'}%`, benchmark: worstZone.girBench },
           { label: 'Deficit', value: `${worstZone.girDeficit.toFixed(0)}% below benchmark` },
         ],
       });

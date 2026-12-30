@@ -314,7 +314,7 @@ describe('groups in the Stations sheet', () => {
 });
 
 describe('pages and their motion', () => {
-  it('a page slides in from the right over the base beat, and Back slides it out', () => {
+  it('a page slides in from the right over the standard beat, and Back slides it out on the quick one', () => {
     const animate = vi.fn(() => ({}) as Animation);
     HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
     show(stations(), { renderGroups: () => <p>Groups panel</p> });
@@ -322,7 +322,7 @@ describe('pages and their motion', () => {
     expect(animate).toHaveBeenCalledOnce();
     const [frames, opts] = animate.mock.calls[0] as unknown as [Keyframe[], KeyframeAnimationOptions];
     expect(frames[0]).toEqual({ transform: 'translateX(100%)' });
-    expect(opts.duration).toBe(260);
+    expect(opts.duration).toBe(525);
     // Until it has landed the editor under it is still there; once it lands only the page is.
     expect(screen.getByRole('textbox', { name: 'Name', hidden: true })).toBeTruthy();
     const anim = (animate.mock.results[0]!.value as Animation);

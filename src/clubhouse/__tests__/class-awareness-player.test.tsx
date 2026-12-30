@@ -143,7 +143,7 @@ describe('Class status panel', () => {
     expect(p.getByText('In class until 11:25 AM', { selector: 'p' })).toBeTruthy();
     expect(p.getByText('ECON 310 - Intermediate Macroeconomics')).toBeTruthy();
     expect(p.getByRole('group', { name: 'Coaches see Jonah Okafor: In class until 11:25 AM' })).toBeTruthy();
-    expect(p.getByText(/Coaches see the line above\. Your classes, with their times and rooms, are on the team calendar, which your coaches and teammates can see\./)).toBeTruthy();
+    expect(p.getByText(/Coaches see the line above\. Your coaches can see your classes, when they meet and where\. Your teammates can’t\./)).toBeTruthy();
     // The old claims are gone.
     expect(document.body.textContent).not.toMatch(/Teammates never|Room hidden from coaches/);
     expect(panel()!.getAttribute('data-ch-code')).toBe('CH-12870');
@@ -152,13 +152,13 @@ describe('Class status panel', () => {
   it('without class status writes (the preview) there is no panel and the page says what it said', () => {
     show({ aware: false });
     expect(panel()).toBeNull();
-    expect(document.body.textContent).toContain('Your teammates don’t see them.');
+    expect(document.body.textContent).toContain('Your teammates can’t.');
   });
 
-  it('the old "teammates don’t see them" line is corrected', () => {
+  it('CAL-C39 the panel and the note say one thing about who sees a class: coaches, never teammates', () => {
     show();
-    expect(document.body.textContent).not.toContain('Your teammates don’t see them.');
-    expect(document.body.textContent).toContain('which your teammates can see too');
+    expect(document.body.textContent!.split('Your coaches can see your classes, when they meet and where. Your teammates can’t.')).toHaveLength(3);
+    expect(document.body.textContent).not.toMatch(/teammates can see/);
   });
 
   it('with sharing off, coaches see "No class status" and the player still sees their own state', () => {
@@ -170,12 +170,16 @@ describe('Class status panel', () => {
     expect((p.getByRole('switch', { name: 'Share class status with coaches' }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it('before the coach confirms the term it says what it is waiting for, and offers no No class today', () => {
+  it('CAL-C72 before the coach sets the term it is one quiet line under the classes, not the full panel', () => {
     live.day = myDay({ term: null, player: me({ tracked: false, blocks: [] }), blocks: [] });
     show();
-    const p = within(panel()!);
-    expect(p.getByText('Class status starts when your coach sets this term’s dates')).toBeTruthy();
-    expect(p.queryByRole('button', { name: /No class today/ })).toBeNull();
+    expect(panel()).toBeNull();
+    const line = screen.getByText('Class status starts when your coach sets this term’s dates.');
+    expect(line.getAttribute('data-ch-code')).toBe('CH-12873');
+    expect(document.querySelector('.ch-cl-deck')!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Coaches see')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Share class status with coaches' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /No class today/ })).toBeNull();
   });
 
   it('CH-12270 a read that failed says so, with Try again', async () => {

@@ -43,6 +43,9 @@ describe('the share reads', () => {
     expect(await readPracticeShare(client({ golf_round_live_prefs: { data: { practice_share: 'off', next_share: 'nonsense' } } }))).toEqual({ practiceShare: 'off', pendingNext: null });
     expect(await readPracticeShare(client({ golf_round_live_prefs: { error: { code: '42P01', message: 'no relation' } } }))).toBeNull();
   });
+  it('a read that fails throws, so it is never taken for a table that isn’t there', async () => {
+    await expect(readPracticeShare(client({ golf_round_live_prefs: { error: { code: '57014', message: 'timeout' } } }))).rejects.toMatchObject({ code: '57014' });
+  });
   it('a round’s level is its live row’s, else the floored default it will start at, else null', async () => {
     expect(await readRoundShare(client({ golf_round_live: { data: { share: 'team' } } }), 'r', 'practice')).toBe('team');
     expect(await readRoundShare(client({ golf_round_live: { data: null }, golf_round_live_prefs: { data: { practice_share: 'team' } } }), 'r', 'practice')).toBe('team');

@@ -41,7 +41,13 @@ export function anchorsOf(css, shared = new Set()) {
  * per package (`messages-thread.css`, ...), all loaded together, so they own their classes as one family
  * (docs/clubhouse/messages-v2/SEAMS.md).
  */
-const ownerFamily = (name) => (/^messages(?:-[a-z]+)?\.css$/.test(name) ? 'messages.css' : name);
+// answer-look.css is the low-sun look over the Ask sheets (RD-011). It joins their family until the Ask restyle
+// (RD-010) merges and it is folded into them.
+const ownerFamily = (name) => {
+  if (/^messages(?:-[a-z]+)?\.css$/.test(name)) return 'messages.css';
+  if (/^(?:answer-look|coachhelm-ask(?:-[a-z]+)?)\.css$/.test(name)) return 'coachhelm-ask.css';
+  return name;
+};
 
 /** `sheets` maps a stylesheet's file name to its text. */
 export function checkClassOwners(sheets, dir = 'src/clubhouse/styles') {

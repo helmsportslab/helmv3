@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Coach audit 13 Nov 2026 (§2 Notifications): with Guilford active, every item in the bell was Demo University's, with
@@ -25,7 +25,11 @@ vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => who.
 
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
+import { bellCards } from '../BellPane';
 import { ToastProvider } from '../../ui/Toast';
+
+// The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(() => bellCards.load());
 
 const GUILFORD = { id: 'guilford', name: 'Guilford College Men’s Golf (Test Copy)' };
 const DEMO = { id: 'demo', name: 'Demo University Golf' };

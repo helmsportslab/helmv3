@@ -96,12 +96,12 @@ describe('native canvas palettes (config/native-canvas.json) match their tokens'
   });
 
   it('clubhouse is --ch-bg-page, and it has one light value', () => {
-    // The flat light ivory page (Nick, 17 Dec 2026; the 15 Nov linen was #e8e3d5).
-    expect(chLightToken).toEqual(hexToRgb('#fbf9f4'));
+    // RD-011 "Low sun": the deepest end of the lit page (the 17 Dec 2026 ivory was #fbf9f4).
+    expect(chLightToken).toEqual(hexToRgb('#c9c2b1'));
     // No phone-only page colour comes back without this file and the native palette hearing of it.
     expect(chLight.match(new RegExp(chPage.source, 'g'))).toHaveLength(1);
     // The colour behind a rubber-band on the phone is the page's.
-    expect(ch).toMatch(/html:has\(\[data-ui='clubhouse'\]\) body \{\s*background: #fbf9f4;/);
+    expect(ch).toMatch(/html:has\(\[data-ui='clubhouse'\]\) body \{\s*background: #c9c2b1;/);
     expect(hexToRgb(native.palettes.clubhouse!.light)).toEqual(chLightToken);
     expect(hexToRgb(native.palettes.clubhouse!.dark)).toEqual(chDarkToken);
   });
@@ -205,11 +205,10 @@ describe('--fw-color-canvas copies stay in sync', () => {
   });
 
   it('public/offline.html button is the Clubhouse primary (light + dark)', () => {
-    // Light --ch-primary-bg is --ch-field-green, which is --ch-green-800; dark sets its own value.
-    expect(ch).toMatch(/--ch-primary-bg:\s*var\(--ch-field-green\);/);
-    expect(ch).toMatch(/--ch-field-green:\s*var\(--ch-green-800\);/);
-    const lightPrimary = ch.match(/--ch-green-800:\s*(#[0-9a-fA-F]{6});/)![1]!;
-    const darkPrimary = chDark.match(/--ch-primary-bg:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    // RD-011: the primary key is the action green; dark sets its own value.
+    expect(ch).toMatch(/--ch-primary-bg:\s*var\(--ch-action\);/);
+    const lightPrimary = ch.match(/--ch-action:\s*(#[0-9a-fA-F]{6});/)![1]!;
+    const darkPrimary = chDark.match(/--ch-action:\s*(#[0-9a-fA-F]{6});/)![1]!;
     const html = read('public/offline.html');
     const accents = [...html.matchAll(/--accent:\s*(#[0-9A-Fa-f]{6})/g)].map((m) => hexToRgb(m[1]!));
     expect(accents).toEqual([hexToRgb(lightPrimary), hexToRgb(darkPrimary)]);

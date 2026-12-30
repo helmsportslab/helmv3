@@ -1,12 +1,14 @@
 'use client';
 
-import { Clock, LogOut } from 'lucide-react';
+import { Clock, Flag, LogOut } from 'lucide-react';
 import { useState } from 'react';
+import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
+import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
-import { SAVE_COPY, useMembership } from './hooks';
+import { continueRoundHref, SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
@@ -60,7 +62,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
   const [note, setNote] = useState('');
   const [leaving, setLeaving] = useState(false);
   useReportDirty('join', code.trim() !== '');
-  const { requests, leave, join, cancel } = useMembership(m, writes, {
+  const { requests, leave, openRound, clearOpenRound, join, cancel } = useMembership(m, writes, {
     onLeft: () => setLeaving(false),
     onJoined: () => {
       setCode('');
@@ -90,7 +92,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           onClose={() => !leave.pending && setLeaving(false)}
           icon={LogOut}
           title={`Leave ${m.team.name}?`}
-          description="You come off the roster right away. To come back, you’ll need the team code or an invite link from your coach."
+          description={leaveTeamWords(m.team.rounds)}
           footer={
             <>
               <Button data-ctl="CTL-P008-015" variant="secondary" disabled={leave.pending} onClick={() => setLeaving(false)}>
@@ -102,6 +104,22 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
             </>
           }
         />
+        <Modal
+          open={!!openRound}
+          code="CH-8514"
+          onClose={clearOpenRound}
+          icon={Flag}
+          title="Finish your round first"
+          description={FINISH_ROUND_FIRST}
+          footer={
+            <>
+              <Button data-ctl="CTL-P008-110" variant="secondary" onClick={clearOpenRound}>
+                Not now
+              </Button>
+              <Button data-ctl="CTL-P008-111" href={continueRoundHref(openRound?.id ?? '')}>Open the round</Button>
+            </>
+          }
+        />
       </>
     );
   }
@@ -110,14 +128,19 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
     <Card
       id="set-membership"
       code="CH-8302"
-      title="Join a team"
-      description="Ask your coach for the team code. They approve your request from their roster."
+      title={m.inactiveOn ? 'Team' : 'Join a team'}
+      description={m.inactiveOn ? 'You can be on one team at a time.' : 'Ask your coach for the team code. They approve your request from their roster.'}
       save={
-        requests.length === 0
+        requests.length === 0 && !m.inactiveOn
           ? { dirty: code.trim() !== '', pending: join.pending, savedAt: 0, label: 'Ask to join', enterSaves: true, onReset: () => { setCode(''); setNote(''); }, onSave: () => void join.run(code, note) }
           : undefined
       }
     >
+      {m.inactiveOn && (
+        <Row label={stillOnTeam(m.inactiveOn.name)} help={inactiveNextStep()}>
+          <span className="ch-set-value">Inactive</span>
+        </Row>
+      )}
       {requests.length > 0 && (
         <div className="ch-set-requests">
           {/* F3 / L1: a cancelled request leaves in place. */}
@@ -142,7 +165,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           </ListPresence>
         </div>
       )}
-      {requests.length === 0 && (
+      {requests.length === 0 && !m.inactiveOn && (
         <div className="ch-set-grid">
           <Field id="set-join-code" kind="code" label="Team code" maxLength={12} placeholder="K7M2Q9XA" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
           <Field id="set-join-note" kind="text" label="Note to the coaches" help="Optional." maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />

@@ -18,6 +18,7 @@ import { loadManifests, pagesTouched } from '../../../../scripts/clubhouse/chang
 const REPO = join(__dirname, '../../../..');
 const LAYOUT = 'src/app/golf/(dashboard)/layout.tsx';
 const FIRST_LOAD_PAGES = new Set(['P001', 'P002']);
+const HOME_SHEET = 'src/clubhouse/styles/home.css';
 const EXTENSIONS = ['', '.tsx', '.ts', '.jsx', '.js', '/index.tsx', '/index.ts'];
 // `import … from 'x'`, `import 'x'` and `export … from 'x'`. A type-only import is erased, and import() is a separate
 // chunk whose CSS loads when it renders, so neither is followed.
@@ -74,6 +75,15 @@ describe('Home’s first load waits only on the shell’s and Home’s styleshee
     // A sheet here makes every first load wait for it. Load the component that needs it through next/dynamic
     // (NotRebuilt's AliasSkeleton, the Dock's DiscardRoundModal), so its CSS comes when it renders.
     expect(otherPagesSheets(sheets)).toEqual([]);
+  });
+
+  // ALL-C28: Home's sheet is the largest there is, and every page's first paint waited for it. Home's own page brings it.
+  it.each([LAYOUT, 'src/app/golf/loading.tsx', 'src/app/golf/(dashboard)/dashboard/loading.tsx'])('%s, drawn over every page, does not reach Home’s stylesheet', (entry) => {
+    expect(sheetsReached(entry)).not.toContain(HOME_SHEET);
+  });
+
+  it('Home’s page still brings its own stylesheet', () => {
+    expect(sheetsReached('src/app/golf/(dashboard)/dashboard/page.tsx')).toContain(HOME_SHEET);
   });
 
   it('would catch the imports it moved: the alias skeletons and the discard question carry other pages’ sheets', () => {

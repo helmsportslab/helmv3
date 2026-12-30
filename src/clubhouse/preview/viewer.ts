@@ -6,7 +6,7 @@
 export type PreviewViewer = 'coach' | 'theo' | 'jonah';
 
 const THEO = new Set(['home-player', 'hub-player', 'roster-player']);
-const JONAH = new Set(['rounds', 'classes', 'track', 'setup', 'calendar-player', 'messages-player', 'qualifiers-player', 'qualifier-player', 'tournament-player', 'coachhelm-practice-player']);
+const JONAH = new Set(['rounds', 'round-recover', 'classes', 'track', 'setup', 'calendar-player', 'messages-player', 'qualifiers-player', 'qualifier-player', 'tournament-player', 'coachhelm-practice-player']);
 
 /**
  * The query a screen draws a player's view from, beside `state`: `viewer`/`view` (the player file, Read, Ask v2) and
@@ -25,7 +25,7 @@ export function previewViewer(screen: string, state: string | undefined, params:
   if (screen === 'coachhelm-practice-home' && state?.startsWith('player')) return 'jonah';
   if (screen === 'coachhelm-practice-plan' && params.copy === 'player') return 'jonah';
   if ((screen === 'coachhelm-player-file' || screen === 'coachhelm-read' || screen === 'coachhelm-ask-v2') && params.viewer === 'player') return 'jonah';
-  if (screen === 'round' && !state?.startsWith('coach')) return 'jonah';
+  if ((screen === 'round' || screen === 'course-history') && !state?.startsWith('coach')) return 'jonah';
   if (screen === 'settings' && (state === 'player' || state === 'noteam')) return 'jonah';
   // The player's own stats page: the coach sees a player through the coach shell, the player sees themself.
   if (screen === 'player' && (state === 'self' || state === 'denied-self')) return 'jonah';

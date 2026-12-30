@@ -129,10 +129,7 @@ export function NotificationCenter() {
   const handleMarkAllRead = useCallback(async () => {
     void triggerHaptic('light');
     await markAllAsRead();
-    // Empties Notification Center. NOTE: this does not reset the red number on
-    // the app icon — no installed plugin can write the badge (see
-    // clearDeliveredNotifications). That has to come from an APNs push
-    // carrying `badge: 0`.
+    // Empties Notification Center and takes the number off the app icon.
     await clearDeliveredNotifications();
   }, [markAllAsRead]);
 

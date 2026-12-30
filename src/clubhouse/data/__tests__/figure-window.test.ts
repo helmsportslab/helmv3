@@ -89,3 +89,12 @@ describe('one figure across pages (QA-1)', () => {
     expect(figuresOver([round('1'), round('2')]).rounds).toBe(2);
   });
 });
+
+describe('the stretch beside a team row (CH-C46)', () => {
+  it('names the first round’s day, with its year when the last ten reach back over one', () => {
+    const now = [round('1'), round('2')];
+    expect(toChTeamLegs(now, ['cole']).get('cole')!.since).toBe('Oct 1');
+    expect(toChTeamLegs([...now, round('9', { round_date: '2025-04-04T12:00:00Z' })], ['cole']).get('cole')!.since).toBe('Apr 4, 2025');
+    expect(toChTeamLegs([], ['cole']).get('cole')!.since).toBeNull();
+  });
+});

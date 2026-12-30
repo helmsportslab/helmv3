@@ -11,7 +11,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 const sentry = vi.hoisted(() => ({
   captureException: vi.fn(),
   withScope: vi.fn((run: (scope: unknown) => void) => run({ setLevel: vi.fn(), setContext: vi.fn(), setTag: vi.fn(), setExtra: vi.fn() })),
-  getReplay: () => undefined,
+  getClient: () => undefined,
 }));
 vi.mock('@sentry/nextjs', () => sentry);
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => false }));

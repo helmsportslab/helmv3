@@ -108,9 +108,7 @@ pushing its section, Back and the edge swipe popping it, and a section named in
 the URL; a kind's summary and its
 sheet's one-write switches, a failed switch flipping back, the reads that
 failed, the weekly email and blocked push,
-quiet mode; the priority ranker (hold and drag with a tick per step and one save
-on drop, a scroll that does not lift,
-the arrow keys, a failed save going back); the profile sheet (Save off until
+quiet mode; the profile sheet (Save off until
 changed, the discard question by Cancel and
 by a swipe, a swipe that is refused springing back, Save closing it, a failed
 save, the photo, saving, offline);

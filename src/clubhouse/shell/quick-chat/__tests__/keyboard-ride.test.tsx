@@ -34,7 +34,8 @@ vi.mock('@/hooks/coachhelm/useCoachHelmChat', () => ({ useCoachHelmChat: fakeCha
 
 import { ClubhouseMarker } from '../../context';
 import { QcCtx, type Ctx } from '../qc-context';
-import QuickChatSession, { publishedKeyboard } from '../QuickChatSession';
+import QuickChatSession from '../QuickChatSession';
+import { publishedKeyboard } from '../../../lib/published-keyboard';
 
 const root = document.documentElement;
 const COACH = 'coach' as const;

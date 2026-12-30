@@ -3,7 +3,8 @@
 import { RouteErrorBoundary } from '@/components/errors';
 import { clubhouseFontVariables } from '../lib/fonts';
 import { ClubhouseMarker, useInClubhouse } from './context';
-import { FAILURE_COPY } from '../ui/Notices';
+import { ShellErrorViewProvider } from '../lib/route-error';
+import { FAILURE_COPY, RouteErrorView } from '../ui/Notices';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/motion.css';
@@ -45,7 +46,9 @@ export function ClubhouseRouteError({
   if (inside) return view;
   return (
     <div className={`ch-root ${clubhouseFontVariables}`} data-ui="clubhouse">
-      <ClubhouseMarker>{view}</ClubhouseMarker>
+      <ClubhouseMarker>
+        <ShellErrorViewProvider value={RouteErrorView}>{view}</ShellErrorViewProvider>
+      </ClubhouseMarker>
     </div>
   );
 }

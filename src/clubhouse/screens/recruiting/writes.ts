@@ -5,6 +5,7 @@ import {
   deleteRecruit,
   updateRecruit,
   type RecruitInput,
+  type RecruitUpdateResult,
 } from '@/app/golf/actions/recruiting';
 import {
   completeRecruitDocumentUpload,
@@ -30,7 +31,11 @@ import { putWithProgress, uploadRecruitFile, type ChUploadOpts, type ChUploadRes
 export interface ChRecruitingWrites {
   /** `requestId` is made once per Add and kept across a Retry, so a repeat after a lost answer cannot add the prospect twice. */
   create(input: RecruitInput, requestId?: string): Promise<ServerResult<{ id: string }>>;
-  update(id: string, patch: Partial<RecruitInput>): Promise<ServerResult>;
+  /**
+   * `was` is what each field in `patch` held when the form opened (an edit; a picked stage has none). A field somebody
+   * else changed since then comes back as a refusal whose `data` names it, with the prospect as they are now.
+   */
+  update(id: string, patch: Partial<RecruitInput>, was?: Partial<RecruitInput>): Promise<ServerResult<RecruitUpdateResult>>;
   remove(id: string): Promise<ServerResult>;
   /**
    * P014 C1: whether create and update store `next_step_label` and `next_step_date`. The live actions do
@@ -51,7 +56,7 @@ export interface ChRecruitingWrites {
 export function createLiveRecruitingWrites(): ChRecruitingWrites {
   return {
     create: (input, requestId) => createRecruit(input, requestId ? { requestId } : undefined),
-    update: (id, patch) => updateRecruit(id, patch),
+    update: (id, patch, was) => (was ? updateRecruit(id, patch, { was }) : updateRecruit(id, patch)),
     remove: (id) => deleteRecruit(id),
     nextStepWrites: true,
     documents: {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { RotateCw } from 'lucide-react';
 import { LIVE_COPY, LIVE_ROUTE } from '../../live/copy';
@@ -63,6 +64,8 @@ export function liveLaneScope(l: Pick<LiveLane, 'qualifierId' | 'roundType'>): s
 
 export function LiveEventCard({
   initial,
+  latest,
+  onShown,
   phone,
   frozen = false,
   now: givenNow,
@@ -74,6 +77,10 @@ export function LiveEventCard({
   rounds,
 }: {
   initial: LiveSnapshot;
+  /** What an earlier card's feed last showed, when that is newer than `initial`: a card drawn again starts from it. */
+  latest?: LiveSnapshot;
+  /** Told each update the feed puts on screen, so the page keeps or drops the card by the same lanes the card draws. */
+  onShown?: (snapshot: LiveSnapshot) => void;
   phone: boolean;
   /** The preview and the tests: no feed, the snapshot as given. */
   frozen?: boolean;
@@ -89,7 +96,9 @@ export function LiveEventCard({
   round?: number | null;
   rounds?: number | null;
 }) {
-  const live = useLiveRounds({ initial, role: 'coach', frozen });
+  // Read once, as the card is drawn: `latest` moves with this card's own feed, and handing it back would end the pulse.
+  const [begun] = useState({ initial, from: latest ?? initial });
+  const live = useLiveRounds({ initial: initial === begun.initial ? begun.from : initial, role: 'coach', frozen, onShown });
   // A new score posting restarts the pulse (a new key); the first paint pulses too. .ch-pulse stops by itself.
   const beat = Math.max(0, ...[...live.changes.values()].map((c) => c.n));
   const { seq: pulse } = useChangedValue(beat, { equals: (was, next) => next <= was });

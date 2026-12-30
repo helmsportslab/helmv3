@@ -7,9 +7,9 @@ import { FormBars } from '../../../ui/FormLine';
 afterEach(cleanup);
 
 describe('coach Home desktop, design parity', () => {
-  it('Recent rounds links to Team stats from the card head', () => {
+  it('Recent rounds links to Team rounds from the card head', () => {
     render(<RoundsTile who="coach" rounds={PREVIEW_HOME.latestRounds.rounds} fail={false} />);
-    expect(screen.getByRole('link', { name: 'Open team stats' }).getAttribute('href')).toMatch(/stats$/);
+    expect(screen.getByRole('link', { name: 'Open team rounds' }).getAttribute('href')).toMatch(/rounds$/);
   });
 
   it('Recent rounds holds the newest score and its to-par together', () => {

@@ -1,7 +1,29 @@
 import { formatWith, partsWith } from '../../../../lib/dates';
-import { gridOf, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { drillKey } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
+import { arriveAt, autoGrid, evenTurn, gridOf, leftOutOfPairings, NO_PAIRING, turnLens, turnStart, type DrillRef, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import { initials } from '../../../../lib/format';
 import { fmtMinutes } from '../../../practice/builder/builder-model';
 
+/** A station on the sheet: where, what and who runs it, and the group there each turn. */
+export interface SheetStation {
+  place: string;
+  note: string;
+  cells: string[];
+  /** Initials: the sheet's top says the coaches' names. */
+  coach?: string;
+  drill?: string;
+}
+export interface SheetRotation {
+  turns: string[];
+  rows: SheetStation[];
+  turnMin: number;
+  /** The drawn turns' own minutes, only when they differ (Running late moved a rotation under way). */
+  turnMins?: number[];
+  /** Minutes to change stations between turns; 0 for none. */
+  moveMin: number;
+  /** The coach set who goes where: the groups don't simply move one station along each turn. Always false on a player's copy, whose grid is cut to their group. */
+  byHand: boolean;
+}
 export interface SheetRow {
   id: string;
   start: string;
@@ -9,7 +31,12 @@ export interface SheetRow {
   title: string;
   detail: string;
   who: Array<{ letter: string; text: string }> | 'all';
-  rotation: { turns: string[]; rows: Array<{ place: string; note: string; cells: string[] }> } | null;
+  /** The block's own coach (initials) and drill. A rotation has them on its stations. */
+  coach?: string;
+  drill?: string;
+  /** Own work, a line a player: every player on the coach's copy, only their own on a player's. */
+  lines?: Array<{ name: string; line: string }>;
+  rotation: SheetRotation | null;
   /** Coach copy only; the key is absent from a player's model. */
   why?: string;
 }
@@ -62,7 +89,7 @@ const clockFull = (d: Date | null, zone: string | null) => (d && zone ? formatWi
  * What the sheet draws. A player's model has no `why` key at all, and of the groups only the viewer's own: another group's names, letters and
  * rotation cells are not in the model, so they can't reach the DOM or the payload (02 §2.3, owner 4 Nov). A player copy with no viewer, or a viewer in no group, has no group part.
  */
-export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, PlanWhy>; title: string; team: string; start: Date | null; end: Date | null; zone: string | null; coaches: string[]; names: ReadonlyMap<string, string>; state: string; format?: PlanSheetFormat | null }, copy: 'coach' | 'player', viewer?: string): PlanSheetModel {
+export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, PlanWhy>; title: string; team: string; start: Date | null; end: Date | null; zone: string | null; coaches: string[]; names: ReadonlyMap<string, string>; state: string; format?: PlanSheetFormat | null; /** Drill names by "src:id". One that isn't here is left off its row. */ drills?: ReadonlyMap<string, string> }, copy: 'coach' | 'player', viewer?: string): PlanSheetModel {
   const { body, zone } = input;
   const letterOf = (groupId: string) => LETTER[body.groups.findIndex((g) => g.id === groupId)] ?? '';
   const player = copy === 'player';
@@ -71,31 +98,46 @@ export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, Pla
   // No practice picked yet: the sheet says it doesn't know the day and the times. It never makes them up from now.
   const parts = input.start && zone ? partsWith(input.start, { weekday: 'short', day: 'numeric', month: 'short', timeZone: zone }) : [];
   const dated = !!input.start && !!zone;
+  const arrive = input.start && dated ? arriveAt(body, input.start) : null;
+  const runBy = (coach: string | null, drill: DrillRef | null): { coach?: string; drill?: string } => {
+    const by = coach ? initials(coach) : '';
+    const name = drill ? input.drills?.get(drillKey(drill)) : undefined;
+    return { ...(by ? { coach: by } : {}), ...(name ? { drill: name } : {}) };
+  };
   let at = input.start?.getTime() ?? 0;
   const rows: SheetRow[] = body.variants.main.blocks.flatMap((b): SheetRow[] => {
     const start = dated ? new Date(at) : null;
     at += b.len * 60_000;
     const why = copy === 'coach' ? input.why?.[b.id] : undefined;
-    const base: SheetRow = { id: b.id, start: clock(start, zone), mins: b.len, title: b.title, detail: b.note, who: 'all', rotation: null };
+    const base: SheetRow = { id: b.id, start: clock(start, zone), mins: b.len, title: b.title, detail: b.note, who: 'all', rotation: null, ...(b.kind === 'stations' ? {} : runBy(b.coach, b.kind === 'team' ? b.drill : null)) };
     if (b.kind === 'team' || b.kind === 'break') base.detail = [b.place, b.note].filter(Boolean).join(' · ');
-    if (b.kind === 'own') base.detail = [b.place, b.note].filter(Boolean).join(' · ');
+    if (b.kind === 'own') {
+      base.detail = [b.place, b.note].filter(Boolean).join(' · ');
+      const lines = body.players.flatMap((p) => (b.lines[p] && (!player || p === viewer) ? [{ name: input.names.get(p) ?? BLANK, line: b.lines[p]! }] : []));
+      if (lines.length) base.lines = lines;
+    }
     if (b.kind === 'stations') {
       const grid = gridOf(b);
-      const turnClock = (t: number) => clock(start ? new Date(start.getTime() + t * (b.turnMin + b.moveMin) * 60_000) : null, zone);
+      const byHand = !player && JSON.stringify(grid) !== JSON.stringify(autoGrid(b));
+      const even = evenTurn(b);
+      const timing = (shown: number[]) => ({ turnMin: even ?? b.turnMin, moveMin: b.moveMin, byHand, ...(even === null ? { turnMins: shown.map((t) => turnLens(b)[t] ?? b.turnMin) } : {}) });
+      const turnClock = (t: number) => clock(start ? new Date(start.getTime() + turnStart(b, t) * 60_000) : null, zone);
       if (player) {
         // Only the turns and stations this player's group is at. No group, or a block their group sits out, is no row at all.
         const turns = ownGroup ? grid.flatMap((row, t) => (row.includes(ownGroup.id) ? [t] : [])) : [];
         if (!turns.length) return [];
-        const stationRows = b.stations.flatMap((s, i) => (turns.some((t) => grid[t]?.[i] === ownGroup?.id) ? [{ place: s.place, note: s.note, cells: turns.map((t) => (grid[t]?.[i] === ownGroup?.id ? ownLetter : '')) }] : []));
-        base.rotation = { turns: turns.map(turnClock), rows: stationRows };
+        const stationRows = b.stations.flatMap((s, i) => (turns.some((t) => grid[t]?.[i] === ownGroup?.id) ? [{ place: s.place, note: s.note, ...runBy(s.coach, s.drill), cells: turns.map((t) => (grid[t]?.[i] === ownGroup?.id ? ownLetter : '')) }] : []));
+        base.rotation = { turns: turns.map(turnClock), rows: stationRows, ...timing(turns) };
       } else {
-        base.rotation = { turns: grid.map((_, t) => turnClock(t)), rows: b.stations.map((s, i) => ({ place: s.place, note: s.note, cells: grid.map((row) => letterOf(row[i] ?? '')) })) };
+        base.rotation = { turns: grid.map((_, t) => turnClock(t)), rows: b.stations.map((s, i) => ({ place: s.place, note: s.note, ...runBy(s.coach, s.drill), cells: grid.map((row) => letterOf(row[i] ?? '')) })), ...timing(grid.map((_, t) => t)) };
       }
     }
     if (b.kind === 'course') {
-      base.detail = `Holes ${b.holeFrom} to ${b.holeTo}`;
+      const alone = player && leftOutOfPairings(b, viewer ?? '');
+      base.detail = [`Holes ${b.holeFrom} to ${b.holeTo}`, alone ? NO_PAIRING : '', b.note].filter(Boolean).join(' · ');
       const pairings = player ? b.pairings.filter((p) => !!viewer && p.players.includes(viewer)) : b.pairings;
-      if (b.pairings.length && !pairings.length) return [];
+      // In no pairing yet: the holes are still theirs, with nobody named (PRAC-C21).
+      if (alone) base.who = [];
       if (pairings.length) base.who = pairings.map((p) => ({ letter: letterOf(body.groups.find((g) => p.players.every((x) => g.players.includes(x)))?.id ?? ''), text: `Tee +${p.teeMin}` }));
     }
     if (why && !why.routine && why.because) return [{ ...base, why: why.because }];
@@ -116,7 +158,7 @@ export function toSheetModel(input: { body: PlanBodyV2; why?: Record<string, Pla
     dayNum: parts.find((p) => p.type === 'day')?.value ?? BLANK,
     monthWord: (parts.find((p) => p.type === 'month')?.value ?? '').toUpperCase(),
     meta: [
-      { label: 'Time', value: input.end ? `${clock(input.start, zone)} to ${clockFull(input.end, zone)}` : clockFull(input.start, zone) },
+      { label: 'Time', value: `${input.end ? `${clock(input.start, zone)} to ${clockFull(input.end, zone)}` : clockFull(input.start, zone)}${arrive ? `, be there at ${clock(arrive, zone)}` : ''}` },
       { label: 'Place', value: body.place || BLANK },
       { label: 'Coaches', value: input.coaches.join(', ') || BLANK },
     ],

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Skeleton, SkelLine } from '../../../ui/States';
 import { LEDGER_PILLARS } from './ledger-pillars';
+import '../../../styles/stats-ledger.css';
 
 /*
  * The Strokes ledger while it loads (flag clubhouse_team_stats_ledger on): its own cards in their loaded slots, titles drawn,
@@ -75,7 +76,7 @@ export function LedgerDeskSkeleton() {
   );
 }
 
-/** The phone: hero, the tile carousel, the five pillars as one list, the players as one list (LedgerPhone's column). */
+/** The phone: hero, the tile carousel, the five pillars as one list, Where the strokes go, the players as one list (LedgerPhone's column). */
 export function LedgerPhoneSkeleton() {
   return (
     <div className="ch-stl ch-stl--phone" data-ch-ledger-skel="phone">
@@ -96,6 +97,9 @@ export function LedgerPhoneSkeleton() {
       <div className="ch-stl-card ch-stl-skel" style={tall(320)}>
         {rows(5, 140)}
       </div>
+      <Card title="Where the strokes go" className="ch-stl-skel--legs" height={340}>
+        {rows(5, 110)}
+      </Card>
       <h2 className="ch-shs-sech">Players</h2>
       <div className="ch-stl-card ch-stl-skel" style={tall(392)}>
         {rows(7, 140)}

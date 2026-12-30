@@ -11,7 +11,6 @@
  *
  * Pure: no Supabase, no clock.
  */
-import { greenHitAnchor, type ApproachBucket } from '@/lib/coachhelm/v3/counterfactual/cohort-baselines';
 import { tCritical95, wilsonInterval } from '@/lib/coachhelm/v3/stats/intervals';
 import { LEAK_BUCKET_MIN_N, aggregateApproachBuckets, type ApproachShotRow } from '@/lib/golf/leak-map-buckets';
 import { PUTT_REPORT_BAND_OF, bandedPutt, type PuttReportBandId } from '@/lib/golf/putt-make';
@@ -477,22 +476,6 @@ const tourZero = (ctx: TourContext): TourFigure => ({
   source: 'Strokes gained is measured against the Tour baseline, so the Tour is zero (src/lib/golf/benchmarks/tour.ts strokesGained).',
 });
 
-const GREEN_HIT_BUCKET: Record<ApproachBandId, ApproachBucket> = { '50_125': '50_125ft', '125_175': '125_175ft', '175_plus': '175_plus_ft' };
-
-/** The approach green-hit anchor: an approximate band figure for a men's team, none for a women's (`greenHitAnchor`, Q-88). */
-const greenHitTour =
-  (band: ApproachBandId) =>
-  (ctx: TourContext): TourFigure | null => {
-    const value = greenHitAnchor(GREEN_HIT_BUCKET[band], ctx.gender);
-    if (value == null) return null;
-    return {
-      value,
-      tour: ctx.tour,
-      provenance: 'approximate',
-      source: 'greenHitAnchor (src/lib/coachhelm/v3/counterfactual/cohort-baselines.ts): an approximate Tour band figure, not cross-checked against golf_pga_standards.',
-    };
-  };
-
 // ── The registry ────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const SG_AREAS = [
@@ -653,7 +636,8 @@ export const MEASURES: readonly MeasureDef[] = [
       estimated: false,
       source: 'golf_shots through src/lib/golf/leak-map-buckets.ts aggregateApproachBuckets green_hit_pct',
       compute: (w) => approachGreenHit(w, b.band),
-      tour: greenHitTour(b.band),
+      // Neither Tour publishes a greens-hit rate by distance band.
+      tour: noTour,
     }),
   ),
   {

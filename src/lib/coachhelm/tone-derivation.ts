@@ -94,8 +94,8 @@ export interface PolarityHints {
  *
  * `hints` (pass `insight.evidence`) lets a row whose headline value is NOT the
  * registry quantity for its metric id be read correctly: `approach_miss` rows
- * keep `metric: approach_proximity_*ft` (feet, lower_better) while
- * `your_value` is the green-hit PERCENT. Without the hints every one of those
+ * written before Dec 2026 keep `metric: approach_proximity_*ft` (feet,
+ * lower_better) while `your_value` is the green-hit PERCENT. Without the hints every one of those
  * rows painted a rising green-hit rate amber and a falling one green
  * (measured 2026-09-12: 38 visible rows carried a movement pill, all
  * inverted).

@@ -17,6 +17,9 @@ import { savePracticePlan } from './practice-plans';
  * On a practice already on the calendar (`on.eventId`) it saves the plan, and when the coach chose to (R4) moves the practice's end
  * to fit the plan through the calendar's own update, which tells its attendees.
  *
+ * An all-day practice has no times to plan against, and the database refuses its plan. With `on.times` they are saved first, through
+ * the calendar's own update, then the plan (PRAC-C2). Times another coach set meanwhile are never replaced: the sheet says so instead.
+ *
  * A new practice (`on.practice`) is made in this order:
  *   1. The request id, which the sheet keeps for one set of contents, is looked up first. Found, it is a repeat of a create whose
  *      reply was lost: its plan is the answer and nothing is made or removed. An event found with no plan is planned now (a
@@ -28,10 +31,37 @@ import { savePracticePlan } from './practice-plans';
  *   4. Only then is the roster put on it (the attendance rows, as the Calendar's editor starts a practice). It asks no replies, so
  *      nobody is notified. A failure there leaves the practice and plan made and says the invitations didn't go out.
  */
-type CreateOn = { eventId: string; extend?: { startDate: string; startTime: string; endTime: string; timezoneOffset?: number } } | { practice: GolfEventInput; requestId: string };
+interface OnTheDay {
+  startDate: string;
+  startTime: string;
+  endTime: string;
+  /** Minutes the team's zone is behind UTC on that day. */
+  timezoneOffset?: number;
+}
+type CreateOn = { eventId: string; extend?: OnTheDay; times?: OnTheDay } | { practice: GolfEventInput; requestId: string };
 type CreateResult = { success: true; planId: string; eventId: string; invitationsError?: string; extendError?: string } | { success: false; error: string; code?: string; stale?: boolean; unavailable?: boolean };
 
 const NOT_MADE = 'That didn’t go through. Nothing was made. Try again.';
+const atMs = (t: OnTheDay, clock: string) => Date.parse(`${t.startDate}T${clock}:00Z`) + (t.timezoneOffset ?? 0) * 60_000;
+
+/** Puts the coach's times on an all-day practice. Null when they are on it, else why not. */
+async function giveTimes(eventId: string, times: OnTheDay): Promise<string | null> {
+  const sb = await createClient();
+  const { data: row, error } = await sb.from('golf_events').select('id, all_day, start_time, end_time, updated_at').eq('id', eventId).maybeSingle();
+  if (error || !row) {
+    if (error) await logServerError(`createPracticePlan: practice read failed: ${error.message}`, { action: 'practice.create.times', featureArea: 'practice_plans', errorCode: 'CH-17001', extra: { eventId } }, 'warning');
+    return error ? NOT_MADE : 'That practice isn’t on the calendar any more.';
+  }
+  if (!row.all_day) {
+    // A repeat of a create whose plan failed finds its own times here, and goes on to the plan.
+    const same = Date.parse(row.start_time) === atMs(times, times.startTime) && !!row.end_time && Date.parse(row.end_time) === atMs(times, times.endTime);
+    return same ? null : 'This practice has other times on the calendar now. Close this and open it again to see them.';
+  }
+  const saved = await updateGolfEvent(eventId, { ...times, allDay: false, ...(row.updated_at ? { expectedUpdatedAt: row.updated_at } : {}) }).catch((err: unknown) => ({ success: false as const, error: describeError(err), code: undefined }));
+  if (saved.success) return null;
+  await logServerError(`createPracticePlan: the practice's times were not saved: ${saved.error}`, { action: 'practice.create.times', featureArea: 'practice_plans', errorCode: 'CH-17001', extra: { eventId } }, 'warning');
+  return saved.code === 'stale' || saved.code === 'gone' ? saved.error : 'The practice’s times didn’t save, so no plan was made. Try again.';
+}
 
 async function createPracticePlanImpl(input: { on: CreateOn; title: string; body: PlanBodyV2; roster: string[] }): Promise<CreateResult> {
   // The body is checked before anything is written: a plan that can't be saved puts no practice on the calendar.
@@ -43,9 +73,11 @@ async function createPracticePlanImpl(input: { on: CreateOn; title: string; body
   const save = (eventId: string) => savePracticePlan({ eventId, expectedVersion: null, title, step: 'blocks', body });
 
   if ('eventId' in input.on) {
-    const { eventId, extend } = input.on;
+    const { eventId, extend, times } = input.on;
+    const refused = times ? await giveTimes(eventId, times) : null;
+    if (refused) return { success: false, error: refused };
     const res = await save(eventId);
-    if (!res.success) return res;
+    if (!res.success) return times && !res.stale ? { ...res, error: `The practice has its times now, but the plan wasn’t made. ${res.error}` } : res;
     if (!extend) return { success: true, planId: res.planId, eventId };
     const moved = await updateGolfEvent(eventId, extend).catch((err: unknown) => ({ success: false as const, error: describeError(err) }));
     if (!moved.success) {

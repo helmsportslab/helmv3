@@ -8,6 +8,7 @@ import { LIBRARY_DRILL_KINDS } from '@/lib/coachhelm/v3/practice-plan/library-ki
 import { parseVersionBody, type DrillRef, type PlanArea } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceTables, type PracticePlanVersionRow } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
+import { planWindow, readPlanWindows } from '@/lib/golf/practice-plan-time';
 import { isoDay } from '../lib/dates';
 import { chLogServer } from '../lib/track-server';
 import { DEFAULT_HOURS_SETTINGS } from '../screens/calendar/hours/rules';
@@ -194,7 +195,10 @@ export async function loadPracticeInsights(teamId: string, now: Date = new Date(
     return { status: 'failed' };
   }
   const live = (events.data ?? []).filter((e) => e.status !== 'cancelled' && e.cancelled_at == null);
-  const eventOf = new Map(live.map((e) => [e.id, e]));
+  // PRAC-C9: a plan that runs at its own time counts on its own day, as on Practice. A failed read keeps the calendar's and is reported.
+  const windows = await readPlanWindows(sb, live.map((e) => e.id));
+  if (windows.error) log('plan times', windows.error);
+  const eventOf = new Map(live.map((e) => [e.id, planWindow(e, windows.byEvent.get(e.id)).plan]));
   const versions = live.length ? await readLiveVersions(sb, teamId, [...eventOf.keys()]) : { data: [], error: null };
   if (versions.error) {
     if (isPracticeMissing((versions.error as { code?: string }).code ?? null)) return { status: 'unavailable' };

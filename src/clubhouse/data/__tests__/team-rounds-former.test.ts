@@ -73,10 +73,17 @@ describe('RND-C37: a player who left', () => {
     expect((await loadTeamRounds({ teamId: 't1' })).rounds.list.map((r) => r.id)).toEqual(['a1']);
   });
 
-  it('keeps their row on a past qualifier’s board', async () => {
+  it('keeps their row on a past qualifier’s board, below the field with no place, as on the qualifier page', async () => {
+    const entry = (player: string) => ({ id: `e-${player}`, qualifier_id: 'q1', player_id: player, status: 'entered' });
+    tables.current['rpc:golf_player_profiles'] = { data: [{ id: 'ann', first_name: 'Ann', last_name: 'Test', graduation_year: 2028 }] };
+    tables.current.golf_qualifier_entries = { data: [entry('ann'), entry('gone')] };
+    tables.current['rpc:golf_qualifier_entrant_names'] = { data: [{ qualifier_id: 'q1', player_id: 'gone', first_name: null, last_name: null, on_team: false, member_status: null }] };
     ROWS = [posted('a1', 'ann', 2, { round_type: 'qualifier', qualifier_id: 'q1', qualifier_round_number: 1 }), posted('g1', 'gone', 2, { round_type: 'qualifier', qualifier_id: 'q1', qualifier_round_number: 1, total_score: 70, score_to_par: -2, front_nine: 35, back_nine: 35 })];
     const data = await load();
-    expect(data.events[0]?.board.map((b) => b.player)).toEqual([FORMER_MEMBER, 'Ann Test']);
+    expect(data.events[0]?.board.map((b) => [b.playerId, b.position, b.total])).toEqual([['ann', 1, 74], ['gone', null, 70]]);
+    expect(data.events[0]?.roundsPlayed).toBe(1);
+    // A page that lists none of their rounds (CoachHelm’s Ask) doesn’t list them on the board either.
+    expect((await loadTeamRounds({ teamId: 't1' })).events[0]?.board.map((b) => b.playerId)).toEqual(['ann']);
   });
 });
 
@@ -103,6 +110,28 @@ describe('RND-C19: rounds not sent in', () => {
     expect(data.unsent).toBeNull();
     expect(data.rounds.list).toHaveLength(2);
     expect(logs).toContain('unsent');
+  });
+});
+
+describe('RND-C18: corrections waiting for the coach', () => {
+  const asked = (id: string, round: string) => ({ id, round_id: round, hole_number: 7, status: 'waiting', score_before: 5, score_after: 6, created_at: ago(5), decided_at: null });
+
+  it('are this team’s waiting ones, named by their round, without who left', async () => {
+    const sent: Array<[string, unknown[]]> = [];
+    tables.current.golf_round_corrections = (filters) => (sent.push(...filters), { data: [asked('c1', 'a1'), asked('c2', 'g1')] });
+    expect((await load()).corrections).toEqual([{ id: 'c1', roundId: 'a1', playerId: 'ann', player: 'Ann Test', date: day(5), course: 'Pines', hole: 7, scoreBefore: 5, scoreAfter: 6 }]);
+    expect(sent).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['status', 'waiting']]]));
+  });
+
+  it('a database without the table has none; a failed read says so and leaves the book whole', async () => {
+    tables.current.golf_round_corrections = { error: { code: 'PGRST205', message: 'no table' } };
+    expect((await load()).corrections).toEqual([]);
+    expect(logs).toEqual([]);
+    tables.current.golf_round_corrections = { error: { code: '57014', message: 'down' } };
+    const data = await load();
+    expect(data.corrections).toBeNull();
+    expect(data.rounds.list).toHaveLength(2);
+    expect(logs).toContain('corrections');
   });
 });
 

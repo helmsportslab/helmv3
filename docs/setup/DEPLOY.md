@@ -2,13 +2,14 @@
 
 Production is one Vercel project (`helmv3`, id in `config/release-policy.yml`).
 `vercel.json` disables Vercel Git deployments for every branch, so **merging or
-pushing to `main` does not deploy**. A deploy is a CLI (or connector) call you
-make when the change should be live. Docs-only changes need no deploy.
+pushing to `main` does not deploy**. A deploy is a CLI (or connector) call,
+made only after Nick has said yes to that release by name (AGENTS.md
+"Invariants"; a preview counts too). Docs-only changes need no deploy.
 
 ## Deploy
 
 Run it from a checkout linked to the real project (canonical
-`/Users/ricknini/Downloads/helmv3` is; a worktree is linked only if `.vercel/`
+`~/Helm/helmv3` is; a worktree is linked only if `.vercel/`
 exists in it). From an unlinked directory `vercel deploy` silently creates a
 stray project named after the directory (this made two accidental
 `helmv3-*-release-*` projects), so check `.vercel/project.json` first and

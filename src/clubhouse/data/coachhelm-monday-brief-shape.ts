@@ -1,14 +1,13 @@
 import { briefCountsLine, briefTeamLine, type MondayBrief } from '@/lib/coachhelm/v3/monday-brief/brief';
 import { LADDER_RUNG_WORD } from '@/lib/coachhelm/v3/monday-brief/words';
 import { pluralWord } from '../lib/plural';
+import { BRIEF_FROM, readHref } from './coachhelm-views-shape';
 
 /**
  * The coach Monday brief as the Clubhouse view draws it (P013 `?view=monday-brief`; CoachHelm
  * task chs-28, supercharge 04 §4 and Layout 1). Pure: the engine's brief in, the view's words out. Words and raw strokes, never a
  * percent or a priority word.
  */
-
-export const COACH_MONDAY_BRIEF_HREF = '/golf/dashboard/coachhelm?view=monday-brief';
 
 export interface ChBriefRow {
   id: string;
@@ -30,7 +29,7 @@ export interface ChBriefRow {
 export interface ChMondayBrief {
   /** "9 players · 6 with enough rounds · 14 countable rounds last week". */
   team: string;
-  /** "Week of Oct 12". */
+  /** "Oct 12 to 18", the Monday to the Sunday it covers. */
   week: string;
   rows: ChBriefRow[];
   /** "2 new · 1 cleared · 0 contradicted · 1 out of date". */
@@ -48,6 +47,13 @@ function shortDay(day: string): string {
   if (!Number.isFinite(t)) return day;
   const d = new Date(t);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+/** "Dec 14 to 20", or "Nov 30 to Dec 6" across a month's end. */
+function weekWords(start: string, end: string): string {
+  const last = shortDay(end);
+  const first = shortDay(start);
+  return `${first} to ${first.slice(0, 4) === last.slice(0, 4) ? last.slice(4) : last}`;
 }
 
 const strokesWords = (n: number) => `${n.toFixed(1)} ${n === 1 ? 'stroke' : 'strokes'} a round`;
@@ -77,13 +83,14 @@ export function toChMondayBrief(b: MondayBrief): ChMondayBrief {
           strokes: strokesWords(it.strokes),
           next: null,
           behind: it.rounds_behind === 1 ? 'Its newest round is not in it yet' : null,
-          href: `${BOARD}?player=${encodeURIComponent(it.player_id)}`,
+          // The read it names, not the player's board (CH-C23).
+          href: readHref(it.player_id, it.insight_id, BRIEF_FROM),
         },
   );
   const n = b.counts.out_of_date;
   return {
     team: briefTeamLine(b),
-    week: `Week of ${shortDay(b.week_start)}`,
+    week: weekWords(b.week_start, b.week_end),
     rows,
     counts: briefCountsLine(b.counts),
     cleared: b.cleared.map((c) => `${c.player_name} · ${c.title}`),

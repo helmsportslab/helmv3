@@ -7,6 +7,7 @@ vi.mock('@/lib/auth/session', () => ({ getGolfSessionProfile: vi.fn() }));
 vi.mock('../team', () => ({ resolveClubhouseTeam: vi.fn() }));
 vi.mock('../../data/qualifiers', () => ({ loadQualifierDetail: vi.fn(), loadQualifierForm: vi.fn(), loadQualifierList: vi.fn(), loadQualifierSelection: vi.fn() }));
 vi.mock('../../data/live-rounds', () => ({ loadLiveRounds: vi.fn(async () => ({ lanes: [], error: false })) }));
+vi.mock('../../data/qualifier-unsent', () => ({ loadQualifierUnsent: vi.fn(async () => []) }));
 
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { loadQualifierDetail } from '../../data/qualifiers';

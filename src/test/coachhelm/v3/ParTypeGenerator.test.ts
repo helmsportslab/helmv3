@@ -20,6 +20,7 @@ function makeAgg(
     sampleN: rounds,
     playerValue,
     par,
+    cohort_gender: 'mens' as const,
     rounds_played: rounds,
     birdie_rate: rates.birdie_rate ?? 5,
     par_rate: rates.par_rate ?? 60,
@@ -57,8 +58,8 @@ describe('ParTypeGenerator', () => {
     expect(c.signature).toBe('par_scoring:par4');
     expect(c.evidence.metric).toBe('scoring_par_4');
     expect(c.evidence.unit).toBe('strokes');
-    expect(c.evidence.comparison_value).toBe(4);
-    expect(c.evidence.comparison_source).toBe('absolute_target');
+    expect(c.evidence.comparison_value).toBe(4.03); // the Tour's average on a par 4, not par
+    expect(c.evidence.comparison_source).toBe('pga_baseline');
   });
 
   it('composes a negative-delta insight for under-par scoring on par 5', () => {

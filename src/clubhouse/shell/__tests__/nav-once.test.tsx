@@ -185,4 +185,29 @@ describe('usePushOnce (F-0026, a segment’s router.push)', () => {
     getByText('Save').click();
     expect(onButton).not.toHaveBeenCalled();
   });
+
+  // calendar-50: a push from a button's own tap forgot where that tap was, so every tap anywhere was taken for its twin.
+  it('a push from a tap holds that tap’s twin; a tap well away from it is a new choice and goes', async () => {
+    const { renderHook } = await import('@testing-library/react');
+    const { usePushOnce } = await import('../../lib/nav-once');
+    const { result } = renderHook(() => usePushOnce({ push: vi.fn() }));
+    const { getByText } = render(<Host path="/golf/dashboard" onButton={() => result.current('/golf/dashboard/stats?window=season')} />);
+    fireEvent.click(getByText('Save'), { clientX: 100, clientY: 40, detail: 1 });
+    clock += 120;
+    expect(tapAt(getByText('Roster'), 110, 50)).toBe(false);
+    clock += 80;
+    expect(tapAt(getByText('Roster'), 100, 300)).toBe(true);
+  });
+
+  it('a push long after the last tap (a timer, a key) still holds every tap', async () => {
+    const { renderHook } = await import('@testing-library/react');
+    const { usePushOnce } = await import('../../lib/nav-once');
+    const { result } = renderHook(() => usePushOnce({ push: vi.fn() }));
+    const { getByText } = render(<Host path="/golf/dashboard" />);
+    fireEvent.click(getByText('Save'), { clientX: 100, clientY: 40, detail: 1 });
+    clock += 5000;
+    result.current('/golf/dashboard/stats?window=season');
+    clock += 50;
+    expect(tapAt(getByText('Roster'), 100, 300)).toBe(false);
+  });
 });

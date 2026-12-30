@@ -416,3 +416,51 @@ describe('Continue round: changing the round type mid-round (CH-11521, CH-11411,
     expect(mocks.submitGolfRoundComprehensive.mock.calls[0]![0]).toMatchObject({ qualifierId: 'q1', qualifierRoundNumber: 2 });
   });
 });
+
+describe('RND-C17 Exit: finish an 18-hole round as the nine that was played (CH-11524)', () => {
+  const eighteen = Array.from({ length: 18 }, (_, i) => ({ number: i + 1, par: 4, yardage: 380, score: null }));
+  const scored = (from: number, to: number) => {
+    const out: ContinueRoundProps['completedHoleStats'] = [];
+    for (let i = from - 1; i < to; i++) out[i] = { ...stats(i), score: 5 } as never;
+    return out;
+  };
+  const offer = () => screen.queryByRole('button', { name: /Finish as nine holes/ });
+
+  it('nine of 18 scored in a practice round: Exit offers it with the score, asks, and it posts as nine', async () => {
+    const user = renderContinue({ holes: eighteen, completedHoleStats: scored(1, 10), startHoleIndex: 10 });
+    await openExit(user);
+    expect(offer()).toHaveTextContent('Finish as nine holesPosts holes 1 to 9: 45 (+9).');
+    await user.click(offer()!);
+    const ask = within(code('CH-11524')!);
+    expect(code('CH-11524')).toHaveTextContent('Post holes 1 to 9 as a nine-hole round?');
+    expect(code('CH-11524')).toHaveTextContent('Your score is 45 (+9). Hole 10 won’t be posted. You can’t add holes after it posts.');
+    expect(mocks.submitGolfRoundComprehensive).not.toHaveBeenCalled();
+    await user.click(ask.getByRole('button', { name: 'Post nine holes' }));
+    await waitFor(() => expect(mocks.submitGolfRoundComprehensive).toHaveBeenCalledTimes(1));
+    const sent = mocks.submitGolfRoundComprehensive.mock.calls[0]![0] as { holes: unknown[]; finishAsNine?: boolean };
+    expect([sent.finishAsNine, sent.holes.length]).toEqual([true, 9]);
+    // The posted round's own score, not an 18-hole card's.
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Your 45 (+9) at Finley GC is posted.'));
+  });
+
+  it('Not yet goes back to the choices, and nothing is sent', async () => {
+    const user = renderContinue({ holes: eighteen, completedHoleStats: scored(10, 18), startHoleIndex: 0 });
+    await openExit(user);
+    expect(offer()).toHaveTextContent('Posts holes 10 to 18: 45 (+9).');
+    await user.click(offer()!);
+    expect(code('CH-11524')).toHaveTextContent('Your score is 45 (+9). You can’t add holes after it posts.');
+    await user.click(screen.getByRole('button', { name: 'Not yet' }));
+    expect(code('CH-11524')).toBeNull();
+    expect(offer()).toBeEnabled();
+    expect(mocks.submitGolfRoundComprehensive).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a qualifier round', { completedHoleStats: scored(1, 9), startHoleIndex: 9, setupData: { ...setupData, roundType: 'qualifier' as const, qualifierId: 'q1', qualifierRoundNumber: 1 } }],
+    ['a round linked to a tournament', { completedHoleStats: scored(1, 9), startHoleIndex: 9, inTournament: true }],
+    ['a round with eight holes scored', { completedHoleStats: scored(1, 8), startHoleIndex: 8 }],
+  ])('%s is not offered it', async (_name, over) => {
+    await openExit(renderContinue({ holes: eighteen, ...over }));
+    expect(offer()).toBeNull();
+  });
+});

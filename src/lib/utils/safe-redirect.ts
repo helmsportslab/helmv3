@@ -9,7 +9,7 @@ import { isAdminPath } from '@/lib/admin/super-admin-shared';
  * protocol-relative, backslash, or control-character tricks that some browsers
  * interpret as external origins.
  */
-const INTERNAL_PREFIXES = ['/golf/', '/baseball/'] as const;
+const INTERNAL_PREFIXES = ['/golf/', '/baseball/', '/lifting/'] as const;
 
 export function isSafeInternalPath(path: string | null | undefined): path is string {
   if (!path) return false;

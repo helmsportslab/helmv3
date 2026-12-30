@@ -18,7 +18,9 @@ import { InProgressConflictDialog } from './InProgressConflictDialog';
 import { useRoundPorts } from './ports';
 import { RecoveryHost, RoundRuntime, type RoundRuntimeRoutes } from './RoundRuntime';
 import { useRoundDoneKey } from './use-done-key';
+import { useOpenRound } from './use-open-round';
 import { ENGINE_ROUTES } from './routes';
+import { useStartShare } from './start-share';
 import { roundHeading, trackingRound, type ChRoundSession } from './session';
 import { afterSavedCourseStart, libraryCourseWithTees, readCourseGlances, SETUP_READ_PORTS, startRefusal, toStartForm } from './setup-reads';
 import type { ChCourseGlance } from '../../../data/course-glance';
@@ -59,7 +61,9 @@ export function NewRound({
   const toast = useToast();
   const params = useSearchParams();
   const { ports, capture, conflictBanner } = useRoundPorts();
-  const engine = useNewRoundSession({ playerId, ports, routes: ENGINE_ROUTES, logSource: LOG_SOURCE });
+  // Who sees the round live, as setup showed it, set on the round before it opens (CH-16689).
+  const { choose: chooseShare, settle: settleShare, ports: sharePorts } = useStartShare(browserSharePorts);
+  const engine = useNewRoundSession({ playerId, ports, routes: ENGINE_ROUTES, logSource: LOG_SOURCE, beforeTracking: settleShare });
   // A Done key over the number pad for the whole round, setup to submit, sheets included (use-done-key.ts).
   useRoundDoneKey();
   // A toast's Retry, and the setup screen's ports, are made once and outlive the render that made them, so what they
@@ -93,7 +97,8 @@ export function NewRound({
   const setupPorts = useMemo<ChSetupPorts>(
     () => ({
       ...SETUP_READ_PORTS,
-      start: async (form) => {
+      start: async (form, share) => {
+        chooseShare(share);
         // A course typed in by hand that the library has, with tees: the round would have no tee, so pick it from the list.
         const inLibrary = await libraryCourseWithTees(form.pick);
         if (inLibrary) {
@@ -115,7 +120,7 @@ export function NewRound({
         return refusal;
       },
     }),
-    [],
+    [chooseShare],
   );
 
   // ── The round already in progress for this course and date (CH-11514) ──
@@ -150,6 +155,8 @@ export function NewRound({
   }, [conflictAttempt, engine.step]);
 
   const tracking = engine.step === 'tracking' || engine.step === 'submitting';
+  // The saved round's id lives in a ref, current at the next render after the first save.
+  useOpenRound({ playing: tracking && !engine.completedRoundId, roundId: engine.savedRoundIdRef.current, course: engine.setupData.courseName, hole: engine.holes[engine.currentHoleIndex]?.number ?? engine.currentHoleIndex + 1 });
   // The setup kept for this tab is spent once a round is under way (however it started: setup, or the in-progress
   // dialog's Start a new round), and again once it posts.
   const draftKey = useSetupDraftKey(playerId);
@@ -214,6 +221,9 @@ export function NewRound({
     showFinishConfirm: engine.showFinishConfirm,
     setShowFinishConfirm: engine.setShowFinishConfirm,
     submit: engine.handleRoundSubmit,
+    nineToFinish: engine.setupData.roundType === 'qualifier' ? null : engine.nineToFinish,
+    finishAsNine: engine.handleFinishAsNine,
+    finishingNine: engine.finishingNine,
     submitting: engine.step === 'submitting',
     completedRoundId: engine.completedRoundId,
     qualifierClosed: engine.qualifierClosed,
@@ -241,7 +251,7 @@ export function NewRound({
           routes={ROUTES}
           errorsHeld={session.recovery.open || !!conflict}
           // The saved round's id lives in a ref: it is current at any render after the first save, which is when the sheet can open.
-          sharing={{ roundId: engine.savedRoundIdRef.current, type: session.round.type ?? 'practice', ports: browserSharePorts }}
+          sharing={{ roundId: engine.savedRoundIdRef.current, type: session.round.type ?? 'practice', ports: sharePorts }}
         />
       ) : (
         // Drawn at once with Practice, Today and 18 holes; the device's day fills in when it is known (RND-C47).

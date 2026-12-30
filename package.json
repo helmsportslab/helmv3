@@ -63,6 +63,8 @@
     "docs:path-drift": "node scripts/checks/check-doc-path-drift.mjs",
     "docs:regen": "node scripts/regen-docs.mjs",
     "regen:resolve": "node scripts/regen-resolve.mjs",
+    "generated:build": "node scripts/generated/main-owned.mjs build",
+    "generated:restore": "node scripts/generated/main-owned.mjs restore",
     "ratchets:lower": "node scripts/ratchets/lower-records.mjs",
     "docs:rules-current": "node scripts/checks/check-rules-current.mjs",
     "docs:schema-drift": "node scripts/checks/check-doc-schema-drift.mjs",

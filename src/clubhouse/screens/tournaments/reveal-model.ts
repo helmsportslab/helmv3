@@ -75,9 +75,20 @@ export function cardOf(
 }
 
 /** The reveal for the view, or null when the coach has not published (the function answered nothing). */
+/** One round's word: the player's role in it first, whatever the scores say, then their score once it is final (`par` set). */
+function countState(ctx: Pick<Parameters<typeof revealOf>[1], 'playerId' | 'format' | 'scoresByRound' | 'scoresUnread'>, r: MyLineupRow['rounds'][number], par: number | null): CountState {
+  if (r.my_role !== 'lineup') return r.my_role === 'individual' ? 'individual' : 'not_playing';
+  if (par == null) return 'pending';
+  if (ctx.scoresUnread) return 'unread';
+  const scores = ctx.scoresByRound.get(r.round_event_id);
+  if (scores?.get(ctx.playerId)?.total == null) return 'none';
+  const state = countingIn(ctx.playerId, r, scores, ctx.format, par);
+  return state === 'pending' ? 'waiting' : state;
+}
+
 export function revealOf(
   row: MyLineupRow | null,
-  ctx: { playerId: string; format: TourFormat; rounds: readonly ChTourRound[]; players: readonly ChTourPlayer[]; scoresByRound: ReadonlyMap<string, ReadonlyMap<string, FinalScore>> },
+  ctx: { playerId: string; format: TourFormat; rounds: readonly ChTourRound[]; players: readonly ChTourPlayer[]; scoresByRound: ReadonlyMap<string, ReadonlyMap<string, FinalScore>>; /** The final rounds' scores did not load. */ scoresUnread?: boolean },
 ): ChTourReveal | null {
   if (!row) return null;
   const names = (ids: ReadonlyArray<{ player_id: string; slot: number | null }>) =>
@@ -92,8 +103,7 @@ export function revealOf(
   const counting = row.rounds.map((r) => {
     const round = ctx.rounds.find((x) => x.roundEventId === r.round_event_id);
     const final = round?.status === 'final' || round?.status === 'official';
-    const scores = ctx.scoresByRound.get(r.round_event_id);
-    return { roundNumber: r.round_number, state: final && scores ? countingIn(ctx.playerId, r, scores, ctx.format, round!.par) : ('pending' as CountState) };
+    return { roundNumber: r.round_number, state: countState(ctx, r, final ? round!.par : null) };
   });
   return {
     status,

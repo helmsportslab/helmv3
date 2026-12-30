@@ -108,7 +108,7 @@ describe('the Team lane, what the fixtures hid', () => {
     const { container } = render(<TeamBoardSkeleton />);
     expect(container.querySelector('.sheet > .ch-chd.is-phone')).not.toBeNull();
     expect(container.querySelector('.ch-chd__sw')).toBeNull();
-    expect(container.querySelector<HTMLElement>('.sheet > .ch-htb-feat')!.style.minHeight).toBe('406px');
+    expect(container.querySelector<HTMLElement>('.sheet > .ch-htb-feat')!.style.minHeight).toBe('680px');
   });
 });
 

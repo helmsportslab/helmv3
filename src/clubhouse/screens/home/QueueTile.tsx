@@ -7,6 +7,7 @@ import type { ChPlayerAsks } from '../../data/player-home';
 import { ListSheet } from '../../ui/FormSheet';
 import { Icon } from '../../ui/Icon';
 import { chTrail } from '../../lib/track';
+import { useChClockText } from '../../lib/use-clock';
 import { CoachAsks } from './CoachAsks';
 import { HomeTile } from './HomeTile';
 import { TILE_FAILED, type QueueTileModel } from './board-model';
@@ -38,7 +39,8 @@ function OutlineZero() {
 }
 
 /**
- * Waiting on you (coach) / From your coach (player): the total, the dot bar and one line for the largest kind. A tap opens a
+ * Waiting on you (coach) / From your coach (player): the total, the dot bar and one line for the largest kind;
+ * the player's names the ask to answer first instead. A tap opens a
  * sheet with every kind as a 44 pt row (C-5): the coach's rows are the links CoachQueue lists today; the player's is the list of
  * what their coach is waiting on, answered in place. Part of the read missing: the total counts the rest and the tile says so.
  */
@@ -59,6 +61,7 @@ export function QueueTile({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const t = useChClockText();
   const title = who === 'coach' ? 'Waiting on you' : 'From your coach';
   const base = { tile: 'queue', title, className } as const;
   if (fail || model.failed) {
@@ -73,7 +76,7 @@ export function QueueTile({
         mode="empty"
         visual={<OutlineZero />}
         line={who === 'coach' ? 'Nothing waiting on you' : 'Nothing from your coach'}
-        sentence={who === 'coach' ? 'Join requests, forms and sign-offs land here when someone needs your answer.' : 'Forms and requests from your coach land here.'}
+        sentence={who === 'coach' ? 'Join requests, event replies, overdue tasks and posts players haven’t acknowledged land here.' : 'Events to accept, posts to acknowledge and tasks due land here.'}
       />
     );
   const lead = model.kinds[0]?.key;
@@ -82,7 +85,17 @@ export function QueueTile({
       <HomeTile {...base} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`} ctl={who === 'coach' ? 'CTL-P002-008' : 'CTL-P002-002'}>
         <p className="ch-h-total ch-num">{model.total}</p>
         <Dots dots={model.dots} lead={lead} />
-        {model.line && <p className="ch-h-qline ch-num">{model.line}</p>}
+        {model.first ? (
+          <>
+            <p className="ch-h-qline">{model.first.title}</p>
+            <p className="ch-h-qline is-quiet ch-num">
+              {t(model.first.note)}
+              {model.first.more > 0 && ` · and ${model.first.more} more`}
+            </p>
+          </>
+        ) : (
+          model.line && <p className="ch-h-qline ch-num">{model.line}</p>
+        )}
         {model.partial && (
           <p className="ch-h-qline is-quiet" data-ch-code="CH-2220">
             Some items didn’t load

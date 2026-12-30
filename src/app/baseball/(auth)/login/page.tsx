@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { BaseballSignInForm } from '@/components/auth/baseball-sign-in-form';
 import { createClient } from '@/lib/supabase/client';
 import { isNativeApp } from '@/lib/utils/capacitor';
+import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import { Button } from '@/components/ui/button';
 import { setRememberedFirstName } from '@/lib/entry/greeting';
 import { probeSignedIn } from '@/lib/demo/gate-probe';
@@ -81,7 +82,9 @@ function LoggedInActions({
   onSignOut: () => void;
 }) {
   const searchParams = useSearchParams();
-  const returnTo = searchParams.get('returnTo');
+  // Only one of our own pages: a crafted link must not lead to another site.
+  const requested = searchParams.get('returnTo');
+  const returnTo = isSafeInternalPath(requested) ? requested : null;
   const router = useRouter();
 
   return (

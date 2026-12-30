@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import '../../../../__tests__/dialog-polyfill';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
@@ -12,18 +13,20 @@ afterEach(cleanup);
 
 /** CoachHelm Ask option A on a desk (BUILD step 10): the home, and the panel that shows what was read. */
 describe('option A home on a desk', () => {
-  it('puts the composer in the page and what changed as three cards', () => {
+  it('puts the composer in the page, with the one line under it', () => {
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={() => undefined} heroComposer={<div data-testid="composer" />} />);
     expect(screen.getByTestId('composer')).toBeTruthy();
     expect(container.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
-    expect(container.querySelectorAll('.ch-aka-cards.is-desk li')).toHaveLength(3);
-    expect(container.querySelector('.ch-aka-starters.is-desk')).not.toBeNull();
+    const box = container.querySelector('.ch-aka-home__box')!;
+    expect(box.nextElementSibling).toHaveClass('ch-aka-line');
   });
 
-  it('asks about a card’s line when it is pressed', () => {
+  it('asks about a finding’s line when it is pressed in the sheet', () => {
     const onAsk = vi.fn();
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={onAsk} heroComposer={<div />} />);
-    (container.querySelector('.ch-aka-cards button') as HTMLButtonElement).click();
+    fireEvent.click(container.querySelector('.ch-aka-line')!);
+    expect(container.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
+    fireEvent.click(container.querySelector('.ch-aka-cards button')!);
     expect(onAsk).toHaveBeenCalledTimes(1);
   });
 

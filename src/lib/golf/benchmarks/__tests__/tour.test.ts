@@ -10,22 +10,22 @@ import { cohortAnchor } from '@/lib/coachhelm/v3/counterfactual/cohort-baselines
 
 /**
  * The Tour mirror is a static copy of `golf_pga_standards` (season 2024,
- * `pga_tour_value`, read-only verified 2026-09-30). Owner decision Q-93: the
+ * `pga_tour_value`, read 2026-12-23). Owner decision Q-93: the
  * stats screens compare against the Tour only (PGA for men's teams, LPGA for
  * women's teams). If a value here changes, the table changed: update both.
  */
 describe('Tour standards mirror (golf_pga_standards, season 2024)', () => {
   it('pins the PGA Tour values', () => {
     const pga = TOUR_STANDARDS.pga;
-    expect(pga.putts).toEqual({ '3_5': 90.5, '5_10': 62.2, '10_15': 35.7, '15_25': 15.4, '25_plus': 5.5 });
-    expect(pga.girPct).toBe(66);
+    expect(pga.putts).toEqual({ '3_5': 88.03, '5_10': 56.64, '10_15': 30.82, '15_25': 16.35, '25_plus': 5.47 });
+    expect(pga.girPct).toBe(66.75);
     expect(pga.penaltiesPerRound).toBe(0.3);
-    expect(pga.scramblingPct).toEqual({ fairway: 65, rough: 58, sand: 50 });
+    expect(pga.scramblingPct).toEqual({ fairway: 65, rough: 56.9, sand: 54.84 });
     expect(pga.bigNumbersPer100Holes).toBe(2.0);
-    expect(pga.parScoring).toEqual({ par3: 3.0, par4: 3.97, par5: 4.55 });
+    expect(pga.parScoring).toEqual({ par3: 3.05, par4: 4.03, par5: 4.6 });
     expect(pga.practiceTournamentDelta).toBe(0.5);
     expect(pga.openingHoleDelta).toBe(0.1);
-    expect(pga.approachProximityFt).toEqual({ '50_125': 18, '125_175': 30, '175_plus': 45 });
+    expect(pga.approachProximityFt).toEqual({ '50_125': 19, '125_175': 30, '175_plus': 45 });
     expect(pga.strokesGained).toEqual({ total: 0, ott: 0, approach: 0, aroundGreen: 0, putting: 0 });
   });
 

@@ -24,6 +24,15 @@ export function strokeChoices(par: number): number[] {
   return Array.from({ length: par + 4 - lo + 1 }, (_, i) => lo + i);
 }
 
+/** The most strokes a hole takes: the save refuses more. */
+export const MOST_STROKES = 20;
+
+/** The strokes behind More: from five over par to the most a hole takes. */
+export function moreChoices(par: number): number[] {
+  const lo = par + 5;
+  return Array.from({ length: MOST_STROKES - lo + 1 }, (_, i) => lo + i);
+}
+
 /** "Birdie", "Par", "Double bogey": the words for strokes against par, so the chip never leans on colour. */
 export function scoreName(strokes: number, par: number): string {
   const d = strokes - par;
@@ -35,6 +44,15 @@ export function scoreName(strokes: number, par: number): string {
 export function nextHole(holes: readonly SheetHole[], from: number): number {
   const after = holes.find((h) => h.n > from && h.strokes == null);
   return (after ?? holes.find((h) => h.strokes == null))?.n ?? from;
+}
+
+/**
+ * The hole a card opens on: the next one after the hole the player began on, so a group that started on 10 goes on from
+ * there. A fresh card opens on hole 1.
+ */
+export function openingHole(holes: readonly SheetHole[]): number {
+  const began = holes.find((h) => h.strokes != null && holes.find((x) => x.n === (h.n === 1 ? holes.length : h.n - 1))?.strokes == null);
+  return nextHole(holes, began?.n ?? 0);
 }
 
 /** Holes played and to par over the holes scored. */
@@ -72,9 +90,14 @@ export function HoleSheet({
   const router = useRouter();
   const [scores, setScores] = useState<Map<number, number | null>>(() => new Map(holes.map((h) => [h.n, h.strokes])));
   const merged = holes.map((h) => ({ ...h, strokes: scores.get(h.n) ?? null }));
-  const [cur, setCur] = useState(() => nextHole(merged, 0));
+  const [cur, setCur] = useState(() => openingHole(merged));
+  /** The hole whose higher scores are open; another hole starts with them shut. */
+  const [moreOn, setMoreOn] = useState<number | null>(null);
   const hole = merged.find((h) => h.n === cur) ?? merged[0];
   const line = cardLine(merged);
+  const usual = hole ? strokeChoices(hole.par) : [];
+  const showMore = !!hole && (moreOn === hole.n || (hole.strokes ?? 0) > hole.par + 4);
+  const choices = hole && showMore ? [...usual, ...moreChoices(hole.par)] : usual;
 
   const write = useAction<[number, number, number | null], unknown>(
     'tournaments.hole',
@@ -141,7 +164,7 @@ export function HoleSheet({
             </span>
           </div>
           <div className="ch-tour-live-hs__choices" role="group" aria-label={`Strokes on hole ${hole.n}`}>
-            {strokeChoices(hole.par).map((s) => (
+            {choices.map((s) => (
               <button data-ctl="CTL-P016-042"
                 key={s}
                 type="button"
@@ -154,6 +177,12 @@ export function HoleSheet({
                 <span className="ch-tour-live-hs__w">{scoreName(s, hole.par)}</span>
               </button>
             ))}
+            {!showMore && (
+              <button data-ctl="CTL-P016-170" type="button" className="ch-tour-live-hs__c" aria-label={`More, ${hole.par + 5} strokes or higher`} onClick={() => setMoreOn(hole.n)}>
+                <span className="ch-num">{hole.par + 5}+</span>
+                <span className="ch-tour-live-hs__w">More</span>
+              </button>
+            )}
           </div>
           {hole.strokes != null && (
             <Button data-ctl="CTL-P016-043" variant="ghost" size="sm" disabled={write.pending} onClick={() => void write.run(hole.n, hole.par, null)}>

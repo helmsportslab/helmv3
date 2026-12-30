@@ -51,6 +51,20 @@ describe('30804 ROS-9 · a player messages a coach from the Coaches card', () =>
   });
 });
 
+describe('REC-C32 · a missing handicap says so', () => {
+  const none: ChPlayerRoster = { ...PREVIEW_PLAYER_ROSTER, players: PREVIEW_PLAYER_ROSTER.players.map((p) => ({ ...p, handicap: null })) };
+
+  it('on the phone: a teammate reads No handicap; your own row leads to where you add it', () => {
+    render(<TeamRosterPhoneCrh data={none} onRetry={() => {}} />);
+    const players = screen.getByRole('heading', { name: 'Players' }).closest('.ch-surface') as HTMLElement;
+    const others = none.players.filter((p) => !p.isYou).length;
+    expect(others).toBe(none.players.length - 1);
+    expect(within(players).getAllByText('No handicap')).toHaveLength(others);
+    const add = within(players).getByRole('link', { name: 'Add your handicap' });
+    expect(add.getAttribute('href')).toBe('/golf/dashboard/settings?section=golf');
+  });
+});
+
 describe('ROS-10 · the player’s empty roster says how teammates arrive (CH-3307)', () => {
   it('the copy', () => {
     expect(TEAMMATES_ARRIVE).toBe(ARRIVE);

@@ -114,6 +114,25 @@ describe('Calendar · a new event opens on free time (P006 D3)', () => {
   });
 });
 
+describe('Calendar · a new practice opens on the last one’s times (CAL-C18)', () => {
+  const now = { date: '2026-10-13', hour: 8 };
+  const practice = (id: string, date: string, start: number | null, end: number | null, more: object = {}) =>
+    ({ id, type: 'practice', title: id, date, start, end, allDay: start == null, people: ['p1'], rsvp: {}, span: null, cancelled: false, ...more }) as never;
+  const past = [practice('old', '2026-10-05', 14, 16), practice('last', '2026-10-12', 15, 17.5), practice('untimed', '2026-10-13', null, null), practice('off', '2026-10-13', 6, 7, { cancelled: true })];
+
+  it('takes the last practice that had times and wasn’t cancelled', async () => {
+    const { lastPracticeWindow } = await import('../screens/calendar/model');
+    expect(lastPracticeWindow(past, ['p1', 'p2'], '2026-10-14', now)).toEqual([15, 17.5]);
+  });
+
+  it('leaves the first free window when someone is busy then, the time has passed today, or there was no practice', async () => {
+    const { lastPracticeWindow } = await import('../screens/calendar/model');
+    expect(lastPracticeWindow([...past, practice('lift', '2026-10-14', 16, 17, { type: 'other' })], ['p1'], '2026-10-14', now)).toBeNull();
+    expect(lastPracticeWindow(past, ['p1'], '2026-10-13', { date: '2026-10-13', hour: 16 })).toBeNull();
+    expect(lastPracticeWindow([], ['p1'], '2026-10-14', now)).toBeNull();
+  });
+});
+
 describe('Calendar · players\u2019 classes fold into one block (P006)', () => {
   const cls = (id: string, owner: string, start: number, end: number) =>
     ({ id, type: 'class', title: id, date: '2026-10-05', start, end, allDay: false, owner, people: [], rsvp: {} }) as unknown as ChCalEvent;

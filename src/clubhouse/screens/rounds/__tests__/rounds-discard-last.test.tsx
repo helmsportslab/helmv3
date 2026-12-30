@@ -93,14 +93,14 @@ describe('Rounds: the last unfinished round leaves its card', () => {
       { opacity: 1, transform: 'none' },
       { opacity: 0, transform: 'scale(0.96)' },
     ]);
-    expect(out!.options).toMatchObject({ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' });
+    expect(out!.options).toMatchObject({ duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)', fill: 'forwards' });
     const [arrive] = layerMoves(':not(.is-was)');
     expect(arrive!.keyframes).toEqual([
       { opacity: 0, transform: 'translateY(8px)' },
       { opacity: 1, transform: 'none' },
     ]);
-    expect(UNF_ARRIVE_DELAY_MS).toBe(120);
-    expect(arrive!.options).toMatchObject({ duration: 260, delay: 120, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    expect(UNF_ARRIVE_DELAY_MS).toBe(200);
+    expect(arrive!.options).toMatchObject({ duration: 300, delay: 200, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
     // Transform and opacity only, and no haptic of its own beyond the toast's success.
     expect(played.filter((p) => (p.el as HTMLElement).matches?.('.ch-rd-unf__layer')).flatMap((p) => p.keyframes.flatMap((k) => Object.keys(k))).every((k) => k === 'opacity' || k === 'transform')).toBe(true);
     expect(haptic.mock.calls.filter(([k]) => k === 'success').length).toBeLessThanOrEqual(1);

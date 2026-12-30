@@ -2,19 +2,23 @@
 
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
   countByStage,
   fullName,
   isSort,
-  isStage,
   nextStepSummary,
+  notedLine,
+  clashOf,
   prospectFrom,
   sharesOf,
   sortsFor,
   stageMeta,
+  toProspect,
   visibleProspects,
+  withChanges,
+  withNote,
   type ChDraftField,
   type ChRecruitInput,
   type ChProspect,
@@ -22,6 +26,7 @@ import {
   type ChSort,
   type ChStage,
 } from '../../data/recruiting-shape';
+import { useChSessionState } from '../../lib/session-state';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
@@ -37,7 +42,6 @@ import { RecActionSheet } from './RecSheet';
 import type { ChRecruitingWrites } from './writes';
 
 const SORT_KEY = 'ch-recruiting-sort';
-const STAGE_KEY = 'ch-recruiting-stage';
 /** The coach's own pick of division for the recruiting calendar, on this device, when the team's organization doesn't say. */
 const DIVISION_KEY = 'ch-recruiting-division';
 
@@ -68,7 +72,18 @@ export interface RecInitial {
  * server. The server revalidates the page after each write, so fresh props replace what this screen holds. When the server
  * refuses a write because the caller is not the team's coach (RLS), its sentence is the toast's reason (CH-14903).
  */
-export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; writes: ChRecruitingWrites; initial?: RecInitial }) {
+export function RecruitingView({
+  data,
+  writes,
+  initial,
+  linked = null,
+}: {
+  data: ChRecruiting;
+  writes: ChRecruitingWrites;
+  initial?: RecInitial;
+  /** REC-C3: the prospect a link names (`?prospect=`, from Calendar and Home), open as the page arrives. */
+  linked?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
   const phone = useChPhone();
@@ -93,8 +108,10 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     setTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
   }, [frozen]);
 
-  const [query, setQuery] = useState(initial?.query ?? '');
-  const [stage, setStageState] = useState<ChStage | null>(initial?.stage ?? null);
+  // REC-C15: the search and the stage come back when the coach returns to the page, and are kept per team: a stage picked on
+  // the men's list was applied to the women's. The sort stays with the browser: it is how this coach reads any list.
+  const [query, setQuery] = useChSessionState('q', initial?.query ?? '');
+  const [stage, setStageState] = useChSessionState<ChStage | null>('stage', initial?.stage ?? null);
   const [stageTurn, setStageTurn] = useState(0);
   const [sortPicked, setSortState] = useState<ChSort>(initial?.sort ?? 'updated');
   // C1: the next-step columns exist only once their migration is applied. Until then every next-step surface is hidden,
@@ -103,14 +120,12 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const sort: ChSort = sortPicked === 'next' && !nextStep ? 'updated' : sortPicked;
   // C2: the program's division from its organization, else the coach's pick on this device.
   const [divisionPicked, setDivisionPicked] = useState<ChDivision | null>(initial?.division ?? null);
-  // The last sort and stage are a per-browser convenience, not account state (the current page keeps them the same way).
+  // The last sort is a per-browser convenience, not account state.
   useEffect(() => {
     if (initial) return;
     try {
       const s = localStorage.getItem(SORT_KEY);
       if (isSort(s)) setSortState(s);
-      const f = localStorage.getItem(STAGE_KEY);
-      if (isStage(f)) setStageState(f);
       const d = localStorage.getItem(DIVISION_KEY);
       if (isDivision(d)) setDivisionPicked(d);
     } catch {
@@ -128,12 +143,6 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   const setStage = (s: ChStage | null) => {
     if (s !== stage) setStageTurn((n) => n + 1);
     setStageState(s);
-    try {
-      if (s) localStorage.setItem(STAGE_KEY, s);
-      else localStorage.removeItem(STAGE_KEY);
-    } catch {
-      /* not persisted; still filters */
-    }
   };
 
   const setDivision = (d: ChDivision) => {
@@ -154,8 +163,33 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
 
   // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows until another is picked.
   // Phone: the detail is a pushed screen and opens only when a prospect is tapped.
-  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? null);
-  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : null);
+  const [selectedId, setSelectedId] = useState<string | null>(initial?.openId ?? linked);
+  const [detailId, setDetailId] = useState<string | null>(initial?.detail ? (initial.openId ?? null) : linked);
+  // The link has done its work once the page is up: a reload, or Back, shows the list as it is.
+  const [linkSeen, setLinkSeen] = useState(linked);
+  if (linked !== linkSeen) {
+    setLinkSeen(linked);
+    if (linked) {
+      setSelectedId(linked);
+      setDetailId(linked);
+    }
+  }
+  // Before paint, so the entry under the phone's detail is already clean when the detail adds its own.
+  useLayoutEffect(() => {
+    if (!linked) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('prospect')) {
+      url.searchParams.delete('prospect');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    }
+  }, [linked]);
+  useEffect(() => {
+    if (!linked) return;
+    // The id can be another team's prospect, so the toast names nobody.
+    if (!data.error && !data.prospects.some((p) => p.id === linked)) toast({ title: 'That prospect isn’t on your list.' });
+    // Once for each link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked]);
   const byId = (id: string | null) => (id ? prospects.find((p) => p.id === id) ?? null : null);
   const open = phone ? byId(detailId) : (byId(selectedId) ?? rows[0] ?? null);
 
@@ -217,30 +251,83 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
   }));
 
   // ── Save changes to a prospect (CH-14002) ──────────────────────────────────
-  const saveAction = async (p: ChProspect, input: ChRecruitInput) => {
-    const res = await writes.update(p.id, input);
-    if (normalise(res).success) {
+  // Only what the coach changed is sent, with what those fields held when the form opened, so a save never puts back an
+  // old value over another coach's change (CH-14918). A clash keeps the form open with what was typed, and the form asks.
+  const formOpen = useRef(false);
+  formOpen.current = form?.mode === 'edit';
+  const saveAction = async (p: ChProspect, input: Partial<ChRecruitInput>, was: Partial<ChRecruitInput>) => {
+    const res = await writes.update(p.id, input, was);
+    const r = normalise(res);
+    const clash = r.success ? null : clashOf(r.data);
+    if (r.success) {
       const at = new Date().toISOString();
-      // A next step the form didn't send (read-only, or the columns absent) is kept as it was, not dropped.
-      const sent = 'next_step_label' in input || 'next_step_date' in input;
-      const next = { ...(sent ? {} : { nextStepLabel: p.nextStepLabel, nextStepDate: p.nextStepDate }), ...prospectFrom(p.id, input, { createdAt: p.createdAt, updatedAt: at }) };
-      if (!('nextStepLabel' in p) && !sent) {
-        delete next.nextStepLabel;
-        delete next.nextStepDate;
-      }
+      const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, input, at);
       setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
       reveal(next);
       setForm(null);
       toast({ title: `${next.name} saved`, code: 'CH-14906' });
+    } else if (clash) {
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? clash.now : x)));
+      setForm((f) => (f?.mode === 'edit' && f.prospect?.id === p.id ? { ...f, clash } : f));
     }
     return res;
   };
-  const save = useAction('recruiting.save', saveAction, (p: ChProspect) => ({
-    done: '',
-    failed: `Couldn’t save ${p.name}’s changes`,
-    hint: 'Nothing was changed. Try again.',
-    code: 'CH-14002',
-  }));
+  const save = useAction(
+    'recruiting.save',
+    saveAction,
+    (p: ChProspect) => ({
+      done: '',
+      failed: `Couldn’t save ${p.name}’s changes`,
+      hint: 'Nothing was changed. Try again.',
+      code: 'CH-14002',
+    }),
+    // The open form asks about a clash itself. With the form gone (a Retry after it closed), the toast says it.
+    (r, c) => {
+      if (r.success) return c;
+      if (!clashOf(r.data)) return { ...c, hint: friendlyReason(r.error) ?? c.hint };
+      return formOpen.current ? { ...c, quiet: true } : { ...c, hint: 'Someone changed the same details first. Open Edit to see them.', retry: false };
+    },
+  );
+
+  // ── Add a note (REC-C4) ────────────────────────────────────────────────────
+  // A note goes on top of the notes under its day and the coach's name. Another coach's note saved in between is kept: the
+  // refusal carries the notes as they are now, and this one goes on top of those.
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [reached, setReached] = useState<{ id: string; how: 'call' | 'email' } | null>(null);
+  const dropDraft = (id: string) => setNoteDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+  const noteAction = async (p: ChProspect, text: string) => {
+    const at = new Date();
+    const line = notedLine(text, data.coachName, frozen ? now : at, tz);
+    const put = (was: string | null) => writes.update(p.id, { notes: withNote(was, line) }, { notes: was });
+    let was = prospects.find((x) => x.id === p.id)?.notes ?? null;
+    let res = await put(was);
+    let r = normalise(res);
+    const clash = r.success ? null : clashOf(r.data);
+    if (clash) {
+      was = clash.now.notes ?? null;
+      res = await put(was);
+      r = normalise(res);
+    }
+    if (r.success) {
+      const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, { notes: withNote(was, line) }, at.toISOString());
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
+      dropDraft(p.id);
+      setReached((x) => (x?.id === p.id ? null : x));
+      toast({ title: 'Note added', code: 'CH-14906' });
+    }
+    return res;
+  };
+  const addNote = useAction(
+    'recruiting.note',
+    noteAction,
+    (p: ChProspect) => ({
+      done: '',
+      failed: `Couldn’t add the note to ${p.name}`,
+      hint: 'What you typed is still here. Try again.',
+      code: 'CH-14002',
+    }),
+    (r, c) => (r.success ? c : { ...c, hint: friendlyReason(r.error) ?? c.hint }),
+  );
 
   // ── Move a prospect to another stage (CH-14003, optimistic: CH-14909) ──────
   // The prospect moves before the save, and the move is undone inside this action if the save does not land, so the toast's Retry
@@ -348,6 +435,18 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
     },
     // CH-14702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
     askDelete: (p) => setAsking(p),
+    note: {
+      draft: (p) => noteDrafts[p.id] ?? null,
+      type: (p, text) => setNoteDrafts((d) => ({ ...d, [p.id]: text })),
+      cancel: (p) => dropDraft(p.id),
+      save: (p) => {
+        const text = noteDrafts[p.id]?.trim();
+        if (text) void addNote.run(p, text);
+      },
+      saving: addNote.pending,
+      reached: (p) => (reached?.id === p.id ? reached.how : null),
+      reach: (p, how) => setReached({ id: p.id, how }),
+    },
     // CH-14911: Try again asks the server for the list again.
     tryAgain: () => router.refresh(),
     error: data.error,
@@ -362,9 +461,14 @@ export function RecruitingView({ data, writes, initial }: { data: ChRecruiting; 
         phone={phone}
         nextStep={nextStep && !!writes.nextStepWrites}
         saving={add.pending || save.pending}
+        prospects={prospects}
+        now={now}
+        tz={tz}
+        onOpen={(p) => ctx.select(p.id)}
         onClose={() => setForm(null)}
         onDelete={ctx.askDelete}
-        onSave={(input, f) => void (f.mode === 'add' || !f.prospect ? add.run(input, requestIdFor(f, input)) : save.run(f.prospect, input))}
+        onAdd={(input, f) => void add.run(input, requestIdFor(f, input))}
+        onEdit={(p, input, was) => void save.run(p, input, was)}
       />
       {phone ? (
         <RecActionSheet

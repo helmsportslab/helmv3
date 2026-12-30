@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { freeWriting } from './ai-left-out';
 import type { CoachChatContext } from './context';
 import { nowIso, readFigure, unavailableEnvelope, type ToolEnvelope } from './provenance';
 import { practiceTables, type TeamDrillRow } from '@/lib/golf/practice-db';
@@ -16,7 +17,14 @@ export async function getClassTimes(sb: Sb, ctx: CoachChatContext, input: { date
   if (error) return unavailableEnvelope('Could not read class times.', 'The class day read failed.');
   const day = toClassDay(data);
   if (!day) return unavailableEnvelope('Class times aren’t set up for this team.', 'No class day data.');
-  return env(`Class times on ${input.date}.`, { day });
+  const writing = freeWriting(ctx);
+  const term = day.term && { ...day.term, label: writing.title(day.term.label) };
+  const nextTerm = day.nextTerm && { ...day.nextTerm, label: writing.title(day.nextTerm.label) };
+  // One class, or one trip’s destination, is one piece of writing, however many players it is said of.
+  const classes = new Map([...new Set(day.players.flatMap((p) => p.blocks.map((b) => b.label)))].map((label) => [label, writing.title(label)]));
+  const places = new Map([...new Set(day.players.map((p) => p.away?.destination ?? null))].map((place) => [place, writing.place(place)]));
+  const players = day.players.map((p) => ({ ...p, away: p.away && { ...p.away, destination: places.get(p.away.destination) ?? null }, blocks: p.blocks.map((b) => ({ ...b, label: classes.get(b.label) ?? b.label })) }));
+  return env(`Class times on ${input.date}.`, { day: { ...day, term, nextTerm, players } }, writing.note() ? 'partial' : 'complete', writing.note());
 }
 
 /** The one bank: team drills once `golf_team_drills` exists, then the GolfHelm library. A drill is never invented. */
@@ -28,9 +36,10 @@ export async function getDrillBank(sb: Sb, ctx: CoachChatContext, input: { categ
   if (input.category) q = q.eq('category', input.category);
   const lib = await q;
   if (lib.error) return unavailableEnvelope('Could not read the drill bank.', 'The library read failed.');
-  const drills = [...teamRows.map((d) => ({ ref: `team:${d.id}`, title: d.name, category: d.area, minutes: d.minutes, kind: d.kind })), ...(lib.data ?? []).map((d) => ({ ref: `lib:${d.id}`, title: d.title, category: d.category, minutes: d.duration_min, kind: d.category ? LIBRARY_DRILL_KINDS[d.category]?.kind : undefined }))];
+  const writing = freeWriting(ctx);
+  const drills = [...teamRows.map((d) => ({ ref: `team:${d.id}`, title: writing.title(d.name), category: d.area, minutes: d.minutes, kind: d.kind })), ...(lib.data ?? []).map((d) => ({ ref: `lib:${d.id}`, title: d.title, category: d.category, minutes: d.duration_min, kind: d.category ? LIBRARY_DRILL_KINDS[d.category]?.kind : undefined }))];
   if (!drills.length) return env('No drills in the bank yet.', { drills: [] }, 'empty');
-  return env(`${drills.length} drills in the bank.`, { drills, ids: drills.map((d) => d.ref) });
+  return env(`${drills.length} drills in the bank.`, { drills, ids: drills.map((d) => d.ref) }, writing.note() ? 'partial' : 'complete', writing.note());
 }
 
 /** The team's plan format: its sections' names and order. The sheet lays out to it; a draft's wording follows it. */
@@ -39,7 +48,10 @@ export async function getPlanFormat(sb: Sb, ctx: CoachChatContext): Promise<Tool
   if (error && !isPracticeMissing(error.code)) return unavailableEnvelope('Could not read the plan format.', 'The format read failed.');
   if (!data) return env('No format set: plans use the standard sheet.', { sections: [] }, 'empty');
   const format = data as { name: string; sections: Array<{ key: string; name: string }> };
-  return env(`Plans follow ${format.name}.`, { name: format.name, sections: format.sections });
+  const writing = freeWriting(ctx);
+  const name = writing.title(format.name);
+  const sections = format.sections.map((s) => ({ ...s, name: writing.title(s.name) }));
+  return env(`Plans follow ${name}.`, { name, sections }, writing.note() ? 'partial' : 'complete', writing.note());
 }
 
 /** The windows Team Stats' range switch offers (`ChRange`): the newest 5, 10 or 20 rounds of each player, or this season. */

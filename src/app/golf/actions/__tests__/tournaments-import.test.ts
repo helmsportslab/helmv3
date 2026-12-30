@@ -25,6 +25,9 @@ const state = vi.hoisted(() => ({
   snap: [] as Row[],
   existing: [] as Row[],
   linked: [] as Row[],
+  /** Rounds players logged themselves, and which of them a tournament already holds. */
+  logged: [] as Row[],
+  taken: [] as Row[],
   field: [] as Row[],
   insertErr: null as Err,
   calls: [] as string[],
@@ -47,7 +50,11 @@ function query(table: string) {
   const q: Record<string, unknown> = {};
   const chain = () => q;
   Object.assign(q, {
-    select: chain,
+    select: (cols?: string) => {
+      if (table === 'golf_rounds' && cols?.includes('round_date')) reads.golf_rounds = () => state.logged;
+      if (table === 'golf_tournament_player_rounds' && cols === 'round_id') reads.golf_tournament_player_rounds = () => state.taken;
+      return q;
+    },
     eq: chain,
     in: chain,
     maybeSingle: async () => (table === 'golf_tournaments' ? { data: state.tour, error: null } : { data: null, error: null }),
@@ -98,6 +105,8 @@ beforeEach(() => {
   state.snap = [];
   state.existing = [];
   state.linked = [];
+  state.logged = [];
+  state.taken = [];
   state.field = [];
   state.insertErr = null;
   state.calls = [];
@@ -121,6 +130,50 @@ describe('importTournamentResults: our players', () => {
   it('never completes or deletes a round', async () => {
     await importTournamentResults(input());
     expect(state.calls.join('\n')).not.toMatch(/completed|delete/);
+  });
+
+  describe('the player already logged a round that day', () => {
+    const own = (over: Row = {}): Row => ({ id: 'own-1', player_id: P1, round_date: '2026-10-20', round_type: 'tournament', status: 'completed', holes_played: 18, total_score: 72, course_id: 'course-1', ...over });
+
+    it('the same total links their own round and makes no second one', async () => {
+      state.logged = [own()];
+      const res = await importTournamentResults(input());
+      expect(res).toMatchObject({ success: true, data: { cards: 1, kept: [] } });
+      expect(state.calls).toHaveLength(1);
+      expect(state.calls[0]).toContain('upsert golf_tournament_player_rounds');
+      expect(state.calls[0]).toContain('"round_id":"own-1","entered_total":null');
+    });
+
+    it.each([
+      ['a different total', [own({ total_score: 75 })]],
+      ['a round still being played', [own({ status: 'in_progress', total_score: null })]],
+      ['two that fit', [own(), own({ id: 'own-2' })]],
+    ])('%s is left for the coach to match, with nothing written', async (_why, logged) => {
+      state.logged = logged;
+      const res = await importTournamentResults(input());
+      expect(res).toMatchObject({ success: true, data: { cards: 0, kept: [{ playerId: P1, roundEventId: RE1, why: 'logged' }] } });
+      expect(state.calls).toEqual([]);
+    });
+
+    it.each([
+      ['another course', [own({ course_id: 'course-9' })]],
+      ['one another tournament holds', [own()]],
+      ['a practice round with another total', [own({ round_type: 'practice', total_score: 70 })]],
+    ])('%s is not this card: a new one is made', async (why, logged) => {
+      state.logged = logged;
+      if (why.includes('holds')) state.taken = [{ round_id: 'own-1' }];
+      await importTournamentResults(input());
+      expect(state.calls[0]).toContain('insert golf_rounds');
+    });
+
+    it('two rounds on one day: the logged one is linked to its round, and the other gets its card', async () => {
+      state.logged = [own()];
+      const other = [...holes];
+      other[0] = 7;
+      await importTournamentResults(input({ cards: [cardRow({ roundEventId: RE2, holes: other }), cardRow()] }));
+      expect(state.calls.filter((c) => c.startsWith('insert golf_rounds'))).toHaveLength(1);
+      expect(state.calls.find((c) => c.includes('"round_id":"own-1"'))).toContain(RE1);
+    });
   });
 
   it('an open card is corrected hole by hole, as hole scoring does', async () => {

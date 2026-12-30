@@ -245,15 +245,15 @@ describe('Qualifiers · the standings model', () => {
       expect(viewerSelection('selected', [])).toBe('confirmed');
       expect(viewerSelection('scoring', null)).toBe('open');
     });
-    it('Q-114: players level on to par and strokes at the top-score line read Tie at cut, on either side of it', () => {
+    it('Q-114: players level on to par and strokes at the top-score line read level, on either side of it', () => {
       const b = buildBoard({ entrants: field, rounds: [rnd('a', 70, -2), rnd('b', 72, 0), rnd('c', 72, 0), rnd('d', 76, 4)], squad: 3, picks: 1, status: 'in_progress', selectionState: 'scoring', selections: null, numRounds: 1 });
       expect(b.rows.map((x) => x.state)).toEqual(['qualifying', 'tie', 'tie', null]);
       const say = (id: string) => {
         const v = viewerVsLines(b, id, 'open')!;
         return v.gaps.map((g) => `${g.label}: ${lineGapText(g, v.me, 1, firstName)}`);
       };
-      expect(say('b')[0]).toBe('Top-score line: Tie at cut, level with Jonah on to par and total strokes: your coach decides.');
-      expect(say('c')[0]).toBe('Top-score line: Tie at cut, level with Eli on to par and total strokes: your coach decides.');
+      expect(say('b')[0]).toBe('Top-score line: Level with Jonah on to par and total strokes: your coach decides.');
+      expect(say('c')[0]).toBe('Top-score line: Level with Eli on to par and total strokes: your coach decides.');
       // Between the two lines before confirm, the places are the coach's picks: C is neither inside nor outside the travel cut.
       expect(say('c')[1]).toBe('Travel cut: In the coach’s pick places: your coach chooses who fills them.');
       expect(say('a')[1]).toBe('Travel cut: Inside by 6 strokes. Maya is first below it.');
@@ -436,7 +436,6 @@ describe('Qualifiers · form rules', () => {
   it('a complete form passes', () => expect(codes({})).toEqual([]));
   it('CH-09101 CH-09102 a name and a start date are required', () => expect(codes({ name: ' ', startDate: '' })).toEqual(['CH-09101', 'CH-09102']));
   it('CH-09103 the end date is before the start', () => expect(codes({ endDate: '2026-10-18' })).toEqual(['CH-09103']));
-  it('CH-09104 the entry deadline is after the start', () => expect(codes({ entryDeadline: '2026-10-20' })).toEqual(['CH-09104']));
   it('CH-09105 rounds is 1 to 50, and never below a round with scores', () => {
     expect(codes({ rounds: '0' })).toEqual(['CH-09105']);
     expect(codes({ rounds: '51' })).toEqual(['CH-09105']);
@@ -577,6 +576,40 @@ describe('Qualifiers · the loader', () => {
     expect(asCoach.board!.rows.map((r) => r.state)).toEqual([null, 'pick']);
   });
 
+  it('a pick saved while selection is closed marks the coach’s board only: a player is never told, and never asks for it', async () => {
+    const read: string[] = [];
+    tables.gate = (t) => void read.push(t);
+    tables.current = {
+      golf_qualifiers: { data: { ...Q, status: 'completed', selection_state: 'closed' } },
+      golf_qualifier_entries: { data: entries },
+      golf_rounds: { data: rounds },
+      golf_qualifier_round_courses: { data: [] },
+      golf_qualifier_selections: { data: [{ player_id: 'p2', selection_type: 'coach_pick', selected_at: '2026-10-02T12:00:00Z' }] },
+      golf_holes: holesFor,
+    };
+    const asPlayer = (await loadQualifierDetail({ role: 'player', teamId: 't1', playerId: 'p2', qualifierId: 'q1' }))!;
+    expect([...asPlayer.board!.rows, ...asPlayer.board!.unscored].some((r) => r.saved)).toBe(false);
+    expect(asPlayer.selections).toBeNull();
+    expect(read).not.toContain('golf_qualifier_selections');
+    const asCoach = (await loadQualifierDetail({ role: 'coach', teamId: 't1', playerId: null, qualifierId: 'q1' }))!;
+    tables.gate = undefined;
+    expect([...asCoach.board!.rows, ...asCoach.board!.unscored].map((r) => [r.playerId, !!r.saved])).toEqual(expect.arrayContaining([['p2', asCoach.board!.rows.find((r) => r.playerId === 'p2')?.state !== 'qualified']]));
+    // Nothing is confirmed yet: no squad, and no "rounds since" count.
+    expect(asCoach.selections).toBeNull();
+    expect(asCoach.lateRounds).toBeUndefined();
+  });
+
+  it('CH-09912 a card from another course than its round is set for reaches the coach only, and a plan that did not load says nothing', async () => {
+    const planned = { data: [{ round_number: 1, course_id: null, course_name: 'Somewhere Else GC', tee_id: null }] };
+    tables.current = { golf_qualifiers: { data: Q }, golf_qualifier_entries: { data: entries }, golf_rounds: { data: rounds }, golf_qualifier_round_courses: planned, golf_holes: holesFor };
+    const as = (role: 'coach' | 'player') => loadQualifierDetail({ role, teamId: 't1', playerId: role === 'player' ? 'p2' : null, qualifierId: 'q1' });
+    const coach = (await as('coach'))!;
+    expect(coach.otherCourses?.[0]).toMatchObject({ number: 1, set: 'Somewhere Else GC' });
+    expect((await as('player'))!.otherCourses).toBeUndefined();
+    tables.current = { ...tables.current, golf_qualifier_round_courses: { error: { message: 'boom' } } };
+    expect((await as('coach'))!.otherCourses).toBeUndefined();
+  });
+
   it('90805 a qualifier read that fails throws (the route error view retries); another team’s is not found', async () => {
     tables.current = { golf_qualifiers: { error: { message: 'boom' } } };
     await expect(loadQualifierDetail({ role: 'coach', teamId: 't1', playerId: null, qualifierId: 'q1' })).rejects.toThrow();
@@ -660,7 +693,8 @@ describe('Qualifiers · the loader', () => {
       golf_team_members: 1,
       golf_qualifiers: 1,
       golf_qualifier_entries: 1,
-      golf_rounds: 1,
+      // Two different reads: every round by status (what is locked in), and the scored ones the board ranks (who a new rule moves).
+      golf_rounds: 2,
       golf_qualifier_selections: 1,
       golf_qualifier_round_courses: 1,
     });
@@ -838,8 +872,8 @@ describe('Qualifiers · list', () => {
     wrap(<QualifiersList data={data} />);
     // W34: one name for the page, as the sidebar and breadcrumb say it.
     expect(screen.getByRole('heading', { level: 1, name: 'Qualifiers' })).toBeTruthy();
-    // The filter's options carry the counts (S6: a radio group, 10 Dec 2026); the eyebrow does not repeat them.
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    // The filter's options carry the counts (S6: a radio group, 10 Dec 2026); a coach's title has no eyebrow repeating the page's name.
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Filter qualifiers by status' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Active\s*2$/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Concluded\s*3$/ })).toBeTruthy();
@@ -864,9 +898,7 @@ describe('Qualifiers · list', () => {
     expect(within(code('CH-09301') as HTMLElement).getByRole('link', { name: 'New qualifier' })).toBeTruthy();
     // One primary per screen: the header's New qualifier steps aside (D-71).
     expect(screen.getAllByRole('link', { name: 'New qualifier' })).toHaveLength(1);
-    // The eyebrow is the name alone (the phone, whose bar names the page, hides it).
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
-    expect(document.querySelector('.ch-qf-eyebrow')!.classList.contains('is-bare')).toBe(true);
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     unmount();
     wrap(<QualifiersList data={list('player', { items: [] })} />);
     expect(code('CH-09301')!.textContent).toMatch(/Your coach’s qualifiers show here/);
@@ -897,16 +929,16 @@ describe('Qualifiers · list', () => {
     expect(screen.getAllByText('You’re entered · no rounds in yet').length).toBeGreaterThan(0);
   });
 
-  it('a player’s head opens with the squad and the season, not the page’s name a third time; a coach’s, and a team that didn’t load, name the page', () => {
+  it('a player’s head opens with the squad and the season, not the page’s name a second time; a coach’s, and a team that didn’t load, has the title alone', () => {
     const all = wrap(<QualifiersList data={list('player')} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Qualifiers' })).toBeTruthy();
     expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Varsity · 2026–27');
     all.unmount();
     const bare = wrap(<QualifiersList data={list('player', { teamLabel: null })} />);
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     bare.unmount();
     wrap(<QualifiersList data={list('coach', { teamLabel: 'Varsity · 2026–27' })} />);
-    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Qualifiers');
+    expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
   });
 
   it('with no round of yours to play, the live card is the plain link with its own words and no foot', () => {
@@ -965,6 +997,10 @@ describe('Qualifiers · one qualifier', () => {
   it('90102 the detail opens on its six facts and the leaderboard; the coach also has round-by-round, selections, courses, rules and the controls', () => {
     const d = detail();
     wrap(<QualifierDetail data={d} writes={fakeWrites()} live={false} />);
+    // The standings open the page and the facts lead the rail beside them.
+    const cols = [...document.querySelectorAll('.ch-qf-body > .ch-qf-col')];
+    expect(within(cols[0]!.firstElementChild as HTMLElement).getByRole('heading', { level: 2 }).textContent).toMatch(/Leaderboard|Standings/i);
+    expect(cols[1]!.firstElementChild!.classList.contains('ch-qf-facts')).toBe(true);
     const fact = (k: string) => [...document.querySelectorAll('.ch-qf-facts > div')].find((f) => f.querySelector('dt')!.textContent === k)!.textContent;
     expect([...document.querySelectorAll('.ch-qf-facts dt')].map((t) => t.textContent)).toEqual(['Dates', 'Entrants', 'Rounds submitted', 'Course', 'Spots']);
     expect(fact('Dates')).toMatch(/2026 · 3 rounds$/);
@@ -992,7 +1028,7 @@ describe('Qualifiers · one qualifier', () => {
     wrap(<QualifierDetail data={detail()} writes={writes} live={false} />);
     await user.click(screen.getByRole('button', { name: 'Close qualifier' }));
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
-    await expectCode('CH-09501', /including rounds already started/);
+    await expectCode('CH-09501', /Rounds already started can still be sent in/);
     await user.click(within(code('CH-09501') as HTMLElement).getByRole('button', { name: 'Close qualifier' }));
     await expectCode('CH-09003', /Couldn’t close Pinehurst qualifier/);
     expect(writes.setStatus).toHaveBeenCalledWith(detail().id, 'completed');
@@ -1008,7 +1044,7 @@ describe('Qualifiers · one qualifier', () => {
     await user.click(within(code('CH-09501') as HTMLElement).getByRole('button', { name: 'Close qualifier' }));
     await expectCode('CH-09405', /Closing…/);
     await act(async () => finish({ success: true }));
-    await expectCode('CH-09901', /Players can’t enter or submit rounds in it, including rounds already started, until you reopen it/);
+    await expectCode('CH-09901', /Players can’t start a round in it until you reopen it\. Rounds already started can still be sent in/);
     expect(router.refresh).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Reopen qualifier' })).toBeTruthy();
   });
@@ -1027,7 +1063,7 @@ describe('Qualifiers · one qualifier', () => {
 
   it('CH-09901 a player reads that the qualifier is closed, and gets no coach controls', () => {
     wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toMatch(/This qualifier is closed/);
+    expect(code('CH-09901')!.textContent).toMatch(/^Closed\./);
     expect(screen.queryByRole('button', { name: 'Reopen qualifier' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Edit qualifier' })).toBeNull();
     expect(screen.queryByText('Round-by-round scores')).toBeNull();
@@ -1050,6 +1086,8 @@ describe('Qualifiers · one qualifier', () => {
     const user = userEvent.setup();
     wrap(<QualifierDetail data={detail()} writes={fakeWrites()} live={false} />);
     const button = screen.getByRole('button', { name: 'Show Jonah Okafor’s scorecards' });
+    // A closed row names no tray: every panel a button points at is on the page (EAR-C67).
+    for (const el of document.querySelectorAll('[aria-controls]')) expect(document.getElementById(el.getAttribute('aria-controls')!)).not.toBeNull();
     button.focus();
     await user.keyboard('{Enter}');
     expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -1082,25 +1120,29 @@ describe('Qualifiers · one qualifier', () => {
     expect(screen.getAllByText('You').length).toBeGreaterThan(0);
   });
 
-  it('CH-09906 wave 7: your next round in a live qualifier is a link to round setup on it; one tie for best is marked once; a coach and an ended qualifier get no link', () => {
+  it('CH-09906 wave 7: your next round in a live qualifier is a link to round setup on it; one tie for best is marked once; past its last day the link stays until the coach closes it; a coach gets none', () => {
     const { unmount } = wrap(<QualifierDetail data={detail('live', 'player')} writes={fakeWrites()} live={false} />);
     const rounds = screen.getByRole('region', { name: 'Your rounds' });
     // Round 3 is at Hope Valley, not the qualifier's Finley GC: the round's own course, from the streamed part.
     const play = within(rounds).getByRole('link', { name: /^Play round 3\W*Hope Valley CC$/ });
     expect(play.getAttribute('href')).toBe('/golf/dashboard/rounds/new?qualifier=10000000-0000-4000-8000-000000000001');
     expect(within(rounds).queryByText('Still to play')).toBeNull();
-    // Your rounds lead a player's rail, over the course list (it sat under it, cut at the fold); a coach's rail leads with the squad.
-    const rail = () => [...document.querySelectorAll('.ch-qf-body > .ch-qf-col:last-child > *')].map((el) => el.getAttribute('aria-labelledby'));
-    expect(rail().slice(0, 2)).toEqual(['ch-qf-prounds', 'ch-qf-courses']);
+    // Your rounds lead a player's rail, over the facts and the course list (it sat under it, cut at the fold); a coach's leads with the facts.
+    const rail = () => [...document.querySelectorAll('.ch-qf-body > .ch-qf-col:last-child > *')].map((el) => el.getAttribute('aria-labelledby') ?? el.className);
+    expect(rail().slice(0, 3)).toEqual(['ch-qf-prounds', 'ch-qf-facts', 'ch-qf-courses']);
     unmount();
     const asCoach = wrap(<QualifierDetail data={detail('live', 'coach')} writes={fakeWrites()} live={false} />);
     expect(rail().indexOf('ch-qf-courses')).toBeLessThan(rail().indexOf('ch-qf-prounds'));
-    expect(rail()[0]).toBe('ch-qf-sel');
+    expect(rail().slice(0, 2)).toEqual(['ch-qf-facts', 'ch-qf-sel']);
     asCoach.unmount();
-    // Past its last day it has ended: no way into a round.
+    // Past its last day it is still open: a round can be sent in until the coach closes it, and the page says so.
     const ended = wrap(<QualifierDetail data={detail('live', 'player', { today: '2026-10-09' })} writes={fakeWrites()} live={false} />);
-    expect(screen.queryByRole('link', { name: /Play round/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /^Play round 3/ })).toBeTruthy();
+    expect(screen.getByText('Past last day. You can still send in round 3.')).toBeTruthy();
     ended.unmount();
+    const closed = wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
+    expect(screen.queryByRole('link', { name: /Play round/ })).toBeNull();
+    closed.unmount();
     // Two rounds level on the best total: only the first is the best round.
     const d = detail('live', 'player');
     const tied = { ...d, board: { ...d.board!, rows: d.board!.rows.map((r) => (r.playerId === PLAYER_ID.jonah ? { ...r, rounds: r.rounds.map((rd) => ({ ...rd, total: 72 })) } : r)) } };
@@ -1152,6 +1194,32 @@ describe('Qualifiers · one qualifier', () => {
     expect(code('CH-09283')!.textContent).toMatch(/Next round groups couldn’t be shown/);
     expect(screen.getByRole('heading', { name: 'Pinehurst qualifier' })).toBeTruthy();
     quiet.mockRestore();
+  });
+
+  it('CH-09913 CH-09226 CH-09227 rounds not sent in show on both of the coach’s layouts, and a failed read or a crash stays in their section', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const real = window.matchMedia;
+    const waiting = { id: 'u1', playerId: 'p1', player: 'Ann Hill', date: '2026-09-25', course: 'Pines', kind: 'qualifier' as const, event: null, qualifierId: 'q1', qualifierRound: 2, scored: 18, holes: 18 };
+    const show = (unsent: never) => wrap(<QualifierDetail data={detail()} unsent={unsent} writes={fakeWrites()} live={false} />);
+    try {
+      for (const phone of [false, true]) {
+        if (phone) window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
+        show([waiting] as never);
+        expect(screen.getByRole('list', { name: 'Not sent in, 1 round' }).textContent).toContain('Ann Hill');
+        expect(code('CH-09913')!.textContent).toMatch(/isn’t in the standings/);
+        cleanup();
+        show(null as never);
+        expect(code('CH-09226')!.textContent).toMatch(/Rounds not sent in didn’t load/);
+        cleanup();
+        show([null] as never);
+        expect(code('CH-09227')!.textContent).toMatch(/Rounds not sent in couldn’t be shown/);
+        expect(screen.getByRole('heading', { name: 'Pinehurst qualifier' })).toBeTruthy();
+        cleanup();
+      }
+    } finally {
+      window.matchMedia = real;
+      quiet.mockRestore();
+    }
   });
 
   it('CH-09803 a live update is announced', () => {
@@ -1913,7 +1981,7 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
         </ToastProvider>
       </LazyMotion>
     );
-    const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+    const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
     const { rerender } = render(tree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true))));
     await user.click(screen.getByRole('button', { name: 'Give the place Cal' }));
     // The page is re-read and already carries the place before the write's own answer comes back.
@@ -1922,7 +1990,7 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
     await screen.findByText('Cal takes the place at the cut');
     // The next read the server changes: it is shown at once, not held back by an edit that was never needed.
     rerender(tree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true))));
-    expect(badge('Cal')).toBe('Tie at cut');
+    expect(badge('Cal')).toBe('Tied at the line');
   });
 
   it('CH-09408 a change the server already shows clears the older opposite edit for that player, so a take-back is not masked by the give before it', async () => {
@@ -1932,13 +2000,13 @@ describe('Qualifiers · review fixes (2026-10-01)', () => {
     const data: ChQSelectionData = { ...base, selectionState: 'closed', squad: 2, picks: 0, tie: { places: 1, chosen: 0 }, candidates: [cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)] };
     const writes = selWrites();
     wrap(<QualifierSelection data={data} writes={writes} />);
-    const badge = () => within(within(code('CH-09318') as HTMLElement).getByText('Cal', { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+    const badge = () => within(within(code('CH-09318') as HTMLElement).getByText('Cal', { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
     // The give lands and the page has not been re-read: the edit holds Cal's place on screen.
     await user.click(screen.getByRole('button', { name: 'Give the place Cal' }));
     await user.click(await screen.findByRole('button', { name: 'Take it back Cal' }));
     // The take-back lands. The server never showed the give, so it already agrees with the take-back: no edit is left holding the give.
     await waitFor(() => expect(writes.chooseTie).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(badge()).toBe('Tie at cut'));
+    await waitFor(() => expect(badge()).toBe('Tied at the line'));
     expect(screen.getByRole('button', { name: 'Give the place Cal' })).toBeTruthy();
   });
 
@@ -2120,7 +2188,7 @@ describe('Qualifiers · create and edit', () => {
     const row = document.querySelector('.ch-qf-readout__in')!;
     expect([...row.children].map((seg) => [seg.className, seg.textContent])).toEqual([
       ['ch-qf-seg', '4 qualify on score'],
-      ['ch-qf-seg', '1 coach pick'],
+      ['ch-qf-seg', '1 coach’s pick'],
       ['ch-qf-seg', '5-player squad'],
     ]);
     expect(document.querySelector('.ch-qf-readout')!.textContent).not.toContain('·');
@@ -2148,6 +2216,24 @@ describe('Qualifiers · create and edit', () => {
     expect(code('CH-09216')!.textContent).toMatch(/The qualifier form couldn’t be shown/);
     expect(screen.getByRole('heading', { name: 'New qualifier' })).toBeTruthy();
     quiet.mockRestore();
+  });
+
+  it('QUAL-C39 once the squad is confirmed the players, rounds and courses show and can’t be changed', () => {
+    const locked = wrap(<QualifierForm data={{ ...previewEditForm(), squadLocked: true }} writes={fakeWrites()} />);
+    expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(true);
+    expect((document.getElementById('qf-course') as HTMLInputElement).readOnly).toBe(true);
+    const players = () => [...document.querySelectorAll<HTMLInputElement>('.ch-qf-players input[type="checkbox"]')];
+    expect(players().length).toBeGreaterThan(0);
+    expect(players().every((c) => c.disabled)).toBe(true);
+    expect(screen.queryByRole('button', { name: /^(Select|Clear) all$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /course for round/ })).toBeNull();
+    expect(screen.getByText('The squad is confirmed, so the players, rounds and courses are fixed. Reopen the squad to change them.')).toBeTruthy();
+    locked.unmount();
+    wrap(<QualifierForm data={previewEditForm()} writes={fakeWrites()} />);
+    expect((screen.getByLabelText('Rounds') as HTMLInputElement).readOnly).toBe(false);
+    expect((document.getElementById('qf-course') as HTMLInputElement).readOnly).toBe(false);
+    expect(players().some((c) => !c.disabled)).toBe(true);
+    expect(screen.getAllByRole('button', { name: /course for round/ }).length).toBeGreaterThan(0);
   });
 
   it('90514 once the squad is confirmed its size and picks are read-only in the form, and a save sends no squad change; before, they can be changed', async () => {
@@ -2312,7 +2398,7 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
       </ToastProvider>
     </LazyMotion>
   );
-  const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tie at cut|Given the place/).textContent;
+  const badge = (name: string) => within(within(code('CH-09318') as HTMLElement).getByText(name, { selector: 'b' }).closest('li') as HTMLElement).getByText(/Tied at the line|Given the place/).textContent;
 
   it('91301 a refresh that was started before a write landed cannot undo it on screen; once the server shows it the page follows the server again', async () => {
     const user = userEvent.setup();
@@ -2326,13 +2412,13 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
     // The late read: it was started before the write and has not seen it.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)), writes));
     expect(badge('Cal')).toBe('Given the place');
-    expect(badge('Ben')).toBe('Tie at cut');
+    expect(badge('Ben')).toBe('Tied at the line');
     // The read that has seen it: the same on screen, and the edit is let go.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, true, true)), writes));
     expect(badge('Cal')).toBe('Given the place');
     // Later the server changes (someone took it back): the page follows it, not the old edit.
     rerender(selectionTree(at(cand('Ann', 1, true), cand('Ben', 2, false, true), cand('Cal', 2, false, true)), writes));
-    expect(badge('Cal')).toBe('Tie at cut');
+    expect(badge('Cal')).toBe('Tied at the line');
   });
 
   it('91301 a pick that landed stays on screen over a stale read, until the server shows it', async () => {
@@ -2499,7 +2585,7 @@ describe('Qualifiers · Manage selections', () => {
     expect(steps().map((s) => s.textContent)).toEqual(['1Standings', '2Coach’s picks', '3Squad confirmed']);
     expect(steps().map((s) => s.getAttribute('aria-current'))).toEqual(['step', null, null]);
     expect(screen.getByRole('heading', { level: 1, name: 'Pinehurst qualifier' })).toBeTruthy();
-    expect(document.querySelector('.ch-qf-head p')!.textContent).toBe('5-player squad · 4 on score · 1 coach’s pick');
+    expect(document.querySelector('.ch-qf-head p')!.textContent).toBe('5-player squad · 4 on score · 1 pick');
     expect(screen.getByRole('heading', { level: 2, name: 'On score now' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Rest of the field' })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Coach’s picks' })).toBeTruthy();
@@ -2719,7 +2805,7 @@ describe('Qualifiers · Manage selections', () => {
     wrap(<QualifierSelection data={previewSelection('selected')} writes={selWrites()} />);
     expect(code('CH-09903')!.textContent).toMatch(/squad is confirmed/);
     expect(screen.queryByRole('button', { name: /Confirm squad|Start selecting|Choose a player|Remove/ })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Qualified on score' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'On score' })).toBeTruthy();
   });
 
   it('CH-09315 CH-09316 nobody to pick, and nobody on score yet', async () => {
@@ -3054,10 +3140,10 @@ describe('Qualifiers · phone (docs/clubhouse/phone/qualifiers.md)', () => {
 
   it('CH-09901 the coach’s closed note on the phone carries the whole rule, as on desktop; a player’s says the qualifier is closed', () => {
     const coach = wrap(<QualifierDetail data={detail('completed')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toBe('Closed to new rounds.Players can’t enter or submit rounds in it, including rounds already started, until you reopen it.');
+    expect(code('CH-09901')!.textContent).toBe('Closed to new rounds.Players can’t start a round in it until you reopen it. Rounds already started can still be sent in.');
     coach.unmount();
     wrap(<QualifierDetail data={detail('completed', 'player')} writes={fakeWrites()} live={false} />);
-    expect(code('CH-09901')!.textContent).toMatch(/^This qualifier is closed\./);
+    expect(code('CH-09901')!.textContent).toMatch(/^Closed\.Rounds already started can still be sent in/);
   });
 
   it('board 05: a confirmed squad sits above the leaderboard', () => {

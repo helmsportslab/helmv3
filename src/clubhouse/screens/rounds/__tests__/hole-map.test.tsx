@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChCourseHole } from '../../../data/course-page-shape';
 import { holeStats, type ChHolePlay } from '../../../data/course-history-shape';
 import { avgWords, HMAP_PHONE_QUERY, holeFacts, HoleMap, mapFits, mostToGain, PHONE_COLS, rowStep, shownHoles, tileLabel } from '../HoleMap';
+import { accessibleName, labelMismatches } from '../../../__tests__/label-in-name';
 
 afterEach(() => {
   cleanup();
@@ -55,6 +56,8 @@ describe('the hole map (P-7 4.2.4, 7.2)', () => {
     expect(container.querySelector('.ch-ch-sec__note')!.textContent).toBe('Hole stats from 6 of 7 rounds · Colour shows from 5 plays of a hole');
     const first = container.querySelector('.ch-hmap-d__pill')!;
     expect(first.getAttribute('href')).toBe('/golf/dashboard/rounds/r0?hole=14');
+    expect(accessibleName(first)).toBe('Sep 10: 5 on par 4. Open the round at this hole');
+    expect(labelMismatches(container).filter((m) => m.startsWith('link'))).toEqual([]);
     expect(holeFacts(HOLES[13]!)).toBe('Fairway 6 of 6 · Green 0 of 6 · 2.0 putts');
     expect(holeFacts(HOLES[2]!)).toBeNull();
   });

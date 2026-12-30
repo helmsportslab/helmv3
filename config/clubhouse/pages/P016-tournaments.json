@@ -327,37 +327,80 @@
     {
       "id": "ACT-P016-LINK-ROUND",
       "label": "Link a GolfHelm round",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx#LinkRow",
+      "handler": "link (useAction tournaments.link)",
+      "useAction": "tournaments.link",
       "service": "src/app/golf/actions/tournaments.ts#linkTournamentRound",
       "data": [
         "golf_tournament_player_rounds"
       ],
+      "bridge": {
+        "failure": 160618
+      },
       "tests": [
-        "src/app/golf/actions/__tests__/tournaments.test.ts"
+        "src/app/golf/actions/__tests__/tournaments.test.ts",
+        "src/app/golf/actions/__tests__/tournaments-score-writes.test.ts",
+        "src/clubhouse/__tests__/tournaments-links.test.tsx"
+      ]
+    },
+    {
+      "id": "ACT-P016-LINK-SURE",
+      "label": "Link every sure match, and undo it",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx#useSureLinks",
+      "handler": "link and undo (useAction tournaments.linkSure and tournaments.unlinkSure)",
+      "useAction": [
+        "tournaments.linkSure",
+        "tournaments.unlinkSure"
+      ],
+      "service": "src/app/golf/actions/tournaments.ts#linkTournamentRound",
+      "data": [
+        "golf_tournament_player_rounds"
+      ],
+      "bridge": {
+        "failure": 160639
+      },
+      "tests": [
+        "src/app/golf/actions/__tests__/tournaments-score-writes.test.ts",
+        "src/clubhouse/__tests__/tournaments-links.test.tsx"
       ]
     },
     {
       "id": "ACT-P016-ENTER-SCORE",
       "label": "Enter a score",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LiveRound.tsx#ScoreSheet",
+      "handler": "write, and undo of a clear (useAction tournaments.score and tournaments.scoreUndo)",
+      "useAction": [
+        "tournaments.score",
+        "tournaments.scoreUndo"
+      ],
       "service": "src/app/golf/actions/tournaments.ts#enterTournamentScore",
       "data": [
         "golf_tournament_player_rounds"
       ],
+      "bridge": {
+        "failure": 160627
+      },
       "tests": [
-        "src/app/golf/actions/__tests__/tournaments.test.ts"
+        "src/app/golf/actions/__tests__/tournaments.test.ts",
+        "src/app/golf/actions/__tests__/tournaments-score-writes.test.ts"
       ]
     },
     {
       "id": "ACT-P016-DISMISS-LINK",
       "label": "Not a tournament round",
-      "handler": "none yet (no screen calls it; the view is a placeholder or read-only)",
+      "component": "src/clubhouse/screens/tournaments/LinkInbox.tsx#LinkRow",
+      "handler": "dismiss (useAction tournaments.dismissLink)",
+      "useAction": "tournaments.dismissLink",
       "service": "src/app/golf/actions/tournaments.ts#dismissTournamentLink",
       "data": [
         "golf_tournament_link_dismissals"
       ],
+      "bridge": {
+        "failure": 160619
+      },
       "tests": [
-        "src/app/golf/actions/__tests__/tournaments.test.ts"
+        "src/app/golf/actions/__tests__/tournaments.test.ts",
+        "src/clubhouse/__tests__/tournaments-links.test.tsx"
       ]
     },
     {

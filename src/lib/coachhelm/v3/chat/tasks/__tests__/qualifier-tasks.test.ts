@@ -51,7 +51,9 @@ describe('set_qualifier_coach_pick', () => {
 
   it('what the card says players see is still how the board reads selections', () => {
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/data/qualifiers.ts'), 'utf8');
-    expect(src).toMatch(/selectionState === 'selected'\s*\?\s*supabase\.from\('golf_qualifier_selections'\)/);
+    // A player's page reads the selections only once the squad is confirmed; before that, only the coach's does.
+    expect(src).toContain("const readPlaces = selectionState === 'selected' || (selectionState === 'closed' && input.role === 'coach');");
+    expect(src).toMatch(/readPlaces\s*\?\s*supabase\.from\('golf_qualifier_selections'\)/);
     expect(src).toContain("reasoning: input.role === 'coach' ? (reasonsRes.reasons.get(s.player_id) ?? null) : null,");
   });
 

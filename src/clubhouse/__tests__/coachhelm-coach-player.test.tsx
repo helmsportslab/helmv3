@@ -264,14 +264,14 @@ describe('the coach’s voice', () => {
     expect(dive(PREVIEW_COACH_DIVE, voice)).toEqual(dive(PREVIEW_DIVE));
   });
 
-  it('Why: an inferred cause reads "Likely, not measured" for the coach and "Not traced yet" for the player', () => {
+  it('Why: an inferred cause reads "Likely, not measured" for the coach and "The rounds don’t show why yet" for the player', () => {
     const { unmount } = render(wrap(<DeepDive load={{ status: 'ready', data: PREVIEW_COACH_DIVE }} voice={voice} initialId="in-slope" writes={okWrites()} />));
     const dos = () => document.querySelector('.ch-hd-dos') as HTMLElement;
     expect(dos().textContent).toMatch(/Likely, not measured/);
-    expect(dos().textContent).not.toMatch(/Not traced yet/);
+    expect(dos().textContent).not.toMatch(/The rounds don’t show why yet/);
     unmount();
     render(wrap(<DeepDive load={{ status: 'ready', data: PREVIEW_DIVE }} initialId="in-slope" />));
-    expect(dos().textContent).toMatch(/Not traced yet/);
+    expect(dos().textContent).toMatch(/The rounds don’t show why yet/);
     expect(dos().textContent).not.toMatch(/Likely, not measured/);
   });
 });

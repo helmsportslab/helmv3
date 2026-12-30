@@ -26,7 +26,8 @@ describe('out of Ask', () => {
   it('says why, keeps what the player still has, and writes nothing until they confirm', async () => {
     await open();
     expect(screen.getByRole('heading', { name: 'You’ve used this week’s Ask' })).toBeTruthy();
-    expect(screen.getByText(/past answers and charts still open/)).toBeTruthy();
+    expect(screen.getByText('Your stats and rounds are all still there.')).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/still open|past answers/);
     expect(screen.getByText('Jonah · Varsity')).toBeTruthy();
     expect(screen.getByText(/Your coach isn’t emailed/)).toBeTruthy();
     expect(actions.requestAskCredits).not.toHaveBeenCalled();

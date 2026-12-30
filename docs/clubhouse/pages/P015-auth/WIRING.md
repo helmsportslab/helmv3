@@ -185,6 +185,10 @@ Calls (reset-writes.ts, today's page's): supabase.auth.verifyOtp({ type: 'recove
 Rules: reset-state.ts (describeResetFailure is today's reset-errors.ts; auth-reset.test holds them together)
 Destination: Continue -> /golf/dashboard
 
+Confirm a new email
+/golf/confirm-email: ConfirmEmail reads the address (confirm-email-state.ts), then supabase.auth.getSession() once. Supabase
+  has already checked the link on its own address. Destination: /golf/dashboard when signed in here, else /golf/login
+
 Join a team
 /golf/join: JoinCode -> router.push(/golf/join/<code>)             (today's page does the same)
 /golf/join/[code] (page, unchanged reads): no user -> /golf/signup?returnTo=; coach -> resolveGolfCoachEntry path; RPC

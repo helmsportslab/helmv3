@@ -2,18 +2,22 @@
 
 import { useEffect, type RefObject } from 'react';
 import { chSpringCurve } from '../../lib/motion';
+import { rubberBand } from '../../lib/sheet-drag';
 import { readTypeK } from '../../lib/type-k';
 
 /** The drag's stop at the default Text Size; it scales with k (SETTLED-4NOV 9). */
 export const TIMES_DRAG_PX = 58;
-const FOLLOW = 0.6;
 const AXIS_SLOP = 10;
 const BACK_SWIPE_EDGE = 24;
 
-/** Where the thread sits for a finger `dx` to the left: 60% of the drag, stopping at `max`. A rightward drag does nothing. */
+/** Where the thread sits for a finger `dx` to the left: under the finger to `max`, then it gives softly (MSG-C25). A rightward drag does nothing. */
 export function dragOffset(dx: number, max: number): number {
-  return Math.max(-max, Math.min(0, dx * FOLLOW));
+  if (dx >= 0) return 0;
+  return dx >= -max ? dx : -(max + rubberBand(-dx - max));
 }
+
+/** The finger travel behind an offset, so a thread caught past its stop carries on from there. Near its start the band is a straight line. */
+const travelOf = (x: number, max: number): number => (x >= -max ? x : -(max + (-x - max) / rubberBand(1)));
 
 /** The list's sideways offset as it is drawn right now, mid-settle included (0 when it has none or it can't be read). */
 function liveX(l: HTMLElement): number {
@@ -79,7 +83,7 @@ export function useThreadDragTimes(scroller: RefObject<HTMLElement | null>, enab
       settling = null;
       l?.getAnimations().forEach((a) => a.cancel());
       if (live !== current) paint(live);
-      start = { x: e.clientX, y: e.clientY, from: current };
+      start = { x: e.clientX, y: e.clientY, from: travelOf(current, max) };
       locked = false;
     };
     const move = (e: PointerEvent) => {
@@ -99,7 +103,7 @@ export function useThreadDragTimes(scroller: RefObject<HTMLElement | null>, enab
         const l = list();
         if (l) l.style.willChange = 'transform';
       }
-      paint(dragOffset(dx + start.from / FOLLOW, max));
+      paint(dragOffset(dx + start.from, max));
     };
     const up = () => {
       if (!start) return;

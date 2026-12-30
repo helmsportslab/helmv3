@@ -17,6 +17,7 @@ const loadSession = () => import('./QuickChatSession');
 const QuickChatSession = lazy(loadSession);
 import { HelmMark, QcCtx, useQcCtx, type QcRun } from './qc-context';
 import { Input } from '../../ui/Input';
+import { Spinner } from '../../ui/Spinner';
 
 export { HelmMark, useQcCtx };
 export type { QcRun };
@@ -158,7 +159,7 @@ export function HelmKey() {
       {live && (
         <button data-ctl="CTL-P001-044" type="button" className="live" aria-live="polite" onClick={toggle}>
           <span className="live__ic">
-            {run.state === 'work' && <span className="live__spin" />}
+            {run.state === 'work' && <Spinner tone="current" />}
             {run.state === 'wait' && <span className="live__dot" />}
             {run.state === 'failed' && <span className="live__dot is-failed" />}
             {run.state === 'done' && (

@@ -13,7 +13,7 @@ export const ROSTER = [player('ava', 'Ava Lindqvist'), player('theo', 'Theo Marc
 export const COURSE: ChTourCourse = { id: 'pin', name: 'Pinehurst No. 2', tees: 'Blue', par: 72, rating: 75.3, holes: PARS.map((par, i) => ({ n: i + 1, par, handicap: null, yards: null })) };
 
 export function pr(over: Partial<ChTourPlayerRound> & { playerId: string; roundNumber: number }): ChTourPlayerRound {
-  return { eventId: 'e1', roundEventId: `r${over.roundNumber}`, role: 'lineup', slot: 1, squad: 'A', total: null, toPar: null, status: 'ok', source: 'card', trust: 'live', roundId: null, holesKnown: false, shotData: false, officialTotal: null, count: 'none', ...over };
+  return { eventId: 'e1', roundEventId: `r${over.roundNumber}`, role: 'lineup', slot: 1, squad: 'A', total: null, toPar: null, status: 'ok', source: 'card', trust: 'live', roundId: null, holesKnown: false, shotData: false, count: 'none', ...over };
 }
 
 export function event(over: Partial<ChTourEvent> = {}): ChTourEvent {

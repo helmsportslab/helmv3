@@ -408,6 +408,86 @@
         "src/clubhouse/__tests__/team-rounds-unsent.test.tsx",
         "src/app/golf/actions/__tests__/tournaments-suggest.test.ts"
       ]
+    },
+    {
+      "id": "ACT-P011-SAVE-COURSE-NAME",
+      "label": "Same course or Different course (coach)",
+      "component": "src/clubhouse/screens/rounds/CourseNames.tsx#CourseNames",
+      "handler": "save.run (useAction rounds.courseName) -> saveCourseName",
+      "useAction": "rounds.courseName",
+      "service": "src/app/golf/actions/course-names.ts#saveCourseName",
+      "data": [
+        "golf_course_same_names (held, 20261223160000)"
+      ],
+      "bridge": {
+        "failure": 110647,
+        "success": 110736
+      },
+      "tests": [
+        "src/clubhouse/__tests__/course-names.test.tsx",
+        "src/app/golf/actions/__tests__/course-names.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P011-SEPARATE-COURSE-NAME",
+      "label": "Separate a joined course name, or Undo the answer (coach)",
+      "component": "src/clubhouse/screens/rounds/CourseNames.tsx#CourseNames",
+      "handler": "remove.run (useAction rounds.courseNameApart) -> removeCourseName",
+      "useAction": "rounds.courseNameApart",
+      "service": "src/app/golf/actions/course-names.ts#removeCourseName",
+      "data": [
+        "golf_course_same_names (held, 20261223160000)"
+      ],
+      "bridge": {
+        "failure": 110648,
+        "success": 110736
+      },
+      "tests": [
+        "src/clubhouse/__tests__/course-names.test.tsx",
+        "src/app/golf/actions/__tests__/course-names.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P011-CORRECT-HOLE",
+      "label": "Correct a hole of a posted round (player)",
+      "component": "src/clubhouse/screens/rounds/CorrectHole.tsx#CorrectHole",
+      "handler": "save.run (useAction rounds.review.correctHole) -> correctPostedHole",
+      "useAction": "rounds.review.correctHole",
+      "service": "src/app/golf/actions/round-correction.ts#correctPostedHole",
+      "data": [
+        "golf_round_corrections (held, 20261223170000)",
+        "golf_rounds",
+        "golf_holes",
+        "golf_shots"
+      ],
+      "bridge": {
+        "failure": 110649
+      },
+      "tests": [
+        "src/clubhouse/__tests__/round-correct-hole.test.tsx",
+        "src/app/golf/actions/__tests__/round-correction.test.ts"
+      ]
+    },
+    {
+      "id": "ACT-P011-DECIDE-CORRECTION",
+      "label": "Keep or change the score (coach), or Take back (player)",
+      "component": "src/clubhouse/screens/rounds/RoundCorrections.tsx#RoundCorrections",
+      "handler": "decide.run (useAction rounds.review.decideCorrection) -> decideHoleCorrection",
+      "useAction": "rounds.review.decideCorrection",
+      "service": "src/app/golf/actions/round-correction.ts#decideHoleCorrection",
+      "data": [
+        "golf_round_corrections (held, 20261223170000)",
+        "golf_rounds",
+        "golf_holes",
+        "golf_shots"
+      ],
+      "bridge": {
+        "failure": 110650
+      },
+      "tests": [
+        "src/clubhouse/__tests__/round-correct-hole.test.tsx",
+        "src/app/golf/actions/__tests__/round-correction.test.ts"
+      ]
     }
   ],
   "held": [

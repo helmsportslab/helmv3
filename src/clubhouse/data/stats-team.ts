@@ -1,9 +1,11 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { filterUnderSameCourse, underSameCourse } from './same-course';
 import { chLogServer } from '../lib/track-server';
 import { formatFixed, formatSigned } from '../lib/format';
 import { sgBaseline, type ChSgTour } from '../lib/sg';
-import { figureOver } from './figure-window';
+import { figureOver, figureWindowDates, figureWindowLabel } from './figure-window';
 import { printedDelta } from '../lib/format';
 import { countsForScoring, currentSeasonLabel, fullName, groupByPlayer, loadSeasonRounds, loadTeamZone, mean, MIN_SG_ROUNDS, oldestFirst, seasonStartDate, shortDate, type ChRound } from './season';
 import {
@@ -121,8 +123,13 @@ export type ChGauge =
  */
 export interface ChTeamStats extends ChTeamLedgerFields {
   teamName: string;
-  /** The current season ("2026–27", from 1 August in the team's zone, F-0002), beside its name in the head's eyebrow as Roster's. */
+  /**
+   * The current season ("2026–27", from 1 August in the team's zone, F-0002), beside its name in the head's eyebrow as Roster's. Null
+   * when the window reaches back past 1 August: its rounds are then two seasons', and `windowLabel` says which dates they are.
+   */
   season?: string | null;
+  /** The window's own name and dates ("Last 10 · Mar 9 to Oct 5"); the dates alone for a range or picked rounds, null with no rounds. */
+  windowLabel?: string | null;
   window: ChWindow;
   /** How many rounds Last N counts (read with `window: 'last10'`). */
   last: ChLast;
@@ -191,13 +198,19 @@ export interface ChTeamStats extends ChTeamLedgerFields {
    */
   exportMeta?: { from: string | null; to: string | null; baseline: string; estimated: 'include' | 'exclude' };
   putting: { bands: Array<{ label: string; made: number; attempts: number; bench: number | null }>; putts: number } | null;
-  bests: Array<{ label: string; playerId: string; name: string; value: string; meta: string; under?: boolean }>;
+  /** `roundId`: the one round a best is about; absent on a best that spans rounds (Most improved). */
+  bests: Array<{ label: string; playerId: string; name: string; value: string; meta: string; under?: boolean; roundId?: string }>;
   /** What the strokes gained here is measured against; null when the team's own row didn't load. */
   tour: ChSgTour;
   /** The team's strokes gained a round against the previous window (the headline chip). */
   sgChange: ChSgChange;
   /** Rounds in the window with strokes gained (the headline's sample). */
   sgRounds: number;
+  /**
+   * Who the team figure counts: of the players with a round in the window (`of`), how many have the three rounds with shots a
+   * player needs (`counted`). Absent on a page built elsewhere.
+   */
+  sgPlayers?: { counted: number; of: number };
   /**
    * Of those rounds, how many were shot-tracked and how many estimated from the scorecard (stats-sg-mix.ts). Null when that read
    * failed, absent on data built elsewhere: the screen then says nothing.
@@ -208,6 +221,69 @@ export interface ChTeamStats extends ChTeamLedgerFields {
   puttsError: boolean;
   /** The season's longest putt did not load: Season bests says so instead of leaving the line out (CH-4211). */
   longestError: boolean;
+}
+
+/**
+ * Which rounds each of the page's figures reads. It looks only at the rounds' ids, dates and kinds, never at their strokes gained, so
+ * the loader can start its reads from the rounds as loaded and work the same sets out again once the estimates are left out.
+ */
+function teamWindows(rounds: readonly ChRound[], players: ReadonlyArray<{ id: string }>, f: ChFilter, start: string) {
+  // With the redesign on, the team's figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
+  // All time (span.ts) is Fairway's basis: practice in, and no round posted as a total only (Fairway's isCountableRound reads none).
+  const scoringRounds = practiceCut(f) ? rounds.filter(countsForScoring) : f.span === 'all' ? holeRounds([...rounds]) : [...rounds];
+  const byPlayer = groupByPlayer(scoringRounds);
+
+  const windowRounds: ChRound[] = [];
+  const prevRounds: ChRound[] = [];
+  // Q-112: a change compares the same players: the window's rounds of those who also have a previous ten, against that ten.
+  const windowPaired: ChRound[] = [];
+  for (const p of players) {
+    const list = byPlayer.get(p.id) ?? [];
+    const cur = roundsInFilter(list, f, start);
+    windowRounds.push(...cur);
+    const prev = previousInFilter(list, f, start);
+    if (prev && prev.length) {
+      prevRounds.push(...prev);
+      windowPaired.push(...cur);
+    }
+  }
+
+  // Q-123: a round posted as a total only is a score and nothing else; every hole-level figure reads the rounds with their holes.
+  const holeWindow = holeRounds(windowRounds);
+  const holePrev = holeRounds(prevRounds);
+
+  // One cache read serves the window, the previous window and the season bests (either length, and earlier ones when Last 10 or a range
+  // reaches before the season): only the rounds with their holes, and only the ones a figure reads, so Last 10's wider read does not
+  // pull a year of putts. The season's bests are 18-hole rounds (`seasonFull`).
+  // DF-C-20: the bests read the season's countable rounds, practice out, whatever the filter, as their caption says ("the filter does
+  // not apply here"); they read `scoringRounds` before, so a Practice or All time filter could make a practice round the low round.
+  const bestsBasis = rounds.filter(countsForScoring);
+  const seasonRounds = seasonOnly(bestsBasis, start);
+  const days = windowRounds.map((r) => r.round_date.slice(0, 10)).sort();
+  return {
+    scoringRounds,
+    byPlayer,
+    windowRounds,
+    prevRounds,
+    hasPrev: hasPrevious(f) && prevRounds.length > 0,
+    holeWindow,
+    holePrev,
+    windowPaired,
+    holePaired: holeRounds(windowPaired),
+    seasonFull: bestsBasis.filter((r) => (r.holes_played ?? 18) === 18),
+    seasonRounds,
+    figureIds: [...new Set([...holeWindow, ...holePrev, ...holeRounds(seasonRounds)].map((r) => r.id))],
+    /** The window's first and last round days, YYYY-MM-DD. */
+    from: days[0] ?? null,
+    to: days.at(-1) ?? null,
+  };
+}
+
+/** What the head says about the window: its name and real dates, and the dates alone where the filter is a range or picked rounds. */
+function teamWindowLabel(f: ChFilter, set: { from: string | null; to: string | null; n: number }): string | null {
+  if (!set.n) return null;
+  if (f.pick || f.from || f.to || f.window === 'qualifiers') return figureWindowDates(set);
+  return figureWindowLabel({ ...set, holeN: set.n }, f.span === 'all' && f.window === 'season' ? 'all' : f.window === 'season' ? 'season' : { last: f.last });
 }
 
 /** A round's strokes gained in each leg, in `LEGS` order. */
@@ -224,9 +300,8 @@ export async function loadTeamStats(input: {
   /** Players to leave out of everything read here: CoachHelm's Ask passes those who said no to its AI. A page passes none. */
   excludePlayerIds?: readonly string[];
 }): Promise<ChTeamStats> {
-  const f = input.filter ?? filterFor(input.window);
   const supabase = await createClient();
-  const [teamRes, membersRes, tz] = await Promise.all([
+  const [teamRes, membersRes, tz, names] = await Promise.all([
     supabase.from('golf_teams').select(`name, ${TEAM_TOUR_COLUMNS}`).eq('id', input.teamId).maybeSingle(),
     supabase
       .from('golf_team_members')
@@ -234,7 +309,9 @@ export async function loadTeamStats(input: {
       .eq('team_id', input.teamId)
       .eq('status', 'active'),
     loadTeamZone(supabase, input.teamId, 'stats'),
+    loadCourseNames(supabase, input.teamId, (err) => chLogServer('stats', 'course-names', err)),
   ]);
+  const f = filterUnderSameCourse(input.filter ?? filterFor(input.window), names.lines);
   // The season turns on 1 August in the team's zone (owner decision 9), never the server's.
   const start = seasonStartDate(new Date(), tz);
   if (teamRes.error) chLogServer('stats', 'team', teamRes.error, 'teams');
@@ -247,58 +324,32 @@ export async function loadTeamStats(input: {
   const tour = teamRes.error ? null : teamTour(teamRes.data);
   const benchPromise = tour ? loadTourBenchmarks(supabase, tour, 'stats') : Promise.resolve(new Map<string, number>());
 
+  // The rounds read. Estimated strokes gained (stats-sg-mix.ts) is left out where the rounds are loaded, so every figure below follows
+  // it. That read, the rounds' stats, the putts and the tournaments need only which rounds there are, so all of them start together
+  // the moment the rounds land, and no read waits on another it does not use (EAR-C40).
   const seasonRead = players.length
     ? await loadSeasonRounds(supabase, players.map((p) => p.id), { surface: 'stats', since: loadSince(f, start, tz) })
     : { rounds: [], error: !!membersRes.error };
-  // Estimated strokes gained (stats-sg-mix.ts): the policy is applied here, to the rounds as loaded, so every figure below follows it.
-  const sgPolicyRead = await sgPolicyAtSource(supabase, seasonRead.rounds, 'stats');
-  const season = { ...seasonRead, rounds: sgPolicyRead.rounds };
-  // With the redesign on, the team's figures leave practice rounds out unless the filter asks for a type or picks rounds by hand (data/season.ts).
-  // All time (span.ts) is Fairway's basis: practice in, and no round posted as a total only (Fairway's isCountableRound reads none).
-  const scoringRounds = practiceCut(f) ? season.rounds.filter(countsForScoring) : f.span === 'all' ? holeRounds(season.rounds) : season.rounds;
-  const byPlayer = groupByPlayer(scoringRounds);
-
-  const windowRounds: ChRound[] = [];
-  const prevRounds: ChRound[] = [];
-  // Q-112: a change compares the same players: the window's rounds of those who also have a previous ten, against that ten.
-  const windowPaired: ChRound[] = [];
-  let hasPrev = hasPrevious(f);
-  for (const p of players) {
-    const list = byPlayer.get(p.id) ?? [];
-    const cur = roundsInFilter(list, f, start);
-    windowRounds.push(...cur);
-    const prev = previousInFilter(list, f, start);
-    if (prev && prev.length) {
-      prevRounds.push(...prev);
-      windowPaired.push(...cur);
-    }
-  }
-  if (!prevRounds.length) hasPrev = false;
-
-  // Q-123: a round posted as a total only is a score and nothing else; every hole-level figure reads the rounds with their holes.
-  const holeWindow = holeRounds(windowRounds);
-  const holePrev = holeRounds(prevRounds);
-  const holePaired = holeRounds(windowPaired);
-
-  // One cache read serves the window, the previous window and the season bests (either length, and earlier ones when Last 10 or a range
-  // reaches before the season): only the rounds with their holes, and only the ones a figure reads, so Last 10's wider read does not
-  // pull a year of putts. The season's bests are 18-hole rounds (`seasonFull`).
-  // DF-C-20: the bests read the season's countable rounds, practice out, whatever the filter, as their caption says ("the filter does
-  // not apply here"); they read `scoringRounds` before, so a Practice or All time filter could make a practice round the low round.
-  const bestsBasis = season.rounds.filter(countsForScoring);
-  const seasonFull = bestsBasis.filter((r) => (r.holes_played ?? 18) === 18);
-  const seasonRounds = seasonOnly(bestsBasis, start);
-  const figureIds = [...new Set([...holeWindow, ...holePrev, ...holeRounds(seasonRounds)].map((r) => r.id))];
-  const [cache, putts, longest, bench, sgSource] = await Promise.all([
-    loadRoundCache(supabase, figureIds, 'stats'),
+  // A course under two spellings is one course here before any round is picked, so the shot reads and the figures pick the same rounds (RND-C23).
+  const named = underSameCourse(seasonRead.rounds, names.lines);
+  const loaded = teamWindows(named, players, f, start);
+  const policyRead = sgPolicyAtSource(supabase, named, 'stats');
+  const today = isoDay(new Date(), tz);
+  const eventsRead = input.ledger ? loadLedgerEvents(supabase, input.teamId, { from: loaded.from, today, zone: tz }) : null;
+  const [cache, putts, longest, bench, sgPolicyRead, sgSource] = await Promise.all([
+    loadRoundCache(supabase, loaded.figureIds, 'stats'),
     // Only the window's putts, for its bands (the previous window's and the season's were read for nothing: the bands count the window).
-    loadPutts(supabase, holeWindow.map((r) => r.id)),
+    loadPutts(supabase, loaded.holeWindow.map((r) => r.id)),
     // The season's longest made putt is one row from the database, not every putt of the season to find it.
-    loadLongestPutt(supabase, holeRounds(seasonRounds).map((r) => r.id)),
+    loadLongestPutt(supabase, holeRounds(loaded.seasonRounds).map((r) => r.id)),
     benchPromise,
-    // Which of the window's rounds were shot-tracked and which estimated from the scorecard: two rows a round at most.
-    sgSourceFor(supabase, sgPolicyRead.early, holeWindow, 'stats'),
+    policyRead,
+    // Which of the window's rounds were shot-tracked and which estimated from the scorecard: two rows a round at most, and nothing
+    // more to read when the policy's own read already holds it.
+    policyRead.then((p) => sgSourceFor(supabase, p.early, loaded.holeWindow, 'stats')),
   ]);
+  const season = { ...seasonRead, rounds: sgPolicyRead.rounds };
+  const { byPlayer, scoringRounds, windowRounds, prevRounds, hasPrev, holeWindow, holePrev, windowPaired, holePaired, seasonFull, seasonRounds, from, to } = teamWindows(season.rounds, players, f, start);
   const rowsFor = (rs: ChRound[]) => rs.map((r) => cache.byRound.get(r.id)).filter((x): x is ChRoundCache => !!x);
   const cur = rowsFor(holeWindow);
   const prev = rowsFor(holePrev);
@@ -494,9 +545,6 @@ export async function loadTeamStats(input: {
   // whose failure is its own (`eventsError`) and never the page's. Off, nothing below runs and no field is added.
   let ledger: ChTeamLedgerFields = {};
   if (input.ledger) {
-    const from = windowRounds.reduce<string | null>((a, r) => (a == null || r.round_date.slice(0, 10) < a ? r.round_date.slice(0, 10) : a), null);
-    const today = isoDay(new Date(), tz);
-    const events = loadLedgerEvents(supabase, input.teamId, { from, today });
     ledger = {
       ledgerToday: today,
       ...ledgerFields({
@@ -511,7 +559,7 @@ export async function loadTeamStats(input: {
           return { playerId: p.id, name: fullName(p), legs: LEGS.map((_, i) => legHalfChange(mine, (r) => sgLegs(r)[i], i)) };
         }),
       }),
-      ...(await events),
+      ...(await eventsRead),
     };
     const fairwaysTour = bench.get('fairway_pct');
     if (ledger.fairwaysRate != null && fairwaysTour != null) ledger.fairwaysTour = Math.round(fairwaysTour);
@@ -521,7 +569,9 @@ export async function loadTeamStats(input: {
     ...ledger,
     teamName: teamRes.data?.name ?? 'Your team',
     // Computed from 1 August in the team's zone, never the stored free text (F-0002).
-    season: currentSeasonLabel(new Date(), tz),
+    // Rounds from before 1 August are another season's: the dates in `windowLabel` speak then, and no season is named.
+    ...(from != null && from < start.slice(0, 10) ? { season: null } : { season: currentSeasonLabel(new Date(), tz) }),
+    windowLabel: teamWindowLabel(f, { from, to, n: windowRounds.length }),
     window: f.window,
     last: f.last,
     filter: f,
@@ -559,8 +609,8 @@ export async function loadTeamStats(input: {
     legHalves,
     grid,
     exportMeta: {
-      from: windowRounds.reduce<string | null>((a, r) => (a == null || r.round_date.slice(0, 10) < a ? r.round_date.slice(0, 10) : a), null),
-      to: windowRounds.reduce<string | null>((a, r) => (a == null || r.round_date.slice(0, 10) > a ? r.round_date.slice(0, 10) : a), null),
+      from,
+      to,
       baseline: baseline.noun,
       estimated: sgPolicy.estimated,
     },
@@ -570,6 +620,7 @@ export async function loadTeamStats(input: {
     tour,
     sgChange: sgDelta,
     sgRounds: sgNow.length,
+    sgPlayers: { counted: sgReady.size, of: new Set(windowRounds.map((r) => r.player_id)).size },
     sgMix,
     roundsError: season.error || !!membersRes.error,
     cacheError: cache.error,
@@ -669,6 +720,7 @@ export function seasonBests(
       value: `${low.total_score}${tp != null ? ` (${tp === 0 ? 'E' : tp > 0 ? `+${tp}` : `−${Math.abs(tp)}`})` : ''}`,
       meta: meta(low),
       under: tp != null && tp < 0,
+      roundId: low.id,
     });
   }
   const birdie = valid
@@ -677,19 +729,19 @@ export function seasonBests(
     .filter((x) => x.known)
     .sort((a, b) => b.n - a.n)[0];
   if (birdie && birdie.n > 0) {
-    out.push({ label: 'Most birdies', playerId: birdie.r.player_id, name: name.get(birdie.r.player_id)!, value: String(birdie.n), meta: meta(birdie.r) });
+    out.push({ label: 'Most birdies', playerId: birdie.r.player_id, name: name.get(birdie.r.player_id)!, value: String(birdie.n), meta: meta(birdie.r), roundId: birdie.r.id });
   }
   const sg = valid.filter((r) => r.strokes_gained_total != null).sort((a, b) => b.strokes_gained_total! - a.strokes_gained_total!)[0];
   if (sg) {
     const v = sg.strokes_gained_total!;
-    out.push({ label: 'Best SG round', playerId: sg.player_id, name: name.get(sg.player_id)!, value: formatSigned(v), meta: meta(sg) });
+    out.push({ label: 'Best SG round', playerId: sg.player_id, name: name.get(sg.player_id)!, value: formatSigned(v), meta: meta(sg), roundId: sg.id });
   }
   // Longest putt made, from shot-level putting data (any countable round this season).
   if (putts) {
     const roundById = new Map(putts.rounds.filter((r) => name.has(r.player_id)).map((r) => [r.id, r]));
     const top = putts.longest && roundById.has(putts.longest.roundId) ? putts.longest : undefined;
     const r = top ? roundById.get(top.roundId) : undefined;
-    if (top && r) out.push({ label: 'Longest putt made', playerId: r.player_id, name: name.get(r.player_id)!, value: `${Math.round(top.feet)} ft`, meta: meta(r) });
+    if (top && r) out.push({ label: 'Longest putt made', playerId: r.player_id, name: name.get(r.player_id)!, value: `${Math.round(top.feet)} ft`, meta: meta(r), roundId: r.id });
   }
   const best = mostImproved(valid);
   if (best) {

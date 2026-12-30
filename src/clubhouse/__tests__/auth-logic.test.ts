@@ -21,6 +21,7 @@ import { sceneGeometry } from '../screens/auth/scene-geometry';
 import { SKY_KEYS, greetingWord, isDarkSky, mixColor, quantizeHour, skyAt } from '../screens/auth/scene-sky';
 import { sceneMetrics } from '../screens/auth/GolfScene';
 import { failureFor } from '../screens/auth/sign-in-state';
+import { CH_DUR } from '../lib/motion';
 import { WELCOME_AT, welcomeCard, welcomeItem, welcomeLine1 } from '../screens/auth/auth-motion';
 
 /** Sign in, welcome and the painted course (P015): the rules that carry no DOM, each found by its number in docs/clubhouse/catalog/auth.md. */
@@ -279,6 +280,9 @@ describe('CH-15605 reduced motion: the welcome lands in a millisecond', () => {
     type Tx = { duration: number; delay: number };
     const still = welcomeCard.show as (c: { reduced: boolean }) => { transition: Tx & { transform: Tx; opacity: Tx } };
     expect(still({ reduced: true }).transition).toEqual({ duration: 0.001, delay: 0 });
+    // Under the phone's own Reduce Motion the card still fades in, over the app's quick beat, without moving (settings-60).
+    const faded = welcomeCard.show as (c: { reduced: boolean; fade: boolean }) => { transition: Tx & { opacity: Tx } };
+    expect(faded({ reduced: true, fade: true }).transition).toEqual({ duration: 0.001, delay: 0, opacity: { duration: CH_DUR.quick, ease: 'linear' } });
     // The card rises over 0.9s but is opaque in 0.4s, both from 2.25s (owner, 2026-11-12: the card read see-through).
     expect(still({ reduced: false }).transition.transform).toMatchObject({ duration: 0.9, delay: 2.25 });
     expect(still({ reduced: false }).transition.opacity).toMatchObject({ duration: 0.4, delay: 2.25 });

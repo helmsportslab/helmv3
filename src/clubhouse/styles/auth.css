@@ -201,16 +201,17 @@
   pointer-events: none;
 }
 
-/* The loops. Each one is on a layer of its own, so a cloud drifting moves a bitmap and repaints nothing. */
+/* The scene plays once and rests (CH-C18): the wind passes, the birds cross, the light moves, and then it is a still behind the form. Each
+   part is on a layer of its own, so a cloud drifting moves a bitmap and repaints nothing. Two sways are one there and back. */
 .ch-au-layer--clouds {
-  animation: chAuDrift var(--ch-au-loop-clouds) linear infinite alternate;
+  animation: chAuDrift var(--ch-au-loop-clouds) ease-out both;
 }
 .ch-au-layer--birds {
-  animation: chAuBirds var(--ch-au-loop-birds) linear infinite;
+  animation: chAuBirds var(--ch-au-loop-birds) linear both;
 }
 .ch-au-sway {
   transform-origin: 17.857% 100%;
-  animation: chAuSwayS var(--ch-au-loop-sway) ease-in-out infinite alternate;
+  animation: chAuSwayS var(--ch-au-loop-sway) ease-in-out 2 alternate both;
 }
 .ch-au-sway--bough {
   transform-origin: 100% 0;
@@ -219,7 +220,7 @@
 .ch-au-oak {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: chAuSway var(--ch-au-loop-oak) ease-in-out infinite alternate;
+  animation: chAuSway var(--ch-au-loop-oak) ease-in-out 2 alternate both;
 }
 .ch-au-oak--r {
   animation-duration: var(--ch-au-loop-oak-r);
@@ -228,19 +229,19 @@
 .ch-au-reeds {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: chAuSway var(--ch-au-loop-reeds) ease-in-out infinite alternate;
+  animation: chAuSway var(--ch-au-loop-reeds) ease-in-out 2 alternate both;
 }
 .ch-au-shim line {
-  animation: chAuShim var(--ch-au-loop-shimmer) ease-in-out infinite;
+  animation: chAuShim var(--ch-au-loop-shimmer) ease-in-out both;
 }
 .ch-au-shim line:nth-child(2) {
-  animation-delay: -1.2s;
+  animation-delay: 1.2s;
 }
 .ch-au-shim line:nth-child(3) {
-  animation-delay: -2.3s;
+  animation-delay: 2.3s;
 }
 .ch-au-tw {
-  animation: chAuTwinkle var(--ch-au-loop-twinkle) ease-in-out infinite;
+  animation: chAuTwinkle var(--ch-au-loop-twinkle) ease-in-out;
 }
 /* Hidden tab or reduced motion: everything holds still. */
 .ch-au-scene[data-paused] *,
@@ -288,21 +289,20 @@
   }
 }
 @keyframes chAuShim {
-  0%,
-  100% {
+  0% {
     opacity: 0.15;
   }
   50% {
     opacity: 0.7;
   }
-}
-@keyframes chAuTwinkle {
-  0%,
   100% {
-    opacity: 0.25;
+    opacity: 0.4;
   }
+}
+/* From each star's own light and back to it. */
+@keyframes chAuTwinkle {
   50% {
-    opacity: 1;
+    opacity: 0.25;
   }
 }
 
@@ -552,6 +552,10 @@
   position: absolute;
   inset: -12px -8px;
 }
+/* The countdown to another link stays on one line (CH-15923); its digits keep one width through .ch-num. */
+.ch-au-wait {
+  white-space: nowrap;
+}
 /* Check your email (CH-15921): the address it went to in ink, and today's sentence on what to do next. */
 .ch-au-sent .ch-au-sub b {
   font-weight: 600;
@@ -772,32 +776,7 @@
   transition: box-shadow var(--ch-dur-quick) var(--ch-ease-out),
     color var(--ch-dur-quick) var(--ch-ease-out), text-shadow var(--ch-dur-quick) var(--ch-ease-out);
 }
-/* CH-15607: off, the key is unlit: the same shape pressed into the paper, its word engraved in it. No fade or desaturated
-   green (the shared disabled look read as a washed-out key). Filling both fields lights it: the face lifts away over the
-   quick beat and the word takes the green's ink. */
-.ch-au-submit .ch-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-au-submit .ch-btn:disabled {
-  opacity: 1;
-  filter: none;
-}
-.ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  color: var(--ch-ink-400);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.06);
-}
-.ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate])::before {
-  opacity: 1;
-}
+/* CH-15607: off, the key takes the shared blocked look (ui.css, RD-011). */
 /* In flight it stays the lit green: the key is working, not unavailable. */
 .ch-au-submit .ch-btn[aria-busy='true'] {
   cursor: progress;
@@ -1160,7 +1139,6 @@
 .ch-au-wl-cta .ch-btn {
   height: 46px;
   padding: 0 16px 0 20px;
-  border-radius: var(--ch-radius-md);
   font-size: calc(15 * var(--ch-type-k));
 }
 .ch-au-wl-hint {
@@ -1559,7 +1537,6 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   }
   .ch-au-submit .ch-btn {
     height: 52px;
-    border-radius: var(--ch-radius-md);
     font-size: calc(16 * var(--ch-type-k));
   }
   /* The footer stays compact: the sheet has to fit Safari's visible area (681pt on an iPhone 17 Pro with the toolbars).
@@ -1649,7 +1626,6 @@ html:not([data-ch-native]) .ch-au [data-ch-app-only] {
   .ch-au-wl-cta .ch-btn {
     flex: 1;
     height: 52px;
-    border-radius: var(--ch-radius-md);
     font-size: calc(16 * var(--ch-type-k));
   }
   .ch-au-wl-hint {
@@ -1747,12 +1723,6 @@ html[data-fw-theme='dark'] .ch-au-wl-mark b {
 /* The fields' focus and refusal rings on the night paper, phone and desktop alike. */
 html[data-fw-theme='dark'] .ch-au-input[data-invalid='true'] {
   box-shadow: 0 0 0 1px var(--ch-danger-600), 0 0 0 4px rgb(239 133 118 / 0.14);
-}
-/* The unlit key: engraved into the dark paper, so the word's catch-light falls below it as a shadow, not a glow. */
-html[data-fw-theme='dark'] .ch-au-submit .ch-btn:disabled:not([aria-busy='true'], [data-ch-prehydrate]) {
-  color: var(--ch-ink-500);
-  text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
-  box-shadow: 0 0 0 1px rgb(237 231 216 / 0.06);
 }
 /* The welcome's reading plane: the night paper, not the day's ivory, under the ivory type. The hour's own night scrim
    ([data-dark], navy) still wins where the sky is dark. */
@@ -2010,6 +1980,11 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   .ch-au-code[data-focus] .ch-au-slot[data-cur]::after {
     animation: none;
   }
+  /* A refusal only fades in: no 4px drop. */
+  .ch-au-err {
+    --ch-rm-animation: var(--ch-dur-quick);
+    animation-name: ch-in;
+  }
 }
 @keyframes chAuKey {
   from {
@@ -2221,6 +2196,11 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
       height: calc(env(safe-area-inset-top) + 64px);
       background: var(--ch-green-800);
     }
+  }
+  /* The app's own transparency setting (the iPhone's, which WebKit's CSS cannot read). */
+  :root[data-reduce-transparency] .ch-au[data-sheet='hug'] .ch-au-scrim {
+    height: calc(env(safe-area-inset-top) + 64px);
+    background: var(--ch-green-800);
   }
   /* The course's share of the screen: what the sheet leaves, never under 220px (120px when type is very large). The
      shade at its foot carries the lockup's ivory over any sky. */

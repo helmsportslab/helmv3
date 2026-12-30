@@ -124,6 +124,7 @@ than guessing.
 | `v3-causality-attribute` | `0 3 * * *` (daily) | `api-cron-v3-causality-attribute` | UNKNOWN. |
 | `v3-goal-suggestions-write` | `20 3 * * *` (daily) | `api-cron-v3-goal-suggestions-write` | UNKNOWN. |
 | `v3-goal-suggestions-evaluate` | `20 4 * * *` (daily) | `api-cron-v3-goal-suggestions-evaluate` | UNKNOWN. |
+| `push-health` | `50 7 * * *` (daily) | `api-cron-push-health` | Warns when notices are being made and no phone has taken a push in two days. If it stops, a push outage goes unseen again. |
 | `integrity-check` | `0 7 * * *` (daily) | `api-cron-integrity-check` | UNKNOWN, but name suggests data-integrity verification — a check that stopped checking looks identical to "nothing wrong", making its own silent failure especially high-consequence. |
 | `log-retention` | `30 7 * * *` (daily) | `api-cron-log-retention` | Heaviest-instrumented route read this pass. Also runs `selfheal-close` as a sub-step (see §4) — Self-Heal's Close stage heartbeat rides on this job actually firing. |
 | `admin-digest` | `0 11 * * *` (daily) | `api-cron-admin-digest` | CONFIRMED: builds and sends the daily "Cup of Helm" ops email — a silent stop means the owner's one daily digest of shipped PRs, Sentry issues, and deploy freshness never arrives, with nothing else surfacing that absence (the digest IS the alerting mechanism for several OTHER signals). |

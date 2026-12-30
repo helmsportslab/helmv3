@@ -28,7 +28,7 @@ const ROWS: ChPracticeUpNext['rows'] = [
   { time: '4:43', title: 'Cool-down', place: 'Range', min: 7 },
 ];
 
-const STATE_OF: Record<string, ChPracticeState> = { draft: 'Draft', published: 'Published', updated: 'Updated', done: 'Done' };
+const STATE_OF: Record<string, ChPracticeState> = { draft: 'Draft', published: 'Published', updated: 'Edits not published', done: 'Done' };
 
 function coach(plan: HomePlanState): ChPracticeLoad<ChPracticeHome> {
   if (plan === 'failed') return { status: 'failed' };
@@ -60,7 +60,7 @@ function coach(plan: HomePlanState): ChPracticeLoad<ChPracticeHome> {
       weekLine: plan === 'none' ? null : '1 h 20 of practice this week',
       upNext,
       drafts: state === 'Draft' ? [row] : [],
-      published: state === 'Published' || state === 'Updated' ? [row] : [],
+      published: state === 'Published' || state === 'Edits not published' ? [row] : [],
       past: state === 'Done' ? [row] : [],
       open: noPlan ? [{ id: 'e-today', label: 'Wednesday, Oct 14', detail: '3:30 to 4:50 PM · Practice green', title: 'Short-game block', place: 'Practice green', allDay: false, minutes: 80, date: '2026-10-14', clock: '15:30' }] : [],
       copies: [],
@@ -85,7 +85,7 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
   if (plan === 'unavailable') return { status: 'unavailable' };
   // A player reads live plans only: a coach's draft or "no plan" is, to them, a practice today with nothing posted yet.
   const posted = plan === 'published' || plan === 'updated';
-  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: plan === 'done' ? 'Done' : posted ? 'Published' : 'Draft', href: PLAN, eventId: null }];
+  const items: ChPracticeTile['items'] = plan === 'none' ? [] : [{ time: '3:30 PM', state: plan === 'done' ? 'Done' : posted ? 'Published' : 'No plan', href: posted || plan === 'done' ? PLAN : null, eventId: null, hasPlan: posted || plan === 'done', title: 'Short-game block', place: 'Practice green' }];
   const unposted = plan === 'draft' || plan === 'open';
   return {
     status: 'ready',
@@ -94,7 +94,8 @@ function player(plan: HomePlanState): ChPracticeLoad<ChPlayerPracticeHome> {
         ? { planHref: PLAN, planId: 'p-today', zone: ZONE, title: 'Short-game block', when: '3:30 to 4:50 PM · Practice green', context: 'Today', group: { name: 'Putting rotation', me: 'Jonah', mates: ['Eli', 'Owen'] }, stops: STOPS }
         : null,
       week: week(items),
-      upcoming: unposted ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Draft', href: PLAN }] : [],
+      waiting: unposted ? { id: 'e-today', title: 'Short-game block', day: 'Wednesday', date: 'Wed, Oct 14', time: '3:30 to 4:50 PM', place: 'Practice green' } : null,
+      upcoming: [],
       past: plan === 'done' ? [{ id: 'p-today', day: 'Wed, Oct 14', title: 'Short-game block', time: '3:30 to 4:50 PM', line: '', state: 'Done', href: PLAN }] : [],
     },
   };

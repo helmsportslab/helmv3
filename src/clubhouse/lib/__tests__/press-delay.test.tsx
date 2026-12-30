@@ -49,9 +49,9 @@ afterEach(() => {
 const save = () => screen.getByText('Save');
 
 describe('the touch press waits (A12)', () => {
-  it('the delay is 50ms and the flash the 110ms press beat (3.8)', () => {
+  it('the delay is 50ms and the flash the 180ms press beat (3.8)', () => {
     expect(PRESS_TOUCH_DELAY_MS).toBe(50);
-    expect(PRESS_TAP_SHOW_MS).toBe(110);
+    expect(PRESS_TAP_SHOW_MS).toBe(180);
   });
 
   it('no scale at 49ms after a touch down; the scale at 50ms', () => {

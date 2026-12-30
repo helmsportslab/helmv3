@@ -21,6 +21,7 @@
 import { computeCounterfactual, type ComputeCounterfactualInput } from './compute';
 import { getCounterfactualCeiling, getCounterfactualConfig } from './lookup-tables';
 import { getExpectedStrokes, type LieType } from '@/lib/golf/strokes-gained';
+import { sgNormalizeLie } from '@/lib/coachhelm/v3/generators/insight-angles/shot-sg';
 
 /**
  * Strokes/round the player would save by closing the gap to the target the
@@ -125,4 +126,43 @@ function offGreenLie(raw: string | null): LieType {
   if (v.includes('sand') || v.includes('bunker')) return 'sand';
   if (v === 'fairway' || v.includes('fringe') || v.includes('collar')) return 'fairway';
   return 'rough';
+}
+
+/** One approach as {@link approachStrokesLost} prices it. */
+export interface PricedApproach {
+  lieBefore: string | null;
+  fromYards: number;
+  lieAfter: string | null;
+  leftFeet: number;
+  onGreen: boolean;
+  isPenalty: boolean;
+}
+
+/**
+ * Strokes an approach band costs against the Tour's expected strokes, with the arithmetic and lie rules of the stored
+ * round strokes gained (`shotSgForRound`): from here, one shot, to there. A penalty row costs its one stroke, and a holed
+ * approach leaves nothing. `perRound` is never below 0 and is held to the metric's counterfactual ceiling.
+ */
+export function approachStrokesLost(args: {
+  metricId: string;
+  approaches: readonly PricedApproach[];
+  attemptsPerRound: number;
+}): { perApproach: number; perRound: number } {
+  const { approaches, attemptsPerRound } = args;
+  if (approaches.length === 0) return { perApproach: 0, perRound: 0 };
+  let lost = 0;
+  for (const a of approaches) {
+    if (a.isPenalty) {
+      lost += 1;
+      continue;
+    }
+    const before = getExpectedStrokes(sgNormalizeLie(a.lieBefore) as LieType, a.fromYards);
+    const lie = a.onGreen ? 'green' : (sgNormalizeLie(a.lieAfter) as LieType);
+    const after = a.leftFeet <= 0 ? 0 : getExpectedStrokes(lie, a.leftFeet / 3, lie === 'green');
+    lost += after + 1 - before;
+  }
+  const perApproach = lost / approaches.length;
+  const raw = Math.max(0, perApproach) * Math.max(0, attemptsPerRound);
+  const cfg = getCounterfactualConfig(args.metricId);
+  return { perApproach, perRound: Math.min(raw, cfg ? getCounterfactualCeiling(cfg) : 2.5) };
 }

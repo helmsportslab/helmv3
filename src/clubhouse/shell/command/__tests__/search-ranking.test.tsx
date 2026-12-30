@@ -2,9 +2,14 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
-import { CommandLayer } from '../CommandLayer';
+import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
+
+// Both are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
+beforeAll(async () => {
+  await Promise.all([glassSearch.load(), shortcutsSheet.load()]);
+});
 
 /**
  * Coach audit 13 Nov 2026 (§2 Search): "larsen" lit "Go to Qualifiers" above Larsen Gallimore, and Enter opened

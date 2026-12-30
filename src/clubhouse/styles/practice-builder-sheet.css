@@ -16,8 +16,8 @@
      need as the text grows (lengths never wrap). */
   --ch-prb-time: calc(52px * var(--ch-type-scale, 1));
   min-width: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-elevated);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
   color: var(--ch-text-primary);
 }
@@ -454,7 +454,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   padding: var(--ch-space-0_5);
   border-radius: var(--ch-radius-sm);
   background: var(--ch-bg-elevated);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-soft);
 }
 .ch-prb-card-move {
   min-width: 32px;

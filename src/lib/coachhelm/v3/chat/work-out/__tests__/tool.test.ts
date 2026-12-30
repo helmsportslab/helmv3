@@ -166,6 +166,15 @@ describe('what a coach would catch at once', () => {
   });
 });
 
+describe('the examples it is given (STAT-C5)', () => {
+  it('greens hit from the rough counts one approach a hole, as the Stats page does, not every shot at the green', () => {
+    for (const t of [workOutStat, workOutMyStat]) {
+      expect(t.description).toContain('where approach_lie rough, made approach_on_green yes');
+      expect(t.description).not.toContain('at_green yes and lie rough');
+    }
+  });
+});
+
 describe('when it cannot be worked out', () => {
   const cards = [card('r1', ELI, '2026-10-04', [1, -1])];
 

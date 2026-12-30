@@ -9,7 +9,8 @@ import { ScoreMark } from '../../ui/ScoreMark';
 import { haptic } from '../../lib/haptics';
 import { chTrail } from '../../lib/track';
 import { formatFixed, formatToPar } from '../../lib/format';
-import { dayLabel, endedLive, nextRoundNumber, plural, positionLabel, type ChQHole, type ChQRound } from './model';
+import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
+import { dayLabel, endedLive, findViewer, nextRoundNumber, plural, positionLabel, type ChQHole, type ChQRound } from './model';
 import { rebuiltHref } from '../../shell/nav';
 import { ToParPlate } from './parts';
 import { Streamed } from './streamed';
@@ -25,7 +26,8 @@ export function PlayerRounds({ data, openRow, ownOnly = false }: { data: ChQDeta
   const b = data.board;
   if (!b) return null;
   const coach = data.role === 'coach';
-  const mine = b.rows.find((r) => r.playerId === data.viewerPlayerId);
+  // Wherever you stand: ranked, no round in yet, or out of the field. Your own card is never missing from your own page.
+  const mine = findViewer(b, data.viewerPlayerId) ?? undefined;
   const picked = b.rows.find((r) => r.playerId === open && (coach || r.playerId === data.viewerPlayerId));
   const row = ownOnly ? mine : (picked ?? mine ?? (coach ? b.rows[0] : undefined));
   if (!row) return null;
@@ -35,10 +37,12 @@ export function PlayerRounds({ data, openRow, ownOnly = false }: { data: ChQDeta
   const shown = shownFor?.player === row.playerId ? shownFor.round : null;
   const setShown = (round: string | null) => setShownFor({ player: row.playerId, round });
   const totals = row.rounds.map((rd) => rd.total).filter((t): t is number => t != null);
-  // Your next round, while the qualifier is live and before its last day: the first one still to play.
-  const live = data.status === 'in_progress' && !endedLive({ status: data.status, endDate: data.endDate, startDate: data.startDate, today: data.today, entrants: data.entrants, numRounds: data.numRounds, submitted: null });
+  // Your next round, for as long as the qualifier is open: a round can still be sent in after its last day, until the coach closes it.
+  const live = data.status === 'in_progress' && !row.out;
+  const pastLastDay = live && !!endedLive({ status: data.status, endDate: data.endDate, startDate: data.startDate, today: data.today, entrants: data.entrants, numRounds: data.numRounds, submitted: null });
   const playNext = me && live ? nextRoundNumber(row.rounds, data.numRounds) : null;
   const playHref = playNext != null ? playRoundHref(data.id) : null;
+  const placeless = row.out ? ENTRY_OUT_LABEL[row.out].label : row.played === 0 ? 'No rounds in yet' : null;
   const best = row.rounds.length > 1 && totals.length ? Math.min(...totals) : null;
   // One round is the best: of rounds tied on the best total, the first played (wave 7: two read "Best round").
   const bestNumber = best == null ? null : Math.min(...row.rounds.filter((rd) => rd.total === best).map((rd) => rd.number));
@@ -51,9 +55,9 @@ export function PlayerRounds({ data, openRow, ownOnly = false }: { data: ChQDeta
         {row.position != null && <span className="ch-qf-prounds__pos ch-num">{positionLabel(row)}</span>}
       </div>
       <div className="ch-qf-prounds__big">
-        <b className={'ch-num' + (row.toPar != null && row.toPar < 0 ? ' is-under' : '')}>{formatToPar(row.toPar)}</b>
+        {row.played > 0 && <b className={'ch-num' + (row.toPar != null && row.toPar < 0 ? ' is-under' : '')}>{formatToPar(row.toPar)}</b>}
         <span className="ch-num">
-          {[row.total != null ? `${row.total} strokes` : null, `${row.played} of ${plural(data.numRounds, 'round')}`].filter(Boolean).join(' · ')}
+          {[placeless, row.total != null ? `${row.total} strokes` : null, `${row.played} of ${plural(data.numRounds, 'round')}`].filter(Boolean).join(' · ')}
         </span>
       </div>
       <ol className="ch-qf-prounds__list">
@@ -87,7 +91,7 @@ export function PlayerRounds({ data, openRow, ownOnly = false }: { data: ChQDeta
               <li key={n} className="ch-qf-prounds__r is-todo">
                 <span className="ch-qf-prounds__n">R{n}</span>
                 <span className="ch-qf-prounds__m">
-                  <b>Still to play</b>
+                  <b>{live || data.status === 'upcoming' ? 'Still to play' : 'Not played'}</b>
                 </span>
               </li>
             );
@@ -139,6 +143,7 @@ export function PlayerRounds({ data, openRow, ownOnly = false }: { data: ChQDeta
           );
         })}
       </ol>
+      {pastLastDay && playNext != null && <p className="ch-qf-prounds__hint">Past last day. You can still send in round {playNext}.</p>}
       {coach && !picked && !ownOnly && <p className="ch-qf-prounds__hint">Choose a player on the leaderboard to see their rounds here.</p>}
     </section>
   );

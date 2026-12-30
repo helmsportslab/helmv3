@@ -16,6 +16,8 @@ export interface LiveShareFailure {
   error: string;
   /** Whether trying again can change the answer (a busy round can; a missing function cannot). */
   retryable: boolean;
+  /** Set when the refusal itself means the round is on nobody's live view: the player has no team, or the round is too old for one. */
+  unseen?: true;
 }
 
 /** A Postgres error from the RPC call itself (the function is not in the database yet, or the call failed). */
@@ -28,5 +30,6 @@ export function liveShareFailureFromError(error: { code?: string | null; message
 /** The function's own refusal (`{ ok: false, error }`): invalid_share, not_found, not_in_progress, no_team, not_live, busy, too_many_changes. */
 export function liveShareFailureFromReason(reason: string | undefined): LiveShareFailure {
   if (reason === 'too_many_changes') return { code: 'CH-16665', error: SHARE_COPY.tooMany, retryable: false };
-  return { code: 'CH-16664', error: SHARE_COPY.error, retryable: reason === 'busy' };
+  const failure: LiveShareFailure = { code: 'CH-16664', error: SHARE_COPY.error, retryable: reason === 'busy' };
+  return reason === 'no_team' || reason === 'not_live' ? { ...failure, unseen: true } : failure;
 }

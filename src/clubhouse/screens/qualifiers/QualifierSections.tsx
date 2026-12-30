@@ -10,7 +10,7 @@ import { InlineNotice } from '../../ui/Notices';
 import type { ChClock } from '../../lib/clock-cookie';
 import { useChClock } from '../../lib/use-clock';
 import { useRefresh } from '../../lib/use-refresh';
-import { nextRoundPairings, plural, positionLabel, type ChQBoard, type ChQGroupSize, type ChQStatus } from './model';
+import { nextRoundPairings, placesSplit, plural, positionLabel, type ChQBoard, type ChQGroupSize, type ChQStatus } from './model';
 import { Segmented } from '../../ui/Segmented';
 import type { LiveFeedView } from './live';
 import { ToPar } from './parts';
@@ -99,7 +99,7 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
       <div>
         <h2 id="ch-qf-sel">{confirmed ? 'Squad' : 'Selections'}</h2>
         <p className="ch-num">
-          {data.squad}-player squad · {topScore} on score{data.picks ? ` · ${plural(data.picks, 'pick')}` : ''}
+          {data.squad}-player squad · {placesSplit(topScore, data.picks)}
         </p>
       </div>
     </div>
@@ -123,6 +123,8 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
       (x, y) => (x.type === y.type ? 0 : x.type === 'top_score' ? -1 : 1) || (order.get(x.playerId) ?? 99) - (order.get(y.playerId) ?? 99),
     );
     const reasons = squad.filter((s) => s.type === 'coach_pick' && s.reasoning);
+    // Q-114: a place at a tied cut the coach gave with a reason.
+    const ties = squad.filter((s) => s.type === 'top_score' && s.reasoning);
     return (
       <section className="ch-qf-side" aria-labelledby="ch-qf-sel">
         {head}
@@ -140,6 +142,12 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
           reasons.map((s) => (
             <p key={s.playerId} className="ch-qf-why">
               <b>Pick reasoning{reasons.length > 1 ? `, ${s.name}` : ''}.</b> {s.reasoning}
+            </p>
+          ))}
+        {coach &&
+          ties.map((s) => (
+            <p key={s.playerId} className="ch-qf-why">
+              <b>Tie at the cut, {s.name}.</b> {s.reasoning}
             </p>
           ))}
         {/* A failed read of the notes is not "no notes": the picks above stay, the missing notes are named. */}
@@ -160,7 +168,7 @@ export function Selections({ data, status, topScore }: { data: ChQDetailCore; st
         <p className="ch-qf-why">The squad fills in as rounds are submitted.</p>
       ) : (
         <>
-          <div className="ch-qf-list__k">{status === 'completed' ? 'Qualified on score' : 'Qualifying now'}</div>
+          <div className="ch-qf-list__k">{status === 'completed' ? 'On score' : 'Qualifying now'}</div>
           <ol className="ch-qf-list">
             {qualifying.map((r, i) => (
               <li key={r.playerId}>

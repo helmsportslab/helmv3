@@ -153,6 +153,11 @@ describe('the standing rows as the page draws them', () => {
     expect(PREVIEW_STANDING.tour).toBe('Tour');
   });
 
+  it('CH-C29: no row says how long a gain takes: nothing here measures it', () => {
+    render(<Standing load={{ status: 'ready', data: PREVIEW_STANDING }} />);
+    expect(document.body.textContent).not.toMatch(/typically in about|\bweeks?\b/i);
+  });
+
   it('the projection is the shared counterfactual, from their scoring average, in strokes a round', () => {
     const cfg = METRIC_RENDER_CONFIG.putts_made_5_10ft_pct;
     const cf = computeCounterfactual({ metric_id: 'putts_made_5_10ft_pct', direction: cfg.direction, player_value: 38, pga_value: 51, player_30d_scoring_avg: 77.2 });
@@ -161,7 +166,6 @@ describe('the standing rows as the page draws them', () => {
       strokes: cf.strokes_saved_per_round.toFixed(1),
       from: '77.2',
       to: (cf.projected_score_if_closed as number).toFixed(1),
-      weeks: Math.max(1, Math.round(cf.weeks_to_typical_close)),
       clamped: cf.clamped === true,
     });
   });
@@ -668,7 +672,7 @@ describe('the Standing screen', () => {
     expect(within(figures).getByText('You').nextElementSibling!.textContent).toBe('71%');
     expect(within(figures).getByText('Tour').nextElementSibling!.textContent).toBe('88%');
     expect(within(figures).getByText('Team').nextElementSibling!.textContent).toBe('66%');
-    expect(li.querySelector('.ch-hs-proj')!.textContent).toMatch(/^About 0\.6 strokes a round if it matched the Tour: your scoring average 77\.2 to 76\.6, typically in about \d+ weeks?\. The projection is capped, so it is a ceiling, not a forecast\.$/);
+    expect(li.querySelector('.ch-hs-proj')!.textContent).toMatch(/^About 0\.6 strokes a round if it matched the Tour: your scoring average 77\.2 to 76\.6\. The projection is capped, so it is a ceiling, not a forecast\.$/);
   });
 
   it('each season row says how many rounds it stands on; the lifetime rows say nothing, and only they name the scoring average', () => {

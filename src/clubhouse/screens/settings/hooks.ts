@@ -6,12 +6,15 @@ import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/c
 import { useAppearancePreferences } from '@/hooks/golf/use-appearance-preferences';
 import { useDistanceUnits } from '@/hooks/golf/use-distance-units';
 import type { DistancePreference } from '@/lib/golf/distance-units';
+import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import { areHapticsEnabled, setHapticsEnabled } from '@/lib/utils/haptics-pref';
 import { getNativeAppVersion } from '@/lib/utils/capacitor';
 import { useToast } from '../../ui/Toast';
 import { SIGN_OUT_FAILED } from '../../lib/sign-out-copy';
-import { useChClockPref } from '../../lib/use-clock';
+import { formatWith } from '../../lib/dates';
+import { useChClock, useChClockPref } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
+import { sameClock } from '@/lib/golf/team-zone-options';
 import { haptic } from '../../lib/haptics';
 import { chShareOrCopy, useCanShare } from '../../lib/native-share';
 import { chReport, chTrail } from '../../lib/track';
@@ -25,16 +28,19 @@ import {
   type ChCoachHelmSettings,
   type ChDevice,
   type ChMembership,
+  type ChNativePush,
   type ChPendingCoach,
   type ChResult,
+  type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChStaffInvite,
   type ChStaffMember,
   type ChStaffRole,
   type ChStaffWrites,
+  zoneChangeWords,
 } from './model';
-import { useInstantSave, useSaveAction } from './parts';
+import { refineSaveFailure, useInstantSave, useSaveAction } from './parts';
 
 /**
  * The behaviour of Settings that desktop cards and phone screens share. Each
@@ -51,7 +57,7 @@ export const SAVE_COPY = {
   password: { done: 'Password updated', failed: "Couldn’t update your password", code: 'CH-8004' },
   team: { done: 'Team details saved', failed: "Couldn’t save team details", code: 'CH-8011' },
   regenerate: { done: 'New team code ready', failed: "Couldn’t make a new team code", code: 'CH-8012', destructive: true },
-  scoring: { done: 'Scoring settings saved', failed: "Couldn’t save scoring settings", code: 'CH-8014' },
+  scoring: { done: 'Team defaults saved', failed: "Couldn’t save the team defaults", code: 'CH-8014' },
   reminders: { done: 'Reminder schedule saved', failed: "Couldn’t save the reminder schedule", code: 'CH-8015' },
   golf: { done: 'Golf details saved', failed: "Couldn’t save your golf details", code: 'CH-8016' },
   leave: { done: 'You left the team', failed: "Couldn’t leave the team", code: 'CH-8017', destructive: true },
@@ -99,6 +105,18 @@ export function usePushToggle(push: ChDevice['push']) {
     }
   };
 }
+
+/** The iPhone's own push row, in words, for both layouts: what iOS says, and whether this phone is connected. */
+export function nativePushWords(push: ChNativePush): { value: string; help: string } {
+  if (push.status === 'denied') return { value: 'Off', help: 'Notifications are off for GolfHelm in iOS Settings. Turn them on there, then come back.' };
+  if (push.status !== 'granted') return { value: 'Off', help: 'Lets GolfHelm send notifications to this iPhone.' };
+  if (push.connection === 'connected') return { value: 'On', help: 'Turn it off in iOS Settings.' };
+  if (push.connection === 'connecting') return { value: 'Connecting…', help: 'Finishing setup on this iPhone.' };
+  return { value: 'Not connected', help: 'iOS allows notifications, but this iPhone isn’t set up to get them yet.' };
+}
+
+/** This iPhone gets no alerts right now: push is off in iOS, or on and not connected. */
+export const nativePushOff = (push: ChNativePush) => push.status !== 'granted' || push.connection === 'failed';
 
 /** P008-C3: Send a test (push to this person's own devices, D1-6). The result is a toast; a failure says why (CH-8029). */
 export function useTestPush(push: ChDevice['push']) {
@@ -189,11 +207,15 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
     if (team === null && initial.team) setTeam(initial.team);
   }
   const save = useInstantSave('coachhelm');
-  const setC = (patch: Partial<ChCoachHelmSettings['coach']>, failed: string) => {
-    // Only the switch that failed goes back; another one flipped meanwhile keeps its position (81302).
-    const before = Object.fromEntries(Object.keys(patch).map((k) => [k, coach[k as keyof typeof coach]])) as Partial<typeof coach>;
-    return save.run({ key: Object.keys(patch).join(','), apply: () => setCoach((c) => ({ ...c, ...patch })), rollback: () => setCoach((c) => ({ ...c, ...before })), write: () => writes.setCoachHelmCoach(patch), failed, code: 'CH-8020' });
-  };
+  const setCoachOn = (v: boolean) =>
+    void save.run({
+      key: 'enabled',
+      apply: () => setCoach({ enabled: v }),
+      rollback: () => setCoach({ enabled: !v }),
+      write: () => writes.setCoachHelmCoach({ enabled: v }),
+      failed: v ? "Couldn’t turn CoachHelm on" : "Couldn’t turn CoachHelm off",
+      code: 'CH-8020',
+    });
   const setTeamOn = (v: boolean) =>
     void save.run({
       key: 'team',
@@ -203,7 +225,43 @@ export function useCoachHelmPower(initial: ChCoachHelmSettings, writes: ChSettin
       failed: "Couldn’t change CoachHelm for the team",
       code: 'CH-8021',
     });
-  return { coach, team, pending: save.pending, saved: save.saved, setC, setTeamOn };
+  return { coach, team, pending: save.pending, saved: save.saved, setCoachOn, setTeamOn };
+}
+
+/**
+ * Asks before a new team timezone, because every saved event keeps its moment and so reads at another time (CH-8513). Straight
+ * through when nothing would read differently: no events to come, or two zones on the same clock.
+ */
+export function useZoneChange(writes: ChSettingsWrites) {
+  const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const clock = useChClock();
+  const [words, setWords] = useState(() => zoneChangeWords('', '', null));
+  const go = useRef<() => void>(() => {});
+  const start = async (from: string, to: string, then: () => void) => {
+    if (sameClock(from, to)) return then();
+    setChecking(true);
+    const coming = await writes.comingEvents().then(
+      (r) => (r.success ? (r.data ?? null) : null),
+      () => null,
+    );
+    setChecking(false);
+    if (coming?.count === 0) return then();
+    go.current = then;
+    setWords(zoneChangeWords(from, to, coming, clock));
+    setOpen(true);
+  };
+  return {
+    open,
+    checking,
+    words,
+    start,
+    keep: () => setOpen(false),
+    change: () => {
+      setOpen(false);
+      go.current();
+    },
+  };
 }
 
 /** The team code: the code on screen, a new one (after the person confirms), copy and share (CH-8012, CH-8013). */
@@ -293,6 +351,7 @@ const landed = (r: ChResult<unknown>) => !!(r.success || r.ok);
  */
 export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
   const [members, setMembers] = useState<ChStaffMember[] | null>(null);
+  const [membersFailed, setMembersFailed] = useState(false);
   const [requests, setRequests] = useState<ChPendingCoach[]>([]);
   const [requestsFailed, setRequestsFailed] = useState(false);
   const [reads, setReads] = useState(0);
@@ -314,7 +373,8 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
     void Promise.all([read('list', () => s.list()), read('pending', () => s.pending())]).then(([l, p]) => {
       if (!live) return;
       const list = landed(l) ? (l.data ?? []) : null;
-      // A later read that fails keeps what is on screen; the first one that fails leaves the card out.
+      // A later read that fails keeps what is on screen; the first one that fails keeps the card, with Try again.
+      setMembersFailed(!list);
       if (list) setMembers(list);
       else chReport(new Error(l.error || 'staff read failed'), { surface: 'settings.staff', action: 'list', severity: 'low' });
       if (landed(p)) {
@@ -360,6 +420,7 @@ export function useCoachingStaff(staff: ChStaffWrites, coachId: string | null) {
   }));
   return {
     members,
+    membersFailed,
     requests,
     requestsFailed,
     /** A known assistant: the server would refuse an invite, so the card isn't offered. Unknown (no read) still offers it. */
@@ -412,7 +473,10 @@ export function useStaffInvite(staff: ChStaffWrites) {
   return { role, setRole, made, canShare, create, copy, share };
 }
 
-/** A player's team: leave it, ask to join another, cancel a request (CH-8017 to CH-8019). */
+/** Where a player goes on with an open round. */
+export const continueRoundHref = (roundId: string) => `/golf/dashboard/rounds/continue/${roundId}`;
+
+/** A player's team: leave it (or finish the open round first, CH-8514), ask to join another, cancel a request (CH-8017 to CH-8019). */
 export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: { onLeft: () => void; onJoined: () => void }) {
   const [requests, setRequests] = useState(m.requests);
   // A fresh server read (the refresh after Ask to join) brings the new request: the card follows it, so the waiting
@@ -423,10 +487,27 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
     setSeen(m.requests);
     setRequests(m.requests);
   }
-  const leave = useSaveAction('settings.leaveTeam', writes.leaveTeam, SAVE_COPY.leave, () => {
-    done.onLeft();
-    writes.refresh();
-  });
+  /** The open round that keeps them on the team (CH-8514): the page asks for it instead of the failure toast. */
+  const [openRound, setOpenRound] = useState<{ id: string } | null>(null);
+  const asked = useRef(false);
+  const leave = useAction(
+    'settings.leaveTeam',
+    async () => {
+      const r = await writes.leaveTeam();
+      if (r.success || r.ok) {
+        done.onLeft();
+        writes.refresh();
+      }
+      asked.current = !!r.openRoundId;
+      if (r.openRoundId) {
+        done.onLeft();
+        setOpenRound({ id: r.openRoundId });
+      }
+      return r;
+    },
+    SAVE_COPY.leave,
+    (result, copy) => (asked.current ? { ...copy, quiet: true } : refineSaveFailure(result, copy)),
+  );
   const join = useSaveAction('settings.requestJoin', writes.requestJoin, SAVE_COPY.join, () => {
     done.onJoined();
     writes.refresh();
@@ -434,7 +515,7 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
   const cancel = useSaveAction('settings.cancelRequest', writes.cancelRequest, SAVE_COPY.cancel, (_r, id) => {
     setRequests((x) => x.filter((y) => y.id !== id));
   });
-  return { requests, leave, join, cancel };
+  return { requests, leave, openRound, clearOpenRound: () => setOpenRound(null), join, cancel };
 }
 
 /** A profile photo: validated and uploaded by the write, the new address handed back (CH-8002). */
@@ -500,7 +581,8 @@ export function useSignOut(writes: ChSettingsWrites) {
     setSigningOut(true);
     chTrail('settings sign out');
     try {
-      await writes.signOut();
+      // They chose to stay and keep what has not sent (CH-7036).
+      if ((await writes.signOut()) === false) setSigningOut(false);
     } catch (err) {
       chReport(err, { surface: 'settings.session', action: 'signOut' });
       haptic('error');
@@ -513,7 +595,23 @@ export function useSignOut(writes: ChSettingsWrites) {
 
 /** Delete the account (CH-8023). The caller asks first; `landed` runs when it is gone. */
 export function useDeleteAccount(writes: ChSettingsWrites, landed: () => void) {
-  return useSaveAction('settings.deleteAccount', writes.deleteAccount, SAVE_COPY.delete, landed);
+  /** The teams this person is the only coach of: the server's question, asked with nothing removed yet. */
+  const [soleCoachOf, setSoleCoachOf] = useState<SoleCoachTeam[] | null>(null);
+  const asked = useRef(false);
+  const del = useAction(
+    'settings.deleteAccount',
+    async (anyway: boolean) => {
+      const r = await writes.deleteAccount(anyway);
+      asked.current = !!r.soleCoachOf?.length;
+      if (asked.current) setSoleCoachOf(r.soleCoachOf ?? null);
+      else if (r.success || r.ok) landed();
+      return r;
+    },
+    SAVE_COPY.delete,
+    // The question is drawn by the dialog, so it is not told as a deleted account.
+    (result, copy) => (asked.current ? { ...copy, quiet: true } : refineSaveFailure(result, copy)),
+  );
+  return { ...del, soleCoachOf, clearSoleCoach: () => setSoleCoachOf(null) };
 }
 
 /**
@@ -562,23 +660,26 @@ export function useDevicePrefs() {
   };
 }
 
-/** The release the web build was stamped with (the deploy's commit, NEXT_PUBLIC_SENTRY_RELEASE), short; null when unstamped. */
-export function releaseStamp(release: string | undefined = process.env.NEXT_PUBLIC_SENTRY_RELEASE): string | null {
-  const r = release?.trim();
-  return r ? r.slice(0, 7) : null;
+/** The day the web was built ("2026-12-23") in words; null when it isn't a day. */
+function builtOn(day: string | null | undefined): string | null {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  return formatWith(new Date(`${day}T00:00:00Z`), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** Settings' Version line: the app's version and build in the iOS app, and the release it runs everywhere. */
-export function versionLine(native: { version: string; build: string } | null, release: string | null): string {
-  const app = native ? `${native.version} (${native.build})` : null;
-  if (app && release) return `${app} · ${release}`;
-  return app ?? (release ? `Build ${release}` : 'Web');
+/**
+ * Settings' Version line: the app's version and build in the iOS app, the day it was built on the web. The release code
+ * is for us, not for a coach: a problem report carries it by itself (data/report-problem.ts).
+ */
+export function versionLine(native: { version: string; build: string } | null, builtDay: string | null | undefined): string {
+  if (native) return `${native.version} (${native.build})`;
+  const day = builtOn(builtDay);
+  return day ? `Web, ${day}` : 'Web';
 }
 
 /**
  * The Version row's words (A+ handoff 0.4, Settings: "an About row with the app version"). The first paint is the web
- * build's release, which the server knows too, so nothing mismatches on hydration; in the iOS app the version and build
- * arrive after mount from the native shell (src/lib/utils/capacitor.ts, the one place Capacitor is called).
+ * line, which the server knows too, so nothing mismatches on hydration; in the iOS app the version and build arrive
+ * after mount from the native shell (src/lib/utils/capacitor.ts, the one place Capacitor is called).
  */
 export function useAppVersion(): string {
   const [native, setNative] = useState<{ version: string; build: string } | null>(null);
@@ -589,5 +690,37 @@ export function useAppVersion(): string {
       live = false;
     };
   }, []);
-  return versionLine(native, releaseStamp());
+  return versionLine(native, process.env.NEXT_PUBLIC_BUILD_DAY);
 }
+
+/** The team's default tees and timezone (one row), each saved as it is picked: the new one shows at once, and goes back if the save fails (CH-8014). */
+export function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) {
+  const [s, setS] = useState(initial);
+  const latest = useRef(s);
+  latest.current = s;
+  const save = useInstantSave('scoring');
+  // What the page reads again (a Try again that worked) replaces this copy, once nothing is on its way.
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen && save.pending.size === 0) {
+    setSeen(initial);
+    setS(initial);
+  }
+  const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K]) => {
+    const now = latest.current;
+    if (!now) return;
+    const before = now[key];
+    const next = { ...now, [key]: v };
+    void save.run({
+      key,
+      apply: () => setS((x) => (x ? { ...x, [key]: v } : x)),
+      rollback: () => setS((x) => (x ? { ...x, [key]: before } : x)),
+      write: () => writes.saveScoring(next, now),
+      failed: SAVE_COPY.scoring.failed,
+      code: SAVE_COPY.scoring.code,
+    });
+  };
+  // One save at a time: a second choice would be sent on top of one that hasn't landed (or may not).
+  return { s, pick, busy: save.pending.size > 0, saved: save.saved };
+}
+
+export type Scoring = ReturnType<typeof useScoring>;

@@ -84,7 +84,7 @@ describe('the live view', () => {
     const empty = container.querySelector('[data-ch-code="CH-16619"]')!;
     expect(empty.classList.contains('ch-es--page')).toBe(true);
     expect(empty.querySelector('h2')!.textContent).toBe('No one is on the course right now');
-    expect(empty.querySelector('.ch-es__body')!.textContent).toBe('Rounds show up here as soon as a player starts one.');
+    expect(empty.querySelector('.ch-es__body')!.textContent).toBe('Qualifier and tournament rounds show up here as soon as a player starts one.');
     expect(empty.querySelector('.ch-es__glyph svg')).not.toBeNull();
     expect(container.querySelector('.ch-lv-group')).toBeNull();
   });

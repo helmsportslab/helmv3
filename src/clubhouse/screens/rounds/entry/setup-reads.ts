@@ -8,6 +8,8 @@ import { chReport } from '../../../lib/track';
 import { blankHoles, holesForRound, startPosition, yardageRule, type ChResult, type ChSetupCourse, type ChSetupForm, type ChSetupHole, type ChSetupPorts, type ChSetupTee, type ChStartFailure } from '../setup/shape';
 import { createClient } from '@/lib/supabase/client';
 import { courseGlances, type ChCourseGlance, type ChGlanceRow } from '../../../data/course-glance';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { sameCourseGlances } from '../../../data/same-course';
 
 /*
  * The reads and the start form behind round setup's ports (docs/clubhouse/ROUNDS_PLAN.md step 3 to 5): the course
@@ -171,7 +173,10 @@ export function listCoursesRead(): Promise<ChResult<ChSetupCourse[]>> {
  */
 export async function readCourseGlances(playerId: string): Promise<Record<string, ChCourseGlance>> {
   try {
-    const { data, error } = await createClient()
+    const client = createClient();
+    // The lists this player may read are their own team's (row level security).
+    const namesRead = loadCourseNames(client, null, (err) => chReport(err, { surface: 'rounds', action: 'rounds.courses.names', severity: 'low' }));
+    const { data, error } = await client
       .from('golf_rounds')
       .select('id, course_id, course_name, round_date, holes_played, total_score, front_nine, back_nine, total_putts, notes')
       .eq('player_id', playerId)
@@ -181,7 +186,7 @@ export async function readCourseGlances(playerId: string): Promise<Record<string
       .order('id', { ascending: false })
       .limit(1000);
     if (error) throw new Error(error.message);
-    return courseGlances((data ?? []) as ChGlanceRow[]);
+    return sameCourseGlances(courseGlances, (data ?? []) as ChGlanceRow[], (await namesRead).lines);
   } catch (err) {
     chReport(err, { surface: 'rounds', action: 'rounds.courses.glances', severity: 'low' });
     return {};

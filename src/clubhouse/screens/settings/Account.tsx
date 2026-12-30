@@ -1,6 +1,9 @@
 'use client';
 
+import { DeleteWords } from './DeleteWords';
+import { SoleCoachQuestion } from './SoleCoachQuestion';
 import { BlockedPeopleCard } from './BlockedPeople';
+import { UsageShareRow } from './UsageShare';
 import { Camera, ArrowUpRight, KeyRound, LifeBuoy, LogOut, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
@@ -18,7 +21,18 @@ import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, typ
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
 import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
 
-export function AccountSection({ data, writes, onDeleted }: { data: ChSettingsData; writes: ChSettingsWrites; onDeleted: () => void }) {
+export function AccountSection({
+  data,
+  writes,
+  onDeleted,
+  onInvite,
+}: {
+  data: ChSettingsData;
+  writes: ChSettingsWrites;
+  onDeleted: () => void;
+  /** Opens the Team section, where a coach invites another coach. */
+  onInvite: () => void;
+}) {
   return (
     <>
       {data.profile.error ? <ReadFailed what="Your profile" code="CH-8201" onRetry={writes.refresh} title="Profile" description={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'} /> : <ProfileCard data={data} profile={data.profile.value} writes={writes} />}
@@ -28,7 +42,7 @@ export function AccountSection({ data, writes, onDeleted }: { data: ChSettingsDa
       <PrivacyCard />
       <BlockedPeopleCard />
       <SessionCard writes={writes} />
-      <DangerCard writes={writes} onDeleted={onDeleted} />
+      <DangerCard role={data.role} writes={writes} onDeleted={onDeleted} onInvite={onInvite} />
     </>
   );
 }
@@ -277,13 +291,26 @@ function HelpCard() {
 }
 
 /**
- * Privacy: CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent
- * gate holds the answer; outside the shell (a fixture with no gate) the card is not drawn.
+ * Privacy: what leaves the app about this person. CoachHelm's permission to send to Anthropic, then how they use the app.
  */
 export function PrivacyCard() {
+  return (
+    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
+      <CoachHelmPermissionRow />
+      <UsageShareRow />
+    </Card>
+  );
+}
+
+/**
+ * CoachHelm's permission to send to Anthropic (App Store 5.1.2(i)), withdrawn or given here. The shell's consent gate
+ * holds the answer; outside the shell (a fixture with no gate) the row is not drawn.
+ */
+function CoachHelmPermissionRow() {
   const consent = useCoachHelmConsent();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   if (!consent) return null;
   const allowed = consent.status === 'granted';
   const words = privacyWords(consent.viewer);
@@ -292,6 +319,7 @@ export function PrivacyCard() {
     setBusy(true);
     const ok = await consent.withdraw();
     setBusy(false);
+    setAsking(false);
     if (ok) {
       haptic('success');
       toast(words.withdrawn);
@@ -301,22 +329,38 @@ export function PrivacyCard() {
     }
   };
   return (
-    <Card id="set-privacy" title="Privacy" aside={<Icon icon={ShieldCheck} size={16} />}>
-      <Row
-        label="CoachHelm and Anthropic"
-        help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
-      >
-        {allowed ? (
-          <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" busy={busy} onClick={() => void withdraw()}>
-            {busy ? 'Withdrawing…' : 'Withdraw'}
-          </Button>
-        ) : (
-          <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
-            Allow
-          </Button>
-        )}
-      </Row>
-    </Card>
+    <Row
+      label="CoachHelm and Anthropic"
+      help={allowed ? `Allowed. ${words.allowed}` : `Not allowed. ${words.notAllowed}`}
+    >
+      {allowed ? (
+        <Button data-ctl="CTL-P008-099" size="sm" variant="secondary" onClick={() => setAsking(true)}>
+          Withdraw
+        </Button>
+      ) : (
+        <Button data-ctl="CTL-P008-100" size="sm" onClick={consent.review}>
+          Allow
+        </Button>
+      )}
+      {/* The phone's question, asked here too (settings-61). */}
+      <Modal
+        open={asking}
+        code="CH-8515"
+        onClose={() => !busy && setAsking(false)}
+        title="Withdraw permission?"
+        description={words.confirm}
+        footer={
+          <>
+            <Button data-ctl="CTL-P008-121" variant="secondary" disabled={busy} onClick={() => setAsking(false)}>
+              Keep it on
+            </Button>
+            <Button data-ctl="CTL-P008-122" variant="danger" busy={busy} onClick={() => void withdraw()}>
+              {busy ? 'Withdrawing…' : 'Withdraw'}
+            </Button>
+          </>
+        }
+      />
+    </Row>
   );
 }
 
@@ -334,17 +378,22 @@ function SessionCard({ writes }: { writes: ChSettingsWrites }) {
 }
 
 /** Last in the section, on its own: what can't be undone. Red is for this (D-42); the confirm below is unchanged. */
-function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted: () => void }) {
+function DangerCard({ role, writes, onDeleted, onInvite }: { role: ChSettingsData['role']; writes: ChSettingsWrites; onDeleted: () => void; onInvite: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState('');
   const del = useDeleteAccount(writes, () => {
     setConfirming(false);
     onDeleted();
   });
+  const alone = del.soleCoachOf;
+  const close = () => {
+    setConfirming(false);
+    del.clearSoleCoach();
+  };
   return (
     <>
       <Card id="set-danger" title="Danger zone" description="Things that can’t be undone." tone="danger">
-        <Row label="Delete account" help="Removes your account and everything tied to it. This can’t be undone.">
+        <Row label="Delete account" help={role === 'coach' ? 'Your team stays with its players. This can’t be undone.' : 'Your rounds stay, without your name. This can’t be undone.'}>
           <Button data-ctl="CTL-P008-007"
             size="sm"
             variant="danger"
@@ -352,6 +401,7 @@ function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted
             onClick={() => {
               chTrail('settings delete account open');
               setTyped('');
+              del.clearSoleCoach();
               setConfirming(true);
             }}
           >
@@ -362,27 +412,52 @@ function DangerCard({ writes, onDeleted }: { writes: ChSettingsWrites; onDeleted
       {/* CH-8604: a confirm rises and fades in; CH-8806: it traps focus, Esc closes, focus returns (native dialog). */}
       <Modal
         open={confirming}
-        code="CH-8501"
-        onClose={() => !del.pending && setConfirming(false)}
+        code={alone ? 'CH-8512' : 'CH-8501'}
+        onClose={() => !del.pending && close()}
         icon={UserRound}
-        title="Delete your account?"
-        description="This permanently deletes your account and the data tied to it. This can’t be undone."
+        title={alone ? 'Your team would have no coach' : 'Delete your account?'}
+        description={alone ? undefined : 'This can’t be undone.'}
         footer={
-          <>
-            <Button data-ctl="CTL-P008-008" variant="secondary" disabled={del.pending} onClick={() => setConfirming(false)}>
-              Keep my account
-            </Button>
-            <Button data-ctl="CTL-P008-009"
-              variant="danger"
-              busy={del.pending} disabled={typed.trim().toLowerCase() !== 'delete'}
-              onClick={() => void del.run()}
-            >
-              {del.pending ? 'Deleting…' : 'Delete account'}
-            </Button>
-          </>
+          alone ? (
+            <>
+              <Button data-ctl="CTL-P008-104" variant="danger" busy={del.pending} onClick={() => void del.run(true)}>
+                {del.pending ? 'Deleting…' : 'Delete anyway'}
+              </Button>
+              <Button data-ctl="CTL-P008-105"
+                variant="primary"
+                disabled={del.pending}
+                onClick={() => {
+                  close();
+                  onInvite();
+                }}
+              >
+                Invite another coach
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button data-ctl="CTL-P008-008" variant="secondary" disabled={del.pending} onClick={close}>
+                Keep my account
+              </Button>
+              <Button data-ctl="CTL-P008-009"
+                variant="danger"
+                busy={del.pending} disabled={typed.trim().toLowerCase() !== 'delete'}
+                onClick={() => void del.run(false)}
+              >
+                {del.pending ? 'Deleting…' : 'Delete account'}
+              </Button>
+            </>
+          )
         }
       >
-        <Field id="set-delete-type" kind="text" label="Type delete to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        {alone ? (
+          <SoleCoachQuestion teams={alone} />
+        ) : (
+          <>
+            <DeleteWords role={role} />
+            <Field id="set-delete-type" kind="text" label="Type delete to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </>
+        )}
       </Modal>
     </>
   );

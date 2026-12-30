@@ -166,13 +166,15 @@ describe('the app definitions the golf block states', () => {
     expect(read('src/clubhouse/data/stats-common.ts')).toMatch(/return t > 0 \? \(m \/ t\) \* 100 : null;/);
   });
 
-  it('a qualifier ranks by to par, then strokes, then more rounds played, with a short card below every complete one', () => {
+  it('a qualifier ranks by to par, then strokes, players still level are tied and the coach decides, with a short card below every complete one', () => {
     says(APP_DEFINITIONS.qualifierOrder);
     says(APP_DEFINITIONS.qualifierShort);
     const key = (toPar: number, total: number, played: number, name = 'A') => ({ toPar, total, played, name });
     expect(compareStandings(key(-1, 143, 2), key(0, 144, 2))).toBeLessThan(0);
     expect(compareStandings(key(0, 143, 2), key(0, 144, 2))).toBeLessThan(0);
+    // Rounds played, then the name, only fix the order two tied players are printed in (ranking.ts).
     expect(compareStandings(key(0, 144, 3), key(0, 144, 2))).toBeLessThan(0);
+    expect(APP_DEFINITIONS.qualifierOrder).not.toMatch(/rounds played/);
     const cards = [key(-3, 69, 1, 'short'), key(2, 146, 2, 'full')];
     const order = boardOrder(cards);
     expect([...cards].sort(order.compare).map((c) => c.name)).toEqual(['full', 'short']);

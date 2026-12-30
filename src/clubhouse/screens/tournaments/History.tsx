@@ -13,8 +13,8 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { NoData } from '../../ui/NoData';
-import { formatSigned, tourDay } from './format';
-import { barAxis, barLength, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
+import { formatSigned, plural, tourDay } from './format';
+import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
 import { TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, tourGate, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { SeasonLedger } from './SeasonLedger';
@@ -87,23 +87,23 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
   const current = data.seasons[0]?.id ?? '';
   const courseName = (id: string | undefined) => (id ? (data.courses[id]?.name ?? null) : null);
   const points = trendPoints(data, state);
-  const note = trendNote(data, state);
+  const note = [trendNote(data, state), ratingGap(points, state)].filter(Boolean).join(' ') || null;
 
   return (
     <TourMain view="history" phone={phone} labelledBy={TITLE_ID} className="ch-tour-rev-hist">
-      <TourPhoneTop phone={phone} title="Tournaments" />
+      <TourPhoneTop phone={phone} title="Tournaments" add={!empty} />
       <TourHead
         id={TITLE_ID}
         phone={phone}
         eyebrow={data.seasons[0] ? [data.teamName, data.seasons[0].label].filter(Boolean).join(' · ') : 'Tournaments'}
         title="Tournaments"
-        line={LINE}
+        line={phone ? undefined : LINE}
         actions={
           <>
             <TourViewSwitch current="history" phone={phone} />
-            {/* Add event is the head's quiet key on Events, Compare and History alike, on a phone and a desk (owner,
-                11 Nov 2026): the three are one page under one switch, so the key beside it never turns green on one view. */}
-            {!empty && (
+            {/* Add event is the head's quiet key on Events, Compare and History alike (owner, 11 Nov 2026): the three are one
+                page under one switch, so the key beside it never turns green on one view. A phone has it in the bar. */}
+            {!phone && !empty && (
               <Button data-ctl="CTL-P016-031" leftIcon={Plus} href={paths.newEvent()}>
                 Add event
               </Button>
@@ -167,14 +167,14 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
 }
 
 const WHAT: Record<ChTourHistorySearch['adjust'], { title: string; line: string }> = {
-  raw: { title: 'Team scoring against course rating', line: 'Average of every team round, minus the rating of the tees played · lower is better' },
+  raw: { title: 'Team scoring against course rating', line: 'Average of every team round with rated tees, minus that rating · lower is better' },
   field: { title: 'Team scoring against the field', line: 'Our average per round, minus the field’s where the field is entered · lower is better' },
 };
 const lineup = (s: ChTourHistorySearch) => (s.adjust === 'field' || s.mode === 'actual' ? 'actual lineups' : 'returning players only');
 const label = (p: TrendPoint) => `${p.event.name}: ${p.value == null ? 'no figure' : `${formatSigned(p.value, 1)} a round`}${p.scorecardsOnly ? ', scorecards only' : ''}`;
 /** A share of the track, to three places, for a bar's CSS length. */
 const share = (v: number) => Math.round(v * 1000) / 1000;
-const when = (p: TrendPoint) => `${p.event.short} · ${tourDay(p.event.startDate, { month: 'short', year: '2-digit' })}`;
+const when = (p: TrendPoint) => `${p.event.short} · ${tourDay(p.event.startDate, { month: 'short', year: 'numeric' })}`;
 
 /** The desktop chart (board `Trend`): a line a season, a dashed mean, a point per event that opens it, the figure under it. */
 function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHistorySearch; note: string | null }) {
@@ -216,7 +216,7 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
         </svg>
         {points.map((p, i) =>
           p.value == null ? null : (
-            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${p.rounds} rounds · ${p.players} players`}>
+            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${plural(p.figure.rounds, 'round')} · ${plural(p.figure.players, 'player')}`}>
               <i />
             </Link>
           ),

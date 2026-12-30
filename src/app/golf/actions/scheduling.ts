@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { getUserBusyPeriodsWithStatus } from '@/lib/calendar/availability';
-import { getValidTimezone } from '@/lib/calendar/timezone';
+import { readTeamZone } from '@/lib/golf/team-timezone';
 import { wallClockInZone } from '@/lib/golf/timezone';
 import type { ScheduleParticipant, ScheduleWindowRequest, ScheduleWindowResult } from '@/lib/calendar/scheduling-contracts';
 import { fetchAllRows } from '@/lib/supabase/fetch-all-rows';
@@ -44,12 +44,12 @@ async function getScheduleWindowImpl(request: ScheduleWindowRequest): Promise<Sc
       const event = await supabase.from('golf_events').select('id').eq('id', request.excludeEventId).eq('team_id', request.teamId).maybeSingle();
       if (event.error || !event.data) return { success: false, error: 'The event is no longer available.' };
     }
-    const [team, coach, player] = await Promise.all([
-      supabase.from('golf_teams').select('timezone').eq('id', request.teamId).single(),
+    const [zone, coach, player] = await Promise.all([
+      readTeamZone(supabase, request.teamId),
       supabase.from('golf_coaches').select('id, user_id, full_name, avatar_url').eq('user_id', user.id).maybeSingle(),
       supabase.from('golf_players').select('id, user_id, first_name, last_name, avatar_url').eq('user_id', user.id).maybeSingle(),
     ]);
-    if (team.error || coach.error || player.error) return { success: false, error: 'Schedules could not be verified. Please retry.' };
+    if (zone.error || coach.error || player.error) return { success: false, error: 'Schedules could not be verified. Please retry.' };
     const requestedIds = [...new Set(request.participantIds)];
     const self = coachAccess.data && coach.data
       ? { id: coach.data.id, userId: user.id, kind: 'coach' as const, name: coach.data.full_name || 'You', avatarUrl: coach.data.avatar_url }
@@ -74,7 +74,7 @@ async function getScheduleWindowImpl(request: ScheduleWindowRequest): Promise<Sc
       id: p.id, userId: p.user_id, kind: 'player' as const,
       name: `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() || 'Team member', avatarUrl: p.avatar_url,
     }))];
-    const timeZone = getValidTimezone(team.data.timezone);
+    const { timeZone } = zone;
     const nextDate = new Date(date); nextDate.setDate(nextDate.getDate() + 1);
     const start = wallClockInZone(date, '00:00', timeZone);
     const end = wallClockInZone(nextDate, '00:00', timeZone);

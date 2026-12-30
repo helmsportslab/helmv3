@@ -81,6 +81,7 @@ class StubQuery implements PromiseLike<{ data: Row[]; error: null }> {
   in(col: string, vs: unknown[]): this { this.filters.push((r) => vs.includes(get(r, col))); return this; }
   gte(col: string, v: unknown): this { this.filters.push((r) => compare(get(r, col), 'gte', String(v))); return this; }
   lte(col: string, v: unknown): this { this.filters.push((r) => compare(get(r, col), 'lte', String(v))); return this; }
+  is(col: string, v: null): this { this.filters.push((r) => (get(r, col) ?? null) === v); return this; }
   or(expr: string, opts?: { referencedTable?: string }): this {
     const prefix = opts?.referencedTable ? `${opts.referencedTable}.` : '';
     const arms = expr.split(',').map((s) => s.trim());
@@ -486,6 +487,20 @@ describe('getUserBusyPeriods — unsynced classes expand within their term only'
     const busy = await getUserBusyPeriods('u1', start, end, createStubClient(tables));
 
     expect(busy).toHaveLength(0);
+  });
+
+  it('ends an unsynced class with the team’s own term and skips its breaks (classes-02)', async () => {
+    const tables = baseTables();
+    tables.golf_player_classes.push(classRow());
+    tables.golf_team_terms = [{ team_id: 't1', label: 'Fall 2026', classes_start: '2026-08-17', classes_end: '2026-12-04', time_zone: TEAM_TZ }];
+    tables.golf_class_exceptions = [{ team_id: 't1', player_id: null, kind: 'off', starts_on: '2026-11-23', ends_on: '2026-11-27' }];
+    const supabase = createStubClient(tables);
+
+    expect(await getUserBusyPeriods('u1', ...aroundDay(new Date(2026, 10, 25)), supabase)).toHaveLength(0);
+    expect(await getUserBusyPeriods('u1', ...aroundDay(new Date(2026, 11, 9)), supabase)).toHaveLength(0);
+    expect(await getUserBusyPeriods('u1', ...aroundDay(new Date(2026, 10, 30)), supabase)).toHaveLength(1);
+    // Before the usual start of a fall term, inside the team's.
+    expect(await getUserBusyPeriods('u1', ...aroundDay(new Date(2026, 7, 19)), supabase)).toHaveLength(1);
   });
 
   it('still expands a class whose term is unknown, within the query window', async () => {

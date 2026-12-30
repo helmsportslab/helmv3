@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { isWorthSaving } from '@/lib/coachhelm/v3/engine/weakness-gate';
 import { CourseMgmtGenerator } from '@/lib/coachhelm/v3/generators/course-mgmt';
 import { TOUR_STANDARDS } from '@/lib/golf/benchmarks/tour';
 
@@ -63,7 +64,7 @@ describe('CourseMgmtGenerator', () => {
     expect(c.title).toContain('Penalty strokes');
     expect(c.title).toContain('0.8');
     expect(c.content).toContain('22 rounds');
-    expect(c.content).toContain('The PGA Tour averages ~0.3');
+    expect(c.content).toContain('; the PGA Tour averages ~0.3.');
     expect(c.signature).toBe('course_management:penalty_rate');
     expect(c.evidence.unit).toBe('count');
     expect(c.evidence.comparison_value).toBe(0.3);
@@ -75,7 +76,7 @@ describe('CourseMgmtGenerator', () => {
     const c = g.composeContent(makeAgg('big_number', 7.3));
     expect(c.title).toContain('Double bogey-or-worse');
     expect(c.title).toContain('7.3%');
-    expect(c.content).toContain('The PGA Tour is ~2.0%');
+    expect(c.content).toContain('; the PGA Tour is ~2.0%.');
     expect(c.signature).toBe('course_management:big_number');
     expect(c.evidence.unit).toBe('percent');
     expect(c.evidence.comparison_value).toBe(2);
@@ -91,6 +92,21 @@ describe('CourseMgmtGenerator', () => {
       expect(g.composeContent(makeAgg('penalty', 0.2, 20)).priority).toBe('low');
     });
 
+    it('level with the Tour as printed is no weakness; fewer is a strength (CH-C32)', () => {
+      const pen = new CourseMgmtGenerator(PLAYER_ID, 'penalty');
+      const big = new CourseMgmtGenerator(PLAYER_ID, 'big_number');
+      for (const level of [pen.composeContent(makeAgg('penalty', 0.3, 20)), pen.composeContent(makeAgg('penalty', 0.34, 20)), big.composeContent(makeAgg('big_number', 2.04, 20))]) {
+        expect(level.framing).toBe('neutral');
+        expect(isWorthSaving(level.framing, level.evidence)).toBe(false);
+      }
+      expect(pen.composeContent(makeAgg('penalty', 0.4, 20)).framing).toBe('leak');
+      const few = pen.composeContent(makeAgg('penalty', 0.1, 20));
+      expect(few.framing).toBe('strength');
+      expect(few.content).toContain("fewer than the PGA Tour's ~0.3");
+      expect(few.content).not.toMatch(/worth|avoided/);
+      expect(big.composeContent(makeAgg('big_number', 1, 20)).content).toContain("fewer than the PGA Tour's ~2.0%");
+    });
+
     it('big_number: 4% high / 2% medium against the PGA Tour', () => {
       const g = new CourseMgmtGenerator(PLAYER_ID, 'big_number');
       expect(g.composeContent(makeAgg('big_number', 5, 20)).priority).toBe('high');
@@ -101,7 +117,7 @@ describe('CourseMgmtGenerator', () => {
     it("a women's team is compared with the LPGA Tour, labelled as such", () => {
       const g = new CourseMgmtGenerator(PLAYER_ID, 'penalty');
       const c = g.composeContent(makeAgg('penalty', 0.7, 20, 'lpga'));
-      expect(c.content).toContain('The LPGA Tour averages ~0.4');
+      expect(c.content).toContain('; the LPGA Tour averages ~0.4.');
       expect(c.evidence.comparison_value).toBe(0.4);
       expect(c.evidence.comparison_label).toBe('LPGA Tour avg');
       expect(c.priority).toBe('medium'); // 0.7 - 0.4 = 0.3, not over 0.3

@@ -38,6 +38,8 @@ export const UI_CHECK_SCREENS: UiCheckScreen[] = [
   s('player', 'messages', '/golf/dashboard/messages', 'messages-player'),
   s('player', 'rounds', '/golf/dashboard/rounds', 'rounds'),
   s('player', 'log-round', '/golf/dashboard/rounds/new', 'setup'),
+  s('player', 'round-recover', '/golf/dashboard/rounds/recover', 'round-recover'),
+  s('player', 'course-history', '/golf/dashboard/rounds/course/[key]', 'course-history'),
   s('player', 'classes', '/golf/dashboard/classes', 'classes'),
   s('player', 'qualifiers', '/golf/dashboard/qualifiers', 'qualifiers-player'),
   s('player', 'team-hub', '/golf/dashboard/team-hub', 'hub-player'),

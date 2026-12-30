@@ -2,7 +2,7 @@
 name: sim-qa
 description: "Runs helm-ios verify and triages the result: which checks failed, why, and the likely file to fix. Use after a change, or to confirm a fix. Does not edit code."
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 

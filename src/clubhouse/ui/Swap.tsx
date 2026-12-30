@@ -11,7 +11,7 @@ import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
  * chart's mode, a window's figures); `slide` moves 12px in the direction of travel (a pager, the next hole). The
  * incoming copy fades in over base and travels on the settle spring (base, bounce 0.1; CH-1616), the outgoing fades
  * over the quick one, so the new content is always the one being read. First paint never animates
- * (`initial={false}`). Under Reduce Motion the swap is a crossfade over the quick beat (180 ms, ease-out), opacity only,
+ * (`initial={false}`). Under Reduce Motion the swap is a crossfade over the fade beat (180 ms), opacity only,
  * with nothing rising or sliding and nothing below gliding (3.11: what travels becomes the 180 ms fade; owner, 3 Dec
  * 2026, MO-8); Animations off swaps at once. The leaving copy is hidden from assistive tech and focus while it fades. The frame takes the new content's height at once: no height animates, so a swap never lays the
  * page out per frame. What sits below the frame glides to its new place by a transform (B7, FLIP on the base beat, as
@@ -133,8 +133,8 @@ const SLIDE = {
   leave: (d: 1 | -1) => ({ opacity: 0, transform: `translate(${-12 * d}px, 0px)`, transition: OUT }),
 };
 
-/** Reduce Motion: both copies crossfade over the quick beat on ease-out, opacity only (3.11). */
-const FADE_T = { duration: CH_DUR.quick, ease: CH_EASE_OUT };
+/** Reduce Motion: both copies crossfade over the fade beat, opacity only (3.11). */
+const FADE_T = { duration: CH_DUR.fade, ease: CH_EASE_OUT };
 const FADE = {
   enter: { opacity: 0 },
   shown: { opacity: 1, transition: FADE_T },

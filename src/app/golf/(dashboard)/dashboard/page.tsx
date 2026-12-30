@@ -24,8 +24,8 @@ export default async function GolfDashboardPage({
     searchParams: Promise<{ range?: string }>;
 }) {
     const params = await searchParams;
-    // Home's Team scoring switch (Last 10, Season, All time; prod audit 2026-11-15, HOME-P-10). The rest of Home reads the season,
-    // or all time on All time (span.ts `formWindowSpan`).
+    // Home's Team scoring switch (Last 10, Season, All time; prod audit 2026-11-15, HOME-P-10). It changes the coach's
+    // Team scoring card and nothing else on Home, and a player's Home doesn't read it (HOME-C6).
     const formWindow = parseFormWindow(params.range);
     const span = formWindowSpan(formWindow);
 
@@ -72,7 +72,7 @@ export default async function GolfDashboardPage({
         if (!team || team.role !== 'player') return <PlayerHomeNoTeam />;
         const at = new Date();
         const [home, live, practice] = await Promise.all([
-            marksHint().then((marks) => loadPlayerHome({ teamId: team.teamId, playerId: team.playerId, firstName: player.first_name?.trim() || 'there', marks, span })),
+            marksHint().then((marks) => loadPlayerHome({ teamId: team.teamId, playerId: team.playerId, firstName: player.first_name?.trim() || 'there', marks })),
             loadPlayerLive({ teamId: team.teamId, playerId: team.playerId }),
             loadPlayerPracticeHome(team.teamId, team.playerId, at),
         ]);

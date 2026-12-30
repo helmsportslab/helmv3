@@ -30,13 +30,16 @@ Held items:     none
 - Team rounds: the live card drops players not heard from, as Live does, and
   each name opens that player on Live. A qualifier has no team score, so it says
   "Low on the course"; a finished player may be lower.
+  The page follows the card's own updates, so the card stays while players still
+  report, however long the page has been open.
 - Practice days: a day names how many courses it covered and which holes, and
   opens to its rounds. A day of one round is a link to it.
 
 - Team rounds: a player who left keeps the rounds they posted for this team in
   the list, marked "Former player" (their name can't be read without a database
   change). They are not in the season figures, a month's average or on the
-  player filter; with rounds grouped by player their own group keeps its average.
+  player filter; with rounds grouped by player their own group keeps its
+  average.
 - Team rounds: "Not sent in" lists qualifier and tournament rounds started and
   not posted, who has them and how far they got. A failed read says so.
 - Team rounds, Events: three or more players with tournament rounds at one
@@ -52,5 +55,5 @@ Held items:     none
 - `course-page-shape`, `round-history-shape`, `stats-extra`, `rounds.test`,
   `round-tracking.test`, `score-flow-slider`, `review-ghost`,
   `team-rounds-live`, `team-rounds-events`, `team-rounds-unsent`,
-  `team-rounds-former`, `team-rounds-group-caption`, `suggest-event`, `tournaments-suggest`,
-  `round-debrief`, `menu-data`.
+  `team-rounds-former`, `team-rounds-group-caption`, `suggest-event`,
+  `tournaments-suggest`, `round-debrief`, `menu-data`.

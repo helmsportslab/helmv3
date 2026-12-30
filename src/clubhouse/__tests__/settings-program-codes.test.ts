@@ -23,6 +23,12 @@ describe('program codes (a men’s and women’s coach)', () => {
     expect(splitProgramCodes([womens, mens], 'm')).toEqual({ active: mens, others: [womens] });
   });
 
+  it('two teams on one side go by their own names, so neither label is said twice', () => {
+    const jv = { teamId: 'j', name: 'Example College JV', gender: 'mens', code: 'J8TEST4Q' };
+    const split = splitProgramCodes([mens, jv, womens], 'm')!;
+    expect([split.active!, ...split.others].map(programCodeLabel)).toEqual(['Example College Golf', 'Example College JV', 'Women’s team']);
+  });
+
   it('shows nothing extra for one team, no team, or no codes', () => {
     expect(splitProgramCodes([mens], 'm')).toBeNull();
     expect(splitProgramCodes(null, 'm')).toBeNull();

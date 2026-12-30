@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const h = vi.hoisted(() => ({
-  posthog: { init: vi.fn(), capture: vi.fn() },
+  posthog: { init: vi.fn(), capture: vi.fn(), has_opted_out_capturing: () => false },
   rumInit: vi.fn(),
   logsInit: vi.fn(),
   vercel: {} as Record<string, (event: { type: string; url: string }) => unknown>,
@@ -19,6 +19,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('posthog-js', () => ({ default: h.posthog }));
 vi.mock('@datadog/browser-rum', () => ({ datadogRum: { init: h.rumInit } }));
 vi.mock('@datadog/browser-logs', () => ({ datadogLogs: { init: h.logsInit } }));
+// Everyone here turned on "Share how I use the app"; usage-share.test.tsx beside this has the people who did not.
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { user_metadata: { usage_share: { status: 'yes', at: '', version: 1 } } } } } }) } }),
+}));
 vi.mock('@vercel/analytics/next', () => ({
   Analytics: (p: { beforeSend: (typeof h.vercel)[string] }) => ((h.vercel.analytics = p.beforeSend), null),
 }));
@@ -29,6 +33,7 @@ vi.mock('@vercel/speed-insights/next', () => ({
 const ORIGIN = 'https://app.example.test';
 const PRIVATE_PAGES = [
   '/golf/reset-password?token_hash=abc&type=recovery',
+  '/golf/confirm-email?code=abc',
   '/golf/forgot-password',
   '/golf/login?returnTo=%2Fgolf%2Fjoin%2FABC123',
   '/golf/join/ABC123',
@@ -58,8 +63,10 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_DD_APPLICATION_ID', 'app');
   vi.stubEnv('NEXT_PUBLIC_DD_CLIENT_TOKEN', 'client');
   vi.stubGlobal('requestIdleCallback', (run: () => void) => run());
+  document.cookie = 'sb-x-auth-token=1; path=/';
 });
 afterEach(() => {
+  document.cookie = 'sb-x-auth-token=; Max-Age=0; path=/';
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   Object.defineProperty(window, 'location', { value: realLocation, configurable: true, writable: true });
@@ -184,6 +191,7 @@ describe('Vercel page counts and speed', () => {
     openPage('/golf/dashboard?email=jordan@example.test');
     const { VercelAnalyticsProvider } = await import('../VercelAnalyticsProvider');
     render(<VercelAnalyticsProvider />);
+    await vi.waitFor(() => expect(h.vercel.analytics).toBeTypeOf('function'));
     for (const send of [h.vercel.analytics!, h.vercel.speed!]) {
       expect(send({ type: 'pageview', url: `${ORIGIN}/golf/dashboard?email=jordan@example.test` })).toEqual({ type: 'pageview', url: `${ORIGIN}/golf/dashboard` });
       expect(send({ type: 'pageview', url: `${ORIGIN}/golf/join/ABC123` })).toBeNull();

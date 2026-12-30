@@ -106,6 +106,9 @@ export function dbToTs(row: PhilosophyDbRow): CoachPhilosophy {
     };
 }
 
+/** How much a read says until a coach picks: the engine, Settings and the saved row's own default all start here. */
+export const START_INSIGHT_DETAIL: CoachPhilosophy['insightVerbosity'] = 'detailed';
+
 // Map TypeScript camelCase to database snake_case
 export function tsToDb(data: Partial<CoachPhilosophy>): Record<string, unknown> {
     const mapping: Record<string, string> = {

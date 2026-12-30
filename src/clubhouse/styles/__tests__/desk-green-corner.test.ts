@@ -51,7 +51,7 @@ describe('the desk keeps the green corner and the ivory light', () => {
   });
 
   it('leaves the top bar clear at rest and solid once the canvas scrolls under it', () => {
-    const bar = rulesFor('.ch-topbar').find((r) => r.media === DESK && value(r.rule, 'background')?.startsWith('color-mix('));
+    const bar = rulesFor('.ch-topbar').find((r) => r.media === DESK && value(r.rule, 'background') === 'var(--ch-page-top)');
     expect(bar).toBeDefined();
     const rest = rulesFor('.ch-topbar:not([data-scrolled])').filter((r) => r.media === DESK);
     expect(rest.map((r) => value(r.rule, 'background'))).toContain('transparent');
@@ -65,7 +65,7 @@ describe('the desk keeps the green corner and the ivory light', () => {
       ':root[data-reduce-transparency] .ch-topbar:not([data-scrolled])',
       "html[data-fw-theme='dark'] .ch-topbar:not([data-scrolled])",
     ]) {
-      const solid = rulesFor(selector).filter((r) => value(r.rule, 'background') === 'var(--ch-workspace)');
+      const solid = rulesFor(selector).filter((r) => value(r.rule, 'background') === 'var(--ch-page-top)');
       expect(solid.length, selector).toBeGreaterThan(0);
     }
   });

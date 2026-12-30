@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '../../../../__tests__/dialog-polyfill';
 import { describe, expect, it, vi } from 'vitest';
 import { PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST } from '../../../../preview/fixtures-ask';
 import { AskDigestCard } from '../DigestCard';
@@ -21,13 +22,18 @@ describe('AskDigestCard', () => {
 });
 
 describe('Ask home with a digest', () => {
-  it('shows the card to a coach, above the starters, and never sends a question by itself', () => {
+  it('shows the card to a coach in the line’s sheet; a line closes it, then fills the box, and never sends by itself', async () => {
     const onAsk = vi.fn();
+    const fills: string[] = [];
+    const onFill = (e: Event) => fills.push((e as CustomEvent<string>).detail);
+    window.addEventListener('ch-ask-fill', onFill);
     render(<AskHomeA data={{ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST }} onAsk={onAsk} />);
-    const card = document.querySelector('[data-ch="ask-digest"]');
-    expect(card).not.toBeNull();
+    fireEvent.click(document.querySelector('.ch-aka-line')!);
+    expect(document.querySelector('[data-ch="ask-digest"]')).not.toBeNull();
     fireEvent.click(screen.getByText(PREVIEW_ASK_DIGEST.lines[1]!.text));
+    await waitFor(() => expect(fills).toEqual([PREVIEW_ASK_DIGEST.lines[1]!.question]));
     expect(onAsk).not.toHaveBeenCalled();
+    window.removeEventListener('ch-ask-fill', onFill);
   });
 
   it('draws no card for a player, or when there is no digest', () => {

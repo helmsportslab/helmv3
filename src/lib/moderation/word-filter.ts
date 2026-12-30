@@ -21,8 +21,7 @@ const WORDS_ROT13 =
   'avttre avttn avttnf avttnm fnaqavttre snttbg snt xvxr fcvp jrgonpx ornare tbbx enturnq gbjryurnq ergneq ergneqrq genaal phag juber fyhg oybjwbo unaqwbo phzfubg wvmm qvyqb cbea cbeab';
 const PHRASES_ROT13 = ['xvyy lbhefrys', 'xvyy hefrys', 'xlf'];
 
-/** What the person sees when a write is refused. Plain, no "not allowed" (that reads as a permissions problem). */
-export const OBJECTIONABLE_LANGUAGE_MESSAGE = 'This has language GolfHelm doesn’t accept. Change it, then try again.';
+export { OBJECTIONABLE_LANGUAGE_MESSAGE } from './refusal-message';
 
 const rot13 = (s: string) => s.replace(/[a-z]/g, (c) => String.fromCharCode(((c.charCodeAt(0) - 97 + 13) % 26) + 97));
 

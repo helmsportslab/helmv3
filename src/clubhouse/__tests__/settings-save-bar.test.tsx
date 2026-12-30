@@ -38,6 +38,7 @@ function makeWrites(over: Partial<ChSettingsWrites> = {}): ChSettingsWrites {
     setRoutingAll: vi.fn(okw),
     setRoutingQuiet: vi.fn(okw),
     saveScoring: vi.fn(okw),
+    comingEvents: vi.fn(() => Promise.resolve({ success: true, data: { count: 0, next: null } })),
     saveReminders: vi.fn(okw),
     saveTeam: vi.fn(okw),
     regenerateCode: vi.fn(() => Promise.resolve({ success: true, data: { joinCode: 'R4T8W2PL' } })),
@@ -212,9 +213,9 @@ describe('the section footing', () => {
   it('has no line floating over the CoachHelm title: a setting says Saved by its own row', async () => {
     const { user } = setup('coachhelm');
     expect(document.querySelector('.ch-set-autosave')).toBeNull();
-    await user.click(screen.getByRole('switch', { name: 'Insights' }));
+    await user.click(screen.getByRole('radio', { name: 'More alerts' }));
     await waitFor(() => expect(document.querySelector('[data-ch-code="CH-8405"]')).not.toBeNull());
-    expect(document.querySelector('[data-ch-code="CH-8405"]')!.closest('.ch-set-row')?.textContent).toMatch(/Insights/);
+    expect(document.querySelector('[data-ch-code="CH-8405"]')!.closest('.ch-set-row')?.textContent).toMatch(/Alert sensitivity/);
   });
 });
 

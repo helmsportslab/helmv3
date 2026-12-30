@@ -109,26 +109,26 @@ describe('sending with Notify anyway', () => {
     act(() => { sending = result.current.sendMessage('Step out for two minutes', undefined, { notifyAnyway: true }).catch((e) => e); });
     const optimistic = result.current.messages[0]!;
     expect(optimistic.notify_anyway).toBe(true);
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Step out for two minutes', optimistic.id, null, { notifyAnyway: true });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Step out for two minutes', optimistic.id, null, { writerId: 'viewer', notifyAnyway: true });
     await act(async () => { resolveSend({ success: false, error: 'Denied' }); await sending; });
     expect(result.current.messages[0]).toMatchObject({ id: optimistic.id, sendFailed: true, notify_anyway: true });
     await act(async () => { expect(await result.current.retryMessage(optimistic.id)).toBe(true); });
-    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Step out for two minutes', optimistic.id, null, { notifyAnyway: true });
+    expect(mock.send).toHaveBeenLastCalledWith(CONVERSATION, 'Step out for two minutes', optimistic.id, null, { writerId: 'viewer', notifyAnyway: true });
   });
 
   it('a reply sent with the flag keeps its reply target', async () => {
     const { result } = await loadedHook();
     await act(async () => { await result.current.sendMessage('Now', 'parent-1', { notifyAnyway: true }); });
-    expect(mock.send.mock.calls[0]!.slice(3)).toEqual(['parent-1', { notifyAnyway: true }]);
+    expect(mock.send.mock.calls[0]!.slice(3)).toEqual(['parent-1', { writerId: 'viewer', notifyAnyway: true }]);
   });
 
-  it('an ordinary send keeps its exact three-argument shape, with no flag on the row', async () => {
+  it('an ordinary send never names the flag, in the call or on the row', async () => {
     const { result } = await loadedHook();
     await act(async () => { await result.current.sendMessage('Plain'); });
-    expect(mock.send.mock.calls[0]).toHaveLength(3);
+    expect(mock.send.mock.calls[0]![4]).toEqual({ writerId: 'viewer' });
     expect(result.current.messages[0]).not.toHaveProperty('notify_anyway');
     await act(async () => { await result.current.sendMessage('Plain', undefined, { notifyAnyway: false }); });
-    expect(mock.send.mock.calls[1]).toHaveLength(3);
+    expect(mock.send.mock.calls[1]![4]).toEqual({ writerId: 'viewer' });
   });
 });
 

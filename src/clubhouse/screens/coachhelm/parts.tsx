@@ -106,7 +106,7 @@ export function BoardPartial({ missing, what, focus = true }: { missing: ChBoard
 /** `asideLevel="title"`: the aside sits on the title's line (the coach board's keys), not at the foot of the header's lines. */
 /** `tight`: the shell's tight page head (no double rule over the title), which a player's own CoachHelm takes with the page's canvas,
  *  as their other pages do; the coach's pages keep the full head on the bright sheet. */
-export function Head({ who, title = 'CoachHelm', children, aside, asideLevel, below, phone = false, tight = false }: { who?: ReactNode; title?: ReactNode; children: ReactNode; aside?: ReactNode; asideLevel?: 'title'; below?: ReactNode; phone?: boolean; tight?: boolean }) {
+export function Head({ who, title = 'CoachHelm', children, aside, asideLevel, below, phone = false, tight = false }: { who?: ReactNode; title?: ReactNode; children?: ReactNode; aside?: ReactNode; asideLevel?: 'title'; below?: ReactNode; phone?: boolean; tight?: boolean }) {
   return (
     <header className={'ch-hl-h' + (aside ? ' has-aside' : '') + (aside && asideLevel === 'title' ? ' is-aside-title' : '')} data-canopy-head={tight ? 'tight' : ''}>
       {who && <span className="ch-hl-role">{who}</span>}
@@ -120,9 +120,7 @@ export function Head({ who, title = 'CoachHelm', children, aside, asideLevel, be
           {title}
         </h1>
       )}
-      <p>
-        {children}
-      </p>
+      {children != null && <p>{children}</p>}
       {below}
       {aside && <div className="ch-hl-h__aside">{aside}</div>}
     </header>
@@ -290,6 +288,7 @@ export function FocusActions({ fa, target, missing, where, extra, noDismiss = fa
         {fa.here('dismiss', ins.id) ? <span data-ch-code="CH-13403">Dismissing…</span> : 'Dismiss'}
       </Button>}
       {extra}
+      {!noDismiss && <p className="ch-hl-cact__m">Dismiss takes it off {first}’s page too, for every coach. Any coach can undo it.</p>}
       {mine === 'proposed' && <p className="ch-hl-cact__m">{first} sees it as a proposal and accepts it to start.</p>}
       {!mine && !stale && !statusUnknown && ins.declined && (
         <p className="ch-hl-cact__m" data-ch-code="CH-13907">

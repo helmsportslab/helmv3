@@ -1,11 +1,13 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
+import { CLASS_EVENT_TYPE, classIdFromDescription } from '@/lib/calendar/class-events';
 import { heldTable } from '@/lib/supabase/held-table';
 import { chLogServer } from '../lib/track-server';
 import { loadInvitedCounts, loadOwnRows } from './attendance-counts';
 import { playerSeesMeeting } from '../screens/calendar/model';
 import { homeClock } from './home';
-import { addDays, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent } from './classes-shape';
+import { loadTeamTerms } from './class-day';
+import { addDays, classesOffCalendar, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent, type ChTerm } from './classes-shape';
 import { isoDay } from '../lib/dates';
 
 export type * from './classes-shape';
@@ -42,6 +44,32 @@ async function hiddenMeetings(supabase: Awaited<ReturnType<typeof createClient>>
   return new Set(ids.filter((id) => !playerSeesMeeting(own ? own.has(id) : null, invited?.get(id) ?? null)));
 }
 
+/** A read that comes back this full may have been cut short, so a class missing from it proves nothing. */
+const MEETINGS_READ = 1000;
+
+/**
+ * The classes with a meeting on the calendar this term, by the tag each meeting carries: a player's own, which is all the
+ * read policy lets them see. Null when it can't be told. This is how a sync that failed on an earlier visit is found
+ * again: nothing else records it.
+ */
+async function classesOnCalendar(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string, term: ChTerm): Promise<Set<string> | null> {
+  const { data, error } = await supabase
+    .from('golf_events')
+    .select('description')
+    .eq('team_id', teamId)
+    .eq('event_type', CLASS_EVENT_TYPE)
+    .gte('start_time', `${term.start}T00:00:00Z`)
+    .lt('start_time', `${addDays(term.end, 2)}T00:00:00Z`)
+    .limit(MEETINGS_READ);
+  if (error) {
+    log('classMeetings', error);
+    return null;
+  }
+  const rows = data ?? [];
+  if (rows.length >= MEETINGS_READ) return null;
+  return new Set(rows.map((r) => classIdFromDescription(r.description)).filter((id): id is string => id != null));
+}
+
 export async function loadClasses(input: { playerId: string; teamId: string }): Promise<ChClassesPage> {
   const supabase = await createClient();
   const now = new Date();
@@ -59,7 +87,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
     const first = await readClasses(`${CLASS_COLUMNS}, status_enabled`);
     return first.error?.code === '42703' ? readClasses(CLASS_COLUMNS) : first;
   };
-  const [classesRes, eventsRes] = await Promise.all([
+  const [classesRes, eventsRes, savedTerms] = await Promise.all([
     readClassesAware(),
     supabase
       .from('golf_events')
@@ -70,6 +98,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
       .lt('start_time', toIso)
       .order('start_time', { ascending: true })
       .limit(500),
+    loadTeamTerms(supabase, input.teamId),
   ]);
   if (classesRes.error) log('classes', classesRes.error);
   if (eventsRes.error) log('events', eventsRes.error);
@@ -78,14 +107,22 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
   const hidden = await hiddenMeetings(supabase, rows, input.playerId);
   const events = rows.filter((r) => !hidden.has(r.id)).map((r) => toTeamEvent(r, clock.tz)).filter((e): e is ChTeamEvent => e != null);
 
-  const term = termOn(todayIso);
+  const list = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
+  const teamTerms = (savedTerms ?? []).map((t) => ({ label: t.label, start: t.classesStart, end: t.classesEnd, timeZone: t.timeZone }));
+  const term = termOn(todayIso, list.map((c) => c.semester), teamTerms);
   if (!term) throw new Error('Clubhouse: no academic term for ' + todayIso);
+
+  // Not asked when no class could be missing.
+  const could = classesOffCalendar(list, new Set(), term, todayIso).length > 0;
+  const placed = could ? await classesOnCalendar(supabase, input.teamId, term) : new Set<string>();
 
   return {
     clock: { tz: clock.tz, day: todayIso },
     todayIso,
     term,
-    classes: { list: classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]), error: !!classesRes.error },
+    teamTerms,
+    classes: { list, error: !!classesRes.error },
+    ...(placed && { offCalendar: classesOffCalendar(list, placed, term, todayIso) }),
     week: { dates, events, error: !!eventsRes.error },
   };
 }

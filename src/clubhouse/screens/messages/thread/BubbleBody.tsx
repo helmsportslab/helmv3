@@ -4,6 +4,7 @@ import type { ChMessagesApi } from '../api/types';
 import { firstName, type ChMsg, type ChPerson } from '../model';
 import { PollCard } from '../polls';
 import { MessageText } from './MessageText';
+import { EditedMark } from './EditedMark';
 import { BubbleTail } from '../thread-v2';
 import { Attachments } from './Attachments';
 import { isEmojiOnly } from './model';
@@ -37,7 +38,7 @@ export function BubbleBody({
             {/* Redesign: the sender's name sits inside a run's first bubble (06 S-MSG.team). */}
             {!m.mine && first && group && <b className="ch-msv-bname">{(who?.name ? firstName(who?.name) : FORMER_MEMBER)}</b>}
             <MessageText text={m.text} />
-            {m.edited && <span className="ch-msv-edited">Edited</span>}
+            {m.edited && <EditedMark api={api} messageId={m.id} />}
             {last && !emoji && <BubbleTail />}
           </div>
         )

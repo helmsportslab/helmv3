@@ -36,7 +36,7 @@ const frames = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 /** B9 (owner decision 1): bars and lines glide to new values on a change, never on first paint; digits never roll. */
 describe('useGlide (B9)', () => {
   it('a window change glides over the marks beat, 360ms, on the iOS curve (MOTION-AND-VISUAL 3.7)', () => {
-    expect(CH_GLIDE_MS).toBe(360);
+    expect(CH_GLIDE_MS).toBe(525);
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/lib/motion-glide.ts'), 'utf8');
     expect(src).toMatch(/const ease = cubicBezier\(\.\.\.CH_EASE_IOS\);/);
   });
@@ -144,7 +144,7 @@ describe('useFirstViewGrow (MOTION-AND-VISUAL 3.7)', () => {
     );
   }
 
-  it('the first view grows each bar from its own origin over 360ms on the iOS curve, and nothing else', () => {
+  it('the first view grows each bar from its own origin over the standard beat, 60ms after its card, and nothing else', () => {
     render(<Bars />);
     expect(runs.map((r) => (r.el as HTMLElement).className)).toEqual(['bar', 'bar']);
     expect(runs[0]!.frames).toEqual([
@@ -152,7 +152,7 @@ describe('useFirstViewGrow (MOTION-AND-VISUAL 3.7)', () => {
       { transform: 'none', transformOrigin: 'left' },
     ]);
     expect(runs[1]!.frames[0]).toEqual({ transform: 'scaleX(0)', transformOrigin: 'right' });
-    expect(runs[0]!.opts).toEqual({ duration: 360, easing: CH_EASE_IOS_CSS });
+    expect(runs[0]!.opts).toEqual({ delay: 60, duration: 525, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
     expect(sessionStorage.getItem(firstViewKey('stats-overview'))).toBe('1');
   });
 

@@ -88,7 +88,8 @@ let session: GolfSession;
 // The signed-in account itself: the layout reads it to tell the shared demo coach's session (shell.demo).
 type AuthUser = { id: string; email?: string; user_metadata?: Record<string, unknown> };
 let authUser: AuthUser | null;
-vi.mock('@/lib/auth/session', () => ({
+vi.mock('@/lib/auth/session', async (original) => ({
+  ProfileReadError: (await original<typeof import('@/lib/auth/session')>()).ProfileReadError,
   getGolfSessionProfile: async () => session,
   getGolfAuthUser: async () => ({ user: authUser, degraded: false }),
 }));
@@ -325,6 +326,20 @@ describe('golf dashboard layout — a failed read must not fail open', () => {
     // it moved when that branch landed; the invariant did not.
     expect(redirect).toHaveBeenCalledWith('/golf/coach/pending');
     expect(redirect).not.toHaveBeenCalledWith('/golf/signup');
+  });
+
+  it.each([['coach'], ['player']])('a %s whose profile could not be read stays at the address with Try again, never set up', async (role) => {
+    queues.set('users', [ok({ role })]);
+    queues.set('golf_coaches', [role === 'coach' ? fails('connection reset') : ok(null)]);
+    queues.set('golf_players', [role === 'player' ? fails('connection reset') : ok(null)]);
+
+    const pending = renderLayout().catch((e: Error) => e);
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(300);
+    await flushMicrotasks();
+
+    expect(await pending).toMatchObject({ name: 'ProfileReadError' });
+    expect(redirect).not.toHaveBeenCalled();
   });
 
   it('honors the resolver when a staff-row read failure makes the answer ambiguous', async () => {

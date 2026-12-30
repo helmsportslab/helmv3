@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clashOf, clockWords, keepLength, lengthWords, minutesOf, rangeWords } from '../time-sheet';
+import { clockRange, stampWords } from '../facts';
 
 describe('the time sheet arithmetic (option A, BUILD step 9)', () => {
   it('says a time and a length in the card’s words', () => {
@@ -11,6 +12,14 @@ describe('the time sheet arithmetic (option A, BUILD step 9)', () => {
     expect(lengthWords(45)).toBe('45 min');
     expect(rangeWords(minutesOf('14:00'), minutesOf('17:00'))).toBe('2 to 5 PM');
     expect(rangeWords(minutesOf('11:00'), minutesOf('13:00'))).toBe('11 AM to 1 PM');
+  });
+
+  it('says it in 24 hours to a person who chose them (settings-33)', () => {
+    expect(clockWords(minutesOf('17:30'), '24')).toBe('17:30');
+    expect(rangeWords(minutesOf('14:00'), minutesOf('17:00'), '24')).toBe('14:00 to 17:00');
+    expect(clockRange('15:00', '17:30', '24')).toBe('15:00 to 17:30');
+    expect(clockRange('15:00', '17:30')).toBe('3 to 5:30 PM');
+    expect(stampWords('2026-10-30 15:00', '24')).toMatch(/, 15:00$/);
   });
 
   it('keeps the length when the start moves, and refuses to run past midnight', () => {

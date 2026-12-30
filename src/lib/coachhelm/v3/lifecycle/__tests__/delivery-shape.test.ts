@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearedLine,
+  contradictedWinnerLine,
   lifecycleWordOf,
   shapeLifecycle,
   shortDate,
@@ -127,5 +128,13 @@ describe('shapeLifecycle', () => {
     const item = out.items[0]!;
     expect(item.kind === 'read' && item.word).toBe('Contradicted');
     expect(item.kind === 'read' && item.line).toContain('Going with the newer read; the older one is retired.');
+  });
+
+  it('a comparison in strokes keeps its second decimal; a percent does not grow one', () => {
+    const conflict: ConflictRecord = { with_insight_id: 'old', kind: 'opposing_direction', role: 'winner', net_strokes: null, resolution: 'newest_wins', subject: 's', computed_at: '2026-10-10T00:00:00Z' };
+    const strokes = r('s', { conflict, unit: 'strokes', your_value: -0.25, your_value_display: '-0.25 per shot', comparison_value: -0.05 });
+    expect(contradictedWinnerLine(strokes, 'coach')).toContain('(-0.25 per shot against -0.05)');
+    const percent = r('p', { conflict, unit: 'percent', your_value: 78, your_value_display: '78%', comparison_value: 72 });
+    expect(contradictedWinnerLine(percent, 'coach')).toContain('(78% against 72)');
   });
 });

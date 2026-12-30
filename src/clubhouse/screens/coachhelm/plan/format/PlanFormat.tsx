@@ -2,7 +2,7 @@
 
 import { Button } from '../../../../ui/Button';
 
-import { Camera, Check, CircleCheck, Clock, FileText, Image as ImageIcon, Undo2, Users } from 'lucide-react';
+import { Camera, Check, CircleCheck, FileText, Image as ImageIcon, Undo2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { readPlanFormat, setPlanFormat, undoPlanFormat, type FormatSections, type PriorFormat } from '@/app/golf/actions/coachhelm-plan-format';
@@ -73,7 +73,7 @@ function Sample({ found, sections = [] }: { found?: boolean; sections?: Array<{ 
 }
 
 /** Practice › Plan format (S-FMT.*): one upload sets the layout new plans use. Layout only: a drill, a time or a name in the sample never carries over. */
-export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'GolfHelm standard', published = 0, sheet: startSheet = false, picked: startPicked = null, preview = false, see = null, unread = [] }: { see?: { label: string; href: string } | null; teamId?: string; initial?: FormatView; current?: string; published?: number | null; sheet?: boolean; picked?: { name: string; meta: string } | null; preview?: boolean; /** The page's reads that failed (GAP-S-07): 'format' (the current format is unknown, so a new one can't be set over it yet) and 'published' (the count is unknown). */ unread?: ReadonlyArray<'format' | 'published'> }) {
+export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'GolfHelm standard', sheet: startSheet = false, picked: startPicked = null, preview = false, see = null, unread = [] }: { see?: { label: string; href: string } | null; teamId?: string; initial?: FormatView; current?: string; sheet?: boolean; picked?: { name: string; meta: string } | null; preview?: boolean; /** The page's reads that failed (GAP-S-07): 'format' (the current format is unknown, so a new one can't be set over it yet). */ unread?: ReadonlyArray<'format'> }) {
   const formatUnread = unread.includes('format');
   const [view, setView] = useState<FormatView>(initial);
   const [sheet, setSheet] = useState(startSheet);
@@ -138,30 +138,6 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
     setName(view.file.replace(/\.[^.]+$/, ''));
     setView({ k: 'set', file: view.file, id: res.id, until, prior: res.prior ?? null });
   };
-  const learns = (
-    <section className="art">
-      <header className="art-h">
-        <div className="hd">
-          <span className="t">It learns as you go</span>
-        </div>
-      </header>
-      <div className="lrn">
-        <div className="r">
-          <Icon icon={Check} size={20} />
-          <span>Drills you keep, and ones you swap out</span>
-        </div>
-        <div className="r">
-          <Icon icon={Clock} size={20} />
-          <span>How long you run each block</span>
-        </div>
-        <div className="r">
-          <Icon icon={Users} size={20} />
-          <span>How you split the groups</span>
-        </div>
-        <div className="ft">{published ? `From the ${published} plans you’ve published. Nothing to set up.` : 'From the plans you publish. Nothing to set up.'}</div>
-      </div>
-    </section>
-  );
   const shownName = view.k === 'set' ? view.file.replace(/\.[^.]+$/, '') : name;
   // The format in use, as the card's own caption: it was a card of its own for one line.
   // A format that didn't read is never shown as "GolfHelm standard" (GAP-S-07): it is said, with Try again.
@@ -184,7 +160,6 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
           </header>
         </>
       )}
-      {/* The format on the left, what it learns beside it; one under the other on a phone. */}
       <div className="ch-cpv-fmt__cols">
       {view.k === 'reading' && (
         <section className="art">
@@ -306,7 +281,6 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
           {curLine}
         </section>
       )}
-      {learns}
       </div>
       {!phone && <input ref={deskInput} type="file" accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx" hidden onChange={onFile} data-testid="plan-format-desk-file" />}
       {phone && (

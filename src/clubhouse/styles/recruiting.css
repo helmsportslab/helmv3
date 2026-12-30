@@ -42,8 +42,8 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px 24px 20px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 .ch-rec-pipe__head {
@@ -1679,8 +1679,8 @@
     }
   }
 
-  /* The list: the search and sort head it over an engraved rule; the table is bled 12px so a row's tint clears the
-     text while the names line up with the search field. Safari draws no shadow on a table row, so the seams are on
+  /* The list: the search and sort head it over an engraved rule; the table is as wide as the sheet's column and its
+     row tint starts 12px before the text. It was bled 12px each side, which the list's swap cut off (REC-C8). Safari draws no shadow on a table row, so the seams are on
      the cells. */
   .ch-rec[data-canopy] .ch-rec-body {
     gap: 32px;
@@ -1697,8 +1697,8 @@
     box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
   }
   .ch-rec[data-canopy] .ch-rec-tb {
-    width: calc(100% + 24px);
-    margin-inline: -12px;
+    width: 100%;
+    margin-inline: 0;
   }
   .ch-rec[data-canopy] .ch-rec-tb th[scope='col'] {
     padding-block: 16px 8px;
@@ -1725,16 +1725,13 @@
   .ch-rec[data-canopy] .ch-rec-tb tbody tr + tr > * {
     box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
   }
-  .ch-rec[data-canopy] .ch-rec-tb__name::after {
-    width: calc(100cqi + 24px);
-  }
   /* A row's hover and selected tint are drawn once, as one box behind the row's cells (the click target above them
      stays clear): Safari paints a row's own background cell by cell, which leaves hairline gaps at fractional widths. */
   .ch-rec[data-canopy] .ch-rec-tb__name::before {
     position: absolute;
     z-index: -1;
     inset: 0 auto 0 0;
-    width: calc(100cqi + 24px);
+    width: 100cqi;
     transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
     content: '';
     pointer-events: none;
@@ -2053,6 +2050,36 @@
 .ch-rec-next.is-late > svg {
   color: var(--ch-warning-600);
 }
+/* A step with no day, or one further off: its words alone, so the ruled plate still means "soon" (REC-C6). */
+.ch-rec-plate.is-quiet {
+  height: auto;
+  padding: 0;
+  box-shadow: none;
+  color: var(--ch-text-tertiary);
+}
+/* Adding a note (REC-C4): the box, who will read it, and its two keys, on the notes' own width. */
+.ch-rec-note {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0 0 var(--ch-space-3);
+}
+.ch-rec-note__who {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-rec-note__who.is-full {
+  color: var(--ch-warning-600);
+}
+.ch-rec-note__do {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ch-space-2);
+}
+.ch-rec-log {
+  justify-self: start;
+  width: fit-content;
+  margin-top: var(--ch-space-2);
+}
 /* The plate under a name, drawn only while sorted by next step, shows only once the Next step column is gone. */
 .ch-rec-tb__name .ch-rec-plate {
   display: none;
@@ -2084,7 +2111,7 @@
   .ch-rec-cal.is-phone {
     margin: 0 0 var(--ch-space-3);
     padding: var(--ch-space-3) var(--ch-space-4);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
     font-size: calc(14 * var(--ch-type-k));
@@ -2220,13 +2247,13 @@
   .ch-rec-pipe.is-compact {
     padding: 16px 12px 12px;
     border: 0;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
   .ch-recm-list {
     padding: 4px 16px;
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -2255,13 +2282,13 @@
     width: fit-content;
     margin-top: var(--ch-space-3);
     padding: var(--ch-space-2) var(--ch-space-4);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
   .ch-rec[data-canopy] .ch-rec-pipe {
     padding: var(--ch-space-4) var(--ch-space-6) var(--ch-space-5);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -2270,7 +2297,7 @@
   .ch-rec[data-canopy] .ch-rec-body {
     gap: var(--ch-space-6);
     padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-2);
-    border-radius: var(--ch-radius-lg);
+    border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
   }
@@ -2279,11 +2306,11 @@
     padding-left: var(--ch-space-6);
   }
   /* The sheet's edges take 32px from the list, which put it under the 660px at which class and hometown fold under the
-     name (636px at 1440 with the panel open; 668px before). The name column has the room, so on the sheet they keep
-     their columns down to the 620px at which the search and the sort wrap, and fold with them below it. With the next
+     name (636px at 1440 with the panel open; 668px before). On the sheet class keeps its column down to the 620px at
+     which the search and the sort wrap; hometown, the longer and less read of the two, goes first (REC-C8). With the next
      step column the 820px rule still folds them, as before. */
   @container ch-rec-list (width > 620px) and (width <= 660px) {
-    .ch-rec[data-canopy] .ch-rec-tb:not(:has(th.is-next)) :is(.is-class, .is-town) {
+    .ch-rec[data-canopy] .ch-rec-tb:not(:has(th.is-next)) :is(.is-class) {
       display: table-cell;
     }
     .ch-rec[data-canopy] .ch-rec-tb:not(:has(th.is-next)) .ch-rec-tb__sub {
@@ -2301,4 +2328,8 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+/* The calendar chip sits inside the header card, so it takes the small shadow, not a second card's lip. */
+:is([data-ui='clubhouse'], #ch-look) .ch-rec-head .ch-rec-cal {
+  box-shadow: var(--ch-elevation-soft);
 }

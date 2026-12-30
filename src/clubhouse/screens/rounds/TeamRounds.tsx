@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronRight, Flag, Search, Trophy, UserPlus, Users, WifiOff, X } from 'lucide-react';
@@ -45,11 +45,11 @@ import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
 import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
+import { WaitingCorrections } from './WaitingCorrections';
 import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
 import { HeroCount } from '../../ui/HeroCount';
-import { useTeamCascade } from './team-motion';
 
 type Group = 'month' | 'player';
 
@@ -482,7 +482,7 @@ const OTHER_ROWS = 5;
 export function TeamRounds({
   data: fresh,
   teamId,
-  live,
+  live: served,
   liveNow,
   readHoles = LIVE_READ_ROUND_HOLES,
   initial,
@@ -497,9 +497,7 @@ export function TeamRounds({
   initial?: { player?: string | null; view?: TeamView; q?: string };
 }) {
   const phone = useChPhone();
-  // RD-004's deliberate exception (DESIGN_RULES, the ninth): the page's first view cascades in once per session (team-motion.ts).
   const page = useRef<HTMLElement | null>(null);
-  const cascade = useTeamCascade(page);
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the list the coach was reading and says it may be out of date; a first load that fails is the error as it came.
   const { value: data, stale } = useLastGood(teamId, fresh, landed);
@@ -573,6 +571,10 @@ export function TeamRounds({
 
   // A live event takes the feature slot as the live card, so its board is not drawn; a picked player who is not on the course hides the card.
   // The page and the card read the same lanes against the same clock, so a lane gone quiet leaves both at once (RND-C38).
+  // The card's own feed is newer than the page's read until the page is read again; a failed read never takes its place.
+  const [heard, setHeard] = useState<{ after: LiveSnapshot; snapshot: LiveSnapshot } | null>(null);
+  const live = heard && served && (heard.after === served || served.error) ? heard.snapshot : served;
+  const onShown = useCallback((snapshot: LiveSnapshot) => setHeard(served ? { after: served, snapshot } : null), [served]);
   const ticking = useNow();
   const at = liveNow ?? ticking?.getTime() ?? (live ? Date.parse(live.fetchedAt) : 0);
   const eventLanes = useMemo(() => (live ? liveEventLanes(live, at) : []), [live, at]);
@@ -596,6 +598,7 @@ export function TeamRounds({
   const best = s.best;
   // Rounds started and never posted (RND-C19): the picked player's, and none under a search, which is over posted rounds.
   const unsent = data.rosterError || needle || data.unsent === undefined ? [] : data.unsent && data.unsent.filter((r) => !picked || r.playerId === picked);
+  const corrections = data.rosterError || needle || data.corrections === undefined ? [] : data.corrections && data.corrections.filter((c) => !picked || c.playerId === picked);
   /** A figure's caption, in the figures' own tabular numerals. */
   const note = (words: string) => <span className="ch-num">{words}</span>;
   const book = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
@@ -738,7 +741,7 @@ export function TeamRounds({
       <EventBoard key={b.event.key} event={b.event} picked={picked} filter={b.filter} limit={5} desk={!phone} folded={Math.max(b.event.roundsPlanned ?? 0, b.event.roundsPlayed) >= 5} rowHref={teamRoundsLinks.review} onOpen={opened} {...extra} />
     );
     const feature =
-      liveInFeature && live ? (
+      liveInFeature && served && live ? (
         <>
           {liveScopes.map((sc) => {
             // One card per event on the course: a qualifier by its id, the tournament by the one the snapshot tracks.
@@ -746,7 +749,9 @@ export function TeamRounds({
             return (
               <SectionBoundary key={sc} surface="rounds.team.live" label="Live now" code="CH-16630">
                 <LiveEventCard
-                  initial={live}
+                  initial={served}
+                  latest={live}
+                  onShown={onShown}
                   phone={phone}
                   frozen={liveNow != null}
                   now={at}
@@ -878,7 +883,7 @@ export function TeamRounds({
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   return (
-    <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''} data-ch-cascade={cascade ?? undefined}>
+    <main ref={page} className={'ch-rd ch-trd' + (phone ? ' is-phone' : '')} aria-labelledby="ch-trd-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
       {phone && <PhoneTop start heading={false} title="Rounds" />}
       <header className="ch-rd-h" data-canopy-head={phone ? undefined : 'tight'}>
         <div>
@@ -974,6 +979,7 @@ export function TeamRounds({
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
             {view === 'events' && !needle && !picked && data.suggestion && <EventSuggestion key={data.suggestion.key} suggestion={data.suggestion} onMade={refresh} />}
+            <WaitingCorrections corrections={corrections} roundHref={teamRoundsLinks.review} onRetry={refresh} retrying={refreshing} />
             <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
             {tools}
             {unscored > 0 && (

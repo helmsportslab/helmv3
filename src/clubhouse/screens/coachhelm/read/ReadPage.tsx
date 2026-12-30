@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ChReadView } from '../../../data/coachhelm-read-view-shape';
-import { coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice } from '../../../data/coachhelm-views-shape';
+import { BRIEF_FROM, COACH_MONDAY_BRIEF_HREF, coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../data/coachhelm-views-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { useChPhone } from '../../../lib/use-phone';
@@ -68,6 +68,7 @@ export function ReadPage({
   readWrites = LIVE_READ_WRITES,
   holdMs = READ_HOLD_MS,
   hrefOf,
+  from,
 }: {
   load: ChViewLoad<ChReadView>;
   voice: ChViewVoice;
@@ -79,19 +80,24 @@ export function ReadPage({
   holdMs?: number;
   /** Where another of this player's reads opens. The page's own address by default; the preview passes its own. */
   hrefOf?: (insightId: string) => string;
+  /** The page this read was opened from, when that is not CoachHelm's own board: Back returns there (CH-C23). */
+  from?: ReadFrom;
 }) {
   const phone = useChPhone();
   const router = useRouter();
   const toast = useToast();
   const coach = voice.role === 'coach' ? voice : null;
-  const backHref = coach ? coachBoardFor(coach.playerId) : PLAYER_HELM_HREF.board;
+  const boardHref = coach ? coachBoardFor(coach.playerId) : PLAYER_HELM_HREF.board;
+  // The brief is a coach's page, so a player's read never goes back to it.
+  const origin = coach && from === BRIEF_FROM ? BRIEF_FROM : undefined;
+  const back = origin ? { label: 'Monday brief', href: COACH_MONDAY_BRIEF_HREF } : { label: 'CoachHelm', href: boardHref };
   const fa = useFocusActions(writes);
   const data = load.status === 'ready' ? load.data : null;
   const read = data?.read ?? null;
   const id = read?.insight.id ?? '';
   const short = read ? shortOf(read.insight.title) : null;
   usePageCrumbs(coach ? ['CoachHelm', coach.name, ...(short ? [short] : [])] : ['CoachHelm', ...(short ? [short] : [])]);
-  const to = useCallback((insightId: string) => (hrefOf ? hrefOf(insightId) : readHref(coach ? coach.playerId : null, insightId)), [hrefOf, coach]);
+  const to = useCallback((insightId: string) => (hrefOf ? hrefOf(insightId) : readHref(coach ? coach.playerId : null, insightId, origin)), [hrefOf, coach, origin]);
 
   // A write waiting behind its Undo is this read's alone: another read never shows it.
   const [heldFor, setHeldFor] = useState<{ id: string; kind: ReadHeld }>({ id, kind: null });
@@ -134,7 +140,7 @@ export function ReadPage({
   ];
   const bar = phone && (
     <PhoneTop
-      back={{ label: 'CoachHelm', onBack: () => router.push(backHref) }}
+      back={{ label: back.label, onBack: () => router.push(back.href) }}
       title={readBarTitle(coach ? coach.name : null, read?.insight.category ?? null)}
       titleId="ch-hr-bar-t"
       action={
@@ -174,7 +180,7 @@ export function ReadPage({
         title="This read is no longer open"
         body="It was replaced by a fresher read, cleared or dismissed after this link was made."
         action={
-          <Button data-ctl="CTL-P013-222" variant="primary" rightIcon={ArrowRight} href={backHref}>
+          <Button data-ctl="CTL-P013-222" variant="primary" rightIcon={ArrowRight} href={boardHref}>
             {coach ? `Open ${coach.first}’s reads` : 'Open your reads'}
           </Button>
         }
@@ -262,8 +268,8 @@ export function ReadPage({
   }
 
   const board = (
-    <Link data-ctl="CTL-P013-223" className="ch-hv-role-link" href={backHref}>
-      CoachHelm
+    <Link data-ctl="CTL-P013-223" className="ch-hv-role-link" href={back.href}>
+      {back.label}
     </Link>
   );
   const stepper = at >= 0 && (

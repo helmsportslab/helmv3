@@ -1,0 +1,105 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import { chNavHeld } from './nav-once';
+
+/**
+ * Back closes the pop up on top (calendar-21): each open Modal or sheet is one same-address step in the browser's
+ * history, so Back and the iOS edge swipe take that step and the page under it stays. The pop up answers as its own
+ * Close would: it closes, asks first when something typed isn't saved, or stays put while it saves; one that stays open
+ * gets its step back.
+ *
+ * The open pop ups are counted together, not one by one, because they open over each other and close in one go (Discard
+ * closes the question and the sheet): the step's state carries how many were open (`chSheet`), and `sync` moves the
+ * history to match the count once a commit has settled. Two things keep a close from disturbing the page:
+ * - the steps it takes off are kept from every later `popstate` listener. Next's router answers a popstate by dropping
+ *   the refresh under way, which is the one a save asks for as its form closes.
+ * - while a page is on its way (a button that closes the pop up and opens a page), nothing is taken off, or the Back
+ *   could undo that page. The step left under the new page is stepped over when Back reaches it.
+ */
+type State = { chSheet?: number } | null;
+/** How long a Back of our own may take to land before it is no longer waited for. */
+const SETTLE_MS = 400;
+/** How long to wait before looking again whether the page on its way has opened. */
+const NAV_RETRY_MS = 100;
+
+const live: Array<{ back: () => void }> = [];
+/** The address the steps stand on: a Back that lands elsewhere left the page, and nothing here is asked. */
+let base = '';
+let ownPop: number | null = null;
+let queued: number | null = null;
+let listening = false;
+
+const level = () => (window.history.state as State)?.chSheet ?? 0;
+
+function queue(ms = 0) {
+  if (queued !== null) return;
+  queued = window.setTimeout(() => {
+    queued = null;
+    // A timer still waiting when the page is torn down (a test ending) has no history left to keep.
+    if (typeof window !== 'undefined') sync();
+  }, ms);
+}
+
+function step(by: number) {
+  ownPop = window.setTimeout(landed, SETTLE_MS);
+  window.history.go(by);
+}
+
+function landed() {
+  if (typeof window === 'undefined') return;
+  if (ownPop !== null) window.clearTimeout(ownPop);
+  ownPop = null;
+  queue();
+}
+
+function sync() {
+  if (ownPop !== null) return;
+  const at = level();
+  // A reload keeps the entry's `chSheet` and forgets `base`, so the first pop up after one says where it stands too.
+  if (live.length && (at === 0 || !base)) base = window.location.pathname;
+  if (at < live.length) {
+    // The state under it goes along (Next's own, a pushed phone screen's, a deep link's), so each still reads its step.
+    for (let n = at + 1; n <= live.length; n++) window.history.pushState({ ...(window.history.state as object | null), chSheet: n }, '');
+  } else if (at > live.length) {
+    if (chNavHeld()) queue(NAV_RETRY_MS);
+    else step(live.length - at);
+  }
+}
+
+function onPop(e: PopStateEvent) {
+  if (ownPop !== null) {
+    e.stopImmediatePropagation();
+    return landed();
+  }
+  const at = level();
+  // A step left under a page that was opened from a pop up: the page is back, so on to where it stands.
+  if (at > live.length) return step(live.length - at);
+  if (at === live.length || window.location.pathname !== base) return;
+  live.at(-1)!.back();
+  // Still open (it asked, or it is saving): it takes its step again.
+  queue();
+}
+
+/** While `open`, Back calls `onBack` (the pop up's own close request) instead of leaving the page. */
+export function useSheetBack(open: boolean, onBack: () => void): void {
+  const latest = useRef(onBack);
+  useEffect(() => {
+    latest.current = onBack;
+  });
+  useEffect(() => {
+    if (!open) return;
+    if (!listening) {
+      listening = true;
+      // Capture: ahead of the router's own listener, for the steps `sync` takes off.
+      window.addEventListener('popstate', onPop, true);
+    }
+    const mine = { back: () => latest.current() };
+    live.push(mine);
+    queue();
+    return () => {
+      live.splice(live.indexOf(mine), 1);
+      queue();
+    };
+  }, [open]);
+}

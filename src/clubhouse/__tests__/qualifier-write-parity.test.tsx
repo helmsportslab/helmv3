@@ -45,7 +45,7 @@ vi.mock('@/app/golf/actions/v3/qualifying', () => ({
 }));
 vi.mock('@/app/golf/actions/course-library', () => ({ getCourseDetail: vi.fn(), getTeamSavedCourses: vi.fn(async () => []), listCoursesStrict: vi.fn(async () => []) }));
 
-import { keptDeadline, QualifierForm } from '../screens/qualifiers/QualifierForm';
+import { QualifierForm } from '../screens/qualifiers/QualifierForm';
 import { LIVE_SELECTION_WRITES, LIVE_WRITES, selectionReason, type ChQWrites } from '../screens/qualifiers/writes';
 import { previewEditForm } from '../preview/fixtures-qualifiers';
 import { ToastProvider } from '../ui/Toast';
@@ -83,7 +83,7 @@ describe('the live writes call the shared actions Fairway calls, unchanged', () 
 
   it('an edit runs details, then rounds and courses, then the held squad and entrant writes, each with the form’s values', async () => {
     const plan = {
-      details: { name: 'Q', entryDeadline: null, startDate: '2026-10-19' },
+      details: { name: 'Q', startDate: '2026-10-19' },
       numRounds: 3,
       roundCourses: [{ roundNumber: 1, courseId: 'c1', courseName: 'Finley GC', teeId: 't1' }],
       squad: { total: 6, coachPicks: 2 },
@@ -144,6 +144,7 @@ describe('every refusal the selection service gives has its own words (service.t
   it.each([
     ['cannot confirm: tie at the cut, choose 2 of the level players (1 chosen)', 'Give every place at the cut to a level player before confirming.'],
     ['player is not tied at the cut', 'That player isn’t level at the cut any more. Reload to see the standings.'],
+    ['the place at the cut is no longer theirs', 'That place was taken back, so the reason wasn’t saved. Reload to see who has it.'],
     ['all 2 places at the cut are chosen', 'Every place at the cut is given. Take one back first.'],
     ['places at the cut locked in state scoring', 'Places at the cut are given once you start selecting.'],
     ['player has no scored round in this qualifier', 'That player has no score in this qualifier yet, so they can’t be a coach’s pick.'],
@@ -166,13 +167,6 @@ describe('every refusal the selection service gives has its own words (service.t
 });
 
 describe('the retired entry deadline never blocks an edit (owner, 2026-10-16: no deadline field)', () => {
-  it('keptDeadline keeps a stored deadline while it fits, and clears it once the start date passes it', () => {
-    expect(keptDeadline({ entryDeadline: '2026-09-21', startDate: '2026-09-22' })).toBe('2026-09-21');
-    expect(keptDeadline({ entryDeadline: '2026-09-22', startDate: '2026-09-22' })).toBe('2026-09-22');
-    expect(keptDeadline({ entryDeadline: '2026-09-21', startDate: '2026-09-20' })).toBe('');
-    expect(keptDeadline({ entryDeadline: '', startDate: '2026-09-20' })).toBe('');
-  });
-
   const writes = (): ChQWrites & { saveEdit: ReturnType<typeof vi.fn> } => ({
     create: vi.fn(),
     saveEdit: vi.fn(async () => ({ success: true })),
@@ -182,23 +176,16 @@ describe('the retired entry deadline never blocks an edit (owner, 2026-10-16: no
     tees: vi.fn(async () => []),
   });
 
-  it('moving the start before a stored deadline saves, with the deadline cleared; no hidden-field problem (CH-09104) appears', async () => {
+  it('moving the start before a stored deadline saves, and the form sends no deadline at all', async () => {
     const user = userEvent.setup();
     const w = writes();
     wrap(<QualifierForm data={previewEditForm()} writes={w} />);
     fireEvent.change(document.getElementById('qf-start')!, { target: { value: '2026-09-15' } });
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.saveEdit).toHaveBeenCalled());
-    expect(document.querySelector('[data-ch-code="CH-09104"]')).toBeNull();
-    expect(w.saveEdit.mock.calls[0]![1].details).toMatchObject({ startDate: '2026-09-15', entryDeadline: null });
-  });
-
-  it('an untouched start keeps the stored deadline as it is', async () => {
-    const user = userEvent.setup();
-    const w = writes();
-    wrap(<QualifierForm data={previewEditForm()} writes={w} />);
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    await waitFor(() => expect(w.saveEdit).toHaveBeenCalled());
-    expect(w.saveEdit.mock.calls[0]![1].details).toMatchObject({ startDate: '2026-09-22', entryDeadline: '2026-09-21' });
+    const { details } = w.saveEdit.mock.calls[0]![1];
+    expect(details).toMatchObject({ startDate: '2026-09-15' });
+    // Left out, not null: the server leaves a stored deadline as it is.
+    expect(details).not.toHaveProperty('entryDeadline');
   });
 });

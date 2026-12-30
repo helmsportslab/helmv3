@@ -147,6 +147,11 @@
 }
 
 /* P-5 4.11: "Set up today" on a tournament made today (on a fresh load, in place of the arrival wash). */
+.ch-tour-home__trail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
 .ch-tour-home__today {
   font: var(--ch-type-caption);
   letter-spacing: var(--ch-track-12);

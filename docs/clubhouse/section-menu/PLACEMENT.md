@@ -27,7 +27,7 @@ its **replacement** on the phone (OPEN-DECISIONS #3). Desktop keeps the sidebar.
 1. Tokens and `Badge` `menu` tone (no visible change).
 2. `menu-data.ts` with tests for every fallback in SPEC 3.2 and the "waiting
    rows are never folded" rule.
-3. Panel and button behind a flag, strip still default; WebKit at 390 px, light
+3. Panel and button, no flag; WebKit at 402 px, light
    and dark, all three motion modes.
 4. The new reads (next event, averages, insights), prefetched on press-down.
    **Built 14 Dec 2026** (it had shipped without them, so every phone said

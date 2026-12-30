@@ -1,6 +1,7 @@
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import type { createClient } from '@/lib/supabase/server';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
+import { formatWith, isoDay } from '../lib/dates';
 
 /**
  * RSVP counts for a player's screens, without reading teammates' rows.
@@ -91,4 +92,60 @@ export async function loadAttendanceCounts(supabase: Client, eventIds: string[])
     byEvent.set(r.event_id, { invited: r.invited ?? 0, accepted: r.accepted ?? 0, declined: r.declined ?? 0, pending: r.pending ?? 0, coachInvited: r.coach_invited ?? 0 });
   }
   return { kind: 'ok', byEvent };
+}
+
+/** One player's season at practice: of the practices their attendance was marked at, how many they came to, and the days they missed. */
+export interface ChPracticeAttendance {
+  /** Practices this player was marked at. One with no mark for them is not counted either way. */
+  taken: number;
+  /** Present or late. */
+  attended: number;
+  /** "Sep 4", oldest first, in the team's zone. */
+  missed: string[];
+}
+
+type MarkRow = { player_id: string; attendance_status: string | null; checked_in: boolean | null; checked_in_at: string | null; event: { start_time: string } | null };
+
+/**
+ * practice-49: every player's practice attendance since `seasonFrom` (the team's own 1 August, `seasonStartDate`), for the coach's
+ * Roster. Cancelled practices and ones still to come are left out. Null when it didn't load (`onError` gets the error).
+ */
+export async function loadPracticeAttendance(
+  supabase: Client,
+  input: { teamId: string; seasonFrom: string; tz: string; now: Date },
+  onError: (error: unknown) => void,
+): Promise<Map<string, ChPracticeAttendance> | null> {
+  // A day early in the read, then by the team's own calendar below: a zone ahead of UTC starts 1 August before UTC does.
+  const since = new Date(Date.parse(`${input.seasonFrom}T00:00:00Z`) - 86_400_000).toISOString();
+  const { data, error } = await fetchAllRowsResult((from, to) =>
+    supabase
+      .from('golf_event_attendance')
+      .select('id, player_id, attendance_status, checked_in, checked_in_at, event:golf_events!inner(start_time, event_type, team_id, cancelled_at)')
+      .eq('event.team_id', input.teamId)
+      .eq('event.event_type', 'practice')
+      .is('event.cancelled_at', null)
+      .gte('event.start_time', since)
+      .lte('event.start_time', input.now.toISOString())
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  if (error) {
+    onError(error);
+    return null;
+  }
+  const out = new Map<string, ChPracticeAttendance>();
+  const rows = ((data ?? []) as unknown as MarkRow[]).filter((r) => r.event && isoDay(r.event.start_time, input.tz) >= input.seasonFrom);
+  rows.sort((a, b) => a.event!.start_time.localeCompare(b.event!.start_time));
+  for (const r of rows) {
+    // The mark as attendance.ts records it; rows from before the mark's own column fall back to the check-in ones.
+    const came = r.attendance_status === 'present' || r.attendance_status === 'late' || (r.attendance_status === null && r.checked_in === true);
+    const missed = r.attendance_status === 'no_show' || (r.attendance_status === null && r.checked_in !== true && r.checked_in_at !== null);
+    if (!came && !missed) continue;
+    const mine = out.get(r.player_id) ?? { taken: 0, attended: 0, missed: [] };
+    mine.taken += 1;
+    if (came) mine.attended += 1;
+    else mine.missed.push(formatWith(new Date(r.event!.start_time), { month: 'short', day: 'numeric', timeZone: input.tz }));
+    out.set(r.player_id, mine);
+  }
+  return out;
 }

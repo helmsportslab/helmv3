@@ -49,7 +49,9 @@ export const FLOORS = {
   make: { show: 10, early: 30, unit: 'putt' },
   proximity: { show: 8, early: 25, unit: 'shot' },
   scramble: { show: 10, early: 30, unit: 'chance' },
-  miss: { show: 20, early: 50, unit: 'shot' },
+  miss: { show: 20, early: 50, unit: 'missed green' },
+  /** Greens hit from one lie or one distance: the approaches played from there. */
+  greens: { show: 10, early: 30, unit: 'shot' },
   /** A share of holes (the scoring mix): any scored hole shows; under about 30 holes, under two rounds, it is an early read. */
   holes: { show: 1, early: 30, unit: 'hole' },
 } as const;

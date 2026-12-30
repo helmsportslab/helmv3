@@ -30,7 +30,10 @@ async function saveCoachFactImpl(input: { teamId: string; text: string; id?: str
     await logServerError(`saveCoachFact failed: ${error.message}`, { action: 'coachhelm.ask.saveFact' });
     return { success: false, error: 'That wasn’t saved. Try again.' };
   }
-  return { success: true, id: (data as { id?: string } | null)?.id };
+  // No row came back: the fact was removed since this page loaded, so nothing was written and nothing may say it was.
+  const id = (data as { id?: string } | null)?.id;
+  if (!id) return { success: false, error: input.id ? 'That fact was removed, so the change wasn’t saved. Add it again instead.' : 'That wasn’t saved. Try again.' };
+  return { success: true, id };
 }
 
 async function deleteCoachFactImpl(id: string): Promise<{ success: boolean; error?: string }> {

@@ -57,6 +57,49 @@ describe('rate floors on Game detail (A7)', () => {
   });
 });
 
+/** One or two shots never read as a rate, and never as advice (Stats root causes, stats-09). */
+describe('a rate from a lie, a distance or a miss', () => {
+  const panel = (title: string) => [...document.querySelectorAll('#gm-approach *, #gm-short *')].filter((e) => e.childElementCount === 0 && e.textContent === title).map((e) => e.parentElement!.parentElement!.textContent).join(' ');
+  const text = () => document.querySelector('.ch-root')!.textContent!;
+
+  it('one missed green prints no club advice and no bare 100%', () => {
+    draw({ approachMissTotal: 1, approachMissShortPct: 100, approachMissLongPct: 0, approachMissLeftPct: 0, approachMissRightPct: 0 }, 1);
+    expect(text()).not.toMatch(/one more club|Clubbing down/);
+    expect(text()).toContain('Too few missed greens to read yet');
+    expect(fig('Missed short').value.textContent).toBe('Needs 20 missed greens');
+  });
+
+  it('between the floors the lean is an early read; from 50 it is advice', () => {
+    draw({ approachMissTotal: 24, approachMissShortPct: 70, approachMissLongPct: 20 }, 4);
+    expect(text()).toContain('Most misses so far finish short. Early read from 24 missed greens.');
+    expect(text()).not.toMatch(/one more club/);
+    expect(fig('Missed short').value.className).toBe('ch-num');
+    cleanup();
+    draw({ approachMissTotal: 60, approachMissShortPct: 70, approachMissLongPct: 20 }, 10);
+    expect(text()).toContain('Taking one more club is the simplest change.');
+  });
+
+  it('one shot from sand, from the rough and from 175 yards: the count and what it needs, never 100%', () => {
+    draw(
+      {
+        girPctFromSand: 100, girCountFromSand: 1, girPctFromRough: 100, girCountFromRough: 1,
+        girPct175_200: 100, girCountByDistance: { ...base.girCountByDistance, '175_200': 1 },
+        scramblingPct0_10: 100, scrambleCountByDistance: { ...base.scrambleCountByDistance, '0_10': 1 },
+        scramblingPctFringe: 100, scrambleFringeAttempts: 1, scramblingPctRough: 100, scrambleRoughAttempts: 1,
+      },
+      6,
+    );
+    for (const p of ['Greens hit by distance', 'Greens hit by lie', 'Up and down by lie', 'Up and down by distance']) {
+      expect(panel(p), p).not.toBe('');
+      expect(panel(p), p).not.toContain('100%');
+    }
+    expect(panel('Greens hit by lie')).toContain('1 approach, needs 10');
+    expect(panel('Up and down by distance')).toContain('1 attempt, needs 10');
+    expect(fig('Inside 10 yds').value.textContent).toBe('Needs 10 chances');
+    expect(document.querySelector('#gm-short .ch-gm__t p')!.textContent).not.toMatch(/From the rough/);
+  });
+});
+
 /** The putting lead names the range that costs the most putts, not the widest gap in rate (Stats root causes, stats-04). */
 describe('the range that costs the most', () => {
   const lead = () => document.querySelector('#gm-putting .ch-gm__t p')!.textContent!;

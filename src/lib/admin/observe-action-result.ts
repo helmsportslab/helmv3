@@ -54,10 +54,15 @@ const EXPECTED_SOFT_FAILURE_PATTERNS: readonly RegExp[] = [
   // for it. Without this pattern, contention that resolves itself on the
   // next tap would page as an incident.
   /^another save for this round is just finishing/i,
+  // The coach finished the tournament round while the player was still out (round-submit.ts): theirs to reopen.
+  /^your coach closed this round/i,
   // The held submit lock's answer (20261001000000): the round changed since
   // this client read it, and the round screen prompts a reload. Expected
   // concurrency, the same class as 'busy' above (swap audit §16).
   /^conflict$/i,
+  // ANNOUNCEMENT_CHANGED (lib/golf/announcement-version.ts): the coach edited the post after this player's page read it.
+  // Nothing is saved, and the Hub shows the new words to read before the next tap. The same class as 'conflict'.
+  /^this post changed\. read it again[.!]?$/i,
   // A6 (2026-09-02): moved OUT of USER_INPUT_REJECTION_PATTERNS below —
   // unlike the neighbouring qualifier-lifecycle messages there
   // (still-open-with-a-cap, already-submitted), this one is reached while a

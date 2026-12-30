@@ -39,7 +39,7 @@ const belowZero = (against: string) => ({
 
 export function sgBaseline(tour: ChSgTour): ChSgBaseline {
   if (tour === 'pga') return { vs: 'vs Tour', noun: 'the Tour baseline', mark: 'Tour', name: 'the Tour', zero: 'Zero is the Tour', ...belowZero('PGA Tour pros') };
-  if (tour === 'lpga') return { vs: "vs the women's Tour baseline", noun: "the women's Tour baseline", mark: "Women's Tour", name: "the women's Tour", zero: "Zero is the women's Tour", ...belowZero('LPGA Tour pros') };
+  if (tour === 'lpga') return { vs: "vs the women's Tour baseline", noun: "the women's Tour baseline", mark: "Women's Tour", name: "the women's Tour", zero: "Zero is the women's Tour", ...belowZero("the Tour, adjusted for the women’s game") };
   // A tour the app could not read claims neither the men's nor the women's (CH-4210).
   return { vs: 'vs the baseline', noun: 'the baseline', mark: 'Baseline', name: 'the baseline', zero: 'Zero is the baseline', ...belowZero('Tour pros') };
 }

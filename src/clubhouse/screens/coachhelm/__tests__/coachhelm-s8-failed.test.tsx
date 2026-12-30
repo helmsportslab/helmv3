@@ -20,15 +20,15 @@ describe('S8 reads that did not load', () => {
 
   const empty = { feat: null, featTeam: null, reads: [], cleared: [], dismissed: [], working: [], more: 0 } as unknown as ChFileCards;
 
-  it('the coach’s All reads says the dismissed reads did not load, not "No reads yet"', () => {
+  it('the coach’s All reads says the dismissed reads did not load, not "No open reads"', () => {
     render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} dismissedFailed />);
     expect(document.querySelector('[data-ch-code="CH-13948"]')?.textContent).toContain('Dismissed reads didn’t load');
-    expect(screen.queryByText('No reads yet')).toBeNull();
+    expect(screen.queryByText('No open reads')).toBeNull();
   });
 
-  it('with the dismissed reads loaded, an empty file still says "No reads yet"', () => {
+  it('with the dismissed reads loaded, an empty file says "No open reads", true for a new player and for one with nothing open', () => {
     render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} />);
-    expect(screen.getByText('No reads yet')).toBeTruthy();
+    expect(screen.getByText('No open reads')).toBeTruthy();
     expect(document.querySelector('[data-ch-code="CH-13948"]')).toBeNull();
   });
 });

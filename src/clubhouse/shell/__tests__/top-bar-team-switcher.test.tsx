@@ -109,6 +109,47 @@ describe('Top bar part A: the Team switcher', () => {
   });
 });
 
+describe('the page’s name and the search field (every-page-16)', () => {
+  const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
+  const rule = (selector: string) => css.slice(css.indexOf(`\n  ${selector} {`)).split('}')[0]!;
+
+  it('the field holds a place in the row, so a long name can’t run under it', () => {
+    expect(rule('.ch-topbar__find')).not.toMatch(/position: absolute/);
+    expect(rule('.ch-topbar__find')).toMatch(/flex: 0 1 min\(44%, 560px\);/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs')).toMatch(/flex: 1 1 0;/);
+    expect(rule('.ch-topbar__find ~ .ch-topbar__actions')).toMatch(/flex: 1 1 /);
+  });
+
+  it('a name too long for its place ends in an ellipsis, and the section before it gives way first', () => {
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb > :not(svg)')).toMatch(/text-overflow: ellipsis;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb')).toMatch(/flex: 0 3 auto;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb:last-child')).toMatch(/flex-shrink: 1;/);
+  });
+
+  it('a trail that names the team keeps its own width, and the search field gives way on one line', () => {
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs:has(> .is-team)')).toMatch(/min-width: max-content;/);
+    expect(rule('.ch-topbar__lead ~ .ch-topbar__crumbs > .is-team > :not(svg)')).toMatch(/max-width: min\(44ch, 30vw\);/);
+    expect(rule('.ch-topbar__find .ch-topbar__search-t')).toMatch(/white-space: nowrap;/);
+  });
+
+  it('on a narrow desk the field gives way, then the team’s name, and no key is pushed off the bar', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 1199px) {'));
+    const inNarrow = (selector: string) => narrow.slice(narrow.indexOf(`\n    ${selector} {`)).split('}')[0]!;
+    expect(inNarrow('.ch-topbar__lead ~ .ch-topbar__crumbs:has(> .is-team)')).toMatch(/flex-basis: auto;\s*min-width: 0;/);
+    expect(inNarrow('.ch-topbar__crumbs:has(> .is-team) ~ .ch-topbar__find')).toMatch(/flex-shrink: 9999;/);
+    expect(inNarrow('.ch-topbar__lead ~ .ch-topbar__crumbs > .ch-topbar__crumb.is-team')).toMatch(/flex-shrink: 999;/);
+  });
+
+  it('the sidebar’s team and school wrap, never cut', () => {
+    for (const selector of ['.ch-teamswitch__name b {', '.ch-teamswitch__name small {']) {
+      const block = css.slice(css.indexOf(`\n${selector}`)).split('}')[0]!;
+      expect(block).toMatch(/overflow-wrap: anywhere;/);
+      expect(block).not.toMatch(/nowrap|ellipsis/);
+    }
+    expect(css.slice(css.indexOf('\n.ch-teamswitch {')).split('}')[0]).toMatch(/min-height: /);
+  });
+});
+
 describe('the search field beside CoachHelm’s switch', () => {
   const css = readFileSync(join(__dirname, '../../styles/top-bar.css'), 'utf8');
   const beside = (rule: string) => css.slice(css.indexOf('/* CoachHelm’s views put'.replace('’', "'"))).includes(rule);

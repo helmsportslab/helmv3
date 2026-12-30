@@ -185,7 +185,7 @@ describe('Practice home', () => {
     const starts = () => {
       const card = screen.getByText('Plan your first practice').closest('section')!;
       expect(within(card).getByRole('button', { name: /Ask CoachHelm/ })).toBeTruthy();
-      expect(within(card).getByRole('button', { name: /Blank/ })).toBeTruthy();
+      expect(within(card).getByRole('button', { name: /Start blank/ })).toBeTruthy();
       expect(within(card).getByRole('link', { name: /Start from a template/ }).getAttribute('href')).toBe('/golf/dashboard/practice/templates');
       return card;
     };
@@ -196,7 +196,7 @@ describe('Practice home', () => {
     const card = starts();
     expect(within(card).getByRole('link', { name: 'Open the calendar' }).className).toMatch(/ghost/);
     expect(screen.queryByRole('link', { name: 'Add a practice' })).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: /Blank/ }));
+    fireEvent.click(within(card).getByRole('button', { name: /Start blank/ }));
     // A new practice on the next weekday (RULES R1); Change asks when.
     fireEvent.click(screen.getByRole('button', { name: 'Change', hidden: true }));
     expect(screen.getByRole('group', { name: 'When', hidden: true })).toBeTruthy();
@@ -228,7 +228,7 @@ describe('Practice home', () => {
     expect(screen.getAllByText('Thursday practice')).toHaveLength(1);
   });
   it('a past plan reads Ended, and edits not yet published are said on the row', () => {
-    render(<PracticeHome data={{ ...HOME, firstRun: false, published: [{ id: 'c', day: 'Tue', title: 'Tune-up', time: '3:00', line: '', state: 'Updated', href: '/c', edits: true }], drafts: [{ id: 'd', day: 'Wed', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/d' }] }} />);
+    render(<PracticeHome data={{ ...HOME, firstRun: false, published: [{ id: 'c', day: 'Tue', title: 'Tune-up', time: '3:00', line: '', state: 'Edits not published', href: '/c' }], drafts: [{ id: 'd', day: 'Wed', title: 'Old', time: '3:00', line: '', state: 'Done', href: '/d' }] }} />);
     expect(screen.getByText('Edits not published')).toBeTruthy();
     expect(screen.getByText('Ended')).toBeTruthy();
   });

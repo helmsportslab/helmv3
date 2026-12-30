@@ -213,12 +213,37 @@ describe('teamRound, live', () => {
   });
 });
 
+describe('teamRound, a round still open', () => {
+  it('four of five in is not complete: the player still out can replace a counting score', () => {
+    const four = [lp('a', 1, 70), lp('b', 2, 71), lp('c', 3, 72), lp('d', 4, 73), lp('e', 5, null)];
+    expect(teamRound(four, F54, PAR, true)).toMatchObject({ kind: 'live', total: null, toPar: -2, missing: ['e'] });
+    expect(teamRound(four, F54, PAR)).toMatchObject({ kind: 'complete', total: 286 });
+  });
+
+  it('is complete once everyone has a score, a WD or a DQ, and has none when too few can still come in', () => {
+    const settled = [lp('a', 1, 70), lp('b', 2, 71), lp('c', 3, 72), lp('d', 4, 73), lp('e', 5, null, 'wd')];
+    expect(teamRound(settled, F54, PAR, true)).toMatchObject({ kind: 'complete', total: 286 });
+    expect(teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'dq'), lp('d', 4, null), lp('e', 5, 72)], F54, PAR, true).kind).toBe('incomplete');
+  });
+});
+
 describe('teamEvent', () => {
   it('is incomplete when any round has no team score', () => {
     const bad = teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'wd')], F54, PAR);
     const event = teamEvent([teamRound(DESIGN.r1, F54, PAR), bad]);
     expect(event).toMatchObject({ kind: 'incomplete', total: null, toPar: null, droppedTotal: null });
     expect(event.rounds).toHaveLength(2);
+  });
+
+  it('two complete rounds of three give their total, marked as two of three, and no event total (TRN-C15)', () => {
+    const [r1, r2, r3] = [DESIGN.r1, DESIGN.r2, DESIGN.r3].map((s) => teamRound(s, F54, PAR)) as [ReturnType<typeof teamRound>, ReturnType<typeof teamRound>, ReturnType<typeof teamRound>];
+    const two = { rounds: 2, of: 3, total: r1.total! + r2.total!, toPar: r1.toPar! + r2.toPar! };
+    // The third not started, or with too few scores to make a team total.
+    expect(teamEvent([r1, r2], 3)).toMatchObject({ kind: 'live', total: null, droppedTotal: null, through: two });
+    const short = teamRound([lp('a', 1, 70), lp('b', 2, null, 'wd'), lp('c', 3, null, 'wd')], F54, PAR);
+    expect(teamEvent([r1, r2, short], 3)).toMatchObject({ kind: 'incomplete', total: null, through: two });
+    expect(teamEvent([r1, r2, r3], 3)).toMatchObject({ kind: 'complete', total: 858, through: null });
+    expect(teamEvent([short]).through).toBeNull();
   });
 
   it('is none with no rounds', () => {

@@ -62,7 +62,7 @@ function NotEnough() {
   );
 }
 
-/** One claim level: its word, how many held of those rechecked (or a dash), the bar with the target, and what that stands on. */
+/** One claim level: its word, how many of those rechecked were not wrong (or a dash), the bar with the target, and what that stands on. */
 function RungRow({ r }: { r: ChTrackRung }) {
   return (
     <li className={'ch-htr-rung is-' + r.tone + (r.bar ? '' : ' is-none')} data-ch-code={r.bar ? 'CH-13961' : 'CH-13962'}>
@@ -70,7 +70,7 @@ function RungRow({ r }: { r: ChTrackRung }) {
       <b className="ch-htr-rung__l ch-num">{r.bar ? r.line : <NotEnough />}</b>
       {r.bar && (
         <span className="ch-htr-bar" aria-hidden="true">
-          <i className="ch-htr-bar__fill" style={{ width: `${(r.bar.held / r.bar.of) * 100}%` }} />
+          <i className="ch-htr-bar__fill" style={{ width: `${(r.bar.judged / r.bar.of) * 100}%` }} />
           {r.bar.target != null && <i className="ch-htr-bar__target" style={{ left: `${r.bar.target * 10}%` }} />}
         </span>
       )}
@@ -90,25 +90,25 @@ function FamilyRow({ f }: { f: ChTrackFamily }) {
   );
 }
 
-/** Desktop: two columns (the season and its levels; the families and the staff's corrections). The phone is one column in that order. */
+/** Desktop: two columns (the season and its levels; the subjects and the staff's corrections). The phone is one column in that order. */
 function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
   return (
     <div className="ch-htr-body">
       <div className="ch-htr-col">
         <Surface id="ch-htr-prog" title="This season">
           {/* The season's one figure, as the Team view's record card says it; the sentence under it carries the rest. */}
-          {d.rechecked > 0 && (
+          {d.score && (
             <p className="ch-htr-fig">
               <b className="ch-num">
-                {d.held} of {d.rechecked}
+                {d.score.notWrong} of {d.score.rechecked}
               </b>
-              <span>reads held when rechecked</span>
+              <span>reads were not wrong when rechecked</span>
             </p>
           )}
-          <p className={'ch-htr-prog ch-num' + (d.rechecked > 0 ? ' is-under' : '')}>{d.program}</p>
+          <p className={'ch-htr-prog ch-num' + (d.score ? ' is-under' : '')}>{d.program}</p>
           {d.unrated && <p className="ch-htr-note ch-num">{d.unrated}</p>}
         </Surface>
-        <Surface id="ch-htr-rungs" title="By level" subtitle="How often reads at each level held on the next rounds. The thin line is the target.">
+        <Surface id="ch-htr-rungs" title="By level" subtitle="How often reads at each level were not wrong on the next rounds. The thin line is the target.">
           <ol className="ch-htr-rungs">
             {d.rungs.map((r) => (
               <RungRow key={r.id} r={r} />
@@ -117,7 +117,7 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
         </Surface>
       </div>
       <div className="ch-htr-col">
-        <Surface id="ch-htr-fams" title="By family">
+        <Surface id="ch-htr-fams" title="By subject">
           <ul className="ch-htr-fams" data-ch-code="CH-13964">
             {d.families.map((f) => (
               <FamilyRow key={f.id} f={f} />
@@ -136,7 +136,7 @@ function Ready({ d }: { d: Extract<ChTrackRecord, { state: 'ready' }> }) {
 
 /**
  * The Track record in waiting (`?view=track-record`): the page's own frame and head, then its two columns of Surfaces (the season
- * and its levels; the families and the corrections), so the page keeps its shape when the record lands. It stood in for the board's
+ * and its levels; the subjects and the corrections), so the page keeps its shape when the record lands. It stood in for the board's
  * skeleton, a different page. `chained`: the route's Suspense draws it after `loading.tsx` in the same place.
  */
 export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) {
@@ -148,12 +148,12 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
             <SkelLine line={40} bar={28} width={120} />
             <SkelLine line={22} bar={13} width="82%" />
           </Surface>
-          <Surface title="By level" subtitle="How often reads at each level held on the next rounds. The thin line is the target.">
+          <Surface title="By level" subtitle="How often reads at each level were not wrong on the next rounds. The thin line is the target.">
             <SkelRows rows={5} trail />
           </Surface>
         </div>
         <div className="ch-htr-col">
-          <Surface title="By family">
+          <Surface title="By subject">
             <SkelRows rows={4} trail />
           </Surface>
           <Surface title="Your corrections">
@@ -168,7 +168,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
 
 /**
  * The coach's Track record (P013, `?view=track-record`; supercharge 02 §9, 03 §7.3): the
- * program line, the five-level strip with the target drawn as a thin line, the staff's corrections and one row per family. Read
+ * program line, the five-level strip with the target drawn as a thin line, the staff's corrections and one row per subject. Read
  * only; words and counts, never a percent, and "Not enough yet" below the minimum.
  */
 export function TrackRecord({ load }: { load: ChViewLoad<ChTrackRecord> }) {

@@ -15,6 +15,7 @@ export interface ChHelmViews {
 }
 const HelmViews = createContext<ChHelmViews>({});
 const Fixture = createContext(false);
+const InactiveTeam = createContext<{ name: string | null } | null>(null);
 
 /** Marks a subtree as rendered inside the Clubhouse shell, for the signed-in role. */
 export function ClubhouseMarker({
@@ -23,6 +24,7 @@ export function ClubhouseMarker({
   userId = null,
   helmViews,
   fixture = false,
+  inactiveTeam = null,
 }: {
   children: ReactNode;
   role?: 'coach' | 'player' | null;
@@ -31,13 +33,17 @@ export function ClubhouseMarker({
   helmViews?: ChHelmViews;
   /** Drawn from fixtures with no backend (ChShellData.fixture). */
   fixture?: boolean;
+  /** The team a player with no active place is still on, marked inactive (ChShellData.inactiveTeam). */
+  inactiveTeam?: { name: string | null } | null;
 }) {
   return (
     <InClubhouse.Provider value>
       <Role.Provider value={role}>
         <UserId.Provider value={userId}>
           <HelmViews.Provider value={helmViews ?? NO_VIEWS}>
-            <Fixture.Provider value={fixture}>{children}</Fixture.Provider>
+            <Fixture.Provider value={fixture}>
+              <InactiveTeam.Provider value={inactiveTeam}>{children}</InactiveTeam.Provider>
+            </Fixture.Provider>
           </HelmViews.Provider>
         </UserId.Provider>
       </Role.Provider>
@@ -81,4 +87,9 @@ export function useClubhouseUserId(): string | null {
  */
 export function useClubhouseFixture(): boolean {
   return useContext(Fixture);
+}
+
+/** The team a player with no active place is still on, marked inactive; null for everyone else. */
+export function useInactiveTeam(): { name: string | null } | null {
+  return useContext(InactiveTeam);
 }

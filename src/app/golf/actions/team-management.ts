@@ -20,6 +20,8 @@ import { gateUserAction } from '@/lib/auth/action-rate-limit';
 import { isInviteEmail, MAX_INVITE_EMAILS, normalizeInviteEmail } from '@/lib/golf/invite-emails';
 import { canEmailPlayerInvites, sendGolfPlayerInviteEmails } from '@/lib/golf/player-invite-email';
 import { getCoachTeamId } from './golf-action-shared';
+import { isOpenRoundHold, openRoundReason } from '@/lib/golf/open-round-hold';
+import { readTeamRemovalSubject, tellPlayerOffTeam } from '@/lib/golf/team-removal-notice';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import type { ActionResult } from './golf-action-shared';
 
@@ -292,7 +294,7 @@ async function updatePlayerStatusImpl(
   // remain in the param type as a no-op for any stale caller but can no longer
   // be selected from the UI.
   status: 'active' | 'injured' | 'redshirt' | 'inactive'
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   try {
     const supabase = await createClient();
 
@@ -325,7 +327,7 @@ async function updatePlayerStatusImpl(
     // Verify the player is on the coach's resolved team.
     const { data: membership } = await supabase
       .from('golf_team_members')
-      .select('id')
+      .select('id, status')
       .eq('player_id', playerId)
       .eq('team_id', teamId)
       .maybeSingle();
@@ -334,9 +336,14 @@ async function updatePlayerStatusImpl(
       return { success: false, error: 'Player is not on your team' };
     }
 
+    // MSG-C20: marking an active player inactive closes the team for them, so they are told. Who to tell is read before
+    // the change; a second "inactive" on the same player tells no one twice.
+    const leaving = status === 'inactive' && membership.status !== 'inactive' ? await readTeamRemovalSubject(supabase, playerId, teamId) : null;
+
     // Update status on golf_team_members. The status CHECK allows
     // active/inactive/removed; the UI only sends active/inactive.
-    const { error } = await supabase
+    // Leaving is written only over the status read above, so of two coaches at once, one change (and one notice) counts.
+    const change = supabase
       .from('golf_team_members')
       .update({
         // Cast to bypass strict enum typing — the DB CHECK governs the value.
@@ -345,9 +352,20 @@ async function updatePlayerStatusImpl(
       })
       .eq('player_id', playerId)
       .eq('team_id', teamId);
+    const { data: changed, error } = await (
+      !leaving ? change : membership.status === null ? change.is('status', null) : change.eq('status', membership.status)
+    ).select('id');
 
     if (error) {
+      if (isOpenRoundHold(error)) {
+        return { success: false, error: await openRoundReason(supabase, playerId, teamId), code: 'active_round_in_progress' };
+      }
       return { success: false, error: 'Failed to update player status' };
+    }
+    if (leaving && changed?.length) await tellPlayerOffTeam({ ...leaving, teamId });
+    if (!changed?.length) {
+      const { data: now, error: nowError } = await supabase.from('golf_team_members').select('status').eq('player_id', playerId).eq('team_id', teamId).maybeSingle();
+      if (nowError || now?.status !== status) return { success: false, error: 'Failed to update player status' };
     }
 
     revalidatePath('/golf/dashboard/roster');
@@ -370,7 +388,7 @@ const observedUpdatePlayerStatus = withAdminObserved(
 export async function updatePlayerStatus(
   playerId: string,
   status: 'active' | 'injured' | 'redshirt' | 'inactive'
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; code?: string }> {
   return observedUpdatePlayerStatus(playerId, status);
 }
 

@@ -45,10 +45,10 @@ describe('the running score on a phone: the axis clears hole 1 and the label cle
     }
   });
 
-  it('the rows a phone shows stand at least 1.25em apart (every other one gives way)', () => {
+  it('the rows written stand at least 1.25em apart, counted from E', () => {
     drawnAt(34);
     const { ticks } = chart();
-    const shown = ticks.filter((t) => !t.classList.contains('ch-rzsvg__alt')).map((t) => Number(t.getAttribute('y')));
+    const shown = ticks.map((t) => Number(t.getAttribute('y')));
     expect(shown.length).toBeGreaterThanOrEqual(2);
     expect(shown).toContain(Number(ticks.find((t) => t.textContent === 'E')!.getAttribute('y')));
     for (let i = 1; i < shown.length; i++) expect(Math.abs(shown[i]! - shown[i - 1]!)).toBeGreaterThanOrEqual(1.25 * 34);
@@ -60,7 +60,7 @@ describe('the running score on a phone: the axis clears hole 1 and the label cle
     expect(worst).toBeDefined();
     const x = Number(worst!.getAttribute('x'));
     const y = Number(worst!.getAttribute('y'));
-    const w = (worst!.textContent ?? '').length * 34 * 0.55;
+    const w = (worst!.textContent ?? '').length * 34 * 0.6;
     const left = worst!.getAttribute('text-anchor') === 'end' ? x - w : worst!.getAttribute('text-anchor') === 'middle' ? x - w / 2 : x;
     for (const d of dots) {
       const clear = d.x + 9 <= left || d.x - 9 >= left + w || d.y + 9 <= y - 0.72 * 34 || d.y - 9 >= y + 0.22 * 34;
@@ -86,7 +86,7 @@ describe('the running score on a phone: the axis clears hole 1 and the label cle
       { x: 180, y: 140 },
       { x: 220, y: 160 },
     ];
-    const at = worstPlace({ at: 140, dotY: 100, text: 'Hole 2: +1', fs: 34, pts, x0: 75, x1: 690, foot: 300 });
-    expect(at.y).toBeLessThan(100);
+    const at = worstPlace({ at: 140, dotY: 100, text: 'Hole 2: +1', fs: 34, pts, x0: 75, x1: 690, top: 44, par: 44, blocks: [] });
+    expect(at!.y).toBeLessThan(100);
   });
 });

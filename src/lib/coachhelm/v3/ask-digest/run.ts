@@ -22,6 +22,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { getValidTimezone } from '@/lib/calendar/timezone';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import type { DigestBatchClient } from './batch';
 import { selectDigestLines } from './select';
@@ -209,15 +210,20 @@ async function collect(d: DigestRunDeps, s: DigestRunSummary): Promise<boolean> 
 }
 
 async function teamsToRead(d: DigestRunDeps): Promise<{ teams: Array<DigestTeam & { push: boolean }>; error: string | null }> {
-  const { data: teams, error } = await d.sb.from('golf_teams').select('id, name, timezone, is_test').eq('is_test', false).order('id', { ascending: true }).limit(1000);
+  const { data: teams, error } = await d.sb.from('golf_teams').select('id, name, is_test').eq('is_test', false).order('id', { ascending: true }).limit(1000);
   if (error) return { teams: [], error: error.code ?? 'teams' };
   const ids = (teams ?? []).map((t) => t.id);
   if (ids.length === 0) return { teams: [], error: null };
   const settings: Array<{ team_id: string; enabled: boolean; preferences: unknown }> = [];
+  // The zone Settings saves; the job reads every team, so it asks for them together.
+  const zones = new Map<string, string | null>();
   for (const chunk of chunkIds(ids)) {
     const { data, error: setErr } = await d.sb.from('golf_team_coachhelm_settings').select('team_id, enabled, preferences').in('team_id', chunk);
     if (setErr) return { teams: [], error: setErr.code ?? 'settings' };
     settings.push(...(data ?? []));
+    const { data: saved, error: zoneErr } = await d.sb.from('golf_team_settings').select('team_id, timezone').in('team_id', chunk);
+    if (zoneErr) return { teams: [], error: zoneErr.code ?? 'timezones' };
+    for (const row of saved ?? []) zones.set(row.team_id, row.timezone);
   }
   const byTeam = new Map(settings.map((r) => [r.team_id, r]));
   return {
@@ -226,7 +232,7 @@ async function teamsToRead(d: DigestRunDeps): Promise<{ teams: Array<DigestTeam 
       .filter((t) => byTeam.get(t.id)?.enabled !== false)
       .map((t) => {
         const prefs = byTeam.get(t.id)?.preferences as Record<string, unknown> | null | undefined;
-        return { id: t.id, name: t.name, timezone: t.timezone, push: prefs?.ask_digest_push === true };
+        return { id: t.id, name: t.name, timezone: getValidTimezone(zones.get(t.id)), push: prefs?.ask_digest_push === true };
       }),
     error: null,
   };

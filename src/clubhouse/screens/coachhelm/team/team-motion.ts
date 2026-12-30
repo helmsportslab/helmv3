@@ -26,7 +26,11 @@ export function answersInput(now: number = performance.now()): boolean {
   return now - lastInputAt < ANSWER_MS;
 }
 
-/** M-TEAM-08: rows reorder by FLIP on the smooth spring, the bars scaling on the same elements through their CSS transition. */
+/**
+ * M-TEAM-08: rows reorder by FLIP on the smooth spring, the bars scaling on the same elements through their CSS transition. A row's
+ * place is measured in its list (`offsetTop`), never on the screen: the page may have scrolled since the last change, and every row
+ * would then fly in by that much (CH-C39).
+ */
 export function useRowFlip(root: RefObject<HTMLElement | null>, key: string): void {
   const reduced = useChReducedMotion();
   const tops = useRef<Map<string, number>>(new Map());
@@ -35,7 +39,7 @@ export function useRowFlip(root: RefObject<HTMLElement | null>, key: string): vo
     if (!el) return;
     const before = tops.current;
     const now = new Map<string, number>();
-    el.querySelectorAll<HTMLElement>('.br[data-p]').forEach((row) => now.set(row.dataset.p!, row.getBoundingClientRect().top));
+    el.querySelectorAll<HTMLElement>('.br[data-p]').forEach((row) => now.set(row.dataset.p!, row.offsetTop));
     tops.current = now;
     if (reduced || !before.size || !answersInput()) return;
     const c = chSpringCurve('smooth');

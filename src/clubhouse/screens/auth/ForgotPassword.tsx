@@ -10,7 +10,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { AuthKeyLabel } from './AuthKey';
 import { AuthNotice } from './AuthNotice';
-import { RESET_UNEXPECTED_MESSAGE, normalizeResetEmail, resetEmailProblem } from './forgot-state';
+import { RESET_RESEND_SECONDS, RESET_UNEXPECTED_MESSAGE, normalizeResetEmail, resetEmailProblem } from './forgot-state';
 import { useGlide, type Glider } from './use-glide';
 import { Input } from '../../ui/Input';
 
@@ -210,8 +210,79 @@ export function ResetForm({
   );
 }
 
+/** Seconds left before another link can be asked for, and the way to start the wait again. */
+function useResendWait() {
+  const [left, setLeft] = useState(RESET_RESEND_SECONDS);
+  const waiting = left > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    const tick = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(tick);
+  }, [waiting]);
+  return { left, restart: () => setLeft(RESET_RESEND_SECONDS) };
+}
+
+/**
+ * Nothing came (CH-15923): what to look at, then another link once the wait is over. The wait and every word are the same
+ * for any address, because the server never says whether one has an account.
+ */
+function SendAgain({ email, requestReset }: { email: string; requestReset: typeof requestPasswordResetAction }) {
+  const { left, restart } = useResendWait();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ tone: 'info' | 'danger'; message: string; code: string } | null>(null);
+  const send = async () => {
+    if (busy || left > 0) return;
+    setBusy(true);
+    setSaid(null);
+    try {
+      const result = await requestReset(email);
+      haptic(result.success ? 'success' : 'error');
+      setSaid(result.success ? { tone: 'info', message: 'We asked for another link. Use the newest email.', code: 'CH-15923' } : { tone: 'danger', message: result.error ?? RESET_UNEXPECTED_MESSAGE, code: 'CH-15020' });
+      if (result.success) restart();
+    } catch (err) {
+      logError(err instanceof Error ? err : new Error(String(err)), { component: 'ClubhouseResetSent', action: 'requestPasswordResetAction', sport: 'golf' });
+      haptic('error');
+      setSaid({ tone: 'danger', message: RESET_UNEXPECTED_MESSAGE, code: 'CH-15021' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <p className="ch-au-alt" data-ch-code="CH-15923">
+        Nothing after a few minutes? Check spam, then{' '}
+        {left > 0 ? (
+          <span className="ch-au-wait ch-num">send it again in {left}s</span>
+        ) : (
+          <button data-ctl="CTL-P015-105" type="button" className="ch-au-linkbtn" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>
+            {busy ? 'sending…' : 'send it again'}
+          </button>
+        )}
+      </p>
+      {said && (
+        <div className="ch-au-err">
+          <AuthNotice tone={said.tone} code={said.code}>
+            {said.message}
+          </AuthNotice>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Check your email (CH-15921): today's words, with the address that was actually sent to. */
-export function ResetSent({ email, focusOnMount, onBack }: { email: string; focusOnMount: boolean; onBack: () => void }) {
+export function ResetSent({
+  email,
+  focusOnMount,
+  onBack,
+  requestReset = requestPasswordResetAction,
+}: {
+  email: string;
+  focusOnMount: boolean;
+  onBack: () => void;
+  /** The same call the form made; the preview and the tests hand in their own. */
+  requestReset?: typeof requestPasswordResetAction;
+}) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const present = useIsPresent();
   // CH-15820: the heading takes focus, so the change is read out.
@@ -226,7 +297,7 @@ export function ResetSent({ email, focusOnMount, onBack }: { email: string; focu
       <p className="ch-au-sub">
         We sent a reset link to <b>{email}</b>
       </p>
-      <p className="ch-au-body">Open the link in the email to choose a new password. It expires in 1 hour. If it doesn’t arrive, check your spam folder or try a different email.</p>
+      <p className="ch-au-body">Open the link in the email to choose a new password. It expires in 1 hour.</p>
       <div className="ch-au-submit">
         <Link data-ctl="CTL-P015-008"
           href="/golf/login"
@@ -241,6 +312,7 @@ export function ResetSent({ email, focusOnMount, onBack }: { email: string; focu
           Back to sign in
         </Link>
       </div>
+      <SendAgain email={email} requestReset={requestReset} />
     </div>
   );
 }

@@ -103,8 +103,8 @@ model to say "the Tour benchmark" and to name a tour only when a read named it.
 ### A6. How a qualifier is scored
 | Statement | Proof |
 |---|---|
-| Order: total to par, then total strokes, then more rounds played. | `src/lib/coachhelm/v3/qualifying/ranking.ts:28-30`; `src/clubhouse/screens/qualifiers/model.ts:421` |
-| A card with fewer rounds in than the most anyone has ranks below every complete card. | `src/lib/coachhelm/v3/qualifying/ranking.ts:37-63`; `model.ts:228-235` |
+| Order: total to par, then total strokes. Players still level are tied, and the coach's tie rule or the coach decides. | `src/lib/coachhelm/v3/qualifying/ranking.ts:28-30`; `src/clubhouse/screens/qualifiers/model.ts:421` |
+| Once the qualifier is closed, a card with fewer rounds in than the most anyone has ranks below every complete card. | `src/lib/coachhelm/v3/qualifying/ranking.ts:37-63`; `model.ts:228-235` |
 | Players level on to par and strokes share a position. | `ranking.ts:32-35`, `:82-94` |
 | The squad is the squad size; the places on score are the squad less the coach's picks; the rest are the coach's picks. | `model.ts:291-293`; columns `selection_slots_total`, `selection_slots_coach_pick` |
 | A round with no total or no to-par is not counted; a second round entered for the same qualifier round is ignored. | `model.ts:197-209` |

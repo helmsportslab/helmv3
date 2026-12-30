@@ -116,11 +116,11 @@ export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }:
           <div className="ch-shs-desk">
             <div className="ch-shs-desk__sum">
               <h2 className="ch-shs-sech">Overview</h2>
-              <Card title="Scoring average" height={250} feature />
+              <Card title="Scoring average" height={266} feature />
               <h2 className="ch-shs-sech">Team game</h2>
-              <Card title="Strokes gained by leg" height={298} />
+              <Card title="Strokes gained by leg" height={324} />
               <h2 className="ch-shs-sech">Players</h2>
-              <Card title="Who gains and loses" height={262} />
+              <Card title="Who gains and loses" height={279} />
               <BestsSkeleton />
             </div>
           </div>
@@ -175,29 +175,29 @@ export function StatsPlayerBentoSkeleton({ filter = filterFor(), coach = false }
         <div className="ch-shs-desk">
           <div className="ch-shs-desk__sum">
             <h2 className="ch-shs-sech">Overview</h2>
-            <Card title="Scoring average" height={354} feature />
-            <Card title="What changed" height={237} />
-            <Card title="At a glance" height={237} />
+            <Card title="Scoring average" height={378} feature />
+            <Card title="What changed" height={247} />
+            <Card title="At a glance" height={247} />
             <h2 className="ch-shs-sech">{coach ? 'Game' : 'Your game'}</h2>
-            <Card title="Strokes gained" height={323} wide />
+            <Card title="Strokes gained" height={328} wide />
             <div className="ch-shs-duo">
               <div className="ch-shs-duo__col">
-                <Card title="Off the tee" height={262} />
-                <Card title="Approach" height={413} />
+                <Card title="Off the tee" height={285} />
+                <Card title="Approach" height={439} />
               </div>
               <div className="ch-shs-duo__col">
-                <Card title={TERMS.shortGame.long} height={262} />
-                <Card title="Putting" height={413} />
+                <Card title={TERMS.shortGame.long} height={285} />
+                <Card title="Putting" height={439} />
               </div>
             </div>
             <div className="ch-shs-duo">
               <div className="ch-shs-duo__col">
                 <h2 className="ch-shs-sech">Rounds</h2>
-                <Card title="Round by round" height={182} />
+                <Card title="Round by round" height={310} />
               </div>
               <div className="ch-shs-duo__col">
                 <h2 className="ch-shs-sech">Development</h2>
-                <Card title="Goals and focus areas" height={182} />
+                <Card title="Goals and focus areas" height={310} />
                 {/* A coach's Add focus area under the goals, where the loaded page keeps it. */}
                 {coach && <Skeleton width={136} height={30} radius={10} />}
               </div>

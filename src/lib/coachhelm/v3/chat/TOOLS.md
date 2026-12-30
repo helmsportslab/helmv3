@@ -143,7 +143,8 @@ draft_poll, draft_board. Quick chat has no write_artifact, draft_message or draf
 Added 11 Dec 2026 (actions), after every tool above so no definition moves: the tasks update_qualifier,
 confirm_qualifier_selection, publish_lineup, close_poll, unpublish_practice_plan and update_recruit_stage (all deferred:
 found with tool search), and the reads get_messages (threads, a thread's recent messages and polls, announcement
-acknowledgements) and get_recruits (coach only), both loaded. create_trip takes `event_id` and `announce`. Details and
+acknowledgements) and get_recruits (coach only; since 22 Dec 2026 each prospect goes to the model as a label, "Prospect 1",
+and the name is put back in the app: `prospect-names.ts`), both loaded. create_trip takes `event_id` and `announce`. Details and
 sizes: `engine/CONTRACT_NOTES.md`, "2026-12-11 (ACTIONS)"; what each wraps: `tasks/INVENTORY.md`.
 
 Added 21 Dec 2026 (tournaments), after the tasks above: create_tournament, update_tournament and cancel_tournament (all

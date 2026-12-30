@@ -183,7 +183,7 @@ function bandFor(confidence: number | undefined): 'low' | 'medium' | 'high' {
 
 /**
  * Format the secondary-line text per master plan Part X:
- *   "Closing this gap → 75.2 → 74.5 (≈4 wks)"
+ *   "Closing this gap → 75.2 → 74.5"
  *
  * Returns empty string when the projection is suppressed — caller can
  * use that as a truthiness check for "should we render this row?"
@@ -196,8 +196,6 @@ export function formatCounterfactualLine(p: CounterfactualProjection): string {
   if (p.current_baseline_score === null || p.projected_score_if_closed === null) return '';
   const baseline = p.current_baseline_score.toFixed(1);
   const projected = p.projected_score_if_closed.toFixed(1);
-  const weeks = Math.max(1, Math.round(p.weeks_to_typical_close));
-  const wk = `≈${weeks} wk${weeks === 1 ? '' : 's'}`;
 
   // DC-CONF-1: a low-confidence (thin-sample) projection softens the verb and
   // widens the range rather than promising a precise score drop.
@@ -205,7 +203,7 @@ export function formatCounterfactualLine(p: CounterfactualProjection): string {
     const saved = p.strokes_saved_per_round;
     const lo = (saved * 0.5).toFixed(1);
     const hi = saved.toFixed(1);
-    return `On limited data, focused work here could trim roughly ${lo}-${hi} strokes/round (${wk})`;
+    return `On limited data, focused work here could trim roughly ${lo}-${hi} strokes/round`;
   }
-  return `Closing this gap → ${baseline} → ${projected} (${wk})`;
+  return `Closing this gap → ${baseline} → ${projected}`;
 }

@@ -20,6 +20,9 @@ import { createClient } from '@/lib/supabase/server';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { getCoachTeams, getCoachTeamSwitchContext } from '@/lib/golf/resolve-team';
 import type { CoachTeamOption } from '@/lib/golf/resolve-team';
+import { resolveCoachTeamIdWithCookie } from '@/lib/golf/resolve-team-server';
+import { countUnreadMessages, readViewerParticipants } from '@/lib/golf/unread-message-count';
+import { logServerError } from '@/lib/server-error-logger';
 // 'use server' modules may only export async functions — the cookie constants
 // live in a plain sibling module.
 import { ACTIVE_TEAM_COOKIE, ACTIVE_TEAM_COOKIE_MAX_AGE } from './team-switcher.constants';
@@ -115,6 +118,67 @@ const observedListCoachTeams = withAdminObserved(
 
 export async function listCoachTeams(): Promise<CoachTeamOption[]> {
   return observedListCoachTeams();
+}
+
+/**
+ * The signed-in coach's unread messages on each team they can switch to, by team id (messages-20). The Messages badge
+ * counts the team on screen only, so without this a coach of two teams never learns the other one has a message.
+ *
+ * The badge's own counter runs once per team, so mutes, deletes and "sent by me" count here as they do there. The team
+ * on screen is left out: Messages already carries its number. `null` is UNKNOWN (a read failed), never "none". Teams
+ * and viewer come from the session, never from the caller, and only counts go back. Read when the switcher opens.
+ */
+async function getOtherTeamsUnreadImpl(): Promise<Record<string, number | null>> {
+  const session = await getGolfSessionProfile();
+  if (!session?.coach) return {};
+
+  const { coach, userId } = session;
+  const supabase = await createClient();
+
+  // The switcher's own gate: nobody without a switcher has anything to read here.
+  const ctx = await getCoachTeamSwitchContext(supabase, coach.id, coach.organization_id);
+  if (!ctx.canSwitch) return {};
+
+  const activeTeam = await resolveCoachTeamIdWithCookie(supabase, coach.organization_id, coach.id);
+  const others = ctx.teams.map((t) => t.id).filter((id) => id !== activeTeam);
+  if (others.length === 0) return {};
+  const unknown = Object.fromEntries(others.map((id) => [id, null]));
+
+  const { data: participants, error: participantsError } = await readViewerParticipants(supabase, userId);
+  if (participantsError || !participants) {
+    await logServerError('[getOtherTeamsUnread] participants read failed', { action: 'teamSwitcher.getOtherTeamsUnread' });
+    return unknown;
+  }
+  if (participants.length === 0) return Object.fromEntries(others.map((id) => [id, 0]));
+
+  const { data: conversations, error: conversationsError } = await supabase
+    .from('golf_conversations')
+    .select('id, team_id')
+    .in('team_id', others)
+    .in('id', [...new Set(participants.map((p) => p.conversation_id))]);
+  if (conversationsError || !conversations) {
+    await logServerError('[getOtherTeamsUnread] conversations read failed', { action: 'teamSwitcher.getOtherTeamsUnread' });
+    return unknown;
+  }
+
+  const teamOf = new Map(conversations.map((c) => [c.id, c.team_id]));
+  const counts = await Promise.all(
+    others.map(async (teamId) => {
+      const mine = participants.filter((p) => teamOf.get(p.conversation_id) === teamId);
+      return [teamId, await countUnreadMessages(supabase, userId, mine)] as const;
+    }),
+  );
+  return Object.fromEntries(counts);
+}
+
+const observedGetOtherTeamsUnread = withAdminObserved(
+  'getOtherTeamsUnread',
+  { sport: 'golf', feature: 'team_info' },
+  getOtherTeamsUnreadImpl,
+);
+
+export async function getOtherTeamsUnread(): Promise<Record<string, number | null>> {
+  return observedGetOtherTeamsUnread();
 }
 
 /**

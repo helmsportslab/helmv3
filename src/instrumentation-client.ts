@@ -12,7 +12,9 @@ import { enforceMetricAttributeAllowlist } from '@/lib/observability/metrics';
 import { enforceLogAttributeAllowlist } from '@/lib/observability/structured-log';
 import { createRepeatErrorSampler } from '@/lib/observability/repeat-error-sampler';
 import { uiSurfaceForPath } from '@/lib/observability/ui-surface';
+import { recordOncePageIsUp } from '@/lib/observability/record-once-page-is-up';
 import { isNativeAppBrowser } from '@/lib/observability/native-app-ua';
+import { followTheChoice, sendOnlyWithAYes, type Recorder } from '@/lib/observability/sentry-usage-gate';
 
 /**
  * MAC-12 (production audit 2026-11-15): the same error sent on every render or retry rate limited the Sentry tunnel
@@ -90,8 +92,18 @@ const clientOptions = buildClientSentryOptions(
   { nativeApp: nativeAppShell },
 );
 
+// "Share how I use the app" is off until a yes. The recorder starts by keeping only the last minute, for a crash, and
+// timings are held back as they leave (lib/observability/sentry-usage-gate.ts).
+// Asked for by name: Sentry's own replay getter would put the recorder's code in every page's first files (ALL-C11).
+const recordings = followTheChoice(
+  () => Sentry.getClient?.()?.getIntegrationByName?.('Replay') as Recorder | undefined,
+  clientOptions.replaysSessionSampleRate,
+);
+
 Sentry.init({
   ...clientOptions,
+  replaysSessionSampleRate: 0,
+  transport: (options: Parameters<typeof Sentry.makeFetchTransport>[0]) => sendOnlyWithAYes(Sentry.makeFetchTransport(options), recordings.held),
 
   // Second, independent line of defence beyond metrics.ts's/
   // structured-log.ts's own sanitization at the call site — see
@@ -104,21 +116,7 @@ Sentry.init({
     // Drops an event identical to the one just before it. It is one of the SDK's defaults; it is named here so the
     // repeat sampling in beforeSend is never the only guard if the defaults are ever turned off (MAC-12).
     Sentry.dedupeIntegration(),
-    // Skip replay in dev — it records DOM mutations and adds overhead.
-    // Privacy: mask every text node and every input value (never capture
-    // request/response bodies or auth headers — `networkDetailAllowUrls` is
-    // deliberately left unset, so Replay's network tab stays empty rather
-    // than risking a captured header). `blockAllMedia: false` is a kept,
-    // deliberate choice; `mask` additionally covers roster/recruiting
-    // containers by a stable `data-sentry-mask` attribute as defense in
-    // depth if `maskAllText` is ever narrowed later.
-    // Not in the iOS app at all (App Store 5.1.2): no recorder is loaded there, whatever the sample rates say.
-    ...(!isDev && !nativeAppShell ? [Sentry.replayIntegration({
-      maskAllText: true,
-      maskAllInputs: true,
-      blockAllMedia: false,
-      mask: ['[data-sentry-mask]'],
-    })] : []),
+    // The session recorder is not in this list: it is fetched after the page is up (recordOncePageIsUp, below).
     Sentry.browserTracingIntegration(),
     // Browser UI (JS Self-Profiling) — sampled at
     // clientOptions.profileSessionSampleRate / profileLifecycle: 'trace'
@@ -164,7 +162,7 @@ Sentry.init({
     // withSentryConfig itself is skipped in dev (next.config.mjs `isDev`
     // branch), so in dev no frame ever carries the marker and every frame
     // would read as third-party — this integration is gated the same way
-    // replay is gated above, for the same reason.
+    // the recorder is gated below, for the same reason.
     ...(!isDev ? [Sentry.thirdPartyErrorFilterIntegration({
       filterKeys: ['helm-web'],
       behaviour: 'drop-error-if-exclusively-contains-third-party-frames',
@@ -356,6 +354,10 @@ function copyToBridge(event: Sentry.ErrorEvent, hint: Sentry.EventHint | undefin
 if (typeof window !== 'undefined') {
   setupGlobalErrorHandlers();
 }
+
+// The session recorder: on the website only, after the page is up, so no page waits for its code. Skipped in development
+// (it records every DOM change) and never fetched in the iOS app (App Store 5.1.2), whatever the sample rates say.
+if (typeof window !== 'undefined' && !isDev && !nativeAppShell) recordOncePageIsUp();
 
 // Required by @sentry/nextjs v8+ for App Router navigation tracing.
 // Without this export, client-side route transitions aren't traced.

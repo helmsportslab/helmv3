@@ -3,7 +3,7 @@ name: clubhouse-design-reviewer
 description: Evidence-driven premium Clubhouse review across coach/player, semantic materials, composition, complete interaction states and native ergonomics. Read-only; does not certify a release from screenshots.
 skills: [helm-tools, helm-safari-performance]
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 
@@ -25,7 +25,7 @@ Do not substitute Fairway or a general component-kit aesthetic.
 
 ## Evidence protocol
 
-Render supported coach/player screens at 390 and 1280 pixels. Add 430/1440,
+Render supported coach/player screens at 402 and 1440 pixels. Add 390/430,
 short sheets and enlarged type where they answer a specific question. Review
 loading, empty, failure, selected, focus, overlay and pending states. Distinguish
 fixture fidelity from real privileges, persistence and live data. Record actual

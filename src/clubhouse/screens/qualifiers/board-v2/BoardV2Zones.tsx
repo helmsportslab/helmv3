@@ -14,7 +14,7 @@ import type { LiveLane } from '../../../live/model';
 import type { ChQDetailCore } from '../../../data/qualifiers';
 import { CrossWash, RankChip } from '../RankChip';
 import { lineCrossing } from '../rank-slide';
-import { plural, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
+import { plural, SAVED_LABEL, type ChQBoard, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
 import { qualifierPeek } from '../parts';
 import { cutLine, foldRounds, foldStats, gapToLine, oneDecimal, onCourseNow, roundDots, zonesOf, type ChSegment, type ChZone } from './derive';
 import '../../../styles/qualifier-board-v2.css';
@@ -32,7 +32,7 @@ function Segments({ parts }: { parts: ChSegment[] }) {
 export function cutBetween(board: Pick<ChQBoard, 'rows' | 'topScore' | 'squad'>, status: ChQStatus, selectionState: ChQSelectionState, above: ChZone, below: ChZone | undefined): ChSegment[] | null {
   // Players level at the cut are their own zone, so its head says it and no line splits them from the rest.
   if (!below || above.id === 'tie' || below.id === 'tie') return null;
-  if (above.id === 'inside' || above.id === 'score' || above.id === 'made') return below.id === 'yet' ? null : cutLine(board, status, selectionState, 'score');
+  if (above.id === 'inside' || above.id === 'score') return below.id === 'yet' ? null : cutLine(board, status, selectionState, 'score');
   if (above.id === 'bubble' && below.id === 'outside') return cutLine(board, status, selectionState, 'travel');
   return null;
 }
@@ -190,13 +190,13 @@ export function BoardV2Zones({
     const by = moved.get(r.playerId) ?? 0;
     const crossing = by && coach && index >= 0 ? lineCrossing({ index, by, topScore: board.topScore, squad: board.squad, state: r.state, confirmed }) : null;
     const dots = roundDots(r, data.numRounds, lane?.qualifierRound ?? null);
-    const gap = gapToLine(r, board, status);
+    const gap = confirmed ? null : gapToLine(r, board, status);
     const lead = r.position === 1 && r.played > 0;
     const under = r.toPar != null && r.toPar < 0;
     const pace = `${r.played} of ${plural(data.numRounds, 'round')}`;
     const isNew = !!fresh?.has(r.playerId);
     const posted = fresh?.get(r.playerId);
-    const sub = lane ? (offline ? `On course at ${formatClock(lane.heardAt)}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.classYear].filter(Boolean).join(' · ');
+    const sub = lane ? (offline ? `On course at ${formatClock(lane.heardAt)}` : `R${lane.qualifierRound ?? '?'} ${formatToPar(lane.toPar)} thru ${lane.thru}`) : isNew && posted != null ? `Posted ${posted}` : [pace, r.saved ? SAVED_LABEL : r.classYear].filter(Boolean).join(' · ');
     const sep = <span className="ch-sr-only">, </span>;
     const isOpen = open.has(r.playerId);
     // The chip's loud moment is RankChip's; after it the move stays as a quiet chip for the visit.

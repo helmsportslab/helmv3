@@ -18,7 +18,7 @@ vi.mock('@/hooks/golf/use-appearance-preferences', () => ({ useAppearancePrefere
 vi.mock('@/contexts/notification-badge-context', () => ({ useNotificationBadges: () => ({ notificationsUnread: 0, calendarNotifications: 0, messages: 0, announcements: 0, tasks: 0, travel: 0, refetch: vi.fn() }) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }));
 
-import { CH_DUR, CH_EASE_OUT, CH_SPRINGS, chSpring, chSpringAt, chSpringCurve } from '../lib/motion';
+import { CH_DUR, CH_EASE_OUT, CH_MOTION, CH_SPRINGS, chSpring, chSpringAt, chSpringCurve } from '../lib/motion';
 import { chThrownExit, rubberBand, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
 import { poppedByUA } from '../lib/ua-pop';
 import { PhoneNav } from './phone-nav-harness';
@@ -46,26 +46,25 @@ afterEach(() => {
 });
 
 describe('D-64 springs (extension, 2026-10-08)', () => {
-  it('keep the D-64 base duration (the drop\'s reveal spring: D-64\'s reveal) with no bounce, handed to framer as stiffness and damping so velocity carries', () => {
+  it('are the sheet or quick spring with no bounce, handed to framer as stiffness and damping so velocity carries', () => {
     // Bounce 0 on every spring (production audit 2026-11-15, S3.1, MOT-08; MOTION-AND-VISUAL 3.1 rule 4). The gesture spring
     // is Apple's 0.5 s.
     for (const [kind, { visualDuration, bounce }] of Object.entries(CH_SPRINGS)) {
       expect(bounce, kind).toBe(0);
       if (kind === 'gesture') continue;
-      expect(visualDuration).toBe(kind === 'reveal' ? CH_DUR.reveal : CH_DUR.base);
+      expect(visualDuration).toBeCloseTo((kind === 'settle' || kind === 'pop' ? CH_MOTION.quick.spring : CH_MOTION.sheet.spring) / 1.2);
     }
     // MOTION-AND-VISUAL 3.12 deletes the pop, launch and lift springs, and 3.5 makes a sent message an insert (the base beat on
     // the iOS curve), so send goes with them. pop stays only while ui/Toast.tsx (the overlays thread's) still names it.
     expect(Object.keys(CH_SPRINGS).sort()).toEqual(['gesture', 'pop', 'reveal', 'settle', 'smooth']);
     // framer's own reading of visualDuration and bounce (motion-dom spring.mjs).
-    const root = (2 * Math.PI) / (CH_DUR.base * 1.2);
+    const root = (2 * Math.PI) / CH_MOTION.sheet.spring;
     expect(chSpring('smooth')).toEqual({ type: 'spring', stiffness: root * root, damping: 2 * root, mass: 1 });
-    expect(chSpring('settle')).toEqual(chSpring('smooth'));
-    expect(chSpring('pop')).toEqual(chSpring('smooth'));
+    expect(chSpring('pop')).toEqual(chSpring('settle'));
     expect(chSpring('smooth', false, 900)).toMatchObject({ velocity: 900 });
     expect(chSpring('settle', true)).toEqual({ duration: 0 });
-    // The one gesture-release spring (S3.1): Apple's 0.5 s, bounce 0.
-    expect(chSpring('gesture')).toMatchObject({ stiffness: expect.closeTo(157.9, 1), damping: expect.closeTo(25.13, 2), mass: 1 });
+    // The one gesture-release spring: the sheet spring, bounce 0.
+    expect(chSpring('gesture')).toMatchObject({ stiffness: expect.closeTo(246.74, 1), damping: expect.closeTo(31.42, 1), mass: 1 });
   });
 
   it('no script spring passes its mark from rest (S3.1; 3.5 retired the send and launch overshoot with the send flight)', () => {
@@ -97,8 +96,8 @@ describe('D-64 springs (extension, 2026-10-08)', () => {
     const curve = chSpringCurve('smooth');
     expect([curve.ease(0), curve.ease(1)]).toEqual([0, 1]);
     // The visual duration is D-64's base; the tail runs on until within 0.1% of the mark.
-    expect(chSpringAt('smooth', CH_DUR.base)).toBeGreaterThan(0.96);
-    expect(curve.ms).toBeGreaterThan(CH_DUR.base * 1000);
+    expect(chSpringAt('smooth', CH_MOTION.sheet.spring)).toBeGreaterThan(0.96);
+    expect(curve.ms).toBeGreaterThan(CH_MOTION.sheet.spring * 1000);
   });
 
   it('thrown at its mark faster than it can stop there, a curve passes it once; held, never by more than its rest', () => {
@@ -107,7 +106,7 @@ describe('D-64 springs (extension, 2026-10-08)', () => {
     expect(peak(chSpringCurve('smooth', { velocity: 50, hold: true })) - 1).toBeLessThanOrEqual(0.001);
     expect(peak(chSpringCurve('smooth', { velocity: 50, rest: 0.02, hold: true })) - 1).toBeLessThanOrEqual(0.02);
     // Where the pass would stay within its rest, holding changes nothing: the speed carries in full.
-    for (const velocity of [12, 22]) {
+    for (const velocity of [10, 15]) {
       expect(chSpringCurve('smooth', { velocity, hold: true }).linear).toBe(chSpringCurve('smooth', { velocity }).linear);
     }
   });
@@ -145,7 +144,7 @@ describe('OVL-02 a sheet rides the keyboard', () => {
     for (const panel of ['.ch-modal__panel', '.ch-fsheet']) {
       const esc = panel.replace(/[.]/g, '\\.');
       expect(css).toMatch(new RegExp(`body\\.keyboard-open ${esc} \\{[^}]*translate: 0 calc\\(-1 \\* var\\(--keyboard-height, 0px\\)\\);`));
-      expect(css).toMatch(new RegExp(`\\n *${esc} \\{[^}]*translate var\\(--ch-dur-reveal\\) var\\(--ch-ease-ios\\)`));
+      expect(css).toMatch(new RegExp(`\\n *${esc} \\{[^}]*translate var\\(--ch-dur-keyboard-ios\\) var\\(--ch-ease-keyboard\\)`));
     }
     // The dialogs themselves keep their translate for the finger (lib/sheet-drag.ts): no keyboard margin on them.
     expect(css).not.toMatch(/body\.keyboard-open \.ch-modal \{[^}]*margin-bottom/);
@@ -233,7 +232,7 @@ describe('CH-1611 sheet physics', () => {
       window.dispatchEvent(pointer('pointerup', 230, 70));
     });
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(haptics.haptic).toHaveBeenCalledWith('settle');
+    expect(haptics.haptic).toHaveBeenCalledWith('press');
     const click = new MouseEvent('click', { bubbles: true, cancelable: true });
     row.dispatchEvent(click);
     expect(click.defaultPrevented).toBe(true);

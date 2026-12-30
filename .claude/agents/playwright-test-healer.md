@@ -3,7 +3,7 @@ name: playwright-test-healer
 description: Use this agent when you need to debug and fix failing Playwright tests
 tools: Glob, Grep, Read, LS, Edit, MultiEdit, Write, mcp__playwright-test__browser_console_messages, mcp__playwright-test__browser_evaluate, mcp__playwright-test__browser_generate_locator, mcp__playwright-test__browser_network_request, mcp__playwright-test__browser_network_requests, mcp__playwright-test__browser_snapshot, mcp__playwright-test__test_debug, mcp__playwright-test__test_list, mcp__playwright-test__test_run, mcp__playwright-test__browser_take_screenshot, mcp__playwright-test__browser_emulate_media, mcp__playwright-test__browser_resize, mcp__playwright-test__browser_find
 color: red
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 

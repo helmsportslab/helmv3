@@ -11,13 +11,13 @@ describe('measuredStrokesImpact', () => {
     metric_id: 'putts_made_3_5ft_pct',
     direction: 'higher_better' as const,
     player_value: 80,
-    pga_value: 90.5,
+    pga_value: 88.03,
     player_30d_scoring_avg: null,
   };
 
   it('keeps a sub-0.3 measured impact the display counterfactual suppresses', () => {
-    // 10.5 pp × 2 putts/round = 0.21 strokes: below the display floor, still measured.
-    expect(measuredStrokesImpact({ ...base, player_attempts_per_round: 2 })).toBeCloseTo(0.21, 6);
+    // 8.03 pp × 2 putts/round = 0.16 strokes: below the display floor, still measured.
+    expect(measuredStrokesImpact({ ...base, player_attempts_per_round: 2 })).toBeCloseTo(0.1606, 6);
   });
 
   it('never falls back to the per-pp tuning constant when no attempt rate is known', () => {
@@ -29,8 +29,8 @@ describe('measuredStrokesImpact', () => {
   });
 
   it("gaps to the team's Tour: LPGA for a women's team (Q-88, never a college cohort)", () => {
-    // PGA 3-5 ft 90.5 → 10.5 pp × 3 = 0.315; LPGA 86.0 → 6 pp × 3 = 0.18.
-    expect(measuredStrokesImpact({ ...base, cohort_gender: 'mens', player_attempts_per_round: 3 })).toBeCloseTo(0.315, 6);
+    // PGA 3-5 ft 88.03 → 8.03 pp × 3 = 0.2409; LPGA 86.0 → 6 pp × 3 = 0.18.
+    expect(measuredStrokesImpact({ ...base, cohort_gender: 'mens', player_attempts_per_round: 3 })).toBeCloseTo(0.2409, 6);
     expect(measuredStrokesImpact({ ...base, cohort_gender: 'womens', player_attempts_per_round: 3 })).toBeCloseTo(0.18, 6);
   });
 });

@@ -53,11 +53,11 @@ describe('the palette opens within 100ms, panel only', () => {
     expect(moving).toEqual([]);
   });
 
-  it('the palette (the glass search) asks for its own beat and names its panel for the motion gate, and draws no motion of its own', () => {
+  it('the palette (the glass search) asks for its own beat at a desk and the shared sheet’s rise on a phone, names its panel for the motion gate, and draws no motion of its own', () => {
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/shell/command/GlassSearch.tsx'), 'utf8');
-    expect(src).toMatch(/pop="palette"/);
+    expect(src).toMatch(/pop=\{sheet \? undefined : 'palette'\}/);
     expect(src).toMatch(/panelClassName="ch-cmd-panel /);
-    expect(src).toMatch(/className="ch-cmd-dialog /);
+    expect(src).toMatch(/className=\{sheet \? 'ch-cmd-dialog ch-gl-sheet' : 'ch-cmd-dialog ch-gl-dialog'\}/);
     expect(src).not.toMatch(/from 'motion\/react'/);
   });
 });

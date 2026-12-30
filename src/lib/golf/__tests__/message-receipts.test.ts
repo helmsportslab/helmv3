@@ -23,6 +23,15 @@ describe('seenBy (P-1 4.1)', () => {
   it('a member missing from the marks is not counted', () => {
     expect(seenBy(SENT, 'coach', marks({ ava: SENT })).total).toBe(1);
   });
+
+  it('a member whose reading starts after the message is in neither number; a start at or before it counts', () => {
+    const all = marks({ ava: SENT, eli: '2026-10-25T00:00:00Z', dana: null, noor: null });
+    const starts = new Map([['eli', '2026-10-24T18:14:01.000Z'], ['dana', SENT], ['noor', '2026-10-25T00:00:00Z']]);
+    const s = seenBy(SENT, 'coach', all, starts);
+    expect(s).toEqual({ seen: ['ava'], notYet: ['dana'], total: 2 });
+    expect(seenByLabel(seenBy('2026-10-25T00:00:00Z', 'coach', all, starts))).toBe('Seen by 1 of 4');
+    expect(seenByLabel(seenBy(SENT, 'coach', marks({ eli: SENT }), starts))).toBeNull();
+  });
 });
 
 describe('labels', () => {

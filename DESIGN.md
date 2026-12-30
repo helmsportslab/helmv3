@@ -32,8 +32,8 @@ from the runtime tokens, is `design/refresh/DESIGN_LANGUAGE.md`.
 Runtime tokens remain canonical (Model B). Clubhouse's scoped palette,
 semantic ink, status colors and phone overrides live in
 `src/clubhouse/styles/tokens.css`. Green identifies the frame and safe primary
-actions; ivory paper cards sit on the ivory light over a deeper linen page,
-and nothing is white. Scoring colors retain their
+actions; cream cards sit on one flat light ivory page (DESIGN_LANGUAGE.md law 2),
+and nothing is pure white. Scoring colors retain their
 domain meanings. Other Helm surfaces retain `src/styles/design-tokens.css` and
 their existing shared components. This index does not merge those systems.
 

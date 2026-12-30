@@ -23,7 +23,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerEvent } from '@/lib/server-error-logger';
-import { approachFoundGreen, bucketApproachDistance } from '@/lib/coachhelm/v3/engine/shot-source';
+import { bucketApproachDistance } from '@/lib/coachhelm/v3/engine/shot-source';
+import { readApproach } from '@/lib/golf/leak-map-buckets';
 import type { PoolApproach, PoolHole, PoolPlayer, PoolPutt, PoolRound } from './pool';
 
 /** How long one team's rows serve later generators (one engine pass). */
@@ -60,9 +61,13 @@ interface ShotRow {
   distance_to_hole_before: number | null;
   distance_unit_before: string | null;
   distance_to_hole_after: number | null;
+  distance_unit_after: string | null;
+  lie_before: string | null;
   result: string | null;
   lie_after: string | null;
   putt_made: boolean | null;
+  /** The hole's par, embedded: an object, or a one-row array. */
+  golf_holes?: { par: number | null } | Array<{ par: number | null }> | null;
 }
 
 class PoolLoadError extends Error {
@@ -195,7 +200,7 @@ async function loadTeamRows(supabase: SupabaseClient, teamId: string, now: numbe
           supabase
             .from('golf_shots')
             .select(
-              'round_id, shot_type, distance_to_hole_before, distance_unit_before, distance_to_hole_after, result, lie_after, putt_made',
+              'round_id, shot_type, distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, lie_before, result, lie_after, putt_made, golf_holes ( par )',
             )
             .in('round_id', chunk)
             .in('shot_type', ['putting', 'approach'])
@@ -212,9 +217,9 @@ async function loadTeamRows(supabase: SupabaseClient, teamId: string, now: numbe
  * Pure: group the rows into the pool's input, classifying each shot with the
  * same rules the player's read uses: a putt as `update_player_putt_make_pct`
  * reads it (raw `distance_to_hole_before`, made on `result = 'hole'` or
- * `putt_made`), an approach banded by `bucketApproachDistance` and judged by
- * `approachFoundGreen` (only shots with both distances, like
- * `loadApproachShots`).
+ * `putt_made`), an approach banded by `bucketApproachDistance` and measured by
+ * `readApproach` (only shots with both distances, like `loadApproachShots`;
+ * par-3 tee shots, lay-ups and impossible entries out, like the read).
  */
 export function assembleTeamPlayers(
   playerIds: readonly string[],
@@ -240,9 +245,20 @@ export function assembleTeamPlayers(
     } else if (type === 'approach') {
       if (typeof s.distance_to_hole_before !== 'number' || typeof s.distance_to_hole_after !== 'number') continue;
       const band = bucketApproachDistance(s.distance_to_hole_before, s.distance_unit_before);
-      if (!band) continue;
+      if (!band || (s.lie_before ?? '').toLowerCase() === 'tee') continue;
+      const hole = Array.isArray(s.golf_holes) ? s.golf_holes[0] : s.golf_holes;
+      const reading = readApproach({
+        distance_to_hole_before: s.distance_to_hole_before,
+        distance_unit_before: s.distance_unit_before,
+        distance_to_hole_after: s.distance_to_hole_after,
+        distance_unit_after: s.distance_unit_after,
+        result: s.result,
+        lie_after: s.lie_after,
+        par: hole?.par ?? null,
+      });
+      if (reading.kind !== 'counts') continue;
       const list = approachesBy.get(s.round_id) ?? [];
-      list.push({ band, green_hit: approachFoundGreen(s) });
+      list.push({ band, leave_feet: reading.leftFeet });
       approachesBy.set(s.round_id, list);
     }
   }

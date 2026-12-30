@@ -276,7 +276,7 @@ svg .ch-num {
 .ch-sheet {
   background: var(--ch-sheet-bg);
   box-shadow: var(--ch-sheet-shadow);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
 }
 /* System contrast modes suppress shadows; retain a visible surface boundary there. */
 @media (forced-colors: active) {
@@ -295,6 +295,37 @@ svg .ch-num {
 .ch-hd-rail,
 .ch-hd-dos,
 .ch-hv-next,
+[data-ch-ms-v2] .ch-ms-rail .ch-ms-sec,
+[data-ch-ms-v2] .ch-msv-card,
+.ch-prb-rain-row,
+.ch-qf--form .ch-qf-fs,
+.ch-qf--form[data-canopy] .ch-qf-fs,
+.ch-qf--list .ch-qf-grid.is-ledger .ch-qf-card,
+.ch-qf--list .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card,
+.ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card,
+.ch-qf--list[data-canopy] .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card,
+.ch-qf--list[data-canopy] .ch-qf-hero,
+.ch-qf--list[data-canopy] .ch-qf-sec.is-done .ch-qf-grid.is-ledger .ch-qf-card,
+.ch-qf--list[data-canopy] .ch-qf-sec.is-done .ch-qf-grid.is-ledger .ch-qf-card + .ch-qf-card,
+.ch-qf[data-canopy] .ch-qf-board,
+.ch-qf[data-canopy] .ch-qf-facts,
+.ch-qf[data-canopy] .ch-qf-panel,
+.ch-qf[data-canopy] .ch-qf-side,
+.ch-rsu-qual,
+.ch-rsu.ch-rsu-cols .ch-rsu-card,
+.ch-rsu.ch-rsu-qual,
+.ch-rd.ch-trd.is-phone .ch-trb-ev,
+.ch-rd.ch-trd.is-phone .ch-trb-prac,
+.ch-rd.is-phone .ch-rd-season,
+.ch-rv[data-canopy] .ch-rv-hero[data-canopy-head],
+.ch-trd:not(.is-phone) .ch-trb-figs dl.ch-fgr,
+.ch-h-tile, .ch-sl-tile, .ch-shs-card, .ch-surface, .ch-rs-ldr, .ch-rsx-req, .ch-rs-list, .ch-rs-tcard,
+.ch-rcard, .ch-notice[data-ch-bare], .ch-h-head--card, .ch-h-up, .ch-rv-hero, .ch-rzstage, .ch-zn, .ch-msv-card,
+.ch-ms-sec, .ch-setm-id, .ch-setm-group, .ch-set-rail, .ch-qf-fs, .ch-qv2-card, .ch-qv2-race, .ch-qv2-ins-card,
+.ch-lv-card, .ch-lv-panel, .ch-rec-cal, .ch-rec-pipe, .ch-recm-list, .ch-rec-body, .ch-rt-card, .ch-rt-panel,
+.ch-rsu-card, .ch-trb-board, .ch-trb-ev, .ch-trb-prac, .ch-trb-feat, .ch-fgr, .ch-prc-card, .ch-prc-list, .ch-prc-sec,
+.ch-prc-tile, .ch-prc-dpane, .ch-prb-card, .ch-htb .card, .ch-htb .feat, .ch-hf .card, .ch-hf .feat, .ch-cal-surface,
+.ch-hd-grp, .ch-cl-term, .ch-hn-card, .ch-hn-focal, .ch-sl-pass,
 .ch-ox-stage,
 .ch-ox-mc {
     outline: 1px solid CanvasText;
@@ -323,6 +354,21 @@ html[data-ch-vt-hold] [data-ui='clubhouse'] main[aria-busy='true'][aria-label^='
   animation: none;
 }
 
+/* A heading that was given focus for VoiceOver (RouteFrame) is not a control: no ring. */
+[data-ui='clubhouse'] [data-ch-focus-heading]:focus {
+  outline: none;
+}
+
+/* Animations off: the busy ring stands still and the desktop message hover bar appears without moving (RD-011). */
+[data-motion='off'] .ch-spinner,
+[data-motion='off'] .ch-ptr__spin {
+  animation: none !important;
+}
+[data-motion='off'] .ch-msv-hoverbar {
+  transition: none !important;
+  transform: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-ui='clubhouse'] main[aria-busy='true'] {
     animation: none !important;
@@ -340,6 +386,10 @@ html[data-ch-vt-hold] [data-ui='clubhouse'] main[aria-busy='true'][aria-label^='
     /* A looping animation at 1ms would strobe: run it once and stop. The working indicator too: under Reduce Motion it
        stands still (MOTION-AND-VISUAL 3.9, 3.11), and the words beside it say what is working. */
     animation-iteration-count: 1 !important;
+  }
+  /* The page behind the section menu dims in a fade, not a cut: a dim is not motion (RD-011). */
+  .ch-root .ch-frame-route[data-smenu] {
+    transition-property: filter !important;
   }
   /* The large title's fade runs on the page's scroll, not on time (S4.3, S4.9: the person's own scroll drives it, so it
      stays under Reduce Motion); a 1ms duration would cut it to a jump. */

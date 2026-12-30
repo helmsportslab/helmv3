@@ -16,17 +16,17 @@ describe('Calendar · layoutLanes', () => {
 
 /** The phone day row says what a flagged event overlaps, in words. */
 describe('Calendar · overlapLines', () => {
-  const ev = (id: string, title: string) => ({ id, title }) as ChCalEvent;
+  const ev = (id: string, title: string, type: ChCalEvent['type'] = 'practice') => ({ id, title, type }) as ChCalEvent;
   const over = (eventId: string, withId: string, who = 'p1'): ChCalOverlap => ({ id: `${eventId}:${withId}:${who}`, eventId, withId, who, from: 16, to: 17 });
-  const events = [ev('one', '1:1 with Jonah'), ev('short', 'Short-game block'), ev('econ', 'ECON 101'), ev('stat', 'STAT 201')];
+  const events = [ev('one', '1:1 with Jonah'), ev('short', 'Short-game block'), ev('econ', 'ECON 101', 'class'), ev('stat', 'STAT 201', 'class')];
   const lines = (o: ChCalOverlap[]) => Object.fromEntries(overlapLines(o, events, (e) => e.title));
 
   it('names the other event; two are joined, more are counted, and a name is said once', () => {
-    expect(lines([over('one', 'short')])).toEqual({ one: 'Overlaps Short-game block' });
-    expect(lines([over('one', 'short'), over('one', 'econ')])).toEqual({ one: 'Overlaps Short-game block and ECON 101' });
-    expect(lines([over('one', 'short'), over('one', 'econ'), over('one', 'stat')])).toEqual({ one: 'Overlaps Short-game block and 2 more' });
+    expect(lines([over('one', 'short')])).toEqual({ one: 'Overlaps Short-game block', short: 'Overlaps 1:1 with Jonah' });
+    expect(lines([over('one', 'short'), over('one', 'econ')])).toEqual({ one: 'Overlaps Short-game block and ECON 101', short: 'Overlaps 1:1 with Jonah' });
+    expect(lines([over('one', 'short'), over('one', 'econ'), over('one', 'stat')])).toEqual({ one: 'Overlaps Short-game block and 2 more', short: 'Overlaps 1:1 with Jonah' });
     // Two players clash with the same event: it is named once.
-    expect(lines([over('one', 'short', 'p1'), over('one', 'short', 'p2')])).toEqual({ one: 'Overlaps Short-game block' });
+    expect(lines([over('one', 'short', 'p1'), over('one', 'short', 'p2')])).toEqual({ one: 'Overlaps Short-game block', short: 'Overlaps 1:1 with Jonah' });
   });
 
   it('an event that is not loaded is still words, and an event with no overlap has no line', () => {

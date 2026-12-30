@@ -4,7 +4,6 @@ import {
   KIND_WORDS,
   agoLong,
   briefingKicker,
-  briefingLine,
   buildFocusQueue,
   buttonWordFor,
   cardSwipeCommit,
@@ -17,6 +16,7 @@ import {
   moreAfter,
   parseKept,
   pruneKept,
+  kindCounts,
 } from '../bell-briefing';
 
 const NOW = Date.parse('2026-12-12T15:00:00.000Z');
@@ -46,11 +46,12 @@ describe('words per kind (SPEC 4)', () => {
 });
 
 describe('briefing', () => {
-  it('counts kinds in the spec order, joined with "and"', () => {
+  it('counts kinds in the spec order, each in its own words', () => {
+    const words = (l: Parameters<typeof kindCounts>[0]) => kindCounts(l).map((c) => c.words);
     const list = [item('a', 'pipeline', 1), item('b', 'messages', 2), item('c', 'coachhelm', 3), item('d', 'messages', 4), item('e', 'events', 5)];
-    expect(briefingLine(list)).toBe('2 messages, 1 event update, 1 CoachHelm update and 1 team update.');
-    expect(briefingLine([item('a', 'messages', 1), item('b', 'messages', 2), item('c', 'messages', 3)])).toBe('3 messages.');
-    expect(briefingLine([])).toBe('');
+    expect(words(list)).toEqual(['2 messages', '1 event update', '1 CoachHelm update', '1 team update']);
+    expect(words([item('a', 'messages', 1), item('b', 'messages', 2), item('c', 'messages', 3)])).toEqual(['3 messages']);
+    expect(words([])).toEqual([]);
   });
   it('says how long ago the newest arrived', () => {
     expect(briefingKicker([item('a', 'messages', 40), item('b', 'messages', 9)], NOW)).toBe('Newest 9 min ago');

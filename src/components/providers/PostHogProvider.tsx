@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { CaptureResult, PostHog } from 'posthog-js';
 import { cleanAddress, cleanEventProperties, isPrivateLinkPage } from '@/lib/observability/private-links';
+import { isSharingUsage, useSharingUsage } from '@/lib/observability/usage-share';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
 
@@ -20,13 +21,14 @@ export interface PostHogLoaderEnv {
  * autocapture keeps the click (which element, on which page) without the text on screen.
  *
  * `before_send` is the last stop for every event, the ones posthog-js makes by itself included. It drops anything from a
- * page whose address may be a key (reset, sign-in, join, invite) and cleans every address in the rest.
+ * page whose address may be a key (reset, sign-in, join, invite), or once the person stops sharing how they use the app,
+ * and cleans every address in the rest.
  */
 export const POSTHOG_PRIVACY_OPTIONS = {
   disable_session_recording: true,
   mask_all_text: true,
   before_send: (event: CaptureResult | null): CaptureResult | null => {
-    if (!event || isPrivateLinkPage(window.location.pathname, window.location.search)) return null;
+    if (!event || !isSharingUsage() || isPrivateLinkPage(window.location.pathname, window.location.search)) return null;
     return {
       ...event,
       properties: cleanEventProperties(event.properties),
@@ -80,15 +82,32 @@ export function createPostHogLoader(
 
 let browserLoader: (() => Promise<PostHog | null>) | null = null;
 
-/** PostHog for this browser tab, loaded and initialised on first use; null when it is off or on the server. */
+/**
+ * PostHog for this browser tab, loaded and initialised on first use. Null when it is off, on the server, or without the
+ * person's yes to sharing how they use the app: then it is never fetched.
+ */
 export function loadPostHog(): Promise<PostHog | null> {
-  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (typeof window === 'undefined' || !isSharingUsage()) return Promise.resolve(null);
   browserLoader ??= createPostHogLoader({
     hostname: window.location.hostname,
     key: process.env.NEXT_PUBLIC_POSTHOG_KEY,
     host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://us.i.posthog.com',
   });
-  return browserLoader();
+  return browserLoader().then((posthog) => {
+    // An earlier no is remembered in the browser. This yes is newer.
+    if (posthog?.has_opted_out_capturing()) posthog.opt_in_capturing({ captureEventName: false });
+    return posthog;
+  });
+}
+
+/** Stops PostHog if it ran in this tab, and forgets the random identifier it kept. */
+export function stopPostHog(): void {
+  void browserLoader?.().then((posthog) => {
+    if (isSharingUsage()) return;
+    // Reset also forgets an opt-out, so it goes first.
+    posthog?.reset();
+    posthog?.opt_out_capturing();
+  });
 }
 
 /**
@@ -98,16 +117,22 @@ export function loadPostHog(): Promise<PostHog | null> {
 function PostHogPageviewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const sharing = useSharingUsage();
+
+  useEffect(() => {
+    if (!sharing) stopPostHog();
+  }, [sharing]);
 
   useEffect(() => {
     // Capture pageview on every route change (App Router does not auto-fire it).
     // The first call loads and initialises PostHog (nothing on localhost or without a key).
+    if (!sharing) return;
     const qs = searchParams.toString();
     // Not even loaded on a page whose address may be a key (reset, sign-in, join, invite).
     if (isPrivateLinkPage(pathname, qs)) return;
     const url = cleanAddress(window.location.origin + pathname + (qs ? `?${qs}` : ''));
     void loadPostHog().then((posthog) => posthog?.capture('$pageview', { $current_url: url }));
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, sharing]);
 
   return null;
 }
@@ -116,6 +141,7 @@ function PostHogPageviewTracker() {
  * Mounts PostHog and captures App Router pageview events on every route change.
  *
  * Guard rules (mirrors VercelAnalyticsProvider / DatadogProvider pattern):
+ *   - No-ops until the signed-in person turns on "Share how I use the app" (Settings).
  *   - No-ops entirely when NEXT_PUBLIC_POSTHOG_KEY is absent.
  *   - No-ops on localhost / 127.0.0.1 / ::1 to avoid polluting analytics
  *     during local development.

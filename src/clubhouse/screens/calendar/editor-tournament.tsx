@@ -5,7 +5,7 @@ import { CH_SECTION_ICON } from '../../shell/nav';
 import { forwardRef } from 'react';
 import { Icon } from '../../ui/Icon';
 import { Button } from '../../ui/Button';
-import { haptic } from '../../lib/haptics';
+import { Switch } from '../../ui/Switch';
 import { chTween } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import type { ChQWrites } from '../qualifiers/writes';
@@ -59,21 +59,9 @@ export const TournamentSection = forwardRef<HTMLElement, {
           <Icon icon={CH_SECTION_ICON.tournaments} size={18} />
           Tournament details
         </h3>
-        <label className="ch-switch ch-tfx__track">
-          <input data-ctl="CTL-P006-064"
-            type="checkbox"
-            role="switch"
-            checked={track}
-            disabled={!!block}
-            aria-describedby="ch-tfx-hint"
-            onChange={(e) => {
-              haptic('select');
-              onTrack(e.target.checked);
-            }}
-          />
-          <span className="ch-switch__t" aria-hidden="true" />
-          Track in Tournaments
-        </label>
+        <div className="ch-tfx__track">
+          <Switch checked={track} onChange={onTrack} disabled={!!block} label="Track in Tournaments" describedBy="ch-tfx-hint" />
+        </div>
       </div>
       <p id="ch-tfx-hint" className={'ch-tfx__hint' + (hintCode ? ' is-error' : '')} data-ch-code={hintCode}>
         {hint}

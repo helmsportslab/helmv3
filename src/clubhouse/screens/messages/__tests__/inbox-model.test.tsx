@@ -39,7 +39,7 @@ describe('pins count the team channel (Q-11, MSG-111)', () => {
 
 describe('the Pinned card', () => {
   it('labels: Team, a group by name, a person by first name', () => {
-    expect(pinLabel({ title: 'Varsity', group: true, channel: true })).toBe('Team');
+    expect(pinLabel({ title: 'Varsity', group: true, channel: true })).toBe('Varsity');
     expect(pinLabel({ title: 'Qualifier group', group: true })).toBe('Qualifier group');
     expect(pinLabel({ title: 'Eli Rivera', group: false })).toBe('Eli');
   });

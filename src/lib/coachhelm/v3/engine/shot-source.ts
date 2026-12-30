@@ -18,6 +18,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { logServerError } from '@/lib/server-error-logger';
+import { OPENING_SHOT_LIMIT, openingTeeShots, type OpeningShotRow, type TeeStrategyShot } from './opening-tee-shots';
 
 export type ApproachBucket = '50_125ft' | '125_175ft' | '175_plus_ft';
 
@@ -89,38 +90,6 @@ export interface TeeShot {
   /** 'driver' | 'non_driver' */
   club_type: string;
   lie_after: string | null;
-  is_penalty: boolean;
-}
-
-/**
- * Richer tee-shot shape used by TeeStrategyGenerator. Adds the per-hole
- * fields needed to compare driver-vs-layback fairway% + shot distance.
- */
-export interface TeeStrategyShot {
-  round_id: string;
-  hole_number: number | null;
-  /** 'driver' | 'non_driver' */
-  club_type: 'driver' | 'non_driver';
-  /** From golf_holes.par — pre-filtered to par 4/5 only (par-3 tees excluded). */
-  par: number;
-  /** True when the player's tee shot ended in the fairway, from
-   *  golf_holes.fairway_hit. Null when the flag was not recorded (unknown,
-   *  never a miss — see resolveTeeFairway). */
-  fairway_hit: boolean | null;
-  /** Yards. Prefer recorded shot_distance; fall back to
-   *  hole.yardage - distance_to_hole_after when shot_distance is null —
-   *  see `distance_method` for what the number then means. */
-  shot_distance: number | null;
-  /**
-   * How `shot_distance` was obtained (addendum §5, travel vs progress):
-   *   - `recorded`: the logged travel distance of the shot.
-   *   - `derived_progress`: hole yardage minus the remaining distance — an
-   *     estimate of PROGRESS TOWARD THE HOLE, not travel or carry (on a dogleg
-   *     the two differ by construction). Prose must not describe it as
-   *     distance the ball flew.
-   *   - null: no distance available.
-   */
-  distance_method: 'recorded' | 'derived_progress' | null;
   is_penalty: boolean;
 }
 
@@ -428,28 +397,17 @@ export async function loadTeeShots(
   return data.filter((s) => s.club_type === 'driver' || s.club_type === 'non_driver');
 }
 
-/**
- * Fairway result for one tee shot: the hole-level fairway_hit flag, or null
- * (unknown) when it was not recorded. The old fallback read a missing flag as
- * `lie_after === 'fairway'`, so an unrecorded hole with any other lie counted
- * as a MISS, while the canonical fairway denominator (fairway_hit IS NOT NULL)
- * leaves it out (audit row 29). `_lieAfter` stays in the signature to make the
- * decision to ignore it explicit.
- */
-export function resolveTeeFairway(
-  holeFairwayHit: boolean | null | undefined,
-  _lieAfter: string | null | undefined,
-): boolean | null {
-  return holeFairwayHit === true ? true : holeFairwayHit === false ? false : null;
-}
+/** What pricing a tee shot needs: `RawShotRow`, and its hole's par. */
+const OPENING_SHOT_COLUMNS =
+  'id, round_id, hole_id, hole_number, shot_number, shot_type, club_type, lie_before, lie_after, result, ' +
+  'distance_to_hole_before, distance_unit_before, distance_to_hole_after, distance_unit_after, is_penalty, ' +
+  'putt_made, miss_direction, created_at, lie_after_recovery, golf_holes!inner ( par )';
 
 /**
- * Load this player's tee shots joined to per-hole context, scoped to
- * par-4/5 only (par-3 tees are irrelevant for driver-vs-layback). Used
- * by TeeStrategyGenerator to compare driver-vs-non_driver fairway% +
- * distance gap. See docs/archive/superpowers-plans/2026-04-22-insight-quality/
- * 00-design-contract.md (group B3) for the original v2 contract this
- * loader implements at v3.
+ * This player's opening tee shot on each par 4 and par 5, priced in strokes
+ * gained at their own scale (`openingTeeShots`). Used by TeeStrategyGenerator.
+ * The hole's first shots are read, not only its tee shots, because a drive is
+ * priced by where the next ball is played from and by the penalties between.
  */
 export async function loadTeeShotsForStrategy(
   playerId: string,
@@ -477,71 +435,20 @@ export async function loadTeeShotsForStrategy(
   if (!rounds || rounds.length === 0) return [];
   const roundIds = rounds.map((r) => r.id);
 
-  interface JoinedRow {
-    round_id: string;
-    hole_number: number | null;
-    club_type: string | null;
-    lie_after: string | null;
-    shot_distance: number | null;
-    distance_to_hole_after: number | null;
-    is_penalty: boolean | null;
-    golf_holes: {
-      par: number | null;
-      yardage: number | null;
-      fairway_hit: boolean | null;
-    } | null;
-  }
+  // No fallback to a scale of 1: without the player's own scale nothing is priced, so nothing is said.
+  const { data: rawScale, error: scaleErr } = await supabase.rpc('sg_scale_for_player', { p_player_id: playerId });
+  // Thrown, not read as "nothing to say": an empty answer would close the player's open driver read.
+  if (scaleErr) throw new Error(`shot-source sg_scale_for_player failed: ${scaleErr.message}`);
+  const scale = Number(rawScale);
+  if (!(scale > 0)) return [];
 
-  const { data, error } = await fetchAllRowsResult<JoinedRow>((from, to) =>
+  const { data, error } = await fetchAllRowsResult<OpeningShotRow>((from, to) =>
     fromUntyped(supabase, 'golf_shots')
-      .select(
-        `
-      round_id, hole_number, club_type, lie_after, shot_distance,
-      distance_to_hole_after, is_penalty,
-      golf_holes!inner ( par, yardage, fairway_hit )
-    `,
-      )
-      .eq('shot_type', 'tee')
+      .select(OPENING_SHOT_COLUMNS)
+      .lte('shot_number', OPENING_SHOT_LIMIT)
       .in('round_id', roundIds)
       .order('id', { ascending: true })
       .range(from, to)); // paginate past PostgREST 1000-row cap
   if (error) throw new Error(`shot-source shots query failed: ${error.message}`);
-  if (!data) return [];
-
-  const out: TeeStrategyShot[] = [];
-  for (const r of data) {
-    const hole = r.golf_holes;
-    if (!hole) continue;
-    // Par-3 tees excluded — layback decision doesn't apply.
-    if (hole.par !== 4 && hole.par !== 5) continue;
-    if (r.club_type !== 'driver' && r.club_type !== 'non_driver') continue;
-
-    const fairway = resolveTeeFairway(hole.fairway_hit, r.lie_after);
-
-    // Prefer the recorded shot_distance; derive progress-toward-the-hole from
-    // yardage when null, and say which one the value is.
-    let dist: number | null = r.shot_distance ?? null;
-    let method: TeeStrategyShot['distance_method'] = dist === null ? null : 'recorded';
-    if (
-      dist === null &&
-      typeof hole.yardage === 'number' &&
-      typeof r.distance_to_hole_after === 'number'
-    ) {
-      const derived = hole.yardage - r.distance_to_hole_after;
-      dist = derived > 0 ? derived : null;
-      method = dist === null ? null : 'derived_progress';
-    }
-
-    out.push({
-      round_id: r.round_id,
-      hole_number: r.hole_number,
-      club_type: r.club_type,
-      par: hole.par,
-      fairway_hit: fairway,
-      shot_distance: dist,
-      distance_method: method,
-      is_penalty: !!r.is_penalty,
-    });
-  }
-  return out;
+  return openingTeeShots(data ?? [], scale);
 }

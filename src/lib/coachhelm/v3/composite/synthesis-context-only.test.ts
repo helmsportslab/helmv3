@@ -99,6 +99,8 @@ describe('P2-20 · lie + unit fixtures fire the expected composite', () => {
     distance_to_hole_before: 20, // yards from the green
     distance_to_hole_after: 20, // feet (default unit)
     distance_unit_after: 'feet',
+    result: 'green',
+    lie_after: 'green',
     ...over,
   });
 

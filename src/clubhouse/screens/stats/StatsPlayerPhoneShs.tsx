@@ -47,7 +47,9 @@ import { ProposalAnswer } from './ProposalAnswer';
 import { RoundsExtra } from './RoundsExtra';
 import { RoundTrend } from './RoundTrend';
 import { trendRounds } from './round-trend';
-import { halvesChange, halvesTone } from '../../lib/stats-signal';
+import { FLOORS, halvesChange, halvesTone, type FloorKind } from '../../lib/stats-signal';
+import { missSplit } from './miss-split';
+import { lieNote, lieRate } from './sample-rows';
 import { ScoringFeatureChart } from './ScoringFeatureChart';
 import { AgainstBefore, COMPARE_ROWS, Ribbon, SHS_HOW } from './ShsBlocks';
 import {
@@ -58,7 +60,7 @@ import {
   hasPrevious,
   keyFigure,
   scoringChange,
-  SG_WAIT,
+  sgWait,
   sgReady,
   sgTone,
   strongestAndLeak,
@@ -271,7 +273,7 @@ export function StatsPlayerPhoneShs({
           {firstRun && <FirstRunCard coach={coach} first={first} />}
           {early && (
             <p className="ch-shs-few" role="note" data-ch-code="CH-5305">
-              <b>From {plural(w.rounds, 'round')}.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Strokes gained starts from the third round. Comparisons appear once there are earlier rounds to compare with.
+              <b>From {plural(w.rounds, 'round')}.</b> A rate from a few shots says what it needs, and nothing is coloured until a difference is clear. Strokes gained starts from the third round. Comparisons appear once there are earlier rounds to compare with.
             </p>
           )}
           {noShots && (
@@ -650,7 +652,7 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
             {est && <small>est.</small>}
           </span>
           {/* The card's one caption also says why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
-          <div className="ch-shs-cap">{ready ? `Strokes a round. ${sgBaseline(data.tour).why}` : `${SG_WAIT}.`}</div>
+          <div className="ch-shs-cap">{ready ? `Strokes a round. ${sgBaseline(data.tour).why}` : sgWait(data)}</div>
           {mix && (
             <p className="ch-shs-mini-cap" data-ch-sg-mix="">
               {mix}
@@ -677,46 +679,61 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
 
 const legValue = (data: ChPlayerProfile, leg: string): number | null => (data.win.sgLegs as Record<string, number | null>)[leg] ?? null;
 
-/** The rails each part card draws: real bands, and a Tour tick only for a loaded standard. */
+/** What a card's rails leave out or draw as an outline, said once under them: the counts themselves are on the part's own page. */
+function railNote(rows: readonly MiniRailRow[], short: boolean, kind: FloorKind): string {
+  const f = FLOORS[kind];
+  return `${short ? `. A dash has under ${plural(f.show, f.unit)}` : ''}${rows.some((r) => r.early) ? `. Outlined bars are early reads, under ${plural(f.early, f.unit)}` : ''}`;
+}
+
+/** The rails each part card draws: real bands held to their floors, and a Tour tick only for a loaded standard. */
 export function partRails(data: ChPlayerProfile, part: string): { rows: MiniRailRow[]; caption: string } | null {
   const s = data.stats;
   if (!s) return null;
-  if (part === 'approach')
-    return {
-      rows: [
-        { label: '50–75', value: s.girPct50_75 },
-        { label: '75–100', value: s.girPct75_100 },
-        { label: '100–125', value: s.girPct100_125 },
-        { label: '125–150', value: s.girPct125_150 },
-        { label: '150–175', value: s.girPct150_175 },
-        { label: '175–200', value: s.girPct175_200 },
-        { label: '200+', value: s.girPct200Plus ?? null },
-      ],
-      caption: 'Greens hit by distance, in yards',
-    };
+  const card = (kind: FloorKind, caption: string, bands: ReadonlyArray<{ label: string; value: number | null | undefined; n: number; tour?: number | null }>) => {
+    let short = false;
+    const rows = bands.map(({ label, value, n, tour }): MiniRailRow => {
+      const r = lieRate(kind, value, n);
+      short ||= r.needs != null;
+      return { label, value: r.value, ...(tour === undefined ? {} : { tour }), ...(r.early ? { early: true } : {}) };
+    });
+    return { rows, caption: `${caption}${railNote(rows, short, kind)}` };
+  };
+  if (part === 'approach') {
+    const n = s.girCountByDistance;
+    return card('greens', 'Greens hit by distance, in yards', [
+      { label: '50–75', value: s.girPct50_75, n: n['50_75'] },
+      { label: '75–100', value: s.girPct75_100, n: n['75_100'] },
+      { label: '100–125', value: s.girPct100_125, n: n['100_125'] },
+      { label: '125–150', value: s.girPct125_150, n: n['125_150'] },
+      { label: '150–175', value: s.girPct150_175, n: n['150_175'] },
+      { label: '175–200', value: s.girPct175_200, n: n['175_200'] },
+      { label: '200+', value: s.girPct200Plus, n: n['200_plus'] },
+    ]);
+  }
   if (part === 'short')
-    return {
-      rows: [
-        { label: 'All chances', value: s.scramblingPercentage },
-        { label: 'From sand', value: s.sandSavePercentage, tour: data.bench.scrambling_pct_sand ?? null },
-        { label: 'Inside 10 yds', value: s.scramblingPct0_10 },
-        { label: 'From the fringe', value: s.scramblingPctFringe },
-      ],
-      caption: 'Up and down rate; the tick is the Tour, from sand only',
-    };
+    return card('scramble', 'Up and down rate; the tick is the Tour, from sand only', [
+      { label: 'All chances', value: s.scramblingPercentage, n: s.scrambleAttempts },
+      { label: 'From sand', value: s.sandSavePercentage, n: s.sandSaveAttempts, tour: data.bench.scrambling_pct_sand ?? null },
+      { label: 'Inside 10 yds', value: s.scramblingPct0_10, n: s.scrambleCountByDistance['0_10'] },
+      { label: 'From the fringe', value: s.scramblingPctFringe, n: s.scrambleFringeAttempts },
+    ]);
   if (part === 'putting') {
     // The middle four of the six real bands, as drawn (3–5 to 15–25 ft, each with its Tour tick).
-    const rows = (data.puttBands ?? []).slice(1, 5).map((b) => ({ label: b.label, value: b.attempts ? (b.made / b.attempts) * 100 : null, tour: b.bench }));
-    return rows.length ? { rows, caption: 'Putts made by distance; the tick is the Tour' } : null;
+    const bands = (data.puttBands ?? []).slice(1, 5).map((b) => ({ label: b.label, value: b.attempts ? (b.made / b.attempts) * 100 : null, n: b.attempts, tour: b.bench }));
+    return bands.length ? card('make', 'Putts made by distance; the tick is the Tour', bands) : null;
   }
   return null;
 }
 
-function partStrip(data: ChPlayerProfile, part: string): Array<{ t: string; v: string | null; unit?: string }> {
+export function partStrip(data: ChPlayerProfile, part: string): Array<{ t: string; v: string | null; unit?: string; note?: string }> {
   const s = data.stats;
   if (!s) return [];
   const yds = (v: number | null | undefined) => (v == null ? null : String(Math.round(v)));
-  const pc = (v: number | null | undefined) => (v == null ? null : String(Math.round(v)));
+  /** A percent with the shots it comes from; under its floor, what it needs. */
+  const rate = (t: string, kind: FloorKind, value: number | null | undefined, n: number, unit: 'approach' | 'missed green' | 'putt') => {
+    const r = lieRate(kind, value, n, unit);
+    return { t, v: r.value == null ? null : String(Math.round(r.value)), unit: '%', note: r.needs ?? `${lieNote(n, unit)}${r.early ? ', early read' : ''}` };
+  };
   if (part === 'tee')
     return [
       { t: 'All tee shots', v: yds(s.drivingDistanceAvg), unit: ' yds' },
@@ -725,15 +742,17 @@ function partStrip(data: ChPlayerProfile, part: string): Array<{ t: string; v: s
     ];
   if (part === 'approach')
     return [
-      { t: 'From the fairway', v: pc(s.girPctFromFairway), unit: '%' },
-      { t: 'From the rough', v: pc(s.girPctFromRough), unit: '%' },
-      { t: 'Missed short', v: pc(s.approachMissShortPct), unit: '%' },
+      rate('From the fairway', 'greens', s.girPctFromFairway, s.girCountFromFairway, 'approach'),
+      rate('From the rough', 'greens', s.girPctFromRough, s.girCountFromRough, 'approach'),
+      rate('Missed short', 'miss', s.approachMissTotal > 0 ? missSplit(s).short : null, s.approachMissTotal, 'missed green'),
     ];
-  if (part === 'putting')
+  if (part === 'putting') {
+    const five = data.puttBands?.[2];
     return [
       { t: 'Three-putts / round', v: s.threePuttsPerRound == null ? null : formatFixed(s.threePuttsPerRound) },
-      { t: 'Make rate 5–10 ft', v: pc(data.puttBands?.[2] && data.puttBands[2].attempts ? (data.puttBands[2].made / data.puttBands[2].attempts) * 100 : null), unit: '%' },
+      rate('Make rate 5–10 ft', 'make', five && five.attempts ? (five.made / five.attempts) * 100 : null, five?.attempts ?? 0, 'putt'),
     ];
+  }
   return [];
 }
 
@@ -763,6 +782,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
           <div className="ch-shs-cap ch-num">
             {kf.label}
             {kf.tour ? ` · ${kf.tour}` : ''}
+            {kf.needs ? ` · ${kf.needs}` : ''}
           </div>
         </div>
         {ready && sg != null && <ShsPill tone={sgTone(sg)}>{formatSigned(sg)} SG</ShsPill>}
@@ -793,6 +813,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
                 {x.v ?? <NoData />}
                 {x.v != null && x.unit && <small>{x.unit}</small>}
               </span>
+              {x.note && <span className="t ch-num">{x.note}</span>}
             </div>
           ))}
         </div>
@@ -840,7 +861,8 @@ interface RingItem {
 /** Bars only from `progressOf`, never invented (criterion 46): goals first, then the coach's focus areas. */
 function ringItems(data: ChPlayerProfile): RingItem[] {
   const goals = data.goals
-    .filter((g) => g.state !== 'achieved' && g.state !== 'completed' && g.state !== 'paused')
+    // Being worked on, or waiting for a first round to start from: a missed, ended or dropped goal is not active.
+    .filter((g) => g.state == null || g.state === 'active' || g.state === 'pending_baseline')
     .map((g) => {
       const metric = devMetric(g.title, g.metric);
       return { id: g.id, title: devTitle(g.title), progress: progressOf(g.baseline, g.current, g.target), centre: devValue(g.current, metric), line: goalLine(g), start: devValue(g.baseline, metric), target: devValue(g.target, metric) };
@@ -882,9 +904,10 @@ function GoalsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void
 
 /** A leg's chips on a hero: its SG pill and likely range, or the wait line under three rounds. */
 function PartChips({ data, leg }: { data: ChPlayerProfile; leg: string }) {
-  if (!sgReady(data)) return <span>{SG_WAIT}</span>;
+  const part = leg as 'tee' | 'approach' | 'around' | 'putting';
+  if (!sgReady(data)) return <span>{sgWait(data, part)}</span>;
   const row = sgLegRows(data, data.viewer === 'coach').find((r) => r.key === leg);
-  if (row?.value == null) return <span>{SG_WAIT}</span>;
+  if (row?.value == null) return <span>{sgWait(data, part)}</span>;
   return (
     <>
       <ShsPill tone={sgTone(row.value)}>{formatSigned(row.value)} SG</ShsPill>
@@ -964,7 +987,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
     );
   } else {
     const kf = keyFigure(data, id);
-    hero = <DetailHero figure={kf.value ?? <NoData />} unit={kf.value != null ? kf.unit : undefined} caption={`${kf.label} · ${label}`} chips={<PartChips data={data} leg={part!.leg} />} />;
+    hero = <DetailHero figure={kf.value ?? <NoData />} unit={kf.value != null ? kf.unit : undefined} caption={[kf.label, kf.needs, label].filter(Boolean).join(' · ')} chips={<PartChips data={data} leg={part!.leg} />} />;
     if (kf.rail)
       bench = (
         <>
@@ -1063,7 +1086,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
   if (!ready)
     return (
       <>
-        <DetailHero figure={<NoData />} caption={`Strokes a round against the Tour · ${label}`} chips={<span>{SG_WAIT}</span>} />
+        <DetailHero figure={<NoData />} caption={`Strokes a round against the Tour · ${label}`} chips={<span>{sgWait(data)}</span>} />
         {how}
       </>
     );

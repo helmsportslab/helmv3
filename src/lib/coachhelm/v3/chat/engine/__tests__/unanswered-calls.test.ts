@@ -14,6 +14,7 @@ import { fakeModel, text, thinking, toolUse } from '@/app/api/coachhelm/v3/chat/
 import { runModelLoop, type LoopState } from '../loop';
 import { emptyUsage, profileFor, type ModelMessage } from '../model';
 import { answeredCallsOnly, buildHistory, type TurnRow } from '../store';
+import type { ToolContext } from '../tool';
 
 const row = (over: Partial<TurnRow>): TurnRow => ({
   id: 'r',
@@ -57,15 +58,17 @@ describe('answeredCallsOnly', () => {
 });
 
 describe('buildHistory', () => {
+  const coach = { roster: [] } as unknown as ToolContext['who'];
+
   it('never replays a stored call without its result', () => {
-    const history = buildHistory({ mode: 'columns', rows: [row({ role: 'user', client_turn_id: 't1', content: 'How did we putt?' }), row({ model_messages: dangling })] });
+    const history = buildHistory({ mode: 'columns', rows: [row({ role: 'user', client_turn_id: 't1', content: 'How did we putt?' }), row({ model_messages: dangling })] }, { who: coach });
     const calls = history.flatMap((m) => (Array.isArray(m.content) ? (m.content as Array<{ type: string; id?: string }>) : [])).filter((b) => b.type === 'tool_use').map((b) => b.id);
     expect(calls).toEqual(['tu_1']);
   });
 
   it('keeps the asking call of a turn still waiting on a card: the next message answers it', () => {
     const waiting = row({ model_messages: dangling, pending_decision: { order: ['tu_2'], results: {}, tasks: [{ key: 'k', tool: 'create_focus_area', tool_use_id: 'tu_2' }], steps: 2 } as never });
-    expect(buildHistory({ mode: 'columns', rows: [waiting] })).toEqual(dangling);
+    expect(buildHistory({ mode: 'columns', rows: [waiting] }, { who: coach })).toEqual(dangling);
   });
 });
 

@@ -16,6 +16,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import type { Database } from '@/lib/types/database';
 import { resolveQualifierRoundNumber } from '@/lib/golf/qualifier-round-number';
+import { readQualifierRoundPlans, type PlannedRound } from '@/lib/golf/qualifier-round-plan';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { verifyTeamAccess } from '@/lib/auth/verify-player-access';
 import { isUuid } from '@/lib/utils/uuid';
@@ -488,6 +489,9 @@ export async function getQualifierRoundCourses(
 ): Promise<QualifierRoundCourse[]> {
   return observedGetQualifierRoundCourses(qualifierId);
 }
+const SQUAD_CONFIRMED = 'The squad is confirmed. Reopen the squad first.';
+type StoredRoundCourse = { round_number: number; course_id: string | null; course_name: string | null; tee_id: string | null };
+
 /**
  * Feature G — set (replace) the round count + per-round course assignments for an
  * existing qualifier. Coach-only; RLS enforces team ownership on every write.
@@ -520,7 +524,7 @@ async function setQualifierRoundCoursesImpl(
 
     // The caller must coach the qualifier's team before anything is written;
     // RLS stays the second gate. The team comes from the row, never the caller.
-    const { data: owner, error: ownerError } = await supabase.from('golf_qualifiers').select('team_id').eq('id', qualifierId).maybeSingle();
+    const { data: owner, error: ownerError } = await supabase.from('golf_qualifiers').select('team_id, num_rounds, selection_state').eq('id', qualifierId).maybeSingle();
     if (ownerError) {
       await logServerError(`setQualifierRoundCourses: qualifier read failed: ${ownerError.message}`, { action: 'setQualifierRoundCourses.access', featureArea: 'qualifiers' }, 'warning');
       return { success: false, error: 'Couldn’t check this qualifier. Try again.' };
@@ -543,6 +547,27 @@ async function setQualifierRoundCoursesImpl(
       return { success: false, error: 'Round count must be between 1 and 50.' };
     }
     const safeNumRounds = numRounds;
+
+    // QUAL-C39: under a confirmed squad the rounds and courses stay as they are until the coach reopens it. The edit form
+    // sends them with every save, so a save that leaves them alone (a new name or date) is let through and writes nothing.
+    if (owner.selection_state === 'selected') {
+      const { data: stored, error: storedError } = await fromUntyped(supabase, 'golf_qualifier_round_courses')
+        .select('round_number, course_id, course_name, tee_id')
+        .eq('qualifier_id', qualifierId);
+      if (storedError) {
+        await logServerError(`setQualifierRoundCourses: stored courses read failed: ${describeError(storedError)}`, { action: 'setQualifierRoundCourses.stored', featureArea: 'qualifiers' }, 'warning');
+        return { success: false, error: 'Couldn’t check the round courses. Try again.' };
+      }
+      const have = new Map(((stored ?? []) as StoredRoundCourse[]).map((c) => [c.round_number, c]));
+      const changed =
+        owner.num_rounds !== safeNumRounds ||
+        roundCourses.some((rc) => {
+          const was = have.get(rc.roundNumber);
+          return (was?.course_id ?? null) !== (rc.courseId ?? null) || (was?.course_name ?? null) !== (rc.courseName ?? null) || (was?.tee_id ?? null) !== (rc.teeId ?? null);
+        });
+      if (changed) return { success: false, error: SQUAD_CONFIRMED };
+      return { success: true, data: undefined };
+    }
 
     // Keep golf_qualifiers.num_rounds in sync. RLS (coach-only UPDATE) gates
     // this — and `.select('id')` is what makes that gate observable. A
@@ -797,7 +822,7 @@ async function updateGolfQualifierDetailsImpl(
     // 2026-12-02, P2 9: an organisation match let another team's coach through).
     const { data: qualifier, error: qualifierError } = await supabase
       .from('golf_qualifiers')
-      .select('team_id')
+      .select('team_id, selection_state, course_name')
       .eq('id', qualifierId)
       .maybeSingle();
 
@@ -811,12 +836,20 @@ async function updateGolfQualifierDetailsImpl(
         : { success: false, error: 'Unauthorized' };
     }
 
+    // QUAL-C39: a round with no course of its own is played at the qualifier's, so that course is fixed under a confirmed
+    // squad too. The edit form sends it with every save: the same course is left out, and the rest of the save goes on.
+    let courseName = validatedData.courseName;
+    if (courseName !== undefined && qualifier.selection_state === 'selected') {
+      if ((courseName?.trim() || null) !== (qualifier.course_name?.trim() || null)) return { success: false, error: SQUAD_CONFIRMED };
+      courseName = undefined;
+    }
+
     // Only write fields the caller actually sent — undefined keys stay
     // untouched, an explicit null clears the column.
     const updateData: Database['public']['Tables']['golf_qualifiers']['Update'] = {};
     if (validatedData.name !== undefined) updateData.name = validatedData.name;
     if (validatedData.description !== undefined) updateData.description = validatedData.description;
-    if (validatedData.courseName !== undefined) updateData.course_name = validatedData.courseName;
+    if (courseName !== undefined) updateData.course_name = courseName;
     if (validatedData.rules !== undefined) updateData.rules = validatedData.rules;
     if (validatedData.entryDeadline !== undefined) updateData.entry_deadline = validatedData.entryDeadline;
     if (validatedData.startDate !== undefined) updateData.start_date = validatedData.startDate;
@@ -846,7 +879,8 @@ async function updateGolfQualifierDetailsImpl(
       .select('id');
 
     if (error) {
-      return { success: false, error: 'Failed to update qualifier. Please try again.' };
+      // 55000: the squad was confirmed between the check above and this write.
+      return { success: false, error: error.code === '55000' ? SQUAD_CONFIRMED : 'Failed to update qualifier. Please try again.' };
     }
 
     if (!updatedRows || updatedRows.length === 0) {
@@ -908,6 +942,8 @@ export interface PlayerQualifierInfo {
   completedRoundNumbers: number[];
   totalScore: number | null;
   totalToPar: number | null;
+  /** The course and tees the coach set for each round, in order; absent when none are set or they couldn't be read. */
+  plannedRounds?: PlannedRound[];
 }
 /**
  * Get all qualifiers the current player is entered in
@@ -976,13 +1012,23 @@ async function getPlayerQualifiersImpl(): Promise<ActionResult<PlayerQualifierIn
 
     // Get all qualifier rounds for this player
     const qualifierIds = entries.map(e => e.qualifier_id);
-    const roundsResult = await supabase
-      .from('golf_rounds')
-      .select('qualifier_id, qualifier_round_number, total_score, score_to_par')
-      .eq('player_id', player.id)
-      .eq('is_test', false)
-      .in('qualifier_id', qualifierIds)
-      .eq('status', 'completed');
+    const [roundsResult, plans] = await Promise.all([
+      supabase
+        .from('golf_rounds')
+        .select('qualifier_id, qualifier_round_number, total_score, score_to_par')
+        .eq('player_id', player.id)
+        .eq('is_test', false)
+        .in('qualifier_id', qualifierIds)
+        .eq('status', 'completed'),
+      // The plan only fills in round setup: without it the player picks the course, so its failure never costs the list.
+      readQualifierRoundPlans(supabase, qualifierIds, (what, error) => {
+        void logServerError(
+          `getPlayerQualifiers: planned ${what} read failed: ${describeError(error)}`,
+          { action: 'golf.getPlayerQualifiers', featureArea: 'qualifiers' },
+          'warning',
+        );
+      }).catch(() => new Map<string, PlannedRound[]>()),
+    ]);
 
     if (roundsResult.error) {
       return { success: false, error: 'Failed to load qualifier round history.' };
@@ -1058,6 +1104,7 @@ async function getPlayerQualifiersImpl(): Promise<ActionResult<PlayerQualifierIn
           completedRoundNumbers,
           totalScore,
           totalToPar,
+          ...(plans.has(q.id) ? { plannedRounds: plans.get(q.id) } : {}),
         };
       });
 
@@ -1086,6 +1133,11 @@ async function getNextQualifierRoundNumberImpl(
 ): Promise<ActionResult<{
   nextRoundNumber: number;
   availableRounds: number[];
+  /**
+   * Every round the player hasn't sent in, lowest first. The next one is only the suggestion: a player who missed a day
+   * plays the round they are at. Absent while a round is in progress.
+   */
+  openRounds?: number[];
   /** A started qualifier round is never replaced by a blank new-round save. */
   activeRoundId?: string;
 }>> {
@@ -1171,7 +1223,7 @@ async function getNextQualifierRoundNumberImpl(
 
     return {
       success: true,
-      data: { nextRoundNumber: derived.roundNumber, availableRounds: [derived.roundNumber] }
+      data: { nextRoundNumber: derived.roundNumber, availableRounds: [derived.roundNumber], openRounds: derived.openRounds }
     };
 
   } catch {
@@ -1191,6 +1243,7 @@ export async function getNextQualifierRoundNumber(
 ): Promise<ActionResult<{
   nextRoundNumber: number;
   availableRounds: number[];
+  openRounds?: number[];
   activeRoundId?: string;
 }>> {
   return observedGetNextQualifierRoundNumber(qualifierId);

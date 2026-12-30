@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { loadWelcome } from '../data/welcome';
 import { CoachPending } from '../screens/auth/CoachPending';
+import { ConfirmEmail } from '../screens/auth/ConfirmEmail';
 import { DemoEntry } from '../screens/auth/DemoEntry';
 import { JoinInvalid, JoinTeam, JoinUnchecked, type JoinTeamData } from '../screens/auth/JoinTeam';
 import type { PreviewStaffInviteResult } from '@/app/golf/actions/teams';
@@ -14,7 +15,8 @@ import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { SignIn } from '../screens/auth/SignIn';
 import { Welcome } from '../screens/auth/Welcome';
 import { ChPhoneHintProvider } from '../lib/use-phone';
-import { phoneHint } from '../lib/phone-hint';
+import { clockHint, phoneHint } from '../lib/phone-hint';
+import { ChClockProvider } from '../lib/use-clock';
 import { SplashHide } from '../shell/SplashHide';
 
 /**
@@ -52,12 +54,14 @@ export async function ClubhouseSignedInResetRoute() {
 }
 
 export async function WelcomeLoader() {
-  const [load, phone] = await Promise.all([loadWelcome(), phoneHint()]);
+  const [load, phone, clock] = await Promise.all([loadWelcome(), phoneHint(), clockHint()]);
   // CH-15903: a session the auth server has ruled invalid goes back to sign in, as the current page does.
   if (load.kind === 'signedOut') redirect('/golf/login');
   return (
     <ChPhoneHintProvider phone={phone}>
-      <Welcome data={load.data} />
+      <ChClockProvider clock={clock}>
+        <Welcome data={load.data} />
+      </ChClockProvider>
     </ChPhoneHintProvider>
   );
 }
@@ -91,11 +95,21 @@ export function ClubhouseResetPasswordRoute() {
   );
 }
 
-/** /golf/join/[code] in Clubhouse: the page has already resolved the code, the player and every redirect; this draws the answer. */
-export function ClubhouseJoinTeamRoute({ code, playerId, playerName, playerYear, email, team }: { code: string; playerId: string; playerName: string; playerYear: string; email: string | null; team: JoinTeamData['team'] }) {
+/** /golf/confirm-email in Clubhouse: where the email-change link lands. The answer is read in the browser, so it stays static. */
+export function ClubhouseConfirmEmailRoute() {
   return (
     <ChPhoneHintProvider phone={false}>
-      <JoinTeam data={{ code, team, player: { name: playerName, year: playerYear, email } }} playerId={playerId} />
+      <ConfirmEmail />
+      <SplashHide />
+    </ChPhoneHintProvider>
+  );
+}
+
+/** /golf/join/[code] in Clubhouse: the page has already resolved the code, the player and every redirect; this draws the answer. */
+export function ClubhouseJoinTeamRoute({ code, playerId, playerName, playerYear, email, team, currentTeam }: { code: string; playerId: string; playerName: string; playerYear: string; email: string | null; team: JoinTeamData['team']; currentTeam: string | null }) {
+  return (
+    <ChPhoneHintProvider phone={false}>
+      <JoinTeam data={{ code, team, currentTeam, player: { name: playerName, year: playerYear, email } }} playerId={playerId} />
       <SplashHide />
     </ChPhoneHintProvider>
   );

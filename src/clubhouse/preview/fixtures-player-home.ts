@@ -134,6 +134,7 @@ export const PREVIEW_PLAYER_HOME_FAILED: ChPlayerHome = {
 export const PREVIEW_PLAYER_HOME_EMPTY: ChPlayerHome = {
   ...PREVIEW_PLAYER_HOME,
   brief: null,
+  newHere: true,
   week: { error: false, agenda: [], days: DAYS.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
   next: null,
   today: [],

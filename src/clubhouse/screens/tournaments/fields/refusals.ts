@@ -26,6 +26,7 @@ export const REFUSAL_CODE: Record<RefusalKey, string> = {
   entries_unavailable: 'CH-6059',
   round_locked: 'CH-6054',
   not_coach: 'CH-6055',
+  language: 'CH-6063',
   round_failed: 'CH-6060',
   change_failed: 'CH-6061',
   create_failed: 'CH-6056',

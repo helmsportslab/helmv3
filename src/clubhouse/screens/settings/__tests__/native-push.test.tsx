@@ -15,7 +15,19 @@ vi.mock('../../../ui/Toast', () => ({ useToast: () => toastSpy }));
 const push = vi.hoisted(() => ({
   nativePushPermission: vi.fn(async (): Promise<'prompt' | 'granted' | 'denied' | 'unsupported'> => 'prompt'),
   requestPushPermission: vi.fn(async (): Promise<'granted' | 'denied'> => 'granted'),
+  state: 'connected' as 'connecting' | 'connected' | 'failed',
+  heard: new Set<(c: 'connecting' | 'connected' | 'failed') => void>(),
+  pushConnection: () => push.state,
+  onPushConnectionChange: (fn: (c: 'connecting' | 'connected' | 'failed') => void) => {
+    push.heard.add(fn);
+    return () => push.heard.delete(fn);
+  },
+  retryPushConnection: vi.fn(async () => {}),
 }));
+function connection(c: 'connecting' | 'connected' | 'failed') {
+  push.state = c;
+  push.heard.forEach((fn) => fn(c));
+}
 vi.mock('@/lib/utils/push-registration', () => push);
 const cap = vi.hoisted(() => ({ canOpen: true, open: vi.fn(() => true) }));
 vi.mock('@/lib/utils/capacitor', () => ({ canOpenNativeAppSettings: () => cap.canOpen, openNativeAppSettings: cap.open }));
@@ -27,6 +39,9 @@ beforeEach(() => {
   toastSpy.mockClear();
   push.nativePushPermission.mockReset().mockResolvedValue('prompt');
   push.requestPushPermission.mockReset().mockResolvedValue('granted');
+  push.retryPushConnection.mockClear();
+  push.state = 'connected';
+  push.heard.clear();
   cap.canOpen = true;
   cap.open.mockClear();
 });
@@ -120,5 +135,35 @@ describe('useNativePush', () => {
     cap.canOpen = false;
     rerender();
     expect(result.current?.openSettings).toBeUndefined();
+  });
+
+  it('CH-8903 allowed in iOS but this phone never reached the server: failed, and Try again asks for it again', async () => {
+    push.nativePushPermission.mockResolvedValue('granted');
+    push.state = 'failed';
+    const { result } = renderHook(() => useNativePush(true));
+    await waitFor(() => expect(result.current?.status).toBe('granted'));
+    expect(result.current?.connection).toBe('failed');
+    await act(async () => {
+      await result.current!.retry();
+    });
+    expect(push.retryPushConnection).toHaveBeenCalledTimes(1);
+    act(() => connection('connected'));
+    expect(result.current?.connection).toBe('connected');
+  });
+
+  it('CH-8902 the toast waits for the phone to be connected, and never says On when it is not', async () => {
+    push.state = 'connecting';
+    const { result } = renderHook(() => useNativePush(true));
+    await waitFor(() => expect(result.current?.status).toBe('prompt'));
+    push.nativePushPermission.mockResolvedValue('granted');
+    await act(async () => {
+      await result.current!.turnOn();
+    });
+    expect(toastSpy).not.toHaveBeenCalled();
+    act(() => connection('failed'));
+    expect(toastSpy).not.toHaveBeenCalled();
+    act(() => connection('connected'));
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+    expect(toastSpy).toHaveBeenCalledWith({ title: 'Push is on for this device' });
   });
 });

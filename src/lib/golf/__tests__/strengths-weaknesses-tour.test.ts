@@ -31,15 +31,15 @@ const NOT_COLLEGE = /\bD[123]\b|division|college|NCAA|target/i;
 
 describe('Priorities are graded against the Tour', () => {
   it("grades 3-5 ft putting against the PGA Tour value for a men's team", () => {
-    // 36 putts of 3-5 ft over 180 holes = 3.6 per 18. (80.5 - 90.5)/100 * 3.6 = -0.36.
+    // 36 putts of 3-5 ft over 180 holes = 3.6 per 18. (80.5 - 88.03)/100 * 3.6 = -0.27.
     const { weaknesses } = generateStatisticalStrengthsWeaknesses(
       makeStats({ puttMakePct3_5: 80.5, puttMakeCount3_5: 36 }),
       'pga',
     );
     const row = find(weaknesses, 'Putting 3-5ft make rate');
     expect(row).toBeDefined();
-    expect(row!.benchmark).toBe(90.5);
-    expect(row!.strokeImpact).toBeCloseTo(-0.36, 5);
+    expect(row!.benchmark).toBe(88.03);
+    expect(row!.strokeImpact).toBeCloseTo(-0.27108, 5);
     expect(row!.detail).toContain('PGA Tour');
     expect(row!.detail).not.toContain('benchmark:');
   });
@@ -98,12 +98,12 @@ describe('Priorities are graded against the Tour', () => {
   });
 
   it('grades sand saves against the Tour sand scrambling rate, per 18 holes', () => {
-    // 12 attempts over 180 holes = 1.2 per 18. (20 - 50)/100 * 1.2 = -0.36.
+    // 12 attempts over 180 holes = 1.2 per 18. (20 - 54.84)/100 * 1.2 = -0.42.
     const stats = makeStats({ sandSavePercentage: 20, sandSaveAttempts: 12 });
     const pga = generateStatisticalStrengthsWeaknesses(stats, 'pga');
     const row = find(pga.weaknesses, 'Sand save percentage');
-    expect(row!.benchmark).toBe(50);
-    expect(row!.strokeImpact).toBeCloseTo(-0.36, 5);
+    expect(row!.benchmark).toBe(54.84);
+    expect(row!.strokeImpact).toBeCloseTo(-0.41808, 5);
     const lpga = generateStatisticalStrengthsWeaknesses(stats, 'lpga');
     expect(find(lpga.weaknesses, 'Sand save percentage')!.benchmark).toBe(45);
     // Under 5 attempts is not graded.
@@ -215,8 +215,8 @@ describe('Priorities are graded against the Tour', () => {
 
 describe('puttingStrokesVsTour (the Putting cost line)', () => {
   it('nets every Tour-comparable band and never reads the SG self-relative item', () => {
-    // 3-5 ft: (80.5-90.5)/100 * 3.6 = -0.36 ; 5-10 ft: (72.2-62.2)/100 * 5.4 = +0.54 ;
-    // 10-15 ft: (25.7-35.7)/100 * 3.6 = -0.36 ; net -0.18 over 3 bands.
+    // 3-5 ft: (80.5-88.03)/100 * 3.6 = -0.27 ; 5-10 ft: (72.2-56.64)/100 * 5.4 = +0.84 ;
+    // 10-15 ft: (25.7-30.82)/100 * 3.6 = -0.18 ; net +0.38 over 3 bands.
     const stats = makeStats({
       puttMakePct3_5: 80.5,
       puttMakeCount3_5: 36,
@@ -229,12 +229,12 @@ describe('puttingStrokesVsTour (the Putting cost line)', () => {
     const cost = puttingStrokesVsTour(stats, 'pga');
     expect(cost).not.toBeNull();
     expect(cost!.bands).toBe(3);
-    expect(cost!.strokes).toBeCloseTo(-0.36 + ((72.2 - 62.2) / 100) * 5.4 - 0.36, 5);
+    expect(cost!.strokes).toBeCloseTo(-0.27108 + 0.84024 - 0.18432, 5);
   });
 
   it('differs by tour and is null with no gradable band', () => {
     const stats = makeStats({ puttMakePct3_5: 80.5, puttMakeCount3_5: 36 });
-    expect(puttingStrokesVsTour(stats, 'pga')!.strokes).toBeCloseTo(-0.36, 5);
+    expect(puttingStrokesVsTour(stats, 'pga')!.strokes).toBeCloseTo(-0.27108, 5);
     expect(puttingStrokesVsTour(stats, 'lpga')!.strokes).toBeCloseTo(-0.198, 5);
     expect(puttingStrokesVsTour(makeStats(), 'pga')).toBeNull();
     expect(puttingStrokesVsTour(makeStats({ puttMakePct3_5: 50, puttMakeCount3_5: 9 }), 'pga')).toBeNull();

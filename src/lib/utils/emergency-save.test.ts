@@ -190,6 +190,12 @@ describe('confirmed emergency saves', () => {
     serverProgress.completedHoleStats[0]!.shots[0]!.id = 'server-generated-shot-id';
 
     expect(isEmergencySaveEquivalentToProgress(emergency, serverProgress)).toBe(true);
+
+    // Who wrote the stroke before a penalty is kept on the device only, so it says nothing about the golfer's progress either.
+    for (const strokeAdded of [true, false]) {
+      emergency.completedHoleStats[0]!.shots[0]!.strokeAdded = strokeAdded;
+      expect(isEmergencySaveEquivalentToProgress(emergency, serverProgress)).toBe(true);
+    }
   });
 
   it('keeps recovery available whenever the local scorecard differs from the server', () => {

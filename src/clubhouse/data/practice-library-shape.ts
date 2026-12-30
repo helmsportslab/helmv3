@@ -15,6 +15,8 @@ export interface ChDrillRow {
   levels: string | null;
   /** A team drill taken out of the bank: plans that name it keep it, and it can be restored (RULES R8). */
   archived?: boolean;
+  /** A score can be taken on it (Practice F5): it has a format. */
+  scored?: boolean;
 }
 export interface ChDrillDetail extends ChDrillRow {
   setup: string;
@@ -23,22 +25,24 @@ export interface ChDrillDetail extends ChDrillRow {
   scoring: Array<{ label: string; points: number }>;
   tags: string[];
   mediaUrl: string | null;
-  /** Plans that use it. Null: unknown (a failed read), not zero. */
+  /** Practices that were played with it: published, over and not called off (PRAC-C39). Null: unknown (a failed read), not zero. */
   usedIn: number | null;
+  /** The last of them: "Thu, Dec 3". Null when there is none. */
+  lastUsed?: string | null;
   archived: boolean;
 }
 export interface ChPracticeGroup {
   id: string;
   name: string;
   playerIds: string[];
-  usedIn: number | null;
 }
 export interface ChPracticeTemplate {
   id: string;
   name: string;
   kind: 'session' | 'block' | 'week';
   minutes: number | null;
-  body: PlanBodyV2;
+  /** Null when the saved template can't be opened: it is listed with why, and can't start a plan (PRAC-C13). */
+  body: PlanBodyV2 | null;
 }
 export interface ChRosterRow {
   id: string;

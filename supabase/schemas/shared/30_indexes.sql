@@ -1,3 +1,5 @@
+CREATE INDEX IF NOT EXISTS "idx_account_deletion_requests_waiting" ON "public"."account_deletion_requests" USING "btree" ("due_at") WHERE ("done_at" IS NULL);
+
 CREATE INDEX "billing_invoices_organization_id_idx" ON "public"."billing_invoices" USING "btree" ("organization_id");
 
 CREATE INDEX "billing_invoices_status_idx" ON "public"."billing_invoices" USING "btree" ("status");

@@ -95,7 +95,10 @@
       "label": "Save changes to a prospect (coach)",
       "component": "src/clubhouse/screens/recruiting/ProspectForm.tsx#ProspectForm",
       "handler": "saveAction (RecruitingView)",
-      "useAction": "recruiting.save",
+      "useAction": [
+        "recruiting.save",
+        "recruiting.note"
+      ],
       "service": "src/app/golf/actions/recruiting.ts#updateRecruit",
       "data": [
         "golf_recruits"

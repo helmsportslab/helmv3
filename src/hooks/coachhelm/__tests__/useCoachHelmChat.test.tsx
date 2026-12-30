@@ -246,6 +246,27 @@ describe('useCoachHelmChat', () => {
     expect(fetchMock.mock.calls.map((c) => c[1]!.method)).toEqual(['POST', 'POST']);
   });
 
+  it('where no thread is kept, a question takes the last messages on the page with it; where one is, it does not (CH-C10)', async () => {
+    const second = (id: string) => sse(answer('Better.').map((e) => (e.type === 'message_start' ? { ...e, message_id: id } : e)));
+    const player = renderHook(() => useCoachHelmChat({ kept: false }));
+    fetchMock.mockResolvedValueOnce(sse(answer('You make 38.4%. [e1]'))).mockResolvedValueOnce(second('a2'));
+    act(() => player.result.current.send('How is my putting?'));
+    await waitFor(() => expect(player.result.current.status).toBe('ready'));
+    act(() => player.result.current.send('What about last month?'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(player.result.current.status).toBe('ready'));
+    expect(bodyOf(0)).not.toHaveProperty('earlier');
+    expect(bodyOf(1).earlier).toEqual([{ role: 'user', text: 'How is my putting?' }, { role: 'assistant', text: 'You make 38.4%.' }]);
+
+    const coach = renderHook(() => useCoachHelmChat({ conversationId: CONVERSATION }));
+    fetchMock.mockResolvedValueOnce(sse(answer('Steady.'))).mockResolvedValueOnce(second('a3'));
+    act(() => coach.result.current.send('How is the putting?'));
+    await waitFor(() => expect(coach.result.current.status).toBe('ready'));
+    act(() => coach.result.current.send('And last month?'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    expect(bodyOf(3)).not.toHaveProperty('earlier');
+  });
+
   it('a question about a tapped thing carries the typed reference, keeps what the server accepted, and a retry carries it again', async () => {
     const about = { evidence_ref: 'e3', key: 'metric:sg_putting@p1' };
     fetchMock

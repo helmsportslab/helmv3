@@ -14,6 +14,7 @@ import { ClassStatusRow } from '../../ui/ClassStatusRow';
 import { rebuiltHref } from '../../shell/nav';
 import { Switch } from '../../ui/Switch';
 import { useToast } from '../../ui/Toast';
+import { WHO_SEES_CLASSES } from './parts';
 import { NoClassTodaySheet, type NoClassChoice } from './NoClassTodaySheet';
 import { coachesSee, panelNotices, panelTop, pushesRow } from './panel-model';
 import type { ChClassStatusWrites } from './class-status-writes';
@@ -22,7 +23,7 @@ import '../../styles/class-awareness.css';
 /**
  * P-10 class awareness: the player's Class status panel, at the top of Classes. What they are doing now, what coaches
  * see (the exact row a coach reads: same payload, same text function), the sharing switch, "No class today", and the
- * quiet notices (classes with no term, classes that cannot be used, calendar times that disagree). Players see exactly
+ * quiet notices (classes with no term, classes that cannot be used, calendar times that disagree). Before the coach sets the term it is one quiet line (CH-12873). Players see exactly
  * what coaches see before anything is held.
  *
  * A card (--ch-radius-lg, a full hairline ring, no left edge, no tint). Loading draws the panel with the top line
@@ -95,6 +96,8 @@ export function ClassStatusPanel({
   }
 
   const top = panelTop(day, now, opts);
+  // Until the coach sets the term there is no status to show, share or hold: one quiet line, not a panel of switches that do nothing yet.
+  if (top.kind === 'no_term') return <p className="ch-ca-quiet" data-ch-code="CH-12873">{top.text}.</p>;
   const see = coachesSee(day, now, opts);
   const shown = override ?? day.settings.shareStatus;
   const notices = panelNotices(day, classes);
@@ -183,9 +186,7 @@ export function ClassStatusPanel({
         <div className="ch-ca-panel__row">
           <div>
             <p>Share class status with coaches</p>
-            <span>
-              Coaches see the line above. Your classes, with their times and rooms, are on the team calendar, which your coaches and teammates can see.
-            </span>
+            <span>Coaches see the line above. {WHO_SEES_CLASSES}</span>
           </div>
           <Switch checked={shown} onChange={(on) => void flip(on)} label="Share class status with coaches" hideLabel busy={share.pending} />
         </div>
@@ -212,12 +213,10 @@ export function ClassStatusPanel({
         )}
       </div>
 
-      {day.term && (
-        <button data-ctl="CTL-P012-017" type="button" className="ch-ca-panel__link" onClick={() => setSheet(true)}>
-          <span>No class today</span>
-          <Icon icon={ChevronRight} size={14} />
-        </button>
-      )}
+      <button data-ctl="CTL-P012-017" type="button" className="ch-ca-panel__link" onClick={() => setSheet(true)}>
+        <span>No class today</span>
+        <Icon icon={ChevronRight} size={14} />
+      </button>
 
       {notices.length > 0 && (
         <ul className="ch-ca-panel__notices">

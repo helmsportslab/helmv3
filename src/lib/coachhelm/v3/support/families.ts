@@ -138,7 +138,7 @@ function contrastFloors(key: string, sides: readonly [string, string], perSide: 
   };
 }
 
-/** Tee strategy: driver shots to the family floor, non-driver to its arm floor. */
+/** Tee strategy: driver tee shots to the family floor, non-driver ones to its arm floor. */
 function teeFloors(): Floors {
   const f = shared('tee_strategy');
   const nonDriver = Math.max(MIN_ARM, f.arms?.min_each ?? f.say_n!);
@@ -241,9 +241,8 @@ const ANGLE_DEFS: readonly MatchedDef[] = [
     sidePickedFromData: true,
     shrinkByArms: true,
   }),
-  // Slice 5b counted families: one-sample reads against the team pool (or,
-  // for under-reading, an even split of low and high misses); the weak side
-  // is declared, never picked from the data.
+  // Slice 5b counted families: one-sample reads against the team pool;
+  // the weak side is declared, never picked from the data.
   angleDef('par3_tee'),
   angleDef('approach_sg_50_125'),
   angleDef('approach_sg_125_175'),
@@ -266,16 +265,16 @@ const DEFS: readonly MatchedDef[] = [
     allowStrength: true,
   },
   {
-    family: 'approach_green_hit',
+    family: 'approach_leave',
     match: (t, m) => t === 'approach_miss' || m.startsWith('approach_proximity_'),
-    shape: 'proportion',
+    shape: 'mean',
     nUnit: 'attempts',
     ...floorsFrom('approach_miss'),
     kappa: KAPPA.attempts,
     cap: 'seen_repeatedly',
-    // The row's standing is on-green PROXIMITY (feet), not the green-hit
-    // percent the card leads with (production 2026-10-20: mean |player_value −
-    // your_value| = 35 on 156 rows), so it cannot be the benchmark.
+    // The standing's average includes par-3 tee shots and runs over the
+    // season, not this read's own 90 days, so it cannot be the benchmark. The
+    // team pool (`approach_leave`) counts exactly the read's shots.
     teamBenchmark: false,
     allowStrength: true,
   },
@@ -383,10 +382,10 @@ const DEFS: readonly MatchedDef[] = [
   {
     family: 'tee_strategy',
     match: (t) => t === 'tee_strategy',
-    shape: 'two_proportion',
+    // Strokes gained a tee shot, driver against non-driver on like holes (CH-C51): 20 of each.
+    shape: 'mean',
+    shrinkByArms: true,
     nUnit: 'attempts',
-    // 20 driver tee shots (the family's `sample_n` floor) and 12 non-driver
-    // (its arm floor), 02 §7 #19; the smaller side is held to 12.
     ...teeFloors(),
     kappa: KAPPA.attempts,
     cap: 'likely',

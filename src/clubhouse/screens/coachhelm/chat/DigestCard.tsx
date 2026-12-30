@@ -15,7 +15,7 @@ export function fillAsk(question: string): void {
   window.dispatchEvent(new CustomEvent('ch-ask-fill', { detail: question }));
 }
 
-export function AskDigestCard({ digest, show }: { digest: ChAskDigest; /** How many lines show before "N more" (option A's home); all of them when absent, or when only one would be left over. */ show?: number }) {
+export function AskDigestCard({ digest, show, onPick = fillAsk }: { digest: ChAskDigest; /** How many lines show before "N more" (option A's home); all of them when absent, or when only one would be left over. */ show?: number; /** What a line's tap does with its question: the home's sheet closes first, so the box can take the words. */ onPick?: (question: string) => void }) {
   const [all, setAll] = useState(false);
   const folded = !all && show !== undefined && digest.lines.length > show + 1;
   const lines = folded ? digest.lines.slice(0, show) : digest.lines;
@@ -37,7 +37,7 @@ export function AskDigestCard({ digest, show }: { digest: ChAskDigest; /** How m
               aria-label={`${l.text} Ask: ${l.question}`}
               onClick={() => {
                 haptic('select');
-                fillAsk(l.question);
+                onPick(l.question);
               }}
             >
               <span>{l.text}</span>

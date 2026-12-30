@@ -32,7 +32,7 @@ export type HomeTileProps = HomeTileBody & {
   title: string;
   /** Right of the title: the scoring window, "11 more". Tertiary, 17 pt like the title. */
   meta?: ReactNode;
-  /** A plain chip beside the title ("Draft", "Updated", "Done"). */
+  /** A plain chip beside the title ("Draft", "Edits not published", "Done"). */
   chip?: string;
   /** The page this card opens. Only a ready card links. */
   href?: string | null;

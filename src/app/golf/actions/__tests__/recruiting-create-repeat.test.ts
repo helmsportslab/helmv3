@@ -76,7 +76,7 @@ describe('createRecruit repeated with a corrected field (CH-14915)', () => {
     expect(r).toEqual({ success: true, data: { id: REQUEST } });
     expect(calls.insert).toHaveLength(1);
     expect(calls.update).toHaveLength(1);
-    expect(calls.update[0]!.set).toMatchObject({ first_name: 'Ellie', last_name: 'Morrow', hometown: 'Wilmington', email: 'ellie@example.com', status: 'recruiting' });
+    expect(calls.update[0]!.set).toMatchObject({ first_name: 'Ellie', last_name: 'Morrow', hometown: 'Wilmington', email: 'ellie@example.com', status: 'watched' });
     // Never the key, the team or who added them.
     expect(calls.update[0]!.set).not.toHaveProperty('id');
     expect(calls.update[0]!.set).not.toHaveProperty('team_id');
@@ -120,5 +120,21 @@ describe('createRecruit repeated with a corrected field (CH-14915)', () => {
     calls = world({ existing: { ...mine, created_by: 'coach-2' } });
     expect((await createRecruit({ first_name: 'Ellie', last_name: 'Morrow' }, { requestId: REQUEST })).success).toBe(false);
     expect(calls.update).toEqual([]);
+  });
+});
+
+describe('what a save refuses, and where a prospect starts (REC-C12, REC-C17)', () => {
+  it('refuses a made-up state, a broken email and a short phone number before anything is written', async () => {
+    const calls = world({ existing: null as never });
+    for (const bad of [{ state: 'ZZ' }, { email: 'ada@school' }, { phone: '55501' }]) {
+      expect((await createRecruit({ first_name: 'Ada', ...bad }, { requestId: REQUEST })).success, JSON.stringify(bad)).toBe(false);
+    }
+    expect(calls.insert).toEqual([]);
+  });
+
+  it('a past class still saves, and a prospect saved without a stage starts at Watched', async () => {
+    const calls = world({ existing: mine });
+    await createRecruit({ first_name: 'Ada', hs_class: 2021, state: 'nc', email: 'ada@example.com', phone: '(555) 010-9988' }, { requestId: REQUEST });
+    expect(calls.insert[0]).toMatchObject({ hs_class: 2021, status: 'watched' });
   });
 });

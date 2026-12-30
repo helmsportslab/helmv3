@@ -1,6 +1,6 @@
 /**
  * MO-12 (owner pick, 2026-12-03; CH-8609): a Settings section rides the shell's own drill-in. It comes in from the right
- * over 520 ms on the iOS curve while the list draws back 30% under the push's dim, and Back pops it over 312 ms on the
+ * over 525 ms on the iOS curve while the list draws back 30% under the push's dim, and Back pops it over 300 ms on the
  * same curve as the list returns and its dim lifts. Reduce Motion crossfades over 180 ms; Animations off, and a pop iOS
  * already drew, swap at once. Transform and opacity only.
  */
@@ -26,16 +26,16 @@ describe('which move a page change makes', () => {
 });
 
 describe('the section and the list (CH-8609)', () => {
-  it('push: the section in from the right edge over 520 ms on the iOS curve; the list draws back 30% on the same', () => {
+  it('push: the section in from the right edge over 525 ms on the iOS curve; the list draws back 30% on the same', () => {
     expect(at(SETTINGS_PUSH.enter, 'push')).toEqual({ transform: 'translateX(100%)', opacity: 1 });
-    expect(at(SETTINGS_PUSH.shown, 'push')).toEqual({ transform: 'translateX(0%)', opacity: 1, transition: { duration: 0.52, ease: CH_EASE_IOS } });
-    expect(at(SETTINGS_PUSH.leave, 'push')).toEqual({ transform: 'translateX(-30%)', opacity: 1, transition: { duration: 0.52, ease: CH_EASE_IOS } });
+    expect(at(SETTINGS_PUSH.shown, 'push')).toEqual({ transform: 'translateX(0%)', opacity: 1, transition: { duration: 0.525, ease: CH_EASE_IOS } });
+    expect(at(SETTINGS_PUSH.leave, 'push')).toEqual({ transform: 'translateX(-30%)', opacity: 1, transition: { duration: 0.525, ease: CH_EASE_IOS } });
   });
 
-  it('pop: the section off to the right over 312 ms on the iOS curve; the list back from 30% on the same', () => {
-    expect(at(SETTINGS_PUSH.leave, 'pop')).toEqual({ transform: 'translateX(100%)', opacity: 1, transition: { duration: 0.312, ease: CH_EASE_IOS } });
+  it('pop: the section off to the right over 300 ms on the iOS curve; the list back from 30% on the same', () => {
+    expect(at(SETTINGS_PUSH.leave, 'pop')).toEqual({ transform: 'translateX(100%)', opacity: 1, transition: { duration: 0.3, ease: CH_EASE_IOS } });
     expect(at(SETTINGS_PUSH.enter, 'pop')).toEqual({ transform: 'translateX(-30%)', opacity: 1 });
-    expect(at(SETTINGS_PUSH.shown, 'pop')).toMatchObject({ transform: 'translateX(0%)', transition: { duration: 0.312, ease: CH_EASE_IOS } });
+    expect(at(SETTINGS_PUSH.shown, 'pop')).toMatchObject({ transform: 'translateX(0%)', transition: { duration: 0.3, ease: CH_EASE_IOS } });
   });
 
   it('Reduce Motion: the pages crossfade in place over 180 ms on ease-out', () => {
@@ -53,9 +53,9 @@ describe('the section and the list (CH-8609)', () => {
 
 describe('the list’s dim', () => {
   it('comes in with the push, lifts with the pop, and is never there otherwise', () => {
-    expect(at(SETTINGS_DIM.leave, 'push')).toEqual({ opacity: 1, transition: { duration: 0.52, ease: CH_EASE_IOS } });
+    expect(at(SETTINGS_DIM.leave, 'push')).toEqual({ opacity: 1, transition: { duration: 0.525, ease: CH_EASE_IOS } });
     expect(at(SETTINGS_DIM.enter, 'pop')).toEqual({ opacity: 1 });
-    expect(at(SETTINGS_DIM.shown, 'pop')).toEqual({ opacity: 0, transition: { duration: 0.312, ease: CH_EASE_IOS } });
+    expect(at(SETTINGS_DIM.shown, 'pop')).toEqual({ opacity: 0, transition: { duration: 0.3, ease: CH_EASE_IOS } });
     for (const w of ['fade', 'none'] as const) {
       expect(at(SETTINGS_DIM.enter, w).opacity).toBe(0);
       expect(at(SETTINGS_DIM.leave, w)).toEqual({ opacity: 0, transition: { duration: 0 } });

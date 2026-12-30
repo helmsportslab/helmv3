@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const limits = { week: 20 } as ChHoursLimits;
-const row = (total: number): ChHoursRow => ({ id: 'p1', name: 'Ana', year: null, days: [], total, off: 2, flags: [] });
+const row = (total: number): ChHoursRow => ({ id: 'p1', name: 'Ana', year: null, days: [], total, done: total, off: 2, flags: [] });
 const fill = (c: HTMLElement) => c.querySelector<HTMLElement>('.ch-hrs-fill > i');
 const fills = () => animate.mock.calls.filter(([frames]) => JSON.stringify(frames).includes('scaleX'));
 

@@ -33,21 +33,21 @@ const dayAfter = (iso: string) => new Date(Date.parse(`${iso.slice(0, 10)}T12:00
  * last day, so the player could not tell whether they made the squad. The coach's words stay theirs: they chase the rounds and close it.
  */
 describe('a qualifier past its last day, as a player sees it', () => {
-  it('the label says it is closed and waiting on the coach, not on rounds', () => {
-    expect(endedLabel({ outstanding: 7 }, 'player')).toBe('Closed · awaiting coach’s final');
-    expect(endedLabel({ outstanding: null }, 'player')).toBe('Closed · awaiting coach’s final');
+  it('the label says it waits on the coach, not on rounds, and never that it is closed', () => {
+    expect(endedLabel({ outstanding: 7 }, 'player')).toBe('Past last day · awaiting coach’s final');
+    expect(endedLabel({ outstanding: null }, 'player')).toBe('Past last day · awaiting coach’s final');
     expect(endedLabel({ outstanding: 7 })).toBe('Waiting on 7 rounds');
     expect(endedLabel({ outstanding: 7 }, 'coach')).toBe('Waiting on 7 rounds');
   });
 
-  it('on the list it files under Concluded with the closed label; the coach still sees it under Active', () => {
+  it('on the list it files under Concluded with that label; the coach still sees it under Active', () => {
     const player = previewList('player');
     const live = player.items.find((i) => i.status === 'in_progress')!;
     const today = dayAfter([...player.items.map((i) => i.endDate ?? '')].sort().at(-1)!);
     wrap(<QualifiersList data={{ ...player, today }} />);
     const concluded = screen.getByRole('heading', { name: 'Concluded' }).closest('section')!;
     const card = within(concluded).getByText(live.name).closest('a')!;
-    expect(card.textContent).toContain('Closed · awaiting coach’s final');
+    expect(card.textContent).toContain('Past last day · awaiting coach’s final');
     expect(document.body.textContent).not.toMatch(/Waiting on \d+ rounds?/);
     expect(screen.queryByRole('heading', { name: 'Active' })).toBeNull();
     cleanup();
@@ -56,7 +56,7 @@ describe('a qualifier past its last day, as a player sees it', () => {
     wrap(<QualifiersList data={{ ...coach, today }} />);
     const active = screen.getByRole('heading', { name: 'Active' }).closest('section')!;
     expect(within(active).getByText(coach.items.find((i) => i.status === 'in_progress')!.name)).toBeTruthy();
-    expect(document.body.textContent).not.toContain('Closed · awaiting coach’s final');
+    expect(document.body.textContent).not.toContain('Past last day · awaiting coach’s final');
   });
 
   it('before its last day is over, a player still sees it live under Active', () => {
@@ -65,6 +65,6 @@ describe('a qualifier past its last day, as a player sees it', () => {
     wrap(<QualifiersList data={{ ...player, today: live.startDate }} />);
     const active = screen.getByRole('heading', { name: 'Active' }).closest('section')!;
     expect(within(active).getByText(live.name)).toBeTruthy();
-    expect(document.body.textContent).not.toContain('Closed · awaiting coach’s final');
+    expect(document.body.textContent).not.toContain('Past last day · awaiting coach’s final');
   });
 });

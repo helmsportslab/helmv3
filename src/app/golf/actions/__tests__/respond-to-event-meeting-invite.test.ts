@@ -28,6 +28,7 @@ vi.mock('@/lib/calendar/rsvp', () => {
 
 type Outcome = { data: unknown; error: unknown };
 const outcomes = new Map<string, Outcome>();
+let counts: Outcome = { data: [], error: null };
 const ok = (data: unknown): Outcome => ({ data, error: null });
 
 function tableChain(table: string) {
@@ -47,6 +48,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'u1' } }, error: null }) },
     from: (table: string) => tableChain(table),
+    rpc: async () => counts,
   }),
 }));
 
@@ -59,6 +61,7 @@ beforeEach(() => {
   logServerError.mockClear();
   updateRSVP.mockClear();
   outcomes.clear();
+  counts = ok([{ event_id: 'e1', coach_invited: 0 }]);
   outcomes.set('golf_players', ok({ id: 'p1' }));
   outcomes.set('golf_events', ok({ id: 'e1', team_id: 't1', event_type: 'meeting', description: null }));
   outcomes.set('golf_team_members', ok({ id: 'm1' }));
@@ -90,5 +93,30 @@ describe('respondToEvent: a meeting takes replies only from its invitees', () =>
     outcomes.set('golf_events', ok({ id: 'e1', team_id: 't1', event_type: 'practice', description: null }));
     expect((await rsvp()).success).toBe(true);
     expect(updateRSVP).toHaveBeenCalled();
+  });
+
+  // CAL-C59: naming players makes the list the list, whatever the event's type.
+  describe('a practice with a list of invited players', () => {
+    beforeEach(() => {
+      outcomes.set('golf_events', ok({ id: 'e1', team_id: 't1', event_type: 'practice', description: null }));
+      counts = ok([{ event_id: 'e1', coach_invited: 3 }]);
+    });
+
+    it('refuses a player who is not on it, and says why', async () => {
+      expect(await rsvp()).toEqual({ success: false, error: 'This event is only for the players invited to it.', code: 'not_invited' });
+      expect(updateRSVP).not.toHaveBeenCalled();
+    });
+
+    it('takes the reply of a player who is', async () => {
+      outcomes.set('golf_event_attendance', ok([{ event_id: 'e1', player_id: 'p1' }]));
+      expect((await rsvp()).success).toBe(true);
+    });
+
+    it('asks to try again when the list can’t be read', async () => {
+      counts = { data: null, error: { message: 'timeout', code: '57014' } };
+      const result = await rsvp();
+      expect(result.success === false && result.error).toMatch(/Couldn't check your RSVP/);
+      expect(updateRSVP).not.toHaveBeenCalled();
+    });
   });
 });

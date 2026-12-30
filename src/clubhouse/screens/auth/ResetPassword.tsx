@@ -130,7 +130,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
           onBack={() => to('/golf/login')}
         />
       ) : view === 'sent' ? (
-        <ResetSent email={email} focusOnMount={moved} onBack={() => to('/golf/login')} />
+        <ResetSent email={email} focusOnMount={moved} onBack={() => to('/golf/login')} requestReset={writes.requestReset} />
       ) : (
         <Saved email={email} focusOnMount={moved} onContinue={() => leave('/golf/dashboard')} />
       )}

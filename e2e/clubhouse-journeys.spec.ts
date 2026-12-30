@@ -78,8 +78,8 @@ test('Calendar: a coach publishes an event for the team, then edits it', async (
     const selectAll = editor.getByRole('button', { name: 'Select all', exact: true });
     if (await selectAll.isVisible()) await selectAll.click();
     await expect(editor.getByText(`Invite · ${team.players.length} of ${team.players.length}`)).toBeVisible();
-    await editor.getByRole('button', { name: 'Publish event', exact: true }).click();
-    await expect(page.getByText(new RegExp(`^Published · ${escape(title)}`))).toBeVisible({ timeout: 60_000 });
+    await editor.getByRole('button', { name: 'Add event', exact: true }).click();
+    await expect(page.getByText(new RegExp(`^Added · ${escape(title)}`))).toBeVisible({ timeout: 60_000 });
   });
 
   const [event] = await sql<{ id: string; start: string; end: string; status: string }>(

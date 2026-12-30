@@ -10,21 +10,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getUser = vi.fn();
 const sendWebPush = vi.hoisted(() => vi.fn());
 const checkRateLimit = vi.hoisted(() => vi.fn(async () => ({ allowed: true, remaining: 2, resetAt: 0 })));
-const calls = vi.hoisted(() => ({ eq: [] as Array<[string, unknown]>, deleted: [] as unknown[], rows: [] as unknown[] }));
+const calls = vi.hoisted(() => ({ eq: [] as Array<[string, unknown]>, deleted: [] as unknown[], rows: [] as unknown[], phones: [] as unknown[], tables: [] as string[] }));
+const invoke = vi.hoisted(() => vi.fn());
+const web = vi.hoisted(() => ({ on: true }));
 
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(async () => {}) }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({ auth: { getUser } })) }));
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({})) }));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn(() => ({ functions: { invoke } })) }));
 vi.mock('@/lib/auth/rate-limit', () => ({ checkRateLimit }));
-vi.mock('@/lib/coachhelm/v3/foundation/push', () => ({ sendWebPush, isWebPushAvailable: () => true }));
+vi.mock('@/lib/coachhelm/v3/foundation/push', () => ({ sendWebPush, isWebPushAvailable: () => web.on }));
 vi.mock('@/lib/supabase/untyped', () => ({
-  fromUntyped: vi.fn(() => ({
-    select: () => ({
-      eq: (col: string, v: unknown) => {
-        calls.eq.push([col, v]);
-        return { limit: async () => ({ data: calls.rows, error: null }) };
-      },
-    }),
+  fromUntyped: vi.fn((_c: unknown, table: string) => ({
+    select: () => {
+      calls.tables.push(table);
+      const q = {
+        eq: (col: string, v: unknown) => (calls.eq.push([col, v]), q),
+        limit: async () => ({ data: table === 'device_tokens' ? calls.phones : calls.rows, error: null }),
+      };
+      return q;
+    },
     delete: () => ({
       eq: (col: string, v: unknown) => {
         calls.eq.push([col, v]);
@@ -45,6 +49,10 @@ beforeEach(() => {
   calls.eq = [];
   calls.deleted = [];
   calls.rows = [];
+  calls.phones = [];
+  calls.tables = [];
+  web.on = true;
+  invoke.mockReset().mockResolvedValue({ data: { success: true }, error: null });
 });
 
 describe('POST /api/push-subscriptions/test', () => {
@@ -90,5 +98,33 @@ describe('POST /api/push-subscriptions/test', () => {
     checkRateLimit.mockResolvedValueOnce({ allowed: false, remaining: 0, resetAt: 0 });
     expect((await POST()).status).toBe(429);
     expect(sendWebPush).not.toHaveBeenCalled();
+  });
+
+  it('reaches the caller’s own iPhone with the same fixed words, even where browser push is not set up (settings-58)', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    web.on = false;
+    calls.phones = [
+      { user_id: 'user-1', token: 'phone-1', platform: 'ios' },
+      { user_id: 'user-2', token: 'phone-2', platform: 'ios' },
+    ];
+    const res = await POST();
+    expect(calls.tables).toContain('device_tokens');
+    expect(calls.eq).toContainEqual(['active', true]);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(invoke).toHaveBeenCalledWith('send-apns-push', {
+      body: expect.objectContaining({ deviceToken: 'phone-1', title: 'Test from Clubhouse', body: 'Push works on this device.' }),
+    });
+    expect(sendWebPush).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ sent: 1, failed: 0 });
+  });
+
+  it('a phone that Apple turns away counts as failed, not sent', async () => {
+    getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    calls.phones = [{ user_id: 'user-1', token: 'phone-1', platform: 'ios' }];
+    invoke.mockResolvedValue({ data: null, error: { message: 'non-2xx' } });
+    const res = await POST();
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ sent: 0, failed: 1 });
   });
 });

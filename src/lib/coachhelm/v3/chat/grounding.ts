@@ -49,11 +49,14 @@ const NOT_FIGURES: RegExp[] = [
 const SMALL_INTEGER_MAX = 12;
 const FIGURE_PAIR_CAP = 120;
 
+/** The clock part of a stored instant ("2026-12-23T19:14:07.770Z"): when a read was made, never a figure it found. */
+const CLOCK_OF_INSTANT = /(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?/g;
+
 const toNumber = (raw: string): number => Number(raw.replace(/,/g, '').replace('−', '-'));
 const decimalsOf = (raw: string): number => (raw.includes('.') ? raw.length - raw.indexOf('.') - 1 : 0);
 
 function numbersInString(text: string, out: number[]): void {
-  for (const m of text.matchAll(NUMBER)) {
+  for (const m of text.replace(CLOCK_OF_INSTANT, '$1').matchAll(NUMBER)) {
     const n = toNumber(m[0]);
     if (Number.isFinite(n)) out.push(Math.abs(n));
   }

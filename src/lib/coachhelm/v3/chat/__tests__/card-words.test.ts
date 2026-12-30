@@ -69,7 +69,9 @@ describe('the words on the card are the words that are sent', () => {
 
   it('a goal: notifyCoachAssignedGoal sends the title the task saves', () => {
     expect(goalDelivery(goalTitleOf('Greens', 30))).toMatchObject({ title: 'New goal from your coach', body: 'Greens, 30-day goal' });
-    expect(src('src/lib/coachhelm/v3/notifications/notify.ts')).toContain("category: 'coach_assigned_goal',\n    title: 'New goal from your coach',\n    body: args.goal_title,");
+    expect(src('src/lib/coachhelm/v3/notifications/notify.ts')).toContain("category: 'coach_assigned_goal',\n    title: 'New goal from your coach',\n    body: goalNoticeName(args.goal_title),");
+    // A title saved with a stat's id reads as words on the card, as it does in the notice.
+    expect(goalDelivery('sg_putting').body).not.toContain('_');
     expect(src('src/app/golf/actions/v3/goals.ts')).toContain('await notifyCoachAssignedGoal({ player_id, goal_id: data.id, goal_title: input.title });');
   });
 
@@ -106,9 +108,16 @@ describe('the words on the card are the words that are sent', () => {
     // The publish's notices live in the core the action and the scheduled publish cron share (RULES F6).
     const action = src('src/lib/golf/practice-publish-core.ts');
     expect(action).toContain('const fallback = `${time} · Open the plan to see where you start`;');
-    expect(action).toContain("const line = first ? `${time} · You start on ${first.place}${group ? ` with Group ${group.name}` : ''}` : fallback;");
+    expect(action).toContain("const line = first ? `${time} · You start on ${first.place}${group ? ` with ${groupLabel(group.name)}` : ''}` : fallback;");
     expect(action).toContain('`Practice plan for ${word}`');
-    expect(action).toContain('title: `${word}’s plan changed`, body: changes?.changes[0]?.line ?? \'Open the plan to see what changed\'');
+    // The card and the publish compare the same live version and give each person the same line (PRAC-C1).
+    const card = src('src/lib/coachhelm/v3/chat/card-truth.ts');
+    for (const code of [action, card]) {
+      expect(code).toContain('republishLine(diff,');
+      expect(code).toContain('await readLiveVersion(db,');
+      expect(code).toContain('’s plan changed`');
+      expect(code).toContain("'Open the plan to see what changed'");
+    }
     expect(action).toContain("const word = when(event?.start_time ?? new Date().toISOString(), zone, { weekday: 'long' });");
     expect(action).toContain("const time = when(event?.start_time ?? new Date().toISOString(), zone, { hour: 'numeric', minute: '2-digit' });");
   });

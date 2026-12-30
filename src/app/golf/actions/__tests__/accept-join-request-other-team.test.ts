@@ -90,20 +90,46 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
 
     const result = await acceptJoinRequest('req-1');
 
-    expect(result).toEqual({ success: false, error: 'Player has already joined another team' });
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/on another team.*The request stays here\./);
     // Not added to this team.
     expect(sessionTables.golf_team_members).toHaveLength(0);
-    // The request is closed with the reason.
-    expect(sessionTables.golf_team_join_requests![0]).toMatchObject({
-      status: 'rejected',
-      rejection_reason: 'Player is already on another team',
-    });
+    // Accept never declines (roster-12): the request is still waiting.
+    expect(sessionTables.golf_team_join_requests![0]).toMatchObject({ status: 'pending' });
+    expect(sessionTables.golf_team_join_requests![0]!.rejection_reason).toBeUndefined();
   });
 
-  it('scopes the admin read to the request’s player and selects only team_id', async () => {
+  it('roster-12 inactive on another team: the request stays waiting and says who has to act', async () => {
+    const { sessionTables } = world({
+      allMemberships: [{ id: 'm-other', team_id: 'team-2', player_id: 'player-1', status: 'inactive' }],
+    });
+    const result = await acceptJoinRequest('req-1');
+    expect(result.error).toMatch(/marked inactive\. That team’s coach has to remove them first/);
+    expect(sessionTables.golf_team_join_requests![0]!.status).toBe('pending');
+    expect(sessionTables.golf_team_members).toHaveLength(0);
+  });
+
+  it('roster-12 a place that was taken away on another team no longer blocks', async () => {
+    const { sessionTables } = world({
+      allMemberships: [{ id: 'm-other', team_id: 'team-2', player_id: 'player-1', status: 'removed' }],
+    });
+    expect(await acceptJoinRequest('req-1')).toEqual({ success: true, data: { playerId: 'player-1' } });
+    expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
+  });
+
+  it('a player already on this roster is accepted without a second place', async () => {
+    const { sessionTables } = world({
+      allMemberships: [{ id: 'm-here', team_id: 'team-1', player_id: 'player-1', status: 'active' }],
+    });
+    expect(await acceptJoinRequest('req-1')).toEqual({ success: true, data: { playerId: 'player-1' } });
+    expect(sessionTables.golf_team_members).toHaveLength(1);
+    expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
+  });
+
+  it('scopes the admin read to the request’s player and selects only the team and its status', async () => {
     world({ allMemberships: [{ id: 'm-other', team_id: 'team-2', player_id: 'player-1' }] });
     await acceptJoinRequest('req-1');
-    expect(adminMembershipReads).toEqual([{ cols: 'team_id', filters: [['player_id', 'player-1']] }]);
+    expect(adminMembershipReads).toEqual([{ cols: 'team_id, status', filters: [['player_id', 'player-1']] }]);
   });
 
   it('refuses a player with two memberships elsewhere with the same message', async () => {
@@ -114,7 +140,8 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
       ],
     });
     const result = await acceptJoinRequest('req-1');
-    expect(result).toEqual({ success: false, error: 'Player has already joined another team' });
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/on another team/);
   });
 
   it('approves a player on no team', async () => {
@@ -122,7 +149,7 @@ describe('acceptJoinRequest one-team guard sees every team (P003)', () => {
       allMemberships: [{ id: 'm-someone', team_id: 'team-2', player_id: 'player-9' }],
     });
     const result = await acceptJoinRequest('req-1');
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, data: { playerId: 'player-1' } });
     expect(sessionTables.golf_team_members).toHaveLength(1);
     expect(sessionTables.golf_team_join_requests![0]!.status).toBe('approved');
   });

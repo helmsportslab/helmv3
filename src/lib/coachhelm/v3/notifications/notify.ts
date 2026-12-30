@@ -18,6 +18,7 @@ import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
 import { surfaceHref } from '@/lib/golf/surface-registry';
 import { dispatchCoachHelmNotification } from './dispatch';
+import { goalNoticeName } from './goal-name';
 import type { NotificationCategory } from './router';
 
 async function send(args: {
@@ -45,7 +46,7 @@ export async function notifyRoundReviewReady(args: { player_id: string; round_id
   await send({
     player_id: args.player_id,
     category: 'round_review_ready',
-    title: 'Your round review is ready',
+    title: 'Your coach made a round review',
     body: 'See how your round broke down, hole by hole.',
     action_url: reviewHref(args.round_id),
     data: { roundId: args.round_id },
@@ -76,7 +77,7 @@ export async function notifyCoachAssignedGoal(args: {
     player_id: args.player_id,
     category: 'coach_assigned_goal',
     title: 'New goal from your coach',
-    body: args.goal_title,
+    body: goalNoticeName(args.goal_title),
     action_url: surfaceHref('tab-plan-player'),
     data: { goalId: args.goal_id },
   });
@@ -104,7 +105,7 @@ export async function notifyGoalMissed(args: {
     player_id: args.player_id,
     category: 'goal_missed',
     title: 'A goal window closed',
-    body: `${args.goal_title}: the window ended before the target was reached.`,
+    body: `${goalNoticeName(args.goal_title)}: the window ended before the target was reached.`,
     action_url: surfaceHref('tab-plan-player'),
     data: { goalId: args.goal_id },
   });
@@ -119,7 +120,7 @@ export async function notifyGoalAchieved(args: {
     player_id: args.player_id,
     category: 'goal_achieved',
     title: 'Goal reached',
-    body: `${args.goal_title}: you hit the target.`,
+    body: `${goalNoticeName(args.goal_title)}: you hit the target.`,
     action_url: surfaceHref('tab-plan-player'),
     data: { goalId: args.goal_id },
   });
@@ -131,7 +132,8 @@ export async function notifyCompositeInsight(args: { player_id: string; insight_
     category: 'composite_insight',
     title: 'CoachHelm connected a pattern',
     body: 'Several of your recent signals point the same way. Tap to see how they fit.',
-    action_url: surfaceHref('overview'),
+    // The read itself: "Tap to see how they fit" used to open the CoachHelm front page.
+    action_url: `${surfaceHref('overview')}?view=deep-dive&insight=${encodeURIComponent(args.insight_id)}`,
     data: { insightId: args.insight_id },
   });
 }
@@ -145,7 +147,7 @@ export async function notifyStandingPercentileChanged(args: {
     category: 'standing_percentile_changed',
     title: args.direction === 'up' ? 'You moved up in team standing' : 'Your team standing changed',
     body: 'Your standing against the team updated after your latest rounds.',
-    action_url: surfaceHref('overview'),
+    action_url: `${surfaceHref('overview')}?view=standing`,
     data: { direction: args.direction },
   });
 }

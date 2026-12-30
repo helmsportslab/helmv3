@@ -19,9 +19,14 @@ const state = {
   coaches: [] as Row[],
   /** A row that lands between the action's own check and its insert (a second tab). */
   racingRow: null as Row | null,
+  /** `users.role` for this account: the server set it at sign-up. */
+  role: 'coach' as string | null,
   staffError: null as null | { message: string },
+  zoneError: null as null | { message: string },
   deletes: [] as Array<{ table: string; id: unknown }>,
-  writes: [] as Array<{ table: string; op: string }>,
+  /** Which login each delete ran as: only the service role can see a team that has no staff row yet. */
+  deletedAs: [] as Array<{ table: string; as: 'coach' | 'service' }>,
+  writes: [] as Array<{ table: string; op: string; admin: boolean; row: Row | null }>,
 };
 
 function runCoaches(op: string, row: Row | null, filters: Record<string, unknown>, columns: string): Result {
@@ -61,10 +66,19 @@ function client(admin: boolean) {
       let columns = '';
       const filters: Record<string, unknown> = {};
       const run = async (): Promise<Result> => {
-        if (op !== 'select') state.writes.push({ table, op });
-        if (op === 'delete') state.deletes.push({ table, id: filters.id });
+        if (op !== 'select') state.writes.push({ table, op, admin, row });
+        if (op === 'delete') {
+          state.deletes.push({ table, id: filters.id });
+          state.deletedAs.push({ table, as: admin ? 'service' : 'coach' });
+        }
+        if (table === 'users' && op === 'select') return { data: state.role && { role: state.role }, error: null };
+        // From the next database step on, a signed-in account can't add its own coach row; the server adds it.
+        if (table === 'golf_coaches' && op === 'insert' && !admin) {
+          return { data: null, error: { code: '42501', message: 'new row violates row-level security policy for table golf_coaches' } };
+        }
         if (table === 'golf_coaches') return runCoaches(op, row, filters, columns);
         if (table === 'golf_team_coach_staff' && op === 'insert') return { data: null, error: state.staffError };
+        if (table === 'golf_team_settings') return { data: null, error: state.zoneError };
         if (table === 'organizations' && op === 'insert') return { data: { id: 'org-new' }, error: null };
         if (table === 'golf_teams' && admin) return { data: { id: 'team-new' }, error: null };
         return { data: null, error: null };
@@ -110,7 +124,7 @@ const ROW = { user_id: USER_ID, organization_id: 'org-new', full_name: 'Jane Coa
 
 describe('completeCoachOnboarding: saving the coach row', () => {
   beforeEach(() => {
-    Object.assign(state, { coaches: [], racingRow: null, staffError: null, deletes: [], writes: [] });
+    Object.assign(state, { coaches: [], racingRow: null, role: 'coach', staffError: null, zoneError: null, deletes: [], deletedAs: [], writes: [] });
   });
 
   it('finishes for a brand new head coach who gives an e-mail and a phone', async () => {
@@ -151,5 +165,44 @@ describe('completeCoachOnboarding: saving the coach row', () => {
     expect(await completeCoachOnboarding(FORM)).toMatchObject({ success: false });
     expect(state.deletes).toContainEqual({ table: 'golf_coaches', id: 'coach-new' });
     expect(state.coaches).toEqual([]);
+  });
+  it('takes away the half-made team, coach and school as the service role, so the next try starts clean', async () => {
+    state.staffError = { message: 'staff insert failed' };
+
+    expect(await completeCoachOnboarding(FORM)).toMatchObject({ success: false });
+    expect(state.deletes).toEqual([
+      { table: 'golf_teams', id: 'team-new' },
+      { table: 'golf_coaches', id: 'coach-new' },
+      { table: 'organizations', id: 'org-new' },
+    ]);
+    expect(state.deletedAs.map((d) => d.as)).toEqual(['service', 'service', 'service']);
+  });
+
+  it('saves the team timezone the coach signed up with', async () => {
+    expect(await completeCoachOnboarding({ ...FORM, timezone: 'America/Denver' })).toMatchObject({ success: true });
+    expect(state.writes).toContainEqual({ table: 'golf_team_settings', op: 'upsert', admin: true, row: { team_id: 'team-new', timezone: 'America/Denver' } });
+  });
+
+  it.each([undefined, 'Nowhere/Real'])('signs up without a timezone it can’t use (%s)', async (timezone) => {
+    expect(await completeCoachOnboarding({ ...FORM, timezone })).toMatchObject({ success: true });
+    expect(state.writes.filter((w) => w.table === 'golf_team_settings')).toEqual([]);
+  });
+
+  it('starts clean when the timezone can’t be saved, so no team keeps the wrong clock', async () => {
+    state.zoneError = { message: 'settings write failed' };
+    expect(await completeCoachOnboarding({ ...FORM, timezone: 'America/Denver' })).toMatchObject({ success: false, error: expect.stringContaining('timezone') });
+    expect(state.deletes.map((d) => d.table)).toEqual(['golf_teams', 'golf_coaches', 'organizations']);
+  });
+
+  it.each(['player', null])('makes nothing for an account the server never made a coach (%s)', async (role) => {
+    state.role = role;
+
+    expect(await completeCoachOnboarding(FORM)).toMatchObject({ success: false, error: expect.stringContaining('set up for a coach') });
+    expect(state.writes).toEqual([]);
+  });
+
+  it('never writes the account\'s own role', async () => {
+    await completeCoachOnboarding(FORM);
+    expect(state.writes.filter((w) => w.table === 'users')).toEqual([]);
   });
 });

@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 const on = (sel: string) => calls.filter((c) => c.el.matches(sel));
-const IOS = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const IOS = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
 
 const rate: TapeItem = { label: 'Scrambling', value: '52', unit: '%', delta: 4, deltaDigits: 0, lowerIsBetter: false, context: 'vs previous 10', series: [44, 48, 52], gauge: { kind: 'rate', ref: 48 }, n: 52, se: 1 };
 const scoring: TapeItem = { label: 'Scoring average', value: '74.2', delta: -0.6, deltaDigits: 1, lowerIsBetter: true, context: 'vs previous 10', series: [75, 74.8, 74.2], gauge: { kind: 'par', toPar: 2.2 }, n: 74.2, se: 0.2 };
@@ -71,7 +71,7 @@ describe('the tape (W3, W5, W8, W12)', () => {
     expect(chip).toHaveLength(2);
     expect(chip[0]!.frames).toEqual([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }]);
     expect(chip[1]!.frames[0]).toEqual({ opacity: 0, transform: 'translateY(-4px)' });
-    expect(chip[0]!.options).toMatchObject({ duration: 260, easing: IOS });
+    expect(chip[0]!.options).toMatchObject({ duration: 300, easing: IOS });
     // W5: the dial's arc, old length to new, over the marks beat.
     const arc = on('.ch-tp__arc');
     expect(arc).toHaveLength(1);
@@ -82,7 +82,7 @@ describe('the tape (W3, W5, W8, W12)', () => {
     const dot = on('.ch-tp__dot');
     expect(dot).toHaveLength(2);
     expect(dot[0]!.frames).toEqual([{ scale: '0.6' }, { scale: '1' }]);
-    expect(dot[0]!.options).toMatchObject({ duration: 280, easing: IOS });
+    expect(dot[0]!.options).toMatchObject({ duration: 300, easing: IOS });
     // W12: the average's changed digits roll (DigitRoll), transform only.
     const roll = on('.ch-digitroll__col');
     expect(roll.length).toBeGreaterThan(0);

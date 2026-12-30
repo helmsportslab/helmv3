@@ -43,7 +43,7 @@ describe('New Round — qualifier-closed no longer loops (C3)', () => {
   });
 
   it('handleRoundSubmit surfaces the qualifier-closed refusal as a terminal message, never a redirect', () => {
-    const submit = slice('const handleRoundSubmit = async (allHoleStats: HoleStats[]) => {', '\n  const handleSaveForLater');
+    const submit = slice('const handleRoundSubmit = async (allHoleStats: HoleStats[], nine: FinishedNine | null = null) => {', '\n  const handleSaveForLater');
     const qualifierBranchIndex = submit.indexOf('isQualifierClosedError(result.error)');
     const completedBranchIndex = submit.indexOf('isCompletedRoundError(result.error)');
     expect(qualifierBranchIndex, 'isQualifierClosedError(result.error) not checked in handleRoundSubmit').toBeGreaterThanOrEqual(0);

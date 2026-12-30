@@ -33,7 +33,7 @@ import { Input, Textarea } from '../../../ui/Input';
  */
 
 /** A number field's text as a figure, or null when empty; NaN when it isn't a number. */
-const figure = (text: string): number | null => (text.trim() === '' ? null : Number(text.replace(',', '.')));
+export const figure = (text: string): number | null => (text.trim() === '' ? null : Number(text.replace(',', '.')));
 
 function Problem({ problem, field, id }: { problem: ChHoursProblem<string> | null; field: string; id?: string }) {
   if (problem?.field !== field) return null;
@@ -229,7 +229,7 @@ export function LimitsSheet({
         </Field>
 
         <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Fall season · optional</legend>
+          <legend className="ch-field__label">Fall season (optional)</legend>
           <div className="ch-hrs-form__row">
             <DateField
               label="Fall season first day"
@@ -256,7 +256,7 @@ export function LimitsSheet({
         </fieldset>
 
         <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Spring season · optional</legend>
+          <legend className="ch-field__label">Spring season (optional)</legend>
           <div className="ch-hrs-form__row">
             <DateField
               label="Spring season first day"

@@ -95,7 +95,7 @@ export async function readPlayerLive(sb: Sb, scope: { teamId: string } | { planI
   const { data, error } = await q.order('published_at', { ascending: false }).limit(200);
   if (error) return { data: null, error };
   const rows = ((data ?? []) as Array<Json & { kind?: string | null; for_player_id?: string | null; body: unknown }>)
-    .filter((r) => (r.kind ?? 'event') === 'event' || (r.kind === 'makeup' && r.for_player_id === playerId))
+    .filter((r) => (r.kind ?? 'event') === 'event')
     .map(({ for_player_id: _for, ...r }) => ({ ...r, body: playerVersionBody(r.body, playerId) }));
   return { data: rows, error: null };
 }

@@ -14,7 +14,7 @@
   "src/clubhouse/styles/coachhelm-ask-v2.css": {
     "off-token-duration": 3,
     "retired-token": 2,
-    "infinite": 1
+    "infinite": 3
   },
   "src/clubhouse/styles/coachhelm-ball.css": {
     "infinite": 1

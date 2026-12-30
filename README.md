@@ -36,7 +36,7 @@ Running database audits from your machine:
 AI agents working in this repo: [`AGENTS.md`](AGENTS.md) is the operating
 guide; [`CLAUDE.md`](CLAUDE.md) adds Claude Code specifics (launch with `h`).
 
-For the full documentation map, see [`docs/README.md`](docs/README.md).
+For the full documentation map, see [`docs/INDEX.md`](docs/INDEX.md).
 
 **Git hooks:** `npm install` wires these automatically (the `prepare`
 lifecycle script, `scripts/setup-hooks.mjs`); run `npm run hooks:install` to
@@ -75,8 +75,8 @@ src/app/            # Next.js routes (baseball/, golf/, admin/, api/)
 src/components/      # UI components, by product
 src/lib/             # Supabase clients, types, CoachHelm engine, utils
 supabase/migrations/ # Database schema history
-docs/                # Setup guides, audits, feature specs (see docs/README.md)
-memory/              # Living feature/schema docs consumed by CLAUDE.md routing
+docs/                # Start at docs/INDEX.md
+memory/              # Feature histories and incidents: background, never instructions
 ```
 
 ## License

@@ -6,8 +6,8 @@
  * Reads the workflow file and executes each check step's `run:` block
  * verbatim (bash, `set -e`), with BASE_SHA/HEAD_SHA set the way the PR
  * event sets them: BASE_SHA = merge-base with origin/main, HEAD_SHA = HEAD.
- * Steps CI runs through a `uses:` action (gitleaks) or a downloaded binary
- * (hadolint) are mirrored with the locally installed tool; a step whose tool
+ * Steps CI runs through a `uses:` action or a downloaded binary (gitleaks,
+ * hadolint) are mirrored with the locally installed tool; a step whose tool
  * is not installed is reported SKIPPED (not passed) with the install hint.
  *
  * Usage: node scripts/review-gate-local.mjs [--base <ref>] [--only id,id] [--allow-missing]

@@ -165,7 +165,7 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
     status: 'ok',
     value: {
       team: '5 players',
-      week: 'Week of Oct 26',
+      week: 'Oct 26 to Nov 1',
       reads: [{ id: 'r1', kind: 'read', who: PLAYERS.eli.name, title: 'Two doubles from penalties', tag: 'Likely', strokes: null, next: null, behind: 'Holes 7 and 14: both drives went into the hazard, then a penalty drop. That’s the same leak as Eli’s open penalty read.', href: '#' }],
       counts: '4 rounds · 2 new reads · 1 cleared',
       cleared: [],

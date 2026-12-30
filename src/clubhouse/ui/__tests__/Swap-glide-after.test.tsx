@@ -61,7 +61,7 @@ describe('the sections under a card glide when a page changes its height (MO-15 
     expect(moved.map((g) => g.el.id)).toEqual(['scoring', 'game']);
     for (const g of moved) {
       expect(g.keyframes).toEqual([{ transform: 'translateY(80px)' }, { transform: 'translateY(0)' }]);
-      expect(g.options.duration).toBe(260);
+      expect(g.options.duration).toBe(300);
     }
     // The section holding the card does not move itself.
     expect(glides.some((g) => g.el.id === 'latest')).toBe(false);

@@ -41,13 +41,15 @@ const midSettle = () => vi.spyOn(window, 'getComputedStyle').mockReturnValue({ t
 describe('drag for times (MOT-THR-3)', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('follows the finger at 60% up to its stop, then settles back from where it was let go', () => {
+  it('follows the finger 1 to 1 up to its stop, then settles back from where it was let go', () => {
     const { list, animate } = mount();
     touch(list, 'pointerdown', 330);
-    touch(window, 'pointermove', 230);
+    touch(window, 'pointermove', 290);
+    expect(list.style.transform).toBe('translateX(-40px)');
+    touch(window, 'pointermove', 272);
     expect(list.style.transform).toBe('translateX(-58px)');
     expect(list.hasAttribute('data-ch-times')).toBe(true);
-    touch(window, 'pointerup', 230);
+    touch(window, 'pointerup', 272);
     expect(list.style.transform).toBe('');
     expect(animate.mock.calls[0]).toEqual([[{ transform: 'translateX(-58px)' }, { transform: 'none' }], expect.objectContaining({ duration: expect.any(Number) })]);
   });

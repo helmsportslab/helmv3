@@ -112,6 +112,30 @@ describe('rsvp_event', () => {
     await expect(rsvpEventTool.plan(ctxFor(me), { event_id: EVENT, reply: 'going' })).rejects.toThrow(/cancelled/);
   });
 
+  it('an all-day event takes a reply until midnight in the team\'s zone after its last day, as Calendar does', async () => {
+    const row = db.tables.golf_events![0] as Record<string, unknown>;
+    const plan = (at: string) => {
+      vi.setSystemTime(new Date(at));
+      return rsvpEventTool.plan(ctxFor(me), { event_id: EVENT, reply: 'going' });
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // Wednesday 14 October, one day. 8 PM in New York is past 00:00 UTC on the 15th.
+      Object.assign(row, { all_day: true, start_time: '2026-10-14T00:00:00Z', end_time: null });
+      await expect(plan('2026-10-15T00:30:00Z')).resolves.toMatchObject({ action: 'Reply going' });
+      await expect(plan('2026-10-15T04:00:00Z')).rejects.toThrow(/already started/);
+      // Wednesday to Friday.
+      Object.assign(row, { end_time: '2026-10-16T00:00:00Z' });
+      await expect(plan('2026-10-17T03:59:00Z')).resolves.toMatchObject({ action: 'Reply going' });
+      await expect(plan('2026-10-17T04:00:00Z')).rejects.toThrow(/already started/);
+      // A timed event still closes as it starts.
+      Object.assign(row, { all_day: false, start_time: '2026-10-14T19:00:00Z', end_time: '2026-10-14T21:00:00Z' });
+      await expect(plan('2026-10-14T19:00:00Z')).rejects.toThrow(/already started/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('Confirm holds it for Undo, then writes the stored plan through the app\'s own RSVP action', async () => {
     const card = await propose(RSVP, { event_id: EVENT, reply: 'maybe' });
     h.respondToEvent.mockImplementationOnce(async (eventId: string, status: string) => {

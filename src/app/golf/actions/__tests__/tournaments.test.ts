@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   rpc: { data: null as unknown, error: null as null | { code: string; message: string } },
   upsert: { error: null as null | { code: string; message: string } },
   lineup: [{ player_id: '00000000-0000-0000-0000-000000000002', role: 'lineup' }] as Array<{ player_id: string; role: string }>,
+  /** The player's saved score row, null for none. */
+  saved: null as null | Record<string, unknown>,
   calls: [] as string[],
 }));
 vi.mock('@/lib/auth/get-golf-dashboard-role', () => ({ getGolfDashboardRole: async () => state.role }));
@@ -25,11 +27,24 @@ vi.mock('@/lib/supabase/server', () => ({
       const read: Record<string, unknown> = {
         select: () => read,
         eq: () => read,
-        maybeSingle: async () => ({ data: { tournament_id: 't1' }, error: null }),
+        maybeSingle: async () => ({ data: t === 'golf_tournament_player_rounds' ? state.saved : { tournament_id: 't1' }, error: null }),
         then: (ok: (v: unknown) => void) => ok(t === 'golf_tournament_round_lineups' ? { data: [], error: null } : { data: state.lineup, error: null }),
+      };
+      const updated: Record<string, unknown> = {
+        eq: () => updated,
+        is: () => updated,
+        select: async () => ({ data: state.upsert.error ? null : [{}], error: state.upsert.error }),
       };
       return {
         ...read,
+        update: (row: unknown) => {
+          state.calls.push(`${t} ${JSON.stringify(row)}`);
+          return updated;
+        },
+        insert: async (row: unknown) => {
+          state.calls.push(`${t} ${JSON.stringify(row)}`);
+          return state.upsert;
+        },
         upsert: async (row: unknown) => {
           state.calls.push(`${t} ${JSON.stringify(row)}`);
           return state.upsert;
@@ -39,7 +54,8 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
-import { createTournament, deleteTournament, enterTournamentScore, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
+import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
+import { saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, markTournament, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
 const ID2 = '00000000-0000-0000-0000-000000000002';
@@ -49,6 +65,7 @@ beforeEach(() => {
   state.role = 'coach';
   state.rpc = { data: null, error: null };
   state.upsert = { error: null };
+  state.saved = null;
   state.calls = [];
   state.lineup = [{ player_id: ID2, role: 'lineup' }];
 });
@@ -67,6 +84,14 @@ describe('tournament actions: typed refusals beside the copy', () => {
     const r = await updateTournament(ID, { name: 'Oakmont' }, 2);
     expect(r).toMatchObject({ success: false, code: 'stale' });
     if (!r.success) expect(r.error).toMatch(/changed since you opened it/);
+  });
+
+  it('an official event says to reopen the results first, and each round goes to the database by its id', async () => {
+    state.rpc = { data: null, error: { code: 'P0001', message: 'reopen_first' } };
+    const r = await updateTournament(ID, { rounds: [{ id: ID2, date: '2026-11-03' }] } as Parameters<typeof updateTournament>[1], 2);
+    expect(r).toMatchObject({ success: false, code: 'reopen_first' });
+    if (!r.success) expect(r.error).toMatch(/^Reopen the results first/);
+    expect(state.calls.join()).toContain(`"id":"${ID2}"`);
   });
 
   it('round order and a started round keep their codes', async () => {
@@ -109,9 +134,41 @@ describe('tournament actions: the payloads', () => {
     expect(state.calls).toEqual([]);
   });
 
-  it('an entered score clears any link (one source, D-82)', async () => {
-    await expect(enterTournamentScore(ID, ID2, { total: 72 })).resolves.toEqual({ success: true, data: null });
+  it('an entered score the coach chose over a linked round clears the link (one source, D-82)', async () => {
+    state.saved = { round_id: ID3, entered_total: null, status: 'ok' };
+    await expect(enterTournamentScore(ID, ID2, { total: 72 }, { replaceLinked: true })).resolves.toEqual({ success: true, data: null });
     expect(state.calls[0]).toContain('"round_id":null');
     expect(state.calls[0]).toContain('"entered_total":72');
+  });
+});
+
+// A blocked word, written ROT13 as the word filter's own list and tests are.
+const rot13 = (s: string) => s.replace(/[a-zA-Z]/g, (c) => {
+  const base = c <= 'Z' ? 65 : 97;
+  return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+});
+const BLOCKED = rot13('lbh ner n snttbg');
+
+describe('tournament actions: the words are checked (messages-06)', () => {
+  it('a new event, an edit and a review with blocked language are refused by their own code, with no database call', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await createTournament({ name: BLOCKED, startDate: '2026-10-05', endDate: '2026-10-05', rounds: [{ date: '2026-10-05' }] })).toEqual(said);
+    expect(await updateTournament(ID, { name: BLOCKED }, 2)).toEqual(said);
+    expect(await saveTournamentReview(ID, { observation: BLOCKED, hypothesis: null })).toEqual(said);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('a reason for reopening, suspending or cancelling, and a score’s note, are checked the same way', async () => {
+    const said = { success: false, code: 'language', error: OBJECTIONABLE_LANGUAGE_MESSAGE };
+    expect(await setTournamentRoundStatus(ID, 'live', BLOCKED)).toEqual(said);
+    expect(await setTournamentRoundStatus(ID, 'cancelled', BLOCKED)).toEqual(said);
+    expect(await markTournament(ID, 'reopened', BLOCKED)).toEqual(said);
+    expect(await enterTournamentScore(ID, '00000000-0000-0000-0000-000000000002', { total: 72, note: BLOCKED })).toEqual(said);
+    expect(state.calls).toEqual([]);
+  });
+
+  it('an ordinary reason still goes through', async () => {
+    expect(await markTournament(ID, 'reopened', 'A score was keyed wrong')).toMatchObject({ success: true });
+    expect(state.calls).toEqual([expect.stringContaining('A score was keyed wrong')]);
   });
 });

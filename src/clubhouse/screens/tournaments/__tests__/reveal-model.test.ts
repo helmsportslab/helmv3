@@ -104,6 +104,18 @@ describe('revealOf', () => {
     expect(subbedOut.counting).toEqual([{ roundNumber: 1, state: 'not_playing' }]);
   });
 
+  it('the role decides even when the scores did not load, and a lineup player is told they did not', () => {
+    const none = { ...ctx('final'), scoresByRound: new Map<string, Map<string, FinalScore>>(), scoresUnread: true };
+    expect(revealOf(row('lineup'), none)!.counting).toEqual([{ roundNumber: 1, state: 'unread' }]);
+    expect(revealOf({ ...row('alternate'), rounds: [lineupRow('alternate')] }, none)!.counting).toEqual([{ roundNumber: 1, state: 'not_playing' }]);
+    expect(revealOf({ ...row('individual'), rounds: [lineupRow('individual')] }, { ...none, scoresUnread: false })!.counting).toEqual([{ roundNumber: 1, state: 'individual' }]);
+  });
+
+  it('a final round is never still to be decided: no score of their own, or a teammate’s missing', () => {
+    expect(revealOf(row('lineup'), ctx('final', scores({ a: 70, b: null, c: 73, d: 75, e: 78 })))!.counting[0]!.state).toBe('none');
+    expect(revealOf(row('lineup'), ctx('final', scores({ a: 70, b: 72, c: null, d: null, e: null })))!.counting[0]!.state).toBe('waiting');
+  });
+
   it('a player who is not travelling is told so', () => {
     expect(revealOf({ ...row('not_travelling'), rounds: [{ ...lineupRow(null), players: [] }] }, ctx('final'))!.status).toBe('not_travelling');
   });

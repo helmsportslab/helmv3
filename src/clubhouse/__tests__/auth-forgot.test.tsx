@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,8 +18,8 @@ vi.mock('@/app/golf/actions/auth', () => ({ loginAction: login, requestPasswordR
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => false }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
 
-import { isPlainClick } from '../screens/auth/ForgotPassword';
-import { RESET_EMPTY_MESSAGE, RESET_INVALID_MESSAGE, RESET_UNEXPECTED_MESSAGE } from '../screens/auth/forgot-state';
+import { ResetSent, isPlainClick } from '../screens/auth/ForgotPassword';
+import { RESET_EMPTY_MESSAGE, RESET_INVALID_MESSAGE, RESET_RESEND_SECONDS, RESET_UNEXPECTED_MESSAGE } from '../screens/auth/forgot-state';
 import { SignIn } from '../screens/auth/SignIn';
 
 const at = (path: string) => window.history.replaceState(null, '', path);
@@ -199,5 +199,70 @@ describe('the reset form in the sign-in panel', () => {
     for (const words of ['Reset password', 'Enter your email and we’ll send you a link.', 'Send reset link', 'Sending reset link…', 'Check your email', 'We sent a reset link to', 'Open the link in the email to choose a new password. It expires in 1 hour.', 'Remember it?']) {
       expect(panel).toContain(words);
     }
+  });
+});
+
+describe('CH-15923 nothing came: another link after a wait', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const sent = (address = 'coach@example.com') => render(<ResetSent email={address} focusOnMount={false} onBack={() => {}} requestReset={reset} />);
+  // One second at a time: each tick is its own render, as it is on a screen.
+  const pass = (seconds: number) => {
+    for (let i = 0; i < seconds; i += 1) act(() => void vi.advanceTimersByTime(1000));
+  };
+  const again = () => screen.queryByRole('button', { name: 'send it again' });
+  const press = async () => {
+    await act(async () => void fireEvent.click(again()!));
+  };
+
+  it('says what to look at and how long the wait is, then opens Send it again', () => {
+    sent();
+    expect(screen.getByText(/Nothing after a few minutes\? Check spam, then/)).toHaveAttribute('data-ch-code', 'CH-15923');
+    expect(screen.getByText(`send it again in ${RESET_RESEND_SECONDS}s`)).toBeTruthy();
+    expect(again()).toBeNull();
+    pass(RESET_RESEND_SECONDS - 1);
+    expect(screen.getByText('send it again in 1s')).toBeTruthy();
+    expect(again()).toBeNull();
+    pass(1);
+    expect(again()).toBeEnabled();
+    expect(reset).not.toHaveBeenCalled();
+  });
+
+  it('sends to the same address, says to use the newest email, and starts the wait again', async () => {
+    reset.mockResolvedValue(SENT);
+    sent();
+    pass(RESET_RESEND_SECONDS);
+    await press();
+    expect(reset).toHaveBeenCalledExactlyOnceWith('coach@example.com');
+    expect(screen.getByText('We asked for another link. Use the newest email.')).toBeTruthy();
+    expect(hapticSpy.mock.calls.map(([k]) => k)).toEqual(['success']);
+    expect(again()).toBeNull();
+    expect(screen.getByText(`send it again in ${RESET_RESEND_SECONDS}s`)).toBeTruthy();
+  });
+
+  it('reads the same for any address, so it never says which ones have an account', async () => {
+    reset.mockResolvedValue(SENT);
+    const words = async (address: string) => {
+      const { container, unmount } = sent(address);
+      pass(RESET_RESEND_SECONDS);
+      await press();
+      const text = container.textContent!.replaceAll(address, '');
+      unmount();
+      return text;
+    };
+    expect(await words('has-an-account@example.com')).toBe(await words('nobody@example.com'));
+  });
+
+  it('a refusal and a call that throws each say so and leave the button lit', async () => {
+    reset.mockResolvedValueOnce({ success: false, error: 'Too many tries. Wait a minute, then try again.' });
+    sent();
+    pass(RESET_RESEND_SECONDS);
+    await press();
+    expect(screen.getByText('Too many tries. Wait a minute, then try again.').closest('[data-ch-code]')).toHaveAttribute('data-ch-code', 'CH-15020');
+    reset.mockRejectedValueOnce(new Error('offline'));
+    await press();
+    expect(screen.getByText(RESET_UNEXPECTED_MESSAGE).closest('[data-ch-code]')).toHaveAttribute('data-ch-code', 'CH-15021');
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(again()).toBeEnabled();
   });
 });

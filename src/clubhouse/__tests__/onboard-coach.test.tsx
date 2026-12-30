@@ -14,6 +14,7 @@ vi.mock('@/app/golf/actions/auth', () => ({ signupAction: vi.fn() }));
 const complete = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/onboarding', () => ({ completePlayerOnboarding: vi.fn(), completeCoachOnboarding: complete }));
 vi.mock('@/app/golf/actions/coach-entry', () => ({ getGolfCoachEntry: vi.fn() }));
+vi.mock('@/app/golf/actions/teams', () => ({ createTeamJoinRequest: vi.fn() }));
 vi.mock('@/app/actions/demo-request', () => ({ submitDemoRequest: vi.fn() }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
@@ -44,6 +45,7 @@ function writes(over: Partial<OnboardWrites> = {}): OnboardWrites {
     finishCoach: vi.fn(async () => ({ ok: true as const, joinCode: 'M4RT2KQ9' })),
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(),
+    askToJoin: vi.fn(async () => ({ ok: true as const })),
     ...over,
   } as OnboardWrites;
 }
@@ -136,6 +138,21 @@ describe('the questions', () => {
     expect(cardOf({ ...EMPTY_DRAFT, intent: 'program', prog: { ...EMPTY_PROGRAM, org: 'X' } }, 'coach', 'cprogram', new Date()).tag).toBe('Head coach');
   });
 
+  it('the program starts in the zone this device keeps, and the coach can pick another', async () => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'America/Boise' } as Intl.ResolvedDateTimeFormatOptions);
+    const w = writes();
+    mount(w, 'cprogram', { ...SEED, prog: { ...EMPTY_PROGRAM, org: 'X' } });
+    expect(await screen.findByDisplayValue('Mountain (MT)')).toBe(screen.getByLabelText('Team timezone'));
+    complete.mockResolvedValue({ success: true, data: { joinCode: 'M4RT2KQ9' } });
+    await finishCoach({ ...EMPTY_PROGRAM, org: 'X' }, 'Maya Reyes', '', null);
+    expect(complete).toHaveBeenLastCalledWith(expect.objectContaining({ timezone: 'America/Denver' }));
+    fireEvent.change(screen.getByLabelText('Team timezone'), { target: { value: 'America/Chicago' } });
+    expect(screen.getByDisplayValue('Central (CT)')).toBeTruthy();
+    await finishCoach({ ...EMPTY_PROGRAM, org: 'X', timezone: 'America/Chicago' }, 'Maya Reyes', '', null);
+    expect(complete).toHaveBeenLastCalledWith(expect.objectContaining({ timezone: 'America/Chicago' }));
+    zone.mockRestore();
+  });
+
   it('CH-15035 the profile calls the same action with today’s fields, and a refusal keeps the answers', async () => {
     const finish = vi.fn().mockResolvedValueOnce({ ok: false as const, error: 'Couldn’t finish setting up your program. Give it another go.' }).mockResolvedValueOnce({ ok: true as const, joinCode: 'M4RT2KQ9' });
     const w = writes({ finishCoach: finish });
@@ -198,9 +215,9 @@ describe('the code to share', () => {
 describe('the action', () => {
   it('finishCoach sends today’s fields: the trimmed school, no empty optionals, the name, the title, the photo', async () => {
     complete.mockResolvedValue({ success: true, data: { organizationId: 'o', teamId: 't', joinCode: 'M4RT2KQ9' } });
-    const r = await finishCoach({ ...EMPTY_PROGRAM, org: ' Pine Needles ', city: ' Southern Pines ', state: 'NC', gender: 'womens' }, 'Maya Reyes', ' Head coach ', null);
+    const r = await finishCoach({ ...EMPTY_PROGRAM, org: ' Pine Needles ', city: ' Southern Pines ', state: 'NC', gender: 'womens', timezone: 'America/New_York' }, 'Maya Reyes', ' Head coach ', null);
     expect(r).toEqual({ ok: true, joinCode: 'M4RT2KQ9' });
-    expect(complete).toHaveBeenCalledWith({ orgName: 'Pine Needles', division: undefined, conference: undefined, city: 'Southern Pines', state: 'NC', teamName: undefined, gender: 'womens', fullName: 'Maya Reyes', title: 'Head coach', avatarUrl: undefined });
+    expect(complete).toHaveBeenCalledWith({ orgName: 'Pine Needles', division: undefined, conference: undefined, city: 'Southern Pines', state: 'NC', teamName: undefined, gender: 'womens', timezone: 'America/New_York', fullName: 'Maya Reyes', title: 'Head coach', avatarUrl: undefined });
   });
 
   it('a refusal is the server’s sentence, and a thrown call is a sentence of ours', async () => {

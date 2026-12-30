@@ -13,6 +13,8 @@ export type NotificationType =
   | 'practice_plan'
   // P016: a published or changed tournament lineup (the caller's own words and link, like practice_plan).
   | 'tournament_lineup'
+  // A trip planned, changed or removed (the caller's own words and link, like practice_plan).
+  | 'trip_changed'
   | 'team_announcement'
   | 'qualifier_created'
   | 'qualifier_updated'
@@ -24,6 +26,8 @@ export type NotificationType =
   | 'task_assigned'
   | 'task_completed'
   | 'dev_plan_assigned'
+  // A head coach let someone in: a player's join request, or an assistant coach's.
+  | 'team_join_approved'
   // P-10: the one summary push a class-hold release sends ("While you were in class"). No delivery-preference key: its rows were
   // already checked against the player's preferences when they were released.
   | 'class_summary';

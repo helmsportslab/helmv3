@@ -144,9 +144,9 @@ describe('ListPresence', () => {
     expect(screen.getByText('d').style.transform).toBe('translateY(8px)');
   });
 
-  it('rides the vocabulary: insert and FLIP on the base beat and the iOS curve, remove on the quick beat and ease-out (3.5)', () => {
+  it('rides the vocabulary: insert on the standard beat and the iOS curve, remove on the quick beat and ease-out (3.5)', () => {
     const src = readFileSync(join(process.cwd(), 'src/clubhouse/ui/ListPresence.tsx'), 'utf8');
-    expect(src).toContain('const MOVE = { duration: CH_DUR.base, ease: CH_EASE_IOS };');
+    expect(src).toContain('const MOVE = { duration: CH_DUR.standard, ease: CH_EASE_IOS };');
     expect(src).toContain("const RISE_FROM = { opacity: 0, transform: 'translateY(8px)' };");
     expect(src).toContain("const LEAVE = { opacity: 0, transform: 'scale(0.96)', transition: { duration: CH_DUR.quick, ease: CH_EASE_OUT } };");
     expect(src).not.toMatch(/chSpringCurve|CH_SPRING_SETTLE_MS|CH_EASE_SHEET/);

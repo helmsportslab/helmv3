@@ -33,6 +33,7 @@ import {
   TEAMS_PER_CHUNK,
 } from '@/lib/coachhelm/v3/standing/refresh';
 import { recordJobRun } from '@/lib/admin/job-log';
+import { reportTourTableDrift } from '@/lib/golf/benchmarks/tour-table-check';
 import { isStandingQueueMissing, untypedRpc } from '@/lib/coachhelm/v3/standing/refresh-queue';
 import { describeError } from '@/lib/utils/describe-error';
 import {
@@ -122,6 +123,10 @@ async function handle(): Promise<NextResponse> {
   // is one the run didn't re-write (player no longer qualifies) → orphan.
   const cutoff = new Date().toISOString();
   const supabase = createAdminClient();
+
+  // The code keeps one copy of the Tour table; say so the night the two differ
+  // (CH-C31). Never holds up or fails the refresh.
+  await reportTourTableDrift(supabase);
 
   // Pick TEAMS_PER_CHUNK teams ordered by REAL standing freshness (oldest active-
   // player computed_at, NULLS FIRST) via select_stalest_teams. This is the self-

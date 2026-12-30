@@ -362,17 +362,17 @@ describe('a released swipe finishes from where it is (MOTION-AND-VISUAL 3.3)', (
     expect(createEdgeSwipe(W).start(CH_SWIPE.edge + 1, 300, 0)).toBe(false);
   });
 
-  it('runs 520 ms times the share of the way left, never under 35% of it, on the iOS curve', () => {
+  it('runs 525 ms times the share of the way left, never under 35% of it, on the iOS curve', () => {
     expect(CH_SWIPE_FINISH_FLOOR).toBe(0.35);
-    expect(swipeFinish(1).ms).toBe(520);
-    expect(swipeFinish(0.5).ms).toBe(260);
-    expect(swipeFinish(0.4).ms).toBe(208);
-    // The floor: a page let go nearly home (or nearly off) still takes 182 ms, never a snap.
-    expect(swipeFinish(0.2).ms).toBe(182);
-    expect(swipeFinish(0).ms).toBe(182);
-    expect(swipeFinish(2).ms).toBe(520);
-    expect(swipeFinish(Number.NaN).ms).toBe(520);
-    expect(swipeFinish(0.6).easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(swipeFinish(1).ms).toBe(525);
+    expect(swipeFinish(0.5).ms).toBe(263);
+    expect(swipeFinish(0.4).ms).toBe(210);
+    // The floor: a page let go nearly home (or nearly off) still takes 184 ms, never a snap.
+    expect(swipeFinish(0.2).ms).toBe(184);
+    expect(swipeFinish(0).ms).toBe(184);
+    expect(swipeFinish(2).ms).toBe(525);
+    expect(swipeFinish(Number.NaN).ms).toBe(525);
+    expect(swipeFinish(0.6).easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
     const ease = swipeFinish(0.6).ease;
     expect(ease(0)).toBe(0);
     expect(ease(1)).toBe(1);
@@ -386,8 +386,8 @@ describe('a released swipe finishes from where it is (MOTION-AND-VISUAL 3.3)', (
     // Let go 300 px into a 390 px page: 90 px left to go off, 300 px back home.
     const off = swipeFinish(1 - 300 / W);
     const home = swipeFinish(300 / W);
-    expect(off.ms).toBe(182);
-    expect(home.ms).toBe(Math.round(520 * (300 / W)));
+    expect(off.ms).toBe(184);
+    expect(home.ms).toBe(Math.round(525 * (300 / W)));
     expect(off.easing).toBe(home.easing);
   });
 });

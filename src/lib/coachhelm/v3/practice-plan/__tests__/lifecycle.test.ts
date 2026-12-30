@@ -51,6 +51,14 @@ describe('R12, frozen at publish', () => {
     const edited = new Map<string, DrillCard | null>([['team:d1', { ...card, goal: 'Five in a row' }]]);
     expect(drillDrift({ 'team:d1': card }, edited)).toEqual([{ key: 'team:d1', name: 'Ladder', why: 'changed' }]);
   });
+  it('new scoring in the bank is "updated", once the version froze its scoring; a version from before that claims nothing', () => {
+    const ten = { type: 'makes', attempts: 10 };
+    const live = new Map<string, DrillCard | null>([['team:d1', { ...card, scoreFormat: { attempts: 20, type: 'makes' } }]]);
+    expect(drillDrift({ 'team:d1': { ...card, scoreFormat: ten } }, live)).toEqual([{ key: 'team:d1', name: 'Ladder', why: 'changed' }]);
+    expect(drillDrift({ 'team:d1': { ...card, scoreFormat: null } }, live)).toEqual([{ key: 'team:d1', name: 'Ladder', why: 'changed' }]);
+    expect(drillDrift({ 'team:d1': { ...card, scoreFormat: { type: 'makes', attempts: 20 } } }, live)).toEqual([]);
+    expect(drillDrift({ 'team:d1': card }, live)).toEqual([]);
+  });
   it('a drill archived or deleted since is "archived"; one the read never answered for claims nothing', () => {
     expect(drillDrift({ 'team:d1': card }, new Map([['team:d1', null]]))).toEqual([{ key: 'team:d1', name: 'Ladder', why: 'archived' }]);
     expect(drillDrift({ 'team:d1': card }, new Map())).toEqual([]);
@@ -134,6 +142,10 @@ describe('freezeDrills and sameDrills (R13, Codex review of PR #2714)', () => {
     expect(Object.keys(now['team:d1'] as object).sort()).toEqual(['area', 'diagram', 'equipment', 'goal', 'kind', 'levels', 'mediaUrl', 'minutes', 'name', 'players', 'scoring', 'setup', 'src', 'tags']);
     expect(now['lib:l1']).toEqual({ src: 'lib', name: 'Clock', category: 'putting', minutes: null, setup: null, tags: ['lag'], mediaUrl: null, diagram: 'auto' });
     expect(sameDrills(JSON.parse(JSON.stringify(now)), now)).toBe(true);
+  });
+  it('carries the scoring only where it is asked for, so a version from before it was frozen still compares equal', () => {
+    expect(freezeDrills([{ ...team, score_format: null }], [])['team:d1']).toMatchObject({ scoreFormat: null });
+    expect(freezeDrills([team], [])['team:d1']).not.toHaveProperty('scoreFormat');
   });
   it('any field changed, or a drill gone from the bank, is not the same', () => {
     const frozen = freezeDrills([team], [lib]);

@@ -73,7 +73,7 @@ export function WindowSwitch({
         {
           value: 'qualifiers',
           // With All time in the row the phone says "Quals", the team's own word, so six choices of at least 44pt and the filter fit a
-          // 375pt phone without scrolling; a wider screen and a screen reader keep the whole word.
+          // 375pt phone without scrolling; a wider screen keeps the whole word.
           label: onScope ? (
             <span>
               Qual<span className="ch-sw-last">ifier</span>s
@@ -81,7 +81,7 @@ export function WindowSwitch({
           ) : (
             'Qualifiers'
           ),
-          aria: 'Qualifiers',
+          // Named by what it draws ("Quals" on a phone), so voice control answers to the word on it.
         },
         ...(custom ? [{ value: 'custom' as const, label: 'Custom' }] : []),
         ...(onScope

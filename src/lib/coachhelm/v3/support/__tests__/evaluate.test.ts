@@ -34,17 +34,17 @@ const approach: SupportRow = {
   insight_type: 'approach_miss',
   evidence: {
     metric: 'approach_proximity_50_125ft',
-    unit: 'percent',
-    polarity: 'higher_better',
-    your_value: 50,
+    unit: 'feet',
+    polarity: 'lower_better',
+    your_value: 32,
     sample_n: 60,
-    comparison_value: 75,
+    comparison_value: 19,
     comparison_source: 'pga_baseline',
     strokes_impact: 0.9,
     strokes_impact_method: 'sg_baseline',
     rounds_n: 9,
-    detail: { attempts: 60, green_hit_n: 30, green_hit_pct: 50 },
-    // On-green proximity, a different quantity: must not be the benchmark.
+    detail: { attempts: 60, green_hit_n: 30, green_hit_pct: 50, distance_left_se: 3 },
+    // Includes par-3 tee shots, a different quantity: must not be the benchmark.
     standing: { team_avg: 24, team_n: 8 },
   },
 };
@@ -150,7 +150,21 @@ describe('buildCandidate', () => {
   it('never uses an approach row standing (a different quantity) as the benchmark', () => {
     const c = buildCandidate(approach);
     expect(c.benchmark?.source).toBe('tour');
-    expect(c.gapInput).toMatchObject({ kind: 'proportion', k: 30, n: 60 });
+    expect(c.gapInput).toMatchObject({ value: 32, se: 3, df: 59, benchmark: 19, polarity: 'lower_better' });
+  });
+
+  it('never guesses at an approach row written before the read was in feet', () => {
+    const old = { metric: 'approach_proximity_50_125ft', unit: 'percent', polarity: 'higher_better', your_value: 50, comparison_value: 80, comparison_source: 'pga_baseline', sample_n: 60, detail: { attempts: 60, green_hit_n: 30, green_hit_pct: 50 } };
+    const c = buildCandidate({ id: 'old', insight_type: 'approach_miss', evidence: old });
+    expect(c.gapInput).toBeNull();
+    expect(c.untestableReason).toBe('no_standard_error');
+  });
+
+  it("compares an approach row with teammates' own feet when the pool has them, and allows for the pool's error", () => {
+    const comparison = { primary: { source: 'team_pool', label: 'Teammates', value: 25, n: 240, players: 5, n_unit: 'attempts' } };
+    const c = buildCandidate({ ...approach, evidence: { ...(approach.evidence as object), comparison } });
+    expect(c.benchmark).toMatchObject({ source: 'team', value: 25 });
+    expect(c.gapInput).toMatchObject({ benchmark: 25, benchmarkSe: 3 * Math.sqrt(60 / 240) });
   });
 
   it('reads a zero strokes estimate as not estimated except for sg_baseline', () => {

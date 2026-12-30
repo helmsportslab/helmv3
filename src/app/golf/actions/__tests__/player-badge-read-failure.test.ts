@@ -31,7 +31,7 @@ function seed(queryErrors?: Record<string, unknown>) {
     tables: {
       golf_team_members: [{ id: 'tm1', team_id: 't1', player_id: 'p1', status: 'active' }],
       golf_player_notification_state: [{ player_id: 'p1', last_announcements_seen_at: minutesAgo(600), last_travel_seen_at: minutesAgo(600) }],
-      golf_announcements: [{ id: 'a1', team_id: 't1', title: 'Waiver', published_at: minutesAgo(120), requires_acknowledgement: true }],
+      golf_announcements: [{ id: 'a1', team_id: 't1', title: 'Waiver', published_at: minutesAgo(120), requires_acknowledgement: true, is_test: false }],
       golf_announcement_acknowledgements: [],
       golf_announcement_recipients: [],
       golf_task_assignments: [{ id: 'ta1', player_id: 'p1', status: 'pending' }],
@@ -86,9 +86,9 @@ describe('CH-1212 a player badge count whose read failed is unknown, never 0 (pl
     expect(await counts()).toEqual({ announcements: 1, tasks: 1, travel: 1, calendar: 1, ...missing });
   });
 
-  it('when the player last looked at travel can’t be read, travel is unknown, not every trip counted as new', async () => {
+  it('when the player last looked can’t be read, travel and posts are unknown, not all counted as new', async () => {
     seed({ golf_player_notification_state: READ_ERROR });
-    expect((await counts()).travel).toBeNull();
+    expect(await counts()).toMatchObject({ travel: null, announcements: null });
   });
 
   it('a read that answered with nothing is 0, not unknown', async () => {

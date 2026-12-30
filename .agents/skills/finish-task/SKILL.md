@@ -55,9 +55,9 @@ for them explicitly — no gate catches them:
    independent look when the risk warrants it: `verifier`, `security-reviewer`,
    or `db-migration-reviewer` as appropriate. Reviewer agents are optional and
    risk-based.
-7. Ship it (AGENTS.md "Done means"): commit, push, PR (title and body in the
-   format of `docs/operations/PR_FORMAT.md`), `npm run pr:land` when
-   the required checks are green, and deploy if the change should be live.
+7. Ship it (AGENTS.md "Invariants" and "Done"): commit, push, PR (title and body
+   in the format of `docs/operations/PR_FORMAT.md`). Merge with `npm run pr:land`
+   only where Invariants lets you. Never deploy: say what is merged and not live.
 8. Report with evidence: the commands run and their exit codes. If a claim
    rests on something unavailable locally — for example, `supabase start`
    when Docker is unavailable — name that limit once, plainly.

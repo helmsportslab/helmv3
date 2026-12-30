@@ -48,6 +48,7 @@ import {
   type RoundSessionRoutes,
 } from '@/lib/golf/round-session/routes';
 import { CONFLICT_CHECK_TIMEOUT_MS, settleWithin } from '@/lib/golf/round-session/settle-within';
+import { finishedNine, type FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
 import { isSignedOutError } from '@/lib/golf/round-session/signed-out';
 import { createConfirmedSave } from '@/lib/golf/round-session/confirmed-save';
 import { createMissedSaveCounter } from '@/lib/golf/round-session/missed-saves';
@@ -109,6 +110,12 @@ export interface NewRoundSessionOptions {
   routes?: Partial<RoundSessionRoutes>;
   /** The `component` and `route` tags on the error log of a round start that failed. */
   logSource?: RoundSessionLogSource;
+  /**
+   * What the screen settles on the saved round before it opens (Clubhouse: who sees it live). A start waits for it,
+   * however it was reached (setup, or the in-progress prompt's retries), so it must answer in good time; one that throws
+   * never undoes the started round. Read at call time.
+   */
+  beforeTracking?: (roundId: string) => Promise<void>;
 }
 
 /**
@@ -142,7 +149,7 @@ export async function attachCourseImage(courseId: string, file: File): Promise<v
   }
 }
 
-export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRoundClientProps & NewRoundSessionOptions) {
+export function useNewRoundSession({ playerId, ports, routes, logSource, beforeTracking }: NewRoundClientProps & NewRoundSessionOptions) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast, haptic } = ports;
@@ -150,6 +157,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   // re-create the callbacks or re-run the effects that list `router`.
   const routesRef = useRef(resolveRoundRoutes(routes));
   routesRef.current = resolveRoundRoutes(routes);
+  const beforeTrackingRef = useRef(beforeTracking);
+  beforeTrackingRef.current = beforeTracking;
   const logSourceRef = useRef(logSource ?? LEGACY_NEW_ROUND_LOG_SOURCE);
   logSourceRef.current = logSource ?? LEGACY_NEW_ROUND_LOG_SOURCE;
   // Unfinished rounds are surfaced on the /rounds page (UnfinishedRoundsSection),
@@ -234,6 +243,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   const [error, setError] = useState('');
   const [showExitModal, setShowExitModal] = useState(false);
   const [savedRoundId, setSavedRoundId] = useState<string | null>(null);
+  /** The nine being posted, while the submit overlay is up for one; null for a full round. */
+  const [finishingNine, setFinishingNine] = useState<FinishedNine | null>(null);
   const [inProgressShotsByHole, setInProgressShotsByHole] = useState<Record<number, ShotRecord[]>>({});
   const [holesPerRound, setHolesPerRound] = useState<9 | 18>(18);
   const currentHoleIndexRef = useRef(currentHoleIndex);
@@ -1857,6 +1868,11 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
       setIsStartingRound(false);
       return persisted;
     }
+    if (beforeTrackingRef.current) {
+      try {
+        await beforeTrackingRef.current(persisted.roundId);
+      } catch { /* the screen's own step must never undo a started round */ }
+    }
 
     // Save course configuration if user opted in
     const setup = form.setup;
@@ -2069,7 +2085,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         roundId: next.data.activeRoundId,
       };
     }
-    if (form.qualifierRoundNumber == null || !next.data.availableRounds.includes(form.qualifierRoundNumber)) {
+    if (form.qualifierRoundNumber == null || !(next.data.openRounds ?? next.data.availableRounds).includes(form.qualifierRoundNumber)) {
       return {
         ok: false,
         reason: 'qualifier_round_unavailable',
@@ -2716,7 +2732,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     showAutoSaveWarning,
   ]);
 
-  const handleRoundSubmit = async (allHoleStats: HoleStats[]) => {
+  /** `nine`: the player finished an 18-hole round as these nine holes (RND-C17). The device copy keeps the whole round. */
+  const handleRoundSubmit = async (allHoleStats: HoleStats[], nine: FinishedNine | null = null) => {
     if (isSubmittingRef.current) return;
     // B2: never let a submit from a device already proven behind the
     // server replace the round with this device's outdated scorecard.
@@ -2726,6 +2743,7 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     }
     isSubmittingRef.current = true;
     setStep('submitting');
+    setFinishingNine(nine);
     setError('');
     setQualifierClosed(false);
 
@@ -2743,8 +2761,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         setupData: recoverySetupData,
         holes,
         completedHoleStats: allHoleStats,
-        inProgressShotsByHole: {},
-        currentHoleIndex: holes.length - 1,
+        inProgressShotsByHole: nine ? inProgressShotsByHole : {},
+        currentHoleIndex: nine ? currentHoleIndex : holes.length - 1,
         holesPerRound,
       });
 
@@ -2809,9 +2827,10 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
         teesPlayed: recoverySetupData.teesPlayed || undefined,
         roundType: recoverySetupData.roundType,
         roundDate: recoverySetupData.roundDate,
-        holes: allHoleStats,
+        holes: nine?.holes ?? allHoleStats,
         qualifierId: recoverySetupData.qualifierId,
         qualifierRoundNumber: recoverySetupData.qualifierRoundNumber,
+        ...(nine ? { finishAsNine: true } : {}),
       };
 
       // A `round_missing` answer means the server PROVED this id has no row
@@ -2896,7 +2915,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit round';
       if (isRecoverableRoundSubmitError(message)) {
-        await persistFailedSubmission(allHoleStats);
+        // A nine is never queued to send itself: after Go back the player can still play the other holes.
+        if (!nine) await persistFailedSubmission(allHoleStats);
         void haptic('error');
         isSubmittingRef.current = false;
         // Stay on 'submitting': the overlay says the round is safe and offers Try again.
@@ -3301,6 +3321,12 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
     }
   };
 
+  /** The nine this round can be posted as now, and posting it. The screen leaves the offer out of a qualifier round. */
+  const nineToFinish = finishedNine(holes, completedHoleStats, inProgressShotsByHole);
+  const handleFinishAsNine = async () => {
+    if (nineToFinish) await handleRoundSubmit(completedHoleStats, nineToFinish);
+  };
+
   // The submit overlay's actions. Each one clears the submit flag the overlay's screen was holding, so no renderer
   // has to know `isSubmittingRef` exists.
   const handleSubmitGoBack = () => {
@@ -3316,7 +3342,8 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   const handleSubmitRetry = () => {
     setError('');
     isSubmittingRef.current = false;
-    if (pendingFinalStats) void handleRoundSubmit(pendingFinalStats);
+    if (finishingNine) void handleRoundSubmit(completedHoleStats, finishingNine);
+    else if (pendingFinalStats) void handleRoundSubmit(pendingFinalStats);
   };
   const handleSubmitSaveAndExit = async () => {
     setError('');
@@ -3330,6 +3357,9 @@ export function useNewRoundSession({ playerId, ports, routes, logSource }: NewRo
   };
 
   return {
+    nineToFinish,
+    finishingNine,
+    handleFinishAsNine,
     waitingHoles,
     signedOut,
     router,

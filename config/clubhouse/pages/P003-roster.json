@@ -112,6 +112,25 @@
       ]
     },
     {
+      "id": "ACT-P003-ADD-NEW-PLAYER-EVENTS",
+      "label": "Add a new player to the coming events",
+      "component": "src/clubhouse/screens/roster/NewPlayerEvents.tsx#NewPlayerEvents",
+      "handler": "add.run(question)",
+      "useAction": "roster.addNewPlayerEvents",
+      "service": "src/app/golf/actions/new-player-events.ts#addPlayerToComingEvents",
+      "data": [
+        "golf_event_attendance"
+      ],
+      "bridge": {
+        "confirm": 31103,
+        "failure": 30624,
+        "recovery": 31403
+      },
+      "tests": [
+        "src/clubhouse/screens/roster/__tests__/new-player-events.test.tsx"
+      ]
+    },
+    {
       "id": "ACT-P003-APPROVE-REQUEST",
       "label": "Approve a join request",
       "component": "src/clubhouse/screens/roster/RosterRequests.tsx#RosterRequests",

@@ -166,6 +166,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: String(err) }, { status: 500 });
     }
 
+    const cleared = await readEndedReminders(supabase, now);
+
     const anyActivity =
       result24h.sent + result24h.failed + result24h.skipped +
       result1h.sent + result1h.failed + result1h.skipped > 0;
@@ -234,6 +236,7 @@ export async function GET(req: NextRequest) {
       failed1h: result1h.failed,
       skipped24h: result24h.skipped,
       skipped1h: result1h.skipped,
+      endedEventsCleared: cleared,
       // A STRING, not the array: recordJobRun's extractOutcomeMetadata keeps
       // only top-level scalars and drops arrays, so an array here would be
       // silently absent from background_job_logs.metadata -- the exact shape
@@ -242,6 +245,64 @@ export async function GET(req: NextRequest) {
       failureReasons: failureReasons.join(' | '),
     });
   });
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Only events that ended this recently: a run never goes back over the reminders that piled up before it. */
+const ENDED_WITHIN_MS = 2 * DAY_MS;
+/** A multi-day tournament starts days before it ends. */
+const LONGEST_EVENT_MS = 14 * DAY_MS;
+/** How long an event with no end time is taken to last. */
+const NO_END_MS = 3 * 60 * 60 * 1000;
+
+function endedAt(e: { start_time: string; end_time: string | null; all_day: boolean | null }): number {
+  if (e.end_time) return new Date(e.end_time).getTime();
+  return new Date(e.start_time).getTime() + (e.all_day ? DAY_MS : NO_END_MS);
+}
+
+/**
+ * A reminder is no news once its event is over: it is marked read, so the bell stops counting "Practice at 3" that
+ * evening (messages-31). The row stays in the list. Best-effort: a failure is logged, and the next tick tries again.
+ * Answers how many events it went over.
+ */
+async function readEndedReminders(supabase: ReturnType<typeof createAdminClient>, now: Date): Promise<number> {
+  try {
+    const { data, error } = await fetchAllRowsResult((from, to) =>
+      supabase
+        .from('golf_events')
+        .select('id, start_time, end_time, all_day')
+        .gt('start_time', new Date(now.getTime() - LONGEST_EVENT_MS).toISOString())
+        .lte('start_time', now.toISOString())
+        .neq('event_type', CLASS_EVENT_TYPE)
+        .eq('requires_rsvp', true)
+        .order('id', { ascending: true })
+        .range(from, to),
+      undefined,
+      { table: 'golf_events', action: 'readEndedReminders', feature: 'calendar_events', sport: 'golf' },
+    );
+    if (error) throw error;
+    const ended = (data ?? []).filter((e) => {
+      const ago = now.getTime() - endedAt(e);
+      return ago >= 0 && ago <= ENDED_WITHIN_MS;
+    });
+    for (const ids of chunk(ended.map((e) => e.id), ID_CHUNK_SIZE)) {
+      const { error: writeError } = await supabase
+        .from('golf_calendar_notifications')
+        .update({ read_at: now.toISOString() })
+        .in('event_id', ids)
+        .in('notification_type', ['event_reminder_24h', 'event_reminder_1h'])
+        .is('read_at', null);
+      if (writeError) throw writeError;
+    }
+    return ended.length;
+  } catch (err) {
+    await logServerError(
+      `cron.eventReminders could not clear the reminders of ended events: ${describeError(err)}`,
+      { action: 'cron.eventReminders.clearEnded', featureArea: 'calendar' },
+      'warning',
+    );
+    return 0;
+  }
 }
 
 /**

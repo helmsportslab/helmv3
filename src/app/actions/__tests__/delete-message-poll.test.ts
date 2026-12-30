@@ -9,6 +9,8 @@ const USER = '11111111-1111-4111-8111-111111111111';
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
 vi.mock('next/server', () => ({ after: vi.fn() }));
 vi.mock('@/lib/server-error-logger', () => ({ logServerError: vi.fn(), logServerEvent: vi.fn(), logServerException: vi.fn() }));
+const files = vi.hoisted(() => ({ removeFilesAfterDelete: vi.fn() }));
+vi.mock('@/lib/golf/after-message-delete', () => files);
 vi.mock('@/lib/admin/rls-denial', () => ({ maybeCaptureRlsDenial: vi.fn() }));
 vi.mock('@/lib/admin/observed-action', () => ({ withAdminObserved: (_name: unknown, _meta: unknown, fn: unknown) => fn }));
 vi.mock('@/lib/notifications/golf-message-fanout', () => ({ notifyGolfMessageRecipients: vi.fn() }));
@@ -58,6 +60,7 @@ import { deleteMessage } from '../messages';
 beforeEach(() => {
   state.reads = [];
   state.updates = [];
+  files.removeFilesAfterDelete.mockClear();
 });
 
 describe('deleteMessage and polls', () => {
@@ -83,5 +86,16 @@ describe('deleteMessage and polls', () => {
     expect(await deleteMessage({ messageId: 'm3', sport: 'baseball' })).toEqual({ success: true });
     expect(state.reads).toEqual([{ table: 'baseball_messages', fields: 'id, sender_id, conversation_id' }]);
     expect(state.updates).toEqual([{ table: 'baseball_messages', values: { is_deleted: true, content: '' } }]);
+  });
+
+  // messages-10: the row was marked deleted and its files stayed in storage.
+  it('a golf delete takes the message’s files too, a baseball one has none here, and a refused one takes nothing', async () => {
+    state.row = { id: 'm1', sender_id: USER, conversation_id: 'c1', kind: 'text' };
+    await deleteMessage({ messageId: 'm1', sport: 'golf' });
+    expect(files.removeFilesAfterDelete.mock.calls).toEqual([['m1']]);
+    await deleteMessage({ messageId: 'm1', sport: 'baseball' });
+    state.row = { id: 'm2', sender_id: 'someone-else', conversation_id: 'c1', kind: 'text' };
+    expect(await deleteMessage({ messageId: 'm2', sport: 'golf' })).toMatchObject({ success: false });
+    expect(files.removeFilesAfterDelete).toHaveBeenCalledTimes(1);
   });
 });

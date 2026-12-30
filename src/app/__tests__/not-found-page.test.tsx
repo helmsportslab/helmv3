@@ -13,7 +13,7 @@ const { NotFoundView } = await import('../not-found-view');
 const root = await import('../not-found');
 const golf = await import('../golf/not-found');
 const golfAdmin = await import('../golf/admin/not-found');
-const { GateNotFound } = await import('@/clubhouse/screens/auth/GateError');
+const { GateNotFound } = await import('@/clubhouse/screens/auth/GateErrorRoom');
 
 afterEach(cleanup);
 

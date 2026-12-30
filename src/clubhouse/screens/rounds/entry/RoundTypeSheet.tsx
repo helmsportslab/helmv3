@@ -22,15 +22,14 @@ import {
 import { plural } from '../../../lib/plural';
 
 /**
- * The line under a qualifier's name. A live round (Continue) is only counted once it is submitted, and a closed
- * qualifier refuses that submit (the live `submit_round_atomic` still refuses a completed qualifier, whatever the
- * action's comment says), so there it says the qualifier has to be reopened first; a submitted round (the review)
- * moves the published result at once. One the player isn't entered in yet is only a coach's to choose, and saving
+ * The line under a qualifier's name. Closing a qualifier stops new rounds, not one already started: a live round
+ * (Continue) can still be sent in and moves the standings then; a submitted round (the review) moves the published
+ * result at once. One the player isn't entered in yet is only a coach's to choose, and saving
  * enters them (`updateRoundType`).
  */
 export function qualifierHint(q: ChQualifierOption, live: boolean): string {
   const rounds = `${plural(q.numRounds, 'round')}`;
-  const finished = q.isCompleted ? (live ? 'Closed. It has to be reopened before this round can be submitted.' : 'Finished. Adding this round changes its final standings.') : null;
+  const finished = q.isCompleted ? (live ? 'Closed. This round can still be sent in, and it changes the standings.' : 'Finished. Adding this round changes its final standings.') : null;
   const entry = q.playerEntered === false ? 'Not entered yet. Saving enters the player in it.' : null;
   return [finished, entry].filter(Boolean).join(' ') || rounds;
 }

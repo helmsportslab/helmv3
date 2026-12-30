@@ -1,5 +1,5 @@
 /**
- * Tests for GET /api/cron/v3/weekly-coach-email — the coach opt-out gate.
+ * Tests for GET /api/cron/v3/weekly-coach-email — the coach opt-in gate.
  *
  * CONFIRMED P1 (production-readiness mission, 2026-07-09): this cron sent
  * with ZERO opt-out gate while its own footer claims "Manage email
@@ -7,7 +7,8 @@
  * `email_weekly_recap` preference column, so the fix gates the send on the
  * CLOSEST existing coach preference — `golf_coach_philosophy
  * .email_digest_enabled` — the same column /api/cron/coach-morning-digest
- * already honors for its coach digest email. These tests lock that gate in.
+ * already honored for its coach digest email. Only an explicit true sends
+ * (SET-C10): Settings shows the switch off for a coach who never chose.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -282,7 +283,7 @@ describe('GET /api/cron/v3/weekly-coach-email — opt-out gate', () => {
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
   });
 
-  it('sends when the philosophy row is missing (default opted-in, mirrors coach-morning-digest)', async () => {
+  it('sends nothing when the philosophy row is missing: Settings shows the switch off (SET-C10)', async () => {
     createAdminMock.mockReturnValue(
       buildSupabase({
         teamIds: ['t1'],
@@ -296,16 +297,10 @@ describe('GET /api/cron/v3/weekly-coach-email — opt-out gate', () => {
     const res = await GET(makeRequest());
     const body = (await res.json()) as { sent: number; skipped_opted_out: number };
 
-    expect(body.sent).toBe(1);
-    expect(body.skipped_opted_out).toBe(0);
-    expect(sendEmailMock).toHaveBeenCalledTimes(1);
-    expect(sendEmailMock.mock.calls[0]?.[0]?.to).toBe('c1@example.com');
-    // Idempotency: weekly-coach-email:<coachId>:<teamId>:<isoWeekStartKey>,
-    // so a retry within the same ISO week dedupes via Resend's
-    // Idempotency-Key instead of re-emailing the coach.
-    expect(sendEmailMock.mock.calls[0]?.[0]?.idempotencyKey).toMatch(
-      /^weekly-coach-email:c1:t1:\d{4}-\d{2}-\d{2}$/,
-    );
+    expect(body.sent).toBe(0);
+    expect(body.skipped_opted_out).toBe(1);
+    expect(buildRecapMock).not.toHaveBeenCalled();
+    expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
   it('sends when the philosophy row explicitly opts in (email_digest_enabled=true)', async () => {
@@ -323,6 +318,12 @@ describe('GET /api/cron/v3/weekly-coach-email — opt-out gate', () => {
     const body = (await res.json()) as { sent: number };
     expect(body.sent).toBe(1);
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    // Idempotency: weekly-coach-email:<coachId>:<teamId>:<isoWeekStartKey>,
+    // so a retry within the same ISO week dedupes via Resend's
+    // Idempotency-Key instead of re-emailing the coach.
+    expect(sendEmailMock.mock.calls[0]?.[0]?.idempotencyKey).toMatch(
+      /^weekly-coach-email:c1:t1:\d{4}-\d{2}-\d{2}$/,
+    );
   });
 
   it('opted-out and opted-in coaches on different teams are handled independently', async () => {

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
+import { ToastProvider } from '../ui/Toast';
 import { LinkInbox } from '../screens/tournaments/LinkInbox';
 import type { ChTourLinksData, ChTourLoad } from '../screens/tournaments/types';
 
@@ -8,14 +9,17 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const link = vi.fn();
 const dismiss = vi.fn();
+const clear = vi.fn();
 vi.mock('@/app/golf/actions/tournaments', () => ({
   linkTournamentRound: (...a: unknown[]) => link(...a),
   dismissTournamentLink: (...a: unknown[]) => dismiss(...a),
+  enterTournamentScore: (...a: unknown[]) => clear(...a),
 }));
 
 beforeEach(() => {
   link.mockReset();
   dismiss.mockReset();
+  clear.mockReset();
   refresh.mockReset();
 });
 afterEach(cleanup);
@@ -54,6 +58,13 @@ describe('LinkInbox', () => {
     expect(rows[2]!.textContent).toContain('A day away');
   });
 
+  it('says how many holes a round has when it isn’t an eighteen', () => {
+    const c = draw({ ...data, candidates: data.candidates.map((x, i) => (i === 0 ? { ...x, holes: 9 } : x)) });
+    const rows = c.querySelectorAll('.ch-tour-links-row');
+    expect(rows[0]!.textContent).toContain('9 holes');
+    expect(rows[1]!.textContent).not.toContain('holes');
+  });
+
   it('starts each row on its suggestion, and Link round writes that event round for that player', async () => {
     link.mockResolvedValue({ success: true, data: null });
     const c = draw(data);
@@ -63,7 +74,7 @@ describe('LinkInbox', () => {
     expect(eventSel!.value).toBe(sug.eventId);
     expect(roundSel!.value).toBe(sug.roundEventId);
     fireEvent.click(within(row).getByRole('button', { name: 'Link round' }));
-    await waitFor(() => expect(link).toHaveBeenCalledWith(sug.roundEventId, data.candidates[0]!.playerId, data.candidates[0]!.roundId));
+    await waitFor(() => expect(link).toHaveBeenCalledWith(sug.roundEventId, data.candidates[0]!.playerId, data.candidates[0]!.roundId, false));
     // The row leaves the list as its write lands, and the page is re-read.
     await waitFor(() => expect(c.querySelectorAll('.ch-tour-links-row')).toHaveLength(2));
     expect(refresh).toHaveBeenCalled();
@@ -117,6 +128,58 @@ describe('LinkInbox', () => {
     const alert = c.querySelector('[data-ch-code="CH-16238"]');
     expect(alert?.textContent).toContain('The rounds didn’t load');
     expect(c.querySelector('[data-ch-code="CH-16338"]')).toBeNull();
+  });
+});
+
+describe('Link the sure matches in one press (TRN-C67)', () => {
+  const eli = data.candidates[0]!;
+  // Three sure rows, one the coach must choose, and the sample's medium and low ones.
+  const many: ChTourLinksData = {
+    ...data,
+    candidates: [
+      eli,
+      { ...eli, roundId: 'g-2', playerId: 'theo' },
+      { ...eli, roundId: 'g-3', playerId: 'ava' },
+      { ...eli, roundId: 'g-4', playerId: 'priya', suggestion: { ...eli.suggestion!, ambiguous: true } },
+      ...data.candidates.slice(1),
+    ],
+  };
+  const page = (d = many) => render(<ToastProvider><LinkInbox data={d} load="ready" phone={false} /></ToastProvider>).container;
+  const ids = (c: Element) => [...c.querySelectorAll('[data-ch-link-round]')].map((x) => x.getAttribute('data-ch-link-round'));
+  const re = eli.suggestion!.roundEventId;
+
+  it('links every sure row, leaves the unclear ones, and Undo takes off just those links', async () => {
+    link.mockResolvedValue({ success: true, data: null });
+    clear.mockResolvedValue({ success: true, data: null });
+    const c = page();
+    fireEvent.click(screen.getByRole('button', { name: 'Link 3 sure matches' }));
+    await waitFor(() => expect(ids(c)).toEqual(['g-4', 'g-priya-1006', 'g-theo-1008']));
+    expect(link.mock.calls).toEqual([[re, 'eli', eli.roundId, false], [re, 'theo', 'g-2', false], [re, 'ava', 'g-3', false]]);
+    expect(screen.getByText('3 rounds linked')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    await waitFor(() => expect(ids(c)).toHaveLength(6));
+    expect(clear.mock.calls.map((x) => [x[1], x[3]])).toEqual(['eli', 'theo', 'ava'].map((who, i) => [who, { clear: true, keepNote: true, seen: { total: null, status: 'ok', roundId: [eli.roundId, 'g-2', 'g-3'][i] } }]));
+  });
+
+  it('keeps a refused row in the list and says so, never replacing a saved score', async () => {
+    link.mockResolvedValueOnce({ success: true, data: null }).mockResolvedValueOnce({ success: false, code: 'score_exists', error: 'x', now: { total: 70, status: 'ok', roundId: null } }).mockResolvedValue({ success: true, data: null });
+    const c = page();
+    fireEvent.click(screen.getByRole('button', { name: 'Link 3 sure matches' }));
+    await waitFor(() => expect(ids(c)).toEqual(['g-2', 'g-4', 'g-priya-1006', 'g-theo-1008']));
+    expect(screen.getByText('2 rounds linked')).toBeInTheDocument();
+    expect(screen.getByText(/1 couldn’t be linked and is still in the list/)).toBeInTheDocument();
+  });
+
+  it('says so when none could be linked (CH-16040), and a row the coach has changed is not a sure one', async () => {
+    link.mockResolvedValue({ success: false, error: 'x' });
+    const c = page();
+    fireEvent.change(c.querySelector('[data-ch-link-round="g-3"] select') as HTMLSelectElement, { target: { value: 'e33' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link 2 sure matches' }));
+    await waitFor(() => expect(screen.getByText('Couldn’t link the sure matches')).toBeInTheDocument());
+    expect(ids(c)).toHaveLength(6);
+    cleanup();
+    // One sure row has its own key; a second for it would only repeat it.
+    expect(page(data).textContent).not.toContain('sure match');
   });
 });
 

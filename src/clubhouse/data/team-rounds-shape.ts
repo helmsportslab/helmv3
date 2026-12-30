@@ -3,6 +3,7 @@ import { FORMER_MEMBER } from '../lib/person-fallback';
 import { mean } from '../lib/stats-signal';
 import type { TourEventSuggestion } from '@/lib/golf/tournaments/suggest-event';
 import type { ChUnsentRound } from './unsent-rounds';
+import type { ChWaitingCorrection } from './waiting-corrections';
 
 /**
  * The coach's Team rounds list: the data shapes and the pure steps that build them, kept apart from the server loader
@@ -87,6 +88,8 @@ export interface ChTeamEvent {
   href: string | null;
   /** The tournament's tie rule (golf_tournaments.tiebreak); null on a qualifier. */
   tiebreak: 'ties_stand' | 'ncaa' | 'playoff' | 'card_playoff' | null;
+  /** A qualifier that counts each player's best N rounds: a total is over those, not every plate shown. Left out, every round counts. */
+  countBest?: number;
   board: ChEventEntry[];
 }
 
@@ -132,6 +135,8 @@ export interface ChTeamRounds {
   eventsError: boolean;
   /** Qualifier and tournament rounds started and never posted (RND-C19); null when that read failed. Absent in older fixtures: none. */
   unsent?: ChUnsentRound[] | null;
+  /** Changes to posted event rounds waiting for the coach (RND-C18); null when that read failed. Absent in older fixtures: none. */
+  corrections?: ChWaitingCorrection[] | null;
   /** Unlinked tournament rounds that look like one event (RND-C36), with who played them; absent when there are none. */
   suggestion?: ChEventSuggestion | null;
 }

@@ -1,0 +1,45 @@
+-- STATUS: WRITTEN, NOT APPLIED (held). Applied to a local stack only.
+-- Rollback: supabase/rollbacks/20261223233000_new_tables_ask_for_access.rollback.sql
+--
+-- WHY
+--   Tables and views that a migration creates in `public` come up with every
+--   right for `authenticated`, because of a default set long ago. A new table
+--   then depends on row level security alone, and TRUNCATE is not covered by
+--   row level security. 20261007102000, held, does
+--   the same for `anon`; until it runs, `anon` keeps its default.
+--
+-- WHAT IT DOES
+--   Takes `authenticated` out of the default for tables and views that
+--   `postgres` creates in `public`. From then on a migration says which
+--   rights a new table gives signed-in users.
+--   src/test/schema/new-tables-name-their-access.test.ts checks that every
+--   later migration does.
+--
+-- WHAT IT LEAVES ALONE
+--   Every table and view that exists keeps its rights, and no row changes.
+--   service_role keeps its default, so server jobs reach new tables. Default
+--   rights on sequences and functions stay. Defaults that belong to
+--   supabase_admin can't be changed by postgres, and migrations never create
+--   tables as that role.
+--
+-- ORDER: any time. No migration written before it relies on the default
+--   without already being live.
+--
+-- VERIFY: select 1 where not exists (select 1 from pg_default_acl d cross join
+-- VERIFY: lateral aclexplode(d.defaclacl) a where d.defaclnamespace =
+-- VERIFY: 'public'::regnamespace and d.defaclrole = (select oid from pg_roles
+-- VERIFY: where rolname = 'postgres') and d.defaclobjtype = 'r' and
+-- VERIFY: a.grantee = (select oid from pg_roles where rolname =
+-- VERIFY: 'authenticated'));
+-- VERIFY: select 1 where exists (select 1 from pg_default_acl d cross join
+-- VERIFY: lateral aclexplode(d.defaclacl) a where d.defaclnamespace =
+-- VERIFY: 'public'::regnamespace and d.defaclrole = (select oid from pg_roles
+-- VERIFY: where rolname = 'postgres') and d.defaclobjtype = 'r' and
+-- VERIFY: a.privilege_type = 'SELECT' and a.grantee = (select oid from pg_roles
+-- VERIFY: where rolname = 'service_role'));
+-- VERIFY: select 1 where has_table_privilege('authenticated',
+-- VERIFY: 'public.golf_rounds', 'SELECT') and
+-- VERIFY: has_table_privilege('authenticated', 'public.users', 'SELECT');
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+REVOKE ALL ON TABLES FROM authenticated;

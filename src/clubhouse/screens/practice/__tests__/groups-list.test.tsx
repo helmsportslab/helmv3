@@ -27,7 +27,7 @@ const roster = [
   { id: 'p1', name: 'Ava Larsen' },
   { id: 'p2', name: 'Ben Sawyer' },
 ];
-const pod: ChPracticeGroup = { id: 'g1', name: 'Putting pod', playerIds: ['p1'], usedIn: null };
+const pod: ChPracticeGroup = { id: 'g1', name: 'Putting pod', playerIds: ['p1'] };
 const page = (groups: ChPracticeGroup[]) => <ToastProvider><GroupsPage teamId="t" groups={groups} roster={roster} /></ToastProvider>;
 
 describe('Practice groups', () => {

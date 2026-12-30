@@ -221,7 +221,8 @@
         "retry": 91401,
         "refresh": 91501,
         "permission": 90810,
-        "offline": 10703
+        "offline": 10703,
+        "partial": 90640
       },
       "tests": [
         "src/clubhouse/__tests__/qualifiers.test.tsx",

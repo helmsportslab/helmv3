@@ -89,7 +89,10 @@ describe('Home · Later today', () => {
 });
 
 describe('Home · Since you last looked', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   const rounds = PREVIEW_HOME.latestRounds.rounds;
 
   it('nothing on a first visit; new rounds and new replies after that', () => {
@@ -104,6 +107,8 @@ describe('Home · Since you last looked', () => {
     const first = render(<SinceYouLooked rounds={rounds.slice(1)} event={null} onOpenRound={() => {}} />);
     expect(screen.queryByRole('heading', { name: 'Since you last looked' })).toBeNull();
     first.unmount();
+    // The next visit: the browser session is a new one.
+    sessionStorage.clear();
     render(<SinceYouLooked rounds={rounds} event={null} onOpenRound={() => {}} />);
     expect(screen.getByRole('heading', { name: 'Since you last looked' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Theo posted/ })).toBeTruthy();

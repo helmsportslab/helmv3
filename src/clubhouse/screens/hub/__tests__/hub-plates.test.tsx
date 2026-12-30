@@ -65,7 +65,15 @@ describe('the Accept key', () => {
 
 describe('the task tick', () => {
   it('fades and scales in on opacity and scale only, and Reduce Motion drops the scale', () => {
-    expect(css).toMatch(/\.ch-hb-check::before \{[^}]*opacity: 0;[^}]*scale: 0\.6;[^}]*transition:\s*opacity var\(--ch-dur-quick\) var\(--ch-ease-out\),\s*scale var\(--ch-dur-base\) var\(--ch-ease-ios\);/);
+    expect(css).toMatch(/\.ch-hb-check::before \{[^}]*opacity: 0;[^}]*scale: 0\.6;/);
+    expect(css).toMatch(/\.ch-hb-check\[aria-pressed='true'\]::before \{\s*transition:\s*opacity var\(--ch-dur-quick\) var\(--ch-ease-out\),\s*scale var\(--ch-dur-base\) var\(--ch-ease-ios\);/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ch-hb-check::before \{\s*scale: 1;/);
+  });
+
+  it('goes out together: the border, the fill and the tick leave on one beat (HUB-C41)', () => {
+    const out = 'var\\(--ch-dur-press\\) var\\(--ch-ease-out\\)';
+    expect(css).toMatch(new RegExp(`\\.ch-hb-check \\{[^}]*transition: box-shadow ${out};`));
+    expect(css).toMatch(new RegExp(`\\.ch-hb-check::before \\{[^}]*transition:\\s*opacity ${out},\\s*scale ${out};`));
+    expect(css).toMatch(new RegExp(`\\.ch-hb-check > svg \\{[^}]*transition: opacity ${out};`));
   });
 });

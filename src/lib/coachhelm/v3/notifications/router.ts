@@ -51,6 +51,29 @@ export interface ChannelPref {
 
 export type PrefsByCategory = Partial<Record<NotificationCategory, ChannelPref>>;
 
+/**
+ * What a player who has never chosen gets, kind by kind. The sender and Settings both read it, so Settings shows what
+ * is really sent. It is the default of `golf_player_notification_state.prefs` with one difference: the weekly digest
+ * stays in the bell, because that default would start emailing players who never asked for email.
+ */
+export const DEFAULT_CHANNELS: Readonly<Record<NotificationCategory, Readonly<ChannelPref>>> = {
+  round_review_ready: { push: true, email: false, in_app: true },
+  coach_assigned_goal: { push: true, email: false, in_app: true },
+  goal_achieved: { push: true, email: false, in_app: true },
+  goal_missed: { push: false, email: false, in_app: true },
+  new_insight: { push: false, email: false, in_app: true },
+  composite_insight: { push: true, email: false, in_app: true },
+  weekly_digest: { push: false, email: false, in_app: true },
+  coach_commented: { push: true, email: false, in_app: true },
+  engine_suggested_goal: { push: false, email: false, in_app: true },
+  standing_percentile_changed: { push: false, email: false, in_app: false },
+};
+
+/** One kind's channels: the player's own choice where there is one, else the default. */
+export function channelsFor(prefs: PrefsByCategory, category: NotificationCategory): ChannelPref {
+  return { ...DEFAULT_CHANNELS[category], ...(prefs[category] ?? {}) };
+}
+
 export interface NotificationPrefs {
   prefs: PrefsByCategory;
   quiet_mode: boolean;
@@ -70,7 +93,7 @@ export function routeNotification(
   category: NotificationCategory,
   prefs: NotificationPrefs,
 ): RoutingDecision {
-  const channels = prefs.prefs[category] ?? { push: false, email: false, in_app: true };
+  const channels = channelsFor(prefs.prefs, category);
 
   // Quiet-mode block + exemption check.
   if (prefs.quiet_mode && !QUIET_MODE_EXEMPT.has(category)) {

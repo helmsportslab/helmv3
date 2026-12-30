@@ -141,7 +141,7 @@ that effect.
 - `roster.ts`: removePlayerFromTeam, getTeamPlayers
 - `team-management.ts`: createAnnouncement, invitePlayerToTeam, emailPlayerInvites, updatePlayerStatus
 - `team-switcher.constants.ts`: helpers/types (no server directive)
-- `team-switcher.ts`: setActiveTeam, listCoachTeams, getActiveTeamCookie, clearActiveTeam
+- `team-switcher.ts`: setActiveTeam, listCoachTeams, getOtherTeamsUnread, getActiveTeamCookie, clearActiveTeam
 - `teams.ts`: validateGolfPlayerCanJoinTeam, joinGolfTeam, processGolfTeamInvitation, createTeam, updateTeam, regenerateJoinCode, createTeamJoinRequest, getTeamJoinRequests, acceptJoinRequest, rejectJoinRequest, cancelJoinRequest, getPlayerJoinRequests, addSecondTeam, createStaffInvite, redeemStaffInvite, previewStaffInvite, listTeamCoachingStaff, listPendingAssistantCoaches, approvePendingAssistantCoach, declinePendingAssistantCoach
 - `travel.ts`: createGolfTravelItinerary, updateGolfTravelItinerary, deleteGolfTravelItinerary, createTravelExpense, updateTravelExpense, deleteTravelExpense, getExpensesForItinerary, getExpensesForTeam, getExpenseSummary, uploadExpenseReceipt, exportExpensesToCSV, setBudget, getBudgetsForItinerary, getItineraryForEvent, getTravelerClassConflicts
 

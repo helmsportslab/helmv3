@@ -14,6 +14,7 @@ vi.mock('@/lib/admin/rls-denial', () => ({ maybeCaptureRlsDenial: vi.fn() }));
 import { biggestGap, biggestMovers, doublesOf, doublesPerRound, fairwaysRate, gapShare, ledgerEvents, ledgerFields, legHalfChange, usualWeek } from '../stats-ledger';
 import { loadTeamStats } from '../stats-team';
 import { shotsAnswer } from './sg-shots-fake';
+import { coverageLine } from '../../screens/stats/ledger/ledger-model';
 import { LEDGER_LEG_PILLARS, LEDGER_PILLARS } from '../../screens/stats/ledger/ledger-pillars';
 
 describe('fairwaysRate', () => {
@@ -155,6 +156,46 @@ describe('loadTeamStats and the ledger flag', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
+  it('a tournament that is only on the calendar is Up next, and one that is set up is listed once, under Tournaments', async () => {
+    const entry = (id: string, title: string, date: string) => ({ id, title, start_time: `${date}T14:00:00Z`, end_time: `${date}T22:00:00Z`, all_day: false });
+    tables.current.golf_events = { data: [entry('c1', 'Winter Invitational', '2027-01-16'), entry('c2', 'Winter Invitational', '2027-01-17'), entry('c3', 'Spring Open Rd 1', '2027-02-09')] };
+    tables.current.golf_tournament_rounds = { data: [{ round_event_id: 'c3' }] };
+    const data = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
+    expect(data.nextEvent).toEqual({ id: 'c1', name: 'Winter Invitational', startDate: '2027-01-16', endDate: '2027-01-17', source: 'calendar' });
+    expect(data.eventsError).toBe(false);
+
+    // The calendar cannot be read: the ledger says its tournaments didn't load, never that nothing is scheduled.
+    tables.current.golf_events = { data: null, error: { message: 'boom' } };
+    const failed = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
+    expect(failed.eventsError).toBe(true);
+    expect(failed.nextEvent).toBeNull();
+  });
+
+  it('the head names the season only while every round in the window is this season’s, and always gives the real dates', async () => {
+    const all = await loadTeamStats({ teamId: 't1', window: 'last10' });
+    expect(all.season).toBe('2026–27');
+    // Four rounds this fall and the rest last spring: two seasons, so the dates speak and no season is named.
+    const spring = ROUNDS.map((r, i) => (i < 4 ? r : { ...r, round_date: '2026-03-09' }));
+    tables.current.golf_rounds = { data: spring };
+    const crossed = await loadTeamStats({ teamId: 't1', window: 'last10' });
+    expect(crossed.season).toBeNull();
+    expect(crossed.windowLabel).toMatch(/Mar 9.* to .*Dec 12/);
+  });
+
+  it('counts the players in the team figure, not the rounds: one with under three rounds is named as missing', async () => {
+    tables.current.golf_rounds = { data: ROUNDS.filter((r) => r.player_id !== 'cy' || r.id === 'cy-w0' || r.id === 'cy-w1') };
+    const data = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
+    expect(data.roundCount).toBe(18);
+    expect(data.sgPlayers).toEqual({ counted: 2, of: 3 });
+    expect(coverageLine(data)).toBe('From 2 of 3 players. 1 needs 3 rounds with shots');
+  });
+
+  it('each best that is about one round carries that round', async () => {
+    const { bests } = await loadTeamStats({ teamId: 't1', window: 'season' });
+    expect(ROUNDS.map((r) => r.id)).toContain(bests.find((b) => b.label === 'Low round')!.roundId);
+    expect(bests.find((b) => b.label === 'Most improved')?.roundId).toBeUndefined();
+  });
+
   it('flag on: the derived figures and the tournaments, the rest unchanged', async () => {
     const off = await loadTeamStats({ teamId: 't1', window: 'season' });
     const on = await loadTeamStats({ teamId: 't1', window: 'season', ledger: true });
@@ -170,7 +211,7 @@ describe('loadTeamStats and the ledger flag', () => {
     expect(on.nextEvent!.name).toBe('Spring Open');
     expect(on.eventsError).toBe(false);
     expect(on.ledgerToday).toBe('2026-12-14');
-    // Strokes gained against the team's own Tour: a women's team is graded on the LPGA Tour.
+    // Strokes gained against the team's own Tour: a women's team is graded on the women's baseline.
     expect(on.tour).toBe('lpga');
     const strip = (d: object) => Object.fromEntries(Object.entries(d).filter(([k]) => !LEDGER_KEYS.includes(k)));
     expect(strip(on)).toEqual(strip(off));

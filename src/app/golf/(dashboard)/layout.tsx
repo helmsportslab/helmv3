@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
-import { getGolfAuthUser, getGolfSessionProfile } from '@/lib/auth/session';
+import { getGolfAuthUser, getGolfSessionProfile, ProfileReadError } from '@/lib/auth/session';
 import { isDemoMetadataUser } from '@/lib/demo/gate-probe';
 import { isDemoCoachEmail } from '@/lib/demo/config.server';
 import { declaredGolfRole, onboardedGolfRole, pickGolfDashboardRole } from '@/lib/auth/golf-dashboard-role';
@@ -145,11 +145,16 @@ export default async function GolfDashboardLayout({
       [retryCoachResult, retryPlayerResult] = await readProfiles();
     }
 
-    // A failed re-read looks like a missing profile and sends the person to onboarding: logged so it can be told apart.
     if (retryCoachResult.error) chLogServer('shell', 'coachProfile', retryCoachResult.error, 'auth');
     if (retryPlayerResult.error) chLogServer('shell', 'playerProfile', retryPlayerResult.error, 'auth');
     if (retryCoachResult.data) coach = { ...coach, ...retryCoachResult.data } as typeof coach;
     if (retryPlayerResult.data) player = { ...player, ...retryPlayerResult.data } as typeof player;
+    // No profile in hand and a read that failed is not "no profile": that answer sends a coach or a player to set up an
+    // account they already have. The route's error screen offers Try again, as it does for the role read below.
+    if (!coach && !player) {
+      const error = retryCoachResult.error ?? retryPlayerResult.error;
+      if (error) throw new ProfileReadError(error);
+    }
   }
 
   // 2. Resolve final role — the one rule pages and the Clubhouse gate also use

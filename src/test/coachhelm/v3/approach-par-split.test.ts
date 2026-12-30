@@ -13,15 +13,9 @@
  * a deliberate lay-up to a wedge number, and a lay-up that finishes in the
  * fairway is recorded here as an approach that missed the green.
  *
- * So "175+ yd approach: 16% greens hit" is mostly a par-5 second-shot
- * statistic wearing an approach label, and it makes every player look worse at
- * long approaches than they are when they are actually hunting a green. The
- * generator never sees `par` at all — `ApproachShot` doesn't carry it and
- * `loadApproachShots` doesn't join `golf_holes`.
- *
- * This does NOT try to infer intent. A par-5 second shot at 175 can be a
- * genuine go-for-it, and nothing in the data says which. It reports the split
- * and lets the coach read it, rather than silently averaging the two.
+ * The read now leaves clear lay-ups out (CH-C52), and what is left on par 5s is
+ * still a longer shot than a par 4's. The split says so with counts; it does not
+ * guess which of the rest were meant to reach.
  */
 import { describe, it, expect } from 'vitest';
 import { parSplit, parMixSentence } from '@/lib/coachhelm/v3/generators/approach-miss';
@@ -90,7 +84,8 @@ describe('parMixSentence — states the split, never infers intent', () => {
     expect(sentence).not.toBeNull();
     expect(sentence).toMatch(/76%/);         // par-5 share of the bucket
     expect(sentence).toMatch(/28%/);         // the par-4 rate, the honest one
-    expect(sentence).toMatch(/lay(ing)? up/i);
+    // Clear lay-ups are out before this split is made, so the words claim nothing about them.
+    expect(sentence).not.toMatch(/lay(ing)?.?up/i);
   });
 
   it('says nothing when the mix is balanced — no split worth reporting', () => {

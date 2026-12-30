@@ -101,7 +101,7 @@ export function regimeGuidanceLine(round: RoundRegimeFacts): string | null {
         : '';
     return (
       `- Lens for this round: greens hit were low (${greens}).` +
-      ` Research (domain doc §4) says scrambling, not putting, is the more predictive lens here.` +
+      ` Scrambling, not putting, is the more predictive lens here.` +
       puttClause +
       ` Lead with the short game and approach play; do not praise the putt total.`
     );
@@ -109,7 +109,7 @@ export function regimeGuidanceLine(round: RoundRegimeFacts): string | null {
 
   return (
     `- Lens for this round: greens were hit at a high rate (${greens}),` +
-    ` so putting is the lever that moved this score (domain doc §4). Weight the putting story accordingly.`
+    ` so putting is the lever that moved this score. Weight the putting story accordingly.`
   );
 }
 

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 
@@ -12,10 +12,11 @@ import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn(), chSignal: vi.fn() }));
 // The live save writes the account's metadata through Supabase; every test here hands the provider its own `save`.
-vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: { updateUser: vi.fn(async () => ({ error: null })) } })) }));
+const account = vi.hoisted(() => ({ updateUser: vi.fn(async () => ({ error: null as { message: string } | null })), refreshSession: vi.fn(async () => ({})) }));
+vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn(() => ({ auth: account })) }));
 
 import { haptic } from '../../lib/haptics';
-import { CoachHelmConsentProvider } from '../CoachHelmConsent';
+import { CoachHelmConsentProvider, saveChoice } from '../CoachHelmConsent';
 import { PrivacyCard } from '../../screens/settings/Account';
 import { PrivacyGroup } from '../../screens/settings/phone/AccountPhone';
 import { ToastProvider } from '../../ui/Toast';
@@ -184,6 +185,11 @@ describe('Settings › Account › Privacy', () => {
     render(tree({ save, initial: 'granted' }));
     expect(screen.getByText('CoachHelm and Anthropic')).toBeTruthy();
     await press('Withdraw');
+    // It asks first, as the phone does (settings-61).
+    expect(save).not.toHaveBeenCalled();
+    const ask = screen.getByRole('dialog', { name: 'Withdraw permission?' });
+    expect(ask).toHaveAttribute('data-ch-code', 'CH-8515');
+    await act(async () => fireEvent.click(within(ask).getByRole('button', { name: 'Withdraw' })));
     expect(save).toHaveBeenCalledWith('declined');
     expect(screen.getByTestId('status').textContent).toBe('declined');
     await press('Send');
@@ -260,5 +266,28 @@ describe('Settings › Account › Privacy on the phone', () => {
       fireEvent.click(screen.getByRole('button', { name: /CoachHelm and Anthropic/ }));
     });
     expect(sheet()).not.toBeNull();
+  });
+});
+
+describe('saving the choice (every-page-33)', () => {
+  beforeEach(() => {
+    account.updateUser.mockClear();
+    account.refreshSession.mockClear();
+  });
+
+  it('renews the signed pass, so the next page knows the choice and does not ask again', async () => {
+    expect(await saveChoice('granted')).toBe(true);
+    expect(account.refreshSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('a renewal that fails does not undo a saved choice', async () => {
+    account.refreshSession.mockRejectedValueOnce(new Error('offline'));
+    expect(await saveChoice('declined')).toBe(true);
+  });
+
+  it('a choice that did not save renews nothing', async () => {
+    account.updateUser.mockResolvedValueOnce({ error: { message: 'down' } });
+    expect(await saveChoice('granted')).toBe(false);
+    expect(account.refreshSession).not.toHaveBeenCalled();
   });
 });

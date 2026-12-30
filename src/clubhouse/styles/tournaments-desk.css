@@ -68,26 +68,6 @@
   letter-spacing: var(--ch-track-34);
 }
 
-/* Provisional (CH-16920): the host's number differs from our card. The words say so; the amber only backs them up. */
-.ch-tour-desk-warn {
-  padding: 12px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-warning-100);
-  color: var(--ch-warning-600);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ch-warning-600) 25%, transparent);
-}
-.ch-tour-desk-warn p {
-  margin: 0;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-400);
-}
-.ch-tour-desk-warn .ch-tour-desk-warn__t {
-  margin-bottom: 2px;
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-15);
-}
-
 /* The sections: ui/Segmented in its tab-list form (#2918), in a row that scrolls on a phone when six run past its width. The
    row's padding keeps the well's focus ring clear of the scroller's clip. */
 .ch-tour-desk-tabs {
@@ -283,6 +263,13 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-desk-ct__thru {
+  display: block;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  letter-spacing: 0;
   color: var(--ch-text-secondary);
 }
 .ch-tour-desk-ct__row.is-team .ch-tour-desk-ct__fin {
@@ -679,6 +666,13 @@ button.ch-tour-desk-sc:focus-visible {
   line-height: var(--ch-lead-tight);
   letter-spacing: -0.03em;
   color: var(--ch-text-primary);
+}
+/* "Out of" can be words ("the lowest 4 whole-round scores"): those read as text, never at the figure's size. */
+.ch-tour-desk-ev__fig dd.is-words {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  line-height: var(--ch-lead-caption);
+  letter-spacing: normal;
 }
 .ch-tour-desk-ev__list {
   margin: 0;

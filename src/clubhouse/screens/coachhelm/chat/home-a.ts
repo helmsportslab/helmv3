@@ -1,4 +1,5 @@
 import type { ChAskConversation, ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
+import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { plural } from '../../../lib/plural';
 
 /**
@@ -164,3 +165,43 @@ export const FIRST_TIME_STARTERS: ReadonlyArray<{ id: string; text: string; tag:
   { id: 'practice', text: 'Plan a first practice', tag: 'No stats needed' },
   { id: 'log', text: 'How do players log a round?', tag: 'Setup' },
 ];
+
+/** What the home's one quiet line says, the small mark in front of it, and what a tap opens (RD-010, "First screen"). */
+export interface ChAskHomeLine {
+  id: 'offline' | 'out' | 'low' | 'focus' | 'player' | 'setup' | 'findings' | 'digest' | 'failed' | 'gaps' | 'quiet';
+  text: string;
+  mark: { kind: 'dot'; tone: 'off' | 'gain' | 'loss' } | { kind: 'bar'; fill: number; tone: 'gain' | 'loss' } | null;
+  /** The sheet a tap opens; none: a plain line with no chevron. */
+  opens: 'findings' | 'digest' | 'setup' | 'focus' | null;
+  /** The findings count at the start of the words, drawn green with tabular figures. */
+  count?: number;
+}
+
+/** How much of the week's Ask is left, as the small bar draws it: a level, never an amount (AK10b). */
+const LOW_FILL = 0.25;
+
+/**
+ * The home's one line, first match wins. Coach: offline, no rounds, findings, digest, then why there is nothing to lead with.
+ * Player: offline, out, low, focus, the privacy sentence. `out` is a player out of this week's Ask (also when it ran out on this visit).
+ */
+export function homeLine(data: ChAskData, { offline = false, out = false }: { offline?: boolean; out?: boolean } = {}): ChAskHomeLine {
+  if (offline) return { id: 'offline', text: 'You’re offline.', mark: { kind: 'dot', tone: 'off' }, opens: null };
+  if (data.role === 'player') {
+    if (out) return { id: 'out', text: 'You’ve used this week’s Ask, resets Monday', mark: { kind: 'bar', fill: 0, tone: 'loss' }, opens: 'focus' };
+    if (data.allowance === 'low') return { id: 'low', text: 'Running low this week, resets Monday', mark: { kind: 'bar', fill: LOW_FILL, tone: 'loss' }, opens: 'focus' };
+    const first = data.focus?.[0];
+    // A focus area with no outcome yet has no dot, so nothing on the line claims a direction.
+    if (first) return { id: 'focus', text: `Your focus: ${first.text}`, mark: first.trend ? { kind: 'dot', tone: first.trend === 'up' ? 'gain' : 'loss' } : null, opens: 'focus' };
+    return { id: 'player', text: 'I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.', mark: null, opens: data.allowance ? 'focus' : null };
+  }
+  if (data.noRounds) {
+    const rows = setupRows(data.setup);
+    return { id: 'setup', text: stepsLeft(rows).replace(/\.$/, ''), mark: { kind: 'bar', fill: rows.filter((r) => r.done).length / rows.length, tone: 'gain' }, opens: 'setup' };
+  }
+  const count = Math.min(data.pulse?.findings.length ?? 0, 3);
+  if (count > 0) return { id: 'findings', text: worthLabel(count), mark: null, opens: 'findings', count };
+  if (data.digest) return { id: 'digest', text: data.digest.eventName, mark: null, opens: 'digest' };
+  if (!data.pulse) return { id: 'failed', text: 'I couldn’t check what’s new just now.', mark: null, opens: null };
+  if (data.pulse.missing?.length) return { id: 'gaps', text: `${pulseGapsLabel(data.pulse.missing)} didn’t load, so I can’t say what stands out.`, mark: null, opens: null };
+  return { id: 'quiet', text: `Nothing stands out as of ${data.pulse.asOfLabel ?? 'now'}.`, mark: null, opens: null };
+}

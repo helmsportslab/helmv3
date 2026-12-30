@@ -421,6 +421,8 @@ export interface RoundPuttDetailPayload {
   shot_number: number;
   miss_tags: string[];
   break_direction: string | null;
+  /** Present only when a posted putt already had one (a correction); entry never asks for it. */
+  estimated_break_inches?: number;
   distance_feet: number | null;
   made: boolean;
 }

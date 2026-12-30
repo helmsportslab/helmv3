@@ -2,10 +2,8 @@
 
 import { useId, useMemo, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { parseSemesterDates } from '@/lib/golf/semester';
 import {
   CH_DAYS,
-  CH_WEEKDAYS,
   DAY_SHORT,
   checkDraft,
   conflictsOf,
@@ -20,8 +18,10 @@ import {
   overlapsAmong,
   shortDay,
   sortDays,
+  termEnd,
   termOptions,
   type ChClass,
+  type ChClassesPage,
   type ChClassDraft,
   type ChClassInput,
   type ChFormField,
@@ -33,12 +33,17 @@ import { useChClock } from '../../lib/use-clock';
 import { haptic } from '../../lib/haptics';
 import { useChPhone } from '../../lib/use-phone';
 import { Button } from '../../ui/Button';
+import { ChoiceGroup } from '../../ui/ChoiceGroup';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { addMinutes } from '../../ui/date-time';
 import { TimeField } from '../../ui/TimeField';
 import { Input, Textarea } from '../../ui/Input';
+
+/** An hour's lecture, the two-a-week one, and the long seminar or lab. */
+const USUAL_MINUTES = [50, 75, 110] as const;
 
 /**
  * Add or edit a class (classes.jsx `AddClass`; the board's inline card form is
@@ -53,8 +58,11 @@ export function ClassForm({
   editing,
   classes,
   term,
+  teamTerms,
   week,
   saving,
+  saveLabel = 'Save changes',
+  asksFrom = false,
   onSave,
   onClose,
 }: {
@@ -62,9 +70,14 @@ export function ClassForm({
   editing: ChClass | null;
   classes: readonly ChClass[];
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   saving: boolean;
-  onSave: (input: ChClassInput, editing: ChClass | null) => unknown;
+  /** What an edit's button says. The import's review keeps the change and saves nothing yet, so it says Done. */
+  saveLabel?: string;
+  /** The class's term is under way and it is on the calendar: new days or times ask whether they start today or change the whole term (CAL-C77). */
+  asksFrom?: boolean;
+  onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
   const uid = useId();
@@ -72,24 +85,27 @@ export function ClassForm({
   const id = (f: string) => `${uid}-${f}`;
   const phone = useChPhone();
   const [was, setWas] = useState(false);
-  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.label));
+  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.forNew));
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [from, setFrom] = useState<'today' | 'term'>('today');
   // Each time the sheet opens it starts from the class being edited, or a blank one.
   if (open !== was) {
     setWas(open);
     if (open) {
-      setV(draftOf(editing, term.label));
+      setV(draftOf(editing, term.forNew));
       setAttempted(false);
       setDiscarding(false);
+      setFrom('today');
     }
   }
-  const initial = useMemo(() => draftOf(editing, term.label), [editing, term.label]);
+  const initial = useMemo(() => draftOf(editing, term.forNew), [editing, term.forNew]);
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
-  // The days offered are the weekdays, and a weekend day the class already has (an import can save one), so it can be taken off.
-  const offered = CH_DAYS.filter((d) => (CH_WEEKDAYS as readonly string[]).includes(d) || initial.days.includes(d));
+  const retimed = v.start !== initial.start || v.end !== initial.end || sortDays(v.days).join() !== sortDays(initial.days).join();
+  const wasTimed = !!initial.start && !!initial.end && initial.days.length > 0;
+  const askFrom = asksFrom && retimed && wasTimed && !!v.start && !!v.end && v.semester === initial.semester;
 
   const others = useMemo(() => classes.filter((c) => c.id !== editing?.id), [classes, editing]);
   const issues = useMemo(() => checkDraft(v, others, editing?.id ?? null, term.label), [v, others, editing, term.label]);
@@ -105,7 +121,13 @@ export function ClassForm({
   // This week's events meet only a class in this term.
   const team = week.error || !inTerm({ semester: v.semester }, term) ? [] : conflictsOf([meeting], week.events, week.dates);
 
-  const windowEnd = parseSemesterDates(v.semester)?.end;
+  // The lengths most classes run, so the end takes one tap once the start is in.
+  const lengths = USUAL_MINUTES.flatMap((minutes) => {
+    const end = addMinutes(v.start, minutes);
+    return end ? [{ minutes, end }] : [];
+  });
+
+  const windowEnd = v.semester ? termEnd(v.semester, term, teamTerms) : undefined;
   const FOCUS: Record<ChFormField, string> = { code: id('code'), name: id('name'), semester: id('term'), time: id('start'), credits: id('credits'), duplicate: id('days') };
 
   const submit = () => {
@@ -117,7 +139,7 @@ export function ClassForm({
       document.getElementById(FOCUS[first.field])?.focus();
       return;
     }
-    void onSave(inputFromDraft(v), editing);
+    void onSave(inputFromDraft(v), editing, askFrom && from === 'term');
   };
   const requestClose = () => {
     if (saving) return;
@@ -152,7 +174,7 @@ export function ClassForm({
               Cancel
             </Button>
             <Button data-ctl="CTL-P012-007" variant="primary" busy={saving} onClick={submit}>
-              {saving ? (editing ? 'Saving…' : 'Adding…') : editing ? 'Save changes' : 'Add class'}
+              {saving ? (editing ? 'Saving…' : 'Adding…') : editing ? saveLabel : 'Add class'}
             </Button>
           </>
         }
@@ -229,8 +251,8 @@ export function ClassForm({
             <span className="ch-field__label" id={id('days-l')}>
               Days
             </span>
-            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1} style={{ ['--ch-cl-pick' as string]: offered.length }}>
-              {offered.map((d) => (
+            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1} style={{ ['--ch-cl-pick' as string]: CH_DAYS.length }}>
+              {CH_DAYS.map((d) => (
                 <button data-ctl="CTL-P012-009"
                   key={d}
                   type="button"
@@ -253,16 +275,36 @@ export function ClassForm({
               <label htmlFor={id('start')} className="ch-field__label">
                 Starts
               </label>
-              <TimeField id={id('start')} label="Starts" value={v.start} onChange={(t) => set('start', t)} {...inv('time')} />
+              <TimeField id={id('start')} label="Starts" stepMinutes={5} value={v.start} onChange={(t) => set('start', t)} {...inv('time')} />
             </div>
             <div className="ch-field">
               <label htmlFor={id('end')} className="ch-field__label">
                 Ends
               </label>
-              <TimeField id={id('end')} label="Ends" min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => set('end', t)} {...inv('time')} />
+              <TimeField id={id('end')} label="Ends" stepMinutes={5} min={addMinutes(v.start, 15)} value={v.end} onChange={(t) => set('end', t)} {...inv('time')} />
             </div>
           </div>
+          {lengths.length > 0 && (
+            <Segmented
+              label="Class length"
+              block
+              value={lengths.find((l) => l.end === v.end)?.end ?? null}
+              options={lengths.map((l) => ({ value: l.end, label: `${l.minutes} min` }))}
+              onChange={(end) => set('end', end)}
+            />
+          )}
           {err('time')}
+          {askFrom && (
+            <ChoiceGroup
+              legend="Change the calendar"
+              value={from}
+              onChange={setFrom}
+              options={[
+                { value: 'today', label: 'From today', hint: 'Classes already held keep their old time.' },
+                { value: 'term', label: 'Whole term', hint: 'Every class changes, past ones too.' },
+              ]}
+            />
+          )}
           {clashes.length > 0 && (
             <div className="ch-cl-clash" role="status" data-ch-code="CH-12108">
               <Icon icon={TriangleAlert} size={15} />

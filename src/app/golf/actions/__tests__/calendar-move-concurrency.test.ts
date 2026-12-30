@@ -296,7 +296,7 @@ describe('series moves (P-4 6.4, 8.7)', () => {
       ...reads,
       from: (table: string) =>
         table === 'golf_calendar_notifications'
-          ? { upsert: async () => ({ data: null, error: { code: '23514', message: 'violates check constraint' } }) }
+          ? { select: () => reads.from(table).select('*'), upsert: async () => ({ data: null, error: { code: '23514', message: 'violates check constraint' } }) }
           : reads.from(table),
     } as unknown as FakeSupabase;
     await expect(notifyEventSeriesUpdate('occ-0', ['occ-0'], reads as never)).rejects.toThrow(/violates check constraint/);

@@ -209,7 +209,7 @@ export function SettingsView({
                 transition={chTween('base', reduced)}
               >
                 <SectionBoundary surface={`settings.${section}`} label={current.label} code="CH-8212">
-                  {section === 'account' && <AccountSection data={data} writes={writes} onDeleted={onDeleted} />}
+                  {section === 'account' && <AccountSection data={data} writes={writes} onDeleted={onDeleted} onInvite={() => go('team')} />}
                   {section === 'notifications' && <NotificationsSection data={data} writes={writes} device={device} />}
                   {section === 'team' && <TeamSection data={data} writes={writes} />}
                   {section === 'golf' && <GolfSection data={data} writes={writes} />}

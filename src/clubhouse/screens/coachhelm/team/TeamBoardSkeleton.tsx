@@ -55,7 +55,7 @@ export type TeamBoardSlot = (typeof TEAM_BOARD_DESK_SLOTS)[number];
 export function TodayWait() {
   const phone = useChPhone();
   return (
-    <Wait cls="card today" slot="today" h={phone ? 180 : 311} head={90}>
+    <Wait cls="card today" slot="today" h={phone ? 260 : 311} head={90}>
       <Rows n={3} />
     </Wait>
   );
@@ -83,7 +83,7 @@ export function RecordWait() {
 function HoleWait({ phone = false }: { phone?: boolean }) {
   const H = HOLE[phone ? 'v' : 'h'];
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-wait="hole" style={phone ? { minHeight: 406 } : undefined} aria-hidden="true">
+    <section className="feat hero ch-htb-feat" data-ch-team-wait="hole" style={phone ? { minHeight: 680 } : undefined} aria-hidden="true">
       {!phone && (
         <div className="hk ch-htb-skn">
           <Bar w={220} h={14} />
@@ -137,20 +137,20 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
               <span className="skl" style={{ width: '72%', height: 16, margin: '2px 0' }} />
             </div>
           </header>
-          {/* The loaded cards' heights (06 #loading: 180, 406, 258, 216), in the phone's order, so nothing jumps when they land (TEAM-28). */}
-          <Wait cls="card today" slot="today" h={180} head={90}>
+          {/* The loaded cards' heights (WebKit 390, 2026-12-23), in the phone's order, so nothing jumps when they land (TEAM-28). */}
+          <Wait cls="card today" slot="today" h={260} head={90}>
             <div className="sklc">
               <Bar h={130} r={12} />
             </div>
           </Wait>
           <HoleWait phone />
-          <Wait cls="card spot" slot="spot" h={258} head={110}>
+          <Wait cls="card spot" slot="spot" h={815} head={110}>
             <Rows n={4} />
           </Wait>
-          <Wait cls="card huddle" slot="huddle" h={216} head={96}>
+          <Wait cls="card huddle" slot="huddle" h={408} head={96}>
             <Rows n={3} />
           </Wait>
-          <Wait cls="card" slot="roster" h={258} head={70}>
+          <Wait cls="card" slot="roster" h={544} head={70}>
             <Rows n={5} />
           </Wait>
         </div>

@@ -128,7 +128,8 @@ const quoted = (key: string): string => `"${key.replace(/["\\]/g, '\\$&')}"`;
 
 /** The captured figures go; the mark comes off the live page (a copy beneath keeps its own until its flight ends). */
 function dropSource() {
-  document.getElementById('ch-content')?.querySelectorAll(`[${FROM}]`).forEach((e) => e.removeAttribute(FROM));
+  // The navigation's lapse timer can fire after its page is gone.
+  if (typeof document !== 'undefined') document.getElementById('ch-content')?.querySelectorAll(`[${FROM}]`).forEach((e) => e.removeAttribute(FROM));
   source = null;
 }
 

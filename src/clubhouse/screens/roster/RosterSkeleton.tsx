@@ -165,19 +165,30 @@ function RosterDeskSkeletonCrh() {
  * (the coach's Active, the player's Players) and its rows. No spinner, no sweep.
  */
 function RosterPhoneSkeletonCrh({ title }: { title: string }) {
+  // The coach's page has its two leader cards and their rule between the season card and the sort.
+  const coach = title === 'Can play';
   return (
     <div className="ch-rsm-skel ch-rsm-page">
       {/* What is already known stays: the title is the real word, and the list is named. Only the figures wait. */}
       <div className="ch-rsm-head" aria-hidden="true">
         <LargeTitle as="p" hidden>Roster</LargeTitle>
-        <Skeleton width={150} height={15} />
+        <Skeleton width={150} height={22} />
       </div>
-      <div className="ch-rs-tcard ch-rs-tcard--skel" aria-hidden="true">
+      <div className={'ch-rs-tcard ch-rs-tcard--skel' + (coach ? ' is-coach' : '')} aria-hidden="true">
         <Skeleton width="44%" height={14} />
         <Skeleton width="30%" height={12} />
         <Skeleton width="100%" height={10} />
         <Skeleton width="70%" height={12} />
       </div>
+      {coach && (
+        <div className="ch-rsx-sec is-tight" aria-hidden="true">
+          <div className="ch-rs-ldrs">
+            <Skeleton width={208} height={146} radius={14} />
+            <Skeleton width={208} height={146} radius={14} />
+          </div>
+          <Skeleton width="78%" height={16} />
+        </div>
+      )}
       {/* The sort, at its loaded height, then the list's card under its title. */}
       <div className="ch-rsx-sort ch-rsx-sort--skel" aria-hidden="true">
         <Skeleton width="100%" height={44} radius={12} />

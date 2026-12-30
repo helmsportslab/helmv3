@@ -115,13 +115,10 @@
  * rows.
  *
  * ── RECORDED TRAVEL DISTANCE vs. DERIVED PROGRESS ───────────────────────
- * `TeeStrategyShot` (this same file's tee-shot cousin) has a real
- * `distance_method: 'recorded' | 'derived_progress' | null` split: when
- * `shot_distance` itself is null, it falls back to `hole.yardage -
- * distance_to_hole_after` — an ESTIMATE of progress toward the hole, not
- * the ball's travel or carry, and its doc comment explicitly bans "carry"
- * language for that derived case (a dogleg makes the two differ by
- * construction).
+ * A tee shot's distance can be recorded, or worked out as `hole.yardage -
+ * distance_to_hole_after` when `shot_distance` is null — an ESTIMATE of
+ * progress toward the hole, not the ball's travel or carry, and never to be
+ * called "carry" (a dogleg makes the two differ by construction).
  *
  * `ShotFact.distance_to_hole_before_feet` / `distance_to_hole_after_feet`
  * have no such fallback: `normalizeShot` builds both ONLY from

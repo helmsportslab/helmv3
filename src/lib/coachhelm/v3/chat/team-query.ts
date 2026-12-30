@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { logServerError } from '@/lib/server-error-logger';
+import { freeWriting } from './ai-left-out';
 import type { CoachChatContext } from './context';
 import { nowIso, unavailableEnvelope, type ToolEnvelope } from './provenance';
 import { looseRule, TEAM_QUERY_TABLE_NAMES, type LooseRule } from './team-query-allowlist';
@@ -23,6 +24,10 @@ import { describeRoundLines, queryRoundLines, ROUND_LINES } from './team-round-l
  *   - rows come back in `detail.rows`, each labelled with the player where the table has one, so the numeric audit can ground them.
  */
 
+/** The columns a person types a thing's name into, in every table on the allowlist. */
+const TYPED: ReadonlySet<string> = new Set(['title', 'name', 'label']);
+/** The columns a person types a place or a host into. */
+const TYPED_PLACE: ReadonlySet<string> = new Set(['location', 'host']);
 export const QUERY_ROW_LIMIT = 200;
 export const QUERY_FILTER_OPS = ['eq', 'in', 'gte', 'lte', 'is'] as const;
 const MAX_FILTERS = 8;
@@ -136,12 +141,19 @@ export async function queryTeamData(sb: Sb, ctx: CoachChatContext, input: TeamQu
   }
   // The nightly standing counts every player on the team. With one left out of the AI's figures the stored team columns still hold them, so they are blank.
   const pooled = new Set(input.table === 'golf_player_standing' && ctx.ai_left_out?.length ? ['team_avg', 'team_pct', 'team_n'] : []);
+  // A title, a name, a label or a place is typed by a person, so one that names a left-out player is not sent.
+  const writing = freeWriting(ctx);
+  const cell = (k: string, v: unknown): unknown => {
+    if (pooled.has(k)) return null;
+    if (typeof v !== 'string') return v;
+    return TYPED.has(k) ? writing.title(v) : TYPED_PLACE.has(k) ? writing.place(v) : v;
+  };
   // Only what was asked for leaves this function, whatever the server sent back.
   const keep = new Set([...columns, ...(rule.scope === 'player' ? ['player_id'] : [])]);
   const shown = rows.slice(0, limit).map((r) => {
-    const row: Row = Object.fromEntries(Object.entries(r).filter(([k]) => keep.has(k)).map(([k, v]) => [k, pooled.has(k) ? null : v]));
+    const row: Row = Object.fromEntries(Object.entries(r).filter(([k]) => keep.has(k)).map(([k, v]) => [k, cell(k, v)]));
     return typeof row.player_id === 'string' ? { ...row, player: who.get(row.player_id) ?? 'A player' } : row;
   });
   if (shown.length === 0) return empty();
-  return rowsEnvelope({ label: rule.label, table: input.table, columns: [...columns, ...(rule.scope === 'player' ? ['player_id'] : [])], rows: shown, total, limit, order });
+  return rowsEnvelope({ label: rule.label, table: input.table, columns: [...columns, ...(rule.scope === 'player' ? ['player_id'] : [])], rows: shown, total, limit, order, leftOut: writing.note() });
 }

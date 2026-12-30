@@ -96,8 +96,7 @@ const rule: CompositeRule = {
           `${v.pick("You're", 'The player is')} playing +${pressureDelta.toFixed(1)} strokes worse in ` +
           `tournaments vs practice AND making only ${shortPuttPct}% from ${bucket}. ` +
           `These are two separate stats; whether the short putts are where the ` +
-          `tournament strokes go is not measured here. Short putts are where a ` +
-          `pressure gap tends to show first (Research doc §9), so check: compare ` +
+          `tournament strokes go is not measured here, so check: compare ` +
           `make rate from ${bucket} in tournament rounds vs practice rounds. ` +
           `Recommended: practice the routine, not the stroke: same alignment, ` +
           `same number of looks, same trigger.`,

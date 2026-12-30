@@ -1,5 +1,6 @@
 import type { ChYearKey } from '../lib/class-year';
 import { initials as initialsOf } from '../lib/format';
+import { AvatarPhoto } from './AvatarPhoto';
 
 /** B19: the six coin tones (ui.css `.ch-avatar[data-tone]`); `sand` is the calm neutral itself. */
 export const AVATAR_TONES = ['sand', 'stone', 'sage', 'mist', 'clay', 'heather'] as const;
@@ -38,7 +39,7 @@ function typeOf(px: number): number {
 }
 
 /**
- * Monogram coin. No photography in Clubhouse: initials on a calm neutral.
+ * A person's coin: their profile photo when they have one, else their initials on a calm neutral.
  * `id`: the person's stable id, the same one wherever they are drawn: a player's player id, else (a coach) their user id.
  */
 export function Avatar({
@@ -48,6 +49,7 @@ export function Avatar({
   ring = false,
   dim = false,
   share,
+  photo,
 }: {
   name: string;
   id?: string | null;
@@ -62,10 +64,16 @@ export function Avatar({
    * coin grows into the profile's. Its ghost draws the initials as text (`data-ch-share-text`), as CSS draws them here.
    */
   share?: string;
+  /**
+   * Where their photo is read (`photoSrc`), or null for none. The initials stay underneath: they show until it has loaded,
+   * and for good when it can't be. A coin with a photo doesn't ride the push, whose ghost can only draw initials.
+   */
+  photo?: string | null;
 }) {
   const px = typeof size === 'number' ? size : AVATAR_SIZES[size];
   const small = px < AVATAR_SMALL;
   const type = small ? Math.round(px / 2) : typeof size === 'number' ? typeOf(size) : AVATAR_TYPE[size];
+  const flight = photo ? undefined : share;
   const mark = px < AVATAR_BARE ? '' : small ? initialsOf(name).slice(0, 1) : initialsOf(name);
   return (
     <span
@@ -78,9 +86,11 @@ export function Avatar({
       // ("Theo Marchetti, 70"), and text in it, hidden or not, counts as the control's visible label (axe
       // label-content-name-mismatch, audit 10 Dec 2026), so a voice user's "tap Theo" would not match a "T".
       data-mark={mark || undefined}
-      data-ch-share={share}
-      data-ch-share-text={share ? mark : undefined}
+      data-ch-share={flight}
+      data-ch-share-text={flight ? mark : undefined}
       aria-hidden="true"
-    />
+    >
+      {photo ? <AvatarPhoto key={photo} src={photo} /> : null}
+    </span>
   );
 }

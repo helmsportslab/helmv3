@@ -12,7 +12,7 @@
  *   2. coachable_timeframe_weeks
  *      Typical weeks of focused work to close a meaningful gap. Source:
  *      docs/v3-research-golf-domain.md §10 (Coachable vs Uncoachable).
- *      Used to set the "(≈N wks)" footer.
+ *      Not printed: the time a skill takes is not measured here, so no page or read states it (CH-C29).
  *
  * Both values are estimates — every coach will quibble with the
  * specifics. The numbers below come from the research doc as the most

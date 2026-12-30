@@ -21,7 +21,8 @@ type Drag = { id: number; x0: number; y0: number; axis: 'x' | 'y' | null; dx: nu
  * starts the reply quoting it (the thread's own reply, as the menu's Reply does). Left past the same mark shows the
  * thread's times, as it did before, with its selection tick on release.
  *
- * The bubble follows the finger 1:1 to the mark and gives like a rubber band past it, and springs home on release on
+ * To the right the bubble follows the finger 1:1 to the mark and gives like a rubber band past it (to the left it stays in
+ * its row and the whole thread moves, use-thread-drag-times.ts), and springs home on release on
  * the smooth spring. A finger within Back's own edge (`CH_SWIPE.edge`) is Back's, and a vertical move is the thread's
  * scroll (the phone's stack is `touch-action: pan-y`, messages.css, so no blocking touch listener is needed). Once the
  * drag is sideways it is claimed: a hold under the finger (the long press, a sender peek) gives up on

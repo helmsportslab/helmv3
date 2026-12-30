@@ -32,11 +32,13 @@ import {
   notifyCoachCommented,
   notifyCoachAssignedGoal,
   notifyEngineSuggestedGoals,
+  notifyGoalAchieved,
   notifyGoalMissed,
   notifyCompositeInsight,
   notifyStandingPercentileChanged,
   notifyWeeklyDigest,
 } from '@/lib/coachhelm/v3/notifications/notify';
+import { diveReadHref } from '@/clubhouse/data/coachhelm-views-shape';
 import { notifyInsightResolved } from '@/lib/notifications/insight-notifier';
 
 beforeEach(() => {
@@ -80,6 +82,43 @@ describe('category helpers', () => {
     calls.length = 0;
     await notifyEngineSuggestedGoals({ player_id: 'p1', count: 0 });
     expect(calls).toHaveLength(0);
+  });
+});
+
+// SET-C51: goals saved with a stat's id for a title went out as "sg_putting: you hit the target."
+describe('a goal is named in words', () => {
+  const notices = [notifyCoachAssignedGoal, notifyGoalMissed, notifyGoalAchieved];
+  const titles = ['sg_putting', 'Improve sg_putting by spring', 'some_unknown_stat', 'Work on some_unknown_stat', '  ', 'Cut 3-putts'];
+
+  it('never sends an id', async () => {
+    for (const notify of notices) for (const goal_title of titles) await notify({ player_id: 'p1', goal_id: 'g1', goal_title });
+    expect(calls).toHaveLength(notices.length * titles.length);
+    for (const call of calls) expect(call.body).not.toContain('_');
+  });
+
+  it('keeps a title someone wrote, names a known stat, and says "Your goal" when there is no name to give', async () => {
+    for (const goal_title of titles) await notifyCoachAssignedGoal({ player_id: 'p1', goal_id: 'g1', goal_title });
+    expect(calls.map((c) => c.body)).toEqual([
+      'Strokes gained: putting',
+      'Improve Strokes gained: putting by spring',
+      'Your goal',
+      'Work on some unknown stat',
+      'Your goal',
+      'Cut 3-putts',
+    ]);
+  });
+});
+
+// SET-C53: both opened the CoachHelm front page.
+describe('a notice opens the thing it is about', () => {
+  it('a connected pattern opens that read', async () => {
+    await notifyCompositeInsight({ player_id: 'p1', insight_id: 'i 9' });
+    expect(calls[0]!.action_url).toBe(diveReadHref('i 9'));
+  });
+
+  it('a change in team standing opens Standing', async () => {
+    await notifyStandingPercentileChanged({ player_id: 'p1', direction: 'down' });
+    expect(calls[0]!.action_url).toBe('/golf/dashboard/coachhelm?view=standing');
   });
 });
 

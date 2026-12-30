@@ -3,6 +3,7 @@
 import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable, type ColumnDef, type SortFn, type SortingState } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import type { ChRosterPlayer } from '../../data/roster';
+import { lastNameOf } from '../../lib/name-order';
 import { isEarlyRead, roundsPlayed } from './format';
 
 export type PhoneSort = 'avg' | 'sg' | 'name';
@@ -18,7 +19,6 @@ export type RosterSort = PhoneSort | 'hcp' | 'rounds';
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 type F = typeof features;
 
-const lastName = (n: string) => n.split(' ').slice(-1)[0] ?? n;
 /** Ascending, with missing values last. */
 const nullsLast = (a: number | null, b: number | null) => (a == null ? (b == null ? 0 : 1) : b == null ? -1 : a - b);
 /**
@@ -45,7 +45,8 @@ const COMPARE: Record<RosterSort, (a: ChRosterPlayer, b: ChRosterPlayer) => numb
   sg: (a, b) => rankedFirst(a, b, a.sgPerRound == null ? null : -a.sgPerRound, b.sgPerRound == null ? null : -b.sgPerRound),
   hcp: (a, b) => nullsLast(a.handicap, b.handicap),
   rounds: (a, b) => roundsPlayed(b) - roundsPlayed(a),
-  name: (a, b) => lastName(a.name).localeCompare(lastName(b.name)),
+  // Two players who share a last name keep the order they loaded in, as every other tie does.
+  name: (a, b) => lastNameOf(a).localeCompare(lastNameOf(b)),
 };
 
 /** Which way an order runs, for a header's `aria-sort`. */

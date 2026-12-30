@@ -10,7 +10,7 @@
  * It plays once per session: a window switch, a return to the page or a re-render shows the final frame.
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { CH_EASE_IOS_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
+import { CH_DRAW_ID, CH_EASE_IOS_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
 import { useChMotionMode } from '../../../lib/reduced-motion';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -30,7 +30,9 @@ type Animatable = Element & { animate?: Element['animate'] };
 
 function run(el: Animatable, keyframes: Keyframe[], delay: number, duration: number): void {
   if (typeof el.animate !== 'function') return;
-  el.animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+  const played = el.animate(keyframes, { delay, duration, easing: CH_EASE_IOS_CSS, fill: 'backwards' });
+  // The first-view cascade holds a draw back by its card's own delay (lib/cascade.ts).
+  if (played) played.id = CH_DRAW_ID;
 }
 
 /** Runs the first view's motion on the root's marked parts. Exported for tests. */
@@ -39,21 +41,11 @@ export function playLedger(root: HTMLElement, mode: 'full' | 'fade'): void {
     run(root, [{ opacity: 0 }, { opacity: 1 }], 0, M.fadeMs);
     return;
   }
-  root.querySelectorAll('[data-ch-ledger-card]').forEach((el, i) =>
-    run(el, [{ opacity: 0, transform: `translateY(${M.cardRisePx}px)` }, { opacity: 1, transform: 'none' }], M.cardStartMs + i * M.cardStepMs, M.cardMs),
-  );
   root.querySelectorAll('[data-ch-ledger-line]').forEach((el) =>
     run(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], M.lineStartMs, M.lineMs),
   );
   root.querySelectorAll('[data-ch-ledger-pin], [data-ch-ledger-end]').forEach((el) => run(el, [{ opacity: 0 }, { opacity: 1 }], M.pinStartMs, M.pinMs));
-  root.querySelectorAll<HTMLElement>('[data-ch-ledger-bar]').forEach((el) => {
-    const j = Number(el.dataset.chLedgerBar) || 0;
-    run(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], M.barStartMs + j * M.barStepMs, M.barMs);
-  });
-  root.querySelectorAll<HTMLElement>('[data-ch-ledger-heat-row]').forEach((el) => {
-    const r = Number(el.dataset.chLedgerHeatRow) || 0;
-    run(el, [{ opacity: 0 }, { opacity: 1 }], M.rowStartMs + r * M.rowStepMs, M.rowMs);
-  });
+  root.querySelectorAll<HTMLElement>('[data-ch-ledger-bar]').forEach((el) => run(el, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], M.barStartMs, M.barMs));
 }
 
 /** The ledger root's motion: a ref for its element and whether its figures run this view. */

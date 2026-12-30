@@ -16,8 +16,8 @@ function sample(bucket_id: string, team_value: number | null, sample_n: number):
 
 describe('putting benchmarks (Tour only)', () => {
   it('pins the golf_pga_standards Tour values', () => {
-    expect(puttingBenchmark('3_5', 'pga')).toMatchObject({ tour: 90.5 });
-    expect(puttingBenchmark('25_plus', 'pga')).toMatchObject({ tour: 5.5 });
+    expect(puttingBenchmark('3_5', 'pga')).toMatchObject({ tour: 88.03 });
+    expect(puttingBenchmark('25_plus', 'pga')).toMatchObject({ tour: 5.47 });
     expect(puttingBenchmark('5_10', 'lpga')).toMatchObject({ tour: 55.0 });
     expect(puttingBenchmark('15_25', 'lpga')).toMatchObject({ tour: 12.0 });
   });
@@ -72,15 +72,15 @@ describe('putting benchmarks (Tour only)', () => {
         sample('15_25', 40, PUTTING_BENCHMARK_MIN_SAMPLE - 1),
       ]);
       const byBand = Object.fromEntries(rows.map((r) => [r.band, r])) as Record<string, (typeof rows)[number]>;
-      expect(byBand['3_5']).toMatchObject({ verdict: 'above_tour', gapToTour: 4.5 });
-      expect(byBand['5_10']).toMatchObject({ verdict: 'below_tour', gapToTour: -7.2 });
-      expect(byBand['10_15']).toMatchObject({ verdict: 'below_tour', gapToTour: -15.7 });
+      expect(byBand['3_5']).toMatchObject({ verdict: 'above_tour', gapToTour: 7 });
+      expect(byBand['5_10']).toMatchObject({ verdict: 'below_tour', gapToTour: -1.6 });
+      expect(byBand['10_15']).toMatchObject({ verdict: 'below_tour', gapToTour: -10.8 });
       expect(byBand['15_25']).toMatchObject({ verdict: 'small_sample', gapToTour: null });
       expect(byBand['25_plus']).toMatchObject({ verdict: 'no_putts', makePct: null, sampleN: 0, gapToTour: null });
     });
 
     it('treats a make rate exactly at the Tour value as at or above', () => {
-      const [row] = buildPuttingBenchmarkRows([sample('3_5', 90.5, 30)]);
+      const [row] = buildPuttingBenchmarkRows([sample('3_5', 88.03, 30)]);
       expect(row).toMatchObject({ verdict: 'above_tour', gapToTour: 0 });
     });
 

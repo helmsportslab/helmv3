@@ -23,9 +23,9 @@ function animations(): Map<string, { value: string; reduceGuard: boolean }> {
 }
 
 describe('W2: Round posted draws its check', () => {
-  it('the haptic waits the marks beat less the release beat: 80 ms', () => {
+  it('the haptic waits the marks beat less the release beat: 60 ms', () => {
     expect(POSTED_INK_DELAY_MS).toBe(CH_DUR_MS.marks - CH_DUR_MS.release);
-    expect(POSTED_INK_DELAY_MS).toBe(80);
+    expect(POSTED_INK_DELAY_MS).toBe(60);
   });
 
   it('ring on the quick beat; window and ink on the marks beat, iOS curve, the same 80 ms in; none under Reduce Motion', () => {

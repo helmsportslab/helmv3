@@ -237,8 +237,8 @@ describe('CH-11522 Change round type on the review', () => {
 describe('copy that follows the round and the viewer', () => {
   const q = { id: 'q1', name: 'Fall', numRounds: 3, takenRoundNumbers: [], isCompleted: true };
 
-  it('a closed qualifier on a LIVE round says it must be reopened before the round can be submitted (submit_round_atomic refuses it)', () => {
-    expect(qualifierHint(q, true)).toBe('Closed. It has to be reopened before this round can be submitted.');
+  it('a closed qualifier on a LIVE round says the round can still be sent in and moves the standings (closing stops new rounds only)', () => {
+    expect(qualifierHint(q, true)).toBe('Closed. This round can still be sent in, and it changes the standings.');
     expect(qualifierHint(q, false)).toBe('Finished. Adding this round changes its final standings.');
     expect(qualifierHint({ ...q, isCompleted: false }, true)).toBe('3 rounds');
     expect(qualifierHint({ ...q, isCompleted: false, playerEntered: false }, false)).toBe('Not entered yet. Saving enters the player in it.');

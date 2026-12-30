@@ -73,7 +73,12 @@ describe('Scoring, on the phone', () => {
   });
 
   it('gives the scoring card no picker while there is nothing to draw', () => {
+    // One round is one round: its score, with nothing to switch between.
     show({ scoring: { error: false, points: points([['Jul 2', 73, 72]]) } });
+    expect(screen.queryByRole('radiogroup', { name: 'Rounds shown' })).toBeNull();
+    expect(document.querySelector('[data-tile="scoring"]')!.getAttribute('data-ch-mode')).toBe('ready');
+    cleanup();
+    show({ scoring: { error: false, points: [] } });
     expect(screen.queryByRole('radiogroup', { name: 'Rounds shown' })).toBeNull();
     expect(document.querySelector('[data-tile="scoring"]')!.getAttribute('data-ch-mode')).toBe('empty');
     cleanup();

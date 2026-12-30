@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowLeft } from 'lucide-react';
+import { BackHome } from '../BackHome';
 import { SmoothScroll } from '@/components/landing/SmoothScroll';
+import { QUESTION_REPLY_PROMISE, SAFETY_REPLY_PROMISE } from '@/lib/legal/reply-times';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
@@ -16,13 +16,7 @@ export default function TermsPage() {
         {/* The back link gets its own row above the title. Side by side, the
             title ran into it on a phone. Kept identical to privacy/page.tsx. */}
         <div className="mb-10">
-          <Link
-            href="/"
-            className="-ml-2 mb-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm text-warm-600 hover:text-warm-900 transition-colors"
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back to home
-          </Link>
+          <BackHome />
           <p className="text-xs uppercase tracking-[0.2em] text-warm-500">Legal</p>
           <h1 className="text-4xl md:text-5xl font-semibold text-warm-900 mt-2">Terms of Service</h1>
         </div>
@@ -84,7 +78,8 @@ export default function TermsPage() {
               see their messages. Blocked users can be managed in Settings.
             </p>
             <p>
-              We review every report within 24 hours and remove content that breaks these Terms.
+              We review every report and remove content that breaks these Terms. How fast we answer:{' '}
+              {SAFETY_REPLY_PROMISE} {QUESTION_REPLY_PROMISE}
               Coaches can also remove messages in their team&apos;s conversations and remove a
               member from their team, and we may close the account of anyone who breaks these
               Terms. To reach us about a report or about content you see, email{' '}

@@ -8,7 +8,8 @@ import { markTall } from '../../lib/field-lines';
  */
 export const COMPOSER_MAX_LINES = 5;
 
-const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** Motion tokens live on `[data-ui='clubhouse']` (a descendant of <html>), so they are read from the field's own Clubhouse root. */
+const token = (el: Element, name: string) => getComputedStyle(el.closest("[data-ui='clubhouse']") ?? document.documentElement).getPropertyValue(name).trim();
 
 /** The height the field should have for its words, in the units its `height` is set in (its box model decides). */
 export function fieldHeight(el: HTMLTextAreaElement): number {
@@ -25,9 +26,9 @@ export function fieldHeight(el: HTMLTextAreaElement): number {
 /** Ease an element from one height to another on the keyboard's beat. Reduce Motion, Animations off and no Web Animations: no ease. */
 export function easeHeight(el: HTMLElement, from: number, to: number, reduced: boolean): void {
   if (reduced || Math.abs(from - to) < 1 || typeof el.animate !== 'function') return;
-  const ms = parseFloat(token('--ch-dur-keyboard-ios')) || 0;
+  const ms = parseFloat(token(el, '--ch-dur-keyboard-ios')) || 0;
   if (ms <= 0) return;
-  el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing: token('--ch-ease-keyboard') || 'ease-out' });
+  el.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: ms, easing: token(el, '--ch-ease-keyboard') || 'ease-out' });
 }
 
 export function growField(el: HTMLTextAreaElement, reduced: boolean): void {

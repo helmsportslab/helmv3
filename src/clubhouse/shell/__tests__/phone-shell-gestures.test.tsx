@@ -181,7 +181,7 @@ describe('the edge swipe on a pushed screen', () => {
   });
 
   // MOTION-AND-VISUAL 3.3: the finish runs 520 ms times the share of the way left, 35% floor, on the iOS curve.
-  it('lets go past half the width and the screen leaves from where it is, over its share of 520 ms on the iOS curve, while its Back runs', () => {
+  it('lets go past half the width and the screen leaves from where it is, over its share of 525 ms on the iOS curve, while its Back runs', () => {
     const { el, exit, onBack, page } = mount();
     swipeTo(el, 220);
     now += 200;
@@ -190,7 +190,7 @@ describe('the edge swipe on a pushed screen', () => {
     expect(exit.current.holding).toBe(true);
     expect(el.style.translate).toBe(cssValue('translate', `${W}px 0`));
     // Let go at 212 px of 390: 178 px left, 520 × 178 / 390 = 237 ms.
-    expect(el.style.transition).toBe(`translate ${Math.round(520 * (1 - 212 / W))}ms cubic-bezier(0.32, 0.72, 0, 1)`);
+    expect(el.style.transition).toBe(`translate ${Math.round(525 * (1 - 212 / W))}ms cubic-bezier(0.29, 0.51, 0.03, 1)`);
     // The page is left where it is for PhoneUnderlay to carry home from there on the same timing.
     expect(parseFloat(page.style.translate)).toBeLessThan(0);
     // The exit is handed back once the screen has gone.
@@ -210,7 +210,7 @@ describe('the edge swipe on a pushed screen', () => {
     expect(exit.current.holding).toBe(false);
     expect(el.style.translate).toBe('');
     // 92 px of 390 home is under the floor: 0.35 × 520 = 182 ms.
-    expect(el.style.transition).toBe('translate 182ms cubic-bezier(0.32, 0.72, 0, 1)');
+    expect(el.style.transition).toBe('translate 184ms cubic-bezier(0.29, 0.51, 0.03, 1)');
   });
 
   it('a quick flick from a short way pops it', () => {

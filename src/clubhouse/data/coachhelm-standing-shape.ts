@@ -41,8 +41,6 @@ export interface ChStandProjection {
   /** The scoring average now and with the gap closed ("77.2", "76.5"). */
   from: string;
   to: string;
-  /** The typical time to close it, in weeks. */
-  weeks: number;
   /** The projection was capped at the metric's ceiling: a bound, not a forecast. */
   clamped: boolean;
 }
@@ -346,7 +344,6 @@ function toRow(s: PlayerStanding, id: MetricId, baseline: number | null, attempt
           strokes: oneDecimal(worth.strokes_saved_per_round),
           from: oneDecimal(worth.current_baseline_score as number),
           to: oneDecimal(worth.projected_score_if_closed as number),
-          weeks: Math.max(1, Math.round(worth.weeks_to_typical_close)),
           clamped: worth.clamped === true,
         }
       : null,

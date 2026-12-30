@@ -63,13 +63,16 @@ describe('W13: the records moment on the round just posted', () => {
     expect(animate).not.toHaveBeenCalled();
     rerender(<RecordChips marks={[SEASON, COURSE]} earned />);
     const runs = plays();
-    expect(runs.filter((r) => r.o.duration === 180).map((r) => r.k)).toEqual([
+    const fades = runs.filter((r) => JSON.stringify(r.k).includes('opacity'));
+    expect(fades.map((r) => r.k)).toEqual([
       [{ opacity: 0 }, { opacity: 1 }],
       [{ opacity: 0 }, { opacity: 1 }],
     ]);
-    expect(runs.filter((r) => r.o.duration === 280)).toHaveLength(2);
-    expect(runs.find((r) => r.o.duration === 280)!.k).toEqual([{ transform: 'scale(0.8)' }, { transform: 'none' }]);
-    expect(runs.find((r) => r.o.duration === 280)!.o.easing).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
+    const scales = runs.filter((r) => JSON.stringify(r.k).includes('scale'));
+    expect(scales).toHaveLength(2);
+    expect(scales[0]!.k).toEqual([{ transform: 'scale(0.8)' }, { transform: 'none' }]);
+    expect(scales[0]!.o.easing).toBe('cubic-bezier(0.29, 0.51, 0.03, 1)');
+    for (const r of [...fades, ...scales]) expect(r.o.duration).toBe(300);
     // A later render (a refresh) never replays it.
     const n = animate.mock.calls.length;
     rerender(<RecordChips marks={[SEASON, COURSE]} earned />);

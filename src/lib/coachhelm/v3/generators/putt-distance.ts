@@ -37,7 +37,6 @@ import type {
 } from '@/lib/coachhelm/v3/engine/types';
 import { METRIC_RENDER_CONFIG } from '@/lib/coachhelm/v3/standing/metric-config';
 import {
-  cohortAnchor,
   cohortAnchorLabel,
   cohortAnchorSource,
   type CohortGender,
@@ -47,6 +46,7 @@ import { attemptGate, lifetimeSpanDays, dataThroughSuffix, ATTEMPT_FLOOR } from 
 import { loadStandingForMetric } from '@/lib/coachhelm/v3/standing/loader';
 import { measuredStrokesImpact } from '@/lib/coachhelm/v3/counterfactual/measured-impact';
 import { wilsonInterval } from '@/lib/coachhelm/v3/stats/interval';
+import { TOUR_STANDARDS, tourFor, type TourPuttBand } from '@/lib/golf/benchmarks/tour';
 
 type PuttBucketKey = '3_5ft' | '5_10ft' | '10_15ft' | '15_25ft' | '25_plus_ft';
 
@@ -87,21 +87,21 @@ const BUCKET_LABEL: Record<PuttBucketKey, string> = {
   '25_plus_ft':'25+ ft',
 };
 
-/**
- * PGA Tour make % by distance (gen-putt-distance-1). Mirrors
- * `golf_pga_standards.pga_tour_value` (2024 season) for these metric_ids — the
- * same value the StandingBar renders from the DB. The old `comparison_value: 0`
- * made the WhyPopover read "95% vs 0% PGA" (an inverted, nonsensical anchor);
- * this is the real Tour reference so the flat comparison line agrees with the
- * standing bar. Source: golf_pga_standards (verified live 2026-06-06).
- */
-const PGA_MAKE_PCT_BY_BUCKET: Record<PuttBucketKey, number> = {
-  '3_5ft':     90.5,
-  '5_10ft':    62.2,
-  '10_15ft':   35.7,
-  '15_25ft':   15.4,
-  '25_plus_ft': 5.5,
+const BUCKET_TO_TOUR_BAND: Record<PuttBucketKey, TourPuttBand> = {
+  '3_5ft': '3_5',
+  '5_10ft': '5_10',
+  '10_15ft': '10_15',
+  '15_25ft': '15_25',
+  '25_plus_ft': '25_plus',
 };
+
+/**
+ * The Tour's make % for a band, from the player's own tour. The sentence, the
+ * cost and the card's bar all use this one value (CH-C31).
+ */
+function tourMakePct(bucket: PuttBucketKey, gender: CohortGender): number {
+  return TOUR_STANDARDS[tourFor(gender)].putts[BUCKET_TO_TOUR_BAND[bucket]];
+}
 
 /** Which putting band each bucket belongs to — drives the synthesized action.
  *  'makeable' = a putt you should hole (3-15 ft); 'lag' = speed/approach-driven. */
@@ -113,8 +113,7 @@ const BUCKET_BAND_CLASS: Record<PuttBucketKey, 'makeable' | 'lag'> = {
   '25_plus_ft': 'lag',
 };
 
-/** A makeable band is "well below" Tour when this many pp short — the
- *  highest-leverage verdict. Below the smaller gap = a watch verdict. */
+/** A makeable band is "well below" Tour when this many points short, and is ranked above a smaller gap. */
 const MAKEABLE_BIG_GAP_PP = 15;
 
 interface PuttDistanceAggregate extends GeneratorAggregate {
@@ -207,7 +206,7 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
       metric_id: this.metricId,
       direction: cfgDirection,
       player_value: normalized,
-      pga_value: standing?.pga_value ?? PGA_MAKE_PCT_BY_BUCKET[this.bucket],
+      pga_value: standing?.pga_value ?? tourMakePct(this.bucket, cohort.gender),
       cohort_gender: cohort.gender,
       player_30d_scoring_avg: null,
       player_attempts_per_round: attemptsPerRound,
@@ -233,13 +232,14 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
     const valueDisp = `${Math.round(agg.playerValue)}%`;
     const label = BUCKET_LABEL[agg.bucket];
     // The team's Tour make % (Q-88): LPGA for a women's team, PGA otherwise.
-    const pgaValue =
-      cohortAnchor(this.metricId, agg.cohort_gender) ?? PGA_MAKE_PCT_BY_BUCKET[agg.bucket];
+    const pgaValue = tourMakePct(agg.bucket, agg.cohort_gender);
     const anchorLabel = cohortAnchorLabel(agg.cohort_gender, 'make %');
 
     const signature = `putt_distance:${agg.bucket}`;
     const bandClass = BUCKET_BAND_CLASS[agg.bucket];
-    const gapPp = pgaValue - agg.playerValue; // positive = below anchor
+    // Positive = below the Tour. Worked out from the two whole numbers the sentence prints, so a reader who subtracts them
+    // gets the same answer (CH-C60).
+    const gapPp = Math.round(pgaValue) - Math.round(agg.playerValue);
     const gate = attemptGate(agg.attempts);
     // 95% interval on the band rate (audit row 24): an 8-12 putt band moves
     // 8-12 points on a single putt, so the number never ships bare.
@@ -253,7 +253,7 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
     ].filter(Boolean);
     const base = (v: Voice) =>
       `${v.Player} ${v.pick('make', 'makes')} ${valueDisp} of putts from ${label} over ${v.your} last ${agg.rounds_played} rounds` +
-      `${aside.length ? ` (${aside.join(', ')})` : ''}. ` +
+      `${aside.length ? ` (${aside.join(', ')})` : ''}; ` +
       `${agg.cohort_gender === 'womens' ? 'LPGA' : 'PGA'} Tour players make ${pgaValue.toFixed(0)}%.`;
 
     let verdict: (v: Voice) => string;
@@ -262,12 +262,11 @@ export class PuttDistanceGenerator extends BaseGenerator<PuttDistanceAggregate> 
       verdict = (v) => ` ${v.Youre} at or above the Tour rate here, a strength, leave it alone.`;
       composedPriority = 'low';
     } else if (bandClass === 'makeable') {
-      // Makeable distance below Tour = the highest-leverage, fastest-to-fix leak.
-      const lead = (v: Voice) => gapPp >= MAKEABLE_BIG_GAP_PP
-        ? `This is ${v.your} highest-leverage putting band:`
-        : `Worth tightening:`;
+      // Each range is written on its own, so none may call itself the player's biggest: that let one player hold two
+      // "highest-leverage" ranges (CH-C60). The order of the reads says which one comes first.
+      const lead = gapPp >= MAKEABLE_BIG_GAP_PP ? 'Worth regular practice:' : 'Worth tightening:';
       verdict = (v) =>
-        ` ${lead(v)} ${label} is makeable distance and ${v.youre} ${Math.round(gapPp)} points below Tour. ` +
+        ` ${lead} ${label} is makeable distance and ${v.youre} ${gapPp} ${gapPp === 1 ? 'point' : 'points'} below Tour. ` +
         `The fix is a gate drill (two tees a ball-width apart) plus a daily short-putt ladder: ` +
         `pure-strike reps, not green-reading.`;
       composedPriority = gapPp >= MAKEABLE_BIG_GAP_PP ? 'medium' : 'low';

@@ -9,12 +9,12 @@ const HOUR = 3600;
 /**
  * Time to an event in its two largest units (Player - Home.html `Countdown`; owner item E): days and hours a day or more out
  * ("1d 18h"), hours and minutes inside a day ("18h 02m"), ticking each minute; inside the last hour mm:ss ("50:00") ticking each
- * second, the colon at --ch-h-count-sep so the digits lead. The leading figure is never zero-padded. Reserves its wells until the
- * clock is known (no hydration jump), and disappears once the event starts. `frozen` (ISO) stops the clock for previews. `lead` is
+ * second, the colon at --ch-h-count-sep so the digits lead. The leading figure is never zero-padded. `serverNow` (ms), when the
+ * server built the page, is the clock until the device's own takes over; without it a dash holds the place. It disappears once the event starts. `frozen` (ISO) stops the clock for previews. `lead` is
  * what a screen reader hears first: a trip "Leaves in" (F-0001). Reduce Motion: the digits swap with no roll (nothing here rolls).
  */
-export function Countdown({ to, frozen, lead = 'Starts in' }: { to: string; frozen?: string; lead?: string }) {
-  const [now, setNow] = useState<number | null>(frozen ? Date.parse(frozen) : null);
+export function Countdown({ to, frozen, serverNow, lead = 'Starts in' }: { to: string; frozen?: string; serverNow?: number; lead?: string }) {
+  const [now, setNow] = useState<number | null>(frozen ? Date.parse(frozen) : (serverNow ?? null));
   const target = Date.parse(to);
   const fast = now != null && (target - now) / 1000 <= HOUR;
   useEffect(() => {

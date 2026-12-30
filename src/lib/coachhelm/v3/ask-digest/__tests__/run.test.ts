@@ -13,6 +13,7 @@ const EVENT = { kind: 'tournament' as const, id: '00000000-0000-0000-0000-000000
 function tables(over: { push?: boolean; enabled?: boolean } = {}) {
   return {
     golf_teams: [{ id: TEAM, name: 'State', timezone: 'America/New_York', is_test: false }],
+    golf_team_settings: [{ team_id: TEAM, timezone: 'America/Denver' }],
     golf_team_coachhelm_settings: [{ team_id: TEAM, enabled: over.enabled ?? true, preferences: over.push ? { ask_digest_push: true } : {} }],
     golf_team_coach_staff: [
       { team_id: TEAM, coach_id: 'coach-head' },
@@ -101,6 +102,12 @@ describe('runAskDigest', () => {
       expect(d.faults).toEqual([]);
       expect(d.sources.finishedEvents).not.toHaveBeenCalled();
     }
+  });
+
+  it('reads each team on the clock its coach picked in Settings', async () => {
+    const d = deps(createFakeSupabase({ tables: tables() }));
+    await runAskDigest(d);
+    expect(vi.mocked(d.sources.finishedEvents).mock.calls[0]?.[0]).toMatchObject({ id: TEAM, timezone: 'America/Denver' });
   });
 
   it('writes one digest per coach per event with the template words, and a re-run writes nothing twice', async () => {

@@ -100,6 +100,18 @@ describe('Tournaments loaders with the tables in place', () => {
     golf_tournaments: { data: [{ id: 't1', team_id: 'team', name: 'Oakmont', start_date: '2026-10-05', end_date: '2026-10-07', course_id: null, format: '5c4', players_per_team: 5, counting: 4, holes_per_round: 18, rounds_count: 1, event_kind: 'regular', tiebreak: 'ties_stand', field_size: null, line_kind: null, line_value: null, substitutions: false, lock_minutes: 10, lineup_locked_at: null, lineup_published_at: null, official_at: null, results_url: null, host: null, created_by: null, created_at: '', updated_at: '', version: 1 }], error: null },
   };
 
+  it('a player on a team with calendar tournaments and none set up gets both, soonest first (TRN-C35)', async () => {
+    const day = (id: string, title: string, d: string) => ({ id, title, start_time: `${d}T13:00:00.000Z`, end_time: `${d}T21:00:00.000Z`, all_day: false });
+    const sb = client({ ...playerTables, golf_tournaments: { data: [], error: null }, golf_events: { data: [day('c2', 'Winter Links', '2026-11-09'), day('c1', 'Fall Classic', '2026-10-26')], error: null } });
+    const load = await loadPlayerTournaments(ctx(sb, 'player'), null);
+    expect(load.kind).toBe('ready');
+    if (load.kind !== 'ready') return;
+    expect(load.data.list).toEqual([]);
+    expect(load.data.calendar?.map((g) => g.title)).toEqual(['Fall Classic', 'Winter Links']);
+    const bad = await loadPlayerTournaments(ctx(client({ ...playerTables, golf_events: { data: null, error: { code: '57014', message: 'canceling statement' } } }), 'player'), null);
+    if (bad.kind === 'ready') expect(bad.data.errors.calendar).toBe(true);
+  });
+
   it('a player’s loader never reads entries, round lineups or the field (D-85)', async () => {
     const calls: string[] = [];
     const sb = client(playerTables, calls);

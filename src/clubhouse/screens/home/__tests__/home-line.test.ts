@@ -31,7 +31,7 @@ const day = (players: ChClassDayPlayer[], over: Partial<ChClassDay> = {}): ChCla
   ...over,
 });
 const opts = { clock: '12' as const, teamTz: 'America/New_York', classTz: 'America/New_York' };
-const line = (d: ChClassDay | null, now: number, coverage: { players: number; label: string | null } | null = null) => homeLineFor({ day: d, now, opts, coverage });
+const line = (d: ChClassDay | null, now: number, coverage: { players: number; label: string | null; inLabel: number } | null = null) => homeLineFor({ day: d, now, opts, coverage });
 
 /** Four players in class 9:30 to 11:50, five with a block at 1:00 PM. */
 const nine = () => [
@@ -100,9 +100,11 @@ describe('Coach Home line (P-10 copy table)', () => {
   it('with no term covering today: the next term starts, else set the term when schedules exist, else nothing', () => {
     const roster = nine().map((p) => ({ ...p, tracked: false }));
     expect(line(day(roster, { term: null, nextTerm: { id: 'n', label: 'Fall 2026', classesStart: '2026-10-28' } }), at('14:30'))!.line1).toBe('Classes start Wed, Oct 28');
-    const set = line(day(roster, { term: null }), at('14:30'), { players: 6, label: 'Fall 2026' })!;
-    expect(set).toMatchObject({ line1: 'Set this term’s dates to show class status', line2: 'Fall 2026 · 6 of 9 have added classes', opens: 'term' });
-    expect(line(day(roster, { term: null }), at('14:30'), { players: 0, label: 'Fall 2026' })).toBeNull();
+    const set = line(day(roster, { term: null }), at('14:30'), { players: 9, label: 'Spring 2027', inLabel: 6 })!;
+    expect(set).toMatchObject({ line1: 'Set Spring 2027 dates to show class status', line2: '6 of 9 have added classes', opens: 'term' });
+    expect(line(day(roster, { term: null }), at('14:30'), { players: 0, label: null, inLabel: 0 })).toBeNull();
+    // Every term with classes in it is saved or over: there is nothing left to ask the coach for.
+    expect(line(day(roster, { term: null }), at('14:30'), { players: 9, label: null, inLabel: 0 })).toBeNull();
     expect(line(day(roster, { term: null }), at('14:30'), null)).toBeNull();
   });
 

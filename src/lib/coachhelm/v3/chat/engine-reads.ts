@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { applyInsightVisibility } from '@/lib/coachhelm/v3/insight-visibility';
+import { freeWriting } from './ai-left-out';
 import { requireRosterPlayer, type CoachChatContext } from './context';
 import { stripSelfReferences } from './knowledge/reference-plain';
 import { storedInsightText } from './stored-text';
@@ -34,13 +35,14 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
   if (error) return unavailableEnvelope('Could not read the calendar.', 'The events query failed. This is not the same as a free week.');
   const rows = data ?? [];
   const [attendance, conflicts] = rows.length ? await Promise.all([attendanceByEvent(sb, rows.map((e) => e.id)), classConflicts(sb, ctx, rows)]) : [null, null];
+  const writing = freeWriting(ctx);
   const events = rows.map((e) => ({
     id: e.id,
-    title: e.title,
+    title: writing.title(e.title),
     event_type: e.event_type,
     start_time: e.start_time,
     end_time: e.end_time,
-    location: e.location,
+    location: writing.place(e.location),
     status: e.status,
     // Where a row has a screen of its own, the row carries its address (CAPABILITIES E-34). Never read out to the model.
     href: `/golf/dashboard/calendar?event=${e.id}`,
@@ -52,6 +54,7 @@ export async function getCalendar(sb: Sb, ctx: CoachChatContext, input: { from: 
     conflicts?.failed ? 'Class times could not be read for some days, so class conflicts are missing.' : null,
     conflicts?.capped ? 'Class conflicts are shown for the first 14 days with events only.' : null,
     rows.length >= 200 ? 'Only the first 200 events are listed.' : null,
+    writing.note(),
   ].filter((n): n is string => !!n);
   return { summary: `${rows.length} events on the team calendar.`, measurements: [], series: [], detail: { zone, events, from: input.from, to: input.to }, coverage: notes.length ? 'partial' : 'complete', coverage_note: notes.length ? notes.join(' ') : null, as_of: nowIso() };
 }

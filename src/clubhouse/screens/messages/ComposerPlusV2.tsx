@@ -9,11 +9,12 @@ import { Icon } from '../../ui/Icon';
 import type { ChConv } from './model';
 import type { ChMessagesApi } from './MessagesView';
 import { PollSheet, usePollSeed } from './polls';
-import { MS_BEATS, msAnimate, sheetCloseCurve } from './motion/messages-motion';
+import { MS_BEATS, menuOpenCurve, msAnimate, sheetCloseCurve } from './motion/messages-motion';
 import '../../styles/messages-overlays.css';
 
-/** MOT-ATT-2: the menu grows from the + (0.4 to 1, origin 18px 100%) on `lift`; it leaves 1 to 0.7 over 160 ms. */
-export const ATTACH_IN = [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'none', opacity: 1 }] as const;
+/** MOT-ATT-2: the menu grows from the + (origin 18px 100%) as every Messages menu opens, from .96 on
+ * `menuOpenCurve` (messages-47; it unfolded from .4 on the slower settle); it leaves 1 to 0.7 over 160 ms. */
+export const ATTACH_IN = [{ transform: 'scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }] as const;
 export const ATTACH_OUT = [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.7)' }] as const;
 
 /**
@@ -63,7 +64,7 @@ export function ComposerPlusV2({ api, conv, disabled, onPick }: { api: ChMessage
     leaving.current = null;
     closingRef.current = false;
     setClosing(false);
-    if (menu.current) msAnimate(menu.current, [...ATTACH_IN], 'settle', { live: true, reduced });
+    if (menu.current) msAnimate(menu.current, [...ATTACH_IN], null, { live: true, reduced, timing: menuOpenCurve });
     if (was) {
       was.onfinish = null;
       was.cancel();
@@ -73,7 +74,7 @@ export function ComposerPlusV2({ api, conv, disabled, onPick }: { api: ChMessage
   // Fresh open: it grows from the + (and, from the keyboard, the first row takes focus; not on a phone whose composer has the keyboard up).
   useLayoutEffect(() => {
     if (!open || !menu.current) return;
-    msAnimate(menu.current, [...ATTACH_IN], 'settle', { reduced });
+    msAnimate(menu.current, [...ATTACH_IN], null, { reduced, timing: menuOpenCurve });
     const typing = document.activeElement instanceof HTMLTextAreaElement && window.matchMedia(CH_PHONE_QUERY).matches;
     if (!typing) menu.current.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount of the menu

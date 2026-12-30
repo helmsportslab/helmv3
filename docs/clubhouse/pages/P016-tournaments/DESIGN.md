@@ -101,7 +101,8 @@ Matched:
 - Holes: a round's grid with scores or to par, the par row, Out, In and Tot,
   the team-against-par row with the three costliest holes marked, and the
   note under it. On the phone it scrolls sideways inside its own region.
-- The provisional note, from the data's `officialTotal`.
+- Official results: a link to the host's page, when the event has one (the
+  provisional note it replaces was retired on 2026-12-23).
 
 Changed from the board, and why:
 

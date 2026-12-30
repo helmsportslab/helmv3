@@ -37,6 +37,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 // The single-use claim table the code path now reads before signUp: `spent` decides whether the invite was used.
 const claim = vi.hoisted(() => ({ spent: false, error: null as unknown }));
+vi.mock('@/lib/auth/grant-coach-role', () => ({ grantCoachRole: vi.fn(async () => true) }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: vi.fn(() => ({

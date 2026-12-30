@@ -21,11 +21,14 @@
  *   --top <n>           with --chunks, how many chunks to list (default: 15)
  *   --json              machine-readable output (per route: gzip, raw, and `own`, the gzipped JS beyond what every
  *                       route measured shares)
+ *   --ceilings <file>   hold each route to the size recorded for it in this file instead of the budget: a route that grew
+ *                       past it fails, and so does a route the file does not name (1% and 1 KB of slack for chunking)
+ *   --record            with --ceilings, write today's sizes down. It lowers and adds; it never raises one
  *   --report-only       always exit 0 (print what is over budget, fail nothing)
  *   --help              this text
  * Exit 0 when every route is within budget (or --report-only), 1 when one is over, 2 on bad input.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -173,8 +176,46 @@ export function routeChunks(nextDir, row) {
 
 const kb = (bytes) => (bytes / 1000).toFixed(1);
 
+/** The recorded size of a route may be passed by this much: how a build cuts its chunks moves a route by about this. */
+const slackKb = (ceiling) => Math.max(1, ceiling * 0.01);
+
+/**
+ * Holds each route to its recorded size (KB, gzipped, whole numbers rounded up). `problems` is empty when all hold;
+ * `next` is what the file should say after this build: lower where a route shrank, the routes that are new, never higher.
+ */
+export function holdToCeilings(rows, recorded) {
+  const problems = [];
+  const next = {};
+  for (const { route, gzip } of [...rows].sort((a, b) => a.route.localeCompare(b.route))) {
+    const now = Math.ceil(gzip / 1000);
+    const ceiling = recorded[route];
+    if (ceiling === undefined) problems.push({ route, fresh: true, text: `${route}: ${now} KB has no recorded size` });
+    else if (gzip / 1000 > ceiling + slackKb(ceiling)) problems.push({ route, fresh: false, text: `${route}: ${kb(gzip)} KB is over its recorded ${ceiling} KB` });
+    next[route] = ceiling === undefined ? now : Math.min(ceiling, now);
+  }
+  return { problems, next };
+}
+
+/** Runs --ceilings: prints what is over, writes the file with --record, and returns the exit code. */
+function checkCeilings(rows, { ceilings, record, reportOnly }, log) {
+  const file = resolve(ceilings);
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  const { problems, next } = holdToCeilings(rows, saved.routes ?? {});
+  if (record) {
+    writeFileSync(file, `${JSON.stringify({ ...saved, routes: next }, null, 2)}\n`);
+    log(`\nRecorded ${Object.keys(next).length} routes in ${relative(process.cwd(), file)}.`);
+  } else if (Object.keys(saved.routes ?? {}).length === 0) {
+    log(`\nNo sizes are recorded yet in ${relative(process.cwd(), file)}, so nothing is held: run this once with --record on a finished build.`);
+    return 0;
+  }
+  const left = record ? problems.filter((p) => !p.fresh) : problems;
+  for (const p of left) log(p.text);
+  log(left.length ? `${left.length} of ${rows.length} routes do not hold to their recorded size.` : `All ${rows.length} routes hold to their recorded size.`);
+  return left.length && !reportOnly ? 1 : 0;
+}
+
 export function parseArgs(argv) {
-  const opts = { next: '.next', budgetKb: DEFAULT_BUDGET_KB, prefix: DEFAULT_PREFIX, route: null, chunks: false, top: 15, json: false, reportOnly: false, help: false };
+  const opts = { next: '.next', budgetKb: DEFAULT_BUDGET_KB, prefix: DEFAULT_PREFIX, route: null, chunks: false, top: 15, json: false, reportOnly: false, ceilings: null, record: false, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const value = () => {
@@ -192,10 +233,13 @@ export function parseArgs(argv) {
     else if (a === '--top') opts.top = Number(value());
     else if (a === '--json') opts.json = true;
     else if (a === '--report-only') opts.reportOnly = true;
+    else if (a === '--ceilings') opts.ceilings = value();
+    else if (a === '--record') opts.record = true;
     else throw new Error(`unknown option ${a}`);
   }
   if (!Number.isFinite(opts.budgetKb) || opts.budgetKb <= 0) throw new Error('--budget-kb must be a positive number');
   if (!Number.isInteger(opts.top) || opts.top <= 0) throw new Error('--top must be a positive whole number');
+  if (opts.record && !opts.ceilings) throw new Error('--record needs --ceilings <file>');
   return opts;
 }
 
@@ -231,7 +275,11 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     log(`route-js-budget: no page at ${opts.route} in ${relative(process.cwd(), nextDir) || nextDir}`);
     return 2;
   }
-  const over = rows.filter((r) => r.over);
+  if (rows.length === 0 && opts.ceilings) {
+    log('route-js-budget: the build has no route to hold');
+    return 2;
+  }
+  const over = opts.ceilings ? [] : rows.filter((r) => r.over);
   if (opts.json) {
     const payload = {
       buildId: result.buildId,
@@ -247,7 +295,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     const width = Math.max(5, ...rows.map((r) => r.route.length));
     log(`${'route'.padEnd(width)}  ${'gzip KB'.padStart(8)}  ${'own KB'.padStart(7)}  ${'raw KB'.padStart(8)}  chunks`);
     for (const r of rows) {
-      log(`${r.route.padEnd(width)}  ${kb(r.gzip).padStart(8)}  ${kb(r.ownGzip).padStart(7)}  ${kb(r.raw).padStart(8)}  ${String(r.chunks).padStart(6)}${r.over ? '  OVER' : ''}${r.missing.length ? `  (${r.missing.length} chunk files missing)` : ''}`);
+      log(`${r.route.padEnd(width)}  ${kb(r.gzip).padStart(8)}  ${kb(r.ownGzip).padStart(7)}  ${kb(r.raw).padStart(8)}  ${String(r.chunks).padStart(6)}${r.over && !opts.ceilings ? '  OVER' : ''}${r.missing.length ? `  (${r.missing.length} chunk files missing)` : ''}`);
     }
     log('(own KB: gzipped JS beyond what every route listed shares, i.e. what this route adds to the shell)');
     if (opts.chunks) {
@@ -259,8 +307,9 @@ export function main(argv = process.argv.slice(2), log = console.log) {
         }
       }
     }
-    log(over.length ? `\n${over.length} of ${rows.length} routes over ${kb(result.budget)} KB gzipped.` : `\nAll ${rows.length} routes within ${kb(result.budget)} KB gzipped.`);
+    if (!opts.ceilings) log(over.length ? `\n${over.length} of ${rows.length} routes over ${kb(result.budget)} KB gzipped.` : `\nAll ${rows.length} routes within ${kb(result.budget)} KB gzipped.`);
   }
+  if (opts.ceilings) return checkCeilings(rows, opts, log);
   return over.length && !opts.reportOnly ? 1 : 0;
 }
 

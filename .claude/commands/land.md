@@ -14,8 +14,8 @@ script for merge, canonical sync and worktree retirement. Fix red checks
 instead of bypassing them.
 
 The script lands `agent/*` branches; pass `--any-branch` for another branch.
-Merging does not deploy (AGENTS.md "Production"): deploy afterwards if the
-change should be live.
+Who may merge: AGENTS.md "Invariants". Merging does not deploy. Do not deploy
+afterwards: report that the change is merged and not live, and ask Nick once.
 
 Report the merge, sync and retirement outcomes separately. On failure, report
 the exit code and keep the task's branch and files.

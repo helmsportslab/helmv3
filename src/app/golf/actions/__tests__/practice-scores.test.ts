@@ -32,7 +32,7 @@ const PLAN = '11111111-1111-4111-8111-111111111111';
 const DRILL = '22222222-2222-4222-8222-222222222222';
 const PLAYER = '33333333-3333-4333-8333-333333333333';
 const TEAM = '44444444-4444-4444-8444-444444444444';
-const score = (over: Partial<{ planId: string; blockId: string; drillId: string; playerId: string; value: number }> = {}) => ({ planId: PLAN, blockId: 'b-1', drillId: DRILL, playerId: PLAYER, value: 7, ...over });
+const score = (over: Partial<{ planId: string; blockId: string; drillId: string; playerId: string; value: number; writerId: string }> = {}) => ({ planId: PLAN, blockId: 'b-1', drillId: DRILL, playerId: PLAYER, value: 7, ...over });
 
 beforeEach(() => {
   user = { id: 'u1' };
@@ -50,6 +50,16 @@ describe('recordDrillScore', () => {
     user = null;
     await expect(recordDrillScore(score())).resolves.toMatchObject({ success: false, error: 'Not signed in.' });
     expect(rpc).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['another person is signed in', { id: 'u2' }],
+    ['nobody is signed in', null],
+  ])('a score kept on a phone is not saved when %s: it is still its writer’s to send', async (_when, signedIn) => {
+    user = signedIn;
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ success: false, notWriter: true });
+    expect(rpc).not.toHaveBeenCalled();
+    user = { id: 'u1' };
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toEqual({ success: true, id: 'r1' });
   });
   it('sends nothing for ids or a value that are not whole', async () => {
     for (const bad of [score({ planId: 'nope' }), score({ drillId: '' }), score({ playerId: 'x' }), score({ blockId: '' }), score({ blockId: 'a b' }), score({ value: 7.5 }), score({ value: Number.NaN })]) {
@@ -72,6 +82,17 @@ describe('recordDrillScore', () => {
     await expect(recordDrillScore({ ...score(), keptAt })).resolves.toMatchObject({ success: false, error: 'A newer score was saved for this player.', code: 'CH-17112' });
     expect(rpc).not.toHaveBeenCalled();
     expect(writes[0]).toMatchObject({ table: 'golf_practice_drill_results', eq: [['plan_id', PLAN], ['block_id', 'b-1'], ['drill_id', DRILL], ['player_id', PLAYER]] });
+  });
+  it('a kept score that already landed, whose answer was lost, is answered as saved and not sent again', async () => {
+    const kept = { ...score({ writerId: 'u1' }), keptAt: Date.parse('2026-12-08T15:00:00Z') };
+    const saved = { id: 'r9', entered_at: '2026-12-08T15:00:02Z', value: 7, entered_by: 'u1' };
+    tableAnswer = { data: [saved], error: null };
+    await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r9' });
+    for (const other of [{ ...saved, value: 6 }, { ...saved, entered_by: 'u2' }]) {
+      tableAnswer = { data: [other], error: null };
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, error: 'A newer score was saved for this player.' });
+    }
+    expect(rpc).not.toHaveBeenCalled();
   });
   it('a kept score older than nothing saved, or newer than the saved one, is sent', async () => {
     const keptAt = Date.parse('2026-12-08T15:00:00Z');
@@ -104,6 +125,53 @@ describe('recordDrillScore', () => {
     expect(writes).toHaveLength(0);
     await expect(recordDrillScore({ ...score(), keptAt: Number.NaN })).resolves.toMatchObject({ success: false });
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it('waits when the saved score can’t be read, rather than save over one it couldn’t see', async () => {
+    tableAnswer = { data: null, error: { message: 'timeout' } };
+    const r = await recordDrillScore({ ...score(), keptAt: Date.parse('2026-12-08T15:00:00Z') });
+    // CH-17006 is the code a phone keeps the score for and sends again on.
+    expect(r).toMatchObject({ success: false, code: 'CH-17006', error: 'Couldn’t save the score. Try again.' });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it('says who has to be signed in, in words the person holding the phone can act on', async () => {
+    user = { id: 'u2' };
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ error: 'Someone else is signed in now. Reload the page to go on.' });
+    user = null;
+    await expect(recordDrillScore(score({ writerId: 'u1' }))).resolves.toMatchObject({ error: 'Not signed in.', notWriter: true });
+  });
+  describe('a kept score whose drill is scored differently now', () => {
+    const kept = { ...score(), keptAt: Date.parse('2026-12-08T15:00:00Z'), format: { type: 'makes' as const, attempts: 10 } };
+    const live = (answer: Result) => {
+      tableAnswer = { data: [], error: null };
+      rpc.mockImplementation((fn: string) => Promise.resolve(fn === 'golf_practice_plan_scored_drills' ? answer : { data: 'r1', error: null }));
+    };
+    const row = (score_format: unknown, over: object = {}) => ({ team_id: TEAM, block_id: 'b-1', drill_id: DRILL, name: 'Ladder', score_format, scoring: null, ...over });
+    const recorded = () => rpc.mock.calls.filter(([fn]) => fn === 'golf_practice_drill_result_record').length;
+    it.each([
+      ['out of another number', { type: 'makes', attempts: 20 }],
+      ['as points', { type: 'points' }],
+      ['not at all', null],
+    ])('%s: is refused, never saved as something it wasn’t', async (_now, format) => {
+      live({ data: [row(format)], error: null });
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, code: 'CH-17112', error: 'The drill is scored differently now. Enter it again.' });
+      expect(recorded()).toBe(0);
+    });
+    it('is saved when the scoring is the same, or the drill isn’t listed (the record function decides)', async () => {
+      live({ data: [row({ type: 'makes', attempts: 10, best: '9' })], error: null });
+      await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r1' });
+      live({ data: [row({ type: 'points' }, { block_id: 'b-2' })], error: null });
+      await expect(recordDrillScore(kept)).resolves.toEqual({ success: true, id: 'r1' });
+    });
+    it('waits when the scoring can’t be read', async () => {
+      live({ data: null, error: { message: 'timeout' } });
+      await expect(recordDrillScore(kept)).resolves.toMatchObject({ success: false, code: 'CH-17006' });
+      expect(recorded()).toBe(0);
+    });
+    it('one kept by an older app, with no scoring written down, is sent as before', async () => {
+      live({ data: [row({ type: 'points' })], error: null });
+      await expect(recordDrillScore({ ...score(), keptAt: kept.keptAt })).resolves.toEqual({ success: true, id: 'r1' });
+      expect(rpc).toHaveBeenCalledTimes(1);
+    });
   });
   it('marks a database without scoring as unavailable', async () => {
     rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });

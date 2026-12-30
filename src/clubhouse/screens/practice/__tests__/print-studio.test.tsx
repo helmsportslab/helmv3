@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PP_COACHES, PP_NAMES, PP_PLAN_PART } from '../../../preview/fixtures-practice-plan';
 import { toSheetModel } from '../../coachhelm/plan/sheet/plan-sheet-model';
-import { PrintStudio, printSource, qrSvg } from '../PrintStudio';
+import { PrintStudio, printSource, qrSvg, turnLine } from '../PrintStudio';
 
 const print = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -42,6 +42,20 @@ describe('PrintStudio', () => {
     const caps = [...container.querySelectorAll('figcaption')].map((c) => c.textContent);
     expect(caps[0]).toBe('Coach copy · Page 1 of 3');
     expect(caps[2]).toBe('Range board · Page 3 of 3');
+  });
+  it('the board’s last line has the turn and the move, not the block split evenly (PRAC-C24)', () => {
+    const rot = { turns: ['3:00', '3:25', '3:50'], turnMin: 20, moveMin: 5, byHand: false };
+    expect(turnLine(rot)).toBe('Twenty minute turns, 5 minutes to move. Move one station right on the horn.');
+    expect(turnLine({ ...rot, moveMin: 0 })).toBe('Twenty minute turns. Move one station right on the horn.');
+    expect(turnLine({ ...rot, byHand: true })).toBe('Twenty minute turns, 5 minutes to move. Follow the board.');
+    expect(turnLine({ ...rot, turns: ['3:00'] })).toBe('One twenty minute turn.');
+    // Running late moved the last turn only (PRAC-C19): each length is said.
+    expect(turnLine({ ...rot, moveMin: 0, turnMins: [20, 20, 35] })).toBe('Turns of 20, 20 and 35 minutes. Move one station right on the horn.');
+    expect(turnLine({ ...rot, turns: ['3:40'], turnMins: [35] })).toBe('One 35 minute turn.');
+  });
+  it('says where each drill is run', () => {
+    render(<PrintStudio plan={model(true)} drills={[{ ...drills[0]!, where: 'Rotation, Green' }]} planHref="/x" />);
+    expect(screen.getAllByText('Rotation, Green').length).toBeGreaterThan(0);
   });
   it('puts Draft on a draft', () => {
     render(<PrintStudio plan={model(true)} drills={drills} planHref="/x" draft />);

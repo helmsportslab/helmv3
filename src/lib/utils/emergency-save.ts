@@ -541,8 +541,9 @@ function canonicalize(value: unknown): unknown {
       Object.entries(value)
         // Database reads attach stable server IDs to shots. IDs do not change
         // the golfer's progress and must not make an otherwise identical
-        // fallback look newer than the server.
-        .filter(([key, nestedValue]) => key !== 'id' && nestedValue !== undefined)
+        // fallback look newer than the server. Nor does `strokeAdded`, which
+        // only the device keeps.
+        .filter(([key, nestedValue]) => key !== 'id' && key !== 'strokeAdded' && nestedValue !== undefined)
         .sort(([left], [right]) => left.localeCompare(right))
         .map(([key, nestedValue]) => [key, canonicalize(nestedValue)]),
     );

@@ -19,7 +19,7 @@ function adminBuilder(table: string) {
   const op: Op = { table, calls: [] };
   adminOps.push(op);
   const b: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'like', 'order', 'in', 'insert', 'update', 'delete', 'limit']) {
+  for (const m of ['select', 'eq', 'like', 'order', 'in', 'insert', 'update', 'delete', 'limit', 'is']) {
     b[m] = vi.fn((...args: unknown[]) => {
       op.calls.push({ name: m, args });
       return b;

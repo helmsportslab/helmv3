@@ -197,7 +197,7 @@ const rule: CompositeRule = {
         content:
           `${v.Players} lag putts (15+ ft) aren't finishing inside tap-in range, and ${v.youre} ` +
           `only making ${shortPct}% from 3-5 ft, so an estimated ${threePuttPct}% of ${v.your} ` +
-          `long looks are turning into 3-putts. That's the cascade: a long miss leaves ` +
+          `long looks are turning into 3-putts, against about 3% on the Tour. That's the cascade: a long miss leaves ` +
           `a comebacker ${v.your} short stroke isn't closing. Fix the leave first: 30-foot ` +
           `lag drills to a 3-foot circle around the cup (the goal is leave-distance, ` +
           `not make rate), then drill the 3-5 ft comebackers so the second putt stops ` +

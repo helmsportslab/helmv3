@@ -15,6 +15,7 @@ vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => native.is }));
 vi.mock('@/app/golf/actions/access-code', () => ({ validateAccessCode: vi.fn() }));
 vi.mock('@/app/golf/actions/auth', () => ({ signupAction: vi.fn() }));
 vi.mock('@/app/golf/actions/onboarding', () => ({ completePlayerOnboarding: vi.fn() }));
+vi.mock('@/app/golf/actions/teams', () => ({ createTeamJoinRequest: vi.fn() }));
 vi.mock('@/app/actions/demo-request', () => ({ submitDemoRequest: vi.fn() }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: vi.fn() }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: ({ camera }: { camera?: unknown }) => <div data-testid="scene" data-camera={String(camera)} /> }));
@@ -51,6 +52,7 @@ function makeWrites(over: Partial<OnboardWrites> = {}): OnboardWrites {
     finishCoach: vi.fn(async () => ({ ok: true as const, joinCode: 'M4RT2KQ9' })),
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(async () => ({ ok: true as const })),
+    askToJoin: vi.fn(async () => ({ ok: true as const })),
     ...over,
   };
 }
@@ -225,7 +227,7 @@ describe('finishing', () => {
     fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
     expect(await screen.findByText('Your profile is saved, Theo.')).toBeTruthy();
     expect(screen.getByText(/You are already on Men’s Golf/)).toBeTruthy();
-    expect(screen.getByText(/leave your current team in Settings, or ask your coach to move you/)).toBeTruthy();
+    expect(screen.getByText(/Leave that team in Settings first, then join\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Go to your dashboard/ })).toBeTruthy();
   });
 
@@ -244,27 +246,47 @@ describe('finishing', () => {
     expect(screen.getByRole('link', { name: /Enter a team code/ }).getAttribute('href')).toBe('/golf/join');
   });
 
-  // Joining by team code is web only (owner, 2026-12-14): the proxy sends the app's /golf/join to sign in, so in the app
-  // the key would be a dead end. App Store readiness, 2026-12-16.
-  it('in the app, finishing with no team code never offers the code page, and says where a code works', async () => {
+  // The web's join page stays out of the app, and a signed-in player may enter a team code on this step (owner, 2026-12).
+  const finishInApp = async (w: OnboardWrites, seed: Partial<Draft>) => {
     native.is = true;
-    mount(makeWrites({ finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: null })) }), 'photo', { ...AFTER, code: '', teamName: null });
+    mount(w, 'photo', seed);
     fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
-    expect(await screen.findByText(/You’re not on a team yet/)).toBeTruthy();
-    expect(screen.getByText(/Ask your coach to add you, or join with your team code at helmsportslabs\.com\./)).toBeTruthy();
-    expect(screen.queryByText(/enter it to join the roster/)).toBeNull();
+    return (await screen.findByLabelText('Team code')) as HTMLInputElement;
+  };
+  const NO_CODE = { ...AFTER, code: '', teamName: null };
+  const noTeam = { finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: null })) };
+
+  it('CH-15122 in the app, finishing with no team has the code box, and the ask goes to the coach', async () => {
+    const w = makeWrites(noTeam);
+    const box = await finishInApp(w, NO_CODE);
     expect(screen.queryByRole('link', { name: /Enter a team code/ })).toBeNull();
+    expect((screen.getByRole('button', { name: 'Ask to join' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(box, { target: { value: 'k7pq x4mn' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask to join' }));
+    expect(await screen.findByText(/Request sent\. You’ll be on the roster when your coach approves it\./)).toBeTruthy();
+    expect(w.askToJoin).toHaveBeenCalledExactlyOnceWith('K7PQX4MN');
+    expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull();
     expect(screen.getByRole('button', { name: /Go to your dashboard/ }).className).toMatch(/primary/);
   });
 
-  it('in the app, a code that no longer matches does not send the player to the code page either', async () => {
-    native.is = true;
-    mount(makeWrites({ finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: false, joinError: 'Invalid join code' })) }), 'photo', AFTER);
-    fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
-    expect(await screen.findByText(/That code didn’t match a team\. Ask your coach to add you/)).toBeTruthy();
-    expect(screen.queryByText(/enter it here/)).toBeNull();
-    expect(screen.queryByRole('link', { name: /Enter a team code/ })).toBeNull();
+  it('CH-15123 a code that matches no team says so, keeps what was typed, and can be sent again', async () => {
+    const askToJoin = vi.fn<OnboardWrites['askToJoin']>().mockResolvedValueOnce({ ok: false, error: 'Invalid team code. Please check and try again.' }).mockResolvedValueOnce({ ok: true });
+    const box = await finishInApp(makeWrites({ ...noTeam, askToJoin }), NO_CODE);
+    fireEvent.change(box, { target: { value: 'K7PQX4MM' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask to join' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Invalid team code/);
+    expect(box.value).toBe('K7PQX4MM');
     expect(screen.getByRole('button', { name: /Go to your dashboard/ })).toBeTruthy();
+    fireEvent.change(box, { target: { value: 'K7PQX4MN' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask to join' }));
+    expect(await screen.findByText(/Request sent/)).toBeTruthy();
+  });
+
+  it('in the app, a sign-up code that no longer matches leads to the same box', async () => {
+    await finishInApp(makeWrites({ finishPlayer: vi.fn(async () => ({ ok: true as const, joinedTeam: false, joinError: 'Invalid join code' })) }), AFTER);
+    expect(screen.getByText(/That code didn’t match a team\. Enter a team code to ask your coach to add you\./)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Enter a team code/ })).toBeNull();
   });
 });
 

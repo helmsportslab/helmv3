@@ -117,7 +117,7 @@ describe('A profile holds its hero across windows', () => {
     const noChange = player({ sgChange: { delta: null, context: '' } });
     const { container } = render(shell(<StatsPlayer layout="tabs" data={noChange} coachId="c1" />));
     const figs = [...container.querySelectorAll('.ch-pf-hero__figs > div')];
-    const sg = figs.find((f) => f.querySelector('dt')?.textContent === 'SG / round')!;
+    const sg = figs.find((f) => f.querySelector('dt')?.textContent === 'Strokes gained')!;
     const line = sg.querySelector('.ch-pf-hero__chg');
     expect(line).not.toBeNull();
     expect(line!.textContent).toBe('');

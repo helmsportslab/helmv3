@@ -1,5 +1,7 @@
 'use client';
 
+import { getGolfMessageEdits } from '@/app/golf/actions/message-edits';
+import { decodeMessageContent } from '@/lib/utils/decode-message-content';
 import type { ChMessagesApi } from './types';
 import type { MessagesApiCtx } from './ctx';
 import { isOffline } from '../../../lib/use-action';
@@ -12,7 +14,7 @@ import { chReport } from '../../../lib/track';
  * Package B: the open thread, sending, retry, typing and the composer's recovery state.
  * Part of the `ChMessagesApi` literal that Messages.tsx composes. Add keys here and nowhere else (docs/clubhouse/messages-v2/SEAMS.md).
  */
-export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' | 'attachmentRecovery' | 'classDay' | 'msgs' | 'msgsLoading' | 'msgsError' | 'msgsStale' | 'refetchMsgs' | 'typing' | 'typingUserIds' | 'onTyping' | 'loadPendingAttachmentSend' | 'retryPendingAttachmentSend' | 'send' | 'sendFiles' | 'retry' | 'discard' | 'sendWaiting'> {
+export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' | 'attachmentRecovery' | 'classDay' | 'msgs' | 'msgsLoading' | 'msgsError' | 'msgsStale' | 'refetchMsgs' | 'older' | 'typing' | 'typingUserIds' | 'onTyping' | 'loadPendingAttachmentSend' | 'retryPendingAttachmentSend' | 'send' | 'sendFiles' | 'retry' | 'discard' | 'sendWaiting' | 'editHistory'> {
   const { data, attachmentRecovery, attempt, autoOpened, chMsgs, classOn, convTeamId, drafts, fail, getPendingAttachmentSend, msgs, privateTyping, retryPendingAttachmentSend, select, selectedId, sendMessageWithAttachments, teamClass, toast, safety } = ctx;
   // App Store 1.2: someone the viewer blocked is never shown typing. A typing signal with no id (the legacy public topic)
   // still shows unless the only ids known are blocked ones.
@@ -23,11 +25,13 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
       attachmentRecovery,
       classDay: classOn ? { day: teamClass.day, now: teamClass.now, teamId: data.teamId, convTeamId } : null,
       msgs: chMsgs,
-      msgsLoading: msgs.loading,
+      // Until the block list's first read answers, the thread waits: it must not flash what the viewer hid.
+      msgsLoading: msgs.loading || safety.state.status === 'loading',
       msgsError: !!msgs.error && !chMsgs.length,
       // The read failed but an earlier copy is on screen: it stays, marked as possibly out of date (PAGE_PERFORMANCE.md rule 4).
       msgsStale: !!msgs.error && chMsgs.length > 0,
       refetchMsgs: () => void msgs.refetch(),
+      older: msgs.older,
       // M4: typing arrives on the private topic and on the public one (Fairway clients), and goes out on both until Fairway moves.
       typing: typers.length > 0 || (msgs.isOtherTyping && knownTypers.length === 0),
       typingUserIds: typers,
@@ -93,7 +97,15 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
         });
         return queued ? 'queued' : ok;
       },
-      sendFiles: async (text, files, replyToId) => {
+      editHistory: async (messageId) => {
+        const res = await getGolfMessageEdits(messageId).catch((err: unknown) => {
+          chReport(err, { surface: 'messages.thread', action: 'editHistory', severity: 'low', extra: { messageId } });
+          return null;
+        });
+        if (!res?.success) return null;
+        return (res.edits ?? []).map((e) => ({ text: decodeMessageContent(e.text), at: e.replacedAt }));
+      },
+      sendFiles: async (text, files, replyToId, sendOptions) => {
         if (!selectedId) return false;
         const bad = files.map((f) => ({ f, v: validateFile(f) })).find((x) => !x.v.valid);
         if (bad) {
@@ -120,7 +132,7 @@ export function useThreadApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'drafts' 
         const ok = await attempt('sendFiles', { failed: "Couldn’t send the attachment", hint: 'Your message and files are still in the box. Try again.', code: 'CH-7006' }, async () => {
           let res: Awaited<ReturnType<typeof sendMessageWithAttachments>>;
           try {
-            res = await sendMessageWithAttachments({ conversationId: selectedId, content: text, attachments: pending, ...(replyToId ? { replyToId } : {}) });
+            res = await sendMessageWithAttachments({ conversationId: selectedId, content: text, attachments: pending, ...(replyToId ? { replyToId } : {}), ...(sendOptions?.notifyAnyway ? { notifyAnyway: true } : {}) });
           } catch (err) {
             // No answer while the composer holds this attempt: the send reads as unconfirmed (CH-7023 in the composer), so
             // the toast says the same rather than "Try again" (audit A-06).

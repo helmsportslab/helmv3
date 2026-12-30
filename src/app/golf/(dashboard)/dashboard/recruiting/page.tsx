@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 // head's team toggle is honored; a static 60s cache would pin the watchlist to one team.
 export const dynamic = 'force-dynamic';
 
-export default async function RecruitingPage() {
+export default async function RecruitingPage({ searchParams }: { searchParams: Promise<{ prospect?: string | string[] }> }) {
   const session = await getGolfSessionProfile();
   if (!session) redirect('/golf/login');
   if (session.role !== 'coach' || !session.coach) {
@@ -24,6 +24,7 @@ export default async function RecruitingPage() {
   // Coaches only. RLS on golf_recruits and golf_recruit_documents is the lock behind the redirect above. The page follows
   // the dashboard layout's role (getGolfDashboardRole): a coach row beside an onboarded player profile is drawn as a
   // player, and the Clubhouse frame shows them its coach-only state instead of this segment.
-  if ((await getGolfDashboardRole()) === 'coach') return <ClubhouseRecruitingRoute />;
-  return null;
+  if ((await getGolfDashboardRole()) !== 'coach') return null;
+  const { prospect } = await searchParams;
+  return <ClubhouseRecruitingRoute prospect={typeof prospect === 'string' ? prospect : null} />;
 }

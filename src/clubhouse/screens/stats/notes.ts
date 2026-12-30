@@ -13,9 +13,9 @@ export const CACHE_ERROR = {
   body: 'Scores and strokes gained are correct; fairways, greens, putts and scrambling are missing. Try again.',
 };
 
-/** "2 countable rounds", or with nine-hole rounds in, "3 countable rounds, 2.5 counting 9-hole rounds as half" (the early-read floors count whole rounds). */
+/** "2 counted rounds", or with nine-hole rounds in, "3 counted rounds, 2.5 counting 9-hole rounds as half" (the early-read floors count whole rounds). */
 export function countWords(raw: number, whole: number): string {
-  const base = `${raw} countable ${pluralWord(raw, 'round')}`;
+  const base = `${raw} counted ${pluralWord(raw, 'round')}`;
   return whole === raw ? base : `${base}, ${roundsWord(whole)} counting 9-hole rounds as half`;
 }
 

@@ -1,8 +1,9 @@
 'use client';
 
+import { groupLabel } from '@/lib/golf/group-label';
 import { ChevronLeft, ChevronRight, Copy, GripVertical, Plus, Target, Trash2, TriangleAlert, User, Users } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
-import { autoGrid, stationsLen, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
+import { autoGrid, evenTurns, stationsLen, turnStart, type CourseBlock, type DrillRef, type OwnBlock, type PlanBlock, type PlanBodyV2, type PlanStation, type StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBankDrill } from '../../../data/practice-home-shape';
 import { haptic } from '../../../lib/haptics';
 import { CH_DUR_MS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
@@ -119,7 +120,7 @@ export function placesUsed(body: PlanBodyV2, layout: LayoutKey, skip: { blockId:
 export function removeStationFrom(b: StationsBlock, id: string, body: PlanBodyV2): StationsBlock {
   if (b.stations.length <= 1) return b;
   const stations = b.stations.filter((s) => s.id !== id);
-  const next: StationsBlock = { ...b, stations, turns: stations.length, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), grid: null };
+  const next: StationsBlock = { ...evenTurns(b), stations, turns: stations.length, groupIds: body.groups.map((g) => g.id).slice(0, stations.length), grid: null };
   return { ...next, len: stationsLen(next) };
 }
 
@@ -244,7 +245,7 @@ function play(el: HTMLElement | null, dir: 'in' | 'out', mode: ChMotionMode, don
   const slide = mode === 'full';
   const frames: Keyframe[] =
     dir === 'in' ? (slide ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }] : [{ opacity: 0 }, { opacity: 1 }]) : slide ? [{ transform: 'translateX(0)' }, { transform: 'translateX(100%)' }] : [{ opacity: 1 }, { opacity: 0 }];
-  const anim = el.animate(frames, { duration: slide ? CH_DUR_MS.base : CH_FADE_MS, easing: `cubic-bezier(${CH_EASE_OUT.join(', ')})`, fill: dir === 'out' ? 'forwards' : 'none' });
+  const anim = el.animate(frames, { duration: slide ? (dir === 'in' ? CH_DUR_MS.standard : CH_DUR_MS.quick) : CH_FADE_MS, easing: `cubic-bezier(${CH_EASE_OUT.join(', ')})`, fill: dir === 'out' ? 'forwards' : 'none' });
   let once = false;
   const finish = () => {
     if (once) return;
@@ -620,7 +621,7 @@ export function BlockEditor(props: BlockEditorProps) {
                 <td />
                 {cols.map((g) => (
                   <th key={g.id} scope="col">
-                    Group {g.name}
+                    {groupLabel(g.name)}
                   </th>
                 ))}
               </tr>
@@ -630,13 +631,13 @@ export function BlockEditor(props: BlockEditorProps) {
                 <tr key={t}>
                   <th scope="row">
                     <b>Turn {t + 1}</b>
-                    {clock && <span className="ch-num">{clock(t * (b.turnMin + b.moveMin))}</span>}
+                    {clock && <span className="ch-num">{clock(turnStart(b, t))}</span>}
                   </th>
                   {cols.map((g) => {
                     const at = row.indexOf(g.id);
                     const st = at >= 0 ? b.stations[at] : undefined;
                     return (
-                      <td key={g.id} aria-label={st ? `Group ${g.name}: station ${letterOf(at)}, ${st.place}` : `Group ${g.name}: no station`}>
+                      <td key={g.id} aria-label={st ? `${groupLabel(g.name)}: station ${letterOf(at)}, ${st.place}` : `${groupLabel(g.name)}: no station`}>
                         {st ? (
                           <span className="ch-prb-ed-grid__c" aria-hidden="true">
                             {tile(at)}

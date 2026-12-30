@@ -401,7 +401,7 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
             const len = Math.max(3, Math.abs(q) * unit);
             const under = q < 0;
             const cls = 'ch-shs-tbar' + (under ? ' is-under' : '') + (i === n - 1 ? ' is-last' : '') + (one.has(i) ? ' is-one' : '');
-            return <path key={i} className={cls} d={parBarPath(cx(i) - bw / 2, bw, par, under ? par - len : par + len)} data-ch-grow={`0 ${par}px`} />;
+            return <path key={i} className={cls} d={parBarPath(cx(i) - bw / 2, bw, par, under ? par - len : par + len)} data-ch-grow={one.has(i) ? undefined : `0 ${par}px`} data-ch-grow-fade={one.has(i) ? '' : undefined} />;
           })}
           <line className="ch-shs-tbars__par" x1={G} x2={width} y1={par} y2={par} />
           <text className="ch-shs-ax" x={0} y={par} dy="0.35em">

@@ -27,7 +27,10 @@ beforeEach(() => {
   publish.mockReset();
   toast.mockReset();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('the publish hold', () => {
   it('once the hold runs out, Undo is gone and does nothing: the request is already on its way', async () => {
@@ -72,5 +75,67 @@ describe('the publish hold', () => {
     expect(result.current.label).toBe('Published');
     expect(result.current.disabled).toBe(true);
     expect(result.current.liveBody).toBe(edited);
+  });
+
+  it('leaving the page inside the hold publishes at once, one time (PRAC-C7: it used to publish nothing and tell nobody)', async () => {
+    publish.mockResolvedValue({ success: true, version: 6, recipients: 2 });
+    const { result, unmount } = mount();
+    await act(async () => void (await result.current.press({ errors: 0 })));
+    await act(async () => void vi.advanceTimersByTime(2000));
+    await act(async () => void unmount());
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith({ planId: 'plan-1', expectedVersion: 5, notify: 'now' });
+    await act(async () => void vi.advanceTimersByTime(PUBLISH_HOLD_MS));
+    expect(publish).toHaveBeenCalledTimes(1);
+    // The coach is on another page by now, and is still told it went out.
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Published' }));
+  });
+
+  it('a coach who left is told when another coach’s change stopped the publish', async () => {
+    publish.mockResolvedValue({ success: false, stale: true, error: 'x' });
+    const { result, unmount } = mount();
+    await act(async () => void (await result.current.press({ errors: 0 })));
+    await act(async () => void unmount());
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'Couldn’t publish the plan. Nothing was sent.' }));
+  });
+
+  it('Undo, then leaving: nothing is published', async () => {
+    const { result, unmount } = mount();
+    await act(async () => void (await result.current.press({ errors: 0 })));
+    act(() => result.current.undo());
+    await act(async () => void unmount());
+    await act(async () => void vi.advanceTimersByTime(PUBLISH_HOLD_MS));
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it.each(['pagehide', 'visibilitychange'])('closing the page or the app (%s) sends the publish in a request that outlives it, one time', async (event) => {
+    const fetched = vi.fn(async () => new Response(JSON.stringify({ success: true, version: 6, recipients: 2 })));
+    vi.stubGlobal('fetch', fetched);
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const { result, unmount } = mount();
+    await act(async () => void (await result.current.press({ errors: 0 })));
+    await act(async () => void (event === 'pagehide' ? window : document).dispatchEvent(new Event(event)));
+    expect(fetched).toHaveBeenCalledTimes(1);
+    const [url, init] = fetched.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/golf/practice/publish');
+    expect(init.keepalive).toBe(true);
+    expect(JSON.parse(String(init.body))).toEqual({ planId: 'plan-1', expectedVersion: 5, notify: 'now' });
+    await act(async () => void unmount());
+    await act(async () => void vi.advanceTimersByTime(PUBLISH_HOLD_MS));
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(publish).not.toHaveBeenCalled();
+    hidden.mockRestore();
+  });
+
+  it('the key says Publishing until the server answers, and only then Published', async () => {
+    let finish!: (v: unknown) => void;
+    publish.mockReturnValue(new Promise((r) => (finish = r)));
+    const { result } = mount();
+    await act(async () => void (await result.current.press({ errors: 0 })));
+    expect(result.current.label).toBe('Publishing');
+    await act(async () => void vi.advanceTimersByTime(PUBLISH_HOLD_MS));
+    expect(result.current.label).toBe('Publishing');
+    await act(async () => void finish({ success: true, version: 6, recipients: 2 }));
+    expect(result.current.label).toBe('Published');
   });
 });

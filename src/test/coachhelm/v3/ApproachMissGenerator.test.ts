@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ApproachMissGenerator, impactFor, type ParSplit } from '@/lib/coachhelm/v3/generators/approach-miss';
+import { ApproachMissGenerator, countedApproaches, impactFor, type ParSplit } from '@/lib/coachhelm/v3/generators/approach-miss';
 import {
   bucketApproachDistance,
   loadApproachShots,
@@ -7,6 +7,8 @@ import {
 } from '@/lib/coachhelm/v3/engine/shot-source';
 import type { AxisTally } from '@/lib/coachhelm/v3/engine/diagnosis';
 import { loadPlayerCohort } from '@/lib/coachhelm/v3/counterfactual/player-cohort-loader';
+import { tourValuesByMetric } from '@/lib/golf/benchmarks/tour';
+import { getExpectedStrokes } from '@/lib/golf/strokes-gained';
 
 // Mock ONLY the DB loader; keep bucketApproachDistance (pure) real so the
 // generator's distance-bucketing stays under test.
@@ -70,6 +72,8 @@ function makeAgg(over: Partial<{
   attempts: number;
   green_hit_n: number;
   green_hit_pct: number;
+  layups_left_out: number;
+  distance_left_feet: number;
   proximity_when_hit_feet: number | null;
   penalty_rate_pct: number;
   miss_short_long: AxisTally;
@@ -79,12 +83,16 @@ function makeAgg(over: Partial<{
 }> = {}) {
   const attempts = over.attempts ?? 20;
   const greenHitPct = over.green_hit_pct ?? 60;
+  const distanceLeft = over.distance_left_feet ?? 34;
   return {
     last_round_date: '2026-05-25',
     sampleN: attempts,
-    playerValue: greenHitPct,
+    playerValue: distanceLeft,
     bucket: (over.bucket ?? '50_125ft') as '50_125ft' | '125_175ft' | '175_plus_ft',
     attempts,
+    layups_left_out: over.layups_left_out ?? 0,
+    distance_left_feet: distanceLeft,
+    distance_left_se: 4.2,
     green_hit_n: over.green_hit_n ?? Math.round((greenHitPct / 100) * attempts),
     green_hit_pct: greenHitPct,
     // Respect an explicitly-passed null (?? would coerce null back to 22).
@@ -112,10 +120,9 @@ function makeAgg(over: Partial<{
       rounds_in_window: 15,
       attempts_counted: attempts,
       attempts_per_round: attempts / 15,
-      green_hit_pct_counted: greenHitPct,
-      target_green_hit_pct: 80,
-      strokes_per_missed_green: 0.6,
-      strokes_per_missed_green_source: 'reference' as const,
+      strokes_lost_per_approach: 0.25,
+      distance_left_feet: distanceLeft,
+      tour_distance_left_feet: 19,
     },
   };
 }
@@ -192,34 +199,47 @@ describe('ApproachMissGenerator', () => {
     expect(g.minSampleN).toBe(8);
   });
 
-  it('leads with green-hit % and rides proximity-when-hit along when reliable', () => {
+  it("leads with the distance left beside the Tour's own feet, with greens hit and dial-in after it", () => {
     const g = new ApproachMissGenerator(PLAYER_ID, '50_125ft');
-    const c = g.composeContent(makeAgg({ bucket: '50_125ft', green_hit_pct: 70, proximity_when_hit_feet: 22, attempts: 30 }));
-    expect(c.title).toContain('50-125 yd');
-    expect(c.title).toContain('70%');
-    expect(c.title).toBe('50-125 yd approaches find 70% of greens and finish 22 ft away when they do'); // W12: one sentence, no label colon
+    const c = g.composeContent(makeAgg({ bucket: '50_125ft', green_hit_pct: 70, green_hit_n: 21, distance_left_feet: 34.2, proximity_when_hit_feet: 22, attempts: 30 }));
+    expect(c.title).toBe('50-125 yd approaches finish 34 ft from the hole on average');
     expect(c.content).toContain('30 approaches');
-    expect(c.content).toContain('found the green 70%');
-    expect(c.content).toContain('PGA Tour ~80%'); // approximate green-hit anchor for 50-125
+    expect(c.content).toContain('34 ft from the hole on average (PGA Tour 19 ft)');
+    expect(c.content).toContain('found the green 70% of the time');
+    expect(c.content).toContain('finish 22 ft from the hole (over 21 greens)');
     expect(c.signature).toBe('approach_miss:50_125ft');
-    expect(c.evidence.unit).toBe('percent');
-    expect(c.evidence.your_value).toBe(70);
-    expect(c.evidence.comparison_value).toBe(80);
-    expect(c.evidence.comparison_source).toBe('pga_baseline');
-    // The registry id is a FEET / lower_better proximity metric; the headline
-    // value is a green-hit PERCENT, so the producer declares the polarity.
+    // The registered metric in its own unit and direction, against the Tour's value of the same thing.
     expect(c.evidence.metric).toBe('approach_proximity_50_125ft');
-    expect(c.evidence.polarity).toBe('higher_better');
-    expect(c.evidence.metric_label).toBe('Greens hit from 50-125 yd');
+    expect(c.evidence.metric_label).toBe('Distance left from 50-125 yd');
+    expect(c.evidence.unit).toBe('feet');
+    expect(c.evidence.polarity).toBe('lower_better');
+    expect(c.evidence.your_value).toBe(34.2);
+    expect(c.evidence.comparison_value).toBe(19);
+    expect(c.evidence.comparison_label).toBe('PGA Tour');
+    expect(c.evidence.comparison_source).toBe('pga_baseline');
   });
 
-  it('frames a reach problem (no reliable proximity) when too few greens are hit', () => {
+  it("each band sits beside the Tour's feet from the one copy of the Tour's numbers", () => {
+    const tour = tourValuesByMetric('pga');
+    for (const bucket of ['50_125ft', '125_175ft', '175_plus_ft'] as const) {
+      const g = new ApproachMissGenerator(PLAYER_ID, bucket);
+      const c = g.composeContent(makeAgg({ bucket }));
+      expect(c.evidence.comparison_value).toBe(tour[g.metricId]);
+      expect(c.content).toContain(`(PGA Tour ${tour[g.metricId]} ft)`);
+    }
+  });
+
+  it("puts no Tour figure beside greens hit: none is published by distance", () => {
+    const c = new ApproachMissGenerator(PLAYER_ID, '50_125ft').composeContent(makeAgg({ green_hit_pct: 50 }));
+    expect(c.content).toContain('found the green 50%');
+    expect(c.content).not.toMatch(/Tour[^.]*%/);
+  });
+
+  it('says there are too few greens to read a finish from, with the count', () => {
     const g = new ApproachMissGenerator(PLAYER_ID, '175_plus_ft');
-    const c = g.composeContent(makeAgg({ bucket: '175_plus_ft', green_hit_pct: 20, proximity_when_hit_feet: null, attempts: 15 }));
-    expect(c.title).toBe('175+ yd approaches find 20% of greens');
-    expect(c.title).not.toContain('ft away');
-    expect(c.content).toContain('Too few greens hit');
-    expect(c.content).toContain('finding the green, not distance control');
+    const c = g.composeContent(makeAgg({ bucket: '175_plus_ft', green_hit_pct: 13, green_hit_n: 2, proximity_when_hit_feet: null, attempts: 15 }));
+    expect(c.content).toContain('Too few greens hit from here (2) to say how close you finish once on it.');
+    expect(c.content).not.toContain('When you do reach it');
   });
 
   it('surfaces penalty flag when penalty rate > 5%', () => {
@@ -234,18 +254,14 @@ describe('ApproachMissGenerator', () => {
     expect(c.content).not.toContain('incurred a penalty');
   });
 
-  it("a men's card compares with the approximate PGA Tour band and names no college", () => {
-    const g = new ApproachMissGenerator(PLAYER_ID, '50_125ft');
-    const c = g.composeContent(makeAgg({ green_hit_pct: 50, attempts: 20 }));
-    expect(c.evidence.comparison_value).toBe(80);
-    expect(c.evidence.comparison_label).toBe('PGA Tour (approx)');
-    expect(c.evidence.comparison_source).toBe('pga_baseline');
-    expect(c.content.toLowerCase()).not.toMatch(/college|estimated target/);
+  it('names no college and no estimate', () => {
+    const c = new ApproachMissGenerator(PLAYER_ID, '50_125ft').composeContent(makeAgg({ green_hit_pct: 50, attempts: 20 }));
+    expect(`${c.title} ${c.content}`.toLowerCase()).not.toMatch(/college|estimated target/);
   });
 });
 
 // ============================================================================
-// aggregate() — green-hit % (reach) + on-green-only proximity (dial-in)
+// aggregate() — distance left over every approach that counts, green-hit % (reach), on-green-only proximity (dial-in)
 // ----------------------------------------------------------------------------
 // Proximity is a green-surface distance (feet) and is computed ONLY over shots
 // that found the green. A MISSED approach finishes off-green (yards); the old
@@ -258,7 +274,7 @@ describe('ApproachMissGenerator.aggregate (green-hit + on-green proximity)', () 
     mockLoadApproachShots.mockReset();
   });
 
-  it("writes no card for a women's team: the LPGA has no green-hit-by-band value (Q-88)", async () => {
+  it("writes no card for a women's team while Q-88 is open", async () => {
     vi.mocked(loadPlayerCohort).mockResolvedValueOnce({ gender: 'womens', level: null } as never);
     mockLoadApproachShots.mockResolvedValue([
       shot(100, 18, 'feet', 'green'), shot(100, 20, 'feet', 'green'), shot(100, 40, 'yards', 'rough'),
@@ -345,38 +361,94 @@ describe('ApproachMissGenerator.aggregate (green-hit + on-green proximity)', () 
     expect(agg).toBeNull(); // no shots bucketed into 125-175 yd
   });
 
-  // am-3 (armed-landmine guard): playerValue feeds the counterfactual and MUST
-  // be the metric's registered unit — FEET (on-green proximity) — NEVER the
-  // green-hit PERCENT. If requiresStanding ever flips to true, the base would
-  // otherwise feed e.g. "70 feet" vs an ~18 ft Tour target → a fabricated gap.
-  it('sets playerValue to the on-green proximity FEET, not the green-hit %', async () => {
-    // 3 greens at 18/20/22 ft (avg 20 ft), 2 off-green misses → green-hit 60%.
+  // am-3 (armed-landmine guard): playerValue feeds the counterfactual and MUST be the metric's registered unit, FEET, and
+  // the quantity the Tour value measures: every approach, misses included.
+  it('sets playerValue to the feet left over every approach, never the greens-hit percent or the on-green feet', async () => {
+    // Greens at 18/20/22 ft; misses 10 and 20 yd away (30 and 60 ft): (18+20+22+30+60)/5 = 30 ft.
     mockLoadApproachShots.mockResolvedValue([
-      shot(100, 18, 'feet', 'green'),
-      shot(100, 20, 'feet', 'green'),
-      shot(100, 22, 'feet', 'green'),
-      shot(100, 40, 'yards', 'rough'),
-      shot(100, 35, 'yards', 'rough'),
+      shot(100, 18, 'feet', 'green'), shot(100, 20, 'feet', 'green'), shot(100, 22, 'feet', 'green'),
+      shot(100, 10, 'yards', 'rough'), shot(100, 20, 'yards', 'rough'),
     ]);
     const agg = await new ApproachMissGenerator(PLAYER_ID, '50_125ft').aggregate();
     expect(agg!.green_hit_pct).toBe(60);
-    // playerValue is the FEET proximity (20), never the 60(%) green-hit.
-    expect(agg!.playerValue).toBe(20);
-    expect(agg!.playerValue).toBe(agg!.proximity_when_hit_feet);
-    expect(agg!.playerValue).not.toBe(agg!.green_hit_pct);
+    expect(agg!.proximity_when_hit_feet).toBe(20);
+    expect(agg!.playerValue).toBe(30);
+    expect(agg!.distance_left_feet).toBe(30);
   });
 
-  it('playerValue is NaN (safely ignored by the base) when proximity is unreadable', async () => {
-    // 6 attempts, only 2 greens → proximity null → playerValue NaN.
+  it('still has a distance left when too few greens are hit for an on-green one', async () => {
     mockLoadApproachShots.mockResolvedValue([
-      shot(100, 18, 'feet', 'green'),
-      shot(100, 22, 'feet', 'green'),
-      shot(100, 40, 'yards', 'rough'), shot(100, 35, 'yards', 'rough'),
-      shot(100, 30, 'yards', 'sand'), shot(100, 45, 'yards', 'rough'),
+      shot(100, 18, 'feet', 'green'), shot(100, 22, 'feet', 'green'),
+      shot(100, 10, 'yards', 'rough'), shot(100, 10, 'yards', 'rough'),
     ]);
     const agg = await new ApproachMissGenerator(PLAYER_ID, '50_125ft').aggregate();
     expect(agg!.proximity_when_hit_feet).toBeNull();
-    expect(Number.isNaN(agg!.playerValue)).toBe(true);
+    expect(agg!.playerValue).toBe(25);
+  });
+
+  it('carries the standard error the evidence check needs, and none from a single shot', async () => {
+    mockLoadApproachShots.mockResolvedValue([shot(100, 10, 'feet'), shot(100, 20, 'feet'), shot(100, 30, 'feet')]);
+    const three = await new ApproachMissGenerator(PLAYER_ID, '50_125ft').aggregate();
+    expect(three!.distance_left_se).toBeCloseTo(10 / Math.sqrt(3), 5);
+    mockLoadApproachShots.mockResolvedValue([shot(100, 10, 'feet')]);
+    expect((await new ApproachMissGenerator(PLAYER_ID, '50_125ft').aggregate())!.distance_left_se).toBeNull();
+  });
+});
+
+describe('which shots count (CH-C52)', () => {
+  /** Twelve long approaches on par 4s, and `n` par-5 lay-ups finishing 90 yd out. */
+  function longBand(n: number): ApproachShot[] {
+    return [
+      ...Array.from({ length: 12 }, (_, i) => shot(200, i < 4 ? 40 : 25, i < 4 ? 'feet' : 'yards', i < 4 ? 'green' : 'rough', { par: 4, round_id: `r-${i % 4}` })),
+      ...Array.from({ length: n }, (_, i) => shot(240, 90, 'yards', 'fairway', { par: 5, round_id: `r-${i % 4}` })),
+    ];
+  }
+
+  it("No approach read prints 'approximate', and par 5 lay-ups are not in its count", async () => {
+    for (const bucket of ['50_125ft', '125_175ft', '175_plus_ft'] as const) {
+      const from = { '50_125ft': 100, '125_175ft': 150, '175_plus_ft': 200 }[bucket];
+      mockLoadApproachShots.mockResolvedValue([
+        ...Array.from({ length: 12 }, (_, i) => shot(from, 20 + i, 'feet', 'green', { par: 4 })),
+        ...longBand(9),
+      ]);
+      const g = new ApproachMissGenerator(PLAYER_ID, bucket);
+      const c = g.composeContent((await g.aggregate())!);
+      expect(JSON.stringify(c)).not.toMatch(/approximat|\(approx|~\d/i);
+    }
+
+    mockLoadApproachShots.mockResolvedValue(longBand(9));
+    const g = new ApproachMissGenerator(PLAYER_ID, '175_plus_ft');
+    const agg = (await g.aggregate())!;
+    expect(agg.attempts).toBe(12);
+    expect(agg.sampleN).toBe(12);
+    expect(agg.layups_left_out).toBe(9);
+    // (4 × 40 + 8 × 75) / 12 = 63.3 ft; nine lay-ups 270 ft away would have made it 152.
+    expect(agg.distance_left_feet).toBeCloseTo(63.33, 1);
+    const c = g.composeContent(agg);
+    expect(c.content).toContain('last 12 approaches from 175+ yd (lay-ups on par 5s left out)');
+    expect(c.evidence.sample_n).toBe(12);
+    expect(c.evidence.detail).toMatchObject({ attempts: 12, layups_left_out: 9 });
+  });
+
+  it('says nothing about lay-ups when there were none', async () => {
+    mockLoadApproachShots.mockResolvedValue(longBand(0));
+    const g = new ApproachMissGenerator(PLAYER_ID, '175_plus_ft');
+    expect(g.composeContent((await g.aggregate())!).content).not.toMatch(/lay-up/);
+  });
+
+  it('keeps a par-5 shot that went for the green and just missed', () => {
+    const { counted, layups } = countedApproaches([shot(230, 20, 'yards', 'rough', { par: 5 }), shot(230, 30, 'feet', 'green', { par: 5 })]);
+    expect(counted).toHaveLength(2);
+    expect(layups).toBe(0);
+  });
+
+  it('leaves out an entry that cannot be right: a ball on the green 60 yards from the hole', () => {
+    expect(countedApproaches([shot(150, 60, 'yards', 'green'), shot(150, 20, 'feet', 'green')]).counted).toHaveLength(1);
+  });
+
+  it("writes nothing when a band holds only lay-ups", async () => {
+    mockLoadApproachShots.mockResolvedValue(Array.from({ length: 9 }, () => shot(240, 90, 'yards', 'fairway', { par: 5 })));
+    expect(await new ApproachMissGenerator(PLAYER_ID, '175_plus_ft').aggregate()).toBeNull();
   });
 });
 
@@ -385,7 +457,7 @@ describe('ApproachMissGenerator — dominant miss-axis driver (PLAY: driver+acti
     const g = new ApproachMissGenerator(PLAYER_ID, '50_125ft');
     // 7 short, 3 long → 70% short, the live prod shape for Nick's short approaches.
     const c = g.composeContent(makeAgg({
-      bucket: '50_125ft', green_hit_pct: 55, attempts: 20,
+      bucket: '50_125ft', green_hit_pct: 55, distance_left_feet: 41, attempts: 20,
       miss_short_long: { negative: 7, positive: 3, neutral: 0 },
       miss_left_right: { negative: 1, positive: 1, neutral: 8 },
     }));
@@ -396,18 +468,18 @@ describe('ApproachMissGenerator — dominant miss-axis driver (PLAY: driver+acti
     // decelerating, not aim. Club up and commit …".
     expect(c.content).not.toMatch(/the driver is|decelerating|not aim|club up and commit/i);
     // The typed diagnosis carries the same reading, framed as a hypothesis,
-    // with the green-hit driver labelled as a percent (not a proximity).
+    // led by the distance left, in feet.
     const d = c.evidence.diagnosis!;
     expect(d.causality_level).toBe('inferred_hypothesis');
-    expect(d.symptom).toContain('Greens hit from 50-125 yd: 55% over 20 approaches.');
+    expect(d.symptom).toContain('Distance left from 50-125 yd: 41 ft over 20 approaches.');
     expect(d.symptom).toContain('70% of the 10 misses');
     expect(d.root_cause).toContain('does not say why');
     expect(d.recommended_action).toMatch(/^Recommended:/);
     expect(d.drivers[0]).toMatchObject({
       metric: 'approach_proximity_50_125ft',
-      label: 'Greens hit from 50-125 yd',
-      unit: 'percent',
-      value: 55,
+      label: 'Distance left from 50-125 yd',
+      unit: 'feet',
+      value: 41,
       sample_n: 20,
     });
     expect(d.drivers[1]).toMatchObject({ label: 'Misses finishing short', value: 70, sample_n: 10 });
@@ -566,44 +638,58 @@ describe('ApproachMissGenerator — par composition of the 175+ band', () => {
 });
 
 
-describe('ApproachMissGenerator — measured strokes impact (audit defect 1) and interval (row 25)', () => {
-  // 10 rounds; 20 approaches from 125-175 over them; 8 greens (40%) vs the
-  // men's 65% anchor. Misses finish 20 yd in the rough; hits 30 ft away.
-  function band(par: number | null = 4): ApproachShot[] {
-    const out: ApproachShot[] = [];
-    for (let i = 0; i < 20; i++) {
+describe("ApproachMissGenerator — measured strokes impact, over the shots it prints, and interval (row 25)", () => {
+  const METRIC = 'approach_proximity_125_175ft';
+  // 20 approaches from 150 yd over 10 rounds; 8 greens 30 ft away, 12 misses 20 yd away in the rough: 48 ft on average.
+  function band(over: Partial<ApproachShot> = {}): ApproachShot[] {
+    return Array.from({ length: 20 }, (_, i) => {
       const hit = i < 8;
-      out.push(shot(150, hit ? 30 : 20, hit ? 'feet' : 'yards', hit ? 'green' : 'rough', {
-        round_id: `r-${i % 10}`,
-        par,
-      }));
-    }
-    return out;
+      return shot(150, hit ? 30 : 20, hit ? 'feet' : 'yards', hit ? 'green' : 'rough', { round_id: `r-${i % 10}`, par: 4, ...over });
+    });
   }
+  const price = (shots: ApproachShot[], over: Partial<Parameters<typeof impactFor>[0]> = {}) =>
+    impactFor({ counted: countedApproaches(shots).counted, roundsInWindow: 10, distanceLeftFeet: 48, tourFeet: 30, metricId: METRIC, ...over });
 
-  it('sizes impact as attempts/round × green-hit gap × the player\'s own missed-green cost', () => {
-    const imp = impactFor('125_175ft', band(), 10, 65, 'approach_proximity_125_175ft');
-    // 2 attempts/round × 25pp × (E(rough,20)=2.59 − E(green,30ft)=1.98 = 0.61)
+  it("is approaches a round times the strokes each one lost against the Tour's expected strokes", () => {
+    const imp = price(band());
+    const from = getExpectedStrokes('fairway', 150);
+    const hit = getExpectedStrokes('green', 10, true) + 1 - from;
+    const miss = getExpectedStrokes('rough', 20) + 1 - from;
+    const each = (8 * hit + 12 * miss) / 20;
     expect(imp.attempts_per_round).toBe(2);
-    expect(imp.strokes_per_missed_green_source).toBe('player_finishes');
-    expect(imp.strokes_per_missed_green).toBeCloseTo(0.61, 2);
-    expect(imp.strokes_impact).toBeCloseTo(2 * 0.25 * 0.61, 2);
+    expect(imp.strokes_lost_per_approach).toBeCloseTo(each, 3);
+    expect(imp.strokes_impact).toBeCloseTo(2 * each, 2);
+    expect(imp.strokes_impact).toBeGreaterThan(0.2);
   });
 
-  it('is 0 at or above the target (no fabricated leak)', () => {
-    expect(impactFor('125_175ft', band(), 10, 35, 'approach_proximity_125_175ft').strokes_impact).toBe(0);
+  it('is 0 when the player finishes as close as the Tour (no fabricated leak)', () => {
+    expect(price(band(), { distanceLeftFeet: 30.3 }).strokes_impact).toBe(0);
+    expect(price(band(), { distanceLeftFeet: 24 }).strokes_impact).toBe(0);
+    expect(price(band(), { distanceLeftFeet: 31 }).strokes_impact).toBeGreaterThan(0);
   });
 
-  it('leaves par-5 second shots out of the 175+ impact (lay-ups are not lost strokes)', () => {
-    const shots = band(5).map((s) => ({ ...s, distance_to_hole_before: 200 }));
-    const imp = impactFor('175_plus_ft', shots, 10, 50, 'approach_proximity_175_plus_ft');
-    expect(imp.attempts_counted).toBe(0);
-    expect(imp.strokes_impact).toBe(0);
+  it('is 0 under the attempt floor', () => {
+    expect(price(band().slice(0, 7)).strokes_impact).toBe(0);
+  });
+
+  it('prices the same shots the read prints: a lay-up costs nothing', () => {
+    const layups = Array.from({ length: 6 }, () => shot(240, 90, 'yards', 'fairway', { par: 5 }));
+    const long = band().map((s) => ({ ...s, distance_to_hole_before: 200 }));
+    const metricId = 'approach_proximity_175_plus_ft';
+    const withThem = price([...long, ...layups], { metricId });
+    expect(withThem.attempts_counted).toBe(20);
+    expect(withThem).toEqual(price(long, { metricId }));
+  });
+
+  it('counts a penalty as one stroke lost', () => {
+    const clean = price(band());
+    const shots = band();
+    shots[19] = { ...shots[19]!, is_penalty: true };
+    expect(price(shots).strokes_lost_per_approach).toBeGreaterThan(clean.strokes_lost_per_approach);
   });
 
   it('divides by every round in the window, not only rounds that used the band', () => {
-    const imp = impactFor('125_175ft', band(), 20, 65, 'approach_proximity_125_175ft');
-    expect(imp.attempts_per_round).toBe(1);
+    expect(price(band(), { roundsInWindow: 20 }).attempts_per_round).toBe(1);
   });
 
   it('writes the measured impact onto evidence and the interval into prose + detail', async () => {
@@ -612,10 +698,12 @@ describe('ApproachMissGenerator — measured strokes impact (audit defect 1) and
     const agg = await g.aggregate();
     expect(agg).not.toBeNull();
     const c = g.composeContent(agg!);
+    expect(c.evidence.your_value).toBe(48);
     expect(c.evidence.strokes_impact).toBeGreaterThan(0.2);
     expect(c.evidence.strokes_impact_method).toBe('sg_baseline');
     expect(c.content).toMatch(/95% range \d+-\d+%/);
     expect(c.evidence.detail?.green_hit_ci_low).toBeLessThan(40);
     expect(c.evidence.detail?.green_hit_ci_high).toBeGreaterThan(40);
+    expect(c.evidence.detail?.distance_left_se).toBeGreaterThan(0);
   });
 });

@@ -8,7 +8,7 @@
  * The entries are the columns of the held migrations 20261025070000 (class tables, `status_enabled`) and 20261025070300
  * (`notify_anyway`, `notify_anyway_pushed_at`); `golf_player_classes` and `golf_messages` extend the generated rows.
  */
-import type { Database } from '@/lib/types/database';
+import type { Database, Json } from '@/lib/types/database';
 
 type Rows = Database['public']['Tables'];
 
@@ -49,13 +49,58 @@ export type HeldTables = {
     hold_pushes: boolean;
     updated_at: string;
   };
+  /** Names of one course on a team's rounds (20261223160000): `from_*` is shown under `to_*`, or kept apart when `same_course` is false. */
+  golf_course_same_names: {
+    id: string;
+    team_id: string;
+    from_key: string;
+    from_name: string;
+    to_key: string;
+    to_name: string;
+    same_course: boolean;
+    created_by: string | null;
+    created_at: string;
+  };
   /** The generated row plus the column 20261025070000 adds. */
   golf_player_classes: Rows['golf_player_classes']['Row'] & { status_enabled: boolean };
+  /** Who left a group by leaving the team (20261223090500). */
+  golf_conversation_departures: { conversation_id: string; user_id: string; left_at: string };
+  /** What a message said before each edit (20261223090400). */
+  golf_message_edits: { id: string; message_id: string; content: string; replaced_at: string };
+  /** The generated row plus the column 20261223036000 adds: the message a bell row is about. */
+  golf_calendar_notifications: Rows['golf_calendar_notifications']['Row'] & { message_id: string | null };
+  /** The generated row plus `sees_from` (20261223050000: the oldest message this seat can read; null reads everything)
+   *  and `marked_unread_at` (20261223090200: the holder's Mark as unread). */
+  golf_conversation_participants: Rows['golf_conversation_participants']['Row'] & { sees_from: string | null; marked_unread_at: string | null };
+  /** The generated row plus the columns 20261223080000 adds. */
+  golf_announcements: Rows['golf_announcements']['Row'] & { edited_at: string | null; removed_attachments: number };
+  /** The generated row plus the column 20261223080100 adds. */
+  golf_travel_itineraries: Rows['golf_travel_itineraries']['Row'] & { whole_team: boolean | null };
+  /** Who is on a trip whose `whole_team` is false (20261223080100). */
+  golf_trip_travelers: { trip_id: string; player_id: string; created_at: string };
   /** The generated row plus the columns 20261025070300 adds. */
   golf_messages: Rows['golf_messages']['Row'] & { notify_anyway: boolean; notify_anyway_pushed_at: string | null };
+  /** One corrected hole of a posted round, both sides kept (20261223170000). Written only by its two functions. */
+  golf_round_corrections: {
+    id: string;
+    round_id: string;
+    player_id: string;
+    team_id: string | null;
+    hole_number: number;
+    status: string;
+    before: Json;
+    after: Json;
+    score_before: number;
+    score_after: number;
+    needs_coach: boolean;
+    requested_by: string | null;
+    decided_by: string | null;
+    created_at: string;
+    decided_at: string | null;
+  };
 };
 
-export type HeldError = { code?: string; message?: string } | null;
+export type HeldError = { code?: string; message: string } | null;
 export type HeldResponse<Data> = { data: Data | null; error: HeldError };
 
 /**
@@ -74,8 +119,10 @@ export interface HeldQuery<Row, Data = Partial<Row>[]> extends PromiseLike<HeldR
   is<K extends keyof Row & string>(column: K, value: null | boolean): HeldQuery<Row, Data>;
   gte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
   lte<K extends keyof Row & string>(column: K, value: Row[K]): HeldQuery<Row, Data>;
+  or(filters: string): HeldQuery<Row, Data>;
   order<K extends keyof Row & string>(column: K, options?: { ascending?: boolean }): HeldQuery<Row, Data>;
   limit(count: number): HeldQuery<Row, Data>;
+  range(from: number, to: number): HeldQuery<Row, Data>;
   maybeSingle(): HeldQuery<Row, Partial<Row>>;
   single(): HeldQuery<Row, Partial<Row>>;
 }

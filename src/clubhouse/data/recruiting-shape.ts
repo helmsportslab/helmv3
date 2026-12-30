@@ -9,11 +9,24 @@ import {
   recruitDocExtension,
   recruitDocMaxBytes,
 } from '@/app/golf/actions/recruit-documents-limits';
+import {
+  EMAIL_PROBLEM,
+  isStateCode,
+  looksLikeEmail,
+  looksLikePhone,
+  PHONE_PROBLEM,
+  phoneDigits,
+  RECRUIT_STAGE_WORD,
+  RECRUIT_START_STAGE,
+  STATE_PROBLEM,
+} from '@/lib/golf/recruit-rules';
 import type { ChDivision, ChProgramGender } from './recruiting-calendar';
 import { RECRUIT_FILM_ENABLED } from './recruiting-film';
 import { plural } from '../lib/plural';
 import { isoDay } from '../lib/dates';
 import { formatFixed } from '../lib/format';
+import { byLastName } from '../lib/name-order';
+import { zoneFormat } from '../lib/zone-format';
 
 /**
  * Recruiting (P014): the coach's prospect list, in the shapes the screen draws. Client-safe (only types come from
@@ -23,15 +36,15 @@ import { formatFixed } from '../lib/format';
  */
 
 export const CH_STAGES = [
-  { value: 'watched', label: 'Watched', blurb: 'Tracking from a distance' },
-  { value: 'recruiting', label: 'Recruiting', blurb: 'Actively engaged' },
-  { value: 'offered', label: 'Offered', blurb: 'Offer extended' },
-  { value: 'committed', label: 'Committed', blurb: 'Locked in' },
+  { value: 'watched', label: RECRUIT_STAGE_WORD.watched, blurb: 'Tracking from a distance' },
+  { value: 'recruiting', label: RECRUIT_STAGE_WORD.recruiting, blurb: 'Actively engaged' },
+  { value: 'offered', label: RECRUIT_STAGE_WORD.offered, blurb: 'Offer extended' },
+  { value: 'committed', label: RECRUIT_STAGE_WORD.committed, blurb: 'Locked in' },
 ] as const;
 export type ChStage = (typeof CH_STAGES)[number]['value'];
 
 export function stageMeta(stage: ChStage) {
-  return CH_STAGES.find((s) => s.value === stage) ?? CH_STAGES[1];
+  return CH_STAGES.find((s) => s.value === stage) ?? CH_STAGES[0];
 }
 export const isStage = (v: unknown): v is ChStage => CH_STAGES.some((s) => s.value === v);
 
@@ -77,8 +90,8 @@ export function toProspect(r: Recruit): ChProspect {
     hometown: r.hometown,
     state: r.state,
     notes: r.notes,
-    // The table's own vocabulary; a value it doesn't know reads as Recruiting, as the current page does.
-    stage: isStage(r.status) ? r.status : 'recruiting',
+    // The table's own vocabulary; a value it doesn't know reads as the starting stage.
+    stage: isStage(r.status) ? r.status : RECRUIT_START_STAGE,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     ...nextStepOf(r as Recruit & NextStepColumns),
@@ -105,6 +118,8 @@ export interface ChRecruiting {
    * Absent when the read failed; a null division is the coach's to choose on this device.
    */
   program?: { division: ChDivision | null; gender: ChProgramGender | null };
+  /** The signed-in coach's name, which heads a note they add. */
+  coachName?: string | null;
 }
 
 // ── Pipeline: counts, shares, search, sort ─────────────────────────────────
@@ -145,20 +160,32 @@ const NEXT_SORT = { value: 'next', label: 'Next step due' } as const;
 export const sortsFor = (nextStep: boolean): ReadonlyArray<{ value: ChSort; label: string }> => (nextStep ? [...CH_SORTS, NEXT_SORT] : CH_SORTS);
 export const isSort = (v: unknown): v is ChSort => CH_SORTS.some((s) => s.value === v) || v === NEXT_SORT.value;
 
-/** Name, hometown, state, email and notes, as the current page searches them. */
+/**
+ * Everything a row or its panel shows (REC-C13): each typed word has to be somewhere in it, in any order, so "2028 nc" and
+ * "Sampletown, NC" both find the prospect. A phone number is found by its digits, however either side writes it.
+ */
 export function matchesQuery(p: ChProspect, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [p.name, p.hometown, p.state, p.email, p.notes].some((v) => (v ?? '').toLowerCase().includes(q));
+  const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = [p.name, p.classYear, p.hometown, p.state, stageMeta(p.stage).label, p.email, p.phone, p.nextStepLabel, p.notes]
+    .filter(Boolean)
+    .join('\n')
+    .toLowerCase();
+  const digits = phoneDigits(p.phone);
+  // A whole number typed with spaces or brackets is one number, not several words.
+  const typed = phoneDigits(query);
+  if (/^[\d\s()+.-]+$/.test(query.trim()) && typed.length >= 7) return digits.includes(typed);
+  return words.every((w) => text.includes(w) || (/^[\d()+.-]+$/.test(w) && phoneDigits(w).length >= 3 && digits.includes(phoneDigits(w))));
 }
 
 const nextSortKey = (p: ChProspect) => p.nextStepDate ?? (p.nextStepLabel?.trim() ? '9999-12-30' : '9999-12-31');
 
 export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChProspect[] {
   return [...list].sort((a, b) => {
-    if (sort === 'name') return a.name.localeCompare(b.name);
+    // Last name first, as Roster lists people (REC-C18).
+    if (sort === 'name') return byLastName(a, b);
     // A prospect with no class year goes last.
-    if (sort === 'class') return (a.classYear ?? 9999) - (b.classYear ?? 9999);
+    if (sort === 'class') return (a.classYear ?? 9999) - (b.classYear ?? 9999) || byLastName(a, b);
     // The soonest next step first; a step with a label and no day after every dated one; a prospect with none goes
     // last; then most recently updated.
     if (sort === 'next') {
@@ -234,7 +261,7 @@ export interface ChDraft {
   nextDate: string;
 }
 
-/** A new prospect starts at Watched, as the Add prospect board does. */
+/** A new prospect starts at Watched, wherever they are added (`RECRUIT_START_STAGE`). */
 export function draftOf(p?: ChProspect | null): ChDraft {
   return {
     first: p?.firstName ?? '',
@@ -244,7 +271,7 @@ export function draftOf(p?: ChProspect | null): ChDraft {
     hometown: p?.hometown ?? '',
     state: p?.state ?? '',
     classYear: p?.classYear != null ? String(p.classYear) : '',
-    stage: p?.stage ?? 'watched',
+    stage: p?.stage ?? RECRUIT_START_STAGE,
     notes: p?.notes ?? '',
     nextLabel: p?.nextStepLabel ?? '',
     nextDate: p?.nextStepDate ?? '',
@@ -264,8 +291,12 @@ export interface ChDraftProblem {
 
 const LABELS: Record<keyof typeof FIELD_LIMITS, string> = { first: 'First name', last: 'Last name', email: 'Email', phone: 'Phone', hometown: 'Hometown', notes: 'Notes', nextLabel: 'Next step' };
 
-/** The same refusals the server makes, before anything is sent, in the order the fields are on the form. */
-export function checkDraft(d: ChDraft): ChDraftProblem[] {
+/**
+ * The same refusals the server makes, before anything is sent, in the order the fields are on the form. `opened` is what
+ * an edit started from: a value saved before these checks existed stops nothing until the coach changes it (REC-C12), and
+ * the server is never sent it.
+ */
+export function checkDraft(d: ChDraft, opened?: ChDraft): ChDraftProblem[] {
   const out: ChDraftProblem[] = [];
   if (!d.first.trim()) out.push({ field: 'first', code: 'CH-14101', message: 'Add a first name.' });
   for (const field of ['first', 'last', 'email', 'phone', 'hometown', 'nextLabel', 'notes'] as const) {
@@ -274,8 +305,11 @@ export function checkDraft(d: ChDraft): ChDraftProblem[] {
       out.push({ field, code: 'CH-14104', message: `${LABELS[field]} is too long (${FIELD_LIMITS[field].toLocaleString('en-US')} characters at most).` });
     }
   }
-  const state = d.state.trim();
-  if (state && !/^[A-Za-z]{2}$/.test(state)) out.push({ field: 'state', code: 'CH-14103', message: 'Use the two-letter state code, like NC.' });
+  const typed = (field: 'email' | 'phone' | 'state') => (d[field] === opened?.[field] || out.some((p) => p.field === field) ? '' : d[field].trim());
+  const [email, phone, state] = [typed('email'), typed('phone'), typed('state')];
+  if (email && !looksLikeEmail(email)) out.push({ field: 'email', code: 'CH-14104', message: EMAIL_PROBLEM });
+  if (phone && !looksLikePhone(phone)) out.push({ field: 'phone', code: 'CH-14104', message: PHONE_PROBLEM });
+  if (state && !isStateCode(state)) out.push({ field: 'state', code: 'CH-14103', message: STATE_PROBLEM });
   const year = d.classYear.trim();
   if (year && !(/^\d{4}$/.test(year) && Number(year) >= MIN_CLASS_YEAR && Number(year) <= MAX_CLASS_YEAR)) {
     out.push({ field: 'classYear', code: 'CH-14102', message: `Class year is a four-digit year from ${MIN_CLASS_YEAR} to ${MAX_CLASS_YEAR}.` });
@@ -284,6 +318,29 @@ export function checkDraft(d: ChDraft): ChDraftProblem[] {
   if (day && !isDay(day)) out.push({ field: 'nextDate', code: 'CH-14111', message: 'Pick a date for the next step.' });
   const order: ChDraftField[] = ['first', 'last', 'email', 'phone', 'hometown', 'state', 'classYear', 'nextLabel', 'nextDate', 'notes'];
   return out.sort((a, b) => order.indexOf(a.field) - order.indexOf(b.field));
+}
+
+/** The class has finished school: a class year ends on July 31, as every season here does. The coach is asked once, never stopped. */
+export function isPastClass(year: number, now: Date, tz?: string): boolean {
+  return dayKey(now, tz) >= `${year}-08-01`;
+}
+
+const sameText = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim().toLowerCase().replace(/\s+/g, ' ') === (b ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+/**
+ * The prospect already on the list who looks like the one being added (REC-C11): the same email or phone, or the same name
+ * with no class year that says otherwise. The coach is shown them and decides; nothing is stopped.
+ */
+export function alreadyListed(d: ChDraft, list: readonly ChProspect[]): ChProspect | null {
+  const email = d.email.trim();
+  const phone = phoneDigits(d.phone).slice(-10);
+  const year = Number(d.classYear) || null;
+  const name = fullName(d.first, d.last);
+  return (
+    list.find((p) => (!!email && sameText(p.email, email)) || (phone.length >= 7 && phoneDigits(p.phone).slice(-10) === phone)) ??
+    list.find((p) => sameText(p.name, name) && (!year || !p.classYear || p.classYear === year)) ??
+    null
+  );
 }
 
 /** A real calendar day as yyyy-mm-dd. */
@@ -310,6 +367,81 @@ export function inputFromDraft(d: ChDraft, opts: { nextStep?: boolean } = {}): C
   };
 }
 
+/**
+ * What an edit sends: the fields that differ from what the form opened with, and what each of those held (`was`), so the
+ * server can tell a field somebody else changed in the meantime from one nobody did. A field the coach didn't touch is
+ * never sent, so it can't put an old value back.
+ */
+export function changesFrom(opened: ChDraft, now: ChDraft, opts: { nextStep?: boolean } = {}): { input: Partial<ChRecruitInput>; was: Partial<ChRecruitInput> } {
+  const before = inputFromDraft(opened, opts);
+  const after = inputFromDraft(now, opts);
+  const changed = (Object.keys(after) as Array<keyof ChRecruitInput>).filter((k) => after[k] !== before[k]);
+  const only = (from: ChRecruitInput) => Object.fromEntries(changed.map((k) => [k, from[k]])) as Partial<ChRecruitInput>;
+  return { input: only(after), was: only(before) };
+}
+
+/** The prospect with an edit's changes on them. A next step the edit didn't send stays as it was, absent included. */
+export function withChanges(p: ChProspect, input: Partial<ChRecruitInput>, updatedAt: string): ChProspect {
+  const nextStep = 'next_step_label' in input || 'next_step_date' in input;
+  const next = prospectFrom(p.id, { ...inputFromDraft(draftOf(p), { nextStep }), ...input }, { createdAt: p.createdAt, updatedAt });
+  const kept = nextStep ? {} : { ...('nextStepLabel' in p ? { nextStepLabel: p.nextStepLabel } : {}), ...('nextStepDate' in p ? { nextStepDate: p.nextStepDate } : {}) };
+  return { ...next, ...kept };
+}
+
+/** The form's field for a column, and what the form calls it. */
+const CLASH_FIELDS: Record<keyof ChRecruitInput, { draft: keyof ChDraft; label: string }> = {
+  first_name: { draft: 'first', label: 'First name' },
+  last_name: { draft: 'last', label: 'Last name' },
+  hs_class: { draft: 'classYear', label: 'Class of' },
+  email: { draft: 'email', label: 'Email' },
+  phone: { draft: 'phone', label: 'Phone' },
+  hometown: { draft: 'hometown', label: 'Hometown' },
+  state: { draft: 'state', label: 'State' },
+  notes: { draft: 'notes', label: 'Notes' },
+  status: { draft: 'stage', label: 'Stage' },
+  next_step_label: { draft: 'nextLabel', label: 'Next step' },
+  next_step_date: { draft: 'nextDate', label: 'Due' },
+};
+
+/** A save that met somebody else's newer change to the same fields: the prospect as they are now, and those fields. */
+export interface ChClash {
+  now: ChProspect;
+  fields: Array<keyof ChRecruitInput>;
+}
+
+/** The clash a failed save's answer carries, if that is why it failed. */
+export function clashOf(data: unknown): ChClash | null {
+  const d = data as { recruit?: Recruit; clash?: Array<keyof ChRecruitInput> } | null | undefined;
+  return d?.recruit && d.clash?.length ? { now: toProspect(d.recruit), fields: d.clash } : null;
+}
+
+/**
+ * The form after a clash: every field the coach didn't touch takes the newer value, and every one they did keeps what
+ * they typed. The newer copy is what the form now counts as opened, so the next save is compared with that.
+ */
+export function rebaseDraft(opened: ChDraft, draft: ChDraft, clash: ChClash): { opened: ChDraft; draft: ChDraft } {
+  const theirs = draftOf(clash.now);
+  const mine = Object.fromEntries((Object.keys(draft) as Array<keyof ChDraft>).filter((k) => draft[k] !== opened[k]).map((k) => [k, draft[k]]));
+  return { opened: theirs, draft: { ...theirs, ...mine } };
+}
+
+/** The draft with the clashing fields set to the newer values. */
+export function takeTheirs(draft: ChDraft, clash: ChClash): ChDraft {
+  const theirs = draftOf(clash.now);
+  return { ...draft, ...Object.fromEntries(clash.fields.map((f) => [CLASH_FIELDS[f].draft, theirs[CLASH_FIELDS[f].draft]])) };
+}
+
+const CLASH_NOTE_MAX = 80;
+/** One line per clashing field: what it is called and what it says now. */
+export function clashLines(clash: ChClash): Array<{ label: string; now: string }> {
+  const theirs = draftOf(clash.now);
+  return clash.fields.map((f) => {
+    const { draft, label } = CLASH_FIELDS[f];
+    const raw = draft === 'stage' ? stageMeta(theirs.stage).label : theirs[draft].replace(/\s+/g, ' ').trim();
+    return { label, now: !raw ? 'empty' : raw.length > CLASH_NOTE_MAX ? `${raw.slice(0, CLASH_NOTE_MAX - 1).trimEnd()}…` : raw };
+  });
+}
+
 /** The prospect as the list holds it after a save, before the server's own copy arrives. */
 export function prospectFrom(id: string, input: ChRecruitInput, at: { createdAt: string; updatedAt: string }): ChProspect {
   const clean = (s: string | null | undefined) => (s ?? '').trim() || null;
@@ -325,7 +457,7 @@ export function prospectFrom(id: string, input: ChRecruitInput, at: { createdAt:
     hometown: clean(input.hometown),
     state: clean(input.state),
     notes: clean(input.notes),
-    stage: input.status ?? 'watched',
+    stage: input.status ?? RECRUIT_START_STAGE,
     createdAt: at.createdAt,
     updatedAt: at.updatedAt,
     ...('next_step_label' in input || 'next_step_date' in input ? { nextStepLabel: clean(input.next_step_label), nextStepDate: clean(input.next_step_date) } : {}),
@@ -350,37 +482,58 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00
 
 /** A step is due when its day is today or earlier, or within the next 14 days. */
 export const NEXT_STEP_DUE_DAYS = 14;
-export function isNextStepDue(p: Pick<ChProspect, 'nextStepDate'>, now: Date, tz?: string): boolean {
-  return !!p.nextStepDate && p.nextStepDate <= addDays(todayKey(now, tz), NEXT_STEP_DUE_DAYS);
+type Dated = Pick<ChProspect, 'nextStepDate'> & Partial<Pick<ChProspect, 'stage'>>;
+export function isNextStepDue(p: Dated, now: Date, tz?: string): boolean {
+  if (!p.nextStepDate || p.nextStepDate > addDays(todayKey(now, tz), NEXT_STEP_DUE_DAYS)) return false;
+  // A committed prospect's old step is over, not owed.
+  return p.stage !== 'committed' || p.nextStepDate >= todayKey(now, tz);
 }
 
-/** A step is late (overdue) when its day is before today; today's step is due, not late. */
-export function isNextStepLate(p: Pick<ChProspect, 'nextStepDate'>, now: Date, tz?: string): boolean {
-  return !!p.nextStepDate && p.nextStepDate < todayKey(now, tz);
+/** A step is late (overdue) when its day is before today; today's step is due, not late. A committed prospect is never late (REC-C14). */
+export function isNextStepLate(p: Dated, now: Date, tz?: string): boolean {
+  return !!p.nextStepDate && p.stage !== 'committed' && p.nextStepDate < todayKey(now, tz);
 }
 
 /**
- * The pipeline head's count: visits dated this calendar month, and decisions due (dated by the end of this month,
- * including any already past) for a prospect not yet committed: a committed prospect has decided. Null when there is
- * nothing to count, so the head says nothing rather than "0 visits".
+ * The pipeline head's count: visits still to come this calendar month, decisions due by the end of it, and, apart from both,
+ * every step whose day has passed (REC-C14). A committed prospect has decided and is never late. Null when there is nothing
+ * to count, so the head says nothing rather than "0 visits".
  */
 export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: string): string | null {
   const today = todayKey(now, tz);
   const month = today.slice(0, 7);
   let visits = 0;
   let decisions = 0;
+  let late = 0;
   for (const p of list) {
-    if (!p.nextStepDate) continue;
+    if (isNextStepLate(p, now, tz)) late += 1;
+    if (!p.nextStepDate || p.nextStepDate < today || p.nextStepDate.slice(0, 7) !== month) continue;
     const kind = nextStepKind(p.nextStepLabel);
-    if (kind === 'visit' && p.nextStepDate.slice(0, 7) === month) visits += 1;
-    if (kind === 'decision' && p.stage !== 'committed' && p.nextStepDate.slice(0, 7) <= month) decisions += 1;
+    if (kind === 'visit') visits += 1;
+    if (kind === 'decision' && p.stage !== 'committed') decisions += 1;
   }
   const parts = [
     visits ? `${plural(visits, 'visit')} this month` : null,
     decisions ? `${plural(decisions, 'decision')} due` : null,
+    late ? `${late} late` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
+
+/** How many of these have a step that is late, due today or due within two weeks: the phone's count beside the total (REC-C6). */
+export const stepsDue = (list: readonly ChProspect[], now: Date, tz?: string): number => list.filter((p) => isNextStepDue(p, now, tz)).length;
+
+/**
+ * REC-C4: a new note as it is stored, headed by its day and who wrote it: "Dec 23, 2026 · Sam Reed: Called, spoke to his dad."
+ * The day carries its year, since a note is read long after it is written.
+ */
+export function notedLine(text: string, by: string | null | undefined, now: Date, tz?: string): string {
+  const day = zoneFormat('en-US', tz ?? 'UTC', 'recruit-note-day', { month: 'short', day: 'numeric', year: 'numeric' }).format(now);
+  return `${[day, by?.trim() || null].filter(Boolean).join(' · ')}: ${text.trim()}`;
+}
+
+/** The notes with a new one on top; everything already written stays exactly as it was. */
+export const withNote = (notes: string | null | undefined, line: string): string => (notes?.trim() ? `${line}\n\n${notes}` : line);
 
 /** "Oct 12", or "Oct 12, 2027" in another year, for a yyyy-mm-dd day. */
 export function dayLabelOf(day: string, now: Date, tz?: string): string {
@@ -432,7 +585,7 @@ export function toDocument(r: RecruitDocument): ChDocument {
 /**
  * The bucket's own ceilings and the extensions its allowlist takes (src/app/golf/actions/recruit-documents-limits.ts,
  * set on the bucket by supabase/migrations/20260930140000_recruit_documents_film.sql): 25 MB for a document or an
- * image, 100 MB for film (MP4, MOV, M4V). While film is off (./recruiting-film.ts) the page takes no film extension.
+ * image, 50 MB for film (MP4, MOV, M4V). While film is off (./recruiting-film.ts) the page takes no film extension.
  */
 export const MAX_FILE_BYTES = RECRUIT_DOC_MAX_BYTES;
 export const MAX_FILM_BYTES = RECRUIT_FILM_MAX_BYTES;

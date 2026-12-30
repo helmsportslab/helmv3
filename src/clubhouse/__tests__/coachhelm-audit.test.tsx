@@ -53,6 +53,8 @@ const wrap = (node: React.ReactNode) => (
 );
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
 const refreshedOn = (i: EvidenceInsight, iso: string): EvidenceInsight => ({ ...i, metadata: { last_refreshed_at: iso } });
+/** A read whose own window has ended, so it is dated by that day and not by the player's newest round. */
+const through = (i: EvidenceInsight, window_end: string): EvidenceInsight => ({ ...i, evidence: { ...i.evidence, window_end } });
 const countable = (player_id: string, round_date: string, id = `r-${round_date}`) => ({ id, player_id, round_date, total_score: 80, front_nine: 40, back_nine: 40, holes_played: 18, total_putts: 31 });
 
 beforeEach(() => {
@@ -108,8 +110,8 @@ describe('the player’s board, loaded', () => {
   });
 
   it('CH13-3 a read from before the newest completed round is marked out of date, from that round’s day; one refreshed after it is not', async () => {
-    const old = refreshedOn(slope(p1), '2026-09-28T02:30:43Z');
-    const fresh = refreshedOn(penalties(p1), '2026-09-30T02:30:43Z');
+    const old = through(refreshedOn(slope(p1), '2026-09-28T02:30:43Z'), '2026-09-27');
+    const fresh = through(refreshedOn(penalties(p1), '2026-09-30T02:30:43Z'), '2026-09-30');
     vi.mocked(getInsightsForPlayer).mockResolvedValue([old, fresh]);
     const seen: Filters[] = [];
     tables.current = {
@@ -144,18 +146,36 @@ describe('the player’s board, loaded', () => {
     expect(logServer).toHaveBeenCalledWith('coachhelm', 'newestRounds', expect.anything(), 'coachhelm');
   });
 
-  it('CH13-3 reads that say neither when they were refreshed nor where their window ended cost no rounds read', async () => {
+  it('CH-C30 a read that names no window end is dated by the player’s newest round, looked for a year back', async () => {
     vi.mocked(getInsightsForPlayer).mockResolvedValue([slope(p1)]);
-    let read = false;
+    const seen: Filters[] = [];
     tables.current = {
       ...tables.current,
-      golf_rounds: () => {
-        read = true;
+      golf_rounds: (f) => {
+        seen.push(f);
+        return { data: [countable(p1, '2026-09-17')] };
+      },
+    };
+    const d = await loadPlayerCoachHelm({ playerId: p1 });
+    expect(d.insights.list[0]!.evidence.asOf).toBe('As of Sep 17');
+    const since = seen.map((f) => filter(f, 'gte', 'round_date')).find(Boolean) as string;
+    const days = (Date.now() - Date.parse(`${since}T00:00:00Z`)) / 86_400_000;
+    expect(days).toBeGreaterThan(363);
+    expect(days).toBeLessThan(368);
+  });
+
+  it('CH13-3 a page with no reads asks for no newest round', async () => {
+    vi.mocked(getInsightsForPlayer).mockResolvedValue([]);
+    const dated: Filters[] = [];
+    tables.current = {
+      ...tables.current,
+      golf_rounds: (f) => {
+        if (filter(f, 'in', 'player_id')) dated.push(f);
         return { data: [] };
       },
     };
     await loadPlayerCoachHelm({ playerId: p1 });
-    expect(read).toBe(false);
+    expect(dated).toEqual([]);
   });
 
   it('CH13-16 an insight a focus area was made from reads as assigned on the player’s board too', async () => {
@@ -228,13 +248,14 @@ describe('the coach’s board, loaded', () => {
   });
 
   it('CH13-3 a top read from before the player’s newest round is marked, does not count, and the rounds are read from the earliest day that could matter', async () => {
-    const stale = refreshedOn(slope(jonah.id), '2026-09-28T02:30:43Z');
+    const stale = through(refreshedOn(slope(jonah.id), '2026-09-28T02:30:43Z'), '2026-09-27');
+    const current = through(refreshedOn(penalties(eli.id, 'in-pen-eli'), '2026-10-02T02:30:43Z'), '2026-10-01');
     heads([
       [jonah.id, stale],
-      [eli.id, refreshedOn(penalties(eli.id, 'in-pen-eli'), '2026-10-02T02:30:43Z')],
+      [eli.id, current],
     ]);
     const seen: Filters[] = [];
-    const d = await load([stale, refreshedOn(penalties(eli.id, 'in-pen-eli'), '2026-10-02T02:30:43Z')], {
+    const d = await load([stale, current], {
       golf_rounds: (f) => {
         seen.push(f);
         return { data: [countable(jonah.id, '2026-10-01'), countable(eli.id, '2026-10-01')] };

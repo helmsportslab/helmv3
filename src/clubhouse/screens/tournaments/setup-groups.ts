@@ -54,7 +54,8 @@ const nextDay = (d: string) => {
   return t.toISOString().slice(0, 10);
 };
 
-export function setupGroups(events: readonly ChTourCalendarEvent[]): ChTourSetupGroup[] {
+/** The events as groups: those still to come first, the soonest at the top, then the past ones from the newest back. */
+export function setupGroups(events: readonly ChTourCalendarEvent[], today: string): ChTourSetupGroup[] {
   const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
   const groups: ChTourSetupGroup[] = [];
   for (const e of sorted) {
@@ -67,5 +68,6 @@ export function setupGroups(events: readonly ChTourCalendarEvent[]): ChTourSetup
       g.title = titleStem(g.title);
     } else groups.push({ eventIds: [e.id], title: e.title, first: e.date, last: end });
   }
-  return groups.sort((a, b) => b.first.localeCompare(a.first));
+  const past = (g: ChTourSetupGroup) => g.last < today;
+  return groups.sort((a, b) => Number(past(a)) - Number(past(b)) || (past(a) ? b.first.localeCompare(a.first) : a.first.localeCompare(b.first)));
 }

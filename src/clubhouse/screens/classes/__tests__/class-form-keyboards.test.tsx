@@ -20,7 +20,7 @@ afterEach(() => {
 });
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 
-const TERM: ChTerm = { label: 'Fall 2026', start: '2026-08-20', end: '2026-12-15', week: 11, weeks: 17, startsIn: null, progress: 0.612 };
+const TERM: ChTerm = { label: 'Fall 2026', forNew: 'Fall 2026', start: '2026-08-20', end: '2026-12-15', week: 11, weeks: 17, startsIn: null, progress: 0.612 };
 const WEEK: ChWeek = { dates: ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08'], events: [], error: false };
 const BIOL = { id: 'c1', code: 'BIOL 1010', name: 'Biology', days: ['M', 'W'], start: '09:05', end: '09:55', location: 'Science Hall', instructor: null, credits: 3, semester: 'Fall 2026', tone: 'mist' } as unknown as ChClass;
 

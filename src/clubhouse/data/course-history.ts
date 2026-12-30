@@ -5,7 +5,9 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { chLogServer } from '../lib/track-server';
 import { toCourseHistory, type ChCourseHistory, type ChCourseListRow, type ChCourseWindow } from './course-page-shape';
-import { groupCourseRounds, parseCourseKey, resolveCourseKey } from './course-key';
+import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey, roundCourseKey } from './course-key';
+import { loadCourseNames } from '@/lib/golf/course-same-names';
+import { sameCourseKey, sameCourseOffer, underSameCourse, type ChCourseNameLine, type ChCoursePageNames } from './same-course';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
 import type { ChCardHole } from './course-history-shape';
 import type { ChPlayHole } from './stats-extra';
@@ -22,7 +24,7 @@ export type * from './course-page-shape';
 /** `teamId` is the team whose zone turns the season (1 August in the team's zone); a player with no team uses the default. */
 export type ChCourseViewer = { role: 'player'; playerId: string; teamId?: string | null } | { role: 'coach'; teamId: string; playerId: string };
 export type ChCourseHistoryResult =
-  | { kind: 'ok'; data: ChCourseHistory; playerName: string | null }
+  | { kind: 'ok'; data: ChCourseHistory; playerName: string | null; names?: ChCoursePageNames }
   | { kind: 'redirect'; to: string }
   | { kind: 'notFound' }
   | { kind: 'notOnTeam' }
@@ -33,6 +35,26 @@ const LIST_COLUMNS =
 const HOLE_COLUMNS = 'round_id, hole_number, par, score, putts, gir, fairway_hit, yardage';
 type HoleRow = { round_id: string; hole_number: number; par: number | null; score: number | null; putts: number | null; gir: boolean | null; fairway_hit: boolean | null; yardage: number | null };
 
+type Group = ReturnType<typeof groupCourseRounds<ChCourseListRow>> extends Map<string, infer G> ? G : never;
+
+/** What a coach is shown about this course's names, from the rounds as they were logged and the team's list. */
+function pageNames(teamId: string, group: Group, groups: ReadonlyMap<string, Group>, logged: ChCourseListRow[], lines: readonly ChCourseNameLine[]): ChCoursePageNames {
+  const key = courseKeyString(group.key);
+  // By where the rounds ended up, not where the line points: the name kept may itself count under a library course by now.
+  const here = new Set(group.rounds.map((r) => r.id));
+  const underName = (from: string) => logged.filter((r) => {
+    const own = roundCourseKey(r);
+    return own != null && here.has(r.id) && courseKeyString(own) === from;
+  }).length;
+  const joined = lines
+    .filter((l) => l.same && l.from !== key)
+    .map((line) => ({ line, rounds: underName(line.from) }))
+    // Only a spelling this player's rounds use: the page is about them.
+    .filter((j) => j.rounds > 0);
+  const offer = sameCourseOffer(group, groups.values(), lines);
+  return { teamId, here: { key, name: group.name }, joined, offer: offer && { key: courseKeyString(offer.key), name: offer.name, rounds: offer.rounds.length } };
+}
+
 const log = (what: string, err: unknown) => chLogServer('rounds.course', what, err);
 
 export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, opts: { window: ChCourseWindow }): Promise<ChCourseHistoryResult> {
@@ -41,7 +63,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   const supabase = await createClient();
   const coach = viewer.role === 'coach';
   const zoneTeam = viewer.teamId ?? null;
-  const [listRes, memberRes, playerRes, libraryRes, zone] = await Promise.all([
+  const [listRes, memberRes, playerRes, libraryRes, zone, names] = await Promise.all([
     fetchAllRowsResult<ChCourseListRow>(
       (from, to) => {
         let q = supabase.from('golf_rounds').select(LIST_COLUMNS).eq('player_id', viewer.playerId).eq('is_test', false).eq('status', 'completed');
@@ -57,6 +79,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     coach ? supabase.from('golf_players').select('first_name').eq('id', viewer.playerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
     key.kind === 'id' ? supabase.from('golf_courses').select('id, name, city, state').eq('id', key.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     zoneTeam ? loadTeamZone(supabase, zoneTeam, 'rounds.course') : Promise.resolve(SEASON_DEFAULT_TZ),
+    loadCourseNames(supabase, zoneTeam, (err) => log('course-names', err)),
   ]);
   if (memberRes.error) {
     log('membership', memberRes.error);
@@ -71,7 +94,11 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   if (playerRes.error) log('player', playerRes.error);
   // Canonical totals at the boundary (round-total.ts): the headline average, Best and Last time read the same total the library row
   // shows for the round, not the stored total_score that drifts by one on ~5% of rounds.
-  const list = (listRes.data ?? []).map(withCanonicalRoundTotal);
+  const logged = (listRes.data ?? []).map(withCanonicalRoundTotal);
+  // Two spellings the team has said are one course are one from here on; an address of the moved one goes to the one kept.
+  const moved = sameCourseKey(courseKeyString(key), names.lines);
+  if (moved !== courseKeyString(key)) return { kind: 'redirect', to: moved };
+  const list = underSameCourse(logged, names.lines);
   const library = libraryRes.data ? { name: libraryRes.data.name, city: libraryRes.data.city ?? null, state: libraryRes.data.state ?? null } : null;
 
   // Which rounds are here, to read only their holes and the newest one's coach note.
@@ -139,5 +166,5 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   });
   if (shaped.kind === 'redirect') return { kind: 'redirect', to: shaped.key };
   if (shaped.kind === 'notFound') return { kind: 'notFound' };
-  return { kind: 'ok', data: shaped.data, playerName };
+  return { kind: 'ok', data: shaped.data, playerName, ...(viewer.role === 'coach' && names.ready ? { names: pageNames(viewer.teamId, group, groups, logged, names.lines) } : {}) };
 }

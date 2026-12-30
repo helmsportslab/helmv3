@@ -86,34 +86,34 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
 
 ## phone
 
-- [ ] Built at 390px and 430px, respecting the safe areas
+- [ ] Built at 402px, respecting the safe areas
 - [ ] Touch targets are at least 44px, and hover-only affordances have a tap equivalent
 - [ ] Sheets are used instead of popovers, and they drag to dismiss
-- [ ] The bottom tab bar and toasts don't overlap content
+- [ ] The section menu and toasts don't overlap content
 - [ ] Checked on a real iPhone through `npm run ios:dev` (docs/clubhouse/MOBILE.md): keyboard, swipe-back with a sheet open, haptics felt
 
 ## motion
 <!-- Rewritten for v2 motion (D-64) and v2 haptics (D-70) on 2026-09-29; earlier evidence was against the old timings, so every box starts again. -->
-- [ ] Transitions use only the vocabulary (MOTION-AND-VISUAL 3.2): press 110,
-  quick 180, base 260, release 280, marks 360, reveal 520 ms, the two named
-  beats (a tapped Back's pop 312 ms, the palette's open 100 ms), and two
-  curves only, `--ch-ease-ios` and `--ch-ease-out` (no ease-in anywhere); no
+- [ ] Transitions use only the vocabulary (RD-011): press 180, quick 300,
+  standard 525, sheet 600, celebrate 750 ms, marks 360, the Reduce Motion fade
+  180, the two named beats (a tapped Back's pop 300 ms, the palette's open
+  100 ms), and one curve, `cubic-bezier(.29,.51,.03,1)` (no ease-in anywhere); no
   retiring token, and no `linear()` written in a stylesheet (springs reach CSS
   only from `chSpringCurve`, where the engine accelerates them)
-- [ ] Press (3.8): a press waits 50 ms and shows at least 110 ms; a button or
-  chip goes to scale 0.97 over 110 ms on ease-out and back over 280 ms on the
-  iOS curve with no overshoot (`useChPress`), and nothing scales twice; a row,
+- [ ] Press (3.8): a press waits 50 ms and shows at least 180 ms; a button or
+  chip goes to scale 0.97 over 180 ms and back over 300 ms on the
+  one curve with no overshoot (`useChPress`), and nothing scales twice; a row,
   option or menu item takes the wash `--ch-sel` instead, and a desk row's hover
   is the same wash, at once
 - [ ] First paint: content is visible at once (the reveal and every stagger are retired, Q-139); no count-ups; charts and graphics are drawn in place, with no wipe, rise or glide when they scroll into view (a changed value may still move), except a bar chart's first view in a session, whose bars grow once from their origin over 360 ms (3.7); a refresh never animates
 - [ ] A phone page change with motion on starts no view transition: a section
   switch (tab bar, sidebar) and any other swap show the new page or its
   skeleton's frame in the first frame (its blocks after 150 ms), and a drill-in
-  pushes on the live page over 520 ms on the one curve
+  pushes on the live page over 525 ms on the one curve
   (`--ch-ease-ios`, a 30% parallax under a 0.075 black dim) while a tapped
-  Back pops over 312 ms on the same curve (0.6 of the push), as does the
-  browser's Back, a released back swipe finishes in at most 520 × (1 − progress)
-  ms and never shorter than 35% of 520 (about 182 ms), as a fast flick
+  Back pops over 300 ms on the same curve (quick), as does the
+  browser's Back, a released back swipe finishes in at most 525 × (1 − progress)
+  ms and never shorter than 35% of 525 (about 184 ms), as a fast flick
   carries its speed in and ends sooner, the page pushed
   in taking no taps until it lands, and a figure the row marks `data-ch-share`
   travels into the same figure on that page over the push (a shared element on
@@ -126,19 +126,19 @@ Route: <route>   Surface tag: `<screen>` (Sentry `surface=<screen>.<section>`)
   never shows one; Reduce Motion crossfades over 180 ms; skeletons are static,
   with no shimmer or pulse, and in the app the one loop is the working
   indicator, only while work runs; the command palette opens in at most 100 ms
-  (opacity and scale 0.98 to 1, no content motion) and closes in 110 ms; a
-  dragged sheet settles on the script smooth spring (462 ms),
+  (opacity and scale 0.98 to 1, no content motion) and closes in 180 ms; a
+  dragged sheet settles on the script smooth spring (592 ms),
   and CSS has no spring durations: a one-shot entry rides the iOS curve on a
   D-64 beat; the Stats busy dim holds off 150 ms and then holds 300 ms, as
   Ask's chat switch does (`--ch-dur-busy-delay`); a CoachHelm view switch shows
   the next view's skeleton instead, its blocks after 150 ms, held 300 ms
 - [ ] Earned motion only on a real change after mount (`lib/changed-value.ts`),
   never on first paint: a named hero figure rolls its changed digits
-  (`ui/DigitRoll.tsx`, transform only, 280 ms on the iOS curve, never while
+  (`ui/DigitRoll.tsx`, transform only, 300 ms on the one curve, never while
   scrubbing, the final value in the text; the Rounds season figures roll once
   per new value since the last view, after the new counted round rises); a named goal ring fills over 360 ms
   once per new value since the last view; a new live event pulses its dot 2 to
-  3 times (110 ms up, 280 ms down) and rests; a record shows one chip with no
+  3 times (180 ms up, 300 ms down) and rests; a record shows one chip with no
   layout shift and no second haptic; a best read from a window of rounds says
   "Best score", not "Personal best"
 - [ ] The named exceptions only: a live Ask visual, the course view's shots,

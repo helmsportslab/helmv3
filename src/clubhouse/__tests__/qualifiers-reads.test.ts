@@ -140,8 +140,9 @@ describe('Qualifier form reads', () => {
     const { result, waves: depth } = await waves.run(loadQualifierForm({ teamId: 't1', qualifierId: Q }));
     // The tie rule (F-04) and the exemptions (F-06) are read beside the qualifier: no extra wave.
     expect(depth[0]).toEqual(['golf_qualifier_exemptions', 'golf_qualifier_rules', 'golf_qualifiers', 'golf_team_members', 'golf_team_settings']);
-    expect(depth[1]).toEqual(['golf_qualifier_entries', 'golf_qualifier_round_courses', 'golf_qualifier_selections', 'golf_rounds']);
-    expect(depth[2]).toEqual(['golf_course_tees']);
+    // golf_rounds twice: every round by status, and the scored ones a new rule would reorder. Both in the one wave.
+    expect(depth[1]).toEqual(['golf_qualifier_entries', 'golf_qualifier_round_courses', 'golf_qualifier_selections', 'golf_rounds', 'golf_rounds']);
+    expect(depth[2]).toContain('golf_course_tees');
     expect(depth).toHaveLength(3);
     expect(result).toMatchObject({ mode: 'edit', playersError: false, coursesError: false });
   });

@@ -1,4 +1,5 @@
 import { validatePassword } from '@/lib/auth/password-validation';
+import { zoneForTeam } from '@/lib/golf/team-zone-options';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
 /**
@@ -396,9 +397,14 @@ export interface ProgramDetails {
   /** Left blank, the server names it "<school> Golf". */
   team: string;
   gender: 'mens' | 'womens';
+  /** The team's timezone. Blank until the coach picks one: the device's own is used (`deviceTeamZone`). */
+  timezone: string;
 }
 
-export const EMPTY_PROGRAM: ProgramDetails = { org: '', division: '', conference: '', city: '', state: '', team: '', gender: 'mens' };
+export const EMPTY_PROGRAM: ProgramDetails = { org: '', division: '', conference: '', city: '', state: '', team: '', gender: 'mens', timezone: '' };
+
+/** The zone this device keeps, as a team zone: where the program starts unless the coach picks another. */
+export const deviceTeamZone = (): string => zoneForTeam(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 /** Today's one required answer about the program, and the two location rules sign up already has. */
 export function programProblem(p: ProgramDetails): { field: 'org' | 'state'; message: string } | null {

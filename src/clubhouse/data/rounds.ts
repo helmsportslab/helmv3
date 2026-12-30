@@ -5,6 +5,8 @@ import { frontierIndex, normalizeStartHole } from '@/lib/golf/round-session/play
 import { chLogServer } from '../lib/track-server';
 import { homeClock } from './home';
 import { seasonStartDate } from './season';
+import { loadCourseNames, NO_COURSE_NAMES } from '@/lib/golf/course-same-names';
+import { libraryUnderSameCourse } from './same-course';
 import { courseName, pickOpenRound, roundType, seasonFrom, teeColorFor, teeLabel, toLibraryRound, type ChLibraryRound, type ChRoundListRow, type ChRoundsLibrary, type ChUnfinishedRound } from './rounds-shape';
 import { isoDay } from '../lib/dates';
 
@@ -150,6 +152,7 @@ export async function loadRoundsLibrary(input: { playerId: string; teamId: strin
   const supabase = await createClient();
   const now = new Date();
 
+  const namesRead = Promise.resolve(input.teamId).then((teamId) => (teamId ? loadCourseNames(supabase, teamId, (err) => log('course-names', err)) : NO_COURSE_NAMES));
   const completed = (async () => {
     const listRes = await fetchAllRowsResult<ChRoundListRow>(
       (from, to) =>
@@ -167,7 +170,8 @@ export async function loadRoundsLibrary(input: { playerId: string; teamId: strin
     );
     if (listRes.error) log('list', listRes.error);
     const rows = listRes.error ? [] : (listRes.data ?? []);
-    const list = rows.map(toLibraryRound).filter((r): r is ChLibraryRound => r != null);
+    // Two spellings of one course group as one; each row still reads as it was logged (RND-C23).
+    const list = libraryUnderSameCourse(rows.map(toLibraryRound).filter((r): r is ChLibraryRound => r != null), (await namesRead).lines);
     // A completed round with no score at all can't be drawn as a row. It never counted (no total is never countable), but it is
     // said, not hidden.
     const unscored = rows.length - list.length;

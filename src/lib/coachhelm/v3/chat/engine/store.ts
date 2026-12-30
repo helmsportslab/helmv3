@@ -16,14 +16,16 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { fromUntyped } from '@/lib/supabase/untyped';
+import { mayTell } from '../ai-left-out';
 import { isStoredProposal, readRun, updateProposedInput } from '../action-runs';
 import type { ActionProposal, ActionReceipt } from '../action-types';
 import type { CoachChatContext } from '../context';
 import { ToolEnvelope } from '../provenance';
 import type { PendingDecision } from './loop';
 import type { ModelMessage } from './model';
-import { isPlayerContext, type PlayerChatContext } from './tool';
+import { isPlayerContext, type PlayerChatContext, type ToolContext } from './tool';
 import { inTurnOrder } from '../turn-order';
 import { pendingDecisionKeys, stopAskedAt, TURN_RETRY_PART, TURN_STOP_PART, turnLeftOutOf, turnWordsFrom, wasStopped, type ChatUIPart } from './protocol';
 
@@ -34,8 +36,8 @@ const BASE_COLUMNS = 'id, conversation_id, role, content, created_at, client_tur
 const MODEL_COLUMNS = `${BASE_COLUMNS}, model_messages, pending_decision`;
 /** Postgres "column does not exist", and PostgREST's own answer for a column missing from its schema cache. */
 const MISSING_COLUMN = new Set(['42703', 'PGRST204']);
-/** Newest rows read for one request. Far under PostgREST's 1,000-row cap, and far more than a real conversation holds. */
-const HISTORY_ROW_LIMIT = 300;
+/** The newest rows of a chat: what the model may be sent again (`buildHistory`). Also the size of one read, far under PostgREST's 1,000-row cap. */
+const REPLAY_ROWS = 300;
 
 export type StoreMode = 'columns' | 'legacy';
 
@@ -49,10 +51,13 @@ export interface TurnRow {
   ui_parts: ChatUIPart[] | null;
   model_messages: ModelMessage[] | null;
   pending_decision: PendingDecision | null;
+  /** Older than the newest `REPLAY_ROWS`: read for whose data and words it holds, and never sent to the model again. */
+  past_replay?: true;
 }
 
 export interface LoadedConversation {
   mode: StoreMode;
+  /** Every saved row, however long the chat: what it read long ago still has people who can say no. */
   rows: TurnRow[];
   /** What the people whose messages this chat has read say about CoachHelm's AI now (`withWithdrawnWords`). Absent until they are asked about. */
   words?: { withdrawn: readonly string[]; allowed: readonly string[] };
@@ -76,16 +81,44 @@ function toRow(raw: Record<string, unknown>): TurnRow {
   };
 }
 
-/** The conversation's rows, oldest first, and which shape of database answered. Throws when the rows cannot be read at all. */
+/**
+ * Every row of the conversation, oldest first, and which shape of database answered. A long chat is read in pages, the newest first, and
+ * the older ones without what the model was sent. Throws when any of it cannot be read: a chat missing its oldest rows would leave out
+ * people who have to be asked about.
+ */
 export async function loadConversation(sb: Sb, conversationId: string): Promise<LoadedConversation> {
-  const read = (columns: string) =>
-    fromUntyped(sb, TABLE).select(columns).eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(HISTORY_ROW_LIMIT);
-  const full = await read(MODEL_COLUMNS);
-  if (!full.error) return { mode: 'columns', rows: inTurnOrder(((full.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse()) };
-  if (!MISSING_COLUMN.has(String(full.error.code))) throw new Error(`chat history: ${full.error.message}`);
-  const base = await read(BASE_COLUMNS);
-  if (base.error) throw new Error(`chat history: ${base.error.message}`);
-  return { mode: 'legacy', rows: inTurnOrder(((base.data ?? []) as unknown as Record<string, unknown>[]).map(toRow).reverse()) };
+  type Raw = Record<string, unknown>;
+  // The id settles rows stored in the same instant, so no page repeats or skips one of them.
+  const read = async (columns: string, from: number, to: number) => {
+    const { data, error } = await fromUntyped(sb, TABLE)
+      .select(columns)
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to);
+    return { data: (data ?? []) as unknown as Raw[], error };
+  };
+  let mode: StoreMode = 'columns';
+  let newest = await read(MODEL_COLUMNS, 0, REPLAY_ROWS - 1);
+  if (newest.error && MISSING_COLUMN.has(String(newest.error.code))) {
+    mode = 'legacy';
+    newest = await read(BASE_COLUMNS, 0, REPLAY_ROWS - 1);
+  }
+  if (newest.error) throw new Error(`chat history: ${newest.error.message}`);
+  const rows = newest.data.map(toRow);
+  if (rows.length === REPLAY_ROWS) {
+    const older = await fetchAllRowsResult<Raw>((from, to) => read(BASE_COLUMNS, REPLAY_ROWS + from, REPLAY_ROWS + to), REPLAY_ROWS, { table: TABLE, action: 'loadConversation' });
+    if (older.error) throw new Error(`chat history: ${older.error.message}`);
+    // A row stored between two reads moves the pages along by one, so a row can come twice.
+    const seen = new Set(rows.map((r) => r.id));
+    for (const raw of older.data ?? []) {
+      const row = toRow(raw);
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      rows.push({ ...row, past_replay: true });
+    }
+  }
+  return { mode, rows: inTurnOrder(rows.reverse()) };
 }
 
 /** One turn's rows (its question, and its answer once there is one), without what the model was sent. Throws when they cannot be read. */
@@ -119,9 +152,10 @@ export async function stopWasAsked(sb: Sb, turn: { conversationId: string; clien
 /**
  * An earlier turn as text, for a row that has no stored model messages. The cards are named in a line each, from parts
  * this server wrote, so the model knows what was proposed and what was done without being shown a tool call it cannot
- * answer.
+ * answer. A card's sentence that names a player left out now is not said: only what became of the card.
  */
-function replayText(row: TurnRow): string {
+function replayText(row: TurnRow, who: ToolContext['who']): string {
+  const said = (sentence: string) => (mayTell(who, sentence) ? sentence : 'it names a player whose data CoachHelm’s AI doesn’t use, so it isn’t included.');
   const lines: string[] = [];
   if (row.content?.trim()) lines.push(row.content.trim());
   const receipts = new Set<string>();
@@ -130,12 +164,12 @@ function replayText(row: TurnRow): string {
     const receipt = part.data as ActionReceipt | undefined;
     if (!receipt) continue;
     receipts.add(String(part.id ?? '').replace(/^receipt-/, ''));
-    lines.push(`[Action ${receipt.status}: ${receipt.summary}]`);
+    lines.push(`[Action ${receipt.status}: ${said(receipt.summary)}]`);
   }
   for (const part of row.ui_parts ?? []) {
     if (part.type !== 'data-action-proposal') continue;
     const proposal = part.data as ActionProposal | undefined;
-    if (proposal && !receipts.has(proposal.idempotency_key)) lines.push(`[Proposed, not confirmed: ${proposal.summary}]`);
+    if (proposal && !receipts.has(proposal.idempotency_key)) lines.push(`[Proposed, not confirmed: ${said(proposal.summary)}]`);
   }
   return lines.join('\n');
 }
@@ -175,10 +209,11 @@ export function answeredCallsOnly(messages: readonly ModelMessage[]): ModelMessa
 /**
  * The messages the model is shown for the turns before this one. A turn the engine stored is replayed exactly; any
  * other turn is replayed as text. `withoutTurn` leaves out one turn's rows (the turn being retried or continued, whose
- * messages the caller supplies itself); `before` stops at a row.
+ * messages the caller supplies itself); `before` stops at a row. Rows past the newest `REPLAY_ROWS` are not sent.
+ * `who` is whose chat it is, so a card that names a left-out player is replayed without its words.
  */
-export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow } = {}): ModelMessage[] {
-  const rows = opts.before ? loaded.rows.slice(0, loaded.rows.indexOf(opts.before)) : loaded.rows;
+export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: string | null; before?: TurnRow; who: ToolContext['who'] }): ModelMessage[] {
+  const rows = (opts.before ? loaded.rows.slice(0, loaded.rows.indexOf(opts.before)) : loaded.rows).filter((r) => !r.past_replay);
   const skip = opts.withoutTurn ?? opts.before?.client_turn_id ?? null;
   // A stored turn's first model message IS the coach's question, so its user row is not replayed a second time.
   const storedTurns = new Set(rows.filter((r) => r.role === 'assistant' && r.model_messages && r.client_turn_id).map((r) => r.client_turn_id as string));
@@ -192,7 +227,7 @@ export function buildHistory(loaded: LoadedConversation, opts: { withoutTurn?: s
       // A turn still waiting on a card keeps its unanswered call: the coach's next message answers it.
       if (row.model_messages) history.push(...(row.pending_decision ? row.model_messages : answeredCallsOnly(row.model_messages)));
       else if (row.status !== 'failed') {
-        const text = replayText(row);
+        const text = replayText(row, opts.who);
         if (text) history.push({ role: 'assistant', content: text });
       }
     }

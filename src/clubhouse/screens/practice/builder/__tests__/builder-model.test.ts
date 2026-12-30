@@ -21,6 +21,16 @@ describe('the builder’s plan edits', () => {
     }
   });
 
+  it('a new Stations block has a station for every group, in about an hour (PRAC-C36)', () => {
+    const five = splitGroups(body(), 5);
+    const b = makeBlock('stations', five, 's') as StationsBlock;
+    expect(b.stations.map((s) => s.place)).toEqual(['Putting green', 'Short game area', 'Range', 'Bunker', 'Course']);
+    expect(b.groupIds).toHaveLength(5);
+    expect(b).toMatchObject({ turns: 5, turnMin: 10, len: 50 });
+    expect(validatePlan(addBlock(five, b)).errors).toEqual([]);
+    expect((makeBlock('stations', splitGroups(body(), 2), 's') as StationsBlock)).toMatchObject({ turnMin: 20, turns: 3, len: 60 });
+  });
+
   it('a Stations block’s length always matches its turns and stays in 5s when its turn changes', () => {
     let b = makeBlock('stations', body()) as StationsBlock;
     expect(b.len).toBe(stationsLen(b));

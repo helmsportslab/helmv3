@@ -156,7 +156,7 @@ before anything is sent.
 | 140502 | CH-14102 | `A_CLASS_YEAR_THAT_IS_NOT_A` | A class year that is not a four-digit year from 2020 to 2040 |
 | 140503 | CH-14103 | `A_STATE_THAT_IS_NOT_TWO_LETTERS` | A state that is not two letters |
 | 140504 | CH-14104 | `A_VALUE_PAST_THE_SERVERS_LIMIT_NAMES` | A value past the server's limit: names and hometown 120 characters, email 254, phone 40, notes 5,000 |
-| 140505 | CH-14105 | `A_FILE_OVER_25_MB` | A file over its limit: 25 MB for a document or an image, 100 MB for film (MP4, MOV, M4V) |
+| 140505 | CH-14105 | `A_FILE_OVER_25_MB` | A file over its limit: 25 MB for a document or an image, 50 MB for film (MP4, MOV, M4V) |
 | 140506 | CH-14106 | `A_FILE_WHOSE_TYPE_THE_BUCKET_DOES` | A file whose type the bucket does not take |
 | 140507 | CH-14107 | `STORAGE_TURNS_DOWN_A_FILES_TYPE_AFTER` | Storage turns down a file's type after the page let it through (the bucket not yet updated to take film, or a type it stopped taking) |
 | 140508 | CH-14108 | `STORAGE_TURNS_DOWN_A_FILES_SIZE_AFTER` | Storage turns down a file's size after the page let it through (the bucket's cap not yet raised, or a project-wide upload limit below it) |
@@ -218,10 +218,11 @@ Try again on a notice while offline says so instead of failing again (10704).
 | 140702 | CH-14915 | `AN_ADD_IS_REPEATED` | An Add is repeated |
 | 140703 | CH-14916 | `AN_UPLOAD_IS_REPEATED` | An upload is repeated |
 | 140704 | CH-14917 | `A_FILE_IS_DRAGGED_OVER_A_PROSPECTS` | A file is dragged over a prospect's documents (desktop) |
+| 140705 | CH-14918 | `ANOTHER_COACH_CHANGED_THE_SAME_FIELD_WHILE` | Another coach changed the same field while this coach had the edit form open |
 
 From the shell (P001): 10701 CH-1901, 10702 CH-1902, 10703 CH-1903,
 10704 CH-1905, 10705 CH-1909, 10706 CH-1910, 10707 CH-1912, 10708 CH-1913,
-10709 CH-1915, 10710 CH-1914, 10790 CH-1990, 10791 CH-1991.
+10709 CH-1915, 10710 CH-1914, 10711 CH-1916, 10790 CH-1990, 10791 CH-1991.
 
 ## 08 — Permission / authorization
 
@@ -302,9 +303,10 @@ Status: DEFINED
 A save that fails leaves the dialog or sheet open with every field as it was
 typed, so nothing has to be typed again (141201, CH-14910). An upload that fails
 keeps the title and the category chosen (140605, CH-14005). The stage filter and
-the sort are remembered in this browser (`localStorage`), as they are on the
-existing page, and come back when the coach does; the search and the open
-prospect are not.
+the search come back when the coach returns to the page in the same tab, kept
+per team (`useChSessionState`), so one team's stage is never applied to
+another's list. The sort is remembered in this browser (`localStorage`). The
+open prospect is not kept; a link with `?prospect=` opens one.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

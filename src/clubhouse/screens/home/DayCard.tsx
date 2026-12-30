@@ -358,7 +358,7 @@ export function sinceChips(prev: Seen | null, rounds: ChLatestRound[], event: Ch
   const chips: ChSinceChip[] = changeChips;
   chips.push(...rounds
     .filter((r) => !prev.rounds.includes(r.id))
-    .map((r) => ({ key: `r-${r.id}`, big: String(r.score), toPar: r.toPar != null ? { text: formatToPar(r.toPar), under: r.toPar < 0 } : undefined, label: `${firstName(r.playerName)} posted`, round: r })));
+    .map((r) => ({ key: `r-${r.id}`, big: String(r.score), toPar: r.toPar != null ? { text: formatToPar(r.toPar), under: r.toPar < 0 } : undefined, label: `${r.shortName ?? firstName(r.playerName)} posted`, round: r })));
   if (event && event.going != null && prev.event?.id === event.id && event.going > prev.event.going) {
     const more = event.going - prev.event.going;
     chips.push({ key: `e-${event.id}`, big: `+${more}`, label: `Accepted · ${event.title}`, href: eventHref(event) });
@@ -374,6 +374,28 @@ function readSeen(): Seen | null {
   } catch {
     // Storage blocked or an old value that no longer parses: no chips this visit.
     return null;
+  }
+}
+
+/** Out of Home this long, the next opening is a new visit; sooner, it is the same one (a reload, or a tab away and back). */
+const VISIT_GAP_MS = 30 * 60_000;
+const VISIT_KEY = 'ch.home.visit.v1';
+
+/**
+ * The last look this visit compares with. The stored look moves on each time Home draws, so a second opening within one visit
+ * would find nothing new and the list would be gone; the look the visit began with is kept beside it, for this visit only.
+ */
+export function visitSeen(now: number = Date.now()): Seen | null {
+  try {
+    const raw = sessionStorage.getItem(VISIT_KEY);
+    const visit = raw ? (JSON.parse(raw) as { at?: unknown; seen?: Seen | null }) : null;
+    const same = typeof visit?.at === 'number' && now - visit.at < VISIT_GAP_MS;
+    const seen = same ? (visit!.seen ?? null) : readSeen();
+    sessionStorage.setItem(VISIT_KEY, JSON.stringify({ at: now, seen }));
+    return seen;
+  } catch {
+    // Storage blocked or a value that no longer parses: compare with the last look, as before.
+    return readSeen();
   }
 }
 
@@ -429,7 +451,7 @@ export function SinceYouLooked({
   const read = useMarkReader();
   const clock = useChClock();
   useEffect(() => {
-    if (prev.current === undefined) prev.current = readSeen();
+    if (prev.current === undefined) prev.current = visitSeen();
     setChips(sinceChips(prev.current, rounds, event, changes, (id) => read(id).got));
     const seen = nextSeen(prev.current, rounds, event, changes, { rounds: roundsError, changes: changesError });
     if (!seen) return;

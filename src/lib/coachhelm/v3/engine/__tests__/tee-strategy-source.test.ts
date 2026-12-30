@@ -1,8 +1,8 @@
 /**
  * loadTeeShotsForStrategy reads the player's rounds first and then their tee shots by round_id
- * (pg_stat_statements queryid -7178997803375433190). Filtering through an embedded
+ * (pg_stat_statements queryid -7178997803375433190), and prices each hole's opening ball once. Filtering through an embedded
  * `golf_rounds!inner` made Postgres walk every tee shot app-wide; these tests pin the two-step
- * shape and that the mapping is unchanged.
+ * shape and which shots are counted.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,10 +15,11 @@ const roundCalls: Call[] = [];
 const shotCalls: Call[] = [];
 let roundRows: Array<{ id: string }> = [];
 let shotRows: Array<Record<string, unknown>> = [];
+let scale: { data: unknown; error: { message: string } | null } = { data: 1, error: null };
 
 function recorder(calls: Call[], resolveData: () => unknown) {
   const builder: Record<string, unknown> = {};
-  for (const method of ['select', 'eq', 'in', 'gte', 'order', 'range']) {
+  for (const method of ['select', 'eq', 'in', 'gte', 'lte', 'order', 'range']) {
     builder[method] = (...args: unknown[]) => {
       calls.push({ method, args });
       return builder;
@@ -35,6 +36,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table !== 'golf_rounds') throw new Error(`unexpected typed table ${table}`);
       return recorder(roundCalls, () => roundRows);
     },
+    rpc: async () => scale,
   }),
 }));
 
@@ -47,16 +49,31 @@ vi.mock('@/lib/supabase/untyped', () => ({
 
 const { loadTeeShotsForStrategy } = await import('@/lib/coachhelm/v3/engine/shot-source');
 
-function tee(overrides: Record<string, unknown>) {
+let nextId = 0;
+/** One shot row: a driver from the tee of a 400-yard par 4 unless told otherwise. */
+function shot(overrides: Record<string, unknown>) {
+  nextId += 1;
   return {
+    id: `s-${String(nextId).padStart(4, '0')}`,
     round_id: 'round-1',
+    hole_id: 'h-1',
     hole_number: 1,
+    shot_number: 1,
+    shot_type: 'tee',
     club_type: 'driver',
+    lie_before: 'tee',
     lie_after: 'fairway',
-    shot_distance: 260,
+    result: 'fairway',
+    distance_to_hole_before: 400,
+    distance_unit_before: 'yards',
     distance_to_hole_after: 140,
+    distance_unit_after: 'yards',
     is_penalty: false,
-    golf_holes: { par: 4, yardage: 400, fairway_hit: true },
+    putt_made: null,
+    miss_direction: null,
+    created_at: null,
+    lie_after_recovery: null,
+    golf_holes: { par: 4 },
     ...overrides,
   };
 }
@@ -67,11 +84,12 @@ describe('loadTeeShotsForStrategy', () => {
     shotCalls.length = 0;
     roundRows = [];
     shotRows = [];
+    scale = { data: 1, error: null };
   });
 
   it("reads the player's countable rounds, then filters shots by round_id rather than an embedded round filter", async () => {
     roundRows = [{ id: 'round-1' }, { id: 'round-2' }];
-    shotRows = [tee({})];
+    shotRows = [shot({})];
 
     await loadTeeShotsForStrategy('player-1', 90);
 
@@ -86,7 +104,8 @@ describe('loadTeeShotsForStrategy', () => {
     expect(roundCalls.some((c) => c.method === 'gte' && c.args[0] === 'round_date')).toBe(true);
 
     expect(shotCalls).toContainEqual({ method: 'in', args: ['round_id', ['round-1', 'round-2']] });
-    expect(shotCalls).toContainEqual({ method: 'eq', args: ['shot_type', 'tee'] });
+    // The first shots of the hole, whatever they are: a drive is priced by the ball played after it.
+    expect(shotCalls).toContainEqual({ method: 'lte', args: ['shot_number', 5] });
     // No filter on an embedded golf_rounds resource, and no golf_rounds embed at all.
     expect(shotCalls.some((c) => typeof c.args[0] === 'string' && (c.args[0] as string).startsWith('golf_rounds.'))).toBe(false);
     const selected = String(shotCalls.find((c) => c.method === 'select')?.args[0] ?? '');
@@ -103,39 +122,56 @@ describe('loadTeeShotsForStrategy', () => {
     expect(shotCalls).toHaveLength(0);
   });
 
-  it('keeps the mapping: par-4/5 driver and non_driver only, recorded or derived distance, hole fairway flag', async () => {
+  it('a re-hit after a penalty counts once, with the penalty charged to the first ball', async () => {
     roundRows = [{ id: 'round-1' }];
+    const reload = { shot_number: 3, distance_to_hole_after: 150 };
     shotRows = [
-      tee({ hole_number: 1 }),
-      tee({ hole_number: 2, club_type: 'non_driver', shot_distance: null, golf_holes: { par: 5, yardage: 520, fairway_hit: false } }),
-      tee({ hole_number: 3, golf_holes: { par: 3, yardage: 170, fairway_hit: null } }),
-      tee({ hole_number: 4, club_type: 'putter' }),
-      tee({ hole_number: 5, golf_holes: null }),
+      shot({ lie_after: null, result: 'penalty', distance_to_hole_after: null }),
+      shot({ shot_number: 2, shot_type: 'penalty', club_type: null, is_penalty: true }),
+      shot(reload),
+      shot({ shot_number: 4, shot_type: 'approach', club_type: 'non_driver', lie_before: 'fairway', distance_to_hole_before: 150 }),
+      // The same drive, found: one more hole, one more shot.
+      shot({ hole_id: 'h-2', hole_number: 2 }),
     ];
 
     const out = await loadTeeShotsForStrategy('player-1');
 
-    expect(out).toEqual([
-      {
-        round_id: 'round-1',
-        hole_number: 1,
-        club_type: 'driver',
-        par: 4,
-        fairway_hit: true,
-        shot_distance: 260,
-        distance_method: 'recorded',
-        is_penalty: false,
-      },
-      {
-        round_id: 'round-1',
-        hole_number: 2,
-        club_type: 'non_driver',
-        par: 5,
-        fairway_hit: false,
-        shot_distance: 380,
-        distance_method: 'derived_progress',
-        is_penalty: false,
-      },
+    expect(out.map((s) => s.hole_number)).toEqual([1, 2]);
+    // Hitting again from the same tee costs the shot and the penalty: exactly two strokes.
+    expect(out[0]!.strokes_gained).toBeCloseTo(-2, 5);
+    expect(out[1]!.strokes_gained).toBeGreaterThan(-1);
+    expect(out[0]).toMatchObject({ round_id: 'round-1', club_type: 'driver', par: 4, yards: 400 });
+  });
+
+  it('counts opening driver and non-driver tee shots on par 4s and 5s only', async () => {
+    roundRows = [{ id: 'round-1' }];
+    shotRows = [
+      shot({ hole_id: 'h-1', hole_number: 1 }),
+      shot({ hole_id: 'h-2', hole_number: 2, club_type: 'non_driver', distance_to_hole_before: 520, distance_to_hole_after: 300, golf_holes: { par: 5 } }),
+      shot({ hole_id: 'h-3', hole_number: 3, golf_holes: { par: 3 } }),
+      shot({ hole_id: 'h-4', hole_number: 4, club_type: 'putter' }),
+      shot({ hole_id: 'h-5', hole_number: 5, golf_holes: null }),
+      // The first row is a lone penalty: which club earned it is unknown, so the hole says nothing.
+      shot({ hole_id: 'h-6', hole_number: 6, shot_type: 'penalty', club_type: null, is_penalty: true }),
+      shot({ hole_id: 'h-6', hole_number: 6, shot_number: 2 }),
+      // No finish recorded and no next shot: it cannot be priced.
+      shot({ hole_id: 'h-7', hole_number: 7, distance_to_hole_after: null }),
+    ];
+
+    const out = await loadTeeShotsForStrategy('player-1');
+
+    expect(out.map((s) => [s.hole_number, s.club_type, s.par, s.yards])).toEqual([
+      [1, 'driver', 4, 400],
+      [2, 'non_driver', 5, 520],
     ]);
+  });
+
+  it('prices nothing without the player\'s own scale, and a failed scale read is an error, never "no read"', async () => {
+    roundRows = [{ id: 'round-1' }];
+    shotRows = [shot({})];
+    scale = { data: null, error: null };
+    expect(await loadTeeShotsForStrategy('player-1')).toEqual([]);
+    scale = { data: null, error: { message: 'timeout' } };
+    await expect(loadTeeShotsForStrategy('player-1')).rejects.toThrow(/sg_scale_for_player/);
   });
 });

@@ -293,23 +293,23 @@ describe('P009-A1 standings on hand-hung plates', () => {
     expect(t[0]!.parentElement!.textContent).toBe('T2');
   });
 
-  it('phone: one header for the board, then a row a player with Pos, Player, the plate over its Total (row 75) and Thru; no labels repeated in the rows', () => {
+  it('phone: one header for the board, then a row a player with Pos, Player, the per-18 plate over the total to par while cards are uneven, and Thru; no labels repeated in the rows', () => {
     const real = window.matchMedia;
     window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
     try {
       wrap(<QualifierDetail data={live()} writes={fakeWrites()} live={false} />);
       const heads = document.querySelectorAll('.ch-qfm-lbhead');
       expect(heads).toHaveLength(1);
-      expect([...heads[0]!.children].map((c) => c.textContent)).toEqual(['Pos', 'Player', 'To parTotal', 'Thru']);
+      expect([...heads[0]!.children].map((c) => c.textContent)).toEqual(['Pos', 'Player', 'Per 18To par', 'Thru']);
       expect(heads[0]!.getAttribute('aria-hidden')).toBe('true');
       const rows = [...document.querySelectorAll('.ch-qfm-lb__row')];
       expect(rows.length).toBe(8);
       for (const r of rows) expect(r.textContent).not.toMatch(/Rounds|Avg|Total/);
-      const luca = screen.getByRole('button', { name: /^7, ?Luca Ferraro, ?1 of 3 rounds, ?\+8, ?\d+ ?strokes\. Show their rounds$/ });
+      const luca = screen.getByRole('button', { name: /^7, ?Luca Ferraro, ?1 of 3 rounds, ?\+8 ?per 18 holes, ?\+8 ?in all, ?\d+ ?strokes\. Show their rounds$/ });
       // SWP-01: the name is the row's own words in drawn order, never an aria-label that reorders them.
       expect(luca.hasAttribute('aria-label')).toBe(false);
       expect(luca.querySelector('.ch-qf-plate')!.textContent).toBe('+8');
-      expect(luca.querySelector('.ch-qfm-lb__tot')!.textContent).toMatch(/^\d+$/);
+      expect(luca.querySelector('.ch-qfm-lb__tot')!.textContent).toBe('+8');
       // The same ranking sentence as desktop's caption (row 75): during play, the like-with-like order (Q3).
       expect(document.querySelector('.ch-qf-cap')!.textContent).toMatch(/^While play is on, players are compared like with like: .+ Ties: .+ Top \d+ qualify on score/);
       // During play a card a round short gives its pace, not "Missed a round": it may still play the round (decision 10).

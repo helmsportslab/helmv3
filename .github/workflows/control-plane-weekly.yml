@@ -87,10 +87,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Pinned release binary, same technique review-gate.yml uses for
-      # ast-grep/hadolint (a direct, version-pinned download rather than a
-      # marketplace Action) — that step's gitleaks/gitleaks-action doesn't
-      # expose a way to pass --log-opts, which this check needs.
+      # Pinned release binary, same technique review-gate.yml uses for its
+      # gitleaks, ast-grep and hadolint steps (a direct, version-pinned
+      # download rather than a marketplace Action).
       - name: Install gitleaks
         run: |
           set -euo pipefail

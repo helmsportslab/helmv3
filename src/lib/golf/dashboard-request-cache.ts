@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { resolveCoachActiveTeam, type CoachTeamResolution } from '@/lib/golf/resolve-team';
 import { ACTIVE_TEAM_COOKIE } from '@/app/golf/actions/team-switcher.constants';
 
@@ -73,3 +74,48 @@ export const getActivePlayerTeamMembership = cache(async (playerId: string) => {
     .limit(1)
     .maybeSingle();
 });
+
+type RequestClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * One read per team and per request, made with the first caller's client (the shape `readTeamTimezone` set). React `cache()` hands every
+ * caller in one render the same map; in a server action or a test each call gets its own, so every read goes through as before. Pass the
+ * signed-in person's client only, never the service role's: the answer is shared with every other caller in the request.
+ */
+function oncePerTeam<T>(read: (supabase: RequestClient, teamId: string) => PromiseLike<T>): (supabase: RequestClient, teamId: string) => Promise<T> {
+  const readsOfRequest = cache(() => new Map<string, Promise<T>>());
+  return (supabase, teamId) => {
+    const reads = readsOfRequest();
+    const known = reads.get(teamId);
+    if (known) return known;
+    const made = Promise.resolve(read(supabase, teamId));
+    reads.set(teamId, made);
+    return made;
+  };
+}
+
+/** The team: its name, school, and what names its Tour (gender, own strokes gained baseline). Raw `{ data, error }`: each caller keeps its own rule for a failed read. */
+export const readTeamForRequest = oncePerTeam((supabase, teamId) =>
+  supabase.from('golf_teams').select('id, name, gender, organization_id, created_by, golf_team_settings(sg_baseline)').eq('id', teamId).maybeSingle(),
+);
+
+/** Everyone on the team's staff, with the columns a coach or a player of the team may read (RLS: golf_team_coach_staff_select). */
+export const readTeamStaffForRequest = oncePerTeam((supabase, teamId) =>
+  supabase.from('golf_team_coach_staff').select('coach_id, role, is_primary').eq('team_id', teamId).limit(50),
+);
+
+/**
+ * The team's active players, every one of them (paged past the row cap). `availability` is a coach's to see: a loader that also serves
+ * players must leave it out of what it returns. Test accounts are in the list, marked by `is_test`, for each caller's own rule.
+ */
+export const readActiveTeamMembersForRequest = oncePerTeam((supabase, teamId) =>
+  fetchAllRowsResult((from, to) =>
+    supabase
+      .from('golf_team_members')
+      .select('player_id, availability, joined_at, player:golf_players(id, first_name, last_name, graduation_year, is_test)')
+      .eq('team_id', teamId)
+      .eq('status', 'active')
+      .order('id', { ascending: true })
+      .range(from, to),
+  ),
+);

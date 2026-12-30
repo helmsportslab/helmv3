@@ -34,9 +34,14 @@ function keyframes(css: string, name: string): string {
 const names = (css: string) => [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]!);
 
 describe('ambient loops (production audit 2026-11-15)', () => {
-  it('Ask runs one infinite loop: the running step’s turning ring', () => {
+  // RD-010 (Nick's pick, 23 Dec 2026) adds the thinking line's highlight and its dot's ping: transform and opacity only.
+  it('Ask’s infinite loops: the running step’s turning ring, and the thinking line’s highlight and ping', () => {
     const loops = rules(ask).filter((r) => /\binfinite\b/.test(r.body));
-    expect(loops.map((r) => r.sel)).toEqual([':is(.ch-isl, .ch-ak-isl) .mk .arc']);
+    expect(loops.map((r) => r.sel)).toEqual([
+      ':is(.ch-isl, .ch-ak-isl) .mk .arc',
+      '.ch-ak-isl .hd .t .hl .cp',
+      '.ch-ak-isl .hd[data-working] > .mk::after',
+    ]);
     expect(loops[0]!.body).toMatch(/animation: ch-spinner-turn /);
     // A finished or stopped step's ring stands still.
     expect(rules(ask).some((r) => r.sel.includes('.mk.is-rest .arc') && r.sel.includes('.mk.is-stopped .arc') && /animation: none/.test(r.body))).toBe(true);
@@ -54,6 +59,11 @@ describe('ambient loops (production audit 2026-11-15)', () => {
     const loops = rules(ball).filter((x) => /\binfinite\b/.test(x.body));
     expect(loops.map((r) => r.sel)).toEqual(['.ch-ball.is-thinking .ch-ball__dots']);
     expect(loops[0]!.body).toMatch(/animation: ch-working var\(--ch-dur-typing\) var\(--ch-ease-typing\) infinite;/);
+  });
+
+  it('the sign-in scene plays once: its only endless loop is the code box’s caret (CH-C18)', () => {
+    const loops = rules(read('auth.css')).filter((r) => /\binfinite\b/.test(r.body));
+    expect(loops.map((r) => /animation: (\S+)/.exec(r.body)?.[1])).toEqual(['chAuCaret']);
   });
 
   it('no keyframe here animates filter or background-position', () => {

@@ -8,6 +8,9 @@ import { stateTitle } from './States';
 import { OFFLINE_LINE, useOfflineRetry } from './Retry';
 import { CH_NAV_COACH, CH_NAV_PLAYER, routeLabel } from '../shell/nav';
 import { chSignal } from '../lib/signal';
+import { PAGE_FAILED_LINE, ROUTE_ERROR_CODE, ROUTE_ERROR_COPY, type RouteErrorKind, type RouteErrorViewProps } from '../lib/route-error';
+
+export type { RouteErrorKind, RouteErrorViewProps };
 
 /**
  * Where a notice sits: `card` when nothing between it and the page paints a surface, so the notice is bare on the page
@@ -123,7 +126,7 @@ export const FAILURE_COPY = {
   /** "Your rounds and this week’s schedule didn’t load. Nothing you saved is lost. Try again." */
   load: (parts: readonly string[]) => `${partsSentence(parts)} didn’t load. Nothing you saved is lost. Try again.`,
   shown: 'The rest of the page is fine. Try again.',
-  page: 'Nothing you saved is lost. Try again.',
+  page: PAGE_FAILED_LINE,
   /** "Couldn’t save. Your changes are kept. Try again." */
   save: 'Couldn’t save. Your changes are kept. Try again.',
   /** Under "Couldn’t save your profile": the edit is still on screen. */
@@ -165,50 +168,9 @@ export function PageNotice({
   );
 }
 
-export type RouteErrorKind = 'chunk' | 'stale-action' | 'offline' | 'transient' | 'load' | 'unknown';
-
-const COPY: Record<RouteErrorKind, { title: string; body: string }> = {
-  // The page's read failed while the browser says it has no network (GAP-S-05): the cause the browser names, and the
-  // promise RouteErrorBoundary keeps by trying again on the `online` event, never by retrying into the same failure.
-  offline: {
-    title: 'You’re offline',
-    body: 'This page needs a connection. It loads by itself when you’re back online.',
-  },
-  chunk: {
-    title: 'A newer version of GolfHelm is ready',
-    body: 'This page was built for an older version. Reloading picks up the new one; nothing you saved is lost.',
-  },
-  'stale-action': {
-    title: 'This page is out of date',
-    body: 'GolfHelm updated while it was open. Reload to continue where you were.',
-  },
-  transient: {
-    title: 'GolfHelm is slow to respond',
-    body: `GolfHelm didn’t answer in time. ${FAILURE_COPY.page}`,
-  },
-  load: {
-    title: 'This page didn’t finish loading',
-    body: FAILURE_COPY.page,
-  },
-  unknown: {
-    title: 'This page didn’t load',
-    body: FAILURE_COPY.page,
-  },
-};
-
-/** Catalog numbers of the full-page error views (docs/clubhouse/catalog/shell.md). */
-const ROUTE_ERROR_CODE: Record<RouteErrorKind, string> = {
-  chunk: 'CH-1202',
-  'stale-action': 'CH-1203',
-  offline: 'CH-1290',
-  transient: 'CH-1204',
-  load: 'CH-1205',
-  unknown: 'CH-1206',
-};
-
 /** A route error's words and catalog number, for a view drawn outside the shell (the sign-in room's `GateError`). */
 export function routeErrorWords(kind: RouteErrorKind, route: string | undefined): { title: string; body: string; code: string } {
-  return { title: routeErrorTitle(kind, route), body: COPY[kind].body, code: ROUTE_ERROR_CODE[kind] };
+  return { title: routeErrorTitle(kind, route), body: ROUTE_ERROR_COPY[kind].body, code: ROUTE_ERROR_CODE[kind] };
 }
 
 /**
@@ -242,7 +204,7 @@ function routeErrorTitle(kind: RouteErrorKind, route: string | undefined): strin
     const label = routeErrorLabel(route);
     if (label) return `${label} didn’t load`;
   }
-  return COPY[kind].title;
+  return ROUTE_ERROR_COPY[kind].title;
 }
 
 /**
@@ -251,18 +213,6 @@ function routeErrorTitle(kind: RouteErrorKind, route: string | undefined): strin
  * again (Reload after an update) first and the way back beside it, and the error's reference as a quiet caption under
  * them (lead decision under the owner's full-auto brief; owner to confirm). No card.
  */
-export interface RouteErrorViewProps {
-  kind: RouteErrorKind;
-  isRetrying: boolean;
-  retryCount: number;
-  onRetry: () => void;
-  homePath?: string;
-  /** The route that failed (the boundary's `route`), so a load or unknown failure can name the page. */
-  route?: string;
-  digest?: string;
-  devDetail?: string;
-}
-
 export function RouteErrorView({
   kind,
   isRetrying,
@@ -272,18 +222,8 @@ export function RouteErrorView({
   route,
   digest,
   devDetail,
-}: {
-  kind: RouteErrorKind;
-  isRetrying: boolean;
-  retryCount: number;
-  onRetry: () => void;
-  homePath?: string;
-  /** The route that failed (the boundary's `route`), so a load or unknown failure can name the page. */
-  route?: string;
-  digest?: string;
-  devDetail?: string;
-}) {
-  const copy = COPY[kind];
+}: RouteErrorViewProps) {
+  const copy = ROUTE_ERROR_COPY[kind];
   const reload = kind === 'chunk' || kind === 'stale-action';
   const place = homePath ? placeName(homePath) : null;
   // Try again while offline would fail the same way: it says so instead (CH-1905), as every other Try again does. The

@@ -9,7 +9,7 @@ import '../../../__tests__/dialog-polyfill';
 /**
  * MO-10 and MO-14 (motion 3 Dec 2026, coach moments): the changed-wash (D-100) on what a change moved. Adding a player
  * washes the spot they took, their roster cell and the count; on the live round, a score that changes who counts washes
- * the lanes whose chip flipped and the "n of m counting in" line, and nothing else. A wash shows at once, holds 520 ms,
+ * the lanes whose chip flipped and the "n of m counting in" line, and nothing else. A wash shows at once, holds 525 ms,
  * then fades on the reveal beat as opacity on a layer (never a repaint of the cell), and it never shows on first paint.
  */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
@@ -38,7 +38,7 @@ describe('MO-10: adding a player washes the spot, the roster cell and the count'
     expect(washed(container)).toHaveLength(0);
   });
 
-  it('Add washes spot 5, the player’s roster cell and the "n of m set" chip, then lets go after 520 ms', () => {
+  it('Add washes spot 5, the player’s roster cell and the "n of m set" chip, then lets go after 525 ms', () => {
     const { container } = render(<LineupBuilder data={fx} load="ready" phone={false} />);
     const row = Array.from(container.querySelectorAll('.ch-tour-lu-r')).find((li) => li.querySelector('.ch-tour-lu-r__n')?.textContent?.startsWith(free.name)) as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Add' }));
@@ -50,7 +50,7 @@ describe('MO-10: adding a player washes the spot, the roster cell and the count'
     // Only what changed: the other spots and the other players' cells stay still (a full lineup's "Full" keys included).
     expect(washed(container).filter((el) => el.matches('.ch-tour-lu-slot'))).toEqual([spot5]);
     expect(washed(container).filter((el) => el.matches('.ch-tour-lu-r__act'))).toHaveLength(1);
-    act(() => vi.advanceTimersByTime(519));
+    act(() => vi.advanceTimersByTime(524));
     expect(spot5).toHaveAttribute('data-changed');
     act(() => vi.advanceTimersByTime(1));
     expect(washed(container)).toHaveLength(0);
@@ -82,7 +82,7 @@ describe('MO-14: a score that changes who counts washes the chips that flipped',
     expect(chips).toHaveLength(1);
     expect(chips[0]!.closest('[data-ch-lane]')).toHaveAttribute('data-ch-lane', target);
     // The re-read that changes nothing washes nothing more.
-    act(() => vi.advanceTimersByTime(520));
+    act(() => vi.advanceTimersByTime(525));
     rerender(<LiveRound data={{ ...next }} load="ready" phone={false} />);
     expect(washed(container)).toHaveLength(0);
   });

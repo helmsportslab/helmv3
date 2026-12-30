@@ -85,7 +85,7 @@ export async function ClubhouseTournamentsRoute({ view, id, search = {} }: { vie
     case 'edit': {
       const from = one(search.from);
       const load = await loadTournamentForm(ctx, view === 'edit' ? id! : null, from && isUuid(from) ? from : null);
-      return load.kind === 'ready' ? <EventForm data={load.data} /> : notReady(load, true, view === 'new' ? 'New event' : 'Edit event');
+      return load.kind === 'ready' ? <EventForm key={`${load.data.eventId ?? 'new'}-${load.data.initial.version ?? 0}`} data={load.data} /> : notReady(load, true, view === 'new' ? 'New event' : 'Edit event');
     }
     case 'lineup': {
       const load = await loadTournamentLineup(ctx, id!);

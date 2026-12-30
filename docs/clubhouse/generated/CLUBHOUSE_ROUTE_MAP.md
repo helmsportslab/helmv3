@@ -12,7 +12,7 @@ manifest's `screens` (`config/clubhouse/pages/*.json`) and
 under `src/app/golf` (outside `admin/`) has no label, if a named component does
 not exist, or if a label disagrees with `CH_REBUILT_ROUTES`.
 
-57 page addresses: 24 coach, 6 player, 22 shared, 5 signed out; 10 query views
+58 page addresses: 24 coach, 6 player, 22 shared, 6 signed out; 10 query views
 that are screens of their own; 12 other addresses below.
 
 A role that has no screen at an address gets the frame's state instead:
@@ -27,6 +27,7 @@ pages send a player to `/golf/dashboard/practice`.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `/golf/coach` | — | **coach** | New coach | `src/clubhouse/screens/onboard/CoachOnboard.tsx#CoachOnboard` | — | — | P015 |
 | `/golf/coach/pending` | — | **coach** | Waiting for approval | `src/clubhouse/screens/auth/CoachPending.tsx#CoachPending` | — | — | P015 |
+| `/golf/confirm-email` | — | **signed-out** | Confirm a new email (where the link lands) | — | — | `src/clubhouse/screens/auth/ConfirmEmail.tsx#ConfirmEmail` | P015 |
 | `/golf/dashboard` | — | **shared** | Home | `src/clubhouse/screens/home/CoachHome.tsx#CoachHome` | `src/clubhouse/screens/home/PlayerHome.tsx#PlayerHome` | — | P002 |
 | `/golf/dashboard/calendar` | — | **shared** | Calendar | `src/clubhouse/screens/calendar/Calendar.tsx#Calendar` | `src/clubhouse/screens/calendar/Calendar.tsx#Calendar` | — | P006 |
 | `/golf/dashboard/calendar/hours` | — | **shared** | Practice hours (coach: team log; player: own week) | `src/clubhouse/screens/calendar/hours/PracticeHours.tsx#PracticeHours` | `src/clubhouse/screens/calendar/hours/PracticeHours.tsx#PracticeHours` | — | P006 |

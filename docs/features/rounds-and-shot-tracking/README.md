@@ -15,7 +15,8 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 ## Implementation pointers
 - UI: `src/clubhouse/screens/rounds/` (entry in `entry/`, review in `RoundReview.tsx`), live rounds `src/clubhouse/live/`.
 - Routes: `round-new`, `round-continue`, `round-review`, `round-recover`, `rounds`, `team-rounds` in `src/clubhouse/routes/`.
-- Rules: `src/lib/golf/shot-entry-rules.ts`, `round-entry-validation.ts`, `round-countable.ts`, `shot-tracking-classification.ts`.
+- Rules: `src/lib/golf/shot-entry-rules.ts`, `round-entry-validation.ts`, `round-countable.ts`, `shot-tracking-classification.ts`,
+  `round-correction/` (a posted hole corrected; event rounds wait for the coach).
 
 ## Shared references
 - `docs/features/SHOT_TRACKING_DATA_FLOW.md`, `docs/features/SHOT_TRACKING_VERIFICATION.md`, `docs/clubhouse/pages/P011-rounds/`.

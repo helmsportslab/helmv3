@@ -45,7 +45,7 @@ function show() {
     form: dialog.querySelector('form')!,
     title: within(dialog).getByRole('textbox', { name: 'Event title' }) as HTMLInputElement,
     location: within(dialog).getByRole('textbox', { name: 'Location' }) as HTMLInputElement,
-    notes: within(dialog).getByRole('textbox', { name: 'Notes · optional' }) as HTMLTextAreaElement,
+    notes: within(dialog).getByRole('textbox', { name: 'Notes (optional)' }) as HTMLTextAreaElement,
   };
 }
 

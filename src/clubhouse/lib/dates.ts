@@ -1,3 +1,5 @@
+import type { ChClock } from './clock-cookie';
+import { clockFromMinutes, restyleClock } from './clock-format';
 import { plural } from './plural';
 import { zoneFormat } from './zone-format';
 
@@ -88,15 +90,20 @@ export function zonedWallTime(at: Date | number | string, timeZone: string): { d
   return { date: `${p.year}-${p.month}-${p.day}`, hour: (Number(p.hour) % 24) + Number(p.minute) / 60 };
 }
 
-/** The one clock: "3:30 PM". */
-export function formatClock(at: Date | number | string, timeZone?: string): string {
-  return new Date(at).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+/**
+ * The one clock: "3:30 PM", or "15:30" for a person who reads times in 24 hours (Settings › Time format). A component passes
+ * `useChClock()`, or draws the words through `useChClockText()`; a server label stays in 12 hours and the component that draws it
+ * restyles it. `time-of-day-follows-the-clock.test.ts` finds a screen that does neither.
+ */
+export function formatClock(at: Date | number | string, timeZone?: string, clock: ChClock = '12'): string {
+  return restyleClock(new Date(at).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }), clock);
 }
 
-/** A local "HH:MM" wall time on the same clock, with the minutes dropped on the hour: "7 AM", "7:30 PM". */
-export function formatWallClock(hhmm: string): string {
+/** A local "HH:MM" wall time on the same clock, with the minutes dropped on the hour: "7 AM", "7:30 PM"; "07:00", "19:30" in 24 hours. */
+export function formatWallClock(hhmm: string, clock: ChClock = '12'): string {
   const [hs = '0', m = '00'] = hhmm.split(':');
   const h = Number(hs);
+  if (clock === '24') return clockFromMinutes(h * 60 + Number(m), clock);
   return `${h % 12 || 12}${m === '00' ? '' : `:${m}`} ${h < 12 ? 'AM' : 'PM'}`;
 }
 

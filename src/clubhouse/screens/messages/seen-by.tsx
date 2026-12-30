@@ -36,7 +36,7 @@ export function useSeenBy(api: ChMessagesApi, m: ChMsg): { s: SeenBy; label: str
   if (r.status === "loading" || (r.status === "error" && r.marks.size === 0)) return null;
   const access = seenByAccess(SEEN_BY_VISIBILITY, api.viewer.role, m.mine);
   if (!access.count) return null;
-  const s = seenBy(m.at, m.senderId, r.marks);
+  const s = seenBy(m.at, m.senderId, r.marks, r.starts);
   const label = seenByLabel(s);
   return label ? { s, label, canOpen: access.list } : null;
 }
@@ -183,7 +183,7 @@ export function DmReceipt({ api, m }: { api: ChMessagesApi; m: ChMsg }) {
   let label = "Sent";
   if (m.seen) {
     const marks = api.receipts?.marks;
-    const readAt = marks && api.viewer.role === "coach" ? (seenBy(m.at, m.senderId, marks).seen.map((id) => marks.get(id)).find((t): t is string => !!t) ?? null) : null;
+    const readAt = marks && api.viewer.role === "coach" ? (seenBy(m.at, m.senderId, marks, api.receipts?.starts).seen.map((id) => marks.get(id)).find((t): t is string => !!t) ?? null) : null;
     label = readAt ? `Seen ${railTime(readAt, api.now, api.timeZone, api.clock)}` : "Seen";
   }
   return (
@@ -218,7 +218,7 @@ type Row = ReceiptRowInput & { meta: string; label: string; /** The line under t
 function SeenByBody({ api, m, compact }: { api: ChMessagesApi; m: ChMsg; compact: boolean }) {
   const reduced = useChReducedMotion();
   const r = api.receipts;
-  const s = r && r.marks.size ? seenBy(m.at, m.senderId, r.marks) : null;
+  const s = r && r.marks.size ? seenBy(m.at, m.senderId, r.marks, r.starts) : null;
   // A polite status inside the open list only, coalesced over 2 s: "Eli Brandt has seen it."
   const [status, setStatus] = useState("");
   const shown = useRef<Set<string> | null>(null);
@@ -365,7 +365,7 @@ function SeenByBody({ api, m, compact }: { api: ChMessagesApi; m: ChMsg; compact
 /** Phone: a bottom sheet (4.4). */
 export function SeenBySheet({ api, m, onClose }: { api: ChMessagesApi; m: ChMsg | null; onClose: () => void }) {
   const r = api.receipts;
-  const s = m && r && r.marks.size ? seenBy(m.at, m.senderId, r.marks) : null;
+  const s = m && r && r.marks.size ? seenBy(m.at, m.senderId, r.marks, r.starts) : null;
   const full = m ? (m.poll ? m.poll.question : m.text || "Attachment") : "";
   const cut = full.length > 46 ? `${full.slice(0, 46)}…` : full;
   return (
@@ -387,7 +387,7 @@ export function SeenByPopover({ api, m, anchor, onClose }: { api: ChMessagesApi;
   const box = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ top: number; left: number; above: boolean } | null>(null);
   const r = api.receipts;
-  const s = m && r && r.marks.size ? seenBy(m.at, m.senderId, r.marks) : null;
+  const s = m && r && r.marks.size ? seenBy(m.at, m.senderId, r.marks, r.starts) : null;
   const all = !!s && s.total > 0 && s.seen.length >= s.total;
   const place = () => {
     const el = box.current;

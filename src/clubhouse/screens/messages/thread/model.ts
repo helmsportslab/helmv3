@@ -3,13 +3,13 @@ import { parts, dayLabel } from '../model-time';
 
 export type ChThreadItem =
   | { kind: 'day'; key: string; label: string; at: string }
-  | { kind: 'msg'; key: string; m: ChMsg; first: boolean; last: boolean };
+  | { kind: 'msg'; key: string; m: ChMsg; first: boolean; last: boolean; /** The "New" line goes above it (use-unread-line.ts). */ startsNew?: true };
 
 /**
  * Day separators, and runs of messages grouped as one block (MSG-205): consecutive messages from one sender on one day,
- * with no gap rule (the artifact's `joins()`), and a poll is never part of a run.
+ * with no gap rule (the artifact's `joins()`), and a poll is never part of a run. The "New" line, above `newId`, ends one.
  */
-export function threadItems(msgs: ChMsg[], now: string, timeZone: string): ChThreadItem[] {
+export function threadItems(msgs: ChMsg[], now: string, timeZone: string, newId: string | null = null): ChThreadItem[] {
   const out: ChThreadItem[] = [];
   let day = '';
   msgs.forEach((m, i) => {
@@ -22,8 +22,8 @@ export function threadItems(msgs: ChMsg[], now: string, timeZone: string): ChThr
     }
     const prev = msgs[i - 1];
     const next = msgs[i + 1];
-    const near = (a?: ChMsg, b?: ChMsg) => !!a && !!b && a.senderId === b.senderId && !a.poll && !b.poll && parts(a.at, timeZone) === parts(b.at, timeZone);
-    out.push({ kind: 'msg', key: m.id, m, first: !near(prev, m), last: !near(m, next) });
+    const near = (a?: ChMsg, b?: ChMsg) => !!a && !!b && b.id !== newId && a.senderId === b.senderId && !a.poll && !b.poll && parts(a.at, timeZone) === parts(b.at, timeZone);
+    out.push({ kind: 'msg', key: m.id, m, first: !near(prev, m), last: !near(m, next), ...(m.id === newId ? { startsNew: true as const } : {}) });
   });
   return out;
 }

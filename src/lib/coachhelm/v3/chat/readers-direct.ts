@@ -6,7 +6,7 @@
  * These read through the session client, so RLS applies. Each merged reader runs the existing typed reads behind one
  * name; a part that fails is named as failed and the rest still answers.
  */
-import { readWithout } from './ai-left-out';
+import { freeWriting, readWithout } from './ai-left-out';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { buildPollPayload } from '@/lib/golf/message-polls';
@@ -118,14 +118,19 @@ export const getRound: ReadTool<{ round_id: string }> = {
     ];
     const where = `${name}, ${r.course} on ${day}`;
     const of = (x: { hit: number; of: number } | null, what: string) => (x ? `${what} ${x.hit} of ${x.of}` : null);
+    // A note on one player's round can name a teammate.
+    const writing = freeWriting(teamOf(ctx));
+    const playerNote = writing.said(r.notes);
+    const coachNote = writing.said(r.coachNote);
+    const cover = r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.';
     const envelope: ToolEnvelope = {
       summary: `${where}${r.holesPlayed === 9 ? ' (9 holes)' : ''}.`,
       measurements,
       series: [],
-      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: r.notes, coach_note: r.coachNote },
+      detail: { player_id: r.playerId, kind: 'hole_strip', round: { round_id: r.id, ...(playerOf(ctx) ? {} : { href: `/golf/dashboard/rounds/${r.id}` }), date: day, course: r.course, type: r.type, holes_played: r.holesPlayed, total: r.score, to_par: r.toPar, front: r.front.score, back: r.back.score, putts: r.putts, fairways: r.fairways, greens: r.greens, strokes_gained: sg }, holes, tallies, recap: r.recap, player_note: playerNote, coach_note: coachNote },
       // The note reaches the model only on a read that is not complete, and without it a total looks like a round that failed to load.
-      coverage: r.holesError || !holes.length ? 'partial' : 'complete',
-      coverage_note: r.holesError ? 'The holes could not be read; the totals are the round\'s own.' : holes.length ? null : 'This round was posted as a total, with no holes.',
+      coverage: cover || writing.note() ? 'partial' : 'complete',
+      coverage_note: [cover, writing.note()].filter(Boolean).join(' ') || null,
       as_of: nowIso(),
     };
     return asOwn(
@@ -136,8 +141,8 @@ export const getRound: ReadTool<{ round_id: string }> = {
         sg?.total == null ? null : `${where}, strokes gained ${sgAgainst(ctx, r.sgBaseline)}: total ${say(sg.total, '', 2, true)}${sg.tee == null ? '' : `, off the tee ${say(sg.tee, '', 2, true)}`}${sg.approach == null ? '' : `, approach ${say(sg.approach, '', 2, true)}`}${sg.around == null ? '' : `, around the green ${say(sg.around, '', 2, true)}`}${sg.putting == null ? '' : `, putting ${say(sg.putting, '', 2, true)}`}.`,
         tallies ? `${where}, counted over ${tallies.holes_scored} holes: ${tallies.birdies_or_better} birdies or better, ${tallies.pars} pars, ${tallies.bogeys} bogeys, ${tallies.doubles_or_worse} doubles or worse${tallies.three_putts === null ? '' : `, ${tallies.three_putts} three-putts, ${tallies.one_putts} one-putts`}, ${tallies.penalty_strokes} penalty strokes. To par on the ${tallies.par3.holes} par 3s ${say(tallies.par3.to_par, '', 0, true)}, on the ${tallies.par4.holes} par 4s ${say(tallies.par4.to_par, '', 0, true)}, on the ${tallies.par5.holes} par 5s ${say(tallies.par5.to_par, '', 0, true)}.` : null,
         holes.length ? `Hole by hole (hole, par, score, putts): ${holes.map((h) => `${h.hole_number}: par ${h.par ?? '?'}, ${h.score ?? 'no score'}${h.putts === null ? '' : `, ${h.putts} putts`}`).join('; ')}.` : null,
-        r.notes ? `The player's note on the round: "${r.notes}"` : null,
-        r.coachNote ? `The coach's note on the round: "${r.coachNote}"` : null,
+        playerNote ? `The player's note on the round: "${playerNote}"` : null,
+        coachNote ? `The coach's note on the round: "${coachNote}"` : null,
       ]),
     );
   },
@@ -591,8 +596,10 @@ export const findThread: ReadTool<{ title: string }> = {
   run: async (ctx, { title }) => {
     const { data, error } = await ctx.sb.from('golf_conversations').select('id, title, golf_conversation_participants(user_id)').eq('team_id', ctx.who.team_id).ilike('title', title.replace(/[%_]/g, '')).limit(5);
     if (error) return { ...failed('your threads'), evidence: false };
-    const matches = (data ?? []).map((c) => ({ id: c.id, title: c.title, members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
-    return notice(matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.', { detail: { matches } });
+    const writing = freeWriting(ctx.who);
+    const matches = (data ?? []).map((c) => ({ id: c.id, title: writing.title(c.title), members: Math.max(0, (c.golf_conversation_participants?.length ?? 1) - 1) }));
+    const found = matches.length === 1 ? `One thread: ${matches[0]!.title}.` : matches.length ? `${matches.length} threads match; ask the coach which.` : 'No thread with that title.';
+    return notice([found, writing.note()].filter(Boolean).join(' '), { detail: { matches } });
   },
 };
 

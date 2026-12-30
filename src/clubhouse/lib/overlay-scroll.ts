@@ -5,7 +5,11 @@ import { useLayoutEffect } from 'react';
 /** One lock per document, held until the last nested or exiting overlay leaves. */
 const locks = new WeakMap<Document, { count: number; restore: () => void }>();
 
-export function acquireOverlayScroll(doc: Document = document): () => void {
+/** Where the page is, for "did it navigate while the lock held": the path and query, unless a caller says which query parts are only an overlay's own. */
+export type OverlayRouteKey = (loc: Location) => string;
+const wholeRoute: OverlayRouteKey = (loc) => loc.pathname + loc.search;
+
+export function acquireOverlayScroll(doc: Document = document, routeKey: OverlayRouteKey = wholeRoute): () => void {
   const current = locks.get(doc);
   if (current) current.count += 1;
   else {
@@ -15,7 +19,7 @@ export function acquireOverlayScroll(doc: Document = document): () => void {
     const html = doc.documentElement;
     const x = win.scrollX;
     const y = win.scrollY;
-    const route = win.location.pathname + win.location.search;
+    const route = routeKey(win.location);
     const fields = ['position', 'top', 'left', 'width', 'overflow', 'padding-right', 'box-sizing'] as const;
     const saved = fields.map((key) => [key, body.style.getPropertyValue(key), body.style.getPropertyPriority(key)] as const);
     const htmlOverflow = html.style.overflow;
@@ -40,7 +44,7 @@ export function acquireOverlayScroll(doc: Document = document): () => void {
     html.style.overflow = 'hidden';
     canvases.forEach(({ el }) => { el.style.overflow = 'hidden'; });
     locks.set(doc, { count: 1, restore: () => {
-      const sameRoute = route === win.location.pathname + win.location.search;
+      const sameRoute = route === routeKey(win.location);
       saved.forEach(([key, value, priority]) => {
         if (value) body.style.setProperty(key, value, priority);
         else body.style.removeProperty(key);
@@ -65,8 +69,8 @@ export function acquireOverlayScroll(doc: Document = document): () => void {
   };
 }
 
-export function useOverlayScrollLock(active = true): void {
-  useLayoutEffect(() => active ? acquireOverlayScroll() : undefined, [active]);
+export function useOverlayScrollLock(active = true, routeKey?: OverlayRouteKey): void {
+  useLayoutEffect(() => active ? acquireOverlayScroll(document, routeKey) : undefined, [active, routeKey]);
 }
 
 /** Render inside an AnimatePresence child so the lock also covers its exit. */

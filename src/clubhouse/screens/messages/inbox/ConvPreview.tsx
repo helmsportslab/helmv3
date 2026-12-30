@@ -6,6 +6,7 @@ import { decodeMessageContent } from '@/lib/utils/decode-message-content';
 import type { ChMessagesApi } from '../api/types';
 import { firstName, isUnread, type ChConv } from '../model';
 import { personOf } from '../person-of';
+import { COVERED_TEXT } from '../safety';
 import type { GlassPreview } from '../overlays/GlassMenu';
 
 /** At most this many of the newest messages are shown; the card clips the oldest of them, never the newest. */
@@ -49,7 +50,15 @@ export function cachedThread(conversationId: string, viewerUserId: string): Mess
  * when there is nothing to show.
  */
 export function convPreview(api: ChMessagesApi, c: ChConv, open: () => void): GlassPreview | null {
-  const msgs = previewMessages(c, api.viewer.userId, cachedThread(c.id, api.viewer.userId));
+  // Nothing is previewed until the viewer's own list of blocked people is known.
+  if (api.safety && api.safety.status !== 'ready') return null;
+  const me = api.viewer.userId;
+  // The device's copy may hold messages the viewer hid since: those are left out, a covered one keeps its neutral line.
+  const seen = (m: MessageWithReadStatus) => api.safety?.visibility({ id: m.id, senderId: m.sender_id, mine: m.sender_id === me }, c) ?? 'shown';
+  const cached = cachedThread(c.id, me)
+    ?.filter((m) => seen(m) !== 'hidden')
+    .map((m) => (seen(m) === 'covered' ? { ...m, content: COVERED_TEXT.blocked } : m));
+  const msgs = previewMessages(c, me, cached ?? null);
   if (!msgs.length) return null;
   const unread = isUnread(c);
   return {

@@ -26,11 +26,11 @@ export function Face({ scope, side, names }: { scope: ChTourScope; side: 'a' | '
 }
 
 /** How a side's rounds read in a line: "11 rounds + 2 nine-hole · Aug 26 – Oct 7, 2026 · 3 courses · 8 of 11 with shot data". */
-export function SummaryLine({ summary, side }: { summary: ScopeSummary; side: 'a' | 'b' }) {
+export function SummaryLine({ summary, side, empty }: { summary: ScopeSummary; side: 'a' | 'b'; empty: string }) {
   if (!summary.n)
     return (
       <div className="ch-tour-cmp-sum" data-ch-code="CH-16350">
-        <span className="is-warn">No rounds in this sample</span>
+        <span className="is-warn">{empty}</span>
         <span className="ch-sr-only"> for side {side.toUpperCase()}</span>
       </div>
     );

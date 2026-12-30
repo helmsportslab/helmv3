@@ -29,10 +29,8 @@ import type { TeamPattern } from '@/lib/coachhelm/v3/team-pattern/pattern';
 export const MONDAY_BRIEF_MAX_ITEMS = 5;
 /** S3: a read this many rounds behind (or more) is not in the brief. */
 export const MONDAY_BRIEF_ROUNDS_BEHIND_CUTOFF = 2;
-/** The week the counts line covers, in days before the brief. */
+/** The week the brief covers: Monday to Sunday. */
 export const MONDAY_BRIEF_WEEK_DAYS = 7;
-
-const DAY_MS = 86_400_000;
 
 /** Rungs a read must reach to be in the brief. */
 const BRIEF_RUNGS: ReadonlySet<string> = new Set(['likely', 'observed', 'seen_repeatedly']);
@@ -75,6 +73,11 @@ export interface MondayBriefInput {
    * week's, are dates on the team's clock; without it they are UTC dates (DF-P-10).
    */
   tz?: string;
+  /**
+   * The Monday the brief is for (`YYYY-MM-DD`): it covers the seven days before it. Left out, the Monday of the team's own week. The email
+   * passes its run's Monday, which is still Sunday evening for a team in the west.
+   */
+  monday?: string;
   /**
    * The most items in the brief, the team pattern included. The Monday brief keeps {@link MONDAY_BRIEF_MAX_ITEMS}; the coach Brief
    * behind `/intelligence` (the team view) passes `Infinity` so every player's top read is listed.
@@ -127,7 +130,7 @@ export interface MondayBriefCleared {
 
 export interface MondayBrief {
   team_id: string;
-  /** First and last day the week covers (`YYYY-MM-DD`, UTC). */
+  /** The Monday and the Sunday of the week it covers (`YYYY-MM-DD`, on the team's clock). */
   week_start: string;
   week_end: string;
   roster_total: number;
@@ -152,8 +155,8 @@ export function dayOfIso(v: unknown): string | null {
   return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
 }
 
-/** The day a read was last refreshed, on the team's clock for a timestamp (an evening in the US is already tomorrow in UTC); a bare date is a date. */
-function refreshedDay(v: unknown, tz: string | undefined): string | null {
+/** The day of a timestamp on the team's clock (an evening in the US is already tomorrow in UTC); a bare date is a date. */
+function teamDay(v: unknown, tz: string | undefined): string | null {
   if (typeof v === 'string' && tz && v.length > 10) {
     const t = Date.parse(v);
     if (Number.isFinite(t)) return dateOn(t, tz);
@@ -161,10 +164,10 @@ function refreshedDay(v: unknown, tz: string | undefined): string | null {
   return dayOfIso(v);
 }
 
-function within(iso: unknown, startMs: number, endMs: number): boolean {
-  if (typeof iso !== 'string') return false;
-  const t = Date.parse(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  return Number.isFinite(t) && t >= startMs && t <= endMs;
+/** Whether a date or timestamp falls in the week `start` to `end`, both days in, on the team's clock. */
+function within(iso: unknown, start: string, end: string, tz: string | undefined): boolean {
+  const day = teamDay(iso, tz);
+  return day !== null && day >= start && day <= end;
 }
 
 /** Raw strokes a round as a card prints them (one decimal, unsigned), or null when not a real estimate. */
@@ -226,13 +229,18 @@ function daysBefore(day: string, n: number): string {
   return new Date(Date.UTC(y!, m! - 1, d! - n)).toISOString().slice(0, 10);
 }
 
+/** The Monday of the week a `YYYY-MM-DD` date is in. */
+export function mondayOf(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return daysBefore(day, (new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay() + 6) % 7);
+}
+
 /** The week's brief for one team. Never throws: a read it cannot judge is left out. */
 export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
-  const endMs = input.now.getTime();
-  const startMs = endMs - MONDAY_BRIEF_WEEK_DAYS * DAY_MS;
-  const weekEnd = dateOn(endMs, input.tz);
-  // Seven calendar days before the team's today, not the date 168 hours back: across a daylight-saving change those differ by a day.
-  const weekStart = input.tz ? daysBefore(weekEnd, MONDAY_BRIEF_WEEK_DAYS) : dateOn(startMs, undefined);
+  // The last whole week, Monday to Sunday, whichever day it is opened (CH-C24): on a Tuesday it still says what Monday's did.
+  const monday = input.monday ?? mondayOf(dateOn(input.now.getTime(), input.tz));
+  const weekStart = daysBefore(monday, MONDAY_BRIEF_WEEK_DAYS);
+  const weekEnd = daysBefore(monday, 1);
   const names = new Map(input.roster.map((p) => [p.id, p.name]));
   const inPattern = new Set(input.teamPattern?.member_reads.map((m) => m.insight_id) ?? []);
 
@@ -250,14 +258,14 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
 
     // Cleared this week: counted, listed below the fold, never an item.
     if (str(recheck?.outcome) === 'cleared') {
-      if (within(clearedAt ?? recheck?.computed_at, startMs, endMs)) {
+      if (within(clearedAt ?? recheck?.computed_at, weekStart, weekEnd, input.tz)) {
         counts.cleared += 1;
         if (title) cleared.push({ player_name: name, title });
       }
       continue;
     }
     // Contradicted this week: one per pair, whichever side carries it.
-    if (conflict && within(conflict.computed_at, startMs, endMs)) {
+    if (conflict && within(conflict.computed_at, weekStart, weekEnd, input.tz)) {
       const other = str(conflict.with_insight_id);
       pairs.add(other ? [read.id, other].sort().join('|') : read.id);
     }
@@ -265,12 +273,11 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     const rungRaw = str(ev.ladder);
     if (!rungRaw || !BRIEF_RUNGS.has(rungRaw) || !isFinding(read, ev)) continue;
     const rung = rungRaw as LadderRung;
-    if (within(read.created_at, startMs, endMs)) counts.new += 1;
+    if (within(read.created_at, weekStart, weekEnd, input.tz)) counts.new += 1;
 
-    const fresh = refreshedDay(rec(read.metadata)?.last_refreshed_at, input.tz);
+    const fresh = teamDay(rec(read.metadata)?.last_refreshed_at, input.tz);
     if (!fresh) continue;
     const behind = roundsAfter(input.rounds, read.player_id, fresh);
-    if (behind >= 1) counts.out_of_date += 1;
     if (behind >= MONDAY_BRIEF_ROUNDS_BEHIND_CUTOFF) continue;
 
     if (str(conflict?.role) === 'retired' || underReview || inPattern.has(read.id)) continue;
@@ -303,6 +310,8 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
   for (const c of reads) {
     if (items.length >= (input.maxItems ?? MONDAY_BRIEF_MAX_ITEMS)) break;
     items.push(c.item);
+    // Counted from what the list shows, so the count and the rows agree.
+    if (c.item.rounds_behind >= 1) counts.out_of_date += 1;
   }
 
   return {
@@ -311,8 +320,7 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     week_end: weekEnd,
     roster_total: input.roster.length,
     with_enough_rounds: input.withEnoughRounds,
-    // The seven play days before the brief's own day (Monday to Sunday for a Monday brief).
-    rounds_last_week: input.rounds.filter((r) => r.day >= weekStart && r.day < weekEnd).length,
+    rounds_last_week: input.rounds.filter((r) => r.day >= weekStart && r.day <= weekEnd).length,
     items,
     counts,
     cleared,

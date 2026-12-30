@@ -29,6 +29,7 @@ describe('isSafeInternalPath', () => {
     expect(isSafeInternalPath('/golf/dashboard')).toBe(true);
     expect(isSafeInternalPath('/golf/join/ABC123')).toBe(true);
     expect(isSafeInternalPath('/baseball/dashboard/roster')).toBe(true);
+    expect(isSafeInternalPath('/lifting/join/abc123')).toBe(true);
   });
 
   it('accepts the Helm Bridge /admin surface (top-level and nested)', () => {

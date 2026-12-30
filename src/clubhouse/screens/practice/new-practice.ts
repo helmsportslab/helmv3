@@ -1,6 +1,6 @@
 import type { GolfEventInput } from '@/app/golf/actions/calendar-events';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
-import { formatWith, isoDay } from '../../lib/dates';
+import { formatWith, isoDay, zonedWallTime } from '../../lib/dates';
 
 /**
  * A practice made from the New plan sheet (Q7, owner, 12 Nov: "New plan" creates the practice itself). The coach picks the
@@ -48,10 +48,31 @@ export function withStart(p: NewPractice, start: string): NewPractice {
   return { ...p, start, end: clockOf(end) };
 }
 
-/** What stops Create, said before anything is sent; null when the practice can be made. */
-export function newPracticeProblem(p: NewPractice): string | null {
+const minuteNow = (now: Date, zone: string) => Math.round(zonedWallTime(now, zone).hour * 60);
+const LAST_END = 24 * 60 - 5;
+
+/**
+ * Today's practice when its suggested start has gone: the next half hour, for as long as it ran, ending by 11:55 PM. Left as
+ * it is on any other day, while the start is still to come, and when less than half an hour of the day would be left for it.
+ */
+export function nextFreeTime(p: NewPractice, now: Date, zone: string): NewPractice {
+  const minute = minuteNow(now, zone);
+  if (p.date !== isoDay(now, zone) || toMin(p.start) > minute) return p;
+  const start = (Math.floor(minute / 30) + 1) * 30;
+  const end = Math.min(start + (newPracticeMinutes(p) ?? 120), LAST_END);
+  return end - start < 25 ? p : { ...p, start: clockOf(start), end: clockOf(end) };
+}
+
+/**
+ * What stops Create, said before anything is sent; null when the practice can be made. `when` is the clock it is judged by: a
+ * practice that is already over can't be made; one that is on now can.
+ */
+export function newPracticeProblem(p: NewPractice, when?: { now: Date; zone: string }): string | null {
   if (!p.date) return 'Pick a day.';
-  return newPracticeMinutes(p) == null ? 'End the practice after it starts.' : null;
+  if (newPracticeMinutes(p) == null) return 'End the practice after it starts.';
+  if (!when) return null;
+  const today = isoDay(when.now, when.zone);
+  return p.date < today || (p.date === today && toMin(p.end) <= minuteNow(when.now, when.zone)) ? 'That time has passed. Pick a later one.' : null;
 }
 
 /**

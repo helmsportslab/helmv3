@@ -46,6 +46,12 @@ export const SIGN_IN_NOTICES: Readonly<Record<string, string>> = {
   signed_out: 'You have been signed out.',
 };
 
+/** The `/golf/login?error=` keys the sign-in callback sends (src/app/auth/callback/route.ts): a link that could not finish. */
+export const SIGN_IN_LINK_ERRORS: Readonly<Record<string, string>> = {
+  auth_failed: 'That link has expired or was already used. Sign in with your email and password.',
+  rate_limit: 'Too many tries from this network. Wait a while, then try again.',
+};
+
 /** A credentials rejection is about both fields; other failures (rate limit, network) are not about field content. */
 export function invalidFieldFor(message: string): InvalidField {
   return message === CREDENTIALS_MESSAGE ? 'both' : null;

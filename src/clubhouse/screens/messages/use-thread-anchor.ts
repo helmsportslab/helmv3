@@ -10,7 +10,8 @@ export const NEAR_END_PX = PIN_PX.arrive;
 export const THREAD_SETTLE_MS = 700;
 
 /**
- * Where a thread sits as messages arrive (high-fidelity audit §6.6, T25). A conversation opens at its end. A new
+ * Where a thread sits as messages arrive (high-fidelity audit §6.6, T25). A conversation opens at its end, or, when more
+ * is unread than fits above the end, at the "New" line over the first unread message (messages-92). A new
  * message, or someone starting to type, follows the end only while the reader is already there or the message is
  * their own; someone reading older messages stays put and is told how many arrived below (`unseen`), with `toEnd`
  * taking them down. `atEnd` says whether the reader is at the end at all, for a Jump to latest with nothing new.
@@ -22,12 +23,15 @@ export function useThreadAnchor(
     count,
     lastMine,
     typing,
+    newId = null,
     paused = false,
   }: {
     convId: string;
     count: number;
     lastMine: boolean;
     typing: boolean;
+    /** The message the "New" line sits above (use-unread-line.ts), once it has loaded. */
+    newId?: string | null;
     /**
      * A search hit is being shown (useFocusMessage): nothing pulls the thread to its end, neither the settle hold nor
      * arrivals nor a resize, until the jump is done and the reader's own position decides again.
@@ -67,6 +71,26 @@ export function useThreadAnchor(
     setUnseen(0);
     setAtEnd(true);
   }, [scroller]);
+
+  /** Where the scroll sits with the "New" line at the top of what can be read, or null when the end shows it anyway. */
+  const lineTop = useCallback((): number | null => {
+    const s = scroller.current;
+    const line = s?.querySelector<HTMLElement>('[data-ch-new]');
+    if (!s || !line) return null;
+    const covered = parseFloat(getComputedStyle(s).paddingTop) || 0;
+    const top = line.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - covered;
+    return top < s.scrollHeight - s.clientHeight ? Math.max(0, top) : null;
+  }, [scroller]);
+
+  /** Where a conversation opens. */
+  const toStart = useCallback(() => {
+    const top = lineTop();
+    if (top === null) return toEnd();
+    scroller.current!.scrollTop = top;
+    nearEnd.current = false;
+    setUnseen(0);
+    setAtEnd(false);
+  }, [scroller, lineTop, toEnd]);
 
   useEffect(() => {
     const s = scroller.current;
@@ -112,7 +136,7 @@ export function useThreadAnchor(
     // Held for a search hit: the messages loading under it are not news below, and the end is not where to go.
     if (held.current) return;
     if (was.convId !== convId) {
-      toEnd();
+      toStart();
       return;
     }
     const arrived = count - was.count;
@@ -123,14 +147,20 @@ export function useThreadAnchor(
     }
     if (nearEnd.current || lastMine) toEnd();
     else setUnseen((n) => n + arrived);
-  }, [convId, count, lastMine, typing, toEnd]);
+  }, [convId, count, lastMine, typing, toEnd, toStart]);
 
-  // First paint of a thread: its end, held there while the thread settles (P007 D1). A thread pushed during hydration
+  // The messages often land after the thread is up. The line comes with them, and the reader is taken to it unless they
+  // have already scrolled away. After the effect above, whose follow to the end would otherwise be the last word.
+  useLayoutEffect(() => {
+    if (newId && !held.current && nearEnd.current) toStart();
+  }, [convId, newId, toStart]);
+
+  // First paint of a thread: its end (or its "New" line), held there while the thread settles (P007 D1). A thread pushed during hydration
   // slides in and has its layout and scroll reset under it, which left it at its oldest message; until the reader
   // touches it, the settle puts it back at the end. Scroll events in that window are the reset's,
   // not the reader's, so they don't decide `nearEnd`.
   useLayoutEffect(() => {
-    if (!held.current) toEnd();
+    if (!held.current) toStart();
     const s = scroller.current;
     if (!s) return;
     let stopped = false;
@@ -154,7 +184,9 @@ export function useThreadAnchor(
       if (stopped || !s!.isConnected) return;
       // A search hit took the thread (paused): the settle hold stops for good, so it can't pull the reader off it.
       if (held.current) return stop();
-      if (s!.scrollHeight - s!.scrollTop - s!.clientHeight > 1) toEnd();
+      const line = lineTop();
+      const off = line === null ? s!.scrollHeight - s!.scrollTop - s!.clientHeight : Math.abs(line - s!.scrollTop);
+      if (off > 1) toStart();
     }
     s.addEventListener('scroll', onScroll, { passive: true });
     for (const t of input) s.addEventListener(t, stop, { passive: true });

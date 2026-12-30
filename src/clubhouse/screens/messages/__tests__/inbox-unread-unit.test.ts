@@ -1,18 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { inboxContextDesktop } from '../inbox/Rail';
+import { inboxContextDesktop, newCountLabel } from '../inbox/model';
 
 /*
- * F-0021 (audit 2026-11-13): the rail's head read "1 unread · 1 conversation" while the sidebar badge read 2: one conversation held two
- * unread messages. The head counts conversations, so it says so ("1 unread conversation"); with none unread it gives the total.
+ * messages-34: the rail's head, its rows and the menu's badge count the same thing, new messages. The head counted chats ("2 unread
+ * conversations") beside a badge of 5, and only groups with two or more said their number, so nothing on the page added up.
  */
-describe('F-0021 the inbox head names what it counts', () => {
-  it('counts unread conversations as conversations', () => {
-    expect(inboxContextDesktop(1, 1)).toBe('1 unread conversation');
-    expect(inboxContextDesktop(3, 7)).toBe('3 unread conversations');
+const conv = (over: { unread?: number; muted?: boolean; markedUnread?: boolean } = {}) => ({ unread: 0, muted: false, markedUnread: false, ...over });
+
+describe('messages-34 the inbox counts one thing', () => {
+  it('the head adds up what the rows say', () => {
+    const convs = [conv({ unread: 4 }), conv({ unread: 1 }), conv()];
+    expect(inboxContextDesktop(convs)).toBe('5 new in 2 chats');
+    expect(convs.map(newCountLabel)).toEqual(['4 new', '1 new', null]);
+    expect(inboxContextDesktop([conv({ unread: 1 }), conv()])).toBe('1 new in 1 chat');
   });
 
-  it('with nothing unread, the conversations', () => {
-    expect(inboxContextDesktop(0, 7)).toBe('7 conversations');
-    expect(inboxContextDesktop(0, 1)).toBe('1 conversation');
+  it('a muted chat is not in the sum, as it is not in the badge', () => {
+    expect(inboxContextDesktop([conv({ unread: 2 }), conv({ unread: 9, muted: true })])).toBe('2 new in 1 chat');
+  });
+
+  it('with no number to give, the chats still unread; with none, the conversations', () => {
+    expect(inboxContextDesktop([conv({ markedUnread: true }), conv({ unread: 3, muted: true }), conv()])).toBe('2 unread conversations');
+    expect(inboxContextDesktop([conv(), conv()])).toBe('2 conversations');
+    expect(inboxContextDesktop([conv()])).toBe('1 conversation');
   });
 });

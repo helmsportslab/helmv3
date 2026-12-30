@@ -6,6 +6,7 @@ import { refusedPointWrite } from '@/lib/golf/round-session/point-write';
 import { AROUND_GREEN_THRESHOLD_YARDS } from '@/lib/utils/golf-stats-calculator-shots';
 import { relinkAfterDelete, relinkAfterEdit, relinkAfterInsert, teeShotType, typeAfterEdit } from '@/lib/golf/shot-chain-relink';
 import { recordHelmBreadcrumb } from '@/lib/observability/client-breadcrumbs';
+import { keepEnteredShots } from './use-penalty-handler';
 import type { ShotTrackingState, ShotAction, EditFormData } from './use-shot-state-machine';
 
 /** The fields a relink can change, as a point update: where the shot sits, and the type that follows from it. */
@@ -250,7 +251,10 @@ export function useEditShotModal({
           shotDistance: Math.round(calculateShotDistanceWithDirection(beforeInYards, afterInYards, isPuttingShot ? null : missDirection ?? null)),
         };
         // No row on the server yet, and every later number moves: the full save below writes the hole as it now stands.
-        const { history } = relinkAfterInsert(stateRef.current.shotHistory, editingShot.shotNumber - 1, added, currentHoleRef.current.par);
+        const insertedAt = editingShot.shotNumber - 1;
+        const beforeInsert = stateRef.current.shotHistory;
+        const relinkedInsert = relinkAfterInsert(beforeInsert, insertedAt, added, currentHoleRef.current.par);
+        const history = keepEnteredShots(beforeInsert, relinkedInsert.history, (i) => (i <= insertedAt ? i : i - 1));
         dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: history } });
         recordHelmBreadcrumb('golf.shot', 'shot-insert', { action: 'insert', result: 'success' });
         await carryHole(history);
@@ -310,7 +314,8 @@ export function useEditShotModal({
       // closure), then relink the neighbouring rows so the hole still chains:
       // the next shot starts where this one now ends, and a moved start moves
       // the previous shot's end (shot-chain-relink.ts).
-      const editedHistory = stateRef.current.shotHistory.map(s =>
+      const beforeEdit = stateRef.current.shotHistory;
+      const editedHistory = beforeEdit.map(s =>
         (editingShot.id ? s.id === editingShot.id : s.shotNumber === editingShot.shotNumber)
           ? updatedShot : s
       );
@@ -320,7 +325,7 @@ export function useEditShotModal({
       const relinked = editedIdx >= 0
         ? relinkAfterEdit(editedHistory, editedIdx, editingShot, currentHoleRef.current.par)
         : { history: editedHistory, changed: [] };
-      const updatedHistory = relinked.history;
+      const updatedHistory = keepEnteredShots(beforeEdit, relinked.history);
 
       // Persist every relinked row before releasing the shared mutation gate.
       // A later Undo must not delete a shot while one of these writes is
@@ -381,7 +386,7 @@ export function useEditShotModal({
       // ended. Best effort: the snapshot save below carries the relinked rows
       // even when a point update cannot find its row.
       const relinked = removedIdx >= 0 ? relinkAfterDelete(remaining, removedIdx, currentHoleRef.current.par) : { history: remaining, changed: [] };
-      const newHistory = relinked.history;
+      const newHistory = keepEnteredShots(latestHistory, relinked.history, (i) => (i < removedIdx ? i : i + 1));
       await persistRelinkedShots(newHistory, relinked.changed);
 
       dispatch({ type: 'DELETE_COMPLETE', payload: { newHistory } });

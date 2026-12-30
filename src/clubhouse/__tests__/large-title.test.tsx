@@ -156,6 +156,65 @@ describe('watchLargeTitle (older Safari: the scroll fades the titles from script
   });
 });
 
+describe('looking for the title once (ALL-C20)', () => {
+  /** How many times the page under the bar is searched for a title. */
+  const searches = (canvas: HTMLElement) => vi.spyOn(canvas, 'querySelectorAll');
+  const change = async (canvas: HTMLElement, times: number) => {
+    const main = canvas.querySelector('main')!;
+    for (let i = 0; i < times; i++) {
+      main.appendChild(document.createElement('p')).textContent = `Row ${i}`;
+      await Promise.resolve();
+    }
+  };
+
+  it('50 rows drawn under a found title start no new search, on the phone or the desk', async () => {
+    for (const [watch, page] of [
+      [watchLargeTitle, '<p class="ch-large-title">Roster</p>'],
+      [watchCanvasScroll, '<h1 data-ch-page-title="">Roster</h1>'],
+    ] as const) {
+      const { bar, canvas } = mount(page);
+      const seen = searches(canvas);
+      const stop = watch(bar, canvas);
+      expect(seen).toHaveBeenCalledTimes(1);
+      await change(canvas, 50);
+      expect(seen).toHaveBeenCalledTimes(1);
+      stop();
+    }
+  });
+
+  it('nor on a page that has none', async () => {
+    const { bar, canvas } = mount('<h2>Messages</h2>');
+    const seen = searches(canvas);
+    const stop = watchLargeTitle(bar, canvas);
+    await change(canvas, 50);
+    expect(seen).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('looks again when the title leaves, when one arrives, and when a loading head stops being one', async () => {
+    const { bar, canvas } = mount('<div id="late"></div>');
+    const stop = watchLargeTitle(bar, canvas);
+    document.getElementById('late')!.innerHTML = '<div><p class="ch-large-title">Roster</p></div>';
+    await Promise.resolve();
+    scrollTo(44);
+    expect(Number(barTitle().style.opacity)).toBeCloseTo(0.5);
+    document.getElementById('late')!.replaceChildren();
+    await Promise.resolve();
+    expect(barTitle().style.opacity).toBe('');
+    stop();
+
+    const desk = mount('<main aria-busy="true"><header data-canopy-head="tight"><span></span></header></main>', '<nav class="ch-topbar__crumbs"></nav>');
+    const main = desk.canvas.querySelector<HTMLElement>('main[aria-busy]')!;
+    const stopDesk = watchCanvasScroll(desk.bar, desk.canvas);
+    expect(desk.bar.hasAttribute('data-desk-title')).toBe(true);
+    main.removeAttribute('aria-busy');
+    main.appendChild(document.createElement('p'));
+    await Promise.resolve();
+    expect(desk.bar.hasAttribute('data-desk-title')).toBe(false);
+    stopDesk();
+  });
+});
+
 describe('watchCanvasScroll (row 41, desktop)', () => {
   it("marks the bar scrolled from the canvas's own scroll, not the window's, and tears down clean", () => {
     const { bar, canvas } = mount('<p>Roster</p>');

@@ -26,6 +26,9 @@ export interface TripData {
   room_assignments: string | null;
   notes: string | null;
   flight_info: string | null;
+  /** A trip of the team's that this player isn't on: only its name, place and dates are filled in, and the rest is unknown to
+   *  the reader, not empty (`transportation_type` included). */
+  elsewhere?: true;
 }
 
 export interface PlayerTask {

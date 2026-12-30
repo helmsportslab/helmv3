@@ -12,7 +12,7 @@
  *   - the player's own attempts are never in their pool;
  *   - only non-test rounds inside the read's window count. Each family takes
  *     its attempts from the same rounds the player's value does
- *     (`roundRuleFor`): every completed round for approach green-hit and sand
+ *     (`roundRuleFor`): every completed round for approach distance left and sand
  *     save (`loadApproachShots` / `loadSandShots`), countable rounds
  *     (`isCountableRound`) for the rest. The roster and teammate floors
  *     always count countable rounds;
@@ -60,7 +60,7 @@ export type TeamPoolFamily =
   | `putt_make:${PuttBand}`
   | 'three_putt'
   | 'gir'
-  | `approach_green_hit:${ApproachBand}`
+  | `approach_leave:${ApproachBand}`
   | 'scrambling'
   | 'sand_save'
   | 'penalty_rate'
@@ -72,7 +72,7 @@ export const TEAM_POOL_FAMILIES: readonly TeamPoolFamily[] = [
   ...PUTT_BANDS.map((b) => `putt_make:${b}` as const),
   'three_putt',
   'gir',
-  ...APPROACH_BANDS.map((b) => `approach_green_hit:${b}` as const),
+  ...APPROACH_BANDS.map((b) => `approach_leave:${b}` as const),
   'scrambling',
   'sand_save',
   'penalty_rate',
@@ -99,11 +99,13 @@ export interface PoolPutt {
   made: boolean;
 }
 
-/** One approach, already banded and judged by the generator's own helpers
- *  (`bucketApproachDistance`, `reachedGreen`) in the loader. */
+/** One approach that counts, already banded and measured by the read's own
+ *  rules (`bucketApproachDistance`, `readApproach`) in the loader: lay-ups,
+ *  par-3 tee shots and impossible entries are left out there. */
 export interface PoolApproach {
   band: ApproachBand;
-  green_hit: boolean;
+  /** Distance left to the hole in feet, misses included. */
+  leave_feet: number;
 }
 
 /** One round with the columns the countable rule reads, and its records. */
@@ -169,7 +171,7 @@ interface FamilyMeta {
 
 function metaFor(family: TeamPoolFamily): FamilyMeta {
   if (family.startsWith('putt_make:')) return { scale: 'percent', unit: 'percent', n_unit: 'putts', n_noun: 'putts', attemptFloor: true };
-  if (family.startsWith('approach_green_hit:')) return { scale: 'percent', unit: 'percent', n_unit: 'approaches', n_noun: 'approaches', attemptFloor: true };
+  if (family.startsWith('approach_leave:')) return { scale: 'mean', unit: 'feet', n_unit: 'approaches', n_noun: 'approaches', attemptFloor: true };
   if (family.startsWith('par_scoring:')) return { scale: 'mean', unit: 'strokes', n_unit: 'holes', n_noun: 'holes', attemptFloor: true };
   switch (family) {
     case 'three_putt':
@@ -216,12 +218,12 @@ export function tallyRound(round: Pick<PoolRound, 'holes' | 'putts' | 'approache
     }
     return { num, den };
   }
-  if (family.startsWith('approach_green_hit:')) {
-    const band = family.slice('approach_green_hit:'.length) as ApproachBand;
+  if (family.startsWith('approach_leave:')) {
+    const band = family.slice('approach_leave:'.length) as ApproachBand;
     for (const a of round.approaches) {
       if (a.band !== band) continue;
       den += 1;
-      if (a.green_hit) num += 1;
+      num += a.leave_feet;
     }
     return { num, den };
   }
@@ -293,7 +295,7 @@ export function countableRoundsInWindow(player: PoolPlayer, w: PoolWindow): Pool
 export type PoolRoundRule = 'completed' | 'countable';
 
 export function roundRuleFor(family: TeamPoolFamily): PoolRoundRule {
-  return family.startsWith('approach_green_hit:') || family === 'sand_save' ? 'completed' : 'countable';
+  return family.startsWith('approach_leave:') || family === 'sand_save' ? 'completed' : 'countable';
 }
 
 /** A player's rounds a family's attempts come from (the loader reads completed rounds only). */
@@ -379,9 +381,7 @@ export function computeTeamPool(input: {
 /**
  * Pure: which pool family a read compares against, by its insight type AND
  * metric. The type matters: `putt_bias` rows carry a putt-band metric id but
- * their `your_value` is a side-vs-side gap, not a make rate, and
- * `approach_miss` rows carry a proximity id while `your_value` is the green-hit
- * percent. Null for every read whose value no pool measures.
+ * their `your_value` is a side-vs-side gap, not a make rate. Null for every read whose value no pool measures.
  */
 export function familyForRead(insightType: string, metric: string): TeamPoolFamily | null {
   if (insightType === 'putt_distance') {
@@ -390,7 +390,7 @@ export function familyForRead(insightType: string, metric: string): TeamPoolFami
   }
   if (insightType === 'approach_miss') {
     const m = /^approach_proximity_(50_125ft|125_175ft|175_plus_ft)$/.exec(metric);
-    return m ? (`approach_green_hit:${m[1]}` as TeamPoolFamily) : null;
+    return m ? (`approach_leave:${m[1]}` as TeamPoolFamily) : null;
   }
   if (insightType === 'scrambling' && metric === 'scrambling_pct_sand') return 'sand_save';
   if (insightType === 'par_scoring') {

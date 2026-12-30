@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bookmark, Check, CirclePlay, Eye, Flag, Send, Table2, Trash2, TriangleAlert } from 'lucide-react';
+import type { FinishedNine } from '@/lib/golf/round-session/finish-as-nine';
 import { formatToPar } from '../../../lib/format';
 import { NoData } from '../../../ui/NoData';
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
@@ -100,6 +101,13 @@ export function ScorecardSheet({ open, onClose, course, tee, holes, current }: {
   );
 }
 
+/** "Holes 10 and 11 won't be posted. ", or nothing when the nine is every hole that was played. */
+function leftOutLine(numbers: number[]): string {
+  if (!numbers.length) return '';
+  const last = numbers[numbers.length - 1];
+  return numbers.length === 1 ? `Hole ${last} won\u2019t be posted. ` : `Holes ${numbers.slice(0, -1).join(', ')} and ${last} won\u2019t be posted. `;
+}
+
 /**
  * CH-11506: Exit. Save for later goes back to Rounds, where the round waits
  * to be continued; Keep playing closes; Discard asks again before it deletes
@@ -119,6 +127,7 @@ export function ExitSheet({
   onKeep,
   onDiscard,
   onConfirmOpen,
+  finishNine,
   roundType,
   sharing,
 }: {
@@ -127,6 +136,8 @@ export function ExitSheet({
   holes: ChCardHole[];
   currentNumber: number;
   discarding: boolean;
+  /** The nine an 18-hole round can be posted as, and posting it (RND-C17). Absent: no row. */
+  finishNine?: { nine: FinishedNine; onFinish: () => void };
   /** What the round counts as now ("Practice"), and what opens the round-type sheet. Absent: no row. */
   roundType?: { label: string; onChange: () => void };
   /** Who sees this round live now ("Coaches"), and what opens the Sharing sheet (P-6). Absent: no row. */
@@ -140,12 +151,14 @@ export function ExitSheet({
   /** The discard question has opened: the page a discard lands on can be fetched now (F-0045). */
   onConfirmOpen?: () => void;
 }) {
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<'discard' | 'nine' | null>(null);
   const done = holes.filter((h) => h.score != null);
   const toPar = done.reduce((s, h) => s + (h.score ?? 0) - h.par, 0);
   const busy = discarding || saving;
+  const nine = finishNine?.nine;
+  const nineHoles = nine?.first === 10 ? 'holes 10 to 18' : 'holes 1 to 9';
   const keep = () => {
-    setConfirm(false);
+    setConfirm(null);
     onKeep();
   };
   return (
@@ -167,7 +180,7 @@ export function ExitSheet({
           </i>
         </div>
       </div>
-      {confirm ? (
+      {confirm === 'discard' ? (
         <div className="ch-rt-confirm ch-rt-confirm--danger" role="group" aria-label="Discard this round" data-ch-code="CH-11507">
           <div>
             <b>Discard this round?</b>
@@ -178,9 +191,29 @@ export function ExitSheet({
               </span>
             )}
           </div>
-          <Button data-ctl="CTL-P011-149" variant="ghost" disabled={discarding} onClick={() => setConfirm(false)}>Keep it</Button>
+          <Button data-ctl="CTL-P011-149" variant="ghost" disabled={discarding} onClick={() => setConfirm(null)}>Keep it</Button>
           <Button data-ctl="CTL-P011-150" variant="danger" feel="warning" busy={discarding} onClick={onDiscard}>
             {discarding ? 'Discarding…' : 'Discard round'}
+          </Button>
+        </div>
+      ) : confirm === 'nine' && finishNine && nine ? (
+        <div className="ch-rt-confirm ch-rt-confirm--sheet" role="group" aria-label="Finish as nine holes" data-ch-code="CH-11524">
+          <div>
+            <b>Post {nineHoles} as a nine-hole round?</b>
+            <span>
+              Your score is {nine.strokes} ({formatToPar(nine.toPar)}). {leftOutLine(nine.leftOut)}You can&rsquo;t add holes after it posts.
+            </span>
+          </div>
+          <Button data-ctl="CTL-P011-207" variant="ghost" onClick={() => setConfirm(null)}>Not yet</Button>
+          <Button
+            data-ctl="CTL-P011-208"
+            variant="primary"
+            onClick={() => {
+              setConfirm(null);
+              finishNine.onFinish();
+            }}
+          >
+            Post nine holes
           </Button>
         </div>
       ) : (
@@ -199,6 +232,17 @@ export function ExitSheet({
               <em>Back to hole {currentNumber}</em>
             </span>
           </button>
+          {nine && (
+            <button data-ctl="CTL-P011-206" type="button" className="ch-rt-xopt" disabled={busy} onClick={() => setConfirm('nine')}>
+              <Icon icon={Check} size={18} />
+              <span>
+                <b>Finish as nine holes</b>
+                <em>
+                  Posts {nineHoles}: {nine.strokes} ({formatToPar(nine.toPar)}).
+                </em>
+              </span>
+            </button>
+          )}
           {roundType && (
             <button data-ctl="CTL-P011-153" type="button" className="ch-rt-xopt" disabled={busy} onClick={roundType.onChange}>
               <Icon icon={Flag} size={18} />
@@ -221,7 +265,7 @@ export function ExitSheet({
             type="button"
             className="ch-rt-xopt is-danger"
             onClick={() => {
-              setConfirm(true);
+              setConfirm('discard');
               onConfirmOpen?.();
             }}
           >

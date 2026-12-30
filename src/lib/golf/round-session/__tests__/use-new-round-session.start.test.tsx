@@ -528,6 +528,16 @@ describe('start(form): the qualifier round is checked with the server before a r
     expect(hook.result.current.error).toContain('Round 7');
   });
 
+  it('starts a later round that is still open, after a missed one (qualifiers-13)', async () => {
+    mocks.getNextQualifierRoundNumber.mockResolvedValueOnce({ success: true, data: { nextRoundNumber: 1, availableRounds: [1], openRounds: [1, 3] } });
+    const hook = render();
+    await act(async () => {
+      await hook.result.current.start(qualifierForm(3));
+    });
+    expect(mocks.savePartialRound).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.step).toBe('tracking');
+  });
+
   it('refuses a qualifier the server cannot vouch for: not entered, signed out, or unreachable', async () => {
     mocks.getNextQualifierRoundNumber.mockResolvedValueOnce({ success: false, error: 'You are not entered in this qualifier' });
     const hook = render();
@@ -893,5 +903,42 @@ describe('a server-rejected start names what rejected it', () => {
       serverErrorCode: '55000',
       serverTraceId: 'trace-abc',
     });
+  });
+});
+
+describe('beforeTracking: what a renderer settles on the round before it opens', () => {
+  it('runs once with the saved round, and tracking waits for it', async () => {
+    let settle: () => void = () => {};
+    const beforeTracking = vi.fn(() => new Promise<void>((r) => (settle = r)));
+    const { result } = render({ beforeTracking });
+    let started: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      started = result.current.start(form());
+    });
+    expect(beforeTracking).toHaveBeenCalledExactlyOnceWith('round-1');
+    expect(result.current.step).toBe('setup');
+    await act(async () => {
+      settle();
+      await started;
+    });
+    expect(result.current.step).toBe('tracking');
+  });
+
+  it('never undoes a started round: one that throws still opens tracking', async () => {
+    const { result } = render({ beforeTracking: () => Promise.reject(new Error('lost')) });
+    await act(async () => {
+      await expect(result.current.start(form())).resolves.toMatchObject({ ok: true, roundId: 'round-1' });
+    });
+    expect(result.current.step).toBe('tracking');
+  });
+
+  it('does not run for a start that made no round', async () => {
+    mocks.savePartialRound.mockResolvedValueOnce({ success: false, error: 'busy' });
+    const beforeTracking = vi.fn(async () => {});
+    const { result } = render({ beforeTracking });
+    await act(async () => {
+      await result.current.start(form());
+    });
+    expect(beforeTracking).not.toHaveBeenCalled();
   });
 });

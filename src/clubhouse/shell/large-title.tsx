@@ -38,6 +38,26 @@ export function findLargeTitle(root: ParentNode): HTMLElement | null {
   return null;
 }
 
+/** Whether anything this batch of changes put on the page is one of `selector`'s titles, or holds one. */
+function bringsTitle(changes: readonly MutationRecord[], selector: string): boolean {
+  for (const change of changes) {
+    for (const node of Array.from(change.addedNodes)) {
+      if (node instanceof Element && node.isConnected && (node.matches(selector) || node.querySelector(selector))) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether the bar has to look for its title again (ALL-C20). Every row a page draws is a change on the canvas, and a walk
+ * of the whole page for each was work done on every scroll, count and typed letter. The title in hand answers for itself;
+ * only it leaving (or being hidden), or a title arriving, starts a new look.
+ */
+function titleStale(current: HTMLElement | null, canvas: HTMLElement, changes: readonly MutationRecord[], selector: string, excluded: string): boolean {
+  if (current && (!canvas.contains(current) || !current.matches(selector) || current.closest(excluded))) return true;
+  return bringsTitle(changes, selector);
+}
+
 const PHONE = CH_PHONE_QUERY;
 
 /** Refresh: the shade under the bar waits for 8px of scroll (DESIGN_LANGUAGE 5). */
@@ -123,7 +143,9 @@ export function watchLargeTitle(bar: HTMLElement, canvas: HTMLElement): () => vo
     if (!frame) frame = requestAnimationFrame(edgeNow);
   };
   // In the mutation's own microtask, before the frame paints, so a page's title and the bar change together.
-  const mo = new MutationObserver(watch);
+  const mo = new MutationObserver((changes) => {
+    if (titleStale(target, canvas, changes, SELECTOR, EXCLUDED)) watch();
+  });
   mo.observe(canvas, { childList: true, subtree: true });
   window.addEventListener('scroll', onScroll, { passive: true });
   watch();
@@ -215,7 +237,9 @@ export function watchCanvasScroll(bar: HTMLElement, canvas: HTMLElement): () => 
     titleNow(true);
   };
   // In the mutation's own microtask, before the frame paints, so a page's title and the bar change together.
-  const mo = new MutationObserver(watch);
+  const mo = new MutationObserver((changes) => {
+    if (titleStale(title, canvas, changes, DESK_SELECTOR, DESK_EXCLUDED)) watch();
+  });
   mo.observe(canvas, { childList: true, subtree: true });
   canvas.addEventListener('scroll', onScroll, { passive: true });
   watch();

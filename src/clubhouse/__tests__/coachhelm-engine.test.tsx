@@ -146,7 +146,7 @@ describe('CH-13992 lifecycle', () => {
   it('draws a Contradicted pair as one item, on its higher-ranked read', () => {
     const coach = PREVIEW_HELM_COACH_ENGINE.players.list.find((p) => p.id === 'pl-eli')!;
     expect(coach.top.engine?.lifecycle?.word).toBe('Contradicted');
-    expect(coach.top.engine?.lifecycle?.pair?.with).toBe('Driver off the tee gains 0.15 a hole');
+    expect(coach.top.engine?.lifecycle?.pair?.with).toBe('Driver is performing: keep it in play');
     expect(coach.top.engine?.lifecycle?.pair?.lines.join(' ')).toMatch(/5 of 7 penalties in the last 9 rounds came right after a driver tee shot/);
     const player = PREVIEW_HELM_PLAYER_ENGINE.insights.list;
     expect(player.some((i) => i.id === 'in-tee')).toBe(false);

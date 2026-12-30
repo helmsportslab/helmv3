@@ -98,6 +98,11 @@ describe('pairReads: opposing_strategy (04 Example 7)', () => {
     expect(c2.get('p')).toMatchObject({ net_strokes: -0.4, resolution: 'net_favours_layback' });
   });
 
+  it('a gain that already has its penalties taken off is the net: the penalty read is not charged again', () => {
+    const { conflicts } = pairReads([tee('t', 'sharp', { detail: { driver_strokes_gained_per_round: 0.5, penalties_included: true } }), penalty('p', 0.78)], LINK, NOW);
+    expect(conflicts.get('t')).toMatchObject({ net_strokes: 0.5, resolution: 'net_favours_driver' });
+  });
+
   it('no pair without the counted link, with a laggy driver, or when penalties are fine', () => {
     expect(pairReads([tee('t', 'sharp'), penalty('p', 0.78)], null, NOW).conflicts.size).toBe(0);
     expect(pairReads([tee('t', 'sharp'), penalty('p', 0.78)], { penalties: 7, penalties_after_driver: 3, rounds_n: 9 }, NOW).conflicts.size).toBe(0);

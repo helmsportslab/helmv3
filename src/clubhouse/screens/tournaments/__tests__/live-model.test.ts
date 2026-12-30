@@ -5,7 +5,7 @@ import type { ChTourEvent, ChTourPlayerRound, ChTourRound } from '../types';
 
 const round: ChTourRound = { roundEventId: 're1', eventId: 'e1', number: 1, date: '2026-11-07', courseId: 'c', startType: 'tee_times', firstTeeAt: '2026-11-07T08:00:00-05:00', status: 'live', par: 72, thirtySix: false };
 const pr = (playerId: string, role: 'lineup' | 'individual', slot: number | null, total: number | null, over: Partial<ChTourPlayerRound> = {}): ChTourPlayerRound =>
-  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, officialTotal: null, count: 'none', ...over }) as ChTourPlayerRound;
+  ({ eventId: 'e1', roundEventId: 're1', roundNumber: 1, playerId, role, slot, squad: 'A', total, toPar: total == null ? null : total - 72, status: 'ok', source: 'coach', trust: 'live', roundId: null, holesKnown: false, shotData: false, count: 'none', ...over }) as ChTourPlayerRound;
 const event = (playerRounds: ChTourPlayerRound[]): ChTourEvent =>
   ({ id: 'e1', format: { kind: '5c4', players: 5, counting: 4, holes: 18 }, rounds: [round], entries: [], playerRounds }) as unknown as ChTourEvent;
 const hole = (roundId: string, n: number, par: number, score: number | null): LiveHoleRow => ({ roundId, hole: n, par, score });
@@ -25,6 +25,13 @@ describe('progressOf (holes a linked round has scored so far)', () => {
 });
 
 describe('buildLive (the lanes and the team line)', () => {
+  it('on an individual event everyone is an individual, a player saved in an old lineup spot too, and there is no team score', () => {
+    const e = event([pr('a', 'lineup', 1, 70), pr('b', 'individual', null, 72)]);
+    const { lanes, team } = buildLive({ ...e, format: { ...e.format, kind: 'individual' } }, round);
+    expect(lanes.map((l) => [l.playerId, l.role, l.count])).toEqual([['a', 'individual', 'individual'], ['b', 'individual', 'individual']]);
+    expect(team.toPar).toBeNull();
+  });
+
   it('counts the best four of five to par from finished totals, and says who counts', () => {
     const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 75), pr('e', 'lineup', 5, 78)]);
     const { lanes, team } = buildLive(e, round);
@@ -34,6 +41,12 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(lanes.find((l) => l.playerId === 'e')!.count).toBe('dropped');
     expect(lanes.find((l) => l.playerId === 'a')).toMatchObject({ count: 'counted', thru: 18, toPar: -2 });
     expect(lanes.map((l) => l.slot)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('keeps how far a player is when a hole’s par is missing, with no to par', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga' })]);
+    const { lanes } = buildLive(e, round, new Map([['ga', [1, 2, 3, 4, 5, 6].map((n) => ({ ...hole('ga', n, 4, 4), ...(n === 3 ? { par: null } : {}) }))]]));
+    expect(lanes[0]).toMatchObject({ thru: 6, toPar: null });
   });
 
   it('is live while a linked round is on the course, from its holes, and says how many counting scores are in', () => {
@@ -60,6 +73,26 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(lanes.find((l) => l.playerId === 'a')).toMatchObject({ thru: 18, toPar: 2 });
     expect(lanes.find((l) => l.playerId === 'a')!.holes).toHaveLength(18);
     expect(team.kind).toBe('complete');
+  });
+
+  it('leaves a linked round of another length out of the live score, and says how many holes it has', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga', wrongHoles: 9 }), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 74), pr('e', 'lineup', 5, 73)]);
+    const holes = new Map([['ga', Array.from({ length: 9 }, (_, i) => hole('ga', i + 1, 4, 4))]]);
+    const { lanes, team } = buildLive(e, round, holes);
+    // The other four make the team's score so far. It isn't final while the round is open, as on the desk: the coach can
+    // still enter this player's own score.
+    expect(team).toMatchObject({ kind: 'live', total: null, toPar: 4 });
+    expect(buildLive(e, { ...round, status: 'final' }, holes).team).toMatchObject({ kind: 'complete', total: 292, toPar: 4 });
+    expect(team.counting).not.toContain('a');
+    expect(lanes.find((l) => l.playerId === 'a')).toMatchObject({ thru: null, toPar: null, count: 'dropped', wrongHoles: 9 });
+    expect(lanes.find((l) => l.playerId === 'b')!.wrongHoles).toBeUndefined();
+  });
+
+  it('counts the players still out without a round of another length', () => {
+    const e = event([pr('a', 'lineup', 1, null, { roundId: 'ga', wrongHoles: 9 }), pr('b', 'lineup', 2, null, { roundId: 'gb' }), pr('c', 'lineup', 3, 73)]);
+    const holes = new Map([['ga', [hole('ga', 1, 4, 2)]], ['gb', [hole('gb', 1, 4, 5)]]]);
+    const { team } = buildLive(e, round, holes);
+    expect(team).toMatchObject({ kind: 'live', toPar: 2, counting: ['b', 'c'] });
   });
 
   it('keeps a withdrawn or disqualified player out of the count and says so', () => {
@@ -90,7 +123,7 @@ describe('validateScore (the Enter score sheet)', () => {
   const form = (over: Partial<ReturnType<typeof emptyForm>>) => ({ ...emptyForm(), ...over });
 
   it('turns a total into the action’s input', () => {
-    expect(validateScore(form({ total: '71' }))).toEqual({ ok: true, clears: false, input: { total: 71, front: null, back: null, status: 'ok', wdAfterHole: null, note: null } });
+    expect(validateScore(form({ total: '71' }))).toEqual({ ok: true, input: { total: 71, front: null, back: null, status: 'ok', wdAfterHole: null, note: null } });
   });
 
   it('keeps the nines only when they add to the total', () => {
@@ -115,12 +148,8 @@ describe('validateScore (the Enter score sheet)', () => {
     expect(validateScore(form({ status: 'ok', wdAfterHole: '11', total: '70' }))).toMatchObject({ ok: true, input: { wdAfterHole: null } });
   });
 
-  it('an empty form is a clear (no total, played)', () => {
-    expect(validateScore(emptyForm())).toMatchObject({ ok: true, clears: true });
-  });
-
-  it('starts from the saved score', () => {
-    expect(formOf({ total: 74, status: 'dq_pending' })).toMatchObject({ total: '74', status: 'dq_pending' });
+  it('starts from the whole saved score', () => {
+    expect(formOf({ total: 74, front: 36, back: 38, status: 'wd', wdAfterHole: 12, note: 'Wrist', roundId: null })).toEqual({ total: '74', front: '36', back: '38', status: 'wd', wdAfterHole: '12', note: 'Wrist' });
     expect(formOf(null)).toEqual(emptyForm());
   });
 });

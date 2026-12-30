@@ -72,18 +72,26 @@ function sevenDaysAgoISO(): string {
   return d.toISOString();
 }
 
+/** A player whose name isn't there to read: never the start of an id. */
+const NO_NAME = 'A player';
+
 function buildPlayerNameLookup(rows: PlayerNameRow[]): Map<string, string> {
   const map = new Map<string, string>();
   for (const row of rows) {
     const name = `${row.first_name ?? ''} ${row.last_name ?? ''}`.trim();
-    map.set(row.id, name.length > 0 ? name : `Player ${row.id.slice(0, 8)}`);
+    map.set(row.id, name.length > 0 ? name : NO_NAME);
   }
   return map;
 }
 
 function nameFor(map: Map<string, string>, playerId: string | null | undefined): string {
-  if (!playerId) return 'Unknown player';
-  return map.get(playerId) ?? `Player ${playerId.slice(0, 8)}`;
+  return (playerId && map.get(playerId)) || NO_NAME;
+}
+
+/** When an insight matured, as the engine recorded it; null on a row from before it kept the date. */
+function maturedAt(metadata: unknown): string | null {
+  const at = metadata && typeof metadata === 'object' && !Array.isArray(metadata) ? (metadata as Record<string, unknown>).matured_at : null;
+  return typeof at === 'string' && Number.isFinite(Date.parse(at)) ? at : null;
 }
 
 /**
@@ -154,7 +162,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
    * The feed kinds whose read failed (GAP-S-02). A failed category is not an empty one: the page says which part of the
    * week didn't load instead of drawing it as "nothing new". When every category fails the action fails.
    */
-  failed?: Array<'insights' | 'patterns' | 'focus'>;
+  failed?: Array<'insights' | 'patterns' | 'focus' | 'names'>;
   /** The coach has no organisation or no active team: the page draws NoTeam, not an empty week (GAP-S-36). */
   noTeam?: boolean;
   error?: string;
@@ -216,9 +224,9 @@ async function getWhatsNewForCoachImpl(): Promise<{
       .filter((id): id is string => typeof id === 'string');
 
     // Run the five lifecycle queries in parallel.
-    // matured_at is NOT a column on golf_coach_insights — lifecycle_state
-    // transitions are the source of truth. We treat lifecycle_state='matured'
-    // rows updated within the window as "matured" events.
+    // matured_at is not a column on golf_coach_insights: the engine records it in `metadata` when the state changes.
+    // `updated_at` can't stand in for it, because the nightly job stamps every row it touches. A matured row without
+    // the date stays off the feed.
     const [
       lifecycleResult,
       detectedResult,
@@ -233,10 +241,10 @@ async function getWhatsNewForCoachImpl(): Promise<{
       applyInsightVisibility(
         supabase
           .from('golf_coach_insights')
-          .select('id, player_id, title, content, lifecycle_state, resolved_at, updated_at, signature, evidence, priority, category')
+          .select('id, player_id, title, content, lifecycle_state, resolved_at, metadata, updated_at, signature, evidence, priority, category')
           .eq('team_id', teamId)
           .in('lifecycle_state', ['matured', 'resolved'])
-          .or(`resolved_at.gte.${sinceIso},updated_at.gte.${sinceIso}`),
+          .or(`resolved_at.gte.${sinceIso},metadata->>matured_at.gte.${sinceIso}`),
       )
         .order('updated_at', { ascending: false })
         .limit(PER_QUERY_LIMIT),
@@ -347,7 +355,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
         extra: { teamId, errorCode: rosterError.code },
       });
     }
-    const failed: Array<'insights' | 'patterns' | 'focus'> = [];
+    const failed: Array<'insights' | 'patterns' | 'focus' | 'names'> = [];
     if (lifecycleResult.error || detectedResult.error) failed.push('insights');
     if (rosterError || patternsResult.error) failed.push('patterns');
     if (focusCreatedResult.error || focusCompletedResult.error) failed.push('focus');
@@ -387,10 +395,18 @@ async function getWhatsNewForCoachImpl(): Promise<{
 
     let nameLookup = new Map<string, string>();
     if (referencedPlayerIds.size > 0) {
-      const { data: playerRows } = await supabase
+      const { data: playerRows, error: namesError } = await supabase
         .from('golf_players')
         .select('id, first_name, last_name')
         .in('id', Array.from(referencedPlayerIds));
+      if (namesError) {
+        failed.push('names');
+        await logServerError(`getWhatsNewForCoach names query failed: ${namesError.message}`, {
+          action: 'getWhatsNewForCoach.names',
+          featureArea: 'whats-new',
+          extra: { teamId, errorCode: namesError.code },
+        });
+      }
       nameLookup = buildPlayerNameLookup((playerRows ?? []) as PlayerNameRow[]);
     }
 
@@ -400,9 +416,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
     for (const row of lifecycleRows) {
       if (!row.player_id) continue;
       const isResolved = row.lifecycle_state === 'resolved';
-      const occurredAt = isResolved
-        ? row.resolved_at ?? row.updated_at ?? null
-        : row.updated_at ?? null;
+      const occurredAt = isResolved ? row.resolved_at ?? null : maturedAt(row.metadata);
       if (!occurredAt) continue;
       // Re-check the 7-day window since the .or() lets through rows where
       // either column qualifies — we only want the qualifying timestamp.
@@ -507,7 +521,7 @@ export async function getWhatsNewForCoach(): Promise<{
    *  feed does not throw React #418 on hydration. See the impl's doc. */
   timeZone?: string | null;
   /** Kinds whose read failed; see the impl's doc (GAP-S-02). */
-  failed?: Array<'insights' | 'patterns' | 'focus'>;
+  failed?: Array<'insights' | 'patterns' | 'focus' | 'names'>;
   /** No organisation or no active team (GAP-S-36). */
   noTeam?: boolean;
   error?: string;

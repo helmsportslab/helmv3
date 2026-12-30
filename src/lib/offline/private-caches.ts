@@ -1,3 +1,5 @@
+import { forgetOpenRound } from '@/lib/native/open-round';
+
 /**
  * The service worker's caches of signed-in content, dropped at sign-out.
  *
@@ -17,6 +19,9 @@
  * deletes finish or after `PRIVATE_CACHE_CLEAR_WAIT_MS`, whichever is first.
  * Callers await it before navigating away, so the page is not torn down
  * mid-delete.
+ *
+ * The iPhone app's note of the open round (src/lib/native/open-round.ts) goes at the same time, so the next person's
+ * offline page never names the last person's course.
  */
 export const PRIVATE_CACHE_CLEAR_WAIT_MS = 1000;
 
@@ -25,11 +30,12 @@ export function isPrivateServiceWorkerCache(name: string): boolean {
 }
 
 export async function clearPrivateServiceWorkerCaches(): Promise<void> {
-  if (typeof caches === 'undefined') return;
-  const clear = (async () => {
+  const dropCaches = async () => {
+    if (typeof caches === 'undefined') return;
     const keys = await caches.keys();
     await Promise.all(keys.filter(isPrivateServiceWorkerCache).map((k) => caches.delete(k)));
-  })().catch(() => undefined);
+  };
+  const clear = Promise.all([forgetOpenRound(), dropCaches().catch(() => undefined)]);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wait = new Promise<void>((done) => {
     timer = setTimeout(done, PRIVATE_CACHE_CLEAR_WAIT_MS);

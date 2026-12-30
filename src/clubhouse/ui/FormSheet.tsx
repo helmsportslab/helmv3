@@ -4,6 +4,7 @@ import { useSheetKeyboardFit } from './sheet-keyboard';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { haptic } from '../lib/haptics';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
+import { useSheetBack } from '../lib/sheet-back';
 import { useSheetDrag } from '../lib/sheet-drag';
 import { useChPhone } from '../lib/use-phone';
 
@@ -18,7 +19,8 @@ import { useChPhone } from '../lib/use-phone';
 /**
  * An open edit sheet, as a phone stack sees it: whether it holds something (unsaved edits, a save in flight), and its
  * own close request (the discard question when dirty, nothing while busy). The stack asks the topmost held sheet before
- * the browser's Back or the iOS edge swipe pops the page under it (CH-8509), since sheets are not history entries.
+ * the browser's Back or the iOS edge swipe pops the page under it (CH-8509). Inside a stack the stack answers Back;
+ * everywhere else each open sheet is a step of its own in the history (lib/sheet-back.ts).
  */
 export interface ChHeldSheet {
   held: () => boolean;
@@ -46,6 +48,8 @@ function useSheetDialog(open: boolean, onClose: () => void, guard?: { busy?: boo
     }
     onClose();
   };
+  const inStack = useContext(HeldSheetsContext) !== null;
+  useSheetBack(open && !inStack, requestClose);
   const drag = useSheetDrag(ref, requestClose, { enabled: phone, reduced });
   // The click is only the backdrop dismiss, and only for a press that began on the dim (useBackdropDismiss): a text
   // selection dragged out of a field and let go over the dim leaves the sheet open. The keyboard path is Esc (onCancel).
@@ -86,7 +90,7 @@ export interface FormSheetProps {
 
 /**
  * A sheet with Cancel, a title and a Save-type action. The action is a submit button, so Enter in a field sends it.
- * Cancel, a drag down, Esc, the backdrop, and the browser's Back or the iOS edge swipe (through HeldSheetsContext) all
+ * Cancel, a drag down, Esc, the backdrop, and the browser's Back or the iOS edge swipe all
  * ask first when `dirty` (CH-8509) and do nothing while `busy`.
  */
 export function FormSheet({ open, onClose, title, actionLabel = 'Save', onAction, actionDisabled, danger, busy, dirty, full, code, note, fallbackFocus, children }: FormSheetProps) {
@@ -94,7 +98,7 @@ export function FormSheet({ open, onClose, title, actionLabel = 'Save', onAction
   useSheetKeyboardFit(open);
   const [asking, setAsking] = useState(false);
   const { dialogProps, drag, requestClose, retainContent } = useSheetDialog(open, onClose, { busy, dirty, ask: () => setAsking(true) }, fallbackFocus);
-  // While open, a Back that would pop the page under this sheet asks it first, through the same close as Cancel.
+  // In a phone stack, a Back that would pop the page under this sheet asks it first, through the same close as Cancel.
   const register = useContext(HeldSheetsContext);
   const latest = useRef({ held: false, requestClose });
   useEffect(() => {
@@ -183,6 +187,7 @@ export function ListSheet({
   children: ReactNode;
 }) {
   const titleId = useId();
+  useSheetKeyboardFit(open);
   const { dialogProps, drag, retainContent } = useSheetDialog(open, onClose);
   return (
     <dialog {...dialogProps} className="ch-fsheet-dlg" aria-labelledby={titleId} data-ch-code={code}>
@@ -234,10 +239,13 @@ export function ActionSheet({
   const titleId = useId();
   const messageId = useId();
   const phone = useChPhone();
+  useSheetKeyboardFit(open);
   const { ref, retainContent } = useDialogLifetime(open, { focusSelector: '.ch-fsheet-act__cancel', direction: phone ? 'bottom' : 'center', grow: true });
   const close = () => {
     if (!busy) onClose();
   };
+  const inStack = useContext(HeldSheetsContext) !== null;
+  useSheetBack(open && !inStack, close);
   const dim = useBackdropDismiss(ref, close);
   return (
     // The click is only the backdrop dismiss, for a press that began on the dim; the keyboard path is Esc (onCancel).

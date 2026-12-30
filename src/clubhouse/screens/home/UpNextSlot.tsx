@@ -33,6 +33,7 @@ export function UpNextSlot({
   who,
   e,
   now,
+  serverNow,
   frozen,
   unaccepted,
   fail,
@@ -41,6 +42,8 @@ export function UpNextSlot({
   who: 'coach' | 'player';
   e: ChHomeEvent | null;
   now: Date | null;
+  /** When the server built the page (ms): the countdown's first figure. */
+  serverNow?: number;
   frozen?: string;
   unaccepted?: ChUpNextUnaccepted | null;
   fail: Fail;
@@ -66,7 +69,7 @@ export function UpNextSlot({
     body = (
       <Swap swapKey={e.id}>
         <UpNext key={e.id} e={e} now={now} unaccepted={unaccepted}>
-          {until && <Countdown to={until} frozen={frozen} lead={e.trip ? 'Leaves in' : undefined} />}
+          {until && <Countdown to={until} frozen={frozen} serverNow={serverNow} lead={e.trip ? 'Leaves in' : undefined} />}
         </UpNext>
       </Swap>
     );

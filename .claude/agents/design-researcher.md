@@ -1,7 +1,7 @@
 ---
 name: design-researcher
 description: Premium design research before a screen, flow or component is built or redesigned. Studies how the best shipping apps and Apple's own apps do the same job, captures real references, and returns three distinct directions, one recommendation and a bar the build can be checked against. Use before any new UI, any redesign, or when something feels basic. Never edits the repo.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 skills: [helm-tools, clubhouse-component-discovery]
 disallowedTools: Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*

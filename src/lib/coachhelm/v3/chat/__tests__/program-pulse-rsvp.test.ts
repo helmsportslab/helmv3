@@ -39,6 +39,50 @@ const ctx: CoachChatContext = {
 };
 const event = (id: string, title: string) => ({ id, title, start_time: '2026-10-22T22:30:00Z', event_type: 'meeting', requires_rsvp: true, status: 'confirmed' });
 
+/** One that answers the replies as the database does: the `in` filters hold, a read is one page of 1,000, and it can fail. */
+function sbPaged(tables: Record<string, Array<Record<string, unknown>>>, down = false) {
+  const asked: string[] = [];
+  const from = (table: string) => {
+    const keep: Array<[string, unknown[]]> = [];
+    let [first, last] = [0, 999];
+    const chain: object = new Proxy({}, {
+      get(_, key: string) {
+        if (key === 'then') {
+          const rows = (tables[table] ?? []).filter((r) => keep.every(([k, v]) => !(k in r) || v.includes(r[k])));
+          const answer = down && table === 'golf_event_attendance' ? { data: null, error: { message: 'down' } } : { data: rows.slice(first, Math.min(last + 1, first + 1000)), error: null, count: null };
+          return (ok: (v: unknown) => unknown) => Promise.resolve(answer).then(ok);
+        }
+        return (...args: unknown[]) => {
+          if (key === 'in') keep.push([args[0] as string, args[1] as unknown[]]);
+          if (key === 'range') [first, last] = args as [number, number];
+          return chain;
+        };
+      },
+    });
+    asked.push(table);
+    return chain;
+  };
+  return { sb: { from } as never, asked };
+}
+
+describe('the replies the pulse reads', () => {
+  const old = Array.from({ length: 1200 }, (_, i) => ({ event_id: `past-${i}`, player_id: 'p1', status: 'accepted' }));
+  const now = ctx.roster.map((p) => ({ event_id: 'e1', player_id: p.id, status: 'accepted' }));
+
+  it('are the shown events’ own, however many replies came before them', async () => {
+    const p = await getProgramPulse(sbPaged({ golf_events: [event('e1', 'Team dinner')], golf_event_attendance: [...old, ...now] }).sb, ctx);
+    expect(p.items.filter((i) => i.id.startsWith('rsvp-'))).toEqual([]);
+  });
+
+  it('are not read when no event asks for one, and a failed read is said', async () => {
+    const none = sbPaged({ golf_events: [{ ...event('e1', 'Team dinner'), requires_rsvp: false }] });
+    await getProgramPulse(none.sb, ctx);
+    expect(none.asked).not.toContain('golf_event_attendance');
+    const p = await getProgramPulse(sbPaged({ golf_events: [event('e1', 'Team dinner')] }, true).sb, ctx);
+    expect(p.failed).toContain('attendance');
+  });
+});
+
 describe('getProgramPulse, the RSVP item', () => {
   it('counts the players who haven’t replied, and the replies in, in one word', async () => {
     const p = await getProgramPulse(

@@ -52,6 +52,7 @@ events follow Calendar's date-span rules. Owner decision: Safari review,
 | CH-2070 | Saving the term dates fails (class status, P-10) | A toast "Couldn’t save the term dates" + "Nothing was changed." with Try again. The sheet stays open with what was typed | `TermSheet` via `useAction` | class-awareness.test › CH-2070 |
 | CH-2071 | Saving a team no-class range fails | A toast "Couldn’t save the break" + "Nothing was changed." with Try again | `TeamBreakSheet` via `useAction` | class-awareness.test › CH-2071 |
 | CH-2072 | Removing a team no-class range fails | A toast "Couldn’t remove the break" + "It is still on the list." with Try again | `TeamBreakSheet` via `useAction` | class-awareness.test › CH-2072 |
+| CH-2073 | The term dates or a break saved, but the classes on the calendar could not be brought in line | A toast "The term dates are saved, but class times on the calendar didn’t update" + "They still show the old dates." with Try again. For a break: "The break is saved, …" or "The break is removed, …" + "Save the term dates again to update them." | `classesBehind` from `class-status.ts`; `TermSheet`, `TeamBreakSheet` | class-awareness.test › CH-2073 |
 
 ## 21xx Validation
 
@@ -161,7 +162,7 @@ events follow Calendar's date-span rules. Owner decision: Safari review,
 | CH-2804 | The round pager announces whose round it is and "Round 2 of 3"; each form line has a text equivalent ("last 7 rounds: 72, 71…") | One polite live region: name (coach), score, to par in words, course, the day in full, then the position (HOME-9); `FormLine label` | home.test › CH-2701, latest-faces-and-queue.test |
 | CH-2805 | No axe violations in any preview state, 1280px and 390px | `npm run clubhouse:a11y` | a11y scan |
 | CH-2806 | On a phone the scorecard scrolls sideways; it is a named region that takes focus, so the arrow keys scroll it | `ScrollRegion` (named, focusable) | a11y scan |
-| CH-2870 | The Home class line | One button named by the whole line ("4 of 9 in class now. Everyone out of class from 2:15 PM. Opens class status"); the book glyph is decoration; Enter opens the sheet, Escape closes it and returns focus to the line, Up and Down move between rows |`ClassHomeLine`, `InClassSheet`; class-awareness.test › CH-2870|
+| CH-2870 | The Home class line | One button named by the whole line ("4 of 9 in class now. Everyone out of class from 2:15 PM. Opens class status"); the book glyph is decoration; Enter opens the sheet, Escape closes it and returns focus to the line, Up and Down move between rows | `ClassHomeLine`, `InClassSheet`; class-awareness.test › CH-2870 |
 
 ## 29xx Network and UX
 

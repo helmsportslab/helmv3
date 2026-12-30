@@ -14,6 +14,8 @@ sidebar and is not changed.
 | 5 | **More** row | Folds away the rarely used rows so the list stays short. |
 | 6 | **Dock** (existing `ThumbDock` slot) | The screen's one primary action, Search and Account. |
 
+As built, Search is a field shaped button above Up next, for a coach (SET-C32).
+
 ## 2. Tiles vs list: the rule
 
 A section is a **tile** when all three hold: (a) it has a number or a time that

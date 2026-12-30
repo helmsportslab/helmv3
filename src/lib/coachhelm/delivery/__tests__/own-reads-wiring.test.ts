@@ -85,10 +85,17 @@ describe('a player’s own reads', () => {
   it('the pages’ own list, Ask and shot entry read the same way', async () => {
     const session = db().session({ id: MY_USER });
     expect((await loadPlayerVisible(session, ME)).rows.map((r) => r.id)).toEqual([OPEN]);
-    expect((await myReads(session, ME)).summary).toBe('1 open reads.');
+    expect((await myReads(session, ME)).summary).toBe('1 open read.');
     expect((await loadDataGapAsks(session, ME)).length).toBe(1);
     expect((await loadPlayerVisible(session, MATE)).rows).toEqual([]);
     scoped();
+  });
+
+  it('Ask names the reads the page lists, records none as shown, and tells a failed read from none', async () => {
+    const session = db().session({ id: MY_USER });
+    const named = ((await myReads(session, ME)).detail as { reads: unknown[] }).reads;
+    expect(named).toHaveLength((await getInsightsForPlayer(ME, { includeMore: true, drawnLater: async () => [] })).length);
+    expect(h.exposure.mock.calls.flat(2).filter(Boolean)).toEqual([]);
   });
 
   it('a lookup that fails is a failure on the page and in Ask, not an empty list', async () => {

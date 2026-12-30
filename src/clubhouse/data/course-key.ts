@@ -1,6 +1,6 @@
 import { tidyCourseName } from '../lib/course-name';
 import { normalizeName } from '@/lib/golf/course-library';
-import { isUuid } from '@/lib/utils/uuid';
+import { courseKeyString, parseCourseKey, type ChCourseKey } from '@/lib/golf/course-key';
 
 /*
  * P-7: what counts as "a course" for one player's rounds, and the address of its page.
@@ -16,7 +16,7 @@ import { isUuid } from '@/lib/utils/uuid';
  * Pure: no Supabase, no React.
  */
 
-export type ChCourseKey = { kind: 'id'; id: string } | { kind: 'name'; normalized: string };
+export { courseKeyString, parseCourseKey, type ChCourseKey };
 
 /** The fields a round needs to be grouped. */
 export interface ChCourseRoundLite {
@@ -69,32 +69,6 @@ export interface ChCourseRoundGroup<T extends ChCourseRoundLite> {
   /** The group's name: its library course's when read (`courseDisplayName`), else as typed on its newest round (the first in `rounds` order), tidied. */
   name: string;
   rounds: T[];
-}
-
-const NAME_PREFIX = 'n-';
-const NAME_MAX = 120;
-
-/** The key as it sits in the address: the bare uuid, or `n-` plus the normalized name, URI-encoded. */
-export function courseKeyString(k: ChCourseKey): string {
-  return k.kind === 'id' ? k.id : NAME_PREFIX + encodeURIComponent(k.normalized);
-}
-
-/** A key read back from the address; null for anything that is neither a uuid nor a usable name key. */
-export function parseCourseKey(raw: string): ChCourseKey | null {
-  // `isUuid` is a type guard on unknown; read through it without narrowing `raw` away on the false branch.
-  if (isUuid(raw as unknown)) return { kind: 'id', id: raw.toLowerCase() };
-  if (!raw.startsWith(NAME_PREFIX)) return null;
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(raw.slice(NAME_PREFIX.length));
-  } catch {
-    // A malformed escape in a hand-edited address: not a course key, nothing failed.
-    return null;
-  }
-  // Read back through the same normalizer, so a hand-edited address cannot name a group no round belongs to.
-  const normalized = normalizeName(decoded);
-  if (!normalized || normalized.length > NAME_MAX || normalized !== decoded) return null;
-  return { kind: 'name', normalized };
 }
 
 /**

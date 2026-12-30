@@ -453,6 +453,7 @@ describe('upsertInsight', () => {
     // But lifecycle must NOT jump to matured off that stale counter.
     expect(payload.lifecycle_state).toBeUndefined();
     expect(metadata.maturation_keys).toEqual(['47|2026-04-21']);
+    expect(metadata.matured_at).toBeUndefined();
   });
 
   it('three DISTINCT evidence revisions recorded while detected mature the row', async () => {
@@ -478,6 +479,8 @@ describe('upsertInsight', () => {
     const metadata = payload.metadata as Record<string, unknown>;
     expect(metadata.maturation_keys).toEqual(['20|2026-02-20', '35|2026-03-20', '52|2026-04-21']);
     expect(payload.lifecycle_state).toBe('matured');
+    // What's new dates the event by this, not by the row's last change.
+    expect(metadata.matured_at).toBe(payload.updated_at);
   });
 
   it('re-evaluating the SAME evidence revision does not count twice toward maturation', async () => {

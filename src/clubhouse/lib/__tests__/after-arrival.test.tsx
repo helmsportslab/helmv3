@@ -36,7 +36,7 @@ describe('chAfterArrival', () => {
     document.body.innerHTML = `<div id="page" ${CH_ARRIVING}=""></div>`;
     const run = vi.fn();
     chAfterArrival(run);
-    vi.advanceTimersByTime(1039);
+    vi.advanceTimersByTime(1049);
     expect(run).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2);
     expect(run).toHaveBeenCalledTimes(1);

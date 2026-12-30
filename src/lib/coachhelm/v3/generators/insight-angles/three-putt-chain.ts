@@ -25,10 +25,10 @@
  * putt; with first-putt distances on nearly every hole the two match.
  *
  * Autopsy: every 3-putt goes to exactly ONE pathway (non-overlapping):
- *   - `long_approach_leave`   first putt ≥ 35 ft (the 35+ band);
- *   - `poor_first_putt_leave` first putt < 35 ft and second putt ≥ 6 ft;
- *   - `short_followup_miss`   first putt < 35 ft and second putt < 6 ft.
- * A 3-putt from < 35 ft whose second-putt distance is not recorded is
+ *   - `long_approach_leave`   first putt over 35 ft (the 35+ band);
+ *   - `poor_first_putt_leave` first putt up to 35 ft and second putt over 6 ft;
+ *   - `short_followup_miss`   first putt up to 35 ft and second putt up to 6 ft.
+ * A 3-putt from up to 35 ft whose second-putt distance is not recorded is
  * SUPPRESSED from the autopsy and counted — a leave is never invented. The
  * second-putt distance is the second putt's own recorded start
  * (`putt_distance_feet` / `distance_to_hole_before`). A hole whose putting
@@ -85,17 +85,22 @@ import {
   type ReceiptExample,
 } from './angle-data';
 import { AngleGenerator } from './angle-generator';
+import {
+  FIRST_PUTT_RANGES,
+  PUTT_LEAVE_RANGES,
+  firstPuttRangeOf,
+  puttLeaveRangeOf,
+  type FirstPuttRangeId,
+  type PuttLeaveRangeId,
+} from '@/lib/golf/putt-make';
 import { inBothVoices, type Voice } from '@/lib/coachhelm/v3/engine/coach-voice';
 import { computeLagLeave, lagLinkLine, lagLinkOf, type LagLink } from './lag-leave';
 
-export type PuttBand = 'lt10' | '10_20' | '20_35' | '35_plus';
+export type PuttBand = FirstPuttRangeId;
 export const PUTT_BANDS: readonly PuttBand[] = ['lt10', '10_20', '20_35', '35_plus'];
-export const PUTT_BAND_LABEL: Record<PuttBand, string> = {
-  lt10: 'inside 10 ft',
-  '10_20': '10–20 ft',
-  '20_35': '20–35 ft',
-  '35_plus': '35+ ft',
-};
+export const PUTT_BAND_LABEL = Object.fromEntries(
+  FIRST_PUTT_RANGES.map((range) => [range.id, range.label]),
+) as Record<PuttBand, string>;
 
 /**
  * The one comparison a three-putt read makes (Q-88). `rate` is 3-putts per
@@ -171,10 +176,7 @@ export const SLOPE_MIN_FILL = 0.5;
 export const LAG_MIN_FT = 20;
 
 export function puttBandOf(ft: number): PuttBand {
-  if (ft < 10) return 'lt10';
-  if (ft < 20) return '10_20';
-  if (ft < 35) return '20_35';
-  return '35_plus';
+  return firstPuttRangeOf(ft).id;
 }
 
 export type ThreePuttPathway = 'long_approach_leave' | 'poor_first_putt_leave' | 'short_followup_miss';
@@ -184,24 +186,18 @@ export const PATHWAY_LABEL: Record<ThreePuttPathway, string> = {
   poor_first_putt_leave: 'First putt left 6+ ft (from inside 35 ft)',
   short_followup_miss: 'Missed the second putt from inside 6 ft',
 };
-/** First putts from this far are the "long approach leave" pathway. */
+/** First putts from farther than this are the "long approach leave" pathway. */
 export const LONG_LEAVE_FT = 35;
-/** A second putt from this far or more is a poor first-putt leave. */
+/** A second putt from farther than this is a poor first-putt leave. */
 export const POOR_LEAVE_FT = 6;
 
-export type LeaveBucket = 'lt3' | '3_6' | '6_10' | '10_plus';
+export type LeaveBucket = PuttLeaveRangeId;
 export const LEAVE_BUCKETS: readonly LeaveBucket[] = ['lt3', '3_6', '6_10', '10_plus'];
-export const LEAVE_BUCKET_LABEL: Record<LeaveBucket, string> = {
-  lt3: 'inside 3 ft',
-  '3_6': '3–6 ft',
-  '6_10': '6–10 ft',
-  '10_plus': '10+ ft',
-};
+export const LEAVE_BUCKET_LABEL = Object.fromEntries(
+  PUTT_LEAVE_RANGES.map((range) => [range.id, range.label]),
+) as Record<LeaveBucket, string>;
 export function leaveBucketOf(ft: number): LeaveBucket {
-  if (ft < 3) return 'lt3';
-  if (ft < 6) return '3_6';
-  if (ft < 10) return '6_10';
-  return '10_plus';
+  return puttLeaveRangeOf(ft).id;
 }
 
 export interface PuttBandRow {
@@ -265,7 +261,7 @@ export interface ThreePuttResult {
   bands: PuttBandRow[];
   exposure: ExposureRow[];
   pathways: PathwayRow[];
-  /** 3-putts from < 35 ft with no recorded second-putt distance. */
+  /** 3-putts from up to 35 ft with no recorded second-putt distance. */
   pathway_suppressed: number;
   classified: number;
   /** True when two pathways share the top count: no pathway leads. */
@@ -370,7 +366,7 @@ export function computeThreePuttChain(data: AngleData, benchmark: ThreePuttBench
     const rec = missed.filter((o) => o.leave !== null);
     const buckets: Record<LeaveBucket, number> = { lt3: 0, '3_6': 0, '6_10': 0, '10_plus': 0 };
     for (const o of rec) buckets[leaveBucketOf(o.leave!)] += 1;
-    const six = rec.filter((o) => o.leave! >= POOR_LEAVE_FT).length;
+    const six = rec.filter((o) => o.leave! > POOR_LEAVE_FT).length;
     return {
       band,
       label: PUTT_BAND_LABEL[band],
@@ -399,9 +395,9 @@ export function computeThreePuttChain(data: AngleData, benchmark: ThreePuttBench
   let suppressed = 0;
   for (const o of threes) {
     let p: ThreePuttPathway | null = null;
-    if (o.ft >= LONG_LEAVE_FT) p = 'long_approach_leave';
+    if (o.ft > LONG_LEAVE_FT) p = 'long_approach_leave';
     else if (o.leave === null) suppressed += 1;
-    else p = o.leave >= POOR_LEAVE_FT ? 'poor_first_putt_leave' : 'short_followup_miss';
+    else p = o.leave > POOR_LEAVE_FT ? 'poor_first_putt_leave' : 'short_followup_miss';
     if (p) {
       counts[p] += 1;
       pathwayOf.set(o, p);

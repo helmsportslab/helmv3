@@ -226,10 +226,10 @@ export const ENGINE_CLEARED = (playerId: string): EvidenceInsight =>
 /** Example 7: tee strategy, driver gains; paired with the penalty read as one Contradicted item. */
 const teeStrategy = (playerId: string, id: string, partner: string): EvidenceInsight =>
   patch(
-    { ...bigNumber(playerId, id), category: 'course_management', title: 'Driver off the tee gains 0.15 a hole', priority: 'medium' },
+    { ...bigNumber(playerId, id), category: 'course_management', title: 'Driver is performing: keep it in play', priority: 'medium' },
     {
-      metric: 'tee_strategy_driver_gain',
-      metric_label: 'Driver against non-driver tee shots',
+      metric: 'driver_sg_per_shot',
+      metric_label: 'Strokes gained per driver tee shot',
       conflict: {
         with_insight_id: partner,
         kind: 'opposing_strategy',

@@ -27,7 +27,7 @@ describe('the reason', () => {
 
   it('a player quiet for 51 days is flagged, as Home flags him, whether or not the team is posting', () => {
     const now = new Date('2026-11-13T16:00:00Z');
-    expect(attentionFor(summary({ lastRoundDate: '2026-09-23' }), now, 'available', NY)).toEqual({ tone: 'warning', text: 'No rounds in 51 days' });
+    expect(attentionFor(summary({ lastRoundDate: '2026-09-23' }), now, 'available', NY)).toEqual({ tone: 'warning', text: 'No scoring round in 51 days' });
   });
 });
 

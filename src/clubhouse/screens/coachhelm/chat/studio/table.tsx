@@ -2,6 +2,7 @@
 
 import type { AskTable } from '../../../../data/coachhelm-chat-thread';
 import { Badge, type BadgeTone } from '../../../../ui/Badge';
+import { useChClockText } from '../../../../lib/use-clock';
 import { ScrollRegion } from '../../../../ui/ScrollRegion';
 
 /** A figure cell: "58%", "−0.4", "+3.1", "E", "—", "6 of 9", "126 attempts", "27 ft". */
@@ -107,7 +108,10 @@ export function staysTable(table: AskTable, numeric: boolean[]): boolean {
  * its name from that title instead of repeating it in a hidden caption (a screen reader and a copied transcript read it twice).
  * A table of records is drawn as items instead (`itemsOf`); a grid of figures stays a table, where comparing is the point.
  */
-export function DataTable({ table, labelledBy }: { table: AskTable; labelledBy?: string }) {
+export function DataTable({ table: given, labelledBy }: { table: AskTable; labelledBy?: string }) {
+  // The server writes a cell's time in 12 hours.
+  const clockText = useChClockText();
+  const table: AskTable = { ...given, rows: given.rows.map((r) => r.map(clockText)) };
   // A column of figures is set right on tabular numbers; a column of words (a title, a status, a day) reads left, at body weight.
   const numeric = table.columns.map((_, c) => c > 0 && table.rows.length > 0 && table.rows.every((r) => FIGURE.test((r[c] ?? '').trim())));
   if (!staysTable(table, numeric)) {

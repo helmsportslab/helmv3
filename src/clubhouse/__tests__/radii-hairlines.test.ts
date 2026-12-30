@@ -37,7 +37,7 @@ describe('radii and hairlines (B3)', () => {
   it('.ch-surface is the card radius on its own elevation', () => {
     const ui = css('ui.css');
     const rule = ui.slice(ui.indexOf('.ch-surface {'), ui.indexOf('}', ui.indexOf('.ch-surface {')));
-    expect(rule).toMatch(/border-radius: var\(--ch-radius-lg\);/);
+    expect(rule).toMatch(/border-radius: var\(--ch-radius-card\);/);
     // The one card recipe, by its named elevation (dsx-07; --ch-card-shadow is a retiring alias of it).
     expect(rule).toMatch(/box-shadow: var\(--ch-elevation-card\);/);
   });
@@ -65,14 +65,17 @@ describe('radii and hairlines (B3)', () => {
     expect(contrast).toMatch(/--ch-hairline-w: 1px;/);
   });
 
-  it('button sizes keep their 8 and 12 corners (owner, 2026-10-24, decision 7; OQ-59) and the phone cards are cards (CONS-32)', () => {
-    // The owner kept 8 / 12; the four-step scale (row 35) names them sm and md.
-    expect(radii('ui.css', '.ch-btn--sm')).toEqual(['var(--ch-radius-sm)']);
-    expect(radii('ui.css', '.ch-btn--lg')).toEqual(['var(--ch-radius-md)']);
-    expect(radii('ui.css', '.ch-btn')).toEqual(['var(--ch-radius-md)']);
-    for (const [file, sel] of [['rounds-track.css', '.ch-rt-card'], ['stats.css', '.ch-stm-panel'], ['shell.css', '.ch-bst-card']] as const) {
+  it('every text button is a pill, an icon key keeps 8 and 12 (RD-011) and the phone cards are cards (CONS-32)', () => {
+    expect(radii('ui.css', '.ch-btn')).toEqual(['var(--ch-radius-full)']);
+    expect(radii('ui.css', '.ch-btn--sm')).toEqual([]);
+    expect(radii('ui.css', '.ch-btn--lg')).toEqual([]);
+    expect(radii('ui.css', '.ch-iconbtn')).toEqual(['var(--ch-radius-md)']);
+    expect(radii('ui.css', '.ch-iconbtn.ch-btn--sm')).toEqual(['var(--ch-radius-sm)']);
+    for (const [file, sel] of [['stats.css', '.ch-stm-panel'], ['shell.css', '.ch-bst-card']] as const) {
       expect(radii(file, sel), `${file} ${sel}`).toContain('var(--ch-radius-lg)');
     }
+    // A card (RD-011) rounds 14.
+    expect(radii('rounds-track.css', '.ch-rt-card')).toContain('var(--ch-radius-card)');
   });
 
   it('the tokens hold the settled values', () => {

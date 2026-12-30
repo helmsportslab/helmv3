@@ -10,19 +10,19 @@ const node = () => {
 
 describe('messages motion module', () => {
   it('names the artifact numbers from the app tokens', () => {
-    // MOTION-AND-VISUAL 3.12 and 3.5: the launch spring is gone (a sent message is an insert), and settle lands in 462ms.
+    // MOTION-AND-VISUAL 3.12 and 3.5: the launch spring is gone (a sent message is an insert), and settle lands in 296ms.
     expect('launch' in CH_SPRINGS).toBe(false);
-    expect(chSpringCurve('settle').ms).toBe(462);
+    expect(chSpringCurve('settle').ms).toBe(296);
     expect(KEYBOARD_MS).toBe(480);
     expect(KEYBOARD_EASE).toBe('cubic-bezier(0.32, 0.72, 0, 1)');
     expect(FADE_MS).toBe(CH_FADE_MS);
-    expect(sheetCloseCurve.ms).toBe(280);
+    expect(sheetCloseCurve.ms).toBe(300);
   });
 
   it('plays a spring, stacking with composite add', () => {
     const el = node();
     msAnimate(el, [{ transform: 'translateY(20px)' }, { transform: 'none' }], 'settle', { composite: 'add' });
-    expect(el.animate).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ duration: 462, composite: 'add' }));
+    expect(el.animate).toHaveBeenCalledWith(expect.any(Array), expect.objectContaining({ duration: 296, composite: 'add' }));
   });
 
   it('under Reduce Motion crossfades an opacity motion and drops one without opacity or with rd null', () => {

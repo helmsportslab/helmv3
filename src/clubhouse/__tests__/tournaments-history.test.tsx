@@ -4,12 +4,19 @@ import { tourFixture } from '../preview/fixtures-tournaments';
 import { History } from '../screens/tournaments/History';
 import { trendNote, trendPoints, trendScale, trendX, trendY, seasonRuns } from '../screens/tournaments/history-model';
 import type { ChTourHistoryData, ChTourHistorySearch, ChTourLoad } from '../screens/tournaments/types';
+import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 
 const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace }) }));
 
 beforeEach(() => replace.mockClear());
 afterEach(cleanup);
+
+/** The page inside the phone's chrome, with the bar's own slot, so what a view puts in the bar is drawn. */
+function BarSlot() {
+  const { setSlot } = usePhoneChromeState();
+  return <div ref={setSlot} />;
+}
 
 /**
  * History (P016, board `History`; phone `MHistory`): the team’s scoring against the course rating at every finished event,
@@ -37,8 +44,8 @@ describe('History, desktop', () => {
     const labels = Array.from(c.querySelectorAll('.ch-tour-rev-trend__labels li'));
     expect(labels).toHaveLength(7);
     for (const li of labels) expect(li.querySelector('b')?.textContent).toMatch(MINUS_FIGURE);
-    expect(plain(labels[0])).toMatch(/^[+−]\d\.\dRiverside · Sep 25$/);
-    expect(plain(labels[labels.length - 1])).toMatch(/Oakmont · Oct 26$/);
+    expect(plain(labels[0])).toMatch(/^[+−]\d\.\dRiverside · Sep 2025$/);
+    expect(plain(labels[labels.length - 1])).toMatch(/Oakmont · Oct 2026$/);
   });
 
   it('opens an event from its point, and says which have scorecards only', () => {
@@ -53,7 +60,7 @@ describe('History, desktop', () => {
   it('explains the gain without pretending it is the same players, from the data', () => {
     const c = draw(data, search());
     expect(plain(c.querySelector('.ch-tour-rev-trend__note'))).toMatch(
-      /^This season’s 3 events average \d\.\d strokes a round (closer to|further from) the rating than last season\. Will graduated and Eli and Priya joined the lineup, so this is the team you fielded, not the same players over time\.$/,
+      /^This season’s 3 events average \d\.\d strokes a round (better|worse) against the rating than last season\. Will graduated and Eli and Priya joined the lineup, so this is the team you fielded, not the same players over time\.$/,
     );
   });
 
@@ -65,7 +72,7 @@ describe('History, desktop', () => {
     const after = Array.from(c.querySelectorAll('.ch-tour-rev-trend__labels b')).map((b) => b.textContent);
     expect(after).not.toEqual(before);
     expect(plain(c.querySelector('.ch-tour-rev-trend__s'))).toContain('returning players only');
-    expect(plain(c.querySelector('.ch-tour-rev-trend__note'))).toMatch(/^The 4 returning players are \d\.\d strokes a round (closer to|further from) the rating than last season/);
+    expect(plain(c.querySelector('.ch-tour-rev-trend__note'))).toMatch(/^The 4 returning players are \d\.\d strokes a round (better|worse) against the rating than last season/);
   });
 
   it('measures against the field when asked, where returning players has no figure', () => {
@@ -99,12 +106,10 @@ describe('History, desktop', () => {
 });
 
 describe('History, phone', () => {
-  it('Add event is the head’s quiet key, as on Events and Compare: the same key under the same switch, never green on one view', () => {
-    const c = draw(data, search(), { phone: true });
-    const add = within(c as HTMLElement).getByRole('link', { name: 'Add event' });
-    expect(add.className).toContain('ch-btn--secondary');
-    expect(add.className).not.toContain('ch-btn--primary');
-    expect(add.getAttribute('href')).toContain('/tournaments/new');
+  it('Add event is the bar’s plus, as on Events and Compare: the same key in the same place, never green on one view', () => {
+    const c = render(<PhoneChromeProvider><BarSlot /><History data={data} search={search()} load="ready" phone /></PhoneChromeProvider>).container;
+    expect(within(c as HTMLElement).getByRole('button', { name: 'Add event' }).className).toBe('ch-pbar__icon');
+    expect(within(c as HTMLElement).queryByRole('link', { name: 'Add event' })).toBeNull();
     expect(c.querySelectorAll('.ch-btn--primary')).toHaveLength(0);
   });
 
@@ -269,9 +274,15 @@ describe('the trend model', () => {
     expect(trendX(3, 4)).toBe(0.875);
   });
 
+  it('reads a season further under the rating as better, never as further from it', () => {
+    const season = (eventId: string) => data.events.find((e) => e.id === eventId)?.seasonId;
+    const under = { ...data, trend: data.trend.map((t) => ({ ...t, actual: season(t.eventId) === data.seasons[0]!.id ? -2.2 : -1 })) };
+    expect(trendNote(under, search())).toContain('1.2 strokes a round better against the rating');
+  });
+
   it('says the distance did not change when it did not, and says nothing without two seasons', () => {
     const flat = { ...data, trend: data.trend.map((t) => ({ ...t, actual: 1 })) };
-    expect(trendNote(flat, search())).toMatch(/^This season’s 3 events average about the same distance from the rating as last season\./);
+    expect(trendNote(flat, search())).toMatch(/^This season’s 3 events average about the same against the rating as last season\./);
     expect(trendNote({ ...data, seasons: data.seasons.slice(0, 1) }, search())).toBeNull();
     expect(trendNote({ ...data, trend: data.trend.map((t) => ({ ...t, actual: null })) }, search())).toBeNull();
   });

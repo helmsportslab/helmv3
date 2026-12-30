@@ -7,6 +7,7 @@ import type { ChatMessage } from '@/lib/coachhelm/v3/chat/types';
 import { formatClock, isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { chReport, type ChSeverity } from '../../lib/track';
+import { useChClockText } from '../../lib/use-clock';
 import { QC_RESTORE_MS, qcTeamOf } from './qc-team';
 
 export type QcEarlier = { title: string; line: string; at: string };
@@ -42,6 +43,7 @@ export function earlierOf(messages: ReadonlyArray<{ ui_parts?: unknown; created_
 
 /** "Earlier today" (06 S-PANEL.hello): the newest chat started today, read on panel open. A failed read leaves the block out. */
 export function useEarlierToday(open: boolean, enabled: boolean): QcEarlier | null {
+  const clockText = useChClockText();
   const [row, setRow] = useState<QcEarlier | null>(null);
   useEffect(() => {
     if (!open || !enabled) return;
@@ -58,7 +60,7 @@ export function useEarlierToday(open: boolean, enabled: boolean): QcEarlier | nu
       live = false;
     };
   }, [open, enabled]);
-  return row;
+  return row && { ...row, at: clockText(row.at) };
 }
 
 /**

@@ -4,11 +4,15 @@
  *
  * The rule: a participant has seen a message when their `golf_conversation_participants.last_read_at` is at or after
  * the message's `created_at`. The sender is never counted. Every current participant but the sender is, coaches
- * included; someone who left has no participant row and drops out of both numbers.
+ * included; someone who left has no participant row and drops out of both numbers. Neither is someone added later whose
+ * reading starts after the message: they can't open it, so they are in neither number (`golf_messages_select_v2`).
  */
 
 /** user id -> last_read_at (null: never opened), for the conversation's current members. */
 export type ReadMarks = ReadonlyMap<string, string | null>;
+
+/** user id -> the time their reading starts (`sees_from`). A member who reads the whole conversation has no entry. */
+export type SeatStarts = ReadonlyMap<string, string>;
 
 export interface SeenBy {
   /** User ids who have seen it (last_read_at >= created_at). */
@@ -21,13 +25,13 @@ export interface SeenBy {
 
 const at = (iso: string | null | undefined): number => (iso ? Date.parse(iso) : NaN);
 
-/** The rule. `>=`; the sender is excluded; a member missing from `marks` is not counted. */
-export function seenBy(createdAt: string, senderId: string, marks: ReadMarks): SeenBy {
+/** The rule. `>=`; the sender is excluded; a member missing from `marks`, or whose start is after the message, is not counted. */
+export function seenBy(createdAt: string, senderId: string, marks: ReadMarks, starts?: SeatStarts): SeenBy {
   const sent = at(createdAt);
   const seen: string[] = [];
   const notYet: string[] = [];
   for (const [userId, lastRead] of marks) {
-    if (userId === senderId) continue;
+    if (userId === senderId || at(starts?.get(userId)) > sent) continue;
     const read = at(lastRead);
     if (Number.isFinite(read) && Number.isFinite(sent) && read >= sent) seen.push(userId);
     else notYet.push(userId);

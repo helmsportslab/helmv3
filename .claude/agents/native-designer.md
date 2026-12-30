@@ -2,7 +2,7 @@
 name: native-designer
 description: Specs a native iOS surface for the Helm shell (tab bar, sheet, menu, widget, Live Activity, notification) as a product designer would, with states, motion, haptics, accessibility and the bridge messages it needs. Use before building any new native surface. Read-only.
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, mcp__claude_ai_Supabase__*, mcp__claude_ai_Vercel__*
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: high
 ---
 

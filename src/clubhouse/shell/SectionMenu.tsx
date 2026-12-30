@@ -2,19 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { Bus, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
-import { formatFixed } from '../lib/format';
-import { CH_DUR_MS, CH_EASE_OUT, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET, chBezier } from '../lib/motion';
-import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
+import { CH_DUR_MS, CH_RUBBER_BAND, CH_SECTION_MENU, CH_SHEET } from '../lib/motion';
+import { useChMotionMode } from '../lib/reduced-motion';
+import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
+import { openCommandPalette } from './command/palette-open';
 import { CH_PHONE_TABS, type ChNavItem } from './nav';
-import { SECTION_MENU_ID, useSectionMenu } from './section-menu-state';
+import { SECTION_MENU_ID, useSectionMenu, type ChMenuBack } from './section-menu-state';
 import { useSectionSwitch } from './section-switch';
 import { useIdleRowsAhead, usePrefetchTabs } from './use-prefetch-tabs';
 
@@ -28,9 +29,9 @@ const SWITCH_GIVE_UP_MS = 5000;
  * close, focus, the swipe to close and the arrival marks, and, taken over from the strip, choosing a section (`go`), the
  * retap to the top (CH-1907) and keeping the sections warm.
  *
- * Motion (MOTION.md): the panel and the page behind ride CSS transitions on --ch-menu-* tokens. The card cascade and the
- * figures rising on open are the named exceptions in lib/motion.ts (CH_SECTION_MENU, owner decision 2026-12-12). Reduce
- * Motion fades only; Animations off is instant. Shut, the panel stays in the document, hidden and inert.
+ * Motion (MOTION.md): the panel and the page behind ride CSS transitions on --ch-menu-* tokens. The panel arrives with its
+ * contents as one piece, and a figure rolls only when its value changes (motion audit I-3, I-19). Reduce Motion fades
+ * only; Animations off is instant. Shut, the panel stays in the document, hidden and inert.
  */
 export function SectionMenu() {
   const menu = useSectionMenu();
@@ -111,11 +112,11 @@ export function SectionMenu() {
       folded={m.folded}
       items={m.items}
       onAccount={() => sw?.setAccountOpen(true)}
+      coach={role === 'coach'}
+      back={menu.back}
     />
   );
 }
-
-const step = (i: number) => ({ '--ch-smenu-i': i }) as CSSProperties;
 
 const KIND_ICON: Record<string, LucideIcon> = {
   Practice: Target,
@@ -138,7 +139,12 @@ function Panel({
   folded,
   items,
   onAccount,
+  coach,
+  back,
 }: {
+  coach: boolean;
+  /** The page's own way back, the first row (useSectionMenuBack). */
+  back: ChMenuBack | null;
   open: boolean;
   onClose: () => void;
   /** Opens the account sheet (AccountSheet.tsx) once the menu is closing. */
@@ -161,7 +167,8 @@ function Panel({
   // Focus to the first tile on open, back to the menu button on close; Escape closes (SPEC 5).
   useEffect(() => {
     if (!open) return;
-    const first = panel.current?.querySelector<HTMLElement>('.ch-smenu-tile') ?? panel.current?.querySelector<HTMLElement>('a, button');
+    const el = panel.current;
+    const first = el?.querySelector<HTMLElement>('.ch-smenu-back button') ?? el?.querySelector<HTMLElement>('.ch-smenu-tile') ?? el?.querySelector<HTMLElement>('a, button');
     first?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -214,8 +221,9 @@ function Panel({
     const slop = CH_SECTION_MENU.dragSlopPx;
     let x0 = 0;
     let y0 = 0;
-    let t0 = 0;
     let dx = 0;
+    /** Time and travel toward closing, for the speed the finger leaves at. */
+    let samples: Array<[number, number]> = [];
     let on = false;
     let decided = false;
     let dragged = false; // the click that ends a drag is not a tap on the ground
@@ -226,8 +234,8 @@ function Panel({
     const down = (e: PointerEvent) => {
       x0 = e.clientX;
       y0 = e.clientY;
-      t0 = e.timeStamp;
       dx = 0;
+      samples = [[e.timeStamp, 0]];
       on = true;
       decided = false;
       dragged = false;
@@ -250,21 +258,29 @@ function Panel({
         }
       }
       dx = mx < 0 ? mx : mx * CH_RUBBER_BAND;
+      samples.push([e.timeStamp, -dx]);
+      if (samples.length > 12) samples.shift();
       if (mode === 'full') set(dx);
     };
-    const up = (e: PointerEvent) => {
-      if (!on || !decided) {
-        on = false;
-        return;
-      }
+    /** The finger is gone: the menu is let go toward its open place. True when there was a drag to let go of. */
+    const letGo = () => {
+      const was = on && decided;
       on = false;
-      const w = el.offsetWidth || 1;
-      const v = -dx / Math.max(1, e.timeStamp - t0);
+      if (!was) return false;
       delete host.dataset.drag;
       if (page) delete page.dataset.smenuDrag;
       set(0);
+      return true;
+    };
+    const up = (e: PointerEvent) => {
+      if (!letGo()) return;
+      const w = el.offsetWidth || 1;
+      // The speed of the last stretch (the sheets' rule): a pause before letting go is not a flick, however fast it began.
+      const v = releaseSpeed(samples, e.timeStamp);
       if (-dx / w >= CH_SHEET.commitFraction || v >= CH_SHEET.commitVelocity) onClose();
     };
+    // The system took the touch (a call, a scroll, the app switcher): nobody let go, so nothing is chosen and the menu stays.
+    const cancel = () => void letGo();
     // A tap on the panel's own ground (between and around the cards, not on one) closes it, as a tap on the dimmed page
     // edge would (SPEC 5). Pointer only: Escape and the button's X are the keyboard's way out.
     const ground = (e: Event) => {
@@ -277,14 +293,14 @@ function Panel({
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointercancel', cancel);
     el.addEventListener('click', ground);
     return () => {
       el.removeEventListener('click', ground);
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+      el.removeEventListener('pointercancel', cancel);
     };
   }, [open, mode, onClose]);
 
@@ -304,10 +320,44 @@ function Panel({
     >
       <div ref={panel} className="ch-smenu__panel" role="dialog" aria-label="Sections">
         <div className="ch-smenu__content">
+          {back && (
+            <div className="ch-smenu-list ch-smenu-back">
+              <button data-ctl="CTL-P001-102"
+                type="button"
+                className="ch-smenu-row"
+                onClick={() => {
+                  // The menu shuts first and the page leaves a frame later, so the close is on the compositor before the commit.
+                  const leave = back.onBack;
+                  onClose();
+                  requestAnimationFrame(() => leave());
+                }}
+              >
+                <span className="ch-smenu-row__well">
+                  <Icon icon={ChevronLeft} size={17} />
+                </span>
+                <span className="ch-smenu-row__label">{back.label}</span>
+              </button>
+            </div>
+          )}
+          {/* Every screen's way to the search, also where a page's own action has the bar's room (SET-C32). */}
+          {coach && (
+            <button data-ctl="CTL-P001-096"
+              type="button"
+              className="ch-smenu-search"
+              aria-haspopup="dialog"
+              onClick={() => {
+                onClose();
+                openCommandPalette();
+              }}
+            >
+              <Icon icon={Search} size={17} />
+              Search Clubhouse
+            </button>
+          )}
           <UpNextCard next={upNext} pathname={pathname} onGo={onClose} />
 
           <div className="ch-smenu-tiles">
-            {tiles.map((t, i) => (
+            {tiles.map((t) => (
               <Link
                 data-ctl="CTL-P001-059"
                 key={t.id}
@@ -316,10 +366,9 @@ function Panel({
                 prefetch={navLinkPrefetch(t.href, pathname)}
                 scroll={false}
                 data-ch-section=""
-                className="ch-smenu-tile ch-smenu-step"
+                className="ch-smenu-tile"
                 // A tile that opens a section presses in as a key does (owner, 16 Dec 2026): scale and well.
                 data-ch-press-scale=".97"
-                style={step(i + 1)}
                 aria-label={t.name}
                 onClick={(e) => onGo(e, items[t.id])}
               >
@@ -329,7 +378,7 @@ function Panel({
                   <Icon icon={ChevronRight} className="ch-smenu-tile__chev" size={16} stroke={1.5} />
                 </span>
                 <span className="ch-smenu-tile__fig ch-num" aria-hidden="true">
-                  {/^\d+(\.\d+)?$/.test(t.figure) ? <Figure text={t.figure} open={open} index={i} mode={mode} /> : t.figure}
+                  {/^\d+(\.\d+)?$/.test(t.figure) ? <DigitRoll value={t.figure} point={t.figure.includes('.')} still={mode !== 'full'} /> : t.figure}
                   {t.unit && <small>{t.unit}</small>}
                 </span>
                 <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
@@ -340,7 +389,7 @@ function Panel({
             ))}
           </div>
 
-          <nav className="ch-smenu-list ch-smenu-step" style={step(tiles.length + 1)} aria-label="More sections">
+          <nav className="ch-smenu-list" aria-label="More sections">
             {[...rows, ...(more ? folded : [])].map((r) => (
               <Link
                 data-ctl="CTL-P001-060"
@@ -409,18 +458,22 @@ function Trail({ trail }: { trail: MenuRow['trail'] }) {
   );
 }
 
-function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
+export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathname: string; onGo: () => void }) {
   const left = useCountdown(next.startsAt);
+  // The first time drawn stands still; only a minute that changes afterwards rolls in. The menu is always in the document,
+  // so without this its hidden pill moved every time a page opened.
+  const [first, setFirst] = useState(left);
+  if (first === null && left !== null) setFirst(left);
   const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
     // (MAC-12, link-prefetch.ts).
-    <Link data-ctl="CTL-P001-062" href={next.href} prefetch={navLinkPrefetch(next.href, pathname)} className="ch-smenu-next ch-smenu-step" style={step(0)} onClick={onGo}>
+    <Link data-ctl="CTL-P001-062" href={next.href} prefetch={navLinkPrefetch(next.href, pathname)} className="ch-smenu-next" onClick={onGo}>
       <span className="ch-smenu-next__eyebrow">
         <span>{next.eyebrow}</span>
         {left && (
           <span className="ch-smenu-next__pill ch-num" role="img" aria-label={`Starts ${left}`}>
-            <span key={left} data-tick="true">
+            <span key={left} data-tick={first !== null && left !== first ? 'true' : undefined}>
               {left}
             </span>
           </span>
@@ -487,40 +540,4 @@ function useCountdown(startsAt: number | null): string | null {
     return () => window.clearInterval(t);
   }, [startsAt, fast]); // eslint-disable-line react-hooks/exhaustive-deps -- re-arm only when the cadence changes
   return countdownText(startsAt, now);
-}
-
-/**
- * A tile's plain-number figure. As the menu opens with full motion it rises to its value over the reveal beat on the
- * ease-out curve, whole numbers from 0 and decimals from 90%, keeping their decimal places: the section menu's named
- * count-up exception (CH_SECTION_MENU, owner decision 2026-12-12). After that, a change while open rolls its digits.
- */
-function Figure({ text, open, index, mode }: { text: string; open: boolean; index: number; mode: ChMotionMode }) {
-  const shown = useMenuCountUp(text, open && mode === 'full', CH_SECTION_MENU.figureStartMs + index * CH_SECTION_MENU.cascadeStepMs);
-  if (shown !== null) return <span>{shown}</span>;
-  return <DigitRoll value={text} point={text.includes('.')} still={mode !== 'full'} />;
-}
-
-function useMenuCountUp(text: string, run: boolean, delay: number): string | null {
-  const [shown, setShown] = useState<string | null>(null);
-  useEffect(() => {
-    if (!run) {
-      setShown(null);
-      return;
-    }
-    const value = Number(text);
-    const places = text.includes('.') ? text.split('.')[1]!.length : 0;
-    const from = places ? value * 0.9 : 0;
-    const ease = chBezier(CH_EASE_OUT);
-    const t0 = performance.now() + delay;
-    let raf = 0;
-    setShown(formatFixed(from, places));
-    const tick = (t: number) => {
-      const p = Math.min(1, Math.max(0, (t - t0) / CH_DUR_MS.reveal));
-      setShown(p >= 1 ? null : formatFixed(from + (value - from) * ease(p), places));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [run]); // eslint-disable-line react-hooks/exhaustive-deps -- once per open, not per value change
-  return shown;
 }

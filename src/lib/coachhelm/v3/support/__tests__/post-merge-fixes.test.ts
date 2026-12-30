@@ -154,15 +154,16 @@ describe('finding 3: rows that claim nothing are never tested', () => {
     },
   };
   const teeShape = {
-    metric: 'sg_off_the_tee',
+    metric: 'driver_sg_per_shot',
+    unit: 'strokes',
     polarity: 'higher_better',
-    your_value: 40,
-    comparison_value: 70,
+    your_value: -0.25,
+    comparison_value: -0.05,
     comparison_source: 'your_baseline',
     sample_n: 60,
     rounds_n: 8,
-    strokes_impact_method: 'rough_estimate',
-    detail: { driver_n: 60, non_driver_n: 30, driver_fairway_hits: 24, non_driver_fairway_hits: 21 },
+    strokes_impact_method: 'peer_delta',
+    detail: { driver_n: 60, non_driver_n: 30, gap_se: 0.05, gap_df: 55 },
   };
   const teeSharp: SupportRow = { id: 'sharp', insight_type: 'tee_strategy', evidence: { ...teeShape, strokes_impact: 0 } };
   const teeLaggy: SupportRow = { id: 'laggy', insight_type: 'tee_strategy', evidence: { ...teeShape, strokes_impact: 0.6 } };
@@ -181,7 +182,19 @@ describe('finding 3: rows that claim nothing are never tested', () => {
   it('still tests the laggy tee row as a weakness', () => {
     expect(framingOf(teeLaggy.evidence as Record<string, unknown>, familyFor('tee_strategy', ''))).toBe('leak');
     const p = evaluatePlayerRun([teeLaggy]).rows[0]!.patch.support;
-    expect(p).toMatchObject({ testable: true, direction: 'weakness', direction_basis: 'declared' });
+    expect(p).toMatchObject({ testable: true, direction: 'weakness', direction_basis: 'declared', n: 30 });
+  });
+
+  it('shrinks the driver toward the player\'s own other tee shots, never past them', () => {
+    const p = evaluatePlayerRun([teeLaggy]).rows[0]!.patch;
+    expect(p.shrink).toMatchObject({ prior_source: 'no_difference', prior_value: -0.05 });
+    expect(p.shrink!.value).toBeGreaterThan(-0.25);
+    expect(p.shrink!.value).toBeLessThan(-0.05);
+  });
+
+  it('a driver row from before it was scored in strokes is untestable, never guessed', () => {
+    const old = { ...teeLaggy, evidence: { ...teeShape, metric: 'sg_ott', unit: 'percent', your_value: 40, comparison_value: 70, strokes_impact: 0.6, detail: { driver_n: 60, non_driver_n: 30, driver_fairway_hits: 24, non_driver_fairway_hits: 21 } } };
+    expect(evaluatePlayerRun([old]).rows[0]!.patch.support).toMatchObject({ testable: false, untestable_reason: 'no_standard_error' });
   });
 });
 

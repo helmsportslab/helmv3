@@ -1,14 +1,16 @@
 'use client';
 
 import { CalendarClock, ChevronDown, Mail, NotebookPen, Phone, UserRound, type LucideIcon } from 'lucide-react';
-import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { CH_DIVISIONS } from '../../data/recruiting-calendar';
-import { dateLabel, isNextStepDue, isNextStepLate, mailHref, nextStepLine, stageMeta, telHref, whenLabel, type ChProspect, type ChStage } from '../../data/recruiting-shape';
-import { initials } from '../../lib/format';
+import { dateLabel, FIELD_LIMITS, isNextStepDue, isNextStepLate, mailHref, nextStepLine, stageMeta, telHref, whenLabel, type ChProspect, type ChStage } from '../../data/recruiting-shape';
+import { formatWhole, initials } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
+import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
-import type { RecCtx } from './ctx';
+import { Textarea } from '../../ui/Input';
+import type { RecCtx, RecNote } from './ctx';
 
 /** The stage as a chip: Watched grey, Recruiting green, Offered deeper green, Committed the darkest. */
 export function StageChip({ stage, size = 'md' }: { stage: ChStage; size?: 'md' | 'lg' }) {
@@ -51,14 +53,16 @@ export function NextStepSrPrefix({ late, label = 'Next step' }: { late: boolean;
 
 /**
  * C1: the next step as a small dated plate, for a row whose step is due (today, past, or within two weeks), or any
- * step at all while the list is sorted by it (`always`). A step whose day has passed is late: warning ink and rule.
+ * step at all with `always` (the phone's list, and the desk's while sorted by it). A step whose day has passed is late:
+ * warning ink and rule. One with no day, or a day further off, is quiet: the words with no rule round them (REC-C6).
  */
 export function NextStepPlate({ p, now, tz, always = false }: { p: ChProspect; now: Date; tz?: string; always?: boolean }) {
   const line = nextStepLine(p, now, tz);
-  if (!line || (!always && !isNextStepDue(p, now, tz))) return null;
+  const due = isNextStepDue(p, now, tz);
+  if (!line || (!always && !due)) return null;
   const late = isNextStepLate(p, now, tz);
   return (
-    <span className={'ch-rec-plate ch-num' + (late ? ' is-late' : '')}>
+    <span className={'ch-rec-plate ch-num' + (late ? ' is-late' : due ? '' : ' is-quiet')}>
       <NextStepSrPrefix late={late} />
       {line}
     </span>
@@ -150,19 +154,19 @@ export function EmptyRow({
 }
 
 /** Email and Call are links only (mailto: and tel:): nothing is sent from GolfHelm. Real links, named by what they do (CH-14805). */
-export function ContactRows({ p, hint }: { p: ChProspect; hint?: string | null }) {
+export function ContactRows({ p, hint, note }: { p: ChProspect; hint?: string | null; note?: RecNote }) {
   return (
     <>
       <div className="ch-rec-rows">
         {p.email && (
-          <a data-ctl="CTL-P014-037" className="ch-rec-row" href={mailHref(p.email)}>
+          <a data-ctl="CTL-P014-037" className="ch-rec-row" href={mailHref(p.email)} onClick={() => note?.reach(p, 'email')}>
             <Icon icon={Mail} size={17} />
             <span className="ch-rec-row__v">{p.email}</span>
             <span className="ch-rec-row__a">Email</span>
           </a>
         )}
         {p.phone && (
-          <a data-ctl="CTL-P014-038" className="ch-rec-row" href={telHref(p.phone)}>
+          <a data-ctl="CTL-P014-038" className="ch-rec-row" href={telHref(p.phone)} onClick={() => note?.reach(p, 'call')}>
             <Icon icon={Phone} size={17} />
             <span className="ch-rec-row__v">{p.phone}</span>
             <span className="ch-rec-row__a">Call</span>
@@ -170,6 +174,7 @@ export function ContactRows({ p, hint }: { p: ChProspect; hint?: string | null }
         )}
       </div>
       <ContactHint hint={hint} />
+      {note && <LogReached p={p} note={note} />}
     </>
   );
 }
@@ -184,12 +189,23 @@ export function ContactHint({ hint }: { hint?: string | null }) {
   );
 }
 
-export function ContactSection({ p, onAdd, hint, level }: { p: ChProspect; onAdd: () => void; hint?: string | null; level?: RecSecLevel }) {
+/** After Call or Email is used: a way to write down that it happened, since the phone and the mail app tell GolfHelm nothing (REC-C4). */
+export function LogReached({ p, note }: { p: ChProspect; note: RecNote }) {
+  const how = note.reached(p);
+  if (!how || note.draft(p) !== null) return null;
+  return (
+    <Button data-ctl="CTL-P014-040" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.type(p, how === 'call' ? 'Called. ' : 'Emailed. ')}>
+      {how === 'call' ? 'Log this call' : 'Log this email'}
+    </Button>
+  );
+}
+
+export function ContactSection({ p, onAdd, hint, note, level }: { p: ChProspect; onAdd: () => void; hint?: string | null; note?: RecNote; level?: RecSecLevel }) {
   return (
     <section className="ch-rec-sec" aria-label="Contact">
       <SecHeading level={level}>Contact</SecHeading>
       {p.email || p.phone ? (
-        <ContactRows p={p} hint={hint} />
+        <ContactRows p={p} hint={hint} note={note} />
       ) : (
         <EmptyRow code="CH-14303" icon={UserRound} title="No contact details yet" body={`Add an email or phone number to reach ${p.firstName} or their family from here.`} actionLabel="Add" onAction={onAdd} />
       )}
@@ -197,14 +213,56 @@ export function ContactSection({ p, onAdd, hint, level }: { p: ChProspect; onAdd
   );
 }
 
-export function NotesSection({ p, onAdd, level }: { p: ChProspect; onAdd: () => void; level?: RecSecLevel }) {
+/**
+ * The notes, newest on top, and the one way to add to them: the page heads each new note with its day and the coach's name, so
+ * a staff of three can tell who heard what and when (REC-C4). Correcting an old note is still Edit.
+ */
+export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote; level?: RecSecLevel }) {
+  const draft = note.draft(p);
+  const who = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
+  const writing = draft !== null;
+  // The page adds the day, the name and a blank line; 80 characters covers them.
+  const full = writing && draft.trim().length + (p.notes?.length ?? 0) + 80 > FIELD_LIMITS.notes;
+  // Opening the box puts the cursor after what is already in it ("Called. ").
+  useEffect(() => {
+    const el = box.current;
+    if (!writing || !el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, [writing]);
   return (
     <section className="ch-rec-sec" aria-label="Notes">
       <SecHeading level={level}>Notes</SecHeading>
-      {p.notes ? (
-        <p className="ch-rec-notes">{p.notes}</p>
-      ) : (
-        <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={onAdd} />
+      {writing && (
+        <form
+          className="ch-rec-note"
+          onSubmit={(e) => {
+            e.preventDefault();
+            note.save(p);
+          }}
+        >
+          <Textarea kind="notes" ref={box} className="ch-textarea" rows={3} value={draft} onChange={(e) => note.type(p, e.target.value)} aria-label={`New note on ${p.name}`} aria-describedby={who} readOnly={note.saving} />
+          <span id={who} className={'ch-rec-note__who' + (full ? ' is-full' : '')} role={full ? 'alert' : undefined}>
+            {full
+              ? `These notes are full (${formatWhole(FIELD_LIMITS.notes)} characters). Shorten this one, or take something out in Edit.`
+              : 'Dated, with your name. Every coach on staff can read it. Players can’t.'}
+          </span>
+          <span className="ch-rec-note__do">
+            <Button data-ctl="CTL-P014-041" size="sm" variant="ghost" disabled={note.saving} onClick={() => note.cancel(p)}>
+              Cancel
+            </Button>
+            <Button data-ctl="CTL-P014-042" size="sm" variant="primary" type="submit" busy={note.saving} disabled={!draft.trim() || full}>
+              Save note
+            </Button>
+          </span>
+        </form>
+      )}
+      {p.notes ? <p className="ch-rec-notes">{p.notes}</p> : !writing && <EmptyRow code="CH-14304" icon={NotebookPen} title="No notes yet" body="Where you saw them, what stood out, and what happens next." actionLabel="Add a note" onAction={() => note.type(p, '')} />}
+      {p.notes && !writing && (
+        <Button data-ctl="CTL-P014-043" size="sm" leftIcon={NotebookPen} className="ch-rec-log" onClick={() => note.type(p, '')}>
+          Add note
+        </Button>
       )}
     </section>
   );
