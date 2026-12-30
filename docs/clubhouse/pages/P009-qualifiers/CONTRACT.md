@@ -175,6 +175,9 @@ changed since, a newer save has gone out or the coach has left the page, Try
 again sends nothing and says so (CH-09013). If it lands late,
 the page refreshes, but the sheet closes only when it still shows that change.
 
+If no answer comes back, the change may be saved, and the notice says so. Sending
+the same correction again is safe: it is stored once, and the player is told once.
+
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 90501 | CH-09101 | `THE_NAME_IS_EMPTY` | The name is empty |

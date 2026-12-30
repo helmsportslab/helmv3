@@ -97,6 +97,30 @@ export function latestCorrections(corrections: readonly ScoreCorrection[]): Map<
   return latest;
 }
 
+/** A stored correction with what tells a repeat from a new one. */
+export interface StoredCorrection extends ScoreCorrection {
+  id: string;
+  note: string;
+  corrected_by: string;
+}
+
+/**
+ * The corrections of one player's round, against one a coach is sending. `repeat` when the round already stands corrected
+ * exactly so by the same coach: its answer was lost and it came again, and storing it twice would change nothing on the
+ * board. `after` is the correction it follows (null for the round's first), the same for a repeat as for the first send,
+ * even while the first is still being stored. Pure.
+ */
+export function placeCorrection(
+  stored: readonly StoredCorrection[],
+  sent: { total_score: number; score_to_par: number; note: string; corrected_by: string },
+): { latest: StoredCorrection | null; repeat: boolean; after: string | null } {
+  const newest = [...stored].sort((a, b) => (a.corrected_at === b.corrected_at ? (a.id < b.id ? 1 : -1) : a.corrected_at < b.corrected_at ? 1 : -1));
+  const same = (c: StoredCorrection) =>
+    c.total_score === sent.total_score && c.score_to_par === sent.score_to_par && c.note === sent.note && c.corrected_by === sent.corrected_by;
+  const latest = newest[0] ?? null;
+  return { latest, repeat: !!latest && same(latest), after: newest.find((c) => !same(c))?.id ?? null };
+}
+
 // ── Reads ──
 
 type Sb = SupabaseClient<Database>;

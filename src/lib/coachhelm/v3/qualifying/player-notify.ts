@@ -27,7 +27,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/types/database';
 import { sendEmailNotification } from '@/lib/notifications/email';
 import { sendPushNotification, type PushResult } from '@/lib/notifications/push';
-import { recordInAppNotification } from '@/lib/notifications/in-app';
+import { recordInAppNotification, recordInAppNotificationOnce } from '@/lib/notifications/in-app';
 import type { QualifyingWorkspace, SelectionCandidate } from './types';
 import { allSettledReported } from '@/lib/settled-failures';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -227,18 +227,52 @@ export async function notifySquadReopened(supabase: Sb, args: { qualifierId: str
   });
 }
 
-/** Q1: the player whose qualifier score a coach corrected is told, with the round. False when they were not reached. */
+/**
+ * Q1: the player whose qualifier score a coach corrected is told, with the round. False when they were not reached; throws
+ * when they can't be read or have no account.
+ *
+ * Told once: the bell row is written first, under `once.key`, and the push follows only if that row wasn't there already.
+ * A `repeat` (the correction was stored by an earlier send) gets the bell alone, because its push may have gone out then.
+ */
 export async function notifyScoreCorrected(
   supabase: Sb,
-  args: { qualifierId: string; qualifierName: string; playerId: string; roundNumber: number; total: number },
+  args: {
+    qualifierId: string;
+    qualifierName: string;
+    playerId: string;
+    roundNumber: number;
+    total: number;
+    once: { key: ReadonlyArray<string | number | null>; repeat: boolean };
+  },
 ): Promise<boolean> {
-  return noticeToPlayers(supabase, {
-    qualifierId: args.qualifierId,
-    qualifierName: args.qualifierName,
-    playerIds: [args.playerId],
-    title: 'Your qualifier score was corrected',
-    body: `${args.qualifierName}: your coach set round ${args.roundNumber} to ${args.total}. Open the qualifier to see why.`,
-    kind: 'qualifier_score_corrected',
-    action: 'coachhelm.qualifying.notifyCorrected',
-  });
+  const userId = (await readPlayerUsers(supabase, [args.playerId])).get(args.playerId);
+  if (!userId) throw new Error('players read: no account for this player');
+  const title = 'Your qualifier score was corrected';
+  const body = `${args.qualifierName}: your coach set round ${args.roundNumber} to ${args.total}. Open the qualifier to see why.`;
+  const kind = 'qualifier_score_corrected';
+  const action = 'coachhelm.qualifying.notifyCorrected';
+  const [bell] = await allSettledReported(
+    [
+      recordInAppNotificationOnce({
+        userId,
+        key: args.once.key,
+        type: 'event_reminder',
+        title,
+        body,
+        actionUrl: `/golf/dashboard/qualifiers/${args.qualifierId}`,
+        data: { kind, qualifier_id: args.qualifierId },
+        context: action,
+      }),
+    ],
+    { action, featureArea: 'qualifiers', label: kind },
+  );
+  const row = bell?.status === 'fulfilled' ? bell.value : 'failed';
+  if (row === 'already') return true;
+  if (args.once.repeat) return row === 'written';
+  const [push] = await allSettledReported(
+    [sendPushNotification('qualifier_updated', userId, { qualifierName: args.qualifierName, qualifierId: args.qualifierId, title, body })],
+    { action, featureArea: 'qualifiers', label: kind },
+  );
+  // `delivered`, never `success`, as in noticeToPlayers.
+  return row === 'written' || (push?.status === 'fulfilled' && ((push.value as PushResult | undefined)?.delivered ?? 0) > 0);
 }
