@@ -357,7 +357,7 @@ Nothing here fails WCAG AA. The lowest ratio anywhere is 5.0:1 in light (Team Hu
 
 **2. The green fade under the top bar.** `.ch-topbar::before` at `shell.css:3106` (phone) and `shell.css:3140` (desktop) paints `--ch-scroll-edge-down` (frame green at 26% to transparent over 14px, `tokens.css:529-530`) once the page scrolls. The redesigns keep it as today (the bar is unchanged and the Classes notes keep the 14px shade). Later: decide whether it should be a neutral shade on the flat page instead of green.
 
-**3. The 34 screens no redesign covers.** After PR 2 the page under them is flat, but their heads, notes and lists still sit straight on it. Later, each moves its text into cards with the same surfaces, grouped by area, the area with the most text on the page first (phone text runs in brackets):
+**3. The 34 screens no redesign covers.** After PR 2 the page under them is flat, but their heads, notes and lists still sit straight on it. (Nick, 30 Dec: "You can have text without a card but there needs to be contrast if there is", so text that passes on the page can stay there.) The plan at the time was to move each into cards with the same surfaces, grouped by area, the area with the most text on the page first (phone text runs in brackets):
 - CoachHelm (300): Standing / Deep dive for a player (196), CoachHelm for the player (32), CoachHelm board (30), coach's view of a player (25), Ask (8), Track record (3), Brief (3), Monday brief (3).
 - Qualifiers (263): qualifier detail for a coach (88) and a player (69), new qualifier form (46), qualifier selection (43), qualifiers list for a coach (7), my qualifiers (5), qualifiers list for a player (5).
 - Calendar (232): coach (177), player (55).

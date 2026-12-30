@@ -3,9 +3,9 @@
 The from-scratch GolfHelm UI. Code: `src/clubhouse/`. Spec: `design/handoff/`
 (desktop, owner-approved). History of the October build: gates, decisions,
 questions and data gaps. Clubhouse has served every team since 2026-11-15 and
-has no flag (2026-12-12). Current state,
-rollback and remaining work: [`STATUS.md`](STATUS.md). Design
-guide: `docs/design/DESIGN_GUIDE.md`. How the code behaves: `BUILD_NOTES.md`. Adding a new design: `README.md`. Enforcement:
+has no flag (2026-12-12). Current state, rollback and remaining work:
+[`STATUS.md`](STATUS.md). Design guide: `docs/design/DESIGN_GUIDE.md`. How the
+code behaves: `BUILD_NOTES.md`. Adding a new design: `README.md`. Enforcement:
 `npm run clubhouse:check`, which also validates this file. Audits and plans,
 with their status and the pages they touch: [`AUDITS.md`](AUDITS.md).
 

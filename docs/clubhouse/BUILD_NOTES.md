@@ -1,14 +1,18 @@
 # Clubhouse build notes
 
-How today's Clubhouse is built and behaves: code boundaries, motion, haptics, type and the logging process. Code
-comments and tests cite it. The text below was moved here from DESIGN_RULES.md on 30 Dec 2026, word for word except
-where a pointer or a decision moved to the design guide.
+How today's Clubhouse is built and behaves: code boundaries, motion, haptics,
+type and the logging process. Code comments and tests cite it. The text below
+was moved here from DESIGN_RULES.md on 30 Dec 2026, word for word except where a
+pointer or a decision moved to the design guide.
 
-**This describes the app. It does not limit a design.** What a design has to meet, and what Nick has decided, is in
-the [design guide](../design/DESIGN_GUIDE.md). Where a note below says "never" or "only" about a look, a duration, a
-curve, a count or a component, read it as "today's screens don't". An approved design changes it: update the code,
-the test that records the value and the note together. The code boundaries, the color meanings and the process rules
-do still apply. Code and tests outrank this file where they disagree.
+**This describes the app. It does not limit a design.** What a design has to
+meet, and what Nick has decided, is in the
+[design guide](../design/DESIGN_GUIDE.md). Where a note below says "never" or
+"only" about a look, a duration, a curve, a count or a component, read it as
+"today's screens don't". An approved design changes it: update the code, the
+test that records the value and the note together. The code boundaries, the
+color meanings and the process rules do still apply. Code and tests outrank this
+file where they disagree.
 
 ## Clubhouse (the from-scratch GolfHelm UI)
 
@@ -28,8 +32,10 @@ rejected the result; this tree exists so that cannot happen again.
   No Tailwind utilities in Clubhouse markup. Each page stylesheet has its own
   class prefix (`.ch-rsu-`, `.ch-cal-ft`): `clubhouse:check` fails when two
   page stylesheets anchor the same class.
-- **Values:** `src/clubhouse/styles/tokens.css`, listed in `design/refresh/DESIGN_LANGUAGE.md`. The tables are
-  generated (`node scripts/clubhouse/design-language.mjs`); `clubhouse:check` fails on drift.
+- **Values:** `src/clubhouse/styles/tokens.css`, listed in
+  `design/refresh/DESIGN_LANGUAGE.md`. The tables are generated
+  (`node scripts/clubhouse/design-language.mjs`); `clubhouse:check` fails on
+  drift.
 - **As built:**
   - Red is for errors only (MOTION-AND-VISUAL 4.7, Nick 15 Nov 2026, retiring D-42's under-par red): an error or a destructive action, plus the pin flag and a penalty stake as drawn on the course. Under par is the gain: `--ch-score-under` and its family read the gain tokens. Gains are green; losses are amber. Champagne means attention (a due date, a career-scoped personal best). Category colours (`--ch-cat-*`, one per strokes-gained leg) say which thing, never better or worse: they mark a leg's label, key, line and dot, never a card fill or edge, and always beside the leg's name (design lead, 12 Dec 2026). A best read from a window of rounds is labelled "Best score", never "Personal best", until it is career-scoped.
   - Instrument Sans for display, body and data; JetBrains Mono for keyboard hints only (`lib/fonts.ts`). Sentence case: no tracked uppercase, no serif.
@@ -94,9 +100,9 @@ rejected the result; this tree exists so that cannot happen again.
   - Drill-ins and Home (owner picks MO-7, 11, 12, 13, 15 and 16; pinned with the motion set above by `src/clubhouse/__tests__/motion-durations-pinned.test.ts`): a player's stats (`?player=`) is a page of its own (`chNavPath`), so opening one from Team stats, Home or Roster pushes and its Back pops; a Settings section pushes and pops on the shell's push and pop (525 ms and 300 ms on the one curve, the list drawing back 30% under the 0.075 dim); the shared figure widens: a pushed `PhoneScreen` with `share` flies the figure its row marked over its own push (a roster row's average or strokes gained into the profile's This season), and a control holding no figure takes its card's, the first `data-ch-share` on show in the nearest `data-ch-share-scope` (Home's Open recap carries the latest round's score into the review's hero); paging Home's latest rounds slides the round 12 px the way it was paged (`ui/Swap` `kind="slide"`), and a `ui/Swap` under Reduce Motion crossfades over 180 ms on ease-out (3.11), swapping at once only with Animations off; switching Team stats' Players between Avg and SG slides only the players who changed place (`lib/use-flip-rows.ts`, the marks beat on the iOS curve).
   - No emoji and no exclamation marks.
 - **Haptics:** only through `src/clubhouse/lib/haptics.ts`.
-- **Phone:** iPhone only. The phone version is its own design, never a shrunken desktop.
-  Follow `docs/clubhouse/MOBILE.md`, and never commit a native config that
-  points anywhere but production.
+- **Phone:** iPhone only. The phone version is its own design, never a shrunken
+  desktop. Follow `docs/clubhouse/MOBILE.md`, and never commit a native config
+  that points anywhere but production.
 - **New design:** follow `docs/clubhouse/README.md` step by step. The
   screen checklist is `docs/clubhouse/SCREENS.md`.
 - **Tracker:** `docs/clubhouse/PROGRESS.md`. Move a gate only with evidence.

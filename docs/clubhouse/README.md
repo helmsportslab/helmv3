@@ -15,9 +15,10 @@ state and release acceptance are tracked in [STATUS.md](STATUS.md).
 How a page goes from a design in `design/handoff/` to a verified Clubhouse page
 (the `golf_clubhouse_ui` flag it was once built behind was removed with Fairway
 on 2026-11-14, #2527). This is the Foundation V2 process (D-60 to D-69; the
-owner's plan is in `foundation-v2/`). What a design has to
-meet is in `docs/design/DESIGN_GUIDE.md`, how the code behaves is in `docs/clubhouse/BUILD_NOTES.md`, and `npm run clubhouse:check` enforces every step
-marked (checked).
+owner's plan is in `foundation-v2/`). What a design has to meet is in
+`docs/design/DESIGN_GUIDE.md`, how the code behaves is in
+`docs/clubhouse/BUILD_NOTES.md`, and `npm run clubhouse:check` enforces every
+step marked (checked).
 
 Where things live:
 

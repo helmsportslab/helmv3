@@ -4,7 +4,8 @@ Premium, native and aesthetic apps on mobile and desktop
 
 Dec 1, 2026 · @Nick Rini
 
-Working on a Clubhouse screen? Start with the short version, [DESIGN_GUIDE.md](DESIGN_GUIDE.md). This is the evidence behind it.
+Working on a Clubhouse screen? Start with the short version,
+[DESIGN_GUIDE.md](DESIGN_GUIDE.md). This is the evidence behind it.
 
 ## Preamble
 
