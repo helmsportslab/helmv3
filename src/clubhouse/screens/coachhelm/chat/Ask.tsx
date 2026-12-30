@@ -563,7 +563,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   useAskPageAtRest(askRoot);
   const dock = useDockHeight();
   useAskMenuBack();
-  const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} onPublish={(title) => { if (phone) setArtifact(null); ask(`Publish “${title}” for the team.`); }} onClose={() => setArtifact(null)} />;
+  const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} publishWaits={chat.busy} onPublish={(title) => { if (ask(`Publish “${title}” for the team.`) && phone) setArtifact(null); }} onClose={() => setArtifact(null)} />;
   // A desk's panel, kept until it has slid out (CH-C14).
   const { ref: evPane, shown: paneEvidence, leaving: evLeaving } = usePaneExit(!phone && evidenceOpen ? evidence : null);
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.

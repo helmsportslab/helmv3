@@ -1306,6 +1306,26 @@ describe('Back with a draft open on a phone', () => {
     expect(window.location.href).toBe(before);
   });
 
+  it.each([
+    ['an answer is still on its way', true, true],
+    ['the phone is offline', false, false],
+  ])('Publish that cannot go out (%s) leaves the draft open, not closed with nothing sent', async (_why, busy, online) => {
+    phoneState.on = true;
+    setOnline(online);
+    try {
+      const chat = fakeChat({ messages: ASK_MSGS_ANSWER, busy });
+      render(tree(ready({ thread: { id: 'c-1', title: 'Eli', messages: ASK_MSGS_ANSWER } as never }), chat));
+      await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+      const publish = await screen.findByRole('button', { name: 'Publish…' });
+      expect((publish as HTMLButtonElement).disabled).toBe(busy);
+      await userEvent.click(publish);
+      expect(chat.calls.send).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'Eli, October' })).toBeTruthy();
+    } finally {
+      setOnline(true);
+    }
+  });
+
   it('closing it from its own button takes the step back off, so the next Back leaves Ask as before', async () => {
     const start = window.history.state as unknown;
     await open();
