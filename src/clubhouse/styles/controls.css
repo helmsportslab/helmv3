@@ -192,6 +192,21 @@
   }
 }
 
+/* Forced colours drop the chip and the tint, which left the chosen option looking like the rest: it takes the system's own
+   chosen pair, on the option itself. The weight clears a page's own ink for its switch. */
+@media (forced-colors: active) {
+  .ch-root .ch-seg .ch-seg__b.is-on,
+  .ch-root .ch-pills .ch-pill[aria-pressed='true'] {
+    forced-color-adjust: none;
+    border-radius: var(--ch-radius-full);
+    background: Highlight;
+    color: HighlightText;
+  }
+  .ch-root .ch-seg .ch-seg__pill {
+    display: none;
+  }
+}
+
 /* Search */
 .ch-search {
   display: flex;
