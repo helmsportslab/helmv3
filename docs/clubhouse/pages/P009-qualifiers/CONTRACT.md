@@ -165,6 +165,11 @@ minus. With the par unknown, or the round courses unread, the to par is typed by
 hand and required: it is never guessed. Strokes 18 to 200 and a to par of −40 to
 130 hold either way; a worked-out to par outside that is said under Strokes.
 
+The sheet is set up when it opens and when the coach picks a player or a round. A
+re-read of the page behind it changes nothing the coach entered. If the chosen
+player leaves the qualifier meanwhile, they stay named, nobody else is chosen,
+Save is blocked and the Player field says why.
+
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 90501 | CH-09101 | `THE_NAME_IS_EMPTY` | The name is empty |

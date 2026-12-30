@@ -15,8 +15,8 @@
  *      see DEFAULT_REQUIRED_CONTEXTS below) and refuses unless every one of
  *      them is green on the PR's head commit.
  *   1b. Refuses unless one CI run of that head ran the whole unit suite: every
- *      "Unit tests (n)" job's "Unit tests (shard n/5)" step concluded success
- *      on all five shards (see evaluateUnitShards). A follow-up push runs only
+ *      "Unit tests (n)" job's "Unit tests (shard n/8)" step concluded success
+ *      on all shards (see evaluateUnitShards). A follow-up push runs only
  *      the related tests (a separate step in each shard), so the required
  *      contexts can be green without the suite having run. The same run must
  *      have run the production build and the Supabase/RLS job.
@@ -135,7 +135,7 @@ export function evaluateRequiredChecks(rollup, requiredContexts) {
  * a change that broke a test no shard ran (#2269, main's Unit tests shard 5, 2026-10-21). So the guard reads the steps, not the jobs.
  */
 export const CI_WORKFLOW_PATH = '.github/workflows/ci.yml';
-export const UNIT_SHARDS = [1, 2, 3, 4, 5];
+export const UNIT_SHARDS = [1, 2, 3, 4, 5, 6, 7, 8];
 const SCOPE_STEP = 'Decide test scope';
 
 /**
@@ -182,7 +182,7 @@ function fullRunJobVerdict(job, skippedWhy) {
 }
 
 /**
- * Whether ONE CI run of the head commit ran all five shards, the production build and the Supabase/RLS job. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
+ * Whether ONE CI run of the head commit ran every unit shard, the production build and the Supabase/RLS job. Pure: `runs` is `[{ id, jobs }]`, the CI workflow's runs for the head SHA
  * with their latest-attempt jobs. They must all pass inside the same run, so a scoped follow-up run plus an old full run cannot
  * be mixed. With no passing run, the report names the best run's shortfalls (most shards passing, then the newest).
  *
@@ -240,7 +240,7 @@ export function checkUnitShards({ repo, sha, run }) {
     }
   };
   // Every attempt, not `filter=latest`: a rerun of only the failed jobs leaves the jobs that already passed in attempt 1, and `latest`
-  // would drop them, so a run whose five shards all passed would read as missing some.
+  // would drop them, so a run whose shards all passed would read as missing some.
   // GitHub sometimes answers a full page of a big run's jobs with HTTP 502 for as long as the run exists, while small pages
   // read fine; so a failed read is tried again in pages of 10 before the run counts as unreadable (still fail-closed).
   // The jobs endpoint fails intermittently (HTTP 502); a read is tried three times, a second apart, before it counts as failed.

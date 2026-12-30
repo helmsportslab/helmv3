@@ -1,7 +1,7 @@
 'use client';
 
 import { SlidersHorizontal } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { ChQCandidate } from '../../data/qualifiers';
 import { formatToPar, MINUS } from '../../lib/format';
 import type { ChQRoundPar } from './model';
@@ -16,6 +16,8 @@ import type { ChQSelectionWrites } from './writes';
 import { Input, Textarea } from '../../ui/Input';
 
 type Mode = 'correct' | 'withdrawn' | 'disqualified' | 'entered';
+
+const isOut = (c: ChQCandidate | null) => c?.out === 'withdrawn' || c?.out === 'disqualified';
 
 /** The digit pad has no minus key: the ± key flips the sign of what is typed. */
 export function flipToParSign(value: string): string {
@@ -39,6 +41,10 @@ export function signedDigits(value: string): string {
  * `roundPars`: the tee's, else the par every card in the round agrees on), shown in the read-only well with where the par
  * comes from and a Change to type it by hand. With the par unknown it is typed, with a ± key, since the digit pad has
  * no minus: never guessed.
+ *
+ * The page re-reads behind the sheet (a save refreshes it, and the next correction may already be open), so the form is
+ * set up only when the sheet opens or the coach picks a player or a round, never because a prop was replaced. A player
+ * who leaves the list stays named, and Save waits for the coach to choose someone.
  */
 export function AdjustSheet({
   open,
@@ -63,10 +69,13 @@ export function AdjustSheet({
   onDone: () => void;
 }) {
   const toast = useToast();
-  const [playerId, setPlayerId] = useState<string>(initial ?? candidates[0]?.playerId ?? '');
+  // The player as they were when chosen: their name and the choices on offer outlast a re-read. Who is saved is `who`.
+  const [picked, setPicked] = useState<ChQCandidate | null>(null);
+  const playerId = picked?.playerId ?? '';
   const who = candidates.find((c) => c.playerId === playerId) ?? null;
   const [mode, setMode] = useState<Mode>('correct');
   const [round, setRound] = useState('1');
+  const [known, setKnown] = useState<ChQRoundPar | null>(null);
   const [total, setTotal] = useState('');
   const [toPar, setToPar] = useState('');
   // KB-1: the coach chose to type the to par although the round's par is known.
@@ -76,25 +85,34 @@ export function AdjustSheet({
   const pair = useRef<HTMLDivElement>(null);
   const howId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    setPlayerId(initial ?? candidates[0]?.playerId ?? '');
-    setTried(false);
-    setNote('');
-    // Opens on what fits: a player out of the field is offered "back in the field".
-  }, [open, initial, candidates]);
-  useEffect(() => {
-    setMode(who?.out === 'withdrawn' || who?.out === 'disqualified' ? 'entered' : 'correct');
-  }, [who?.playerId, who?.out]);
-  useEffect(() => {
-    // The strokes start from what the board has for that round (a correction included).
-    const had = who?.slots?.[Number(round) - 1];
+  /** The strokes start from what the board has for that round (a correction included), beside that round's par. */
+  const startRound = (from: ChQCandidate | null, value: string) => {
+    const had = from?.slots?.[Number(value) - 1];
+    setRound(value);
+    setKnown(pars?.find((p) => p.number === Number(value)) ?? null);
     setTotal(had != null ? String(had) : '');
     setToPar('');
     setManual(false);
-  }, [who?.playerId, round, who?.slots]);
+  };
+  /** Starts on what fits: a player out of the field is offered "back in the field". */
+  const startPlayer = (id: string | undefined, value: string) => {
+    const next = candidates.find((c) => c.playerId === id) ?? null;
+    setPicked(next);
+    setMode(isOut(next) ? 'entered' : 'correct');
+    startRound(next, value);
+  };
+  // Set up while rendering, not in an effect, so the sheet never shows the last player's entries first.
+  const opening = open ? (initial ?? '') : null;
+  const [openedFor, setOpenedFor] = useState<string | null>(null);
+  if (opening !== openedFor) {
+    setOpenedFor(opening);
+    if (opening !== null) {
+      startPlayer(initial ?? candidates[0]?.playerId, '1');
+      setNote('');
+      setTried(false);
+    }
+  }
 
-  const known = pars?.find((p) => p.number === Number(round)) ?? null;
   const roundPar = known?.par ?? null;
   const derived = roundPar != null && !manual;
   const strokes = Number(total);
@@ -106,6 +124,7 @@ export function AdjustSheet({
   const parOk = Number.isInteger(par) && par >= -40 && par <= 130;
   const why = note.trim();
   const errors = {
+    player: open && !who ? (picked ? `${picked.name} is no longer in this qualifier. Choose another player.` : 'Choose a player') : null,
     total:
       mode !== 'correct'
         ? null
@@ -144,7 +163,7 @@ export function AdjustSheet({
     }),
   );
 
-  const options: Array<{ value: Mode; label: string }> = who?.out === 'withdrawn' || who?.out === 'disqualified'
+  const options: Array<{ value: Mode; label: string }> = isOut(picked)
     ? [
         { value: 'entered', label: 'Back in the field' },
         { value: 'correct', label: 'Correct a score' },
@@ -183,13 +202,15 @@ export function AdjustSheet({
       }
     >
       <div className="ch-qfs-adjust">
-        <Field label="Player">
+        <Field label="Player" error={errors.player}>
           {(c) => (
             <Select
               id={c.id}
+              describedBy={c['aria-describedby']}
               value={playerId}
-              options={candidates.map((x) => ({ value: x.playerId, label: x.name }))}
-              onChange={(v) => setPlayerId(v)}
+              // Without its own option, the browser would show the first player on the list as chosen.
+              options={[...(who ? [] : [{ value: playerId, label: picked?.name ?? 'Choose a player' }]), ...candidates.map((x) => ({ value: x.playerId, label: x.name }))]}
+              onChange={(v) => startPlayer(v, round)}
             />
           )}
         </Field>
@@ -201,8 +222,8 @@ export function AdjustSheet({
                 <Select
                   id={c.id}
                   value={round}
-                  options={Array.from({ length: Math.max(1, numRounds) }, (_, i) => ({ value: String(i + 1), label: `Round ${i + 1}` }))}
-                  onChange={(v) => setRound(v)}
+                  options={Array.from({ length: Math.max(1, numRounds, Number(round)) }, (_, i) => ({ value: String(i + 1), label: `Round ${i + 1}` }))}
+                  onChange={(v) => startRound(who, v)}
                 />
               )}
             </Field>
