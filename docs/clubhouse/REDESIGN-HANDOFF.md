@@ -76,3 +76,7 @@ Its notes for each are in `docs/clubhouse/pages/P0*/changes/2026-12-24-*.md`.
 Codex never reached: sign-in and auth, Classes, live round entry, onboarding, What's New.
 
 Some of these are very light: Calendar (date controls only), Settings (value wrapping), Team Stats (period labels and value tables), Recruiting (stage counts and selection).
+
+## Small fixes already made outside the held screens
+
+A shared pass removed thick left edges, fixed contrast and cut-off content, and evened out card depth on Calendar, CoachHelm, Qualifiers, Recruiting, Roster, Rounds, Team Stats and live round entry. Start from these files as they are on this branch.
