@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  * asserts it never survives:
  *
  *   scrubPii          (beforeSend)        — request headers + query string
+ *   scrubTrace        (beforeSendTransaction) — private calendar links
  *   beforeSendMetric                      — metric attributes
  *   beforeSendLog                         — log attributes
  *
@@ -37,9 +38,18 @@ vi.mock('@/lib/observability/register-process-error-handlers', () => ({
 }));
 
 import { register } from '@/instrumentation';
+import {
+  CALENDAR_KINDS,
+  errorWithCalendarLink,
+  expectErrorClean,
+  expectTraceClean,
+  ordinaryTrace,
+  traceWithCalendarLink,
+} from '@/test/observability/calendar-link-events';
 
 type SentryInitOptions = {
   beforeSend?: (event: Record<string, unknown>) => unknown;
+  beforeSendTransaction?: (event: Record<string, unknown>) => unknown;
   beforeSendMetric?: (metric: Record<string, unknown>) => unknown;
   beforeSendLog?: (log: Record<string, unknown>) => unknown;
 };
@@ -115,6 +125,24 @@ describe('instrumentation privacy sentinel (server) — scrubPii / beforeSendMet
         const out = beforeSendLog!(log) as Record<string, unknown>;
         expect(JSON.stringify(out)).not.toContain(SENTINEL);
         expect((out.attributes as Record<string, unknown>).feature).toBe('auth');
+      });
+
+      it.each(CALENDAR_KINDS)('beforeSend removes a private %s calendar link from every field', async (kind) => {
+        const { beforeSend } = await initOptionsForRuntime(runtime);
+        expectErrorClean(beforeSend!(errorWithCalendarLink(kind)), kind);
+      });
+
+      it.each(CALENDAR_KINDS)('beforeSendTransaction removes a private %s calendar link from every field', async (kind) => {
+        const { beforeSendTransaction } = await initOptionsForRuntime(runtime);
+        expect(beforeSendTransaction).toBeTypeOf('function');
+        expectTraceClean(beforeSendTransaction!(traceWithCalendarLink(kind)), kind);
+      });
+
+      it('leaves an ordinary trace and an ordinary address as they were', async () => {
+        const { beforeSend, beforeSendTransaction } = await initOptionsForRuntime(runtime);
+        expect(beforeSendTransaction!(ordinaryTrace())).toEqual(ordinaryTrace());
+        const out = beforeSend!({ message: 'Failed for a@example.com', request: { url: 'https://helm.app/golf/dashboard' } });
+        expect(out).toMatchObject({ message: 'Failed for a***@example.com', request: { url: 'https://helm.app/golf/dashboard' } });
       });
     });
   }

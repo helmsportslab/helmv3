@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import '@supabase/supabase-js/tracing';
 import { redactEventPii } from '@/lib/observability/redact-pii';
+import { removePrivateLinks } from '@/lib/observability/remove-private-links';
 import { fingerprintSupabaseAutoCapture } from '@/lib/observability/supabase-error-grouping';
 import { isAlreadyBridgeLogged } from '@/lib/bridge-logged-marker';
 import { bridgeCopyOf } from '@/lib/observability/sentry-bridge-copy';
@@ -245,6 +246,9 @@ Sentry.init({
       return null;
     }
 
+    // Before the address is cut below: the whole event is read for private calendar links, in every field.
+    event = removePrivateLinks(event);
+
     if (event.request) {
       delete event.request.cookies;
       if (event.request.headers) {
@@ -331,6 +335,9 @@ Sentry.init({
     // server's — see supabase-error-grouping.ts.
     return fingerprintSupabaseAutoCapture(redactEventPii(event), hint);
   },
+
+  // Performance traces never pass through beforeSend. Same hook and reason as the server (scrubTrace, instrumentation.ts).
+  beforeSendTransaction: (event) => removePrivateLinks(event),
 });
 
 /**
