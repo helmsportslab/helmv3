@@ -7,7 +7,8 @@ description: "Search real component implementations before building or redesigni
 
 Agents rebuild every interaction from memory and end up with the same few
 patterns. Look at what the best implementations do first, then adapt. Discovery
-widens the ideas, not the dependency graph: Clubhouse keeps one design language.
+widens the ideas, not the dependency graph. What a design must meet and who
+decides is in `docs/design/DESIGN_GUIDE.md`.
 
 ## The loop
 
@@ -36,8 +37,8 @@ widens the ideas, not the dependency graph: Clubhouse keeps one design language.
    regresses accessibility or core behaviour, whatever it looks like.
 6. **Adapt, don't import.** Port the winning mechanics into the existing
    owner (or a reviewed new primitive) using `--ch-*` tokens, the motion
-   vocabulary in `src/clubhouse/lib/motion.ts` (no new spring constants, no
-   overshoot, no first-paint entrance), native dialog focus
+   values in `src/clubhouse/lib/motion.ts` (add a named one there when the design
+   needs it), native dialog focus
    (`dialog-lifetime.ts`), safe areas and the Capacitor keyboard. Keep
    `data-ch-code`, bridge ids, role gates and action contracts. Never copy
    Tailwind v4 utilities, a registry's tokens file or its global CSS. A new

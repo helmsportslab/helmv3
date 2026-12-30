@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InlineNotice, noticePlace } from '../Notices';
 
 /**
- * On the phone no text sits on the page: a failure notice belongs inside the card it is about (DESIGN_LANGUAGE law 1 and
- * 9). Design review, 10 Nov 2026: Messages, Roster and Classes drew the notice as text on the page, its icon outside the
+ * How today's failure notice is placed: inside the card it is about, or on its own card when a page holds it directly.
+ * This is about the notice, not a rule that text needs a card: text can sit on the page when its contrast holds (Nick,
+ * 30 Dec 2026, docs/design/DESIGN_GUIDE.md). Design review, 10 Nov 2026: Messages, Roster and Classes drew the notice as text on the page, its icon outside the
  * 16pt edge, with a 99x30 Try again. A notice now finds out whether anything holds it and, if nothing does, is its own
  * card; its recovery control is the regular key (36pt drawn, 44pt reach on the phone).
  */
