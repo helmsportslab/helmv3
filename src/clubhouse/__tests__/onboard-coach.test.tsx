@@ -260,6 +260,25 @@ describe('who may see it (today’s checks, in today’s order)', () => {
     expect((await resolveCoachEntry(deps({ hasCoachRow: vi.fn(async () => true), hasPlayerRow: vi.fn(async () => true) }))).kind).toBe('ready');
   });
 
+  it.each([
+    ['the entry has no answer', { entry: vi.fn(async () => null) }],
+    ['the coach row could not be read', { hasCoachRow: vi.fn(async () => 'unread' as const) }],
+    ['the player row could not be read', { hasPlayerRow: vi.fn(async () => 'unread' as const) }],
+  ])('CH-15290 a read that failed is said, with Try again, and never opens the form: %s', async (_name, over) => {
+    expect(await resolveCoachEntry(deps(over))).toEqual({ kind: 'failed' });
+  });
+
+  it.each(['entry', 'hasCoachRow', 'hasPlayerRow'] as const)('CH-15290 a check that never answers stops waiting: %s', async (name) => {
+    vi.useFakeTimers();
+    try {
+      const r = resolveCoachEntry(deps({ [name]: vi.fn(() => new Promise<never>(() => {})) }));
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await Promise.race([r, Promise.resolve('waiting')])).toEqual({ kind: 'failed' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-15953 the room holds its place until it is known, then redirects or draws the questions', async () => {
     const go = render(<CoachOnboard entry={{ kind: 'go', to: '/golf/coach/pending' }} />);
     expect(screen.getByRole('status')).toHaveTextContent('Checking your account');

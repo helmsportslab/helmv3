@@ -103,17 +103,19 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
     window.setTimeout(() => to(href), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
   };
 
-  const signIn = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  // The link signed this device in, so from the form on the way out is the dashboard: sign in would only pass it on.
+  const signedIn = view === 'form' || view === 'saved';
+  const keepPassword = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
-    to('/golf/login');
+    to('/golf/dashboard');
   };
 
   return (
     <GateFrame
       label="Choose a new password"
       say={{ title: 'Back on the course in a minute.', line: 'A new password, and you’re in' }}
-      back={{ href: '/golf/login', label: 'Sign in' }}
+      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard' } : { href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
       dir={dir}
@@ -138,7 +140,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
             setReplaced(why === 'replaced');
             go('expired');
           }}
-          onSignIn={signIn}
+          onKeep={keepPassword}
         />
       ) : view === 'expired' ? (
         <ResetForm
@@ -170,7 +172,7 @@ function NewPassword({
   preview,
   onSaved,
   onOver,
-  onSignIn,
+  onKeep,
 }: {
   email: string;
   previous: string | null;
@@ -181,7 +183,8 @@ function NewPassword({
   onSaved: (othersOut: boolean) => void;
   /** The form can't save any more: its session ended, or this device signed in again. */
   onOver: (why: 'expired' | 'replaced') => void;
-  onSignIn: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** They remembered the password they have, so it stays. */
+  onKeep: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const ids = useId();
   const rulesId = `${ids}-rules`;
@@ -333,8 +336,8 @@ function NewPassword({
       <GateKey idle="Save password" working="Saving…" busy={busy} code="CH-15431" />
       <p className="ch-au-alt">
         Remembered it?{' '}
-        <Link data-ctl="CTL-P015-022" href="/golf/login" onClick={onSignIn}>
-          Sign in
+        <Link data-ctl="CTL-P015-022" href="/golf/dashboard" onClick={onKeep}>
+          Go to your dashboard
         </Link>
       </p>
     </form>
