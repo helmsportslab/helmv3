@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WhatsNewItem } from '@/app/golf/actions/whats-new';
@@ -90,11 +90,43 @@ describe('WhatsNew', () => {
     expect(phone.querySelector('.ch-wn-who')!.textContent).toBe('1:42 PM · Jonah Okafor · Insight resolved');
   });
 
-  it('opens an insight on itself, a focus area on the player’s Development tab and the rest on their stats', () => {
-    expect(whatsNewLink({ playerId: 'p1', kind: 'insights', insightId: 'in-7' })).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=in-7');
+  it('opens an insight on its open read, a focus area on the player’s Development tab and the rest on their stats', () => {
+    expect(whatsNewLink({ playerId: 'p1', kind: 'insights', insightId: 'in-7' }, { 'in-7': 'in-7' })).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=in-7');
     expect(whatsNewLink({ playerId: 'p1', kind: 'patterns' })).toBe('/golf/dashboard/stats?player=p1');
     expect(whatsNewLink({ playerId: 'p1', kind: 'focus' })).toBe('/golf/dashboard/stats?player=p1&tab=dev');
     expect(whatsNewLink({ playerId: 'p1', kind: 'insights' })).toBe('/golf/dashboard/stats?player=p1');
+  });
+
+  // Known problem I-1: a row found this morning opened "This read is no longer open".
+  it('CH-13861 an insight joined into another card opens that card, and one with no open read opens the player’s reads', () => {
+    expect(whatsNewLink({ playerId: 'p1', kind: 'insights', insightId: 'par-4' }, { 'par-4': 'par-3' })).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=par-3');
+    expect(whatsNewLink({ playerId: 'p1', kind: 'insights', insightId: 'gone' }, {})).toBe('/golf/dashboard/coachhelm?view=player&player=p1&at=reads');
+  });
+
+  it('CH-13861 a row’s link is safe before the open reads are known, and exact once they are', async () => {
+    const data = toWhatsNew([item({ insightId: 'a' })], { nowMs: NOW });
+    let land: (r: Record<string, string>) => void = () => {};
+    const reads = new Promise<Record<string, string>>((r) => (land = r));
+    render(<WhatsNew data={data} reads={reads} />);
+    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=player&player=p1&at=reads');
+    await act(async () => land({ a: 'b' }));
+    expect(screen.getByRole('link', { name: /Putting/ }).getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=read&player=p1&insight=b');
+  });
+
+  it('a row about a player who left the team stays, and links nowhere', () => {
+    const items = [item({ insightId: 'a' }), item({ type: 'focus_area_created', playerId: 'left', playerName: 'Lee Gone', title: 'Wedges', insightId: undefined, focusAreaId: 'f' })];
+    render(<WhatsNew data={toWhatsNew(items, { nowMs: NOW, team: new Set(['p1']) })} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByText('Wedges')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'All 2' })).toBeTruthy();
+  });
+
+  it('every row is named with its player and kind, also where the eye is spared the repeat; one update is one update', () => {
+    render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', title: 'First' }), item({ insightId: 'b', title: 'Second' })], { nowMs: NOW })} />);
+    for (const link of screen.getAllByRole('link')) expect(link.textContent).toContain('Ada Park · New insight');
+    cleanup();
+    render(<WhatsNew data={toWhatsNew([item({ insightId: 'a' })], { nowMs: NOW })} />);
+    expect(screen.getByRole('list', { name: 'Today, 1 update' })).toBeTruthy();
   });
 
   it('CH-13285 names that didn’t load are said as names, not as a missing kind', () => {

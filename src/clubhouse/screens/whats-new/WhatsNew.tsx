@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind } from '../../data/whats-new-shape';
-import { readHref } from '../../data/coachhelm-views-shape';
+import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind, ChWhatsNewReads } from '../../data/whats-new-shape';
+import { playerFileHref, readHref } from '../../data/coachhelm-views-shape';
 import { useChSessionState } from '../../lib/session-state';
 import { useChClockText } from '../../lib/use-clock';
 import { useLastGood } from '../../lib/use-last-good';
@@ -36,9 +36,34 @@ const listOf = (names: string[]) => {
 /** The feed landed: a week worth keeping while a later refresh of it fails (`useLastGood`). */
 const landed = (d: ChWhatsNew) => !d.error;
 
-/** An insight's row opens that insight; a focus area opens the player's Development tab, a pattern their stats. */
-export const whatsNewLink = (it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'insightId'>) =>
-  rebuiltHref(it.kind === 'insights' && it.insightId ? readHref(it.playerId, it.insightId) : `/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
+/**
+ * Where a row goes. An insight opens its open read: itself, or the card it was joined into (`reads`). With no open read, or before
+ * the page knows, it opens the player's reads, never "This read is no longer open" (CH-13861). A focus area opens the player's
+ * Development tab, a pattern their stats. A player who left the team has no page to open.
+ */
+export function whatsNewLink(it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'insightId' | 'offTeam'>, reads: ChWhatsNewReads = {}): string | null {
+  if (it.offTeam) return null;
+  if (it.kind === 'insights' && it.insightId) {
+    const open = reads[it.insightId];
+    return rebuiltHref(open ? readHref(it.playerId, open) : playerFileHref(it.playerId, { card: 'reads' }), 'coach');
+  }
+  return rebuiltHref(`/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
+}
+
+/** The open reads, once they land. The rows are drawn before them; only where a row leads changes, nothing the eye sees. */
+function useOpenReads(coming: Promise<ChWhatsNewReads> | undefined): ChWhatsNewReads {
+  const [reads, setReads] = useState<ChWhatsNewReads>({});
+  useEffect(() => {
+    let current = true;
+    void coming?.then((r) => {
+      if (current) setReads(r);
+    });
+    return () => {
+      current = false;
+    };
+  }, [coming]);
+  return reads;
+}
 
 /**
  * L-065: a body ends at a sentence, never mid-word. The phone keeps the first sentence; the desk keeps whole sentences up to
@@ -64,8 +89,8 @@ export function sentenceClamp(text: string, phone: boolean, max = 180): string {
  * column and the chevron left the text about 22 characters a line (design review, 10 Nov 2026), so the time opens the
  * line under the title instead and the title and body take the row's width.
  */
-function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone: boolean; repeat?: boolean }) {
-  const href = whatsNewLink(it);
+function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem; reads: ChWhatsNewReads; phone: boolean; repeat?: boolean }) {
+  const href = whatsNewLink(it, reads);
   const time = useChClockText()(it.time);
   return (
     <LedgerRow data-ctl="CTL-P001-001"
@@ -76,11 +101,10 @@ function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone:
           <span className="ch-wn-who">
             {phone && <span className="ch-num">{time}{repeat ? '' : ' · '}</span>}
             {/* L-065: the same player and kind as the row above is said once, on the first of the run. */}
-            {!repeat && (
-              <>
-                {it.player} · <span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
-              </>
-            )}
+            {/* VoiceOver still hears them on every row: someone moving row by row has no row above to read. */}
+            <span className={repeat ? 'ch-sr-only' : undefined}>
+              {it.player} · <span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
+            </span>
           </span>
           {it.detail && ' '}
           {it.detail && <span className="ch-wn-detail">{sentenceClamp(it.detail, phone)}</span>}
@@ -92,14 +116,14 @@ function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone:
 }
 
 /** The week's days, drawn in a child of the section's boundary so a row that cannot draw is contained there. */
-function Days({ days, phone }: { days: ChWhatsNewDay[]; phone: boolean }) {
+function Days({ days, reads, phone }: { days: ChWhatsNewDay[]; reads: ChWhatsNewReads; phone: boolean }) {
   return (
     <>
       {days.map((d) => (
         <Section key={d.key} id={`ch-wn-${d.key}`} title={d.label} meta={<span className="ch-num">{d.items.length} {pluralWord(d.items.length, 'update')}</span>}>
-          <LedgerList label={`${d.label}, ${d.items.length} updates`}>
+          <LedgerList label={`${d.label}, ${plural(d.items.length, 'update')}`}>
             {d.items.map((it, i) => (
-              <WhatsNewRow key={it.key} it={it} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
+              <WhatsNewRow key={it.key} it={it} reads={reads} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
             ))}
           </LedgerList>
         </Section>
@@ -114,7 +138,8 @@ function Days({ days, phone }: { days: ChWhatsNewDay[]; phone: boolean }) {
  * team's zone. Every label and time arrives already formatted by the server, so nothing here reads the clock or the
  * viewer's zone (the Fairway feed threw React #418 on exactly that). Each row opens the player it is about.
  */
-export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
+export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Promise<ChWhatsNewReads> }) {
+  const open = useOpenReads(reads);
   const phone = useChPhone();
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the week the coach was reading and says it may be out of date; a first load that fails is the error as it came.
@@ -193,7 +218,7 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
           ) : days.length === 0 ? (
             <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />
           ) : (
-            <Days days={days} phone={phone} />
+            <Days days={days} reads={open} phone={phone} />
           )}
           {data.truncated && (
             <p className="ch-rd-unscored" data-ch-code="CH-13332">

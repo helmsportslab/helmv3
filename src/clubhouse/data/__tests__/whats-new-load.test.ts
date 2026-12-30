@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** What the page is handed for each way the feed can answer (data/whats-new.ts), and the day headings near midnight. */
-const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn() }));
+const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn(), team: vi.fn(), members: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/golf/actions/whats-new', () => ({ getWhatsNewForCoach: mocks.feed }));
+vi.mock('@/lib/golf/dashboard-request-cache', () => ({ resolveCoachActiveTeamForRequest: mocks.team }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({ from: () => ({ select: () => ({ eq: (_c: string, teamId: string) => ({ eq: () => mocks.members(teamId) }) }) }) })) }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: mocks.log }));
 
 import { loadWhatsNew } from '../whats-new';
@@ -14,21 +16,37 @@ const row = { type: 'insight_detected' as const, occurredAt: new Date().toISOStr
 beforeEach(() => {
   mocks.feed.mockReset();
   mocks.log.mockReset();
+  mocks.team.mockReset().mockResolvedValue({ status: 'ok', teamId: 't1' });
+  mocks.members.mockReset().mockResolvedValue({ data: [{ player_id: 'p1' }], error: null });
 });
+const COACH = { id: 'coach-1', organization_id: 'org-1' };
 
 describe('loadWhatsNew', () => {
   it('CH-13231 a read that failed is an error, logged, never an empty week', async () => {
     mocks.feed.mockResolvedValue({ success: false, error: 'boom' });
-    expect(await loadWhatsNew()).toMatchObject({ error: true, noTeam: false, total: 0 });
+    expect(await loadWhatsNew(COACH)).toMatchObject({ error: true, noTeam: false, total: 0 });
     expect(mocks.log).toHaveBeenCalledWith('whats-new', 'feed', { message: 'boom' }, 'teams');
   });
   it('CH-13385 a coach with no team is told so', async () => {
     mocks.feed.mockResolvedValue({ success: true, items: [], noTeam: true });
-    expect(await loadWhatsNew()).toMatchObject({ error: false, noTeam: true });
+    expect(await loadWhatsNew(COACH)).toMatchObject({ error: false, noTeam: true });
   });
   it('CH-13285 a kind that failed travels with what did load, and is logged', async () => {
     mocks.feed.mockResolvedValue({ success: true, items: [row], failed: ['patterns'], timeZone: 'America/Chicago' });
-    expect(await loadWhatsNew()).toMatchObject({ error: false, total: 1, failed: ['patterns'] });
+    expect(await loadWhatsNew(COACH)).toMatchObject({ error: false, total: 1, failed: ['patterns'] });
+    expect(mocks.log).toHaveBeenCalledTimes(1);
+  });
+  it('marks the rows of a player who isn’t on the coach’s active team', async () => {
+    mocks.feed.mockResolvedValue({ success: true, items: [row, { ...row, playerId: 'left', insightId: 'i2' }] });
+    const items = (await loadWhatsNew(COACH)).days.flatMap((d) => d.items);
+    expect(items.map((i) => [i.playerId, i.offTeam ?? false])).toEqual([['p1', false], ['left', true]]);
+    expect(mocks.team).toHaveBeenCalledWith('org-1', 'coach-1');
+    expect(mocks.members).toHaveBeenCalledWith('t1');
+  });
+  it('a roster that didn’t read takes no link away, and is logged', async () => {
+    mocks.members.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+    mocks.feed.mockResolvedValue({ success: true, items: [{ ...row, playerId: 'left' }] });
+    expect((await loadWhatsNew(COACH)).days[0]!.items[0]!.offTeam).toBeUndefined();
     expect(mocks.log).toHaveBeenCalledTimes(1);
   });
 });
