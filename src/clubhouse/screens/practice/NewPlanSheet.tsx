@@ -9,6 +9,7 @@ import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import { offsetMinutesFor } from '@/lib/golf/timezone';
 import type { ChPracticeEvent } from '../../data/practice-home-shape';
 import { PracticeSheet } from './PracticeSheet';
+import { radioKeys, rovingRadios } from '../hub/radio';
 import { wholeFacts } from './facts';
 import { Icon } from '../../ui/Icon';
 import { RefreshNotice } from '../../ui/RefreshNotice';
@@ -68,6 +69,11 @@ function Option({ on, title, line, disabled, onPick, children }: { on: boolean; 
     </div>
   );
 }
+
+/** The options are the radios: a Select or Segmented inside the chosen one keeps its own keys. */
+const OPTION = '.ch-prc-opt';
+/** One Tab stop for each group, on the chosen option. */
+const rovingOptions = (group: HTMLDivElement | null) => rovingRadios(group, OPTION);
 
 /** The closest starter to a practice's window, so the starter offered first fits the day. */
 const closestStarter = (window: number | null | undefined) => (window ? [...PLAN_STARTERS].sort((a, b) => Math.abs(a.minutes - window) - Math.abs(b.minutes - window))[0]! : PLAN_STARTERS[0]!);
@@ -305,7 +311,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
             {changing && (
               <div id={`${ids}-which`} className="ch-prc-pick__more">
                 {events.length > 0 && (
-                  <div className="ch-prc-grp" role="radiogroup" aria-label="Which practice">
+                  <div className="ch-prc-grp" role="radiogroup" aria-label="Which practice" ref={rovingOptions} onKeyDown={radioKeys(false, OPTION)}>
                     {events.map((e) => (
                       <Option key={e.id} on={e.id === eventId} title={e.label} line={locked(e) ? 'This runs over several days. Set its times on the calendar to plan it.' : e.allDay ? 'No times yet. You set them here.' : `${e.detail} · no plan yet`} disabled={locked(e)} onPick={() => { setEventId(e.id); setChanging(false); }} />
                     ))}
@@ -323,7 +329,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
           <h3 id={`${ids}-s`}>Start from</h3>
           {initialCopy && !copies.some((c) => c.id === initialCopy) && <RefreshNotice code="CH-13287" title="That plan can’t be copied from here" body="Pick another way to start." />}
           {templateFailed && !template && <RefreshNotice code="CH-13286" title="Your template didn’t load" body="Pick another way to start, or try again." />}
-          <div className="ch-prc-grp" role="radiogroup" aria-label="Start from">
+          <div className="ch-prc-grp" role="radiogroup" aria-label="Start from" ref={rovingOptions} onKeyDown={radioKeys(true, OPTION)}>
             {copies.length > 0 && copy && (
               <Option on={start === 'repeat'} title={`Repeat ${copy.title ?? copy.label.split(' · ')[0]}`} line={`${copy.label.split(' · ').slice(1).join(' · ')}${copy.minutes ? ` · ${fmtMinutes(copy.minutes)}` : ''}`} onPick={() => setStart('repeat')}>
                 {copies.length > 1 && <Select label="Which plan" value={copy.id} options={copies.map((c) => ({ value: c.id, label: c.label }))} onChange={setCopyId} />}
@@ -376,7 +382,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
               This plan is {fmtMinutes(gap.plan)}; the practice is {fmtMinutes(gap.window)}.{gap.over ? '' : ' The rest stays open.'}
             </p>
             {gap.over && (
-              <div className="ch-prc-grp" role="radiogroup" aria-label="Fit the plan">
+              <div className="ch-prc-grp" role="radiogroup" aria-label="Fit the plan" ref={rovingOptions} onKeyDown={radioKeys(true, OPTION)}>
                 {gap.extendTo && <Option on={fit === 'extend'} title={`Extend the practice to ${formatWallClock(gap.extendTo)}`} line="The calendar tells everyone on it." onPick={() => setFit('extend')} />}
                 <Option on={fit === 'later' || !gap.extendTo} title="Fit it later" line="Trim blocks in the builder. Publishing warns while it runs over." onPick={() => setFit('later')} />
               </div>

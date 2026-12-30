@@ -3375,6 +3375,13 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   background: var(--ch-band-accent);
   border-color: var(--ch-on-brass-ink);
 }
+/* A table of values opened (.ch-values): the content settles in from its summary on the base beat (handoff 6.1).
+   Reduce Motion and Animations off make it instant (base.css, tokens.css). */
+.ch-values[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
+
 /* The page is waiting, not missing (EmptyState with a `shape` or `kind`; ui/EmptyShape.tsx). The sentence takes the place
    of the first row, flush on the Ledger like the rows that will follow it, and under it the layout's own rules, rings and
    baseline are drawn empty. Hairlines only: no bars, no sheen (those are the loading skeleton's) and no motion, so there
