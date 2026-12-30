@@ -66,6 +66,9 @@ export function BellBriefing({
   const seen = new Set<string>();
   const people = faces.filter((f) => !seen.has(f.s.name) && !!seen.add(f.s.name)).slice(0, 3);
 
+  // While it loads the switch stands on the view that is coming, so it doesn't jump as the cards land.
+  const coming = !failed && items === null && expect === 'card';
+
   return (
     <div className="ch-bb">
       <header className={glass ? 'ch-bb__head ch-gl-bhead' : 'ch-bb__head'}>
@@ -78,7 +81,7 @@ export function BellBriefing({
         {glass && (
           <>
             <span className="ch-gl-bhead__sp" />
-            <BellViewSwitch view="list" canFocus={waiting.length > 0} onPick={(v) => v === 'focus' && onGoThrough()} />
+            <BellViewSwitch view={coming ? 'focus' : 'list'} canFocus={coming || waiting.length > 0} onPick={(v) => v === 'focus' && !coming && onGoThrough()} />
           </>
         )}
       </header>
