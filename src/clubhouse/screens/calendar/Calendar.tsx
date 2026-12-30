@@ -1347,6 +1347,8 @@ function CalendarBody({
           onAttend={coach ? (e) => setInsp({ kind: 'attendance', id: e.id, date: e.date }) : undefined}
           attention={attentionLine(ctx)}
           onAttention={() => setNeeds(true)}
+          onRefresh={refresh}
+          covered={covered}
         />
         <PhoneSheets
           ctx={ctx}

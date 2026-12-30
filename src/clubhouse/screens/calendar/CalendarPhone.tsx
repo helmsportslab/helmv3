@@ -105,6 +105,10 @@ export function CalendarPhone({
   /** CAL-1: the week's "Needs attention" in one line (`attentionLine`), or null when nothing is due; and its sheet. */
   attention?: string | null;
   onAttention?: () => void;
+  /** Reads the page again, for Try again on the replies. */
+  onRefresh?: () => void;
+  /** Another notice on the page already says what didn't load. */
+  covered?: boolean;
 }) {
   const coach = data.role === 'coach';
   // A player's own class is titled without their name; their replies still owed are marked (P006, wave 7).

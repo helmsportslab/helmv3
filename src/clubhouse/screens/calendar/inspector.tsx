@@ -406,7 +406,7 @@ function InviteList({ e, ctx, coach }: { e: ChCalEvent; ctx: InspCtx; coach: boo
 }
 
 /** Why the server refused an accept, from its lock codes (lib/calendar/rsvp.ts), said as an accept rather than an RSVP. */
-const ACCEPT_LOCKED: Record<string, string> = {
+export const ACCEPT_LOCKED: Record<string, string> = {
   rsvp_deadline_passed: 'It can’t be accepted now. The deadline has passed.',
   event_started: 'It can’t be accepted now. It has already started.',
   event_cancelled: 'This event has been cancelled.',
