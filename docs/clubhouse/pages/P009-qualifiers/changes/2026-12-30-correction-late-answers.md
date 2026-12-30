@@ -15,7 +15,8 @@ Held items:     none
 
 - **Try again never sends old numbers.** After a failed save, Try again sent the
   numbers from that save even if the coach had changed them, then closed the
-  sheet. Once the form has changed it now sends nothing and says so.
+  sheet. It now sends nothing and says so once the form has changed, a newer save
+  has gone out or the coach has left the page. The notice names the player.
 - **A slow save leaves the next correction open.** When it landed it closed
   whatever correction was open and lost what was typed. The page still
   refreshes, and the sheet closes only if it still shows that change.

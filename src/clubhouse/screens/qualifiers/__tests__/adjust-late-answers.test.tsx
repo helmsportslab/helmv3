@@ -15,7 +15,10 @@ import type { ChQSelectionWrites } from '../writes';
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh, back: vi.fn() }), usePathname: () => '/golf/dashboard/qualifiers/q1/selection' }));
 beforeEach(() => refresh.mockClear());
-afterEach(cleanup);
+afterEach(() => {
+  vi.restoreAllMocks();
+  cleanup();
+});
 
 const cand = (playerId: string, name: string, slots: Array<number | null>): ChQCandidate => ({ playerId, name, rank: 1, toPar: 2, total: 146, rounds: 2, onScore: true, pick: null, selected: false, slots });
 const DATA: ChQSelectionData = {
@@ -128,7 +131,7 @@ describe('Try again after a failed save', () => {
     await d.strokes('80');
     await d.tryAgain();
     expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
-    expect(screen.getByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(screen.getByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
     expect(d.sent()).toEqual([['bea', 75]]);
     expect(d.field('Player').value).toBe('cal');
     expect(d.field('Strokes').value).toBe('80');
@@ -141,7 +144,7 @@ describe('Try again after a failed save', () => {
     await d.strokes('76');
     await d.cancel();
     await d.tryAgain();
-    expect(await screen.findByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(await screen.findByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
     expect(d.sent()).toEqual([['bea', 75]]);
   });
 
@@ -158,14 +161,54 @@ describe('Try again after a failed save', () => {
     await d.answer(1, LANDED);
     await d.closed();
     await d.tryAgain();
-    expect(await screen.findByText('The form has changed since. Make this change again.')).toBeTruthy();
+    expect(await screen.findByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
     expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
   });
 
-  it('comes with the server’s reason for the failure', async () => {
+  it('never says “check it, then save” over another player', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.user.selectOptions(d.field('Player'), 'cal');
+    await d.tryAgain();
+    expect(await screen.findByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
+    expect(screen.queryByText(/Check it, then save/)).toBeNull();
+    expect(d.sent()).toEqual([['bea', 75]]);
+  });
+
+  it('sends nothing once a newer save has gone out, even with the same numbers back on the form', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.strokes('76');
+    await d.save();
+    await d.strokes('75');
+    await d.answer(1, LANDED);
+    await d.tryAgain();
+    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
+  });
+
+  it('while offline is held to the same rule', async () => {
+    const d = draw();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await d.open();
+    await d.strokes('75');
+    await d.user.type(d.field('Note'), 'Card misread');
+    await d.save();
+    expect(d.sent()).toEqual([]);
+    await d.strokes('76');
+    online.mockReturnValue(true);
+    await d.tryAgain();
+    expect(await screen.findByText('You’ve edited it since. Check it, then save.')).toBeTruthy();
+    expect(d.sent()).toEqual([]);
+  });
+
+  it('comes with the player’s name and the server’s reason for the failure', async () => {
     const d = draw();
     await saveBea(d);
     await d.answer(0, { success: false, error: 'The squad is confirmed. Reopen the squad to change it.' });
+    expect(await screen.findByText('Couldn’t save Bea Lund’s change')).toBeTruthy();
     expect(await screen.findByText('The squad is confirmed. Reopen the squad to change it.')).toBeTruthy();
   });
 
@@ -198,6 +241,18 @@ describe('a save that lands late', () => {
     expect(d.sent()).toEqual([['bea', 75], ['cal', 80]]);
     await d.answer(1, LANDED);
     await d.closed();
+  });
+
+  it('leaves a sheet opened again open, though it holds the very same entries', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.cancel();
+    await d.open();
+    await d.strokes('75');
+    await d.user.type(d.field('Note'), 'Card misread');
+    await d.answer(0, LANDED);
+    expect(await screen.findByText('Round 1 corrected for Bea Lund')).toBeTruthy();
+    expect(d.field('Note').value).toBe('Card misread');
   });
 
   it('leaves the sheet open when the same correction was edited meanwhile', async () => {

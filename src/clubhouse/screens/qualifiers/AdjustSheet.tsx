@@ -20,7 +20,13 @@ type Mode = 'correct' | 'withdrawn' | 'disqualified' | 'entered';
 /** The form as it was when Save was pressed: which opening of the sheet, and everything entered. */
 interface PressedForm {
   opening: number;
+  playerId: string;
+  round: string;
   entries: string;
+}
+/** One press of Save, numbered in order. Its Try again carries the same number. */
+interface Press extends PressedForm {
+  press: number;
 }
 /** A retry whose form has changed since: nothing is sent. */
 const MOVED_ON = 'form changed';
@@ -153,7 +159,7 @@ export function AdjustSheet({
   const valid = !!who && !errors.total && !errors.toPar && !errors.note;
 
   // What a save was pressed on, against what the form holds now: a retry or a late answer runs in the render it began in.
-  const form: PressedForm = { opening: openings, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
+  const form: PressedForm = { opening: openings, playerId, round, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
   const now = useRef({ ...form, open });
   useEffect(() => {
     now.current = { ...form, open };
@@ -166,23 +172,30 @@ export function AdjustSheet({
       gone.current = true;
     };
   }, []);
+  const presses = useRef(0);
+  /** The latest press that went out: an earlier one never follows it. */
+  const lastSent = useRef(0);
   const unchanged = (pressed: PressedForm) => !gone.current && now.current.opening === pressed.opening && now.current.entries === pressed.entries;
 
   const save = useAction(
     'qualifiers.adjustPlayer',
-    async (pressed: PressedForm) => {
+    async (pressed: Press) => {
       if (!who) return { success: false };
-      if (!unchanged(pressed)) {
-        const here = !gone.current && now.current.open && now.current.opening === pressed.opening;
+      const superseded = pressed.press < lastSent.current;
+      if (superseded || !unchanged(pressed)) {
+        const on = now.current;
+        // Only over the same player and round: "then save" must never point at someone else's correction.
+        const here = !superseded && !gone.current && on.open && on.opening === pressed.opening && on.playerId === pressed.playerId && on.round === pressed.round;
         toast({
           title: `${who.name}’s change wasn’t sent`,
           tone: 'error',
-          body: here ? 'You’ve edited it since. Check it, then save.' : 'The form has changed since. Make this change again.',
+          body: here ? 'You’ve edited it since. Check it, then save.' : 'That was an earlier save. Make this change again if it’s still needed.',
           code: 'CH-09013',
           reported: true,
         });
         return { success: false, error: MOVED_ON };
       }
+      lastSent.current = pressed.press;
       const res =
         mode === 'correct'
           ? await writes.correct!(qualifierId, { playerId: who.playerId, round: Number(round), total: strokes, toPar: par, note: why })
@@ -199,7 +212,7 @@ export function AdjustSheet({
     },
     () => ({
       done: mode === 'correct' ? `Round ${round} corrected for ${who?.name ?? 'the player'}` : mode === 'entered' ? `${who?.name ?? 'The player'} is back in the field` : `${who?.name ?? 'The player'} marked ${mode === 'withdrawn' ? 'withdrew' : 'disqualified'}`,
-      failed: 'Couldn’t save the change',
+      failed: who ? `Couldn’t save ${who.name}’s change` : 'Couldn’t save the change',
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
     }),
@@ -237,7 +250,9 @@ export function AdjustSheet({
             busy={save.pending}
             onClick={() => {
               setTried(true);
-              if (valid) void save.run(form);
+              if (!valid) return;
+              presses.current += 1;
+              void save.run({ ...form, press: presses.current });
             }}
           >
             {save.pending ? 'Saving…' : mode === 'correct' ? 'Save correction' : mode === 'entered' ? 'Put back in the field' : 'Save'}

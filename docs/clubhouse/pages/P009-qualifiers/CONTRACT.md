@@ -171,7 +171,8 @@ player leaves the qualifier meanwhile, they stay named, nobody else is chosen,
 Save is blocked and the Player field says why.
 
 A save belongs to the form it was pressed on. If it fails and the form has
-changed since, Try again sends nothing and says so (CH-09013). If it lands late,
+changed since, a newer save has gone out or the coach has left the page, Try
+again sends nothing and says so (CH-09013). If it lands late,
 the page refreshes, but the sheet closes only when it still shows that change.
 
 | Bridge ID | Code | Name | Meaning |
