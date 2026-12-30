@@ -31,7 +31,7 @@ const rows = (n: number, width: number) =>
   ));
 
 const TILES = [
-  ['Biggest mover', 156],
+  ['Biggest movers', 156],
   ['Best round this season', 156],
   ['Up next', 216],
 ] as const;

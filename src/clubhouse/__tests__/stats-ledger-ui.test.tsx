@@ -64,6 +64,17 @@ describe('flag off: today’s page, exactly', () => {
   });
 });
 
+describe('the phone’s note on a thin window', () => {
+  it.each([
+    [1, 'From 1 round day.'],
+    [2, 'From 2 round days.'],
+  ])('%i with a score: %s', (n, says) => {
+    asPhone();
+    show({ ...LEDGER, days: LEDGER.days!.filter((d) => d.score != null).slice(-n) }, true);
+    expect(text()).toContain(says);
+  });
+});
+
 describe('flag on: the ledger', () => {
   it('desktop draws the desk body, and keeps Team putting then Season bests under it', () => {
     show(LEDGER, true);
@@ -315,6 +326,8 @@ describe('loading: the ledger’s own shape, only with the flag on', () => {
     expect(main.getAttribute('aria-label')).toMatch(/^Loading /);
     expect(document.querySelector(`[data-ch-ledger-skel="${kind}"]`)).not.toBeNull();
     expect(text()).toContain('Team strokes gained a round');
+    // The loaded tile's own title, so the word doesn't change as the page lands.
+    expect(text()).toContain('Biggest movers');
     expect(document.querySelectorAll('[data-ch-ledger-skel] .ch-skel').length).toBeGreaterThan(3);
     // Nothing to press while it loads.
     expect(document.querySelector('[data-ch-ledger-skel] a, [data-ch-ledger-skel] button')).toBeNull();

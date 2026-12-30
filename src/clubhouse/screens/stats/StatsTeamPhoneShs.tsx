@@ -208,7 +208,7 @@ export function StatsTeamPhoneShs({
                 <>
                   {few && (
                     <p className="ch-shs-few" role="note">
-                      <b>From {days.length} round days.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Comparisons appear once there are earlier rounds to compare with.
+                      <b>From {plural(days.length, 'round day')}.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Comparisons appear once there are earlier rounds to compare with.
                     </p>
                   )}
                   {ledger ? (
