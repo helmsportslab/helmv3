@@ -81,13 +81,13 @@ describe('WhatsNew', () => {
     const { unmount } = render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     const desk = within(screen.getByRole('list', { name: /^Today, 3 updates/ })).getAllByRole('listitem')[0]!;
     expect(desk.querySelector('.ch-lgr__lead')!.textContent).toBe('1:42 PM');
-    expect(desk.querySelector('.ch-wn-who')!.textContent).toBe('Jonah Okafor · Insight resolved');
+    expect(desk.querySelector('.ch-wn-who')!.textContent).toBe('Jonah Okafor\u00a0· Insight resolved');
     unmount();
     phoneState.phone = true;
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     const phone = within(screen.getByRole('list', { name: /^Today, 3 updates/ })).getAllByRole('listitem')[0]!;
     expect(phone.querySelector('.ch-lgr__lead')).toBeNull();
-    expect(phone.querySelector('.ch-wn-who')!.textContent).toBe('1:42 PM · Jonah Okafor · Insight resolved');
+    expect(phone.querySelector('.ch-wn-who')!.textContent).toBe('1:42 PM\u00a0· Jonah Okafor\u00a0· Insight resolved');
   });
 
   it('opens an insight on its open read, a focus area on the player’s Development tab and the rest on their stats', () => {
@@ -123,7 +123,7 @@ describe('WhatsNew', () => {
 
   it('every row is named with its player and kind, also where the eye is spared the repeat; one update is one update', () => {
     render(<WhatsNew data={toWhatsNew([item({ insightId: 'a', title: 'First' }), item({ insightId: 'b', title: 'Second' })], { nowMs: NOW })} />);
-    for (const link of screen.getAllByRole('link')) expect(link.textContent).toContain('Ada Park · New insight');
+    for (const link of screen.getAllByRole('link')) expect(link.textContent).toContain('Ada Park\u00a0· New insight');
     cleanup();
     render(<WhatsNew data={toWhatsNew([item({ insightId: 'a' })], { nowMs: NOW })} />);
     expect(screen.getByRole('list', { name: 'Today, 1 update' })).toBeTruthy();
