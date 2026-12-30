@@ -70,8 +70,8 @@ describe('weights', () => {
 describe('the smallest text', () => {
   // Any size from the guide's floor up is the design's to choose (docs/design/DESIGN_GUIDE.md, Text size).
   const FLOOR = 11;
-  // Today's one size under the floor, the phone Qualifier board's dot. It goes when the redesign lifts it: add nothing here.
-  const KNOWN_UNDER = ['tokens.css: --ch-type-qb-dot: 10.5'];
+  // Nothing is under the floor: the redesign lifted the phone Qualifier board's dot to 11. Add nothing here.
+  const KNOWN_UNDER: string[] = [];
 
   it('no text is set under 11 points, in any stylesheet or type role', () => {
     const size = String.raw`(?:calc\(\s*([\d.]+)(?:px)?\s*\*\s*var\(--ch-type-k(?:-read)?\)\s*\)|([\d.]+)px)`;
