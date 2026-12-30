@@ -382,6 +382,8 @@ export function withOwed(list: GolfAnnouncementMeta[] | null, owed: readonly ChO
         has_player_acknowledged: false,
         // Columns the hub's post never reads (announcement() below); an owed post is never a test post.
         is_test: false,
+        edited_at: null,
+        removed_attachments: 0,
         publish_at: null,
         send_email: null,
         send_push: null,
