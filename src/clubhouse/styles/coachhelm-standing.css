@@ -622,16 +622,12 @@
   background: none;
 }
 .ch-hs-ld__miss,
-.ch-hs-ld__none,
-.ch-hs-ld__fail {
+.ch-hs-ld__none {
   margin: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
   text-wrap: pretty;
-}
-.ch-hs-ld__fail {
-  padding: 4px 0 16px;
 }
 .ch-hs-ld__why {
   all: unset;
@@ -641,7 +637,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: 44px;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
   line-height: var(--ch-lead-tight);

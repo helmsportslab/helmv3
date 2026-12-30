@@ -821,9 +821,22 @@ describe('the Standing screen', () => {
     cleanup();
     show(standingLoad(PREVIEW_STANDING_READSFAILED));
     const ladder = screen.getByRole('region', { name: 'Where strokes go' });
-    expect(code('CH-13273')!.textContent).toBe('The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.');
+    // It said "Try again." with nothing to press (screen refresh, 30 Dec 2026): the notice carries the control.
+    expect(code('CH-13273')!.textContent).toContain('The reads behind these didn’t load');
+    expect(code('CH-13273')!.textContent).toContain('The strokes are not affected');
+    expect(within(code('CH-13273') as HTMLElement).getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(within(ladder).queryByRole('button', { name: /Because/ })).toBeNull();
     expect(within(ladder).queryByText('No open read here.')).toBeNull();
+  });
+
+  it('with the ladder’s reads and another part failed, the page says both once with one Try again', () => {
+    render(wrap(<Standing load={standingLoad({ ...PREVIEW_STANDING_READSFAILED, cohortFailed: true })} game={{ status: 'failed' }} />));
+    const page = code('CH-1209') as HTMLElement;
+    expect(page.textContent).toContain('the reads behind your strokes');
+    expect(page.textContent).toContain('how you play');
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    expect(code('CH-13273')).not.toBeNull();
+    expect(code('CH-13260')).not.toBeNull();
   });
 
   it('the player has no control over anyone else’s numbers: the page is links and a retry, nothing that writes', () => {

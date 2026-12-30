@@ -292,7 +292,7 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
  * the strokes a round it gains or loses against the Tour, with a true minus, a bar either side of zero (losses amber to the left, gains green to the right) and "Because"
  * opening the open reads behind it. One row opens at a time. It replaces "Most to gain".
  */
-function Ladder({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice }) {
+function Ladder({ s, voice = PLAYER_VOICE, covered = false }: { s: ChStanding; voice?: ChViewVoice; covered?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   const thin = s.rounds != null && s.rounds < THIN_ROUNDS;
@@ -314,9 +314,7 @@ function Ladder({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoic
         ))}
       </ol>
       {s.ladder.readsFailed && (
-        <p className="ch-hs-ld__fail" data-ch-code="CH-13273">
-          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.
-        </p>
+        <RefreshNotice code="CH-13273" title="The reads behind these didn’t load" body="The strokes are not affected; only what is behind them is missing. Try again." covered={covered} />
       )}
     </section>
   );
@@ -394,11 +392,20 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
   const readHref = readHrefFor(s, voice);
   // An early read counts the rounds the projections wait on: this season's behind the scoring average when the read names them.
   const early = s.scoringRounds ?? s.rounds ?? 0;
+  // The parts whose own read failed. Two or more are said once at the top with the page's one Try again, and each keeps its title.
+  const failed = [
+    s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'),
+    s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour'),
+    s.ladder?.readsFailed && (f ? `the reads behind ${f}’s strokes` : 'the reads behind your strokes'),
+    game?.status === 'failed' && (f ? `how ${f} plays` : 'how you play'),
+  ].filter((x): x is string => !!x);
+  const covered = failed.length > 1;
   return (
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
         <>
-          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." />}
+          <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? failed : []} />
+          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." covered={game?.status === 'failed'} />}
           {/* The whole view is empty: on the phone it is the page's empty state, centred on the parchment like the Board's first run
               (the Mobile clubhouse pass, 2026-10-08); desktop keeps the line on the Ledger. */}
           <EmptyState
@@ -421,24 +428,24 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           />
           {/* With no stats yet the page is its empty state; how they play is drawn under it once a measure has a read, or when its
               read failed, so a failed read is said (CH-13260) and never shown as nothing to read. */}
-          {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} />}
+          {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} covered={s.baselineFailed} />}
         </>
       ) : (
         <SectionBoundary surface="coachhelm.standing" label={w.label} code="CH-13204">
-          {/* Both reads beside the rows failed: said once, with one Try again (CH-1209), and each keeps its title (states audit, 2026-10-08). */}
-          <PageRefreshNotice parts={[s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'), s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour')].filter((x): x is string => !!x)} />
+          {/* Reads beside the rows failed in more than one part: said once, with one Try again (CH-1209), and each keeps its title (states audit, 2026-10-08). */}
+          <PageRefreshNotice parts={failed} />
           {s.baselineFailed &&
             (f ? (
-              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={covered} />
             ) : (
-              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={covered} />
             ))}
           {/* CH-13272: the Tour the rows are against is the men's default because the cohort lookup failed; it is not stated as theirs. */}
           {s.cohortFailed &&
             (f ? (
-              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={covered} />
             ) : (
-              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={covered} />
             ))}
           {s.state === 'early' && (
             <p className="ch-hs-early" role="note" data-ch-code="CH-13371">
@@ -452,16 +459,16 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
               sits beside it (`.ch-hs-pair`). On the phone the wrapper draws nothing and the two stack as before. */}
           {s.groups[0]?.id === 'sg' ? (
             <div className="ch-hs-pair">
-              <Ladder s={s} voice={voice} />
+              <Ladder s={s} voice={voice} covered={covered} />
               <Group g={s.groups[0]} voice={voice} readHref={readHref} about={about} />
             </div>
           ) : (
-            <Ladder s={s} voice={voice} />
+            <Ladder s={s} voice={voice} covered={covered} />
           )}
           {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g, i) => (
             <Group key={g.id} g={g} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
           ))}
-          {game && <HowYouPlay load={game} voice={voice} />}
+          {game && <HowYouPlay load={game} voice={voice} covered={covered} />}
           {f ? (
             <KeepReading
               id="ch-hs-next-t"
