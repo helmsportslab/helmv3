@@ -5,7 +5,7 @@ The one home for design images and evidence in this repo.
 | Folder | What it holds | Who cites it |
 | --- | --- | --- |
 | `handoff/` | The Clubhouse design handoff as received (HTML exports, boards, screenshots). Kept byte-exact (`handoff/VERSIONS.md`); `handoff/RETIRED.md` says which pages it no longer governs. | `src/clubhouse/**` and the Clubhouse docs, by path. Do not move or rename files here. |
-| `refresh/` | The redesign package and its evidence: per-page plans and shots (`ask/`, `coachhelm-read/`, `stats-home/`, ...), the design system (`refresh/DESIGN_LANGUAGE.md`, token tables generated from `src/clubhouse/styles/tokens.css`), and dated sweeps such as `refresh/redesign-ui-sweep-2026-11-06/`. | `DESIGN.md`, `src/clubhouse/**`, `docs/clubhouse/**`, `scripts/clubhouse/**`. |
+| `refresh/` | The redesign package and its evidence: per-page plans and shots (`ask/`, `coachhelm-read/`, `stats-home/`, ...), today's design values (`refresh/DESIGN_LANGUAGE.md`, tables generated from `src/clubhouse/styles/tokens.css`; the design guide is `docs/design/DESIGN_GUIDE.md`), and dated sweeps such as `refresh/redesign-ui-sweep-2026-11-06/`. | `DESIGN.md`, `src/clubhouse/**`, `docs/clubhouse/**`, `scripts/clubhouse/**`. |
 
 ## Where new screenshots go
 

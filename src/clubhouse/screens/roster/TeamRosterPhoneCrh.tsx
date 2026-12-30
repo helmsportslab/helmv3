@@ -1,7 +1,7 @@
 'use client';
 
 import { MessageSquare, Users } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { ChPlayerRoster, ChTeammate } from '../../data/roster-player';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
@@ -18,9 +18,10 @@ import { useChClock } from '../../lib/use-clock';
 import { messageCoachHref } from '../home/player-links';
 import { formatHcp } from '../../lib/format';
 import { TERMS } from '../../lib/glossary';
+import { useChSessionState } from '../../lib/session-state';
 import { useFlipRows } from '../../lib/use-flip-rows';
 import { RosterTeamCard } from './RosterTeamCard';
-import { updatedAtLabel, yearKeyOf, yearLineOf, type RosterClock } from './format';
+import { CLASS_NOT_SET, updatedAtLabel, yearKeyOf, yearLineOf, type RosterClock } from './format';
 import { SORT_HCP, sortTeammates, type TeamSort } from './team';
 
 /**
@@ -32,8 +33,8 @@ import { SORT_HCP, sortTeammates, type TeamSort } from './team';
 export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; onRetry: () => void }) {
   const clock = data.clock;
   const updated = updatedAtLabel(data.renderedAt, clock?.tz, useChClock());
-  const [sort, setSort] = useState<TeamSort>('name');
-  const rows = useMemo(() => sortTeammates(data.players, sort), [data.players, sort]);
+  const [sort, setSort] = useChSessionState<TeamSort>('sort', 'name');
+  const rows = useMemo(() => sortTeammates(data.players, sort, clock), [data.players, sort, clock]);
   const solo = data.players.length === 1 && data.players[0]!.isYou;
   const listRef = useRef<HTMLDivElement>(null);
   const capture = useFlipRows(listRef, sort);
@@ -42,7 +43,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
       capture();
       setSort(v);
     },
-    [capture],
+    [capture, setSort],
   );
   return (
     <main className="ch-rsm ch-rsx" data-ch-crh="on" aria-label="Roster">
@@ -100,7 +101,6 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
                   level={2}
                   padded={false}
                   title="Players"
-                  actions={<span className="ch-rsx-meta ch-num">{data.players.length}</span>}
                   footerNote={solo ? <span data-ch-code="CH-3309">You’re the first one here. Teammates show up as they join.</span> : undefined}
                 >
                   <GroupList>
@@ -111,36 +111,53 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
                 </Surface>
               </div>
             </SectionBoundary>
-            {/* Coaches come after the players: the sort sits directly over what it sorts, and nothing rides between them. */}
-            {!!data.coaches?.length && (
-              <div className="ch-rsx-sec is-tight">
-                <Surface variant="card" level={2} padded={false} title="Coaches" actions={<span className="ch-rsx-meta ch-num">{data.coaches.length}</span>}>
-                  <GroupList>
-                    {data.coaches.map((c) => {
-                      const href = coachMessageHref(c.userId);
-                      return (
-                        <GroupRow key={c.id} className="ch-rsx-prow">
-                          <Avatar name={c.name} size="md" />
-                          <span className="ch-rsx-row__b">
-                            <b>{c.name}</b>
-                            <span>{c.role}</span>
-                          </span>
-                          {href && (
-                            <Button data-ctl="CTL-P003-064" size="sm" variant="ghost" leftIcon={MessageSquare} href={href} aria={{ label: `Message ${c.name}` }}>
-                              Message
-                            </Button>
-                          )}
-                        </GroupRow>
-                      );
-                    })}
-                  </GroupList>
-                </Surface>
-              </div>
-            )}
           </>
         )}
+        <CoachesCard coaches={data.coaches} onRetry={onRetry} />
       </div>
     </main>
+  );
+}
+
+/**
+ * The coaches, after the players: the sort sits directly over what it sorts, and nothing rides between them. A card of its
+ * own (REC-C47): players who didn't load, or a team with none yet, take nothing from it, and coaches who didn't load say so.
+ */
+function CoachesCard({ coaches, onRetry }: { coaches: ChPlayerRoster['coaches']; onRetry: () => void }) {
+  if (coaches === null) {
+    return (
+      <div className="ch-rsx-sec is-tight">
+        <Surface variant="card" level={2} title="Coaches">
+          <InlineNotice title="Coaches didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
+        </Surface>
+      </div>
+    );
+  }
+  if (!coaches?.length) return null;
+  return (
+    <div className="ch-rsx-sec is-tight">
+      <Surface variant="card" level={2} padded={false} title="Coaches" actions={<span className="ch-rsx-meta ch-num">{coaches.length}</span>}>
+        <GroupList>
+          {coaches.map((c) => {
+            const href = coachMessageHref(c.userId);
+            return (
+              <GroupRow key={c.id} className="ch-rsx-prow">
+                <Avatar name={c.name} size="md" />
+                <span className="ch-rsx-row__b">
+                  <b>{c.name}</b>
+                  <span>{c.role}</span>
+                </span>
+                {href && (
+                  <Button data-ctl="CTL-P003-064" size="sm" variant="ghost" leftIcon={MessageSquare} href={href} aria={{ label: `Message ${c.name}` }}>
+                    Message
+                  </Button>
+                )}
+              </GroupRow>
+            );
+          })}
+        </GroupList>
+      </Surface>
+    </div>
   );
 }
 
@@ -169,7 +186,7 @@ function TeammateRowCrh({ p, clock }: { p: ChTeammate; clock: RosterClock }) {
           <b>{p.name}</b>
           <span>
             {p.isYou && <span className="ch-rsx-chip">You</span>}
-            {line ?? ' '}
+            {line ?? CLASS_NOT_SET}
           </span>
         </span>
         <span className="ch-rsm-row__v ch-rsx-row__v">

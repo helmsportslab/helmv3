@@ -11,7 +11,8 @@ Physical Safari/iPhone acceptance and production-build profiling remain open.
 
 How a mobile design in `design/handoff/mobile/` becomes the phone version of
 a Clubhouse page, running in the iOS app. Desktop steps are in `README.md`,
-and the rules that hold throughout are in `docs/clubhouse/DESIGN_RULES.md`. The
+the design guide is `docs/design/DESIGN_GUIDE.md`, and how the code behaves is in
+`docs/clubhouse/BUILD_NOTES.md`. The
 phone is **iPhone only, portrait** (D-22). It follows the GolfHelm Appearance
 setting, light or dark: the dark theme ("Clubhouse at night", owner
 2026-10-08) supersedes D-22's light-only rule.
@@ -87,7 +88,8 @@ rows. Add to it when a row lands.
 4. **Motion and haptics.** Same doctrine:
    - Screens push over 520ms and pop over 312ms on the iOS curve, and sheets
      rise over 520ms and follow the finger (`--ch-motion-page`,
-     `--ch-motion-sheet-in`; pinned by `motion-durations-pinned.test.ts`).
+     `--ch-motion-sheet-in`). These are today's times, not a limit:
+     `motion-durations-pinned.test.ts` checks that CSS and script agree.
    - Reduced motion swaps both for fades.
    - Haptics go only through `haptic()`.
 

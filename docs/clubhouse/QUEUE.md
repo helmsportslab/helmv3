@@ -1,6 +1,6 @@
 # Clubhouse work queue
 
-Updated 2026-12-30 against `main` `cb1582d8f`. This is the list of open
+Updated 2026-12-30 against `main` `136aa236c`. This is the list of open
 Clubhouse and CoachHelm work and who has it. Read [STATUS.md](STATUS.md) for
 what is live. The queue from October to December, with every closed row, is
 [history/QUEUE_2026-10_TO_12.md](history/QUEUE_2026-10_TO_12.md).
@@ -48,8 +48,8 @@ slot from "Bridge IDs and CH codes", or none.
 
 ### Taken by premium-ui
 
-Checked 2026-12-30: the branch is 5 commits ahead of `main` and 1 behind
-(#3195), merges cleanly, and was last pushed that day. It changes 146 files, well
+Checked 2026-12-30: the branch is 5 commits ahead of `main` and 5 behind. It
+conflicts with `main` in `src/clubhouse/styles/roster.css` since #3231. It changes 146 files, well
 beyond the four screens in its row:
 
 - **Screens:** `home`, `stats`, `practice`, `messages/thread`,
@@ -78,7 +78,7 @@ names the package in its row, and the others wait or leave the file alone.
 | `src/clubhouse/ui/**` | Shared buttons, cards, sheets and charts | free, except `ui/charts/ChartValues.tsx` (premium-ui) |
 | `src/clubhouse/shell/ClubhouseFrame.tsx`, `TopBar.tsx`, `SectionMenu.tsx` | The frame around every page | premium-ui |
 | `config/clubhouse/css-ratchet.json`, `scripts/clubhouse/css-owners.mjs`, `src/clubhouse/styles/__tests__/raw-colour-baseline.json` | One count for all stylesheets | premium-ui |
-| `design/refresh/DESIGN_LANGUAGE.md` | The written design system | premium-ui |
+| `docs/design/DESIGN_GUIDE.md`, `design/refresh/DESIGN_LANGUAGE.md` | The design guide and the token reference | premium-ui (`DESIGN_LANGUAGE.md`) |
 | `src/app/clubhouse-preview/[screen]/page.tsx`, `src/clubhouse/preview/**` | One switch and one fixture set for every preview | premium-ui (`page.tsx`, `PreviewPracticeOther.tsx`, `fixtures-stats.ts`) |
 | `config/clubhouse/bridge-contracts.json`, `config/clubhouse/controls/**` | Any new control or message code; 24 open pull requests change the first | per slot, see below |
 | `docs/clubhouse/catalog/*.md`, `docs/clubhouse/pages/*/CONTRACT.md` | The page's codes and contract | the page's package |
@@ -127,7 +127,7 @@ checked.
 | Look, all screens | #3049, #3097, #3110, #3277 | Earlier looks. #3277 is the spec of the look picked 2026-12-23. Likely overtaken by premium-ui; confirm before closing |
 | Team Hub | #3158, #3165, #3214, #3276, #3278, #3279 | #3276 and #3278 fix the same fault; #3278 merges cleanly |
 | Practice | #3154, #3155, #3162, #3163, #3265 | #3285 already took make-ups out on `main`; check #3265 against it. #3162 and #3163 are database steps |
-| Messages, Roster, Recruiting | #3199, #3231, #3234, #3240, #3252 | #3240 says it is superseded by #3234. #3199 and #3252 need database steps |
+| Messages, Roster, Recruiting | #3199, #3234, #3240, #3252 | #3240 says it is superseded by #3234. #3199 and #3252 need database steps |
 | Rounds | #3151, #3225, #3232 | #3151 is a database step |
 | Stats | #3147, #3229 | |
 | CoachHelm | #3152, #3176, #3204, #3205, #3212, #3217, #3253, #3258 | #3253 merges cleanly. #3253 and #3258 are database steps |

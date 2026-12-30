@@ -1,6 +1,6 @@
 # Clubhouse status: the single source of truth
 
-Updated 2026-12-30 ("Current state" only) against `main` `cb1582d8f` and
+Updated 2026-12-30 ("Current state" only) against `main` `136aa236c` and
 GitHub's record of production deployments. Read this page first. If
 another Clubhouse doc disagrees with
 it on current state, this page wins. The orientation map (timeline, code map,
@@ -17,7 +17,7 @@ keeps the October build history.
 - **Production** serves `main` `d0ca9fd20` (#3168), deployed 2026-12-23
   00:23Z. That is the newest production deployment GitHub records; the live
   site itself was not opened for this update.
-- **`main` is 72 commits ahead of production**, among them the RD-003 Team Hub
+- **`main` is 76 commits ahead of production**, among them the RD-003 Team Hub
   board (#3224, #3290), the RD-010 Ask (#3291), the RD-011 page and cards
   (#3282, #3293) and round corrections (#3213). None of it is deployed.
 - **No Clubhouse flags remain.** `golf_clubhouse_ui`, the front door flag and
@@ -31,11 +31,10 @@ keeps the October build history.
   "readable first" direction (text on surfaces and cards, 7:1 phone body text)
   shipped in #2827 on 2026-12-10, with the overnight audit
   [CLUBHOUSE_AUDIT_2026-12-10.md](CLUBHOUSE_AUDIT_2026-12-10.md). The
-  owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm,
-  which conflicts with law 5 in `design/refresh/DESIGN_LANGUAGE.md`; see
-  ORIENTATION.md "Design system".
-- **Rules** live in [DESIGN_RULES.md](DESIGN_RULES.md) (moved from
-  `.claude/rules/clubhouse.md` on 2026-12-09, #2808).
+  owner-approved Option F (2026-11-21) keeps green card heads on CoachHelm.
+- **Design guide** (2026-12-30): [DESIGN_GUIDE.md](../design/DESIGN_GUIDE.md)
+  replaces the design laws and banned list. How the code behaves is in
+  [BUILD_NOTES.md](BUILD_NOTES.md).
 - **Open pull requests touching Clubhouse:** listed by screen in
   [QUEUE.md](QUEUE.md).
 - **Not built:** N-10 Documents, four Tournaments review screens (their engines
