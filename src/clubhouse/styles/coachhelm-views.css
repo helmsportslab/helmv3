@@ -4,11 +4,12 @@
 .ch-hl.ch-hv[aria-busy='true'][data-canopy] > .ch-hl-h {
   min-height: 0;
 }
-/* The head and the cards under it: the cards' own gap (ui/Tile), 16 on a desk and 12 on the phone. */
-.ch-hl.ch-hv {
+/* The head and the cards under it: the cards' own gap (ui/Tile), 16 on a desk and 12 on the phone. The read page (.ch-hr) wears
+   these classes too and keeps its own spacing (coachhelm-read.css). */
+.ch-hl.ch-hv:not(.ch-hr) {
   gap: var(--ch-space-4);
 }
-.ch-hl.ch-hv.is-phone {
+.ch-hl.ch-hv.is-phone:not(.ch-hr) {
   gap: var(--ch-space-3);
 }
 /* The page's own cards (styles/tile.css) sit in a column that a wide row can't stretch. */
@@ -30,6 +31,10 @@
 }
 .ch-hv-sk-tabs {
   display: flex;
+}
+/* The phone's strip spans its row, as the page draws it. */
+.is-phone > .ch-hv-sk-tabs {
+  display: block;
 }
 
 /* Phone: the skeletons' fixed-width bars never run past the screen. */

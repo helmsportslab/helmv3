@@ -22,7 +22,7 @@
   gap: 32px;
   align-items: start;
 }
-.ch-hv .ch-hd {
+.ch-hv:not(.ch-hr) .ch-hd {
   gap: var(--ch-space-4);
 }
 /* The reads: a card for each area, beside the open read, keeping their own scroll. The 4 keeps a card's edge inside it. */
@@ -268,13 +268,13 @@
   box-shadow: var(--ch-elevation-card);
 }
 /* The open read on Home's card: 20 inside, its category on the card's 52 head line. */
-.ch-hv .ch-hd-dos {
+.ch-hv:not(.ch-hr) .ch-hd-dos {
   gap: var(--ch-space-5);
   padding: 0 var(--ch-space-5) var(--ch-space-5);
   border-radius: var(--ch-radius-card);
   box-shadow: var(--ch-elevation-card-banded);
 }
-.ch-hv .ch-hd-dos__h > .ch-hl-focus__k {
+.ch-hv:not(.ch-hr) .ch-hd-dos__h > .ch-hl-focus__k {
   min-height: 52px;
   margin: 0;
   padding: 0;
@@ -952,21 +952,6 @@
   }
 
   /* The list of reads keeps its own scroll. */
-  main[data-canopy] .ch-hd {
-    gap: 24px;
-  }
-  main[data-canopy] .ch-hd-rail {
-    gap: 32px;
-  }
-  main[data-canopy] .ch-hd-grp {
-    gap: 0;
-  }
-  main[data-canopy] .ch-hd-grp__h {
-    align-items: center;
-    min-height: 34px;
-    padding: 0 0 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
   @media (hover: hover) {
     main[data-canopy] .ch-hd-it:hover {
       background: var(--ch-sel);
@@ -1085,7 +1070,7 @@
     padding: 16px var(--ch-page-x-phone) calc(28px + env(safe-area-inset-bottom));
   }
   .ch-hd-dos {
-    gap: 16px;
+    gap: var(--ch-space-3);
     padding: 0;
     border-radius: 0;
     background: none;

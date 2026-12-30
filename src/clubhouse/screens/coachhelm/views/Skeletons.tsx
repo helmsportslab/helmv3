@@ -1,6 +1,9 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../../lib/use-phone';
+import { PhoneTop } from '../../../shell/phone-chrome';
+import { COACH_BOARD_HREF } from '../../../data/coachhelm-track-record-shape';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { LargeTitleSkeleton } from '../../../ui/LargeTitle';
 import { TileLoading } from '../../../ui/Tile';
@@ -32,19 +35,21 @@ export const SKELETON_LINE: Partial<Record<PlayerHelmView, string>> = {
 
 function Chrome({ label, code, view, chained, coach, children }: { label: string; code: string; view: PlayerHelmView; chained?: boolean; coach?: ChSkeletonCoach; children: React.ReactNode }) {
   const phone = useChPhone();
-  // A coach's view of one player draws its own strip, where the page puts it. Desktop: the strip itself, held (inert, hidden from
-  // assistive tech), at the view the address names, so it does not turn from a bar into the control when the read lands. Phone:
-  // the chip row's bar. The player's own switch is the route's, above the view (SwitchFrame, N13P-18), so it is not drawn here.
+  const router = useRouter();
+  // A coach's view of one player draws its own strip, where the page puts it: the strip itself, held (inert, hidden from
+  // assistive tech), at the view the address names, so it does not turn from a bar into the control when the read lands. The player's own switch is the route's, above the view (SwitchFrame, N13P-18), so it is not drawn here.
   const tabs = coach ? (
     <div className="ch-hv-sk-tabs">
-      {phone ? <Skeleton width="100%" height={44} radius={22} /> : <PlayerHelmTabs active={view} coach held />}
+      <PlayerHelmTabs active={view} coach held />
     </div>
   ) : null;
   return (
     <main className={'ch-hl ch-hv' + (phone ? ' is-phone' : '')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined} data-ch-code={code} data-canopy={phone ? undefined : ''}>
-      {/* The screen's one h1 while it loads (P013 D8), where the head below does not carry it: the phone's bar does, and a coach's
-          page is titled by a name that is not known yet. */}
-      {(phone || coach) && <h1 className="ch-sr-only">CoachHelm</h1>}
+      {/* The screen's one h1 while it loads (P013 D8), where nothing below carries it: a player's phone, whose bar the route draws, and
+          a coach's desktop page, titled by a name that is not known yet. A coach's phone bar carries its own. */}
+      {(coach ? !phone : phone) && <h1 className="ch-sr-only">CoachHelm</h1>}
+      {/* The phone's pushed bar, back key and all, stands from the first frame; the player's name joins it with the read. */}
+      {phone && coach && <PhoneTop back={{ label: 'CoachHelm', onBack: () => router.push(COACH_BOARD_HREF) }} title={coach.first ?? 'CoachHelm'} />}
       {phone && tabs}
       {coach ? (
         // The player's header: the eyebrow, the name (the phone's large title, desktop's title line) and the one line, each at its
@@ -96,17 +101,23 @@ function StatRowSkeleton({ h, stacked }: { h: number; stacked: boolean }) {
   );
 }
 
-function GroupSkeleton({ title, rows, stacked, className = '' }: { title: string; rows: readonly number[]; stacked: boolean; className?: string }) {
+function GroupSkeleton({ title, rows, stacked, about = false }: { title: string; rows: readonly number[]; stacked: boolean; about?: boolean }) {
   return (
-    <TileLoading title={title} className={'ch-hs-g ch-hs-sk__g ' + className}>
+    <TileLoading title={title} className="ch-hs-g ch-hs-sk__g">
       <span className="ch-hs-g__p">
         <SkelLine line={20} bar={12} width={stacked ? '84%' : 420} />
+        {stacked && !about && <SkelLine line={20} bar={12} width="58%" />}
       </span>
       <ul className="ch-hs-rows">
         {rows.map((h, i) => (
           <StatRowSkeleton key={i} h={h} stacked={stacked} />
         ))}
       </ul>
+      {about && (
+        <div className="ch-hs-about">
+          <SkelLine line={44} bar={12} width={132} />
+        </div>
+      )}
     </TileLoading>
   );
 }
@@ -143,7 +154,7 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
             <LadderRowSkeleton h={107} last />
           </ol>
         </TileLoading>
-        <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked />
+        <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
       </div>
       <GroupSkeleton title="Putting" rows={phone ? [241, 222, 172, 156] : [124, 124, 76, 60]} stacked={phone} />
       <GroupSkeleton title="Approach" rows={phone ? [238, 222, 206] : [123, 124, 108]} stacked={phone} />
@@ -154,7 +165,7 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
 /** One area of the reads in waiting. Which areas have a read is not known yet, so the title is a bar on the card's head line. */
 function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly number[]; phone: boolean }) {
   return (
-    <div className="ch-tile ch-tile--flush ch-hd-area ch-hd-sk__grp">
+    <div className="ch-tile ch-tile--flush ch-hd-area">
       <span className="ch-tile__head">
         <Skeleton width={title} height={16} radius={6} />
       </span>

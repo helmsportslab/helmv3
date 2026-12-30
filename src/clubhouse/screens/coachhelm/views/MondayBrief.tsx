@@ -234,9 +234,9 @@ export function MondayBriefSkeleton({ chained = false }: { chained?: boolean }) 
                   <span className="ch-hmb-row__sk">
                     <Skeleton width={36} height={36} radius={18} />
                     <span className="ch-hmb-row__main">
-                      <SkelLine line={18} bar={11} width={80 + (i % 2) * 24} />
+                      <SkelLine line={19} bar={11} width={80 + (i % 2) * 24} />
                       <SkelLine line={20} bar={13} width={`${70 - (i % 3) * 10}%`} />
-                      <SkelLine line={18} bar={11} width={`${44 + (i % 2) * 8}%`} />
+                      <SkelLine line={19} bar={11} width={`${44 + (i % 2) * 8}%`} />
                     </span>
                     <Skeleton width={16} height={16} radius={4} />
                   </span>

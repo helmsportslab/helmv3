@@ -165,7 +165,7 @@
   bottom: -3px;
   width: 3px;
   margin-left: -1.5px;
-  background: var(--ch-champagne-500);
+  background: var(--ch-champagne-ink);
 }
 .ch-hs-tr__you {
   position: absolute;
@@ -182,17 +182,19 @@
 .ch-hs-r__f {
   display: grid;
   grid-template-columns: repeat(3, minmax(60px, auto));
-  align-items: end;
   gap: 6px 24px;
   margin: 0;
 }
+/* The keys stand on one line and the figures on another, whatever size each is drawn at. */
 .ch-hs-r__f > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: baseline;
   min-width: 0;
 }
 .ch-hs-r__f dt {
+  align-self: start;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -215,7 +217,7 @@
   background: var(--ch-hs-tone);
 }
 .ch-hs-r__f .is-team dt::before {
-  background: var(--ch-champagne-500);
+  background: var(--ch-champagne-ink);
 }
 .ch-hs-r__f dd {
   margin: 0;
@@ -689,7 +691,7 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
     var(--ch-elevation-raised);
 }
 .ch-hs-r.is-ahead {
-  --ch-hs-tone: var(--ch-green-fill-600);
+  --ch-hs-tone: var(--ch-green-600);
 }
 
 /* How ranks and the Tour mark are made (#2902): a disclosure at the foot of the first stats card, not a note on the page. */
@@ -737,6 +739,9 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
 
 /* The You / Tour / Team key is drawn once per group, on its first row, so it reads as the columns' heads; every later row
    keeps the words for a screen reader and draws only the numbers under them (2026-10-19: the key repeated on all 19 rows). */
+main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f > div {
+  grid-row: span 1;
+}
 main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   position: absolute;
   width: 1px;

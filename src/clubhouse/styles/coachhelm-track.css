@@ -5,7 +5,7 @@
 /* The head and the cards under it: the cards' own gap (ui/Tile), so the page reads as one stack. */
 .ch-hl.ch-htr,
 .ch-hl.ch-htr.is-phone {
-  gap: var(--ch-space-4);
+  gap: var(--ch-space-3);
 }
 /* In waiting the head is already whole, so it stands at its own height (coachhelm.css holds a taller one for heads of bars). */
 .ch-hl.ch-htr[aria-busy='true'][data-canopy] > .ch-htr-h {

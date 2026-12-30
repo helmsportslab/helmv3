@@ -141,7 +141,7 @@ export function HowYouPlay({ load, voice = PLAYER_VOICE, covered = false }: { lo
   const g = load.data;
   const ready = g.measures.filter((m) => !m.locked);
   const locked = g.measures.filter((m) => m.locked);
-  const meta = [`Last ${g.windowDays} days`, g.rounds != null ? `${plural(g.rounds, 'round')}` : null, g.refreshed ? `Refreshed ${g.refreshed.replace(' ', ' ')}` : null].filter(Boolean);
+  const meta = [`Last ${g.windowDays} days`, g.rounds != null ? `${plural(g.rounds, 'round')}` : null, g.refreshed ? `Refreshed\u00a0${g.refreshed.replace(' ', ' ')}` : null].filter(Boolean);
   return card(
     <div className="ch-hg-sec">
       {g.state !== 'empty' && (
