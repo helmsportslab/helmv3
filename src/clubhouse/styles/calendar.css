@@ -60,7 +60,7 @@
   line-height: var(--ch-lead-tight);
 
   font-variant-numeric: tabular-nums;
-  color: var(--ch-on-green-ink-meta);
+  color: var(--ch-text-secondary);
 }
 .ch-cal-title svg {
   align-self: center;
@@ -788,7 +788,7 @@
     line-height: var(--ch-lead-label);
     text-align: start;
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
   }
   .ch-ev-bar--span > .ch-ev__g {
     align-self: flex-start;
@@ -995,9 +995,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
 }
 .ch-ev__t {
   overflow: hidden;
-  font: 600 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  font: var(--ch-type-13-strong);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1009,7 +1007,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
   line-clamp: var(--ch-ev-lines, 2);
   flex-shrink: 0;
   white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
 }
 .ch-ev__m {
   overflow: hidden;
@@ -1055,7 +1053,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
     line-clamp: var(--ch-ev-solo, 2);
     flex-shrink: 0;
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
   }
   .ch-ev .ch-ev__w > .ch-ev__m {
     display: flex;
@@ -1095,7 +1093,7 @@ html[data-fw-theme='dark'] .ch-ev-bar.is-held {
     flex: 1;
     min-width: 0;
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: normal;
   }
   /* A short block another lies over across its one row: the title goes to the top, under the 4px a cascaded block
      keeps there, clear of that block. (On the title: a block cannot answer its own container query.) */
@@ -1288,7 +1286,7 @@ html[data-fw-theme='dark'] .ch-cg__head {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   word-break: normal;
 }
 /* A cascaded event can be narrow (an overlap steps it in): it measures itself, and under 60px of text its title keeps one line,
@@ -2122,10 +2120,9 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   gap: 8px;
   align-items: center;
   width: 100%;
-  min-height: 56px;
-  padding: 11px 0;
+  padding: 8px 0;
   border: 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -2156,7 +2153,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-in__need b {
   display: block;
-  font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-14-strong);
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-primary);
   transition: color var(--ch-dur-quick) var(--ch-ease-out);
@@ -2167,7 +2164,8 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   }
 }
 .ch-in__need span span {
-  font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-13);
+  line-height: var(--ch-lead-caption);
 
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
@@ -2249,6 +2247,16 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   /* Recessed into the plate, not lifted: a third white wash took its meta under 4.5:1 at night (F-0039). */
   background: rgb(0 0 0 / 0.18);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-stage-rule);
+}
+.ch-in__sec .ch-in__need {
+  padding: 8px 12px;
+  border-top: 0;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-surface);
+  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), var(--ch-elevation-flat);
+}
+.ch-in__sec .ch-in__need + .ch-in__need {
+  margin-top: 6px;
 }
 .ch-in__need .ch-in__ic.is-ok {
   background: var(--ch-green-50);
@@ -5410,6 +5418,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1 {
     color: var(--ch-on-green-ink);
   }
+  .ch-cal-head .ch-cal-title__yr {
+    color: var(--ch-on-green-ink-meta);
+  }
   .ch-cal-head .ch-cal-sub {
     color: var(--ch-on-green-ink-meta);
     font: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
@@ -5471,10 +5482,40 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal:has(> .ch-cal-surface) .ch-cal-head.ch-cal-head {
     border-bottom-right-radius: 0;
   }
-  .ch-cal > .ch-cal-surface {
+  .ch-cal[data-canopy] > .ch-cal-surface {
     padding: 16px 16px 16px 20px;
     border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
     clip-path: inset(0 -60px -60px);
+  }
+  /* An event's name, and what needs attention as plain rows. The iPhone draws both its own way, so they are set here. */
+  .ch-ev__t {
+    font: 600 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+    hyphens: auto;
+    -webkit-hyphens: auto;
+  }
+  .ch-ev-bar--span > span:not([class]),
+  .ch-ev--wrap .ch-ev__t,
+  .ch-ev--lane .ch-ev__t,
+  .ch-ev .ch-ev__w > .ch-ev__t,
+  .ch-ev.ch-ev--short.ch-ev--two .ch-ev__t {
+    overflow-wrap: break-word;
+  }
+  .ch-in__sec .ch-in__need {
+    min-height: 56px;
+    padding: 11px 0;
+    border-top: var(--ch-hairline-w) solid var(--ch-separator);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .ch-in__sec .ch-in__need + .ch-in__need {
+    margin-top: 0;
+  }
+  .ch-in__need b {
+    font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+  .ch-in__need span span {
+    font: 400 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
   }
   /* Two events side by side in a narrow column: a smaller title, so its first word stays whole. */
   @container (max-width: 43px) {
@@ -5493,6 +5534,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-cal .ch-in-wrap {
     margin-top: 16px;
+  }
+  /* A cream ring on the panel's green card, where the green one is lost. */
+  .ch-in__today :is(.ch-mynext__open, .ch-in__next):focus-visible {
+    outline: 2px solid var(--ch-on-green-ink);
+    outline-offset: 2px;
+    border-radius: var(--ch-radius-md);
+    box-shadow: none;
   }
   .ch-cal-foot {
     padding: 12px 16px 14px;

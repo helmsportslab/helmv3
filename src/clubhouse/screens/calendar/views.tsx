@@ -121,7 +121,7 @@ export function EventBlock({
   onSelect,
   from,
   to,
-  hh = CAL_HH,
+  hh: hourPx,
   drag,
   state,
   past = false,
@@ -170,6 +170,9 @@ export function EventBlock({
   /** The hour another block starts lying over this one (coveredFrom): its words keep to the rows above it. */
   cover?: number;
 }) {
+  const hh = hourPx ?? CAL_HH;
+  /** The desktop's grid: the iPhone's day gives its own hour. */
+  const desk = hourPx == null;
   const clock = useChClock();
   const rowMark = useRowMark();
   const k = useChTypeK();
@@ -241,7 +244,7 @@ export function EventBlock({
   const heldTimed = Math.floor((h - top0 - (marked ? 2 + timeLine : 4) + 0.5) / titleLine);
   // Approved design (Calendar, 2026-12-30): in a shared column a name that needs a second line takes the time's row, since
   // the grid already gives the time and half a name says nothing.
-  const held = shared && heldTimed < 2 && title.length > 9 ? Math.floor((h - top0 - 4 + 0.5) / titleLine) : heldTimed;
+  const held = desk && shared && heldTimed < 2 && title.length > 9 ? Math.floor((h - top0 - 4 + 0.5) / titleLine) : heldTimed;
   // A short block is one row, its title and (in a wide column) its time. In the narrow column the time is already gone,
   // and 45 minutes (37px) holds two title lines of 18: the title takes them there (calendar.css, .ch-ev--two) instead of
   // ending at "Putting lad…". Not where a round's pill or a change's glyph sits on the first line's end, and not under
@@ -519,7 +522,7 @@ export function TimeGrid({
           )}
           {/* The time in the rail, level with the line across today (which says it aloud, CH-6603). */}
           {nowShown && (
-            <b className="ch-wk__nowlbl" style={{ top: (now.hour - from) * CAL_HH }}>
+            <b className="ch-wk__nowlbl" aria-hidden="true" style={{ top: (now.hour - from) * CAL_HH }}>
               {nowLabel}
             </b>
           )}

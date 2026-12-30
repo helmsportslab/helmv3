@@ -128,6 +128,17 @@ describe('the printed week', () => {
   });
 });
 
+/** The iPhone page shares these classes: what only the desktop's green band and rows need stays inside the desktop's rules. */
+describe('the iPhone’s own look', () => {
+  it('the year, an event’s name and a row of Needs attention keep their base styles', () => {
+    const css = readFileSync(join(import.meta.dirname, '../../../styles/calendar.css'), 'utf8');
+    const base = (sel: string) => css.slice(css.indexOf(`\n${sel} {`)).split('}')[0]!;
+    expect(base('.ch-cal-title__yr')).toContain('color: var(--ch-text-secondary);');
+    expect(base('.ch-ev__t')).toContain('font: var(--ch-type-13-strong);');
+    expect(base('.ch-in__need b')).toContain('font: var(--ch-type-14-strong);');
+  });
+});
+
 /** An address with `?event=` opened the event in the panel and the page at now, so its block could be off the screen. */
 describe('a link to one event', () => {
   const open = async (initialEvent?: string) => {
