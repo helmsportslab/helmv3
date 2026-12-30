@@ -23,7 +23,7 @@ const still = () => {};
 
 function Card({ title, height, feature = false, wide = false }: { title: string; height: number; feature?: boolean; /** Across both columns, as Strokes gained is loaded. */ wide?: boolean }) {
   return (
-    <div className={'ch-shs-card ch-shs-skel-card' + (feature ? ' ch-shs-feature' : '')} data-ch-wide={wide ? '' : undefined} style={{ height: `calc(${height} * var(--ch-type-k))` }}>
+    <div className={'ch-shs-card ch-shs-skel-card' + (feature ? ' ch-shs-feature' : '')} data-ch-ground={feature ? 'paper' : undefined} data-ch-wide={wide ? '' : undefined} style={{ height: `calc(${height} * var(--ch-type-k))` }}>
       <div className="ch-shs-ah">
         <h3>{title}</h3>
         {!feature && <span className="ch-shs-skel ch-shs-skel--meta" aria-hidden="true" />}
@@ -170,7 +170,7 @@ export function StatsPlayerBentoSkeleton({ filter = filterFor(), coach = false }
           )}
         </div>
       </header>
-      <div className="ch-shs ch-shs--desk ch-shs-player">
+      <div className="ch-shs ch-shs--desk ch-shs-player ch-num">
         <Controls filter={filter} />
         <div className="ch-shs-desk">
           <div className="ch-shs-desk__sum">

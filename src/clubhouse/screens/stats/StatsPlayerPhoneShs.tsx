@@ -4,7 +4,7 @@ import { ChartValues } from '../../ui/charts/ChartValues';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HeroCount } from '../../ui/HeroCount';
 import { roundSplit } from '../../lib/shares';
-import { Flag, MessageSquare, Plus, Share } from 'lucide-react';
+import { ChevronRight, Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -308,8 +308,8 @@ export function StatsPlayerPhoneShs({
             <>
               <div className="ch-shs-index">
                 <h2 className="ch-shs-sech">Overview</h2>
-                <button data-ctl="CTL-P005-055" type="button" data-stats-origin="history" onClick={() => go('rounds')}>Round history <span aria-hidden="true">→</span></button>
-                <button data-ctl="CTL-P005-056" type="button" data-stats-origin="goals" onClick={() => go('goals')}>Goals <span aria-hidden="true">→</span></button>
+                <button data-ctl="CTL-P005-055" type="button" data-stats-origin="history" onClick={() => go('rounds')}>Round history <Icon icon={ChevronRight} /></button>
+                <button data-ctl="CTL-P005-056" type="button" data-stats-origin="goals" onClick={() => go('goals')}>Goals <Icon icon={ChevronRight} /></button>
               </div>
               <SectionBoundary surface="stats.player.overview" label="The overview" code="CH-5204">
                 {data.cacheError && <InlineNotice code="CH-5213" title={CACHE_ERROR.title} body={CACHE_ERROR.body} onRetry={onRetry} />}
@@ -369,7 +369,7 @@ export function StatsPlayerPhoneShs({
 
   if (desk)
     return (
-      <div ref={root} className="ch-shs ch-shs--desk ch-shs-player" data-ch-shs-open={deskDetail ?? undefined}>
+      <div ref={root} className="ch-shs ch-shs--desk ch-shs-player ch-num" data-ch-shs-open={deskDetail ?? undefined}>
         {deskDetail ? (
           <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={DETAIL_TITLE[deskDetail]} back="Overview" anchor={anchor} onBack={deskBack} controls={controls}>
             {deskDetail !== 'goals' && <Sources data={data} />}
@@ -389,7 +389,7 @@ export function StatsPlayerPhoneShs({
   return (
     <div
       ref={root}
-      className={'ch-shs ch-shs-player' + (big ? ' is-big' : '')}
+      className={'ch-shs ch-shs-player ch-num' + (big ? ' is-big' : '')}
       onKeyDownCapture={(e) => {
         if (e.key === 'Enter' || e.key === ' ') keyboard.current = true;
       }}

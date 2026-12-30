@@ -18,7 +18,7 @@ import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { TERMS } from '../../lib/glossary';
 import { haptic } from '../../lib/haptics';
-import { pluralWord } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useChSessionState } from '../../lib/session-state';
 import { deltaTone } from '../../lib/stats-signal';
@@ -365,7 +365,7 @@ function TeamScoringCard({ data, days, onOpen }: { data: ChTeamStats; days: Read
         title="Scoring by day"
         headings={['Day', 'Strokes per 18', 'To par per 18']}
         rows={(data.days ?? []).map((d) => [
-          [d.date || d.label, d.n == null ? null : `${d.n} 18-hole ${d.n === 1 ? 'equivalent' : 'equivalents'}`].filter(Boolean).join(' · '),
+          [d.date || d.label, d.n == null ? null : plural(d.n, '18-hole equivalent')].filter(Boolean).join(' · '),
           d.score == null ? null : formatFixed(d.score),
           d.toPar == null ? null : formatToPar(d.toPar, 1),
         ])}

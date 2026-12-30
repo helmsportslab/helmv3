@@ -18,7 +18,8 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
 /** A selected state painted outside the segmented control: a rule for an on, active, selected or current item that sets a
  * fill or a shadow. Counted where it stands today (15 Nov 2026); move a control onto Segmented and lower its file. */
 const SELECTED_PAINTS: Record<string, number> = {
-  'styles/calendar.css': 3,
+  // Four: the week strip's one-row plate, its wrapped-row fallback at very narrow widths (the chosen day paints itself).
+  'styles/calendar.css': 4,
   'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,

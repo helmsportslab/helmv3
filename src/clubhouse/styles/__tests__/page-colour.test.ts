@@ -22,6 +22,10 @@ import { describe, expect, it } from 'vitest';
  * #c9c2b1, with the same #101411 at night under a soft lamp. The cards stay #fefdf9. Bars that must be solid take the
  * light at the page's head, and pop-up sheets keep the old ivory.
  */
+/*
+ * GolfHelm handoff, 29 Dec 2026, newest: the canvas is a near-neutral cool green-grey #f3f5f2 ("reject ... yellow
+ * parchment"), with one quiet fall into #ecf0ec. Cards stay #fefdf9 and lift on a fine edge. Night is unchanged.
+ */
 const read = (f: string) => readFileSync(join(process.cwd(), 'src/clubhouse/styles', f), 'utf8');
 const tokens = postcss.parse(read('tokens.css'));
 const shell = postcss.parse(read('shell.css'));
@@ -77,17 +81,17 @@ const pageBackgrounds = () => {
 const PHONE = /max-width: 820px/;
 const DESKTOP = /min-width: 821px/;
 
-describe('the page: the low sun over its deepest stone', () => {
-  it('--ch-workspace is the page\u2019s darkest stone by day, #101411 at night (RD-011)', () => {
+describe('the page: a near-neutral canvas under the cards', () => {
+  it('--ch-workspace is the cool canvas by day, #101411 at night', () => {
     expect(values('--ch-workspace')).toEqual([
-      { value: '#c9c2b1', dark: false },
+      { value: '#f3f5f2', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
 
-  it('--ch-bg-page is the same stone by day and the same #101411 at night', () => {
+  it('--ch-bg-page is the same canvas by day and the same #101411 at night', () => {
     expect(values('--ch-bg-page')).toEqual([
-      { value: '#c9c2b1', dark: false },
+      { value: '#f3f5f2', dark: false },
       { value: '#101411', dark: true },
     ]);
   });
@@ -105,9 +109,9 @@ describe('the page: the low sun over its deepest stone', () => {
     });
   });
 
-  it('the light is one smooth fall from the top left in both themes, and the paper tint stays clear (RD-011)', () => {
+  it('the light is one smooth fall from the top left in both themes, and the paper tint stays clear', () => {
     expect(values('--ch-light-canvas').map((v) => v.value.replace(/\s+/g, ' '))).toEqual([
-      'radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%)',
+      'linear-gradient(155deg, #f3f5f2 0%, #ecf0ec 100%)',
       'radial-gradient(130% 760px at 0% 0%, #1b211c 0%, rgb(16 20 17 / 0) 100%)',
     ]);
     expect(values('--ch-light-paper-tint').map((v) => v.value)).toEqual(['transparent', 'transparent']);
@@ -159,19 +163,19 @@ describe('the page: the low sun over its deepest stone', () => {
   });
 });
 
-describe('cream cards on the stone page, never white', () => {
+describe('cream cards on the canvas, never white', () => {
   it('the card is the cream #fefdf9 by day, lighter than the page (Nick, 17 and 24 Dec 2026; RD-011)', () => {
     expect(resolve('--ch-card-bg', false)).toBe('#fefdf9');
     expect(resolve('--ch-bg-surface', false)).toBe('#fefdf9');
     expect(luminance(resolve('--ch-card-bg', false))).toBeGreaterThan(luminance(resolve('--ch-workspace', false)));
   });
 
-  it('tiles and wells inside a card are #f1ede2', () => {
-    expect(resolve('--ch-bg-subtle', false)).toBe('#f1ede2');
-    expect(resolve('--ch-well-bg-flat', false)).toBe('#f1ede2');
+  it('tiles and wells inside a card are #eef2ef', () => {
+    expect(resolve('--ch-bg-subtle', false)).toBe('#eef2ef');
+    expect(resolve('--ch-well-bg-flat', false)).toBe('#eef2ef');
   });
 
-  it.each(['--ch-card-bg', '--ch-bg-surface', '--ch-bg-elevated', '--ch-sheet-bg', '--ch-chart-paper', '--ch-bubble-theirs-bg', '--ch-raised-bg', '--ch-ivory-0', '--ch-ivory-25', '--ch-ivory-50', '--ch-fsheet-bg', '--ch-page-top', '--ch-field-bg'])(
+  it.each(['--ch-card-bg', '--ch-bg-surface', '--ch-bg-elevated', '--ch-sheet-bg', '--ch-chart-paper', '--ch-bubble-theirs-bg', '--ch-raised-bg', '--ch-ivory-0', '--ch-ivory-25', '--ch-ivory-50', '--ch-fsheet-bg', '--ch-field-bg'])(
     '%s is cream, never white, by day (blue channel at least 4 under red, so it keeps its warmth)',
     (name) => {
       const hex = resolve(name, false);
@@ -181,6 +185,11 @@ describe('cream cards on the stone page, never white', () => {
       expect(r! - b!, `${name} ${hex}`).toBeGreaterThanOrEqual(4);
     },
   );
+
+  it('solid bars take the canvas itself, so they never read as a band', () => {
+    expect(resolve('--ch-page-top', false)).toBe('#f3f5f2');
+    expect(resolve('--ch-page-mid', false)).toBe('#f3f5f2');
+  });
 
   it('at night the card is #2f3530 and lifts off the page', () => {
     expect(resolve('--ch-card-bg', true)).toBe('#2f3530');

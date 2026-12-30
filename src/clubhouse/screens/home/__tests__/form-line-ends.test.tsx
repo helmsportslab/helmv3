@@ -30,7 +30,8 @@ describe('Team scoring line', () => {
 
   it('shows the score scale in strokes using the interior extremes, independent of the team average', () => {
     const { container } = tile({ ...form, line: [73, 70.5, 75.2, 71], lineDays: undefined });
-    expect(container.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70.5–75.2 strokes');
+    const ticks = [...container.querySelectorAll('.ch-h-line__tick')].map((t) => t.textContent);
+    expect([ticks[0], ticks[ticks.length - 1]]).toEqual(['75.2', '70.5']);
     const figure = container.querySelector('figure.ch-h-line')!;
     expect(document.getElementById(figure.getAttribute('aria-describedby')!)!.textContent).toBe('1: 73.0; 2: 70.5; 3: 75.2; 4: 71.0');
   });

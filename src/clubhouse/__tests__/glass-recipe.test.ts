@@ -13,7 +13,18 @@ const isLiquidGlass = (file: string, v: string) => LIQUID.includes(file) && v ==
 /** Ask's pop-ups (RD-010, Nick's pick, 23 Dec 2026): the page behind is only blurred, and the line's sheet is frosted. Ask's file only. */
 const isAskPopUp = (file: string, v: string) => file === 'coachhelm-ask-a.css' && /^var\(--ch-ask-a-(?:pop-filter|pop-filter-desk|sheet-filter)\)$/.test(v);
 
+/** The two floating composers (redesign handoff, 30 Dec 2026) read one token so they can fall back to solid together. The
+ *  token itself may only be the house recipe or `none`, which the test below pins. */
+const isComposer = (file: string, v: string) => ['coachhelm-ask-a.css', 'messages.css'].includes(file) && v === 'var(--ch-composer-filter)';
+
 describe('one glass recipe (Mat1)', () => {
+  it('the composer token is only the house recipe or none', () => {
+    const tokens = readFileSync(join(dir, 'tokens.css'), 'utf8');
+    const values = [...tokens.matchAll(/--ch-composer-filter:\s*([^;]+);/g)].map((m) => m[1]!.trim());
+    expect(values.length).toBeGreaterThan(0);
+    expect([...new Set(values)].sort()).toEqual(['none', 'var(--ch-glass-filter)']);
+  });
+
   it('every backdrop filter is the bar material, none, the scrim, or Liquid Glass where the owner asked for it', () => {
     const bad: string[] = [];
     for (const f of readdirSync(dir).filter((n) => n.endsWith('.css') && n !== 'tokens.css')) {
@@ -21,7 +32,7 @@ describe('one glass recipe (Mat1)', () => {
       const css = readFileSync(join(dir, f), 'utf8').replace(/@supports[^{]*\{/g, '{');
       for (const m of css.matchAll(/(?<![\w-])(?:-webkit-)?backdrop-filter:\s*([^;}]+)/g)) {
         const v = m[1]!.trim();
-        if (!isLiquidGlass(f, v) && !isAskPopUp(f, v) && !ALLOWED.some((re) => re.test(v))) bad.push(`${f}: ${v}`);
+        if (!isLiquidGlass(f, v) && !isAskPopUp(f, v) && !isComposer(f, v) && !ALLOWED.some((re) => re.test(v))) bad.push(`${f}: ${v}`);
       }
     }
     expect(bad).toEqual([]);

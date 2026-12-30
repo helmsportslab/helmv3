@@ -52,7 +52,7 @@ const still = () => {};
 
 function Skeleton({ sections, code, filter = filterFor(), head = false, ledger = false }: { sections: typeof SECTIONS; code?: string; filter?: ChFilter; ledger?: boolean; /** A coach's view of a player opens with the player's head (the avatar, the name as the page's large title, the facts): its block stands here so the switch and the cards do not drop 85px when the page lands. */ head?: boolean }) {
   return (
-    <main className={sections === TEAM_SECTIONS ? 'ch-st is-phone ch-shs' : 'ch-st is-phone ch-shs ch-shs-player'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
+    <main className={sections === TEAM_SECTIONS ? 'ch-st is-phone ch-shs' : 'ch-st is-phone ch-shs ch-shs-player ch-num'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
       {head && (
         <div className="ch-shs-skel-head" aria-hidden="true">
           <span className="ch-shs-skel ch-shs-skel--av" />
@@ -76,7 +76,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
           <section key={s.name} className="ch-shs-skel-sec">
             <h2 className="ch-shs-sech">{s.name}</h2>
             {s.cards.map((c) => (
-              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
+              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} data-ch-ground={c.feature ? 'paper' : undefined} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
                 <div className="ch-shs-ah">
                   <h3>{c.title}</h3>
                   {!c.feature && <span className="ch-shs-skel ch-shs-skel--meta" aria-hidden="true" />}

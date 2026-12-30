@@ -1604,8 +1604,8 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     /* Default to blur even where the transparency preference is unknown. */
     html:not([data-reduce-transparency]) .ch-modal:not(.ch-modal--over, .ch-gl-dialog, [data-ch-pop='palette'])::backdrop {
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: var(--ch-glass-filter);
+      backdrop-filter: var(--ch-glass-filter);
     }
     @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
       html:not([data-reduce-transparency]) .ch-modal:not(.ch-modal--over, .ch-gl-dialog, [data-ch-pop='palette'])::backdrop {
@@ -2395,4 +2395,14 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   --ch-text-primary: var(--ch-ink-950);
   --ch-text-secondary: var(--ch-ink-700);
   --ch-text-tertiary: var(--ch-ink-700);
+}
+
+/* The player ledger's period toggle sits on the paper canvas: a brass chip in a ruled track (redesign handoff, 30 Dec). */
+:is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-shs-ctl__row .ch-seg.ch-well {
+  --ch-action-line: var(--ch-player-ink);
+  --ch-seg-on-bg: var(--ch-player-gold);
+  --ch-seg-on-shadow: inset 0 0 0 1px var(--ch-player-gold-ink);
+  --ch-seg-on-ink: var(--ch-player-gold-ink);
+  background: var(--ch-player-track);
+  box-shadow: var(--ch-player-ring);
 }

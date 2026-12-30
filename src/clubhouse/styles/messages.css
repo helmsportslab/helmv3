@@ -3617,7 +3617,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
     margin-inline: 0;
     padding-inline: calc(var(--ch-space-6) + var(--ch-space-1));
   }
-
+  [data-ch-ms-v2] .ch-ms-comp__field {
+    max-width: none;
+  }
 }
 [data-ch-ms-v2] .ch-ms-msg__fail {
   display: inline-flex;

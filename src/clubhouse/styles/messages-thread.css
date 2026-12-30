@@ -455,6 +455,6 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
   gap: var(--ch-space-3);
 }
 [data-ch-ms-v2] [data-ch-code='CH-7304'] .ch-es__title {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   overflow-wrap: anywhere;
 }

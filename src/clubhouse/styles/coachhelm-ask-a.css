@@ -136,8 +136,8 @@
 .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-dock .ch-ask-foot {
   align-self: stretch;
   background: var(--ch-ask-a-page);
-  padding: var(--ch-space-1) var(--ch-space-3);
-  box-shadow: 0 var(--ch-space-4) var(--ch-ask-a-page);
+  padding: var(--ch-space-1) var(--ch-space-3) calc(var(--ch-space-1) + var(--ch-space-4));
+  margin-block-end: calc(-1 * var(--ch-space-4));
 }
 /* The body and the rim are layers of their own under the words, so the @ list that opens inside the box keeps its own backdrop.
    The desk's thread box is the same glass (RD-010); its new-chat box stays a solid card. */
@@ -417,7 +417,8 @@
     background: var(--ch-frame);
     color: var(--ch-on-green-ink);
   }
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head :is(.ch-ask-head__t, .ch-ask-head__btn),
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__t,
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__btn,
   .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ak-meter {
     color: var(--ch-on-green-ink);
   }

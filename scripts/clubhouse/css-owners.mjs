@@ -6,8 +6,9 @@
  * unselectable. Styling another page's class inside your own (`.ch-rsu-tee > .ch-rd-tee`) is fine, and
  * the shared stylesheets' classes are everyone's.
  */
-// section-menu.css is shell chrome (the phone section menu), loaded with the frame on every page as shell.css is.
-export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'ui.css']);
+// section-menu.css (the phone section menu) and top-bar.css (the top bar, which seats other pages' switches and keycaps) are
+// shell chrome, loaded with the frame on every page as shell.css is.
+export const SHARED_STYLESHEETS = new Set(['base.css', 'bell-focus.css', 'controls.css', 'section-menu.css', 'shell.css', 'tokens.css', 'top-bar.css', 'ui.css']);
 
 function selectors(css) {
   const out = [];
@@ -46,6 +47,8 @@ export function anchorsOf(css, shared = new Set()) {
 const ownerFamily = (name) => {
   if (/^messages(?:-[a-z]+)?\.css$/.test(name)) return 'messages.css';
   if (/^(?:answer-look|coachhelm-ask(?:-[a-z]+)?)\.css$/.test(name)) return 'coachhelm-ask.css';
+  // Stats' redesigned player ledger is loaded beside stats.css by the Stats route: one page, two files.
+  if (/^stats(?:-redesign)?\.css$/.test(name)) return 'stats.css';
   return name;
 };
 

@@ -2,10 +2,11 @@ import { ChartValues } from '../../ui/charts/ChartValues';
 import { useId, type CSSProperties } from 'react';
 
 /**
- * RD-002: the one scoring line on Home's Scoring tiles. A single line over its rounds, the end value labelled beside the last
- * point, the first and last dates under it and nothing between them (labels at least 8 px apart, I-1). The player's card adds a
- * dashed par line with its own label. The stroke is drawn in SVG; the dots and the words are HTML over it, so they never stretch
- * with the card's width.
+ * RD-002: the one scoring line on Home's Scoring tiles. A single line over its rounds with a labelled stroke axis (the lowest and
+ * highest plotted values and the step between them), the end value beside the last point, and the first and last dates under it
+ * (labels at least 8 px apart, I-1). The player's card adds a dashed par line with its own label. The stroke and the grid are
+ * drawn in SVG; the dots and the words are HTML over it, so they never stretch with the card's width. Every plotted value is in
+ * the table under the chart.
  */
 export interface ScoreLinePoint {
   value: number;
@@ -24,12 +25,14 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
   const lo = Math.min(...values);
   const hi = Math.max(...values);
   // The fallback span keeps the geometry finite. It is not an extra stroke of data.
-  const scale = hi === lo ? format(lo) : `${format(lo)}–${format(hi)}`;
   const span = hi - lo || 1;
   // As the design draws it: a higher score sits higher on the card.
   const y = (v: number) => 100 - ((v - lo) / span) * 100;
   const x = (i: number) => (points.length === 1 ? 100 : (i / (points.length - 1)) * 100);
   const r2 = (n: number) => Math.round(n * 100) / 100;
+  // The axis reads the plotted bounds; a middle line only where it prints as a figure of its own.
+  const mid = Number(format((hi + lo) / 2));
+  const ticks = hi === lo ? [lo] : mid > lo && mid < hi && format(mid) !== format(lo) && format(mid) !== format(hi) ? [hi, mid, lo] : [hi, lo];
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${r2(x(i))} ${r2(y(p.value))}`).join(' ');
   const last = points[points.length - 1]!;
   const first = points[0]!;
@@ -40,9 +43,14 @@ export function ScoreLine({ points, format, par = null, parLabel, label }: { poi
           {points.map((point, i) => `${point.label || i + 1}: ${format(point.value)}`).join('; ')}
           {par != null && `. ${parLabel || `Par ${par}`}`}
         </span>
-        <span className="ch-h-line__scale ch-num">{`Scale ${scale} strokes`}</span>
         <div className="ch-h-line__plot" aria-hidden="true">
+          {ticks.map((t) => (
+            <span key={t} className="ch-h-line__tick ch-num" style={{ top: `${y(t)}%` } as CSSProperties}>
+              {format(t)}
+            </span>
+          ))}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            {ticks.map((t) => <line key={t} className="ch-h-line__grid" x1="0" x2="100" y1={r2(y(t))} y2={r2(y(t))} />)}
             {par != null && <line className="ch-h-line__par" x1="0" x2="100" y1={y(par)} y2={y(par)} />}
             <path className="ch-h-line__path" d={d} />
           </svg>

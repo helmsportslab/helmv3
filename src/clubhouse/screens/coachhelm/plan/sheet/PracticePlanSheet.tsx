@@ -152,7 +152,7 @@ function Schedule({ plan, title }: { plan: PlanSheetModel; title: string }) {
         <div className="sched">
           {plan.rows.map((r) => (
             <div className="drow" key={r.id}>
-              <span className="pt">
+              <span className="pt ch-num">
                 <b className="ch-num">{r.start}</b>
                 <span className="ch-num">{r.mins} min</span>
               </span>

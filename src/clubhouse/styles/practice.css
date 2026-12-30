@@ -2038,8 +2038,7 @@ main.ch-prc-planpage > .ch-backlink {
     grid-template-columns: clamp(56px, 10vw, 72px) minmax(0, 1fr);
     padding-block: var(--ch-space-3);
   }
-  .ch-prc-planpage .ch-cp-sheet .pn { font: var(--ch-type-16-strong); }
-  .ch-prc-planpage .ch-cp-sheet .pt { font-variant-numeric: tabular-nums; }
+  .ch-prc-planpage .ch-cp-sheet .pn { font: var(--ch-type-headline); }
 }
 .ch-prc-planhead {
   flex-wrap: nowrap;
@@ -3366,41 +3365,41 @@ button.ch-prc-row {
 .ch-prc-home > .ch-prc-next {
   background: var(--ch-bg-elevated);
   box-shadow: var(--ch-home-paper);
-  padding: clamp(16px, 2cqi, 28px);
+  padding: clamp(var(--ch-space-4), 2cqi, var(--ch-space-6));
 }
 .ch-prc .ch-prc-home .ch-prc-next h2 {
-  font: var(--ch-type-22-strong);
+  font: var(--ch-type-title);
   color: var(--ch-text-primary);
 }
 .ch-prc-next .ch-prc-next__k,
 .ch-prc-next .ch-prc-next__rows li > :first-child {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-accent-ink);
 }
 .ch-prc-next .ch-prc-next__rows b,
 .ch-prc-home__plans .ch-prc-sec > h2,
 .ch-prc :is(.ch-prc-gcard, .ch-prc-tmpl__go, .ch-prc-row__top) > b {
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
 }
 .ch-prc-next .ch-prc-next__rows li > :nth-child(3),
 .ch-prc .ch-prc-row__w,
 .ch-prc .ch-prc-tmpl__go > span {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   color: var(--ch-text-secondary);
 }
 .ch-prc-week .ch-prc-tile.is-off {
   background: transparent;
 }
 .ch-prc-week .ch-prc-tile.is-today {
-  box-shadow: inset 0 3px var(--ch-accent-ink);
+  box-shadow: var(--ch-ring-today);
 }
 .ch-prc .ch-prc-row.is-sel {
-  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+  box-shadow: var(--ch-selection-edge);
 }
 .ch-prc :is(.ch-prc-gcard, .ch-prc-tmpl__go, .ch-prc-row, .ch-prc-tile__it):focus-visible,
 .ch-prc-new button:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 @container (min-width: 640px) {
   .ch-prc-home .ch-prc-next__rows {
@@ -3410,23 +3409,18 @@ button.ch-prc-row {
 }
 
 /* A start source and a duration decision are separate radio groups. */
-.ch-prc-new .ch-prc-opt.is-on {
-  background: var(--ch-bg-selected);
-  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
-}
 .ch-prc-new .ch-prc-opt__t b,
 .ch-prc-new .ch-prc-new__sec > h3 {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-text-primary);
 }
 .ch-prc-new .ch-prc-opt__t span,
 .ch-prc-new .ch-prc-opt__note {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   color: var(--ch-text-secondary);
 }
 .ch-prc-new .ch-prc-gap.is-over > p {
-  font: var(--ch-type-15-medium);
-  border-inline-start: var(--ch-space-1) solid currentColor;
+  font: var(--ch-type-callout);
 }
 .ch-fsheet:has(.ch-prc-new) .ch-fsheet-bar {
   grid-template-columns: auto minmax(0, 1fr) auto;

@@ -4,6 +4,7 @@ import { CalendarDays, Plus, UserPlus } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import type { ChPracticeLoad } from '../../data/practice-home-shape';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { useIsOffline } from '../../ui/Retry';
 import { useRefresh } from '../../lib/use-refresh';
@@ -119,7 +120,7 @@ export function BoardPage({
 }) {
   usePhoneHero(phone);
   const day = who === 'coach' ? (
-    <><CalendarDays aria-hidden="true" size={16} />{date}</>
+    <><Icon icon={CalendarDays} />{date}</>
   ) : date;
   const grid = (
     <div className={'ch-h-board' + (phone ? ' is-phone' : '') + (noPlan ? ' is-noplan' : '')} data-who={who}>

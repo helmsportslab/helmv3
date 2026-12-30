@@ -759,31 +759,28 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   flex-wrap: wrap;
 }
 .ch-prb-card-bar__status {
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
 }
 .ch-prb-card-when__l,
 .ch-prb-card-sub,
 .ch-prb-card-station__t {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   color: var(--ch-text-secondary);
 }
 .ch-prb-card-name,
 .ch-prb-card-when__t {
-  font: var(--ch-type-17-strong);
+  font: var(--ch-type-headline);
 }
 .ch-prb-card-body {
   row-gap: var(--ch-space-1);
   overflow-wrap: anywhere;
 }
 .ch-prb-card-row[data-selected] {
-  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+  box-shadow: var(--ch-selection-edge);
   background: var(--ch-bg-selected);
 }
 .ch-prb-card-row[data-selected] .ch-prb-card-name {
   color: var(--ch-accent-ink);
-}
-.ch-prb-card-row__main:focus-visible {
-  outline-offset: -5px;
 }
 .ch-prb-card .ch-prb-card-add {
   background: var(--ch-bg-selected);
@@ -792,7 +789,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   min-height: 48px;
 }
 .ch-prb-card-empty__hint {
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-callout);
   margin: 0;
   color: var(--ch-text-primary);
 }
@@ -819,7 +816,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   background: var(--ch-bg-subtle);
   box-shadow: none;
   color: var(--ch-accent-ink);
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-callout);
 }
 .ch-prb-card-moves .ch-prb-card-move[aria-disabled='true'] {
   background: none;
@@ -836,7 +833,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   padding-left: var(--ch-space-6);
 }
 .ch-prb-card[data-desktop] .ch-prb-card-name {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
 }
 .ch-prb-card-root {
   container: practice-plan / inline-size;
@@ -862,7 +859,7 @@ html[data-fw-theme='dark'] .ch-prb-card-dot[data-tone='random'] {
   }
 }
 @media (forced-colors: active) {
-  .ch-prb-card-row[data-selected] { border-inline-start: var(--ch-space-1) solid Highlight; }
+  .ch-prb-card-row[data-selected] { outline: 1px solid Highlight; outline-offset: -1px; }
 }
 
 @container builder-main (max-width: 530px) {

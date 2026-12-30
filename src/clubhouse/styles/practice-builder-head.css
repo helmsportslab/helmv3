@@ -386,7 +386,7 @@
 }
 
 .ch-prb-hd-root.is-desk .ch-prb-hd-text {
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-callout);
 }
 .ch-prb-hd-root.is-desk .ch-prb-hd-row {
   min-height: 36px;

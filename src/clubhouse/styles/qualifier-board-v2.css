@@ -800,9 +800,8 @@ button.ch-qv2-ins-card__h:focus-visible {
 
 /* ── Pace to the line (SPEC §4) ──────────────────────────────────────────────────────────────────────────────────── */
 .ch-qf-key {
-  font: var(--ch-type-14);
+  font: var(--ch-type-callout);
   color: var(--ch-text-primary);
-  font-variant-numeric: tabular-nums;
 }
 .ch-qf-key summary {
   padding-block: var(--ch-space-3);

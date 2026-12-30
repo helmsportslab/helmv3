@@ -677,17 +677,17 @@ button.ch-prb-ed-row[data-ch-pressed] {
   align-items: center;
   gap: var(--ch-space-1) var(--ch-space-3);
   background: var(--ch-bg-selected);
-  box-shadow: inset var(--ch-space-1) 0 var(--ch-accent-ink);
+  box-shadow: var(--ch-selection-edge);
   border-radius: var(--ch-radius-sm);
   padding: var(--ch-space-3) var(--ch-space-4);
 }
 .ch-prb-ed--inspector .ch-prb-ed-ihead h2 {
-  font: var(--ch-type-20-strong);
+  font: var(--ch-type-title);
   flex-basis: 100%;
   overflow-wrap: anywhere;
 }
 .ch-prb-ed--inspector .ch-prb-ed-ihead span {
-  font: var(--ch-type-15-medium);
+  font: var(--ch-type-callout);
   color: var(--ch-accent-ink);
 }
 .ch-prb-ed--inspector .ch-prb-ed-name {
@@ -696,11 +696,11 @@ button.ch-prb-ed-row[data-ch-pressed] {
   gap: var(--ch-space-1);
 }
 .ch-prb-ed--inspector .ch-prb-ed-label {
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-text-primary);
 }
 .ch-prb-ed--inspector :is(.ch-prb-ed-aside, .ch-prb-ed-row__d, .ch-prb-ed-note) {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
 }
 .ch-prb-ed--inspector .ch-prb-ed-sec + .ch-prb-ed-sec {
   padding-top: var(--ch-space-4);
@@ -717,7 +717,7 @@ button.ch-prb-ed-row[data-ch-pressed] {
 .ch-prb-ed-chips .ch-pills .ch-pill[aria-pressed='false']:not(:focus-visible) {
   color: var(--ch-text-primary);
   background: var(--ch-bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--ch-text-tertiary);
+  box-shadow: var(--ch-ring-chip-off);
 }
 .ch-prb-ed--inspector .ch-prb-ed-ends.is-quiet {
   border-top: 1px solid var(--ch-separator);
@@ -737,8 +737,8 @@ button.ch-prb-ed-row[data-ch-pressed] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
   background: var(--ch-card-ring);
-  gap: 1px;
-  padding: 1px;
+  gap: var(--ch-space-px);
+  padding: var(--ch-space-px);
   border-radius: var(--ch-radius-sm);
 }
 .ch-prb-ed-places .ch-pills .ch-pill {
@@ -754,5 +754,5 @@ button.ch-prb-ed-row[data-ch-pressed] {
 }
 .ch-prb-ed-places .ch-pills .ch-pill:focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: -3px;
+  outline-offset: -2px;
 }

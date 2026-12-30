@@ -2453,12 +2453,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
     align-content: center;
     background: transparent;
     border-radius: 0;
-    box-shadow: inset 1px 0 var(--ch-card-ring);
+    box-shadow: var(--ch-rule-start);
     padding-block: var(--ch-space-2);
   }
   [data-ch-crh='on'].ch-rsd .ch-rs-ldr__v {
     white-space: normal;
-    font: var(--ch-type-22-strong);
+    font: var(--ch-type-title);
   }
   [data-ch-crh='on'].ch-rsd .ch-rs-tcard {
     align-content: space-between;
@@ -2806,7 +2806,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   }
   [data-ch-crh='on'] .ch-rs-ldr .ch-rs-ldr__v {
     white-space: normal;
-    font: var(--ch-type-22-strong);
+    font: var(--ch-type-title);
   }
 }
 
@@ -3106,4 +3106,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   .ch-root main .ch-rsx-row__b { width: 100%; min-width: 0; flex: auto; }
   .ch-root main .ch-rsx-sort .ch-seg { border-radius: var(--ch-radius-md); }
   .ch-root main .ch-rsx-sort { position: relative; top: auto; }
+}
+
+/* The banded team cards keep an edge where forced colours drop their shadow. */
+@media (forced-colors: active) {
+  [data-ch-crh='on'].ch-rsd .ch-rs-top {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }

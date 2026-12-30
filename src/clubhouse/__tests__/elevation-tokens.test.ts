@@ -58,6 +58,8 @@ describe('elevation tokens (B4)', () => {
         if (['coachhelm-ask-a.css', 'auth.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-lg-filter)') continue;
         // Ask's pop-ups (RD-010, Nick's pick, 23 Dec 2026): the page behind is only blurred and the line's sheet is frosted, in Ask's file only.
         if (basename(file) === 'coachhelm-ask-a.css' && /^var\(--ch-ask-a-(?:pop-filter|pop-filter-desk|sheet-filter)\)$/.test(m[1]!.trim())) continue;
+        // The two floating composers (30 Dec 2026): one token, itself only the house recipe or none (glass-recipe.test.ts).
+        if (['coachhelm-ask-a.css', 'messages.css'].includes(basename(file)) && m[1]!.trim() === 'var(--ch-composer-filter)') continue;
         // The bar material's recipe (--ch-glass-filter, Mat1) is built from --ch-glass-blur in tokens.css.
         if (m[1]!.trim() !== 'none' && !m[1]!.includes('var(--ch-glass-blur)') && m[1]!.trim() !== 'var(--ch-glass-filter)') raw.push(`${basename(file)}: ${m[1]}`);
       }

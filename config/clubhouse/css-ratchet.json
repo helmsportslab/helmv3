@@ -39,7 +39,7 @@
     "raw-radius": 0,
     "raw-shadow": 74,
     "raw-type": 9,
-    "raw-space": 232,
+    "raw-space": 231,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -138,7 +138,7 @@
     "raw-radius": 0,
     "raw-shadow": 7,
     "raw-type": 0,
-    "raw-space": 112,
+    "raw-space": 111,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -402,7 +402,7 @@
     "raw-radius": 1,
     "raw-shadow": 28,
     "raw-type": 0,
-    "raw-space": 255,
+    "raw-space": 254,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -490,7 +490,7 @@
     "raw-radius": 0,
     "raw-shadow": 21,
     "raw-type": 7,
-    "raw-space": 221,
+    "raw-space": 218,
     "raw-motion": 0,
     "keyframes": 0
   },
@@ -572,13 +572,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/stats-redesign.css": {
-    "hex": 2,
+    "hex": 0,
     "svg-overflow-visible": 3,
     "crh-negative-margin": 0,
     "raw-radius": 0,
     "raw-shadow": 11,
     "raw-type": 0,
-    "raw-space": 204,
+    "raw-space": 203,
     "raw-motion": 0,
     "keyframes": 0
   },

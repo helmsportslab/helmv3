@@ -70,7 +70,7 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
           </span>
         ))}
       </div>
-      <details className="ch-qf-key">
+      <details className="ch-qf-key ch-num">
         <summary data-ctl="CTL-P009-087">Players and averages</summary>
         <ul>
           {board.rows.map((r) => {

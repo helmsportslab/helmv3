@@ -78,7 +78,7 @@ describe('PlayerScoringTile', () => {
     // The line against par: its end value is labelled, and the par line carries its own label.
     expect(t.querySelector('.ch-h-line__end')!.textContent).toBe('71.0');
     expect(t.querySelector('.ch-h-line__parlabel')!.textContent).toBe('Par 72');
-    expect(t.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70.0–72.0 strokes');
+    expect([...t.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['72.0', '71.0', '70.0']);
     expect(t.querySelector('.ch-h-line__par')).not.toBeNull();
     expect(screen.getByRole('figure', { name: /^Your scoring over your last 10 rounds, from 71\.0 to 71\.0\.$/ })).toBeTruthy();
     // Its title row opens the player's own stats (never a coach's team page).
@@ -153,7 +153,8 @@ describe('playerScoring and ScoreLine', () => {
   ] as const)('shows the plotted bounds for %j with par %s', (values, par, bounds) => {
     const points = values.map((value) => ({ value }));
     const { container } = render(<ScoreLine points={points} format={(v) => v.toFixed(1)} par={par} label="Line" />);
-    expect(container.querySelector('.ch-h-line__scale')!.textContent).toBe(`Scale ${bounds} strokes`);
+    const ticks = [...container.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent);
+    expect([...new Set([ticks[ticks.length - 1], ticks[0]])].join('–')).toBe(bounds);
     expect(container.querySelectorAll('.ch-h-line__dot')).toHaveLength(values.length);
   });
 
@@ -162,7 +163,7 @@ describe('playerScoring and ScoreLine', () => {
     cleanup();
     const one = render(<ScoreLine points={[{ value: 70, label: 'Sep 2' }]} format={(v) => String(v)} label="x" />);
     expect(one.container.querySelectorAll('.ch-h-line__dot')).toHaveLength(1);
-    expect(one.container.querySelector('.ch-h-line__scale')!.textContent).toBe('Scale 70 strokes');
+    expect([...one.container.querySelectorAll('.ch-h-line__tick')].map((n) => n.textContent)).toEqual(['70']);
     // The day is said once, not at both ends.
     expect(one.container.querySelector('.ch-h-line__axis')!.textContent).toBe('Sep 2');
     cleanup();

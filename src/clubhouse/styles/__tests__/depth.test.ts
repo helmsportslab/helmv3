@@ -32,16 +32,10 @@ const drops = (shadow: string) =>
     });
 
 describe('the one card', () => {
-  it('gives coach cards one fine edge and one soft shadow in each theme, with no hard lower lip', () => {
-    const variants: string[] = [];
+  it('keeps the coach workspace on the shared card, with no card depth of its own', () => {
     postcss.parse(tokens).walkDecls('--ch-elevation-card', (d) => {
-      if ((d.parent as postcss.Rule).selector.includes("data-ch-role='coach'")) {
-        expect(d.value).toContain('0 0 0 1px var(--ch-card-ring)');
-        expect(postcss.list.comma(d.value)).toHaveLength(2);
-        variants.push(...drops(d.value));
-      }
+      expect((d.parent as postcss.Rule).selector).not.toContain("data-ch-role='coach'");
     });
-    expect(variants).toEqual(['3px 8px -3px 0.15', '2px 5px -2px 0.2']);
   });
 
   it('is defined once by day and once at night, and every card name reads it', () => {
@@ -51,12 +45,13 @@ describe('the one card', () => {
     }
   });
 
-  it('is the low-sun card: a lit top, a ring, a 5px edge below and one fall, by day and at night (RD-011 "Name plate")', () => {
+  /* GolfHelm handoff, 29 Dec 2026: "fine 1px edges, subtle short contact shadow", and no card that reads as a heavy
+     plinth. It replaces RD-011's "Name plate" lip for every role. */
+  it('is one fine edge and one short soft shadow, with no lip under it, by day and at night', () => {
     const [day, night] = decls('--ch-elevation-card');
-    expect(day).toBe('inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #837f75, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42)');
-    expect(night).toBe('inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #060807, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000');
-    // Pressed, the face sinks 4px and the edge shortens to 1px, so the bottom line stays where it was.
-    for (const pressed of decls('--ch-elevation-card-pressed')) expect(pressed).toContain('0 3px 0 1px ');
+    expect(day).toBe('0 0 0 1px var(--ch-card-ring), 0 3px 8px -3px rgb(24 54 42 / 0.15)');
+    expect(night).toBe('0 0 0 1px var(--ch-card-ring), 0 2px 5px -2px rgb(0 0 0 / 0.2)');
+    for (const pressed of decls('--ch-elevation-card-pressed')) expect(pressed).not.toMatch(/0 [3-9]px 0 /);
   });
 
   it('keeps the two soft layers for what is not a card (audit spec S1.5; depth pass, Nick 27 Nov 2026)', () => {

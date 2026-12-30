@@ -2294,7 +2294,7 @@
   .ch-rec[data-canopy] .ch-rec-pipe__dot {
     width: var(--ch-space-10);
     height: var(--ch-space-10);
-    font: var(--ch-type-16-strong);
+    font: var(--ch-type-headline);
   }
   /* 20px in from the sheet's edges and 24px to the panel's rule keep the search and the sort on one row at 1440 with the
      panel open (the list's container query wraps them at 620px). */

@@ -61,11 +61,14 @@ describe('the board v2 race plot, "Pace to the line"', () => {
     expect([...document.querySelectorAll('.ch-qv2-race__h > *')].map(text)).toEqual(['Pace to the line', 'Average to par a round']);
   });
 
-  it('the list for a screen reader carries each player’s average and the score line', () => {
+  // The redesign (30 Dec) shows these values to everyone in a disclosure under the plot, keyed by the dots' initials.
+  it('the players and averages disclosure carries each player’s average and the score line', () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
-    const items = [...document.querySelectorAll('.ch-qv2-race .ch-sr-only li')].map(text);
-    expect(items[0]).toMatch(/^Sofia Alvarez, average −?\d+\.\d a round$/);
+    const key = document.querySelector('.ch-qv2-race details')!;
+    expect(key.querySelector('summary')!.textContent).toBe('Players and averages');
+    const items = [...key.querySelectorAll('li')].map(text);
+    expect(items[0]).toMatch(/^SA · Sofia Alvarez, average −?\d+\.\d a round$/);
     expect(items.at(-1)).toMatch(/^Score line at /);
   });
 

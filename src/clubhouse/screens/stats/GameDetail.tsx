@@ -56,8 +56,9 @@ type Fig = [string, string, string | null, Tone, string?];
  */
 function floorFig(label: string, kind: FloorKind, n: number, v: number | null | undefined, note: string | null, t: Tone, earlyNote: string | null = note): Fig {
   const f = floorRate(kind, n, v ?? null);
-  if (v == null && n > 0 && kind === 'greens') return [label, NO_DATA, null, undefined, `Rate unavailable · ${plural(n, 'approach', 'approaches')}`];
-  if (f.needs) return [label, NO_DATA, null, undefined, f.needs];
+  // A greens rate can be unknown with plenty of approaches behind it (no fairway lie recorded): say so, not "too few".
+  const why = v == null && n > 0 && kind === 'greens' ? `Rate unavailable · ${plural(n, 'approach', 'approaches')}` : f.needs;
+  if (why) return [label, NO_DATA, null, undefined, why];
   if (f.early) return [label, pct(f.value), [f.early, earlyNote].filter(Boolean).join(' · '), undefined];
   return [label, pct(v), note, t];
 }
@@ -345,7 +346,7 @@ export function ApproachBands({ rows }: { rows: readonly MiniRailRow[] }) {
       {measured.some((r) => r.early) && <p>Outlined rates are early reads, under {FLOORS.greens.early} shots.</p>}
       {missing.length > 0 && (
         <details data-ch-no-open="">
-          <summary data-ctl="CTL-P005-062">{missing.length} distance {missing.length === 1 ? 'band' : 'bands'} without a rate</summary>
+          <summary data-ctl="CTL-P005-062">{plural(missing.length, 'distance band')} without a rate</summary>
           <dl>
             {missing.map((r) => (
               <div key={r.label}>
