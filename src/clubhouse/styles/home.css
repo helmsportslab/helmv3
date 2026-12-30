@@ -4708,6 +4708,10 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-h-board.is-phone > :is([data-slot='upnext'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
   grid-column: 1 / -1;
 }
+/* An empty or failed tile speaks in sentences, which half a phone is too narrow for: it takes the whole row. */
+.ch-h-board.is-phone > .ch-h-tile:is(.is-empty, .is-failed) {
+  grid-column: 1 / -1;
+}
 .ch-h-board > * {
   min-width: 0;
 }
