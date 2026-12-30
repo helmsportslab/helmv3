@@ -163,6 +163,20 @@ describe('the ledger’s states (SCREENS.md)', () => {
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
   });
 
+  it('a heat row opens its player wherever it is clicked, as its arrow says; the name’s own link is not opened twice', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const link = row.querySelector('a')!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener('click', opened);
+    fireEvent.click(row.cells[row.cells.length - 1]!);
+    expect(opened).toHaveBeenCalledTimes(1);
+    fireEvent.click(link);
+    expect(opened).toHaveBeenCalledTimes(2);
+    // The team's row opens nothing, so it never says it does.
+    expect(document.querySelector('.ch-stl-heat__t tr.is-team')!.hasAttribute('data-ch-ledger-open')).toBe(false);
+  });
+
   // --ch-focus-halo is a colour: `box-shadow: var(--ch-focus-halo)` is not a shadow, so it is dropped and the focus is not drawn at all.
   it('keyboard focus is always drawn: no rule takes the outline away, or sets a bare colour as a shadow', async () => {
     const { readFileSync } = await import('node:fs');
