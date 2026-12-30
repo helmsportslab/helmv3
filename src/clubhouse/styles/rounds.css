@@ -6926,7 +6926,7 @@ button.ch-hip__row:focus-visible,
 
 /* The latest event: its board flat on the green feature card. */
 .ch-trb-feat {
-  --ch-trb-me-on-green: var(--ch-on-green-wash-10);
+  --ch-trb-me-on-green: var(--ch-on-green-wash-8); /* 8%, so the mint total on your row holds 4.5:1 (10% read 4.47) */
   gap: var(--ch-space-1_5);
 }
 .ch-trb-ft,
