@@ -100,6 +100,7 @@ export function RecruitingView({
     writes,
     prospects,
     setProspects,
+    loaded: !data.error,
     onSaved: (p, stage) => {
       setAnnounce({ code: 'CH-14803', text: `${p.name} is now ${stageMeta(stage).label}` });
       if (stage === 'committed') setCommitBeat({ id: p.id, n: ++beatCount.current });
@@ -275,12 +276,12 @@ export function RecruitingView({
     if (r.success) {
       const at = new Date().toISOString();
       const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, input, at);
-      setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? moves.keepOne(next) : x)));
       reveal(next);
       setForm(null);
       toast({ title: `${next.name} saved`, code: 'CH-14906' });
     } else if (clash) {
-      setProspects((prev) => prev.map((x) => (x.id === p.id ? clash.now : x)));
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? moves.keepOne(clash.now) : x)));
       setForm((f) => (f?.mode === 'edit' && f.prospect?.id === p.id ? { ...f, clash } : f));
     }
     return res;
@@ -323,7 +324,7 @@ export function RecruitingView({
     }
     if (r.success) {
       const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, { notes: withNote(was, line) }, at.toISOString());
-      setProspects((prev) => prev.map((x) => (x.id === p.id ? next : x)));
+      setProspects((prev) => prev.map((x) => (x.id === p.id ? moves.keepOne(next) : x)));
       dropDraft(p.id);
       setReached((x) => (x?.id === p.id ? null : x));
       toast({ title: 'Note added', code: 'CH-14906' });

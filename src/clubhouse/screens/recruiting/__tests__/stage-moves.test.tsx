@@ -31,19 +31,19 @@ const deferred = () => {
 function setup() {
   const update = vi.fn((..._args: unknown[]): Promise<Answer> => Promise.resolve({ success: true }));
   const writes = { create: vi.fn(), update, remove: vi.fn(() => Promise.resolve({ success: true })), documents: { list: () => Promise.resolve({ success: true, data: [] }) } } as unknown as ChRecruitingWrites;
-  const tree = (data: ChRecruiting) => (
+  const tree = (data: ChRecruiting | null) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <PhoneChromeProvider>
           <ClubhouseMarker role="coach">
-            <RecruitingView data={data} writes={writes} initial={{}} />
+            {data && <RecruitingView data={data} writes={writes} initial={{}} />}
           </ClubhouseMarker>
         </PhoneChromeProvider>
       </ToastProvider>
     </LazyMotion>
   );
   const r = render(tree(PREVIEW_RECRUITING));
-  return { update, again: (data: ChRecruiting) => r.rerender(tree(data)) };
+  return { update, again: (data: ChRecruiting) => r.rerender(tree(data)), leave: () => r.rerender(tree(null)) };
 }
 const table = () => within(screen.getByRole('table'));
 const rowOf = (name: string) => table().getByRole('button', { name: new RegExp(`^${name}`) });
@@ -88,6 +88,11 @@ describe('Recruiting · one prospect’s stage never waits on another’s', () =
     expect(toast(/Couldn’t move Caleb/)).toBeUndefined();
     expect(stageOf('Mason Reilly')).toBe('Offered');
     expect(stageOf('Caleb Nguyen')).toBe('Offered');
+    await user.click(within(toast(/Couldn’t move Mason Reilly to Committed/)!).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' }, { status: 'offered' }));
+    await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Committed'));
+    expect(stageOf('Caleb Nguyen')).toBe('Offered');
+    expect(update).toHaveBeenCalledTimes(3);
   });
 
   it('CH-14912 a refresh keeps every stage still being saved, not only one', async () => {
@@ -168,5 +173,89 @@ describe('Recruiting · an old Try again never puts its stage over a newer one',
     await user.click(within(toast(/Couldn’t move Mason Reilly to Watched/)!).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(toast(/Mason Reilly isn’t on your list any more/)).toBeTruthy());
     expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('CH-14003 a save that fails after the coach left the page: Try again sends it', async () => {
+    const user = userEvent.setup();
+    const { update, leave } = setup();
+    const out = deferred();
+    update.mockReturnValueOnce(out.promise);
+    await pick(user, 'Mason Reilly', 'Watched');
+    leave();
+    await act(async () => out.resolve({ success: false }));
+    await waitFor(() => expect(toast(/Couldn’t move Mason Reilly to Watched/)).toBeTruthy());
+    await user.click(within(toast(/Couldn’t move Mason Reilly to Watched/)!).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }, { status: 'offered' }));
+    expect(toast(/already in/)).toBeUndefined();
+  });
+
+  it('CH-14003 a list that did not load is not a prospect gone: Try again sends it', async () => {
+    const user = userEvent.setup();
+    const { update, again } = setup();
+    const old = await failed(update, user);
+    again({ ...PREVIEW_RECRUITING, prospects: [], error: true });
+    await user.click(old);
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }, { status: 'offered' }));
+    expect(toast(/isn’t on your list/)).toBeUndefined();
+  });
+
+  it('CH-14909 a stage picked while a Try again is out is a new pick: it is sent whatever the server holds', async () => {
+    const user = userEvent.setup();
+    const { update } = setup();
+    const old = await failed(update, user);
+    const out = deferred();
+    update.mockReturnValueOnce(out.promise);
+    await user.click(old);
+    await pick(user, 'Mason Reilly', 'Committed');
+    await act(async () => out.resolve({ success: false }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(3));
+    expect(update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' });
+    expect(stageOf('Mason Reilly')).toBe('Committed');
+  });
+
+  it('CH-14003 a save that fails goes back to a newer stage a refresh brought meanwhile, and offers no Try again over it', async () => {
+    const user = userEvent.setup();
+    const { update, again } = setup();
+    const out = deferred();
+    update.mockReturnValueOnce(out.promise);
+    await pick(user, 'Mason Reilly', 'Watched');
+    const newer = withStage('p-mason', 'committed');
+    again({ ...newer, prospects: newer.prospects.map((p) => (p.id === 'p-mason' ? { ...p, updatedAt: '2099-01-01T00:00:00.000Z' } : p)) });
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+    await act(async () => out.resolve({ success: false }));
+    await waitFor(() => expect(toast(/Couldn’t move Mason Reilly to Watched/)).toBeTruthy());
+    expect(stageOf('Mason Reilly')).toBe('Committed');
+    expect(toast(/Couldn’t move Mason Reilly to Watched/)!.textContent).toContain('Mason Reilly is now Committed');
+    expect(within(toast(/Couldn’t move Mason Reilly to Watched/)!).queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('CH-14901 a move refused offline sends its Try again as a later run, with the stage it is changing from', async () => {
+    const user = userEvent.setup();
+    const { update } = setup();
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await pick(user, 'Mason Reilly', 'Watched');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThan(0));
+    expect(update).not.toHaveBeenCalled();
+    online.mockRestore();
+    await user.click(screen.getAllByRole('button', { name: 'Try again' })[0]!);
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }, { status: 'offered' }));
+  });
+});
+
+describe('Recruiting · an edit that answers while a stage is on its way', () => {
+  it('CH-14909 leaves the stage where the coach put it', async () => {
+    const user = userEvent.setup();
+    const { update } = setup();
+    const out = deferred();
+    update.mockReturnValueOnce(out.promise);
+    await pick(user, 'Mason Reilly', 'Watched');
+    update.mockResolvedValueOnce({ success: true, data: { recruit: { ...recruitRow, status: 'offered' } } });
+    await user.click(screen.getByRole('button', { name: 'Add note' }));
+    await user.type(screen.getByRole('textbox', { name: 'New note on Mason Reilly' }), 'Called.');
+    await user.click(screen.getByRole('button', { name: 'Save note' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+    await act(async () => out.resolve({ success: true }));
+    expect(stageOf('Mason Reilly')).toBe('Watched');
   });
 });

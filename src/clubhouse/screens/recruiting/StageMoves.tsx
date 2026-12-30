@@ -18,8 +18,13 @@ interface StageMove {
   left: ChStage;
   /** How many of this prospect's moves had been saved by then. */
   landed: number;
-  /** Its first run is over (or was refused offline), so another run is a Try again. */
+  /** Its first run is over (or was refused offline), so another run is a Try again. A pick made meanwhile is a new one. */
   retry: boolean;
+  /** While it is out: the stage last sent, and the stage the server holds, as far as the page knows. */
+  sent?: ChStage;
+  saved?: { stage: ChStage; updatedAt: string };
+  /** A refresh brought another coach's newer stage while it was out. */
+  newer?: boolean;
 }
 
 type Run = (job: StageMove) => Promise<ActionResult>;
@@ -38,17 +43,22 @@ export function useStageMoves({
   writes,
   prospects,
   setProspects,
+  loaded,
   onSaved,
 }: {
   writes: ChRecruitingWrites;
   prospects: ChProspect[];
   setProspects: Dispatch<SetStateAction<ChProspect[]>>;
+  /** The list was read. One that did not load is empty, which is not every prospect gone. */
+  loaded: boolean;
   /** The last stage meant has saved. */
   onSaved: (p: ChProspect, stage: ChStage) => void;
 }) {
   const toast = useToast();
   const now = useRef(prospects);
   now.current = prospects;
+  const listed = useRef(loaded);
+  listed.current = loaded;
   /** The move each prospect has on its way, and how many have been saved. */
   const moving = useRef(new Map<string, StageMove>());
   const landed = useRef(new Map<string, number>());
@@ -58,7 +68,12 @@ export function useStageMoves({
   const [ids, setIds] = useState<string[]>([]);
 
   const countOf = (id: string) => landed.current.get(id) ?? 0;
-  const put = (id: string, stage: ChStage, updatedAt?: string) => setProspects((prev) => prev.map((x) => (x.id === id ? { ...x, stage, ...(updatedAt ? { updatedAt } : {}) } : x)));
+  const put = (id: string, stage: ChStage, updatedAt?: string) => {
+    const moved = (list: ChProspect[]) => list.map((x) => (x.id === id ? { ...x, stage, ...(updatedAt ? { updatedAt } : {}) } : x));
+    setProspects(moved);
+    // Kept here as well: once the coach has left the page nothing renders, and a Try again still has to know what was put back.
+    now.current = moved(now.current);
+  };
   const start = (job: StageMove) => {
     const saver = runs.current.get(job.p.id);
     if (!saver) return;
@@ -81,11 +96,12 @@ export function useStageMoves({
     const { id } = job.p;
     const here = now.current.find((x) => x.id === id);
     if (job.retry) {
-      if (!here || deleted.current.has(id)) return tooLate(job.p, null);
-      if (here.stage !== job.left || countOf(id) !== job.landed) return tooLate(job.p, here.stage);
+      if (deleted.current.has(id) || (!here && listed.current)) return tooLate(job.p, null);
+      if (here && (here.stage !== job.left || countOf(id) !== job.landed)) return tooLate(job.p, here.stage);
     }
-    // Where a failed save goes back to: the stage as the list holds it now, then each one that lands.
-    let saved = { stage: (here ?? job.p).stage, updatedAt: (here ?? job.p).updatedAt };
+    // Where a failed save goes back to: the stage as the list holds it now, then each one that lands or that a refresh brings.
+    job.saved = { stage: here?.stage ?? job.left, updatedAt: (here ?? job.p).updatedAt };
+    job.newer = false;
     moving.current.set(id, job);
     put(id, job.to, new Date().toISOString());
     let sent: ChStage;
@@ -93,11 +109,12 @@ export function useStageMoves({
     let thrown: unknown;
     do {
       sent = job.to;
+      job.sent = sent;
       res = null;
       try {
         // A pick is the coach's word now. A Try again is an old one, so it says which stage it is changing from and the
         // server refuses it over anybody's newer stage.
-        res = normalise(await (job.retry ? writes.update(id, { status: sent }, { status: saved.stage }) : writes.update(id, { status: sent })));
+        res = normalise(await (job.retry ? writes.update(id, { status: sent }, { status: job.saved.stage }) : writes.update(id, { status: sent })));
       } catch (err) {
         thrown = err;
         // A stop passed on the way: the answer told is the last one's, so this is the only record of it.
@@ -105,23 +122,24 @@ export function useStageMoves({
       }
       const newer = res && !res.success ? clashOf(res.data) : null;
       if (newer) {
-        saved = { stage: newer.now.stage, updatedAt: newer.now.updatedAt };
+        job.saved = { stage: newer.now.stage, updatedAt: newer.now.updatedAt };
         if (job.to === sent) {
           moving.current.delete(id);
-          put(id, saved.stage, saved.updatedAt);
-          return tooLate(job.p, saved.stage);
+          put(id, job.saved.stage, job.saved.updatedAt);
+          return tooLate(job.p, job.saved.stage);
         }
       } else if (res?.success) {
-        saved = { stage: sent, updatedAt: new Date().toISOString() };
+        job.saved = { stage: sent, updatedAt: new Date().toISOString() };
+        job.newer = false;
         landed.current.set(id, countOf(id) + 1);
       }
     } while (job.to !== sent && !deleted.current.has(id));
     moving.current.delete(id);
-    job.left = saved.stage;
+    job.left = job.saved.stage;
     job.landed = countOf(id);
     job.retry = true;
-    if (res?.success) onSaved(job.p, sent);
-    else put(id, saved.stage, saved.updatedAt);
+    put(id, job.saved.stage, job.saved.updatedAt);
+    if (res?.success && !deleted.current.has(id)) onSaved(job.p, sent);
     if (!res) throw thrown;
     return res;
   };
@@ -131,6 +149,7 @@ export function useStageMoves({
     if (job) {
       // Their last pick is still being saved: this one goes out after it.
       job.to = to;
+      job.retry = false;
       put(p.id, to);
       // Out but no longer pending: the coach stopped waiting for it (CH-1991), so say when this pick goes.
       if (!runs.current.get(p.id)?.pending) toast({ title: 'Your last save hasn’t answered yet', body: `${p.name} moves to ${stageMeta(to).label} when it does.`, code: 'CH-1991' });
@@ -156,13 +175,25 @@ export function useStageMoves({
     start(first);
   };
 
+  /** One just read, in the stage the coach is putting it in. A newer stage the server had is what a failed save goes back to. */
+  const held = (x: ChProspect): ChProspect => {
+    const job = moving.current.get(x.id);
+    if (!job) return x;
+    if (job.saved && x.stage !== job.saved.stage && Date.parse(x.updatedAt) > Date.parse(job.saved.updatedAt)) {
+      job.saved = { stage: x.stage, updatedAt: x.updatedAt };
+      job.newer = x.stage !== job.sent;
+    }
+    return { ...x, stage: job.to };
+  };
+
   const savers: ReactNode = ids.map((id) => <StageSaver key={id} id={id} save={save} isGone={() => deleted.current.has(id)} onReady={ready} />);
 
   return {
     pick,
     savers,
     /** A list just read from the server, with every stage still being saved left where the coach put it. */
-    keep: (list: ChProspect[]) => (moving.current.size ? list.map((x) => ({ ...x, stage: moving.current.get(x.id)?.to ?? x.stage })) : list),
+    keep: (list: ChProspect[]) => (moving.current.size ? list.map(held) : list),
+    keepOne: held,
     drop: (id: string) => void deleted.current.add(id),
   };
 }
@@ -192,6 +223,8 @@ function StageSaver({ id, save, isGone, onReady }: { id: string; save: (job: Sta
       if (isGone() || (!r.success && r.error === 'newer')) return { ...c, quiet: true };
       if (r.success) return job?.to === 'committed' ? { ...c, quiet: true } : c;
       const told = job ? copyFor(job) : c;
+      // Another coach's newer stage stands: say it, and offer no way to put this one over it.
+      if (job?.newer) return { ...told, hint: `${job.p.name} is now ${stageMeta(job.left).label}, which is newer.`, retry: false };
       return { ...told, hint: friendlyReason(r.error) ?? told.hint };
     },
   );

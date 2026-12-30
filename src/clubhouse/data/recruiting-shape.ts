@@ -160,26 +160,43 @@ const NEXT_SORT = { value: 'next', label: 'Next step due' } as const;
 export const sortsFor = (nextStep: boolean): ReadonlyArray<{ value: ChSort; label: string }> => (nextStep ? [...CH_SORTS, NEXT_SORT] : CH_SORTS);
 export const isSort = (v: unknown): v is ChSort => CH_SORTS.some((s) => s.value === v) || v === NEXT_SORT.value;
 
+/** A number as somebody writes one: digits with spaces, brackets, dots, dashes or slashes between them, on one line. */
+const NUMBER = /\+?\(?\d[\d \u00a0().+\-\u2010-\u2013/]*\d/g;
+
+/** A search that is only a number: its digits, and the same without a leading 1 where that can be the country's. */
+function numberAsked(query: string): { typed: string; national: string | null } | null {
+  if (!/^[\d\s().+\-\u2010-\u2013/]+$/.test(query)) return null;
+  const typed = phoneDigits(query);
+  return typed ? { typed, national: typed.startsWith('1') ? typed.slice(1) : null } : null;
+}
+
 /**
  * Everything a row or its panel shows (REC-C13): each typed word has to be somewhere in it, in any order, so "2028 nc" and
- * "Sampletown, NC" both find the prospect. A phone number is found by its digits, however either side writes it.
+ * "Sampletown, NC" both find the prospect. A number typed whole is one number, however either side writes it: the phone's,
+ * with or without the leading 1, or one in the notes, a date included.
  */
 export function matchesQuery(p: ChProspect, query: string): boolean {
   const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
   if (!words.length) return true;
-  const text = [p.name, p.classYear, p.hometown, p.state, stageMeta(p.stage).label, p.email, p.phone, p.nextStepLabel, p.notes]
-    .filter(Boolean)
-    .join('\n')
-    .toLowerCase();
+  const facts = [p.name, p.classYear, p.hometown, p.state, stageMeta(p.stage).label, p.email, p.nextStepLabel, p.notes].filter(Boolean).join('\n').toLowerCase();
   const digits = phoneDigits(p.phone);
-  // A whole number typed with spaces or brackets is one number: the phone's, with or without the leading 1, or one written
-  // in the notes. A date is digits too, so what no number answers is still looked for as words.
-  const typed = phoneDigits(query);
-  if (/^[\d\s()+.-]+$/.test(query.trim()) && typed.length >= 7) {
-    const asked = typed.length > 7 && typed.startsWith('1') ? [typed, typed.slice(1)] : [typed];
-    const written = [digits, ...(text.match(/\+?\(?\d[\d ().+-]*\d/g) ?? []).map(phoneDigits)];
-    if (written.some((n) => asked.some((a) => n.includes(a)))) return true;
+  const local = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+  const asked = numberAsked(query.trim());
+  if (asked && digits) {
+    // A leading 1 as it is typed: "+1 555", "1555010". It is the phone's from its start, so a date ("10-14") is not taken for one.
+    const { national } = asked;
+    if (national !== null && (national.length >= 3 || query.trim().startsWith('+')) && local.startsWith(national)) return true;
   }
+  if (asked && asked.typed.length >= 7) {
+    if (digits.includes(asked.typed)) return true;
+    const written = (facts.match(NUMBER) ?? []).map(phoneDigits);
+    const whole = asked.typed.length === 11 ? asked.national : null;
+    if (written.some((n) => n.includes(asked.typed) || (whole && n.includes(whole)))) return true;
+    // Several numbers: each in its own place. From the phone only its area code or its last four, never any three digits,
+    // so another person's number is not found piece by piece.
+    return words.length > 1 && words.every((w) => facts.includes(w) || (w.length === 3 && local.startsWith(w)) || (w.length === 4 && local.endsWith(w)));
+  }
+  const text = `${facts}\n${(p.phone ?? '').toLowerCase()}`;
   return words.every((w) => text.includes(w) || (/^[\d()+.-]+$/.test(w) && phoneDigits(w).length >= 3 && digits.includes(phoneDigits(w))));
 }
 
@@ -526,7 +543,7 @@ export function nextStepSummary(list: readonly ChProspect[], now: Date, tz?: str
   const parts = [
     visits ? `${plural(visits, 'visit')} this month` : null,
     decisions ? `${plural(decisions, 'decision')} due` : null,
-    late ? `${late} late` : null,
+    late ? `${late} overdue` : null,
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
