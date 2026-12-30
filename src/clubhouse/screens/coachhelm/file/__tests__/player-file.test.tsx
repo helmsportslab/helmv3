@@ -90,6 +90,16 @@ describe('the coach file and the lens', () => {
     expect(document.body.textContent).not.toContain('Not set yet');
   });
 
+  it('a player list that did not load says so where the list goes, with a Try again that reads the page again', async () => {
+    router.refresh.mockClear();
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
+    const rail = screen.getByRole('complementary', { name: 'By player' });
+    expect(rail.textContent).toContain('The player list didn’t load');
+    expect(within(rail).queryAllByRole('link')).toHaveLength(0);
+    await userEvent.click(within(rail).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('no row at all reads Not set yet, never a made-up default (S-FILE 29)', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('nointent') }} roster={null} />, { wrapper: Wrap });
     expect(document.body.textContent).toContain('Not set yet');

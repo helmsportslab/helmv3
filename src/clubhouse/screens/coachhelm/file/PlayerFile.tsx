@@ -22,7 +22,9 @@ import { Modal } from '../../../ui/Modal';
 import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
 import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
+import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
+import { Tile } from '../../../ui/Tile';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head, useFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
@@ -100,6 +102,7 @@ export interface FileHostProps {
   load: ChViewLoad<ChPlayerFile>;
   at?: PlayerFileCard;
   insight?: string;
+  /** The team beside the file, or null when it did not load. */
   roster: ChFileRosterRow[] | null;
   writes?: ChCoachHelmWrites;
   saveIntent?: typeof LIVE_SAVE_INTENT;
@@ -347,13 +350,10 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         />
       )}
       <div className="dmain">
-        {roster && (
-          <aside className="ch-hf-rail" aria-label="By player">
-            <section className="card">
-              <div className="card__h">
-                <h4>By player</h4>
-                <small className="ch-num">{roster.length}</small>
-              </div>
+        <aside className="ch-hf-rail" aria-label="By player">
+          {/* A list that did not load keeps its place and says so: gone without a word, the page read as a team of one. */}
+          <Tile title="By player" meta={roster ? roster.length : undefined} flush>
+            {roster ? (
               <div className="rows">
                 {roster.map((r) => (
                   <Link data-ctl="CTL-P013-154" key={r.id} replace prefetch={false} href={playerFileHref(r.id)} className={'r' + (r.id === head.playerId ? ' is-sel' : '')} aria-current={r.id === head.playerId ? 'page' : undefined} data-ch-hf-open="">
@@ -366,9 +366,13 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
                   </Link>
                 ))}
               </div>
-            </section>
-          </aside>
-        )}
+            ) : (
+              <div className="ch-hf-failed">
+                <RefreshNotice code="CH-13761" title="The player list didn’t load" body={`${first}’s file is fine. Try again.`} />
+              </div>
+            )}
+          </Tile>
+        </aside>
         <div ref={file} className="dfile">
           {!phone && (
             <div className="dhead">
