@@ -56,7 +56,7 @@ export default function Loading() {
                       <SkelLine line={22} bar={14} width={24} />
                     </span>
                     <span className="ch-lv-thru">
-                      <SkelLine line={18} bar={11} width={44} />
+                      <SkelLine line={19} bar={11} width={44} />
                     </span>
                   </div>
                 </li>

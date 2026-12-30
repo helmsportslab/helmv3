@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageSquare, Flag } from 'lucide-react';
+import { ChevronDown, Flag, MessageSquare } from 'lucide-react';
 import { useMemo } from 'react';
 import { LIVE_COPY, MOMENTS_TITLE } from '../../live/copy';
 import { beadOrder, laneFreshness, laneSubline, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveHole, type LiveLane, type LiveMoment } from '../../live/model';
@@ -10,9 +10,9 @@ import { plural } from '../../lib/plural';
 import { NoData } from '../../ui/NoData';
 import { rebuiltHref } from '../../shell/nav';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { ScoreMark } from '../../ui/ScoreMark';
-import { Avatar } from '../../ui/Avatar';
 import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
 import '../../styles/live.css';
@@ -215,7 +215,10 @@ export function PlayerLiveBody({
         </section>
       )}
       <details className="ch-lv-read">
-        <summary data-ctl="CTL-P011-007">How to read this</summary>
+        <summary data-ctl="CTL-P011-007">
+          How to read this
+          <Icon icon={ChevronDown} size={16} />
+        </summary>
         <p>On the card, a plain number is par, a circle is under par and a square is over par. A filled circle is an eagle or better, a filled square a double bogey or worse. In the list of players, a dot is par.</p>
       </details>
       {coach && (msg || qualifierHref) && (
@@ -267,9 +270,6 @@ export function PlayerLiveSheet({
 /** What the player is playing, under their name in the desktop panel (the sheet says it in Modal's description). */
 export function PlayerPanelHead({ lane }: { lane: LiveLane }) {
   return (
-    <div className="ch-lv-panel__head">
-      <Avatar name={lane.name} id={lane.playerId} size="md" />
-      <p>{roundLine(lane)}</p>
-    </div>
+    <p className="ch-lv-panel__line">{roundLine(lane)}</p>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { House, X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LIVE_COPY } from '../../live/copy';
 import { Button, IconButton } from '../../ui/Button';
 import { NoTeam } from '../../ui/NoTeam';
@@ -99,9 +99,12 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
 
   // Closing the round (Escape, or its own key) shows everyone again and hands focus back to the lane (6).
   const { selectedId, select } = v;
+  // The first paint draws the panel at rest; coming back to it from a round is a change of view, and fades in.
+  const [returned, setReturned] = useState(false);
   const close = useCallback(() => {
     if (!selectedId) return;
     select(null);
+    setReturned(true);
     window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(selectedId)}"] .ch-lv-hit`)?.focus());
   }, [selectedId, select]);
   useEffect(() => {
@@ -170,7 +173,7 @@ function LiveViewDesk({ v }: { v: LiveViewState }) {
                   </SectionBoundary>
                 </Tile>
               ) : (
-                <Tile title={LIVE_COPY.everyone} code="CH-16618">
+                <Tile title={LIVE_COPY.everyone} code="CH-16618" className={returned ? 'ch-lv-panel__round' : undefined}>
                   <SectionBoundary surface="live.ribbon" label={LIVE_COPY.everyone} code="CH-16294">
                     <CourseRibbon lanes={v.everyone} label={LIVE_COPY.everyone} />
                   </SectionBoundary>

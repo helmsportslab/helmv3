@@ -113,7 +113,13 @@ Held items:     none
   the large sheet head. The layout stays.
 - The hole strip draws a whole foursome; past four it counts the rest, and
   VoiceOver reads every name.
-- A nine played from the 10th shows holes 10 to 18.
+- A nine saved with its own numbers, 10 to 18, shows them. A back nine started in
+  the app today is saved as 1 to 9, and nothing saved says which nine it was, so
+  it still reads as the front.
+- A round open in a sheet keeps up while the list behind it holds still.
+- A failed read for another link drops the last link's players and says so. One
+  broadcast after a failed first read no longer stands in for the team.
+- An all-day event narrows to its own day, and a longer one to today.
 - Out and In compare the holes played, and say so while a nine is in play.
 - A link that narrows the page is named, opens its player, and never reads as
   nobody out.
