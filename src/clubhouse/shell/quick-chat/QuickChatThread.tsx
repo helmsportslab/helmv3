@@ -245,7 +245,8 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
       setStepping({ rows: starts, from });
       setTimeout(() => setStepping(null), CH_FADE_MS);
     }
-    setText('');
+    // Only the field's own words leave with a send: a start or a follow-up sends its own, and half-typed words stay.
+    setText((was) => (was.trim() === clean ? '' : was));
     setChipHeld(false);
     haptic('press');
     chat.send(clean);
