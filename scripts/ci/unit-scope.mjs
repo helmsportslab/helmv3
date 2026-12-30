@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const SHARDS = 5;
+export const SHARDS = 8;
 export const stateName = (shard) => `unit-state-shard-${shard}`;
 
 /** Test files that failed, repo-relative. A file that could not be collected is in here too. */

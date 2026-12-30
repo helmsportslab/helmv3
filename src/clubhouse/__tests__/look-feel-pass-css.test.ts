@@ -70,7 +70,7 @@ describe('weights', () => {
 describe('the smallest text', () => {
   // Any size from the guide's floor up is the design's to choose (docs/design/DESIGN_GUIDE.md, Text size).
   const FLOOR = 11;
-  // None since the redesign lifted the phone Qualifier board's dot (30 Dec 2026): add nothing here.
+  // Nothing is under the floor: the redesign lifted the phone Qualifier board's dot to 11. Add nothing here.
   const KNOWN_UNDER: string[] = [];
 
   it('no text is set under 11 points, in any stylesheet or type role', () => {

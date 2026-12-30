@@ -13,7 +13,7 @@ const rovingOptions = (group: HTMLDivElement | null) => rovingRadios(group, OPTI
 function Group() {
   const [on, setOn] = useState('a');
   return (
-    <div role="radiogroup" aria-label="Start from" ref={rovingOptions} onKeyDown={radioKeys(true, OPTION)}>
+    <div role="radiogroup" tabIndex={-1} aria-label="Start from" ref={rovingOptions} onKeyDown={radioKeys(true, OPTION)}>
       {['a', 'b', 'c'].map((v) => (
         <div key={v}>
           <button type="button" className="opt" role="radio" aria-checked={on === v} disabled={v === 'b'} onClick={() => setOn(v)}>

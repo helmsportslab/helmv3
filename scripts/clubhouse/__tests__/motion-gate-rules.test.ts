@@ -15,7 +15,8 @@ const row = (over: Partial<MotionRow> = {}): MotionRow => ({
 
 describe('motionTokens', () => {
   it('reads the vocabulary durations from tokens.css and nothing else (MOTION-AND-VISUAL 3.2)', () => {
-    expect([...tokens].sort((a, b) => a - b)).toEqual([0, 180, 300, 360, 525, 600]);
+    // 140 (press) and 240 (expanding, thumb travel) are the redesign's times for both roles (tokens.css, 30 Dec 2026).
+    expect([...tokens].sort((a, b) => a - b)).toEqual([0, 140, 180, 240, 300, 360, 525, 600]);
     // A retiring token's duration is off the scale: the old message beats, a word's rise, the loops.
     for (const ms of [120, 150, 200, 220, 250, 320, 420, 462, 900, 1900, 2800]) expect(tokens.has(ms), `${ms} ms`).toBe(false);
   });

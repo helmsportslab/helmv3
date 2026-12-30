@@ -2686,7 +2686,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
     grid-template-rows: auto 1fr;
   }
   [data-ch-crh='on'].ch-rsd .ch-rs-top > .ch-rs-tcard:not(:only-child) {
-    grid-row: 1 / 3;
+    grid-row: 1 / span 2;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
     box-shadow: none;
