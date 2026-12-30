@@ -24,7 +24,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getAttendanceReport, markAttendance, type AttendanceMark } from '@/app/golf/actions/attendance';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
 import { updateGolfTravelItinerary } from '@/app/golf/actions/travel';
@@ -412,7 +412,17 @@ export const ACCEPT_LOCKED: Record<string, string> = {
 
 function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: string; now: ChNow; onDone: () => void }) {
   const current = e.rsvp[playerId] ?? 'pending';
-  const [accepted, setAccepted] = useState(current === 'accepted');
+  // `sent`: accepted here and not yet read back. The server's own answer always shows, also when it changes while the
+  // panel is open (accepted on another device, or asked again).
+  const [sent, setSent] = useState(false);
+  useEffect(() => setSent(false), [current]);
+  const accepted = sent || current === 'accepted';
+  // Accept is replaced by the word it became, so focus that was on it goes with it, and back if the server refuses.
+  const section = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (held.current) section.current?.querySelector<HTMLElement>('.ch-in__said, button')?.focus();
+  }, [accepted]);
   // Owner, 2026-12-03: "RSVP for an event isn't important, just put accept or acknowledge." One action, Accept, which
   // writes the server's own 'accepted'; once accepted it reads Accepted. No Going, Maybe or Can't make it, and no deadline
   // line. The tap shows Accepted at once and goes back if the server refuses; the page re-reads when it lands. All of it
@@ -420,19 +430,20 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
   const accept = useAction(
     'calendar.rsvp',
     async () => {
-      setAccepted(true);
+      held.current = !!section.current?.contains(document.activeElement);
+      setSent(true);
       let r: Awaited<ReturnType<typeof respondToEvent>>;
       try {
         r = await respondToEvent(e.id, 'accepted');
       } catch (err) {
         // An accept that never reached the server (a dropped connection) goes back too, never left showing as sent.
-        setAccepted(false);
+        setSent(false);
         throw err;
       }
       // Lock reasons (deadline, started, cancelled) come back as codes; say which one, in the accept's own words.
       const res = r.success ? r : { success: false, error: ACCEPT_LOCKED[readRsvpLockCode(r) ?? ''] ?? r.error };
       if (normalise(res).success) onDone();
-      else setAccepted(false);
+      else setSent(false);
       return res;
     },
     () => ({ done: `Accepted · ${e.title}`, failed: `Couldn’t accept ${e.title}`, hint: 'It can’t be accepted once it has started.', code: 'CH-6010' }),
@@ -444,11 +455,11 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
   // Owed, the button is the whole section (a heading saying "Accept" over it would say it twice); once answered or closed
   // it is one plain word.
   return (
-    <div className="ch-in__sec ch-in__reply">
+    <div ref={section} className="ch-in__sec ch-in__reply">
       {accepted || lock ? (
         <div className="ch-in__sechead">
           {accepted ? (
-            <b className="ch-in__said">
+            <b className="ch-in__said" tabIndex={-1}>
               <Icon icon={Check} size={18} />
               Accepted
             </b>
@@ -723,7 +734,7 @@ function ClassDetail({ ctx, e }: { ctx: InspCtx; e: ChCalEvent }) {
   return (
     <div className="ch-in">
       <Back data-ctl="CTL-P006-134" closes label="Today" onClick={() => ctx.go(null)} />
-      {/* Owner, 2026-10-08: a class is a slate plate (who, the course code, the course), not ink on parchment. */}
+      {/* Owner, 2026-10-08: a class is a plate (who, the course code, the course), not ink on parchment; green as every plate since 2026-12-30. */}
       <div className="ch-in__plate ch-in__class">
         <div className="ch-in__kick">
           <span className="ch-in__chip">Class</span>
