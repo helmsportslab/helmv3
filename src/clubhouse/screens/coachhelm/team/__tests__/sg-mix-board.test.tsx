@@ -75,7 +75,7 @@ describe('the hole’s hero', () => {
 
 describe('the file’s Where the strokes go', () => {
   const sg = (state: string) => previewPlayerFile(state).cards.sg as ChFileSg;
-  const note = () => document.querySelector('.card__n')!.textContent ?? '';
+  const note = () => document.querySelector('.ch-hf-n')!.textContent ?? '';
   const meta = () => document.querySelector('[data-ch-anchor="sg"]')!.textContent ?? '';
 
   it('every round shot-tracked: the note and the head are as before', () => {
