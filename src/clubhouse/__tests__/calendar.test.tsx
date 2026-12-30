@@ -1219,7 +1219,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
   });
 
-  it('row 81: the coach’s More on the phone opens desktop’s items without Print, and Add busy time opens its sheet; a player’s holds only their practice hours (F-03)', async () => {
+  it('row 81: the coach’s More on the phone opens desktop’s items without Print, and Add busy time opens its sheet; a player’s holds their practice hours and Subscribe, which opens its sheet (Calendar’s approved design)', async () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(screen.getByRole('button', { name: 'More' }));
@@ -1235,7 +1235,9 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal({ role: 'player', viewerPlayerId: 'jonah' }));
     await user.click(screen.getByRole('button', { name: 'More' }));
     const mine = await screen.findByRole('menu', { name: 'More' });
-    expect(within(mine).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Your practice hours']);
+    expect(within(mine).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Your practice hours', 'Subscribe in your calendar app']);
+    await user.click(within(mine).getByRole('menuitem', { name: 'Subscribe in your calendar app' }));
+    expect(await screen.findByRole('dialog', { name: /Subscribe/ })).toBeTruthy();
   });
 
   it('B10.4 away from today, a Today key brings the phone back; on today it is not there', async () => {

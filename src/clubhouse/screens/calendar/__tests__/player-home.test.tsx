@@ -24,6 +24,7 @@ import { viewFromAddress, type ChCalendarData } from '../../../data/calendar';
 import { homeView, type ChCalEvent } from '../model';
 import { Calendar } from '../Calendar';
 import { ToastProvider } from '../../../ui/Toast';
+import { PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
 import { PREVIEW_CALENDAR_PLAYER } from '../../../preview/fixtures-calendar';
 import '../../../__tests__/dialog-polyfill';
 
@@ -121,5 +122,34 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
     const failed = mount({ events: [ev('soon')], rsvpError: true });
     // The card says the replies didn’t load; it lists nothing and claims nothing.
     expect(failed.container.querySelector('.ch-mt:not(.ch-mt--note)')).toBeNull();
+  });
+});
+
+describe('A player’s Subscribe sits in More, not in the top bar (Calendar’s approved design)', () => {
+  // The shell's top bar hands its slot to the page, which draws its title and key into it.
+  function Bar() {
+    return <header ref={usePhoneChromeState().setSlot} data-testid="bar" />;
+  }
+  const page = (data: ChCalendarData) =>
+    render(
+      <LazyMotion features={domAnimation}>
+        <PhoneChromeProvider>
+          <ToastProvider>
+            <Bar />
+            <div className="ch-root" data-ui="clubhouse">
+              <Calendar frozen data={data} />
+            </div>
+          </ToastProvider>
+        </PhoneChromeProvider>
+      </LazyMotion>,
+    );
+
+  it('the bar holds no Subscribe key for a player, and a coach keeps New event there', () => {
+    page(PREVIEW_CALENDAR_PLAYER);
+    expect(screen.getByTestId('bar').textContent).toContain('Calendar');
+    expect(within(screen.getByTestId('bar')).queryByRole('button', { name: /Subscribe/ })).toBeNull();
+    cleanup();
+    page({ ...PREVIEW_CALENDAR_PLAYER, role: 'coach', viewerPlayerId: null });
+    expect(within(screen.getByTestId('bar')).getByRole('button', { name: 'New event' })).toBeTruthy();
   });
 });

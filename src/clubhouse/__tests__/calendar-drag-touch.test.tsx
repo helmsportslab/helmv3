@@ -109,7 +109,6 @@ function phone({ role = 'coach', onMove = vi.fn() as MoveFn, onDay = vi.fn() as 
         onStep={() => false}
         onOpen={() => {}}
         onNew={() => {}}
-        onSubscribe={() => {}}
         onMove={role === 'coach' ? onMove : undefined}
       />
     </LazyMotion>,

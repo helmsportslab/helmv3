@@ -1359,8 +1359,7 @@ function CalendarBody({
           onStep={step}
           onOpen={open}
           onNew={(d) => setEditor({ event: null, date: d })}
-          onSubscribe={() => setSubs(true)}
-          more={coach ? moreItems.filter((i) => i.icon !== Printer) : [hoursItem]}
+          more={moreItems.filter((i) => i.icon !== Printer)}
           onMove={coach ? onGridMove : undefined}
           onAttend={coach ? (e) => setInsp({ kind: 'attendance', id: e.id, date: e.date }) : undefined}
           attention={attentionLine(ctx)}

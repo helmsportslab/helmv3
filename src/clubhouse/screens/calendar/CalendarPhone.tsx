@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, CalendarSync, Check, ClipboardCheck, Plus, TriangleAlert, X } from 'lucide-react';
+import { CalendarDays, Check, ClipboardCheck, Plus, TriangleAlert, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChCalendarData } from '../../data/calendar';
 import { Badge } from '../../ui/Badge';
@@ -68,7 +68,6 @@ export function CalendarPhone({
   onStep,
   onOpen,
   onNew,
-  onSubscribe,
   more,
   onMove,
   onAttend,
@@ -96,8 +95,7 @@ export function CalendarPhone({
   onStep: (dir: 1 | -1, swiped?: boolean) => boolean;
   onOpen: (id: string, date: string) => void;
   onNew: (date: string) => void;
-  onSubscribe: () => void;
-  /** The coach's More (row 81): desktop's items without Print (Subscribe in your calendar app, Add busy time, Overlaps). */
+  /** More (row 81): desktop's items without Print. Both roles subscribe from here; a coach also adds busy time, copies a week and sees overlaps. */
   more?: MenuItem[];
   /** P-4 4.7: a coach's held move from the phone Day (Calendar's `useHeldMoves`); players get none. */
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: 'move' | 'resize') => void;
@@ -149,11 +147,7 @@ export function CalendarPhone({
         start
         title={<BarTitle anchor={anchor} pv={pv} />}
         action={
-          coach ? (
-            <PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} />
-          ) : (
-            <PhoneIconAction data-ctl="CTL-P006-019" icon={CalendarSync} label="Subscribe in your calendar app" onClick={onSubscribe} />
-          )
+          coach ? <PhoneIconAction data-ctl="CTL-P006-018" icon={Plus} label="New event" onClick={() => onNew(anchor)} /> : undefined
         }
       />
       <PhoneHead pv={pv} setPv={setPv} anchor={anchor} away={away} goToday={goToday} more={more} zone={data.zoneLabel} zoneGap={zoneGap} lead={lead} said={said} />
