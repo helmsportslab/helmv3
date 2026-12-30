@@ -1,7 +1,9 @@
-// scripts/pr-land.mjs refuses to land unless one CI run of the head commit ran all five unit shards. A follow-up push runs only the
+// scripts/pr-land.mjs refuses to land unless one CI run of the head commit ran every unit shard. A follow-up push runs only the
 // related tests (a separate step of each shard) and skips the full-suite step, so every required context can be green without the suite having run (#2269 / #2270).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { baseProblem, checkCodeql, checkUnitShards, evaluateCodeql, evaluateUnitShards, newestAttempts, nextBuildVerdict, unitShardVerdict, workflowFile } from '../pr-land.mjs';
+import { SHARDS } from '../ci/unit-scope.mjs';
+import { baseProblem, checkCodeql, checkUnitShards, evaluateCodeql, evaluateUnitShards, newestAttempts, nextBuildVerdict, UNIT_SHARDS, unitShardVerdict, workflowFile } from '../pr-land.mjs';
 
 const SHA = 'a'.repeat(40);
 
@@ -12,18 +14,18 @@ const job = (n, { scope = 'success', test } = {}) => ({
   steps: [
     { name: 'Checkout', conclusion: 'success' },
     { name: 'Decide test scope', conclusion: scope },
-    ...(test === undefined ? [] : [{ name: `Unit tests (shard ${n}/5)`, conclusion: test }]),
+    ...(test === undefined ? [] : [{ name: `Unit tests (shard ${n}/${UNIT_SHARDS.length})`, conclusion: test }]),
   ],
 });
 /** The production build's job. CI skips it on a follow-up push. */
 const build = (conclusion = 'success') => ({ name: 'Next build', status: 'completed', conclusion, steps: [{ name: 'Build', conclusion }] });
 /** The Supabase lint and RLS job. CI skips it on a follow-up push too. */
 const supa = (conclusion = 'success') => ({ name: 'Supabase lint + RLS tests', status: 'completed', conclusion, steps: [{ name: 'RLS', conclusion }] });
-const fullRun = (id) => ({ id, jobs: [...[1, 2, 3, 4, 5].map((n) => job(n, { test: 'success' })), build(), supa()] });
+const fullRun = (id) => ({ id, jobs: [...UNIT_SHARDS.map((n) => job(n, { test: 'success' })), build(), supa()] });
 /** The follow-up-push shape: every shard runs its related tests in a differently named step and skips the full-suite step. */
 const scopedRun = (id) => ({
   id,
-  jobs: [1, 2, 3, 4, 5].map((n) => job(n, { test: 'skipped' })),
+  jobs: UNIT_SHARDS.map((n) => job(n, { test: 'skipped' })),
 });
 
 describe('the production build', () => {
@@ -36,12 +38,12 @@ describe('the production build', () => {
   });
   it('refuses a run whose five shards passed and whose build was skipped (#3122)', () => {
     const run = fullRun(60);
-    run.jobs[5] = build('skipped');
+    run.jobs[UNIT_SHARDS.length] = build('skipped');
     expect(evaluateUnitShards([run])).toEqual({ ok: false, runId: 60, problems: ['Next build: skipped (a follow-up push does not build)'] });
   });
   it('lands on a later full run of the same head that built it', () => {
     const early = fullRun(61);
-    early.jobs[5] = build('skipped');
+    early.jobs[UNIT_SHARDS.length] = build('skipped');
     expect(evaluateUnitShards([early, fullRun(62)])).toMatchObject({ ok: true, runId: 62 });
   });
 });
@@ -82,12 +84,12 @@ describe('evaluateUnitShards', () => {
     const r = evaluateUnitShards([scopedRun(11)]);
     expect(r.ok).toBe(false);
     expect(r.runId).toBe(11);
-    expect(r.problems.map((p) => p.split(':')[0])).toEqual(['shard 1/5', 'shard 2/5', 'shard 3/5', 'shard 4/5', 'shard 5/5', 'Next build', 'Supabase lint + RLS tests']);
+    expect(r.problems.map((p) => p.split(':')[0])).toEqual([...UNIT_SHARDS.map((n) => `shard ${n}/${UNIT_SHARDS.length}`), 'Next build', 'Supabase lint + RLS tests']);
   });
   it('refuses one red shard in an otherwise full run', () => {
     const run = fullRun(12);
     run.jobs[4] = job(5, { test: 'failure' });
-    expect(evaluateUnitShards([run]).problems).toEqual(['shard 5/5: step failure']);
+    expect(evaluateUnitShards([run]).problems).toEqual([`shard 5/${UNIT_SHARDS.length}: step failure`]);
   });
   it('refuses when there is no run at all', () => {
     expect(evaluateUnitShards([]).ok).toBe(false);
@@ -97,14 +99,14 @@ describe('evaluateUnitShards', () => {
     expect(evaluateUnitShards([scopedRun(21), fullRun(20)])).toMatchObject({ ok: true, runId: 20 });
   });
   it('never mixes shards from different runs', () => {
-    // run 31 passed shard 1 only; run 30 passed shards 2-5 only: no single run covers the suite
-    const a = { id: 30, jobs: [1, 2, 3, 4, 5].map((n) => job(n, { test: n === 1 ? 'failure' : 'success' })) };
+    // run 31 passed shard 1 only; run 30 passed the others only: no single run covers the suite
+    const a = { id: 30, jobs: UNIT_SHARDS.map((n) => job(n, { test: n === 1 ? 'failure' : 'success' })) };
     const b = scopedRun(31);
     expect(evaluateUnitShards([a, b]).ok).toBe(false);
   });
   it('reports the best run: most shards passing, then the newest', () => {
     const a = scopedRun(40);
-    const b = { id: 41, jobs: [1, 2, 3, 4, 5].map((n) => job(n, { test: n <= 3 ? 'success' : 'skipped' })) };
+    const b = { id: 41, jobs: UNIT_SHARDS.map((n) => job(n, { test: n <= 3 ? 'success' : 'skipped' })) };
     expect(evaluateUnitShards([a, b])).toMatchObject({ ok: false, runId: 41 });
   });
   it('an empty job list for a run is a refusal, not a pass', () => {
@@ -200,14 +202,14 @@ describe('checkUnitShards (gh faked)', () => {
   it('with no steps kept anywhere, a successful job whose log ran its full shard counts; one that ran only related tests does not', () => {
     const mk = (logFor) => (args) => {
       if (args[1].includes('/actions/runs?')) return { ok: true, stdout: JSON.stringify({ workflow_runs: [wr(12)] }) };
-      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })), build(), supa()] }) };
+      if (args[1].includes('/runs/12/jobs')) return { ok: true, stdout: JSON.stringify({ jobs: [...UNIT_SHARDS.map((n) => ({ id: 1200 + n, name: `Unit tests (${n})`, status: 'completed', conclusion: 'success', steps: [] })), build(), supa()] }) };
       const logs = args.find((a) => /actions\/jobs\/\d+\/logs$/.test(a));
       if (logs) return { ok: true, stdout: logFor(Number(logs.match(/jobs\/(\d+)/)[1]) - 1200) };
       if (/actions\/jobs\/\d+$/.test(args[1])) return { ok: true, stdout: JSON.stringify({ steps: [] }) };
       return { ok: false, stdout: '' };
     };
-    expect(checkUnitShards({ repo: 'o/r', sha: SHA, run: mk((n) => `##[group]Run npm run test:run -- --shard=${n}/5`) }).ok).toBe(true);
-    expect(checkUnitShards({ repo: 'o/r', sha: SHA, run: mk((n) => `##[group]Run npm run test:related -- --shard=${n}/5`) }).ok).toBe(false);
+    expect(checkUnitShards({ repo: 'o/r', sha: SHA, run: mk((n) => `##[group]Run npm run test:run -- --shard=${n}/${UNIT_SHARDS.length}`) }).ok).toBe(true);
+    expect(checkUnitShards({ repo: 'o/r', sha: SHA, run: mk((n) => `##[group]Run npm run test:related -- --shard=${n}/${UNIT_SHARDS.length}`) }).ok).toBe(false);
   });
   it('a head with no CI run at all is a refusal', () => {
     const r = checkUnitShards({ repo: 'o/r', sha: SHA, run: fakeGh({ runs: { workflow_runs: [] }, jobsByRun: {} }).run });
@@ -215,11 +217,22 @@ describe('checkUnitShards (gh faked)', () => {
   });
 });
 
+describe('the shard count is one number in three files', () => {
+  it('ci.yml, pr-land.mjs and unit-scope.mjs agree', () => {
+    const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    expect(ci).toContain(`shard: [${UNIT_SHARDS.join(', ')}]`);
+    const totals = [...ci.matchAll(/matrix\.shard \}\}\/(\d+)/g)].map((m) => Number(m[1]));
+    expect(totals.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(totals)).toEqual(new Set([UNIT_SHARDS.length]));
+    expect(SHARDS).toBe(UNIT_SHARDS.length);
+  });
+});
+
 describe('newestAttempts — a failed-jobs rerun keeps the shards that already passed', () => {
   const at = (j, run_attempt, id) => ({ ...j, run_attempt, id });
   it('keeps an attempt-1 pass that was not rerun and takes the attempt-2 result of one that was', () => {
     const jobs = [
-      ...[1, 2, 3, 4].map((n, i) => at(job(n, { test: 'success' }), 1, 10 + i)),
+      ...UNIT_SHARDS.filter((n) => n !== 5).map((n) => at(job(n, { test: 'success' }), 1, 100 + n)),
       at(job(5, { test: 'failure' }), 1, 14),
       at(job(5, { test: 'success' }), 2, 20),
       at(build(), 1, 15),
@@ -235,7 +248,7 @@ describe('newestAttempts — a failed-jobs rerun keeps the shards that already p
   });
   it('checkUnitShards reads every attempt and pages past 100 jobs', () => {
     const first = Array.from({ length: 100 }, (_, i) => ({ name: `Other ${i}`, id: i, run_attempt: 1, steps: [] }));
-    const second = [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n })), { ...build(), run_attempt: 1, id: 206 }, { ...supa(), run_attempt: 1, id: 207 }];
+    const second = [...UNIT_SHARDS.map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: 200 + n })), { ...build(), run_attempt: 1, id: 206 }, { ...supa(), run_attempt: 1, id: 207 }];
     const calls = [];
     const run = (args) => {
       calls.push(args[1]);
@@ -261,7 +274,7 @@ describe('workflowFile — the run path with or without a ref suffix', () => {
       if (args[1].includes('/actions/runs?')) {
         return { ok: true, stdout: JSON.stringify({ workflow_runs: [{ id: 3, path: '.github/workflows/ci.yml@refs/pull/9/merge', head_sha: SHA }] }) };
       }
-      return { ok: true, stdout: JSON.stringify({ jobs: [...[1, 2, 3, 4, 5].map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })), { ...build(), run_attempt: 1, id: 6 }, { ...supa(), run_attempt: 1, id: 7 }] }) };
+      return { ok: true, stdout: JSON.stringify({ jobs: [...UNIT_SHARDS.map((n) => ({ ...job(n, { test: 'success' }), run_attempt: 1, id: n })), { ...build(), run_attempt: 1, id: 6 }, { ...supa(), run_attempt: 1, id: 7 }] }) };
     };
     expect(checkUnitShards({ repo: 'o/r', sha: SHA, run })).toEqual({ ok: true, runId: 3, problems: [] });
   });
@@ -270,7 +283,7 @@ describe('workflowFile — the run path with or without a ref suffix', () => {
 describe('the Supabase and RLS job', () => {
   it('refuses a run that skipped it', () => {
     const run = fullRun(70);
-    run.jobs[6] = supa('skipped');
+    run.jobs[UNIT_SHARDS.length + 1] = supa('skipped');
     expect(evaluateUnitShards([run]).problems).toEqual(['Supabase lint + RLS tests: skipped (a follow-up push does not run it)']);
   });
 });
