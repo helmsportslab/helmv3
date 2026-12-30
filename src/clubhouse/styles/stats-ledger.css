@@ -398,11 +398,15 @@
   }
 }
 
-.ch-stl-pillar:focus-visible,
-.ch-stl-tile:focus-visible,
-.ch-stl-prow:focus-visible {
-  outline: none;
-  box-shadow: var(--ch-focus-halo);
+.ch-stl :is(.ch-stl-pillar, .ch-stl-tile, .ch-stl-mrow):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* A row runs to its card's sides, so its ring stands inside them. */
+.ch-stl :is(.ch-stl-prow, .ch-stl-plist__row):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
 }
 
 .ch-stl-pillar__head {
@@ -711,11 +715,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   border-radius: var(--ch-radius-sm);
   color: inherit;
   text-decoration: none;
-}
-
-.ch-stl-mrow:focus-visible {
-  outline: none;
-  box-shadow: var(--ch-focus-halo);
 }
 
 .ch-stl-mrow__who {

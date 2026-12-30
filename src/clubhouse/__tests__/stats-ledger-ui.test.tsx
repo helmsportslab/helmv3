@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -8,9 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const reportSpy = vi.hoisted(() => vi.fn());
+const refreshSpy = vi.hoisted(() => vi.fn());
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSession: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: refreshSpy, replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
 // Both readers, or today's page still counts its hero figure up, and a slow run compares one page mid-count with one that has ended.
@@ -37,6 +38,7 @@ const stable = (html: string) => html.replace(/_r_[a-z0-9]+_/gi, '_r_');
 beforeEach(() => {
   resetAddress();
   resetLedgerMotion();
+  refreshSpy.mockClear();
   motion.mode = 'off';
 });
 afterEach(() => {
@@ -159,6 +161,16 @@ describe('the ledger’s states (SCREENS.md)', () => {
     expect(document.querySelector('[data-ch-ledger-pin]')).toBeNull();
     expect(text()).toContain('Next event didn’t load. Try again.');
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
+  });
+
+  // --ch-focus-halo is a colour: `box-shadow: var(--ch-focus-halo)` is not a shadow, so it is dropped and the focus is not drawn at all.
+  it('keyboard focus is always drawn: no rule takes the outline away, or sets a bare colour as a shadow', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/stats-ledger.css'), 'utf8');
+    expect(css).not.toMatch(/outline:\s*(none|0)\b/);
+    expect(css).not.toMatch(/box-shadow:\s*var\(--ch-focus-halo\)/);
+    for (const part of ['pillar', 'tile', 'mrow', 'prow', 'plist__row']) expect(css, part).toMatch(new RegExp(`\\.ch-stl-${part}[^{}]*:focus-visible[^{}]*\\{[^}]*outline: 2px solid var\\(--ch-border-focus\\)`));
   });
 
   it('11 and 12: no next event hides Up next; no player measured hides Biggest movers', () => {
