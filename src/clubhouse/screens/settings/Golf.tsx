@@ -47,7 +47,8 @@ function DetailsCard({ details, writes }: { details: ChGolfDetails; writes: ChSe
       save={{ dirty: f.dirty, pending: save.pending, invalid: golfDetailsProblem(f.draft), savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
     >
       <div className="ch-set-grid">
-        <Field id="set-hcp-i" kind="decimal" label="Handicap index" placeholder="e.g. 4.8" value={f.draft.handicapIndex} onChange={set('handicapIndex')} />
+        {/* The full keyboard, not the decimal pad: iOS has no plus on that pad, so a plus handicap (+1.2) couldn't be typed. */}
+        <Field id="set-hcp-i" kind="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} label="Handicap index" placeholder="e.g. 4.8" value={f.draft.handicapIndex} onChange={set('handicapIndex')} />
         <Field id="set-grad" kind="numeric" label="Graduation year" placeholder="e.g. 2028" value={f.draft.graduationYear} onChange={set('graduationYear')} />
         <Field id="set-phone" kind="tel" label="Phone" value={f.draft.phone} onChange={set('phone')} />
         <Field id="set-home" kind="text" label="Hometown" autoComplete="address-level2" value={f.draft.hometown} onChange={set('hometown')} />

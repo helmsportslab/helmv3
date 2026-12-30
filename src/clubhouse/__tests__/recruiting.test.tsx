@@ -925,6 +925,171 @@ describe('Recruiting · desktop', () => {
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Committed'));
   });
 
+  it('CH-14909 arrowing past a stage while its save is out keeps the last one meant, not the first one passed', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    // The control follows every stop; only the first is out.
+    expect(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }).getAttribute('aria-checked')).toBe('true');
+    expect(w.update).toHaveBeenCalledTimes(1);
+    await act(async () => first.resolve({ success: true }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    expect(w.update).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Watched'));
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+  });
+
+  it('CH-14909 passing Committed on the way to another stage plays no moment', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowLeft}');
+    await act(async () => first.resolve({ success: true }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'offered' }));
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Offered'));
+    expect(document.querySelector('.ch-rec-commit')).toBeNull();
+  });
+
+  it('CH-14003 when the last stage does not save, the prospect goes back to the last one that did, and the toast and its Retry are about the last one meant', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise).mockImplementationOnce(() => fail());
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await act(async () => first.resolve({ success: true }));
+    await expectCode('CH-14003', /Couldn’t move Mason Reilly to Watched/);
+    expect(stageOf('Mason Reilly')).toBe('Recruiting');
+    await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Watched'));
+  });
+
+  it('CH-14003 a stop passed on the way that does not save is not a failure when the last one does; with none saved the prospect goes back to where they were', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await act(async () => first.resolve({ success: false }));
+    await waitFor(() => expect(document.querySelector('p[data-ch-code="CH-14803"]')?.textContent).toBe('Mason Reilly is now Watched'));
+    expect(code('CH-14003')).toBeNull();
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+    // Both fail: back to the last saved stage, which is Watched now.
+    const again = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(again.promise).mockImplementationOnce(() => Promise.reject(new Error('network down')));
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }).focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await act(async () => again.resolve({ success: false }));
+    await expectCode('CH-14003', /Couldn’t move Mason Reilly to Offered.*Mason Reilly is still Watched/);
+    expect(stageOf('Mason Reilly')).toBe('Watched');
+  });
+
+  it('CH-14907 a prospect deleted while a stage is on its way gets no second save and no failure toast', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const first = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(first.promise);
+    wrap(PREVIEW_RECRUITING, w);
+    within(panel('Mason Reilly')).getByRole('radio', { name: 'Offered' }).focus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    await askDelete(user, 'Mason Reilly');
+    await user.click(within(dlg()).getByRole('button', { name: 'Delete prospect' }));
+    await expectCode('CH-14907', /Mason Reilly deleted/);
+    await act(async () => first.resolve({ success: false }));
+    expect(w.update).toHaveBeenCalledTimes(1);
+    expect(code('CH-14003')).toBeNull();
+  });
+
+  it('CH-1991 a stage picked after the coach stopped waiting says when it goes, and goes once the first save answers', async () => {
+    // Only the clock and timeouts: a faked animation frame would leave later tests' focus waiting on it.
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const w = fakeWrites();
+      const first = deferred<{ success: boolean }>();
+      w.update.mockReturnValueOnce(first.promise);
+      wrap(PREVIEW_RECRUITING, w);
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Recruiting' }));
+      await act(async () => vi.advanceTimersByTime(20_500));
+      await user.click(within(code('CH-1990') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+      await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }));
+      await waitFor(() => expect(codes('CH-1991').map((t) => t.textContent).join(' ')).toMatch(/Mason Reilly moves to Watched when it does/));
+      expect(w.update).toHaveBeenCalledTimes(1);
+      await act(async () => first.resolve({ success: true }));
+      await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('CH-14912 a refresh that lands while a stage is saving does not pull the control back to the stage before', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    const save = deferred<{ success: boolean }>();
+    w.update.mockReturnValueOnce(save.promise);
+    const { again } = wrap(PREVIEW_RECRUITING, w);
+    await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Committed' }));
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => ({ ...p })) });
+    expect(stageOf('Mason Reilly')).toBe('Committed');
+    await act(async () => save.resolve({ success: false }));
+    await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Offered'));
+  });
+
+  it('CH-14904 with nobody picked, the prospect on show stays through a sort, a search and a refresh, until another is picked or they are deleted', async () => {
+    const user = userEvent.setup();
+    const { again } = wrap();
+    expect(panel('Mason Reilly')).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Name' }));
+    expect(rowNames()[0]).not.toBe('Mason Reilly');
+    expect(panel('Mason Reilly')).toBeTruthy();
+    const other = PREVIEW_RECRUITING.prospects.find((p) => p.id !== 'p-mason')!;
+    const box = screen.getByRole('searchbox');
+    await user.type(box, other.name);
+    await waitFor(() => expect(rowNames()).toEqual([other.name]));
+    expect(panel('Mason Reilly')).toBeTruthy();
+    await user.clear(box);
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => (p.id === other.id ? { ...p, updatedAt: '2030-01-01T00:00:00.000Z' } : p)) });
+    expect(panel('Mason Reilly')).toBeTruthy();
+    // Gone from the list (another coach deleted them): the first one shows.
+    again({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.filter((p) => p.id !== 'p-mason') });
+    expect(screen.queryByRole('complementary', { name: 'Mason Reilly' })).toBeNull();
+    expect(panel(rowNames()[0]!)).toBeTruthy();
+  });
+
+  it('CH-14904 a kept sort picks who shows first: the page never settles on the first of the default order', async () => {
+    localStorage.setItem('ch-recruiting-sort', 'name');
+    wrap(PREVIEW_RECRUITING, fakeWrites(), null);
+    await waitFor(() => expect(rowNames()[0]).not.toBe('Mason Reilly'));
+    expect(panel(rowNames()[0]!)).toBeTruthy();
+  });
+
+  it('CH-14103 a full state name saves its own code (Nevada is NV, not NE), and half a name is refused', async () => {
+    const user = userEvent.setup();
+    const w = fakeWrites();
+    wrap(PREVIEW_RECRUITING, w);
+    await user.click(screen.getByRole('button', { name: 'New prospect' }));
+    await user.type(within(dlg()).getByLabelText('First name'), 'Ada');
+    await user.type(within(dlg()).getByLabelText('State'), 'Nevad');
+    await user.click(within(dlg()).getByRole('button', { name: 'Add' }));
+    await expectCode('CH-14103', /two-letter state code/);
+    expect(w.create).not.toHaveBeenCalled();
+    await user.type(within(dlg()).getByLabelText('State'), 'a');
+    expect(code('CH-14103')).toBeNull();
+    await user.click(within(dlg()).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(w.create).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Ada', state: 'NV' }), expect.any(String)));
+  });
+
   // ── Delete, and the question first ─────────────────────────────────────────
 
   /** P014 finding #3 (intentional change): on desktop Delete sits in the panel's overflow menu, not as a link always in view. */
