@@ -3,6 +3,12 @@
    Owned by the home area (src/clubhouse/screens/tournaments/README.md). Every class here starts .ch-tour-home; shared
    pieces (the view root .ch-tour, the changed-wash) live in tournaments.css. Tokens only. */
 
+/* Events' longer sentence gives way to the switch beside it, which stands where it does on Compare and History. */
+.ch-tour-home:not(.is-phone) .ch-tour-head__t {
+  flex: 1 1 0;
+  min-width: min(100%, 360px);
+}
+
 /* Up next (board .tr-up): the card beside the other events on the calendar. */
 .ch-tour-home__up {
   display: grid;

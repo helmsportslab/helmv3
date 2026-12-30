@@ -14,7 +14,7 @@
 - Live says when it last updated, and says when it can't.
 - A trip, a card or the rounds set aside that fail to load say so. They were
   silently missing.
-- At the largest text and at 320 px the lineup's keys and the two dates wrap
-  instead of being cut off.
+- At the largest text and at 320 px, grids, chips, rows and dates grow or wrap
+  instead of being cut off, and every switch keeps a 44 px reach on a phone.
 - The empty "From your coach" section is gone from a player's event until a
   note can be shared.
