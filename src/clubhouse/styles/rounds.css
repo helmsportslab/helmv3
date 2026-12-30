@@ -7805,6 +7805,15 @@ div.ch-trb-r.is-link {
 .ch-rd-sk-desk .ch-rd-grp__h .ch-skel {
   background: color-mix(in srgb, var(--ch-on-green-ink) 16%, transparent);
 }
+
+/* ---------- Coach list ---------- */
+
+/* ---------- Player list ---------- */
+
+/* ---------- Round detail ---------- */
+
+/* ---------- Course and card ---------- */
+
 @media (forced-colors: active) {
   .ch-rd-sk-strip {
     outline: 1px solid CanvasText;
