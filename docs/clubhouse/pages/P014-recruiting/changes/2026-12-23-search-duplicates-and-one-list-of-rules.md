@@ -1,6 +1,6 @@
 # P014 — Changelog
 
-## 2026-12-23 — Search that finds the row, one question before a double, one set of rules
+## 2026-12-23 — Search finds the row, one question before a double, one list
 
 ```text
 Design package: docs/clubhouse/pages/P014-recruiting/DESIGN.md
@@ -30,5 +30,6 @@ Held items:     the convention dead periods (the women's dates need the WGCA fir
 - A link with `?prospect=` opens that prospect.
 - CoachHelm uses the page's stage names, starts a new prospect at Watched as the
   page does, and can read 100 prospects at once.
-- After July 31, 2027 the calendar line says the new dates aren't out yet. A test
+- After July 31, 2027 the calendar line says the new dates aren't out yet. A
+  test
   fails 60 days before that day.

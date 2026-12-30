@@ -592,6 +592,28 @@ describe('Recruiting · desktop', () => {
     expect(panel('Owen Park')).toBeTruthy();
     expect(window.location.search).toBe('');
     first.unmount();
+    // On a phone the detail pushes its own entry: the list's entry under it must be clean by then.
+    const realMatchMedia = window.matchMedia;
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes('max-width: 820px'),
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    window.history.replaceState(null, '', '/golf/dashboard/recruiting?prospect=p-owen');
+    const push = window.history.pushState.bind(window.history);
+    const under: string[] = [];
+    const spy = vi.spyOn(window.history, 'pushState').mockImplementation((...args) => {
+      under.push(window.location.search);
+      push(...args);
+    });
+    const phone = render(live('p-owen'));
+    await waitFor(() => expect(under.length).toBeGreaterThan(0));
+    expect(under[0]).toBe('');
+    phone.unmount();
+    spy.mockRestore();
+    window.matchMedia = realMatchMedia;
+    window.history.replaceState(null, '', '/golf/dashboard/recruiting');
     render(live('p-somebody'));
     expect(await screen.findByText('That prospect isn’t on your list.')).toBeTruthy();
     expect(panel('Mason Reilly')).toBeTruthy();

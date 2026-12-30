@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
   countByStage,
@@ -174,13 +174,17 @@ export function RecruitingView({
       setDetailId(linked);
     }
   }
-  useEffect(() => {
+  // Before paint, so the entry under the phone's detail is already clean when the detail adds its own.
+  useLayoutEffect(() => {
     if (!linked) return;
     const url = new URL(window.location.href);
     if (url.searchParams.has('prospect')) {
       url.searchParams.delete('prospect');
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
     }
+  }, [linked]);
+  useEffect(() => {
+    if (!linked) return;
     // The id can be another team's prospect, so the toast names nobody.
     if (!data.error && !data.prospects.some((p) => p.id === linked)) toast({ title: 'That prospect isn’t on your list.' });
     // Once for each link.

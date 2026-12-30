@@ -21,7 +21,8 @@ Held items:     the day on the coach's own note (its row is saved by CoachHelm's
 - The team card counts the players once and lists only the classes with somebody
   in them. "Not set" means no class year. A class sort puts past years near the
   end, and a player with no class year reads "Class not set" on both lists.
-- A player's Roster shows its coaches even when the players didn't load, and says
+- A player's Roster shows its coaches even when the players didn't load, and
+  says
   so when the coaches didn't.
 - Strokes gained can sort the desktop table. The export's heads name the season,
   the rounds and that handicaps are self-reported.
@@ -32,6 +33,7 @@ Held items:     the day on the coach's own note (its row is saved by CoachHelm's
   button, Approve all.
 - Test accounts are on neither roster, as on Calendar and Home.
 - A player's search and sort come back when they return.
-- A player who joined this season and has no scoring round here reads "Joined Oct
+- A player who joined this season and has no scoring round here reads "Joined
+  Oct
   12, no scoring round here yet". A coach can't see rounds posted for another
   team, so the page no longer says the player hasn't posted one.
