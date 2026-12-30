@@ -1059,7 +1059,6 @@ function CalendarBody({
     onRestore: (e) => void restore.run(e),
     onDelete: (e) => setDeleting(e),
     onDuplicate: (e) => setEditor({ event: null, copyOf: e }),
-    onNew: coach ? () => setEditor({ event: null }) : undefined,
     onFind: (date, invite) => setEditor({ event: null, date, invite }),
     tournamentsEnabled: !!data.tournamentsEnabled,
     onSetUp: (e) => setEditor({ event: e, track: true }),

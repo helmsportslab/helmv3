@@ -54,6 +54,17 @@ describe('the masthead and what hangs from it', () => {
   });
 });
 
+describe('New event', () => {
+  // Packaging, 2026-12-30: the masthead's button is the desktop's one New event. An empty day's panel had a second.
+  it('is offered once, in the masthead, on a day with nothing on it', () => {
+    wrap({ ...PREVIEW_CALENDAR, events: PREVIEW_CALENDAR.events.filter((e) => e.date < '2026-10-14') });
+    expect(q('.ch-in__today h2')!.textContent).toBe('Nothing scheduled');
+    const all = screen.getAllByRole('button', { name: /New event/ });
+    expect(all).toHaveLength(1);
+    expect(q('.ch-cal-mast')!.contains(all[0]!)).toBe(true);
+  });
+});
+
 describe('the time now', () => {
   const at = (hour: number) =>
     render(<TimeGrid dates={['2026-10-20']} events={[]} people={new Map()} now={{ date: '2026-10-20', hour }} selId={null} flagged={new Set()} onSelect={() => {}} onDay={() => {}} />).container;

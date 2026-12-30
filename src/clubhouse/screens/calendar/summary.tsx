@@ -1,7 +1,6 @@
 'use client';
 
-import { ArrowRight, BookOpen, CalendarCheck, ChevronRight, Lock, MailQuestion, Plus, TriangleAlert } from 'lucide-react';
-import { Button } from '../../ui/Button';
+import { ArrowRight, BookOpen, CalendarCheck, ChevronRight, Lock, MailQuestion, TriangleAlert } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { haptic } from '../../lib/haptics';
@@ -93,11 +92,6 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
               </span>
               <Icon icon={ArrowRight} size={15} />
             </button>
-          )}
-          {!next && today.length === 0 && ctx.onNew && (
-            <Button data-ctl="CTL-P006-181" variant="secondary" size="sm" leftIcon={Plus} onClick={ctx.onNew}>
-              New event
-            </Button>
           )}
           </div>
 
