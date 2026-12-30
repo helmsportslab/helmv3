@@ -7,6 +7,7 @@ import { ChartTable } from '../../../../ui/charts/ChartTable';
 import { linePath, lineY } from '../../../../ui/charts/Line';
 import { useChartWidth } from '../../../../ui/charts/use-chart-width';
 import { AskKey, OpenKey, type AskTarget } from './ask';
+import { askAboutWords } from './ask-words';
 import type { ChartLayout, ChartLine, ChartPanel, ChartRow } from './chart-layout';
 import { FewKey, ruledSpan } from './drawings';
 import type { StudioProps } from './types';
@@ -66,17 +67,18 @@ const Rule = ({ className, left }: { className: string; left: number }) => (
 );
 
 /** One row: its name and value(s) on a line, the lane under it, then the note pinned to it. */
-function Row({ row, panel, mark, groups, quiet, lit, shared, target, unitWords }: { row: ChartRow; panel: ChartPanel; mark: ChartLayout['mark']; groups: ChartLayout['groups']; quiet: boolean; lit: readonly string[]; /** The sample every row shares, said once in the head. */ shared: string | null; target: AskTarget; unitWords: string }) {
+function Row({ row, panel, mark, groups, quiet, lit, shared, target, askUnit }: { row: ChartRow; panel: ChartPanel; mark: ChartLayout['mark']; groups: ChartLayout['groups']; quiet: boolean; lit: readonly string[]; /** The sample every row shares, said once in the head. */ shared: string | null; target: AskTarget; askUnit: string }) {
   const dim = (key: string) => (lit.length > 0 && !lit.includes(key) ? '' : undefined);
   const zero = panel.zero === null ? null : at(panel.domain, panel.zero);
   const ref = panel.reference ? at(panel.domain, panel.reference.value) : null;
   const gi = (key: string) => Math.max(0, groups.findIndex((g) => g.key === key));
-  const said = row.values.map((v) => `${v.key === row.key ? '' : `${v.label} `}${v.display}${v.sample ? ` from ${v.sample}` : ''}`).join(', ');
+  // The question names stats as a coach says them; what the row shows and reads out is unchanged (RD-007 fix 2).
+  const asked = row.values.map((v) => `${v.key === row.key ? '' : `${v.said ?? v.label} `}${v.display}${v.sample ? ` from ${v.sample}` : ''}`).join(', ');
   const dots = mark === 'dot' || mark === 'line';
   const spread = dots && row.values.length > 1 ? [Math.min(...row.values.map((v) => at(panel.domain, v.value))), Math.max(...row.values.map((v) => at(panel.domain, v.value)))] : null;
   return (
     <li className="ch-aks-gc__row" data-open={row.href ? '' : undefined} data-on={row.on ? '' : undefined} data-quiet={quiet && !row.on ? '' : undefined}>
-      <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={`Ask about this: ${row.label}, ${unitWords} ${said}`}>
+      <AskKey target={target} id={row.key} className="ch-aks-gc__key" words={askAboutWords(`${row.said ?? row.label}, ${[askUnit, asked].filter(Boolean).join(' ')}`)}>
         <span className="ch-aks-gc__label">
           <span>{row.label}</span>
           {(!shared || row.values[0]!.few) && row.values.length === 1 && row.values[0]!.sample && <small className="ch-num">{row.values[0]!.sample}</small>}
@@ -308,7 +310,7 @@ export function Chart(p: StudioProps<'chart'>) {
       )}
       <div className="ch-aks-gc__panels">
         {c.panels.map((panel) => {
-          const unitWords = panel.title ?? c.title ?? '';
+          const askUnit = panel.said ?? panel.title ?? c.title ?? '';
           return (
             <section key={panel.key} className="ch-aks-gc__panel" aria-label={panel.title ?? c.title ?? 'Chart'}>
               {(many || panel.note) && (
@@ -326,7 +328,7 @@ export function Chart(p: StudioProps<'chart'>) {
               {panel.rows ? (
                 <ol className="ch-aks-gc__rows">
                   {panel.rows.map((row) => (
-                    <Row key={row.key} row={row} panel={panel} mark={c.mark} groups={c.groups} quiet={c.quiet} lit={c.lit} shared={shared} target={t} unitWords={unitWords} />
+                    <Row key={row.key} row={row} panel={panel} mark={c.mark} groups={c.groups} quiet={c.quiet} lit={c.lit} shared={shared} target={t} askUnit={askUnit} />
                   ))}
                 </ol>
               ) : (

@@ -121,14 +121,13 @@ export function WeekStrip({ week, onPlan, player = false }: { week: ChPracticeTi
 
 /**
  * PRAC-8 (owner pick A, 3 Dec 2026): a coach row's one quiet line, so follow-up starts on the list: Seen by on a coming published
- * plan, own work done and open make-ups on one that is over. What still needs someone is champagne (attention), never red; a
+ * plan, own work done on one that is over. What still needs someone is champagne (attention), never red; a
  * count that didn't read isn't there.
  */
 export function followParts(f: NonNullable<ChPracticeRow['follow']>): Array<{ text: string; attention: boolean }> {
   const parts: Array<{ text: string; attention: boolean }> = [];
   if (f.seen) parts.push({ text: `Seen by ${f.seen.n} of ${f.seen.of}`, attention: f.seen.n < f.seen.of });
   if (f.ownWork) parts.push({ text: `Own work ${f.ownWork.done} of ${f.ownWork.of} done`, attention: f.ownWork.done < f.ownWork.of });
-  if (f.makeups) parts.push({ text: `${f.makeups} ${pluralWord(f.makeups, 'make-up')} open`, attention: true });
   return parts;
 }
 

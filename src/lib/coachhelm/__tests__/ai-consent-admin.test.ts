@@ -19,10 +19,20 @@ import { composeSubjectConsented, playerHasAiConsent, readAiConsentForUsers, rea
 
 type Admin = Parameters<typeof readAiConsentForUsers>[1];
 
-function fakeAdmin(opts: { players?: Record<string, string | null>; users?: Record<string, unknown>; failUsers?: string[]; throwUsers?: string[]; failQuery?: boolean }) {
+/** `rpc: true` answers `golf_ai_consent_of` from `users`; without it the function is missing, as before the migration. */
+function fakeAdmin(opts: { players?: Record<string, string | null>; users?: Record<string, unknown>; failUsers?: string[]; throwUsers?: string[]; failQuery?: boolean; rpc?: boolean }) {
   const lookups: string[] = [];
+  const rpcCalls: string[][] = [];
   const inCalls: string[][] = [];
   const admin = {
+    rpc: async (_name: string, args: { p_user_ids: string[] }) => {
+      rpcCalls.push(args.p_user_ids);
+      if (!opts.rpc) return { data: null, error: { code: 'PGRST202' } };
+      return {
+        data: args.p_user_ids.filter((id) => id in (opts.users ?? {})).map((id) => ({ user_id: id, consent: (opts.users![id] as Record<string, unknown>).coachhelm_ai_consent ?? null })),
+        error: null,
+      };
+    },
     auth: {
       admin: {
         getUserById: async (id: string) => {
@@ -43,7 +53,7 @@ function fakeAdmin(opts: { players?: Record<string, string | null>; users?: Reco
       }),
     }),
   };
-  return { admin: admin as unknown as Admin, lookups, inCalls };
+  return { admin: admin as unknown as Admin, lookups, inCalls, rpcCalls };
 }
 
 describe('readAiConsentForUsers', () => {
@@ -151,5 +161,28 @@ describe('readPlayersWhoDeclinedAi (whose rounds a coach\u2019s Ask leaves out)'
     expect([...(await readPlayersWhoDeclinedAi(['a'])).unread]).toEqual(['a']);
     const none = await readPlayersWhoDeclinedAi([]);
     expect(none.declined.size + none.unread.size).toBe(0);
+  });
+});
+
+describe('the choice read in the database', () => {
+  it('answers without the auth admin API, so an account that API cannot load is still read', async () => {
+    const { admin, lookups, rpcCalls } = fakeAdmin({
+      rpc: true,
+      players: { open: 'u-open', no: 'u-no', yes: 'u-yes' },
+      users: { 'u-open': {}, 'u-no': aiConsentPatch('declined'), 'u-yes': aiConsentPatch('granted') },
+      failUsers: ['u-open', 'u-no', 'u-yes'],
+    });
+    const out = await readPlayersWhoDeclinedAi(['open', 'no', 'yes'], admin);
+    expect([...out.declined]).toEqual(['no']);
+    expect([...out.unread]).toEqual([]);
+    expect(Object.fromEntries(await readAiConsentForUsers(['u-no', 'u-yes'], admin))).toEqual({ 'u-no': false, 'u-yes': true });
+    expect(rpcCalls).toHaveLength(2);
+    expect(lookups).toEqual([]);
+    expect(logServerError).not.toHaveBeenCalled();
+  });
+
+  it('an account it does not return is unread, not a yes', async () => {
+    const { admin } = fakeAdmin({ rpc: true, players: { gone: 'u-gone' } });
+    expect([...(await readPlayersWhoDeclinedAi(['gone'], admin)).unread]).toEqual(['gone']);
   });
 });

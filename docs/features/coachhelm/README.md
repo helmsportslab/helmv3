@@ -43,6 +43,11 @@ CoachHelm chat sends nothing to Anthropic until the signed-in person allows it.
   table, no migration. Rules: `src/lib/coachhelm/ai-consent.ts`
   (`AI_CONSENT_VERSION`: raise it when the sheet names a new recipient or kind
   of data, and everyone is asked again).
+- Another person's choice is read by the server with `golf_ai_consent_of` (a
+  service-role function that returns only that key; migration
+  `20261224050000`), and by the auth admin API only if that fails. The admin API
+  loads the whole account and fails on a row it cannot parse, which once left
+  players out of Ask who had not said no. A choice neither can read is left out.
 - Enforced on the server: `POST /api/coachhelm/v3/chat/stream` makes one
   `auth.getUser()`, checks `hasAiConsent` on that user's metadata (a failed read
   is no user: 401, and no consent) and hands the same user to
@@ -397,7 +402,7 @@ Older plans and audits stay where they are; link them here when they matter.
   its own colour. Every Ask drawing carries more colour (accent titles, green
   bars, visible rules, tinted comparison cells, amber costs and green gains on a
   round, coloured qualifier board and season range). The look test names each
-  new fill. A cell with a figure is a button: tapping it puts "Ask about this:
+  new fill. A cell with a figure is a button: tapping it puts "Ask about
   the approach shots from 125–150 yards in the rough, 3.90 over 10 shots, last
   10 rounds. Which shots were they?" in the composer (PR 09, first part). The
   prompt gains two rules (state the definition applied; name one competing

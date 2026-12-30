@@ -210,7 +210,7 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
   );
 }
 
-/** Where a team's division and season are set (PRAC-3): Calendar's Practice hours. */
+/** Calendar's Practice hours: where a team's division and season are set (PRAC-3), and the log of what each player attended (practice-77). */
 const HOURS_SETTINGS = '/golf/dashboard/calendar/hours';
 
 function WeekCard({ week, today, limits, phone }: { week: ChHoursWeek; today: string; limits: ChInsightsLimits; phone: boolean }) {
@@ -343,6 +343,9 @@ function HoursTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChInsig
       )}
       <div className="ch-pin-tools">
         <ExportButton data-ctl="CTL-P017-146" file={() => hoursCsv(list, data.teamName, { from: w.from, to: w.to })} done={(f) => `Planned hours exported · ${plural(f.rows.length, 'practice')}`} failed="Couldn’t export the planned hours" code="CH-13204" surface="practice.insights.hours" label="Export CSV" />
+        <Button data-ctl="CTL-P017-281" variant="ghost" size="sm" href={HOURS_SETTINGS}>
+          Hours each player attended
+        </Button>
       </div>
       {!any ? (
         <EmptyState size="page" shape="week" title="No published practice in these weeks" body="Planned hours read published plans. Publish a plan and its minutes show here." action={<Button data-ctl="CTL-P017-107" href={HOME}>Go to Practice</Button>} />

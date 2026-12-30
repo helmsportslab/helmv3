@@ -151,6 +151,8 @@ export interface TimeDraft {
   valid: boolean;
   /** The day, start or end differs from the calendar's: the event is written on Save. */
   moved: boolean;
+  /** The coach changed the day, start or end since this opened (an end that Extend set is not their change). */
+  edited: boolean;
   /** "Move the calendar event too": on by default. */
   moveEvent: boolean;
   setMoveEvent: (v: boolean) => void;
@@ -201,6 +203,7 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
   const e = minutesOf(draft.end);
   const endsBeforeStart = s !== null && e !== null && e <= s;
   const moved = draft.date !== was.date || draft.start !== was.start || draft.end !== was.end;
+  const edited = draft.date !== was.date || draft.start !== was.start || draft.end !== (cfg.endPreset ?? was.end);
   // Off saves the plan's own time; only a database without it (or a plan with no id) still holds Save.
   const planTime = !!(cfg.planTimeReady && cfg.planId);
   const heldByCalendar = moved && !moveEvent && !planTime;
@@ -265,6 +268,7 @@ export function useTimeDraft(cfg: TimeDraftConfig, open: boolean, onDone: () => 
     endsBeforeStart,
     valid,
     moved,
+    edited,
     moveEvent,
     setMoveEvent: setOwnMove,
     heldByCalendar,

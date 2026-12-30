@@ -341,3 +341,10 @@ FOR EACH ROW EXECUTE FUNCTION public.golf_participants_clear_departure();
 CREATE TRIGGER golf_messages_rules
 BEFORE INSERT OR UPDATE OF content ON public.golf_messages
 FOR EACH ROW EXECUTE FUNCTION public.golf_messages_rules();
+
+-- Round corrections (HELD 20261223170000).
+CREATE OR REPLACE TRIGGER "golf_demo_write_guard" BEFORE INSERT OR DELETE OR UPDATE ON "public"."golf_round_corrections" FOR EACH ROW EXECUTE FUNCTION "helm_private"."golf_demo_write_guard"();
+
+CREATE OR REPLACE TRIGGER "guard_golf_corrected_round_link" BEFORE INSERT OR UPDATE OF "round_id" ON "public"."golf_tournament_player_rounds" FOR EACH ROW EXECUTE FUNCTION "helm_private"."guard_golf_corrected_round_link"();
+
+CREATE OR REPLACE TRIGGER "guard_golf_corrected_round_type" BEFORE UPDATE OF "round_type", "qualifier_id" ON "public"."golf_rounds" FOR EACH ROW EXECUTE FUNCTION "helm_private"."guard_golf_corrected_round_type"();

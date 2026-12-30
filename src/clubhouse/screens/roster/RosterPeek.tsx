@@ -189,6 +189,14 @@ function PeekBody({
         ) : (
           <p className="ch-rs-peek__early">{p.trend.length > 0 ? 'Early read. Form shows at three rounds.' : 'No 18-hole rounds yet this season.'}</p>
         ))}
+      {/* practice-49: attendance was taken and shown nowhere; the phone profile has it under About. */}
+      {p.practices === null && <p className="ch-rs-peek__early">Practice attendance didn’t load.</p>}
+      {p.practices && p.practices.taken > 0 && (
+        <p className="ch-rs-peek__early ch-num">
+          {`Came to ${p.practices.attended} of ${p.practices.taken} practices this season.`}
+          {p.practices.missed.length > 0 && ` Missed ${p.practices.missed.join(', ')}.`}
+        </p>
+      )}
       {/* REC-C40: the two notes the phone profile holds. The desk's full profile is Stats, which has neither, so what a coach
           wrote on the phone was nowhere on a computer. */}
       {availability.note && p.availability !== 'available' && <AvailabilityNote key={`peek-why-${p.id}`} p={p} onSaved={availability.note.onSaved} tz={clock?.tz} />}

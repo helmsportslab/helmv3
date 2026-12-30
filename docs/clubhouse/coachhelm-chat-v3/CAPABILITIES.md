@@ -1051,7 +1051,7 @@ its own kind instead of sharing
 
 - **A tap asks; it never sends.** The element is a real button. It fills the
   composer with a question about that
-  element ("Ask about this: hole 7, 2 over") which the coach can edit, and
+  element ("Ask about hole 7, 2 over") which the coach can edit, and
   carries a typed reference: the kind, the
   read and the element (`data-ask-ref="round:r5:hole:7"`, and the `StudioAsk`
   object handed to `onAsk`).

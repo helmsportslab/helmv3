@@ -113,6 +113,28 @@ describe('RND-C19: rounds not sent in', () => {
   });
 });
 
+describe('RND-C18: corrections waiting for the coach', () => {
+  const asked = (id: string, round: string) => ({ id, round_id: round, hole_number: 7, status: 'waiting', score_before: 5, score_after: 6, created_at: ago(5), decided_at: null });
+
+  it('are this team’s waiting ones, named by their round, without who left', async () => {
+    const sent: Array<[string, unknown[]]> = [];
+    tables.current.golf_round_corrections = (filters) => (sent.push(...filters), { data: [asked('c1', 'a1'), asked('c2', 'g1')] });
+    expect((await load()).corrections).toEqual([{ id: 'c1', roundId: 'a1', playerId: 'ann', player: 'Ann Test', date: day(5), course: 'Pines', hole: 7, scoreBefore: 5, scoreAfter: 6 }]);
+    expect(sent).toEqual(expect.arrayContaining([['eq', ['team_id', 't1']], ['eq', ['status', 'waiting']]]));
+  });
+
+  it('a database without the table has none; a failed read says so and leaves the book whole', async () => {
+    tables.current.golf_round_corrections = { error: { code: 'PGRST205', message: 'no table' } };
+    expect((await load()).corrections).toEqual([]);
+    expect(logs).toEqual([]);
+    tables.current.golf_round_corrections = { error: { code: '57014', message: 'down' } };
+    const data = await load();
+    expect(data.corrections).toBeNull();
+    expect(data.rounds.list).toHaveLength(2);
+    expect(logs).toContain('corrections');
+  });
+});
+
 describe('RND-C36: tournament rounds that belong to no event', () => {
   const candidate = (player: string, n: number) => ({ round_id: `r-${player}`, player_id: player, round_date: day(n), course_name: 'Pines', holes_played: 18 });
   const member = (id: string) => ({ player: { id, first_name: id, last_name: 'Test', graduation_year: 2028 } });

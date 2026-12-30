@@ -13,6 +13,7 @@ import { FORMER_MEMBER } from '../lib/person-fallback';
 import { buildSeason, type ChQualifierRow, type ChTourLinkRow } from './team-events';
 import { type ChEventSuggestion, teamSeasonFrom, toTeamRounds, type ChTeamRoundRow, type ChTeamRounds } from './team-rounds-shape';
 import { readUnsentRows, toUnsentRounds } from './unsent-rounds';
+import { readWaitingCorrections, toWaitingCorrections } from './waiting-corrections';
 
 export type * from './team-rounds-shape';
 
@@ -76,6 +77,7 @@ export async function loadTeamRounds(input: {
 
   const onRoster = new Set(roster.map((p) => p.id));
   const unsentRead = readUnsentRows(supabase, { teamId: input.teamId, now, since: seasonStart });
+  const correctionsRead = readWaitingCorrections(supabase, input.teamId);
   const suggestionRead = input.suggestEvent ? readSuggestion(supabase, input.teamId, seasonStart, names) : null;
   // The qualifiers and their boards need only the team and the season: read beside the rounds.
   const qualifiersRead = readQualifiers(supabase, input.teamId, seasonStart, now, tz);
@@ -157,8 +159,9 @@ export async function loadTeamRounds(input: {
     }
   }
 
-  const unsentRes = await unsentRead;
+  const [unsentRes, correctionsRes] = await Promise.all([unsentRead, correctionsRead]);
   if (unsentRes.error) log('unsent', unsentRes.error);
+  if (correctionsRes.error) log('corrections', correctionsRes.error);
 
   return {
     teamName: teamRes.error ? null : (teamRes.data?.name ?? null),
@@ -170,6 +173,8 @@ export async function loadTeamRounds(input: {
     events,
     eventsError,
     unsent: unsentRes.error ? null : toUnsentRounds(unsentRes.data, { now, names, events: eventNames, posted: rows }),
+    // Without the rounds there is no player or date to name one by; the list's own failure is said above it.
+    corrections: correctionsRes.error ? null : toWaitingCorrections(correctionsRes.data, linked),
     ...(suggestionRead ? { suggestion: await suggestionRead } : {}),
   };
 }

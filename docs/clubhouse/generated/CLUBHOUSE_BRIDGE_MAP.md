@@ -174,7 +174,7 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | P014 | 1 | 3 | 4 | 7 | 11 | 10 | 5 | 2 | 4 | — | 2 | 1 | 1 | 1 | 1 | 4 | 3 | 8 | 1 | 1 | — | — | — | — | 3 | 73 |
 | P015 | — | 8 | 2 | 3 | 14 | 24 | 33 | 2 | 2 | — | — | 3 | — | 1 | — | 17 | 7 | 6 | 2 | 1 | 1 | — | 1 | — | 3 | 130 |
 | P016 | 33 | 2 | 1 | 32 | 4 | 44 | 3 | 1 | 2 | 2 | 6 | 1 | — | — | 5 | 8 | — | 4 | — | — | — | — | — | — | 3 | 151 |
-| P017 | — | — | — | — | 14 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 36 |
+| P017 | — | — | — | — | 18 | 15 | — | — | — | 2 | — | — | — | — | 1 | — | — | — | — | — | — | — | 1 | — | 3 | 40 |
 
 ## P001 Shell
 
@@ -2491,6 +2491,10 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170512 | CH-17117 | 05 Validation | `A_CANCELLED_PRACTICES_PLAN_IS_PUBLISHED` | implemented | A cancelled practice's plan is published |
 | 170513 | CH-17118 | 05 Validation | `A_PLAYER_AT_THE_PRACTICE_IS_IN` | implemented | A player at the practice is in no pairing of a Course block |
 | 170514 | CH-17119 | 05 Validation | `A_PLAN_CANT_TURN_OVER_TO_ITS` | implemented | A plan can't turn over to its other layout |
+| 170515 | CH-17120 | 05 Validation | `A_PLAYER_IS_IN_TWO_OF_A` | implemented | A player is in two of a plan's groups |
+| 170516 | CH-17121 | 05 Validation | `A_ROTATION_HAS_FEWER_TURNS_THAN_STATIONS` | implemented | A rotation has fewer turns than stations |
+| 170517 | CH-17122 | 05 Validation | `A_PLAYERS_SCORES_OR_OWN_WORK_DONT` | implemented | A player's scores or own work don't load on their plan |
+| 170518 | CH-17123 | 05 Validation | `THE_COACH_PUBLISHES_A_CHANGE_WHILE_A` | implemented | The coach publishes a change while a player has the plan open during practice |
 | 170601 | CH-17001 | 06 Server / system error | `A_PLAN_SAVE_FAILS` | implemented | A plan save fails |
 | 170602 | CH-17002 | 06 Server / system error | `PUBLISHING_A_PLAN_FAILS` | implemented | Publishing a plan fails |
 | 170603 | CH-17003 | 06 Server / system error | `REPUBLISHING_A_PLAN_FAILS` | implemented | Republishing a plan fails |
@@ -2502,9 +2506,9 @@ Every Bridge ID (D-68: namespace, two-digit category, two-digit item), its catal
 | 170609 | CH-17201 | 06 Server / system error | `A_PLAN_CANNOT_BE_READ` | implemented | A plan cannot be read |
 | 170610 | CH-17020 | 06 Server / system error | `SETTING_CHANGING_OR_CANCELLING_A_SCHEDULED_PUBLISH` | implemented | Setting, changing or cancelling a scheduled publish fails (RULES F6) |
 | 170611 | CH-17206 | 06 Server / system error | `A_SCHEDULED_PUBLISH_DIDNT_GO_OUT` | implemented | A scheduled publish didn't go out (RULES F6) |
-| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work or a make-up done fails |
-| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | implemented | A player's make-ups don't load on Practice home (the read failed; missing Practice tables are not this) |
-| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | implemented | A plan's make-ups don't load on the coach's plan page (the read failed; missing Practice tables are not this) |
+| 170612 | CH-17010 | 06 Server / system error | `MARKING_OWN_WORK_OR_A_MAKE_UP` | implemented | Marking own work done fails |
+| 170613 | CH-17215 | 06 Server / system error | `A_PLAYERS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A player's make-ups don't load on Practice home |
+| 170614 | CH-17216 | 06 Server / system error | `A_PLANS_MAKE_UPS_DONT_LOAD_ON` | deprecated | A plan's make-ups don't load on the coach's plan page |
 | 170615 | CH-17021 | 06 Server / system error | `MOVING_A_PRACTICES_START_FROM_RUN_FAILS` | implemented | Moving a practice's start from Run fails (PRAC-2) |
 | 171001 | CH-17105 | 10 Warning | `A_PLAYER_IS_IN_NO_GROUP` | implemented | A player is in no group |
 | 171002 | CH-17106 | 10 Warning | `THE_PLAN_RUNS_PAST_THE_END_OF` | implemented | The plan runs past the end of practice |

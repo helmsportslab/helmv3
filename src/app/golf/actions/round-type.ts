@@ -484,6 +484,17 @@ async function updateRoundTypeImpl(
             "This round changed while you were editing it, so the new type wasn't saved. Reload the round and try again — the scores themselves are safe and unchanged.",
         };
       }
+      // RND-C18: the player corrected this practice round on their own say, so counting it in an event is the coach's call
+      // (guard_golf_corrected_round_type, 20261223170000). A coach can only retype a round of their own team, so with no team on
+      // the round the answer doesn't send the player to one.
+      if (updateError.code === 'P0001' && updateError.message === 'corrected_round') {
+        return {
+          success: false,
+          error: round.team_id
+            ? 'You corrected a hole on this round, so your coach has to change what it counts for.'
+            : "You corrected a hole on this round after posting it, so you can't count it in a team event.",
+        };
+      }
       // Never surface a raw driver string to a coach. describeError() is for
       // logs; the UI gets copy written for a person.
       void logServerError(`updateRoundType failed: ${describeError(updateError)}`, {

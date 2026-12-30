@@ -45,6 +45,7 @@ import { playerForm } from '../../data/team-events';
 import { EventBoard, Plate, type BoardFilter } from './EventBoard';
 import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
+import { WaitingCorrections } from './WaitingCorrections';
 import { PlayerForm } from './PlayerForm';
 import { RovingRows } from '../../ui/RovingRows';
 import { Swap } from '../../ui/Swap';
@@ -595,6 +596,7 @@ export function TeamRounds({
   const best = s.best;
   // Rounds started and never posted (RND-C19): the picked player's, and none under a search, which is over posted rounds.
   const unsent = data.rosterError || needle || data.unsent === undefined ? [] : data.unsent && data.unsent.filter((r) => !picked || r.playerId === picked);
+  const corrections = data.rosterError || needle || data.corrections === undefined ? [] : data.corrections && data.corrections.filter((c) => !picked || c.playerId === picked);
   /** A figure's caption, in the figures' own tabular numerals. */
   const note = (words: string) => <span className="ch-num">{words}</span>;
   const book = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
@@ -974,6 +976,7 @@ export function TeamRounds({
 
           <SectionBoundary surface="rounds.team.book" label="Team rounds" code="CH-11203">
             {view === 'events' && !needle && !picked && data.suggestion && <EventSuggestion key={data.suggestion.key} suggestion={data.suggestion} onMade={refresh} />}
+            <WaitingCorrections corrections={corrections} roundHref={teamRoundsLinks.review} onRetry={refresh} retrying={refreshing} />
             <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
             {tools}
             {unscored > 0 && (

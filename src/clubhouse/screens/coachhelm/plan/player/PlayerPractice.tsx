@@ -21,6 +21,7 @@ import { useChPhone } from '../../../../lib/use-phone';
 import { StopDrill } from '../../../practice/DrillSheet';
 import { wholeFacts } from '../../../practice/facts';
 import { StopsDesk } from './StopsDesk';
+import { PlanChangeWatch } from './PlanChangeWatch';
 
 export interface PlayerStop {
   time: string;
@@ -40,6 +41,8 @@ export interface PlayerStop {
   drillId?: string;
 }
 export interface PlayerPracticeData {
+  /** The published version on screen: a page left open during practice asks whether it is still the one (practice-56). */
+  version?: number;
   context: string;
   /** When it starts: epoch ms, and the clock time in the team's zone (a player's scores open then, PRAC-C17). */
   starts?: { at: number; time: string };
@@ -89,6 +92,7 @@ export function PlayerPractice({ data, everyone, planId = null, scores = null, s
   const placed = placeScores(data.stops, scoring?.drills ?? [], scoring?.results ?? [], scoring?.planId ?? '');
   return (
     <main className="ch-page ch-cpv ch-cpv-ply" data-ch="player-practice">
+      {planId && data.version != null && <PlanChangeWatch planId={planId} version={data.version} stops={data.stops} />}
       <header className="ch-cpv-h">
         <LargeTitle>Practice</LargeTitle>
         <p className="ctx">{data.context}</p>

@@ -698,14 +698,12 @@ span.ch-prc-tile__it {
 }
 /* The builder's sheets (owner, 6 Dec 2026, the audit that followed the New plan sheet): a step row, a player key and a facts
    list are the well's colour, 1.1:1 on a sheet and with no edge, so they read as faint boxes on a flat beige. In a sheet they
-   are cards (card paper on the card elevation), as New plan's are. The page's own well is unchanged. A step row sets a value,
-   so it takes the box every field takes (owner, 2026-12-22), below. */
+   are cards (card paper on the card elevation), as New plan's are. The page's own well is unchanged. */
 :is(.ch-fsheet, .ch-modal) :is(.ch-prc-player, .ch-prc-facts) {
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
 @media (forced-colors: active) {
-  .ch-prc-step,
   :is(.ch-fsheet, .ch-modal) :is(.ch-prc-player, .ch-prc-facts) {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
@@ -982,46 +980,23 @@ html[data-fw-theme='dark'] .ch-prc-ribbon__mix [data-tone='pressure']::before { 
 .ch-prc-block__t > .ch-prc-block__warn.is-error {
   color: var(--ch-danger-600);
 }
-/* Red is for what takes something away: Delete block, Delete draft (owner, 1 Dec 2026). */
-.ch-btn.ch-prc-destructive {
-  justify-self: start;
-  color: var(--ch-danger-600);
-}
 .ch-prc-review__end {
   display: flex;
   justify-content: flex-start;
   padding-top: var(--ch-space-4);
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
-/* The small keys on suggestion rows, the split offer and the blank card's CoachHelm row reach 44 points: their hit area
+/* The small keys on suggestion rows and the blank card's CoachHelm row reach 44 points: their hit area
    reaches past the 30-point drawing (the plan page's rule, .ch-cpv). */
 .ch-prc-gb__a .ch-btn--sm,
-.ch-prc-split .ch-btn--sm,
 .ch-prc-empty__helper .ch-btn--sm {
   position: relative;
 }
 .ch-prc-gb__a .ch-btn--sm::after,
-.ch-prc-split .ch-btn--sm::after,
 .ch-prc-empty__helper .ch-btn--sm::after {
   content: "";
   position: absolute;
   inset: calc(var(--ch-space-2) * -1) calc(var(--ch-space-1) * -1);
-}
-/* R7: a rotation with no groups offers the split right in its sheet. */
-.ch-prc-split {
-  display: grid;
-  justify-items: start;
-  gap: var(--ch-space-2);
-  padding: var(--ch-space-3);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-warn-bg);
-}
-.ch-prc-split > p {
-  margin: 0;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-14);
-  color: var(--ch-warn-ink);
 }
 
 /* Blocks. */
@@ -1341,39 +1316,6 @@ html[data-fw-theme='dark'] .ch-prc-feat .ch-btn--secondary:focus-visible {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-}
-.ch-prc-fields__len {
-  margin: 0;
-  font: var(--ch-type-13);
-  letter-spacing: var(--ch-track-13);
-  color: var(--ch-text-secondary);
-}
-.ch-prc-step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-input-bg);
-  box-shadow: var(--ch-input-ring);
-}
-.ch-prc-step button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  color: var(--ch-text-primary);
-  cursor: pointer;
-}
-.ch-prc-step button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.ch-prc-step output {
-  font: var(--ch-type-15-medium);
-  letter-spacing: var(--ch-track-15);
 }
 .ch-prc-timeform,
 .ch-prc-confirm,

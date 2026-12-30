@@ -105,8 +105,13 @@
   /* The bar stands on the same edge as the words above it (HOME-ask-bar-page-edge). */
   padding: 0 var(--ch-page-x-phone) calc(var(--ch-space-6) + var(--ch-space-0_5));
 }
-.ch-ask.ch-ask-a.is-phone:where(body.keyboard-open *) .ch-ask-dock {
-  padding-bottom: calc(var(--ch-space-5) + var(--ch-space-px) * 2);
+/* With the keyboard up the box sits 8px over the keys (RD-007 fix 1): the resting padding above the home indicator goes. */
+.ch-ask.ch-ask-a.is-phone:is(body.keyboard-open *) .ch-ask-dock {
+  padding-bottom: var(--ch-space-2);
+}
+/* While the @ list is up the round scroll key steps out; its strip stays, so nothing shifts. */
+.ch-ask.ch-ask-a:has(.ch-ask-pick--at) .ch-ak-jump {
+  visibility: hidden;
 }
 /* The phone's message bar is glass (owner, 22 Dec 2026): the page runs on behind it to the foot of the screen, and the bar floats
    over it. `--ch-ask-dock-h` is the dock's own height (chat/use-dock-height.ts), so the page still ends clear above the bar.

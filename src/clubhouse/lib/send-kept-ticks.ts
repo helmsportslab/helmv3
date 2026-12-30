@@ -1,6 +1,6 @@
 'use client';
 
-import { completePracticeMakeup, setOwnWorkDone } from '@/app/golf/actions/practice-makeups';
+import { setOwnWorkDone } from '@/app/golf/actions/practice-own-work';
 import { isNoSignal } from './kept-scores';
 import type { KeptTick, TickSend } from './kept-ticks';
 import { chReport } from './track';
@@ -11,7 +11,7 @@ import { chReport } from './track';
  */
 export async function sendTick(writerId: string, t: KeptTick): Promise<TickSend> {
   const tick = { planId: t.planId, done: t.done, writerId, keptAt: t.keptAt, sentAt: Date.now() };
-  const send = t.kind === 'makeup' ? completePracticeMakeup(tick) : setOwnWorkDone({ ...tick, blockId: t.blockId ?? '' });
+  const send = setOwnWorkDone({ ...tick, blockId: t.blockId ?? '' });
   const r = await send.catch((err: unknown) => {
     if (isNoSignal(err)) throw err;
     chReport(err, { surface: 'practice.ownwork', action: 'practice.sendKept', severity: 'medium' });

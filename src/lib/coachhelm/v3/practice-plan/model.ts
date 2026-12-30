@@ -359,6 +359,15 @@ export interface PlanProblem {
 
 const clock = (d: Date, zone: string): string => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone }).format(d);
 
+/** Players named in more than one group, with those groups' names as the coach reads them. The database refuses such a plan (PRAC-C36). */
+export function playersInTwoGroups(body: Pick<PlanBodyV2, 'groups'>): Array<{ player: string; groups: string[] }> {
+  const at = new Map<string, string[]>();
+  for (const g of body.groups) for (const p of new Set(g.players)) at.set(p, [...(at.get(p) ?? []), groupLabel(g.name)]);
+  return [...at].filter(([, groups]) => groups.length > 1).map(([player, groups]) => ({ player, groups }));
+}
+/** "Sam is in two groups: Group A and Group B. Keep them in one." */
+export const twoGroupsWords = (name: string, groups: readonly string[]): string => `${name} is in ${groups.length === 2 ? 'two' : groups.length} groups: ${groups.slice(0, -1).join(', ')} and ${groups[groups.length - 1]}. Keep them in one.`;
+
 /** N-00's rules, plus the lane's three (02 §2.2). Errors refuse a publish; warnings pass. */
 export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEnd?: Date; zone?: string; drillIds?: ReadonlySet<string>; names?: ReadonlyMap<string, string> } = {}): { errors: PlanProblem[]; warnings: PlanProblem[] } {
   const errors: PlanProblem[] = [];
@@ -398,6 +407,9 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
         for (const g of body.groups) if (!rotating.has(g.id)) errors.push({ code: 'CH-17103', message: `${groupLabel(g.name)} isn’t in ${b.title}. Add a station or take the group out.`, blockId: b.id });
       }
       for (const id of b.groupIds) if (!body.groups.some((g) => g.id === id)) errors.push({ code: 'CH-17104', message: `${groupName(id)} has no players.`, blockId: b.id });
+      // A block with fewer turns than stations runs (30 min turns in an hour), but each group misses the rest: said, never refused (PRAC-C36).
+      const missed = b.stations.length - b.turns;
+      if (b.grid == null && b.groupIds.length > 0 && missed > 0) warnings.push({ code: 'CH-17121', message: `${b.title}: ${b.turns} ${b.turns === 1 ? 'turn' : 'turns'} for ${b.stations.length} stations. Each group misses ${missed}.`, blockId: b.id });
       gridOf(b).forEach((row, t) => {
         const seen = new Set<string>();
         const s = start + turnStart(b, t) * 60_000;
@@ -427,6 +439,7 @@ export function validatePlan(body: PlanBodyV2, ctx: { eventStart?: Date; eventEn
   // Without one, a player outside the groups still follows every Team block, so it stays a warning.
   const firstStations = blocks.find((b) => b.kind === 'stations');
   if (firstStations) for (const g of body.groups) if (!g.players.length) errors.push({ code: 'CH-17104', message: `${groupLabel(g.name)} has no players.`, blockId: firstStations.id });
+  for (const { player, groups } of playersInTwoGroups(body)) errors.push({ code: 'CH-17120', message: twoGroupsWords(ctx.names?.get(player) ?? 'A player', groups) });
   if (body.groups.length || firstStations) {
     for (const p of body.players)
       if (!body.groups.some((g) => g.players.includes(p))) (firstStations ? errors : warnings).push({ code: 'CH-17105', message: `${ctx.names?.get(p) ?? 'A player'} isn’t in a group.`, ...(firstStations ? { blockId: firstStations.id } : {}) });

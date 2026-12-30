@@ -19,7 +19,7 @@ vi.mock('../track', () => ({ chReport: () => {} }));
 const sends = vi.hoisted(() => ({ drain: vi.fn(), score: vi.fn(), own: vi.fn() }));
 vi.mock('@/hooks/golf/use-golf-messages', () => ({ drainMessageOutbox: sends.drain }));
 vi.mock('@/app/golf/actions/practice-scores', () => ({ recordDrillScore: sends.score }));
-vi.mock('@/app/golf/actions/practice-makeups', () => ({ setOwnWorkDone: sends.own, completePracticeMakeup: vi.fn() }));
+vi.mock('@/app/golf/actions/practice-own-work', () => ({ setOwnWorkDone: sends.own }));
 
 import { addToOutbox, readOutbox, removeFromOutbox } from '@/lib/golf/message-outbox';
 import { CH_KEPT_MAX_AGE_MS, keepScore, keptKey, readKept, staleScores } from '../kept-scores';

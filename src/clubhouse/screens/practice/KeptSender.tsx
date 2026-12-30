@@ -39,14 +39,13 @@ export function useWhenConnected(drain: () => void): void {
 }
 
 /** A kept tick said away from its own line: "Putting ladder, done". */
-export const tickSays = (t: KeptTick) => `${t.label ?? (t.kind === 'makeup' ? 'A make-up' : 'Your own work')}, ${t.done ? 'done' : 'not done'}`;
+export const tickSays = (t: KeptTick) => `${t.label ?? 'Your own work'}, ${t.done ? 'done' : 'not done'}`;
 
 /** What the server refused of a person's kept ticks, each by name: a tick is never dropped without them seeing it. */
 const refusedWords = (refused: RefusedTick[]) => refused.map((t) => `“${tickSays(t)}” wasn’t saved. ${t.error}`).join(' ');
 
 /**
- * PRAC-C6: sends everything a person kept on this phone with no signal, whichever practice it was for: scores, own work and
- * make-ups. It sits on both roles' Practice home and the player's plan page, so opening one is enough. What goes lands silently
+ * PRAC-C6: sends everything a person kept on this phone with no signal, whichever practice it was for: scores and own work. It sits on both roles' Practice home and the player's plan page, so opening one is enough. What goes lands silently
  * (the tap already happened); what the server refuses is said once. `planId` is the plan on screen, whose score rows say
  * their own refusals.
  */

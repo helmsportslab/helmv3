@@ -78,3 +78,10 @@ describe('the Hours tab', () => {
     expect(screen.getByRole('radio', { name: 'Planned hours' })).toBeTruthy();
   });
 });
+
+describe('practice-77: the hours each player attended', () => {
+  it('Planned hours always links to Calendar’s Practice hours, limits set or not', () => {
+    render(<InsightsPage data={{ ...PI_DATA, limits: D1 }} view="hours" />);
+    expect(screen.getByRole('link', { name: 'Hours each player attended' }).getAttribute('href')).toBe('/golf/dashboard/calendar/hours');
+  });
+});

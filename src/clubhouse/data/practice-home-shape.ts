@@ -20,13 +20,11 @@ export interface ChPracticeRow {
 }
 
 /**
- * PRAC-8 (owner pick A, 3 Dec 2026): who has seen a coming published plan, and on a plan that is over who did their own work and how
- * many make-ups are still open. Each count is left out when it didn't read, never drawn as a zero.
+ * PRAC-8 (owner pick A, 3 Dec 2026): who has seen a coming published plan, and on a plan that is over who did their own work. Each count is left out when it didn't read, never drawn as a zero.
  */
 export interface ChPracticeFollow {
   seen?: { n: number; of: number };
   ownWork?: { done: number; of: number };
-  makeups?: number;
 }
 
 export interface ChPracticeEvent {
@@ -144,6 +142,8 @@ export interface ChPracticeHome {
 }
 
 export interface ChPlayerPracticeNext {
+  /** The published version on screen (practice-56). */
+  version?: number;
   planHref: string;
   /** PRAC-6: the plan, for the player's own work under the card; and the team's clock, for the stop's end. */
   planId?: string;

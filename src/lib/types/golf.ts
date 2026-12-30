@@ -137,6 +137,8 @@ export interface ShotRecord {
   shotDistance: number;
   missDirection?: string;
   puttBreak?: 'right_to_left' | 'left_to_right' | 'straight' | 'multiple';
+  /** Inches of break saved with a posted putt. Entry never asks for it; a correction carries it so the putt keeps it. */
+  puttEstimatedBreakInches?: number;
   puttSlope?: 'uphill' | 'downhill' | 'level' | 'severe';
   isPenalty: boolean;
   penaltyType?: 'ob' | 'water' | 'unplayable' | 'lost';
