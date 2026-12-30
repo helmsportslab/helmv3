@@ -3615,7 +3615,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-2);
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
 
   /* Month: the grid on its card (.ch-calm-mcard) under the weekdays' engraved rule; a dot for a day with events, a dark one
@@ -5226,7 +5226,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     box-sizing: border-box;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-calm-dayv .ch-calm-page {
     position: relative;
@@ -5486,7 +5486,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-notes > * {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
 
   /* The week strip on the green: cream figures, the chosen day on brass, today ringed in it. A week that didn't load wears
@@ -5575,7 +5575,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     padding: 2px var(--ch-space-3) 10px;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-calm-mcard__h {
     display: flex;
@@ -5768,7 +5768,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 
 
 /* the player's card (iPhone and desktop: outside the phone query) */
-.ch-mt { margin: var(--ch-space-3) 0 0; padding: 14px var(--ch-space-4) var(--ch-space-1); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card); color: var(--ch-text-primary); }
+.ch-mt { margin: var(--ch-space-3) 0 0; padding: 14px var(--ch-space-4) var(--ch-space-1); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); color: var(--ch-text-primary); }
 .ch-mt--note { padding: 0; background: none; box-shadow: none; }
 .ch-mt.is-quiet { padding: 14px 16px; }
 .ch-mt.is-quiet p { margin: 0; color: var(--ch-text-secondary); font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
