@@ -204,6 +204,20 @@ function Warn({ title, children, action }: { title: string; children: ReactNode;
 
 export const find = (events: ChCalEvent[], id: string, date?: string) => events.find((e) => e.id === id && (!date || e.date === date)) ?? events.find((e) => e.id === id);
 
+/**
+ * The two entries an overlap happens on. A run of days has one entry a day, all with one id, so its first day is often not
+ * the clash. With `now`, only a clash still to come or on now.
+ */
+export function clashOn(events: ChCalEvent[], o: ChCalOverlap, now?: { date: string; hour: number }): { e: ChCalEvent; w: ChCalEvent } | undefined {
+  const others = events.filter((x) => x.id === o.withId);
+  for (const e of events) {
+    if (e.id !== o.eventId || (now && isPastEvent(e, now))) continue;
+    const w = others.find((x) => x.date === e.date && (x.start ?? 0) < (e.end ?? 24) && (x.end ?? 24) > (e.start ?? 0));
+    if (w) return { e, w };
+  }
+  return undefined;
+}
+
 /** A player's own clash, in their words: "Overlaps your ECON 101 class" (or another event they're on). */
 export function playerOverlapWith(events: ChCalEvent[], o: ChCalOverlap, on = o.eventId): string {
   const w = find(events, on === o.withId ? o.eventId : o.withId);
@@ -259,7 +273,8 @@ export function attentionOf(ctx: Pick<InspCtx, 'now' | 'events' | 'overlaps' | '
     .filter((r) => (role === 'coach' ? r.pending.length > 0 : ctx.viewerPlayerId != null && r.pending.includes(ctx.viewerPlayerId) && !replyLock(r.e, now)))
     .sort((a, b) => (a.e.date + String(a.e.start ?? 0).padStart(5, '0')).localeCompare(b.e.date + String(b.e.start ?? 0).padStart(5, '0')));
   const weekOverlaps = overlaps.filter((o) => {
-    const e = find(events, o.eventId);
+    // Where what it overlaps isn't loaded, the event itself is all there is to go by.
+    const e = clashOn(events, o, now)?.e ?? (find(events, o.withId) ? undefined : find(events, o.eventId));
     return e && e.date >= now.date && e.date < weekEnd && !isPastEvent(e, now);
   });
   return { pendingRows, weekOverlaps, count: weekOverlaps.length + pendingRows.length, heading: attentionHeading(role, weekOverlaps.length) };
@@ -1127,7 +1142,7 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
   for (const o of ctx.overlaps) {
     if (event && o.eventId !== event && o.withId !== event) continue;
     // One event's own list is all under that event, whichever of the pair is the one to move.
-    const e = find(ctx.events, event ?? o.eventId);
+    const e = event ? find(ctx.events, event) : (clashOn(ctx.events, o, ctx.now)?.e ?? find(ctx.events, o.eventId));
     if (!e) continue;
     const g = groups.get(e.id) ?? { e, rows: [] };
     g.rows.push(o);
@@ -1181,10 +1196,13 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
   const toast = useToast();
   const clock = useChClock();
   const o = ctx.overlaps.find((x) => x.id === id);
-  const e = o ? find(ctx.events, o.eventId) : undefined;
-  const w = o ? find(ctx.events, o.withId) : undefined;
+  const on = useMemo(() => (o ? (clashOn(ctx.events, o, ctx.now) ?? clashOn(ctx.events, o)) : undefined), [ctx.events, ctx.now, o]);
+  const e = on?.e ?? (o ? find(ctx.events, o.eventId) : undefined);
+  const w = on?.w ?? (o ? find(ctx.events, o.withId) : undefined);
+  // A new time here is one day's: on a run over several days it would cut the run short, so none is offered.
+  const run = !!e?.span;
   const len = e && e.start != null && e.end != null ? e.end - e.start : 1;
-  const sugg = useMemo(() => (e ? openTimes(ctx.events, e.people, e.date, len, e.id, e.start ?? 15) : []), [ctx.events, e, len]);
+  const sugg = useMemo(() => (e && !run ? openTimes(ctx.events, e.people, e.date, len, e.id, e.start ?? 15) : []), [ctx.events, e, len, run]);
   // Open times look at timed events only: someone away for the day is away at every one of them (CAL-C07).
   const away = e ? freeCheck({ events: ctx.events, terms: null, invited: e.people, date: e.date, win: [0, 24], ignoreId: e.id }).away.length : 0;
   const [pick, setPick] = useState(0);
@@ -1244,7 +1262,7 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
           <b>Open times</b>
-          <span>{away ? `${away} away all day` : 'No clash found'}</span>
+          {!run && <span>{away ? `${away} away all day` : 'No clash found'}</span>}
         </div>
         {sugg.length ? (
           <PillGroup<string>
@@ -1253,6 +1271,8 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
             onChange={(v) => setPick(Number(v))}
             options={sugg.map((s, i) => ({ value: String(i), label: rangeLabel({ allDay: false, start: s[0], end: s[1] }, clock) }))}
           />
+        ) : run ? (
+          <p className="ch-in__quiet">This event runs over several days. Set its new time in the editor.</p>
         ) : (
           <p className="ch-in__quiet">No open window of the same length between {fmtHour(day[0], true, clock)} and {fmtHour(day[1], true, clock)}. Try another day in the editor.</p>
         )}

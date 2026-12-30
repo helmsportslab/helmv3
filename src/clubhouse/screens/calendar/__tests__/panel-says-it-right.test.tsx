@@ -112,6 +112,29 @@ function flags(root: Element, id: string): number {
   return [...root.querySelectorAll(`[data-ev-id="${id}"]`)].filter((n) => /overlap/i.test(n.textContent ?? '') || /overlap/i.test(n.getAttribute('aria-label') ?? '') || n.querySelector('[aria-label*="verlap"]') != null).length;
 }
 
+describe('An overlap on a later day of a run (30 Dec 2026)', () => {
+  // A trip from the day before to the day after today: one entry a day, all with one id. Ava's class is on its last day.
+  const span = { from: '2026-12-02', to: '2026-12-04', start: 14, end: 12 };
+  const day = (date: string, start: number, end: number) => ev({ id: 'trip', title: 'Winter camp', people: ['ava'], date, start, end, span });
+  const run = [day('2026-12-02', 14, 24), day('2026-12-03', 0, 24), day('2026-12-04', 0, 12)];
+  const late = [...run, cls('c', 'ava', 9, 10, { date: '2026-12-04' })];
+  const over = [...run, cls('c', 'ava', 15, 16, { date: '2026-12-02' })];
+  const at = (events: ChCalEvent[]) => attentionOf({ now: { date: DAY, hour: 9 }, events, overlaps: findOverlaps(events), role: 'coach', viewerPlayerId: null });
+
+  it('is counted while the run is on, and not once its own day is over', () => {
+    expect(at(late).count).toBe(1);
+    expect(at(over).count).toBe(0);
+  });
+  it('opens on the day it happens, and offers no one-day time for the whole run', async () => {
+    mount(late, {}, 'trip');
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    const panel = (await screen.findByText(/would miss 60 minutes/)).closest('.ch-in') as HTMLElement;
+    expect(panel.querySelector('.ch-cal-sub')!.textContent).toMatch(/^Fri 4/);
+    expect(within(panel).queryByRole('radiogroup', { name: 'Open times' })).toBeNull();
+    expect(panel.textContent).toMatch(/runs over several days/);
+  });
+});
+
 describe('Every overlap can be opened (CAL-C47)', () => {
   const five = [
     ev(),
