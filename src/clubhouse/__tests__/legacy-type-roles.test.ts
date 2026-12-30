@@ -80,7 +80,7 @@ const STEP_READS: Record<string, number> = {
   'styles/messages-overlays.css': 9,
   'styles/messages.css': 109,
   'styles/onboard.css': 36,
-  'styles/practice.css': 118,
+  'styles/practice.css': 116,
   'styles/qualifiers.css': 66,
   'styles/roster.css': 66,
   'styles/rounds-setup.css': 48,

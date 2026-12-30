@@ -248,6 +248,7 @@ CREATE OR REPLACE FUNCTION "helm_private"."golf_player_unlink_rules"() RETURNS T
         ('golf_qualifier_exemptions', 'player_id', 'delete'),
         ('golf_review_events', 'player_id', 'delete'),
         ('golf_roster_exemptions', 'player_id', 'delete'),
+        ('golf_round_corrections', 'player_id', 'delete'),
         ('golf_round_live', 'player_id', 'delete'),
         ('golf_round_live_prefs', 'player_id', 'delete'),
         ('golf_round_recap_provenance', 'player_id', 'delete'),
@@ -3144,3 +3145,375 @@ $$;
 ALTER FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "helm_private"."golf_calendar_notifications_seat_start"() IS 'Before update of golf_calendar_notifications.message: an alert about a message from before its owner''s own start in the conversation (sees_from) keeps the words it had, so an edit they cannot read never reaches them.';
+
+-- Round corrections (HELD 20261223170000).
+CREATE OR REPLACE FUNCTION "helm_private"."golf_hole_snapshot"("p_round_id" "uuid", "p_hole_number" integer) RETURNS "jsonb"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select jsonb_build_object(
+    'hole', jsonb_build_object(
+      'hole_number', h.hole_number, 'par', h.par, 'yardage', h.yardage,
+      'score', h.score, 'putts', h.putts, 'fairway_hit', h.fairway_hit,
+      'gir', h.gir, 'penalty_strokes', h.penalty_strokes,
+      'up_and_down', h.up_and_down, 'sand_save', h.sand_save
+    ),
+    'shots', s.shots,
+    'putt_details', coalesce(s.putts, '[]'::jsonb),
+    'approach_details', coalesce(s.approaches, '[]'::jsonb)
+  )
+  from public.golf_holes as h
+  cross join lateral (
+    select
+      jsonb_agg(jsonb_build_object(
+        'shot_number', g.shot_number, 'shot_type', g.shot_type,
+        'club_type', g.club_type, 'lie_before', g.lie_before,
+        'lie_after', g.lie_after,
+        'distance_to_hole_before', g.distance_to_hole_before,
+        'distance_unit_before', g.distance_unit_before, 'result', g.result,
+        'distance_to_hole_after', g.distance_to_hole_after,
+        'distance_unit_after', g.distance_unit_after,
+        'shot_distance', g.shot_distance, 'miss_direction', g.miss_direction,
+        'putt_break', g.putt_break, 'putt_slope', g.putt_slope,
+        'putt_distance_feet', g.putt_distance_feet, 'putt_made', g.putt_made,
+        'is_penalty', g.is_penalty, 'penalty_type', g.penalty_type,
+        'lie_after_recovery', g.lie_after_recovery
+      ) order by g.shot_number) as shots,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_tags', to_jsonb(coalesce(d.miss_tags, '{}'::text[])),
+        'break_direction', d.break_direction,
+        'estimated_break_inches', d.estimated_break_inches,
+        'distance_feet', d.distance_feet, 'made', d.made
+      ) order by g.shot_number) filter (where d.shot_id is not null) as putts,
+      jsonb_agg(jsonb_build_object(
+        'hole_number', h.hole_number, 'shot_number', g.shot_number,
+        'miss_direction', a.miss_direction, 'lie_type', a.lie_type,
+        'distance_from_green_yards', a.distance_from_green_yards
+      ) order by g.shot_number) filter (where a.shot_id is not null)
+        as approaches
+    from public.golf_shots as g
+    left join public.putt_details as d on d.shot_id = g.id
+    left join public.approach_miss_details as a on a.shot_id = g.id
+    where g.round_id = h.round_id and g.hole_number = h.hole_number
+  ) as s
+  where h.round_id = p_round_id
+    and h.hole_number = p_hole_number
+    and s.shots is not null
+$$;
+
+ALTER FUNCTION "helm_private"."golf_hole_snapshot"("p_round_id" "uuid", "p_hole_number" integer) OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."apply_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") RETURNS "void"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_hole_id uuid;
+  v_shots_before jsonb;
+BEGIN
+  SELECT h.id INTO STRICT v_hole_id
+  FROM public.golf_holes AS h
+  WHERE h.round_id = p_round_id AND h.hole_number = p_hole_number;
+
+  -- Kept for the words written on each shot, which p_after does not carry.
+  SELECT jsonb_agg(to_jsonb(s)) INTO v_shots_before
+  FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
+
+  -- Transaction-local, as submit_round_atomic sets it: the guards on a
+  -- completed round's rows let postgres through under this mark only.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+  -- The totals are written once, after the hole is whole again.
+  PERFORM set_config('helm.defer_round_totals', 'on', true);
+
+  -- Putt and approach details go with their shot (ON DELETE CASCADE).
+  DELETE FROM public.golf_shots AS s
+  WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number;
+
+  INSERT INTO public.golf_shots (
+    round_id, hole_id, hole_number, shot_number,
+    shot_type, club_type, lie_before, lie_after, lie_after_recovery,
+    distance_to_hole_before, distance_unit_before,
+    result, distance_to_hole_after, distance_unit_after,
+    shot_distance, miss_direction,
+    putt_break, putt_slope, putt_distance_feet, putt_made,
+    is_penalty, penalty_type
+  )
+  SELECT
+    p_round_id, v_hole_id, p_hole_number, (s.shot ->> 'shot_number')::integer,
+    s.shot ->> 'shot_type', s.shot ->> 'club_type',
+    s.shot ->> 'lie_before', s.shot ->> 'lie_after',
+    (s.shot ->> 'lie_after_recovery')::boolean,
+    (s.shot ->> 'distance_to_hole_before')::numeric,
+    s.shot ->> 'distance_unit_before',
+    s.shot ->> 'result',
+    (s.shot ->> 'distance_to_hole_after')::numeric,
+    s.shot ->> 'distance_unit_after',
+    (s.shot ->> 'shot_distance')::numeric, s.shot ->> 'miss_direction',
+    s.shot ->> 'putt_break', s.shot ->> 'putt_slope',
+    (s.shot ->> 'putt_distance_feet')::numeric,
+    (s.shot ->> 'putt_made')::boolean,
+    coalesce((s.shot ->> 'is_penalty')::boolean, false),
+    s.shot ->> 'penalty_type'
+  FROM jsonb_array_elements(p_after -> 'shots') AS s (shot)
+  ORDER BY (s.shot ->> 'shot_number')::integer;
+
+  -- What was written on a shot stays with that shot. It is found again by what
+  -- it was, else by its place among the strokes (or the penalties) of the
+  -- hole. Words on a shot that is gone go to the hole's last shot.
+  WITH was AS (
+    SELECT
+      o.shot_number, o.notes, coalesce(o.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        o.shot_type, o.lie_before, o.distance_to_hole_before,
+        o.distance_unit_before, o.result, o.distance_to_hole_after,
+        o.distance_unit_after
+      ) AS content
+    FROM jsonb_populate_recordset(null::public.golf_shots, v_shots_before) AS o
+  ), now_is AS (
+    SELECT
+      g.id, g.shot_number, coalesce(g.is_penalty, false) AS penalty,
+      jsonb_build_array(
+        g.shot_type, g.lie_before, g.distance_to_hole_before,
+        g.distance_unit_before, g.result, g.distance_to_hole_after,
+        g.distance_unit_after
+      ) AS content
+    FROM public.golf_shots AS g
+    WHERE g.round_id = p_round_id AND g.hole_number = p_hole_number
+  ), was_placed AS (
+    SELECT
+      w.*,
+      row_number() OVER (PARTITION BY w.penalty, w.content ORDER BY w.shot_number) AS twin,
+      row_number() OVER (PARTITION BY w.penalty ORDER BY w.shot_number) AS place
+    FROM was AS w
+  ), now_placed AS (
+    SELECT
+      n.*,
+      row_number() OVER (PARTITION BY n.penalty, n.content ORDER BY n.shot_number) AS twin,
+      row_number() OVER (PARTITION BY n.penalty ORDER BY n.shot_number) AS place
+    FROM now_is AS n
+  ), carried AS (
+    SELECT
+      coalesce(
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.content = w.content AND n.twin = w.twin),
+        (SELECT n.id FROM now_placed AS n WHERE n.penalty = w.penalty AND n.place = w.place),
+        (SELECT n.id FROM now_placed AS n ORDER BY n.shot_number DESC LIMIT 1)
+      ) AS id,
+      w.shot_number, w.notes
+    FROM was_placed AS w
+    WHERE w.notes IS NOT NULL AND btrim(w.notes) <> ''
+  )
+  UPDATE public.golf_shots AS g
+  SET notes = c.notes
+  FROM (
+    SELECT k.id, string_agg(k.notes, E'\n' ORDER BY k.shot_number) AS notes
+    FROM carried AS k
+    GROUP BY k.id
+  ) AS c
+  WHERE g.id = c.id;
+
+  -- The same limits submit_round_atomic puts on the details.
+  INSERT INTO public.putt_details (
+    shot_id, miss_tags, break_direction, estimated_break_inches,
+    distance_feet, made
+  )
+  SELECT
+    g.id,
+    ARRAY(SELECT jsonb_array_elements_text(coalesce(d.putt -> 'miss_tags', '[]'::jsonb))),
+    CASE WHEN d.putt ->> 'break_direction' IN ('left_to_right', 'right_to_left', 'straight', 'multiple')
+      THEN d.putt ->> 'break_direction' END,
+    -- greatest() and least() skip nulls, so "not recorded" is kept apart.
+    CASE WHEN d.putt ->> 'estimated_break_inches' IS NOT NULL
+      THEN greatest(0, least(120, (d.putt ->> 'estimated_break_inches')::integer)) END,
+    CASE WHEN d.putt ->> 'distance_feet' IS NOT NULL
+      THEN greatest(0, least(500, (d.putt ->> 'distance_feet')::numeric)) END,
+    coalesce((d.putt ->> 'made')::boolean, false)
+  FROM jsonb_array_elements(coalesce(p_after -> 'putt_details', '[]'::jsonb)) AS d (putt)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.putt ->> 'shot_number')::integer;
+
+  INSERT INTO public.approach_miss_details (
+    shot_id, miss_direction, lie_type, distance_from_green_yards
+  )
+  SELECT
+    g.id,
+    CASE WHEN d.miss ->> 'miss_direction' IN ('short', 'long', 'left', 'right', 'short_left', 'short_right', 'long_left', 'long_right')
+      THEN d.miss ->> 'miss_direction' END,
+    CASE WHEN d.miss ->> 'lie_type' IN ('fairway', 'rough', 'sand', 'bunker', 'recovery', 'hazard', 'green', 'tee', 'other', 'penalty', 'deep_rough')
+      THEN d.miss ->> 'lie_type' END,
+    CASE WHEN d.miss ->> 'distance_from_green_yards' IS NOT NULL
+      THEN greatest(0, (d.miss ->> 'distance_from_green_yards')::numeric) END
+  FROM jsonb_array_elements(coalesce(p_after -> 'approach_details', '[]'::jsonb)) AS d (miss)
+  INNER JOIN public.golf_shots AS g
+    ON g.round_id = p_round_id
+    AND g.hole_number = p_hole_number
+    AND g.shot_number = (d.miss ->> 'shot_number')::integer;
+
+  -- Score, putts and penalties are counted from the shots, never taken from
+  -- the caller. Par and yardage stay. The gir flag is the hole's own trigger's.
+  UPDATE public.golf_holes AS h
+  SET
+    score = c.strokes,
+    putts = c.putts,
+    penalty_strokes = c.penalties,
+    fairway_hit = (p_after #>> '{hole,fairway_hit}')::boolean,
+    up_and_down = (p_after #>> '{hole,up_and_down}')::boolean,
+    sand_save = (p_after #>> '{hole,sand_save}')::boolean
+  FROM (
+    SELECT
+      count(*)::integer AS strokes,
+      (count(*) FILTER (WHERE s.shot_type = 'putting' AND s.is_penalty IS NOT TRUE))::integer AS putts,
+      (count(*) FILTER (WHERE s.is_penalty))::integer AS penalties
+    FROM public.golf_shots AS s
+    WHERE s.round_id = p_round_id AND s.hole_number = p_hole_number
+  ) AS c
+  WHERE h.id = v_hole_id;
+
+  PERFORM set_config('helm.defer_round_totals', '', true);
+  PERFORM public.recompute_golf_round_totals(p_round_id);
+  PERFORM public.recalculate_round_strokes_gained(p_round_id);
+
+  -- Both calls above end the mark they set, so it is set again here.
+  PERFORM set_config('helm.golf_lifecycle_write', 'atomic', true);
+
+  -- The figures recompute_golf_round_totals leaves alone. Naming status fires
+  -- the stats cache even when only a sand save or a penalty changed.
+  UPDATE public.golf_rounds AS r
+  SET
+    status = r.status,
+    front_nine = t.front_nine,
+    back_nine = t.back_nine,
+    total_penalties = t.penalties
+  FROM (
+    SELECT
+      sum(h.score) FILTER (WHERE h.hole_number <= 9) AS front_nine,
+      sum(h.score) FILTER (WHERE h.hole_number > 9) AS back_nine,
+      coalesce(sum(h.penalty_strokes), 0) AS penalties
+    FROM public.golf_holes AS h
+    WHERE h.round_id = p_round_id
+  ) AS t
+  WHERE r.id = p_round_id;
+
+  PERFORM set_config('helm.golf_lifecycle_write', '', true);
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."apply_golf_round_correction"("p_round_id" "uuid", "p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_correction_is_whole"("p_hole_number" integer, "p_after" "jsonb") RETURNS boolean
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(
+    jsonb_typeof(p_after) = 'object'
+    and jsonb_typeof(p_after -> 'hole') = 'object'
+    and jsonb_typeof(p_after -> 'shots') = 'array'
+    and (p_after #>> '{hole,hole_number}')::integer = p_hole_number
+    and jsonb_array_length(p_after -> 'shots') between 1 and 20
+    and (p_after #>> '{hole,score}')::integer
+      = jsonb_array_length(p_after -> 'shots')
+    and p_after -> 'shots' -> -1 ->> 'result' = 'hole'
+    and not exists (
+      select 1
+      from jsonb_array_elements(p_after -> 'shots')
+        with ordinality as s (shot, place)
+      where (s.shot ->> 'shot_number')::integer is distinct from s.place
+        or (s.shot ->> 'result' = 'hole'
+          and s.place < jsonb_array_length(p_after -> 'shots'))
+    ),
+    false
+  )
+$$;
+
+ALTER FUNCTION "helm_private"."golf_correction_is_whole"("p_hole_number" integer, "p_after" "jsonb") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "uuid") RETURNS "uuid"
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select coalesce(q.team_id, pr.team_id, r.team_id)
+  from public.golf_rounds as r
+  left join public.golf_qualifiers as q on q.id = r.qualifier_id
+  left join public.golf_tournament_player_rounds as pr on pr.round_id = r.id
+  where r.id = p_round_id
+$$;
+
+ALTER FUNCTION "helm_private"."golf_round_counting_team"("p_round_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1
+    from public.golf_round_corrections as c
+    where c.round_id = p_round_id
+      and c.status = 'applied'
+      and not c.needs_coach
+  )
+$$;
+
+ALTER FUNCTION "helm_private"."golf_round_self_corrected"("p_round_id" "uuid") OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."guard_golf_corrected_round_type"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_team uuid;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+  IF NOT (coalesce(NEW.round_type IN ('qualifier', 'qualifying', 'tournament'), false) OR NEW.qualifier_id IS NOT NULL) THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.round_type IS NOT DISTINCT FROM OLD.round_type
+    AND NEW.qualifier_id IS NOT DISTINCT FROM OLD.qualifier_id THEN
+    RETURN NEW;
+  END IF;
+  -- The new qualifier's team, which the round itself may not carry. With no
+  -- team anywhere the type counts in nobody's results.
+  v_team := coalesce(
+    (SELECT q.team_id FROM public.golf_qualifiers AS q WHERE q.id = NEW.qualifier_id),
+    NEW.team_id
+  );
+  IF v_team IS NULL OR coalesce(public.is_golf_team_coach(v_team), false) THEN
+    RETURN NEW;
+  END IF;
+  IF helm_private.golf_round_self_corrected(NEW.id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."guard_golf_corrected_round_type"() OWNER TO "postgres";
+
+CREATE OR REPLACE FUNCTION "helm_private"."guard_golf_corrected_round_link"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NEW.round_id IS NULL
+    OR coalesce(public.is_golf_team_coach(NEW.team_id), false) THEN
+    RETURN NEW;
+  END IF;
+  -- Behind a correction still being made, so neither misses the other. The
+  -- foreign key takes this same lock a moment later.
+  PERFORM 1 FROM public.golf_rounds AS r
+  WHERE r.id = NEW.round_id
+  FOR KEY SHARE;
+  IF helm_private.golf_round_self_corrected(NEW.round_id) THEN
+    RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'corrected_round',
+      DETAIL = 'The player corrected this round, so a coach has to count it.';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "helm_private"."guard_golf_corrected_round_link"() OWNER TO "postgres";

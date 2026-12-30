@@ -245,8 +245,6 @@ CREATE POLICY "baseball_coach_player_notes_select" ON "public"."baseball_coach_p
 
 CREATE POLICY "baseball_coach_player_notes_update" ON "public"."baseball_coach_player_notes" FOR UPDATE TO "authenticated" USING ("public"."is_baseball_team_staff"("team_id")) WITH CHECK ("public"."is_baseball_team_staff"("team_id"));
 
-CREATE POLICY "baseball_coaches_insert_own" ON "public"."baseball_coaches" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
-
 CREATE POLICY "baseball_coaches_select" ON "public"."baseball_coaches" FOR SELECT TO "authenticated" USING (((( SELECT "auth"."uid"() AS "uid") = "user_id") OR "public"."shares_my_baseball_organization"("organization_id")));
 
 CREATE POLICY "baseball_coaches_update_own" ON "public"."baseball_coaches" FOR UPDATE TO "authenticated" USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));

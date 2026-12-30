@@ -56,6 +56,18 @@ const sentStations = () => {
   return args.p_body.variants.main.blocks[0] as unknown as Record<string, unknown>;
 };
 
+describe('a player in two groups (PRAC-C36)', () => {
+  const refuse = () => rpc.mockResolvedValueOnce({ data: null, error: { message: 'practice_plan_group_player' } });
+  const save = (b: PlanBodyV2) => savePracticePlan({ eventId: 'e1', expectedVersion: null, body: b });
+  it('says which groups, and keeps the other meaning of the same refusal', async () => {
+    refuse();
+    const twice = { ...body, groups: [body.groups[0]!, { ...body.groups[1]!, players: ['p1', 'p2'] }, body.groups[2]!] };
+    expect(await save(twice)).toMatchObject({ success: false, code: 'CH-17120', error: 'A player is in two groups: Group A and Group B. Keep them in one.' });
+    refuse();
+    expect(await save(body)).toMatchObject({ success: false, error: 'A group names a player who isn’t in this plan.' });
+  });
+});
+
 describe('a Stations block on its automatic grid', () => {
   beforeEach(() => rpc.mockClear());
 

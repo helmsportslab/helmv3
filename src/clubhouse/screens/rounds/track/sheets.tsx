@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type Dispatch } from 'react';
+import { useId, useState, type Dispatch, type ReactNode } from 'react';
 import { FlagTriangleRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import type { EditFormData, PenaltyOrigin, ShotAction } from '@/hooks/golf/use-shot-state-machine';
 import { isDropPenalty, type PenaltyDrop } from '@/hooks/golf/use-penalty-handler';
@@ -31,8 +31,17 @@ const MAX_DROP_YARDS = 1000;
 const MAX_GREEN_FEET = 150;
 const EDIT_RESULTS = ['fairway', 'rough', 'sand', 'green', 'hole', 'other'] as const;
 
+/** A named set of radio rows. */
+export function Choices({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="ch-rt-opts" role="radiogroup" aria-label={label} {...roving}>
+      {children}
+    </div>
+  );
+}
+
 /** A radio row: a dot, a title and its line. */
-function Choice({ checked, title, detail, onPick }: { checked: boolean; title: string; detail?: string; onPick: () => void }) {
+export function Choice({ checked, title, detail, onPick }: { checked: boolean; title: string; detail?: string; onPick: () => void }) {
   return (
     <button data-ctl="CTL-P011-162"
       type="button"
@@ -156,13 +165,13 @@ export function PenaltySheet({
         </>
       }
     >
-      <div className="ch-rt-opts" role="radiogroup" aria-label="Penalty" {...roving}>
+      <Choices label="Penalty">
         {PENALTY_OPTIONS.map(([v, title, detail]) => (
           <Choice key={v} checked={penaltyType === v} title={title} detail={detail} onPick={() => dispatch({ type: 'SET_PENALTY_TYPE', payload: v })} />
         ))}
-      </div>
+      </Choices>
       {askOrigin && (
-        <div className="ch-rt-opts" role="radiogroup" aria-label={isDrop ? 'Which stroke' : 'Which stroke went out'} {...roving}>
+        <Choices label={isDrop ? 'Which stroke' : 'Which stroke went out'}>
           <p className="ch-rt-opts__k">Which stroke</p>
           <Choice
             checked={fromHere && !undecided}
@@ -182,7 +191,7 @@ export function PenaltySheet({
               onPick={() => pickOrigin('entered')}
             />
           )}
-        </div>
+        </Choices>
       )}
       {askDrop && (
         <div className="ch-rt-drop">
@@ -365,11 +374,11 @@ export function EditShotSheet({
       {showDeleteConfirm ? (
         <p className="ch-rt-delq">Delete shot {shot.shotNumber}? The hole&rsquo;s score changes with it. This can&rsquo;t be undone.</p>
       ) : form.isPenalty ? (
-        <div className="ch-rt-opts" role="radiogroup" aria-label="Penalty" {...roving}>
+        <Choices label="Penalty">
           {PENALTY_OPTIONS.map(([v, title]) => (
             <Choice key={v} checked={form.penaltyType === v} title={title} onPick={() => update({ penaltyType: v })} />
           ))}
-        </div>
+        </Choices>
       ) : (
         <div className="ch-rt-edit">
           {shot.shotType === 'tee' && (

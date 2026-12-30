@@ -147,6 +147,11 @@ export async function ensureAccounts(db: Db, states: AccountState[], passwords: 
       userIds.set(a.email, data.user.id);
       log(`account ${a.email}: created`);
     }
+    // Every new account starts as a player (20261223050300_users_role_server_only.sql); only the service key makes a coach.
+    if (a.role === 'coach') {
+      const { error } = await db.from('users').update({ role: 'coach' }).eq('id', userIds.get(a.email)!);
+      if (error) fail(`Making ${a.email} a coach`, error);
+    }
   }
   return userIds;
 }

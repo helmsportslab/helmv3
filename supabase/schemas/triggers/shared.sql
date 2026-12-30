@@ -30,7 +30,7 @@ CREATE OR REPLACE TRIGGER "trg_crm_stage_transition" AFTER UPDATE OF "status" ON
 
 CREATE OR REPLACE TRIGGER "trg_crm_tasks_updated_at" BEFORE UPDATE ON "public"."crm_tasks" FOR EACH ROW EXECUTE FUNCTION "public"."update_crm_tasks_updated_at"();
 
-CREATE OR REPLACE TRIGGER "trg_guard_users_role_self_change" BEFORE UPDATE OF "role" ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."guard_users_role_self_change"();
+CREATE OR REPLACE TRIGGER "trg_guard_users_role_self_change" BEFORE INSERT OR UPDATE OF "role" ON "public"."users" FOR EACH ROW EXECUTE FUNCTION "public"."guard_users_role_self_change"();
 
 CREATE OR REPLACE TRIGGER "trg_crm_contact_log_touch_coach" AFTER INSERT ON "public"."crm_contact_log" FOR EACH ROW EXECUTE FUNCTION "public"."crm_contact_log_touch_coach"();
 

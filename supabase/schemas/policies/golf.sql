@@ -565,8 +565,6 @@ CREATE POLICY "golf_coach_philosophy_update_coach" ON "public"."golf_coach_philo
 
 CREATE POLICY "golf_coaches_delete_own" ON "public"."golf_coaches" FOR DELETE USING (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
 
-CREATE POLICY "golf_coaches_insert_own" ON "public"."golf_coaches" FOR INSERT TO "authenticated" WITH CHECK (("user_id" = ( SELECT "auth"."uid"() AS "uid")));
-
 CREATE POLICY "golf_coaches_select" ON "public"."golf_coaches" FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."shares_my_golf_organization"("organization_id")));
 
 CREATE POLICY "golf_coaches_select_current_members" ON "public"."golf_coaches" AS RESTRICTIVE FOR SELECT TO "authenticated" USING ((("user_id" = ( SELECT "auth"."uid"() AS "uid")) OR "public"."golf_organization_is_current"("organization_id")));
@@ -1570,3 +1568,7 @@ CREATE POLICY "golf_course_same_names_select" ON "public"."golf_course_same_name
 CREATE POLICY "golf_course_same_names_insert" ON "public"."golf_course_same_names" FOR INSERT TO "authenticated" WITH CHECK (("public"."is_golf_team_coach"("team_id") AND ("created_by" = ( SELECT "auth"."uid"() AS "uid"))));
 
 CREATE POLICY "golf_course_same_names_delete" ON "public"."golf_course_same_names" FOR DELETE TO "authenticated" USING ("public"."is_golf_team_coach"("team_id"));
+
+CREATE POLICY "golf_round_corrections_select" ON "public"."golf_round_corrections" FOR SELECT TO "authenticated" USING (((EXISTS ( SELECT 1
+   FROM "public"."golf_players" "p"
+  WHERE (("p"."id" = "golf_round_corrections"."player_id") AND ("p"."user_id" = ( SELECT "auth"."uid"() AS "uid"))))) OR (("team_id" IS NOT NULL) AND "public"."is_golf_team_coach"("team_id"))));

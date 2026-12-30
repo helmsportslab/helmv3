@@ -32,9 +32,11 @@ const courseKey = (c: Candidate) => c.course_name?.trim().replace(/\s+/g, ' ').t
 
 /**
  * The event's rounds in order. A player with two cards on one day played two rounds of it, so that day holds two; `order` settles which
- * came first (the order the rounds were started in). Null when the group is more than an event can hold.
+ * came first (the order the rounds were started in). Null when the group is more than an event can hold,
+ * or mixes nines and eighteens: every round of an event has the same holes, so a nine would stand as a full card in it.
  */
 export function planTourEvent(rounds: readonly Candidate[], order: ReadonlyMap<string, string> = new Map()): TourEventPlanRound[] | null {
+  if (new Set(rounds.map((r) => r.holes_played ?? 18)).size > 1) return null;
   const plan: TourEventPlanRound[] = [];
   for (const date of [...new Set(rounds.map((r) => dayOf(r.round_date)))].sort()) {
     const slots: TourEventPlanRound[] = [];

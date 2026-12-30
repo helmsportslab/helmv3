@@ -66,7 +66,7 @@ export type RsvpStatus =
  *
  *   present → attendance_status='present', checked_in=true,  checked_in_at=<now>
  *   late    → attendance_status='late',    checked_in=true,  checked_in_at=<now>
- *   no_show → attendance_status='no_show', checked_in=false, checked_in_at=<now>
+ *   no_show → attendance_status='no_show', checked_in=false, checked_in_at=null (practice-50: nobody arrived)
  *   clear   → attendance_status=null,      checked_in=false, checked_in_at=null
  *
  * `attendance_status` (migration 20260610080000) is the first-class mark;
@@ -257,10 +257,11 @@ function attendanceFieldsFor(mark: AttendanceMark | 'clear'): {
   if (mark === 'clear') {
     return { attendance_status: null, checked_in: false, checked_in_at: null };
   }
-  const now = new Date().toISOString();
+  // An absence is not an arrival: it has no check-in time. Rows saved before this kept the time the absence was marked.
   if (mark === 'no_show') {
-    return { attendance_status: 'no_show', checked_in: false, checked_in_at: now };
+    return { attendance_status: 'no_show', checked_in: false, checked_in_at: null };
   }
+  const now = new Date().toISOString();
   // present + late both count as checked in; the mark itself is first-class.
   return { attendance_status: mark, checked_in: true, checked_in_at: now };
 }

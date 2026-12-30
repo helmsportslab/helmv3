@@ -45,7 +45,7 @@ const RADIOGROUPS: Record<string, number> = {
   // desk the keys sit in the toggle's well (#2918).
   'screens/rounds/track/ShotEntry.tsx': 1,
   'screens/rounds/track/parts.tsx': 1,
-  'screens/rounds/track/sheets.tsx': 4,
+  'screens/rounds/track/sheets.tsx': 2,
   // Settings' phone pick sheets: a list of rows with a check, as iOS Settings draws a choice.
   'screens/settings/phone/sheets.tsx': 1,
 };

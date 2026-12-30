@@ -12,10 +12,10 @@ const base = { seenIds: ['up'], pastIds: ['old'], roster, liveVersion: new Map([
 
 describe('rollFollow', () => {
   it('Seen by counts the roster’s players who opened it, once each', () => {
-    const f = rollFollow({ ...base, opens: [{ plan_id: 'up', player_id: 'a' }, { plan_id: 'up', player_id: 'a' }, { plan_id: 'up', player_id: 'gone' }], lines: [], marks: [], makeups: [] });
+    const f = rollFollow({ ...base, opens: [{ plan_id: 'up', player_id: 'a' }, { plan_id: 'up', player_id: 'a' }, { plan_id: 'up', player_id: 'gone' }], lines: [], marks: [] });
     expect(f.get('up')).toEqual({ seen: { n: 1, of: 3 } });
   });
-  it('own work counts the live version’s lines only, and open make-ups', () => {
+  it('own work counts the live version’s lines only', () => {
     const f = rollFollow({
       ...base,
       opens: [],
@@ -25,12 +25,11 @@ describe('rollFollow', () => {
         { plan_id: 'old', player_id: 'c', block_id: 'o', version: 1 },
       ],
       marks: [{ plan_id: 'old', player_id: 'a', block_id: 'o' }],
-      makeups: [{ source_plan_id: 'old', completed_at: null }, { source_plan_id: 'old', completed_at: '2026-12-01T00:00:00Z' }],
     });
-    expect(f.get('old')).toEqual({ ownWork: { done: 1, of: 2 }, makeups: 1 });
+    expect(f.get('old')).toEqual({ ownWork: { done: 1, of: 2 } });
   });
   it('a read that failed leaves its count off, never a zero', () => {
-    const f = rollFollow({ ...base, opens: null, lines: null, marks: [], makeups: null });
+    const f = rollFollow({ ...base, opens: null, lines: null, marks: [] });
     expect(f.size).toBe(0);
   });
 });
@@ -39,9 +38,8 @@ describe('the row’s words', () => {
   it('says what still needs someone in champagne, and nothing else', () => {
     expect(followParts({ seen: { n: 7, of: 9 } })).toEqual([{ text: 'Seen by 7 of 9', attention: true }]);
     expect(followParts({ seen: { n: 9, of: 9 } })).toEqual([{ text: 'Seen by 9 of 9', attention: false }]);
-    expect(followParts({ ownWork: { done: 8, of: 8 }, makeups: 2 })).toEqual([
+    expect(followParts({ ownWork: { done: 8, of: 8 } })).toEqual([
       { text: 'Own work 8 of 8 done', attention: false },
-      { text: '2 make-ups open', attention: true },
     ]);
   });
 });

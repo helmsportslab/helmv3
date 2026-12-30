@@ -36,8 +36,16 @@ function unread(read: string, error: { code?: string | null; message: string }):
   return null;
 }
 
-/** The most results one page reads: a player's own for the plan's drills, or a drill's newest. */
+/** As `unread`, for a page that says so: a missing table is none (null), any other error is a failed read (PRAC-C48). */
+function unreadPart(read: string, error: { code?: string | null; message: string }): null | 'failed' {
+  unread(read, error);
+  return isPracticeMissing(error.code) ? null : 'failed';
+}
+
+/** The most results one drill's page reads, newest first. */
 const RESULTS_READ = 200;
+/** The most of a player's own results read for each of a plan's drills: `planScores` shows the last few of them. */
+const MINE_PER_DRILL = 100;
 /** How many results a drill page lists. */
 const DRILL_RESULTS = 20;
 
@@ -53,10 +61,11 @@ async function withPracticeDates(sb: Awaited<ReturnType<typeof createClient>>, r
   return results.map((r) => ({ ...r, practiceAt: at.get(r.planId) ?? null }));
 }
 
-export async function loadPlanScores(planId: string, viewer: { role: 'coach' } | { role: 'player'; playerId: string }): Promise<ChPlanScores | null> {
+/** null: no scoring on this database yet. 'failed': the read failed, and the page says the scores didn't load. */
+export async function loadPlanScores(planId: string, viewer: { role: 'coach' } | { role: 'player'; playerId: string }): Promise<ChPlanScores | null | 'failed'> {
   const sb = await createClient();
   const { data, error } = await practiceRpc(sb, 'golf_practice_plan_scored_drills', { p_plan: planId });
-  if (error) return unread('scored drills', error);
+  if (error) return unreadPart('scored drills', error);
   const rows = (Array.isArray(data) ? data : []) as Array<{ team_id: string; block_id: string; drill_id: string; name: string; score_format: unknown; scoring: unknown }>;
   const drills: ScoredDrill[] = rows.flatMap((r) => {
     const format = parseScoreFormat(r.score_format);
@@ -68,13 +77,16 @@ export async function loadPlanScores(planId: string, viewer: { role: 'coach' } |
   const db = practiceTables(sb);
   if (viewer.role === 'player') {
     const ids = [...new Set(drills.map((d) => d.drillId))];
-    // chunk-audit-bounded: the scored drills of one plan, a handful
-    const mine = await db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('player_id', viewer.playerId).in('drill_id', ids).order('entered_at', { ascending: false }).limit(RESULTS_READ);
-    if (mine.error) return unread('my results', mine.error);
-    return { drills, results: await withPracticeDates(sb, ((mine.data ?? []) as ResultRow[]).map(toResult)), names: {} };
+    const own = () => db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('player_id', viewer.playerId);
+    // Each drill has its own limit, so one done daily never uses up another's rows (PRAC-C51); this plan's own are read whatever came later.
+    const reads = await Promise.all([own().eq('plan_id', planId).limit(RESULTS_READ), ...ids.map((id) => own().eq('drill_id', id).order('entered_at', { ascending: false }).limit(MINE_PER_DRILL))]);
+    const failed = reads.find((r) => r.error)?.error;
+    if (failed) return unreadPart('my results', failed);
+    const mine = new Map(reads.flatMap((r) => (r.data ?? []) as ResultRow[]).map((r) => [r.id, toResult(r)]));
+    return { drills, results: await withPracticeDates(sb, [...mine.values()]), names: {} };
   }
   const [plan, profiles] = await Promise.all([db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('plan_id', planId).limit(500), readGolfPlayerProfiles(sb, { teamIds: [teamId] })]);
-  if (plan.error) return unread('plan results', plan.error);
+  if (plan.error) return unreadPart('plan results', plan.error);
   // Names are a label: unread, Run still takes scores and says "Player".
   if (profiles.error) chLogServer('practice.scores', 'names', profiles.error, 'practice_plans');
   const names: Record<string, string> = {};

@@ -250,7 +250,7 @@ describe('markAttendance RSVP preservation', () => {
     expect(reported?.attendance_status).toBe('late');
   });
 
-  it('no-show preserves the RSVP and stamps a recorded-at time', async () => {
+  it('no-show preserves the RSVP and saves no check-in time', async () => {
     const tables = baseTables();
     tables.golf_event_attendance.push({
       id: 'att-1',
@@ -271,8 +271,8 @@ describe('markAttendance RSVP preservation', () => {
     const row = tables.golf_event_attendance.find((r) => r.id === 'att-1');
     expect(row?.attendance_status).toBe('no_show');
     expect(row?.checked_in).toBe(false);
-    // Explicit no-show keeps the recorded-at stamp:
-    expect(row?.checked_in_at).toBeTruthy();
+    // Nobody arrived, so there is no time they arrived (practice-50).
+    expect(row?.checked_in_at).toBeNull();
     expect(row?.status).toBe('accepted');
     expect(row?.rsvp_at).toBe('2026-06-02T00:00:00Z');
   });
@@ -341,7 +341,7 @@ describe('markAttendance RSVP preservation', () => {
     expect(result.success).toBe(true);
     const row = tables.golf_event_attendance.find((r) => r.id === 'att-1');
     expect(row?.checked_in).toBe(false);
-    expect(row?.checked_in_at).toBeTruthy();
+    expect(row?.checked_in_at).toBeNull();
     expect(row?.status).toBe('accepted');
   });
 });

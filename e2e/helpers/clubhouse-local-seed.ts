@@ -46,6 +46,12 @@ function adminClient(): SupabaseClient {
   return createClient(local.url, local.serviceKey, { auth: { persistSession: false } });
 }
 
+/** Every new account starts as a player; only the service key makes a coach (20261223050300_users_role_server_only.sql). */
+async function makeCoach(admin: SupabaseClient, userId: string): Promise<void> {
+  const { error } = await admin.from('users').update({ role: 'coach' }).eq('id', userId);
+  if (error) throw new Error(`seed coach: ${error.message}`);
+}
+
 export interface SeedIds {
   email: string;
   password: string;
@@ -369,6 +375,7 @@ export async function seedClubhouseTeam(options: SeedTeamOptions = {}): Promise<
     const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { role, sport: 'golf', first_name: first, last_name: last } });
     if (created.error || !created.data.user) throw new Error(`seed user ${email}: ${created.error?.message}`);
     userIds.push(created.data.user.id);
+    if (role === 'coach') await makeCoach(admin, created.data.user.id);
     return created.data.user.id;
   };
   const dropUsers = async (): Promise<void> => {
@@ -716,6 +723,7 @@ export async function seedClubhouseCoach(): Promise<SeededTeam> {
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { role: 'coach', sport: 'golf', first_name: 'Robin', last_name: 'Hale' } });
   if (created.error || !created.data.user) throw new Error(`seed user ${email}: ${created.error?.message}`);
   const userId = created.data.user.id;
+  await makeCoach(admin, userId);
   const team: SeededTeam = {
     tag,
     teamId: randomUUID(),

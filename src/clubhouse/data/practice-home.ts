@@ -501,7 +501,7 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     const mine = await loadPlayerPractice(first.row.id, playerId, now);
     // The next practice is the page's lead: a read of it that failed fails the page, never "no practice coming up".
     if (mine.status === 'failed') return { status: 'failed' };
-    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops, startsAt: mine.data.starts?.at, ...(first.row.onCalendar ? { onCalendar: first.row.onCalendar } : {}) };
+    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, version: mine.data.version, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops, startsAt: mine.data.starts?.at, ...(first.row.onCalendar ? { onCalendar: first.row.onCalendar } : {}) };
   }
   const bareComing = bare.filter((r) => !r.ended).map((r) => r.event).sort((a, b) => a.start_time.localeCompare(b.start_time));
   const nearest = bareComing[0];

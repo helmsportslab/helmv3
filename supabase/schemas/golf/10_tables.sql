@@ -2964,3 +2964,27 @@ CREATE TABLE "public"."golf_course_same_names" (
 );
 
 ALTER TABLE "public"."golf_course_same_names" OWNER TO "postgres";
+
+CREATE TABLE "public"."golf_round_corrections" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "round_id" "uuid" NOT NULL,
+    "player_id" "uuid" NOT NULL,
+    "team_id" "uuid",
+    "hole_number" integer NOT NULL,
+    "status" "text" NOT NULL,
+    "before" "jsonb" NOT NULL,
+    "after" "jsonb" NOT NULL,
+    "score_before" integer NOT NULL,
+    "score_after" integer NOT NULL,
+    "needs_coach" boolean NOT NULL,
+    "requested_by" "uuid",
+    "decided_by" "uuid",
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "decided_at" timestamp with time zone,
+    CONSTRAINT "golf_round_corrections_hole_number_check" CHECK ((("hole_number" >= 1) AND ("hole_number" <= 18))),
+    CONSTRAINT "golf_round_corrections_score_after_check" CHECK ((("score_after" >= 1) AND ("score_after" <= 20))),
+    CONSTRAINT "golf_round_corrections_score_before_check" CHECK ((("score_before" >= 1) AND ("score_before" <= 30))),
+    CONSTRAINT "golf_round_corrections_status_check" CHECK (("status" = ANY (ARRAY['applied'::"text", 'waiting'::"text", 'declined'::"text", 'withdrawn'::"text"])))
+);
+
+ALTER TABLE "public"."golf_round_corrections" OWNER TO "postgres";

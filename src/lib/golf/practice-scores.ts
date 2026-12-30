@@ -27,7 +27,7 @@ export interface DrillResult {
   value: number;
   attempts: number | null;
   enteredAt: string;
-  /** When its practice started. Null for a make-up, which has none, or a database that can't say yet: the entry's own time stands in. */
+  /** When its practice started. Null for a plan with no practice event, or a database that can't say yet: the entry's own time stands in. */
   practiceAt?: string | null;
 }
 

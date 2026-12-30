@@ -376,3 +376,5 @@ COMMENT ON COLUMN "public"."golf_travel_itineraries"."whole_team" IS 'True: the 
 COMMENT ON TABLE "public"."golf_trip_travelers" IS 'Who is on a trip, when its whole_team is false.';
 
 COMMENT ON TABLE "public"."golf_course_same_names" IS 'A team''s list of course names: rounds logged under from_* read as to_* (same_course true), or the two are known to be different courses (false). Written by a coach on a player''s course page.';
+
+COMMENT ON TABLE "public"."golf_round_corrections" IS 'Corrections to one hole of a posted round: the hole before and after, who asked and who decided. Written only by request_golf_round_correction and decide_golf_round_correction.';

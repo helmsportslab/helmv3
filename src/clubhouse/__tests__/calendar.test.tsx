@@ -965,14 +965,18 @@ describe('Calendar · seeds from other pages', () => {
   });
 
   it('60103 Plan 1:1 (?new=1&with=<player>) opens a meeting with only that player invited (D-52), and the address is cleaned so a reload does not open it again', async () => {
+    const written = vi.spyOn(window.history, 'replaceState');
     window.history.replaceState(null, '', '/golf/dashboard/calendar?new=1&with=jonah&type=meeting&date=2026-10-14');
     wrap(cal(), { initialNew: true, initialWith: 'jonah' });
     await screen.findByRole('button', { name: 'Add event' });
     expect(invitees()).toEqual([expect.stringContaining('Jonah Okafor')]);
     expect(screen.getByRole('radio', { name: 'Meeting' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByText(/Invite · 1 of/)).toBeTruthy();
-    // The seeds are dropped from the address; everything else in it stays.
-    expect(window.location.search).toBe('?date=2026-10-14');
+    // The seeds are dropped from the address; everything else in it stays. Read from what the screen wrote, not from the
+    // address now: an overlay closed by an earlier test can still be on its way back through history (jsdom does that
+    // later), and it moves the address under this test.
+    expect(written).toHaveBeenCalledWith(null, '', '/golf/dashboard/calendar?date=2026-10-14');
+    written.mockRestore();
     window.history.replaceState(null, '', '/');
   });
 

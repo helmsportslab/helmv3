@@ -20,19 +20,22 @@ const draw = (over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
 };
 
 describe('the band of a round that turned at the end (EAR-C22)', () => {
-  it('names itself on a row of its own, under Out and In', () => {
+  // Its words used to run over "In 39 · +3". RD-007 fix 4 prints them above the chart at every size, so nothing is left to overlap.
+  it('writes no words of its own in the chart, and starts under Out and In', () => {
     const late = holes([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1]);
-    const { container } = draw({ holes: late, turning: turningStretch(flow(late)) });
-    const label = container.querySelector('.ch-rzband__label')!;
-    const ins = [...container.querySelectorAll('svg text')].filter((t) => /^(Out|In)\b/.test(t.textContent ?? ''));
+    const turning = turningStretch(flow(late))!;
+    const { container } = draw({ holes: late, turning });
+    const words = [...container.querySelectorAll('svg text')];
+    expect(words.some((t) => t.textContent?.includes(turning.words))).toBe(false);
+    const ins = words.filter((t) => /^(Out|In)\b/.test(t.textContent ?? ''));
     expect(ins).toHaveLength(2);
-    // A 13-unit line over a 12.5-unit one: under 16 units apart they touch.
-    for (const t of ins) expect(Number(label.getAttribute('y')) - Number(t.getAttribute('y'))).toBeGreaterThanOrEqual(24);
+    const top = Number(container.querySelector('.ch-rzband rect')!.getAttribute('y'));
+    for (const t of ins) expect(top - Number(t.getAttribute('y'))).toBeGreaterThanOrEqual(4);
   });
 
-  it('leaves the words to the note on a phone', () => {
-    const css = readFileSync(join(__dirname, '../../../styles/rounds.css'), 'utf8');
-    expect(css).toMatch(/@container chrz \(max-width: 480px\) \{[\s\S]*?:is\(\.ch-rzsvg__hint, \.ch-rzband__label\) \{\s*display: none/);
+  it('says them above the chart', () => {
+    const review = readFileSync(join(__dirname, '../RoundReview.tsx'), 'utf8');
+    expect(review).toMatch(/\{turning\.words\}/);
   });
 });
 
@@ -73,11 +76,13 @@ describe('ScoreFlow is a slider over the holes (P-7, 7.2)', () => {
 });
 
 describe('the turning band (P-7, 4.5.2)', () => {
-  it('draws the stretch behind the line with its sentence, in place of the worst-hole label', () => {
+  it('draws the stretch behind the line, in place of the worst-hole label, and leaves its sentence above the chart', () => {
     const { container } = draw();
     const band = container.querySelector('.ch-rzband')!;
     expect(band.getAttribute('class')).toContain('is-loss');
-    expect(container.querySelector('.ch-rzband__label')!.textContent).toBe('Lost 3 on 13 to 14');
+    // RD-007 fix 4: the sentence is printed above the chart, so no words sit in the band.
+    expect(container.querySelector('.ch-rzband__label')).toBeNull();
+    expect([...container.querySelectorAll('svg text')].some((t) => t.textContent === 'Lost 3 on 13 to 14')).toBe(false);
     // Hole 14 is the worst and sits inside the band, so its own label gives way.
     expect([...container.querySelectorAll('text')].some((t) => t.textContent?.startsWith('Hole 14:'))).toBe(false);
     expect(container.querySelector('.ch-sr-only')!.textContent).toBe('Out in 35, minus 1. In in 39, plus 3. Lost 3 on 13 to 14.');
