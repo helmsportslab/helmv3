@@ -22,7 +22,7 @@
 
 import { ncaaTeamTiebreak, placeField, type ChTourTeamTieInput } from '../standings';
 import { formatOf, teamRound, type ChTourPlayerScore } from '../scoring';
-import type { ChTourCourse, ChTourEvent, ChTourHoleLedger, ChTourPlayer, ChTourRound } from '../types';
+import type { ChTourCourse, ChTourEntry, ChTourEvent, ChTourHoleLedger, ChTourPlayer, ChTourRound } from '../types';
 import { keyOf, listOf, type ChFilePlayer, type ChFileRound, type ChPlace, type ChResultsRead, type ChResultStatus } from './results';
 
 export type ChPlanAction = 'new' | 'same' | 'update' | 'differs' | 'skip';
@@ -218,18 +218,23 @@ const isBTeam = (name: string) => /(?:^|\s)(?:b|b team|\(b\)|ii)$/i.test(name.tr
 
 // ── Rounds ───────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Who plays a round: its own lineup once that is locked (a swap changes one round, not the event), else the event's entries. */
+export function roundEntries(event: ChTourEvent, roundNumber: number): readonly ChTourEntry[] {
+  return event.rounds.find((r) => r.number === roundNumber)?.lineup ?? event.entries;
+}
+
 /** Whether a player plays a round (in its lineup or as an individual), as the event knows it. */
 export function playsRound(event: ChTourEvent, playerId: string, roundNumber: number): boolean {
   const row = event.playerRounds.find((p) => p.playerId === playerId && p.roundNumber === roundNumber);
   if (row) return row.role !== 'alternate';
-  return event.entries.some((e) => e.playerId === playerId && e.role !== 'alternate');
+  return roundEntries(event, roundNumber).some((e) => e.playerId === playerId && e.role !== 'alternate');
 }
 
 /** Whether a player's score can count for the team in a round: in the lineup that day (never an individual or alternate). */
 export function countsForTeam(event: ChTourEvent, playerId: string, roundNumber: number): boolean {
   const row = event.playerRounds.find((p) => p.playerId === playerId && p.roundNumber === roundNumber);
   if (row) return row.role === 'lineup';
-  return event.entries.some((e) => e.playerId === playerId && e.role === 'lineup');
+  return roundEntries(event, roundNumber).some((e) => e.playerId === playerId && e.role === 'lineup');
 }
 
 /** The round the file's unnamed round most likely is: the first with no scores of ours, else the last started. */

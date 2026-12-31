@@ -45,6 +45,16 @@ describe('the event desk head (#2928)', () => {
     });
   }
 
+  for (const phone of [false, true]) {
+    it(`${phone ? 'phone' : 'desk'}: a cancelled event says Cancelled, never Finished, and offers no lineup or round to start`, () => {
+      const rounds = desk.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const, cancelled: 'calendar' as const }));
+      const off = { ...desk, event: { ...desk.event, rounds, status: 'upcoming' as const, show: 'final' as const, trust: 'none' as unknown as typeof desk.event.trust, mood: 'prep' as const, cancelled: true } };
+      const { container } = render(<EventDesk data={off} search={search('overview')} load="ready" phone={phone} />);
+      expect(container.querySelector('.ch-tour-desk-meta')!.textContent).toMatch(/Cancelled$/);
+      expect(container.querySelector('[data-ctl="CTL-P016-013"], [data-ctl="CTL-P016-014"], [data-ctl="CTL-P016-015"]')).toBeNull();
+    });
+  }
+
   it('a live event keeps its own state chip', () => {
     const live = { ...desk, event: { ...desk.event, status: 'live' as const, show: 'live' as const, trust: 'live' as const } };
     const { container } = render(<EventDesk data={live} search={search('overview')} load="ready" phone={false} />);

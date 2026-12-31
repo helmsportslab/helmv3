@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setupDays } from '../../setup-groups';
 import {
   addRound,
   countingNumbers,
@@ -18,6 +19,7 @@ import {
   roundTitle,
   roundTitleParts,
   seasonLabelOf,
+  tourStateFromDays,
   sortRounds,
   thirtySixHoleStarts,
   toCreatePayload,
@@ -254,5 +256,52 @@ describe('the Ties field (F-04)', () => {
     // A playoff an event already has keeps its own choice, so opening and saving it never changes it.
     expect(tiebreakOptions('playoff').map((o) => o.value)).toEqual(['ties_stand', 'ncaa', 'playoff']);
     expect(tiebreakHelp('ncaa')).toMatch(/non-counting scores, then each round’s lowest, second, third and fourth counting scores, then seed/);
+  });
+});
+
+describe('Set up from calendar with an entry for each day', () => {
+  const entries = [
+    { id: 'e2', title: 'Fall Classic · R2', date: '2026-11-06' },
+    { id: 'e1', title: 'Fall Classic · R1', date: '2026-11-05' },
+    { id: 'e3', title: 'Fall Classic · R3', date: '2026-11-07' },
+    { id: 'x', title: 'Harbor Cup', date: '2026-11-06' },
+  ];
+  const x = { teamId: 't', requestId: 'r', requiresRsvp: false, attendeeIds: [] };
+
+  it('makes one round of each entry and keeps every entry, whichever day was opened', () => {
+    const days = setupDays(entries, 'e2');
+    expect(days.map((d) => d.id)).toEqual(['e1', 'e2', 'e3']);
+    const s = tourStateFromDays(days)!;
+    expect(s).toMatchObject({ firstDay: '2026-11-05', lastDay: '2026-11-07', mode: 'daily' });
+    const sent = toCreatePayload({ ...s, name: 'Fall Classic' }, 'America/New_York', { ...x, fromEventId: 'e2' });
+    expect(sent.fromEventId).toBe('e1');
+    expect(sent.rounds.map((r) => [r.date, r.eventId])).toEqual([['2026-11-05', 'e1'], ['2026-11-06', 'e2'], ['2026-11-07', 'e3']]);
+  });
+
+  it('says the days keep their entries, and only a day with none is added', () => {
+    const s = { ...tourStateFromDays(setupDays(entries, 'e1'))!, name: 'Fall Classic' };
+    expect(receiptSentence({ state: s, convert: true, rsvp: false })).toBe('Sets up Fall Classic in Tournaments. All 3 days keep their entries, replies and files. Players see the rounds now and the lineup when you publish it.');
+    const more = { ...s, rounds: roundsFromRange('2026-11-05', '2026-11-08', s.rounds) };
+    expect(receiptSentence({ state: more, convert: true, rsvp: false })).toContain('The 3 days on the calendar keep their entries, replies and files; 1 round is added.');
+  });
+
+  it('keeps the entries when the days are read again, and lets go of one whose day is dropped', () => {
+    const s = tourStateFromDays(setupDays(entries, 'e1'))!;
+    expect(roundsFromRange('2026-11-05', '2026-11-06', s.rounds).map((r) => r.eventId)).toEqual(['e1', 'e2']);
+    expect(roundsFromRange('2026-11-05', '2026-11-08', s.rounds).map((r) => r.eventId)).toEqual(['e1', 'e2', 'e3', undefined]);
+  });
+
+  it('two entries on one day are custom rounds; one entry alone is not a group', () => {
+    expect(tourStateFromDays([{ id: 'a', date: '2026-11-05' }, { id: 'b', date: '2026-11-05' }])).toMatchObject({ mode: 'custom', firstDay: '2026-11-05', lastDay: '2026-11-05' });
+    expect(tourStateFromDays(setupDays(entries, 'x'))).toBeNull();
+    expect(setupDays(entries, 'gone')).toEqual([]);
+  });
+
+  it('keep their start times, an entry over two days is two rounds, and a seventh day is refused, not dropped', () => {
+    const s = tourStateFromDays([{ id: 'a', date: '2027-01-10', end: '2027-01-11', tee: '08:30' }, { id: 'b', date: '2027-01-12', tee: '09:15' }])!;
+    expect(s.rounds.map((x) => [x.date, x.tee, x.eventId])).toEqual([['2027-01-10', '08:30', 'a'], ['2027-01-11', '08:30', undefined], ['2027-01-12', '09:15', 'b']]);
+    const seven = tourStateFromDays(Array.from({ length: 7 }, (_, i) => ({ id: `d${i}`, date: `2027-01-1${i}` })))!;
+    expect(seven.rounds).toHaveLength(7);
+    expect(validate({ ...seven, name: 'Fall Classic' }).rounds ?? validate({ ...seven, name: 'Fall Classic' }).days).toBeTruthy();
   });
 });

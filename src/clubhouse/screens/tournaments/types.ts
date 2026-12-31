@@ -171,6 +171,8 @@ export interface ChTourRound {
   thirtySix: boolean;
   /** The round doesn't count: washed out after it started (the coach's "Cancel round", reopenable), or cancelled on the calendar. */
   cancelled?: 'washed_out' | 'calendar';
+  /** Who plays this round once the lineup is locked, after any swap; absent before that, when the event's entries play it. */
+  lineup?: ChTourEntry[];
 }
 
 export interface ChTourEntry {
@@ -570,6 +572,8 @@ export interface ChTourTrack {
   official: boolean;
   /** The first round with a score entered, or null: a scored tournament stays tracked. */
   scoredRound: number | null;
+  /** The first round that has started, or null: a started event can't be cancelled whole, only its rounds. Optional in fixtures. */
+  startedRound?: number | null;
   /** How many calendar entries (rounds) it has. */
   entries: number;
 }

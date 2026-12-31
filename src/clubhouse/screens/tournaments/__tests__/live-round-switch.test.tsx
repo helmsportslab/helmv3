@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { Suspense, use, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../../../preview/fixtures-tournaments';
 import { LiveRound } from '../LiveRound';
@@ -37,5 +38,34 @@ describe('the live round switch', () => {
     expect(on()).not.toBe(first);
     expect(push).toHaveBeenCalledTimes(1);
     expect(String(push.mock.calls[0]![0])).toContain('round=');
+  });
+
+  it('dims the round on screen and takes no press until the picked one lands, then fades that one in', async () => {
+    // The router's push is a transition that waits on the server: this one never answers.
+    let wait: (p: Promise<void>) => void = () => {};
+    const Router = () => {
+      const [p, set] = useState<Promise<void> | null>(null);
+      wait = set;
+      if (p) use(p);
+      return null;
+    };
+    push.mockImplementationOnce(() => wait(new Promise(() => {})));
+    const page = (round: string) => (
+      <Suspense>
+        <Router />
+        <LiveRound data={{ ...data, round: { ...data.round, roundEventId: round } }} load="ready" phone={false} />
+      </Suspense>
+    );
+    const { container } = render(page('one'));
+    const body = () => container.querySelector<HTMLElement>('.ch-tour-live-body')!;
+    expect(body().hasAttribute('inert')).toBe(false);
+    expect(body().dataset.turned).toBeUndefined();
+    await act(async () => void fireEvent.click([...container.querySelectorAll<HTMLButtonElement>('.ch-tour-live-rounds .ch-seg__b')].find((b) => !b.classList.contains('is-on'))!));
+    expect(body().hasAttribute('inert')).toBe(true);
+    expect(container.querySelector('.ch-tour-live-keys')!.hasAttribute('inert')).toBe(true);
+    cleanup();
+    const next = render(<LiveRound data={data} load="ready" phone={false} />);
+    next.rerender(<LiveRound data={{ ...data, round: { ...data.round, roundEventId: 'two' } }} load="ready" phone={false} />);
+    expect(next.container.querySelector<HTMLElement>('.ch-tour-live-body')!.dataset.turned).toBe('true');
   });
 });

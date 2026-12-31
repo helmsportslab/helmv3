@@ -69,6 +69,8 @@ export interface SuggestOptions {
   dismissedRoundIds?: Iterable<string>;
   /** Event rounds each player already has a round linked to (or a score entered for): never suggested twice. */
   taken?: Iterable<{ playerId: string; roundEventId: string }>;
+  /** Whether a player plays an event round. A round is never suggested for one they don’t: the save refuses that link. */
+  plays?: (playerId: string, roundEventId: string) => boolean;
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -123,7 +125,7 @@ export function suggestLinks(candidates: readonly LinkCandidateRound[], eventRou
   const rounds = candidates.filter((r) => r.roundType === 'tournament' && !linked.has(r.id) && !dismissed.has(r.id));
   const out: LinkSuggestion[] = rounds.map((round) => {
     const matches = eventRounds
-      .filter((e) => !taken.has(`${round.playerId}|${e.roundEventId}`) && !wrongHoles(round.holes, e.holes))
+      .filter((e) => !taken.has(`${round.playerId}|${e.roundEventId}`) && (opts.plays?.(round.playerId, e.roundEventId) ?? true) && !wrongHoles(round.holes, e.holes))
       .flatMap((eventRound): LinkMatch[] => {
         const confidence = linkConfidence(round, eventRound);
         return confidence ? [{ eventRound, confidence, days: dayDiff(round.date, eventRound.date) as number }] : [];

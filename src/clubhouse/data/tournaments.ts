@@ -16,6 +16,7 @@ import { HOME_TRIP_COLUMNS, type ChHomeTripRow } from './home-trips';
 import { loadTeamZone } from './season';
 import { TRIP_DAYS_KEPT, tripChoices, tripFor } from './tournament-trips';
 import { chLogServer } from '../lib/track-server';
+import { playsRound } from '../screens/tournaments/import/plan';
 import { suggestLinks, type LinkCandidateRound, type LinkEventRound } from '../screens/tournaments/links';
 import {
   courseOf,
@@ -415,7 +416,7 @@ async function linkTeaser(ctx: TourCtx, events: ChTourEvent[]): Promise<{ candid
   const { data, error } = await ctx.supabase.rpc('golf_tournament_link_candidates' as never, { p_team_id: ctx.teamId } as never);
   if (error) throw isTourSchemaMissing(error) ? new NotSetUp('linkCandidates') : new ReadFailed('linkCandidates', error);
   const rows = (data ?? []) as TourLinkCandidateRow[];
-  const suggestions = suggestLinks(rows.map((r) => candidateOf(r)), eventRoundsOf(events));
+  const suggestions = suggestLinks(rows.map((r) => candidateOf(r)), eventRoundsOf(events), { plays: playsIn(events) });
   return {
     candidates: rows.length,
     high: suggestions.filter((s) => s.match?.confidence === 'high' && !s.ambiguous).length,
@@ -425,6 +426,15 @@ async function linkTeaser(ctx: TourCtx, events: ChTourEvent[]): Promise<{ candid
 }
 
 const candidateOf = (r: TourLinkCandidateRow, startedAt: string | null = null): LinkCandidateRound => ({ id: r.round_id, playerId: r.player_id, date: r.round_date, courseId: r.course_id, courseName: r.course_name, score: r.total_score, roundType: r.round_type, holes: r.holes_played, startedAt });
+
+/** Who plays each event round, as the link save decides it (its own lineup once locked, else the event's entries). */
+function playsIn(events: readonly ChTourEvent[]): (playerId: string, roundEventId: string) => boolean {
+  const at = new Map(events.flatMap((e) => e.rounds.map((r) => [r.roundEventId, { e, n: r.number }] as const)));
+  return (playerId, roundEventId) => {
+    const hit = at.get(roundEventId);
+    return hit != null && playsRound(hit.e, playerId, hit.n);
+  };
+}
 
 function eventRoundsOf(events: readonly ChTourEvent[]): LinkEventRound[] {
   return events.flatMap((e) => e.rounds.map((r) => ({ roundEventId: r.roundEventId, tournamentId: e.id, tournamentName: e.name, roundNumber: r.number, date: r.date, courseId: r.courseId || null, holes: e.format.holes })));
@@ -598,7 +608,8 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         ? await allIn<{ id: string; status: string | null }>('roundStatus', ids, (chunk, from, to) => ctx.supabase.from('golf_events').select('id, status').in('id', chunk).order('id').range(from, to))
         : [];
       const scored = event.playerRounds.filter((p) => p.total != null).map((p) => p.roundNumber).sort((a, b) => a - b)[0] ?? null;
-      return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
+      const started = raw.rounds.filter((r) => r.status !== 'upcoming').map((r) => r.round_number).sort((a, b) => a - b)[0] ?? null;
+      return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, startedRound: started, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
     const previous = await section('desk', 'previous', () => readPrevious(ctx, event, info.today));
@@ -1051,7 +1062,7 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
       const at = startOf.get(r.round_id);
       return at && isoDay(at, info.team.timezone) === r.round_date ? at : null;
     };
-    const suggestions = suggestLinks(rows.map((r) => candidateOf(r, startedAt(r))), eventRoundsOf(read.events), { taken });
+    const suggestions = suggestLinks(rows.map((r) => candidateOf(r, startedAt(r))), eventRoundsOf(read.events), { taken, plays: playsIn(read.events) });
     const eventOf = new Map(read.events.flatMap((e) => e.rounds.map((r) => [r.roundEventId, e.id] as const)));
     const courseName = (id: string) => read.courses[id]?.name ?? '';
     return {
@@ -1458,9 +1469,12 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       if (scored.ok) {
         for (const r of scored.value.rows) {
           const l = scored.value.linked.find((x) => x.id === r.round_id);
-          const total = r.entered_total ?? (l?.status === 'completed' ? l.total_score : null);
+          // Their own total as the page shows it (a card scored hole by hole included); a teammate's is the submitted total only.
+          const mine = r.player_id === ctx.playerId ? ownRounds(open).find((p) => p.roundEventId === r.round_event_id) : undefined;
+          const total = mine ? mine.total : (r.entered_total ?? (l?.status === 'completed' ? l.total_score : null));
+          const unread = !mine && total == null && r.round_id != null && r.status === 'ok';
           const byPlayer = scoresByRound.get(r.round_event_id) ?? new Map<string, FinalScore>();
-          byPlayer.set(r.player_id, { total, status: r.status });
+          byPlayer.set(r.player_id, { total, status: r.status, ...(unread ? { unread: true as const } : {}) });
           scoresByRound.set(r.round_event_id, byPlayer);
         }
       }

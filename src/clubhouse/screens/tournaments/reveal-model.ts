@@ -28,6 +28,8 @@ export type CountState = ChTourReveal['counting'][number]['state'];
 export interface FinalScore {
   total: number | null;
   status: ChTourPlayerScore['status'];
+  /** A card kept hole by hole and never submitted: it has a score, and a teammate's session can't read it. */
+  unread?: true;
 }
 
 /**
@@ -45,9 +47,14 @@ export function countingIn(
   if (round.my_role !== 'lineup') return round.my_role === 'individual' ? 'individual' : 'not_playing';
   // Without the lineup list (the function sends it to lineup players only) nothing can be judged.
   if (round.players.length === 0) return 'pending';
+  if (!round.players.some((p) => p.player_id === playerId)) return 'pending';
+  // A teammate's score that can't be read is not a missing one. It decides nothing only when the answer is the same with
+  // that score beating everyone and with it left out; otherwise a fifth score would be told it counted.
+  if (round.players.some((p) => scores.get(p.player_id)?.unread)) {
+    const [best, out] = [1, null].map((total) => countingIn(playerId, round, new Map([...scores].map(([id, s]) => [id, s.unread ? { total, status: s.status } : s])), format, par));
+    return best === out ? best! : 'pending';
+  }
   const lineup: ChTourPlayerScore[] = round.players.map((p) => ({ playerId: p.player_id, role: 'lineup', slot: p.slot, total: scores.get(p.player_id)?.total ?? null, status: scores.get(p.player_id)?.status ?? 'ok' }));
-  const mine = lineup.find((s) => s.playerId === playerId);
-  if (!mine) return 'pending';
   const result = teamRound(lineup, formatOf(format.kind, format.players, format.counting, format.holes), par);
   if (result.kind !== 'complete') return 'pending';
   if (result.tiedAtBoundary.includes(playerId)) return 'tie';

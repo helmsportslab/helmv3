@@ -25,6 +25,12 @@ export function tourRange(start: string, end: string): string {
   return `${tourDay(start)} – ${tourDay(end, sameMonth ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
 }
 
+/** The range with its year: once at the end, or on both days when the event runs over New Year. */
+export function tourRangeYear(start: string, end: string): string {
+  const [from, to] = [start.slice(0, 4), end.slice(0, 4)];
+  return from === to ? `${tourRange(start, end)}, ${from}` : `${tourDay(start)}, ${from} – ${tourDay(end)}, ${to}`;
+}
+
 /**
  * The team's own date at `now` (yyyy-mm-dd). `now` is a UTC instant, so its first ten characters are tomorrow for about
  * four hours each US evening: an event today read "Tomorrow" (audit 2026-10-31).

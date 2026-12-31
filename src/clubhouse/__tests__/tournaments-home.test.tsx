@@ -8,7 +8,7 @@ import type { ChTourHomeData, ChTourLoad } from '../screens/tournaments/types';
 import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push, replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh: vi.fn(), push, replace: vi.fn() }) }));
 
 afterEach(cleanup);
 

@@ -7,7 +7,7 @@ import type { ChTourLiveSnapshot, ChTourLoad, ChTourRoundStatus } from '../scree
 import './dialog-polyfill';
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }) }));
 const enter = vi.hoisted(() => vi.fn());
 const setStatus = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments', () => ({ enterTournamentScore: enter, setTournamentRoundStatus: setStatus }));

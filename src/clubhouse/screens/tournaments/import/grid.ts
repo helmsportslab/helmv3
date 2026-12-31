@@ -8,7 +8,7 @@
  * be changed but not emptied here: the write never deletes a hole.
  */
 import type { ChTourCourse, ChTourEvent, ChTourHoleLedger, ChTourPlayer, ScoreStatus } from '../types';
-import { playsRound, roundPars, type ChImportCardInput } from './plan';
+import { playsRound, roundEntries, roundPars, type ChImportCardInput } from './plan';
 
 /** The most strokes a hole may take (the action's limit). */
 export const MAX_HOLE_STROKES = 15;
@@ -47,9 +47,9 @@ export function gridFor(
   const pars = roundPars(round, courses, event.format.holes);
   if (!pars) return { ok: false, why: 'no_pars' };
   const ids = new Set<string>();
-  for (const e of event.entries) if (playsRound(event, e.playerId, roundNumber)) ids.add(e.playerId);
+  for (const e of roundEntries(event, roundNumber)) if (playsRound(event, e.playerId, roundNumber)) ids.add(e.playerId);
   for (const p of event.playerRounds) if (p.roundNumber === roundNumber && p.role !== 'alternate') ids.add(p.playerId);
-  const slotOf = (id: string) => event.entries.find((e) => e.playerId === id);
+  const slotOf = (id: string) => roundEntries(event, roundNumber).find((e) => e.playerId === id);
   const rows = [...ids]
     .map((id): ChGridRow => {
       const pr = event.playerRounds.find((p) => p.playerId === id && p.roundNumber === roundNumber);

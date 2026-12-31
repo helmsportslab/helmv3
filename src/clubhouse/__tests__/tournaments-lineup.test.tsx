@@ -6,7 +6,7 @@ import type { ChTourLineupData, ChTourLoad } from '../screens/tournaments/types'
 import './dialog-polyfill';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const setEntries = vi.hoisted(() => vi.fn());
 const publish = vi.hoisted(() => vi.fn());
 const lock = vi.hoisted(() => vi.fn());
@@ -48,6 +48,21 @@ describe('LineupBuilder', () => {
     cleanup();
     const bare = draw({ ...solo, individuals: [] });
     expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');
+  });
+
+  it('a lineup locked before it was published says so and can still be published, short-handed or not', async () => {
+    publish.mockResolvedValue({ success: true, data: { told: 'team' } });
+    const lineup = { ...fx.lineup, status: 'locked' as const, publishedAt: null, publishAt: null };
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx, lineup, slots: fx.slots.map((x, i) => (i ? { ...x, playerId: null } : x)) }, { phone });
+      expect(c.textContent).toContain('Players can’t see it yet');
+      fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+      await waitFor(() => expect(publish).toHaveBeenCalledTimes(phone ? 2 : 1));
+      expect(screen.queryByRole('button', { name: /^Lock/ })).toBeNull();
+      cleanup();
+    }
+    draw({ ...fx, lineup: { ...lineup, publishedAt: '2026-10-10T12:00:00.000Z' } });
+    expect(screen.queryByRole('button', { name: 'Publish lineup' })).toBeNull();
   });
 
   it('offers no B team on an individual event, and one an older save filled still shows and counts', () => {
@@ -238,6 +253,20 @@ describe('LineupBuilder', () => {
     expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull();
   });
 
+  it('a read that brings nothing back asks again, and picks made after that are never replaced (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    const { rerender } = render(<LineupBuilder data={fx} load="ready" phone={false} />);
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the newer lineup' }));
+    // The refresh ended with the same page on screen (it failed, and KeepGood kept it).
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save my picks' })).toBeEnabled());
+    fireEvent.change(spot(5), { target: { value: '' } });
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    rerender(<LineupBuilder data={{ ...fx, version: 40, slots: fx.slots.map((x) => ({ ...x, playerId: null })) }} load="ready" phone={false} />);
+    expect(spot(5).value).toBe(free.id);
+  });
+
   it('each failure says what failed, with the server’s words, under its own code (CH-16062, CH-16063, CH-16064)', async () => {
     setEntries.mockResolvedValueOnce({ success: false, error: 'The lineup is locked. Make a substitution instead.', code: 'locked' });
     draw();
@@ -283,7 +312,7 @@ describe('LineupBuilder', () => {
   });
 
   it('is read-only once locked: no keys, no editing, and it says how a change is made', () => {
-    const c = draw({ ...fx, lineup: { ...fx.lineup, status: 'locked' } });
+    const c = draw({ ...fx, lineup: { ...fx.lineup, status: 'locked', publishedAt: '2026-10-10T12:00:00.000Z' } });
     expect(spot(1)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Publish lineup' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Lock lineup' })).toBeNull();

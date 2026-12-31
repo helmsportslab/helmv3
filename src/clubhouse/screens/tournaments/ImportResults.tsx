@@ -122,6 +122,10 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
   const [was, setWas] = useState(false);
   const [step, setStep] = useState<Step>('pick');
   const [tab, setTab] = useState<Tab>('file');
+  // A step (or File against Paste) fades in when it takes the last one's place, never as the sheet itself opens.
+  const part = `${step}|${tab}`;
+  const [shownPart, setShownPart] = useState({ part, swapped: false });
+  if (shownPart.part !== part) setShownPart({ part, swapped: true });
   const [text, setText] = useState('');
   const [pasteEmpty, setPasteEmpty] = useState(false);
   const [over, setOver] = useState(false);
@@ -341,7 +345,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
           ) : undefined
         }
       >
-        <div className="ch-tour-imp">
+        <div className="ch-tour-imp" data-swapped={shownPart.swapped || undefined}>
           {step === 'done' && saved ? (
             <Saved result={saved} data={data} />
           ) : step === 'reading' && !readingShown ? (
@@ -703,7 +707,7 @@ function CheckView({
                 <TeamHead event={data.event} />
                 {us && <TeamRow t={us} event={data.event} />}
                 {others.map((t) => (
-                  <TeamRow key={t.key} t={t} event={data.event} onKeep={(keep) => onKeep(t.key, keep)} />
+                  <TeamRow key={t.key} t={t} event={data.event} onKeep={savesTeam(t, plan.places) ? (keep) => onKeep(t.key, keep) : undefined} />
                 ))}
               </ul>
               <p className="ch-tour-imp-note">
@@ -874,6 +878,11 @@ function TeamHead({ event }: { event: ChTourDeskData['event'] }) {
       <span />
     </li>
   );
+}
+
+/** Whether the file has anything of a team's to save: with no round totals and no place there is nothing to tick. */
+function savesTeam(t: ChPlanTeam, places: ChImportPlan['places']): boolean {
+  return t.rounds.some((v) => v != null) || (places !== 'none' && t.place != null);
 }
 
 function TeamRow({ t, event, onKeep }: { t: ChPlanTeam; event: ChTourDeskData['event']; onKeep?: (keep: boolean) => void }) {

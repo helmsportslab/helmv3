@@ -43,6 +43,17 @@ describe('Enter holes · keyboards', () => {
     for (const el of cells) expectDigitPad(el);
   });
 
+  it('typing the score a hole already has still moves on, so the next digit lands in the next hole', async () => {
+    const u = user();
+    grid();
+    await u.click(cell('Eli Brandt', 1));
+    await u.keyboard('45');
+    await u.click(cell('Eli Brandt', 1));
+    await u.keyboard('46');
+    expect([cell('Eli Brandt', 1).value, cell('Eli Brandt', 2).value]).toEqual(['4', '6']);
+    expect(document.activeElement).toBe(cell('Eli Brandt', 3));
+  });
+
   it('Return moves exactly one row down on the same hole', async () => {
     const u = user();
     grid();

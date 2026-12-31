@@ -32,6 +32,22 @@ describe('buildLive (the lanes and the team line)', () => {
     expect(team.toPar).toBeNull();
   });
 
+  it('draws the round’s own lineup after a swap, before the round starts and with one card already open', () => {
+    const entry = (playerId: string, role: 'lineup' | 'alternate', slot: number | null) => ({ playerId, role, slot, squad: 'A' as const });
+    const e = { ...event([pr('b', 'lineup', 2, null, { roundId: 'gb' })]), entries: [entry('a', 'lineup', 1), entry('b', 'lineup', 2), entry('c', 'alternate', null)] };
+    const swapped = { ...round, status: 'upcoming' as const, lineup: [entry('a', 'alternate', null), entry('b', 'lineup', 2), entry('c', 'lineup', 1)] };
+    expect(buildLive(e, swapped).lanes.map((l) => [l.playerId, l.slot])).toEqual([['c', 1], ['b', 2]]);
+    expect(buildLive(e, { ...round, status: 'upcoming' }).lanes.map((l) => l.playerId)).toEqual(['a', 'b']);
+  });
+
+  it('has no team score and counts nobody once the round is cancelled, with the scores kept', () => {
+    const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 75), pr('e', 'lineup', 5, 78)]);
+    const { lanes, team } = buildLive(e, { ...round, cancelled: 'washed_out' });
+    expect(team.kind).toBe('none');
+    expect(lanes.map((l) => l.count)).toEqual(['none', 'none', 'none', 'none', 'none']);
+    expect(lanes[0]!.toPar).toBe(-2);
+  });
+
   it('counts the best four of five to par from finished totals, and says who counts', () => {
     const e = event([pr('a', 'lineup', 1, 70), pr('b', 'lineup', 2, 72), pr('c', 'lineup', 3, 73), pr('d', 'lineup', 4, 75), pr('e', 'lineup', 5, 78)]);
     const { lanes, team } = buildLive(e, round);

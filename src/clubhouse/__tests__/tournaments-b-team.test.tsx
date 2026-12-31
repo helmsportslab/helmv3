@@ -7,7 +7,7 @@ import type { ChTourLineupData } from '../screens/tournaments/types';
 import './dialog-polyfill';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const setEntries = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments', () => ({ setTournamentEntries: setEntries, publishTournamentLineup: vi.fn(), lockTournamentLineup: vi.fn() }));
 vi.mock('../ui/Toast', async (orig) => ({ ...(await orig<typeof import('../ui/Toast')>()), useToast: () => vi.fn(), useDelayedToast: () => () => () => {} }));

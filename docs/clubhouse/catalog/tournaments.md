@@ -97,6 +97,7 @@ sync` mints its Bridge ID.
 | CH-16295 | History: the roster or the season profiles read fails (`errors.profiles`, GAP-S-08) | Above the trend: "Player names didn’t load" + "The results below are unaffected. Try again." + Try again. Before, names silently fell back and nothing said why | `InlineNotice` in `History` | tournaments-history.test › CH-16295 |
 | CH-16296 | Player event: the trip read fails (`errors.trip`) | In place of the Travel card: "Your trip didn’t load" + the shared "The rest of the page is fine. Try again." + Try again | `InlineNotice` in `PlayerEvent` | tournaments-player.test |
 | CH-16297 | Player event: the player’s own card fails to load (`errors.card`) | "Your card didn’t load" + "Every hole you saved is safe. Try again." + Try again. A card already on screen, and the sheet open over it, stay | `InlineNotice` in `PlayerEvent` | tournaments-player.test |
+| CH-16298 | Any Tournaments page: a re-read of a page already on screen fails | Under the head: "This page may be out of date" + "We couldn’t refresh it just now. This is what loaded last time." + Try again. The page, an open sheet and anything typed stay; a first load that fails is still CH-16201 | `StaleNotice` in `TourHead`, held by `KeepGood` | keep-good.test |
 
 ## 163xx Empty
 
