@@ -70,6 +70,26 @@ const up = () =>
   });
 
 describe('P-4 mouse drag in the week', () => {
+  // The card under a rested pointer lost its own pointer-leave once the drag began, and stayed over the week.
+  it('the event’s own card goes when the pointer carries it off', async () => {
+    const media = vi.mocked(window.matchMedia).getMockImplementation()!;
+    vi.useFakeTimers();
+    vi.mocked(window.matchMedia).mockImplementation((q: string) => ({ matches: q.includes('hover: hover'), media: q, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as never);
+    const { block } = grid();
+    fireEvent.pointerEnter(block.parentElement!, { pointerType: 'mouse', clientX: x(2), clientY: y(9) + 10 });
+    act(() => void vi.advanceTimersByTime(400));
+    vi.useRealTimers();
+    const card = () => document.querySelector('.ch-hovercard:not([inert])');
+    expect(card()).not.toBeNull();
+    down(block, x(2), y(9) + 10);
+    moveTo(x(3), y(10) + 10);
+    fireEvent.pointerLeave(block.parentElement!, { pointerType: 'mouse' });
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(card()).toBeNull();
+    up();
+    vi.mocked(window.matchMedia).mockImplementation(media);
+  });
+
   it('moves by quarters and across days, with the card, the footprint and the pill; drops on release', () => {
     const { block, onMove, container } = grid();
     down(block, x(2), y(9) + 10);

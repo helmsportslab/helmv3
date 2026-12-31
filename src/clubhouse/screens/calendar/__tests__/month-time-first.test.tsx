@@ -70,6 +70,23 @@ describe('the card with the time', () => {
   it('a rest of the pointer opens the event’s card, with its time', async () => {
     expect(await open()).toContain('Thu, October 15 · 3:30 – 5:00 PM');
   });
+
+  // Found on the signed-in walk: picked up, the event lost its own pointer-leave, so its card stayed over the month.
+  it('goes away once the event is dragged off its day', async () => {
+    await open({ onMove: vi.fn() });
+    const chip = document.querySelector('button.ch-mo__ev')!;
+    const card = () => document.querySelector('.ch-hovercard:not([inert])');
+    expect(card()).not.toBeNull();
+    await act(async () => {
+      fireEvent.pointerDown(chip, { clientX: 10, clientY: 10, button: 0, isPrimary: true, pointerType: 'mouse' });
+      fireEvent.pointerMove(document, { clientX: 60, clientY: 10, isPrimary: true, pointerType: 'mouse' });
+    });
+    expect(document.querySelector('.ch-mo__lift')).not.toBeNull();
+    fireEvent.pointerLeave(chip.parentElement!, { pointerType: 'mouse' });
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(card()).toBeNull();
+    fireEvent.pointerUp(document);
+  });
 });
 
 describe('the room in a day', () => {

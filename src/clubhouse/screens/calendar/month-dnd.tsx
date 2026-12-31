@@ -231,16 +231,17 @@ export function DndMonth({
                       >
                         {dayNum(date)}
                       </button>
+                      {/* While one event is carried no other peeks; the one in hand keeps its pointer-leave, so its own card goes. */}
                       {ribbons
                         .filter((r) => r.c0 === ci)
                         .map((r) => (
-                          <EventPeek key={r.e.id} e={r.e} coach={!!coach} people={people} onOpen={() => openRun(r, dates)} lift={canDrag(r.e) ? HOLD_LIFTS : undefined} disabled={!!active}>
+                          <EventPeek key={r.e.id} e={r.e} coach={!!coach} people={people} onOpen={() => openRun(r, dates)} lift={canDrag(r.e) ? HOLD_LIFTS : undefined} disabled={!!active && active.e.id !== r.e.id}>
                             <Ribbon r={r} tab={dates.includes(focusDate) && r.c0 <= dates.indexOf(focusDate) && dates.indexOf(focusDate) <= r.c1} canDrag={canDrag(r.e)} onPick={() => openRun(r, dates)} onGrab={(d) => (grabDate.current = d)} dates={dates} lifted={active?.e.id === r.e.id} />
                           </EventPeek>
                         ))}
                       <div className="ch-mo__evs">
                         {shown.map((e) => (
-                          <EventPeek key={e.id} e={e} coach={!!coach} people={people} onOpen={() => onPick(date)} lift={canDrag(e) ? HOLD_LIFTS : undefined} disabled={!!active}>
+                          <EventPeek key={e.id} e={e} coach={!!coach} people={people} onOpen={() => onPick(date)} lift={canDrag(e) ? HOLD_LIFTS : undefined} disabled={!!active && active.e.id !== e.id}>
                             <Chip e={e} tab={date === focusDate} canDrag={canDrag(e)} onPick={() => onPick(date)} lifted={active?.e.id === e.id} onAltMove={(d) => nudge(e, d)} />
                           </EventPeek>
                         ))}

@@ -566,7 +566,7 @@ export function TimeGrid({
                 const cover = l.back ? coverFrom(g, tops, at) : packed ? undefined : coveredFrom(l, lanesOf);
                 if (isClassGroup(g)) return <ClassGroupBlock key={g.id} g={g} lane={l.lane} lanes={l.lanes} packed={packed} under={l.back} clear={at} selId={selId} people={people} onSelect={onSelect} from={from} to={to} cover={cover} />;
                 return (
-                <EventPeek key={g.id} e={g} coach={coach} people={people} onOpen={() => onSelect(g.id)} disabled={!!drag}>
+                <EventPeek key={g.id} e={g} coach={coach} people={people} onOpen={() => onSelect(g.id)} disabled={!!drag && drag.e.id !== g.id}>
                   <EventBlock
                     e={g}
                     lane={l.lane}

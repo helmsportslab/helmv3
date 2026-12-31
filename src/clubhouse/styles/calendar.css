@@ -6165,6 +6165,8 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 .ch-mo__ev:focus-visible { border-radius: 8px; }
 .ch-mo__ev.is-held { border-radius: 8px; }
 .ch-mo__ev.is-held :is(i, svg) { visibility: hidden; }
+/* An event in hand has no card of its own over the days it is carried across, and none that could hold itself open. */
+body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hidden; pointer-events: none; }
 /* The card in hand is drawn in the page root, so it carries the month's own measures. */
 .ch-mo__lift { --ch-cal-gk: min(var(--ch-type-k), 1.353px); }
 .ch-mo__lift .ch-mo__ev { padding: 4px 10px 4px 16px; border-radius: 8px; box-shadow: var(--ch-home-raised); color: var(--ch-text-primary); }
