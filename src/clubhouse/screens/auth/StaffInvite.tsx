@@ -96,7 +96,7 @@ export function StaffInvite({ token, preview, writes = gateWrites, initial, navi
       {!preview.valid ? (
         <Invalid message={preview.error} />
       ) : view === 'checking' ? (
-        <GateChecking title={`Join ${program}`} line="Checking your session…" rows={0} plate code="CH-15433" />
+        <GateChecking title={`Join ${program}`} line="You’ve been invited to coach. Checking your session…" rows={3} newPassword plate={1} code="CH-15433" />
       ) : view === 'accept' ? (
         <Accept
           preview={preview}

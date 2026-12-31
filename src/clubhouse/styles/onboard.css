@@ -1308,7 +1308,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 8px;
+  gap: var(--ch-space-2);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
   background: rgb(251 250 246 / 0.6);

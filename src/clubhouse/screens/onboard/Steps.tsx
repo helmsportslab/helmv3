@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -877,7 +877,8 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
   const pick = useRef(0);
 
   const take = async (f: File | undefined) => {
-    if (!f || uploading) return;
+    // Not while the profile is saving: the card would show a photo the profile does not have.
+    if (!f || uploading || inFlight.current) return;
     const p = photoProblem(f);
     if (p) {
       setErr(p);
@@ -899,12 +900,15 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     haptic('success');
   };
 
+  /** Goes on without the photo that is uploading: the one they had stays, or none. */
+  const drop = () => {
+    pick.current++;
+    setUploading(false);
+  };
+
   const finish = async (skip = false) => {
     if (busy || inFlight.current || (uploading && !skip)) return;
-    if (skip) {
-      pick.current++;
-      setUploading(false);
-    }
+    if (skip) drop();
     // A name is the one answer the profile cannot be saved without: ask for it here rather than fail at the end.
     if (!d.first.trim() || !d.last.trim()) {
       next({}, 'name');
@@ -950,6 +954,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
             // label-content-name-mismatch, WebKit, 2026-11-29); a chosen photo shows no words, so it is named.
             aria-label={d.photoUrl ? 'Replace photo' : undefined}
             aria-busy={uploading || undefined}
+            disabled={busy}
           >
             <span className="ch-ox-drop__in">
               {d.photoUrl ? (
@@ -1019,9 +1024,9 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
         </div>
       )}
       <Act phone={phone} label="Finish setup" busy={busy} busyLabel="Finishing…" icon={Check} disabled={uploading}>
-        {!d.photoUrl && !busy && (
-          <button data-ctl="CTL-P015-078" type="button" className="ch-ox-link" onClick={() => void finish(true)}>
-            Skip for now
+        {(!d.photoUrl || uploading) && !busy && (
+          <button data-ctl="CTL-P015-078" type="button" className="ch-ox-link" onClick={() => (d.photoUrl ? drop() : void finish(true))}>
+            {d.photoUrl ? 'Keep this photo' : 'Skip for now'}
           </button>
         )}
       </Act>
@@ -1038,6 +1043,8 @@ const NEXT_STEPS: NextStep[] = [
   [BookOpen, 'Add your class schedule', 'Flags travel conflicts early', '/golf/dashboard/classes'],
 ];
 const NOTIFY_STEP: NextStep = [Bell, 'Turn on notifications', 'Pairings, tee times and team messages', '/golf/dashboard/settings?section=notifications'];
+
+const neverChanges = () => () => {};
 
 /** The first next step in a browser: the app, which is where notifications come. A code for a computer, the store for an iPhone. */
 function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
@@ -1179,7 +1186,8 @@ export function Done({ d, finish, dir }: StepProps) {
   const ask = useAskToJoin();
   // Notifications are offered where they can come: the app, or a phone with no App Store whose browser has them.
   const place = useAppPlace();
-  const canNotify = place === 'app' || (place === 'other' && 'PushManager' in window);
+  const pushes = useSyncExternalStore(neverChanges, () => 'PushManager' in window, () => false);
+  const canNotify = place === 'app' || (place === 'other' && pushes);
   const steps = canNotify ? [...NEXT_STEPS, NOTIFY_STEP] : NEXT_STEPS;
   if (d.joinedTeam === false) {
     return (

@@ -34,6 +34,19 @@ describe('adding a photo during setup', () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it('a photo the browser never finishes opening ends too', async () => {
+    vi.useFakeTimers();
+    try {
+      shrinkPhoto.mockReturnValue(new Promise<never>(() => {}));
+      const answer = uploadPhoto(new File(['large'], 'IMG_1.jpg', { type: 'image/jpeg' }));
+      const slow = new Promise((r) => setTimeout(() => r('still waiting'), 60_001));
+      await vi.advanceTimersByTimeAsync(60_001);
+      expect(await Promise.race([answer, slow])).toEqual({ ok: false, error: 'That photo didn’t upload. Try again, or skip it for now.' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('an upload that never answers ends, so the person can try again or go on without it', async () => {
     vi.useFakeTimers();
     try {

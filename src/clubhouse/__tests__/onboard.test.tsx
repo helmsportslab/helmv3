@@ -314,7 +314,8 @@ describe('after the account (/golf/player)', () => {
   });
 
   it('Skip for now finishes without the photo while it is still uploading, and Back waits for it', async () => {
-    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<never>(() => {})) });
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
     mount(w, 'photo', AFTER);
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
@@ -326,6 +327,44 @@ describe('after the account (/golf/player)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));
     expect(vi.mocked(w.finishPlayer).mock.calls[0]?.[0]).toMatchObject({ avatarUrl: null });
+    // The upload they left behind lands late: the finished card does not show a photo the profile does not have.
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
+  });
+
+  it('a photo picked while the profile is saving is not taken', async () => {
+    const w = makeWrites({ finishPlayer: vi.fn(() => new Promise<never>(() => {})) });
+    mount(w, 'photo', AFTER);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect(w.uploadPhoto).not.toHaveBeenCalled();
+    expect((document.querySelector('.ch-ox-drop') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('a player replacing a photo can keep the one they have instead of waiting', async () => {
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
+    mount(w, 'photo', { ...AFTER, photoUrl: 'https://example.test/first.jpg' });
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep this photo' }));
+    expect((screen.getByRole('button', { name: /Finish setup/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
+    expect(document.querySelector('img[src*="first.jpg"]')).toBeTruthy();
+    expect(w.finishPlayer).not.toHaveBeenCalled();
+  });
+
+  it('a coach can cancel a photo that is taking too long and go on', async () => {
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
+    mount(w, 'cprofile', AFTER);
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect((await screen.findByRole('button', { name: /Create program/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    expect((screen.getByRole('button', { name: /Create program/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
   });
 
   it('the same photo can be picked again after it did not upload', async () => {

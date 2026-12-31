@@ -37,6 +37,12 @@ Held items:     none
   when the phone gives it no file type. Skip works while a photo uploads, an
   upload that never answers ends after a minute, and the same photo can be
   picked again.
+- **While a photo uploads.** The circle says Uploading in place of its prompt. A
+  player replacing a photo can keep the one they have, a coach can cancel, and a
+  photo that lands late is never added. None is taken while the profile saves.
+- **Finished step.** It draws on the server too.
+- **Loading.** The card that is coming has its own rows, so nothing moves when it
+  arrives.
 
 ### Verification
 

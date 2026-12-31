@@ -1840,9 +1840,13 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 html[data-fw-theme='dark'] .ch-au-ghost :is(.ch-au-input, .ch-au-ghost__key) {
   background: var(--ch-skel-base);
 }
-/* The card that is coming: Home's surface, two rows high. */
-.ch-au-ghost__plate {
-  height: 144px;
+/* The card that is coming: Home's surface with its own rows of text, so it grows with Text Size as the real one does. */
+.ch-au-ghost__row {
+  min-height: 72px;
+}
+/* A card with no fields under it has its button at the fields' own distance. */
+.ch-au-ghost .ch-au-ghost__key:first-child {
+  margin-top: 0;
 }
 /* The rest of the form that is coming, at its own heights, so nothing moves when it arrives. */
 .ch-au-ghost__rules {
@@ -2422,6 +2426,10 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     min-height: 44px;
     margin-bottom: var(--ch-space-2);
     color: var(--ch-green-600);
+  }
+  /* Far enough down that their 44 never covers the words of the link above. */
+  .ch-au[data-sheet='hug'] .ch-au-legal {
+    margin-top: 16px;
   }
   .ch-au[data-sheet='hug'] .ch-au-legal a {
     display: inline-flex;
