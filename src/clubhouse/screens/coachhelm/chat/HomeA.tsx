@@ -6,6 +6,7 @@ import type { ChAskData } from '../../../data/coachhelm-chat-shape';
 import { Icon } from '../../../ui/Icon';
 import { CoachMark } from './CoachMark';
 import { AskCount } from './parts/AskCount';
+import { PulseRetry } from './PulseRetry';
 import { HomeSheet, SHEET_WIDTH } from './HomeSheet';
 import { homeLine, type ChAskHomeLine } from './home-a';
 import { zoneHour } from './zone-hour';
@@ -61,6 +62,7 @@ export function AskHomeA({ data, onAsk, heroComposer, offline = false, paused }:
 
       {/* Opening a sheet is silent (RD-010, haptics): no tick on the line. */}
       <HomeLine line={line.id === 'quiet' ? { ...line, text: clockText(line.text) } : line} onOpen={() => setOpen(true)} />
+      {(line.id === 'failed' || line.id === 'gaps') && <PulseRetry />}
       {line.opens && <HomeSheet open={open} onClose={() => setOpen(false)} data={data} opens={line.opens} onAsk={onAsk} outCard={paused} />}
     </div>
   );
@@ -72,7 +74,8 @@ function HomeLine({ line, onOpen }: { line: ChAskHomeLine; onOpen: () => void })
   const words = (
     <span className="ch-aka-line__in">
       {line.mark?.kind === 'dot' && <i className="ch-aka-line__dot" data-tone={line.mark.tone} aria-hidden="true" />}
-      {line.mark?.kind === 'bar' && (
+      {/* Used up, there is no share left to draw. */}
+      {line.mark?.kind === 'bar' && line.mark.fill > 0 && (
         <span className="ch-aka-line__bar" data-tone={line.mark.tone} aria-hidden="true">
           <i style={{ inlineSize: `${line.mark.fill * 100}%` }} />
         </span>

@@ -3,7 +3,6 @@
 import { MessageSquareOff, UserPlus, Users } from 'lucide-react';
 import { rebuiltHref } from '../../../shell/nav';
 import { Button } from '../../../ui/Button';
-import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { EmptyState } from '../../../ui/States';
 
 /** Where Invite players goes (Roster with its invite sheet open), only when that screen is rebuilt (nav.rebuiltHref); never a dead button. */
@@ -50,18 +49,25 @@ export function AskInputsFailed({ player = false }: { player?: boolean }) {
   );
 }
 
-/** A conversation was found but its messages did not read. */
+/**
+ * A conversation was found but its messages did not read. It is the whole page's one read, so it is the page's failed state with its own
+ * Try again (SCREEN-RECIPE "Failed page"); a new chat is the way on.
+ */
 export function AskThreadFailed({ onNew }: { onNew: () => void }) {
   return (
     <div className="ch-ask-state">
-      <RefreshNotice code="CH-13224" title="That conversation didn’t load" body="Nothing is lost. The chat is still saved; try again in a moment." />
-      <p className="ch-ask-state__alt">
-        Or{' '}
-        <button data-ctl="CTL-P013-037" type="button" className="ch-ask-state__link" onClick={onNew}>
-          start a new chat
-        </button>
-        .
-      </p>
+      <EmptyState
+        size="page"
+        tone="danger"
+        code="CH-13224"
+        title="That conversation didn’t load"
+        body="Nothing is lost. The chat is still saved; try again in a moment."
+        secondaryAction={
+          <Button data-ctl="CTL-P013-037" variant="ghost" onClick={onNew}>
+            Start a new chat
+          </Button>
+        }
+      />
     </div>
   );
 }
@@ -77,7 +83,7 @@ export function AskUnavailable({ onNew, phone = false }: { onNew: () => void; ph
         size="page"
         icon={MessageSquareOff}
         title="That conversation isn’t available"
-        body={`It may have been deleted, or it belongs to another coach. ${phone ? 'Your other chats are under History.' : 'Your other chats are on the left.'}`}
+        body={`It may have been deleted, or it belongs to another coach. ${phone ? 'Your other chats are under Chats, at the top.' : 'Your other chats are on the left.'}`}
         action={
           <Button data-ctl="CTL-P013-038" variant="primary" onClick={onNew}>
             Start a new chat

@@ -1,13 +1,7 @@
 /* CoachHelm quick chat: the key and its live pill, the panel's frame, the composer. The thread inside the panel is the Ask
-   lane's (coachhelm-thread.css, coachhelm-ask-v2.css); nothing here styles it. The glass values are the approved page's. */
+   lane's (coachhelm-thread.css, coachhelm-ask-v2.css); nothing here styles it. */
 .ch-qcs {
   --ch-qc-a-frame: var(--ch-frame); --ch-qc-a-frame-ink: var(--ch-on-green-ink); --ch-qc-a-frame-icon: var(--ch-on-green-ink-soft); --ch-qc-a-champ: var(--ch-champagne-300);
-  --ch-qc-a-pglass: rgb(253 252 248 / 0.84); --ch-qc-a-pglass-hi: rgb(255 255 255 / 0.7);
-  --ch-qc-a-pshadow: 0 0 0 0.5px rgb(28 25 18 / 0.12), 0 36px 72px -26px rgb(28 25 18 / 0.4), 0 12px 28px -12px rgb(28 25 18 / 0.18);
-}
-html[data-fw-theme='dark'] .ch-qcs {
-  --ch-qc-a-pglass: rgb(27 32 28 / 0.84); --ch-qc-a-pglass-hi: rgb(255 255 255 / 0.07);
-  --ch-qc-a-pshadow: 0 0 0 0.5px rgb(237 231 216 / 0.14), 0 36px 72px -26px rgb(0 0 0 / 0.85), 0 12px 28px -12px rgb(0 0 0 / 0.5);
 }
 .ch-qcs .qc[hidden] { display: none !important; }
 .ch-qcs .qc__body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 12px; scrollbar-width: none; overscroll-behavior: contain; }
@@ -25,13 +19,12 @@ html[data-fw-theme='dark'] .ch-qcs {
 .ch-qcs .qc__sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ch-qcs .qc__inner { gap: 12px; }
 .ch-qcs .qc__comp { padding: 6px 12px 12px; border-top: 0; background: none; }
-.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-11); }
-:where(html[data-fw-theme='dark']) .ch-qcs .cmp:not(:focus-within) { box-shadow: var(--ch-input-ring), var(--ch-qc-shadow-12); }
+.ch-qcs .cmp { align-items: center; gap: 4px; padding: 4px; border-radius: var(--ch-radius-xl); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring), var(--ch-shadow-qc-composer); }
 .ch-qcs .cmp__plus, .ch-qcs .cmp__mic { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; color: var(--ch-text-secondary); background: var(--ch-well-bg-flat); cursor: pointer; }
 .ch-qcs .cmp__mic { background: none; color: var(--ch-text-tertiary); }
 .ch-qcs .cmp__plus svg, .ch-qcs .cmp__mic svg { width: 18px; height: 18px; stroke-width: 2; }
 .ch-qcs .cmp__t { padding: 8px 4px 6px; border: 0; background: none; resize: none; outline: 0; }
-.ch-qcs .cmp__send { width: 36px; height: 36px; background: var(--ch-accent); box-shadow: var(--ch-qc-shadow-13); }
+.ch-qcs .cmp__send { width: 36px; height: 36px; background: var(--ch-accent); }
 .ch-qcs .cmp__send.off { background: var(--ch-well-bg-flat); box-shadow: none; }
 .ch-qcs.is-phone .qc__sheet > .ch-grab { margin: 0 auto 8px; }
 .ch-qcs .qc__body { margin: 0 6px; padding: 16px 16px 16px; border-radius: var(--ch-radius-xl); background: var(--ch-card-bg); box-shadow: 0 0 0 0.5px var(--ch-border-hairline); }
@@ -43,7 +36,7 @@ html[data-fw-theme='dark'] .ch-qcs {
 /* The key lives in the bar, outside the panel's scope wrapper. */
 .ch-qck { --ch-qc-a-frame: var(--ch-frame); --ch-qc-a-frame-ink: var(--ch-on-green-ink); --ch-qc-a-frame-icon: var(--ch-on-green-ink-soft); --ch-qc-a-champ: var(--ch-champagne-300); }
 .ch-qck .hkey { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; border-radius: var(--ch-radius-xl); background: none; cursor: pointer; color: var(--ch-qc-a-frame-icon); }
-.ch-qck .hkey__disc { position: absolute; inset: 4px; border-radius: var(--ch-radius-lg); background: rgb(244 238 221 / 0.16); opacity: 0; transform: scale(0.82); transition: opacity var(--ch-dur-quick) var(--ch-ease-ios), transform var(--ch-dur-base) var(--ch-ease-ios); }
+.ch-qck .hkey__disc { position: absolute; inset: 4px; border-radius: var(--ch-radius-lg); background: var(--ch-on-green-wash-16); opacity: 0; transform: scale(0.82); transition: opacity var(--ch-dur-quick) var(--ch-ease-ios), transform var(--ch-dur-base) var(--ch-ease-ios); }
 .ch-qck .hkey.is-on .hkey__disc { opacity: 1; transform: none; }
 .ch-qck.is-reduce .hkey__disc { transform: none; transition: opacity var(--ch-dur-crossfade-rm) linear; }
 .ch-qck .hkey__mark { position: relative; width: 24px; height: 24px; }
@@ -66,7 +59,7 @@ html[data-fw-theme='dark'] .ch-qcs {
    the key takes their ghost icon button (ui.css .ch-iconbtn.ch-btn--ghost, shell.css .ch-iconbtn.is-on). */
 .ch-qck.is-desk .hkey { width: 36px; height: 36px; border-radius: var(--ch-radius-md); color: var(--ch-text-secondary); }
 .ch-qck.is-desk .hkey__mark { width: 20px; height: 20px; }
-.ch-qck.is-desk .hkey__disc { inset: 0; border-radius: inherit; background: rgb(21 90 57 / 0.08); }
+.ch-qck.is-desk .hkey__disc { inset: 0; border-radius: inherit; background: var(--ch-accent-tint); }
 .ch-qck.is-desk .hkey.is-on { color: var(--ch-green-700); }
 .ch-qck.is-desk .hkey__flag { top: 4px; right: 4px; box-shadow: 0 0 0 2px var(--ch-page-top); }
 /* The key's name: on a wide desk, a label beside the mark, so it is a way in without knowing the wheel or the chord. The phone's bar draws
@@ -76,7 +69,7 @@ html[data-fw-theme='dark'] .ch-qcs {
 .ch-qck .hkey .ch-qc-keys { display: none; position: relative; }
 @media (min-width: 1100px) {
   .ch-qck.is-desk.keyslot { width: auto; display: inline-flex; align-items: center; margin-right: 4px; }
-  .ch-qck.is-desk .hkey { display: inline-flex; width: auto; height: 32px; gap: 6px; padding: 0 6px 0 8px; color: var(--ch-text-primary); background: var(--ch-ivory-25); box-shadow: inset 0 0 0 1px var(--ch-border-control), inset 0 1px 2px rgb(28 25 18 / 0.06); }
+  .ch-qck.is-desk .hkey { display: inline-flex; width: auto; height: 32px; gap: 6px; padding: 0 6px 0 8px; color: var(--ch-text-primary); background: var(--ch-ivory-25); box-shadow: inset 0 0 0 1px var(--ch-border-control); }
   .ch-qck.is-desk .hkey__mark { width: 18px; height: 18px; }
   .ch-qck.is-desk .hkey__label { display: inline; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); letter-spacing: var(--ch-track-14); }
   .ch-qck.is-desk .hkey .ch-qc-keys { display: inline-flex; }
@@ -84,11 +77,9 @@ html[data-fw-theme='dark'] .ch-qcs {
   .ch-qck.is-desk .hkey.is-on { color: var(--ch-green-700); box-shadow: inset 0 0 0 1px var(--ch-border-focus); }
 }
 @media (hover: hover) {
-  .ch-qck.is-desk .hkey:hover:not(.is-on) { color: var(--ch-text-primary); background: rgb(28 25 18 / 0.05); }
-  html[data-fw-theme='dark'] .ch-qck.is-desk .hkey:hover:not(.is-on) { background: rgb(237 231 216 / 0.07); }
+  .ch-qck.is-desk .hkey:hover:not(.is-on) { color: var(--ch-text-primary); background: var(--ch-press-wash); }
 }
-html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187 140 / 0.12); }
-.ch-qck .live { position: absolute; z-index: var(--ch-z-panel); height: 36px; right: 0; top: calc(50% - 18px); display: flex; align-items: center; gap: 8px; padding: 0 12px 0 12px; border: 0; border-radius: var(--ch-radius-xl); background: var(--ch-qc-live-bg); color: var(--ch-qc-a-frame-ink); box-shadow: inset 0 0 0 var(--ch-hairline-w) rgb(220 205 166 / 0.28); font: var(--ch-type-detail); font-weight: var(--ch-fw-600);  white-space: nowrap; cursor: pointer; transform-origin: 100% 50%; }
+.ch-qck .live { position: absolute; z-index: var(--ch-z-panel); height: 36px; right: 0; top: calc(50% - 18px); display: flex; align-items: center; gap: 8px; padding: 0 12px 0 12px; border: 0; border-radius: var(--ch-radius-xl); background: var(--ch-qc-live-bg); color: var(--ch-qc-a-frame-ink); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-on-green-ring); font: var(--ch-type-detail); font-weight: var(--ch-fw-600);  white-space: nowrap; cursor: pointer; transform-origin: 100% 50%; }
 .ch-qck .live[hidden] { display: none !important; }
 .ch-qck .live__ic { position: relative; width: 18px; height: 18px; display: grid; place-items: center; }
 .ch-qck.is-reduce .live__ic .ch-spinner { animation: none; }
@@ -96,12 +87,6 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qck .live__ok { width: 18px; height: 18px; border-radius: 50%; background: var(--ch-qc-live-ok); color: var(--ch-qc-live-ok-ink); display: grid; place-items: center; }
 .ch-qck .live__ok svg { width: 11px; height: 11px; stroke-width: 3.2; }
 .ch-qck .keyslot { position: relative; width: 44px; height: 44px; }
-.ch-qcs, .ch-qck {
-  --ch-qc-shadow-11: 0 0 0 0.5px rgb(28 25 18 / 0.12), 0 8px 22px -8px rgb(28 25 18 / 0.22), 0 2px 5px rgb(28 25 18 / 0.06);
-  --ch-qc-shadow-12: 0 0 0 0.5px rgb(237 231 216 / 0.14), 0 8px 22px -8px rgb(0 0 0 / 0.6);
-  --ch-qc-shadow-13: inset 0 var(--ch-hairline-w) 0 rgb(255 255 255 / 0.2), 0 2px 6px -2px rgb(11 58 37 / 0.5);
-  --ch-qc-shadow-14: inset 0 var(--ch-hairline-w) 0 var(--ch-qc-a-pglass-hi), var(--ch-qc-a-pshadow);
-}
 /* AC-QC-KEY-01: on the phone the key sits before the bell or the page's own action, on every bar (x 290 to 334 at 390, 06 S-KEY). A page's own
    bar hides the shared actions, so the key alone stays, in its slot: in the bar's row, just before the action's. It was placed 56px from the edge,
    over whatever stood there, so a wider action (Live's feed chip, a form's text action) sat under it, and it hung 6px below the action's row. The
@@ -134,7 +119,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
   box-shadow: none;
 }
 .ch-qcs .cmp:focus-within {
-  box-shadow: var(--ch-input-ring-focus), var(--ch-qc-shadow-11);
+  box-shadow: var(--ch-input-ring-focus), var(--ch-shadow-qc-composer);
 }
 
 /* Quick chat sweep. */
@@ -155,16 +140,29 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 
 /* Moment 1. The frame: a sheet hung from the bar on the phone, a panel anchored to the key on a desk. Its size never
    changes while it is open; it opens from 96% at the key's centre, transform and opacity only (useQcMotion, S3.5). */
-.ch-qcs .qc { position: fixed; z-index: calc(var(--ch-z-popover) + 1); top: var(--ch-qc-top, 62px); display: flex; flex-direction: column; overflow: hidden; outline: 0; background: var(--ch-qc-a-pglass); -webkit-backdrop-filter: var(--ch-glass-filter); backdrop-filter: var(--ch-glass-filter); box-shadow: var(--ch-qc-shadow-14); }
-/* On the phone the sheet is nearly the whole screen: its ground is solid. Glass there let words of the page read through its
-   foot, and a backdrop blur is re-sampled on every frame the sheet scales; the open is cheaper without it. A desk keeps the glass. */
-.ch-qcs.is-phone .qc { background: var(--ch-fsheet-bg); -webkit-backdrop-filter: none; backdrop-filter: none; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: var(--ch-radius-xl); }
+.ch-qcs .qc { position: fixed; z-index: calc(var(--ch-z-popover) + 1); top: var(--ch-qc-top, 62px); display: flex; flex-direction: column; overflow: hidden; outline: 0; box-shadow: var(--ch-elevation-overlay); }
+.ch-qcs.is-phone .qc { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); border-radius: var(--ch-radius-xl); }
 .ch-qcs.is-desk .qc { right: 14px; width: min(432px, calc(100vw - 28px)); height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); min-height: min(360px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); border-radius: var(--ch-radius-xl); }
-@media (prefers-reduced-transparency: reduce) { .ch-qcs .qc { background: var(--ch-card-bg); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-:where(html[data-reduce-transparency]) .ch-qcs .qc { background: var(--ch-card-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* MO-1-2: one flat veil over the page under the bar. The element's colour is the 24%; its opacity is what moves. */
 .ch-qcs .scrim { position: fixed; inset: var(--ch-qc-scrim-top, 56px) 0 0; z-index: var(--ch-z-popover); background: color-mix(in srgb, var(--ch-scrim) 66%, transparent); touch-action: none; overscroll-behavior: contain; }
+/* Pop-ups (Nick, 22 Dec 2026: "just the screen and then blur behind it"): the page behind blurs as it does under every sheet
+   (controls.css). The blur is on this still layer, which only fades; the panel itself is solid. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-reduce-transparency]) .ch-qcs .scrim { -webkit-backdrop-filter: var(--ch-glass-filter); backdrop-filter: var(--ch-glass-filter); }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    html:not([data-reduce-transparency]) .ch-qcs .scrim { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
 .ch-qcs .scrim[hidden] { display: none; }
+/* On a desk the veil starts under the bar, whose key opened the panel, so its top edge fades in rather than cutting the page. */
+.ch-qcs.is-desk .scrim { -webkit-mask-image: linear-gradient(transparent, var(--ch-ink-950) var(--ch-space-8)); mask-image: linear-gradient(transparent, var(--ch-ink-950) var(--ch-space-8)); }
+/* Forced colours drop the shadow, so the panel keeps an edge. */
+@media (forced-colors: active) {
+  .ch-qcs .qc,
+  .ch-qcs .qc .qc-starts,
+  .ch-qcs .qc .qc-starts.is-grid li { outline: 1px solid CanvasText; }
+  .ch-qcs .qc .qc-starts.is-grid { outline: 0; }
+}
 
 /* The header: the mark, the name, the way into Ask, Close. On the phone it is also the sheet's handle (MO-1-5). */
 .ch-qcs .qc__h { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 8px 8px 16px; }
@@ -276,7 +274,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
    the colour roles). Paper ground, brass wheel, fixed header chrome (C-1 to C-4). The page-level rules in that file are
    narrowed to :not(.qc), so the sheet never repaints the app behind it.
    --------------------------------------------------------------------------------------------------------------- */
-.ch-qcs .qc { background: var(--ch-qc-bg); color: var(--ch-qc-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ch-qcs .qc { background: var(--ch-qc-bg); color: var(--ch-qc-ink); }
 /* .ch-ask is the page's frame (a screen tall, its own ground): the sheet keeps its own size. */
 .ch-qcs.is-phone .qc { height: auto; border-radius: var(--ch-radius-xl); }
 .ch-qcs.is-desk .qc { border-radius: var(--ch-radius-xl); }
@@ -306,7 +304,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc .cmp__t { color: var(--ch-qc-ink); }
 .ch-qcs .qc .cmp__plus { background: var(--ch-qc-sf2); color: var(--ch-qc-ink2); }
 .ch-qcs .qc .cmp__mic { color: var(--ch-qc-ink3); }
-.ch-qcs .qc .cmp__send { background: var(--ch-qc-gr); color: var(--ch-qc-on-gr); box-shadow: none; }
+.ch-qcs .qc .cmp__send { background: var(--ch-primary-bg); color: var(--ch-action-ink); box-shadow: none; }
 .ch-qcs .qc .cmp__send.off { background: var(--ch-qc-sf2); color: var(--ch-qc-ink3); }
 .ch-qcs .qc .cmp__send.stop { background: var(--ch-qc-ink); color: var(--ch-qc-bg); }
 .ch-qcs .qc .qc-offline { padding: 0 var(--ch-space-3) var(--ch-space-2); font: var(--ch-type-qc-note); letter-spacing: normal; color: var(--ch-qc-ink3); }
@@ -321,7 +319,7 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs .qc .qc-hi > span { display: block; }
 .ch-qcs .qc .qc-hi__q { color: var(--ch-qc-ink3); }
 .ch-qcs .qc .qc__inner > .qc-starts:not(.is-leaving) { margin-top: 0; }
-.ch-qcs .qc .qc-starts { padding: 0 calc(var(--ch-space-4) + var(--ch-space-0_5)); border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-xl); background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-card); }
+.ch-qcs .qc .qc-starts { padding: 0 calc(var(--ch-space-4) + var(--ch-space-0_5)); border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts li + li { border-top: var(--ch-hairline-w) solid var(--ch-qc-line); box-shadow: none; }
 .ch-qcs .qc .qc-start { grid-template-columns: minmax(0, 1fr) 20px; grid-template-rows: auto auto; row-gap: var(--ch-space-0_5); min-height: 64px; padding: var(--ch-space-3) 0; color: var(--ch-qc-ink); font: var(--ch-type-headline); letter-spacing: normal; }
 .ch-qcs .qc .qc-start__q { grid-column: 1; grid-row: 1; }
@@ -347,6 +345,6 @@ html[data-fw-theme='dark'] .ch-qck.is-desk .hkey__disc { background: rgb(107 187
 .ch-qcs.is-desk .qc { width: min(520px, calc(100vw - 28px)); }
 .ch-qcs.is-desk .qc[data-fresh] { height: auto; min-height: 0; max-height: min(640px, calc(100dvh - var(--ch-qc-top, 62px) - 22px)); }
 .ch-qcs .qc .qc-starts.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ch-space-3); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: var(--ch-hairline-w) solid var(--ch-qc-line); border-radius: var(--ch-radius-xl); background: var(--ch-qc-sf); box-shadow: var(--ch-shadow-qc-card); }
+.ch-qcs .qc .qc-starts.is-grid li { display: grid; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }

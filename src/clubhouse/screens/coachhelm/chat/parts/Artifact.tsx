@@ -76,7 +76,7 @@ function Versions({ n, at, onGo }: { n: number; at: number; onGo: (i: number) =>
   );
 }
 
-function Actions({ artifact, body, builderHref, onPublish }: { artifact: AskArtifact; body: unknown; builderHref: string | null; onPublish?: (title: string) => void }) {
+function Actions({ artifact, body, builderHref, onPublish, publishWaits }: { artifact: AskArtifact; body: unknown; builderHref: string | null; onPublish?: (title: string) => void; publishWaits?: boolean }) {
   const [saving, setSaving] = useState(false);
   // The plan's own Save row does the saving in the thread (one Save row, practice-plan 02). Everything else saves from here (E-APANEL).
   const words = artifact.kind !== 'practice_plan' && typeof body === 'string' && body.trim() ? body : null;
@@ -96,7 +96,7 @@ function Actions({ artifact, body, builderHref, onPublish }: { artifact: AskArti
           </Button>
         )}
         {words && onPublish && (
-          <Button data-ctl="CTL-P013-067" variant="primary" onClick={() => onPublish(artifact.title)}>
+          <Button data-ctl="CTL-P013-067" variant="primary" disabled={publishWaits} onClick={() => onPublish(artifact.title)}>
             Publish…
           </Button>
         )}
@@ -106,7 +106,7 @@ function Actions({ artifact, body, builderHref, onPublish }: { artifact: AskArti
 }
 
 /** Desktop: the right pane, the chat usable beside it. Phone: a pushed screen under the green bar. Same body, same versions. */
-export function ArtifactView({ artifact, phone, body, onClose, builderHref = null, onPublish }: { onPublish?: (title: string) => void; artifact: AskArtifact; phone: boolean; body: (versionBody: unknown) => ReactNode; onClose: () => void; builderHref?: string | null }) {
+export function ArtifactView({ artifact, phone, body, onClose, builderHref = null, onPublish, publishWaits }: { onPublish?: (title: string) => void; /** An answer is on its way: Publish asks through the chat, so it waits. */ publishWaits?: boolean; artifact: AskArtifact; phone: boolean; body: (versionBody: unknown) => ReactNode; onClose: () => void; builderHref?: string | null }) {
   const [at, setAt] = useState(artifact.versions.length - 1);
   const v = artifact.versions[Math.min(at, artifact.versions.length - 1)];
   // M-ASK-30: it slides back out, then leaves. With nothing to wait for (Animations off), it leaves at once.
@@ -133,7 +133,7 @@ export function ArtifactView({ artifact, phone, body, onClose, builderHref = nul
         <div className="apb">{v && body(v.body)}</div>
         <div className="apdock">
           <Versions n={artifact.versions.length} at={at} onGo={setAt} />
-          <Actions artifact={artifact} body={v?.body} builderHref={builderHref} onPublish={onPublish} />
+          <Actions artifact={artifact} body={v?.body} builderHref={builderHref} onPublish={onPublish} publishWaits={publishWaits} />
         </div>
       </PhoneScreen>
     );
@@ -151,7 +151,7 @@ export function ArtifactView({ artifact, phone, body, onClose, builderHref = nul
         </button>
       </header>
       <div className="apb">{v && body(v.body)}</div>
-      <Actions artifact={artifact} body={v?.body} builderHref={builderHref} onPublish={onPublish} />
+      <Actions artifact={artifact} body={v?.body} builderHref={builderHref} onPublish={onPublish} publishWaits={publishWaits} />
     </aside>
   );
 }

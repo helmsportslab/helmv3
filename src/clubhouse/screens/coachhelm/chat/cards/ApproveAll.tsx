@@ -242,7 +242,7 @@ export function ApproveAll({ cards, phase = 'waiting', count, seconds = 0, until
               </Button>
             )}
             {deciding && (
-              <Button data-ctl="CTL-P013-040" variant="secondary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
+              <Button data-ctl="CTL-P013-040" variant="primary" busy={phase === 'confirming'} disabled={!onApproveAll} onClick={() => onApproveAll?.(keys)}>
                 {phase === 'confirming' ? 'Approving…' : all ? `Approve ${everyOne(n)}` : `Approve these ${n}`}
               </Button>
             )}
