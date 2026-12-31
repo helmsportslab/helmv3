@@ -2356,7 +2356,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   text-underline-offset: 3px;
 }
-.ch-in__facts:empty {
+/* A hidden mark (`Settle`) is still nothing to show. */
+.ch-in__facts:not(:has(> :not([hidden]))) {
   display: none;
 }
 /* On the plate itself, in any container: a sheet is drawn outside the page's canopy, where the title fell back to the

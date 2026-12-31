@@ -1,7 +1,8 @@
 'use client';
 
 import { ArrowUpRight, CircleX, RotateCcw } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { updateTournamentRound, type TournamentRoundPatch } from '@/app/golf/actions/tournaments-calendar';
@@ -21,6 +22,7 @@ import { fmtHour, listedCount, type ChCalEvent, type ChCalPerson } from './model
 import { roundLabel } from './round-label';
 import { TournamentSaveNotice } from './editor-tournament';
 import { SaveFailed, type ChSaveFailure } from './save-failed';
+import { Settle } from './settle';
 import { useChPhone } from '../../lib/use-phone';
 import { roundStartAt, shortDay, teeMinutes, type ChTourStartType } from '../tournaments/fields/rounds-model';
 import { START_TYPE_LABEL } from '../tournaments/fields/RoundRow';
@@ -132,9 +134,16 @@ export function RoundEditor({
   const moved = !!event && !!d && (d.date !== event.date || d.tee !== draftOf(event).tee || d.end !== draftOf(event).end);
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
 
+  const times = useRef<HTMLDivElement>(null);
+
   if (!event || !d) return null;
 
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
+  // Clear time and Add time take each other's place, so the keyboard goes on to the other one.
+  const swapTimes = (patch: Partial<Draft>) => {
+    flushSync(() => set(patch));
+    times.current?.querySelector<HTMLElement>('[data-ctl="CTL-P006-055"], [data-ctl="CTL-P006-056"]')?.focus();
+  };
   const closeNow = () => {
     setDiscard(null);
     onClose();
@@ -325,7 +334,7 @@ export function RoundEditor({
                 <span className="ch-ed__lbl">Day</span>
                 <DateField label="Day" row value={d.date} onChange={(v) => v && set({ date: v })} />
               </div>
-              <div>
+              <div ref={times}>
                 {d.tee ? (
                   <>
                     <div className="ch-ed__row">
@@ -339,7 +348,7 @@ export function RoundEditor({
                       </div>
                     </div>
                     <div className="ch-ed__opts">
-                      <Button data-ctl="CTL-P006-055" size="sm" variant="ghost" onClick={() => set({ tee: null, end: null })}>
+                      <Button data-ctl="CTL-P006-055" size="sm" variant="ghost" onClick={() => swapTimes({ tee: null, end: null })}>
                         Clear time
                       </Button>
                     </div>
@@ -347,7 +356,7 @@ export function RoundEditor({
                 ) : (
                   <>
                     <span className="ch-ed__lbl">First tee</span>
-                    <Button data-ctl="CTL-P006-056" size="sm" variant="ghost" onClick={() => set({ tee: '08:00', end: '13:00' })}>
+                    <Button data-ctl="CTL-P006-056" size="sm" variant="ghost" onClick={() => swapTimes({ tee: '08:00', end: '13:00' })}>
                       Add time
                     </Button>
                   </>
@@ -418,6 +427,8 @@ export function RoundEditor({
               </label>
             </fieldset>
           )}
+          {/* What a choice above opens or closes: the times, the players' tee times, a note. */}
+          <Settle on={[!!d.tee, moved, note?.code].join()} of=".ch-ed__col, .ch-red__fields > *, .ch-red__fields > div > *" />
           <button data-ctl="CTL-P006-061" type="submit" hidden />
           <span className="ch-sr-only" role="status" aria-live="polite" data-ch-says-saving="">
             {said}

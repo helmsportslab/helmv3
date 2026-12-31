@@ -47,6 +47,7 @@ import { useChClock } from '../../lib/use-clock';
 import { useChPhone } from '../../lib/use-phone';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { RowFlow } from './flight';
+import { Settle } from './settle';
 import { ChangeNote } from './change-note';
 import type { ChClock } from '../../lib/clock-cookie';
 import {
@@ -87,11 +88,12 @@ import { nudgeLink, nudgeTargets, directionsHref } from './peek';
 import { useDeviceZone } from './device-zone';
 import { reportTally, tallyKey } from './attendance-tally';
 
+type OverlapFrom = { kind: 'overlaps'; event?: string } | { kind: 'event'; id: string; date: string };
 export type ChInsp =
   | { kind: 'event'; id: string; date: string }
   | { kind: 'attendance'; id: string; date: string }
-  /** `from`: the list it was opened from, which Back returns to. */
-  | { kind: 'overlap'; id: string; from?: { kind: 'overlaps'; event?: string } }
+  /** `from`: the event or the list it was opened from, which Back returns to. */
+  | { kind: 'overlap'; id: string; from?: OverlapFrom }
   /** Every overlap, or one event's (CAL-C47). */
   | { kind: 'overlaps'; event?: string }
   | null;
@@ -495,6 +497,8 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
           </Button>
         </>
       )}
+      {/* The word takes the button's place, and what is under it moves up to it. */}
+      <Settle on={String(accepted)} within=".ch-in" of=".ch-in > *, .ch-in__reply > *" />
     </div>
   );
 }
@@ -650,7 +654,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         <Warn
           title="Schedule overlap"
           action={
-            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go(mine.length === 1 ? { kind: 'overlap', id: overlap.id } : { kind: 'overlaps', event: e.id })}>
+            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go(mine.length === 1 ? { kind: 'overlap', id: overlap.id, from: { kind: 'event', id: e.id, date: e.date } } : { kind: 'overlaps', event: e.id })}>
               Review
             </Button>
           }
@@ -1198,10 +1202,11 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
   );
 }
 
-export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; from?: { kind: 'overlaps'; event?: string } }) {
+export function Overlap({ ctx, id, from }: { ctx: InspCtx; id: string; from?: OverlapFrom }) {
   const nameOf = useNames(ctx.people);
   const toast = useToast();
   const clock = useChClock();
+  const backTo = !from ? 'Today' : from.kind === 'event' ? (find(ctx.events, from.id, from.date)?.title ?? 'Event') : 'Overlaps';
   const o = ctx.overlaps.find((x) => x.id === id);
   const on = useMemo(() => (o ? (clashOn(ctx.events, o, ctx.now) ?? clashOn(ctx.events, o)) : undefined), [ctx.events, ctx.now, o]);
   const e = on?.e ?? (o ? find(ctx.events, o.eventId) : undefined);
@@ -1216,7 +1221,7 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
   if (!o || !e || !w) {
     return (
       <div className="ch-in">
-        <Back data-ctl="CTL-P006-141" closes={!list} label={list ? 'Overlaps' : 'Today'} onClick={() => ctx.go(list ?? null)} />
+        <Back data-ctl="CTL-P006-141" closes={!from} label={backTo} onClick={() => ctx.go(from ?? null)} />
         <p className="ch-in__quiet">This overlap is resolved.</p>
       </div>
     );
@@ -1226,12 +1231,12 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
   const who = mine ? 'You' : nameOf(o.who);
   const prop = sugg[pick];
   const day = dayWindow(ctx.events);
-  const from = Math.max(0, Math.floor(Math.min(e.start!, w.start!, prop?.[0] ?? 24)) - 1);
-  const to = Math.min(24, Math.ceil(Math.max(e.end!, w.end!, prop?.[1] ?? 0)) + 1);
+  const first = Math.max(0, Math.floor(Math.min(e.start!, w.start!, prop?.[0] ?? 24)) - 1);
+  const last = Math.min(24, Math.ceil(Math.max(e.end!, w.end!, prop?.[1] ?? 0)) + 1);
   const withLabel = w.type === 'class' ? 'Class' : mine ? 'Blocked' : w.title;
   return (
     <div className="ch-in">
-      <Back data-ctl="CTL-P006-142" closes={!list} label={list ? 'Overlaps' : 'Today'} onClick={() => ctx.go(list ?? null)} />
+      <Back data-ctl="CTL-P006-142" closes={!from} label={backTo} onClick={() => ctx.go(from ?? null)} />
       <div className="ch-in__plate" data-tone="amber">
         <div className="ch-in__kick">
           <Badge tone="warning" dot>
@@ -1257,14 +1262,15 @@ export function Overlap({ ctx, id, from: list }: { ctx: InspCtx; id: string; fro
           <span>Current time and proposal</span>
         </div>
         <Lanes
-          from={from}
-          to={to}
+          from={first}
+          to={last}
           prop={prop}
           rows={[
             { who: 'Current', blocks: [{ kind: 'is-ev', s: e.start!, e: e.end!, label: e.title }] },
             { who: withLabel, blocks: [{ kind: w.type === 'class' || mine ? 'is-busy' : 'is-ev', s: w.start!, e: w.end!, label: w.title }, { kind: 'is-overlap', s: o.from, e: o.to, label: '' }] },
           ]}
         />
+        <Settle on={String(prop)} of=".ch-lane > *, .ch-lanes__axis span" />
       </div>
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
