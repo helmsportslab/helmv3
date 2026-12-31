@@ -535,6 +535,7 @@
   html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
   html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
   html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+  html:not([data-reduce-transparency]) .ch-cpv-full::backdrop,
   html:not([data-reduce-transparency]) .ch-peek::backdrop {
     -webkit-backdrop-filter: var(--ch-glass-filter);
     backdrop-filter: var(--ch-glass-filter);
@@ -550,6 +551,7 @@
     html:not([data-reduce-transparency]) .ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette'])::backdrop,
     html:not([data-reduce-transparency]) .ch-fsheet-dlg::backdrop,
     html:not([data-reduce-transparency]) .ch-fsheet-act::backdrop,
+    html:not([data-reduce-transparency]) .ch-cpv-full::backdrop,
     html:not([data-reduce-transparency]) .ch-peek::backdrop {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -564,21 +566,36 @@
 /* And never grayed (Nick, 22 Dec 2026: "For pop up screens I want just the screen and then blur behind it"): where the page
    behind is blurred, the tint is clear, in light and dark, and the panel's own edge stands it off (--ch-elevation-popup).
    Ask's drawer, quick chat and a bell card's reader draw their own layer from the same two tokens, so they are named here
-   too. Under Reduce Transparency or forced colors nothing is blurred, so the solid tint stays. Shot entry keeps its tint
-   ([data-ch-entry], shell/nav.ts shotEntry): its screens are not part of this change. */
+   too, with Messages' held bubble (its tint, --ch-scrim-msg, is set at the root). Under Reduce Transparency
+   or forced colors nothing is blurred, so the solid tint stays. Shot entry keeps its tint ([data-ch-entry], shell/nav.ts
+   shotEntry): its screens are not part of this change. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x) {
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x, .ch-mso-lift, .ch-sl-ws, .ch-cpv-full) {
     --ch-scrim: transparent;
     --ch-scrim-deep: transparent;
+    --ch-scrim-msg: transparent;
+  }
+  /* Team Hub's workspace and CoachHelm's full plan drew the tint with no blur; they step back the same way. */
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws__scrim {
+    -webkit-backdrop-filter: var(--ch-glass-filter);
+    backdrop-filter: var(--ch-glass-filter);
+  }
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws.is-desk > .ch-sl-ws__panel {
+    box-shadow: var(--ch-elevation-popup);
   }
   html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog) > .ch-modal__panel, .ch-fsheet, .ch-fsheet-act, .ch-peek__card, .ch-peek__menu, .ch-qcs) {
     --ch-elevation-overlay: var(--ch-elevation-popup);
     --ch-elevation-sheet: var(--ch-glass-specular), var(--ch-elevation-popup);
   }
   @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
-    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x) {
+    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x, .ch-mso-lift, .ch-sl-ws, .ch-cpv-full) {
       --ch-scrim: revert;
       --ch-scrim-deep: revert;
+      --ch-scrim-msg: revert;
+    }
+    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) .ch-sl-ws__scrim {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 }
@@ -2600,12 +2617,12 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
 }
 .ch-savefail p {
   margin: 0;
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
 }
 .ch-savefail .ch-savefail__t {
-  font: var(--ch-type-15-strong);
+  font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
 .ch-savefail .ch-savefail__b {

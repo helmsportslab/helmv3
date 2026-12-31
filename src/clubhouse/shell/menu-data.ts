@@ -152,8 +152,10 @@ export function whenFigure(iso: string, now: Date, timeZone?: string, clock?: Ch
 /**
  * The Calendar tile's figure for the next event: an all-day event or a trip says `Today` once its first day has come (a trip
  * with a departure still ahead says that time instead), else its first day's weekday; a timed event goes by its start.
+ * Without `now` (the page is hydrating) it is always the weekday, which the server and the browser agree on.
  */
-function nextWhenFigure(e: MenuNextEvent, now: Date, timeZone?: string, clock?: ChClock): { figure: string; unit?: string } {
+function nextWhenFigure(e: MenuNextEvent, now: Date | null, timeZone?: string, clock?: ChClock): { figure: string; unit?: string } {
+  if (!now) return { figure: formatWith(new Date(e.startsAt), { timeZone, weekday: 'short' }) };
   const d = e.days;
   if (!d) return whenFigure(e.startsAt, now, timeZone, clock);
   if (d.leaves && Date.parse(d.leaves) > now.getTime()) return whenFigure(d.leaves, now, timeZone, clock);
@@ -256,7 +258,7 @@ export function menuTiles(
   shell: ChShellData,
   badges: MenuBadges,
   extra: MenuExtra,
-  now: Date,
+  now: Date | null,
   clock?: ChClock,
 ): MenuTile[] {
   const tz = shell.timezone;
@@ -283,7 +285,7 @@ export function menuTiles(
       case 'calendar': {
         const e = extra.nextEvent;
         if (!e) return { figure: '—', line: 'Nothing this week', hot: false };
-        const soon = new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
+        const soon = !!now && new Date(e.startsAt).getTime() - now.getTime() < 24 * 3600e3;
         return { ...nextWhenFigure(e, now, tz, clock), line: e.title, hot: soon && e.rsvp === 'pending' };
       }
       case 'roster': {

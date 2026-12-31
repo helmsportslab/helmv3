@@ -111,13 +111,13 @@ describe('pop-ups blur the page behind (Nick, 22 Dec 2026)', () => {
 
   it('no gray over the blurred page ("just the screen and then blur behind it"): the tint is clear, the panel takes the firmer edge', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ on: m[1]!, does: m[2]! }));
-    const clear = rules.filter((r) => /--ch-scrim: transparent;\s*--ch-scrim-deep: transparent;/.test(r.does));
+    const clear = rules.filter((r) => /--ch-scrim: transparent;\s*--ch-scrim-deep: transparent;\s*--ch-scrim-msg: transparent;/.test(r.does));
     expect(clear).toHaveLength(1);
-    for (const d of ['.ch-modal:not(', '.ch-fsheet-dlg', '.ch-fsheet-act', '.ch-peek', '.ch-ask-drawer', '.ch-qcs', '.ch-bf-x']) expect(clear[0]!.on).toContain(d);
+    for (const d of ['.ch-modal:not(', '.ch-fsheet-dlg', '.ch-fsheet-act', '.ch-peek', '.ch-ask-drawer', '.ch-qcs', '.ch-bf-x', '.ch-mso-lift', '.ch-sl-ws', '.ch-cpv-full']) expect(clear[0]!.on).toContain(d);
     expect(rules.filter((r) => /--ch-elevation-overlay: var\(--ch-elevation-popup\)/.test(r.does))).toHaveLength(1);
     // Nothing is blurred under Reduce Transparency or forced colors, so the solid tint comes back.
     expect(clear[0]!.on).toContain('html:not([data-reduce-transparency])');
-    expect(css).toMatch(/@media \(forced-colors: active\), \(prefers-reduced-transparency: reduce\) \{[^@]*--ch-scrim: revert;\s*--ch-scrim-deep: revert;/);
+    expect(css).toMatch(/@media \(forced-colors: active\), \(prefers-reduced-transparency: reduce\) \{[^@]*--ch-scrim: revert;\s*--ch-scrim-deep: revert;\s*--ch-scrim-msg: revert;/);
   });
 
   it('shot entry keeps its tint: every rule of the clear tint leaves out a frame marked data-ch-entry', () => {

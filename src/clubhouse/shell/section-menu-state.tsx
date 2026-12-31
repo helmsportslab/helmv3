@@ -210,10 +210,10 @@ export function SectionMenuProvider({
   const model = useMemo<ChSectionMenuModel | null>(() => {
     if (!enabled) return null;
     // The clock is read per open (and per change to what the menu shows), not per frame; the countdown keeps its own.
-    const now = new Date();
+    const now = hydrated ? new Date() : null;
     const tiles = menuTiles(role, items, shell, badges, extra, now, clock);
     const rows = menuRows(role, items, shell, badges, extra);
-    return { upNext: menuUpNext(role, extra, hydrated ? now : null, shell.timezone, clock), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
+    return { upNext: menuUpNext(role, extra, now, shell.timezone, clock), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
   }, [enabled, role, items, shell, badges, extra, open, clock, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
   const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, warm, model, back, setBack }), [enabled, role, pathname, open, setOpen, toggle, warm, model, back]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
