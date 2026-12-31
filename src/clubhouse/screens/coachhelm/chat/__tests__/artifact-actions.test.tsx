@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -77,6 +77,15 @@ describe('the save card', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft…' }));
   };
 
+  it('its key says it is open, and Cancel hands the keyboard back to that key', async () => {
+    await open();
+    const key = screen.getByRole('button', { name: 'Save draft…' });
+    expect(key.getAttribute('aria-expanded')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(key.getAttribute('aria-expanded')).toBe('false'));
+    expect(document.activeElement).toBe(key);
+  });
+
   it('docks above the footer, defaults to the most used folder and names it in the primary and the On save line', async () => {
     await open();
     expect(await screen.findByRole('button', { name: 'Save to Player reports' })).toBeTruthy();
@@ -122,6 +131,38 @@ describe('the save card', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Save to Player reports' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByText(/Draft saved/)).toBeNull();
+  });
+
+  it('Escape in a new folder’s name leaves the name, not the draft around it', async () => {
+    const onKey = vi.fn();
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for the page the draft is on
+    render(<div onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented) onKey(); }}><ToastProvider><ArtifactView artifact={artifact('player_report', 'Words') as never} phone={false} body={() => null} onClose={() => undefined} /></ToastProvider></div>);
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft…' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Save to/, expanded: false }));
+    await userEvent.click(screen.getByRole('button', { name: 'New folder' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Folder name' }), 'Nov{Escape}');
+    expect(screen.queryByRole('textbox', { name: 'Folder name' })).toBeNull();
+    expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it('Cancel fades the card out where the browser can animate, out of reach while it goes', async () => {
+    const exits: { el: Element; onfinish: (() => void) | null }[] = [];
+    await open();
+    const cancel = await screen.findByRole('button', { name: 'Cancel' });
+    Element.prototype.animate = function (this: Element) {
+      const a = { el: this, onfinish: null, cancel() {} };
+      exits.push(a);
+      return a as unknown as Animation;
+    } as typeof Element.prototype.animate;
+    try {
+      await userEvent.click(cancel);
+      const mine = exits.find((e) => e.el.classList.contains('ch-ak-sv'))!;
+      expect(mine.el.hasAttribute('inert') || (mine.el as HTMLElement).inert).toBe(true);
+      act(() => mine.onfinish?.());
+      expect(document.querySelector('.ch-ak-sv')).toBeNull();
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
   });
 
   it('Cancel closes the card without saving', async () => {

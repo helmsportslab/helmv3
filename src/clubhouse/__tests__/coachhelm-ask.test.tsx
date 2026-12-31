@@ -884,6 +884,18 @@ describe('the container', () => {
     expect(chat.calls.newConversation).toHaveBeenCalled();
   });
 
+  it('a written draft opens beside the thread on desktop, where the evidence does, and the two never stand together', async () => {
+    show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
+    await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+    const body = document.querySelector('.ch-ask-body')!;
+    expect(body.querySelector(':scope > .ch-ask-ev.is-draft')).toHaveTextContent('Eli, October');
+    expect(body).toHaveClass('has-evidence', 'has-draft');
+    await userEvent.click(screen.getByRole('button', { name: 'stub evidence' }));
+    expect(body.querySelector('.ch-ask-ev.is-draft')).toBeNull();
+    expect(body.querySelector(':scope > .ch-ask-ev')).toContainElement(screen.getByTestId('evidence'));
+    expect(body).not.toHaveClass('has-draft');
+  });
+
   it('the evidence opens beside the thread on desktop, and in a sheet on the phone; either closes', async () => {
     show(ready({ thread: { id: 'c', title: 't', messages: ASK_MSGS_ANSWER } }), fakeChat());
     expect(screen.queryByTestId('evidence')).toBeNull();

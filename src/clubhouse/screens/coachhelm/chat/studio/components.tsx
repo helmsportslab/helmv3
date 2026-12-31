@@ -250,10 +250,13 @@ export function TrendFigure(p: StudioProps<'trend'>) {
     <div className="ch-aks ch-aks-trend" data-size={p.size}>
       <Head title={trend.title} aside={trendReference(trend)} />
       <RuledTrend block={trend} drawIn={p.drawIn} />
-      {/* The drawing says its first and last figure itself; the key says what a press does, and the question it writes says the rest. */}
-      <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={askAboutWords(trend.said ?? trend.summary)}>
-        Ask about this trend
-      </AskKey>
+      {/* The drawing says its first and last figure itself; the key says what a press does, and the question it writes says the rest.
+          Where nothing can be asked (the numbers opened beside a chat) the words would be a key that does nothing, so they are not there. */}
+      {t.onAsk && (
+        <AskKey target={t} id="trend" className="ch-aks-line" label={`Ask about this trend. ${trend.summary}`} words={askAboutWords(trend.said ?? trend.summary)}>
+          Ask about this trend
+        </AskKey>
+      )}
     </div>
   );
 }

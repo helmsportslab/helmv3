@@ -181,3 +181,34 @@ describe('What CoachHelm can see', () => {
     expect(text).not.toMatch(/college|high-school|high school|division|level/i);
   });
 });
+
+/** Full check, 31 Dec 2026: the settings are a dialog of their own, and Escape inside them closed the whole sheet. */
+describe('Escape stays with what it was pressed in', () => {
+  const inSheet = (over: { onKey?: () => void; onCancel?: () => void }) => {
+    render(
+      // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- stands in for the sheet around the panel
+      <div onKeyDown={(e) => { if (e.key === 'Escape') over.onKey?.(); }} {...{ onCancel: over.onCancel }}>
+        <Panel knows={{ ...knows, facts: [{ id: 'f1', text: 'We practice on Tuesdays' }] }} conversationId={null} />
+      </div>,
+    );
+  };
+
+  it('in a fact being changed it leaves the fact, not the sheet', async () => {
+    const onKey = vi.fn();
+    inSheet({ onKey });
+    await userEvent.click(screen.getByRole('button', { name: /^Change: / }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(onKey).not.toHaveBeenCalled();
+  });
+
+  it('in “What CoachHelm can see” it closes that pop-up only', async () => {
+    const onCancel = vi.fn();
+    inSheet({ onCancel });
+    await userEvent.click(screen.getByRole('button', { name: /What CoachHelm can see/ }));
+    act(() => {
+      document.querySelector('dialog')!.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+    });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+});

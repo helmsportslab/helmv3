@@ -4,8 +4,8 @@ import { ArrowUpRight, MapPin, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
-import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../data/coachhelm-chat-error';
-import { answerNeverCame, buildTurns, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
+import { CHAT_ERROR_DID_NOT_FINISH, describeChatError, failedEarlier } from '../../data/coachhelm-chat-error';
+import { answerNeverCame, buildTurns, failedTurnNote, pendingApproval, type AskProposalView, type EvidenceFocus } from '../../data/coachhelm-chat-thread';
 import { isoDay } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
 import { CH_EASE, CH_FADE_MS } from '../../lib/motion';
@@ -101,7 +101,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
   // A fresh object each render: effects key on its id, or setting the key's state re-renders into a loop.
   const pendingId = pending?.approvalId ?? null;
   // As in Ask: a thread that ends on a question nobody is answering says so, with Try again.
-  const notice = chat.error ? describeChatError(chat.error) : !chat.busy && answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : null;
+  const notice = chat.error ? describeChatError(chat.error) : chat.busy ? null : answerNeverCame(chat.messages) ? CHAT_ERROR_DID_NOT_FINISH : failedEarlier(failedTurnNote(chat.messages));
   const mic = useDictation((words) => setText((t) => (t.trim() ? `${t.trimEnd()} ${words}` : words)));
   /** Words from the + menu, or from a chart's "Ask about this" (`ch-ask-fill`, as Ask's own box takes them): added, never sent. */
   const addWords = useCallback((words: string) => {

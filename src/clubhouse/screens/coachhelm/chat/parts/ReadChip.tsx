@@ -30,6 +30,8 @@ export function ReadChip({ read, n, onSources, onOpen, selected = false }: { rea
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // The key is spent here: in quick chat the panel listens for it too, and closed with the small card.
+        e.preventDefault();
         setOpen(false);
         btn.current?.focus();
       }

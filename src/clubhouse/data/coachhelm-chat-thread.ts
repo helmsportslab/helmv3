@@ -554,6 +554,18 @@ export function stoppedTurnOf(messages: readonly UIMessage[]): { turnId: string;
   return question ? { turnId: last.id, question } : null;
 }
 
+/**
+ * The note of a last turn that failed, read back from the server: an assistant message whose incomplete mark carries a failure kind
+ * (`restore.ts`). The live failure offers Try again under its words; a chat opened again showed the same words and nothing to press.
+ */
+export function failedTurnNote(messages: readonly UIMessage[]): { note: string; kind: string } | null {
+  const last = messages[messages.length - 1];
+  if (!last || last.role !== 'assistant') return null;
+  const data = (partsOf(last).find((p) => p.type === 'data-turn-incomplete') as { data?: { kind?: unknown; note?: unknown } } | undefined)?.data;
+  if (data?.kind == null) return null;
+  return { note: (typeof data.note === 'string' && data.note.trim()) || REJECTED_TURN_NOTE, kind: String(data.kind) };
+}
+
 /** Bold markers and list markers out, for Copy. */
 export function plainText(text: string): string {
   return text.replace(/\*\*(.+?)\*\*/g, '$1').trim();
