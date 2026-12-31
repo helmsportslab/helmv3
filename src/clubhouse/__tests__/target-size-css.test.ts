@@ -37,6 +37,15 @@ describe('phone targets reach 44pt (F-0021)', () => {
   it('the all:unset buttons position themselves, so the reach has a box to grow from', () => {
     expect(rule(css('coachhelm-standing.css'), '.ch-hs-ld__why', 'position: relative')).toBe(true);
   });
+  it('Standing’s "Because" is 44 tall itself, so an iPad’s finger has it too (the shared reach is the phone’s)', () => {
+    expect(css('coachhelm-standing.css')).toMatch(/\.ch-hs-ld__why\s*\{[^}]*min-height:\s*44px/);
+  });
+  it('Standing’s "Open the read" reaches 44 under a finger, as the reads behind "Because" do', () => {
+    const coarse = blocks(css('coachhelm-standing.css'), 'pointer: coarse');
+    expect(rule(coarse, '.ch-hs-ld__b a::after', 'inset: min(0px, calc(50% - 22px)) 0')).toBe(true);
+    expect(rule(coarse, '.ch-hs-open::after', 'inset: min(0px, calc(50% - 22px)) 0')).toBe(true);
+    expect(rule(css('coachhelm-standing.css'), '.ch-hs-open', 'position: relative')).toBe(true);
+  });
   it('the new-event title is 44 tall on the phone', () => {
     expect(rule(blocks(css('calendar.css'), 'max-width: 820px'), '.ch-ed__title', 'min-height: 44px')).toBe(true);
   });

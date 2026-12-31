@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SKELETON_LINE } from '../Skeletons';
 
 /**
  * #2902: each CoachHelm page's context line is its scope, one line on a 402px phone (about 50 characters at the body size),
@@ -20,6 +21,13 @@ describe('CoachHelm page lines (#2902)', () => {
       expect(line).not.toMatch(/\.$/);
     });
   }
+  it.each([
+    ['Standing.tsx', 'standing'],
+    ['DeepDive.tsx', 'deep-dive'],
+  ] as const)('%s: its loading page draws the same line, so nothing changes under the title when it lands', (f, view) => {
+    const line = readFileSync(join(dir, f), 'utf8').match(/const LINE = '([^']*)';/)?.[1];
+    expect(SKELETON_LINE[view]).toBe(line);
+  });
   it('Keep reading draws no restating line', () => {
     const src = readFileSync(join(dir, 'KeepReading.tsx'), 'utf8');
     expect(src).not.toMatch(/\{line\}/);

@@ -20,6 +20,7 @@ import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { PhoneBar } from '../../../ui/PhoneBar';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
+import { Tile } from '../../../ui/Tile';
 import { BoardPartial, Evidence, FocusActions, useFocusActions, type ChFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import { coachHelmLinks } from '../links';
@@ -598,11 +599,7 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
   return (
     <>
       {areas.map((a) => (
-        <section key={a.id} className="ch-hd-grp" aria-labelledby={`ch-hd-area-${a.id}`}>
-          <div className="ch-hd-grp__h">
-            <h3 id={`ch-hd-area-${a.id}`}>{a.label}</h3>
-            {a.reads.length > 0 && <span className="ch-num">{a.reads.length}</span>}
-          </div>
+        <Tile key={a.id} title={a.label} meta={a.reads.length > 0 ? a.reads.length : undefined} level={3} flush className="ch-hd-area">
           <ul>
             {a.reads.map((i) => (
               <Item key={i.base.id} i={i} on={i.base.id === pickedId} onPick={() => onPick(i.base.id)} dismissed={!!dismissed?.[i.base.id]} />
@@ -611,7 +608,7 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
               <ClearedRow key={c.id} c={c} />
             ))}
           </ul>
-        </section>
+        </Tile>
       ))}
       {more > 0 && (
         <button data-ctl="CTL-P013-280" type="button" className="ch-hd-more" onClick={() => setAll(true)} data-ch-code="CH-13992">
@@ -638,7 +635,7 @@ export function heroLine(d: Pick<ChDeepDive, 'counts' | 'plansFailed'>, first: s
 function Hero({ d, voice = PLAYER_VOICE }: { d: ChDeepDive; voice?: ChViewVoice }) {
   const first = voice.role === 'coach' ? voice.first : null;
   return (
-    <section className="ch-hd-hero" aria-labelledby="ch-hd-hero-t">
+    <section className="ch-hd-sum" aria-labelledby="ch-hd-hero-t">
       <h2 id="ch-hd-hero-t" className="ch-num">
         {heroLine(d, first)}
       </h2>
@@ -723,11 +720,8 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
   if (load.status === 'failed') {
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
-        {f ? (
-          <RefreshNotice code="CH-13280" title={`${f}’s insights didn’t load`} body="Nothing is lost. The insights are still saved; try again." />
-        ) : (
-          <RefreshNotice code="CH-13280" title="Your insights didn’t load" body="Nothing is lost. Your insights are still saved; try again." />
-        )}
+        {/* The whole view failed: Home's page failure, with its own Try again and its own words when offline. */}
+        <EmptyState code="CH-13280" tone="danger" size="page" title={f ? `${f}’s insights didn’t load` : 'Your insights didn’t load'} body={f ? 'Nothing is lost. The insights are still saved.' : 'Nothing is lost. Your insights are still saved.'} />
       </PlayerHelmFrame>
     );
   }
@@ -736,11 +730,9 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
     const none = d.rounds === 0;
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
-        {/* The whole view is empty: on the phone it is the page's empty state, centred on the parchment like the Board's first run
-            (the Mobile clubhouse pass, 2026-10-08); desktop keeps the line on the Ledger. */}
         <EmptyState
           code={none ? 'CH-13380' : 'CH-13381'}
-          size={phone ? 'page' : 'section'}
+          size="page"
           icon={Compass}
           title={none ? (f ? `${f}’s Deep dive starts with a round` : 'Your Deep dive starts with a round') : 'No insight to open yet'}
           body={
@@ -752,17 +744,19 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
                 ? 'CoachHelm reads your rounds for patterns worth your time, and each one lands here with its evidence. Post a round and the first reads follow.'
                 : `CoachHelm writes an insight when a pattern in your rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} you have posted` : ''}. It checks again as you post more.`
           }
-          action={
-            startHref ? (
-              <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
-                {startHref.label}
-              </Button>
-            ) : undefined
-          }
+          {...(startHref
+            ? {
+                action: (
+                  <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
+                    {startHref.label}
+                  </Button>
+                ),
+              }
+            : { next: 'none' as const })}
         />
         {/* CH-13992: a read cleared at its last check stays listed in its area for two more, even when no open read is left. */}
         {d.cleared && d.cleared.length > 0 && (
-          <nav className="ch-hd-rail" aria-label="Cleared reads" data-ch-code="CH-13890">
+          <nav className="ch-hd-list ch-tiles" aria-label="Cleared reads" data-ch-code="CH-13890">
             <Ledger list={[]} cleared={d.cleared} pickedId={null} onPick={() => {}} />
           </nav>
         )}
@@ -803,7 +797,7 @@ export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes 
         {d.missing && <BoardPartial missing={d.missing} what="page" />}
         <Hero d={d} voice={voice} />
         <div className="ch-hd">
-          <nav className="ch-hd-rail" aria-label={w.list} data-ch-code="CH-13890">
+          <nav className="ch-hd-list ch-tiles" aria-label={w.list} data-ch-code="CH-13890">
             <Ledger list={list} cleared={d.cleared} pickedId={phone ? null : shown?.base.id ?? null} onPick={pick} dismissed={coach ? fa.dismissed : undefined} />
           </nav>
           {!phone && shown && (
