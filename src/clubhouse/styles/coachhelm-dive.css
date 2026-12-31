@@ -1277,10 +1277,10 @@
 
 /* A row's rule belongs to its line, not to the rounded link in it, which bent the rule down at both ends. On a desk the row's
    words start on the section's own edge and its hover well reaches 8 past it. */
-.ch-hl:not(.ch-hr) :is(.ch-hd-rounds, .ch-hd-where) > li + li {
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) :is(.ch-hd-rounds, .ch-hd-where) > li + li {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
-.ch-hl:not(.ch-hr) :is(.ch-hd-r, .ch-hd-where__i) {
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) :is(.ch-hd-r, .ch-hd-where__i) {
   border-top: 0;
 }
 .ch-hl:not(.ch-hr, .is-phone) :is(.ch-hd-r, .ch-hd-where__i) {
