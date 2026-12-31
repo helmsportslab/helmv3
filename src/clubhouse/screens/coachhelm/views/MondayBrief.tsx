@@ -17,6 +17,7 @@ import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import '../../../styles/coachhelm-brief.css';
 import { LargeTitle } from '../../../ui/LargeTitle';
+import { Figures } from './Figures';
 
 /** The page's context line is its scope, one line on a phone (#2902). */
 const LINE = 'This week, before practice';
@@ -66,7 +67,9 @@ export function Row({ r }: { r: ChBriefRow }) {
         {r.kind !== 'team_pattern' && <Avatar name={r.who} size="md" />}
         <span className="ch-hmb-row__main">
           <span className="ch-hmb-row__who">{r.who}</span>
-          <b className="ch-hmb-row__t ch-num">{r.title}</b>
+          <b className="ch-hmb-row__t ch-num">
+            <Figures text={r.title} />
+          </b>
           <span className="ch-hmb-row__m ch-num">
             <em>{r.tag}</em>
             {r.strokes && <span> · {r.strokes}</span>}
@@ -89,7 +92,9 @@ function Lead({ r }: { r: ChBriefRow }) {
   return (
     <div className="ch-hmb-lead" data-ch-code="CH-13934">
       <span className="ch-hmb-lead__k">{r.who}</span>
-      <h3 className="ch-hmb-lead__t ch-num">{r.title}</h3>
+      <h3 className="ch-hmb-lead__t ch-num">
+        <Figures text={r.title} />
+      </h3>
       <p className="ch-hmb-lead__m ch-num">
         <em>{r.tag}</em>
         {r.strokes && <span> · {r.strokes}</span>}
@@ -175,7 +180,9 @@ function Also({ d }: { d: ChMondayBrief }) {
           <h3 className="ch-hmb-sub">Cleared this week</h3>
           <ul className="ch-hmb-cleared">
             {d.cleared.map((c, i) => (
-              <li key={`${c}-${i}`}>{c}</li>
+              <li key={`${c}-${i}`}>
+                <Figures text={c} />
+              </li>
             ))}
           </ul>
         </>

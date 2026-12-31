@@ -19,6 +19,8 @@ describe('Figures', () => {
     const { container } = render(<Figures text="125–175 yd approaches finish 43 ft away" />);
     expect(container.textContent).toBe('125–175 yd approaches finish 43 ft away');
     expect(container.querySelector('.ch-hv-fig')?.textContent).toBe('125–175 yd');
+    // The Monday brief's titles come as the engine wrote them.
+    expect(render(<Figures text="50-125 yd approaches, 2026-10-05" />).container.textContent).toBe('50–125 yd approaches, 2026-10-05');
   });
 });
 

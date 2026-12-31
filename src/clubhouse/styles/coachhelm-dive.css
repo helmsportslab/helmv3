@@ -268,6 +268,11 @@
   min-width: 0;
   scroll-margin-top: 16px;
 }
+/* "Why do you think so?" opened: its lines settle in from the question. */
+.ch-hd-dos .ch-hl-audit__l:not([hidden]) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
 /* A pick swaps the read beside the list: the card holds still and its words fade in, so the change is seen and not a flash. Never on
    the first draw. */
 .ch-hd-main[data-ch-swap] > .ch-hd-dos > * {
