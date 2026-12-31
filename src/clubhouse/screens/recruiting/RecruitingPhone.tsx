@@ -11,7 +11,6 @@ import { PhoneTop, usePhoneStackHistory } from '../../shell/phone-chrome';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
-import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { PhoneBar, PhoneIconAction, PhoneTextAction } from '../../ui/PhoneBar';
 import { SearchField } from '../../ui/SearchField';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -21,7 +20,7 @@ import type { RecCtx } from './ctx';
 import { Documents } from './Documents';
 import { CalendarLine, CommitRule, ContactHint, ContactSection, LogReached, MetaLine, NextStepPlate, NextStepSection, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
 import { Pipeline } from './Pipeline';
-import { NoMatch } from './RecruitingDesktop';
+import { LoadFailed, NoMatch } from './RecruitingDesktop';
 import { RecPickSheet } from './RecSheet';
 import { plural } from '../../lib/plural';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -54,12 +53,14 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
       />
       <div className="ch-recm-page" inert={c.open ? true : undefined}>
         {/* The top bar carries the page's heading; this is the phone's one large title (owner decision 4). */}
-        <LargeTitle as="p" hidden className="ch-recm-title">
-          Recruiting
-        </LargeTitle>
+        <div className="ch-head--home">
+          <LargeTitle as="p" hidden className="ch-recm-title">
+            Recruiting
+          </LargeTitle>
+        </div>
         {!c.error && !nothing && <CalendarLine c={c} phone />}
         {c.error ? (
-          <InlineNotice code="CH-14201" title="Your prospects didn’t load" body={FAILURE_COPY.page} onRetry={c.tryAgain} />
+          <LoadFailed />
         ) : nothing ? (
           <EmptyState
             size="page"
@@ -154,8 +155,8 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
 }
 
 /**
- * A prospect on the phone: who, then Stage as a full-width row (the most-changed control) with Email and Call as two
- * smaller actions under it, the next step, notes, documents. The Committed moment (B1) waits while the stage sheet covers it.
+ * A prospect on the phone: who, then a card with Stage as a full-width row (the most-changed control) and Email and Call
+ * under it, each with its whole address or number; then a card each for the next step, notes and documents. The Committed moment (B1) waits while the stage sheet covers it.
  */
 function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; picking: boolean; onPickStage: () => void }) {
   const hasContact = !!(p.email || p.phone);
@@ -168,36 +169,38 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
           <span>{subtitleOf(p) || 'No class or hometown yet'}</span>
         </span>
       </div>
-      <button data-ctl="CTL-P014-029" type="button" className="ch-recm-stagerow" onClick={onPickStage}>
-        <span>Stage</span>
-        <StageChip stage={p.stage} />
-        <Icon icon={ChevronRight} size={16} />
-        <CommitRule p={p} beat={c.commitBeat} held={picking} onEnd={c.endCommitBeat} />
-      </button>
-      {hasContact && (
-        <div className={'ch-recm-tiles' + (p.email && p.phone ? '' : ' is-one')}>
-          {p.email && (
-            <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)} onClick={() => c.note.reach(p, 'email')}>
-              <Icon icon={Mail} size={18} />
-              <span className="ch-recm-tile__t">
-                Email{' '}
-                <span className="ch-recm-tile__v">{p.email}</span>
-              </span>
-            </a>
-          )}
-          {p.phone && (
-            <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)} onClick={() => c.note.reach(p, 'call')}>
-              <Icon icon={Phone} size={18} />
-              <span className="ch-recm-tile__t">
-                Call{' '}
-                <span className="ch-recm-tile__v ch-num">{p.phone}</span>
-              </span>
-            </a>
-          )}
-        </div>
-      )}
-      {hasContact && <ContactHint hint={c.contactHint(p)} />}
-      {hasContact && <LogReached p={p} note={c.note} />}
+      <div className="ch-recm-card">
+        <button data-ctl="CTL-P014-029" type="button" className="ch-recm-stagerow" onClick={onPickStage}>
+          <span>Stage</span>
+          <StageChip stage={p.stage} />
+          <Icon icon={ChevronRight} size={16} />
+          <CommitRule p={p} beat={c.commitBeat} held={picking} onEnd={c.endCommitBeat} />
+        </button>
+        {hasContact && (
+          <div className="ch-recm-tiles">
+            {p.email && (
+              <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)} onClick={() => c.note.reach(p, 'email')}>
+                <Icon icon={Mail} size={18} />
+                <span className="ch-recm-tile__t">
+                  Email{' '}
+                  <span className="ch-recm-tile__v">{p.email}</span>
+                </span>
+              </a>
+            )}
+            {p.phone && (
+              <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)} onClick={() => c.note.reach(p, 'call')}>
+                <Icon icon={Phone} size={18} />
+                <span className="ch-recm-tile__t">
+                  Call{' '}
+                  <span className="ch-recm-tile__v ch-num">{p.phone}</span>
+                </span>
+              </a>
+            )}
+          </div>
+        )}
+        {hasContact && <ContactHint hint={c.contactHint(p)} />}
+        {hasContact && <LogReached p={p} note={c.note} />}
+      </div>
       {!hasContact && <ContactSection p={p} onAdd={() => c.startEdit(p, 'email')} level={2} />}
       {c.nextStep && <NextStepSection p={p} now={c.now} tz={c.tz} onEdit={c.nextStepEditable ? () => c.startEdit(p, 'nextLabel') : undefined} level={2} />}
       <NotesSection p={p} note={c.note} level={2} />
@@ -228,7 +231,7 @@ function StageSheet({ p, onClose, onPick }: { p: ChProspect | null; onClose: () 
                 }}
               >
                 <span className="ch-recm-stages__t">
-                  <StageChip stage={s.value} size="lg" />
+                  <StageChip stage={s.value} />
                   <span>{s.blurb}</span>
                 </span>
                 {on && <Icon icon={Check} size={18} />}
