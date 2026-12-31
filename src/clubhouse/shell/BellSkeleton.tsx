@@ -1,3 +1,5 @@
+'use client';
+
 import { Skeleton } from '../ui/States';
 import { BellViewSwitch } from './BellViewSwitch';
 
