@@ -86,6 +86,8 @@ describe('the card with the time', () => {
     await act(() => new Promise((r) => setTimeout(r, 500)));
     expect(card()).toBeNull();
     fireEvent.pointerUp(document);
+    // dnd-kit swallows clicks for a moment after a drop.
+    await act(() => new Promise((r) => setTimeout(r, 80)));
   });
 });
 
@@ -102,10 +104,32 @@ describe('the room in a day', () => {
 
   it('a day shows three rows less its own runs, then how many more', () => {
     const c = month([...RUN, ...three('2026-10-13'), ...three('2026-10-15'), ...three('2026-10-16'), ev({ id: 'd', date: '2026-10-16', start: 18, end: 19 })]);
-    const rows = (d: string) => [day(c, d).querySelectorAll('.ch-mo__ev').length, day(c, d).querySelector('.ch-mo__more')?.textContent ?? ''];
+    const rows = (d: string) => [day(c, d).querySelectorAll('.ch-mo__ev').length, day(c, d).querySelector('.ch-mo__more')?.firstChild?.textContent ?? ''];
     expect(rows('2026-10-15')).toEqual([3, '']);
     expect(rows('2026-10-16')).toEqual([2, '2 more']);
     expect(rows('2026-10-13')).toEqual([1, '2 more']);
+  });
+
+  // W12: it was plain words, and a click on it did nothing.
+  it('“N more” opens its day, and says which', () => {
+    const onPick = vi.fn();
+    const evs = [...three('2026-10-16'), ev({ id: 'd', date: '2026-10-16', start: 18, end: 19 })];
+    const c = render(<DndMonth anchor="2026-10-14" events={evs} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={onPick} />).container;
+    const more = day(c, '2026-10-16').querySelector<HTMLButtonElement>('button.ch-mo__more')!;
+    expect(more.textContent).toBe('2 more on Friday, October 16');
+    fireEvent.click(more);
+    expect(onPick).toHaveBeenCalledWith('2026-10-16');
+  });
+
+  // W11: a click on any event in a day opened the day's first one.
+  it('an event opens itself, not the first one of its day', () => {
+    const [onPick, onOpen] = [vi.fn(), vi.fn()];
+    const c = render(<DndMonth anchor="2026-10-14" events={[...RUN, ...three('2026-10-16')]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={onPick} onOpen={onOpen} />).container;
+    fireEvent.click(day(c, '2026-10-16').querySelectorAll('.ch-mo__ev')[1]!);
+    expect(onOpen).toHaveBeenLastCalledWith('b-2026-10-16', '2026-10-16');
+    fireEvent.click(c.querySelector('.ch-mo__ribbon')!);
+    expect(onOpen).toHaveBeenLastCalledWith('trip', '2026-10-12');
+    expect(onPick).not.toHaveBeenCalled();
   });
 
   it('a one-day ribbon with a long name gives its week a taller row', () => {

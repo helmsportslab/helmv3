@@ -73,6 +73,39 @@ describe('the week grid in narrow columns', () => {
   });
 });
 
+// S2-20, seen on the signed-in walk: three at once left "P6x…" and a time cut to "11:0" in a lane 47px wide.
+describe('three events at once', () => {
+  const grid = (events: ChCalEvent[]) => render(<TimeGrid pack dates={[DAY]} events={events} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set()} onSelect={() => {}} onDay={() => {}} />);
+  it('a name of more than six letters takes the time’s row too, so all of it can be read', () => {
+    const three = (title: string) => [ev({ id: 'a', type: 'practice', start: 11, end: 13 }), ev({ id: 'b', type: 'meeting', start: 12, end: 13.5 }), ev({ id: 'c', title, type: 'meeting', start: 12.25, end: 13 })];
+    const solo = (evs: ChCalEvent[]) => {
+      const { container } = render(<TimeGrid dates={[DAY]} events={evs} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set(['c'])} onSelect={() => {}} onDay={() => {}} />);
+      const v = container.querySelector<HTMLElement>('[data-ev-id="c"]')!.style.getPropertyValue('--ch-ev-solo');
+      cleanup();
+      return v;
+    };
+    expect(solo(three('Team film'))).toBe('2');
+    expect(solo(three('Film'))).toBe('1');
+    // Two at once have the wider lane, and keep the time beside a name of nine letters.
+    expect(solo(three('Team film').slice(1))).toBe('1');
+  });
+  it('a tall one takes up to five lines, so a word broken over two is still whole', () => {
+    const { container } = grid([ev({ id: 'a', type: 'practice', start: 11, end: 13 }), ev({ id: 'b', title: 'Team meeting', type: 'meeting', start: 11, end: 12.5 }), ev({ id: 'c', type: 'meeting', start: 11, end: 13 })]);
+    expect(container.querySelector<HTMLElement>('[data-ev-id="b"]')!.style.getPropertyValue('--ch-ev-solo')).toBe('4');
+    expect(container.querySelector<HTMLElement>('[data-ev-id="a"]')!.style.getPropertyValue('--ch-ev-solo')).toBe('5');
+  });
+  it('the overlap mark gives way where it would lie on the name’s last line', () => {
+    const evs = [ev({ id: 'a', type: 'practice', start: 12, end: 13 }), ev({ id: 'b', type: 'practice', start: 12, end: 13 }), ev({ id: 'c', title: 'Team film', type: 'meeting', start: 12.25, end: 13 })];
+    const { container } = render(<TimeGrid dates={[DAY]} events={evs} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set(['c'])} onSelect={() => {}} onDay={() => {}} />);
+    const c = container.querySelector('[data-ev-id="c"]')!;
+    expect(c.querySelector('.ch-ev__warn')).toBeNull();
+    expect(accessibleName(c as HTMLElement)).toContain('schedule overlap');
+  });
+  it('a lane too narrow for a whole time shows none', () => {
+    expect(css).toMatch(/@container \(max-width: 40px\) \{\s*\.ch-ev--lane \.ch-ev__w > \.ch-ev__m \{ display: none; \}/);
+  });
+});
+
 describe('the cascade step', () => {
   it('a block on its own fills the column; a later lane steps in, by half the step in a column under 120px', () => {
     expect(laneBox(0, 1)).toEqual({ left: 'calc(0% + 3px)', width: 'calc(100% - 6px)' });

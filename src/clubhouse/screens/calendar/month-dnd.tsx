@@ -94,6 +94,7 @@ export function DndMonth({
   now,
   selDate,
   onPick,
+  onOpen,
   onMove,
   onBarMove,
   coach,
@@ -104,6 +105,8 @@ export function DndMonth({
   now: Now;
   selDate: string;
   onPick: (date: string) => void;
+  /** Opens one event. Without it an event opens its day, by `onPick`. */
+  onOpen?: (id: string, date: string) => void;
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: ChDragKind) => void;
   onBarMove?: (e: ChCalEvent, to: ChBarTarget) => void;
   coach?: boolean;
@@ -165,7 +168,8 @@ export function DndMonth({
     else if (d.e.start != null && d.e.end != null) onMove?.(d.e, { date: addDays(d.e.date, days), start: d.e.start, end: d.e.end }, 'move');
   };
 
-  const openRun = (r: ChLaneBar, dates: string[]) => onPick(r.span.from < dates[0]! ? dates[0]! : r.span.from);
+  const openEvent = (e: ChCalEvent, date: string) => (onOpen ? onOpen(e.id, date) : onPick(date));
+  const openRun = (r: ChLaneBar, dates: string[]) => openEvent(r.e, r.span.from < dates[0]! ? dates[0]! : r.span.from);
   const nudge = (e: ChCalEvent, days: number) => {
     if (e.start == null || e.end == null) return;
     const to = addDays(e.date, days);
@@ -241,11 +245,26 @@ export function DndMonth({
                         ))}
                       <div className="ch-mo__evs">
                         {shown.map((e) => (
-                          <EventPeek key={e.id} e={e} coach={!!coach} people={people} onOpen={() => onPick(date)} lift={canDrag(e) ? HOLD_LIFTS : undefined} disabled={!!active && active.e.id !== e.id}>
-                            <Chip e={e} tab={date === focusDate} canDrag={canDrag(e)} onPick={() => onPick(date)} lifted={active?.e.id === e.id} onAltMove={(d) => nudge(e, d)} />
+                          <EventPeek key={e.id} e={e} coach={!!coach} people={people} onOpen={() => openEvent(e, date)} lift={canDrag(e) ? HOLD_LIFTS : undefined} disabled={!!active && active.e.id !== e.id}>
+                            <Chip e={e} tab={date === focusDate} canDrag={canDrag(e)} onPick={() => openEvent(e, date)} lifted={active?.e.id === e.id} onAltMove={(d) => nudge(e, d)} />
                           </EventPeek>
                         ))}
-                        {hidden > 0 && <span className="ch-mo__more">{hidden} more</span>}
+                        {hidden > 0 && (
+                          <button
+                            data-ctl="CTL-P006-146"
+                            type="button"
+                            data-print-visible
+                            className="ch-mo__more"
+                            tabIndex={date === focusDate ? 0 : -1}
+                            onClick={() => {
+                              haptic('select');
+                              onPick(date);
+                            }}
+                          >
+                            {`${hidden} more`}
+                            <span className="ch-sr-only">{` on ${longDay(date)}`}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </Cell>

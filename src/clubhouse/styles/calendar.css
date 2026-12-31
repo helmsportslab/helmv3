@@ -6059,6 +6059,10 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
     .ch-ev .ch-ev__t { font-size: calc(13 * var(--ch-cal-gk, 1px)); }
     .ch-ev.has-mark:not(.is-covered) .ch-ev__warn { right: 2px; bottom: 2px; }
   }
+  /* Three at once in the week: no room for a whole time, so the name has the lane. The grid and the peek card give the time. */
+  @container (max-width: 40px) {
+    .ch-ev--lane .ch-ev__w > .ch-ev__m { display: none; }
+  }
   .ch-ev--short:not(.ch-ev--two) .ch-ev__t { font-size: calc(13 * var(--ch-cal-gk, 1px)); }
   /* A block another lies over: its one line gives the glyph's room to the name, and the overlap mark goes to its top. */
   .ch-ev.is-covered .ch-ev__g { display: none; }
@@ -6162,6 +6166,11 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   .ch-mo__ev > span:not(.ch-sr-only):first-of-type { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 .ch-mo__more { padding-left: 14px; font: 500 calc(13 * var(--ch-cal-gk)) / calc(18 * var(--ch-cal-gk)) var(--ch-font-sans); color: var(--ch-text-secondary); }
+button.ch-mo__more { width: 100%; margin: 0; padding-block: 0; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+button.ch-mo__more:focus-visible { outline: none; box-shadow: var(--ch-ring-ink); }
+@media (hover: hover) {
+  button.ch-mo__more:hover { color: var(--ch-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+}
 .ch-mo__ev:focus-visible { border-radius: 8px; }
 .ch-mo__ev.is-held { border-radius: 8px; }
 .ch-mo__ev.is-held :is(i, svg) { visibility: hidden; }

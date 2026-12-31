@@ -246,8 +246,10 @@ export function EventBlock({
   const room = cover != null && cover < end ? Math.max(titleLine, (Math.max(cover, start) - start) * hh - 2 - top0) : null;
   const heldTimed = Math.floor((h - top0 - (marked ? 2 + timeLine : 4) + 0.5) / titleLine);
   // Approved design (Calendar, 2026-12-30): in a shared column a name that needs a second line takes the time's row, since
-  // the grid already gives the time and half a name says nothing.
-  const held = desk && shared && heldTimed < 2 && (e.type === 'busy' ? e.title : title).length > 9 ? Math.floor((h - top0 - 4 + 0.5) / titleLine) : heldTimed;
+  // the grid already gives the time and half a name says nothing. With three or more at once the lane is a third of the day.
+  const crowd = desk && lanes > 2;
+  const whole = desk && shared && heldTimed < 2 && (e.type === 'busy' ? e.title : title).length > (crowd ? 6 : 9);
+  const held = whole ? Math.floor((h - top0 - 4 + 0.5) / titleLine) : heldTimed;
   // A short block is one row, its title and (in a wide column) its time. In the narrow column the time is already gone,
   // and 45 minutes (37px) holds two title lines of 18: the title takes them there (calendar.css, .ch-ev--two) instead of
   // ending at "Putting lad…". Not where a round's pill or a change's glyph sits on the first line's end, and not under
@@ -255,7 +257,11 @@ export function EventBlock({
   const over = short && cover != null && cover < end ? (Math.max(cover, start) - start) * hh - 2 : null;
   const two = short && !pill && !showChg && h >= 2 * titleLine && (over == null || over >= (h + 2 * titleLine) / 2);
   const pinned = over != null && !two && over < (h + titleLine) / 2;
-  const solo = Math.max(1, Math.min(3, held, room != null ? Math.floor((room + 0.5) / titleLine) : 3));
+  // Three at once: the lane is a word wide, so a tall block gives a long name up to five lines.
+  const most = crowd ? 5 : 3;
+  const solo = Math.max(1, Math.min(most, held, room != null ? Math.floor((room + 0.5) / titleLine) : most));
+  // There the mark would lie on the name's last line. The three lanes show the overlap, and the name still says it.
+  const warn = showWarn && !(crowd && whole);
   // Approved design (Calendar, 2026-12-30; one row already did, owner, 2026-11-11): a busy block says its name alone
   // ("Staff meeting"). Its lock and its hatch say Busy, and the word cut the name in the week's column. The accessible
   // name keeps it.
@@ -327,7 +333,7 @@ export function EventBlock({
         </span>
       )}
       <EventLiveDot e={e} />
-      {showWarn && (
+      {warn && (
         <span className="ch-ev__warn" aria-hidden="true">
           <Icon icon={TriangleAlert} size={10} />
         </span>
@@ -418,7 +424,7 @@ export function TimeGrid({
   const dayRow = useBand();
   const refocus = useRef<string | null>(null);
   const reduced = useChReducedMotion();
-  const roomy = useRoomy(grid, dates.length);
+  const room = useRoom(grid, dates.length);
   const drawer = useDrawCreate({ hourPx: CAL_HH, bounds: { from, to }, onDraw });
   const engine = useTimeDrag({
     grid,
@@ -539,7 +545,9 @@ export function TimeGrid({
           // R-5 and A26 (owner, 19 Nov 2026): overlaps sit side by side in lanes, in the Day view and the desk week alike;
           // nothing then lies over anything but a class (below).
           // In a day under 140px they lean over each other instead (approved design, 2026-12-30), each name on its own.
-          const packed = pack && roomy;
+          const packed = pack && room === 'pairs';
+          // Three or more at once lean only under 120: their steps leave the last a sliver sooner than equal lanes do.
+          const sideOf = (l: { lanes: number }) => packed || (pack && room === 'threes' && l.lanes > 2);
           // P1-13: in the desk week a day's classes lie under the team's events, each layer in lanes of its own, so a
           // roster's timetable no longer splits every event's width. The classes are drawn first, the events over them.
           const layers = pack && classesUnder ? layerDay(day) : null;
@@ -563,8 +571,8 @@ export function TimeGrid({
                 // A class under the team's events: its words start where it comes out from under them, and keep to the
                 // rows above the next one that lies over it.
                 const at = l.back ? surfaceFrom(g, tops) : undefined;
-                const cover = l.back ? coverFrom(g, tops, at) : packed ? undefined : coveredFrom(l, lanesOf);
-                if (isClassGroup(g)) return <ClassGroupBlock key={g.id} g={g} lane={l.lane} lanes={l.lanes} packed={packed} under={l.back} clear={at} selId={selId} people={people} onSelect={onSelect} from={from} to={to} cover={cover} />;
+                const cover = l.back ? coverFrom(g, tops, at) : sideOf(l) ? undefined : coveredFrom(l, lanesOf);
+                if (isClassGroup(g)) return <ClassGroupBlock key={g.id} g={g} lane={l.lane} lanes={l.lanes} packed={sideOf(l)} under={l.back} clear={at} selId={selId} people={people} onSelect={onSelect} from={from} to={to} cover={cover} />;
                 return (
                 <EventPeek key={g.id} e={g} coach={coach} people={people} onOpen={() => onSelect(g.id)} disabled={!!drag && drag.e.id !== g.id}>
                   <EventBlock
@@ -582,9 +590,9 @@ export function TimeGrid({
                     state={drag?.e.id === g.id ? 'held' : clashes?.has(g.id) ? 'clash' : undefined}
                     past={isPastEvent(g, now)}
                     onSlot={(on) => setRested((cur) => (on ? g.id : cur === g.id ? null : cur))}
-                    clear={l.back ? at : !packed && l.lanes > 1 && isUnder(g) ? clearFrom(g, lanesOf) : undefined}
+                    clear={l.back ? at : !sideOf(l) && l.lanes > 1 && isUnder(g) ? clearFrom(g, lanesOf) : undefined}
                     cover={cover}
-                    packed={packed}
+                    packed={sideOf(l)}
                     backdrop={l.back}
                     peek={l.peek}
                   />
@@ -693,20 +701,26 @@ function LaneBar({
 
 /** The narrowest day that sets overlapping events side by side. */
 const ROOMY_PX = 140;
+/** From here three at once get a lane each: the least that holds a word. */
+const CROWD_PX = 120;
 
-/** Whether each day has room for events side by side: measured on the grid, since the panel beside it takes its share. */
-function useRoomy(grid: RefObject<HTMLDivElement | null>, days: number): boolean {
-  const [roomy, setRoomy] = useState(true);
+/** How many events a day has room for side by side: measured on the grid, since the panel beside it takes its share. */
+type Room = 'pairs' | 'threes' | 'none';
+function useRoom(grid: RefObject<HTMLDivElement | null>, days: number): Room {
+  const [room, setRoom] = useState<Room>('pairs');
   useLayoutEffect(() => {
     const el = grid.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const read = () => el.clientWidth > 0 && setRoomy(days === 1 || (el.clientWidth - RAIL_PX) / days >= ROOMY_PX);
+    const read = () => {
+      const day = (el.clientWidth - RAIL_PX) / days;
+      if (el.clientWidth > 0) setRoom(days === 1 || day >= ROOMY_PX ? 'pairs' : day >= CROWD_PX ? 'threes' : 'none');
+    };
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
   }, [grid, days]);
-  return roomy;
+  return room;
 }
 
 /** The time grid's hour rail, left of the first column (calendar.css .ch-wk__grid's first track). */
@@ -803,6 +817,8 @@ export function MonthView(props: {
   now: ChNow;
   selDate: string;
   onPick: (date: string) => void;
+  /** Opens one event. Without it an event opens its day, by `onPick`. */
+  onOpen?: (id: string, date: string) => void;
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: ChDragKind) => void;
   onBarMove?: (e: ChCalEvent, to: ChBarTarget) => void;
   /** For the card a rest of the pointer or keyboard focus opens on an event. */
