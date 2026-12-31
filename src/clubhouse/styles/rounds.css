@@ -2302,7 +2302,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   background: none;
   box-shadow: inset 0 0 0 var(--ch-space-px) var(--ch-on-green-rule);
 }
-.ch-rd-unf__why {
+.ch-rd-lib .ch-rd-unf__why {
   margin: var(--ch-space-2) 0 0;
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
@@ -2349,7 +2349,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   color: var(--ch-on-green-ink);
 }
 .ch-rd-fault__b {
-  margin: var(--ch-space-0_5) 0 0;
+  margin: 0;
   font: var(--ch-type-15);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-on-green-ink-meta);
@@ -2592,14 +2592,7 @@ span.ch-rd-more__k {
   outline-offset: -2px;
   border-radius: var(--ch-radius-card);
 }
-/* The rounds open in place: what is below slides by a transform (RoundsLibrary, useOpensInPlace) while their words fade in. */
-.ch-rd-more__in {
-  display: none;
-}
-[data-open] > .ch-rd-more__in {
-  display: block;
-}
-.ch-rd-more__in > ul {
+.ch-rd-more__in ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2778,10 +2771,17 @@ span.ch-rd-more__k {
   background: none;
   box-shadow: none;
 }
+/* The band and the quiet chip. At night on desktop the approved picture draws both a step lighter than the card, not darker. */
+.ch-rd-lib {
+  --ch-rd-band: var(--ch-bg-subtle);
+}
+html[data-fw-theme='dark'] .ch-rd-lib:not(.is-phone) {
+  --ch-rd-band: color-mix(in srgb, var(--ch-text-primary) 6%, var(--ch-bg-surface));
+}
 .ch-rd-grp__band {
   border-block: var(--ch-hairline-w) solid var(--ch-border-subtle);
   border-bottom: 0;
-  background: var(--ch-bg-subtle);
+  background: var(--ch-rd-band);
 }
 .ch-rd-grp__h {
   display: flex;
@@ -2902,7 +2902,7 @@ span.ch-rd-more__k {
   min-height: calc(18 * var(--ch-type-k));
   padding: 0 var(--ch-space-1_5);
   border-radius: var(--ch-radius-tail);
-  background: var(--ch-bg-subtle);
+  background: var(--ch-rd-band);
   box-shadow: none;
   font: var(--ch-type-12-medium);
   letter-spacing: var(--ch-track-12);
@@ -2978,22 +2978,20 @@ a.ch-rd-sc:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
 }
-/* I-24: the round you came back from, marked once. */
+/* I-24: the round you came back from: tinted as the page lands, then itself again. */
 .ch-rd-sc::after {
   position: absolute;
   inset: 0;
-  background: var(--ch-green-500);
-  opacity: 0;
   content: '';
   pointer-events: none;
-  transition: opacity var(--ch-dur-base) var(--ch-ease-out);
 }
 .ch-rd-sc[data-back]::after {
-  opacity: 0.16;
+  background-color: color-mix(in srgb, var(--ch-green-500) 16%, transparent);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ch-rd-sc::after {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .ch-rd-sc[data-back='going']::after {
+    background-color: transparent;
+    transition: background-color var(--ch-rd-back) var(--ch-ease-out);
   }
 }
 .ch-rd-earlier-more {
@@ -3068,7 +3066,7 @@ a.ch-rd-sc:focus-visible {
   color: var(--ch-text-secondary);
 }
 .ch-rd-gone > p {
-  margin: 0 0 var(--ch-space-0_5);
+  margin: 0;
   font: var(--ch-type-15-medium);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);

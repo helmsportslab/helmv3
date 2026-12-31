@@ -43,6 +43,7 @@ import { browserSharePorts, type LiveSharePorts } from '../../live/share-ports';
 import { useRoundSharing } from './track/LiveShareSheet';
 import { courseHref, groupCourseRounds } from '../../data/course-key';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
+import { Opens } from './EventBoard';
 import { DeskBar } from './frame/DeskBar';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
@@ -162,7 +163,7 @@ function DiscardHoles({ round }: { round: ChUnfinishedRound }) {
   );
 }
 
-/** How long the row you came back from stays marked (I-24; plan, section 7). */
+/** How long the row you came back from takes to lose its mark (I-24; plan, section 7). */
 const BACK_MARK_MS = 1100;
 
 /** I-24: after Back, the row of the round that was open is tinted once and has the focus. A row that isn't drawn is left alone. */
@@ -177,6 +178,10 @@ function useBackMark(root: { current: HTMLElement | null }) {
     if (!row) return;
     row.focus({ preventScroll: true });
     row.dataset.back = '';
+    row.style.setProperty('--ch-rd-back', `${BACK_MARK_MS}ms`);
+    // Drawn at full strength first, so there is a tint to fade (rounds.css); Reduce Motion holds it for the same time, then it is gone.
+    void row.offsetHeight;
+    row.dataset.back = 'going';
     // The page frame hands the focus to the arriving page's heading, in this same frame. The row takes it back, unless the player
     // has already moved on.
     const frame = requestAnimationFrame(() => {
@@ -232,31 +237,6 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
   return { left, go };
 }
 
-/**
- * The other unfinished rounds open and close in place: their words fade in, and what stands below slides to where it now is, by
- * a transform alone. Reduce Motion keeps the fade; Animations off has neither.
- */
-function useOpensInPlace(open: boolean) {
-  const inner = useRef<HTMLDivElement>(null);
-  const was = useRef(open);
-  const height = useRef(0);
-  useLayoutEffect(() => {
-    const el = inner.current;
-    const moved = was.current !== open;
-    was.current = open;
-    if (open && el) height.current = el.offsetHeight;
-    const mode = chMotionModeNow();
-    if (!el || !moved || mode === 'off' || typeof el.animate !== 'function') return;
-    if (open) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS });
-    if (mode !== 'full' || !height.current) return;
-    const from = `translateY(${open ? -height.current : height.current}px)`;
-    for (let n = el.closest('section')?.nextElementSibling; n; n = n.nextElementSibling) {
-      n.animate([{ transform: from }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
-    }
-  }, [open]);
-  return inner;
-}
-
 /** The season's bars, worked out inside the chart's own boundary, so a round it can't read costs the chart and not the page. */
 function SeasonChart({ list, season, nothing, hasPanel }: { list: readonly ChLibraryRound[]; season: ChRoundsLibrary['season']; nothing: boolean; hasPanel: boolean }) {
   const bars = useMemo(() => (season.rounds > 0 ? parBars(list, season) : []), [list, season]);
@@ -300,7 +280,6 @@ export function RoundsLibrary({
   const [asking, setAsking] = useState<ChUnfinishedRound | null>(null);
   const [moreOpen, setMoreOpen] = useChSessionState('more', false);
   const moreId = useId();
-  const moreIn = useOpensInPlace(moreOpen);
 
   const list = data.rounds.list;
   const unfinished = useMemo(() => data.unfinished.list.filter((r) => !discarded.has(r.id)), [data.unfinished.list, discarded]);
@@ -527,7 +506,7 @@ export function RoundsLibrary({
                   <Icon icon={ChevronDown} size={20} />
                 </button>
               </h2>
-              <div ref={moreIn} id={moreId} className="ch-rd-more__in" inert={!moreOpen}>
+              <Opens open={moreOpen} id={moreId} keep className="ch-rd-more__in">
                 <ul>
                   {/* A discarded round leaves in place (ui/ListPresence, Lane 4's remove), and the rounds below close the gap. */}
                   <ListPresence>
@@ -585,7 +564,7 @@ export function RoundsLibrary({
                     })}
                   </ListPresence>
                 </ul>
-              </div>
+              </Opens>
             </section>
           )}
 

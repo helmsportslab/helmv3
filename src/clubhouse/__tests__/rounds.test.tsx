@@ -207,6 +207,35 @@ describe('112401 Rounds library, on screen', () => {
     expect(within(more).getByRole('link', { name: 'Continue the round at Hope Valley CC' }).getAttribute('href')).toBe(`/golf/dashboard/rounds/continue/${PREVIEW_ROUNDS_MANY.unfinished.list[1]!.id}`);
   });
 
+  it('a second tap part way turns the other rounds round, and their words stay until they have closed', async () => {
+    const user = userEvent.setup();
+    const runs: { cancel: () => void; finish: () => void }[] = [];
+    const had = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(() => {
+      let finish = () => {};
+      const finished = new Promise<void>((done) => (finish = done));
+      const run = { cancel: vi.fn(), finish, finished };
+      runs.push(run);
+      return run as unknown as Animation;
+    });
+    try {
+      show(PREVIEW_ROUNDS_MANY);
+      const line = screen.getByRole('button', { name: '2 more unfinished rounds' });
+      const inside = document.getElementById(line.getAttribute('aria-controls')!)!;
+      expect(inside.classList.contains('is-shut')).toBe(true);
+      await user.click(line);
+      const opening = runs.splice(0);
+      expect(opening.length).toBeGreaterThan(0);
+      await user.click(line);
+      for (const run of opening) expect(run.cancel).toHaveBeenCalled();
+      expect([inside.hasAttribute('inert'), inside.classList.contains('is-shut')]).toEqual([true, false]);
+      await act(async () => runs.forEach((run) => run.finish()));
+      expect(inside.classList.contains('is-shut')).toBe(true);
+    } finally {
+      Element.prototype.animate = had;
+    }
+  });
+
   it('CH-11304 with no round in progress: no panel at all, the season has the width, and New round is the way in', async () => {
     show(PREVIEW_ROUNDS_IDLE);
     await expectCode('CH-11304', /^RoundsSince August 1/);
@@ -462,7 +491,8 @@ describe('Rounds library · back from a round (I-24)', () => {
     show(PREVIEW_ROUNDS_IDLE);
     const row = document.querySelector<HTMLElement>(`[data-round-id="${id}"]`)!;
     expect(document.activeElement).toBe(row);
-    expect(row.hasAttribute('data-back')).toBe(true);
+    // 'going' is the fade, once, from full strength (rounds.css).
+    expect(row.getAttribute('data-back')).toBe('going');
     act(() => vi.advanceTimersByTime(1200));
     expect(row.hasAttribute('data-back')).toBe(false);
     cleanup();
@@ -549,6 +579,7 @@ describe('Rounds library: never a false empty or a wrong figure', () => {
     const finished = { ...PREVIEW_UNFINISHED, id: 'a0000000-0000-4000-8000-000000000043', course: 'Governors Club', played: all, toParThru: 0, nextHole: null, readyToSubmit: false, submitUnchecked: true };
     show({ ...PREVIEW_ROUNDS_FAILED, unfinished: { list: [PREVIEW_UNFINISHED, finished], error: false } });
     const more = screen.getByRole('region', { name: '1 more unfinished round' });
+    fireEvent.click(within(more).getByRole('button', { name: '1 more unfinished round' }));
     expect(within(more).getByText(/through 18, couldn’t check if posted/)).toBeTruthy();
     expect(within(more).queryByRole('link', { name: /Post/ })).toBeNull();
     expect(within(more).getByRole('link', { name: 'Continue the round at Governors Club' })).toBeTruthy();
