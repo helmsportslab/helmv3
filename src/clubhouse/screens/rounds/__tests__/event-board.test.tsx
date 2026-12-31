@@ -8,7 +8,7 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 import { previewTeamRounds } from '../../../preview/fixtures-team-rounds';
 import type { ChTeamEvent } from '../../../data/team-rounds-shape';
 import { shortName } from '../../../lib/names';
-import { dateRange, EventBoard, ninesNote, plateTone, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
+import { dateRange, EventBoard, ninesNote, RoundPlate, teamLow, unrankedNote, type EventBoardProps } from '../EventBoard';
 import { teamRoundsLinks } from '../TeamRounds';
 
 const events = (state?: string) => previewTeamRounds(state).events;
@@ -30,7 +30,7 @@ describe('EventBoard · the board', () => {
     draw({ event: e });
     const rows = within(screen.getByRole('list', { name: 'Fall Finale leaderboard, team order' })).getAllByRole('listitem');
     expect(rows).toHaveLength(e.board.length);
-    const positions = rows.map((r) => r.querySelector('.ch-trb-pos')!.textContent);
+    const positions = rows.map((r) => r.querySelector('.ch-trl-pos')!.textContent);
     expect(positions[0]).toBe('1');
     expect(positions.filter((p) => p === 'T2')).toHaveLength(2);
     expect(rows[0]!.querySelector('.is-lead')).toBeTruthy();
@@ -46,7 +46,7 @@ describe('EventBoard · the board', () => {
     expect(link.getAttribute('href')).toBe(`/golf/dashboard/rounds/${latest.roundId}?from=rounds`);
     // The row itself is the link, and carries the shared figure's mark.
     expect(link.getAttribute('data-ch-share')).toBe('round-score');
-    expect(link.querySelector('.ch-trb-pos')).toBeTruthy();
+    expect(link.querySelector('.ch-trl-pos')).toBeTruthy();
   });
 
   it('RND-C40: on desktop every round is its own link, the latest one covering the row, and total strokes stand under to par', () => {
@@ -54,12 +54,12 @@ describe('EventBoard · the board', () => {
     const first = whole.board[0]!;
     const rounds = [1, 2, 3].map((n) => ({ n, roundId: `00000000-0000-4000-8000-00000000000${n}`, score: 70 + n, toPar: n - 2, holes: 18 }));
     draw({ event: { ...whole, roundsPlanned: 3, board: [{ ...first, rounds, total: 216, toPar: 0 }] }, desk: true });
-    const row = document.querySelector<HTMLElement>('.ch-trb-rows .ch-trb-r')!;
+    const row = document.querySelector<HTMLElement>('.ch-trb-rows .ch-trl-br')!;
     const links = within(row).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual(rounds.map((r) => `/golf/dashboard/rounds/${r.roundId}?from=rounds`));
     expect(links[0]).toHaveAccessibleName(`Round 1, ${first.player}, −1`);
     expect(links.map((a) => a.classList.contains('is-row'))).toEqual([false, false, true]);
-    expect(row.querySelector('.ch-trb-tot small')!.textContent).toBe('216 strokes');
+    expect(row.querySelector('.ch-trl-tot small')!.textContent).toBe('216 strokes');
   });
 
   it('RND-C40: on the phone a row of three rounds opens to three links, and closes again', () => {
@@ -68,7 +68,7 @@ describe('EventBoard · the board', () => {
     const rounds = [1, 2, 3].map((n) => ({ n, roundId: `00000000-0000-4000-8000-00000000000${n}`, score: n === 3 ? 36 : 70 + n, toPar: n - 2, holes: n === 3 ? 9 : 18 }));
     draw({ event: { ...whole, roundsPlanned: 3, board: [{ ...first, rounds }] } });
     expect(document.querySelectorAll('.ch-trb-rows a')).toHaveLength(0);
-    const row = document.querySelector<HTMLElement>('.ch-trb-rows button.ch-trb-r')!;
+    const row = document.querySelector<HTMLElement>('.ch-trb-rows button.ch-trl-br')!;
     expect(row.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(row);
     const list = screen.getByRole('list', { name: `${first.player}, rounds` });
@@ -82,7 +82,7 @@ describe('EventBoard · the board', () => {
   it('a row is plain, not a link, when its review is not rebuilt', () => {
     draw({ event: byName(events(), 'Fall Finale'), rowHref: () => null });
     expect(document.querySelectorAll('.ch-trb-rows a')).toHaveLength(0);
-    expect(document.querySelectorAll('.ch-trb-rows .ch-trb-r')).toHaveLength(5);
+    expect(document.querySelectorAll('.ch-trb-rows .ch-trl-br')).toHaveLength(5);
   });
 });
 
@@ -93,20 +93,21 @@ describe('EventBoard · the header', () => {
     const link = screen.getByRole('link', { name: 'Springfield Invitational' });
     expect(link.getAttribute('href')).toBe(e.href);
     expect(e.href).toBe(`/golf/dashboard/tournaments/${e.id}`);
-    expect(document.querySelector('.ch-trb-go')).toBeTruthy();
+    expect(link.querySelector('svg')).toBeTruthy();
   });
 
   it('is plain text with no chevron when the event page is not open to this coach (A-4)', () => {
     draw({ event: { ...byName(events(), 'Springfield Invitational'), href: null } });
     expect(screen.queryByRole('link', { name: 'Springfield Invitational' })).toBeNull();
-    expect(screen.getByText('Springfield Invitational')).toBeTruthy();
-    expect(document.querySelector('.ch-trb-go')).toBeNull();
+    const title = screen.getByRole('heading', { name: 'Springfield Invitational' });
+    expect(title.querySelector('svg')).toBeNull();
   });
 
   it('a qualifier reads Qualifier and opens the qualifier page', () => {
     const e = byName(events(), 'Pinehurst qualifier');
     draw({ event: e });
-    expect(screen.getByText('Qualifier')).toBeTruthy();
+    // The approved card (design A) shows no kind beside the dates, so it is said, not drawn.
+    expect(document.querySelector('.ch-trl-sub p')!.textContent).toBe('Sep 22–29, Pinehurst No. 8, qualifier');
     expect(screen.getByRole('link', { name: 'Pinehurst qualifier' }).getAttribute('href')).toBe(`/golf/dashboard/qualifiers/${e.id}`);
   });
 });
@@ -128,15 +129,15 @@ describe('EventBoard · rows, the picked player and the expand row', () => {
     const items = [...document.querySelectorAll('.ch-trb-rows > li')];
     expect(items).toHaveLength(5);
     expect(items[3]!.textContent).toBe('…');
-    expect(items[4]!.querySelector('.ch-trb-r')!.className).toContain('is-me');
+    expect(items[4]!.querySelector('.ch-trl-br')!.className).toContain('is-me');
     expect(items[4]!.textContent).toContain(last.player.split(' ')[0]);
   });
 
   it('tints the picked row without a gap when they are already in the top rows', () => {
     const e = byName(events(), 'Fall Finale');
     draw({ event: e, limit: 5, picked: e.board[0]!.playerId });
-    expect(document.querySelectorAll('.ch-trb-gap')).toHaveLength(0);
-    expect(document.querySelectorAll('.ch-trb-r.is-me')).toHaveLength(1);
+    expect(document.querySelectorAll('.ch-trl-gap')).toHaveLength(0);
+    expect(document.querySelectorAll('.ch-trl-br.is-me')).toHaveLength(1);
   });
 });
 
@@ -146,10 +147,24 @@ describe('EventBoard · withdrawals (CH-11926)', () => {
     draw({ event: e });
     const rows = screen.getAllByRole('listitem');
     const lastRow = rows[rows.length - 1]!;
-    expect(lastRow.querySelector('.ch-trb-pos')!.textContent).toBe('WD');
+    expect(lastRow.querySelector('.ch-trl-pos')!.textContent).toBe('WD');
     expect(within(lastRow).getByText('WD after 11')).toBeTruthy();
     // The design's footnote words: which round, and that it doesn't rank.
+    // Nobody ranks a round that wasn't finished, so its total is a dash (approved design A).
+    expect(lastRow.querySelector('.ch-trl-tot')!.textContent).toBe('Total –');
     expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
+  });
+
+  it('draws a dash for the round walked off, never for a finished one before it', () => {
+    const e = byName(events('wd'), 'Fall Finale');
+    const tyler = e.board.find((b) => b.status === 'wd')!;
+    const plates = () => [...screen.getAllByRole('listitem').at(-1)!.querySelectorAll('.ch-trl-cell')].map((c) => c.textContent!.trim());
+    const { unmount } = draw({ event: e });
+    expect(plates()[1]).toContain('–');
+    unmount();
+    // The coach marked the withdrawal and there is no second card: the first round was finished, so it keeps its score.
+    draw({ event: { ...e, board: e.board.map((b) => (b === tyler ? { ...b, rounds: b.rounds.slice(0, 1) } : b)) } });
+    expect(plates()[0]).not.toContain('–');
   });
 
   it('draws no footnote on a board with nobody withdrawn', () => {
@@ -169,49 +184,57 @@ describe('EventBoard · the fold', () => {
   });
 });
 
-describe('EventBoard · the feature on the green (CH-11927)', () => {
-  it('reads Latest event with the dates, the course and size, the team low and “All N players” in the foot', () => {
+describe('EventBoard · the newest event’s card (approved design A, CH-11927)', () => {
+  it('reads the name, the dates and course, the team low and “All N players” in the foot', () => {
     const e = byName(events(), 'Fall Finale');
-    draw({ event: e, flat: true, limit: 3 });
-    expect(screen.getByText('Latest event · Nov 9–10')).toBeTruthy();
+    draw({ event: e, as: 'latest', limit: 3 });
     expect(screen.getByRole('heading', { name: 'Fall Finale' })).toBeTruthy();
-    expect(screen.getByText(/5 players · 2 rounds/)).toBeTruthy();
+    expect(screen.getByText(/^Nov 9–10, Finley Golf Club/)).toBeTruthy();
     expect(screen.getByText(/^Team low −?\d|^Team low E/)).toBeTruthy();
-    // The foot's right side is the design's "All 5 players ›", the event's own page; nothing says "Open tournament" any more.
-    expect(screen.getByRole('link', { name: /All 5 players/ }).getAttribute('href')).toBe(e.href);
+    expect(screen.getByRole('link', { name: 'Fall Finale' }).getAttribute('href')).toBe(e.href);
     expect(screen.queryByRole('link', { name: /Open tournament/ })).toBeNull();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(document.querySelector('[data-ctl="CTL-P011-191"]')!.textContent).toBe('All 5 players');
   });
 
-  it('prints the phone feature’s names short, “Theo M.”, and the desktop feature’s in full', () => {
+  it('prints every name in full, on the phone and on desktop', () => {
     const e = byName(events(), 'Fall Finale');
-    const { unmount } = draw({ event: e, flat: true, limit: 3 });
-    expect(screen.getByText('Theo M.')).toBeTruthy();
+    const { unmount } = draw({ event: e, as: 'latest', limit: 3 });
+    expect(screen.getByText('Theo Marchetti')).toBeTruthy();
     unmount();
-    draw({ event: e, flat: true, limit: 5, desk: true });
+    draw({ event: e, as: 'latest', limit: 5, desk: true });
     expect(screen.getByText('Theo Marchetti')).toBeTruthy();
   });
 
-  it('marks the leader’s position for champagne and keeps “All N players” a toggle when the event has no page', () => {
-    const e = { ...byName(events(), 'Fall Finale'), href: null };
-    draw({ event: e, flat: true, limit: 3 });
-    expect(document.querySelectorAll('.ch-trb-r.is-lead')).toHaveLength(1);
-    const more = screen.getByRole('button', { name: /All 5 players/ });
-    fireEvent.click(more);
+  it('marks the leader’s row and keeps “All N players” a toggle when the event has no page', () => {
+    draw({ event: { ...byName(events(), 'Fall Finale'), href: null }, as: 'latest', limit: 3 });
+    expect(document.querySelectorAll('.ch-trl-br.is-lead')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /All 5 players/ }));
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
   });
 
-  it('names the picked player in the kicker and leaves out the event link when it cannot be opened', () => {
-    draw({ event: { ...byName(events(), 'Fall Finale'), href: null }, flat: true, kicker: 'Latest event for Theo' });
-    expect(screen.getByText(/^Latest event for Theo · /)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /All 5 players/ })).toBeNull();
+  it('inside an Earlier events row it is the board alone, with the way to the event’s page', () => {
+    const e = byName(events(), 'Springfield Invitational');
+    draw({ event: e, as: 'inside', desk: true });
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe(e.href);
+    cleanup();
+    draw({ event: { ...e, href: null }, as: 'inside', desk: true });
+    expect(screen.queryByRole('link', { name: 'Open the event' })).toBeNull();
   });
 });
 
 describe('EventBoard · small helpers', () => {
   it('tints a round by its to par', () => {
-    expect([-3, -2, -1, 0, 1, 2, 3, 8].map(plateTone)).toEqual(['u2', 'u2', 'u1', 'lv', 'o1', 'o1', 'o2', 'o2']);
-    expect(plateTone(null)).toBe('none');
+    const step = (toPar: number | null) => {
+      const { container } = render(<RoundPlate toPar={toPar} />);
+      return container.querySelector('.ch-rf-plate')!.getAttribute('data-step') ?? container.querySelector('.ch-rf-plate')!.className;
+    };
+    const [u3, u2, u1, lv, o1, o2, o3, o8] = [-3, -2, -1, 0, 1, 2, 3, 8].map(step);
+    expect(u3).toBe(u2);
+    expect(o1).toBe(o2);
+    expect(o3).toBe(o8);
+    expect(new Set([u2, u1, lv, o1, o3, step(null)]).size).toBe(6);
   });
   it('writes a date range', () => {
     expect(dateRange('2026-11-09', '2026-11-10')).toBe('Nov 9–10');
@@ -228,13 +251,13 @@ describe('EventBoard · small helpers', () => {
   it('RND-C40: a nine is never the team low while someone has a full round, and says 9 holes when it is', () => {
     const e = byName(events(), 'Fall Finale');
     const of = (rs: Array<[string, number, number]>) => ({ ...e, board: rs.map(([player, toPar, holes], i) => ({ ...e.board[0]!, player, playerId: `p${i}`, rounds: [{ n: 1, roundId: `r${i}`, score: 70, toPar, holes }] })) });
-    expect(teamLow(of([['Cole Example', 0, 18], ['Theo Example', -1, 9]]))).toBe('Team low E · Cole, round 1');
-    expect(teamLow(of([['Cole Example', 2, 9], ['Theo Example', -1, 9]]))).toBe('Team low −1 · Theo, round 1, 9 holes');
+    expect(teamLow(of([['Cole Example', 0, 18], ['Theo Example', -1, 9]]))).toBe('Team low E, Cole, round 1');
+    expect(teamLow(of([['Cole Example', 2, 9], ['Theo Example', -1, 9]]))).toBe('Team low −1, Theo, round 1, 9 holes');
     expect(ninesNote(of([['Cole Example', 0, 18], ['Theo Example', -1, 9]]))).toBe('9 holes: Theo round 1.');
     expect(ninesNote(of([['Cole Example', 2, 9], ['Theo Example', -1, 9]]))).toBe('Every round was 9 holes.');
     expect(ninesNote(of([['Cole Example', 0, 18]]))).toBeNull();
   });
   it('finds the team low', () => {
-    expect(teamLow(byName(events(), 'Fall Finale'))).toMatch(/^Team low .+ · \w+, round [12]$/);
+    expect(teamLow(byName(events(), 'Fall Finale'))).toMatch(/^Team low .+, \w+, round [12]$/);
   });
 });

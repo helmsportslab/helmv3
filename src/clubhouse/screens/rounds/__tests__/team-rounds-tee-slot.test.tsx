@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
-vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => true }));
+vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => false }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/rounds' }));
 
 import '../../../__tests__/dialog-polyfill';
@@ -24,7 +24,7 @@ const show = () =>
         <CrumbProvider>
           <PhoneChromeProvider>
             <div className="ch-root" data-ui="clubhouse">
-              <TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" />
+              <TeamRounds data={PREVIEW_TEAM_ROUNDS} teamId="t1" initial={{ view: 'all' }} />
             </div>
           </PhoneChromeProvider>
         </CrumbProvider>
@@ -33,19 +33,16 @@ const show = () =>
   );
 
 /**
- * Phone premium sweep (12 Nov 2026): on Team rounds a tee whose colour isn't known ("Championship tees") drew no dot, so
- * its name started 16px left of every other row's. The row keeps the dot's place, empty: an outlined dot would read as
- * White.
+ * The tee on the coach's list (approved design A, 31 Dec 2026): desktop has a Tees column that prints the name alone, so every
+ * name starts on the column's line; the phone's row leaves the tee to the round's own page.
  */
 describe('Team rounds: every tee name starts on one line', () => {
-  it('each row’s tee leads with the dot’s place, a colour or an empty slot', () => {
+  it('each row prints its tee first in the Tees column, a dash when none was recorded', () => {
     const { container } = show();
-    const cells = [...container.querySelectorAll('.ch-trd-meta__tee')];
-    expect(cells.length).toBeGreaterThan(3);
-    for (const c of cells) expect(c.firstElementChild?.classList.contains('ch-rd-tee')).toBe(true);
-    const champ = cells.find((c) => c.textContent?.startsWith('Championship'));
-    expect(champ, 'the fixture’s Championship tee').toBeDefined();
-    expect(champ!.firstElementChild!.className).toBe('ch-rd-tee ch-rd-tee--none');
+    const cells = [...container.querySelectorAll('.ch-trd-td--tee')];
+    expect(cells.length).toBe(PREVIEW_TEAM_ROUNDS.rounds.list.length);
+    for (const c of cells) expect(c.querySelector('.ch-rd-tee')).toBeNull();
+    expect(cells.some((c) => c.firstElementChild!.textContent === 'Championship tees')).toBe(true);
   });
 
   it('elsewhere a tee with no colour still draws nothing', () => {

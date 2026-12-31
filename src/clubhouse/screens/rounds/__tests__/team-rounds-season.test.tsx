@@ -44,7 +44,8 @@ const show = (data: ChTeamRounds, onPhone = false) => {
     </LazyMotion>,
   );
 };
-const figures = () => [...screen.getByLabelText('The team this season').querySelectorAll('.ch-fgr__c')].map((c) => [...c.children].map((x) => x.textContent));
+/** The masthead's own words: the lead figure with its lines, then each small figure. */
+const masthead = () => document.querySelector<HTMLElement>('.ch-rf')!.textContent!.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
 
 afterEach(() => {
   cleanup();
@@ -56,35 +57,40 @@ describe('Team rounds · the season figures leave practice out', () => {
   // The fixture: 14 eighteen-hole rounds since 1 August by five players, eight of them practice. The six others are 72, 75, 71, 74, 76 and 70.
   it('counts every round, and reads the average, under par and the low round from the six that are not practice', () => {
     show(PREVIEW_TEAM_ROUNDS);
-    expect(figures()).toEqual([
-      ['Rounds', '14', '5 players · 8 practice'],
-      ['Average', '73.0', '18 holes, no practice'],
-      ['Under par', '0', 'of 6'],
-      // The design: the low round names the player and the day ("Theo · Oct 21"); the average's caption already says practice is out.
-      ['Low round', '70', 'Priya · Sep 12'],
-    ]);
-    expect(screen.getByText('Varsity · Since August 1 · 6 counted rounds')).toBeTruthy();
+    // Approved design A (31 Dec 2026): the average leads, then the three figures under it; the low names its player.
+    const text = masthead();
+    expect(text).toContain('73.0');
+    expect(text).toContain('team average');
+    expect(text).toContain('Counted 18-hole rounds');
+    expect([...document.querySelectorAll('.ch-rf__fig')].map((f) => f.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['6Counted rounds', '0Under par', '70Low, Priya']);
+    expect(text).toContain('5 current players, since August 1');
   });
 
-  // Nick, 20 Nov 2026, on these captions: "Get rid of these words, the page is way too busy".
-  it('on a phone the figures carry their label and value only, no caption', () => {
+  // Nick, 20 Nov 2026, on the captions: "Get rid of these words, the page is way too busy". The approved phone page says it in one sentence.
+  it('on a phone the season is one figure and one sentence', () => {
     show(PREVIEW_TEAM_ROUNDS, true);
-    expect(figures().map((f) => f[2])).toEqual([undefined, undefined, undefined, undefined]);
+    const text = masthead();
+    expect(text).toContain('73.0');
+    expect(text).toContain('6 counted rounds. Low 70 by Priya');
+    expect(text).not.toContain('Under par');
   });
 
   it('a month’s caption averages the same rounds: October’s 72, 75 and 71', () => {
     show(PREVIEW_TEAM_ROUNDS);
     const table = screen.getByRole('table', { name: 'Team rounds' });
     // DF-C-14: the caption says the average is over three of the seven.
-    expect(within(table).getByText('7 rounds · average 72.7 over 3')).toBeTruthy();
+    expect(within(table).getByText('7 rounds, average 72.7 over 3')).toBeTruthy();
     // August has one round, a practice round: listed and counted, with no average to show.
-    expect([...table.querySelectorAll('.ch-trd-grp__m')].map((m) => m.textContent)).toEqual(['7 rounds · average 72.7 over 3', '6 rounds · average 73.3 over 3', '1 round']);
+    expect([...table.querySelectorAll('.ch-trd-grp__m')].map((m) => m.textContent)).toEqual(['7 rounds, average 72.7 over 3', '6 rounds, average 73.3 over 3', '1 round']);
   });
 
-  it('with no practice round the captions are as they were', () => {
+  it('reads the same with no practice round, since practice was never in it', () => {
+    show(PREVIEW_TEAM_ROUNDS);
+    const withPractice = masthead();
+    cleanup();
     const list = PREVIEW_TEAM_ROUNDS.rounds.list.filter((r) => r.type !== 'practice');
     show({ ...PREVIEW_TEAM_ROUNDS, rounds: { list, error: false }, season: { ...PREVIEW_TEAM_ROUNDS.season, rounds: 6, players: 3, practice: 0 } });
-    expect(figures().map((f) => f[2])).toEqual(['3 players', '18 holes', 'of 6', 'Priya · Sep 12']);
+    expect(masthead()).toBe(withPractice);
   });
 });
 
@@ -100,15 +106,19 @@ describe('Team rounds · where the season ends', () => {
     // The line is a row of the table, above the month's band.
     expect(lines[0]!.closest('[role="row"]')!.nextElementSibling!.className).toBe('ch-trd-grp');
     // Last season's rounds are listed and are in none of the figures.
-    expect(figures()[0]).toEqual(['Rounds', '14', '5 players · 8 practice']);
+    expect(masthead()).toContain('73.0');
+    expect(screen.getByText('posted since August 1', { exact: false }).textContent).toBe('14 posted since August 1');
   });
 
-  it('on a phone the line sits between the two month cards', () => {
+  it('on a phone the line sits between the two months', () => {
     show(PREVIEW_TEAM_ROUNDS_EARLIER, true);
     const line = screen.getByText(LINE);
     expect(line.tagName).toBe('P');
-    expect(within(line.nextElementSibling as HTMLElement).getByRole('heading', { name: 'May 2026' })).toBeTruthy();
-    expect(within(line.previousElementSibling as HTMLElement).getByRole('heading', { name: 'August 2026' })).toBeTruthy();
+    // It opens the first month before the season, under the last month in it.
+    const month = line.closest('section')!;
+    expect(within(month).getByRole('heading', { name: 'May 2026' })).toBeTruthy();
+    expect(line.nextElementSibling!.className).toBe('ch-trl-month__h');
+    expect(within(month.previousElementSibling as HTMLElement).getByRole('heading', { name: 'August 2026' })).toBeTruthy();
   });
 
   it('is not drawn when every listed round is in the season, or on the Events and Practice tabs (the By player switch is gone)', async () => {
@@ -129,11 +139,11 @@ describe('Team rounds · where the season ends', () => {
 describe('Team rounds · a phone row is named by what it shows', () => {
   it('opens with the day and the player, as the row reads, with no aria-label to disagree', () => {
     show(PREVIEW_TEAM_ROUNDS, true);
-    const rows = document.querySelectorAll<HTMLElement>('.ch-trd .ch-lgr__row.is-link');
+    const rows = document.querySelectorAll<HTMLElement>('.ch-trl-row.is-link');
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row).not.toHaveAttribute('aria-label');
-      expectLabelInName(row, `${row.querySelector('.ch-lgr__lead')!.textContent} ${row.querySelector('.ch-lgr__title')!.textContent}`);
+      expectLabelInName(row, `${row.querySelector('.ch-trl-row__day')!.textContent} ${row.querySelector('.ch-trl-row__txt b')!.textContent}`);
     }
   });
 });

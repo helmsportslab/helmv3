@@ -15,14 +15,17 @@ describe('TeamRoundsSkeleton', () => {
     expect(main.getAttribute('aria-label')).toBe('Loading team rounds');
   });
 
-  it('CH-11413 draws the design’s loading footprints: phone feature 172, title 18, two boards 210; desktop two blocks of 300 side by side', () => {
+  it('CH-11413 stands in the finished page’s own boxes, so nothing moves as it lands: the board with its rows, and Practice', () => {
     const { container } = render(<TeamRoundsSkeleton />);
-    const phone = [...container.querySelectorAll<HTMLElement>('.ch-trb-sk-phone .ch-skel')].map((n) => n.style.height);
-    expect(phone).toEqual(['172px', '18px', '210px', '210px']);
-    const desk = [...container.querySelectorAll<HTMLElement>('.ch-trb-top .ch-skel')].map((n) => n.style.height);
-    expect(desk).toEqual(['300px', '300px']);
-    // No figures, no tool bars and no rail: the picture draws none.
-    expect(container.querySelector('.ch-trb-sk-bar, .ch-trb-sk-rail, .ch-trb-sk-figs')).toBeNull();
+    // Approved design A (31 Dec 2026): the masthead, the switch and the Practice title are real, the rest are quiet bars.
+    expect(container.querySelector('.ch-rf h1')!.textContent).toBe('Rounds');
+    expect(container.querySelector('.ch-trb-main .ch-trb-top .ch-trl-board .ch-trl-br')).not.toBeNull();
+    expect(container.querySelectorAll('.ch-trl-board .ch-trl-li')).toHaveLength(5);
+    expect(container.querySelector('.ch-trb-top')!.textContent).toContain('Practice');
+    expect(container.querySelectorAll('.ch-trl-day').length).toBeGreaterThan(0);
+    // Nothing on a page that is still loading can be pressed.
+    expect(container.querySelector('.ch-trl-tools')!.closest('[inert]')).not.toBeNull();
+    expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(10);
   });
 
   it('CH-11413 is static: no shimmer class and no inline animation', () => {
