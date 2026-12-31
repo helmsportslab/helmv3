@@ -200,3 +200,22 @@ describe('replies that didn’t load', () => {
     expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
   });
 });
+
+describe('one view of the panel leads to the next', () => {
+  it('the keyboard goes to the new title, and the new view starts at its top', async () => {
+    const user = userEvent.setup();
+    render(page(fresh(), { initialEvent: 'e1' }));
+    const aside = panel();
+    const key = await within(aside).findByRole('button', { name: /attendance/i });
+    aside.scrollTop = 240;
+    aside.dispatchEvent(new Event('scroll'));
+    key.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Attendance'));
+    expect(document.activeElement?.closest('[inert]')).toBeNull();
+    expect(aside.scrollTop).toBe(0);
+    aside.querySelector<HTMLElement>('[data-ctl="CTL-P006-138"]')!.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(document.activeElement?.matches('.ch-in__title') && document.activeElement.textContent !== 'Attendance').toBe(true));
+  });
+});

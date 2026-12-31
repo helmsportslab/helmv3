@@ -1196,6 +1196,35 @@ function CalendarBody({
   const [shownPane, setShownPane] = useState({ of: paneOf, n: 0 });
   if (shownPane.of !== paneOf) setShownPane({ of: paneOf, n: shownPane.n + 1 });
   const paneKey = `${paneOf} ${shownPane.n}`;
+  // One view leads to the next and back: the new one starts at its top (the summary where it was left), and the one that
+  // leaves fades where it was read. The key that led on left with its view, so the keyboard goes to the new title.
+  const paneWas = useRef(paneOf);
+  const readTo = useRef({ now: 0, summary: 0 });
+  useEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    const keep = () => void (readTo.current.now = el.scrollTop);
+    keep();
+    el.addEventListener('scroll', keep, { passive: true });
+    return () => el.removeEventListener('scroll', keep);
+  }, [paneOf, phone]);
+  useLayoutEffect(() => {
+    const was = paneWas.current;
+    paneWas.current = paneOf;
+    const el = panel.current;
+    if (!el || was === paneOf) return;
+    const from = readTo.current.now;
+    if (was === 'summary') readTo.current.summary = from;
+    const to = paneOf === 'summary' ? readTo.current.summary : 0;
+    if (from !== to || el.scrollTop !== to) {
+      const leaving = el.querySelector<HTMLElement>('.ch-swap__body[inert]');
+      el.scrollTop = to;
+      // On its inside: Motion puts the copy itself back where it measured it.
+      if (leaving) leaving.style.transform = `translateY(${to - from}px)`;
+    }
+    const at = document.activeElement;
+    if (was !== 'summary' && paneOf !== 'summary' && (el.contains(at) || (keyed.current && at === document.body))) toPanel.current = true;
+  }, [paneOf]);
   // It comes 16px from its own edge as it fades in (calendar.css). An event the page loads with is simply there.
   const over = view === 'week' && shown.open && shown.late;
   useLayoutEffect(() => {
