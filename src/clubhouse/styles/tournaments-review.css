@@ -417,7 +417,7 @@
   .ch-tour-links-row__more[open] > :not(summary),
   .ch-tour-links-aside[open] > :not(summary) {
     --ch-arrive-t: none;
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
   }
 }
 .ch-tour-links-row__more > .ch-tour-links-row__act {

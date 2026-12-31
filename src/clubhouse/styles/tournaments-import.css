@@ -17,7 +17,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-tour-imp[data-swapped] > * {
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
   }
 }
 

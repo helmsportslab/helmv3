@@ -19,7 +19,7 @@
 /* Under Reduce Motion the cards still fade: nothing moves. */
 @media (prefers-reduced-motion: reduce) {
   .ch-tour-desk-panel[data-swapped] > * {
-    --ch-rm-animation: var(--ch-dur-crossfade-rm);
+    --ch-rm-animation: var(--ch-dur-quick);
   }
 }
 .ch-tour-desk.is-phone .ch-tour-desk-panel {
