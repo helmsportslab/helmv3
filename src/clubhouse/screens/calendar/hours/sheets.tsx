@@ -1,10 +1,10 @@
 'use client';
 
-import { Clock, SlidersHorizontal } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { saveHoursAdjustment, saveHoursSettings } from '@/app/golf/actions/hours';
 import { Button } from '../../../ui/Button';
 import { DateField } from '../../../ui/DateField';
+import { DiscardAsk, useDiscardGuard } from '../../../ui/DiscardAsk';
 import { useSheetDraft } from '../../../ui/FormSheet';
 import { Modal } from '../../../ui/Modal';
 import { Segmented } from '../../../ui/Segmented';
@@ -30,6 +30,7 @@ import { Input, Textarea } from '../../../ui/Input';
  * Launch readiness F-03: the Practice hours page's two sheets, a coach's only. Limits: the association, the team's week,
  * the declared seasons, Custom's own limits and the hours an untimed practice counts. Change: how one event counts for
  * every player on it. Both check what the save checks (rules.ts) before sending, and say the first problem under its field.
+ * Both ask before they close with changes (CH-8509), and a save on its way holds them open.
  */
 
 /** A number field's text as a figure, or null when empty; NaN when it isn't a number. */
@@ -42,6 +43,17 @@ function Problem({ problem, field, id }: { problem: ChHoursProblem<string> | nul
       {problem.message}
     </span>
   );
+}
+
+/** The first problem in a sheet. It goes with the figures it was about, so the sheet opens again without it. */
+function useProblem<F extends string>(open: boolean) {
+  const state = useState<ChHoursProblem<F> | null>(null);
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) state[1](null);
+  }
+  return state;
 }
 
 /** A field: its label names the control alone; the help and any problem are read after it (aria-describedby). */
@@ -156,7 +168,7 @@ export function LimitsSheet({
 }) {
   const ids = useId();
   const { draft, setDraft, dirty } = useSheetDraft(draftOf(settings, untimedHours), open);
-  const [problem, setProblem] = useState<ChHoursProblem | null>(null);
+  const [problem, setProblem] = useProblem<ChHoursField>(open);
   const set = (patch: Partial<LimitsDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
@@ -181,162 +193,169 @@ export function LimitsSheet({
     }
     void save.run({ settings: next.settings, untimedHours: next.untimedHours });
   };
+  const guard = useDiscardGuard({ open, dirty, busy: save.pending, onClose });
   const custom = draft.division === 'custom';
   const invalid = (f: ChHoursField) => problem?.field === f || undefined;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      icon={SlidersHorizontal}
-      title="Practice hour limits"
-      description="What each week is read against. Your players see the same limits."
-      footer={
-        <>
-          <Button data-ctl="CTL-P006-112" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button data-ctl="CTL-P006-113" variant="primary" busy={save.pending} disabled={!dirty} onClick={submit}>
-            {save.pending ? 'Saving…' : 'Save limits'}
-          </Button>
-        </>
-      }
-    >
-      <div className="ch-hrs-form">
-        <Field
-          id={`${ids}-div`}
-          label="Association"
-          help={
-            draft.division === 'naia'
-              ? 'NAIA sets no weekly hour limits. Choose Custom to set your own.'
-              : draft.division === 'custom'
-                ? 'Your own limits, for a conference or an institution that sets its own.'
-                : 'The NCAA limits for the playing season, the fall season and outside them.'
-          }
-        >
-          <Select<ChHoursDivision> id={`${ids}-div`} value={draft.division} options={HOURS_DIVISIONS} onChange={(v) => set({ division: v })} />
-        </Field>
+    <>
+      <Modal
+        open={guard.formOpen}
+        onClose={guard.requestClose}
+        busy={save.pending}
+        head="large"
+        width={760}
+        className="ch-hrs-sheet"
+        title="Practice hour limits"
+        description="What each week is read against. Your players see the same limits."
+        footer={
+          <>
+            <Button data-ctl="CTL-P006-112" variant="ghost" onClick={guard.requestClose}>
+              Cancel
+            </Button>
+            <Button data-ctl="CTL-P006-113" variant="primary" busy={save.pending} disabled={!dirty} onClick={submit}>
+              {save.pending ? 'Saving…' : 'Save limits'}
+            </Button>
+          </>
+        }
+      >
+        <div className="ch-hrs-form ch-hrs-form--two">
+          <Field
+            id={`${ids}-div`}
+            label="Association"
+            help={
+              draft.division === 'naia'
+                ? 'NAIA sets no weekly hour limits. Choose Custom to set your own.'
+                : draft.division === 'custom'
+                  ? 'Your own limits, for a conference or an institution that sets its own.'
+                  : 'The NCAA limits for the playing season, the fall season and outside them.'
+            }
+          >
+            <Select<ChHoursDivision> id={`${ids}-div`} value={draft.division} options={HOURS_DIVISIONS} onChange={(v) => set({ division: v })} />
+          </Field>
 
-        {draft.division === 'd1' && (
-          <div className="ch-field">
-            <Switch checked={draft.autonomy} onChange={(v) => set({ autonomy: v })} label="Autonomy conference rules" />
-            <span className="ch-field__help">Under these rules a day spent travelling to or from a competition is never the day off (Bylaw 17.1.7.7.1).</span>
-          </div>
-        )}
+          {draft.division === 'd1' && (
+            <div className="ch-field ch-hrs-form__switch">
+              <Switch checked={draft.autonomy} onChange={(v) => set({ autonomy: v })} label="Autonomy conference rules" />
+              <span className="ch-field__help">Under these rules a day spent travelling to or from a competition is never the day off (Bylaw 17.1.7.7.1).</span>
+            </div>
+          )}
 
-        <Field id={`${ids}-wk`} label="The team’s week starts on" help="Any seven days in a row, kept the same for the whole season.">
-          <Select<string> id={`${ids}-wk`} value={String(draft.weekStartsOn)} options={WEEKDAY_OPTIONS} onChange={(v) => set({ weekStartsOn: Number(v) })} />
-        </Field>
+          <Field id={`${ids}-wk`} label="The team’s week starts on" help="Any seven days in a row, kept the same for the whole season.">
+            <Select<string> id={`${ids}-wk`} value={String(draft.weekStartsOn)} options={WEEKDAY_OPTIONS} onChange={(v) => set({ weekStartsOn: Number(v) })} />
+          </Field>
 
-        <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Fall season (optional)</legend>
-          <div className="ch-hrs-form__row">
-            <DateField
-              label="Fall season first day"
-              value={draft.fallFrom}
-              onChange={(v) => set({ fallFrom: v })}
-              today={today}
-              clearable
-              aria-invalid={invalid('fall')}
-              aria-describedby={invalid('fall') ? `${ids}-fall-err` : undefined}
-            />
-            <DateField
-              label="Fall season last day"
-              value={draft.fallTo}
-              min={draft.fallFrom || undefined}
-              anchor={draft.fallFrom || undefined}
-              onChange={(v) => set({ fallTo: v })}
-              today={today}
-              clearable
-              aria-invalid={invalid('fall')}
-              aria-describedby={invalid('fall') ? `${ids}-fall-err` : undefined}
-            />
-          </div>
-          <Problem problem={problem} field="fall" id={`${ids}-fall-err`} />
-        </fieldset>
-
-        <fieldset className="ch-hrs-form__set">
-          <legend className="ch-field__label">Spring season (optional)</legend>
-          <div className="ch-hrs-form__row">
-            <DateField
-              label="Spring season first day"
-              value={draft.springFrom}
-              onChange={(v) => set({ springFrom: v })}
-              today={today}
-              clearable
-              aria-invalid={invalid('spring')}
-              aria-describedby={`${ids}-spring-help`}
-            />
-            <DateField
-              label="Spring season last day"
-              value={draft.springTo}
-              min={draft.springFrom || undefined}
-              anchor={draft.springFrom || undefined}
-              onChange={(v) => set({ springTo: v })}
-              today={today}
-              clearable
-              aria-invalid={invalid('spring')}
-              aria-describedby={`${ids}-spring-help`}
-            />
-          </div>
-          <span id={`${ids}-spring-help`} className="ch-field__help">
-            The seasons you declared. A week outside both is read against the limits outside the season; with neither set, every week is read as in season.
-          </span>
-          <Problem problem={problem} field="spring" id={`${ids}-spring-err`} />
-        </fieldset>
-
-        {custom && (
-          <div className="ch-hrs-form__row ch-hrs-form__row--3">
-            <Field id={`${ids}-day`} label="Hours a day" problem={problem} field="day">
-              <Input
-                kind="decimal"
-                id={`${ids}-day`}
-                className="ch-input ch-num"
-                placeholder="None"
-                value={draft.day}
-                onChange={(e) => set({ day: e.target.value })}
-                aria-invalid={invalid('day')}
-                aria-describedby={describedBy(`${ids}-day`, false, !!invalid('day'))}
+          <fieldset className="ch-hrs-form__set">
+            <legend className="ch-field__label">Fall season (optional)</legend>
+            <div className="ch-hrs-form__row">
+              <DateField
+                label="Fall season first day"
+                value={draft.fallFrom}
+                onChange={(v) => set({ fallFrom: v })}
+                today={today}
+                clearable
+                aria-invalid={invalid('fall')}
+                aria-describedby={invalid('fall') ? `${ids}-fall-err` : undefined}
               />
-            </Field>
-            <Field id={`${ids}-week`} label="Hours a week" problem={problem} field="week">
-              <Input
-                kind="decimal"
-                id={`${ids}-week`}
-                className="ch-input ch-num"
-                placeholder="None"
-                value={draft.week}
-                onChange={(e) => set({ week: e.target.value })}
-                aria-invalid={invalid('week')}
-                aria-describedby={describedBy(`${ids}-week`, false, !!invalid('week'))}
+              <DateField
+                label="Fall season last day"
+                value={draft.fallTo}
+                min={draft.fallFrom || undefined}
+                anchor={draft.fallFrom || undefined}
+                onChange={(v) => set({ fallTo: v })}
+                today={today}
+                clearable
+                aria-invalid={invalid('fall')}
+                aria-describedby={invalid('fall') ? `${ids}-fall-err` : undefined}
               />
-            </Field>
-            <Field id={`${ids}-off`} label="Days off a week">
-              <Select<string> id={`${ids}-off`} value={String(draft.daysOff)} options={DAYS_OFF_OPTIONS} onChange={(v) => set({ daysOff: Number(v) })} />
-            </Field>
-          </div>
-        )}
+            </div>
+            <Problem problem={problem} field="fall" id={`${ids}-fall-err`} />
+          </fieldset>
 
-        <Field
-          id={`${ids}-unt`}
-          label="Hours an untimed practice counts"
-          help="Optional. For practices and meetings saved with no times (all day). Empty counts none, and the page says so."
-          problem={problem}
-          field="untimed"
-        >
-          <Input
-            kind="decimal"
+          <fieldset className="ch-hrs-form__set">
+            <legend className="ch-field__label">Spring season (optional)</legend>
+            <div className="ch-hrs-form__row">
+              <DateField
+                label="Spring season first day"
+                value={draft.springFrom}
+                onChange={(v) => set({ springFrom: v })}
+                today={today}
+                clearable
+                aria-invalid={invalid('spring')}
+                aria-describedby={`${ids}-spring-help`}
+              />
+              <DateField
+                label="Spring season last day"
+                value={draft.springTo}
+                min={draft.springFrom || undefined}
+                anchor={draft.springFrom || undefined}
+                onChange={(v) => set({ springTo: v })}
+                today={today}
+                clearable
+                aria-invalid={invalid('spring')}
+                aria-describedby={`${ids}-spring-help`}
+              />
+            </div>
+            <span id={`${ids}-spring-help`} className="ch-field__help">
+              The seasons you declared. A week outside both is read against the limits outside the season; with neither set, every week is read as in season.
+            </span>
+            <Problem problem={problem} field="spring" id={`${ids}-spring-err`} />
+          </fieldset>
+
+          {custom && (
+            <div className="ch-hrs-form__row ch-hrs-form__row--3">
+              <Field id={`${ids}-day`} label="Hours a day" problem={problem} field="day">
+                <Input
+                  kind="decimal"
+                  id={`${ids}-day`}
+                  className="ch-input ch-num"
+                  placeholder="None"
+                  value={draft.day}
+                  onChange={(e) => set({ day: e.target.value })}
+                  aria-invalid={invalid('day')}
+                  aria-describedby={describedBy(`${ids}-day`, false, !!invalid('day'))}
+                />
+              </Field>
+              <Field id={`${ids}-week`} label="Hours a week" problem={problem} field="week">
+                <Input
+                  kind="decimal"
+                  id={`${ids}-week`}
+                  className="ch-input ch-num"
+                  placeholder="None"
+                  value={draft.week}
+                  onChange={(e) => set({ week: e.target.value })}
+                  aria-invalid={invalid('week')}
+                  aria-describedby={describedBy(`${ids}-week`, false, !!invalid('week'))}
+                />
+              </Field>
+              <Field id={`${ids}-off`} label="Days off a week">
+                <Select<string> id={`${ids}-off`} value={String(draft.daysOff)} options={DAYS_OFF_OPTIONS} onChange={(v) => set({ daysOff: Number(v) })} />
+              </Field>
+            </div>
+          )}
+
+          <Field
             id={`${ids}-unt`}
-            className="ch-input ch-num"
-            placeholder="None"
-            value={draft.untimed}
-            onChange={(e) => set({ untimed: e.target.value })}
-            aria-invalid={invalid('untimed')}
-            aria-describedby={describedBy(`${ids}-unt`, true, !!invalid('untimed'))}
-          />
-        </Field>
-      </div>
-    </Modal>
+            label="Hours an untimed practice counts"
+            help="Optional. For practices and meetings saved with no times (all day). Empty counts none, and the page says so."
+            problem={problem}
+            field="untimed"
+          >
+            <Input
+              kind="decimal"
+              id={`${ids}-unt`}
+              className="ch-input ch-num"
+              placeholder="None"
+              value={draft.untimed}
+              onChange={(e) => set({ untimed: e.target.value })}
+              aria-invalid={invalid('untimed')}
+              aria-describedby={describedBy(`${ids}-unt`, true, !!invalid('untimed'))}
+            />
+          </Field>
+        </div>
+      </Modal>
+      <DiscardAsk guard={guard} />
+    </>
   );
 }
 
@@ -356,8 +375,10 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
     hours: l?.adjustment?.hours != null ? fmtHours(l.adjustment.hours) : l?.hours != null ? fmtHours(l.hours) : '',
     note: l?.adjustment?.note ?? '',
   };
-  const { draft, setDraft, dirty } = useSheetDraft(saved, open);
-  const [problem, setProblem] = useState<ChHoursProblem<'hours' | 'note'> | null>(null);
+  const { draft, setDraft, dirty: changed } = useSheetDraft(saved, open);
+  // As drafted keeps no hours and no note, so what was typed before it was picked is nothing to lose.
+  const dirty = changed && !(draft.mode === 'draft' && saved.mode === 'draft');
+  const [problem, setProblem] = useProblem<'hours' | 'note'>(open);
   const set = (patch: Partial<typeof saved>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
@@ -404,77 +425,84 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
     }
     void save.run({ eventId: l.eventId, adjustment });
   };
+  const guard = useDiscardGuard({ open, dirty, busy: save.pending, onClose });
   const span = !!l?.when.span && l.when.span.from !== l.when.span.to;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      icon={Clock}
-      title={`How ${title} counts`}
-      description={l ? `${shortDay(l.date)} · Drafted: ${l.adjustment ? 'changed by you' : l.why}` : undefined}
-      footer={
-        <>
-          <Button data-ctl="CTL-P006-114" variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button data-ctl="CTL-P006-115" variant="primary" busy={save.pending} disabled={!dirty} onClick={submit}>
-            {save.pending ? 'Saving…' : 'Save'}
-          </Button>
-        </>
-      }
-    >
-      <div className="ch-hrs-form">
-        <Segmented<Mode>
-          label="How it counts"
-          block
-          value={draft.mode}
-          onChange={(v) => set({ mode: v })}
-          options={[
-            { value: 'draft', label: 'As drafted' },
-            { value: 'hours', label: 'Set hours' },
-            { value: 'out', label: 'Doesn’t count' },
-          ]}
-        />
-        {draft.mode === 'hours' && (
-          <Field id={`${ids}-h`} label={span ? 'Hours for each player, each day it runs' : 'Hours for each player on it'} problem={problem} field="hours">
-            <Input
-              kind="decimal"
-              id={`${ids}-h`}
-              className="ch-input ch-num"
-              value={draft.hours}
-              onChange={(e) => set({ hours: e.target.value })}
-              aria-invalid={problem?.field === 'hours' || undefined}
-              aria-describedby={describedBy(`${ids}-h`, false, problem?.field === 'hours')}
-            />
-          </Field>
-        )}
-        {draft.mode !== 'draft' && (
-          <Field id={`${ids}-n`} label="Note" help="Optional. Your players see it beside the event." problem={problem} field="note">
-            <Textarea
-              kind="notes"
-              id={`${ids}-n`}
-              className="ch-textarea"
-              rows={2}
-              maxLength={280}
-              placeholder={draft.mode === 'out' ? 'Academic meeting' : 'Ran short for the rain'}
-              value={draft.note}
-              onChange={(e) => set({ note: e.target.value })}
-              aria-invalid={problem?.field === 'note' || undefined}
-              aria-describedby={describedBy(`${ids}-n`, true, problem?.field === 'note')}
-            />
-          </Field>
-        )}
-        <p className="ch-field__help">
-          {draft.mode === 'draft'
-            ? l?.adjustment
-              ? 'Takes your change off: it counts as the calendar and attendance draft it.'
-              : 'It counts as the calendar and attendance draft it.'
-            : draft.mode === 'out'
-              ? 'For something that isn’t countable, such as an academic or compliance meeting. It counts for no one.'
-              : 'For every player it counts for. A figure you set takes the place of the drafted one.'}
-        </p>
-      </div>
-    </Modal>
+    <>
+      <Modal
+        open={guard.formOpen}
+        onClose={guard.requestClose}
+        busy={save.pending}
+        head="large"
+        width={560}
+        className="ch-hrs-sheet"
+        title={`How ${title} counts`}
+        description={l ? `${shortDay(l.date)} · Drafted: ${l.adjustment ? 'changed by you' : l.why}` : undefined}
+        footer={
+          <>
+            <Button data-ctl="CTL-P006-114" variant="ghost" onClick={guard.requestClose}>
+              Cancel
+            </Button>
+            <Button data-ctl="CTL-P006-115" variant="primary" busy={save.pending} disabled={!dirty} onClick={submit}>
+              {save.pending ? 'Saving…' : 'Save'}
+            </Button>
+          </>
+        }
+      >
+        <div className="ch-hrs-form">
+          <Segmented<Mode>
+            label="How it counts"
+            block
+            value={draft.mode}
+            onChange={(v) => set({ mode: v })}
+            options={[
+              { value: 'draft', label: 'As drafted' },
+              { value: 'hours', label: 'Set hours' },
+              { value: 'out', label: 'Doesn’t count' },
+            ]}
+          />
+          {draft.mode === 'hours' && (
+            <Field id={`${ids}-h`} label={span ? 'Hours for each player, each day it runs' : 'Hours for each player on it'} problem={problem} field="hours">
+              <Input
+                kind="decimal"
+                id={`${ids}-h`}
+                className="ch-input ch-num"
+                value={draft.hours}
+                onChange={(e) => set({ hours: e.target.value })}
+                aria-invalid={problem?.field === 'hours' || undefined}
+                aria-describedby={describedBy(`${ids}-h`, false, problem?.field === 'hours')}
+              />
+            </Field>
+          )}
+          {draft.mode !== 'draft' && (
+            <Field id={`${ids}-n`} label="Note" help="Optional. Your players see it beside the event." problem={problem} field="note">
+              <Textarea
+                kind="notes"
+                id={`${ids}-n`}
+                className="ch-textarea"
+                rows={2}
+                maxLength={280}
+                placeholder={draft.mode === 'out' ? 'Academic meeting' : 'Ran short for the rain'}
+                value={draft.note}
+                onChange={(e) => set({ note: e.target.value })}
+                aria-invalid={problem?.field === 'note' || undefined}
+                aria-describedby={describedBy(`${ids}-n`, true, problem?.field === 'note')}
+              />
+            </Field>
+          )}
+          <p className="ch-field__help">
+            {draft.mode === 'draft'
+              ? l?.adjustment
+                ? 'Takes your change off: it counts as the calendar and attendance draft it.'
+                : 'It counts as the calendar and attendance draft it.'
+              : draft.mode === 'out'
+                ? 'For something that isn’t countable, such as an academic or compliance meeting. It counts for no one.'
+                : 'For every player it counts for. A figure you set takes the place of the drafted one.'}
+          </p>
+        </div>
+      </Modal>
+      <DiscardAsk guard={guard} />
+    </>
   );
 }

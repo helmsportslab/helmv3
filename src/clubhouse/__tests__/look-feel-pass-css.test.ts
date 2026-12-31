@@ -213,7 +213,8 @@ const RAW_FONT: Record<string, number> = {
   'styles/auth.css': 32,
   'styles/base.css': 1,
   // 43 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player’s card, 12 and 13 for the smallest lines, and the hours sheets.
-  'styles/calendar.css': 43,
+  // Calendar approved design A, stage 2 part 6 (31 Dec 2026): +5, the month's names and the iPhone List's two lines, on the grid's own capped text size.
+  'styles/calendar.css': 48,
   'styles/classes.css': 5,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 1,
@@ -238,6 +239,7 @@ const RAW_FONT: Record<string, number> = {
 
 /** Raw `line-height` values per stylesheet after the leading pass (2026-10-24, row 27): fixed-row px leadings and legacy ratios. Only falls. */
 const RAW_LEAD: Record<string, number> = {
+  'styles/calendar.css': 5, // Calendar approved design A, stage 2 part 6 (31 Dec 2026): a block's lines follow the grid's capped text size, as an hour is a fixed height
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-thread.css': 1,
   'styles/coachhelm.css': 1,
@@ -262,7 +264,7 @@ const RAW_LEAD: Record<string, number> = {
 const RAW_LONGHAND: Record<string, number> = {
   'styles/auth.css': 20,
   'styles/base.css': 1,
-  'styles/calendar.css': 21, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead
+  'styles/calendar.css': 33, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead; stage 2 part 6: +12, the grids' text, capped at 135%
   'styles/classes.css': 7,
   'styles/coachhelm-ask.css': 7,
   'styles/coachhelm-brief.css': 2,

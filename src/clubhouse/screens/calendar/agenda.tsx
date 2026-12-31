@@ -13,6 +13,7 @@ import { useChClock } from '../../lib/use-clock';
 import { MarkBadge, MovedAwayRow, agendaSub, useRowMark } from './change-note';
 import type { ChMovedAway } from './change-view';
 import { TYPE_LABEL, addDays, dayNum, dowOf, fmtHour, monthName, playerReplyNeeded, repliesOut, rowTimes, type ChCalEvent, type ChCalPerson } from './model';
+import { dot } from './month-dnd';
 import { roundLabel } from './round-label';
 import { byStart, eventTitle, type ChNow } from './views';
 
@@ -27,6 +28,7 @@ export function AgendaView({
   movedAway,
   onOpenAt,
   nothingAhead,
+  clashOf,
   countReplies = false,
 }: {
   events: ChCalEvent[];
@@ -45,6 +47,8 @@ export function AgendaView({
   onOpenAt?: (id: string, date: string) => void;
   /** #2854: the card drawn when every day in the range is past (CH-6301), so the list never opens on a lone button. */
   nothingAhead?: ReactNode;
+  /** What each flagged event overlaps ("Overlaps 1:1 with Jonah", model.ts overlapLines): it takes a line under the row. */
+  clashOf?: Map<string, string>;
 }) {
   const clock = useChClock();
   const rowMark = useRowMark();
@@ -72,7 +76,7 @@ export function AgendaView({
         </div>
       )}
       {/* Only earlier days, folded (F22): the control alone left the page blank under it (iPhone pass, 12 Dec 2026). */}
-      {list.length === 0 && <EmptyState compact shape="week" title="Nothing coming up" body="New events show here as they’re scheduled." />}
+      {list.length === 0 && <EmptyState compact shape="week" title="No events coming up" body="New events show here as they’re scheduled." />}
       {list.map((d) => {
         const evs = events.filter((e) => e.date === d).sort(byStart);
         const rows: React.ReactNode[] = [];
@@ -128,21 +132,24 @@ export function AgendaView({
               </span>
               <span className={`ch-ag__dot ch-dot-${e.type}`} aria-hidden="true" />
               <span style={{ minWidth: 0 }}>
-                <span className="ch-ag__a" data-ch-sheet-title={e.id}>{e.type === 'class' && e.owner && e.owner !== viewerId && people.get(e.owner) ? `${people.get(e.owner)!.name} · ${e.title}` : e.type === 'busy' ? e.title : eventTitle(e, people, viewerId)}</span>
+                <span className="ch-ag__a" data-ch-sheet-title={e.id}>{dot(e.type === 'class' && e.owner && e.owner !== viewerId && people.get(e.owner) ? `${people.get(e.owner)!.name} · ${e.title}` : e.type === 'busy' ? e.title : eventTitle(e, people, viewerId))}</span>
                 <span className="ch-ag__b">
                   {mk && !mk.change.partial && e.type !== 'busy' ? (
                     agendaSub(e.busyOnly ? null : e.location, mk.change, TYPE_LABEL[e.type], clock)
                   ) : (
-                    <>
-                      {e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}
-                      {e.location && !e.busyOnly ? ` · ${e.location}` : ''}
-                    </>
+                    dot(`${e.prospect ? 'Prospect · only coaches see it' : e.type === 'busy' ? 'Your busy time · only you see it' : TYPE_LABEL[e.type]}${e.location && !e.busyOnly ? ` · ${e.location}` : ''}`)
                   )}
                 </span>
+                {clashOf && flagged.has(e.id) && (
+                  <span className="ch-ag__clash">
+                    <Icon icon={TriangleAlert} size={13} />
+                    {clashOf.get(e.id) ?? 'Overlaps another event'}
+                  </span>
+                )}
               </span>
               {reply ? (
                 <Badge tone="warning">Accept</Badge>
-              ) : flagged.has(e.id) ? (
+              ) : flagged.has(e.id) && !clashOf ? (
                 <Badge tone="warning">
                   <Icon icon={TriangleAlert} size={11} />
                   Overlap

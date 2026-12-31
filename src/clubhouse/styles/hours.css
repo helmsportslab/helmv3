@@ -133,6 +133,7 @@
   box-shadow: var(--ch-home-paper);
   font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans);
   color: var(--ch-text-secondary);
+  text-wrap: pretty;
 }
 .ch-hrs-note b {
   font: 600 calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
@@ -428,8 +429,15 @@
 .ch-hrs-sk-phone {
   display: none;
 }
+/* The way back and the title are the top bar's on a phone. */
+.ch-hrs-sk-head {
+  display: contents;
+}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hrs-sk-desk {
+    display: none;
+  }
+  .ch-hrs-sk-head {
     display: none;
   }
   .ch-hrs-sk-phone {
@@ -527,10 +535,11 @@
   color: var(--ch-text-secondary);
 }
 
-/* The sheets' fields. */
+/* The sheets' fields. Two or three sit side by side while each keeps its own least width, and stack on a narrow phone or at
+   large text, so no breakpoint decides it. */
 .ch-hrs-form {
   display: grid;
-  gap: var(--ch-space-4);
+  gap: 22px;
 }
 .ch-hrs-form__set {
   display: grid;
@@ -542,11 +551,128 @@
 }
 .ch-hrs-form__row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(140 * var(--ch-type-k))), 1fr));
+  align-items: start;
   gap: var(--ch-space-3);
 }
-.ch-hrs-form__row--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+/* Stage 2, Part 6 (approved Calendar design, 30 Dec 2026): Limits and Adjust in the one form shape. The head, body and foot
+   come from the shared pop-up (`.ch-modal--large`, controls.css); this adds the form's own fields and keys. */
+.ch-hrs-sheet {
+  --ch-input-edge: color-mix(in srgb, var(--ch-text-tertiary) 74%, transparent);
+  --ch-input-ring: inset 0 0 0 1px var(--ch-input-edge);
+}
+.ch-hrs-sheet .ch-field {
+  gap: var(--ch-space-2);
+}
+.ch-hrs-sheet .ch-field__label {
+  padding: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-sheet .ch-field__help {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-hrs-sheet .ch-field__help.is-error {
+  color: var(--ch-danger-text);
+}
+.ch-hrs-sheet legend.ch-field__label {
+  margin-bottom: var(--ch-space-2);
+}
+.ch-hrs-sheet p.ch-field__help {
+  margin: 0;
+}
+.ch-modal.ch-hrs-sheet :is(.ch-input, .ch-textarea, .ch-select select) {
+  padding-inline-start: 14px;
+  border-radius: var(--ch-radius-lg);
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-modal.ch-hrs-sheet .ch-textarea {
+  padding: var(--ch-space-3) 14px;
+}
+.ch-modal.ch-hrs-sheet :is(.ch-input, .ch-select select) {
+  height: auto;
+  min-height: calc(50 * var(--ch-type-k));
+}
+/* Autonomy: one bordered group, its words left and its switch right, the rule under them. */
+.ch-hrs-form__switch {
+  padding: 0 14px 14px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-field-bg);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
+}
+.ch-hrs-sheet .ch-hrs-form__switch {
+  gap: 0;
+}
+.ch-hrs-form__switch .ch-switch {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 50px;
+  padding-block: var(--ch-space-3);
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot {
+    padding-bottom: max(var(--ch-space-4), env(safe-area-inset-bottom, 0px));
+    background: transparent;
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn {
+    flex: 1 1 0;
+    min-height: calc(50 * var(--ch-type-k));
+    font: var(--ch-type-17-strong);
+    letter-spacing: var(--ch-track-17);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn:last-child {
+    flex-grow: 2;
+  }
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__head {
+    padding: var(--ch-space-5) var(--ch-space-5) var(--ch-space-1);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__body {
+    padding: 0 var(--ch-space-5) var(--ch-space-5);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot {
+    padding: var(--ch-space-3) var(--ch-space-5);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn {
+    min-height: calc(40 * var(--ch-type-k));
+    font: var(--ch-type-15-strong);
+    letter-spacing: var(--ch-track-15);
+  }
+  .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-textarea, .ch-select select) {
+    font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
+  }
+  .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-select select) {
+    min-height: calc(44 * var(--ch-type-k));
+  }
+  .ch-hrs-form__switch .ch-switch {
+    font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
+  }
+  .ch-hrs-sheet .ch-field__help {
+    font: var(--ch-type-13);
+  }
+  /* Limits in two columns: who sets the limits beside the autonomy rule, and the fall beside the spring. */
+  .ch-hrs-form--two {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(300 * var(--ch-type-k))), 1fr));
+    align-items: start;
+    gap: 22px var(--ch-space-8);
+  }
+  .ch-hrs-form--two > .ch-hrs-form__set:first-of-type {
+    grid-column-start: 1;
+  }
+  .ch-hrs-form--two > .ch-hrs-form__row--3 {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -565,6 +691,7 @@
       background: linear-gradient(var(--ch-green-800) 0 120px, transparent 120px), var(--ch-light-canvas), var(--ch-light-paper), var(--ch-workspace);
     }
     .ch-hrs-h {
+      border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
       background: var(--ch-green-800);
     }
   }
@@ -585,22 +712,12 @@
     width: 44px;
     height: 44px;
   }
-  /* Limits takes the row; Export sits beside it, or takes the row alone for a player. Its key is icon only on a phone, so the
-     design's word is drawn here; its accessible name, "Export practice hours", already begins with it. */
+  /* Limits takes the row and Export sits beside it; a player's Export takes the row alone. */
   .ch-hrs-tools__act {
     flex: 1;
   }
   .ch-hrs-tools__act .ch-btn:first-of-type {
     flex: 1;
-  }
-  .ch-hrs-tools__act .ch-iconbtn {
-    width: auto;
-    padding-inline: var(--ch-space-4);
-    border-radius: var(--ch-radius-full);
-  }
-  .ch-hrs-tools__act .ch-iconbtn::before {
-    order: 1;
-    content: 'Export' / '';
   }
   .ch-hrs-cites li {
     flex-direction: column;
@@ -612,9 +729,6 @@
   .ch-hrs-ln__act {
     grid-column: 1 / -1;
     justify-self: start;
-  }
-  .ch-hrs-form__row--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -648,7 +762,8 @@
   .ch-hrs-note,
   .ch-hrs-tbl,
   .ch-hrs-pc,
-  .ch-hrs-ev__l {
+  .ch-hrs-ev__l,
+  .ch-hrs-form__switch {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
