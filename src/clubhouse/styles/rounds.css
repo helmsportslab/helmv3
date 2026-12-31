@@ -4447,7 +4447,8 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 
 /* Scrolled to from a stretch or the running line: the hole's title rests under the phone's top bar, not behind it. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :is(#ch-hmap-h, #ch-rz-card) {
+  .ch-ch #ch-hmap-h,
+  .ch-rv #ch-rz-card {
     scroll-margin-top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top) + var(--ch-space-4));
   }
 }
@@ -4471,11 +4472,11 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 }
 /* The masthead's parts dim from inside: their own opacity is the phone's scroll fade. */
 .ch-ch-cols,
-.ch-ch :is(.ch-rf__lead > *, .ch-rf__figs > li, .ch-rf__chart) {
+.ch-ch :is([data-rf-fade] > *, .ch-hmap) {
   transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-ch-cols[aria-busy='true'],
-.ch-ch:has(> .ch-ch-cols[aria-busy='true']) :is(.ch-rf__lead > *, .ch-rf__figs > li, .ch-rf__chart) {
+.ch-ch:has(> .ch-ch-cols[aria-busy='true']) :is([data-rf-fade] > *, .ch-hmap) {
   opacity: 0.55;
 }
 .ch-ch-col {

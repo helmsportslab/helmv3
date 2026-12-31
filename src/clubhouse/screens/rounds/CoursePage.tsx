@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition, type ReactNode } from 'react';
-import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { avgToPar, coachDraft, shortDate, type ChCourseHistory } from '../../data/course-page-shape';
 import type { ChLibraryRound } from '../../data/rounds-shape';
 import type { ChCoursePageNames } from '../../data/same-course';
@@ -33,6 +33,7 @@ import { ScorePlate } from './frame/ScorePlate';
 import { HoleBars } from './HoleBars';
 import { firstHole, HoleMap, shownHoles } from './HoleMap';
 import { HowItPlays } from './HowItPlays';
+import { MessagePlayer } from './MessagePlayer';
 import { PieceCard } from './PieceCard';
 import { RoundsHere } from './RoundsHere';
 
@@ -142,9 +143,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   // P-7 6.4: the coach's way to the player, a prefilled message they send from Messages.
   const message = coach && playerId ? messagesPrefillHref({ players: [playerId], draft: coachDraft(h), title: h.name }) : null;
   const action = message ? (
-    <Button data-ctl="CTL-P011-020" variant="secondary" leftIcon={MessageSquare} href={message} aria={phone ? { label: `Message ${who}` } : undefined}>
-      {phone ? 'Message' : `Message ${who}`}
-    </Button>
+    <MessagePlayer who={who!} message={message} phone={phone} />
   ) : !coach && h.courseId ? (
     <Button data-ctl="CTL-P011-021" variant="primary" leftIcon={Plus} href={`/golf/dashboard/rounds/new?course=${h.courseId}`}>
       Start a round here
