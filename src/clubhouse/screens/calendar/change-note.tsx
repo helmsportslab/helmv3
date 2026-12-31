@@ -228,7 +228,7 @@ export function ChangeNote({ e, coach = false }: { e: Pick<ChCalEvent, 'change' 
           )}
         </div>
       )}
-      <Settle on={String(hidden)} within=".ch-in" of=".ch-in > *, .ch-change-slot > *" />
+      <Settle on={String(hidden)} within=".ch-in" of=".ch-in > *, .ch-change-slot > *" frame />
     </div>
   );
 }

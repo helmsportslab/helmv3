@@ -1248,7 +1248,7 @@ export function EventEditor({
           </label>
           <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
           {/* What a choice above opens or closes: a day, an end, a scope, the tournament's fields, a missing title, a longer line. */}
-          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" />
+          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
         </div>
 
         <div className="ch-ed__col">
@@ -1735,6 +1735,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
                     data={{ 'data-feed-key': '' }}
                     size="sm"
                     disabled={busy}
+                    accessibleWhenDisabled
                     onClick={() => void create.run(r.type)}
                   >
                     Create link

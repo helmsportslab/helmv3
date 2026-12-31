@@ -84,4 +84,31 @@ describe('Settle', () => {
     press();
     expect(ran).toEqual([]);
   });
+
+  it('lets a row that leaves fade where it stood, and hands the keyboard on', () => {
+    function List() {
+      const [rows, setRows] = useState(['One', 'Two']);
+      return (
+        <div>
+          <button type="button">Add</button>
+          {rows.map((r) => (
+            <div key={r} className="part">
+              <button type="button" onClick={() => setRows(rows.filter((x) => x !== r))}>
+                {r}
+              </button>
+            </div>
+          ))}
+          <Settle on={rows.join()} of=".part" out=".part" next="button" />
+        </div>
+      );
+    }
+    render(<List />);
+    screen.getByRole('button', { name: 'One' }).focus();
+    fireEvent.click(screen.getByRole('button', { name: 'One' }));
+    const gone = document.querySelector<HTMLElement>('[data-ghost]')!;
+    expect(gone.textContent).toBe('One');
+    expect(gone.getAttribute('aria-hidden')).toBe('true');
+    expect(gone.style.top).toBe('20px');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add' }));
+  });
 });

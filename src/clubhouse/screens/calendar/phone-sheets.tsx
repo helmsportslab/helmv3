@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Modal } from '../../ui/Modal';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Swap } from '../../ui/Swap';
@@ -30,12 +30,25 @@ export function PhoneSheets({
   const view = insp ? of(insp) : '';
   const sheet = useRef<HTMLDivElement>(null);
   const was = useRef(view);
+  const read = useRef(0);
+  // How far down the open view was read: by the time the next one is in, the page may have given that up.
+  useEffect(() => {
+    const body = view ? sheet.current?.closest('.ch-modal__body') : null;
+    if (!body) return;
+    const keep = () => void (read.current = body.scrollTop);
+    keep();
+    body.addEventListener('scroll', keep, { passive: true });
+    return () => body.removeEventListener('scroll', keep);
+  }, [view]);
   // The key that led on left with its view: the new one starts at its top, and the keyboard on its title.
   useLayoutEffect(() => {
     const led = was.current && view;
     was.current = view;
     const dialog = led ? sheet.current?.closest('dialog') : null;
     if (!dialog) return;
+    // The one that leaves fades where it was read.
+    const leaving = sheet.current?.querySelector<HTMLElement>('.ch-swap__item:has(> [inert])');
+    if (leaving && read.current) leaving.style.marginTop = `${-read.current}px`;
     dialog.querySelector('.ch-modal__body')?.scrollTo?.(0, 0);
     if (!document.activeElement || document.activeElement === document.body || sheet.current?.contains(document.activeElement)) dialog.querySelector<HTMLElement>('.ch-modal__titles h2')?.focus({ preventScroll: true });
   }, [view]);
@@ -67,7 +80,7 @@ export function PhoneSheets({
               {insp?.kind === 'event' && <EventDetail key={`${insp.id}${insp.date}`} ctx={ctx} id={insp.id} date={insp.date} />}
               {insp?.kind === 'attendance' && <Attendance key={insp.id} ctx={ctx} id={insp.id} date={insp.date} />}
               {insp?.kind === 'overlap' && <Overlap key={insp.id} ctx={ctx} id={insp.id} from={insp.from} />}
-              {insp?.kind === 'overlaps' && <OverlapList ctx={ctx} event={insp.event} />}
+              {insp?.kind === 'overlaps' && <OverlapList ctx={ctx} event={insp.event} date={insp.date} />}
             </Swap>
           </SectionBoundary>
           <Settle on={view} of=".ch-modal__foot" frame />

@@ -8,6 +8,7 @@ import { useToast } from '../../ui/Toast';
 import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
+import { Settle } from './settle';
 import type { ChCalEvent } from './model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input } from '../../ui/Input';
@@ -230,6 +231,7 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
           Cancel the whole tournament instead
         </Button>
       )}
+      <Settle on={scope} of=".ch-modal__desc, .ch-field" next="input" frame />
     </Modal>
   );
 }

@@ -161,16 +161,18 @@ export function RoundEditor({
     }
     onClose();
   };
-  const toDesk = () => {
-    if (!desk) return;
+  /** Every other way out of the form (Tournaments, Cancel round, Restore round) asks first too, once something was changed. */
+  const leave = (then: () => void) => {
     const go = () => {
       setDiscard(null);
-      onClose();
-      router.push(desk);
+      then();
     };
-    if (dirty && !readOnly) setDiscard(() => go);
-    else go();
+    if (dirty && !readOnly) {
+      haptic('warning');
+      setDiscard(() => go);
+    } else go();
   };
+  const toDesk = () => desk && leave(() => (onClose(), router.push(desk)));
 
   const banner2 = readOnly
     ? round!.tournamentCancelled
@@ -282,12 +284,12 @@ export function RoundEditor({
             <>
               <SaveFailed failure={failure} />
               {canCancel && (
-                <Button data-ctl="CTL-P006-050" variant="ghost" className="ch-red__danger" leftIcon={CircleX} onClick={() => onCancelRound!(event)} disabled={pending}>
+                <Button data-ctl="CTL-P006-050" variant="ghost" className="ch-red__danger" leftIcon={CircleX} onClick={() => leave(() => onCancelRound!(event))} disabled={pending}>
                   Cancel round
                 </Button>
               )}
               {canRestore && (
-                <Button data-ctl="CTL-P006-051" variant="ghost" className="ch-red__back" leftIcon={RotateCcw} onClick={() => onRestoreRound!(event)} disabled={pending}>
+                <Button data-ctl="CTL-P006-051" variant="ghost" className="ch-red__back" leftIcon={RotateCcw} onClick={() => leave(() => onRestoreRound!(event))} disabled={pending}>
                   Restore round
                 </Button>
               )}
@@ -344,7 +346,7 @@ export function RoundEditor({
                       </div>
                       <div>
                         <span className="ch-ed__lbl">Ends</span>
-                        <TimeField label="Ends" stepMinutes={5} value={d.end ?? shiftHHMM(d.tee, 300)} min={shiftHHMM(d.tee, 15)} onChange={(v) => v && set({ end: v })} />
+                        <TimeField label="Ends" stepMinutes={5} value={d.end ?? ''} placeholder="No end time" min={shiftHHMM(d.tee, 15)} onChange={(v) => v && set({ end: v })} />
                       </div>
                     </div>
                     <div className="ch-ed__opts">
@@ -428,7 +430,7 @@ export function RoundEditor({
             </fieldset>
           )}
           {/* What a choice above opens or closes: the times, the players' tee times, a note. */}
-          <Settle on={[!!d.tee, moved, note?.code].join()} of=".ch-ed__col, .ch-red__fields > *, .ch-red__fields > div > *" />
+          <Settle on={[!!d.tee, moved, note?.code].join()} of=".ch-ed__col, .ch-red__fields > *, .ch-red__fields > div > *" frame />
           <button data-ctl="CTL-P006-061" type="submit" hidden />
           <span className="ch-sr-only" role="status" aria-live="polite" data-ch-says-saving="">
             {said}

@@ -88,14 +88,15 @@ import { nudgeLink, nudgeTargets, directionsHref } from './peek';
 import { useDeviceZone } from './device-zone';
 import { reportTally, tallyKey } from './attendance-tally';
 
-type OverlapFrom = { kind: 'overlaps'; event?: string } | { kind: 'event'; id: string; date: string };
+type Overlaps = { kind: 'overlaps'; event?: string; /** The day of it, for one that runs over several. */ date?: string };
+type OverlapFrom = Overlaps | { kind: 'event'; id: string; date: string };
 export type ChInsp =
   | { kind: 'event'; id: string; date: string }
   | { kind: 'attendance'; id: string; date: string }
   /** `from`: the event or the list it was opened from, which Back returns to. */
   | { kind: 'overlap'; id: string; from?: OverlapFrom }
   /** Every overlap, or one event's (CAL-C47). */
-  | { kind: 'overlaps'; event?: string }
+  | Overlaps
   | null;
 
 export interface InspCtx {
@@ -193,6 +194,10 @@ function Back({ label, onClick, closes = false, 'data-ctl': ctl }: { label: stri
     </BackLink>
   );
 }
+
+/** "4:45–5:00 PM" stays on one line. */
+const wholeTimes = (line: string) =>
+  line.split(/(\d{1,2}(?::\d{2})?(?: [AP]M)?–\d{1,2}(?::\d{2})?(?: [AP]M)?)/).map((t, i) => (i % 2 ? <span key={i} style={{ whiteSpace: 'nowrap' }}>{t}</span> : t));
 
 function Warn({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
@@ -498,7 +503,7 @@ function PlayerReply({ e, playerId, now, onDone }: { e: ChCalEvent; playerId: st
         </>
       )}
       {/* The word takes the button's place, and what is under it moves up to it. */}
-      <Settle on={String(accepted)} within=".ch-in" of=".ch-in > *, .ch-in__reply > *" />
+      <Settle on={String(accepted)} within=".ch-in" of=".ch-in > *, .ch-in__reply > *" frame />
     </div>
   );
 }
@@ -654,12 +659,12 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         <Warn
           title="Schedule overlap"
           action={
-            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go(mine.length === 1 ? { kind: 'overlap', id: overlap.id, from: { kind: 'event', id: e.id, date: e.date } } : { kind: 'overlaps', event: e.id })}>
+            <Button data-ctl="CTL-P006-126" size="sm" variant="ghost" onClick={() => ctx.go(mine.length === 1 ? { kind: 'overlap', id: overlap.id, from: { kind: 'event', id: e.id, date: e.date } } : { kind: 'overlaps', event: e.id, date: e.date })}>
               Review
             </Button>
           }
         >
-          {busyLines(mine, nameOf, clock).join(' ')}
+          {wholeTimes(busyLines(mine, nameOf, clock).join(' '))}
         </Warn>
       )}
       {/* A player's own clash: told plainly, with the way to raise it. Moving or keeping the event is the coach's. */}
@@ -898,6 +903,8 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
   const nameOf = useNames(ctx.people);
   const [marks, setMarks] = useState<GivenMarks>(() => heldMarks.get(id) ?? {});
   const [attempt, setAttempt] = useState(0);
+  // The key that sends the held marks stays until they are in.
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -1022,10 +1029,13 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
       {loadError ? (
         <InlineNotice code="CH-6209" title="Attendance didn’t load." body="Marks already saved are safe. Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !saved ? (
+        // As tall as the list it stands in for, so the names land where the lines were.
         <div className="ch-in__facts" aria-busy="true" data-ch-code="CH-6405">
-          {e.people.slice(0, 5).map((p) => (
-            <Skeleton key={p} height={30} />
+          <Skeleton height={36} />
+          {e.people.map((p) => (
+            <Skeleton key={p} height={40} />
           ))}
+          <Skeleton height={36} />
         </div>
       ) : (
         <>
@@ -1061,23 +1071,27 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
             })}
           </div>
           <div className="ch-in__sec ch-in__foot">
-            {waiting.length && !save.pending ? (
+            {(waiting.length && !save.pending) || resending ? (
               <Button
                 data-ctl="CTL-P006-140"
                 variant="primary"
+                busy={resending}
                 onClick={() => {
                   chTrail('calendar attendance save');
-                  void save.run();
+                  setResending(true);
+                  void save.run().finally(() => setResending(false));
                 }}
               >
                 {`Save attendance · ${waiting.length}`}
               </Button>
             ) : (
-              <p className="ch-in__quiet" role="status">{save.pending ? 'Saving…' : Object.values(saved).some(Boolean) ? 'All saved' : 'Each mark saves as you tap it.'}</p>
+              <p className="ch-in__quiet" role="status" tabIndex={-1}>{save.pending ? 'Saving…' : Object.values(saved).some(Boolean) ? 'All saved' : 'Each mark saves as you tap it.'}</p>
             )}
+            <Settle on={String(!!waiting.length || resending)} of=".ch-in__foot > *" next="[role=status]" />
           </div>
         </>
       )}
+      <Settle on={loadError ? 'failed' : saved ? 'read' : ''} of=".ch-in > *" next=".ch-in__up" frame />
     </div>
   );
 }
@@ -1144,7 +1158,7 @@ export function Lanes({ rows, from, to, prop }: { rows: Array<{ who: string; blo
 }
 
 /** Every overlap under the event it is about, soonest first, with everyone it is about; a row opens its own (CAL-C47). */
-export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
+export function OverlapList({ ctx, event, date }: { ctx: InspCtx; event?: string; date?: string }) {
   const reduced = useChReducedMotion();
   const clock = useChClock();
   const nameOf = useNames(ctx.people);
@@ -1159,7 +1173,7 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
     groups.set(e.id, g);
   }
   const at = ({ e }: { e: ChCalEvent }) => `${e.date} ${String(e.start ?? 0).padStart(5, '0')}`;
-  const back = event ? find(ctx.events, event) : undefined;
+  const back = event ? find(ctx.events, event, date) : undefined;
   return (
     <div className="ch-in" role="region" aria-label="Schedule overlaps">
       <Back data-ctl="CTL-P006-191" closes={!back} label={back?.title ?? 'Today'} onClick={() => ctx.go(back ? { kind: 'event', id: back.id, date: back.date } : null)} />
@@ -1179,7 +1193,7 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
               {rows.map((o) => {
                 const other = find(ctx.events, o.withId === e.id ? o.eventId : o.withId);
                 return (
-                  <button data-ctl="CTL-P006-192" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'overlap', id: o.id, from: { kind: 'overlaps', event } })}>
+                  <button data-ctl="CTL-P006-192" key={o.id} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'overlap', id: o.id, from: { kind: 'overlaps', event, date } })}>
                     <span className="ch-in__ic">
                       <Icon icon={TriangleAlert} size={14} />
                     </span>

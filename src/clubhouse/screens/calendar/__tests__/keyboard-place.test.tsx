@@ -15,6 +15,7 @@ import '../../../__tests__/dialog-polyfill';
 import { ChangeMarksProvider } from '../../../lib/use-change-marks';
 import { ToastProvider } from '../../../ui/Toast';
 import { PREVIEW_CALENDAR } from '../../../preview/fixtures-calendar';
+import { CancelRoundDialog } from '../cancel-round';
 import { ChangeNote } from '../change-note';
 import { SubscribeSheet } from '../editor';
 import { RoundEditor } from '../editor-round';
@@ -90,22 +91,54 @@ describe('Files on an event', () => {
     files.getEventDocuments.mockResolvedValue({ success: true, data: [{ note: null, document: { id: 'd1', title: 'Local rules', file_size: 10 } }] });
     files.detachDocumentFromEvent.mockResolvedValue({ success: true });
     const user = userEvent.setup();
-    inApp(<EventFiles eventId="e1" teamId="t1" canEdit />);
+    inApp(
+      <div className="ch-in">
+        <EventFiles eventId="e1" teamId="t1" canEdit />
+      </div>,
+    );
     await user.click(await screen.findByRole('button', { name: 'Remove Local rules' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Attach' }));
   });
 });
 
 describe('Edit round', () => {
+  const base = PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament' && !e.allDay)!;
+  const event = { ...base, id: 'r1', start: 8, end: 13, allDay: false, span: null, cancelled: false, round: { tournamentId: 't1', name: 'Pinehurst Invitational', roundNo: 1, roundsCount: 2, version: 1, status: 'upcoming', startType: 'tee_times', lockedAt: null, lineup: 'draft', tournamentCancelled: false, courseLabel: null } } as unknown as typeof base;
+
   it('Clear time goes on to Add time, and back', async () => {
-    const base = PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament' && !e.allDay)!;
-    const event = { ...base, id: 'r1', start: 8, end: 13, allDay: false, span: null, round: { tournamentId: 't1', name: 'Pinehurst Invitational', roundNo: 1, roundsCount: 1, version: 1, status: 'upcoming', startType: 'tee_times', lockedAt: null, lineup: 'draft', tournamentCancelled: false, courseLabel: null } } as unknown as typeof base;
     const user = userEvent.setup();
     inApp(<RoundEditor event={event} people={[]} timezone="America/New_York" onClose={vi.fn()} onSaved={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Clear time' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add time' }));
     await user.click(screen.getByRole('button', { name: 'Add time' }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Clear time' }));
+  });
+
+  it('Cancel round asks before it drops what was changed, and goes straight on when nothing was', async () => {
+    const user = userEvent.setup();
+    const onCancelRound = vi.fn();
+    inApp(<RoundEditor event={event} people={[]} timezone="America/New_York" onClose={vi.fn()} onSaved={vi.fn()} onCancelRound={onCancelRound} />);
+    await user.click(screen.getByRole('button', { name: 'Clear time' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel round' }));
+    expect(onCancelRound).not.toHaveBeenCalled();
+    await user.click(within(await screen.findByRole('dialog', { name: 'Discard your changes?' })).getByRole('button', { name: 'Discard' }));
+    expect(onCancelRound).toHaveBeenCalledTimes(1);
+    cleanup();
+    inApp(<RoundEditor event={event} people={[]} timezone="America/New_York" onClose={vi.fn()} onSaved={vi.fn()} onCancelRound={onCancelRound} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel round' }));
+    expect(onCancelRound).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows no end time on a round that has none, rather than one it never saves', () => {
+    inApp(<RoundEditor event={{ ...event, end: null }} people={[]} timezone="America/New_York" onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect((screen.getByRole('combobox', { name: 'Ends' }) as HTMLInputElement).value).toBe('');
+  });
+
+  it('Cancel the whole tournament instead goes on to the reason', async () => {
+    const user = userEvent.setup();
+    inApp(<CancelRoundDialog event={event} onClose={vi.fn()} onConfirm={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Cancel the whole tournament instead' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Reason (optional)'));
   });
 });
 

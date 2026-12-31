@@ -3,7 +3,6 @@
 import { ArrowRight, Bed, Bus, Check, Clock, FileText, GraduationCap, Lock, Paperclip, Pencil, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
 import { addCoachBlockedTime, deleteCoachBlockedTime, updateCoachBlockedTime } from '@/app/golf/actions/calendar-blocked-time';
 import { attachDocumentToEvent, detachDocumentFromEvent, getEventDocuments } from '@/app/golf/actions/event-documents';
@@ -31,9 +30,7 @@ import type { ChNow } from './views';
 import { BackLink } from '../../ui/Section';
 import { Input } from '../../ui/Input';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
-import { useChReducedMotion } from '../../lib/reduced-motion';
 import { SaveFailed, usePopupSave } from './save-failed';
-import { RowFlow } from './flight';
 import { Settle } from './settle';
 
 const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
@@ -188,7 +185,7 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
       )}
       {trip && <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />}
       {/* Read after the panel is up: what is under it makes room rather than jumping. */}
-      <Settle on={trip?.id ?? ''} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" />
+      <Settle on={trip?.id ?? ''} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
     </>
   );
 }
@@ -197,7 +194,7 @@ export function LinkedTrip({ eventId, preview }: { eventId: string; preview?: bo
 export function ProspectDetail({ e, prospect, now, onBack }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void }) {
   return (
     <div className="ch-in">
-      <BackLink data-ctl="CTL-P006-188" className="ch-in__up" onClick={onBack}>
+      <BackLink data-ctl="CTL-P006-188" className="ch-in__up is-close" onClick={onBack}>
         Today
       </BackLink>
       <div className="ch-in__plate">
@@ -553,8 +550,6 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
     (f) => ({ done: '', failed: `Couldn’t open ${f.title}`, hint: 'The file may have been removed. Try again, or attach it again from Documents.', code: 'CH-6024' }),
   );
 
-  const reduced = useChReducedMotion();
-  const section = useRef<HTMLDivElement>(null);
   // One removal at a time: the row leaves at once, so a double tap would land on the next file's Remove.
   const [removing, setRemoving] = useState(false);
   const detach = async (f: EventFile) => {
@@ -565,13 +560,9 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       return;
     }
     const prev = files;
-    // The row goes with the key that was pressed: the keyboard goes on to Attach, the one key always here.
-    const held = !!section.current?.contains(document.activeElement);
-    flushSync(() => {
-      setRemoving(true);
-      setFiles((s) => (s ?? []).filter((x) => x.id !== f.id));
-    });
-    if (held) section.current?.querySelector<HTMLElement>('.ch-in__sechead button')?.focus();
+    // The row goes with the key that was pressed: the keyboard goes on to Attach, the one key always here (`Settle`).
+    setRemoving(true);
+    setFiles((s) => (s ?? []).filter((x) => x.id !== f.id));
     try {
       const r = await detachDocumentFromEvent(eventId, f.id);
       if (!r.success) throw new Error(r.error || 'detach failed');
@@ -617,7 +608,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
   return (
     <>
     {shown && (
-    <div className="ch-in__sec" ref={section}>
+    <div className="ch-in__sec">
       <div className="ch-in__sechead">
         <b>Files</b>
         {canEdit ? (
@@ -648,8 +639,8 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
               <button data-ctl="CTL-P006-100"
                 type="button"
                 className="ch-in__file-open"
-                onClick={() => void open.run(f)}
-                disabled={opening === f.id}
+                onClick={() => opening !== f.id && void open.run(f)}
+                aria-disabled={opening === f.id || undefined}
                 aria-busy={opening === f.id || undefined}
                 aria-label={`Open ${f.title}`}
               >
@@ -663,7 +654,6 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
               )}
             </div>
           ))}
-          <RowFlow of=".ch-in__file" reduced={reduced} />
         </div>
       )}
       {canEdit && (
@@ -682,8 +672,8 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
       )}
     </div>
     )}
-    {/* Read after the panel is up, and emptied or started again by a press: what is under the files makes room. */}
-    <Settle on={failed ? 'failed' : !files ? '' : files.length ? 'some' : 'none'} within=".ch-in" of=".ch-in > *, .ch-in__sec > *" />
+    {/* Read after the panel is up, then a file less or more: what is under it makes room. */}
+    <Settle on={failed ? 'failed' : files ? `read ${files.map((f) => f.id).join()}` : ''} within=".ch-in" of=".ch-in > *, .ch-in__sec > *, .ch-in__file" out=".ch-in__file" next='[data-ctl="CTL-P006-099"]' frame />
     </>
   );
 }
@@ -777,8 +767,9 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
           <InlineNotice code="CH-6208" title="Documents didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
         ) : !docs ? (
           <div style={{ display: 'grid', gap: 8 }} aria-busy="true" data-ch-code="CH-6404">
-            <Skeleton height={44} />
-            <Skeleton height={44} />
+            <Skeleton height={50} />
+            <Skeleton height={50} />
+            <Skeleton height={50} />
           </div>
         ) : !docs.length ? (
           <p className="ch-in__quiet" data-ch-code="CH-6304">
@@ -804,7 +795,7 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
             {!list.length && <div className="ch-pp__empty">No document matches “{q.trim()}”.</div>}
           </div>
         )}
-        <Settle on={failed ? 'failed' : docs ? 'read' : ''} of=".ch-cal-pick, .ch-in__quiet" frame />
+        <Settle on={failed ? 'failed' : docs ? 'read' : ''} of=".ch-cal-pick, .ch-in__quiet" next="input" frame />
       </div>
     </Modal>
   );
