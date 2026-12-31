@@ -1391,13 +1391,9 @@ async function resolvePlayerTeamAndCoach(
   return { teamId, coachId: staff?.coach_id ?? null };
 }
 
-/** The team chosen in the team switcher, or null outside a request. Not proof of access: match it to the coach's staff rows. */
+/** The team chosen in the team switcher. Not proof of access: match it to the coach's staff rows. */
 async function selectedTeamId(): Promise<string | null> {
-  try {
-    return (await cookies()).get(ACTIVE_TEAM_COOKIE)?.value ?? null;
-  } catch {
-    return null;
-  }
+  return (await cookies()).get(ACTIVE_TEAM_COOKIE)?.value ?? null;
 }
 
 /**
