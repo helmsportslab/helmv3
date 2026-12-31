@@ -65,7 +65,7 @@ function BackKey({ back }: { back: NonNullable<RoundsHeadProps['back']> }) {
   const name = `Back to ${back.label}`;
   if (back.href === undefined)
     return (
-      <button type="button" className="ch-rf__back" aria-label={name} onClick={back.onBack}>
+      <button data-ctl="CTL-P011-260" type="button" className="ch-rf__back" aria-label={name} onClick={back.onBack}>
         {face}
       </button>
     );
@@ -76,7 +76,7 @@ function BackKey({ back }: { back: NonNullable<RoundsHeadProps['back']> }) {
     back.onBack();
   };
   return (
-    <Link href={back.href} className="ch-rf__back" aria-label={name} onClick={onClick}>
+    <Link data-ctl="CTL-P011-040" href={back.href} className="ch-rf__back" aria-label={name} onClick={onClick}>
       {face}
     </Link>
   );
@@ -120,13 +120,13 @@ function Figure({ figure, loading, labelFirst }: { figure: HeadFigure; loading?:
   );
   if (figure.href !== undefined && !loading)
     return (
-      <Link href={figure.href} className="ch-rf__fig is-key" onClick={figure.onPick}>
+      <Link data-ctl="CTL-P011-019" href={figure.href} className="ch-rf__fig is-key" onClick={figure.onPick}>
         {face}
       </Link>
     );
   if (figure.onPick && !loading)
     return (
-      <button type="button" className="ch-rf__fig is-key" onClick={figure.onPick}>
+      <button data-ctl="CTL-P011-261" type="button" className="ch-rf__fig is-key" onClick={figure.onPick}>
         {face}
       </button>
     );

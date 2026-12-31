@@ -101,7 +101,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
         loading
         actions={
           newHref && (
-            <Button data-ctl={idle ? 'CTL-P011-089' : 'CTL-P011-050'} variant={idle ? 'primary' : 'secondary'} leftIcon={Plus} href={newHref}>
+            <Button data-ctl="CTL-P011-251" variant={idle ? 'primary' : 'secondary'} leftIcon={Plus} href={newHref}>
               New round
             </Button>
           )
@@ -137,7 +137,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
                 { value: 'course', label: phone ? 'Course' : 'By course' },
               ]}
             />
-            {phone ? <IconButton icon={Download} label="Export" /> : <Button variant="secondary" leftIcon={Download}>Export</Button>}
+            {phone ? <IconButton data-ctl="CTL-P011-252" icon={Download} label="Export" /> : <Button data-ctl="CTL-P011-253" variant="secondary" leftIcon={Download}>Export</Button>}
           </div>
         </div>
         <RoundsTableHead by="month" />

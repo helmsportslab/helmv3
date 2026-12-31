@@ -625,9 +625,10 @@ export function RoundReview({
     </div>
   );
 
-  const fixes = r.corrections && shownCorrections(r.corrections).length > 0 ? <RoundCorrections corrections={r.corrections} viewer={typeEdit?.viewer ?? null} /> : null;
+  const first = r.playerName?.split(' ')[0] ?? null;
+  const fixes = r.corrections && shownCorrections(r.corrections).length > 0 ? <RoundCorrections corrections={r.corrections} viewer={typeEdit?.viewer ?? null} holes={r.holes} playerFirst={first} /> : null;
   const canWrite = coach && !r.playerFormer;
-  const note = canWrite || r.coachNote || r.coachNoteError ? <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={canWrite} playerFirst={r.playerName ? (r.playerName.split(' ')[0] ?? null) : null} /> : null;
+  const note = canWrite || r.coachNote || r.coachNoteError ? <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={canWrite} playerFirst={first} /> : null;
   const scorecard = card && (
     <SectionBoundary surface="rounds.review.card" label="The scorecard" code="CH-11203">
       <RoundCard review={r} model={model} phone={phone} just={justSubmitted} sel={sel} onPick={pick} />
@@ -701,7 +702,7 @@ export function RoundReview({
         sub={
           <>
             <span className="ch-rv-day">
-              {coach && player && <CourseLink data-ctl="CTL-P011-041" review={r} coach={coach} />}
+              {coach && player && <CourseLink data-ctl="CTL-P011-247" review={r} coach={coach} />}
               <span>{dayLine}</span>
             </span>
             <RecordChips marks={r.history?.records ?? []} earned={justSubmitted} />

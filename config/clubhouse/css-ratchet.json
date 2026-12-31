@@ -510,7 +510,7 @@
     "svg-overflow-visible": 0,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 36,
+    "raw-shadow": 33,
     "raw-type": 4,
     "raw-space": 151,
     "raw-motion": 0,
@@ -528,13 +528,13 @@
     "keyframes": 0
   },
   "src/clubhouse/styles/rounds.css": {
-    "hex": 27,
+    "hex": 8,
     "svg-overflow-visible": 1,
     "crh-negative-margin": 0,
     "raw-radius": 0,
-    "raw-shadow": 65,
-    "raw-type": 32,
-    "raw-space": 390,
+    "raw-shadow": 9,
+    "raw-type": 5,
+    "raw-space": 55,
     "raw-motion": 0,
     "keyframes": 0
   },

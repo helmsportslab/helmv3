@@ -414,7 +414,7 @@ export function RoundEditor({
               <label className="ch-switch">
                 <input data-ctl="CTL-P006-060" type="checkbox" checked={d.rsvp} onChange={(ev) => (haptic('select'), set({ rsvp: ev.target.checked }))} />
                 <span className="ch-switch__t" aria-hidden="true" />
-                Ask players to RSVP
+                Ask players to accept
               </label>
             </fieldset>
           )}

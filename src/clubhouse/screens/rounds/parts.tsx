@@ -112,7 +112,7 @@ function PanelFault({ code, title, body, onRetry, retrying, children }: { code: 
       )}
       <div className="ch-rd-unf__f">
         {children}
-        <Button data-ctl="CTL-P000-027" variant="secondary" onClick={retry} busy={retrying}>
+        <Button data-ctl="CTL-P011-262" variant="secondary" onClick={retry} busy={retrying}>
           {retrying ? 'Trying again…' : 'Try again'}
         </Button>
       </div>
@@ -172,6 +172,7 @@ export function UnfinishedCard({
   // A link in view is fetched ahead, so a round that no longer exists has none.
   const cta =
     go && continueHref && !leaving ? (
+      // CH-11703: New round, Continue and Post round are primary taps (light, from the shared Button).
       <Button data-ctl="CTL-P011-092" variant="primary" href={continueHref}>
         {go}
       </Button>
@@ -415,7 +416,7 @@ const ofShare = (v: { hit: number; of: number } | null) => (v && v.of > 0 ? v.hi
 /**
  * One round in the list (design A): the day, the course over its kind, and the score with its plate; on desktop its
  * fairways, greens and putts between them, as a table row. CH-11801: one link (or one group) named by what it shows.
- * CH-11702: opening it is silent. What the two lines have no room for, the tees and the two nines, is read out.
+ * CH-11702: opening it is silent. CH-11601: on the desktop a round that opens its review takes the row tint on hover. What the two lines have no room for, the tees and the two nines, is read out.
  */
 export function RoundRow({ r, href, onOpen, bind, season = false, 'data-ctl': ctl }: { 'data-ctl'?: string; r: ChLibraryRound; href: string | null; /** The list the season's average is read from: a round outside it says Not counted. A course's own average counts practice too. */ season?: boolean; /** Called as the review opens (the library notes it, so the review's Back is a step back). */ onOpen?: () => void; /** The library's right-click menu (desktop). */ bind?: ContextMenuBind }) {
   // The review is fetched whole as a finger lands on the card, so it opens without its skeleton (A13).

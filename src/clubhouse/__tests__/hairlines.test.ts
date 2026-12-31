@@ -26,7 +26,7 @@ const ALLOW_LINES: Record<string, number> = {
   'styles/qualifiers.css': 1,
   'styles/rounds-setup.css': 3,
   'styles/rounds-track.css': 5,
-  'styles/rounds.css': 3,
+  'styles/rounds.css': 1,
   'styles/shell.css': 1,
   'styles/stats.css': 1,
   'styles/ui.css': 4,

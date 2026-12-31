@@ -33,7 +33,7 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
   const stop = () => {
     setEditing(false);
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body || !document.activeElement) card.current?.querySelector<HTMLElement>('[data-ctl="CTL-P011-012"]')?.focus({ preventScroll: true });
+      if (document.activeElement === document.body || !document.activeElement) card.current?.querySelector<HTMLElement>('[data-cn-start]')?.focus({ preventScroll: true });
     });
   };
 
@@ -73,12 +73,12 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
         sub={error && !shown && !editing ? undefined : canWrite ? (playerFirst ? `${playerFirst} reads this on the round` : 'The player reads this on the round') : 'Left on this round'}
         action={
           !canWrite || editing || (error && !shown) ? undefined : shown ? (
-            <button data-ctl="CTL-P011-012" type="button" className="ch-ch-textbtn" onClick={start}>
+            <button data-ctl="CTL-P011-012" data-cn-start="" type="button" className="ch-ch-textbtn" onClick={start}>
               Edit
               <Icon icon={ChevronRight} size={16} />
             </button>
           ) : (
-            <Button data-ctl="CTL-P011-012" size="sm" variant="secondary" className="ch-ch-key" leftIcon={Plus} onClick={start}>
+            <Button data-ctl="CTL-P011-236" data={{ 'data-cn-start': '' }} size="sm" variant="secondary" className="ch-ch-key" leftIcon={Plus} onClick={start}>
               Add a note
             </Button>
           )

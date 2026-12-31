@@ -166,11 +166,11 @@ export function CourseHistorySkeleton() {
         actions={
           <Held>
             {coach ? (
-              <Button variant="secondary" leftIcon={MessageSquare}>
+              <Button data-ctl="CTL-P011-239" variant="secondary" leftIcon={MessageSquare}>
                 Message
               </Button>
             ) : (
-              <Button variant="primary" leftIcon={Plus}>
+              <Button data-ctl="CTL-P011-240" variant="primary" leftIcon={Plus}>
                 Start a round here
               </Button>
             )}

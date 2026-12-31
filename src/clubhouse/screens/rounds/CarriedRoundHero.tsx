@@ -76,18 +76,18 @@ export function CarriedRoundHero({ coach = false }: { coach?: boolean }) {
         actions={
           phone ? (
             <>
-              <IconButton variant="secondary" icon={Share} label="Share card" disabled />
-              <IconButton variant="secondary" icon={Ellipsis} label="More" disabled />
+              <IconButton data-ctl="CTL-P011-231" variant="secondary" icon={Share} label="Share card" disabled />
+              <IconButton data-ctl="CTL-P011-232" variant="secondary" icon={Ellipsis} label="More" disabled />
             </>
           ) : (
             <>
-              <Button leftIcon={Printer} disabled>
+              <Button data-ctl="CTL-P011-233" leftIcon={Printer} disabled>
                 Print
               </Button>
-              <Button leftIcon={Share} disabled>
+              <Button data-ctl="CTL-P011-234" leftIcon={Share} disabled>
                 Share card
               </Button>
-              <IconButton variant="secondary" icon={Ellipsis} label="More" disabled />
+              <IconButton data-ctl="CTL-P011-235" variant="secondary" icon={Ellipsis} label="More" disabled />
             </>
           )
         }

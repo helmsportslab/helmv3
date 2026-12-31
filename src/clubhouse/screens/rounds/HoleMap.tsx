@@ -201,7 +201,7 @@ function HoleList({ holes, selected, onSelect, gain, from }: { holes: readonly C
         </thead>
         <tbody className="ch-num">
           {holes.map((h) => (
-            <tr key={h.n} className={h.n === selected ? 'is-sel' : undefined} onClick={() => onSelect(h.n)}>
+            <tr data-ctl="CTL-P011-241" key={h.n} className={h.n === selected ? 'is-sel' : undefined} onClick={() => onSelect(h.n)}>
               <th scope="row">
                 <button
                   data-ctl="CTL-P011-029"

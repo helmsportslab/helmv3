@@ -95,6 +95,14 @@ export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array
 }
 
 /** A "By course" group's header: a link row to the course page when the group is a course (P-7 E3), else plain. */
+function NewRoundButton({ href, variant, 'data-ctl': ctl }: { 'data-ctl': string; href: string; variant: 'primary' | 'secondary' }) {
+  return (
+    <Button data-ctl={ctl} variant={variant} leftIcon={Plus} href={href}>
+      New round
+    </Button>
+  );
+}
+
 function GroupHead({ href, children, 'data-ctl': ctl }: { 'data-ctl'?: string; href: string | null; children: ReactNode }) {
   if (!href) return <div className="ch-rd-grp__h">{children}</div>;
   return (
@@ -421,14 +429,9 @@ export function RoundsLibrary({
             </span>
           ),
         };
-  const newRound = (ctl: string, primary: boolean) =>
-    newHref ? (
-      <Button data-ctl={ctl} variant={primary ? 'primary' : 'secondary'} leftIcon={Plus} href={newHref}>
-        New round
-      </Button>
-    ) : undefined;
   // One brass key at most: New round has it until a round is there to continue.
   const quietNew = !!current && !data.unfinished.error;
+  const newVariant = quietNew ? 'secondary' : 'primary';
   const hasList = !data.rounds.error && list.length > 0;
   const byOptions = phone
     ? [
@@ -443,7 +446,7 @@ export function RoundsLibrary({
   return (
     <main ref={rootRef} className={'ch-rd ch-rd-lib' + (phone ? ' is-phone' : '')} aria-labelledby="ch-rd-title" aria-busy={refreshing || undefined}>
       {phone && <PhoneTop start heading={false} title={<RoundsBarTitle rest="Rounds" title="Rounds" head={headRef} />} />}
-      {!phone && <DeskBar head={headRef} title="Rounds" figure={lead?.value || undefined} action={nothing ? undefined : newRound('CTL-P011-050', !quietNew)} />}
+      {!phone && <DeskBar head={headRef} title="Rounds" figure={lead?.value || undefined} action={nothing || !newHref ? undefined : <NewRoundButton data-ctl="CTL-P011-248" variant={newVariant} href={newHref} />} />}
       <RoundsHead
         headRef={headRef}
         title="Rounds"
@@ -459,7 +462,13 @@ export function RoundsLibrary({
             </span>
           </>
         }
-        actions={nothing ? undefined : newRound(quietNew || data.unfinished.error ? 'CTL-P011-050' : 'CTL-P011-089', !quietNew)}
+        actions={
+          nothing || !newHref ? undefined : quietNew || data.unfinished.error ? (
+            <NewRoundButton data-ctl="CTL-P011-050" variant={newVariant} href={newHref} />
+          ) : (
+            <NewRoundButton data-ctl="CTL-P011-089" variant={newVariant} href={newHref} />
+          )
+        }
         panel={
           open || data.unfinished.error ? (
             <SectionBoundary surface="rounds.unfinished" label="Your round in progress" code="CH-11203">
@@ -497,14 +506,14 @@ export function RoundsLibrary({
         </div>
       )}
 
-      {nothing && <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newRound('CTL-P011-051', true)} />}
+      {nothing && <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newHref ? <NewRoundButton data-ctl="CTL-P011-051" variant="primary" href={newHref} /> : undefined} />}
 
       {(more.length > 0 || hasList) && (
         <div className="ch-rd-list" data-by={group}>
           {more.length > 0 && (
             <section className="ch-rd-more" aria-labelledby={`${moreId}-h`} data-open={moreOpen || undefined}>
               <h2 id={`${moreId}-h`}>
-                <button type="button" className="ch-rd-more__k" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen(!moreOpen)}>
+                <button data-ctl="CTL-P011-249" type="button" className="ch-rd-more__k" aria-expanded={moreOpen} aria-controls={moreId} onClick={() => setMoreOpen(!moreOpen)}>
                   {more.length} more unfinished {pluralWord(more.length, 'round')}
                   <Icon icon={ChevronDown} size={20} />
                 </button>
@@ -589,7 +598,7 @@ export function RoundsLibrary({
                   title={`No rounds at “${q.trim()}”`}
                   body="Check the spelling, or search part of the course name."
                   action={
-                    <Button variant="secondary" onClick={() => setQ('')}>
+                    <Button data-ctl="CTL-P011-250" variant="secondary" onClick={() => setQ('')}>
                       Clear search
                     </Button>
                   }

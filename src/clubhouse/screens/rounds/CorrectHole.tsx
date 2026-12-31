@@ -113,10 +113,10 @@ export function HoleWaiting({ open, onClose, hole, waits, failed, onRetry }: { o
       footer={
         failed ? undefined : (
           <>
-            <Button data-ctl="CTL-P011-210" variant="secondary" className="ch-ch-key" onClick={onClose}>
+            <Button data-ctl="CTL-P011-237" variant="secondary" className="ch-ch-key" onClick={onClose}>
               Cancel
             </Button>
-            <Button data-ctl="CTL-P011-211" variant="primary" className="ch-ch-key" disabled>
+            <Button data-ctl="CTL-P011-238" variant="primary" className="ch-ch-key" disabled>
               {waits ? 'Send to coach' : 'Save correction'}
             </Button>
           </>

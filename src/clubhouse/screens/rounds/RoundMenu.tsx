@@ -79,7 +79,7 @@ export function RoundActions({ phone, keeps, onShare, onPrint, typeEdit, onMore,
     return (
       <>
         <IconButton data-ctl="CTL-P011-064" variant="secondary" icon={Share} label="Share card" disabled={!keeps} onClick={onShare ?? undefined} />
-        {typeEdit && <IconButton variant="secondary" icon={Ellipsis} label="More" onClick={onMore} />}
+        {typeEdit && <IconButton data-ctl="CTL-P011-243" variant="secondary" icon={Ellipsis} label="More" onClick={onMore} />}
       </>
     );
   return (
@@ -89,14 +89,14 @@ export function RoundActions({ phone, keeps, onShare, onPrint, typeEdit, onMore,
           Print
         </Button>
       )}
-      <Button data-ctl="CTL-P011-064" leftIcon={Share} disabled={!keeps} onClick={onShare ?? undefined}>
+      <Button data-ctl="CTL-P011-244" leftIcon={Share} disabled={!keeps} onClick={onShare ?? undefined}>
         Share card
       </Button>
       {typeEdit && (
         <Menu
           label="Round"
           width={240}
-          trigger={(menu) => <IconButton variant="secondary" icon={Ellipsis} label="More" menu={menu} />}
+          trigger={(menu) => <IconButton data-ctl="CTL-P011-245" variant="secondary" icon={Ellipsis} label="More" menu={menu} />}
           items={[
             ...(onPrint && keeps ? [{ label: 'Print', icon: Printer, onSelect: onPrint }] : []),
             ...(onShare && keeps ? [{ label: 'Share card', icon: Share, onSelect: onShare }] : []),
@@ -128,7 +128,7 @@ export function RoundMenuSheets({ roundId, title, line, onShare, typeEdit, more,
         <ul className="ch-rv-more__l">
           {onShare && (
             <li>
-              <button type="button" data-ch-press="" onClick={choose('share')}>
+              <button data-ctl="CTL-P011-246" type="button" data-ch-press="" onClick={choose('share')}>
                 <Icon icon={Share} size={20} />
                 <span>Share card</span>
               </button>

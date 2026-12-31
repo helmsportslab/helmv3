@@ -266,6 +266,16 @@ export function eventWhen(event: ChTeamEvent): string {
   return [dateRange(event.start, event.end), event.course, best].filter(Boolean).join(', ');
 }
 
+/** Opens the rest of a long board in place, or folds it back (CH-11927). */
+function MoreButton({ open, limit, of, onClick, 'data-ctl': ctl }: { 'data-ctl': string; open: boolean; limit: number | undefined; of: number; onClick: () => void }) {
+  return (
+    <button data-ctl={ctl} type="button" className="ch-trl-more" aria-expanded={open} onClick={onClick} data-ch-code="CH-11927">
+      {open ? `Show top ${limit}` : `All ${of} players`}
+      <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
+    </button>
+  );
+}
+
 /** A name longer than this takes the smaller size, so it wraps instead of being cut. */
 const LONG_NAME = 20;
 
@@ -519,10 +529,11 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
     </>
   ) : null;
   const more = cut ? (
-    <button data-ctl={as === 'latest' ? 'CTL-P011-191' : 'CTL-P011-179'} type="button" className="ch-trl-more" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-ch-code="CH-11927">
-      {open ? `Show top ${limit}` : `All ${all.length} players`}
-      <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
-    </button>
+    as === 'latest' ? (
+      <MoreButton data-ctl="CTL-P011-191" open={open} limit={limit} of={all.length} onClick={() => setOpen((o) => !o)} />
+    ) : (
+      <MoreButton data-ctl="CTL-P011-179" open={open} limit={limit} of={all.length} onClick={() => setOpen((o) => !o)} />
+    )
   ) : null;
 
   if (as === 'inside')

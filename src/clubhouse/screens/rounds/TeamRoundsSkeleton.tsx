@@ -169,7 +169,7 @@ export function TeamRoundsSkeleton() {
         actions={
           phone ? (
             <div inert>
-              <IconButton variant="secondary" icon={Download} label="Export rounds" />
+              <IconButton data-ctl="CTL-P011-258" variant="secondary" icon={Download} label="Export rounds" />
             </div>
           ) : undefined
         }
@@ -181,7 +181,7 @@ export function TeamRoundsSkeleton() {
             <>
               {find}
               {tab}
-              <Button variant="secondary" leftIcon={Download}>
+              <Button data-ctl="CTL-P011-259" variant="secondary" leftIcon={Download}>
                 Export
               </Button>
             </>

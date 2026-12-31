@@ -84,6 +84,7 @@ const paneVariants = (mode: ChMotionMode): Variants =>
       }
     : { enter: { opacity: 0 }, here: { opacity: 1, transition: chFade(mode) }, gone: { opacity: 0, transition: chFade(mode) } };
 
+/** One hole. The next slides in from the side it was asked for and the last leaves the other way (CH-11604). */
 function Pane({ dir, mode, children }: { dir: number; mode: ChMotionMode; children: ReactNode }) {
   const here = useIsPresent();
   return (

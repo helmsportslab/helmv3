@@ -346,10 +346,10 @@ function holesOf(rounds: readonly ChTeamRound[]): string {
 /** Whether a row stands open, kept with the page, so Back from a round comes back to the same rows (I-24). */
 const useRowOpen = (key: string) => useChSessionState<boolean>(`open:${key}`, false);
 
-/** The link of a practice round: a day's one round (`only`), or one of several. `row` marks it for the list's arrow keys. */
-function PracticeLink({ open, only = false, row = false, className, children }: { open: ReturnType<typeof useOpenRound>; only?: boolean; row?: boolean; className: string; children: ReactNode }) {
+/** The link of a practice round: a day's one round, or one of several. `row` marks it for the list's arrow keys. */
+function PracticeLink({ open, row = false, className, children, 'data-ctl': ctl }: { 'data-ctl': string; open: ReturnType<typeof useOpenRound>; row?: boolean; className: string; children: ReactNode }) {
   return (
-    <Link data-ctl={only ? 'CTL-P011-182' : 'CTL-P011-196'} prefetch={false} href={open.href!} className={className} {...(row ? { 'data-rf-row': '' } : null)} {...open.press} onClick={open.onClick}>
+    <Link data-ctl={ctl} prefetch={false} href={open.href!} className={className} {...(row ? { 'data-rf-row': '' } : null)} {...open.press} onClick={open.onClick}>
       {children}
     </Link>
   );
@@ -370,7 +370,7 @@ function PracticeDayRound({ r, courses }: { r: ChTeamRound; courses: number }) {
   return (
     <li className="ch-trl-li" {...roundIds([r.id])}>
       {open.href ? (
-        <PracticeLink open={open} className={'ch-trl-dayr is-link' + (r.former ? ' is-former' : '')} row>
+        <PracticeLink data-ctl="CTL-P011-196" open={open} className={'ch-trl-dayr is-link' + (r.former ? ' is-former' : '')} row>
           {body}
         </PracticeLink>
       ) : (
@@ -414,7 +414,7 @@ function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] 
   if (one)
     return (
       <li className="ch-trl-li" {...roundIds([rounds[0]!.id])}>
-        <PracticeLink open={open} only className="ch-trl-day is-link" row>
+        <PracticeLink data-ctl="CTL-P011-182" open={open} className="ch-trl-day is-link" row>
           {body}
         </PracticeLink>
       </li>
@@ -452,7 +452,7 @@ function PracticeCell({ r, only }: { r: ChTeamRound; /** The day's one round: it
   return (
     <li {...roundIds([r.id])}>
       {open.href ? (
-        <PracticeLink open={open} only={only} className={cls + ' is-link'}>
+        <PracticeLink data-ctl="CTL-P011-254" open={open} className={cls + ' is-link'}>
           {body}
         </PracticeLink>
       ) : (
@@ -514,7 +514,7 @@ function EarlierEvent({ event, children }: { event: ChTeamEvent; children: React
   const id = useId();
   return (
     <li className={'ch-trl-li' + (open ? ' is-open' : '')}>
-      <button type="button" className="ch-trl-ev is-link" data-rf-row="" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
+      <button data-ctl="CTL-P011-255" type="button" className="ch-trl-ev is-link" data-rf-row="" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
         <span className="ch-trl-row__txt">
           <b>{event.name}</b>{' '}
           <small className="ch-num">
@@ -871,7 +871,7 @@ export function TeamRounds({
         {partial && <CardFoot note="Season totals only include complete 18-hole scores from the current roster." />}
         {days != null && byDay.length > days && (
           <CardFoot>
-            <button type="button" className="ch-trl-more" onClick={() => openTab('practice')}>
+            <button data-ctl="CTL-P011-256" type="button" className="ch-trl-more" onClick={() => openTab('practice')}>
               All {byDay.length} days
               <Icon icon={ChevronRight} size={14} />
             </button>
@@ -1161,7 +1161,7 @@ export function TeamRounds({
         <span className="ch-trl-mastsub">
           {!whole ? 'Since August 1' : pickedName ? (phone ? 'Since August 1' : `${pickedName}, ${since}`) : <span className="ch-num">{`${data.players.length} current ${pluralWord(data.players.length, 'player')}, ${since}`}</span>}
           {whole && statsHref && (
-            <Link prefetch={false} href={statsHref} className="ch-trl-stats" aria-label={`${pickedName}, stats`}>
+            <Link data-ctl="CTL-P011-257" prefetch={false} href={statsHref} className="ch-trl-stats" aria-label={`${pickedName}, stats`}>
               Stats
               <Icon icon={ChevronRight} size={14} />
             </Link>
