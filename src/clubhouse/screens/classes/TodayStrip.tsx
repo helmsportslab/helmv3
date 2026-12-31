@@ -36,7 +36,8 @@ export function TodayStrip({ strip }: { strip: SheetStrip }) {
       </div>
       <div className="ch-ca-strip__axis">
         {strip.ticks.map((t) => (
-          <span key={t.label} className="ch-num" style={{ left: pct(t.at) }}>
+          // Centred under its line, except at an end, where half of it would hang outside the sheet.
+          <span key={t.label} className="ch-num" data-end={t.at < 5 ? 'start' : t.at > 95 ? 'end' : undefined} style={{ left: pct(t.at) }}>
             {t.label}
           </span>
         ))}

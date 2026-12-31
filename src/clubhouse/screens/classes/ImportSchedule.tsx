@@ -20,6 +20,7 @@ import {
   shortDay,
   tabParts,
   termEnd,
+  termNamer,
   termOptions,
   termWindow,
   timeRange,
@@ -42,6 +43,8 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
+import { Swap } from '../../ui/Swap';
 import { Tooltip } from '../../ui/Tooltip';
 import { ClassForm } from './ClassForm';
 import { screenFile, type ChReadFail, type ChReadResult, type ChReadSource } from './import-read';
@@ -89,6 +92,7 @@ const canBeArranged = (r: ChImportRow) => !!(r.code || r.name) && !r.start === !
  */
 export function ImportSchedule({
   open,
+  returnTo,
   onClose,
   read,
   onImport,
@@ -103,6 +107,8 @@ export function ImportSchedule({
   week,
 }: {
   open: boolean;
+  /** Where focus goes when what opened the sheet is gone (Start over, or a row's form, came between). */
+  returnTo?: () => HTMLElement | null;
   onClose: () => void;
   read: (source: ChReadSource) => Promise<ChReadResult>;
   onImport: (rows: ChImportRow[]) => unknown;
@@ -110,7 +116,7 @@ export function ImportSchedule({
   onEdit?: (c: ChClass) => void;
   importing: boolean;
   /** Set once the import has saved: the classes now on the schedule, and the ones skipped as already there. */
-  imported: { classes: ChClass[]; skipped: string[] } | null;
+  imported: ChImported | null;
   /** What is already on the schedule, so the review says which classes won't be added again. */
   classes: readonly ChClass[];
   /** Whether the imported classes have reached the calendar. */
@@ -220,8 +226,9 @@ export function ImportSchedule({
     // The server holds no grant (withdrawn in another tab): forget this tab's, so Try again asks again.
     if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
+      const name = termNamer(term, teamTerms);
       // A schedule that names no term is for the one a new class is, and the review says which before anything is saved.
-      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew })), classes, term.label));
+      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: name(r.semester || term.forNew) })), classes, term.label));
       setTouched(false);
       setFound(result.rows.length);
       setWarnings(result.warnings);
@@ -251,8 +258,22 @@ export function ImportSchedule({
   }, [step, shown, rows.length, reduced]);
 
   const done = imported != null;
+  // What the sheet shows, for the one swap between its steps.
+  const view = done ? 'done' : step === 'pick' ? tab : step === 'reading' ? (readingShown ? 'reading' : 'wait') : step;
+  // The key that was pressed leaves with its step, so the title takes focus: a screen reader hears the new step, and Tab starts there.
+  const body = useRef<HTMLDivElement>(null);
+  const lastView = useRef(view);
+  useEffect(() => {
+    if (lastView.current === view) return;
+    const tabbed = ['file', 'paste'].includes(lastView.current) && ['file', 'paste'].includes(view);
+    lastView.current = view;
+    if (view === 'wait' || tabbed) return;
+    const dialog = body.current?.closest('dialog');
+    const at = document.activeElement;
+    if (dialog && (at === document.body || at === dialog || at?.closest('[inert]'))) dialog.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  }, [view]);
   const title = done ? (imported.classes.length ? 'Schedule imported' : 'Nothing new to import') : step === 'review' ? 'Review your schedule' : 'Import schedule';
-  const description = done ? 'Saved to your schedule' : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
+  const description = done ? (imported.classes.length ? 'Saved to your schedule' : 'Your schedule is as it was') : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
   // No total unless every class has its credits, as the page's own figure: a credit that wasn't read is not a zero.
   const credits = rows.every((r) => r.credits != null) ? rows.reduce((a, r) => a + (r.credits ?? 0), 0) : '—';
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
@@ -282,6 +303,7 @@ export function ImportSchedule({
       <Modal
         head="large"
         open={guard.formOpen && !restarting && !editing}
+        fallbackFocus={returnTo}
         onClose={guard.requestClose}
         title={title}
         description={description}
@@ -303,7 +325,8 @@ export function ImportSchedule({
           ) : undefined
         }
       >
-        <div className="ch-cl-imp">
+        <Swap swapKey={view === 'paste' ? 'file' : view}>
+        <div ref={body} className="ch-cl-imp">
           {done ? (
             <ImportedView imported={imported} syncState={syncState} term={term} teamTerms={teamTerms} week={week} onEdit={onEdit} />
           ) : step === 'reading' && !readingShown ? (
@@ -393,7 +416,7 @@ export function ImportSchedule({
                   <Select
                     id={`${uid}-term`}
                     value={semester ?? ''}
-                    options={[...(semester ? [] : [{ value: '', label: 'More than one term' }]), ...termOptions(term.label, semester).map((t) => ({ value: t, label: t }))]}
+                    options={[...(semester ? [] : [{ value: '', label: 'More than one term' }]), ...termOptions(term.label, semester, teamTerms).map((t) => ({ value: t, label: t }))]}
                     describedBy={`${uid}-dates`}
                     onChange={(t) => t && change((r) => ({ ...r, semester: t }))}
                   />
@@ -417,6 +440,7 @@ export function ImportSchedule({
                 <EmptyState compact title="Every class was removed" body="Start over to read the schedule again." />
               ) : (
                 <ul className="ch-cl-rv" aria-label="Classes found">
+                  <ListPresence>
                   {rows.slice(0, shown).map((r, i) => {
                     const tab = tabParts({ code: r.code, name: r.name });
                     const label = r.code || r.name || 'Untitled class';
@@ -424,7 +448,7 @@ export function ImportSchedule({
                     const when = r.arranged && !r.days.length && !r.start ? 'Online or arranged' : [daysLabel(r.days) || 'No days', timeRange(r.start, r.end, hours) ?? 'No time'].join(' · ');
                     const meta = [when, [r.building, r.room].filter(Boolean).join(' '), semester ? '' : r.semester].filter(Boolean).join(' · ');
                     return (
-                      <li key={r.key} className={'ch-cl-rv__r' + (check ? ' is-check' : '')}>
+                      <PresenceRow as="li" key={r.key} className={'ch-cl-rv__r' + (check ? ' is-check' : '')}>
                         <button data-ctl="CTL-P012-068" type="button" className="ch-cl-rv__open" aria-label={`Edit ${label}, ${meta}${check ? `. ${check.text}` : ''}${r.source ? `. From “${r.source}”` : ''}`} onClick={() => setEditing(rowAsClass(r))}>
                           <span className={`ch-cl-rv__tab ch-cl-t-${CH_TONES[i % CH_TONES.length]}`}>
                             {tab.top}
@@ -455,9 +479,10 @@ export function ImportSchedule({
                             Online or arranged
                           </Button>
                         )}
-                      </li>
+                      </PresenceRow>
                     );
                   })}
+                  </ListPresence>
                 </ul>
               )}
             </>
@@ -476,6 +501,7 @@ export function ImportSchedule({
                   { value: 'paste', label: 'Paste text' },
                 ]}
               />
+              <Swap swapKey={tab}>
               {tab === 'file' ? (
                 <>
                   {/* CH-12805: the drop zone is a real button, so the keyboard opens the file picker too. */}
@@ -556,9 +582,11 @@ export function ImportSchedule({
                   </Button>
                 </div>
               )}
+              </Swap>
             </>
           )}
         </div>
+        </Swap>
       </Modal>
       <Modal
         head="large"
@@ -601,6 +629,17 @@ export function ImportSchedule({
   );
 }
 
+/** What an import did: the classes it saved, the names already on the schedule, and the ones a saved class's name kept out though they meet at other times. */
+export interface ChImported {
+  classes: ChClass[];
+  skipped: string[];
+  notAdded?: string[];
+}
+
+/** "BIOL 101, Tue wasn’t added: a class with its name is already saved. Add it with Add class." Empty when nothing was kept out. */
+export const notAddedLine = (names: readonly string[]) =>
+  names.length ? `${joinList(names)} ${names.length === 1 ? 'wasn’t added, because a class with the same name is' : 'weren’t added, because classes with the same names are'} already saved. Use Add class for ${names.length === 1 ? 'it' : 'them'}.` : '';
+
 /**
  * The import's result: how many classes, whether they reached the calendar and until when, the classes that can't be on it (no days, or no
  * time) and why, and any that overlap the team this week. A class with nothing to put on the calendar is imported and saved all the same,
@@ -614,7 +653,7 @@ function ImportedView({
   week,
   onEdit,
 }: {
-  imported: { classes: ChClass[]; skipped: string[] };
+  imported: ChImported;
   syncState: 'syncing' | 'failed' | 'ok';
   term: ChTerm;
   teamTerms?: ChClassesPage['teamTerms'];
@@ -623,6 +662,10 @@ function ImportedView({
 }) {
   const n = imported.classes.length;
   const skipped = imported.skipped.length;
+  const left = notAddedLine(imported.notAdded ?? []);
+  if (n === 0 && left) {
+    return <EmptyState code="CH-12307" icon={TriangleAlert} title={imported.notAdded!.length === 1 ? 'One class wasn’t added' : `${imported.notAdded!.length} classes weren’t added`} body={`${left}${skipped > 0 ? ` ${skipped} already on your schedule and skipped.` : ''}`} />;
+  }
   if (n === 0) {
     return (
       <EmptyState
@@ -663,6 +706,7 @@ function ImportedView({
           ? ` Not on your calendar: ${joinList(off.map((c) => `${c.code || c.name} (${gapReason(calendarGap(c)!)})`))}. Open the class to add what’s missing.`
           : ''}
         {skipped > 0 ? ` ${skipped} already on your schedule and skipped.` : ''}
+        {left ? ` ${left}` : ''}
       </p>
       <div className="ch-cl-ok__chips">
         {/* A class that can't be on the calendar yet is a button to its form, where what's missing is added. */}

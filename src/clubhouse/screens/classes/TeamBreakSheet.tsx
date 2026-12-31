@@ -13,6 +13,8 @@ import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../lib/use-action';
 import { breakLine, validateBreak } from './term-form';
+import { useFaultFocus, useSheetOpener } from './sheet-focus';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import '../../styles/class-awareness.css';
 import { Input } from '../../ui/Input';
 
@@ -116,9 +118,12 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
     { done: '', failed: 'Couldn’t remove the break', hint: 'It is still on the list.', code: 'CH-2072', destructive: true },
   );
 
+  const fault = useFaultFocus();
+  const returnTo = useSheetOpener(open);
   const issue = validateBreak(startsOn, endsOn || startsOn);
   const submit = async () => {
     setShown(true);
+    if (issue) fault.show();
     if (!startsOn || issue || add.pending) return;
     requestId.current ||= crypto.randomUUID();
     await add.run({ teamId, startsOn, endsOn: endsOn || startsOn, label: label.trim() || undefined, requestId: requestId.current });
@@ -134,6 +139,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
       <Modal
         head="large"
         open={open && !removing}
+        fallbackFocus={returnTo}
         onClose={add.pending ? () => {} : onClose}
         width={460}
         title="Mark a day with no classes"
@@ -150,6 +156,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
         }
       >
         <form
+          ref={fault.form}
           className="ch-ca-form"
           noValidate
           onSubmit={(e) => {
@@ -167,6 +174,11 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
               Last day <span className="ch-field__opt">Optional</span>
             </span>
             <DateField value={endsOn} onChange={(d) => edited(() => setEndsOn(d))} label="Last day" min={startsOn || today} anchor={startsOn || undefined} clearable today={today} aria-invalid={bad ? true : undefined} aria-describedby={bad ? `${id}-err` : undefined} />
+            {bad && (
+              <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
+                {bad.message}
+              </span>
+            )}
           </div>
           <div className="ch-field">
             <label htmlFor={`${id}-label`} className="ch-field__label">
@@ -174,21 +186,18 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
             </label>
             <Input kind="text" enterKeyHint="done" id={`${id}-label`} className="ch-input" value={label} maxLength={60} placeholder="e.g. Fall break" onChange={(e) => edited(() => setLabel(e.target.value))} />
           </div>
-          {bad && (
-            <span id={`${id}-err`} className="ch-field__help is-error" role="alert" data-ch-code={bad.code}>
-              {bad.message}
-            </span>
-          )}
         </form>
         {unread && <InlineNotice code="CH-12211" title="The days already marked didn’t load" body="Nothing you saved is lost. Try again." onRetry={() => void reload()} retrying={reading} />}
         {rows && rows.length > 0 && (
           <ul className="ch-ca-breaks" aria-label="Upcoming no-class days">
+            <ListPresence>
             {rows.map((b) => (
-              <li key={b.id}>
+              <PresenceRow as="li" key={b.id}>
                 <span>{breakLine(b)}</span>
                 <IconButton data-ctl="CTL-P012-059" icon={Trash2} label={`Remove ${breakLine(b)}`} size="sm" onClick={() => setRemoving(b)} />
-              </li>
+              </PresenceRow>
             ))}
+            </ListPresence>
           </ul>
         )}
       </Modal>

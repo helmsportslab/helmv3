@@ -69,6 +69,8 @@ export interface ChClass {
   tone: ChTone;
   /** Newest last; the tone follows this order. */
   createdAt: string | null;
+  /** The term as stored, when the page draws it under another name (`inOwnTerm`). */
+  storedTerm?: string;
   /** P-10: the class counts for class status. Absent reads as on. */
   statusEnabled?: boolean;
 }
@@ -335,15 +337,16 @@ const DAY_MS = 86_400_000;
 
 const SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
 /**
- * The season name ("Fall 2026") a class in this saved term carries, since a coach can call the term anything: one of the player's own classes'
- * names that the calendar reads as this term, else the coach's name when it is one, else the season this term mostly covers. Null when none is.
+ * The season name ("Fall 2026") a class in this saved term carries, since a coach can call the term anything: the coach's name when it is one
+ * the calendar reads as this term, else one the player's own classes carry, else the season this term mostly covers. Null when none is.
  */
 export function seasonOf(saved: Pick<TeamTermDates, 'label' | 'start' | 'end'>, teamTerms: readonly TeamTermDates[], tagged: ReadonlyArray<string | null> = []): string | null {
   const holds = (name: string) => {
     const w = classWindow(name, { terms: [...teamTerms], breaks: [] });
     return !!w && w.start === saved.start && w.end === saved.end;
   };
-  const named = [...tagged, saved.label].find((t): t is string => !!t && holds(t));
+  // The coach's own name first, so the page is not renamed by what one class happens to carry.
+  const named = [saved.label, ...tagged].find((t): t is string => !!t && holds(t));
   if (named) return named.trim();
   const year = Number(saved.start.slice(0, 4));
   const shared = (name: string) => {
@@ -365,11 +368,12 @@ export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = 
   const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
   if (!label || !window) return null;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
+  const guess = inferTermForImport(todayIso);
   const sinceStart = Math.round((dateOf(todayIso).getTime() - dateOf(window.start).getTime()) / DAY_MS);
   const weeks = Math.ceil((span / DAY_MS + 1) / 7);
   return {
     label,
-    forNew: own && dateOf(window.end).getTime() - dateOf(todayIso).getTime() >= ROOM_LEFT * DAY_MS ? own : (inferTermForImport(todayIso) ?? label),
+    forNew: own && dateOf(window.end).getTime() - dateOf(todayIso).getTime() >= ROOM_LEFT * DAY_MS ? own : ((guess && termNamer({ label, start: window.start, end: window.end }, teamTerms)(guess)) ?? label),
     start: window.start,
     end: window.end,
     week: sinceStart < 0 ? null : Math.min(weeks, Math.floor(sinceStart / 7) + 1),
@@ -381,6 +385,26 @@ export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = 
 }
 
 export const sameTerm = (a: string, b: string) => a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * One name for the current term. A college's winter quarter is "Winter 2027" to its coach and "Spring 2027" to a schedule reader, and the
+ * calendar gives both the coach's dates (`classWindow`), so they are one term here too: a name the calendar reads as the coach's saved term
+ * comes back as the page's own. Any other name, and any name when the coach saved no dates, comes back as it was.
+ */
+export function termNamer(term: Pick<ChTerm, 'label' | 'start' | 'end'>, teamTerms: readonly TeamTermDates[] = []): (name: string) => string {
+  const saved = teamTerms.some((t) => t.start === term.start && t.end === term.end);
+  return (name) => {
+    if (!saved || !name.trim() || sameTerm(name, term.label)) return name;
+    const w = termWindow(name, teamTerms);
+    return w && w.start === term.start && w.end === term.end ? term.label : name;
+  };
+}
+
+/** The class under the page's name for its term. What is stored is kept beside it, since the database compares names (`importKey`). */
+export function inOwnTerm(c: ChClass, name: (semester: string) => string): ChClass {
+  const own = c.semester ? name(c.semester) : null;
+  return own === c.semester ? c : { ...c, semester: own, storedTerm: c.semester! };
+}
 
 /** In the term named `label`. A class saved with no term is in `current`, the legacy rows read as the current term as the calendar sync does. */
 export const inTermLabel = (c: Pick<ChClass, 'semester'>, label: string, current: string) => sameTerm(c.semester || current, label);
@@ -451,18 +475,28 @@ export function syncStartFor(semester: string | null, current: string, todayIso:
 
 const TERM_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
 
-/** The term picker: the one before the current term, the current one and the next three, plus the class's own if it is none of them. */
-export function termOptions(current: string, keep?: string | null): string[] {
-  const m = /^(Spring|Summer|Fall|Winter)\s+(\d{4})$/i.exec(current.trim());
+/**
+ * The term picker: the one before the current term, the current one and the next three, plus the class's own if it is none of them. In the
+ * order they run, by the coach's dates where saved: a winter quarter from January comes before that spring, not a year after it.
+ */
+export function termOptions(current: string, keep?: string | null, teamTerms: readonly TeamTermDates[] = []): string[] {
+  const label = current.trim();
+  const m = /^(Spring|Summer|Fall|Winter)\s+(\d{4})$/i.exec(label);
   const out: string[] = [];
-  if (m) {
-    const at = TERM_NAMES.findIndex((t) => t.toLowerCase() === m[1]!.toLowerCase());
-    const abs = Number(m[2]) * 4 + at;
-    for (let o = -1; o <= 3; o++) {
-      const a = abs + o;
-      out.push(`${TERM_NAMES[((a % 4) + 4) % 4]} ${Math.floor(a / 4)}`);
-    }
-  } else if (current.trim()) out.push(current.trim());
+  const window = m && termWindow(label, teamTerms);
+  if (m && window) {
+    const name = termNamer({ label, ...window }, teamTerms);
+    const year = Number(m[2]);
+    const all = [year - 1, year, year + 1, year + 2]
+      .flatMap((y) => TERM_NAMES.map((t) => `${t} ${y}`))
+      .filter((t) => sameTerm(name(t), t) && !sameTerm(t, label))
+      .concat(label)
+      .map((t) => ({ t, start: termWindow(t, teamTerms)?.start ?? '' }))
+      .sort((a, b) => a.start.localeCompare(b.start))
+      .map((x) => x.t);
+    const at = all.indexOf(label);
+    out.push(...all.slice(Math.max(0, at - 1), at + 4));
+  } else if (label) out.push(label);
   const own = keep?.trim();
   if (own && !out.some((t) => sameTerm(t, own))) out.push(own);
   return out;

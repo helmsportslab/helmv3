@@ -65,6 +65,7 @@ export function ClassForm({
   saveLabel = 'Save changes',
   asksFrom = false,
   returnTo,
+  atRest = false,
   onSave,
   onClose,
 }: {
@@ -81,6 +82,8 @@ export function ClassForm({
   asksFrom?: boolean;
   /** Where focus goes when what opened the form is gone. */
   returnTo?: () => HTMLElement | null;
+  /** Opened by a link: it is there as the page is, with no rise. */
+  atRest?: boolean;
   onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
@@ -170,6 +173,7 @@ export function ClassForm({
         head="large"
         open={open && !discarding}
         fallbackFocus={returnTo}
+        atRest={atRest}
         onClose={requestClose}
         title={editing ? 'Edit class' : 'Add a class'}
         // A new class starts on its course code, so it can be typed at once. An edit keeps the heading first, and the phone
@@ -359,7 +363,7 @@ export function ClassForm({
             <label htmlFor={id('term')} className="ch-field__label">
               Term
             </label>
-            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
+            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester, teamTerms).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
             {err('semester')}
           </div>
           <div className="ch-field">
