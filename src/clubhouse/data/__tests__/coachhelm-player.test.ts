@@ -27,6 +27,8 @@ vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoals: vi.fn(async
 const genome = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/genome/loader', () => ({ loadGenome: genome.load }));
 vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({ getCoachProgramPulse: vi.fn(), getCoachChatContext: async () => ({ roster: [] }) }));
+const corrections = vi.hoisted(() => ({ read: vi.fn(async (..._a: unknown[]): Promise<Map<string, unknown> | null> => null) }));
+vi.mock('../coachhelm-corrections', async (importOriginal) => ({ ...(await importOriginal<object>()), readCorrections: corrections.read }));
 
 import type { PlayerStanding } from '@/lib/coachhelm/v3/standing/types';
 import { PLAYER_FEED_LIMIT } from '../coachhelm';
@@ -209,6 +211,20 @@ describe('the loaders read only the scope’s player', () => {
     // DF-P-03: the dive records the reads it draws, never the other player's row it dropped.
     const diveOpts = delivery.coach.mock.calls[0]?.[1] as { drawnLater: (shown: unknown[]) => Promise<readonly string[]> };
     expect([...(await diveOpts.drawnLater([]))].sort()).toEqual(['in-pen', 'in-slope']);
+  });
+
+  it('Deep dive: the coach is asked Is this read right?, with the answer they gave; answers that did not load leave the reads as they were', async () => {
+    const scope = await okScope();
+    tables.current = { ...tables.current, golf_rounds: { data: [] } };
+    delivery.coach.mockResolvedValue([penalties(PID)]);
+    corrections.read.mockResolvedValueOnce(new Map([['in-pen', { role: 'coach', latest: { kind: 'confirm', reason: null }, laterRounds: null }]]));
+    const out = await loadCoachPlayerDeepDive({ scope });
+    if (out.status !== 'ready') throw new Error(out.status);
+    expect(corrections.read.mock.calls.at(-1)?.[1]).toEqual({ role: 'coach', reads: [{ id: 'in-pen', playerId: PID }] });
+    expect(out.data.list[0]?.base.engine?.corrections).toMatchObject({ role: 'coach', latest: { kind: 'confirm' } });
+    const without = await loadCoachPlayerDeepDive({ scope });
+    if (without.status !== 'ready') throw new Error(without.status);
+    expect(without.data.list[0]?.base.engine?.corrections).toBeUndefined();
   });
 
   it('Deep dive: a dive that draws nothing of the feed (only another player’s row) records nothing as shown', async () => {

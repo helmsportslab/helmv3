@@ -21,6 +21,7 @@ import { Swap } from '../../../ui/Swap';
 import { CH_TOAST_ACTION_MS, useToast } from '../../../ui/Toast';
 import { focusStatusSaid, type ChFocusActions } from '../parts';
 import { ProposalRow } from '../Proposals';
+import { deliverAfterLeaving } from '../leave-write';
 import type { ChPlayerWrites } from '../writes';
 
 /**
@@ -55,9 +56,13 @@ function useHeldWrite(holdMs: number) {
   const held = useRef<{ write: () => void } | null>(null);
   useEffect(() => {
     const flush = () => held.current?.write();
-    window.addEventListener('pagehide', flush);
+    const leave = () => {
+      if (held.current) deliverAfterLeaving();
+      flush();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', leave);
       flush();
     };
   }, []);

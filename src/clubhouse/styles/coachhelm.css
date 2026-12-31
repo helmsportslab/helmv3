@@ -1393,8 +1393,8 @@
 /* The answer, the chips asked for again and the reasons fade in where they stand (M-READ-17, M-READ-18); with motion reduced too. */
 .ch-hl-cx.is-live > *,
 .ch-hl-cx__why {
-  --ch-rm-animation: var(--ch-dur-crossfade-rm);
-  animation: ch-in var(--ch-dur-quick) var(--ch-ease);
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-hl-cx__why {
   padding: 8px;
