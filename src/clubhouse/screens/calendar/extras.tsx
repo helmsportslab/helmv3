@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, Bed, Bus, Clock, FileText, GraduationCap, Lock, Paperclip, Pencil, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
+import { ArrowRight, Bed, Bus, Check, Clock, FileText, GraduationCap, Lock, Paperclip, Pencil, Plane, Repeat, Text, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getItineraryForEvent, type EventItinerary } from '@/app/golf/actions/travel';
@@ -29,6 +29,8 @@ import { addDays, dayLabel, dayNum, dowOf, fmtHour, hhmmToHour, monthName, range
 import type { ChNow } from './views';
 import { BackLink } from '../../ui/Section';
 import { Input } from '../../ui/Input';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
+import { SaveFailed, usePopupSave } from './save-failed';
 
 const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
 const fromHHMM = (v: string) => {
@@ -49,7 +51,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
   const clock = useChClock();
   const [confirm, setConfirm] = useState(false);
   // Closing the question and leaving the block's panel follow a landed remove inside the action, so the toast's Retry does them too.
-  const remove = useAction(
+  const remove = usePopupSave(
     'calendar.deleteBusy',
     async () => {
       const res = await deleteCoachBlockedTime(e.id);
@@ -62,13 +64,15 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
     {
       done: `Removed · ${e.title}`,
       failed: `Couldn’t remove ${e.title}`,
+      hint: 'It’s still on your calendar. Try again.',
       code: 'CH-6005',
       destructive: true,
     },
+    { open: confirm },
   );
   return (
     <div className="ch-in">
-      <BackLink data-ctl="CTL-P006-090" className="ch-in__up" onClick={onBack}>
+      <BackLink data-ctl="CTL-P006-090" className="ch-in__up is-close" onClick={onBack}>
         Today
       </BackLink>
       <div className="ch-in__plate">
@@ -79,17 +83,20 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
           </Badge>
         </div>
         <h2 className="ch-in__title" tabIndex={-1}>{e.title}</h2>
-      </div>
-      <div className="ch-in__facts">
-        <div className="ch-in__fact">
-          <Icon icon={Clock} size={15} />
-          <div>
-            {dayLabel(e.date, now.date)}
-            <br />
-            <span className="ch-num">{rangeLabel(e, clock)}</span>
-            {!e.allDay && ` · ${zoneLabel}`}
+        {/* When is read with the name, on the plate, as an event's is (CAL-C65). */}
+        <div className="ch-in__when">
+          <div className="ch-in__fact">
+            <Icon icon={Clock} size={15} />
+            <div>
+              {dayLabel(e.date, now.date)}
+              <br />
+              <span className="ch-num">{rangeLabel(e, clock)}</span>
+              {!e.allDay && ` · ${zoneLabel}`}
+            </div>
           </div>
         </div>
+      </div>
+      {(e.recurring || e.notes) && <div className="ch-in__facts">
         {e.recurring && (
           <div className="ch-in__fact">
             <Icon icon={Repeat} size={15} />
@@ -102,13 +109,13 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
             <div>{e.notes}</div>
           </div>
         )}
-      </div>
+      </div>}
       <div className="ch-in__sec">
         <p className="ch-in__quiet">Only you see this block. It keeps your own schedule honest when you plan practice.</p>
       </div>
       <div className="ch-in__sec ch-in__foot">
         {onEdit && e.busy && (
-          <Button data-ctl="CTL-P006-193" variant="secondary" leftIcon={Pencil} onClick={() => onEdit(e)}>
+          <Button data-ctl="CTL-P006-193" variant="primary" leftIcon={Pencil} onClick={() => onEdit(e)}>
             Edit busy time
           </Button>
         )}
@@ -120,11 +127,14 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
         code="CH-6502"
         open={confirm}
         onClose={() => setConfirm(false)}
-        icon={Trash2}
+        width={420}
+        head="large"
+        className="ch-ed-form ch-ed-ask"
         title={`Remove ${e.title}?`}
-        description={e.recurring ? 'Every repeat of this block is removed.' : 'This block is removed from your calendar.'}
+        description={e.recurring ? 'Every repeat comes off your calendar for good, and no one else saw it.' : 'It comes off your calendar for good, and no one else saw it.'}
         footer={
           <>
+            <SaveFailed failure={remove.failure} />
             <Button data-ctl="CTL-P006-092" variant="ghost" onClick={() => setConfirm(false)}>
               Keep it
             </Button>
@@ -133,7 +143,7 @@ export function BusyDetail({ e, now, zoneLabel, onBack, onEdit, onDeleted }: { e
               busy={remove.pending}
               onClick={() => void remove.run()}
             >
-              {remove.pending ? 'Removing…' : 'Remove'}
+              {remove.pending ? 'Removing…' : e.recurring ? 'Remove the series' : 'Remove busy time'}
             </Button>
           </>
         }
@@ -278,6 +288,9 @@ function storedRepeat(busy: NonNullable<ChCalEvent['busy']>): { rule: Recurrence
   return { rule, own: rule.frequency === 'weekly' && (rule.interval ?? 1) === 1 && !rule.count && !!rule.until && oneDay };
 }
 
+/** One string for what the busy-time sheet holds. */
+const busySig = (title: string, date: string, win: [number, number], allDay: boolean, repeat: 'none' | 'weekly', until: string) => JSON.stringify([title, date, win, allDay, repeat, until]);
+
 /** Adds the coach's own busy time, and edits one: `block` is the block it opens with (CAL-C52). Only what changed is sent. */
 export function BusySheet({ open, onClose, onSaved, today, block = null }: { open: boolean; onClose: () => void; onSaved: (date: string) => void; today: string; block?: ChCalEvent | null }) {
   const stored = block?.busy ?? null;
@@ -289,17 +302,21 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
   const [repeat, setRepeat] = useState<'none' | 'weekly'>('none');
   const [until, setUntil] = useState(addDays(today, 56));
   const [touched, setTouched] = useState(false);
+  // What the sheet opened with, to tell a change from a look (CH-8509).
+  const [opened, setOpened] = useState('');
   useEffect(() => {
     if (!open) return;
     const from = block?.busy?.from ?? today;
     const rule = block?.busy ? storedRepeat(block.busy).rule : null;
-    setTitle(block?.title ?? '');
-    setDate(from);
-    setWin([block?.start ?? 9, block?.end ?? 10]);
-    setAllDay(block?.allDay ?? false);
-    setRepeat(rule ? 'weekly' : 'none');
-    setUntil(rule?.until ?? addDays(from, 56));
+    const start: Parameters<typeof busySig> = [block?.title ?? '', from, [block?.start ?? 9, block?.end ?? 10], block?.allDay ?? false, rule ? 'weekly' : 'none', rule?.until ?? addDays(from, 56)];
+    setTitle(start[0]);
+    setDate(start[1]);
+    setWin(start[2]);
+    setAllDay(start[3]);
+    setRepeat(start[4]);
+    setUntil(start[5]);
     setTouched(false);
+    setOpened(busySig(...start));
     // The block as it was when the sheet opened: a background re-read never replaces what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, today, block?.id]);
@@ -334,7 +351,7 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
     }
     return out;
   };
-  const edit = useAction(
+  const edit = usePopupSave(
     'calendar.editBusy',
     async () => {
       const res = await updateCoachBlockedTime(block!.id, changes());
@@ -342,9 +359,10 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
       return res;
     },
     () => ({ done: `Saved · ${title.trim()}`, failed: 'Couldn’t save your busy time', hint: 'Your changes are still here. Try again.', code: 'CH-6006' }),
+    { open },
   );
   // Closing the sheet and re-reading (or moving to the block's day) follow a landed add inside the action, so the toast's Retry does them too.
-  const save = useAction(
+  const save = usePopupSave(
     'calendar.addBusy',
     async () => {
       const block = {
@@ -364,17 +382,25 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
       return res;
     },
     () => ({ done: `Busy time added · ${title.trim()}`, failed: "Couldn’t add your busy time", hint: 'Your entry is still here. Try again.', code: 'CH-6006' }),
+    { open },
   );
+  // Cancel, Close, Escape, a drag and a press outside all ask first once something has changed.
+  const guard = useDiscardGuard({ open, dirty: busySig(title, date, win, allDay, repeat, until) !== opened, busy: save.pending || edit.pending, onClose });
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
-      icon={Lock}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={save.pending || edit.pending}
+      width={560}
+      head="large"
+      className="ch-ed-form"
       title={block ? 'Edit busy time' : 'Add busy time'}
       description={block?.recurring ? 'This changes every repeat. Only you see it.' : 'Blocks your own calendar. Only you see it.'}
       footer={
         <>
-          <Button data-ctl="CTL-P006-096" variant="ghost" onClick={onClose}>
+          <SaveFailed failure={save.failure ?? edit.failure} />
+          <Button data-ctl="CTL-P006-096" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P006-097"
@@ -406,17 +432,18 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
             </span>
           )}
         </label>
+        <div className="ch-ed-grp">
         <div className="ch-ed__row">
           {own && <DateField label={block?.recurring ? 'First day' : 'Date'} row value={date} onChange={(v) => v && setDate(v)} />}
           <TimeField label="Start time" disabled={allDay} value={toHHMM(win[0])} onChange={(v) => v && setWin([fromHHMM(v), Math.max(fromHHMM(v) + 0.25, win[1])])} />
           <TimeField label="End time" disabled={allDay} min={toHHMM(win[0] + 0.25)} value={toHHMM(win[1])} onChange={(v) => v && setWin([win[0], fromHHMM(v)])} />
         </div>
         {touched && !allDay && win[1] <= win[0] && (
-          <span className="ch-field__help is-error" data-ch-code="CH-6104">
+          <p className="ch-field__help is-error" data-ch-code="CH-6104">
             End has to be after the start.
-          </span>
+          </p>
         )}
-        <div className="ch-ed__opts" style={{ marginTop: 0 }}>
+        <div className="ch-ed__opts">
           <label className="ch-switch">
             <input data-ctl="CTL-P006-098" type="checkbox" checked={allDay} onChange={(e) => (haptic('select'), setAllDay(e.target.checked))} />
             <span className="ch-switch__t" aria-hidden="true" />
@@ -442,8 +469,11 @@ export function BusySheet({ open, onClose, onSaved, today, block = null }: { ope
             </div>
           )}
         </div>
+        </div>
       </div>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
 
@@ -678,7 +708,7 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
   }, [open, teamId, preview, attempt]);
   const list = useMemo(() => (docs ?? []).filter((d) => d.title.toLowerCase().includes(q.trim().toLowerCase())), [docs, q]);
   // Closing the picker and reading the event's files again follow a landed attach inside the action, so the toast's Retry does them too.
-  const attach = useAction(
+  const attach = usePopupSave(
     'calendar.attachFile',
     async (id: string) => {
       const res = await attachDocumentToEvent(eventId, id);
@@ -688,19 +718,23 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
     (id) => ({
       done: `Attached · ${docs?.find((d) => d.id === id)?.title ?? 'file'}`,
       failed: "Couldn’t attach the file",
+      hint: 'Your choice is still here. Try again.',
       code: 'CH-6007',
     }),
+    { open, away: 'Nothing was attached. Try again.' },
   );
   return (
     <Modal
       open={open}
       onClose={onClose}
       width={520}
-      icon={Paperclip}
+      head="large"
+      className="ch-ed-form"
       title="Attach a file"
       description="From your team’s Documents. Everyone invited can open it."
       footer={
         <>
+          <SaveFailed failure={attach.failure} />
           <Button data-ctl="CTL-P006-102" variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -743,7 +777,7 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
                     <b>{d.title}</b>
                     <span>{already ? 'Already attached' : [d.category, fileSize(d.size)].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span />
+                  <span className="ch-cal-pick__ok">{pick === d.id && <Icon icon={Check} size={18} />}</span>
                 </button>
               );
             })}

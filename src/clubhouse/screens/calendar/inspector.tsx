@@ -44,6 +44,9 @@ import { normalise, useAction } from '../../lib/use-action';
 import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
+import { useChPhone } from '../../lib/use-phone';
+import { useChReducedMotion } from '../../lib/reduced-motion';
+import { RowFlow } from './flight';
 import { ChangeNote } from './change-note';
 import type { ChClock } from '../../lib/clock-cookie';
 import {
@@ -501,6 +504,7 @@ const PLAN_WORD = { none: 'No plan yet', draft: 'Draft', published: 'Published',
 export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date: string }) {
   const e = find(ctx.events, id, date);
   const toast = useToast();
+  const phone = useChPhone();
   const clock = useChClock();
   // CAL-4: a reply still owed when the sheet opens is its first section; decided once, so the re-read after a tap
   // never moves it out from under the player's finger. Answered, it sits under the facts.
@@ -560,19 +564,20 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         <Badge tone={isMajor(e.type) ? 'info' : 'accent'}>{round ? `${TYPE_LABEL[e.type]} · ${rl.caption}` : TYPE_LABEL[e.type]}</Badge>
         {e.cancelled && <Badge tone="warning">Cancelled</Badge>}
         <Menu
+          width={phone && typeof window !== 'undefined' ? Math.min(320, window.innerWidth - 36) : 290}
           label="Event actions"
           items={[
             { label: 'Copy link', icon: Link2, onSelect: () => void copyLink() },
             ...(coach && ctx.onDuplicate && !roundish ? [{ label: 'Duplicate', icon: Copy, onSelect: () => ctx.onDuplicate!(e) }] : []),
             ...(coach && e.canEdit && !e.cancelled && !roundish
-              ? ([{ kind: 'separator' }, { label: 'Cancel event', icon: CircleX, danger: true, onSelect: () => ctx.onCancel(e) }] as const)
+              ? ([{ kind: 'separator' }, { label: 'Cancel event', icon: CircleX, onSelect: () => ctx.onCancel(e) }] as const)
               : []),
             ...(coach && e.canEdit && e.cancelled && ctx.onRestore && !roundish ? [{ label: 'Restore event', icon: RotateCcw, onSelect: () => ctx.onRestore!(e) }] : []),
             ...(coach && e.canEdit && e.cancelled && ctx.onDelete && !roundish
               ? ([{ kind: 'separator' }, { label: 'Delete permanently', icon: Trash2, danger: true, onSelect: () => ctx.onDelete!(e) }] as const)
               : []),
             ...(coach && e.canEdit && roundOpen && !e.cancelled && ctx.onCancelRound
-              ? ([{ kind: 'separator' }, { label: 'Cancel round', icon: CircleX, danger: true, onSelect: () => ctx.onCancelRound!(e) }] as const)
+              ? ([{ kind: 'separator' }, { label: 'Cancel round', icon: CircleX, onSelect: () => ctx.onCancelRound!(e) }] as const)
               : []),
             ...(coach && e.canEdit && round && e.cancelled && !round.tournamentCancelled && ctx.onRestoreRound ? [{ label: 'Restore round', icon: RotateCcw, onSelect: () => ctx.onRestoreRound!(e) }] : []),
             ...(coach && e.canEdit && round?.tournamentCancelled && ctx.onRestoreTournament ? [{ label: 'Restore tournament', icon: RotateCcw, onSelect: () => ctx.onRestoreTournament!(e) }] : []),
@@ -1136,6 +1141,7 @@ export function Lanes({ rows, from, to, prop }: { rows: Array<{ who: string; blo
 
 /** Every overlap under the event it is about, soonest first, with everyone it is about; a row opens its own (CAL-C47). */
 export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
+  const reduced = useChReducedMotion();
   const clock = useChClock();
   const nameOf = useNames(ctx.people);
   const groups = new Map<string, { e: ChCalEvent; rows: ChCalOverlap[] }>();
@@ -1184,6 +1190,7 @@ export function OverlapList({ ctx, event }: { ctx: InspCtx; event?: string }) {
                   </button>
                 );
               })}
+              <RowFlow of=".ch-in__need" reduced={reduced} />
             </div>
           </section>
         ))}

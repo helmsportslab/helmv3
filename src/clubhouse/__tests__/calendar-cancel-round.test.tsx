@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -102,6 +102,24 @@ describe('P-5 cancel and restore', () => {
     await waitFor(() => expect(t.cancel).toHaveBeenCalledWith(TOUR, 'rd-2', true, 'Frost', 4));
   });
 
+  it('a double tap’s second tap doesn’t reach what is under the question, and a tap elsewhere still works', async () => {
+    const dlg = await cancelFromInspector();
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }), { clientX: 200, clientY: 700 });
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    const under = vi.fn((ev: Event) => ev.preventDefault());
+    document.body.addEventListener('click', under);
+    try {
+      expect(fireEvent.click(document.body, { clientX: 204, clientY: 702 })).toBe(false);
+      expect(under).not.toHaveBeenCalled();
+      const toast = await waitFor(() => code('CH-6042') as HTMLElement);
+      fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }), { clientX: 200, clientY: 90 });
+      await waitFor(() => expect(document.querySelector('.ch-ev[data-ev-id="rd-2"]')?.classList.contains('is-cancelled')).toBe(false));
+      expect(t.cancel).not.toHaveBeenCalled();
+    } finally {
+      document.body.removeEventListener('click', under);
+    }
+  });
+
   it('Undo un-strikes the round and sends nothing', async () => {
     const dlg = await cancelFromInspector();
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }));
@@ -117,7 +135,7 @@ describe('P-5 cancel and restore', () => {
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel the whole tournament instead' }));
     const t2 = await screen.findByRole('dialog', { name: 'Cancel Pinehurst Invitational?' });
     expect(code('CH-6541')).not.toBeNull();
-    expect(t2.textContent).toMatch(/All 3 rounds are struck through for players\. Nothing is deleted, so you can restore it\./);
+    expect(t2.textContent).toMatch(/Players see all 3 rounds struck through, and nothing is deleted so you can restore it\./);
     fireEvent.click(within(t2).getByRole('button', { name: 'Cancel tournament' }));
     await waitFor(() => expect(['rd-1', 'rd-2', 'rd-3'].every((id) => document.querySelector(`.ch-ev[data-ev-id="${id}"]`)?.classList.contains('is-cancelled'))).toBe(true));
     const toast = await waitFor(() => code('CH-6043') as HTMLElement);
