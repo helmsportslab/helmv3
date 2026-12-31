@@ -438,6 +438,8 @@ const PUSHED_BELOW: ReadonlyArray<{ path: RegExp; top: (role: ChRole, m: RegExpE
     // No parent: a round opens from Stats, Rounds, Home or Team, and Back returns to whichever it was (D-41, FID-STATS-5).
     top: () => ({ back: 'Back', title: 'Round' }),
   },
+  // Live names Home in its bar and goes there (LiveViewPhone). Without this row its bar loaded as a root's, title at the left.
+  { path: /^\/golf\/dashboard\/live$/, top: (role) => (role === 'coach' ? { back: 'Home', title: 'Live', parent: '/golf/dashboard' } : null) },
   { path: /^\/golf\/dashboard\/rounds\/recover$/, top: () => ({ back: 'Rounds', title: 'Recover', parent: '/golf/dashboard/rounds' }) },
   // No parent: a plan opens from Ask, a push, Documents or Calendar, and Back returns to whichever it was (D-41). The
   // link is named as the page names it (PlanPageActions: "Practice"), so the bar does not change when the page arrives.

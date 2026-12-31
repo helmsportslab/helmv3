@@ -46,6 +46,8 @@ const BACK_GAP = 8;
 function BackLabel({ label, fits }: { label: string; fits: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState<0 | 1 | 2>(0);
+  // The name's own width per em, read off the bar while it is drawn: "Home" is far wider than four average letters.
+  const drawn = useRef<{ label: string; em: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const bar = el?.closest<HTMLElement>('.ch-pbar, .ch-topbar');
@@ -56,8 +58,10 @@ function BackLabel({ label, fits }: { label: string; fits: boolean }) {
       const titleWidth = title ? Math.min(title.scrollWidth, width * 0.52) : width * 0.52;
       const room = (width - titleWidth) / 2 - (el.getBoundingClientRect().left - bar.getBoundingClientRect().left) - BACK_GAP;
       const em = parseFloat(getComputedStyle(el).fontSize) || 17;
-      // Character widths at about 0.55em: exact enough to choose a step, and the CSS ellipsis catches what's left.
-      const wide = (t: string) => t.length * em * 0.55;
+      const own = el.textContent === label ? el.getBoundingClientRect().width : 0;
+      if (own > 0) drawn.current = { label, em: own / em };
+      // A name not drawn yet, and "Back", go by an average letter of 0.6em.
+      const wide = (t: string) => (drawn.current?.label === t ? drawn.current.em * em : t.length * em * 0.6);
       setStep(room <= 0 || wide(label) <= room ? 0 : wide('Back') <= room ? 1 : 2);
     };
     measure();
@@ -82,6 +86,8 @@ const TITLE_GAP = 8;
  * title stays centred in the bar, so its room is twice the way from the bar's centre to the nearest of them, less the
  * gap; it is handed to the stylesheet as `--ch-pbar-title-max`, which never lets it pass 52% of the bar, and a longer
  * name ends in its ellipsis there. Measured, because an action is as wide as its words at the reader's Text Size.
+ * The same holds on its left: where large text leaves no room in the centre beside a key that keeps its words ("Cancel"),
+ * the title moves over into the room there is (`--ch-pbar-title-shift`), as iOS's does, and ends in its ellipsis there.
  * `right` is the bar's own action slot; a left-aligned title (`lead`, `start`) is in the row and needs none of this.
  */
 function useTitleRoom(right: RefObject<HTMLSpanElement | null>, centred: boolean) {
@@ -93,6 +99,7 @@ function useTitleRoom(right: RefObject<HTMLSpanElement | null>, centred: boolean
     // The shell's bar keeps its shared actions (the key) in its own box, beside the page's slot.
     const shared = bar.querySelector<HTMLElement>(':scope > .ch-topbar__actions');
     const sides = shared ? [slot, shared] : [slot];
+    const back = slot.parentElement?.querySelector<HTMLElement>(':scope > .ch-pbar__back') ?? null;
     const measure = () => {
       const box = bar.getBoundingClientRect();
       const centre = box.left + box.width / 2;
@@ -101,6 +108,16 @@ function useTitleRoom(right: RefObject<HTMLSpanElement | null>, centred: boolean
         const at = side.getBoundingClientRect();
         if (at.width > 0) edge = Math.min(edge, at.left);
       }
+      const words = (title.querySelector<HTMLElement>(':scope > .ch-pbar__tt') ?? title).scrollWidth;
+      const from = back ? back.getBoundingClientRect().right + TITLE_GAP : box.left + TITLE_GAP;
+      const to = (edge === Infinity ? box.right : edge) - TITLE_GAP;
+      if (back && words > 2 * (centre - from) && to > from) {
+        const width = Math.min(words, to - from);
+        title.style.setProperty('--ch-pbar-title-max', `${Math.floor(to - from)}px`);
+        title.style.setProperty('--ch-pbar-title-shift', `${Math.round(from + width / 2 - centre)}px`);
+        return;
+      }
+      title.style.removeProperty('--ch-pbar-title-shift');
       if (edge === Infinity) title.style.removeProperty('--ch-pbar-title-max');
       else title.style.setProperty('--ch-pbar-title-max', `${Math.max(0, Math.floor(2 * (edge - TITLE_GAP - centre)))}px`);
     };
@@ -108,9 +125,11 @@ function useTitleRoom(right: RefObject<HTMLSpanElement | null>, centred: boolean
     const seen = new ResizeObserver(measure);
     seen.observe(bar);
     for (const side of sides) seen.observe(side);
+    if (back) seen.observe(back);
     return () => {
       seen.disconnect();
       title.style.removeProperty('--ch-pbar-title-max');
+      title.style.removeProperty('--ch-pbar-title-shift');
     };
   }, [right, centred]);
 }

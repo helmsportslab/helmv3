@@ -18,6 +18,7 @@ export function Tile({
   action,
   level = 2,
   flush = false,
+  list = false,
   busy = false,
   code,
   className,
@@ -31,6 +32,8 @@ export function Tile({
   level?: 2 | 3;
   /** Rows that draw to the card's sides (a table, a pressable list) take the inset themselves. */
   flush?: boolean;
+  /** The body is a list whose rows bring their own room: the first one starts right under the head, with no gap. */
+  list?: boolean;
   busy?: boolean;
   code?: string;
   className?: string;
@@ -39,7 +42,7 @@ export function Tile({
   const id = useId();
   const H = level === 3 ? 'h3' : 'h2';
   return (
-    <section className={'ch-tile' + (flush ? ' ch-tile--flush' : '') + (className ? ` ${className}` : '')} aria-labelledby={id} aria-busy={busy || undefined} data-ch-code={code}>
+    <section className={'ch-tile' + (flush ? ' ch-tile--flush' : '') + (list ? ' ch-tile--list' : '') + (className ? ` ${className}` : '')} aria-labelledby={id} aria-busy={busy || undefined} data-ch-code={code}>
       <header className="ch-tile__head" role="none">
         <H id={id} className="ch-tile__title">
           {title}
@@ -66,6 +69,7 @@ export function TileLoading({
   action,
   level,
   flush,
+  list,
   code,
   className,
   children,
@@ -75,6 +79,7 @@ export function TileLoading({
   meta?: ReactNode;
   action?: ReactNode;
   flush?: boolean;
+  list?: boolean;
   code?: string;
   rows?: number;
   /** The rows start with a time or a portrait. */
@@ -86,7 +91,7 @@ export function TileLoading({
   children?: ReactNode;
 }) {
   return (
-    <Tile title={title} meta={meta} action={action} level={level} flush={flush} code={code} className={className} busy>
+    <Tile title={title} meta={meta} action={action} level={level} flush={flush} list={list} code={code} className={className} busy>
       {children ?? <SkelRows rows={rows} lead={lead} trail={trail} />}
     </Tile>
   );

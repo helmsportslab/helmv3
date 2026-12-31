@@ -331,6 +331,10 @@ svg .ch-num {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+/* The card it sits in already draws the edge. */
+.ch-tile .ch-hg-sec {
+  outline: none;
+}
 }
 
 /* Routine navigation shows a page as soon as it is ready: the page crossfade (RouteFrame) is the only entrance. The

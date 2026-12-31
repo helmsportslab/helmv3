@@ -40,8 +40,8 @@ All are in `src/clubhouse/ui/` unless a path is given. Parts marked new were mad
 | Part | Use it for | What to pass |
 | --- | --- | --- |
 | `PageHeader` (`Header`) | The page's head | `look="home"` (new), `title`, `eyebrow`, `meta`, `toolbar` |
-| `Tile` (`Tile`, new) | Every card | `title`, `meta`, `action`, `level`, `flush`, `code` |
-| `TileLoading` (`Tile`, new) | A card in waiting | `title`, `rows`, `lead`, `trail`, or bars as children, plus the loaded card's `meta`, `action`, `level`, `flush`, `code` |
+| `Tile` (`Tile`, new) | Every card | `title`, `meta`, `action`, `level`, `flush`, `list` (the body is rows, so the first starts right under the head), `code` |
+| `TileLoading` (`Tile`, new) | A card in waiting | `title`, `rows`, `lead`, `trail`, or bars as children, plus the loaded card's `meta`, `action`, `level`, `flush`, `list`, `code` |
 | `PageLoading` (`PageLoading`, new) | The route's loading page | `name`, `title` or `head`, `className`, `canopy`, `code`, cards as children |
 | `EmptyState` (`States`) | Nothing yet, or a whole page that failed | `size`, `icon`, `title`, `body`, `action` or `next`, `kind`, `tone` |
 | `RefreshNotice` (`RefreshNotice`) | One part failed | `code`, `title`, `body`, `covered` |
