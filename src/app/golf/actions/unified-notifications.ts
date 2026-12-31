@@ -130,10 +130,10 @@ async function withTeams(
         ? supabase.from('golf_team_members').select('player_id, team:golf_teams(id, name)').in('player_id', playerIds).eq('status', 'active')
         : none,
     ]);
-    const failed = [conversations, teams, events, tasks, plans, members].find((r) => r.error);
+    const failed = conversations.error ?? teams.error ?? events.error ?? tasks.error ?? plans.error ?? members.error;
     // One kind that can't be read leaves the others their teams.
     if (failed) {
-      await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(failed.error)}`, {
+      await logServerError(`getUnifiedNotifications: team lookup failed: ${describeError(failed)}`, {
         action: 'getUnifiedNotifications',
         featureArea: 'notifications',
       });

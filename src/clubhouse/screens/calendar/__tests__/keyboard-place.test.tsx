@@ -49,7 +49,7 @@ describe('Subscribe, a link’s question', () => {
 
   it.each(['New link', 'Remove'])('Keep link goes back to %s, which asked', async (key) => {
     const user = userEvent.setup();
-    inApp(<SubscribeSheet open onClose={vi.fn()} role="coach" />);
+    inApp(<SubscribeSheet open onClose={vi.fn()} {...{ role: 'coach' as const }} />);
     const r = await row();
     await user.click(within(r).getByRole('button', { name: key }));
     await user.click(within(r).getByRole('button', { name: 'Keep link' }));
@@ -59,7 +59,7 @@ describe('Subscribe, a link’s question', () => {
   it('a removed link leaves the keyboard on Create link', async () => {
     feeds.deleteCalendarFeed.mockResolvedValue({ success: true });
     const user = userEvent.setup();
-    inApp(<SubscribeSheet open onClose={vi.fn()} role="coach" />);
+    inApp(<SubscribeSheet open onClose={vi.fn()} {...{ role: 'coach' as const }} />);
     const r = await row();
     await user.click(within(r).getByRole('button', { name: 'Remove' }));
     await user.click(within(within(r).getByRole('group')).getByRole('button', { name: /Remove/ }));

@@ -1503,18 +1503,18 @@
   padding: calc(var(--ch-space-3) / 2) 0;
 }
 /* The label is a legend, which the field's own gap doesn't reach. */
-#qf-exempt > .ch-field__label {
+.ch-field#qf-exempt > .ch-field__label {
   margin-bottom: var(--ch-space-2);
 }
-#qf-exempt .ch-check {
+.ch-field#qf-exempt .ch-check {
   font: var(--ch-type-callout);
 }
 /* A finger's row each: the names stood 32 apart, and the wrong player is easy to exempt. */
 @media (pointer: coarse) {
-  #qf-exempt {
+  .ch-field#qf-exempt {
     gap: 0;
   }
-  #qf-exempt .ch-check {
+  .ch-field#qf-exempt .ch-check {
     min-height: 44px;
   }
 }

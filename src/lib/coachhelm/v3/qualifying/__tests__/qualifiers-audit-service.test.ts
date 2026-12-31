@@ -146,7 +146,8 @@ describe('the reason a place at a tied cut was given', () => {
     const sb = world('closed');
     loader.mockResolvedValue(ws({ candidates, selection_slots_total: 2, selection_slots_coach_pick: 1 }));
     expect((await confirmSelection(sb as unknown as Sb, { qualifier_id: 'q1', user_id: 'u-coach' })).ok).toBe(true);
-    const { data } = await sb.from('golf_qualifier_selections').select('player_id, coach_reasoning').eq('qualifier_id', 'q1').eq('player_id', 'p1');
+    const { data, error } = await sb.from('golf_qualifier_selections').select('player_id, coach_reasoning').eq('qualifier_id', 'q1').eq('player_id', 'p1');
+    expect(error).toBeNull();
     return (data as Array<{ coach_reasoning: string | null }>)[0]!.coach_reasoning ?? null;
   };
 

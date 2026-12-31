@@ -75,8 +75,9 @@ export async function readListedRoundShare(client: LiveClient, roundId: string, 
   if (error) throw error;
   if (!round?.team_id) return null;
   // Eastern when the team's zone isn't stored or didn't load, as the database does.
-  const { data: settings } = await client.from('golf_team_settings').select('timezone').eq('team_id', round.team_id).maybeSingle();
-  if (round.round_date >= dayInZone(now, getValidTimezone(settings?.timezone), 1)) return readRoundShare(client, roundId, type);
+  const settings = await client.from('golf_team_settings').select('timezone').eq('team_id', round.team_id).maybeSingle();
+  if (settings.error) chReport(settings.error, { surface: 'live.roundShare', action: 'timezone', severity: 'low' });
+  if (round.round_date >= dayInZone(now, getValidTimezone(settings.data?.timezone), 1)) return readRoundShare(client, roundId, type);
   const live = await liveTable(client, 'golf_round_live').select('share').eq('round_id', roundId).maybeSingle();
   if (live.error && !isMissing(live.error)) throw live.error;
   return asShare(live.data?.share);

@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
 
-import { KeepGood } from '../keep-good';
-import { LiveStamp } from '../live-refresh';
-import { TourHead } from '../parts';
+import { KeepGood } from '../screens/tournaments/keep-good';
+import { LiveStamp } from '../screens/tournaments/live-refresh';
+import { TourHead } from '../screens/tournaments/parts';
 
 afterEach(cleanup);
 

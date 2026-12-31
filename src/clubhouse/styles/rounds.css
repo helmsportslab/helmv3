@@ -5553,7 +5553,7 @@ button.ch-hip__row {
   right: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
   left: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
   /* A whole pixel: a third of one is dropped at some heights on the phone, and the word stands with no line. */
-  height: 1px;
+  height: var(--ch-space-px);
   background: var(--ch-on-green-mark);
 }
 .ch-rzl__parl {

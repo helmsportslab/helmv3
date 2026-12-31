@@ -152,7 +152,7 @@ describe('P-5 the tournament section', () => {
 
   it('set up from one entry a day: every day is a round on its own entry; days that say different things open one at a time', async () => {
     t.create.mockResolvedValue({ success: true, data: { tournamentId: 'tour-1', version: 1, replayed: false, rounds: [] } });
-    const from: ChCalEvent = { ...PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament')!, seriesId: undefined, recurring: null, cancelled: false, allDay: true, span: null, round: undefined };
+    const from: ChCalEvent = { ...PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament')!, seriesId: null, recurring: null, cancelled: false, allDay: true, span: null, round: undefined };
     const day = (n: number) => new Date(Date.parse(`${PREVIEW_CALENDAR.today}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
     const entries = [1, 2, 3].map((n): ChCalEvent => ({ ...from, id: `fc-${n}`, title: `Fall Classic · R${n}`, date: day(n) }));
     let sentName = '';
