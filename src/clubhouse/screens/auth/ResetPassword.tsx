@@ -123,6 +123,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
       viewKey={view}
       dir={dir}
       stageRef={stageRef}
+      settle={view !== 'expired'}
     >
       {view === 'checking' ? (
         <GateChecking title="Reset your password" line="Checking your link…" newPassword code="CH-15430" />

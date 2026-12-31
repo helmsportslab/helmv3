@@ -26,6 +26,7 @@ export function SignedInReset({ email: initialEmail, requestReset }: { email: st
       viewKey={view}
       dir={dir}
       stageRef={stageRef}
+      settle={view !== 'form'}
     >
       {view === 'form' ? (
         <ResetForm

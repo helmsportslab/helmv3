@@ -9,11 +9,14 @@ import { Swap } from '../../ui/Swap';
 import { AuthFrame, type AuthPhase } from './AuthFrame';
 import { SceneMount } from './SceneMount';
 import { isDarkSky, paperTint } from './scene-sky';
-import { useGlide, type Glider } from './use-glide';
+import { useGlide, useSettle, type Glider } from './use-glide';
 import { useSkyHour } from './use-hour';
 import { useKeyboardLift } from './use-keyboard-lift';
 import { useNativeShell } from './use-native-shell';
 import { HelmMark } from '../../ui/HelmMark';
+
+/** What moves when an answer changes a gate's form: the lockup, the form, and each part of it. */
+const STAGE_PARTS = ':scope > *, form, form > *, form > * > *';
 
 export interface GateBack {
   href: string;
@@ -42,6 +45,7 @@ export function GateFrame({
   viewKey,
   dir = 1,
   stageRef,
+  settle = true,
   children,
 }: {
   /** The panel's name for assistive technology. */
@@ -55,11 +59,16 @@ export function GateFrame({
   viewKey: string;
   dir?: 1 | -1;
   stageRef?: RefObject<HTMLDivElement | null>;
+  /** False where the form on show glides its own parts (the reset request, `useGlide`). */
+  settle?: boolean;
   children: ReactNode;
 }) {
   const native = useNativeShell();
   const panelRef = useRef<HTMLElement>(null);
   useKeyboardLift(panelRef);
+  const own = useRef<HTMLDivElement>(null);
+  const stage = stageRef ?? own;
+  useSettle(stage, useChReducedMotion(), STAGE_PARTS, viewKey, settle);
   const opening = phase === 'opening';
   const hour = useSkyHour();
   const dark = hour !== null && isDarkSky(hour);
@@ -108,7 +117,7 @@ export function GateFrame({
             </Link>
           )}
         </div>
-        <div className="ch-au-stage" id="ch-au-form" ref={stageRef}>
+        <div className="ch-au-stage" id="ch-au-form" ref={stage}>
           <div className="ch-au-lock">
             <HelmMark size={46} />
             <span>
