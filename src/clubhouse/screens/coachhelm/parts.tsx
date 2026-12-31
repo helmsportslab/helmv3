@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Archive, Check, Flag } from 'lucide-react';
 import { ACTIVE_FOCUS_DUPLICATE_ERROR } from '@/lib/coachhelm/focus-areas/duplicate-guard';
-import { type ChBoardMissing, type ChHelmAssigned, type ChHelmEvidence, type ChInsight } from '../../data/coachhelm-shape';
+import { type ChBoardMissing, type ChHelmAssigned, type ChHelmEvidence, type ChHelmLifecycle, type ChInsight } from '../../data/coachhelm-shape';
 import { normalise, useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
