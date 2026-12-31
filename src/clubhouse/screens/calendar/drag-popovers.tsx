@@ -3,8 +3,8 @@
 /**
  * P-4 4.8: the series question on a drop. A repeating event dropped at a new time asks "This event" (focused, the
  * default) or "This and following"; dropped on another day only "This event" can be chosen, because moving the rest
- * by days would leave the series' rule naming the old weekday (6.4, BYDAY drift). Esc, Cancel or a tap outside puts the
- * card back. Anchored to the dropped block, in the shared menu material, flipping to stay on screen.
+ * by days would leave the series' rule naming the old weekday (6.4, BYDAY drift). Esc, Keep it or a tap outside puts
+ * the card back. Anchored to the dropped block, in the shared menu material, flipping to stay on screen.
  *
  * P-5 6.4: the tournament round confirm ("Move Pinehurst Invitational R1 to Fri 6 Nov, 8:42 AM?") is RoundMoveConfirm.
  */
@@ -17,7 +17,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { menuKeyDown } from '../../ui/Menu';
 import type { ChMoveScope } from './move-write';
 
-const W = 248;
+const W = 300;
 
 /** Where the question stands, and the point on it nearest the event, which it grows from. */
 type Spot = { left: number; top: number; origin: string };
@@ -38,7 +38,7 @@ function spotBy(anchorId: string, h: number): Spot {
   };
 }
 
-/** The question's place and focus as it opens, and a press outside as Cancel until it starts to leave (CAL-C63). */
+/** The question's place and focus as it opens, and a press outside as Keep it until it starts to leave (CAL-C63). */
 function useQuestion(box: RefObject<HTMLDivElement | null>, anchorId: string, height: number, first: string, onCancel: () => void) {
   const present = useIsPresent();
   const [pos, setPos] = useState<Spot | null>(null);
@@ -98,7 +98,7 @@ export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { an
       )}
       <div className="ch-menu__sep" role="separator" />
       <button data-ctl="CTL-P006-046" type="button" role="menuitem" className="ch-menu__item ch-dd-scope__cancel" onClick={onCancel}>
-        Cancel
+        Keep it
       </button>
     </m.div>,
     document.querySelector('.ch-root') ?? document.body,
@@ -107,7 +107,7 @@ export function SeriesScopeMenu({ anchorId, dayChanged, onPick, onCancel }: { an
 
 /**
  * P-5 6.4: a tournament round dropped somewhere new asks first, in the same material as the series question: the move
- * and what happens to the players' tee times, then Cancel (Esc, a tap outside) or Move round, which is focused.
+ * and what happens to the players' tee times, then Keep it (Esc, a tap outside) or Move round, which is focused.
  */
 export function RoundMoveConfirm({ anchorId, question, teeSheet, onMove, onCancel }: { anchorId: string; question: string; teeSheet: boolean; onMove: () => void; onCancel: () => void }) {
   const box = useRef<HTMLDivElement | null>(null);
@@ -132,7 +132,7 @@ export function RoundMoveConfirm({ anchorId, question, teeSheet, onMove, onCance
       <p className="ch-dd-scope__help">{teeSheet ? 'Each player’s tee time moves by the same amount.' : 'Players’ tee times aren’t changed.'}</p>
       <div className="ch-menu__sep" role="separator" />
       <button data-ctl="CTL-P006-047" type="button" className="ch-menu__item ch-dd-scope__cancel" onClick={onCancel}>
-        Cancel
+        Keep it
       </button>
       <button data-ctl="CTL-P006-048"
         type="button"

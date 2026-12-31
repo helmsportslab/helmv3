@@ -1,3 +1,9 @@
+'use client';
+
+import { useClubhouseRole } from '../../../shell/context';
+import { LargeTitle } from '../../../ui/LargeTitle';
+import { PageLoading } from '../../../ui/PageLoading';
+import { BackLink } from '../../../ui/Section';
 import { Skeleton, SkelLine } from '../../../ui/States';
 import '../../../styles/hours.css';
 
@@ -8,20 +14,14 @@ function TableSkeleton() {
   return (
     <div className="ch-hrs-tbl" aria-hidden="true">
       <div className="ch-hrs-tr ch-hrs-tr--head">
-        <span>
-          <Skeleton width={44} height={11} />
-        </span>
+        <span>Player</span>
         {DAYS.map((d) => (
           <span key={d} className="r">
             <Skeleton width={36} height={11} />
           </span>
         ))}
-        <span className="r">
-          <Skeleton width={36} height={11} />
-        </span>
-        <span className="r">
-          <Skeleton width={48} height={11} />
-        </span>
+        <span className="r">Week</span>
+        <span className="r">Days off</span>
       </div>
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="ch-hrs-tr">
@@ -79,23 +79,40 @@ function ListSkeleton() {
 /**
  * Route loading for Practice hours (CH-6480): the head, the week's line, the week (the table on desktop, a block a player on the
  * phone, switched in CSS since this renders on the server), then What counted with its first days' events, in the page's own
- * classes. It drew a 320px block and a 160px one, neither the table nor the cards.
+ * classes. What is known already is said: the way back, the title, the table's fixed columns and "What counted"
+ * (PageLoading's rule). On the phone the top bar holds the way back and the title, so the head draws neither.
  */
 export function HoursSkeleton() {
+  const player = useClubhouseRole() === 'player';
   return (
-    <main className="ch-hrs" aria-busy="true" aria-label="Loading practice hours" data-ch-code="CH-6480" data-canopy="">
-      <header className="ch-hrs-h" data-canopy-head="tight">
-        <div className="ch-hrs-h__t">
-          <Skeleton width={80} height={14} />
-          <Skeleton width={220} height={14} />
-          <Skeleton width={280} height={44} radius={10} />
-          <Skeleton width={260} height={16} />
-        </div>
-        <div className="ch-hrs-tools">
-          <Skeleton width={210} height={36} radius={11} />
-          <Skeleton width={96} height={36} radius={11} />
-        </div>
-      </header>
+    <PageLoading
+      name="practice hours"
+      className="ch-hrs"
+      code="CH-6480"
+      head={
+        <header className="ch-hrs-h" data-canopy-head="tight">
+          <div className="ch-hrs-h__t">
+            <span className="ch-hrs-sk-head">
+              <BackLink data-ctl="CTL-P006-210" href="/golf/dashboard/calendar">
+                Calendar
+              </BackLink>
+            </span>
+            <span className="ch-hrs-k">
+              <SkelLine line={18} bar={11} width={220} />
+            </span>
+            <span className="ch-hrs-sk-head">
+              <LargeTitle>{player ? 'Your practice hours' : 'Practice hours'}</LargeTitle>
+            </span>
+            <SkelLine line={24} bar={15} width={190} />
+            <SkelLine line={18} bar={11} width={320} />
+          </div>
+          <div className="ch-hrs-tools">
+            <Skeleton width={250} height={36} radius={999} />
+            <Skeleton width={96} height={36} radius={999} />
+          </div>
+        </header>
+      }
+    >
       <p className="ch-hrs-status" aria-hidden="true">
         <SkelLine line={21} bar={13} width={300} />
       </p>
@@ -108,7 +125,7 @@ export function HoursSkeleton() {
       <section className="ch-sec" aria-hidden="true">
         <div className="ch-sec__head">
           <div className="ch-sec__titles">
-            <SkelLine line={25} bar={16} width={120} />
+            <h2 className="ch-sec__title">What counted</h2>
             <SkelLine line={18} bar={10} width={230} />
           </div>
         </div>
@@ -135,6 +152,6 @@ export function HoursSkeleton() {
           ))}
         </div>
       </section>
-    </main>
+    </PageLoading>
   );
 }

@@ -97,7 +97,7 @@ describe('CAL-9 on the phone Day', () => {
     expect(band.compareDocumentPosition(agenda) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect([...agenda.querySelectorAll('.ch-calm-ev b')].map((b) => b.textContent)).toEqual(['Team dinner']);
     // The heading's count is unchanged: every team event on the day.
-    expect(screen.getByText(/^3 events/)).toBeTruthy();
+    expect(container.querySelector('.ch-calm-dayk .ch-num')!.textContent).toMatch(/^3 events/);
   });
 
   it('a band row opens its event, as any row does', async () => {

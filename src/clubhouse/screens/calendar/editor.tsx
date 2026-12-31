@@ -1,8 +1,8 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CalendarPlus, Check, Copy, Pencil, RotateCw, CalendarSync, Info, Trash2, TriangleAlert, CircleX } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { CalendarPlus, Check, Copy, RotateCw, Info, Trash2, TriangleAlert } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
@@ -23,7 +23,7 @@ import { Segmented } from '../../ui/Segmented';
 import { Skeleton } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { forgetLiveFeed, openInCalendar, opensWebcal, webcalUrl } from './add-to-calendar';
-import { friendlyReason, normalise, useAction } from '../../lib/use-action';
+import { normalise, useAction } from '../../lib/use-action';
 import { newRequestId } from '../../data/recruiting-shape';
 import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
@@ -41,6 +41,7 @@ import { LIVE_WRITES, type ChQWrites } from '../qualifiers/writes';
 import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, validate, type ChTourErrors, type ChTourState } from '../tournaments/fields/rounds-model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input, Textarea } from '../../ui/Input';
+import { SaveFailed, usePopupSave, type ChSaveFailure } from './save-failed';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 import { useLocalDraft } from '../../lib/use-local-draft';
 import { formatClock } from '../../lib/dates';
@@ -315,12 +316,13 @@ export function EventEditor({
 }: {
   seed: EditorSeed | null;
   onClose: () => void;
-  onSaved: (date: string) => void;
+  /** `from`: the opening it was sent from, which by then may not be the one on the page. */
+  onSaved: (date: string, from: EditorSeed | null) => void;
   /**
    * A new single event is drawn the moment it is published (F-0029): `add` puts its block on the calendar and closes the
    * editor, and returns the undo; a failure takes the block back and `reopen` opens the editor on what was typed.
    */
-  provisional?: { add: (e: ChCalEvent) => () => void; reopen: (e: ChCalEvent) => void };
+  provisional?: { add: (e: ChCalEvent, from: EditorSeed | null) => () => void; reopen: (e: ChCalEvent) => void };
   events: ChCalEvent[];
   people: ChCalPerson[];
   /** The roster didn't load: the invite list is unknown, never "no players" (C-21). */
@@ -660,7 +662,23 @@ export function EventEditor({
   const refusedStale = useRef(false);
   const [telling, setTelling] = useState(false);
   // The coach's choice is an argument, so the toast's Retry sends the same one.
-  const save = useAction<[boolean], unknown>(
+  const reopened = useRef(false);
+  const tourAnswered = useRef(false);
+  const unsaved = useRef<{ strip: (f: ChSaveFailure) => void; here: () => boolean } | null>(null);
+  /** Why a tournament was refused, when its form has closed by then: the notice above the fields has nobody to read it. */
+  const refusedWhy = useRef<string | null>(null);
+  // The opening on the page now, and whether anything is typed in it: an answer can come after the next form has opened.
+  const seedNow = useRef(seed);
+  const dirtyNow = useRef(false);
+  useLayoutEffect(() => {
+    seedNow.current = seed;
+  }, [seed]);
+  const stillMine = () => seedNow.current === null || seedNow.current === seed;
+  /** The kept draft goes with the event it was for, unless another form has written its own over it. */
+  const dropDraft = () => {
+    if (stillMine() || !dirtyNow.current) forgetDraft();
+  };
+  const save = usePopupSave<[boolean], unknown>(
     'calendar.saveEvent',
     async (tell) => {
       // A new one-off event goes on the calendar at once; a series, a run of days, an edit or a tournament waits.
@@ -668,9 +686,12 @@ export function EventEditor({
         provisional && !base && !tracked && repeat === 'none' && extraDays === 0
           ? { id: `provisional:${Date.now()}`, type, title: title.trim(), date, start: allDay ? null : win[0], end: allDay ? null : win[1], allDay, location: loc.trim() || null, notes: notes.trim() || null, recurring: null, people: invited, rsvp: {}, rsvpRequired: rsvp, owner: null, busyOnly: false, instructor: null, pattern: null, canEdit: false, cancelled: false, seriesId: null, startIso: `${date}T${allDay ? '00:00' : toHHMM(win[0])}:00`, span: null }
           : null;
-      const undo = draft ? provisional!.add(draft) : null;
+      const undo = draft ? provisional!.add(draft, seed) : null;
       let res: Awaited<ReturnType<typeof send>> | undefined;
       refusedStale.current = false;
+      tourAnswered.current = false;
+      refusedWhy.current = null;
+      reopened.current = false;
       try {
         res = await send(tell);
         // The form says this one itself (the notice above its fields), so the failure toast stays quiet.
@@ -678,13 +699,18 @@ export function EventEditor({
       } finally {
         if (undo && draft && !normalise<unknown>(res).success) {
           undo();
-          provisional!.reopen(draft);
+          // With another event open by now, that form stays as it is; the notice's Try again sends this one as typed.
+          if (stillMine()) {
+            reopened.current = true;
+            provisional!.reopen(draft);
+          }
         }
       }
       if (tracked) {
+        tourAnswered.current = true;
         const r = res as { success: boolean; error?: string; code?: TournamentRefusal; data?: { tournamentId: string; version: number; replayed: boolean; rounds: { roundNumber: number; eventId: string }[]; tiebreakFailed?: boolean; lockFailed?: boolean } };
         if (r.success && r.data) {
-          forgetDraft();
+          dropDraft();
           setTourNote(null);
           const name = title.trim();
           const id = r.data.tournamentId;
@@ -692,13 +718,25 @@ export function EventEditor({
           const saved = tournamentSavedToast(name, id);
           toast({ title: saved.title, code: saved.code, ...(notSaved(r.data) ? { body: notSaved(r.data) } : {}), action: { label: saved.action, run: () => router.push(saved.href) } });
           onTournamentSaved?.({ tournamentId: id, version: r.data.version, name, rounds: r.data.rounds, state: tourState, invited, rsvp, notes: notes.trim() || null, fromEventId: base?.id ?? null });
-          onSaved(tourState.firstDay);
+          onSaved(tourState.firstDay, seed);
         } else {
           const refusal = r.code ?? 'failed';
           const n = refusalNotice(refusal, { save: 'create', name: title.trim() });
+          refusedWhy.current = null;
+          if (!unsaved.current?.here()) {
+            refusedWhy.current = refusal === 'failed' ? 'Nothing was saved. Try again.' : n.text;
+            return res;
+          }
           haptic('error');
-          setTourNote({ ...n, refusal });
-          requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
+          // A refusal that has a place to go (fix the days, open it, reload) is the notice above the fields; a plain
+          // failure is the strip above the buttons, as every other save's is.
+          if (refusal === 'failed') {
+            setTourNote(null);
+            unsaved.current.strip({ title: 'Couldn’t set up the tournament', body: 'Nothing was saved. What you entered is still here. Try again.', code: n.code });
+          } else {
+            setTourNote({ ...n, refusal });
+            requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
+          }
         }
         return res;
       }
@@ -709,8 +747,8 @@ export function EventEditor({
         return res;
       }
       if (normalise<unknown>(res).success) {
-        forgetDraft();
-        onSaved(date);
+        dropDraft();
+        onSaved(date, seed);
         const note = invitationsNote(res);
         const untold = tellNote(res);
         if (note || untold) {
@@ -736,8 +774,26 @@ export function EventEditor({
     // keeps the same order it had without one: the server's reason, then this hint. Only a save that landed without
     // its invitations is refined: it is quiet here because the action above already said so.
     // A tournament's outcome is drawn by the section (its toast with Open, or its inline notice), so it is quiet here.
-    (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success ? (invitationsNote(result) || tellNote(result) ? { ...c, quiet: true } : c) : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    {
+      open,
+      reopened,
+      away: 'Nothing was saved. Try again.',
+      refine: (result, c, here) =>
+        tracked && !result.success && refusedWhy.current
+          ? { ...c, failed: 'Couldn’t set up the tournament', hint: refusedWhy.current }
+          : // The connection dropped before Tournaments answered: nothing above has said so.
+        tracked && !result.success && !tourAnswered.current
+          ? { ...c, failed: 'Couldn’t set up the tournament', hint: 'What you entered is still here. Try again.' }
+          : // Refused as out of date after the editor closed: the notice above its fields has nobody to read it.
+            refusedStale.current && !here
+            ? { ...c, hint: 'It changed while you were editing. Open it again to see the change.', retry: false }
+            : tracked || refusedStale.current ? { ...c, quiet: true } : result.success && (invitationsNote(result) || tellNote(result)) ? { ...c, quiet: true } : c,
+    },
   );
+
+  useEffect(() => {
+    unsaved.current = { strip: save.setFailure, here: save.here };
+  });
 
   /** Puts an event's own values in the form, as opening it would. */
   const fill = (v: ReturnType<typeof valuesOf>) => {
@@ -832,6 +888,9 @@ export function EventEditor({
   const tourDirty = tracked && JSON.stringify(tour) !== tourBaseline;
   const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, extra: extraDays });
   const dirty = open && (current !== baseline || tourDirty);
+  useLayoutEffect(() => {
+    dirtyNow.current = dirty;
+  }, [dirty]);
 
   // KB-4: a plain New event keeps what is typed on this device (lib/use-local-draft.ts), one draft per coach and team,
   // and offers it back on the next New event. Never for an edit, a Duplicate, a moved block, a reopened publish or a
@@ -894,8 +953,8 @@ export function EventEditor({
         // Owner, 6 Dec 2026 (iPhone screenshot): on the phone the editor takes the whole page, and its text and keys are
         // sized to read. This replaces CB-2's half-height sheet (3 Dec), whose lift to full height on the first tap in a
         // field made it jump; `ch-ed-sheet` is the phone's full-height frame (calendar.css).
-        className="ch-ed-sheet"
-        icon={base ? Pencil : CalendarPlus}
+        head="large"
+        className="ch-ed-form ch-ed-sheet"
         title={base ? 'Edit event' : 'New event'}
         // A-14: a new event starts on its title, so the coach can type at once. An edit keeps the heading first, and the
         // phone does too, so the sheet doesn't rise with the keyboard over it (as onboarding's autoFocus={!phone}).
@@ -906,6 +965,7 @@ export function EventEditor({
         }
         footer={
           <>
+            <SaveFailed failure={save.failure} />
             <span className="ch-in__quiet ch-ed__note" style={{ marginRight: 'auto' }}>
               {asksToTell ? `${plural(takenOff.length, 'player')} ${takenOff.length === 1 ? 'comes' : 'come'} off. Save and tell lets ${takenOff.length === 1 ? 'them' : 'them all'} know.` : invited.length ? (rsvp ? 'Attendees will be notified' : 'No notification sent') : 'No one invited yet'}
             </span>
@@ -1049,6 +1109,7 @@ export function EventEditor({
           {!tracked && (
           <div>
             <span className="ch-ed__lbl">When</span>
+            <div className="ch-ed-grp">
             <div className="ch-ed__row">
               <DateField label="Date" row value={date} onChange={(v) => v && setDate(v)} />
               {/* A new start keeps the event's length, but never past the day's last minute (F4); an overnight event's end is
@@ -1084,7 +1145,7 @@ export function EventEditor({
               </p>
             )}
             {allDay && (type === 'practice' || type === 'qualifier' || type === 'meeting') && (
-              <p className="ch-field__help">With no times, this adds nothing to practice hours unless you set a standard there.</p>
+              <p className="ch-field__help ch-ed-grp__hint">With no times, this adds nothing to practice hours unless you set a standard there.</p>
             )}
             {/* CAL-C50: a trip from Friday to Sunday is one event. A date of a series, and a new series, stay one day. */}
             {allDay && !series && repeat === 'none' && (
@@ -1150,8 +1211,9 @@ export function EventEditor({
                 </div>
               )}
             </div>
+            </div>
             {series && (
-              <div style={{ marginTop: 12 }}>
+              <div>
                 <span className="ch-ed__lbl">Apply to</span>
                 <Segmented<Scope>
                   label="Apply changes to"
@@ -1222,7 +1284,7 @@ export function EventEditor({
               <p className="ch-in__quiet">No active players on the roster yet.</p>
             )}
           </div>
-          <div>
+          <div className="ch-ed-grp ch-ed-grp--ask">
             <label className="ch-switch">
               <input data-ctl="CTL-P006-075" type="checkbox" checked={rsvp} onChange={(e) => (haptic('select'), setRsvp(e.target.checked))} aria-describedby="ch-ed-rsvp-help" />
               <span className="ch-switch__t" aria-hidden="true" />
@@ -1290,9 +1352,10 @@ export function EventEditor({
       open={open && discarding}
       onClose={() => setDiscarding(false)}
       width={420}
-      icon={CircleX}
+      head="large"
+      className="ch-ed-form ch-ed-ask"
       title={base ? 'Discard your changes?' : 'Discard this event?'}
-      description={`${base ? 'Your edits to this event are lost. The event stays as it was.' : 'Nothing has been added yet. What you entered is lost.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
+      description={`${base ? 'Your edits are lost, and the event stays as it was.' : 'What you entered is lost, and nothing is added to the calendar.'}${tourDirty ? ' The tournament details you entered are lost too.' : ''}`}
       footer={
         <>
           <Button data-ctl="CTL-P006-077" variant="ghost" onClick={() => setDiscarding(false)}>
@@ -1317,52 +1380,57 @@ export function EventEditor({
   );
 }
 
-export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
+export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: (e: ChCalEvent) => void }) {
   const [scope, setScope] = useState<Scope>('this');
   useEffect(() => setScope('this'), [event]);
   // A series delete takes the practices' plans with it, and the server refuses it when one of them holds players' scores (PRAC-C11).
+  const gone = !!event?.seriesId && scope !== 'this';
   const plansGo = event?.type === 'practice' ? ' Plans on those practices are deleted too. Practices with players’ scores can’t be.' : '';
   // The close and the re-read that follow a landed cancel are part of the action, so the toast's Retry does them too.
-  const cancel = useAction(
+  const cancel = usePopupSave(
     'calendar.cancelEvent',
     async () => {
       if (!event) return { success: false, error: 'No event' };
       const res = event.seriesId && scope !== 'this' ? await deleteRecurringEvent(event.id, event.startIso, scope) : await deleteGolfEvent(event.id);
-      if (normalise(res).success) onDone();
+      if (normalise(res).success) onDone(event);
       return res;
     },
-    () => ({ done: `Cancelled · ${event?.title ?? 'event'}${event?.rsvpRequired ? ' · attendees notified' : ''}`, failed: `Couldn’t cancel ${event?.title ?? 'the event'}`, code: 'CH-6002', destructive: true }),
+    () => ({ done: `Cancelled · ${event?.title ?? 'event'}${event?.rsvpRequired ? ' · attendees notified' : ''}`, failed: `Couldn’t cancel ${event?.title ?? 'the event'}`, hint: 'It’s still on the calendar. Try again.', code: 'CH-6002', destructive: true }),
+    { open: event != null },
   );
   return (
     <Modal
       code="CH-6501"
       open={event != null}
       onClose={onClose}
-      icon={CircleX}
+      width={420}
+      head="large"
+      className="ch-ed-form ch-ed-ask"
       title={`Cancel ${event?.title ?? 'event'}?`}
       description={
         // One event is a soft cancel. The series scopes go through deleteRecurringEvent, which deletes the rows still to come, so
         // the copy must not promise what only the soft cancel does (61101).
         // Only an event that asks for replies notifies anyone of its cancellation (owner, 2026-10-08).
-        event?.rsvpRequired
-          ? event.seriesId && scope !== 'this'
-            ? `Everyone invited is notified. Dates still to come are removed from the calendar, and their replies with them. Dates already played stay, with their attendance.${plansGo}`
-            : 'Everyone invited is notified. Replies and attendance are kept, and the event stays on the calendar marked cancelled.'
-          : event?.seriesId && scope !== 'this'
-            ? `No one is notified, since these events don’t ask players to accept. Dates still to come are removed from the calendar. Dates already played stay, with their attendance.${plansGo}`
-            : 'No one is notified, since this event doesn’t ask players to accept. Attendance is kept, and the event stays on the calendar marked cancelled.'
+        gone
+          ? event?.rsvpRequired
+            ? 'Upcoming dates leave the calendar with their replies, and everyone invited is notified.'
+            : 'Upcoming dates leave the calendar, and no one is notified.'
+          : event?.rsvpRequired
+            ? 'It stays on the calendar marked cancelled, with its replies and attendance, and everyone invited is notified.'
+            : 'It stays on the calendar marked cancelled, with its attendance, and no one is notified.'
       }
       footer={
         <>
+          <SaveFailed failure={cancel.failure} />
           <Button data-ctl="CTL-P006-079" variant="ghost" onClick={onClose}>
-            Keep event
+            Keep it
           </Button>
           <Button data-ctl="CTL-P006-080"
-            variant="danger"
+            variant={gone ? 'danger' : 'primary'}
             busy={cancel.pending}
             onClick={() => void cancel.run()}
           >
-            {cancel.pending ? 'Cancelling…' : 'Cancel event'}
+            {cancel.pending ? 'Cancelling…' : gone ? 'Cancel events' : 'Cancel event'}
           </Button>
         </>
       }
@@ -1379,6 +1447,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
           ]}
         />
       )}
+      {gone && <p className="ch-ed-askmore">{`Dates already played stay, with their attendance.${plansGo}`}</p>}
     </Modal>
   );
 }
@@ -1418,7 +1487,7 @@ function usePracticeOnEvent(event: ChCalEvent | null, preview?: boolean) {
  * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). A practice's plan goes with it, and one
  * with players' scores can't be deleted, so both are read before Delete is offered (PRAC-C11). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
-export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void; preview?: boolean }) {
+export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: (e: ChCalEvent) => void; preview?: boolean }) {
   const trip = useLinkedTrip(event?.id ?? null, preview);
   const tripName = trip?.event_name || trip?.destination;
   const practice = usePracticeOnEvent(event, preview);
@@ -1426,34 +1495,38 @@ export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalE
   const scores = practice.res?.success ? practice.res.scores : 0;
   const planGoes = practice.res?.success && practice.res.plans > 0;
   // The close and the re-read that follow a landed delete are part of the action, so the toast's Retry does them too.
-  const remove = useAction(
+  const remove = usePopupSave(
     'calendar.deleteEvent',
     async () => {
       if (!event) return { success: false, error: 'No event' };
       const res = await deleteGolfEventPermanently(event.id);
-      if (normalise(res).success) onDone();
+      if (normalise(res).success) onDone(event);
       return res;
     },
-    () => ({ done: `Deleted · ${event?.title ?? 'event'}`, failed: `Couldn’t delete ${event?.title ?? 'the event'}`, code: 'CH-6017', destructive: true }),
+    () => ({ done: `Deleted · ${event?.title ?? 'event'}`, failed: `Couldn’t delete ${event?.title ?? 'the event'}`, hint: 'It’s still on the calendar, marked cancelled. Try again.', code: 'CH-6017', destructive: true }),
+    { open: event != null },
   );
   return (
     <Modal
       code="CH-6506"
       open={event != null}
       onClose={onClose}
-      icon={Trash2}
+      width={420}
+      head="large"
+      className="ch-ed-form ch-ed-ask"
       title={scores > 0 ? `Keep ${event?.title ?? 'this event'}?` : `Delete ${event?.title ?? 'this event'} permanently?`}
       description={
         unread
           ? unread
           : scores > 0
             ? `Its plan has ${plural(scores, 'drill score')} from players, so this practice can’t be deleted. It stays cancelled on the calendar.`
-            : `${planGoes ? 'This also deletes its practice plan. ' : ''}Every reply and attendance record for it is erased. ${trip ? `The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it. ` : ''}This can’t be undone.`
+            : `Every reply and attendance record for it${planGoes ? ', and its practice plan,' : ''} is erased, and this can’t be undone.`
       }
       footer={
         <>
+          <SaveFailed failure={remove.failure} />
           <Button data-ctl="CTL-P006-081" variant="ghost" onClick={onClose}>
-            Keep event
+            Keep it
           </Button>
           {unread ? (
             <Button data-ctl="CTL-P006-184" onClick={practice.retry}>
@@ -1466,7 +1539,9 @@ export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalE
           )}
         </>
       }
-    />
+    >
+      {trip && !unread && !scores && <p className="ch-ed-askmore">{`The trip${tripName ? ` “${tripName}”` : ''} stays on Travel without its calendar event. Check who’s on it.`}</p>}
+    </Modal>
   );
 }
 
@@ -1614,7 +1689,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
     { type: 'personal', name: 'My schedule', desc: role === 'coach' ? 'Events you run and your busy time' : 'Events you’re invited to and your classes' },
   ];
   return (
-    <Modal open={open} onClose={onClose} width={560} icon={CalendarSync} title="Subscribe in your calendar app" description="One-way: a change in Helm usually shows within a few hours, and Google can take up to a day. For changes on the day, check here. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
+    <Modal open={open} onClose={onClose} width={560} head="large" className="ch-ed-form" title="Subscribe in your calendar app" description="One-way: a change in Helm usually shows within a few hours, and Google can take up to a day. For changes on the day, check here. Edits made there don’t come back." footer={<Button data-ctl="CTL-P006-083" variant="primary" onClick={onClose}>Done</Button>}>
       {failed ? (
         <InlineNotice code="CH-6206" title="Your calendar links didn’t load." body="Try again." onRetry={() => setAttempt((a) => a + 1)} />
       ) : !feeds ? (

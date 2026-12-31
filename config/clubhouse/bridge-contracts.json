@@ -5842,7 +5842,7 @@
     "name": "CALENDAR_READY",
     "meaning": "Calendar opens on the week that holds today for a coach, and on the List from today for a player (CAL-2, owner 2026-12-03): the month, the count of team events this week and the team's zone, the week grid, and beside it the day's panel (today's events, what needs attention, where the data comes from); a coach also gets New event. On the phone the week opens as Day; a player's List opens with the events they still have to accept, under a quiet To accept label (owner, 2026-12-03: accept, not RSVP).",
     "status": "implemented",
-    "where": "src/clubhouse/screens/calendar/Calendar.tsx#Calendar; src/clubhouse/screens/calendar/inspector.tsx#Summary; src/clubhouse/screens/calendar/CalendarPhone.tsx#CalendarPhone",
+    "where": "src/clubhouse/screens/calendar/Calendar.tsx#Calendar; src/clubhouse/screens/calendar/summary.tsx#Summary; src/clubhouse/screens/calendar/CalendarPhone.tsx#CalendarPhone",
     "tests": [
       "src/clubhouse/__tests__/calendar.test.tsx"
     ]
@@ -7608,7 +7608,7 @@
     "name": "CHECKED_TIME_IS_THE_SERVERS",
     "meaning": "\"Checked 2:40 PM\" in Sources is the hour, in the team's zone, at which the server read the data; it is not the browser's clock.",
     "status": "implemented",
-    "where": "src/clubhouse/data/calendar.ts#loadCalendar (nowHour); src/clubhouse/screens/calendar/inspector.tsx#Summary",
+    "where": "src/clubhouse/data/calendar.ts#loadCalendar (nowHour); src/clubhouse/screens/calendar/summary.tsx#Summary",
     "tests": [
       "src/clubhouse/__tests__/calendar.test.tsx"
     ]

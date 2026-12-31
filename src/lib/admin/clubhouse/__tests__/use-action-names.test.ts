@@ -9,11 +9,11 @@ import { actionIndex } from '../resolve';
  * Every `useAction` name the client sends (`act`) is read back to its action through the graph: the page manifest's
  * `useAction` becomes `graph.actions[id].useActionNames`, and `actionIndex` maps each name to its ACT- ID. A name that
  * resolves nowhere lands on the Bridge with no action and no outcome code, so this scans src/clubhouse for every
- * useAction, useSaveAction and useChange call and holds the names to the graph.
+ * useAction, useSaveAction, useChange and usePopupSave call and holds the names to the graph.
  */
 
 const ROOT = process.cwd();
-const CALL = /\b(useAction|useSaveAction|useChange)\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\s*\(/g;
+const CALL = /\b(useAction|useSaveAction|useChange|usePopupSave)\s*(?:<(?:[^<>]|<[^<>]*>)*>)?\s*\(/g;
 
 /**
  * Sent by a call but not yet in any page's action contract: the contract has no action for it, or (calendar.saveEvent)
@@ -76,8 +76,8 @@ const NOT_IN_A_CONTRACT = new Set([
   'tournaments.update',
 ]);
 
-/** The two wrappers that pass their caller's name through (each caller's literal is scanned at the call). */
-const PASS_THROUGH = ['src/clubhouse/screens/settings/parts.tsx: name', 'src/clubhouse/screens/stats/Goals.tsx: name'];
+/** The three wrappers that pass their caller's name through (each caller's literal is scanned at the call). */
+const PASS_THROUGH = ['src/clubhouse/screens/calendar/save-failed.tsx: name', 'src/clubhouse/screens/settings/parts.tsx: name', 'src/clubhouse/screens/stats/Goals.tsx: name'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {

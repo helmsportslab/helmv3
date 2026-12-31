@@ -70,9 +70,8 @@ busy.
 
 ### Primary action
 
-Coach: publish an event (New event). Player: answer an event they are invited to
-(Going, Maybe, Can't
-make it).
+Coach: publish an event (New event). Player: accept an event they are invited to
+(Accept is the one answer the page offers).
 
 ### Secondary actions
 

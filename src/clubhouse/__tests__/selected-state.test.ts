@@ -29,6 +29,8 @@ function paints(): Hit[] {
 }
 
 const ALLOW_SELECTED_PAINT: Record<string, number> = {
+  // 3, on the green band: the brass day and its mark, and the open player filter. Calendar approved design A (30 Dec 2026).
+  'styles/calendar.css': 3,
   'styles/classes.css': 2,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 1,

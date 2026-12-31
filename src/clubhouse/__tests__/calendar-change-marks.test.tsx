@@ -253,7 +253,8 @@ describe('on the phone', () => {
     });
     const player = { ...data, events: data.events.map((e) => (e.id === 'e13' ? { ...e, rsvp: { jonah: 'pending' as const }, people: ['jonah'], canEdit: false } : e)) };
     wrap(player);
-    const r = screen.getByRole('button', { name: /^Round review/ });
+    // The day's row; the masthead's "Next" line and the player's card name the event too.
+    const r = screen.getAllByRole('button', { name: /^Round review/ }).find((b) => b.closest('.ch-calm-ev'))!;
     expect(within(r).getByText('Accept')).toBeTruthy();
     expect(within(r).queryByText('Moved')).toBeNull();
     expect(accessibleName(r)).toMatch(/to accept, moved, was 12:00 PM$/);
@@ -479,8 +480,9 @@ describe('on the desktop', () => {
   });
 
   it('a short block, which has no room for text, wears a glyph in the top-right slot', () => {
-    wrap(withMarks([row()], { anchor: '2026-10-14' }));
-    const b = screen.getByRole('button', { name: /^Travel briefing, 1:30 – 2:15 PM/ });
+    // Half an hour: at 64px an hour (Calendar approved design A, 30 Dec 2026) 45 minutes has room for its time line.
+    wrap(withMarks([row({ end_time: '2026-10-15T18:00:00Z' })], { anchor: '2026-10-14' }, [], { end: 14 }));
+    const b = screen.getByRole('button', { name: /^Travel briefing, 1:30 – 2:00 PM/ });
     expect(b.querySelector('.ch-ev__chg')).not.toBeNull();
     expect(b.querySelector('s.ch-was')).toBeNull();
   });
@@ -499,8 +501,8 @@ describe('on the desktop', () => {
     const line = document.querySelector<HTMLElement>('.ch-oldslot')!;
     expect(line.textContent).toBe('Was 3:00 PM');
     expect(line.getAttribute('aria-hidden')).toBe('true');
-    // The grid opens at 6 AM, 52px an hour: 3 PM is nine hours down.
-    expect(line.style.top).toBe('468px');
+    // The grid opens at 6 AM, 64px an hour (Calendar approved design A, 30 Dec 2026; it was 52): 3 PM is nine hours down.
+    expect(line.style.top).toBe('576px');
     await user.unhover(block());
     expect(document.querySelector('.ch-oldslot')).toBeNull();
     act(() => block().focus());

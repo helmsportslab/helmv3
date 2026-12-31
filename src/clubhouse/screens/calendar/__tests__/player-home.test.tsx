@@ -24,6 +24,7 @@ import { viewFromAddress, type ChCalendarData } from '../../../data/calendar';
 import { homeView, type ChCalEvent } from '../model';
 import { Calendar } from '../Calendar';
 import { ToastProvider } from '../../../ui/Toast';
+import { PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
 import { PREVIEW_CALENDAR_PLAYER } from '../../../preview/fixtures-calendar';
 import '../../../__tests__/dialog-polyfill';
 
@@ -92,12 +93,14 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
       events: [
         ev('late', { date: '2026-12-08', startIso: '2026-12-08T23:15:00Z' }),
         ev('soon', { rsvpDeadline: '2026-12-04T17:00:00Z' }),
-        ev('done', { rsvp: { jonah: 'accepted' } }),
+        // On its own day, so it clashes with nothing.
+        ev('done', { date: '2026-12-05', startIso: '2026-12-05T23:15:00Z', rsvp: { jonah: 'accepted' } }),
         ev('off', { cancelled: true }),
       ],
     });
-    const sec = container.querySelector('.ch-calm-owed') as HTMLElement;
-    expect(within(sec).getByRole('heading').textContent).toBe('To accept 2');
+    const sec = container.querySelector('.ch-mt') as HTMLElement;
+    expect(within(sec).getByRole('heading').textContent).toBe('To accept');
+    expect(sec.querySelector('.ch-mt__h .ch-num')!.textContent).toMatch(/2.* to accept$/);
     expect([...sec.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['Meeting soon', 'Meeting late']);
     expect(sec.textContent).not.toMatch(/Reply by|Replies close/);
     expect(within(sec).getAllByText('Accept')).toHaveLength(2);
@@ -107,16 +110,62 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
 
   it('a tap opens the event with Accept first', async () => {
     const { container } = mount({ events: [ev('soon')] });
-    (container.querySelector('.ch-calm-owed__row') as HTMLButtonElement).click();
+    (container.querySelector('.ch-mt__open') as HTMLButtonElement).click();
     const dialog = await screen.findByRole('dialog', { name: 'Meeting soon' });
     expect(dialog.querySelector('.ch-in__reply')!.compareDocumentPosition(dialog.querySelector('.ch-in__facts')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('nothing when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
-    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })] });
-    expect(quiet.container.querySelector('.ch-calm-owed')).toBeNull();
+  it('one quiet line when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
+    // The page reads about six weeks past today; a window that stops sooner says nothing about what is ahead.
+    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })], range: { from: '2026-11-29', to: '2027-01-16' } });
+    expect(quiet.container.querySelector('.ch-mt')!.textContent).toBe('Nothing to accept');
     quiet.unmount();
     const failed = mount({ events: [ev('soon')], rsvpError: true });
-    expect(failed.container.querySelector('.ch-calm-owed')).toBeNull();
+    // The card says the replies didn’t load; it lists nothing and claims nothing.
+    expect(failed.container.querySelector('.ch-mt:not(.ch-mt--note)')).toBeNull();
+    expect(screen.queryByText('Nothing to accept')).toBeNull();
+  });
+
+  it('replies that didn’t load leave the overlaps, which come from the events', () => {
+    const { container } = mount({ ...PREVIEW_CALENDAR_PLAYER, rsvpError: true });
+    expect(container.querySelector('.ch-mt--note')).not.toBeNull();
+    expect(container.querySelector('.ch-mt__clash')).not.toBeNull();
+    expect(container.querySelector('.ch-mt__do')).toBeNull();
+  });
+
+  it('Month keeps its arrows when the events didn’t load, and gives no count', () => {
+    const { container } = mount({ ...PREVIEW_CALENDAR_PLAYER, view: 'month', eventsError: true });
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeTruthy();
+    expect(container.querySelector('.ch-calm-mcard')!.textContent).not.toMatch(/team event/i);
+  });
+});
+
+describe('A player’s Subscribe sits in More, not in the top bar (Calendar’s approved design)', () => {
+  // The shell's top bar hands its slot to the page, which draws its title and key into it.
+  function Bar() {
+    return <header ref={usePhoneChromeState().setSlot} data-testid="bar" />;
+  }
+  const page = (data: ChCalendarData) =>
+    render(
+      <LazyMotion features={domAnimation}>
+        <PhoneChromeProvider>
+          <ToastProvider>
+            <Bar />
+            <div className="ch-root" data-ui="clubhouse">
+              <Calendar frozen data={data} />
+            </div>
+          </ToastProvider>
+        </PhoneChromeProvider>
+      </LazyMotion>,
+    );
+
+  it('the bar holds no Subscribe key for a player, and a coach keeps New event there', () => {
+    page(PREVIEW_CALENDAR_PLAYER);
+    expect(screen.getByTestId('bar').textContent).toContain('Calendar');
+    expect(within(screen.getByTestId('bar')).queryByRole('button', { name: /Subscribe/ })).toBeNull();
+    cleanup();
+    page({ ...PREVIEW_CALENDAR_PLAYER, role: 'coach', viewerPlayerId: null });
+    expect(within(screen.getByTestId('bar')).getByRole('button', { name: 'New event' })).toBeTruthy();
   });
 });

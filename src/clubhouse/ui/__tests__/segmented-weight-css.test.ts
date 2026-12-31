@@ -18,8 +18,10 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
 /** A selected state painted outside the segmented control: a rule for an on, active, selected or current item that sets a
  * fill or a shadow. Counted where it stands today (15 Nov 2026); move a control onto Segmented and lower its file. */
 const SELECTED_PAINTS: Record<string, number> = {
-  // Four: the week strip's one-row plate, its wrapped-row fallback at very narrow widths (the chosen day paints itself).
-  'styles/calendar.css': 4,
+  // Seven, for days and the player filter, never a mode: the week strip's brass day, its mark, today's ring and the two
+  // washes of the days around it, the month's chosen day, and the open filter on the band. Calendar approved design A (30 Dec 2026).
+  // Eighth: an unpicked type in the event form, drawn as a tile of its own (design A, screens D11 and P9, 31 Dec 2026).
+  'styles/calendar.css': 8,
   'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
@@ -52,6 +54,9 @@ const SELECTED_PAINTS: Record<string, number> = {
 /** Page rules that draw the segmented control's look. Practice's desk head sits on the green band, so its labels take the
  * band's ivory ink; nothing else may. */
 const SEGMENT_LOOK: Record<string, number> = {
+  // The event form's six types are tiles in two rows, not one well (Calendar approved design A, 30 Dec 2026): the well goes, the
+  // unpicked tiles get a field's fill and edge, their icons green. The picked one keeps the shared chip.
+  'styles/calendar.css': 3,
   'styles/coachhelm-team.css': 1,
   'styles/practice.css': 3,
 };

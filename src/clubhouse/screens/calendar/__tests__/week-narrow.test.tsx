@@ -36,14 +36,15 @@ describe('the week grid in narrow columns', () => {
       expect(w.querySelector(':scope > .ch-ev__t'), id).not.toBeNull();
       expect(w.querySelector(':scope > .ch-ev__m'), id).not.toBeNull();
     }
-    // One hour is 50px: two title lines and no time row. Ninety minutes is 76px: three. Two hours hold three and the time.
+    // Approved design (Calendar, 2026-12-30): an hour is 64px. One hour is 62px: two title lines and the time's row. Ninety
+    // minutes is 94px and two hours 126: three and the time.
     expect(block('hour').style.getPropertyValue('--ch-ev-solo')).toBe('2');
     expect(block('ninety').style.getPropertyValue('--ch-ev-solo')).toBe('3');
     expect(block('two').style.getPropertyValue('--ch-ev-solo')).toBe('3');
   });
 
   it('a short row has no wrapper: its title and its time stay one row', () => {
-    const { container } = grid([ev({ id: 'brief', type: 'meeting', start: 13.5, end: 14.25 })]);
+    const { container } = grid([ev({ id: 'brief', type: 'meeting', start: 13.5, end: 14 })]);
     const b = container.querySelector('[data-ev-id="brief"]')!;
     expect(b.className).toContain('ch-ev--short');
     expect(b.querySelector('.ch-ev__w')).toBeNull();
@@ -67,7 +68,41 @@ describe('the week grid in narrow columns', () => {
     const { container } = render(<TimeGrid dates={[DAY]} events={[e]} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set(['clash'])} onSelect={() => {}} onDay={() => {}} />);
     const b = container.querySelector<HTMLElement>('[data-ev-id="clash"]')!;
     expect(b.className).toContain('has-mark');
-    expect(b.style.getPropertyValue('--ch-ev-solo')).toBe('1');
+    // 62px (approved design, 2026-12-30: 64px an hour) less 6 of padding and the time's 16: two title lines of 18.
+    expect(b.style.getPropertyValue('--ch-ev-solo')).toBe('2');
+  });
+});
+
+// S2-20, seen on the signed-in walk: three at once left "P6x…" and a time cut to "11:0" in a lane 47px wide.
+describe('three events at once', () => {
+  const grid = (events: ChCalEvent[]) => render(<TimeGrid pack dates={[DAY]} events={events} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set()} onSelect={() => {}} onDay={() => {}} />);
+  it('a name of more than six letters takes the time’s row too, so all of it can be read', () => {
+    const three = (title: string) => [ev({ id: 'a', type: 'practice', start: 11, end: 13 }), ev({ id: 'b', type: 'meeting', start: 12, end: 13.5 }), ev({ id: 'c', title, type: 'meeting', start: 12.25, end: 13 })];
+    const solo = (evs: ChCalEvent[]) => {
+      const { container } = render(<TimeGrid dates={[DAY]} events={evs} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set(['c'])} onSelect={() => {}} onDay={() => {}} />);
+      const v = container.querySelector<HTMLElement>('[data-ev-id="c"]')!.style.getPropertyValue('--ch-ev-solo');
+      cleanup();
+      return v;
+    };
+    expect(solo(three('Team film'))).toBe('2');
+    expect(solo(three('Film'))).toBe('1');
+    // Two at once have the wider lane, and keep the time beside a name of nine letters.
+    expect(solo(three('Team film').slice(1))).toBe('1');
+  });
+  it('a tall one takes up to five lines, so a word broken over two is still whole', () => {
+    const { container } = grid([ev({ id: 'a', type: 'practice', start: 11, end: 13 }), ev({ id: 'b', title: 'Team meeting', type: 'meeting', start: 11, end: 12.5 }), ev({ id: 'c', type: 'meeting', start: 11, end: 13 })]);
+    expect(container.querySelector<HTMLElement>('[data-ev-id="b"]')!.style.getPropertyValue('--ch-ev-solo')).toBe('4');
+    expect(container.querySelector<HTMLElement>('[data-ev-id="a"]')!.style.getPropertyValue('--ch-ev-solo')).toBe('5');
+  });
+  it('the overlap mark gives way where it would lie on the name’s last line', () => {
+    const evs = [ev({ id: 'a', type: 'practice', start: 12, end: 13 }), ev({ id: 'b', type: 'practice', start: 12, end: 13 }), ev({ id: 'c', title: 'Team film', type: 'meeting', start: 12.25, end: 13 })];
+    const { container } = render(<TimeGrid dates={[DAY]} events={evs} people={new Map()} now={{ date: '2026-10-20', hour: 12 }} selId={null} flagged={new Set(['c'])} onSelect={() => {}} onDay={() => {}} />);
+    const c = container.querySelector('[data-ev-id="c"]')!;
+    expect(c.querySelector('.ch-ev__warn')).toBeNull();
+    expect(accessibleName(c as HTMLElement)).toContain('schedule overlap');
+  });
+  it('a lane too narrow for a whole time shows none', () => {
+    expect(css).toMatch(/@container \(max-width: 40px\) \{\s*\.ch-ev--lane \.ch-ev__w > \.ch-ev__m \{ display: none; \}/);
   });
 });
 
@@ -119,9 +154,9 @@ describe('a busy block under an event comes out as a tile of its own', () => {
     expect(clearFrom(staff, layoutLanes([round, staff]))).toBe(12.5);
     const { container } = grid([round, staff]);
     const b = container.querySelector<HTMLElement>('[data-ev-id="staff"]')!;
-    // 12:30 on a grid that opens at 6: 6.5 hours of 52px, and the half hour left is 24px.
-    expect(b.style.top).toBe('338px');
-    expect(b.style.height).toBe('24px');
+    // 12:30 on a grid that opens at 6: 6.5 hours of 64px (approved design, 2026-12-30), and the half hour left is 30px.
+    expect(b.style.top).toBe('416px');
+    expect(b.style.height).toBe('30px');
     expect(b.className).toContain('ch-ev--under');
     // Its name keeps its real hours. It opens with the title drawn on it, then says busy (SWP-03: label in name).
     expect(accessibleName(b)).toMatch(/^staff, busy, 12:00 – 1:00 PM/);
@@ -138,15 +173,17 @@ describe('a busy block under an event comes out as a tile of its own', () => {
     expect(accessibleName(b)).toMatch(/^staff, busy, /);
   });
 
-  it('with a row for its time, or two lines for its title, it keeps the word', () => {
+  // Approved design (Calendar, 30 Dec 2026): busy time says its name alone at every height, not only on one row.
+  it('with a row for its time, or two lines for its title, it still says its name alone', () => {
     const hour = grid([ev({ id: 'call', type: 'busy', start: 9, end: 10 })]);
-    expect(hour.container.querySelector('[data-ev-id="call"] .ch-ev__t')!.textContent).toBe('Busy · call');
+    expect(hour.container.querySelector('[data-ev-id="call"] .ch-ev__t')!.textContent).toBe('call');
     cleanup();
-    // 45 minutes: one short row in a wide column, two title lines in a narrow one.
-    const two = grid([ev({ id: 'sync', type: 'busy', start: 14, end: 14.75 })]);
+    // 38px (under 40 minutes at 64px an hour): one short row in a wide column, two title lines in a narrow one.
+    const two = grid([ev({ id: 'sync', type: 'busy', start: 14, end: 14.625 })]);
     const b = two.container.querySelector<HTMLElement>('[data-ev-id="sync"]')!;
     expect(b.className).toContain('ch-ev--two');
-    expect(b.querySelector('.ch-ev__t')!.textContent).toBe('Busy · sync');
+    expect(b.querySelector('.ch-ev__t')!.textContent).toBe('sync');
+    expect(accessibleName(b)).toMatch(/^sync, busy, /);
   });
 
   it('a one-row event that is not busy time is untouched', () => {
@@ -225,8 +262,8 @@ describe('a block another lies over shows whole lines only', () => {
     const { container } = grid([lab, prep]);
     const b = container.querySelector<HTMLElement>('[data-ev-id="lab"]')!;
     expect(b.className).toContain('is-covered');
-    // Half an hour is 26px: less the other block's 2px edge and this one's 4px of padding, 20px, one 18px title line.
-    expect(b.style.getPropertyValue('--ch-ev-room')).toBe('20px');
+    // Half an hour is 32px: less the other block's 2px edge and this one's 4px of padding, 26px, one 18px title line.
+    expect(b.style.getPropertyValue('--ch-ev-room')).toBe('26px');
     expect(b.style.getPropertyValue('--ch-ev-solo')).toBe('1');
     const top = container.querySelector<HTMLElement>('[data-ev-id="prep"]')!;
     expect(top.className).not.toContain('is-covered');
@@ -238,8 +275,8 @@ describe('a block another lies over shows whole lines only', () => {
     const one = ev({ id: 'one', type: 'meeting', start: 16.75, end: 17.5 });
     const { container } = grid([block, one]);
     const b = container.querySelector<HTMLElement>('[data-ev-id="block"]')!;
-    // 75 minutes is 65px: 59 of room, three title lines, or two and the time's row.
-    expect(b.style.getPropertyValue('--ch-ev-room')).toBe('59px');
+    // 75 minutes is 80px: 74 of room, three title lines and the time's row.
+    expect(b.style.getPropertyValue('--ch-ev-room')).toBe('74px');
     expect(b.style.getPropertyValue('--ch-ev-solo')).toBe('3');
   });
 
@@ -265,26 +302,28 @@ describe('a block another lies over shows whole lines only', () => {
   });
 });
 
-/** Wed and Thu at 1440px: "Putting ladder", "Travel briefing" and "1:1 with Jonah" are 45 minutes, 37px, and were cut on one line. */
-describe('a 45-minute block takes two title lines in a narrow column', () => {
+/** A block too short for a title and a time, but tall enough for two title lines, was cut on one line. At 64px an hour (approved
+    design, 2026-12-30) that is 36 to 39px; 45 minutes is 46px and wraps as any taller block does. */
+describe('a 38px block takes two title lines in a narrow column', () => {
   const block = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`[data-ev-id="${id}"]`)!;
 
-  it('37px holds two lines of 18; half an hour stays one row', () => {
-    const { container } = grid([ev({ id: 'ladder', type: 'practice', start: 17.5, end: 18.25 }), ev({ id: 'call', type: 'meeting', start: 18.25, end: 18.75 })]);
-    expect(block(container, 'ladder').style.height).toBe('37px');
+  it('38px holds two lines of 18; half an hour stays one row; 45 minutes is no longer a short block', () => {
+    const { container } = grid([ev({ id: 'ladder', type: 'practice', start: 17.5, end: 18.125 }), ev({ id: 'call', type: 'meeting', start: 18.25, end: 18.75 }), ev({ id: 'brief', type: 'meeting', start: 13, end: 13.75 })]);
+    expect(block(container, 'brief').className).not.toContain('ch-ev--short');
+    expect(block(container, 'ladder').style.height).toBe('38px');
     expect(block(container, 'ladder').className).toContain('ch-ev--short ch-ev--two');
     expect(block(container, 'call').className).toContain('ch-ev--short');
     expect(block(container, 'call').className).not.toContain('ch-ev--two');
   });
 
   it('a cascaded one takes them too, on top of the block it overlaps', () => {
-    const { container } = grid([ev({ id: 'game', type: 'practice', start: 15.5, end: 17 }), ev({ id: 'one', type: 'meeting', start: 16.75, end: 17.5 })]);
+    const { container } = grid([ev({ id: 'game', type: 'practice', start: 15.5, end: 17 }), ev({ id: 'one', type: 'meeting', start: 16.75, end: 17.375 })]);
     expect(block(container, 'one').className).toContain('ch-ev--two');
     expect(block(container, 'one').className).toContain('ch-ev--lane');
   });
 
   it('under a block that lies over its second line it stays one row, at the top, clear of that block', () => {
-    const { container } = grid([ev({ id: 'lineup', type: 'meeting', start: 9, end: 9.75 }), ev({ id: 'wedges', type: 'practice', start: 9.5, end: 10.5 })]);
+    const { container } = grid([ev({ id: 'lineup', type: 'meeting', start: 9, end: 9.625 }), ev({ id: 'wedges', type: 'practice', start: 9.375, end: 10.5 })]);
     const b = block(container, 'lineup');
     expect(b.className).not.toContain('ch-ev--two');
     expect(b.className).toContain('is-pinned');
@@ -303,38 +342,32 @@ describe('a 45-minute block takes two title lines in a narrow column', () => {
 
 /** Owner, 2026-11-11: the desktop week takes the page's full width; its summary lies under it, as a narrow canvas stacks it. */
 describe('the desktop week takes the full width', () => {
-  it('with nothing open the week’s body is one column at any width, with the summary in the page’s flow under it', () => {
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
+  it('the week’s body is one column at any width, with the summary in the page’s flow under it', () => {
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
     expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-under\] \{\s*grid-column: 1;\s*position: static;\s*max-height: none;\s*\}/);
   });
 
   it('on a desk it is the narrow canvas’s stack: the summary is its own card under the week (G1b, owner 19 Nov 2026)', () => {
-    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
+    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\] \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
     expect(css).not.toMatch(/\.ch-cal-body::before/);
-    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-surface \{\s*border-radius: var\(--ch-radius-card\);\s*background: var\(--ch-card-bg\);\s*box-shadow: var\(--ch-elevation-card\);/);
+    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-surface \{\s*border-radius: var\(--ch-radius-card\);\s*background: var\(--ch-card-bg\);\s*box-shadow: var\(--ch-elevation-card-banded\);/);
     expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\.ch-cal-surface\[data-under\] \{\s*padding: 4px 20px;\s*\}/);
   });
 
-  it('Day, Month and List keep the panel beside them: no rule names their view', () => {
-    expect(css.match(/\.ch-cal-body\[data-view='(?!week')/)).toBeNull();
-  });
-
   // The detail of an event opened in the full-width week lay under the grid, off the screen, and the page jumped 170px.
-  it('with something open the panel is beside the grid, down both rows, and the summary keeps the grid’s column', () => {
-    // Open, no week rule sets the columns: the body is the side-by-side layout every view has.
-    expect(css.match(/\.ch-cal-body\[data-view='week'\](?:\[data-open\])? \{/)).toBeNull();
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*grid-column: 2;\s*grid-row: 1 \/ span 2;[\s\S]*?max-height: calc\(100dvh - 144px\);\s*\}/);
-    // A narrow canvas stacks the three.
-    expect(css).toMatch(/@container \(max-width: 1060px\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*grid-column: auto;\s*grid-row: auto;\s*max-height: none;\s*\}\s*\}/);
+  // Since the approved Calendar (30 Dec 2026) it lies over the grid, so the week keeps its width too.
+  it('what is open lies over the grid, on the side its own day is not on, and sticks on screen', () => {
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*position: sticky;[^}]*grid-area: 1 \/ 1;\s*justify-self: end;\s*width: 356px;/);
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-side='start'\]:not\(\[data-under\]\) \{\s*justify-self: start;/);
   });
 
-  it('closed, the panel has no place in the grid; opened after the page is drawn it crossfades in, and not with motion off', () => {
+  it('closed, the panel has no place in the grid; opened after the page is drawn it fades in, and not with motion off', () => {
     expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) > \.ch-in-wrap:not\(\[data-under\]\) \{\s*position: absolute;\s*width: 0;\s*height: 0;/);
-    // The shared crossfade, motion.css ch-in, on the quick beat (MOTION-AND-VISUAL 3.5, 3.12).
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: ch-in var\(--ch-dur-quick\) var\(--ch-ease-out\) both;\s*\}/);
+    // The shared crossfade, motion.css ch-in, on the desktop's base beat (MOTION-AND-VISUAL 3.12).
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: ch-in var\(--ch-dur-base\) var\(--ch-ease-out\) both;\s*\}/);
     expect(css).not.toMatch(/@keyframes/);
     expect(css).toMatch(/\[data-ui='clubhouse'\]\[data-motion='off'\] \.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: none;/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: none;/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-leaving\] \{\s*transform: none;/);
   });
 });
 

@@ -34,7 +34,8 @@ const ALLOW_LINES: Record<string, number> = {
 const ALLOW_ELEMENTS: Record<string, number> = {
   'styles/auth.css': 4,
   'styles/base.css': 2,
-  'styles/calendar.css': 1,
+  // 3: Calendar approved design A (30 Dec 2026): the line between a day's hours and its events, and the clip of a heading only VoiceOver reads.
+  'styles/calendar.css': 3,
   'styles/coachhelm-ask.css': 2,
   'styles/coachhelm-standing.css': 2,
   'styles/coachhelm-thread.css': 4,

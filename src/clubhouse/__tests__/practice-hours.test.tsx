@@ -249,7 +249,11 @@ describe('Practice hours · the coach’s changes', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Practice hour limits' });
     await user.type(within(sheet).getByLabelText('Hours an untimed practice counts'), '3');
     await user.click(within(sheet).getByRole('button', { name: 'Save limits' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'Couldn’t save your limits', code: 'CH-6080' })));
+    // Said in the sheet, above its buttons, as every Calendar form does (approved design, 30 Dec 2026), with the server's reason.
+    const said = await within(sheet).findByRole('alert');
+    expect(said.getAttribute('data-ch-code')).toBe('CH-6080');
+    expect(said.textContent).toMatch(/Couldn’t save your limits.*Only a coach of the team can change its limits\./);
+    expect(toast).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Practice hour limits' })).toBeTruthy();
   });
 
@@ -261,9 +265,10 @@ describe('Practice hours · the coach’s changes', () => {
     const sheet = await screen.findByRole('dialog', { name: 'How Travel briefing counts' });
     await user.click(within(sheet).getByRole('radio', { name: 'Doesn’t count' }));
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'Couldn’t save the change to Travel briefing', code: 'CH-6081' })),
-    );
+    const said = await within(sheet).findByRole('alert');
+    expect(said.getAttribute('data-ch-code')).toBe('CH-6081');
+    expect(said.textContent).toMatch(/Couldn’t save the change to Travel briefing.*Only a coach of the team can change how an event counts\./);
+    expect(toast).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'How Travel briefing counts' })).toBeTruthy();
   });
 

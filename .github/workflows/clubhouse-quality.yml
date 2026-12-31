@@ -375,7 +375,7 @@ jobs:
     name: Clubhouse UI check
     if: (github.event_name != 'pull_request' || github.event.pull_request.draft != true) && !inputs.baselines
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -384,7 +384,8 @@ jobs:
         uses: ./.github/actions/setup-node-npm
       - run: ./node_modules/.bin/playwright install --with-deps chromium webkit
       - name: Live screens render, keep their axe record and are photographed (phone and desk)
-        timeout-minutes: 30
+        # 116 tests since the Qualifiers spec joined (31 Dec 2026): 115 were done when 30 minutes ran out, twice, and 110 when 45 did on a slow runner.
+        timeout-minutes: 60
         run: >-
           ./node_modules/.bin/playwright test --config playwright.clubhouse.config.ts
           --project ui-phone --project ui-desktop --output test-results/clubhouse-quality/ui-check

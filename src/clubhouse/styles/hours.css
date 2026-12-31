@@ -3,15 +3,11 @@
 .ch-hrs {
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-5);
-  max-width: var(--ch-measure-page);
+  gap: 14px;
+  max-width: var(--ch-measure-wide);
   margin: 0 auto;
-  padding: var(--ch-page-top-eyebrow-low-2) var(--ch-page-gutter) 80px;
+  padding: var(--ch-space-5) 28px 60px;
   color: var(--ch-text-primary);
-}
-.ch-hrs.is-phone {
-  gap: var(--ch-space-4);
-  padding: var(--ch-space-4) var(--ch-space-4) 110px;
 }
 
 /* Head: the way back, the team and its association, the title, the limits; the week and the actions beside it. */
@@ -20,7 +16,37 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--ch-space-4);
+  gap: 10px var(--ch-space-4);
+}
+/* The head is a green surface (Calendar redesign, 30 Dec 2026): its words, links and keys take the green's own inks here,
+   once. On screen only, so a printed week keeps dark words on paper. */
+@media screen {
+  .ch-hrs-h {
+    --ch-text-primary: var(--ch-on-green-ink);
+    --ch-text-secondary: var(--ch-on-green-ink-meta);
+    --ch-text-tertiary: var(--ch-on-green-ink-meta);
+    --ch-title-ink: var(--ch-on-green-ink);
+    --ch-border-focus: var(--ch-border-focus-on-dark);
+    --ch-btn-secondary-ink: var(--ch-on-green-ink);
+    --ch-btn-secondary-bg: var(--ch-on-green-wash-10);
+    --ch-btn-secondary-shadow: none;
+    --ch-btn-secondary-hover-shadow: none;
+    --ch-btn-secondary-shadow-press: none;
+    --ch-skel-base: var(--ch-on-green-wash-10);
+    background: var(--ch-feature-bg);
+    color: var(--ch-on-green-ink);
+  }
+  .ch-hrs-h .ch-backlink,
+  .ch-hrs-h .ch-btn--ghost {
+    --ch-ghost-wash: var(--ch-on-green-wash-10);
+    --ch-ghost-wash-press: var(--ch-on-green-wash-10);
+    color: var(--ch-on-green-ink);
+  }
+  @media (hover: hover) {
+    .ch-hrs-h .ch-backlink:hover {
+      background: var(--ch-on-green-wash-10);
+    }
+  }
 }
 .ch-hrs-h__t {
   display: flex;
@@ -30,13 +56,10 @@
   min-width: 0;
 }
 .ch-hrs-h__t h1 {
-  margin: var(--ch-space-2) 0 0;
-  font: var(--ch-type-figure-hero);
-  letter-spacing: var(--ch-track-figure-hero);
+  margin: 0;
 }
 .ch-hrs-k {
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
+  font: var(--ch-type-14-medium);
   color: var(--ch-text-tertiary);
 }
 .ch-hrs-lim {
@@ -47,9 +70,14 @@
   font: var(--ch-type-body);
   letter-spacing: var(--ch-track-15);
 }
-.ch-hrs-lim__src {
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-caption);
+.ch-hrs-lim > span:first-child {
+  color: var(--ch-on-green-ink);
+  font: 600 calc(20 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans);
+  letter-spacing: -0.012em;
+}
+.ch-hrs-lim .ch-hrs-lim__src {
+  font: var(--ch-type-14-medium);
+  letter-spacing: normal;
   color: var(--ch-text-secondary);
 }
 .ch-hrs-tools {
@@ -66,7 +94,7 @@
 .ch-hrs-step {
   display: flex;
   align-items: center;
-  gap: var(--ch-space-2);
+  gap: 10px;
 }
 .ch-hrs-step__t {
   min-width: 0;
@@ -78,27 +106,37 @@
 
 .ch-hrs-status {
   margin: 0;
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-home-paper);
+  font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  color: var(--ch-text-primary);
 }
 .ch-hrs-status.is-warn {
-  color: var(--ch-warning-600);
+  background: var(--ch-band-accent);
+  color: var(--ch-on-brass-ink);
+  box-shadow: none;
+}
+/* Every small key on the cards is a full finger tall. */
+.ch-hrs .ch-btn--sm:not(.ch-iconbtn) {
+  min-height: 44px;
 }
 
 /* A note the page owes the coach: saving waits on an update, or an event has no times. */
 .ch-hrs-note {
   display: grid;
   gap: var(--ch-space-1);
-  padding: var(--ch-space-3) var(--ch-space-4);
-  border: var(--ch-hairline-w) solid var(--ch-border-hairline);
-  border-radius: var(--ch-radius-md);
-  font: var(--ch-type-footnote);
-  letter-spacing: var(--ch-track-13);
-  line-height: var(--ch-lead-caption);
+  padding: 14px var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-home-paper);
+  font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans);
   color: var(--ch-text-secondary);
+  text-wrap: pretty;
 }
 .ch-hrs-note b {
-  font: var(--ch-type-callout);
+  font: 600 calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   color: var(--ch-text-primary);
 }
 .ch-hrs-ask {
@@ -116,7 +154,6 @@
   flex-basis: 100%;
 }
 .ch-hrs-note.is-warn {
-  background: var(--ch-warning-100);
   color: var(--ch-warning-600);
 }
 .ch-hrs-note.is-warn b {
@@ -126,9 +163,9 @@
 /* The desktop week, in the pattern of the Team rounds table. */
 .ch-hrs-tbl {
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-home-paper);
 }
 .ch-hrs-tr {
   position: relative;
@@ -176,10 +213,8 @@
   min-width: 0;
 }
 .ch-hrs-who__n {
-  overflow: hidden;
   font: var(--ch-type-callout);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ch-hrs-who__y {
   font: var(--ch-type-footnote);
@@ -211,6 +246,17 @@
 .ch-hrs-td.is-warn {
   background: var(--ch-warning-100);
   color: var(--ch-warning-600);
+}
+/* A narrow window: every column closes up, so Week and Days off stay on the card instead of being cut at its edge. */
+@container (max-width: 860px) {
+  .ch-hrs-tr {
+    grid-template-columns: minmax(120px, 1.6fr) repeat(7, minmax(30px, 0.6fr)) minmax(62px, 0.9fr) 36px;
+    column-gap: var(--ch-space-1);
+    padding-inline: var(--ch-space-3);
+  }
+  .ch-hrs-td {
+    min-width: 0;
+  }
 }
 /* A flagged player's warnings, under their row. */
 .ch-hrs-flags {
@@ -273,38 +319,36 @@
   transition: none;
 }
 
-/* The phone week: a player a block on the card, the days in a row of seven. */
+/* The phone week: a player a card, the days in a row of seven. */
 .ch-hrs-pl {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
   list-style: none;
 }
 .ch-hrs-pc {
   display: grid;
   gap: var(--ch-space-2);
   padding: var(--ch-space-3) var(--ch-space-4);
-}
-.ch-hrs-pc + .ch-hrs-pc {
-  box-shadow: var(--ch-rule-top-sep);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-home-paper);
 }
 .ch-hrs-pc__h {
   display: flex;
+  /* A long name wraps; at the largest text the week's figure drops under it. Neither is cut. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-1) var(--ch-space-3);
 }
 .ch-hrs-pc__n {
-  flex: 1;
+  flex: 1 1 calc(110 * var(--ch-type-k));
   min-width: 0;
-  overflow: hidden;
   font: var(--ch-type-body);
   letter-spacing: var(--ch-track-15);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ch-hrs-pc__wk {
   font: var(--ch-type-body);
@@ -317,6 +361,7 @@
    share last shown on this device, by transform only; a week over its limit fills and turns the warning ink. */
 .ch-hrs-pc__wk {
   display: inline-grid;
+  margin-inline-start: auto;
   justify-items: end;
   gap: var(--ch-space-1);
 }
@@ -384,8 +429,15 @@
 .ch-hrs-sk-phone {
   display: none;
 }
+/* The way back and the title are the top bar's on a phone. */
+.ch-hrs-sk-head {
+  display: contents;
+}
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-hrs-sk-desk {
+    display: none;
+  }
+  .ch-hrs-sk-head {
     display: none;
   }
   .ch-hrs-sk-phone {
@@ -412,7 +464,7 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
   list-style: none;
@@ -434,10 +486,8 @@
   min-width: 0;
 }
 .ch-hrs-ln__t {
-  overflow: hidden;
   font: var(--ch-type-callout);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ch-hrs-ln__m,
 .ch-hrs-ln__why {
@@ -485,10 +535,11 @@
   color: var(--ch-text-secondary);
 }
 
-/* The sheets' fields. */
+/* The sheets' fields. Two or three sit side by side while each keeps its own least width, and stack on a narrow phone or at
+   large text, so no breakpoint decides it. */
 .ch-hrs-form {
   display: grid;
-  gap: var(--ch-space-4);
+  gap: 22px;
 }
 .ch-hrs-form__set {
   display: grid;
@@ -500,20 +551,177 @@
 }
 .ch-hrs-form__row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(140 * var(--ch-type-k))), 1fr));
+  align-items: start;
   gap: var(--ch-space-3);
 }
-.ch-hrs-form__row--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+/* Stage 2, Part 6 (approved Calendar design, 30 Dec 2026): Limits and Adjust in the one form shape. The head, body and foot
+   come from the shared pop-up (`.ch-modal--large`, controls.css); this adds the form's own fields and keys. */
+.ch-hrs-sheet {
+  --ch-input-edge: color-mix(in srgb, var(--ch-text-tertiary) 74%, transparent);
+  --ch-input-ring: inset 0 0 0 1px var(--ch-input-edge);
+}
+.ch-hrs-sheet .ch-field {
+  gap: var(--ch-space-2);
+}
+.ch-hrs-sheet .ch-field__label {
+  padding: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-sheet .ch-field__help {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-hrs-sheet .ch-field__help.is-error {
+  color: var(--ch-danger-text);
+}
+.ch-hrs-sheet legend.ch-field__label {
+  margin-bottom: var(--ch-space-2);
+}
+.ch-hrs-sheet p.ch-field__help {
+  margin: 0;
+}
+.ch-modal.ch-hrs-sheet :is(.ch-input, .ch-textarea, .ch-select select) {
+  padding-inline-start: 14px;
+  border-radius: var(--ch-radius-lg);
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-modal.ch-hrs-sheet .ch-textarea {
+  padding: var(--ch-space-3) 14px;
+}
+.ch-modal.ch-hrs-sheet :is(.ch-input, .ch-select select) {
+  height: auto;
+  min-height: calc(50 * var(--ch-type-k));
+}
+/* Autonomy: one bordered group, its words left and its switch right, the rule under them. */
+.ch-hrs-form__switch {
+  padding: 0 14px 14px;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-field-bg);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
+}
+.ch-hrs-sheet .ch-hrs-form__switch {
+  gap: 0;
+}
+.ch-hrs-form__switch .ch-switch {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 50px;
+  padding-block: var(--ch-space-3);
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+}
+/* The strip of a save that failed takes the line above the keys. */
+.ch-hrs-sheet .ch-modal__foot:has(.ch-ed-fail) {
+  flex-wrap: wrap;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot {
+    padding-bottom: max(var(--ch-space-4), env(safe-area-inset-bottom, 0px));
+    background: transparent;
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn {
+    flex: 1 1 0;
+    min-height: calc(50 * var(--ch-type-k));
+    font: var(--ch-type-17-strong);
+    letter-spacing: var(--ch-track-17);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn:last-child {
+    flex-grow: 2;
+  }
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__head {
+    padding: var(--ch-space-5) var(--ch-space-5) var(--ch-space-1);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__body {
+    padding: 0 var(--ch-space-5) var(--ch-space-5);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot {
+    padding: var(--ch-space-3) var(--ch-space-5);
+  }
+  .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn {
+    min-height: calc(40 * var(--ch-type-k));
+    font: var(--ch-type-15-strong);
+    letter-spacing: var(--ch-track-15);
+  }
+  .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-textarea, .ch-select select) {
+    font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
+  }
+  .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-select select) {
+    min-height: calc(44 * var(--ch-type-k));
+  }
+  .ch-hrs-form__switch .ch-switch {
+    font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
+  }
+  .ch-hrs-sheet .ch-field__help {
+    font: var(--ch-type-13);
+  }
+  /* Limits in two columns: who sets the limits beside the autonomy rule, and the fall beside the spring. */
+  .ch-hrs-form--two {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(300 * var(--ch-type-k))), 1fr));
+    align-items: start;
+    gap: 22px var(--ch-space-8);
+  }
+  .ch-hrs-form--two > .ch-hrs-form__set:first-of-type {
+    grid-column-start: 1;
+  }
+  .ch-hrs-form--two > .ch-hrs-form__row--3 {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-hrs {
+    gap: var(--ch-space-3);
+    padding: 0 var(--ch-space-4) 100px;
+  }
   .ch-hrs-h {
     align-items: stretch;
+    margin: 0 calc(-1 * var(--ch-space-4));
+    padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-4);
+  }
+  /* The head carries the top bar's green to both edges and up behind the bar, so no corner or seam shows between them. */
+  @media screen {
+    .ch-canvas:has(.ch-hrs) {
+      background: linear-gradient(var(--ch-green-800) 0 120px, transparent 120px), var(--ch-light-canvas), var(--ch-light-paper), var(--ch-workspace);
+    }
+    .ch-hrs-h {
+      border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
+      background: var(--ch-green-800);
+    }
   }
   .ch-hrs-tools {
-    justify-content: space-between;
     width: 100%;
+  }
+  /* The week keeps the row between its two keys; "This week" takes a row of its own under them. */
+  .ch-hrs-step {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .ch-hrs-step__t {
+    flex: 1 1 calc(100% - 108px);
+  }
+  .ch-hrs-step .ch-iconbtn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+  /* Limits takes the row and Export sits beside it; a player's Export takes the row alone. */
+  .ch-hrs-tools__act {
+    flex: 1;
+  }
+  .ch-hrs-tools__act .ch-btn:first-of-type {
+    flex: 1;
   }
   .ch-hrs-cites li {
     flex-direction: column;
@@ -526,8 +734,21 @@
     grid-column: 1 / -1;
     justify-self: start;
   }
-  .ch-hrs-form__row--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-hrs-tools {
+    gap: var(--ch-space-3);
+  }
+  [data-ui='clubhouse'] main.ch-hrs[data-canopy] .ch-hrs-h[data-canopy-head] {
+    padding: 18px 22px;
+    border-radius: var(--ch-radius-card);
+    box-shadow: none;
+  }
+  [data-ui='clubhouse'] main.ch-hrs[data-canopy] .ch-hrs-h[data-canopy-head] h1 {
+    font: var(--ch-type-34-strong);
+    letter-spacing: var(--ch-track-34);
+    font-variation-settings: normal;
   }
 }
 
@@ -540,9 +761,13 @@
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
+  .ch-hrs-h,
+  .ch-hrs-status,
+  .ch-hrs-note,
   .ch-hrs-tbl,
-  .ch-hrs-pl,
-  .ch-hrs-ev__l {
+  .ch-hrs-pc,
+  .ch-hrs-ev__l,
+  .ch-hrs-form__switch {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

@@ -84,12 +84,12 @@ function tree(events: ChCalEvent[]) {
     </LazyMotion>
   );
 }
-const row = (id: string) => screen.getByText(`Meeting ${id}`).closest('li')!;
+const row = (id: string) => screen.getAllByText(`Meeting ${id}`).map((t) => t.closest<HTMLElement>('.ch-calm-agenda li')).find(Boolean)!;
 
 describe('CAL-12 with the owner’s accept: a confirmed accept lands on its row', () => {
   it('first paint shows Accepted in green with no landing; an older Maybe or Can’t make it shows no mark', () => {
     render(tree([ev('a', { rsvp: { jonah: 'accepted' } }), ev('b', { rsvp: { jonah: 'maybe' }, start: 15 }), ev('c', { rsvp: { jonah: 'declined' }, start: 16 })]));
-    expect(row('a').querySelector('.ch-calm-ev__mine .ch-badge--positive')!.textContent).toBe('Accepted');
+    expect(row('a').querySelector('.ch-calm-ev__mark')!.textContent).toBe('Accepted');
     expect(row('b').querySelector('.ch-calm-ev__mine')).toBeNull();
     expect(row('c').querySelector('.ch-calm-ev__mine')).toBeNull();
     expect(document.body.textContent).not.toMatch(/Going|Can’t make it/);
