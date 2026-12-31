@@ -30,6 +30,7 @@ import {
 import { isDemoMetadataUser, probeSignedIn, raceWithTimeout } from '@/lib/demo/gate-probe';
 import { clearAllCachedResources } from '@/lib/golf/client-resource-cache';
 import { clearPrivateServiceWorkerCaches } from '@/lib/offline/private-caches';
+import { golfReturnPath, isGolfDashboardPath } from './golf-return-path';
 
 const ACTIVITY_CHECK_INTERVAL_MS = 60 * 1000; // Re-check every minute
 
@@ -183,7 +184,8 @@ export function useSessionActivity() {
     // replace() so the back button doesn't return to the timed-out page.
     // returnTo brings them back to the page they were on, as the middleware's redirect does.
     const params = new URLSearchParams({ message: 'session_expired' });
-    if (sport) params.set('returnTo', path);
+    // Read now, not at the top: the address stays the same through the sign out.
+    if (sport) params.set('returnTo', isGolfDashboardPath(path) ? golfReturnPath(path, new URLSearchParams(window.location.search)) : path);
     router.replace(`/${sport ?? 'baseball'}/login?${params.toString()}`);
   }, [router, supabase]);
 

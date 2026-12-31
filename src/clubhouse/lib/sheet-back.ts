@@ -48,6 +48,9 @@ let onPage: (() => void) | null = null;
 let standing = 0;
 const held = () => level() || (live.length && window.location.pathname === base ? standing : 0);
 
+/** Whether the step under way is one this file takes itself: no Back of the person's, and no page is returned to. */
+export const chOwnStep = () => ownPop !== null;
+
 function step(by: number) {
   ownPop = window.setTimeout(() => landed(true), SETTLE_MS);
   window.history.go(by);

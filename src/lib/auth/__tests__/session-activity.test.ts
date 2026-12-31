@@ -156,6 +156,18 @@ describe('useSessionActivity — idle-timeout logout demo routing (#918)', () =>
     expect(replaceMock).toHaveBeenCalledWith('/golf/login?message=session_expired&returnTo=%2Fgolf%2Fdashboard');
   });
 
+  it('brings a GolfHelm visitor back to the section they were on, as the middleware does, and drops the rest of the query', async () => {
+    setPath('/golf/dashboard/settings?section=team&q=typed+words');
+    mockSignedIn({ id: 'real-coach-1', user_metadata: {} });
+
+    renderHook(() => useSessionActivity());
+    await settleMount();
+    await restoreTabWithMarker(STALE());
+
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    expect(replaceMock).toHaveBeenCalledWith(`/golf/login?message=session_expired&returnTo=${encodeURIComponent('/golf/dashboard/settings?section=team')}`);
+  });
+
   it('signs out this browser only, so an idle laptop never signs the phone out', async () => {
     setPath('/golf/admin/crm');
     mockSignedIn({ id: 'real-admin-1', user_metadata: {} });

@@ -441,9 +441,9 @@ export function EventEditor({
             };
           })();
     // A tournament entered as one entry a day ("Fall Classic · R1" to "R3") is set up whole: each day keeps its own entry.
-    // One save writes one set of notes, invites and reply rule to every day, so days that differ are never set up together.
+    // One save writes one place, set of notes, invites and reply rule to every day, so days that differ are never set up together.
     const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
-    const says = (x: ChCalEvent) => JSON.stringify([x.notes ?? '', x.rsvpRequired, [...x.people].sort()]);
+    const says = (x: ChCalEvent) => JSON.stringify([x.notes ?? '', x.location ?? '', x.rsvpRequired, [...x.people].sort()]);
     const open = events.filter((x) => x.type === 'tournament' && !x.round && !x.seriesId && !x.cancelled);
     const days = e?.type === 'tournament' && !e.round ? setupDays(open.map((x) => ({ id: x.id, title: x.title, date: x.span?.from ?? x.date, end: x.span?.to, tee: x.allDay || x.start == null ? null : hhmm(x.start), says: says(x) })), e.id) : [];
     const group = days.every((d) => d.says === days[0]!.says) ? tourStateFromDays(days) : null;
@@ -1096,6 +1096,10 @@ export function EventEditor({
               track={tracked}
               onTrack={(on) => {
                 setTrackPref(on);
+                // Several days set up together are named without the "· R1" this one's entry carries, or each round's title
+                // would repeat it; turned back off, the entry has its own title again.
+                const own = seed?.event?.title;
+                if (own && tour.rounds.filter((r) => r.eventId).length > 1) setTitle((t) => (on ? titleStem(t) : t === titleStem(own) ? own : t));
                 setSaid(on ? `Tournament details shown. ${plural(tour.rounds.length, 'round')}.` : 'Tournament details hidden.');
               }}
               legacy={legacyTour}

@@ -155,6 +155,7 @@ describe('P-5 the tournament section', () => {
     const from: ChCalEvent = { ...PREVIEW_CALENDAR.events.find((e) => e.type === 'tournament')!, seriesId: undefined, recurring: null, cancelled: false, allDay: true, span: null, round: undefined };
     const day = (n: number) => new Date(Date.parse(`${PREVIEW_CALENDAR.today}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
     const entries = [1, 2, 3].map((n): ChCalEvent => ({ ...from, id: `fc-${n}`, title: `Fall Classic · R${n}`, date: day(n) }));
+    let sentName = '';
     const setUp = async (events: ChCalEvent[]) => {
       wrap(data({ events }), { initialEvent: 'fc-2' });
       fireEvent.click(await screen.findByRole('button', { name: 'Edit event' }));
@@ -163,9 +164,16 @@ describe('P-5 the tournament section', () => {
       await pickCourse(dlg);
       fireEvent.click(within(dlg).getByRole('button', { name: 'Set up tournament' }));
       await waitFor(() => expect(t.create).toHaveBeenCalledTimes(1));
+      sentName = (t.create.mock.calls[0]![0] as { name: string }).name;
       return (t.create.mock.calls[0]![0] as { rounds: Array<{ date: string; eventId?: string }> }).rounds.map((r) => [r.date, r.eventId]);
     };
     expect(await setUp(entries)).toEqual([[day(1), 'fc-1'], [day(2), 'fc-2'], [day(3), 'fc-3']]);
+    // Each round's own title is the name and its number, so the name carries no number.
+    expect(sentName).toBe('Fall Classic');
+    cleanup();
+    t.create.mockClear();
+    // Another course on one day: set up together, one course would be written over both places.
+    expect(await setUp(entries.map((e, i) => (i === 2 ? { ...e, location: 'Old Course' } : e)))).toEqual([[day(2), 'fc-2']]);
     cleanup();
     t.create.mockClear();
     expect(await setUp(entries.map((e, i) => (i === 2 ? { ...e, notes: 'Bring rain gear' } : e)))).toEqual([[day(2), 'fc-2']]);

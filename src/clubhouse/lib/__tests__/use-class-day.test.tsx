@@ -170,14 +170,24 @@ describe('useTeamClassDay', () => {
     expect(result.current.day).toBeNull();
   });
 
-  it('a payload that aged out with no failed read says so: "ready" with no day would mean there is none', async () => {
+  it('a payload that aged out says it is being read, and that it failed once it has: "ready" with no day would mean there is none', async () => {
     rpc.mockResolvedValueOnce({ data: payload(), error: null });
-    rpc.mockReturnValue(new Promise(() => {}));
+    let fail = (_: unknown) => {};
+    rpc.mockReturnValue(new Promise((_, reject) => (fail = reject)));
     const { result } = renderHook(() => useTeamClassDay('team-1'));
     await flush(10);
     expect(result.current.status).toBe('ready');
     await flush(CLASS_DAY_STALE_MS + CLASS_DAY_REFRESH_MS);
+    // The read is still out: a player back in the app after a while isn't told it failed.
+    expect(result.current).toMatchObject({ day: null, status: 'loading' });
+    fail(new Error('down'));
+    await flush(10);
     expect(result.current).toMatchObject({ day: null, status: 'error' });
+    // Try again shows it is trying.
+    rpc.mockReturnValue(new Promise(() => {}));
+    void result.current.refetch();
+    await flush(10);
+    expect(result.current.status).toBe('loading');
   });
 
   it('a new reader after the first gets the cached payload without another fetch', async () => {

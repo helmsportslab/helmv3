@@ -28,6 +28,20 @@ describe('chReturning', () => {
     expect(chReturning()).toBe(false);
   });
 
+  it('is not set by the step a closing pop up takes off the history itself', async () => {
+    const { chReturning } = await import('../pop-mark');
+    const { chStepOff } = await import('../sheet-back');
+    window.history.replaceState({ chSheet: 1 }, '');
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => navigate('traverse'));
+    chStepOff(() => {});
+    expect(go).toHaveBeenCalledWith(-1);
+    expect(chReturning()).toBe(false);
+    go.mockRestore();
+    // The step lands, so nothing is left waiting for it.
+    window.history.replaceState(null, '');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
   it('still reads popstate where the browser has no Navigation API, and lapses after the window', async () => {
     vi.stubGlobal('navigation', undefined);
     vi.useFakeTimers();

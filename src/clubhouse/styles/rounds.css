@@ -4796,7 +4796,7 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 }
 .ch-hmap-t.is-sel > .ch-hmap-t__n,
 .ch-rzl__ns .is-strong {
-  font-weight: 700;
+  font-weight: var(--ch-fw-700);
 }
 /* The soft plate behind the chosen hole slides from the one it left (useSlidePlate in HoleBars). */
 .ch-hmap-sel {

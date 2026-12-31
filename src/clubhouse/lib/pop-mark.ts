@@ -12,10 +12,15 @@
  * first and every Back opened at the top (Rounds, Stats and Tournaments, 2026-12-31). The Navigation API's `navigate` fires
  * before any popstate, so a traversal sets the mark there. A browser without it keeps the listener above.
  */
+import { chOwnStep } from './sheet-back';
+
 /** A page shown within this long of a Back or Forward is a return. */
 export const CH_RETURN_WINDOW_MS = 1500;
 let poppedAt = -Infinity;
-const mark = () => (poppedAt = Date.now());
+const mark = () => {
+  // The step a closing pop up or a saved form takes off the history: the page opened next is a new one, not a return.
+  if (!chOwnStep()) poppedAt = Date.now();
+};
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', mark, true);
   // Typed as always there; Safari before 26.2 has none.
