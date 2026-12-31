@@ -454,14 +454,19 @@ export function useStaffInvite(staff: ChStaffWrites) {
   // Read after mount: the server has no navigator, and a mismatch would break hydration.
   const canShare = useCanShare();
   const toast = useToast();
-  // The one on screen goes first, so a refusal never leaves a code for another role showing.
+  // The one on screen stays until the answer, so the new code takes its place and nothing jumps; a refusal clears it, so
+  // it never leaves a code for another role showing.
   const create = useAction(
     'settings.createStaffInvite',
     async (r: ChStaffRole) => {
-      setMade(null);
-      const res = await staff.invite(r);
-      if (landed(res) && res.data) setMade({ ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` });
-      return res;
+      let next: typeof made = null;
+      try {
+        const res = await staff.invite(r);
+        if (landed(res) && res.data) next = { ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` };
+        return res;
+      } finally {
+        setMade(next);
+      }
     },
     (r: ChStaffRole) => ({ done: '', failed: `Couldn’t make the ${r === 'admin' ? 'program admin' : 'assistant coach'} invite`, code: 'CH-8028' }),
   );

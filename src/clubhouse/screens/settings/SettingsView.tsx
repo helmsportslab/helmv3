@@ -188,12 +188,12 @@ export function SettingsView({
             ))}
           </nav>
           <div className="ch-set-body">
-            {/* CH-8601: the new section mounts immediately and settles in; the old exits at once. */}
+            {/* CH-8601: the new section mounts immediately and settles in; the old exits at once. Reduce Motion fades it in, as the iPhone's does. */}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.div
                 key={section}
                 className="ch-set-stack"
-                initial={reduced ? false : CH_ROUTE.initial}
+                initial={reduced ? { opacity: 0 } : CH_ROUTE.initial}
                 animate={reduced ? { opacity: 1 } : CH_ROUTE.animate}
                 exit={{ opacity: 0, transition: { duration: 0 } }}
                 transition={chTween('base', reduced)}

@@ -12,6 +12,7 @@ import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROU
 import { haptic } from '../../lib/haptics';
 import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from './hooks';
 import { useHoldDuringClass } from './hold-during-class';
+import { LateCard } from './waiting';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
 
 /** Notifications' reads that failed, for its one section notice (shared with NotificationsPhone). */
@@ -49,6 +50,7 @@ export function NotificationsSection({ data, writes, device }: { data: ChSetting
  */
 function HoldCard({ data }: { data: ChSettingsData }) {
   const hold = useHoldDuringClass(data);
+  if (hold === 'loading') return <LateCard of="hold" />;
   if (!hold) return null;
   return (
     <Card id="set-class-hold" title="During class" description="Pushes can wait until class ends.">

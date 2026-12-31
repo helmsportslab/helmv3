@@ -27,13 +27,15 @@ export type ChHoldRow = {
   onChange: (on: boolean) => void;
 };
 
-export function useHoldDuringClass(data: Pick<ChSettingsData, 'role' | 'playerId' | 'teamId'>): ChHoldRow | null {
+export function useHoldDuringClass(data: Pick<ChSettingsData, 'role' | 'playerId' | 'teamId'>): ChHoldRow | 'loading' | null {
   const enabled = data.role === 'player' && !!data.playerId && !!data.teamId;
-  const { day } = useMyClassDay({ enabled });
+  const { day, status } = useMyClassDay({ enabled });
   const writes = useMemo(() => (enabled ? createLiveClassStatusWrites({ playerId: data.playerId!, teamId: data.teamId! }) : null), [enabled, data.playerId, data.teamId]);
   const save = useInstantSave('class hold');
   const [override, setOverride] = useState<boolean | null>(null);
-  if (!enabled || !writes || !day) return null;
+  if (!enabled || !writes) return null;
+  // Not read yet: its place is held, so the updates below it don't move when it lands.
+  if (!day) return status === 'loading' || status === 'idle' ? 'loading' : null;
 
   const sharing = day.settings.shareStatus;
   const onChange = (on: boolean) =>

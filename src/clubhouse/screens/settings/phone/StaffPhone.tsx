@@ -101,8 +101,9 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
         <Group title="Staff invitations" note={invite.made ? staffInviteNote(invite.made) : STAFF_ROLE_HELP[invite.role]}>
           <PickerRow label="Staff role" value={invite.role} options={STAFF_ROLE_OPTIONS} onPick={invite.setRole} />
           <ActionRow data-ctl="CTL-P008-081" label={invite.create.pending ? 'Making…' : 'Create invite'} disabled={invite.create.pending} onClick={() => void invite.create.run(invite.role)} />
+          <ListPresence>
           {invite.made && (
-            <div className="ch-setm-invite">
+            <PresenceRow as="div" key="made" className="ch-setm-invite">
               <div className="ch-setm-invite__top">
                 <span className="ch-setm-invite__c">
                   <span>Staff code</span>
@@ -125,8 +126,9 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
                   Copy link
                 </button>
               </div>
-            </div>
+            </PresenceRow>
           )}
+          </ListPresence>
         </Group>
       )}
     </>

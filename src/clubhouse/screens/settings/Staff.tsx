@@ -10,7 +10,7 @@ import { Segmented } from '../../ui/Segmented';
 import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, staffRoleLabel, STAFF_ROLE_HELP, STAFF_ROLE_OPTIONS, type ChPendingCoach, type ChSettingsWrites } from './model';
 import { useCoachingStaff, useStaffInvite } from './hooks';
 import { Card, Row } from './parts';
-import { ListPresence } from '../../ui/ListPresence';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { SkelLine } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
 
@@ -125,9 +125,10 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
               {invite.create.pending ? 'Making…' : 'Create invite'}
             </Button>
           </Row>
-          {invite.made && (
-            <>
-              <Row label="Staff code" help={staffInviteNote(invite.made)}>
+          {/* The new invite rises in under Create invite; making another swaps it in place. */}
+          <ListPresence>
+          {invite.made && [
+              <Row key="code" label="Staff code" help={staffInviteNote(invite.made)}>
                 {invite.made.code ? (
                   <b className="ch-set-code ch-num" aria-live="polite">
                     {invite.made.code}
@@ -135,8 +136,8 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
                 ) : (
                   <span className="ch-set-value">No code this time; use the link</span>
                 )}
-              </Row>
-              <div className="ch-set-acts">
+              </Row>,
+              <PresenceRow as="div" key="acts" className="ch-set-acts">
                 {invite.made.code && (
                   <Button data-ctl="CTL-P008-034" size="sm" leftIcon={Copy} onClick={() => void invite.copy('code')}>
                     Copy staff code
@@ -150,9 +151,9 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
                     Share
                   </Button>
                 )}
-              </div>
-            </>
-          )}
+              </PresenceRow>,
+          ]}
+          </ListPresence>
         </Card>
       )}
     </>

@@ -12,6 +12,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
@@ -181,9 +182,13 @@ function EmailCard({ email, writes }: { email: string | null; writes: ChSettings
       <Row label="Current email" stack>
         <span className="ch-set-value">{email ?? 'No email on file'}</span>
       </Row>
+      <ListPresence>
       {sentTo && (
+        <PresenceRow as="div" key={sentTo}>
         <InlineNotice title={`Check ${sentTo}`} body="Open the link in that inbox to finish the change. If a link also arrives at your current address, open that one too. Your current email works until then." />
+        </PresenceRow>
       )}
+      </ListPresence>
       <div className="ch-set-grid">
         <Field
           id="set-newemail"

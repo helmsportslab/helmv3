@@ -6,6 +6,7 @@ import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/c
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
+import { LateGroup } from '../waiting';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
 import { ActionSheet, ListSheet } from './sheets';
@@ -96,7 +97,8 @@ function DeliveryPhone({
         <SwitchRow label="Quiet mode" checked={quiet} busy={pending.has('quiet_mode')} saved={saved.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Group>
       {/* P-10 (CH-8216): a player's one quiet row, in its own group away from Quiet mode, only with class status on. */}
-      {hold && (
+      {hold === 'loading' && <LateGroup of="hold" />}
+      {hold && hold !== 'loading' && (
         <Group title="During class" note={hold.help} code="CH-8216">
           <SwitchRow label="Hold during class" checked={hold.checked} disabled={hold.disabled} busy={hold.busy} saved={hold.saved} onChange={hold.onChange} />
         </Group>

@@ -6,6 +6,7 @@ import { openInAppBrowser } from '../../../lib/in-app-browser';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import type { ChInputKind } from '../../../ui/keyboard';
+import { PresenceRow } from '../../../ui/ListPresence';
 import { Slider } from '../../../ui/Slider';
 import type { ChProblem } from '../model';
 import { useHydrationGuard } from '../../../lib/use-hydration-guard';
@@ -70,10 +71,11 @@ export function NavRow({
   'data-ctl'?: string;
 }) {
   return (
-    <button data-ctl={ctl ?? 'CTL-P008-094'}
+    // Inside a ListPresence (a term, a reminder time) the row comes and goes in place; anywhere else it is a plain button.
+    <PresenceRow as="button" data-ctl={ctl ?? 'CTL-P008-094'}
       type="button"
       className={'ch-setm-row is-nav' + (danger ? ' is-danger' : '') + (icon ? ' has-tile' : '')}
-      disabled={disabled}
+      {...{ disabled }}
       aria-label={ariaLabel}
       data-ch-code={code}
       onClick={onClick}
@@ -93,7 +95,7 @@ export function NavRow({
       )}
       {saved !== undefined && <SavedMark show={saved} />}
       {chevron && !danger && <Icon icon={ChevronRight} size={16} className="ch-setm-chev" />}
-    </button>
+    </PresenceRow>
   );
 }
 

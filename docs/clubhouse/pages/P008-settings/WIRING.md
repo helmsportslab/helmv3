@@ -173,6 +173,7 @@ invite never shows for one.
 | `screens/settings/model.ts` | Types, `SECTIONS`, `parseSection`, the validators, labels | 80501 to 80515, 80801 |
 | `screens/settings/writes.ts` | `createLiveWrites`, `afterDeleteHref`, `changed` (an update that changed no row is a failure) | 80806, 80807, 80808, 80903 |
 | `screens/settings/SettingsSkeleton.tsx` | Route skeleton, with a phone version of the list | 80201 |
+| `screens/settings/skeleton-shape.ts`, `waiting.tsx` | Each section's cards while they load, by title and height; the same blocks hold the place of a card that reads for itself (Live rounds, During class, Course location) | CH-8401 |
 | `screens/settings/hooks.ts` | The behaviour a desktop card and a phone screen share (see the graph), and `SAVE_COPY` | CH-8001 to CH-8025 (the toasts), 81302, 81402 |
 | `screens/settings/phone/SettingsPhone.tsx` | The phone list and its pushed sections, the top bar, the history entries, the hosted Profile, Email and Password sheets | 81901, CH-1906 |
 | `screens/settings/phone/ui.tsx` | `Group`, `NavRow`, `LinkRow`, `ActionRow`, `SwitchRow`, `SliderRow`, `PickerRow`, `FieldRow`, `Problem` | 81901 |
