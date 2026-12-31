@@ -2444,6 +2444,18 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
   }
 }
 
+/* Fields grow with the iPhone's Text Size from a 16px floor, as every other Clubhouse field does. These pages load without
+   controls.css, which holds the rule for the rest; the base layer is why it wins (see there). */
+@layer base {
+  @media (max-width: 1023px) {
+    .ch-au input:not([type='checkbox']):not([type='radio']):not([type='color']),
+    .ch-au select,
+    .ch-au textarea {
+      font-size: var(--ch-type-field-size) !important;
+    }
+  }
+}
+
 /* ── Sign in's glass (owner 2026-12-23, "Can you make that Liquid Glass?") ─────────────────────────────────────────────
    The panel (a sheet on the phone) is one pane of Liquid Glass over the course (--ch-lg-*, as Ask's message bar). The
    boxes and the key on it stay solid: glass is never laid on glass. Gate screens keep their paper. Without a backdrop
@@ -2507,17 +2519,5 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     right: 0;
     height: var(--ch-space-12);
     background: linear-gradient(var(--ch-au-shade-88), var(--ch-au-shade-0));
-  }
-}
-
-/* Fields grow with the iPhone's Text Size from a 16px floor, as every other Clubhouse field does. These pages load without
-   controls.css, which holds the rule for the rest; the base layer is why it wins (see there). */
-@layer base {
-  @media (max-width: 1023px) {
-    .ch-au input:not([type='checkbox']):not([type='radio']):not([type='color']),
-    .ch-au select,
-    .ch-au textarea {
-      font-size: var(--ch-type-field-size) !important;
-    }
   }
 }

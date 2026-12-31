@@ -84,7 +84,7 @@ export function TeamBreakSheet({ open, onClose, teamId, today }: { open: boolean
   );
   // A removed break is gone, so there is nothing to remove again: saving the term as it stands is what updates the classes.
   const catchUp = useAction(
-    'updateClassTimes',
+    'saveTeamTerm',
     async () => {
       const terms = await loadTeamTerms(createClient(), teamId);
       if (!terms) return { success: false, error: 'The term dates didn’t load' };

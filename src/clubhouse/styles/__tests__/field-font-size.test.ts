@@ -228,7 +228,10 @@ describe('phone field text is at least 16px (no iOS zoom on focus)', () => {
     });
     expect(layers).toEqual(['base']);
     const raw = read(join(STYLES, 'controls.css'));
-    expect(raw).toMatch(/font-size: max\(16px, calc\(16 \* var\(--ch-type-k\)\)\) !important;/);
+    // The size is one token, shared with the sign-in pages (auth.css), which load without controls.css.
+    expect(raw).toContain('font-size: var(--ch-type-field-size) !important;');
+    expect(read(join(STYLES, 'auth.css'))).toContain('font-size: var(--ch-type-field-size) !important;');
+    expect(read(join(STYLES, 'tokens.css'))).toMatch(/--ch-type-field-size: max\(16px, calc\(16 \* var\(--ch-type-k\)\)\);/);
   });
 
   it('no field rule on a phone width overrides the guards with an !important size under 16px', () => {
