@@ -319,6 +319,9 @@ describe('after the account (/golf/player)', () => {
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
     expect(await screen.findByText('Uploading your photo')).toBeTruthy();
+    // The spinner takes the prompt's place: it never sits on top of the words asking for a photo.
+    expect(screen.getByText('Uploading…')).toBeTruthy();
+    expect(screen.queryByText(/to choose/)).toBeNull();
     expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));

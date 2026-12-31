@@ -954,7 +954,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
             <span className="ch-ox-drop__in">
               {d.photoUrl ? (
                 <img src={d.photoUrl} alt="" />
-              ) : (
+              ) : uploading ? null : (
                 <span className="ch-ox-drop__ph">
                   <Icon icon={ImagePlus} size={26} />
                   {over ? (
@@ -973,6 +973,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
               {uploading && (
                 <span className="ch-ox-drop__busy">
                   <Spinner size="sm" />
+                  {!d.photoUrl && <span aria-hidden="true">Uploading…</span>}
                   <span className="ch-au-sr">Uploading your photo</span>
                 </span>
               )}

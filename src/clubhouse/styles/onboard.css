@@ -1306,7 +1306,11 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
   background: rgb(251 250 246 / 0.6);
 }
 .ch-ox-preview {
