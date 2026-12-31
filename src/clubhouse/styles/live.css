@@ -187,6 +187,12 @@ section.ch-lv-card {
   }
 }
 
+/* On a page small lines are 14 at least (ui.css, "Small lines are 14px at least"); a sheet outside it keeps the steps above. */
+main :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools) {
+  --ch-type-footnote: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-caption: 500 calc(14 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+}
+
 /* ---- The lane ---- */
 .ch-lv-list {
   margin: 0;

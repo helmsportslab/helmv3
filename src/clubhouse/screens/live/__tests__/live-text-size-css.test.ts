@@ -15,3 +15,15 @@ describe('Live at the Larger Accessibility Sizes', () => {
 it('the panel’s change of view stays a fade under Reduce Motion', () => {
   expect(/\.ch-lv-panel__round \{([^}]*)\}/.exec(css)?.[1]).toContain('--ch-rm-animation: var(--ch-dur-fade)');
 });
+
+it('on a page, Live’s small lines are as large as every other page’s', () => {
+  const ui = readFileSync(join(process.cwd(), 'src/clubhouse/styles/ui.css'), 'utf8');
+  const page = /Small lines are 14px at least[^{]*\{([^}]*)\}/.exec(ui)?.[1] ?? '';
+  const live = /main :is\(\.ch-lv-lane[^{]*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  // The same sizes, on the capped scale.
+  const read = (block: string, role: string) => new RegExp(`--ch-type-${role}: ([^;]+);`).exec(block)?.[1]?.replaceAll('--ch-type-k-read', '--ch-type-k').replaceAll(' / ', '/');
+  for (const role of ['footnote', 'caption']) {
+    expect(read(live, role)).toBeTruthy();
+    expect(read(live, role)).toBe(read(page, role));
+  }
+});
