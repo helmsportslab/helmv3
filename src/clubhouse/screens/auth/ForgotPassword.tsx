@@ -270,16 +270,22 @@ function SendAgain({ email, requestReset }: { email: string; requestReset: typeo
   );
 }
 
-/** Check your email (CH-15921): today's words, with the address that was actually sent to. */
+/**
+ * Check your email (CH-15921): the address as it was asked for, and a way to fix it. It never says a link was sent: the
+ * server does not say whether an address has an account, and these words are the same for every one.
+ */
 export function ResetSent({
   email,
   focusOnMount,
   onBack,
+  onFix,
   requestReset = requestPasswordResetAction,
 }: {
   email: string;
   focusOnMount: boolean;
   onBack: () => void;
+  /** Back to the form with this address in it, to correct it. */
+  onFix: () => void;
   /** The same call the form made; the preview and the tests hand in their own. */
   requestReset?: typeof requestPasswordResetAction;
 }) {
@@ -295,7 +301,13 @@ export function ResetSent({
         Check your email
       </h1>
       <p className="ch-au-sub">
-        We sent a reset link to <b>{email}</b>
+        <b>{email}</b>
+      </p>
+      <p className="ch-au-body">
+        If this address has an account, a link is on its way. Wrong address?{' '}
+        <button data-ctl="CTL-P015-107" type="button" className="ch-au-linkbtn" onClick={onFix}>
+          Change it
+        </button>
       </p>
       <p className="ch-au-body">Open the link in the email to choose a new password. It expires in 1 hour.</p>
       <div className="ch-au-submit">

@@ -1,17 +1,23 @@
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
 import { shapeEvent } from '../data/tournaments-shape';
 import { rowsOf } from './tournament-rows';
+import { LIVE_REFRESH_MS } from '../screens/tournaments/live-refresh';
 import { EventDesk } from '../screens/tournaments/EventDesk';
+import { parseScope } from '../screens/tournaments/compare/scope';
 import type { ChTourDeskData, ChTourDeskSearch, ChTourLoad } from '../screens/tournaments/types';
 import './dialog-polyfill';
 
 const replace = vi.fn();
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push, replace }) }));
+const router = { refresh: vi.fn(), push, replace };
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
-beforeEach(() => replace.mockClear());
+beforeEach(() => {
+  replace.mockClear();
+  router.refresh.mockClear();
+});
 afterEach(cleanup);
 
 /**
@@ -62,7 +68,7 @@ describe('Event desk, desktop', () => {
     expect(text(head)).toContain('Official');
     expect(text(head)).not.toContain('Completed');
     expect(text(head)).not.toContain('with shot data');
-    expect(head.querySelectorAll('.ch-tour-desk-meta .ch-tour-chip, .ch-tour-desk-meta .ch-trust')).toHaveLength(1);
+    expect(head.querySelectorAll('.ch-tour-desk-meta .ch-badge, .ch-tour-desk-meta .ch-trust')).toHaveLength(1);
     const res = c.querySelector('.ch-tour-desk-res') as HTMLElement;
     expect(text(res)).toBe('858 −6 3 of 14 teams');
     expect(res.querySelector('.ch-tour-under')?.textContent).toBe('−6');
@@ -112,8 +118,8 @@ describe('Event desk, desktop', () => {
     const cards = c.querySelectorAll('.ch-tour-desk-fc');
     expect(cards).toHaveLength(3);
     expect(text(cards[0])).toContain('Round 3 · 285');
-    expect(cards[0]?.querySelector('.ch-tour-chip')).toHaveClass('is-ok');
-    expect(cards[1]?.querySelector('.ch-tour-chip')).toHaveClass('is-warn');
+    expect(cards[0]?.querySelector('.ch-badge')).toHaveClass('ch-badge--positive');
+    expect(cards[1]?.querySelector('.ch-badge')).toHaveClass('ch-badge--warning');
     fireEvent.click(within(cards[0] as HTMLElement).getByRole('button', { name: /See round 3 holes/ }));
     expect(replace).toHaveBeenCalledWith('/golf/dashboard/tournaments/e33?tab=holes&round=3', { scroll: false });
     expect(c.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Holes');
@@ -139,8 +145,8 @@ describe('Event desk, desktop', () => {
     expect(text(rowOf(table, 'Sofia Alvarez'))).toContain('Not counted');
     expect(text(rowOf(table, 'Priya Natarajan'))).toContain('Individual, not in the team score');
     expect(plain(c.querySelector('.ch-tour-desk-note'))).toContain('Round 3: the lowest 4 of 5 whole-round scores counted for 285 (−3).');
-    // The pills are the URL: a press keeps the tab and sets the round.
-    fireEvent.click(within(c as HTMLElement).getByRole('button', { name: 'Round 2' }));
+    // The round switch is the URL: a press keeps the tab and sets the round.
+    fireEvent.click(within(within(c as HTMLElement).getByRole('radiogroup', { name: 'Round' })).getByRole('radio', { name: 'Round 2' }));
     expect(replace).toHaveBeenCalledWith('/golf/dashboard/tournaments/e33?tab=counted&round=2', { scroll: false });
   });
 
@@ -191,6 +197,45 @@ describe('Event desk, review and compare tabs', () => {
     cleanup();
     const prev = draw({ ...oak, previous: { eventId: 'e22', name: 'Holly Ridge Classic 2025' } }, tab('compare'));
     expect(within(prev as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2025' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e22');
+    // One from before the rounds Compare reads would open an empty side: it is only a link to itself.
+    const old = draw({ ...oak, previous: { eventId: 'e12', name: 'Holly Ridge Classic 2022', beforePool: true } }, tab('compare'));
+    expect(within(old as HTMLElement).getByRole('link', { name: 'Holly Ridge Classic 2022' })).toBeInTheDocument();
+    expect(within(old as HTMLElement).queryByRole('link', { name: /^Compare with/ })).toBeNull();
+    // Against the previous edition: both sides are set in the address, as the comparison writes them itself.
+    const against = new URL((within(prev as HTMLElement).getByRole('link', { name: 'Compare with Holly Ridge Classic 2025' }) as HTMLAnchorElement).href).searchParams;
+    expect([against.get('event'), parseScope(against.get('a'))?.context, parseScope(against.get('b'))?.context]).toEqual(['e33', { kind: 'event', id: 'e33', rounds: null }, { kind: 'event', id: 'e22', rounds: null }]);
+  });
+
+  it('while a round is live it re-reads itself, says when it last updated, and says when it can’t; finished, it is still', () => {
+    vi.useFakeTimers();
+    try {
+      const live = tourFixture('live').desks.e34!;
+      const c = draw(live, tab('overview'));
+      const stamp = () => c.querySelector('[data-ch-live-asof]')?.textContent;
+      expect(stamp()).toMatch(/^Updated \d{1,2}:\d{2} [AP]M ET · every 30 seconds$/);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS + 1));
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 3));
+      expect(stamp()).toContain('Can’t update, retrying');
+      cleanup();
+      router.refresh.mockClear();
+      expect(draw(oak, tab('overview')).querySelector('[data-ch-live-asof]')).toBeNull();
+      cleanup();
+      // Begun, but nobody is out: between rounds, or left open after its last day.
+      for (const event of [{ ...live.event, rounds: live.event.rounds.map((r) => (r.status === 'live' ? { ...r, status: 'final' as const } : r)) }, { ...live.event, show: 'needs_closing' as const }]) {
+        expect(draw({ ...live, event }, tab('overview')).querySelector('[data-ch-live-asof]')).toBeNull();
+        cleanup();
+      }
+      act(() => void vi.advanceTimersByTime(LIVE_REFRESH_MS * 2));
+      expect(router.refresh).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('CH-16223: says the trip did not load, never that there is none', () => {
+    const c = draw({ ...oak, travel: null, errors: { travel: true } }, tab('overview'));
+    expect(c.querySelector('[data-ch-code="CH-16223"]')?.textContent).toContain('The trip didn’t load');
   });
 
   it('shows a Live tab only while the event is live, and it opens the live page', () => {
@@ -335,7 +380,11 @@ describe.each([
 
   it('opens the edit form from the event page (TRN-C13)', () => {
     const c = draw(fixture.desks.e34!, tab('overview'), { phone });
-    expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+    // On a phone it is one tap further in, under More.
+    if (phone) {
+      fireEvent.click(within(c as HTMLElement).getByRole('button', { name: 'Tournament actions' }));
+      expect(screen.getByRole('menuitem', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
+    } else expect(within(c as HTMLElement).getByRole('link', { name: 'Edit event' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e34/edit');
   });
 
   it('says there are no scores yet for an event that has not been played, with where the lineup stands (CH-16320)', () => {

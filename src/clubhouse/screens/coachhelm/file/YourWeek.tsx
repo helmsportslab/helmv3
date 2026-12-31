@@ -4,7 +4,6 @@ import { LargeTitle } from '../../../ui/LargeTitle';
 import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
 
-import { useRefresh } from '../../../lib/use-refresh';
 import { Check } from 'lucide-react';
 import { isValidElement, useMemo, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
@@ -15,6 +14,7 @@ import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
+import { PageRefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head } from '../parts';
@@ -25,10 +25,28 @@ import { FileFailed, PartFailed } from './PlayerFile';
 import { HelmOff } from '../views/Frame';
 import { plural } from '../../../lib/plural';
 
+/**
+ * The page's one title, the same in every state (loaded, failed, off): it read "Your week" until the reads landed. A phone draws it
+ * as the large title under the bar, a desk as the page head.
+ */
+function WeekHead({ phone, line }: { phone: boolean; line?: string }) {
+  if (!phone)
+    return (
+      <Head title="Your reads" tight look="home">
+        {line ? <span className="ch-num">{line}</span> : undefined}
+      </Head>
+    );
+  return (
+    <div className="ch-hf-title ch-head--home">
+      <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
+      {line && <p className="ch-num">{line}</p>}
+    </div>
+  );
+}
+
 /** The player's own CoachHelm with the flag on (S-BOARD): the lens's cards, for real. Accept and Decline are today's `ProposalRow`, live. */
 export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLoad<ChPlayerWeek>; writes?: ChPlayerWrites }) {
   const phone = useChPhone();
-  const { refresh } = useRefresh();
   // The switch (Board, Standing, Deep dive, Ask) is the route's, mounted once above this page (SwitchFrame, N13P-18).
   const [openRead, setOpenRead] = useState<string | null>(null);
   const data = load.status === 'ready' ? load.data : null;
@@ -40,10 +58,10 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // Off for this player (the team's switch, or not eligible) is a state, not a failure: Try again could never help (PL-CH-01).
   if (load.status === 'off') {
     return (
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off">
-        {phone && <PhoneTop start title="CoachHelm" />}
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week-off" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
+        {phone && <PhoneTop start title="CoachHelm" heading={false} />}
         <div className={phone ? undefined : 'dfile'}>
-          {!phone && <Head title="Your week" tight />}
+          <WeekHead phone={phone} />
           <div className="ch-hf-flow">
             <HelmOff reason={load.reason} />
           </div>
@@ -54,13 +72,12 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   if (!data) {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''}>
-        {phone && <PhoneTop start title="CoachHelm" />}
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-ch="your-week" data-canopy={phone ? undefined : ''} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'}>
+        {phone && <PhoneTop start title="CoachHelm" heading={false} />}
         <div className={phone ? undefined : 'dfile'}>
-          {/* CH-C42: on a desk the failure had no name of its own, only the top bar's. */}
-          {!phone && <Head title="Your week" tight />}
+          <WeekHead phone={phone} />
           <div className="ch-hf-flow">
-            <FileFailed who="your CoachHelm" onRetry={() => refresh()} />
+            <FileFailed who="your CoachHelm" />
           </div>
         </div>
       </main>
@@ -98,9 +115,11 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   const empty = !cards.feat && data.rounds === 0;
   const penalties = open && /penalt/i.test(`${open.base.metric} ${open.base.title}`) ? data.penalties : null;
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
-  const planCard = data.failed.plan ? <PartFailed key="plan" title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
-  const sgCard = data.failed.sg ? <PartFailed key="sg" title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
-  const fieldCard = data.failed.field ? <PartFailed key="f" title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
+  const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
+  const covered = lost.length > 1 && !empty;
+  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
+  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
+  const fieldCard = data.failed.field ? <PartFailed key="f" covered={covered} title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
   const left = [feat, planCard, sgCard];
   const right = [<WorkingCard key="w" list={cards.working} onOpen={setOpenRead} />, fieldCard, <ReadsCard key="r" cards={cards} lens="player" onOpen={setOpenRead} moreLine={moreReadsLine(cards.more) || undefined} />];
   const line = [data.rounds != null ? plural(data.rounds, 'round') : null, data.refreshed ? `refreshed ${data.refreshed}` : null].filter(Boolean).join(' · ');
@@ -108,24 +127,14 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
     // On a desk the page takes the canopy for its head alone: the player's CoachHelm head (parts.tsx Head, tight), the page title,
     // the line and the views inside the page's gutter, as the board's. The phone keeps its large title under the chip row.
     <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-labelledby={phone ? 'ch-hf-week' : 'ch-hl-title'} data-ch="your-week" data-canopy={phone ? undefined : ''}>
-      {phone && <PhoneTop start title="CoachHelm" />}
+      {phone && <PhoneTop start title="CoachHelm" heading={false} />}
       <div className="dfile">
-        {phone ? (
-          <div className="dhead is-week">
-            <div>
-              <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
-              <p className="ch-num">{line}</p>
-            </div>
-          </div>
-        ) : (
-          <Head title="Your reads" tight>
-            <span className="ch-num">{line}</span>
-          </Head>
-        )}
+        <WeekHead phone={phone} line={line} />
         <div className="ch-hf-flow">
           {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
+          {covered && <PageRefreshNotice parts={lost} />}
           {empty ? (
-            <section className="card">
+            <section className="ch-hf-plain">
               <EmptyState
                 code="CH-13386"
                 kind="first-run"
@@ -156,7 +165,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
           )}
         </div>
       </div>
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={open?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={open?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
         {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
         <div className="ins">{openRead && (open ? <ReadPanel read={open.base} deep={open} penalties={penalties} player={{ id: '', name: 'You', first: 'You', rounds: data.rounds ?? 0, early: false }} role="player" roster={[]} fileHost onClose={() => setOpenRead(null)} /> : <GonePanel onClose={() => setOpenRead(null)} />)}</div>
       </Modal>

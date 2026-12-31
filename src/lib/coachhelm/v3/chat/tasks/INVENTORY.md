@@ -417,6 +417,7 @@ the reasons below are the real ones.
 | `lockTournamentLineup` | `golf/actions/tournaments.ts` | tool exists | lock_lineup (flag) |
 | `markTournament` | `golf/actions/tournaments.ts` | none yet |  |
 | `publishTournamentLineup` | `golf/actions/tournaments.ts` | tool exists | publish_lineup (11 Dec 2026); the words come from `tournamentLineupNotice`, the function the fan-out sends. |
+| `restoreTournamentLink` | `golf/actions/tournaments.ts` | none yet |  |
 | `saveTournamentReview` | `golf/actions/tournaments.ts` | none yet |  |
 | `setTournamentEntries` | `golf/actions/tournaments.ts` | tool exists | set_lineup (flag) |
 | `setTournamentRoundStatus` | `golf/actions/tournaments.ts` | none yet |  |

@@ -53,7 +53,7 @@ export function AuthFrame({
   const shown = useAfterPaint(phase);
   return (
     <LazyMotion features={loadFeatures} strict>
-      <div className={`ch-root ch-au ch-au--${screen} ${clubhouseFontVariables}`} data-ui="clubhouse" data-motion={reduced ? motion : undefined} data-phase={reduced ? phase : shown} data-ch-rail={rail ? 'folded' : undefined} data-sheet={hug ? 'hug' : undefined}>
+      <div className={`ch-root ch-au ch-au--${screen} ${clubhouseFontVariables}`} data-ui="clubhouse" data-ch-role="guest" data-motion={reduced ? motion : undefined} data-phase={reduced ? phase : shown} data-ch-rail={rail ? 'folded' : undefined} data-sheet={hug ? 'hug' : undefined}>
         {children}
       </div>
     </LazyMotion>

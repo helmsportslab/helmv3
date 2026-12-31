@@ -21,6 +21,8 @@ export interface ChCommand {
   keywords: string[];
   /** A person's row draws their avatar in place of an icon. */
   avatarName?: string;
+  /** Their player id, so the coin takes the tone it has everywhere else (ui/Avatar). */
+  avatarId?: string;
   /** A short line beside the label: the section a person's class year or an action's screen. */
   detail?: string;
   /** Done in place instead of going somewhere (Report a problem opens the shell's sheet): `href` is then empty. */
@@ -144,7 +146,7 @@ export function peopleCommands(role: ChRole, people: readonly ChPerson[]): ChCom
   if (role !== 'coach') return [];
   return people.flatMap((p): ChCommand[] => {
     const href = rebuiltHref(`/golf/dashboard/stats?player=${encodeURIComponent(p.id)}`, role);
-    return href ? [{ id: `person:${p.id}`, group: 'people', label: p.name, href, icon: ChartColumn, avatarName: p.name, detail: p.detail ?? 'Stats', keywords: ['player'] }] : [];
+    return href ? [{ id: `person:${p.id}`, group: 'people', label: p.name, href, icon: ChartColumn, avatarName: p.name, avatarId: p.id, detail: p.detail ?? 'Stats', keywords: ['player'] }] : [];
   });
 }
 

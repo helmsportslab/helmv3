@@ -77,7 +77,8 @@ vi.mock('@/app/golf/actions/teams', () => ({
   leaveGolfTeam: actions.leaveGolfTeam,
   haveILeftGolfTeam: actions.haveILeftGolfTeam,
 }));
-vi.mock('@/app/golf/actions/v3/notification-prefs', () => ({ setAllChannels: vi.fn(), setCategoryChannel: vi.fn(), setQuietMode: vi.fn() }));
+const routing = vi.hoisted(() => ({ load: vi.fn(), setAll: vi.fn() }));
+vi.mock('@/app/golf/actions/v3/notification-prefs', () => ({ loadMyNotificationPrefs: routing.load, setAllChannels: routing.setAll, setCategoryChannel: vi.fn(), setQuietMode: vi.fn() }));
 vi.mock('@/app/golf/actions/coaching-philosophy', () => ({ revalidateCoachingPhilosophyPaths: vi.fn(), saveCoachingPhilosophy: actions.saveCoachingPhilosophy }));
 vi.mock('@/app/golf/actions/team-switcher', () => ({ clearActiveTeam: actions.clearActiveTeam }));
 vi.mock('@/lib/golf/client-resource-cache', () => ({ clearAllCachedResources: actions.clearAllCachedResources }));
@@ -655,6 +656,62 @@ describe('Settings · the live writes', () => {
     expect([called('golf_teams').length, called('organizations').length, sent().length]).toEqual([1, 1, 3]);
   });
 
+  it('80806 two devices save different golf details, or different parts of a profile, and both are kept: only what changed is sent (I-7)', async () => {
+    clientTables.current = { golf_coaches: record('golf_coaches'), golf_players: record('golf_players') };
+    const row = (table: string, i: number) => called(table)[i]![0]![1][0];
+    const golf = { handicap: '2.4', handicapIndex: '', graduationYear: '2029', hometown: 'Charlotte', state: 'NC', phone: '555-0100' };
+    expect(await playerWrites().saveGolf({ ...golf, hometown: 'Durham' }, golf)).toEqual({ success: true });
+    expect(row('golf_players', 0)).toEqual({ hometown: 'Durham', updated_at: expect.any(String) });
+    // A new number is the index alone; clearing the field clears both.
+    await playerWrites().saveGolf({ ...golf, handicapIndex: '+1.2' }, golf);
+    expect(row('golf_players', 1)).toEqual({ handicap_index: -1.2, updated_at: expect.any(String) });
+
+    const player = { firstName: 'Jonah', lastName: 'Okafor', fullName: 'Jonah Okafor', avatarUrl: null, title: '' };
+    await playerWrites().saveProfile({ ...player, avatarUrl: 'https://cdn.test/a.png' }, player);
+    expect(row('golf_players', 2)).toEqual({ avatar_url: 'https://cdn.test/a.png' });
+    const coach = { firstName: 'Maya', lastName: 'Reyes', fullName: 'Maya Reyes', avatarUrl: null, title: 'Head coach' };
+    await coachWrites().saveProfile({ ...coach, title: 'Director' }, coach);
+    expect(row('golf_coaches', 0)).toEqual({ title: 'Director' });
+
+    // Nothing changed: nothing is sent, and it is a save. A row that is hidden is still a failure.
+    expect(await playerWrites().saveGolf(golf, golf)).toEqual({ success: true });
+    expect(await coachWrites().saveProfile(coach, coach)).toEqual({ success: true });
+    expect([called('golf_players').length, called('golf_coaches').length]).toEqual([3, 1]);
+    clientTables.current = { golf_players: { count: 0 } };
+    expect((await playerWrites().saveGolf({ ...golf, phone: '' }, golf)).success).toBe(false);
+  });
+
+  it('80806 one channel of a kind, or a whole channel muted, is put on top of what is stored now, not on what this page read', async () => {
+    const stored = { goal_missed: { in_app: true, push: false, email: true } };
+    const answers = (a: import('./supabase-fake').ChFakeAnswer) => (clientTables.current = { golf_player_notification_state: record('golf_player_notification_state', a) });
+    answers({ data: { prefs: stored, quiet_mode: false } });
+    routing.setAll.mockReset().mockResolvedValue({ ok: true });
+    const page = { goal_missed: { in_app: true, push: true, email: false }, goal_achieved: { in_app: true, push: true, email: true } };
+    const only = { categories: ['goal_achieved' as const], channel: 'email' as const, on: true };
+    await playerWrites().setRoutingAll(page, only);
+    expect(called('golf_player_notification_state')[0]).toContainEqual(['eq', ['player_id', 'p1']]);
+    const sent = routing.setAll.mock.calls[0]![0];
+    expect(sent.goal_missed).toEqual(stored.goal_missed);
+    expect(sent.goal_achieved.email).toBe(true);
+    // Reset is the whole list, by its nature.
+    await playerWrites().setRoutingAll(page);
+    expect(routing.setAll.mock.calls[1]![0]).toEqual(page);
+    // Nobody has chosen anything yet: the change goes on top of the defaults.
+    answers({ data: null });
+    await playerWrites().setRoutingAll(page, only);
+    expect(Object.keys(routing.setAll.mock.calls[2]![0])).toEqual(['goal_achieved']);
+  });
+
+  it('80806 a channel change never writes over choices that could not be read', async () => {
+    routing.setAll.mockReset().mockResolvedValue({ ok: true });
+    // The action drops a failed read and answers "ok, no choices", so its answer can't be trusted for this.
+    routing.load.mockResolvedValue({ ok: true, prefs: { prefs: {}, quiet_mode: false } });
+    clientTables.current = { golf_player_notification_state: { error: { message: 'canceling statement due to statement timeout' } } };
+    const r = await playerWrites().setRoutingAll({}, { categories: ['goal_achieved'], channel: 'email', on: true });
+    expect(r).toEqual({ success: false, error: 'Your saved choices didn’t load, so nothing was changed.' });
+    expect(routing.setAll).not.toHaveBeenCalled();
+  });
+
   it('80806 the coaching settings are updated on the row the screen holds, and the first save creates that coach’s row', async () => {
     clientTables.current = { golf_coach_philosophy: record('golf_coach_philosophy', { data: { id: 'ph-new' } }) };
     expect(await coachWrites().savePhilosophy('ph1', { minInsightConfidence: 0.8 })).toEqual({ success: true, data: { id: 'ph1' } });
@@ -792,13 +849,30 @@ describe('Settings · the live writes', () => {
     expect(client.updateUser).not.toHaveBeenCalled();
   });
 
-  it('CH-8002 a photo of the wrong type, or over 2 MB, is refused before anything is uploaded', async () => {
+  it('CH-8002 a photo over 2 MB is made to fit and uploaded; a file that is no photo, or won’t open, is refused before anything is uploaded', async () => {
     const w = coachWrites();
     const file = (name: string, type: string, size = 10) => new File([new Uint8Array(size)], name, { type });
     expect(await w.uploadAvatar(file('a.txt', 'text/plain'))).toEqual({ success: false, error: 'Choose an image file.' });
-    expect(await w.uploadAvatar(file('a.svg', 'image/svg+xml'))).toEqual({ success: false, error: 'Use a JPEG, PNG, GIF or WebP photo.' });
-    expect(await w.uploadAvatar(file('big.png', 'image/png', 2 * 1024 * 1024 + 1))).toEqual({ success: false, error: 'Photos must be under 2 MB.' });
+    // jsdom has no image decoder, so anything that needs one reads as a photo that won't open.
+    const unopened = { success: false, error: 'That photo wouldn’t open. Try a JPEG or PNG.' };
+    expect(await w.uploadAvatar(file('a.svg', 'image/svg+xml'))).toEqual(unopened);
+    expect(await w.uploadAvatar(file('big.png', 'image/png', 2 * 1024 * 1024 + 1))).toEqual(unopened);
     expect(client.upload).not.toHaveBeenCalled();
+    const close = vi.fn();
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4000, height: 3000, close })));
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as never);
+    const blob = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob([new Uint8Array(500)], { type: 'image/jpeg' })));
+    try {
+      expect((await w.uploadAvatar(file('IMG_1.png', 'image/png', 5 * 1024 * 1024))).success).toBe(true);
+      const [path, sent] = client.upload.mock.calls[0]! as unknown as [string, File];
+      expect(path).toMatch(/^u-maya\/avatar-\d+\.jpg$/);
+      expect([sent.type, sent.size]).toEqual(['image/jpeg', 500]);
+    } finally {
+      vi.unstubAllGlobals();
+      context.mockRestore();
+      blob.mockRestore();
+      client.upload.mockClear();
+    }
     const ok = await w.uploadAvatar(file('me.png', 'image/png'));
     expect(ok).toEqual({ success: true, data: { url: 'https://cdn.test/avatar-1.png' } });
     expect(client.upload.mock.calls[0]![0]).toMatch(/^u-maya\/avatar-\d+\.png$/);

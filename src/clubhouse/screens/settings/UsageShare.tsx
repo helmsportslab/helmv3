@@ -48,7 +48,7 @@ export function UsageShareGroup() {
   if (!s) return null;
   return (
     <Group note={USAGE_SHARE_HELP}>
-      <SwitchRow label={LABEL} checked={s.checked} disabled={s.disabled} busy={s.busy} onChange={s.onChange} />
+      <SwitchRow label={LABEL} checked={s.checked} disabled={s.disabled} busy={s.busy} saved={s.saved} onChange={s.onChange} />
     </Group>
   );
 }

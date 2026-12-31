@@ -46,7 +46,9 @@ describe('the look does not depend on which stylesheet loads last', () => {
   it('a toggle’s track is a pill: its corner outweighs the well’s own', () => {
     const well = find('base.css', '.ch-well', 'border-radius');
     const track = find('controls.css', '.ch-seg.ch-well', 'border-radius');
-    expect(track.body).toMatch(/border-radius: var\(--ch-radius-full\);/);
+    expect(track.body).toMatch(/border-radius: var\(--ch-radius-seg\);/);
+    // Half the tallest toggle (lg, 38) plus its inset: full ends on one row at any Text Size.
+    expect(readFileSync(join(ROOT, 'styles', 'tokens.css'), 'utf8')).toMatch(/--ch-radius-seg: calc\(19 \* var\(--ch-type-k\) \+ var\(--ch-seg-inset\)\);/);
     expect(weight(track.sel)).toBeGreaterThan(weight(well.sel));
   });
 

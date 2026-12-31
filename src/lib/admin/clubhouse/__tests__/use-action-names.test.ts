@@ -41,7 +41,6 @@ const NOT_IN_A_CONTRACT = new Set([
   'settings.approveAssistant',
   'settings.createStaffInvite',
   'settings.declineAssistant',
-  'settings.livePrefs',
   'settings.saveCourseLocation',
   // P009: giving a tied player a place.
   'qualifiers.chooseTie',

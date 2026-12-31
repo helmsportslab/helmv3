@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../../__tests__/dialog-polyfill';
 
 vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/', useSearchParams: () => new URLSearchParams() }));
 
 import { haptic } from '../../../../lib/haptics';
 import { ASK_PULSE_FINDINGS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_NOROUNDS } from '../../../../preview/fixtures-ask';
@@ -80,6 +81,41 @@ describe('the open screen: the helm, the greeting and one line', () => {
     expect(line().tagName).toBe('P');
     cleanup();
     expect(home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [], missing: ['schedule'] } }).text()).not.toContain('Nothing stands out');
+  });
+
+  it.each([
+    ['all of it', { pulse: null }],
+    ['part of it', { pulse: { ...pulse, findings: [], missing: ['schedule' as const] } }],
+  ])('a pulse that did not load (%s) has a Try again that reads it again and asks CoachHelm nothing', (_what, gap) => {
+    router.refresh.mockClear();
+    const { onAsk } = home({ ...PREVIEW_ASK_DATA, ...gap });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    expect(onAsk).not.toHaveBeenCalled();
+  });
+
+  it('the Try again goes once the pulse is there, and is never drawn offline, when nothing is wrong, or for a player', () => {
+    const again = () => screen.queryByRole('button', { name: 'Try again' });
+    const { rerender } = render(<AskHomeA data={{ ...PREVIEW_ASK_DATA, pulse: null }} onAsk={vi.fn()} />);
+    expect(again()).not.toBeNull();
+    rerender(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={vi.fn()} />);
+    expect(again()).toBeNull();
+    rerender(<AskHomeA data={{ ...PREVIEW_ASK_DATA, pulse: null }} onAsk={vi.fn()} offline />);
+    expect(again()).toBeNull();
+    rerender(<AskHomeA data={{ ...PREVIEW_ASK_DATA, role: 'player', pulse: null }} onAsk={vi.fn()} />);
+    expect(again()).toBeNull();
+  });
+
+  it('a sheet with a digest or a short list says what did not load, with the same Try again', () => {
+    router.refresh.mockClear();
+    home({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST, pulse: null });
+    const digest = sheet();
+    expect(digest.textContent).toContain('I couldn’t check what’s new just now.');
+    fireEvent.click(within(digest).getByRole('button', { name: 'Try again' }));
+    cleanup();
+    home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS.slice(0, 1), missing: ['rounds'] } });
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
 
   it('offline says so and opens nothing', () => {

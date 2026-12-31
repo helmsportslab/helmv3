@@ -22,6 +22,7 @@ import { useAction } from '../../lib/use-action';
 import { setOneKey, useOneKey } from '../../shell/command/one-key';
 import {
   channelsFor,
+  withChannel,
   pendingCoachName,
   ROUTING_GROUPS,
   ROUTING_LABEL,
@@ -31,6 +32,7 @@ import {
   type ChNativePush,
   type ChPendingCoach,
   type ChResult,
+  type ChRoutingChange,
   type ChScoring,
   type ChSettingsData,
   type ChSettingsWrites,
@@ -156,6 +158,7 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
   const cellBusy = [...save.pending].some((k) => k.startsWith('cell:'));
   const groupBusy = [...save.pending].some((k) => k.startsWith('group:'));
   const all = ROUTING_GROUPS.flatMap((g) => g.categories);
+  const cells = (cats: readonly NotificationCategory[], channels: ReadonlyArray<keyof ChannelPref>) => cats.flatMap((c) => channels.map((ch) => `cell:${c}:${ch}`));
 
   const setCell = (c: NotificationCategory, ch: keyof ChannelPref, v: boolean) =>
     void save.run({
@@ -167,9 +170,21 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
       code: 'CH-8008',
     });
 
-  const bulk = (next: PrefsByCategory, failed: string) => {
+  /** `mute`: the one channel this turns off everywhere; without it the whole list is replaced (Reset). */
+  const bulk = (next: PrefsByCategory, failed: string, mute?: 'push' | 'email') => {
+    // A mute touches its one channel: another channel changed since (a late Try again) stays.
+    const was = (c: NotificationCategory) => channelsFor(prefs, c)[mute ?? 'push'];
     const before = prefs;
-    return save.run({ key: 'bulk', apply: () => setPrefs(next), rollback: () => setPrefs(before), write: () => writes.setRoutingAll(next), failed, code: 'CH-8009' });
+    const only: ChRoutingChange | undefined = mute && { categories: all, channel: mute, on: false };
+    return save.run({
+      key: 'bulk',
+      touches: cells(all, mute ? [mute] : ['in_app', 'push', 'email']),
+      apply: () => setPrefs((x) => (mute ? withChannel(x, all, mute, () => false) : next)),
+      rollback: () => setPrefs((x) => (mute ? withChannel(x, all, mute, was) : before)),
+      write: () => writes.setRoutingAll(next, only),
+      failed,
+      code: 'CH-8009',
+    });
   };
 
   /**
@@ -177,13 +192,13 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
    * write. A failure puts each category back to what it was.
    */
   const setGroup = (key: string, cats: NotificationCategory[], ch: keyof ChannelPref, v: boolean, failed: string) => {
-    const was = Object.fromEntries(cats.map((c) => [c, channelsFor(prefs, c)[ch]])) as Record<NotificationCategory, boolean>;
-    const next = { ...prefs, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(prefs, c), [ch]: v }])) } as PrefsByCategory;
+    const was = (c: NotificationCategory) => channelsFor(prefs, c)[ch];
     return save.run({
       key: `group:${key}:${ch}`,
-      apply: () => setPrefs(next),
-      rollback: () => setPrefs((x) => ({ ...x, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(x, c), [ch]: was[c] }])) })),
-      write: () => writes.setRoutingAll(next),
+      touches: cells(cats, [ch]),
+      apply: () => setPrefs((x) => withChannel(x, cats, ch, () => v)),
+      rollback: () => setPrefs((x) => withChannel(x, cats, ch, was)),
+      write: () => writes.setRoutingAll(withChannel(prefs, cats, ch, () => v), { categories: cats, channel: ch, on: v }),
       failed,
       code: 'CH-8008',
     });
@@ -512,9 +527,13 @@ export function useMembership(m: ChMembership, writes: ChSettingsWrites, done: {
     done.onJoined();
     writes.refresh();
   });
-  const cancel = useSaveAction('settings.cancelRequest', writes.cancelRequest, SAVE_COPY.cancel, (_r, id) => {
-    setRequests((x) => x.filter((y) => y.id !== id));
-  });
+  const cancel = useSaveAction(
+    'settings.cancelRequest',
+    writes.cancelRequest,
+    SAVE_COPY.cancel,
+    (_r, id) => setRequests((x) => x.filter((y) => y.id !== id)),
+    (id) => id,
+  );
   return { requests, leave, openRound, clearOpenRound: () => setOpenRound(null), join, cancel };
 }
 

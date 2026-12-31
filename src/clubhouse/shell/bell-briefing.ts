@@ -120,11 +120,11 @@ export function parseKept(raw: string | null): KeptMap {
   }
 }
 
-/** The map without expired entries and without items no longer unread (opening or reading one clears its keep). */
+/** The map without expired entries and without items the feed shows read (opening or reading one clears its keep). One the feed doesn't list, an older row not shown yet, stays kept. */
 export function pruneKept(kept: KeptMap, items: readonly UnifiedNotificationItem[] | null, now: number = Date.now()): KeptMap {
   const live = liveKept(kept, now);
-  const unread = items ? new Set(items.filter(isUnread).map(notificationKey)) : null;
-  return Object.fromEntries(Object.entries(kept).filter(([k]) => live.has(k) && (!unread || unread.has(k))));
+  const read = new Set((items ?? []).filter((i) => !isUnread(i)).map(notificationKey));
+  return Object.fromEntries(Object.entries(kept).filter(([k]) => live.has(k) && !read.has(k)));
 }
 
 // ---- The focus run ----
@@ -180,12 +180,12 @@ export function focusSegments(s: FocusState): Array<'read' | 'kept' | 'current' 
   return s.run.map((k) => (read.has(k) ? 'read' : kept.has(k) ? 'kept' : k === s.queue[0] ? 'current' : 'todo'));
 }
 
-/** The end card's words (SPEC 3): "All clear" or "Done for now", and what was done. */
-export function focusSummary(s: FocusState): { title: string; line: string } {
+/** The end card's words (SPEC 3): "All clear" or "Done for now" (something kept, or older unread past the list), and what was done. */
+export function focusSummary(s: FocusState, older = 0): { title: string; line: string } {
   const parts: string[] = [];
   if (s.read.length) parts.push(`${s.read.length} marked read`);
   if (s.kept.length) parts.push(`${s.kept.length} kept until tomorrow`);
-  return { title: s.kept.length ? 'Done for now' : 'All clear', line: parts.join(' · ') };
+  return { title: s.kept.length || older ? 'Done for now' : 'All clear', line: parts.join(' · ') };
 }
 
 /** "4 more after this", "1 more after this", "Last one". */

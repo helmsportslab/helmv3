@@ -11,7 +11,7 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CH_DRAW_ID, CH_EASE_IOS_CSS, CH_STATS_LEDGER as M } from '../../../lib/motion';
-import { useChMotionMode } from '../../../lib/reduced-motion';
+import { chMotionModeNow } from '../../../lib/reduced-motion';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -51,9 +51,10 @@ export function playLedger(root: HTMLElement, mode: 'full' | 'fade'): void {
 /** The ledger root's motion: a ref for its element and whether its figures run this view. */
 export function useLedgerMotion<T extends HTMLElement>(): { ref: React.RefObject<T | null>; playing: boolean } {
   const ref = useRef<T | null>(null);
-  const mode = useChMotionMode();
   const [playing, setPlaying] = useState(false);
   useIsoLayoutEffect(() => {
+    // Asked of the device here: a page opened directly is still hydrating with the server's answer, which is always full motion.
+    const mode = chMotionModeNow();
     if (playedThisSession || mode === 'off' || !ref.current) return;
     playedThisSession = true;
     playLedger(ref.current, mode);

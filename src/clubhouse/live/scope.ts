@@ -13,6 +13,17 @@ export interface LiveScope {
   /** The event's day and course (resolved by the loader): a lane matches when it is that day, and that course when both are set. */
   date?: string | null;
   courseId?: string | null;
+  /** The name of what the link narrowed to (a player, a qualifier, an event), read by the route for the page to say. */
+  label?: string | null;
+}
+
+/** What a link narrowed the page to, in the order the page names it; null when it shows everyone. */
+export type LiveNarrowing = 'player' | 'qualifier' | 'event' | 'type';
+export function narrowingOf(scope: LiveScope | undefined): LiveNarrowing | null {
+  if (scope?.playerId) return 'player';
+  if (scope?.qualifierId) return 'qualifier';
+  if (scope?.eventId) return 'event';
+  return scope?.type ? 'type' : null;
 }
 
 export function laneMatchesScope(lane: LiveLane, scope: LiveScope): boolean {

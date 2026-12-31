@@ -118,6 +118,13 @@ describe('planTask', () => {
   });
 });
 
+describe('an empty choice of players', () => {
+  it('planTask refuses it: only leaving it out means the whole roster', () => {
+    expect(() => planTask(ctx, { title: 'Log your rounds', assign_to_player_ids: [] })).toThrow(ActionPlanError);
+    expect(planTask(ctx, { title: 'Log your rounds' }).plan.assignee_ids).toHaveLength(ctx.roster.length);
+  });
+});
+
 describe('planAnnouncement', () => {
   it('puts the FULL message body on the card, not a summary', () => {
     // A coach must approve the words their players will read, verbatim.
@@ -146,6 +153,10 @@ describe('planAnnouncement', () => {
     expect(() =>
       planAnnouncement(ctx, { title: 'x', body: 'y', recipient_player_ids: ['nope'] }),
     ).toThrow(CoachContextError);
+  });
+
+  it('refuses an empty choice of players: only leaving it out means the whole team', () => {
+    expect(() => planAnnouncement(ctx, { title: 'Title', body: 'Body', recipient_player_ids: [] })).toThrow(ActionPlanError);
   });
 
   it('needs a body — an empty update must never reach a Confirm button', () => {

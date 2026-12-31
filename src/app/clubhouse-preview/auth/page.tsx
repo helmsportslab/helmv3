@@ -17,7 +17,7 @@ const GATE_SCREENS: readonly string[] = ['reset', 'confirmemail', 'join', 'joinc
  *     welcome: &go=1 makes Continue navigate into the preview dashboard, to watch the hand-off end to end
  *     either:  &hour=8.5   (the time of day, local; 6.4 sunrise, 12.5 midday, 18.6 golden hour, 22 night)
  *   The screens beside sign in (the front door's other ways in), each over fakes, with the same &hour=:
- *     reset:   &state=checking | form | expired | sent | saved | live (the whole flow, answering after a beat)
+ *     reset:   &state=checking | unchecked | form | expired | sent | saved | live (the whole flow, answering after a beat)
  *              &sim=expired | weak | same | rate | network | saveexpired | hold   &previous=1 (someone else was signed in)
  *              &fail=field | mismatch | banner (state=form with a refusal drawn)
  *     confirmemail: &state=done | other | expired | checking   &sim=here (signed in on this browser)

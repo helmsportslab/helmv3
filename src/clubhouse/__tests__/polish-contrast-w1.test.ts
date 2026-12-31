@@ -45,6 +45,10 @@ describe('polish W1 token pairs', () => {
     expect(ratio(t('ch-warning-600', 'light'), '#e3dfd5')).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('a loading bar shows on its card in both themes (31 Dec 2026: night bars were 1.09:1, so a card in waiting looked empty)', () => {
+    for (const th of themes) expect(ratio(t('ch-skel-base', th), t('ch-bg-surface', th)), th).toBeGreaterThanOrEqual(1.5);
+  });
+
   it('L-058: the disabled send key reads (tertiary ink on its muted fill) in both themes', () => {
     for (const th of themes) expect(ratio(t('ch-text-tertiary', th), t('ch-skel-base', th)), th).toBeGreaterThanOrEqual(4.5);
     const ask = css('coachhelm-ask.css');

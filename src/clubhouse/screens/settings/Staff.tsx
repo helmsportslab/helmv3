@@ -11,13 +11,19 @@ import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, st
 import { useCoachingStaff, useStaffInvite } from './hooks';
 import { Card, Row } from './parts';
 import { ListPresence } from '../../ui/ListPresence';
+import { SkelLine } from '../../ui/States';
+import { TileLoading } from '../../ui/Tile';
+
+const STAFF_TITLE = 'Coaching staff';
+const STAFF_SUB = 'Everyone with coaching access to this team.';
 
 /**
  * The coaching staff on Team (coach): who is on it, the assistants waiting to be approved, and invites. The reads and
  * writes are the ones Fairway's Team page uses, and the server decides who may do what, so an assistant who tries is
- * told no. Each card appears only when it has something to show (a failed read is not "no staff").
+ * told no. The staff's card is there from the start, so nothing below it moves when they land; the requests' card appears
+ * only when someone is waiting (a failed read is not "no staff").
  */
-export function StaffCards({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
+export function StaffCards({ coachId, assistant, writes }: { coachId: string | null; /** Known from the page's own read, before the staff's. */ assistant: boolean; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
   const invite = useStaffInvite(writes.staff);
   const { members, membersFailed, requests, requestsFailed } = staff;
@@ -26,13 +32,25 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
   return (
     <>
+      {!members && !membersFailed && (
+        <TileLoading title={STAFF_TITLE} className="ch-set-card">
+          <div className="ch-set-card__sub">{STAFF_SUB}</div>
+          <div className="ch-set-stackbody" aria-hidden>
+            {[0, 1].map((i) => (
+              <div key={i} className="ch-set-row">
+                <SkelLine line={24} bar={12} width={i ? 160 : 120} />
+              </div>
+            ))}
+          </div>
+        </TileLoading>
+      )}
       {!members && membersFailed && (
-        <Card id="set-staff" title="Coaching staff" description="Everyone with coaching access to this team.">
+        <Card id="set-staff" title={STAFF_TITLE} description={STAFF_SUB}>
           <InlineNotice code="CH-8215" title="The coaching staff didn’t load." body="Nothing was changed. Try again." onRetry={staff.retry} />
         </Card>
       )}
       {members && members.length > 0 && (
-        <Card id="set-staff" title="Coaching staff" description="Everyone with coaching access to this team.">
+        <Card id="set-staff" title={STAFF_TITLE} description={STAFF_SUB}>
           {members.map((m) => {
             const label = staffRoleLabel(m.role);
             return (
@@ -72,6 +90,7 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
         )
       )}
       <Modal
+        head="large"
         open={!!declining}
         code="CH-8511"
         onClose={() => setDeclining(null)}
@@ -96,7 +115,7 @@ export function StaffCards({ coachId, writes }: { coachId: string | null; writes
           </>
         }
       />
-      {!staff.isAssistant && (
+      {!assistant && !staff.isAssistant && (
         <Card id="set-staffinv" title="Staff invitations" description="Add an assistant coach or a program admin. They sign up with the code or the link.">
           <Row label="Role" help={STAFF_ROLE_HELP[invite.role]}>
             <Segmented label="Staff role" size="sm" value={invite.role} options={STAFF_ROLE_OPTIONS} onChange={invite.setRole} />

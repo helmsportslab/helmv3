@@ -127,9 +127,9 @@ describe('elevation tokens (B4)', () => {
 
 /** Raw box-shadows per stylesheet on 2026-10-24 (row 40): rings, wells, halos and drops. Only falls. */
 const RAW_SHADOW: Record<string, number> = {
-  'styles/auth.css': 4,
+  'styles/auth.css': 3,
   'styles/calendar.css': 25,
-  'styles/classes.css': 6,
+  'styles/classes.css': 4,
   'styles/controls.css': 4,
   'styles/home.css': 5,
   'styles/hub.css': 3,

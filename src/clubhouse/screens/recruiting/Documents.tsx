@@ -327,6 +327,7 @@ export function Documents({ prospect, writes, initialUpload, level }: { prospect
         open={!!asking}
         onClose={() => setAsking(null)}
         width={460}
+        head="large"
         icon={Trash2}
         code="CH-14502"
         title="Remove this document?"
@@ -378,6 +379,7 @@ function UploadDialog({
       open={!!staged}
       onClose={() => !busy && onClose()}
       width={480}
+      head="large"
       icon={Upload}
       title={refused ? refused.title : 'Add a document'}
       description={refused ? refused.body : staged?.file ? `${staged.file.name}${sizeLabel(staged.file.size) ? ` · ${sizeLabel(staged.file.size)}` : ''}` : undefined}

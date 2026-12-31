@@ -20,6 +20,7 @@ import {
   remindersProblem,
   splitProgramCodes,
   teamProblem,
+  teamReady,
   type ChProgramCode,
   type ChReminders,
   type ChSettingsData,
@@ -28,7 +29,7 @@ import {
 } from './model';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
 import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from './hooks';
-import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction } from './parts';
+import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 import { DIVISIONS } from '../onboard/logic';
 import { StaffCards } from './Staff';
 import { NoTeam } from '../../ui/NoTeam';
@@ -47,9 +48,9 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   if (!data.teamId) {
     return (
-      <div className="ch-surface ch-set-failed">
+      <Card id="set-noteam" title="Team">
         <NoTeam code="CH-8301" coach body="Team settings appear once your program is set up and you’re on its staff." action={false} inline />
-      </div>
+      </Card>
     );
   }
   const failed = teamReadsFailed(data);
@@ -68,7 +69,7 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       ) : (
         data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} scoring={scoring} />
       )}
-      <StaffCards coachId={data.coachId} writes={writes} />
+      <StaffCards coachId={data.coachId} assistant={readOnly} writes={writes} />
       {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds, and the team timezone." covered={covered} /> : <ScoringCard scoring={scoring} />}
       {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
       <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
@@ -87,15 +88,22 @@ function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInf
   });
   const org = f.draft.org;
   const setOrg = (k: keyof NonNullable<ChTeamInfo['org']>, v: string) => f.setDraft((d) => (d.org ? { ...d, org: { ...d.org, [k]: v } } : d));
-  const invalid = teamProblem(f.draft);
   // The field a problem names says it too, once there are changes, as the save bar does (wave-6 #22).
-  const errorAt = (id: string) => (invalid && f.dirty && invalid.field === id ? invalid : null);
+  const wrong = useWrongField(teamProblem(f.draft, f.saved), f.dirty);
+  const { errorAt } = wrong;
+  const send = () => {
+    if (wrong.refuse()) return;
+    // A state typed as its name becomes its code on the way, where they can see it.
+    const ready = teamReady(f.draft, f.saved);
+    f.setDraft(ready);
+    void save.run(ready);
+  };
   return (
     <Card
       id="set-team"
       title="Team details"
       description={readOnly ? `Shown to your players, and on invites and exports. ${HEAD_COACH_ONLY}` : 'Shown to your players, and on invites and exports.'}
-      save={readOnly ? undefined : { dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      save={readOnly ? undefined : { dirty: f.dirty, pending: save.pending, invalid: wrong.shown, savedAt: f.savedAt, onReset: f.reset, onSave: send }}
     >
       <div className="ch-set-grid">
         <Field id="set-team-name" kind="text" readOnly={readOnly} label="Team name" error={errorAt('set-team-name')} value={f.draft.name} onChange={(e) => { const value = e.target.value; f.setDraft((d) => ({ ...d, name: value })); }} />
@@ -108,7 +116,7 @@ function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInf
           <div className="ch-set-grid">
             <Field id="set-org-name" kind="text" readOnly={readOnly} label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
             <Field id="set-org-city" kind="text" readOnly={readOnly} label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
-            <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" maxLength={2} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
+            <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" onBlur={wrong.onBlur} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
             <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. D1'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
             <Field id="set-org-conf" kind="text" readOnly={readOnly} label="Conference" placeholder={readOnly ? undefined : 'e.g. ACC'} value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
             <datalist id="set-org-divs">
@@ -158,6 +166,7 @@ function InviteCard({ code: initial, writes, program = null, readOnly }: { code:
         </Row>
       )}
       <Modal
+        head="large"
         open={confirm}
         code="CH-8503"
         onClose={() => setConfirm(false)}
@@ -256,6 +265,7 @@ function ZoneRow({ scoring, writes }: { scoring: Scoring; writes: ChSettingsWrit
         <Select id="set-tz" value={now} options={zoneOptions(now)} disabled={scoring.busy || zone.checking} onChange={(v) => void zone.start(now, v, () => scoring.pick('timezone', v))} />
       </Row>
       <Modal
+        head="large"
         open={zone.open}
         code="CH-8513"
         onClose={zone.keep}

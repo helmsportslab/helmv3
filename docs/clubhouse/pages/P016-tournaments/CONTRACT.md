@@ -110,7 +110,6 @@ no rounds to link, and so on) are its lane's rows.
 | 160422 | CH-16370 | `LIVE_ROUND_NOBODY_IS_IN_THE_ROUND` | Live round: nobody is in the round (no lineup, no individuals) |
 | 160423 | CH-16390 | `PLAYER_NO_TOURNAMENTS_IN_THE_SEASON` | Player: no tournaments in the season (the read worked) |
 | 160424 | CH-16391 | `PLAYER_EVENT_THE_EVENT_HAS_NO_ROUNDS` | Player event: the event has no rounds yet |
-| 160425 | CH-16392 | `PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING` | Player event: the coach has shared nothing |
 | 160427 | CH-16383 | `LINEUP_BUILDER_A_SAVE_WAS_REFUSED_BECAUSE` | Lineup builder: a save was refused because the event changed since the page was read |
 | 160428 | CH-16384 | `LINEUP_BUILDER_A_QUALIFIER_THAT_PICKS_FOR` | Lineup builder: a qualifier that picks for this event is confirmed, and someone on its team is not in the lineup yet |
 | 160429 | CH-16385 | `LINEUP_BUILDER_THE_LINKED_QUALIFIERS_READ_FAILS` | Lineup builder: the linked qualifier’s read fails (`errors.qualifier`) |
@@ -184,6 +183,11 @@ flags and its lane's rows.
 | 160637 | CH-16073 | `LIVE_ROUND_SWAPPING_A_PLAYER_AFTER_THE` | Live round: swapping a player after the lineup locked fails or is refused (the round has started, the player isn’t in its lineup or already is, substitutions off) |
 | 160638 | CH-16074 | `EVENT_DESK_MARKING_THE_RESULTS_OFFICIAL_OR` | Event desk: marking the results official, or reopening them, fails or is refused (a round that counts isn’t final, no reason given) |
 | 160639 | CH-16040 | `LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS` | Link rounds: "Link 8 sure matches" links none of them, or its Undo leaves some linked |
+| 160640 | CH-16041 | `LINK_ROUNDS_PUTTING_BACK_A_ROUND_SET` | Link rounds: putting back a round set aside as not a tournament round fails |
+| 160641 | CH-16223 | `EVENT_DESK_OVERVIEW_THE_TRIP_READ_FAILS` | Event desk, Overview: the trip read fails (`errors.travel`) |
+| 160642 | CH-16239 | `LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL` | Link rounds: the rounds set aside fail to load (`errors.aside`) |
+| 160643 | CH-16296 | `PLAYER_EVENT_THE_TRIP_READ_FAILS` | Player event: the trip read fails (`errors.trip`) |
+| 160644 | CH-16297 | `PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS` | Player event: the player’s own card fails to load (`errors.card`) |
 | 160680 | CH-16080 | `IMPORT_RESULTS_SAVING_FAILS_OR_IS_REFUSED` | Import results: saving fails or is refused (the results are official, not a coach, a round that isn’t the event’s, a field row that isn’t) |
 | 160681 | CH-16081 | `ENTER_HOLES_SAVING_THE_GRID_FAILS_OR` | Enter holes: saving the grid fails or is refused |
 | 160682 | CH-16082 | `EXPORT_RESULTS_FAILS_THE_BROWSER_REFUSED_THE` | Export results fails: the browser refused the file (launch readiness F-02) |
@@ -341,6 +345,8 @@ lanes whose Counting chip flipped and the team line's "n of m counting in", and 
 | 161606 | CH-16687 | `PLAYER_HOME_A_ROUND_FROM_AN_EARLIER` | Player Home: a round from an earlier day with some holes in, not posted (home-02) |
 | 161607 | CH-16688 | `THE_LINE_UNDER_THE_COURSE_ON_EITHER` | The line under the course on either card (home-02) |
 | 161608 | CH-16689 | `A_ROUND_OPENED_FROM_SETUP_AND_THE` | A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds) |
+| 161609 | CH-16607 | `A_LINK_NARROWED_THE_LIVE_VIEW` | A link narrowed the live view (`?player=`, `?qualifier=`, `?event=`, `?type=`) |
+| 161610 | CH-16608 | `A_NARROWED_LIVE_VIEW_WITH_NOBODY_ON` | A narrowed live view with nobody on it |
 
 From the shell (P001): 11601 CH-1601, 11602 CH-1602, 11603 CH-1603,
 11604 CH-1604, 11605 CH-1605, 11606 CH-1606, 11607 CH-1607, 11608 CH-1608,

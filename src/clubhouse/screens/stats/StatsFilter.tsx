@@ -304,6 +304,7 @@ function FilterSheet({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={SlidersHorizontal}

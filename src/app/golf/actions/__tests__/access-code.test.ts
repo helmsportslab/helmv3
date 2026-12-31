@@ -18,7 +18,9 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 //   admin.from('golf_teams').select('id').eq('join_code', X).limit(1).maybeSingle()
 const maybeSingle = vi.fn();
 const limit = vi.fn(() => ({ maybeSingle }));
-const eq = vi.fn(() => ({ limit }));
+// The staff-code lookup ends at .eq().maybeSingle(); it answers "no such code" here.
+const staffLookup = vi.fn(async () => ({ data: null, error: null }));
+const eq = vi.fn(() => ({ limit, maybeSingle: staffLookup }));
 const select = vi.fn(() => ({ eq }));
 const from = vi.fn(() => ({ select }));
 const createAdminClient = vi.fn(() => ({ from }));
@@ -185,10 +187,11 @@ describe('validateAccessCode', () => {
     expect((await validateAccessCode('ZZZZZZZZ')).scope).toBe('invalid');
   });
 
-  it('never throws the gate when the team lookup fails (returns false)', async () => {
+  it('never throws the gate when the team lookup fails, and does not call the code wrong', async () => {
     process.env.SIGNUP_ACCESS_CODE = 'HELM25';
     maybeSingle.mockRejectedValue(new Error('service role unavailable'));
-    expect((await validateAccessCode('K7PQX4MN')).scope).toBe('invalid');
+    expect((await validateAccessCode('K7PQX4MN')).scope).toBe('unchecked');
+    expect(cookieSet).not.toHaveBeenCalled();
   });
 
   it('still accepts the global code when the team lookup would fail', async () => {

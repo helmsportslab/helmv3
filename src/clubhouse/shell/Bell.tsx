@@ -11,7 +11,7 @@ import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
 import { getUnifiedNotifications, markAllNotificationsRead, markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import { setActiveTeam } from '@/app/golf/actions/team-switcher';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
-import { countsInBell, isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { isUnread, mergeAndSortNotifications, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chLiveY, takeSheetFling, useSheetDrag } from '../lib/sheet-drag';
@@ -25,6 +25,8 @@ import { BellPane } from './BellPane';
 import { useGlassBlur } from './glass-blur';
 import { ago, markLocallyRead, notificationKey } from './notification-stacks';
 import { armRelink } from './relink';
+import { badgeCounts, readOlder } from './bell-older';
+import type { OlderShown } from './BellBriefing';
 import { bellOpenPlan } from './notification-team';
 import { TEAM_SWITCH_REFUSED, teamSwitchFor } from './team-switch';
 import { chReport, chTrail } from '../lib/track';
@@ -45,7 +47,10 @@ import { useOverlayScrollLock } from '../lib/overlay-scroll';
 
 export interface ChBellApi {
   unread: number;
-  load: () => Promise<ServerResult<{ items: UnifiedNotificationItem[] }>>;
+  /** New chat messages: the Messages tab counts them, not this badge, but the feed lists them. */
+  chats?: number;
+  /** The feed's newest page, or the rows before a time. */
+  load: (before?: string) => Promise<ServerResult<{ items: UnifiedNotificationItem[]; unreadCount?: number }>>;
   markRead: (item: UnifiedNotificationItem) => Promise<unknown>;
   /** Marks every unread one read, up to the newest one named (a feed time, in the server's words). */
   markAll: (upTo?: string) => Promise<ServerResult<unknown>>;
@@ -53,6 +58,10 @@ export interface ChBellApi {
 }
 
 const FEED_LIMIT = 30;
+/** A page of the walk back for older unread: the most the feed's read gives. */
+const OLDER_LIMIT = 100;
+/** The feed's rows as the server counts them: a chat's line stands for several. */
+const rowsOf = (items: readonly UnifiedNotificationItem[]) => items.reduce((n, i) => n + (i.joined?.rows ?? 1), 0);
 
 /** What one Mark all read cleared: the rows, how many the badge counted, and the newest of them. */
 interface Cleared {
@@ -99,6 +108,9 @@ export function bellDropExit(from: number, fling: number): {
   return { transform, transition: RELEASE_OUT };
 }
 
+/** Older unread not asked for yet. */
+const OLDER_IDLE: OlderShown = { state: 'idle', at: null };
+
 const BellSource = createContext<ChBellApi | null>(null);
 
 const noSubscribe = () => () => {};
@@ -114,7 +126,8 @@ function useLiveBell(): ChBellApi {
   return useMemo(
     () => ({
       unread: badges.notificationsUnread + badges.calendarNotifications,
-      load: () => getUnifiedNotifications({ limit: FEED_LIMIT }),
+      chats: badges.messages,
+      load: (before?: string) => getUnifiedNotifications(before ? { limit: OLDER_LIMIT, before } : { limit: FEED_LIMIT }),
       markRead: (item: UnifiedNotificationItem) =>
         markNotificationRead(item.id, item.source).then((r) => {
           refetch();
@@ -124,7 +137,7 @@ function useLiveBell(): ChBellApi {
       markAll: (upTo?: string) => markAllNotificationsRead(upTo),
       refetchCount: refetch,
     }),
-    [badges.notificationsUnread, badges.calendarNotifications, refetch],
+    [badges.notificationsUnread, badges.calendarNotifications, badges.messages, refetch],
   );
 }
 
@@ -184,7 +197,25 @@ export function Bell() {
   const [items, setItems] = useState<UnifiedNotificationItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Try again is reading: its button says so until the feed answers.
+  const [retrying, setRetrying] = useState(false);
   const load = api.load;
+  // Unread behind the listed page, as the last read found it. Zero until this open's own read answers: before that, what the
+  // badge counts and the list lacks may be newer, not older.
+  const [older, setOlder] = useState(0);
+  const [fresh, setFresh] = useState(false);
+  // One read of this open has answered. A later one, as the badge moves, leaves what is older named meanwhile.
+  const [answered, setAnswered] = useState(false);
+  // CH-1307: older unread brought into the list on ask, for this open. They stay through a refresh, which answers with the
+  // newest page alone (the badge's count changing reads the feed again), and the next open starts from the feed's own page.
+  const [olderShown, setOlderShown] = useState<OlderShown>(OLDER_IDLE);
+  const olderKeys = useRef<ReadonlySet<string>>(new Set());
+  const olderFrom = useRef<string | undefined>(undefined);
+  const olderRun = useRef(0);
+  const itemsNow = useRef(items);
+  itemsNow.current = items;
+  const unreadNow = useRef(api.unread);
+  unreadNow.current = api.unread;
 
   const close = useCallback((focus = true) => {
     setOpen(false);
@@ -278,20 +309,52 @@ export function Bell() {
   }, [phone]);
 
   useEffect(() => {
+    // Closed: a walk still reading has no list to answer to.
+    if (!wanted) {
+      olderRun.current++;
+      return;
+    }
+    olderFrom.current = undefined;
+    setOlderShown(OLDER_IDLE);
+    setAnswered(false);
+    const was = olderKeys.current;
+    if (!was.size) return;
+    olderKeys.current = new Set();
+    setItems((prev) => prev?.filter((i) => !was.has(notificationKey(i))) ?? prev);
+  }, [wanted]);
+
+  useEffect(() => {
     if (!wanted) return;
     let live = true;
+    setFresh(false);
     load()
       .then((r) => {
         if (!live) return;
+        setRetrying(false);
         if (r && (r.success || r.ok) && r.data) {
-          const next = r.data.items;
+          const page = r.data.items;
+          const onPage = new Set(page.map(notificationKey));
+          const withOlder = (prev: UnifiedNotificationItem[] | null) => {
+            const more = prev?.filter((i) => olderKeys.current.has(notificationKey(i)) && !onPage.has(notificationKey(i))) ?? [];
+            return more.length ? mergeAndSortNotifications(page, more) : page;
+          };
           // The same feed again keeps the same list, so a refresh that lands mid-drop re-renders nothing.
           // Read is compared as read, not by its time: a card cleared here carries this device's time until the server's
           // arrives, and re-rendering the whole feed for that was a long frame after every clear (WebKit, 2026-10-16).
-          const same = (prev: UnifiedNotificationItem[] | null) =>
+          const same = (prev: UnifiedNotificationItem[] | null, next: UnifiedNotificationItem[]) =>
             !!prev && prev.length === next.length && prev.every((i, k) => i.id === next[k]!.id && i.source === next[k]!.source && !i.read_at === !next[k]!.read_at && i.title === next[k]!.title);
-          setItems((prev) => (same(prev) ? prev : next));
+          setItems((prev) => {
+            const next = withOlder(prev);
+            return same(prev, next) ? prev : next;
+          });
           setFailed(false);
+          const listed = withOlder(itemsNow.current).filter((i) => badgeCounts(i)).length;
+          // The feed's own count was read with its rows. Without one the badge stands in, and only behind a full page: it can
+          // trail a short list.
+          const total = r.data.unreadCount ?? (rowsOf(page) >= FEED_LIMIT ? unreadNow.current : 0);
+          setOlder(Math.max(0, total - listed));
+          setAnswered(true);
+          setFresh(true);
         } else {
           setFailed(true);
           chReport(new Error(r?.error || 'notifications read failed'), { surface: 'shell.bell', action: 'load', severity: 'low' });
@@ -299,6 +362,7 @@ export function Bell() {
       })
       .catch((err: unknown) => {
         if (!live) return;
+        setRetrying(false);
         setFailed(true);
         chReport(err, { surface: 'shell.bell', action: 'load' });
       });
@@ -455,6 +519,11 @@ export function Bell() {
   const markAllNow = () => {
     if (!items) return;
     flushCleared();
+    // Older ones still being read in are cleared with the rest: landing after, they would show as unread.
+    if (olderShown.state === 'loading') {
+      olderRun.current++;
+      setOlderShown((o) => ({ state: 'idle', at: o.at }));
+    }
     const mine: Cleared = { keys: new Set(items.filter(isUnread).map(notificationKey)), count: api.unread, upTo: newestOf(items) };
     const run = () => {
       clearing.current = null;
@@ -547,10 +616,46 @@ export function Bell() {
   // The count is the badge's. While the list hasn't loaded the panel can't show what it counts, so its head says nothing
   // of it and offers no Mark all read (the button keeps its badge).
   const listFailed = failed && !items?.length;
-  // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT. Past that page, unread rows are counted but not
-  // reachable one by one, so the panel says so (Mark all read clears them).
-  const listed = shown?.reduce((n, i) => n + (i.joined?.rows ?? 1), 0) ?? 0;
-  const olderUnread = !listFailed && shown && listed >= FEED_LIMIT ? Math.max(0, unread - shown.filter(countsInBell).length) : 0;
+  // An older list stays when its refresh fails, and says it may be behind.
+  const listStale = failed && !!items?.length;
+  const retry = () => {
+    setRetrying(true);
+    setAttempt((x) => x + 1);
+  };
+  // The badge counts every unread row but new messages, which the Messages tab counts; the list holds the newest FEED_LIMIT.
+  // Past that page the panel says how many more are unread, and shows them on ask.
+  const missing = shown ? Math.max(0, unread - shown.filter((i) => badgeCounts(i)).length) : 0;
+  const olderUnread = !listFailed && answered ? Math.min(older, missing) : 0;
+  const behind = !fresh && missing > olderUnread;
+  const showOlder = () => {
+    if (!items || olderShown.state === 'loading') return;
+    const run = ++olderRun.current;
+    chTrail('bell show older', { count: olderUnread });
+    setOlderShown((o) => ({ ...o, state: 'loading', retrying: o.state === 'failed' }));
+    const read = async (before: string) => {
+      // Closed, or everything marked read, since it was asked: read no further.
+      if (run !== olderRun.current) throw new Error('older notifications read stopped');
+      const r = await load(before);
+      if (r && (r.success || r.ok) && r.data) return r.data.items;
+      throw new Error(r?.error || 'older notifications read failed');
+    };
+    readOlder({ read, listed: items, want: olderUnread, from: olderFrom.current })
+      .then(({ items: found, next }) => {
+        if (run !== olderRun.current) return;
+        olderFrom.current = next ?? undefined;
+        const keys = new Set(found.map(notificationKey));
+        olderKeys.current = new Set([...olderKeys.current, ...keys]);
+        // A refresh that landed meanwhile may have brought one of them in.
+        setItems((prev) => prev && mergeAndSortNotifications(prev, found.filter((f) => !prev.some((i) => notificationKey(i) === notificationKey(f)))));
+        setOlder((n) => Math.max(0, n - found.length));
+        setOlderShown((o) => ({ state: next ? 'idle' : 'end', at: found[0] ? notificationKey(found[0]) : o.at }));
+      })
+      .catch((err: unknown) => {
+        if (run !== olderRun.current) return;
+        setOlderShown((o) => ({ ...o, state: 'failed', retrying: false }));
+        chReport(err, { surface: 'shell.bell', action: 'loadOlder', severity: 'low' });
+      });
+  };
   return (
     <>
       <Tooltip label="Notifications">
@@ -658,10 +763,16 @@ export function Bell() {
                   open={open}
                   items={shown}
                   failed={listFailed}
+                  stale={listStale}
+                  retrying={retrying}
+                  expect={unread + (api.chats ?? 0)}
+                  behind={behind}
                   olderUnread={olderUnread}
+                  olderShown={olderShown}
+                  onShowOlder={showOlder}
                   activeTeamId={activeTeamId}
                   markAllPending={markAll.pending}
-                  onRetry={() => setAttempt((x) => x + 1)}
+                  onRetry={retry}
                   onMarkAll={markAllNow}
                   onOpen={openItem}
                   onClear={clearItems}
@@ -716,10 +827,16 @@ export function Bell() {
                       open={open}
                       items={shown}
                       failed={listFailed}
+                      stale={listStale}
+                      retrying={retrying}
+                      expect={unread + (api.chats ?? 0)}
+                      behind={behind}
                       olderUnread={olderUnread}
+                      olderShown={olderShown}
+                      onShowOlder={showOlder}
                       activeTeamId={activeTeamId}
                       markAllPending={markAll.pending}
-                      onRetry={() => setAttempt((x) => x + 1)}
+                      onRetry={retry}
                       onMarkAll={markAllNow}
                       onOpen={openItem}
                       onClear={clearItems}

@@ -52,6 +52,7 @@ export function NoClassTodaySheet({
   const chosen = choices.find((c) => c.classId === picked) ?? null;
   return (
     <Modal
+      head="large"
       open={open}
       onClose={pending ? () => {} : onClose}
       width={420}

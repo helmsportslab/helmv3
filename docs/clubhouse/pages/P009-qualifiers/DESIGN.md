@@ -49,7 +49,8 @@ See who is in, decide the squad, and tell everyone, without leaving the page.
 
 ## Visual hierarchy
 
-The list: the live qualifier and its leaders first, then Active, then Concluded. One qualifier: the head and
+The list: the live qualifier and its leaders first, then Active, then Finished
+(Past for a player). One qualifier: the head and
 its actions, the facts, the leaderboard, then the side sections. Manage selections: the head, the three-step
 strip, a note for the current step, then the lists and the picks.
 
@@ -94,8 +95,10 @@ All 25 (CONTRACT.md).
   1 of 2, 2 of 3, 2 of 4, 3 of 5). One round of three is too thin a sample to frame a minor as contending.
 - **Sample size:** a ranked row with fewer rounds in than the most anyone has shows "n of N rounds".
 - **Live:** Live only while the realtime feed is subscribed; Paused (with the read time and Refresh) otherwise or after
-  a long-hidden tab; past the end date (held at UTC−12) the pill says what it waits on, "Waiting on n rounds" or
-  "Past last day" (F-0068, 2026-10-30): "Ended" is kept for a completed qualifier.
+  a long-hidden tab; past the end date (held at UTC−12) the pill says Needs
+  closing, or Not final yet to a player, and
+  the words beside it say what it waits on, such as "Waiting on n rounds"
+  (2026-12-30). Finished is for a completed one.
 - **Rank slide:** only when the ranked order changed, never under reduced motion, Animations off, a scroll, a tray,
   sheet or dialog; plates change value at once.
 
@@ -142,7 +145,7 @@ Its look is the Coach Home "Mobile clubhouse pass" board (owner, 2026-10-08:
 round 3, "fewer containers, one feature card"): every page opens on the engraved
 double rule with a tracked eyebrow and the bold condensed sans title; the live
 qualifier is the list's one green feature card, its leaders as rows on the
-green; Active, Concluded, the leaderboard, the squad, Course per round, Scoring
+green; Active, Finished, the leaderboard, the squad, Course per round, Scoring
 rules, the form's fieldsets and Manage selections' lists are sections flush
 under the double rule, their rows on seams. The figures sit between two
 hairlines. No white cards, no grey wells, no serif; the pills, the search, the

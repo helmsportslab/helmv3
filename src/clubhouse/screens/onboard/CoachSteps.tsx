@@ -177,8 +177,11 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
   const inFlight = useRef(false);
   const name = `${d.first} ${d.last}`.trim();
 
+  // Bumped when they cancel, so a photo that lands late is not added behind them.
+  const pick = useRef(0);
+
   const take = async (f: File | undefined) => {
-    if (!f || uploading) return;
+    if (!f || uploading || inFlight.current) return;
     const p = photoProblem(f);
     if (p) {
       setErr(p);
@@ -187,7 +190,9 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
     }
     setErr(null);
     setUploading(true);
+    const mine = ++pick.current;
     const r = await uploadPhoto(f);
+    if (mine !== pick.current) return;
     setUploading(false);
     if (!r.ok) {
       setErr(r.error);
@@ -196,6 +201,11 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
     }
     up({ photoUrl: r.url });
     haptic('success');
+  };
+
+  const cancel = () => {
+    pick.current++;
+    setUploading(false);
   };
 
   const submit = async () => {
@@ -223,7 +233,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
   };
 
   return (
-    <Q dir={dir} back={back} hold={busy} title="How should players know you?" sub="Your name and title show on the roster and in messages." onSubmit={() => void submit()}>
+    <Q dir={dir} back={back} hold={busy || uploading} title="How should players know you?" sub="Your name and title show on the roster and in messages." onSubmit={() => void submit()}>
       <div className="ch-ox-body">
         <div className="ch-ox-names">
           <label className="ch-ox-big" data-invalid={bad === 'first' ? '' : undefined}>
@@ -270,15 +280,26 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
               <b>Photo</b>
               <span>{uploading ? 'Uploading…' : d.photoUrl ? 'Players see this on your messages.' : 'Optional. Players see it on your messages.'}</span>
             </div>
-            <button data-ctl="CTL-P015-048" type="button" className="ch-ox-link" onClick={() => file.current?.click()} disabled={uploading || busy}>
-              {d.photoUrl ? 'Replace' : 'Add a photo'}
+            <button data-ctl="CTL-P015-048" type="button" className="ch-ox-link" onClick={() => (uploading ? cancel() : file.current?.click())} disabled={busy}>
+              {uploading ? 'Cancel upload' : d.photoUrl ? 'Replace' : 'Add a photo'}
             </button>
-            {d.photoUrl && (
+            {d.photoUrl && !uploading && (
               <button data-ctl="CTL-P015-049" type="button" className="ch-ox-link" onClick={() => up({ photoUrl: null })} disabled={busy}>
                 Remove
               </button>
             )}
-            <input ref={file} type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={(e) => void take(e.target.files?.[0])} />
+            <input
+              ref={file}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                // Emptied, so the same photo can be chosen again after a failure or Remove.
+                e.target.value = '';
+                void take(f);
+              }}
+            />
           </div>
         </div>
       </div>

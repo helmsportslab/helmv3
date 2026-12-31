@@ -1,7 +1,6 @@
 /* P016 Tournaments, the live round (LiveRound, the lanes, the team line, the score sheet).
    Owned by the live area (src/clubhouse/screens/tournaments/README.md). Every class here starts .ch-tour-live-; shared
    pieces (the view root .ch-tour, the changed-wash) live in tournaments.css. Tokens only. */
-
 .ch-tour-live-meta {
   display: flex;
   flex-wrap: wrap;
@@ -20,14 +19,17 @@
 .ch-tour-live-rounds {
   max-width: 320px;
 }
+.ch-tour-live.is-phone .ch-tour-live-rounds {
+  max-width: none;
+}
 .ch-tour-live-body {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
 .ch-tour-live.is-phone .ch-tour-live-body {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 
 /* The counting line: the team's to par now, large, with how many counting scores are in beside it. */
@@ -36,9 +38,9 @@
   align-items: center;
   gap: 20px;
   padding: 16px 20px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-live-team__v {
   min-width: 72px;
@@ -70,9 +72,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+}
+.ch-tour-live-field {
+  margin-inline: calc(-1 * var(--ch-space-3));
 }
 .ch-tour-live-lanes {
   display: grid;
@@ -85,7 +87,7 @@
   grid-template-columns: subgrid;
   align-items: center;
   min-height: 64px;
-  padding: 12px 16px;
+  padding: 12px 0;
 }
 .ch-tour-live-lane + .ch-tour-live-lane,
 .ch-tour-live-field__row + .ch-tour-live-field__row {
@@ -135,7 +137,7 @@
     'act act';
   gap: 8px 12px;
   min-height: 0;
-  padding: 12px;
+  padding: 12px 0;
 }
 .ch-tour-live.is-phone .ch-tour-live-lane__who {
   grid-area: who;
@@ -161,6 +163,7 @@
    rest (two full-width keys stacked were the loudest thing on the screen). */
 .ch-tour-live.is-phone .ch-tour-head__a .ch-tour-live-acts {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -174,9 +177,6 @@
 /* G16, phone: an editable lane is one row that opens its score, as a list row opens its detail (the player's event rows):
    the name and the score on the first line, the chip under the name, a chevron at the end, the pressed wash on touch.
    Scoring by hole is offered inside the score sheet, so the row carries no keys. */
-.ch-tour-live.is-phone .ch-tour-live-lanes {
-  overflow: hidden;
-}
 .ch-tour-live.is-phone .ch-tour-live-lane.is-tap {
   display: block;
   padding: 0;
@@ -189,7 +189,7 @@
     'chips chips go';
   align-items: center;
   gap: 8px 12px;
-  width: 100%;
+  width: calc(100% + 2 * var(--ch-space-3));
   min-height: 64px;
   padding: 12px;
   border: 0;
@@ -200,6 +200,8 @@
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  margin-inline: calc(-1 * var(--ch-space-3));
+  border-radius: var(--ch-radius-md);
 }
 .ch-tour-live-lane__tap[data-ch-pressed] {
   background: var(--ch-sel);
@@ -220,8 +222,12 @@
   grid-area: go;
   color: var(--ch-text-secondary);
 }
-.ch-tour-live-sheet__holes {
+.ch-tour-live-sheet__holes.ch-btn {
   align-self: flex-start;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  text-align: start;
 }
 
 /* The field: place, team, to par. The to par sits in the lanes' score column, right-aligned and tabular. */
@@ -231,7 +237,7 @@
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 8px 16px;
+  padding: 8px 12px;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-primary);
@@ -245,15 +251,7 @@
 .ch-tour-live-field__row {
   position: relative;
   /* Opaque, so a row sliding past another covers it; the list's corners stay round. */
-  background: var(--ch-bg-surface);
-}
-.ch-tour-live-field__row:first-child {
-  border-top-left-radius: var(--ch-radius-lg);
-  border-top-right-radius: var(--ch-radius-lg);
-}
-.ch-tour-live-field__row:last-child {
-  border-bottom-left-radius: var(--ch-radius-lg);
-  border-bottom-right-radius: var(--ch-radius-lg);
+  background: var(--ch-card-bg);
 }
 .ch-tour-rankchip {
   position: absolute;
@@ -297,12 +295,7 @@
   background: var(--ch-bg-selected);
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
-}
-.ch-tour-live-field__row.is-us:first-child {
-  border-radius: var(--ch-radius-lg) var(--ch-radius-lg) 0 0;
-}
-.ch-tour-live-field__row.is-us:last-child {
-  border-radius: 0 0 var(--ch-radius-lg) var(--ch-radius-lg);
+  border-radius: var(--ch-radius-md);
 }
 .ch-tour-live-field__none {
   margin: 0;
@@ -328,7 +321,7 @@
 }
 .ch-tour-live-sheet__nines {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(120px * var(--ch-type-scale-read, 1))), 1fr));
   gap: var(--ch-space-3);
 }
 /* KB-2: a score field the sheet may fill. The number keeps the field's size; what it is worked out from (the sum, or the
@@ -453,9 +446,7 @@
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-tour-live-team,
-  .ch-tour-live-lanes,
-  .ch-tour-live-field {
+  .ch-tour-live-team {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }

@@ -1,3 +1,4 @@
+import { LargeTitle } from '../../ui/LargeTitle';
 import { NoTeam } from '../../ui/NoTeam';
 
 /**
@@ -8,9 +9,11 @@ import { NoTeam } from '../../ui/NoTeam';
 export function ClassesNoTeam() {
   return (
     <main className="ch-cl is-noteam" aria-labelledby="ch-cl-title" data-canopy="">
-      <header className="ch-cl-h" data-canopy-head="tight">
+      <header className="ch-cl-h ch-head--home" data-canopy-head="">
         <div>
-          <h1 id="ch-cl-title">Classes</h1>
+          <LargeTitle id="ch-cl-title" className="ch-cl-title">
+            Classes
+          </LargeTitle>
         </div>
       </header>
       <NoTeam code="CH-12305" coach={false} body="Your classes go on your team’s calendar so your coach can plan around them. Join a team, then add your classes." />

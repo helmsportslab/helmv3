@@ -406,6 +406,10 @@
      Sizes up to AX3 (--ch-type-scale-read, lib/type-scale.ts readScaleFor). Figures, bars, the dock, the top bar and
      charts stay on --ch-type-k, capped at XXL, so a scorecard still fits 390 px. Upward only, like --ch-type-k. */
   --ch-type-k-read: calc(var(--ch-type-scale-read, var(--ch-type-scale, 1)) * 1rem / 16);
+  /* A field's words: Text Size from a 16px floor, under which iOS zooms the page in. */
+  --ch-type-field-size: max(16px, calc(16 * var(--ch-type-k)));
+  /* A page's name in the top bar of a narrow phone: the bar's own size at most, as iOS bar titles keep. */
+  --ch-type-bar-narrow-size: min(17px, calc(17 * var(--ch-type-k)));
   --ch-fw-400: 400;
   --ch-fw-500: 500;
   --ch-fw-600: 600;
@@ -446,6 +450,8 @@
   --ch-track-16: -0.01em;
   --ch-type-17: 400 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-17-medium: 500 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  /* A form sheet's title grows with Text Size until its share of the bar (8cqi of .ch-fsheet-bar), so on a 320 phone at 200% it stops before it breaks a word. */
+  --ch-type-fsheet-title: min(calc(17 * var(--ch-type-k)), 8cqi);
   --ch-type-17-strong: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-track-17: -0.01em;
   --ch-type-20: 400 calc(20 * var(--ch-type-k))/calc(25 * var(--ch-type-k)) var(--ch-font-sans);
@@ -701,7 +707,8 @@
   --ch-on-green-glyph: #cfc7b2;
   --ch-on-green-plate: #f4f1e8;
   --ch-on-green-label: #e9e4d6;
-  --ch-press-well: #ece8de;
+  /* A pressed card or row: a little of the theme's ink over its paper, so night presses lighter than its card and not to light paper. */
+  --ch-press-well: color-mix(in srgb, var(--ch-text-primary) 8%, var(--ch-card-bg));
   --ch-skel-base: #b7ad94;
   --ch-skel-sheen: #d3cbb6;
   /* Radius: five steps (MOTION-AND-VISUAL 4.5). sm 8: menu items, small chips, keycaps, chart pins. md 12: buttons,
@@ -720,6 +727,8 @@
   --ch-radius-card: var(--ch-radius-lg);
   /* The Practice style's thumb sits 3px inside its well (MOTION-AND-VISUAL 4.2): the control's own geometry, not spacing. */
   --ch-seg-inset: 3px;
+  /* Half the tallest toggle (lg) and its inset: full ends on one row at any size, and the same corner once options wrap. */
+  --ch-radius-seg: calc(19 * var(--ch-type-k) + var(--ch-seg-inset));
   --ch-radius-xs: 4px;
   --ch-radius-bubble: 18px;
   --ch-radius-tail: 6px;
@@ -728,7 +737,8 @@
   /* RD-010: CoachHelm Ask's own corners (the sheet, the desk's panel, the open message box). Read only under .ch-ask. */
   --ch-radius-composer: 26px;
   --ch-radius-panel: 22px;
-  --ch-radius-sheet: 30px;
+  /* Every sheet and dialog rounds at 20, Ask's too (the redesign's frozen measures, 30 Dec 2026; it was 30). */
+  --ch-radius-sheet: 20px;
   /* CONS-23: the one sheet grab handle's fill (controls.css .ch-grab). */
   --ch-grab-bg: var(--ch-ivory-300);
   /* B4: how far a sideways scroller's clipped edge fades on a phone (ui.css .ch-hscroll), so the edge reads as more. */
@@ -748,6 +758,8 @@
   /* A field's own rings, drawn inside or around it: at rest and focused (the tournament import grid). Its invalid ring is
      red, so it is named where it is used, in the error state (tournaments-import.css). */
   --ch-ring-field: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  /* A focused row whose card clips it: the halo drawn inside. */
+  --ch-ring-row-focus: inset 0 0 0 4px var(--ch-focus-halo);
   --ch-ring-field-focus: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
   /* Rings named once, for the places that drew them raw (the CSS ratchet, 19 Nov 2026): an ink ring (Calendar's chosen day),
      a gain ring (Tournaments' compare), a hairline ring on the green (Rounds), a raised key with its hairline (the shot
@@ -1678,7 +1690,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-bg-page: #101411;
   --ch-page-top: var(--ch-bg-page);
   --ch-page-mid: var(--ch-bg-page);
-  --ch-fsheet-bg: #101411;
+  /* A form sheet is lifted as every other pop-up is (B4): near-black, it read as a hole beside a dialog. */
+  --ch-fsheet-bg: var(--ch-bg-surface);
   --ch-chart-knockout: #101411;
   --ch-page-loss-ink: #f5c982;
   --ch-danger-text: #ef8576;
@@ -1797,13 +1810,13 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   /* S1.5c at night: the sheet's edge. */
   --ch-field-pill-edge: inset 0 0 0 1px rgb(237 231 216 / 0.16);
   --ch-switch-track-bg: #3a423b;
-  /* At night the off track's edge is the ivory at 0.3 (3.5:1 on a card, 3.1 on the raised surface; it was 0.05, 1.6:1),
-     and the on track a step brighter than the deep accent (3.6:1 on a card, 3.2 raised; the accent was 2.75), its
-     ivory thumb still 4:1 on it. Its dark inner ring went: it ate the edge that has to read. Visual pass 2026-10-28. */
-  --ch-switch-track-shadow: inset 0 0 0 1px rgb(237 231 216 / 0.3), inset 0 1px 2px rgb(0 0 0 / 0.4);
-  --ch-switch-on-bg: #2e8459;
+  /* At night each part holds 3:1 on a card and on a raised sheet (30 Dec 2026; the off edge was 2.6 and 2.3, the on track 2.7
+     and 2.3 on today's darker papers), and the thumb 3:1 on the on track. No dark inner ring: it ate the edge that has to
+     read. __tests__/switch-dark-contrast.test.ts holds the numbers. */
+  --ch-switch-track-shadow: inset 0 0 0 1px rgb(237 231 216 / 0.5), inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --ch-switch-on-bg: #3f9f6c;
   --ch-switch-on-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
-  --ch-switch-thumb-bg: #f4eedd;
+  --ch-switch-thumb-bg: #fffaf0;
   /* At night the thumb stays light, as the switch's does, so it holds on the dark track. */
   --ch-slider-thumb-bg: var(--ch-switch-thumb-bg);
   --ch-switch-thumb-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 8px -2px rgb(0 0 0 / 0.45);
@@ -1830,8 +1843,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-scrim: rgb(2 6 4 / 0.58);
   --ch-scrim-deep: rgb(2 6 4 / 0.66);
   --ch-scrim-over: rgb(2 6 4 / 0.3);
-  --ch-skel-base: #2f382f;
-  --ch-skel-sheen: #3c463d;
+  /* The ink at 16 and 24 percent over the card (#2f3530): the old bar was one tone off it, so a card in waiting looked empty. */
+  --ch-skel-base: #4e524c;
+  --ch-skel-sheen: #5e615a;
   /* Section menu, dark. */
   --ch-menu-scrim: rgb(20 24 21);
   --ch-menu-card-ring: rgb(237 231 216 / 0.08);

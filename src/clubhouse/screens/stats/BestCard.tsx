@@ -128,6 +128,7 @@ export function BestCardShare({ card }: { card: ChBestCard }) {
         Share best score
       </Button>
       <Modal
+        head="large"
         code="CH-5810"
         open={open}
         onClose={() => setOpen(false)}

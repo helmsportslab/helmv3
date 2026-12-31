@@ -32,14 +32,14 @@ import { createFocusArea, createFocusAreaFromInsight, createFocusAreaFromInsight
 
 type Filters = Array<[string, unknown[]]>;
 
-/** A query builder that answers `maybeSingle` and `single` from the filters it was given, and is not itself awaitable. */
-function chain(answer: (f: Filters) => unknown) {
+/** A query builder that answers `maybeSingle` and `single` from the filters it was given; awaitable only when given a `list` answer. */
+function chain(answer: (f: Filters) => unknown, list?: () => unknown) {
   const filters: Filters = [];
   const c: object = new Proxy(
     {},
     {
       get(_, key: string) {
-        if (key === 'then') return undefined;
+        if (key === 'then') return list ? (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(list()).then(ok, no) : undefined;
         if (key === 'maybeSingle' || key === 'single') return async () => answer(filters);
         return (...args: unknown[]) => {
           filters.push([key, args]);
@@ -87,8 +87,10 @@ function client(w: World, which: 'scoped' | 'admin' = 'scoped') {
           if (w.playerTeam === 'error') return { data: null, error: { message: 'boom' } };
           if (w.playerTeam === 'throws') throw new Error('network');
           return { data: w.playerTeam ? { team_id: w.playerTeam } : null, error: null };
-        });
+        }, () => ({ data: w.playerTeam ? [{ team_id: w.playerTeam }] : [], error: null }));
       }
+      // The signed-in coach staffs the team the player is on.
+      if (table === 'golf_team_coach_staff') return chain(() => ({ data: { coach_id: 'coach-1' }, error: null }), () => ({ data: [{ team_id: w.playerTeam }], error: null }));
       if (table === 'golf_coach_insights') {
         return {
           select: () => chain(() => ({ data: { metadata: null, content: 'insight body', team_id: w.insightTeam ?? null, player_id: w.insightPlayer === undefined ? 'player-1' : w.insightPlayer }, error: null })),

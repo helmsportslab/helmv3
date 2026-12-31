@@ -11,6 +11,7 @@ import { Skeleton } from '../../ui/States';
 import { haptic } from '../../lib/haptics';
 import { Icon } from '../../ui/Icon';
 import { chReport } from '../../lib/track';
+import { COURSES_READ } from './model';
 import type { ChQCourseOption, ChQTeeOption, ChQWrites } from './writes';
 
 export interface ChQPickedCourse {
@@ -136,7 +137,7 @@ export function CoursePicker({
   };
 
   return (
-    <Modal open={open} onClose={onClose} width={520} icon={MapPin} title={title ?? (round ? `Course for round ${round}` : 'Course')} description={course ? course.name : 'Choose the course, then its tees.'}>
+    <Modal head="large" open={open} onClose={onClose} width={520} icon={MapPin} title={title ?? (round ? `Course for round ${round}` : 'Course')} description={course ? course.name : 'Choose the course, then its tees.'}>
       <div className="ch-qf-picker">
         {!course ? (
           <>
@@ -169,7 +170,7 @@ export function CoursePicker({
                 }
               />
             ) : courses.length === 0 ? (
-              <EmptyState compact kind={q.trim() ? 'filtered' : undefined} code="CH-09312" title={q.trim() ? `No courses match “${q.trim()}”.` : 'No courses in the library yet.'} body="Courses are added from the course library." />
+              <EmptyState compact kind={q.trim() ? 'filtered' : undefined} code="CH-09312" title={q.trim() ? `No courses match “${q.trim()}”.` : 'No courses in the library yet.'} body={q.trim() ? 'Try a shorter name or another spelling.' : 'Courses show here once they’re in the library.'} />
             ) : (
               <div className="ch-qf-picker__list" role="list" aria-label="Courses">
                 {(recentFirst && !q.trim() ? withHeads(courses) : courses.map((c) => ({ c, head: null as string | null }))).map(({ c, head }) => (
@@ -186,6 +187,7 @@ export function CoursePicker({
                 ))}
               </div>
             )}
+            {courses != null && !coursesFailed && courses.length >= COURSES_READ && <p className="ch-qf-picker__k">Not every course may be listed. Search by name to find yours.</p>}
           </>
         ) : (
           <>
@@ -228,7 +230,7 @@ export function CoursePicker({
                 ))}
               </div>
             ) : tees.length === 0 ? (
-              <EmptyState compact code="CH-09314" title="This course has no tee sets yet" body="Add its tees from the course library, or pick another course." />
+              <EmptyState compact code="CH-09314" title="This course has no tee sets yet" body="Pick another course." />
             ) : (
               <div className="ch-qf-picker__list" role="list" aria-label="Tees">
                 {tees.map((t) => (

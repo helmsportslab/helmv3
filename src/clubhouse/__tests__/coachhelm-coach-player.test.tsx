@@ -180,7 +180,7 @@ describe('130807 130104 the scope check: on this coach’s team, or one page for
     expect(document.querySelector('main')!.getAttribute('data-ch-view')).toBe('standing');
     const how = screen.getByRole('region', { name: 'How Jonah plays' });
     expect(genomeRead.load).toHaveBeenCalledWith(expect.anything(), PID);
-    expect(into.mock.instances[0]).toBe(how);
+    expect(into.mock.instances[0]).toBe(how.parentElement);
     expect(screen.getByRole('radio', { name: 'Standing' })).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -353,7 +353,7 @@ describe('every link in and out carries the player', () => {
 
   it('Standing’s Also for Jonah is the Deep dive only: how Jonah plays is on Standing now', () => {
     render(wrap(<Standing load={{ status: 'ready', data: PREVIEW_COACH_STANDING }} game={{ status: 'ready', data: PREVIEW_COACH_GAME }} voice={voice} />));
-    const next = screen.getByRole('heading', { name: 'Also for Jonah' }).closest('aside') as HTMLElement;
+    const next = screen.getByRole('heading', { name: 'Also for Jonah' }).closest('section') as HTMLElement;
     expect(within(next).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/coachhelm?view=deep-dive&player=pl-jonah']);
     expect(screen.getByRole('region', { name: 'How Jonah plays' })).toBeTruthy();
   });

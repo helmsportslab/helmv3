@@ -11,10 +11,8 @@
 .ch-ox {
   --ch-ox-ivory: #f4f1e8;
   --ch-ox-felt: #0b3a25;
-  --ch-ox-ink: #12211a;
   --ch-ox-sage: #bcd0c2;
   --ch-ox-brass: #e6d3a2;
-  --ch-ox-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -120,7 +118,7 @@
   transition: color var(--ch-ox-t-quick) var(--ch-ox-out);
 }
 .ch-ox-rail__s[data-state='done'] {
-  color: #155a39;
+  color: var(--ch-green-600);
 }
 /* The thumb (CH-15622): a felt-green layer with the same labels in ivory, clipped to the current section. Moving
    it changes only the clip, so it slides and takes the next section's width without laying anything out again. */
@@ -157,7 +155,7 @@
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
-  color: #3a3833;
+  color: var(--ch-text-secondary);
 }
 .ch-ox-rail__m::before,
 .ch-ox-rail__m::after {
@@ -195,7 +193,7 @@
   box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(176 149 96 / 0.35), 0 10px 24px -12px rgb(11 38 22 / 0.55);
   font: var(--ch-type-14-medium);
   line-height: var(--ch-lead-tight);
-  color: #3a3833;
+  color: var(--ch-text-secondary);
 }
 .ch-ox .ch-ox-signin a {
   display: inline-flex;
@@ -278,7 +276,7 @@
   border-radius: var(--ch-radius-xl);
   /* Opaque paper (P015 D1): the course never shows through the fields and the password rules; glass stays on the step
      pill and the mark only. */
-  background: var(--ch-au-paper);
+  background: var(--ch-page-paint);
   box-shadow: var(--ch-elevation-overlay);
   animation: chOxPane var(--ch-ox-t-pane) var(--ch-ox-ease) both;
 }
@@ -311,8 +309,10 @@
   min-width: 0;
   overflow: auto;
   scrollbar-width: none;
-  padding: 4px 6px;
-  margin: -4px -6px;
+  /* Room for the cards' shadow, and down to the pane's own edge, so a long question scrolls out of the pane and is
+     never cut off above it. */
+  padding: 4px 12px clamp(32px, 5vh, 56px);
+  margin: -4px -12px calc(clamp(32px, 5vh, 56px) * -1);
   box-sizing: content-box;
 }
 .ch-ox-col::-webkit-scrollbar {
@@ -335,7 +335,7 @@
   border-radius: var(--ch-radius-xl);
   /* The felt tray holds the card and its caption and nothing else: it fits them rather than running the pane's full
      height, with a pool of light where the card rests. */
-  background: radial-gradient(62% 50% at 50% 41%, rgb(255 255 255 / 0.085), transparent 72%), var(--ch-ox-grain), linear-gradient(170deg, #11462d, var(--ch-ox-felt) 60%, #093220);
+  background: radial-gradient(62% 50% at 50% 41%, rgb(255 255 255 / 0.085), transparent 72%), linear-gradient(170deg, #11462d, var(--ch-ox-felt) 60%, #093220);
   box-shadow: inset 0 0 0 1px #072a1a, inset 0 0 0 8px #0c3c27, inset 0 0 0 9px rgb(220 205 166 / 0.3), inset 0 3px 22px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.8);
 }
 .ch-ox-side__cap {
@@ -410,28 +410,32 @@
   gap: 8px;
   align-self: flex-start;
   font: var(--ch-type-footnote);
-  color: #155a39;
+  color: var(--ch-green-600);
 }
 /* The owner's relaxed display tracking (2026-10-06) at a size that keeps the longest question on one line. */
 .ch-ox-h1 {
-  margin: 16px 0 0;
-  font: 600 clamp(32px, 3.1vw, 44px) / 1.04 var(--ch-font-sans);
+  font: 600 calc(34 * var(--ch-type-k)) / 1.08 var(--ch-font-sans);
   letter-spacing: -0.026em;
   font-variation-settings: 'wdth' 96;
-  color: var(--ch-ox-ink);
+  color: var(--ch-title-ink);
   text-wrap: balance;
 }
-.ch-ox--full .ch-ox-h1 {
-  font-size: clamp(38px, 3.4vw, 52px);
-  line-height: 1;
-  letter-spacing: -0.026em;
+/* The reset in base.css (.ch-root h1, .ch-root p) outweighs one class, so these gaps need both. */
+.ch-ox .ch-ox-h1,
+.ch-ox .ch-ox-sub {
+  margin-top: 8px;
+}
+.ch-ox .ch-ox-legal {
+  margin-top: 16px;
+}
+.ch-ox .ch-ox-card p {
+  margin-top: 4px;
 }
 .ch-ox-sub {
-  margin: 16px 0 0;
   max-width: 46ch;
   font: var(--ch-type-16);
   letter-spacing: var(--ch-track-16);
-  color: #45423b;
+  color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
 .ch-ox-sub b {
@@ -513,7 +517,6 @@
   margin-top: 16px;
 }
 .ch-ox-legal {
-  margin: 16px 0 0;
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
 }
@@ -547,9 +550,9 @@
   gap: 12px;
   min-height: 200px;
   padding: 20px;
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   color: var(--ch-ox-ivory);
-  background: radial-gradient(110% 120% at 88% -10%, rgb(255 255 255 / 0.1), transparent 55%), var(--ch-ox-grain), linear-gradient(162deg, #165c3b, var(--ch-ox-felt) 68%, #093220);
+  background: radial-gradient(110% 120% at 88% -10%, rgb(255 255 255 / 0.1), transparent 55%), linear-gradient(162deg, #165c3b, var(--ch-ox-felt) 68%, #093220);
   /* The primary button's green raised material: a lit top edge and a firm drop on the ivory pane. A hover lifts it
      2px onto the primary hover's depth; a press sets it down (cards answer with their own press, never a scale). */
   box-shadow: var(--ch-green-raised-shadow);
@@ -589,7 +592,6 @@
   color: #f7f3e8;
 }
 .ch-ox-card p {
-  margin: 4px 0 0;
   font: var(--ch-type-14);
   color: var(--ch-ox-sage);
   text-wrap: pretty;
@@ -769,10 +771,10 @@
   gap: 16px;
   align-items: center;
   padding: 16px 16px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
-  animation: chOxCard var(--ch-ox-t-card) var(--ch-ox-ease) both;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+  animation: chOxCard var(--ch-ox-t-step) var(--ch-ox-ease) both;
 }
 .ch-ox-crest {
   display: grid;
@@ -856,10 +858,11 @@
 
 /* ── Tiles (graduation year) ─────────────────────────────────────────────── */
 
+/* Three to a row; two, then one, on a 320 phone or at a large Text Size, so a word never leaves its tile. */
 .ch-ox-tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(calc(100 * var(--ch-type-k)), 26%)), 1fr));
+  gap: 12px;
 }
 .ch-ox-tile {
   all: unset;
@@ -870,26 +873,23 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
   transition: background-color var(--ch-ox-t-quick), box-shadow var(--ch-ox-t-quick), transform var(--ch-ox-t-quick) var(--ch-ox-out);
 }
 @media (hover: hover) {
   .ch-ox-tile:hover {
-    background: var(--ch-raised-bg);
-    box-shadow: var(--ch-elevation-flat);
+    background: var(--ch-green-50);
   }
 }
 .ch-ox-tile[data-ch-pressed] {
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
+  background: var(--ch-green-50);
   transform: translateY(1px);
 }
 @media (hover: hover) {
   .ch-ox-tile:active {
-    background: var(--ch-well-soft-bg);
-    box-shadow: var(--ch-well-soft-shadow);
+    background: var(--ch-green-50);
     transform: translateY(1px);
   }
 }
@@ -945,7 +945,7 @@
 .ch-ox-field > label {
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
-  color: #3a3833;
+  color: var(--ch-text-secondary);
 }
 .ch-ox-input {
   display: flex;
@@ -1025,7 +1025,7 @@
 .ch-ox-meter i {
   height: 4px;
   border-radius: var(--ch-radius-full);
-  /* P015 D7: an empty step is a visible track (3:1 against the paper), not ivory on ivory. */
+  /* An empty step is a quiet track, lighter than a filled one; the written rules below carry the meaning. */
   background: var(--ch-border-strong);
   transition: background-color var(--ch-ox-t-quick);
 }
@@ -1066,9 +1066,9 @@
 
 .ch-ox-hcp {
   padding: 20px 24px 16px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ox-hcp__top {
   display: flex;
@@ -1118,9 +1118,24 @@
   width: 44px;
   height: 44px;
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-elevation-flat);
+  background: var(--ch-green-50);
   color: var(--ch-text-primary);
+  transition: background-color var(--ch-ox-t-quick), transform var(--ch-dur-press) var(--ch-ease-out);
+}
+@media (hover: hover) {
+  .ch-ox-step:hover {
+    background: var(--ch-green-100);
+  }
+}
+.ch-ox-step[data-ch-pressed] {
+  background: var(--ch-green-100);
+  transform: translateY(1px);
+}
+@media (hover: hover) {
+  .ch-ox-step:active {
+    background: var(--ch-green-100);
+    transform: translateY(1px);
+  }
 }
 .ch-ox-step:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -1194,6 +1209,12 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
+/* The low end lines up with the track's own end on a 320 phone, where "+6" and "Scratch" would touch. */
+@media (max-width: 360px) {
+  .ch-ox-scale span:first-child {
+    transform: translateX(calc(var(--ch-space-3) * -1));
+  }
+}
 .ch-ox-scale span[data-mark] {
   color: var(--ch-green-700);
 }
@@ -1254,7 +1275,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: chOxCard var(--ch-ox-t-card) var(--ch-ox-ease) both;
+  animation: chOxCard var(--ch-ox-t-step) var(--ch-ox-ease) both;
 }
 .ch-ox-drop__ph {
   display: flex;
@@ -1285,7 +1306,11 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
   background: rgb(251 250 246 / 0.6);
 }
 .ch-ox-preview {
@@ -1304,9 +1329,9 @@
   gap: 12px;
   align-items: center;
   padding: 12px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ox-prow b {
   display: block;
@@ -1342,9 +1367,9 @@
   max-width: 440px;
   padding: 6px;
   list-style: none;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ox-list li {
   position: relative;
@@ -1365,8 +1390,7 @@
   width: 34px;
   height: 34px;
   border-radius: var(--ch-radius-md);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
+  background: var(--ch-green-50);
   color: var(--ch-green-700);
 }
 .ch-ox-list b {
@@ -1447,13 +1471,23 @@
   fill: var(--ch-print-ink);
   forced-color-adjust: none;
 }
+/* A 320 window: the code goes under its words, so they keep a readable line. */
+@media (max-width: 360px) {
+  .ch-ox-getapp {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: var(--ch-space-2);
+  }
+  .ch-ox-getapp__code {
+    grid-column: 2;
+  }
+}
 .ch-ox-sum {
   margin-top: 24px;
   max-width: 440px;
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   overflow: hidden;
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-sheet-shadow);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ox-sum > div {
   display: grid;
@@ -1871,9 +1905,8 @@
     overscroll-behavior: contain;
     padding: 24px 20px 32px;
     border-radius: var(--ch-radius-xl);
-    /* The same opaque ivory paper as the desktop pane (P015 D1). The near-white stops were the handoff's glass tint;
-       made opaque they read as white on a phone (owner, 2026-11-15). */
-    background: var(--ch-au-paper);
+    /* The same opaque page colour as the desktop pane. */
+    background: var(--ch-page-paint);
     box-shadow: var(--ch-elevation-overlay);
   }
   .ch-ox-stage::before,
@@ -1882,6 +1915,8 @@
   }
   .ch-ox-col {
     max-height: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
     overflow: visible;
   }
   .ch-ox--full .ch-ox-side {
@@ -1933,11 +1968,14 @@
   .ch-ox[data-moved].ch-ox--full .ch-ox-side:not([data-issued]) {
     animation: chOxCard var(--ch-ox-t-card) var(--ch-ox-ease) both;
   }
+  .ch-ox-hcp {
+    padding: 16px;
+  }
   .ch-ox-h1 {
     font-size: calc(28 * var(--ch-type-k));
   }
   .ch-ox--full .ch-ox-h1 {
-    font-size: calc(40 * var(--ch-type-k));
+    font-size: calc(34 * var(--ch-type-k));
   }
   .ch-ox-sub {
     font-size: calc(15 * var(--ch-type-k));
@@ -2245,9 +2283,6 @@
    floating pills dark glass, and the literal inks the ramp's own. The felt, the green choices, the crest and the member
    card (card stock, a physical object on the felt) keep their colours: they are already a dark tray with ivory type,
    and the card is the one piece meant to stand off it. */
-html[data-fw-theme='dark'] .ch-ox {
-  --ch-ox-ink: var(--ch-text-primary);
-}
 html[data-fw-theme='dark'] .ch-ox-lock {
   background: rgb(27 32 28 / 0.88);
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-raised);
@@ -2262,8 +2297,12 @@ html[data-fw-theme='dark'] .ch-ox-rail__s {
 html[data-fw-theme='dark'] .ch-ox-rail__s[data-state='done'] {
   color: var(--ch-green-600);
 }
+/* The app's own chosen segment at night, so the step they are on stands out from the rail. */
+html[data-fw-theme='dark'] .ch-ox-rail__thumb {
+  background: var(--ch-seg-on-bg);
+}
 html[data-fw-theme='dark'] .ch-ox-rail__thumb .ch-ox-rail__s {
-  color: var(--ch-ox-ivory);
+  color: var(--ch-seg-on-ink);
 }
 html[data-fw-theme='dark'] .ch-ox-rail__m {
   background: rgb(27 32 28 / 0.9);
@@ -2280,9 +2319,6 @@ html[data-fw-theme='dark'] .ch-ox-signin {
   background: rgb(27 32 28 / 0.96);
   box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule), var(--ch-elevation-raised);
   color: var(--ch-ink-700);
-}
-html[data-fw-theme='dark'] .ch-ox-stage {
-  background: var(--ch-ox-grain), linear-gradient(170deg, rgb(27 32 28), rgb(24 29 25) 55%, rgb(21 26 22));
 }
 html[data-fw-theme='dark'] .ch-ox-side {
   box-shadow: inset 0 0 0 1px #072a1a, inset 0 0 0 8px #0c3c27, inset 0 0 0 9px rgb(220 205 166 / 0.3), inset 0 3px 22px rgb(0 0 0 / 0.35), 0 1px 0 rgb(255 255 255 / 0.05);
@@ -2367,9 +2403,6 @@ html[data-fw-theme='dark'] .ch-ox[data-phase='fold'] {
   html[data-fw-theme='dark'] .ch-ox--full .ch-ox-side {
     box-shadow: none;
   }
-  html[data-fw-theme='dark'] .ch-ox-stage {
-    background: linear-gradient(165deg, rgb(27 32 28), rgb(22 27 23));
-  }
 }
 
 /* ── A new coach: the program's questions and the code to share (P015, front-door completion) ─────────────────── */
@@ -2377,8 +2410,7 @@ html[data-fw-theme='dark'] .ch-ox[data-phase='fold'] {
 /* Division and team are choices, so their tiles are the graduation tiles at a smaller size: three to a row, two for the team. */
 .ch-ox-tiles--sm .ch-ox-tile {
   gap: 4px;
-  padding: 12px 16px;
-  border-radius: var(--ch-radius-lg);
+  padding: 12px;
 }
 .ch-ox-tiles--sm .ch-ox-tile b {
   font-size: calc(22 * var(--ch-type-k));

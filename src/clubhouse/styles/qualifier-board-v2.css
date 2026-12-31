@@ -3,7 +3,7 @@
    differed, SPEC.md was corrected to it.
    The band: the top bar's green flows into an edge-to-edge forest band, #0b3a25 to #0d4229 in both themes, and the ivory sheet
    (.ch-qv2-sheet) rides up over it by 12px with a 22px top radius. There is no rounded card under the bar and no lip: the bar's
-   two corner pieces (shell.css .ch-pbar::after) are off while a band is on the page, and the bar takes the band's first colour.
+   two corner pieces (shell.css .ch-pbar::after) are off while a band is on the page; the bar keeps every page's own colour.
    The band's own colours are the design's literals, named --ch-qb-* in tokens.css: they are the same in dark, so the themed green
    tokens (--ch-green-800/900 go deep at night, --ch-forest-800/900 go pale) are not used for them. */
 .ch-qv2-head {
@@ -15,10 +15,7 @@
   background: linear-gradient(180deg, var(--ch-qb-band-a) 0%, var(--ch-qb-band-b) 100%);
   color: var(--ch-qb-ivory);
 }
-/* The bar above the band: the band's first colour, no lip. :has() scopes it to the page that draws a band. */
-[data-ui='clubhouse']:has(.ch-qv2-head) {
-  --ch-phone-bar-bg: var(--ch-qb-band-a);
-}
+/* The bar above the band is every page's own; only its lip goes. :has() scopes it to the page that draws a band. */
 [data-ui='clubhouse']:has(.ch-qv2-head) .ch-pbar::after {
   display: none;
 }
@@ -32,7 +29,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ch-space-1_5);
-  height: 28px;
+  min-height: 28px;
   padding: 0 var(--ch-qb-px-11);
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-qb-pill);
@@ -40,13 +37,14 @@
   box-shadow: var(--ch-qb-ring-pill);
   color: var(--ch-qb-ivory);
 }
-/* Live: solid mint, ink on it. Final: solid brass. Offline: the quiet white one above. */
-.ch-qv2-pill[data-tone='live'] {
+/* Live: solid mint, ink on it. Needs closing: solid brass, as it asks something of the coach. Finished and offline: the
+   quiet white one above. */
+.ch-qv2-pill:is([data-tone='live'], [data-tone='today']) {
   background: var(--ch-qb-mint);
   box-shadow: none;
   color: var(--ch-qb-mint-ink);
 }
-.ch-qv2-pill[data-tone='final'] {
+.ch-qv2-pill[data-tone='past'] {
   background: var(--ch-qb-brass);
   box-shadow: none;
   color: var(--ch-qb-brass-ink);
@@ -61,22 +59,25 @@
   font: var(--ch-type-qb-when);
   color: var(--ch-qb-ink-soft);
 }
-.ch-qv2-head h1 {
+.ch-qv2-head :is(h1, [data-qf-title]) {
   margin: var(--ch-space-3) 0 0;
-  font: var(--ch-type-qb-title);
-  letter-spacing: var(--ch-track-qb-title);
+  font: var(--ch-type-large-title);
+  letter-spacing: var(--ch-track-34);
   color: var(--ch-qb-ivory);
   overflow-wrap: anywhere;
 }
-.ch-qv2-about {
-  margin: var(--ch-space-1_5) 0 0;
+.ch-qv2-head .ch-qv2-about {
+  margin: var(--ch-space-2) 0 0;
   font: var(--ch-type-qb-when);
   color: var(--ch-qb-ink-soft);
   overflow-wrap: anywhere;
 }
 .ch-qv2-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Four across while each label fits its tile; at large text or on the narrowest phone, two by two. */
+  --ch-qv2-tile-min: calc(84 * var(--ch-type-k));
+  --ch-qv2-tile-four: calc((100% - 3 * var(--ch-space-1_5)) / 4);
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--ch-qv2-tile-four), min(40%, calc((var(--ch-qv2-tile-min) - var(--ch-qv2-tile-four)) * 999))), 1fr));
   gap: var(--ch-space-1_5);
   margin: var(--ch-space-4) 0 0;
 }
@@ -141,6 +142,7 @@
 .ch-qv2-tiles dt {
   margin-top: var(--ch-space-1);
   font: var(--ch-type-qb-tile-k);
+  letter-spacing: -0.01em;
   color: var(--ch-qb-tile-k);
   white-space: nowrap;
 }
@@ -242,7 +244,7 @@
 .ch-qv2-reopen {
   position: relative;
   flex: none;
-  height: 34px;
+  min-height: 34px;
   padding: 0 var(--ch-qb-px-13);
   border: 0;
   border-radius: var(--ch-radius-full);
@@ -267,8 +269,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--ch-gap-section-phone-snug);
-  margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-gap-section-phone-snug)) calc(-1 * var(--ch-page-x-phone)) 0;
+  gap: var(--ch-qf-gap);
+  margin: calc(-1 * var(--ch-qb-overlap) - var(--ch-qf-gap)) calc(-1 * var(--ch-page-x-phone)) 0;
   padding: var(--ch-space-4) var(--ch-page-x-phone) 0;
   border-radius: var(--ch-radius-xl) var(--ch-radius-xl) 0 0;
   background: var(--ch-page-paint);
@@ -351,7 +353,7 @@
   overflow: hidden;
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-qv2-card__btn {
   all: unset;
@@ -373,7 +375,7 @@
 }
 .ch-qv2-card.is-lead {
   background: linear-gradient(180deg, color-mix(in oklab, var(--ch-brass-glyph) 16%, var(--ch-card-bg)), color-mix(in oklab, var(--ch-brass-glyph) 6%, var(--ch-card-bg)));
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-qv2-badge {
   box-shadow: var(--ch-elevation-cast);
@@ -686,7 +688,7 @@
   padding: var(--ch-qb-px-11) var(--ch-space-3) var(--ch-space-3);
   border-radius: var(--ch-radius-lg);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-qv2-widget__k {
   font: var(--ch-type-qb-widget-k);
@@ -707,7 +709,7 @@
   margin-top: var(--ch-space-3);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
   overflow: hidden;
 }
 .ch-qv2-ins-card__h {
@@ -730,7 +732,9 @@ button.ch-qv2-ins-card__h:focus-visible {
   outline-offset: -2px;
   border-radius: var(--ch-radius-lg);
 }
+/* The shared card head (ui.css) colours every line in it: its own variable says what this one is. */
 .ch-qv2-ins-card__n {
+  --ch-panel-head-accent: var(--ch-on-green-ink);
   display: grid;
   place-items: center;
   min-width: 22px;
@@ -818,7 +822,7 @@ button.ch-qv2-ins-card__h:focus-visible {
   padding: var(--ch-space-3);
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-qv2-race__h {
   display: flex;
@@ -860,7 +864,7 @@ button.ch-qv2-ins-card__h:focus-visible {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 2px dashed var(--ch-brass-glyph);
+  border-left: 2px dashed var(--ch-warn-icon);
 }
 .ch-qv2-race__shade {
   position: absolute;
@@ -878,7 +882,7 @@ button.ch-qv2-ins-card__h:focus-visible {
   height: 28px;
   margin-left: calc(var(--ch-space-px) * -14);
   border-radius: 50%;
-  border: 2px solid var(--ch-border-strong);
+  border: 2px solid var(--ch-border-control);
   background: var(--ch-card-bg);
   color: var(--ch-text-primary);
   font: var(--ch-type-qb-dot);
@@ -953,6 +957,13 @@ button.ch-qv2-ins-card__h:focus-visible {
   gap: var(--ch-space-4);
   margin-top: var(--ch-space-3);
 }
+/* Its flag stands over the words, as on the player's page. */
+.ch-qv2-board .ch-qv2-empty > .ch-es > .ch-es__copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+}
 .ch-qv2-skel {
   display: contents;
 }
@@ -960,15 +971,9 @@ button.ch-qv2-ins-card__h:focus-visible {
 .ch-qv2-skel .ch-qv2-head .ch-skel {
   background: color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
 }
-.ch-qv2-skel .ch-qv2-tiles > div {
-  align-items: flex-start;
-}
 .ch-qv2-skel .ch-qv2-race {
   display: grid;
   gap: var(--ch-space-3);
-}
-.ch-qv2-skel__cards {
-  margin-top: var(--ch-space-3);
 }
 
 /* ── Motion (MOTION.md; screens/qualifiers/board-v2/motion.ts runs it, CH_QUALIFIER_BOARD in lib/motion.ts) ─────────

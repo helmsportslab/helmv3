@@ -2,33 +2,83 @@
    Everything here is scoped to .ch-ask-a, which only the coach's Ask sets (routes/
    coachhelm.tsx), so a player's Ask draws exactly as before. Step 1 is the page, the composer and the coach's
    message; later steps restyle home, thinking, blocks and cards on top of the same scope.
-   Inside the scope the Clubhouse colour roles point at option A's palette (tokens.css, --ch-ask-a-*), so every surface
-   Ask already draws takes the new paper, ink and green at once, light and dark. Elevation stays the Clubhouse card
-   shadow token: SPEC's raw shadow is replaced by it (the CSS ratchet allows no raw shadows). */
+   Inside the scope option A's palette names (--ch-ask-a-*) point at the shared Clubhouse roles, light and dark. */
 
+/* One look (Nick, 30 Dec 2026: "we just need to stick with one style"): Ask wears coach Home's page, cards, inks and green. Its own palette
+   names stay, so every rule below reads as before, and each one points at the shared role here, light and dark. The menus
+   leave .ch-ask for the body, so they take the same values. */
+.ch-ask.ch-ask-a,
+.ch-root:has(.ch-ask-a:not(.qc)) .ch-menu.ch-ask-menu {
+  --ch-ask-a-bg: var(--ch-workspace);
+  --ch-ask-a-page: var(--ch-workspace);
+  --ch-ask-a-chats: var(--ch-fsheet-bg);
+  --ch-ask-a-sf: var(--ch-card-bg);
+  --ch-ask-a-card: var(--ch-card-bg);
+  --ch-ask-a-menu-fill: var(--ch-card-bg);
+  --ch-ask-a-sf2: var(--ch-well-bg-flat);
+  --ch-ask-a-bub: var(--ch-card-bg);
+  --ch-ask-a-bub-ring: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  --ch-ask-a-sf3: color-mix(in srgb, var(--ch-text-primary) 12%, var(--ch-card-bg));
+  --ch-ask-a-track: color-mix(in srgb, var(--ch-text-primary) 12%, var(--ch-card-bg));
+  --ch-ask-a-line: var(--ch-border-hairline);
+  --ch-ask-a-hair: var(--ch-border-hairline);
+  --ch-ask-a-row-rule: var(--ch-border-hairline);
+  --ch-ask-a-line2: var(--ch-border-strong);
+  --ch-ask-a-ink: var(--ch-text-primary);
+  --ch-ask-a-ink2: var(--ch-text-secondary);
+  --ch-ask-a-ink3: var(--ch-text-tertiary);
+  --ch-ask-a-gr: var(--ch-accent-ink);
+  --ch-ask-a-mark: var(--ch-accent-ink);
+  --ch-ask-a-follow-ink: var(--ch-accent-ink);
+  --ch-ask-a-grf: var(--ch-accent);
+  --ch-ask-a-on-grf: var(--ch-text-on-accent);
+  --ch-ask-a-grt: var(--ch-accent-tint);
+  --ch-ask-a-br: var(--ch-warn-ink);
+  --ch-ask-a-brt: var(--ch-warn-bg);
+  --ch-ask-a-loss: var(--ch-chart-loss);
+  --ch-ask-a-losst: var(--ch-chart-loss-tint);
+  --ch-ask-a-error: var(--ch-card-bg);
+  --ch-ask-a-send-live: var(--ch-primary-bg);
+  --ch-ask-a-send-on: var(--ch-action-ink);
+  --ch-ask-a-send-idle: var(--ch-well-bg-flat);
+  --ch-ask-a-alt-ring: 0 0 0 var(--ch-space-px) var(--ch-border-control);
+  --ch-ask-a-follow-ring: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  --ch-ask-a-ring: 0 0 0 4px var(--ch-focus-halo);
+  --ch-ask-a-underline: color-mix(in srgb, var(--ch-accent-ink) 50%, transparent);
+  --ch-ask-a-card-shadow: var(--ch-elevation-card-banded);
+  --ch-ask-a-hero-shadow: var(--ch-elevation-card-banded);
+  --ch-ask-a-panel-shadow: var(--ch-elevation-overlay);
+  --ch-ask-a-sheet-shadow: var(--ch-elevation-overlay);
+  --ch-ask-a-menu-shadow: var(--ch-elevation-overlay);
+  --ch-ask-a-sheet-fill: var(--ch-sheet-bg);
+}
+/* The practice plan card is Practice's and is not part of this look, so inside Ask it keeps the colours it had. The page root reads
+   the palette before the block above points it at the shared roles, and hands it down. */
+.ch-root:has(.ch-ask-a:not(.qc)) {
+  --ch-ask-plan-sf: var(--ch-ask-a-sf);
+  --ch-ask-plan-ink2: var(--ch-ask-a-ink2);
+  --ch-ask-plan-gain: var(--ch-ask-a-gr);
+  --ch-ask-plan-loss: var(--ch-ask-a-loss);
+}
+.ch-ask.ch-ask-a:not(.qc) [data-ch='plan-card'],
+.ch-ask.ch-ask-a:not(.qc) [data-ch='plan-intake'] {
+  --ch-card-bg: var(--ch-ask-plan-sf);
+  --ch-text-secondary: var(--ch-ask-plan-ink2);
+  --ch-text-tertiary: var(--ch-ask-plan-ink2);
+  --ch-gain: var(--ch-ask-plan-gain);
+  --ch-loss: var(--ch-ask-plan-loss);
+}
+/* Narrower than the greeting's bar, a 320px phone keeps it inside the page while it loads. */
+.ch-ask.ch-ask-a.ch-ask-sk .ch-aka-home__hi .ch-skel-ln,
+.ch-ask.ch-ask-a.ch-ask-sk .ch-aka-home__hi .ch-skel {
+  max-width: 100%;
+}
+/* The page's light is the canvas's own (shell.css), so Ask lets it through. The quick sheet is its own ground (quick-chat.css). */
 .ch-ask.ch-ask-a {
-  --ch-workspace: var(--ch-ask-a-bg);
-  --ch-card-bg: var(--ch-ask-a-sf);
-  --ch-sheet-bg: var(--ch-ask-a-sf);
-  --ch-card-ring: var(--ch-ask-a-line);
-  --ch-text-primary: var(--ch-ask-a-ink);
-  --ch-text-secondary: var(--ch-ask-a-ink2);
-  --ch-text-placeholder: var(--ch-ask-a-ink3);
-  --ch-border-subtle: var(--ch-ask-a-line);
-  --ch-border-control: var(--ch-ask-a-line2);
-  background: var(--ch-ask-a-bg);
   color: var(--ch-ask-a-ink);
 }
-/* The old Ask's day rule (coachhelm-ask.css, "Full contrast") sets both of these to near-black and outranks the rule above, so by day
-   every supporting line was painted like the line it supports (owner, 2026-12-22: "no contrast"). SPEC's supporting text is ink2, 8.4 to 1. The class is
-   written twice to outrank that rule. */
-.ch-ask.ch-ask-a.ch-ask-a {
-  --ch-text-secondary: var(--ch-ask-a-ink2);
-  --ch-text-tertiary: var(--ch-ask-a-ink2);
-}
-/* Daylight (RD-010): the page under Ask is warmer paper. The quick sheet keeps the old one, and so does the Chats column. */
 .ch-ask.ch-ask-a:not(.qc) {
-  --ch-ask-a-bg: var(--ch-ask-a-page);
+  background: transparent;
 }
 .ch-ask.ch-ask-a:not(.qc) .ch-ask-hist {
   background: var(--ch-ask-a-chats);
@@ -38,7 +88,7 @@
 /* The quick CoachHelm sheet is option A's too (RD-006): it carries .ch-ask.ch-ask-a.qc. The option A tokens are read only here
    (coachhelm-ask-a-wiring.test); quick-chat.css lays the sheet out with these roles. */
 .ch-ask.ch-ask-a.qc {
-  --ch-qc-bg: var(--ch-ask-a-bg);
+  --ch-qc-bg: var(--ch-ask-a-chats);
   --ch-qc-sf: var(--ch-ask-a-sf);
   --ch-qc-sf2: var(--ch-ask-a-sf2);
   --ch-qc-line: var(--ch-ask-a-line);
@@ -47,7 +97,6 @@
   --ch-qc-ink2: var(--ch-ask-a-ink2);
   --ch-qc-ink3: var(--ch-ask-a-ink3);
   --ch-qc-gr: var(--ch-ask-a-gr);
-  --ch-qc-on-gr: var(--ch-ask-a-on-grf);
   --ch-qc-brass: var(--ch-ask-a-brf);
 }
 /* Its type: the greeting is the Ask home's greeting, and the field takes the answer's body type, so it grows with Text Size and is
@@ -135,9 +184,13 @@
 }
 .ch-ask.ch-ask-a:not(.is-phone) .ch-ask-dock .ch-ask-foot {
   align-self: stretch;
-  background: var(--ch-ask-a-page);
   padding: var(--ch-space-1) var(--ch-space-3) calc(var(--ch-space-1) + var(--ch-space-4));
   margin-block-end: calc(-1 * var(--ch-space-4));
+}
+/* The thread runs out behind the box, so its words never meet the line under it. */
+.ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-main:has(> .ch-ask-dock) > .ch-ask-scroll {
+  -webkit-mask-image: linear-gradient(var(--ch-ask-a-ink) calc(100% - 72px), transparent calc(100% - 44px));
+  mask-image: linear-gradient(var(--ch-ask-a-ink) calc(100% - 72px), transparent calc(100% - 44px));
 }
 /* The body and the rim are layers of their own under the words, so the @ list that opens inside the box keeps its own backdrop.
    The desk's thread box is the same glass (RD-010); its new-chat box stays a solid card. */
@@ -281,45 +334,11 @@
   color: var(--ch-ask-a-ink);
 }
 
-/* The top bar (RD-010): a clear bar over the forest bleed, which starts at the very top and runs under the status area
-   (lib/phone-edges.ts already asks for light glyphs here). Only while Ask is on screen (:has); every other page keeps its bar.
-   Phone only: on a desk the bleed sits in the main column (below), and the sidebar is the app's. */
+/* The phone's bar is the shell's: its green, its height, its lip and its keys, as on Home. Ask only sets out what is its own in it: the helm
+   mark, the title on one line, then Chats and New chat. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-root:has(.ch-ask-a:not(.qc)),
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-app {
-    background: var(--ch-ask-a-page);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-canvas {
-    background: var(--ch-ask-a-bleed) top / 100% var(--ch-ask-a-bleed-h) no-repeat var(--ch-ask-a-page);
-  }
-  /* Keep the frame behind the phone controls. The thread itself is opaque all the way to its scroll edge. */
-  .ch-root:has(.ch-ask-a:not(.qc)):has(.ch-ask-a .ch-ask-scroll:not(.is-home)) .ch-canvas {
-    background: var(--ch-frame);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-ask.ch-ask-a:not(.qc) {
-    background: transparent;
-  }
   .ch-ask.ch-ask-a:not(.qc) .ch-ask-scroll:not(.is-home) {
-    background: var(--ch-ask-a-page);
-    scroll-padding-top: var(--ch-space-3);
-  }
-  /* The bar's lip (shell.css .ch-topbar::after, --ch-frame) and the bell badge's ring (--ch-phone-bar-bg) are clear too. */
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar {
-    --ch-frame: transparent;
-    --ch-phone-bar-bg: transparent;
-    background: transparent;
-    color: var(--ch-on-green-ink);
-    border-bottom: 0;
-  }
-  /* The drawing's bar (RD-010): 60px, the app's menu button, the helm mark, the title on one line, then Chats and New chat on
-     their own. The menu panel hangs from the same height, so bar, page and panel agree. */
-  .ch-root:has(.ch-ask-a:not(.qc)) {
-    --ch-phone-topbar-h: var(--ch-ask-a-bar-h);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar {
-    gap: var(--ch-space-0_5);
-    align-items: center;
-    padding: calc(env(safe-area-inset-top, 0px) + var(--ch-space-1_5)) var(--ch-space-2) 0;
+    scroll-padding-top: var(--ch-radius-xl);
   }
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-pbar__title {
     position: static;
@@ -350,18 +369,13 @@
     display: flex;
     gap: var(--ch-space-0_5);
   }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar .ch-aka-keys > .ch-pbar__icon {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-  }
   /* Offline, the line stands under the title, which starts after the button and the mark. */
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-offline-anchor {
-    margin: 0 calc(-1 * var(--ch-space-0_5)) 0 0;
+    margin: 0 calc(-1 * var(--ch-space-2)) 0 0;
   }
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar[data-phone='page'] .ch-offline {
-    left: var(--ch-ask-a-title-x);
-    max-width: calc(100% - var(--ch-ask-a-title-x) * 2);
+    left: calc(var(--ch-ask-a-title-x) + var(--ch-space-3));
+    max-width: calc(100% - var(--ch-ask-a-title-x) * 2 - var(--ch-space-3));
     translate: none;
   }
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar:has(.ch-offline) .ch-topbar__pslot > .ch-pbar__title {
@@ -370,61 +384,24 @@
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar:has(.ch-offline) .ch-ask-ph__title {
     translate: 0 -8px;
   }
-  /* The menu button's lines, drawn as the drawing's: 14.7 wide, 1.6 thick, 4.6 apart, the third shorter and left aligned. Open, they
-     are the app's own X. */
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines {
-    inline-size: 14.7px;
-    block-size: 10.8px;
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i {
-    block-size: 1.6px;
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i:nth-child(2) {
-    inset-block-start: var(--ch-ask-a-menu-step);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn__lines > i:nth-child(3) {
-    inset-block-start: calc(var(--ch-ask-a-menu-step) * 2);
-    transform: translateX(-2.75px) scaleX(0.625);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn[aria-expanded='true'] .ch-menubtn__lines > i:nth-child(1) {
-    transform: translateY(var(--ch-ask-a-menu-step)) rotate(45deg);
-  }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-menubtn[aria-expanded='true'] .ch-menubtn__lines > i:nth-child(3) {
-    transform: translateY(calc(var(--ch-ask-a-menu-step) * -1)) rotate(-45deg);
-  }
   /* The design's bar has no bell and no CoachHelm key: the two capsules and the title. */
   .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar [class~='ch-topbar__group--trail'] {
     display: none;
   }
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar button,
-  .ch-root:has(.ch-ask-a:not(.qc)) .ch-topbar a {
-    color: var(--ch-on-green-ink);
-  }
 }
 
-/* The bleed on a desk: the main column only, under its header. The sidebar and the Chats column are as they were. */
+/* A desk's conversation has a white head over the page, as every card does: the chat's name, and a player's week of Ask. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-main {
-    background: var(--ch-ask-a-bleed-desk) top / 100% 200px no-repeat;
-  }
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-main:has(> .ch-ask-scroll:not(.is-home)) {
-    background: var(--ch-ask-a-page);
-  }
   .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head {
     height: auto;
-    min-height: var(--ch-space-12);
+    min-height: 56px;
     padding-block: var(--ch-space-1);
-    background: var(--ch-frame);
-    color: var(--ch-on-green-ink);
+    background: var(--ch-ask-a-chats);
   }
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__t,
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__btn,
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ak-meter {
-    color: var(--ch-on-green-ink);
-  }
-  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ak-meter i {
-    --ch-ask-accent: var(--ch-on-green-ink);
-    background-color: color-mix(in oklab, var(--ch-on-green-ink) 24%, transparent);
+  .ch-ask.ch-ask-a:not(.qc):not(.is-phone) .ch-ask-head .ch-ask-head__t {
+    font: var(--ch-type-headline);
+    letter-spacing: var(--ch-track-16);
+    color: var(--ch-ask-a-ink);
   }
 }
 
@@ -473,7 +450,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-home__hi h2 {
   margin: 0;
-  font: var(--ch-type-ask-hello);
+  font: var(--ch-type-large-title);
   letter-spacing: var(--ch-track-ask-greeting);
   color: var(--ch-ask-a-ink);
   overflow-wrap: anywhere;
@@ -660,74 +637,17 @@
   opacity: 0.55;
 }
 
-/* ── Pop-ups (RD-010): behind the line's sheet, Chat settings, evidence, the Chats drawer and any question asked from them, the
-   whole screen is only blurred; no grey shade. Reduce Transparency: the tokens make it a solid cover. Each panel is the same
-   frosted paper. ── */
-.ch-ask.ch-ask-a dialog::backdrop {
-  background: var(--ch-ask-a-pop-scrim, transparent);
-  -webkit-backdrop-filter: var(--ch-ask-a-pop-filter);
-  backdrop-filter: var(--ch-ask-a-pop-filter);
-}
-.ch-ask.ch-ask-a:not(.is-phone) dialog::backdrop {
-  -webkit-backdrop-filter: var(--ch-ask-a-pop-filter-desk);
-  backdrop-filter: var(--ch-ask-a-pop-filter-desk);
-}
+/* ── Pop-ups: the shared sheet and dialog (controls.css), with the page behind them blurred. Ask only lays out what is inside. ── */
 .ch-ask.ch-ask-a dialog.ch-ak-line {
   text-align: start;
 }
-.ch-ask.ch-ask-a dialog.ch-modal .ch-modal__panel,
-.ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-ask-hist.is-drawer {
-  background: var(--ch-ask-a-sheet-fill);
-  -webkit-backdrop-filter: var(--ch-ask-a-sheet-filter);
-  backdrop-filter: var(--ch-ask-a-sheet-filter);
-  box-shadow: var(--ch-ask-a-sheet-shadow);
-}
-/* The + menu, the date list, a chat's row menu and the @ and / picker are the same frosted paper. ui/Menu portals its
+/* The + menu, the date list, a chat's row menu and the @ and / picker are the same card. ui/Menu portals its
    list out of .ch-ask, so it carries its own class. */
 .ch-root:has(.ch-ask-a:not(.qc)) .ch-menu.ch-ask-menu,
 .ch-ask.ch-ask-a .ch-ask-pick {
   border-radius: var(--ch-radius-xl);
   background: var(--ch-ask-a-sheet-fill);
-  -webkit-backdrop-filter: var(--ch-ask-a-sheet-filter);
-  backdrop-filter: var(--ch-ask-a-sheet-filter);
   box-shadow: var(--ch-ask-a-sheet-shadow);
-}
-/* The sheet shell (RD-010): every phone pop-up in Ask floats 8px in from the sides and the bottom, radius 30, a short grabber,
-   the title at the left and nothing but the words under it. Close stays for assistive tech; a drag, the scrim and Back close. */
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal {
-  inline-size: calc(100% - 2 * var(--ch-space-2));
-  max-inline-size: calc(100% - 2 * var(--ch-space-2));
-  margin: auto var(--ch-space-2) var(--ch-space-2);
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__panel {
-  padding-block-end: 0;
-  border-radius: var(--ch-radius-sheet);
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-grab {
-  inline-size: 36px;
-  block-size: 5px;
-  background: color-mix(in oklab, var(--ch-ask-a-ink) 18%, transparent);
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__head {
-  align-items: baseline;
-  padding: var(--ch-space-1) calc(var(--ch-space-6) - var(--ch-space-0_5)) 0;
-  border: 0;
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__titles h2 {
-  font-size: var(--ch-type-ask-size-19);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-ask-headline);
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__close {
-  position: absolute;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.ch-ask.ch-ask-a.is-phone dialog.ch-modal .ch-modal__body {
-  padding: var(--ch-space-1) calc(var(--ch-space-6) - var(--ch-space-0_5)) calc(var(--ch-space-6) - var(--ch-space-0_5) + env(safe-area-inset-bottom, 0px));
-}
-.ch-ask.ch-ask-a:not(.is-phone) dialog.ch-modal .ch-modal__panel {
-  border-radius: var(--ch-radius-panel);
 }
 /* A phone's pickers (+, date range, mention): rows edge to edge at the list's size, the chosen one checked. */
 .ch-ask.ch-ask-a.is-phone dialog.ch-ask-list .ch-modal__body {
@@ -848,6 +768,7 @@
   background: color-mix(in oklab, var(--ch-ask-a-ink) 18%, transparent);
 }
 .ch-ask.ch-ask-a dialog.ch-ask-drawer .ch-ask-hist__title {
+  color: var(--ch-ask-a-ink);
   font-size: var(--ch-type-ask-size-19);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-ask-headline);
@@ -867,7 +788,6 @@
 }
 .ch-ask.ch-ask-a:not(.is-phone) dialog.ch-ak-line .ch-modal__panel {
   --ch-modal-max-h: calc(100dvh - 2 * var(--ch-space-4));
-  background: var(--ch-ask-a-card);
   box-shadow: var(--ch-ask-a-panel-shadow);
 }
 /* Out of Ask, the card's own heading is the sheet's: the panel's title stays for assistive tech only. */
@@ -993,6 +913,18 @@
   line-height: var(--ch-lead-ask-small);
   color: var(--ch-ask-a-ink2);
 }
+/* What did not load, and its Try again beside it; under it where the words fill the line. */
+.ch-ask.ch-ask-a .ch-aka-gap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--ch-space-3);
+}
+/* The key has no edge of its own, so its words stand on the sheet's. */
+.ch-ask.ch-ask-a .ch-aka-gap > .ch-btn {
+  margin-inline: calc(-1 * var(--ch-space-3));
+}
 .ch-ask.ch-ask-a .ch-aka-cards__gap {
   margin: 0;
   padding-block-start: var(--ch-space-2);
@@ -1003,10 +935,10 @@
 /* A player's week of Ask: the home's own card with the word and its bar; in a thread on a desk, one quiet line in the page's head. */
 .ch-ask.ch-ask-a .ch-ak-meter,
 .ch-ask.ch-ask-a .ch-ak-out {
-  border: var(--ch-space-px) solid var(--ch-ask-a-line);
-  border-radius: var(--ch-radius-xl);
+  border: 0;
+  border-radius: var(--ch-radius-card);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ask.ch-ask-a .ch-ak-meter:not(.is-low) {
   color: var(--ch-ask-a-ink2);
@@ -1089,32 +1021,11 @@
   font-size: var(--ch-type-ask-size-13-5);
   color: var(--ch-ask-a-ink2);
 }
-.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn {
-  position: relative;
-  min-block-size: 40px;
-  padding-inline: var(--ch-space-4);
-  background: var(--ch-green-600);
-  font-size: var(--ch-type-ask-ui-size-14);
-  font-weight: var(--ch-fw-600);
-}
-.ch-ask.ch-ask-a .ch-ak-line .ch-ak-out .ask .ch-btn::after {
-  position: absolute;
-  inset: calc(-1 * var(--ch-space-0_5)) 0;
-  content: '';
-}
-/* Out of Ask: Request more is the page's one action, so it is Ask's own pill. */
-.ch-ask.ch-ask-a .ch-ak-out .ask .ch-btn {
-  min-block-size: var(--ch-target-min);
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-grf);
-  color: var(--ch-ask-a-on-grf);
-}
-
 /* The event's digest in this look: a card at the head of the sheet, with its lines at the list's size. */
 .ch-ask.ch-ask-a .ch-ak-digest {
   padding: var(--ch-space-4);
   border: 0;
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-ask-a-card);
   box-shadow: var(--ch-ask-a-card-shadow);
 }
@@ -1463,31 +1374,16 @@
 }
 
 /* The page's own states (no players, the program or a chat that didn't load, a chat that is gone): today's words and actions,
-   with option A's keys (RD-010, "Other states"): a 44 pt pill, green for the main one. */
+   with the shared keys at 44 pt. */
 .ch-ask.ch-ask-a .ch-ask-state .ch-btn {
   min-block-size: 44px;
   border-radius: var(--ch-radius-full);
-}
-.ch-ask.ch-ask-a .ch-ask-state .ch-btn--primary {
-  background: var(--ch-ask-a-retry);
-  color: var(--ch-ask-a-on-grf);
 }
 
 /* ───────── Step 4: the answer (SPEC "Conversation" and "Blocks") ─────────
    Option A has no leaf. The answer is a headline sentence with its one figure in green (or the loss colour), a sentence or
    two of body, then each figure as a white card of its own; the foot is one source line and the answer's round keys; the
-   follow-ups are stacked chips with a green arrow. Inside the scope the chart roles point at option A's greens and loss,
-   so every studio kind takes the colour at once, light and dark. */
-.ch-ask.ch-ask-a {
-  --ch-chart-paper: var(--ch-ask-a-sf);
-  --ch-chart-gain: var(--ch-ask-a-gr);
-  --ch-chart-loss: var(--ch-ask-a-loss);
-  --ch-chart-gain-fill: var(--ch-ask-a-grf);
-  --ch-chart-loss-fill: var(--ch-ask-a-loss);
-  --ch-gain: var(--ch-ask-a-gr);
-  --ch-loss: var(--ch-ask-a-loss);
-}
-
+   follow-ups are stacked chips with a green arrow. The figures keep the app's own chart colors (tokens.css). */
 /* Words on the page: body 17/1.45, the headline 21/1.3 semibold with its bold phrase in its tone. */
 .ch-ask.ch-ask-a .ch-ak-say {
   display: flex;
@@ -1586,7 +1482,7 @@
 }
 .ch-ask.ch-ask-a .ch-aks-bar__fill {
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-grf);
+  background: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-aks-bar[data-on] > .ch-aks-bar__fill {
   background: var(--ch-ask-a-gr);
@@ -1595,7 +1491,7 @@
   background: var(--ch-chart-loss-fill);
 }
 .ch-ask.ch-ask-a .ch-aks-bar[data-hollow] > .ch-aks-bar__fill {
-  border-color: var(--ch-ask-a-grf);
+  border-color: var(--ch-ask-a-gr);
   background: none;
 }
 .ch-ask.ch-ask-a .ch-aks-bar[data-hollow][data-tone='loss'] > .ch-aks-bar__fill {
@@ -1626,11 +1522,11 @@
 
 /* Trend: the line and its rounds in green, the reference it names a gold dashed rule. */
 .ch-ask.ch-ask-a .ch-aks-ruled__path {
-  stroke: var(--ch-ask-a-grf);
+  stroke: var(--ch-ask-a-gr);
   stroke-width: 2;
 }
 .ch-ask.ch-ask-a .ch-aks-ruled__pt {
-  fill: var(--ch-ask-a-grf);
+  fill: var(--ch-ask-a-gr);
   stroke: var(--ch-ask-a-sf);
   stroke-width: 2;
 }
@@ -1681,7 +1577,7 @@
 /* A chart designed for the question (studio/Chart.tsx), in the grammar of the cards around it: a row is its name, its sample in
    a quiet column and its figure, over a rounded bar on the soft track; dots sit on a thin line. */
 .ch-ask.ch-ask-a .ch-aks-gc {
-  --ch-gc-mark: var(--ch-ask-a-grf);
+  --ch-gc-mark: var(--ch-ask-a-gr);
   --ch-gc-focus: var(--ch-ask-a-gr);
 }
 /* What to read it against sits under the title it belongs to. */
@@ -1996,7 +1892,7 @@
    "Not now", and under it the hold (a ring and Undo), the done band, the undone line or the failure. Every state is a band on the
    same card, so the card never changes size under the coach's thumb. */
 .ch-ask.ch-ask-a .ch-ak-th .conf {
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-ask-a-card);
   box-shadow: var(--ch-ask-a-card-shadow);
 }
@@ -2055,10 +1951,6 @@
   min-height: calc(var(--ch-space-8) + var(--ch-space-4));
   border-radius: var(--ch-radius-full);
   font: var(--ch-type-ask-button);
-}
-.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--primary {
-  background: var(--ch-ask-a-grf);
-  color: var(--ch-ask-a-on-grf);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--ghost {
   background: var(--ch-ask-a-sf2);
@@ -2164,7 +2056,7 @@
   margin: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
   padding: var(--ch-space-3);
   border-top: 0;
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-md);
   background: var(--ch-ask-a-grt);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt b {
@@ -2230,7 +2122,7 @@
 }
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd .drn,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .drn {
-  stroke: var(--ch-ask-a-grf);
+  stroke: var(--ch-ask-a-gr);
 }
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .ch-akc-all .cd .n,
 .ch-ask.ch-ask-a .ch-ak-th[data-v3] .conf.ch-ak-task .receipt .cd .n {
@@ -2241,9 +2133,6 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ask-a-sf);
   color: var(--ch-ask-a-ink);
-}
-.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .ch-btn--primary {
-  box-shadow: none;
 }
 
 /* Two or more cards in one turn: stacked on a phone, side by side once the thread is wide, the band under both. */
@@ -2268,8 +2157,9 @@
 .ch-ask.ch-ask-a .ch-akc-all {
   max-width: none;
   padding: var(--ch-space-4);
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ask-a-grt);
+  border-radius: var(--ch-radius-card);
+  /* The tint lies on the card's own ground, so the page's light never shows through the words. */
+  background: linear-gradient(var(--ch-ask-a-grt), var(--ch-ask-a-grt)), var(--ch-ask-a-sf);
 }
 .ch-ask.ch-ask-a .ch-akc-all[data-phase='undone'] {
   background: var(--ch-ask-a-sf2);
@@ -2314,8 +2204,6 @@
 /* The keys: beside the words where there is room, under them and as wide as the band on a phone. */
 .ch-ask.ch-ask-a .ch-akc-all__keys > .ch-btn {
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-grf);
-  color: var(--ch-ask-a-on-grf);
 }
 .ch-ask.ch-ask-a .ch-akc-all__keys > .ch-btn--ghost {
   background: var(--ch-ask-a-sf);
@@ -2358,15 +2246,13 @@
   margin-top: var(--ch-space-4);
   padding: var(--ch-space-4);
   border-top: 0;
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-ask-a-card);
   box-shadow: var(--ch-ask-a-card-shadow);
   gap: var(--ch-space-3);
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice.is-failed {
-  border-radius: var(--ch-radius-bubble);
   background: var(--ch-ask-a-error);
-  box-shadow: none;
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .mk {
   width: var(--ch-space-8);
@@ -2753,7 +2639,7 @@
   white-space: nowrap;
 }
 .ch-ask.ch-ask-a .ch-aka-strip .trk > b {
-  background: var(--ch-ask-a-grf);
+  background: var(--ch-ask-a-gr);
   opacity: 0.9;
 }
 .ch-ask.ch-ask-a .ch-aka-strip .trk > b.is-clash {
@@ -3101,7 +2987,7 @@
   position: absolute;
   inset: calc(var(--ch-space-2) * -1);
   border-radius: var(--ch-radius-xl);
-  outline: var(--ch-space-0_5) solid var(--ch-ask-a-grf);
+  outline: var(--ch-space-0_5) solid var(--ch-ask-a-gr);
   opacity: 0;
   pointer-events: none;
   --ch-arrive-o: 1;
@@ -3204,11 +3090,9 @@
 }
 .ch-ask.ch-ask-a .ch-aka-stat {
   padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4);
-  border-radius: var(--ch-radius-xl);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-ask-a-sf);
-  box-shadow: var(--ch-elevation-card);
-  outline: var(--ch-space-px) solid var(--ch-ask-a-line);
-  outline-offset: calc(var(--ch-space-px) * -1);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-ask.ch-ask-a .ch-aka-stat__top {
   display: flex;
@@ -3291,7 +3175,7 @@
   inset-inline-start: 0;
   inline-size: var(--ch-stat-w);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ask-a-grf);
+  background: var(--ch-ask-a-gr);
   transform-origin: left center;
 }
 /* A live answer's bars grow from their origin once (transform only); a restored thread shows them drawn. */
@@ -3307,7 +3191,7 @@
 /* A band on too few putts: the bar is its outline, its count under its name. */
 .ch-ask.ch-ask-a .ch-aka-stat__bars li[data-few] .ch-aka-stat__fill {
   box-sizing: border-box;
-  border: calc(var(--ch-space-px) * 1.5) solid var(--ch-ask-a-grf);
+  border: calc(var(--ch-space-px) * 1.5) solid var(--ch-ask-a-gr);
   background: none;
 }
 .ch-ask.ch-ask-a .ch-aka-stat__bars li[data-few][data-tone='loss'] .ch-aka-stat__fill {
@@ -3392,10 +3276,6 @@
   justify-content: center;
   gap: var(--ch-space-2);
   min-block-size: var(--ch-space-12);
-}
-.ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys .ch-btn--primary {
-  background: var(--ch-ask-a-gr);
-  color: var(--ch-ask-a-sf);
 }
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .receipt.is-band .fail-keys .ch-btn--secondary {
   background: var(--ch-ask-a-sf2);
@@ -3496,10 +3376,6 @@
   gap: var(--ch-space-2);
   min-block-size: 44px;
   border-radius: var(--ch-radius-full);
-}
-.ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys .ch-btn--primary {
-  background: var(--ch-ask-a-retry);
-  color: var(--ch-ask-a-on-grf);
 }
 .ch-ask.ch-ask-a .ch-ak-th .ch-ak-notice .keys .ch-btn--secondary {
   background: transparent;

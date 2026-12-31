@@ -16,15 +16,16 @@ to-par, thru), and "See all 7" when there
 press (450 ms) opens Message, Open round (a posted or stopped round) or Follow on
   Live (one still being played), and Open qualifier.
 - **The live view** (`/golf/dashboard/live`), a pushed screen. The top bar has
-  Back to Home, the title and the feed chip.
+  Back to Home and the title; the feed chip is the first line of the page. A
+  link that narrows the page says so under it, with Show everyone.
   A filter (only the types that have lanes), a sort menu (To par, Thru, Name,
-Tee time; kept on the device), then
+Start time; kept on the device), then
   groups in cards: On the course, Finished today, Not heard from. A lane is two
 lines: name and to-par, then the marks
   and thru. The page edge is `--ch-page-x-phone`.
 - **A player's sheet** (radius 20): the figure (to-par at 40 px), thru and the
-  next hole, "where they are" as two rows of
-  nine, the scorecard as two real tables (one 11-column grid each: a row label,
+  next hole, "where they are" as the nines being
+  played, nine holes to a row, the scorecard as two real tables (one 11-column grid each: a row label,
 nine holes, Out or In), Moments,
   How to read this, and Message (prefilled, never sent).
 

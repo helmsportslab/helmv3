@@ -494,6 +494,10 @@ async function createEnrichedAnnouncementImpl(input: {
 }): Promise<ActionResult<{ announcementId: string; attachmentsError?: string }>> {
   try {
     const validated = createAnnouncementSchema.parse(input);
+    // Null is the whole team. An empty list is nobody, and a post with no recipient rows reads as the whole team.
+    if (validated.recipientPlayerIds?.length === 0) {
+      return { success: false, error: 'Choose at least one player, or send it to the whole team.' };
+    }
     // App Store 1.2: what a coach posts to the team is held to the message filter, tasks included.
     if (anyObjectionableLanguage([validated.title, validated.body, ...validated.inlineTasks.flatMap((t) => [t.title, t.description])])) {
       return { success: false, error: OBJECTIONABLE_LANGUAGE_MESSAGE };

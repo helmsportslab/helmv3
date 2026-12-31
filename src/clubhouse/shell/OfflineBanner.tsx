@@ -93,7 +93,7 @@ export function OfflineBanner({ pathname, loaded }: {
             >
               <Icon icon={WifiOff} size={12} />
               <span className="ch-offline__t ch-num">
-                Offline{asOf && <span className="ch-offline__at"> · as of {clock(formatClock(asOf))}</span>}
+                Offline{asOf && <span className="ch-offline__at"> · <span className="ch-offline__asof">as of </span>{clock(formatClock(asOf))}</span>}
               </span>
               {pending && <span className="ch-sr-only" data-ch-offline-pending=""> {pending}</span>}
             </m.button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { haptic } from '../../../lib/haptics';
 import { FormSheet as SheetBase, ListSheet, type FormSheetProps } from '../../../ui/FormSheet';
@@ -19,6 +19,17 @@ export function FormSheet(props: FormSheetProps) {
   const id = useId();
   useReportDirty(id, props.open && !!props.dirty);
   return <SheetBase {...props} />;
+}
+
+/**
+ * What was saved as this sheet opened. The page can read newer values while a sheet is open; the save compares with what the
+ * person was shown, so it sends their change and nothing else.
+ */
+export function useOpened<T>(saved: T, open: boolean): T {
+  const [was, setWas] = useState({ saved, open });
+  const now = open && !was.open ? saved : was.saved;
+  if (open !== was.open) setWas({ saved: now, open });
+  return now;
 }
 
 /** A short list of choices in a bottom sheet, instead of a dropdown; choosing one closes it with a selection tick. */

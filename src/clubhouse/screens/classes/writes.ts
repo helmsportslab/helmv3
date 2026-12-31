@@ -6,7 +6,7 @@ import { heldTable } from '@/lib/supabase/held-table';
 import { generateClassColor } from '@/lib/utils/schedule-parser';
 import { chReport } from '../../lib/track';
 import type { ServerResult } from '../../lib/use-action';
-import { classNameOf, hasTime, importKey, inputOf, sortDays, timesFault, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
+import { calendarGap, classNameOf, hasTime, importKey, inputOf, sortDays, timesFault, type ChClass, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { readScheduleLive, type ChReadResult, type ChReadSource } from './import-read';
 import { pluralWord } from '../../lib/plural';
 
@@ -191,14 +191,18 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
       const fault = timesFault(input);
       if (fault) return { success: false, error: fault };
       const values = valuesOf(input, ctx.term);
-      const update = async (id: string, set: Partial<ChClassValues> & { color?: string | null }): Promise<ServerResult<{ row: ChClassRow }>> => {
+      const update = async (id: string, set: Partial<ChClassValues> & { color?: string | null; status_enabled?: boolean }): Promise<ServerResult<{ row: ChClassRow }>> => {
         const { data, error } = await table().update(set).eq('id', id).eq('player_id', ctx.playerId).select(COLS);
         if (error) return res<{ row: ChClassRow }>(error);
         // An UPDATE a policy hides comes back with no error and no row: say so rather than "saved".
         const rows = data as ChClassRow[] | null;
         return rows?.length ? { success: true, data: { row: rows[0]! } } : { success: false, error: "Nothing was saved. This class was not found, or you can’t change it." };
       };
-      if (editing) return update(editing.id, { ...changedValues(values, editing), color: editing.color });
+      if (editing) {
+        // A class with no set time starts off for class status (below). Given its days and times it is an ordinary class, so it counts (RD-024 I-14).
+        const nowTimed = editing.statusEnabled === false && calendarGap(editing) != null && calendarGap({ days: input.days, start: input.start || null, end: input.end || null }) == null;
+        return update(editing.id, { ...changedValues(values, editing), color: editing.color, ...(nowTimed ? { status_enabled: true } : {}) });
+      }
       const { data, error } = await table()
         // A flexible class (no days, or no start or end) starts off for class status: it has no set time to be in class at (P-10, 8.9).
         .insert({ id: newId, player_id: ctx.playerId, team_id: ctx.teamId, ...values, color: generateClassColor(), ...(input.days.length === 0 || !input.start || !input.end ? { status_enabled: false } : {}) })
@@ -363,22 +367,23 @@ export function createLiveClassesWrites(ctx: { playerId: string; teamId: string;
       if (atomic) return atomic;
       const existing = await table().select(COLS).eq('player_id', ctx.playerId);
       if (existing.error) return { success: false, error: `Couldn’t check for classes you already have: ${existing.error.message}` };
+      const keyOf = (r: Pick<ChClassRow, 'class_name' | 'days' | 'start_time' | 'end_time'>, term: string) => importKey(r.class_name, term, { days: r.days, start: r.start_time, end: r.end_time });
       // A row saved before the term column was filled is in the current term (the page reads it so); every new row carries a term.
       const stored = (existing.data ?? []) as ChClassRow[];
-      const taken = new Set(stored.map((r) => importKey(r.class_name, r.semester?.trim() || ctx.term)));
+      const taken = new Set(stored.map((r) => keyOf(r, r.semester?.trim() || ctx.term)));
       // The batch checks itself too: a schedule that lists a class twice (a reader's repeat, a pasted table's duplicate row) saves it once.
       const fresh: typeof payloads = [];
       const skipped: string[] = [];
       for (const p of payloads) {
-        const key = importKey(p.class_name, p.semester);
+        const key = keyOf(p, p.semester);
         if (taken.has(key)) skipped.push(p.class_name);
         else {
           taken.add(key);
           fresh.push(p);
         }
       }
-      const skippedKeys = new Set(payloads.filter((p) => !fresh.includes(p)).map((p) => importKey(p.class_name, p.semester)));
-      const known = stored.filter((r) => skippedKeys.has(importKey(r.class_name, r.semester?.trim() || ctx.term)));
+      const skippedKeys = new Set(payloads.filter((p) => !fresh.includes(p)).map((p) => keyOf(p, p.semester)));
+      const known = stored.filter((r) => skippedKeys.has(keyOf(r, r.semester?.trim() || ctx.term)));
       if (!fresh.length) return { success: true, data: { rows: [], skipped, known } };
       const { data, error } = await table().insert(fresh).select(COLS);
       if (error) return res<{ rows: ChClassRow[]; skipped: string[]; known?: ChClassRow[] }>(error);

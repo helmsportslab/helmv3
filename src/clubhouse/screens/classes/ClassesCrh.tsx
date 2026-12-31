@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { AlertTriangle, CalendarDays, ChevronRight } from 'lucide-react';
 import { formatWith } from '../../lib/dates';
 import { useChClock } from '../../lib/use-clock';
@@ -15,6 +16,7 @@ import {
   hasNoDays,
   inTerm,
   longDay,
+  meetsOn,
   shortDay,
   tabParts,
   timeRange,
@@ -30,8 +32,8 @@ import {
 } from '../../data/classes-shape';
 import { Icon } from '../../ui/Icon';
 import { GroupList, GroupRow } from '../../ui/GroupList';
-import { InlineNotice } from '../../ui/Notices';
-import { Surface } from '../../ui/Surface';
+import { RefreshNotice } from '../../ui/RefreshNotice';
+import { Tile } from '../../ui/Tile';
 import { plural } from '../../lib/plural';
 import { TYPE_ICON } from '../calendar/type-icon';
 import { termFigures } from './parts';
@@ -48,14 +50,13 @@ export function ribbonHours(classes: ReadonlyArray<Pick<ChClass, 'start' | 'end'
 const hourWords = (minutes: number, bare = false) => `${(minutes / 60) % 12 || 12}${bare ? '' : (minutes / 60) % 24 < 12 ? ' AM' : ' PM'}`;
 
 /**
- * The week's classes for one day, once each. Today's rule by id and start, and also by code or name and start, because a duplicated
+ * The classes that meet on one day, once each: none outside the term or on a no-class day (RD-024 I-4). Today's rule by id and start, and also by code or name and start, because a duplicated
  * import is separate rows with separate ids (classes-roster-home 02 §3.2).
  */
 export function meetingsOn(classes: readonly ChClass[], term: ChTerm, iso: string): ChClass[] {
-  const day = dayToken(iso);
   const seen = new Set<string>();
   const out: ChClass[] = [];
-  const sorted = classes.filter((c) => inTerm(c, term) && !hasNoDays(c) && c.days.includes(day)).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'));
+  const sorted = classes.filter((c) => inTerm(c, term) && !hasNoDays(c) && meetsOn(c, iso, term)).sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'));
   for (const c of sorted) {
     const byId = `${c.id}|${c.start}`;
     const byName = `${(c.code || c.name).toLowerCase()}|${c.start}`;
@@ -84,9 +85,10 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
   const heading = desk && left != null ? `${week1} · ${plural(left, 'week')} left` : week1;
   // Desktop folds the counts into the line under the heading (06 §4.9); the phone gives them their own row.
   const sub = desk ? [mine.length > 0 ? fig.text : null, `term ends ${shortDay(term.end)}`].filter(Boolean).join(' · ') : left != null ? `${plural(left, 'week')} left · term ends ${shortDay(term.end)}` : `Term ends ${shortDay(term.end)}`;
+  const headingId = useId();
   const pct = `${Math.max(0, Math.min(1, term.progress)) * 100}%`;
   return (
-    <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-label={`${term.label}. ${heading}. ${sub}. ${fig.text}.`}>
+    <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-labelledby={headingId} data-on-green="">
       <div className="ch-cl-term__top">
         {term.week != null && (
           <span className="ch-cl-term__wk" aria-hidden="true">
@@ -95,7 +97,10 @@ export function TermCard({ term, classes, week, todayIso, overlaps, overlapsErro
           </span>
         )}
         <span className="ch-cl-term__h">
-          <h2>{heading}</h2>
+          <h2 id={headingId}>
+            <span className="ch-sr-only">{term.label}, </span>
+            {heading}
+          </h2>
           <span className="ch-num">{sub}</span>
         </span>
         {!overlapsError && overlaps > 0 && (
@@ -142,15 +147,34 @@ function clockParts(label: string | null): [string, string] {
   return m ? [m[1]!, m[2] ?? ''] : [label, ''];
 }
 
-function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?: (c: ChClass) => void }) {
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** A row's time: when it starts, and under it when it ends (RD-024 I-8). `words` stands in for both on an all-day event. */
+function RowTime({ start, end, words }: { start?: string | null; end?: string | null; words?: string }) {
   const hours = useChClock();
-  const [time, ampm] = clockParts(timeLabel(c.start, hours));
+  if (words) return <span className="ch-cl-tr__t"><b>{words}</b></span>;
+  const [time, ampm] = clockParts(timeLabel(start, hours));
+  const until = timeLabel(end, hours);
+  return (
+    <span className="ch-cl-tr__t">
+      <span className="ch-cl-tr__from">
+        <b className="ch-num">{time}</b>
+        {ampm && <em> {ampm}</em>}
+      </span>
+      {until && (
+        <span className="ch-cl-tr__to ch-num">
+          <span className="ch-sr-only"> to </span>
+          {until}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?: (c: ChClass) => void }) {
   const body = (
     <>
-      <span className="ch-cl-tr__t">
-        <b className="ch-num">{time}</b>
-        {ampm && <em>{ampm}</em>}
-      </span>
+      <RowTime start={c.start} end={c.end} />
       <i className={`ch-cl-tr__dot ch-cl-t-${c.tone}`} />
       <span className="ch-cl-tr__b">
         <b>{c.name}</b>
@@ -163,7 +187,7 @@ function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?:
       {onOpen ? (
         <button data-ctl="CTL-P012-020" type="button" className="ch-cl-tr__btn" data-ch-class-row="" onClick={() => onOpen(c)}>
           {body}
-          <Icon icon={ChevronRight} size={15} />
+          <Icon icon={ChevronRight} size={16} />
         </button>
       ) : (
         <span className="ch-cl-tr__btn">{body}</span>
@@ -173,16 +197,13 @@ function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?:
 }
 
 function EventRow({ e, date }: { e: ChTeamEvent; date: string }) {
-  const hours = useChClock();
   const w = eventWindowOn(e, date);
-  const [time, ampm] = clockParts(w ? timeLabel(`${String(Math.floor(w[0] / 60)).padStart(2, '0')}:${String(w[0] % 60).padStart(2, '0')}`, hours) : null);
+  const allDay = !!w && w[0] === 0 && w[1] === 1440;
   return (
     <GroupRow twoLine className="ch-cl-tr">
       <span className="ch-cl-tr__btn">
-        <span className="ch-cl-tr__t">
-          <b className="ch-num">{time}</b>
-          {ampm && <em>{ampm}</em>}
-        </span>
+        {/* A trip that carries on past midnight has no end today, so none is given. */}
+        <RowTime words={allDay ? 'All day' : undefined} start={w ? hhmm(w[0]) : null} end={w && w[1] < 1440 ? hhmm(w[1]) : null} />
         <i className="ch-cl-tr__dot is-team" />
         <span className="ch-cl-tr__b">
           <b>{eventLabel(e)}</b>
@@ -232,29 +253,54 @@ function DayRibbon({ iso, classes, events }: { iso: string; classes: readonly Ch
   );
 }
 
-/** Today (06 §4.3): a class day is rows only; a day off is the ribbon, then the next class day's rows. */
-export function TodayCard({ classes, term, todayIso, week, onOpen }: { classes: readonly ChClass[]; term: ChTerm; todayIso: string; week: ChWeek; onOpen: (c: ChClass) => void }) {
+const dayWords = (iso: string) => `${DAY_LONG[dayToken(iso)]}, ${shortDay(iso)}`;
+
+/** Why there is no class today, when the term or the coach's calendar says: "Fall break until Tuesday, Oct 13", "Classes start Aug 24". Null on an ordinary day off. */
+export function whyNoClass(term: Pick<ChTerm, 'start' | 'end' | 'breaks'>, todayIso: string): string | null {
+  if (todayIso < term.start) return `Classes start ${shortDay(term.start)}`;
+  if (todayIso > term.end) return `Classes ended ${shortDay(term.end)}`;
+  const off = term.breaks?.find((b) => b.startsOn <= todayIso && todayIso <= b.endsOn);
+  if (!off) return null;
+  const name = off.label?.trim() || 'Your coach marked no classes';
+  return off.endsOn > todayIso ? `${name} until ${dayWords(off.endsOn)}` : `${name} today`;
+}
+
+/** The first day after today with a class on it, no further than the term's end. */
+function nextClassDay(classes: readonly ChClass[], term: ChTerm, todayIso: string): { iso: string; list: ChClass[] } | null {
+  for (let iso = addDays(todayIso < term.start ? addDays(term.start, -1) : todayIso, 1); iso <= term.end; iso = addDays(iso, 1)) {
+    const list = meetingsOn(classes, term, iso);
+    if (list.length) return { iso, list };
+  }
+  return null;
+}
+
+/**
+ * Today (06 §4.3): today's classes and the team's events today, over the day's strip. On a day with no class it says why when the term or
+ * a break is the reason, keeps today's events, and gives the next class day its own heading (RD-024 I-20).
+ */
+export function TodayCard({ classes, term, todayIso, week, covered = false, onOpen }: { classes: readonly ChClass[]; term: ChTerm; todayIso: string; week: ChWeek; /** The page's own notice carries the Try again. */ covered?: boolean; onOpen: (c: ChClass) => void }) {
   const hours = useChClock();
   const today = meetingsOn(classes, term, todayIso);
-  let next: { iso: string; list: ChClass[] } | null = null;
-  if (!today.length) {
-    for (let i = 1; i <= 7 && !next; i++) {
-      const iso = addDays(todayIso, i);
-      const list = meetingsOn(classes, term, iso);
-      if (list.length) next = { iso, list };
-    }
-  }
-  const shown = today.length ? todayIso : next?.iso;
-  const rows = today.length ? today : (next?.list ?? []);
-  const events = !shown || week.error ? [] : week.events.filter((e) => eventWindowOn(e, shown));
+  const next = today.length ? null : nextClassDay(classes, term, todayIso);
+  const on = (iso: string) => (week.error ? [] : week.events.filter((e) => eventWindowOn(e, iso)));
+  const events = on(todayIso);
   const weekday = formatWith(dateOf(todayIso), { weekday: 'long', timeZone: 'UTC' });
-  const nextWords = next ? `Next: ${DAY_LONG[dayToken(next.iso)]}, ${shortDay(next.iso)}` : null;
+  const why = today.length ? null : whyNoClass(term, todayIso);
   const first = today[0];
+  const rows = (iso: string, list: readonly ChClass[], team: readonly ChTeamEvent[]) =>
+    (list.length > 0 || team.length > 0) && (
+      <GroupList inset="var(--ch-tile-inset)">
+        {list.map((c) => (
+          <ClassRow key={c.id} c={c} sub={c.location} onOpen={onOpen} />
+        ))}
+        {team.map((e) => <EventRow key={e.id} e={e} date={iso} />)}
+      </GroupList>
+    );
   return (
-    <Surface variant="card" level={2} padded={false} title="Today" actions={<span className="ch-cl-meta">{weekday}</span>}>
-      {/* A class day gets the same day strip as a day off: how many, when the first one starts, and where they fall
-          over the day. Nothing here reads a clock, so the server and the phone draw the same line. */}
-      {first && (
+    <Tile title="Today" meta={weekday} flush className="ch-cl-today">
+      {first ? (
+        // A class day: how many, when the first one starts, and where they fall over the day. Nothing here reads a clock, so
+        // the server and the phone draw the same line.
         <div className="ch-cl-today2">
           {/* L-071: the card's title already says Today; this is its caption, not a second header. */}
           <div className="ch-cl-today2__h">
@@ -265,39 +311,47 @@ export function TodayCard({ classes, term, todayIso, week, onOpen }: { classes: 
           </div>
           <DayRibbon iso={todayIso} classes={today} events={events} />
         </div>
-      )}
-      {!today.length && (
+      ) : (
         <div className="ch-cl-today2" data-ch-code="CH-12308">
           <div className="ch-cl-today2__h">
-            <b>{next ? 'No classes today' : 'No classes this week'}</b>
-            {nextWords && <span className="ch-num">{nextWords}</span>}
+            <b>{next || why ? 'No classes today' : 'No classes this week'}</b>
+            {why && <span className="ch-num">{why}</span>}
           </div>
-          {next && <DayRibbon iso={next.iso} classes={next.list} events={events} />}
         </div>
       )}
-      {(rows.length > 0 || events.length > 0) && (
-        <GroupList inset="16px">
-          {rows.map((c) => (
-            <ClassRow key={c.id} c={c} sub={c.location} onOpen={onOpen} />
-          ))}
-          {shown && events.map((e) => <EventRow key={e.id} e={e} date={shown} />)}
-        </GroupList>
+      {rows(todayIso, today, events)}
+      {next && (
+        <div className="ch-cl-next">
+          <div className="ch-cl-today2">
+            <h3 className="ch-cl-next__h ch-num">Next: {dayWords(next.iso)}</h3>
+            <DayRibbon iso={next.iso} classes={next.list} events={on(next.iso)} />
+          </div>
+          {rows(next.iso, next.list, on(next.iso))}
+        </div>
       )}
-    </Surface>
+      {week.error && (
+        <div className="ch-cl-tilenote">
+          <RefreshNotice code="CH-12207" title="Practice and travel didn’t load" body="Your classes are right. The team’s events for these days are missing. Try again." covered={covered} />
+        </div>
+      )}
+    </Tile>
   );
 }
 
-/** Overlaps (06 §4.4): only when this week has one, or the read failed. A plain card, no tint, no edge. */
-export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, onRetry }: { groups: readonly ChConflictGroup[]; /** Two of the player's own classes at once. */ clashes?: readonly ChClassClash[]; error: boolean; onRetry: () => void }) {
+/** Overlaps (06 §4.4): only when this week has one, or the read failed. Two of the player's own classes at once need no team event, so they show either way. */
+export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, covered = false }: { groups: readonly ChConflictGroup[]; /** Two of the player's own classes at once. */ clashes?: readonly ChClassClash[]; error: boolean; /** The page's own notice carries the Try again. */ covered?: boolean }) {
   const hours = useChClock();
   const clashes = clashLines(allClashes);
-  if (error) {
-    return <InlineNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." onRetry={onRetry} />;
-  }
-  if (!groups.length && !clashes.length) return null;
+  if (!groups.length && !clashes.length && !error) return null;
+  const count = groups.length + clashes.length;
   return (
-    <Surface variant="card" level={2} padded={false} title="Overlaps" actions={<span className="ch-cl-chip is-warn ch-num">{groups.length + clashes.length}{groups.length ? ' this week' : ''}</span>} footerNote="Your coach sees this overlap too.">
-      <GroupList inset="16px">
+    <Tile title="Overlaps" flush className="ch-cl-overlaps" meta={count > 0 ? <span className="ch-cl-chip is-warn ch-num">{count}{groups.length ? ' this week' : ''}</span> : undefined}>
+      {error && (
+        <div className="ch-cl-tilenote">
+          <RefreshNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." covered={covered} />
+        </div>
+      )}
+      {count > 0 && <GroupList inset="var(--ch-tile-inset)">
         {clashes.map((x) => (
           <li key={x.key} className="ch-cl-ov" data-ch="class-clash">
             <div className="ch-group__row ch-cl-ov__lead">
@@ -337,7 +391,8 @@ export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, onRet
             </ul>
           </li>
         ))}
-      </GroupList>
-    </Surface>
+      </GroupList>}
+      {count > 0 && <p className="ch-cl-tilefoot">{count === 1 ? 'Your coach sees this overlap too.' : 'Your coach sees these overlaps too.'}</p>}
+    </Tile>
   );
 }

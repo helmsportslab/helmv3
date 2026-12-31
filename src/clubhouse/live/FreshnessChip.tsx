@@ -10,7 +10,7 @@ import type { LiveFeed } from './use-live-rounds';
 
 /**
  * How far to trust the feed (4.3, 4.12): "Live · updated 4:12 PM" while polling succeeds, "Connecting" before the first
- * answer, "No signal" with Try again when a read failed, and "Paused" with the time of what is on screen when the device is
+ * answer, "No signal" with the time of the last good read and Try again when one failed, and "Paused" with the time of what is on screen when the device is
  * offline. The generalised form of the qualifier board's Live chip. The dot is static (D-33). The time is set after
  * hydration only, so the server's paint never disagrees with the reader's clock.
  *
@@ -22,7 +22,7 @@ export function FreshnessChip({ feed, failed = false, idle = false, updatedAt, o
   const hours = useChClock();
   const [refreshing, start] = useTransition();
   const [stamped, setStamped] = useState<number | null>(null);
-  useEffect(() => setStamped(updatedAt ?? Date.now()), [updatedAt]);
+  useEffect(() => setStamped(updatedAt), [updatedAt]);
   const at = stamped != null ? clockText(new Date(stamped).toISOString(), hours) : null;
 
   if (failed) {
@@ -35,7 +35,7 @@ export function FreshnessChip({ feed, failed = false, idle = false, updatedAt, o
   if (feed === 'paused') {
     return (
       <span className="ch-lv-chip" data-feed="paused" role="status">
-        <span>No signal</span>
+        <span>{at ? `No signal · last read ${at}` : 'No signal'}</span>
         <button data-ctl="CTL-P011-001" type="button" className="ch-lv-chip__retry" disabled={refreshing} aria-busy={refreshing || undefined} onClick={() => start(async () => void (await onRefresh()))}>
           <Icon icon={RotateCw} size={13} />
           {refreshing ? 'Trying…' : 'Try again'}

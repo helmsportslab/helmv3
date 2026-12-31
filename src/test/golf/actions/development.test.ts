@@ -241,11 +241,15 @@ describe('createFocusAreaFromInsightV2 — coach-promote consent model', () => {
     createClientMock.mockResolvedValue({
       auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) },
       from: (table: string) => {
+        if (table === 'golf_coaches') {
+          return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: 'coach-1', organization_id: null, full_name: 'Coach' }, error: null }) }) }) };
+        }
         if (table === 'golf_team_members') {
           return {
             select: () => ({
               eq: () => ({
-                eq: () => ({
+                // Awaited, the player's teams (a coach's promote); limited, their first (a player's own).
+                eq: () => Object.assign(Promise.resolve({ data: [{ team_id: 'team-1' }], error: null }), {
                   limit: () => ({
                     maybeSingle: async () => ({ data: { team_id: 'team-1' }, error: null }),
                   }),
@@ -258,6 +262,7 @@ describe('createFocusAreaFromInsightV2 — coach-promote consent model', () => {
           return {
             select: () => ({
               eq: () => ({
+                order: () => ({ order: async () => ({ data: [{ team_id: 'team-1' }], error: null }) }),
                 limit: () => ({
                   maybeSingle: async () => ({ data: { coach_id: 'coach-1' }, error: null }),
                 }),

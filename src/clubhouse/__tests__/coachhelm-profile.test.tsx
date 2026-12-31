@@ -214,13 +214,14 @@ describe('Standing’s How you play section', () => {
   it('CH-13915 a labelled section after the stats: the persona’s sentence, its window, then each measure Standing has no row for', () => {
     show();
     const s = section();
-    expect(s.id).toBe('how-you-play');
+    // The address lands on the wrapper round the shared card (SCREEN-RECIPE.md: ui/Tile names itself).
+    expect(s.parentElement!.id).toBe('how-you-play');
     expect(code('CH-13915')).toBe(s);
     // After every stat group: the last group's region comes before it in the page.
     const groups = screen.getAllByRole('region').filter((r) => r.classList.contains('ch-hs-g'));
     expect(groups.at(-1)!.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(s).getByText((t) => t.replace(/\u00a0/g, ' ') === 'Mixed off the tee · thrives on par-3 holes · tendency to miss left.')).toBeTruthy();
-    expect(within(s).getByText('Last 90 days · 14 rounds · Refreshed yesterday').textContent).toBe('Last 90 days\u00a0· 14 rounds\u00a0· Refreshed yesterday');
+    expect(within(s).getByText('Last 90 days · 14 rounds · Refreshed yesterday').textContent).toBe('Last 90 days\u00a0· 14 rounds\u00a0· Refreshed\u00a0yesterday');
     expect(within(s).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Miss-side bias', 'Back-9 stamina', 'Scoring trend', 'Driver usage']);
     // The Game profile's duplicates are gone: no "What CoachHelm sees" board, no Strong / Worth watching list, no second scrambling.
     expect(screen.queryByText('What CoachHelm sees')).toBeNull();
@@ -294,7 +295,7 @@ describe('Standing’s How you play section', () => {
     try {
       show(gameLoad(PREVIEW_GAME), 'game');
       expect(into).toHaveBeenCalledTimes(1);
-      expect(into.mock.instances[0]).toBe(section());
+      expect(into.mock.instances[0]).toBe(section().parentElement);
       expect(into).toHaveBeenCalledWith({ block: 'start' });
       cleanup();
       into.mockClear();
@@ -307,7 +308,7 @@ describe('Standing’s How you play section', () => {
 
   it('Keep reading: the Deep dive only, since how you play is on this page now', () => {
     show();
-    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('aside') as HTMLElement;
+    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('section') as HTMLElement;
     expect(within(next).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/coachhelm?view=deep-dive']);
     expect(next.textContent).not.toContain('Game profile');
   });

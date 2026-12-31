@@ -52,7 +52,6 @@ export interface RecCtx {
   askDelete: (p: ChProspect) => void;
   /** REC-C4: adding a note to the open prospect. What is typed is kept per prospect until it is saved or cancelled. */
   note: RecNote;
-  tryAgain: () => void;
   error: boolean;
   /** Preview and tests only: the upload dialog opens on this file when a prospect's documents draw. */
   initialUpload?: RecInitialUpload;

@@ -121,6 +121,7 @@ export function HoleSheet({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={close}
       width={480}

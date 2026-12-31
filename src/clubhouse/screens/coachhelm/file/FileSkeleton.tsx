@@ -1,72 +1,109 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { PLAYER_HELM_HREF } from '../../../data/coachhelm-views-shape';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
+import { EntityHeader } from '../../../ui/Header';
 import { Segmented } from '../../../ui/Segmented';
-
-const Lines = () => (
-  <div className="sk">
-    <i className="ch-skel" style={{ width: '82%' }} />
-    <i className="ch-skel" style={{ width: '64%' }} />
-    <i className="ch-skel" style={{ width: '74%' }} />
-  </div>
-);
-
-const Card = ({ title }: { title: string }) => (
-  <section className="card" aria-busy="true">
-    <div className="card__h">
-      <h4>{title}</h4>
-    </div>
-    <Lines />
-  </section>
-);
+import { SkelLine, Skeleton } from '../../../ui/States';
+import { TileLoading } from '../../../ui/Tile';
+import { useWide } from './use-wide';
+import { FeatureWaiting, FieldWaiting, IntentWaiting, PlanWaiting, ReadsWaiting, StrokesWaiting, TrackWaiting } from './WaitingCards';
 
 /**
- * Each card keeps its head; the lens control is drawn but off; no tap opens a sheet (06 §13). `chained`: the route's Suspense
+ * The coach's file in waiting, on the loaded page's own frame: the rail, the head, the view switch (drawn but off) and the cards in
+ * their order, two columns at the width the file takes them. No tap opens a sheet (06 §13). `chained`: the route's Suspense
  * draws it after `loading.tsx` in the same place, so its bars do not wait a second time.
  */
 export function FileSkeleton({ first, chained = false }: { first: string | null; chained?: boolean }) {
-  const who = first ?? 'This player';
   const label = first ? `Loading ${first}’s file` : 'Loading this player’s file';
   const phone = useChPhone();
-  const router = useRouter();
+  const wide = useWide();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
+  const lens = (
+    <Segmented
+      label={`Whose view of ${first ? `${first}’s` : 'this player’s'} file`}
+      value="coach"
+      onChange={() => {}}
+      block={phone}
+      options={[
+        { value: 'coach', label: 'Coach view', disabled: true },
+        { value: 'player', label: first ? `As ${first} sees it` : 'As they see it', disabled: true },
+      ]}
+    />
+  );
+  const plan = <PlanWaiting title={first ? `${first}’s plan` : 'Plan'} coach />;
+  const reads = <ReadsWaiting title="All reads" rows={4} />;
+  const intent = <IntentWaiting title={first ? `Your plan for ${first}` : 'Your plan'} />;
+  const track = <TrackWaiting title={first ? `${first}’s track record` : 'Track record'} />;
   return (
     // The `Loading` label is how the shell knows a page is a route's loading state (RouteFrame's arrival fade, the top bar's hidden
     // actions, the sign-in curtain's wait): a busy page without it was none of those.
-    <main className={'ch-hf is-loading ' + (phone ? 'is-phone' : 'is-desk')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined}>
-      {/* The phone's back bar and view switch stand where the file draws them, so the feature card does not drop. */}
-      {phone && (
-        <>
-          <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title={first ?? 'CoachHelm'} />
-          <div className="sticky-seg">
-            <Segmented
-              label={`Whose view of ${first ? `${first}’s` : 'this player’s'} file`}
-              value="coach"
-              onChange={() => {}}
-              block
-              options={[
-                { value: 'coach', label: 'Coach view', disabled: true },
-                { value: 'player', label: first ? `As ${first} sees it` : 'As they see it', disabled: true },
-              ]}
+    <main className={'ch-hf is-loading ' + (phone ? 'is-phone' : 'is-desk')} aria-busy="true" aria-label={label} data-skel={chained ? 'chained' : undefined} data-canopy={phone ? undefined : ''}>
+      {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title={first ?? 'CoachHelm'} />}
+      <div className="dmain" aria-hidden="true" inert>
+        <aside className="ch-hf-rail">
+          <TileLoading title="By player" flush>
+            <div className="rows">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div className="r static" key={i}>
+                  <Skeleton width={38} height={38} radius={999} />
+                  <span className="r__t">
+                    <SkelLine line={22} bar={13} width={`${72 - (i % 3) * 12}%`} />
+                    <SkelLine line={20} bar={11} width="48%" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </TileLoading>
+        </aside>
+        <div className="dfile">
+          {/* The view switch stands where the file draws it, off, so nothing under it drops. */}
+          {phone ? (
+            <div className="sticky-seg">{lens}</div>
+          ) : (
+            <EntityHeader
+              className="ch-head--home ch-hf-head"
+              lead={<Skeleton width={64} height={64} radius={999} shape="solid" />}
+              title={<SkelLine line={41} bar={26} width={210} />}
+              meta={<SkelLine line={20} bar={12} width={240} />}
+              toolbar={
+                <>
+                  {lens}
+                  <span className="ib" />
+                </>
+              }
             />
+          )}
+          <div className="ch-hf-flow">
+            {wide ? (
+              <div className="grid2">
+                <div className="col">
+                  <FeatureWaiting coach />
+                  {plan}
+                  <StrokesWaiting team />
+                </div>
+                <div className="col">
+                  <FieldWaiting />
+                  {reads}
+                  {intent}
+                  {track}
+                </div>
+              </div>
+            ) : (
+              <>
+                <FeatureWaiting coach />
+                {plan}
+                <FieldWaiting />
+                {reads}
+                <StrokesWaiting team />
+                {intent}
+                {track}
+              </>
+            )}
           </div>
-        </>
-      )}
-      <div className="ch-hf-flow">
-        <section className="feat" aria-busy="true">
-          <div className="sk">
-            <i className="ch-skel t" style={{ width: '44%' }} />
-            <i className="ch-skel t" style={{ width: '70%' }} />
-            <i className="ch-skel" style={{ width: '92%' }} />
-            <i className="ch-skel" style={{ width: '70%' }} />
-          </div>
-        </section>
-        <Card title={first ? `${who}’s plan` : 'Plan'} />
-        <Card title="Last round in context" />
-        <Card title="All reads" />
-        <Card title="Where the strokes go" />
+        </div>
       </div>
     </main>
   );

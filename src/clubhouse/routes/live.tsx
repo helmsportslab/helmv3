@@ -1,6 +1,6 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
-import { loadEventScope, loadLiveRounds } from '../data/live-rounds';
+import { loadEventScope, loadLiveRounds, loadScopeName } from '../data/live-rounds';
 import { scopeFromParams, type LiveScope } from '../live/scope';
 import { LiveDenied, LiveNoTeam, LiveView } from '../screens/live/LiveView';
 import { resolveClubhouseTeam } from './team';
@@ -25,6 +25,11 @@ export async function ClubhouseLiveRoute({ params }: { params: Record<string, st
     const resolved = await loadEventScope({ teamId: team.teamId, eventId: scope.eventId });
     scope = resolved ? { ...scope, ...resolved } : { ...scope, eventId: undefined };
   }
-  const snapshot = await loadLiveRounds({ teamId: team.teamId, viewer: { role: 'coach', playerId: null }, scope });
+  // A narrowed page says what it is narrowed to: the player or the qualifier by name, else the event's own title.
+  const [snapshot, name] = await Promise.all([
+    loadLiveRounds({ teamId: team.teamId, viewer: { role: 'coach', playerId: null }, scope }),
+    loadScopeName({ teamId: team.teamId, scope }),
+  ]);
+  if (scope.playerId || scope.qualifierId) scope = { ...scope, label: name };
   return <LiveView initial={snapshot} scope={scope} />;
 }

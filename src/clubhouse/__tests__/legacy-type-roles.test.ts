@@ -49,9 +49,9 @@ const STEP_READS: Record<string, number> = {
   'styles/controls.css': 28,
   'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
   'styles/hub.css': 91,
-  'styles/messages-inbox.css': 12,
+  'styles/messages-inbox.css': 11,
   'styles/messages-overlays.css': 9,
-  'styles/messages.css': 109,
+  'styles/messages.css': 108,
   'styles/onboard.css': 36,
   'styles/practice.css': 116,
   'styles/qualifiers.css': 66,

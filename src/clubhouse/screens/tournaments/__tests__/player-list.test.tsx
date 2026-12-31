@@ -39,9 +39,9 @@ describe('the player’s Tournaments list · said once', () => {
     const c = draw(fx.list, phone);
     expect(c.querySelector('h1')?.textContent).toBe('Tournaments');
     expect(c.textContent).not.toContain('Your team’s events, with the days');
-    const captions = [...c.querySelectorAll('.ch-sec__meta')].map((x) => x.textContent);
+    const captions = [...c.querySelectorAll('.ch-tour-note')].map((x) => x.textContent);
     // On the phone the one event that follows is the green card's foot, so only Played is a titled card.
-    expect(captions).toEqual(phone ? ['Your total, to par'] : ['2 events on the calendar', 'Your own scores, round by round']);
+    expect(captions).toEqual(phone ? ['Your total, to par'] : ['Your own scores, round by round']);
   });
 
   it('desktop: nothing sits between the title and the head’s rule', () => {
@@ -50,59 +50,28 @@ describe('the player’s Tournaments list · said once', () => {
   });
 });
 
-/**
- * On a desktop "Played" lay on the bare canvas with its text 8px right of its own heading (the rows' 8px padding), beside
- * a column whose card starts on its heading's edge. It is a table, the object a section keeps a card for: it sits on the
- * reading sheet as Roster's list does, the sheet's edge on the heading's edge and its text 16 in, as the green card's is.
- */
-describe('the player’s Tournaments list · Played is a table on the sheet', () => {
-  it('the table is the shared sheet', () => {
+/** Approved look (coach Home, docs/clubhouse/SCREEN-RECIPE.md): every group is one card, and its rows stand on the card's inset. */
+describe('the player’s Tournaments · Played is a table in its card', () => {
+  it('the table is drawn in the card, with no sheet inside it', () => {
     const table = draw(fx.list).querySelector('[role="table"]')!;
-    expect(table.classList.contains('ch-sheet')).toBe(true);
-    expect(table.classList.contains('ch-tour-pl-res')).toBe(true);
+    expect(table.closest('.ch-tile')).not.toBeNull();
+    expect(table.classList.contains('ch-sheet')).toBe(false);
   });
 
-  it('keeps the sheet’s face on the Ledger canopy, which flattens it elsewhere', () => {
-    expect(decls('.ch-tour-pl:not(.is-phone) .ch-tour-pl-res.ch-sheet')).toEqual({
-      'border-radius': 'var(--ch-radius-lg)',
-      background: 'var(--ch-sheet-bg)',
-      'box-shadow': 'var(--ch-sheet-shadow)',
-    });
-  });
-
-  it('rows run the sheet’s width with Roster’s row: 64 tall, text 16 in, one hairline from that inset', () => {
-    const row = decls('.ch-tour-pl-res__row');
-    expect(row).toMatchObject({ 'min-height': '64px', padding: '8px 16px' });
-    expect(row['border-radius']).toBeUndefined();
-    expect(decls('.ch-tour-pl-res__row + .ch-tour-pl-res__row::before')).toMatchObject({ inset: '0 0 auto 16px', height: 'var(--ch-hairline-w)', background: 'var(--ch-separator)' });
+  it('a row is 64 tall, its words on the title’s edge and its wash 12 past them, one hairline between rows', () => {
+    expect(decls('.ch-tour-pl-res__row')).toMatchObject({ 'min-height': '64px', padding: '8px 12px' });
+    expect(decls('.ch-tour-pl-res')['margin-inline']).toBe('calc(-1 * var(--ch-space-3))');
+    expect(decls('.ch-tour-pl-res__row + .ch-tour-pl-res__row::before')).toMatchObject({ inset: '0 12px auto', height: 'var(--ch-hairline-w)', background: 'var(--ch-separator)' });
     expect(decls('.ch-tour-pl-res__row.is-head')).toMatchObject({ 'min-height': '0', 'padding-block': '12px' });
-    // The sheet has no inline padding of its own, so its edge is the heading's edge.
-    expect(decls('.ch-tour-pl-res').padding).toBeUndefined();
-  });
-});
-
-/**
- * On a phone a section is a card: 16 over its heading and, from the shared card, 16 under its last block. The lists'
- * rows keep their own room under their last line, so the cards ended 24 (the list) or 28 (an event) under their content.
- * Each list hands its row's share back, so a card ends 16 under its content, as it begins.
- */
-describe('the player’s Tournaments · a phone card ends as it begins', () => {
-  const CARD = 16;
-  const last = (list: string) => decls(`.ch-tour-pl.is-phone .ch-sec__head ~ ${list}:last-child`)['padding-bottom'];
-  const px = (v: string | undefined) => Number(v?.replace('px', ''));
-
-  it('the list’s cards: the row’s 8 and the list’s 8 make the card’s 16', () => {
-    // .ch-tour-pl-row and the kit's ledger row (ui.css .ch-lgr__row) both pad 8 under their content.
-    expect(decls('.ch-tour-pl-row').padding).toBe('8px 12px');
-    expect(px(last('.ch-tour-pl-list')) + 8).toBe(CARD);
-    expect(px(last('.ch-tour-pl-later')) + 8).toBe(CARD);
   });
 
-  it('an event’s cards: the row’s 12 and the list’s 4 make the card’s 16', () => {
-    expect(decls('.ch-tour-pl-round').padding).toBe('12px 16px');
-    expect(decls('.ch-tour-pl-note').padding).toBe('12px 16px');
-    expect(px(last('.ch-tour-pl-rounds')) + 12).toBe(CARD);
-    expect(px(last('.ch-tour-pl-notes')) + 12).toBe(CARD);
+  it('an event’s rounds and notes draw no card of their own', () => {
+    for (const list of ['.ch-tour-pl-rounds', '.ch-tour-pl-notes']) {
+      expect(decls(list)['box-shadow']).toBeUndefined();
+      expect(decls(list)['border-radius']).toBeUndefined();
+    }
+    expect(decls('.ch-tour-pl-round').padding).toBe('12px 0');
+    expect(decls('.ch-tour-pl-note').padding).toBe('12px 0');
   });
 });
 
@@ -136,38 +105,24 @@ describe('the player’s Tournaments · one chevron', () => {
   });
 });
 
-/**
- * Loading, the desktop list drew its card and rows straight under the page head, where the loaded page has each column's
- * heading: the card landed 78px lower when the read came back. Each column now waits under its section's head.
- */
+/** Loading, each group waits as its own card under its own title, so nothing moves when the read comes back. */
 describe('the player’s Tournaments · the list waits where it lands', () => {
-  it('desktop: each of the two columns opens with a section head in waiting, announced as nothing', () => {
-    const c = draw(fx.list, false, 'loading');
-    const cols = c.querySelectorAll('.ch-tour-pl-body--list.is-two > .ch-sec');
-    expect(cols).toHaveLength(2);
-    for (const col of cols) {
-      const head = col.querySelector(':scope > .ch-sec__head')!;
-      expect(head.getAttribute('aria-hidden')).toBe('true');
-      expect(head.querySelectorAll('.ch-sec__titles > .ch-skel-ln')).toHaveLength(2);
-      expect(head.nextElementSibling).not.toBeNull();
-    }
-    expect(c.querySelectorAll('h2')).toHaveLength(0);
-    expect(c.querySelector('[data-ch-tour-view="player"]')?.getAttribute('aria-busy')).toBe('true');
+  const titles = (c: Element) => [...c.querySelectorAll('h2')].map((x) => x.textContent);
+  it.each([
+    ['desktop', false],
+    ['phone', true],
+  ])('%s: the waiting cards carry titles the loaded page has', (_, phone) => {
+    const waiting = draw(fx.list, phone, 'loading');
+    expect(waiting.querySelector('[data-ch-tour-view="player"]')?.getAttribute('aria-busy')).toBe('true');
+    const held = titles(waiting);
+    expect(held).toContain('Played');
+    cleanup();
+    const loaded = titles(draw(fx.list, phone));
+    expect(loaded).toEqual(expect.arrayContaining(held));
   });
 
-  it('the loaded columns are the same two sections', () => {
-    expect(draw(fx.list).querySelectorAll('.ch-tour-pl-body--list.is-two > .ch-sec')).toHaveLength(2);
-  });
-});
-
-/**
- * On a phone a section's body starts on its heading's rule. "Team results" and the reflection began there with no room:
- * their first line touched the rule, against 16 under their last. They take the 12 an event's rows keep over their text.
- */
-describe('the player’s Tournaments · a phone card’s text clears its heading’s rule', () => {
-  it.each(['.ch-tour-pl-quiet', '.ch-tour-pl-reflect', '.ch-tour-pl-card'])('%s starts 12 under the rule, as an event row’s text does', (block) => {
-    expect(decls(`.ch-tour-pl.is-phone .ch-sec__head ~ ${block}`)['padding-top']).toBe('12px');
-    expect(decls('.ch-tour-pl-round').padding).toBe('12px 16px');
+  it('the loaded desktop is two columns', () => {
+    expect(draw(fx.list).querySelector('.ch-tour-pl-body--list.is-two')!.children).toHaveLength(2);
   });
 });
 
@@ -223,7 +178,7 @@ describe('the player’s Tournaments · one following event is the card’s foot
     expect(c.querySelector('.ch-tour-pl-next .ch-feat__foot')).toBeNull();
     expect(c.querySelector('#ch-tour-pl-up-t')!.textContent).toBe('Coming up');
     expect([...c.querySelectorAll('.ch-tour-pl-later .ch-lgr__row')].map((a) => a.getAttribute('href'))).toEqual([hrefOf(then.eventId), hrefOf('e-third')]);
-    expect(c.querySelector('.ch-sec__meta')!.textContent).toBe('2 events');
+    expect(c.querySelector('.ch-tile__meta')!.textContent).toBe('2 events');
   });
 
   it('with nothing after it the green card has no foot', () => {
@@ -283,14 +238,14 @@ describe('the player’s Tournaments · the page’s focus rings outrank the she
   });
 });
 
-/** Coach audit 13 Nov 2026: an event past its day that the coach hasn't closed is never "Live now" or "in N days" to a player. */
+/** Coach audit 13 Nov 2026: an event past its day that the coach hasn't closed is never "Live" or "in N days" to a player. */
 describe('the player’s next event, past its day and not closed', () => {
-  it('says Scores pending, not Live now', () => {
+  it('says Not final yet, not Live', () => {
     const first = fx.list.list.find((r) => r.status !== 'complete')!;
     const list = fx.list.list.map((r) => (r.eventId === first.eventId ? { ...r, status: 'live' as const, show: 'needs_closing' as const } : r));
     const c = draw({ ...fx.list, list });
     const card = c.querySelector('.ch-tour-pl-next') as HTMLElement;
-    expect(card.textContent).toContain('Scores pending');
-    expect(card.textContent).not.toContain('Live now');
+    expect(card.textContent).toContain('Not final yet');
+    expect(card.textContent).not.toMatch(/\bLive\b/);
   });
 });

@@ -1,7 +1,6 @@
 'use client';
 
 import { AnimatePresence, m } from 'motion/react';
-import { Bell, Flag, Settings2, Sparkles, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/Header';
@@ -19,6 +18,7 @@ import { chTrail } from '../../lib/track';
 import { keepSaved } from './live';
 import { SECTIONS, viewerRoleLabel, type ChDevice, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from './model';
 import { DirtyContext, useUnsavedGuard } from './parts';
+import { SECTION_ICON } from './section-look';
 import { AccountSection } from './Account';
 import { NotificationsSection } from './Notifications';
 import { TeamSection } from './Team';
@@ -30,15 +30,6 @@ import '../../styles/settings.css';
 import { canvasScrollNow } from '../../lib/smooth-scroll';
 
 const RAIL_KEYS: readonly ChPageKey[] = [{ label: 'Move between sections', keys: ['Up', 'Down'] }];
-
-const ICON: Record<ChSettingsSection, LucideIcon> = {
-  account: UserRound,
-  notifications: Bell,
-  team: Users,
-  golf: Flag,
-  coachhelm: Sparkles,
-  preferences: Settings2,
-};
 
 /**
  * Settings: one page, a section rail on the left (a scrolling strip on narrow
@@ -162,8 +153,7 @@ export function SettingsView({
         {/* The page head (ui/Header, dsx-08). The eyebrow is whose settings these are (owner, 24 Nov 2026: the head read bare). */}
         <PageHeader
           className="ch-set-head"
-          tight
-          large={false}
+          look="home"
           eyebrow={data.teamName ? `${data.teamName}${data.team && !data.team.error ? ` · ${data.seasonLabel}` : ''}` : undefined}
           title="Settings"
           meta={`${viewerRoleLabel(data)}${data.email ? ` · ${data.email}` : ''}`}
@@ -189,7 +179,7 @@ export function SettingsView({
                 }}
                 onClick={() => go(s.id)}
               >
-                <Icon icon={ICON[s.id]} size={16} />
+                <Icon icon={SECTION_ICON[s.id]} size={16} />
                 <span>
                   <b>{s.label}</b>
                   <span>{s.hint}</span>
@@ -223,6 +213,7 @@ export function SettingsView({
       </main>
       {guard}
       <Modal
+        head="large"
         open={ask != null}
         code="CH-8507"
         onClose={() => setAsk(null)}

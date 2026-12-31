@@ -144,6 +144,7 @@ already on the schedule (120515).
 | 120519 | CH-12172 | `AN_EXAMS_DATE_IS_OUTSIDE_THE_CONFIRMED` | An exam's date is outside the confirmed term (classes start to exams end) |
 | 120520 | CH-12115 | `A_CLASS_IN_THE_IMPORT_REVIEW_CANT` | A class in the import review can't be saved as it is: no days, no time, or an end before its start |
 | 120521 | CH-12116 | `THE_IMPORTS_TERM_HAS_ALREADY_ENDED` | The import's term has already ended |
+| 120522 | CH-12173 | `AN_EXAMS_DATE_IS_IN_THE_PAST` | An exam's date is in the past |
 
 ## 06 — Server / system error
 
@@ -184,6 +185,11 @@ read the loader does not catch) shows the shared route error view
 | 120621 | CH-12270 | `THE_PLAYERS_CLASS_DAY_DIDNT_LOAD` | The player's class day didn't load |
 | 120622 | CH-12271 | `THE_PLAYERS_PUSHES_DURING_CLASS_ROW` | The player's Pushes during class row |
 | 120623 | CH-12205 | `A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO` | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) |
+| 120624 | CH-12207 | `THE_TEAMS_EVENTS_DONT_LOAD_AND_THE` | The team's events don't load and the day card is on the page |
+| 120625 | CH-12208 | `THE_TEAMS_SAVED_TERM_DATES_AND_BREAKS` | The team's saved term dates and breaks don't load |
+| 120626 | CH-12209 | `THE_TEAMS_EVENTS_AND_THE_TERM_DATES` | The team's events and the term dates both fail |
+| 120627 | CH-12210 | `A_CLASSS_EXAMS_DONT_LOAD` | A class's exams don't load |
+| 120628 | CH-12211 | `THE_DAYS_ALREADY_MARKED_DONT_LOAD_IN` | The days already marked don't load in the coach's No classes sheet |
 
 ## 07 — Network / offline
 

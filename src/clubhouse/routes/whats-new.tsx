@@ -1,6 +1,7 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { loadWhatsNew } from '../data/whats-new';
+import { loadOpenReads } from '../data/whats-new-reads';
 import { WhatsNew } from '../screens/whats-new/WhatsNew';
 
 /**
@@ -11,5 +12,8 @@ import { WhatsNew } from '../screens/whats-new/WhatsNew';
 export async function ClubhouseWhatsNewRoute() {
   const session = await getGolfSessionProfile();
   if (!session?.coach) return null;
-  return <WhatsNew data={await loadWhatsNew()} />;
+  const data = await loadWhatsNew(session.coach);
+  const news = data.days.flatMap((d) => d.items.flatMap((i) => (i.insightId && !i.offTeam ? [{ playerId: i.playerId, insightId: i.insightId }] : [])));
+  // Which read each insight row opens takes the players' lists, so the week is drawn without waiting for them (it never rejects).
+  return <WhatsNew data={data} reads={loadOpenReads(news)} />;
 }

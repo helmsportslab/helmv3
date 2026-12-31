@@ -1,17 +1,18 @@
 'use client';
 
-import { MessageSquare, Flag } from 'lucide-react';
+import { ChevronDown, Flag, MessageSquare } from 'lucide-react';
 import { useMemo } from 'react';
 import { LIVE_COPY, MOMENTS_TITLE } from '../../live/copy';
-import { laneFreshness, laneSubline, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveHole, type LiveLane, type LiveMoment } from '../../live/model';
+import { beadOrder, laneFreshness, laneSubline, nextHole, orderedHoles, thruText, toParText, toParWords, type LiveHole, type LiveLane, type LiveMoment } from '../../live/model';
 import { formatClock } from '../../lib/dates';
 import { firstName } from '../../lib/names';
+import { plural } from '../../lib/plural';
 import { NoData } from '../../ui/NoData';
 import { rebuiltHref } from '../../shell/nav';
 import { Button } from '../../ui/Button';
+import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { ScoreMark } from '../../ui/ScoreMark';
-import { Avatar } from '../../ui/Avatar';
 import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
 import '../../styles/live.css';
@@ -24,65 +25,90 @@ import '../../styles/live.css';
 
 const sum = (xs: Array<number | null>) => (xs.some((x) => x == null) ? null : xs.reduce<number>((a, b) => a + (b ?? 0), 0));
 
-/** The scorecard as two real tables (7): hole, par and score by row header, a nine each, one 11-column grid of cells. */
-export function LiveScorecard({ lane }: { lane: LiveLane }) {
-  const byNumber = new Map(orderedHoles(lane).map((h) => [h.n, h]));
-  const nines: Array<{ label: string; cap: string; holes: number[] }> = [{ label: 'Front nine', cap: 'Out', holes: [1, 2, 3, 4, 5, 6, 7, 8, 9] }];
-  if (lane.holesPlanned === 18) nines.push({ label: 'Back nine', cap: 'In', holes: [10, 11, 12, 13, 14, 15, 16, 17, 18] });
-  return (
-    <div className="ch-lv-scgrid">
-      {nines.map((nine) => {
-        const cells = nine.holes.map((n): LiveHole => byNumber.get(n) ?? { n, par: null, yds: null, score: null, at: null });
-        const outPar = sum(cells.map((c) => c.par));
-        const scored = cells.filter((c) => c.score != null);
-        const outScore = scored.length ? scored.reduce((a, c) => a + (c.score ?? 0), 0) : null;
-        return (
-          <table key={nine.label} className="ch-lv-sc">
-            <caption className="ch-sr-only">{nine.label}</caption>
-            <thead>
-              <tr>
-                <th scope="row">Hole</th>
-                {cells.map((c) => (
-                  <th key={c.n} scope="col" className="ch-num">
-                    {c.n}
-                  </th>
-                ))}
-                <th scope="col">{nine.cap}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">Par</th>
-                {cells.map((c) => (
-                  <td key={c.n} className="ch-num">
-                    {c.par ?? <NoData />}
-                  </td>
-                ))}
-                <td className="ch-num">{outPar ?? <NoData />}</td>
-              </tr>
-              <tr>
-                <th scope="row">Score</th>
-                {cells.map((c) => (
-                  <td key={c.n}>
-                    <ScoreMark score={c.score} par={c.par} size="sm" />
-                  </td>
-                ))}
-                <td className="ch-num">{outScore ?? <NoData />}</td>
-              </tr>
-            </tbody>
-          </table>
-        );
-      })}
-    </div>
-  );
+const FRONT = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const BACK = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+
+/** The nines these players play, front first: one row for a nine-hole round, both for eighteen (or with nobody to place). */
+function ninesOf(lanes: readonly LiveLane[]): number[][] {
+  const played = new Set(lanes.flatMap((l) => beadOrder(l)));
+  const nines = [FRONT, BACK].filter((nine) => nine.some((n) => played.has(n)));
+  return nines.length ? nines : [FRONT, BACK];
 }
 
 /**
- * Where they are (4.3 item 3): the holes of the course in two rows of nine, and a token on the hole each player plays
- * next. In a player's sheet it holds one token; in the desktop panel with nothing selected, everyone's (CH-16618).
+ * The scorecard as real tables (7): hole, par and score by row header, a nine each, one 11-column grid of cells. While a nine
+ * is being played its par total covers the holes with a score, as its score does, so the two compare; the line under
+ * the card says so. A nine not started keeps its own par.
+ */
+export function LiveScorecard({ lane }: { lane: LiveLane }) {
+  const byNumber = new Map(orderedHoles(lane).map((h) => [h.n, h]));
+  const nines = ninesOf([lane]).map((holes) => {
+    const cells = holes.map((n): LiveHole => byNumber.get(n) ?? { n, par: null, yds: null, score: null, at: null });
+    const scored = cells.filter((c) => c.score != null);
+    return {
+      ...(holes === FRONT ? { label: 'Front nine', cap: 'Out' } : { label: 'Back nine', cap: 'In' }),
+      cells,
+      par: sum((scored.length ? scored : cells).map((c) => c.par)),
+      score: scored.length ? sum(scored.map((c) => c.score)) : null,
+      partial: scored.length > 0 && scored.length < cells.length ? scored.length : 0,
+    };
+  });
+  const partial = nines.filter((n) => n.partial > 0);
+  return (
+    <>
+    <div className="ch-lv-scgrid">
+      {nines.map((nine) => (
+        <table key={nine.label} className="ch-lv-sc">
+          <caption className="ch-sr-only">{nine.label}</caption>
+          <thead>
+            <tr>
+              <th scope="row">Hole</th>
+              {nine.cells.map((c) => (
+                <th key={c.n} scope="col" className="ch-num">
+                  {c.n}
+                </th>
+              ))}
+              <th scope="col">{nine.cap}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Par</th>
+              {nine.cells.map((c) => (
+                <td key={c.n} className="ch-num">
+                  {c.par ?? <NoData />}
+                </td>
+              ))}
+              <td className="ch-num">{nine.par ?? <NoData />}</td>
+            </tr>
+            <tr>
+              <th scope="row">Score</th>
+              {nine.cells.map((c) => (
+                <td key={c.n}>
+                  <ScoreMark score={c.score} par={c.par} size="sm" />
+                </td>
+              ))}
+              <td className="ch-num">{nine.score ?? <NoData />}</td>
+            </tr>
+          </tbody>
+        </table>
+      ))}
+    </div>
+    {partial.length > 0 && <p className="ch-lv-note">{partial.map((n) => `${n.cap} adds up the ${plural(n.partial, 'hole')} played so far.`).join(' ')}</p>}
+    </>
+  );
+}
+
+/** A hole's tokens: a whole foursome is drawn; a fuller hole draws three and counts the rest. */
+const TOKENS = 4;
+
+/**
+ * Where they are (4.3 item 3): the holes of the course in rows of nine, and a token on the hole each player plays
+ * next. In a player's sheet it holds one token; in the desktop panel with nothing selected, everyone's (CH-16618). The
+ * strip is a picture: VoiceOver reads one line per hole someone is on, with every name.
  */
 export function CourseRibbon({ lanes, label }: { lanes: readonly LiveLane[]; label: string }) {
-  const rows = [Array.from({ length: 9 }, (_, i) => i + 1), Array.from({ length: 9 }, (_, i) => i + 10)];
+  const rows = ninesOf(lanes);
   const at = useMemo(() => {
     const m = new Map<number, LiveLane[]>();
     for (const l of lanes) {
@@ -91,22 +117,37 @@ export function CourseRibbon({ lanes, label }: { lanes: readonly LiveLane[]; lab
     }
     return m;
   }, [lanes]);
+  const places = [...at].sort(([a], [b]) => a - b);
   return (
     <div className="ch-lv-ribbon" role="group" aria-label={label}>
-      {rows.map((row, r) => (
-        <div key={r} className="ch-lv-ribbon__row">
-          {row.map((n) => (
-            <span key={n} className="ch-lv-ribbon__hole ch-num" data-here={at.has(n) ? '' : undefined}>
-              <span>{n}</span>
-              {(at.get(n) ?? []).slice(0, 3).map((l) => (
-                <span key={l.roundId} className="ch-lv-ribbon__token" title={l.name}>
-                  {l.initials.slice(0, 2)}
-                </span>
-              ))}
-            </span>
-          ))}
+      {places.map(([n, here]) => (
+        <span key={n} className="ch-sr-only">{`Hole ${n}: ${here.map((l) => l.name || 'Player').join(', ')}`}</span>
+      ))}
+      {rows.map((row) => (
+        <div key={row[0]} className="ch-lv-ribbon__row" aria-hidden="true">
+          {row.map((n) => {
+            const here = at.get(n) ?? [];
+            const drawn = here.length > TOKENS ? here.slice(0, TOKENS - 1) : here;
+            const rest = here.slice(drawn.length);
+            return (
+              <span key={n} className="ch-lv-ribbon__hole ch-num" data-here={here.length ? '' : undefined}>
+                <span>{n}</span>
+                {drawn.map((l) => (
+                  <span key={l.roundId} className="ch-lv-ribbon__token" title={l.name}>
+                    {l.initials.slice(0, 2)}
+                  </span>
+                ))}
+                {rest.length > 0 && (
+                  <span className="ch-lv-ribbon__token" data-more="" title={rest.map((l) => l.name).join(', ')}>
+                    +{rest.length}
+                  </span>
+                )}
+              </span>
+            );
+          })}
         </div>
       ))}
+      {places.length === 0 && <p className="ch-lv-note">No one is playing a hole right now.</p>}
     </div>
   );
 }
@@ -174,8 +215,11 @@ export function PlayerLiveBody({
         </section>
       )}
       <details className="ch-lv-read">
-        <summary data-ctl="CTL-P011-007">How to read this</summary>
-        <p>Circles are under par, a dot is par, squares are over par. Filled squares are double bogey or worse.</p>
+        <summary data-ctl="CTL-P011-007">
+          How to read this
+          <Icon icon={ChevronDown} size={16} />
+        </summary>
+        <p>On the card, a plain number is par, a circle is under par and a square is over par. A filled circle is an eagle or better, a filled square a double bogey or worse. In the list of players, a dot is par.</p>
       </details>
       {coach && (msg || qualifierHref) && (
         <div className="ch-lv-actions">
@@ -195,6 +239,10 @@ export function PlayerLiveBody({
   );
 }
 
+/** "Qualifier · Round 2 · Pine Hollow GC". */
+const roundLine = (lane: LiveLane): string =>
+  [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ');
+
 /** The sheet (phone, and a window under 1080 px wide). */
 export function PlayerLiveSheet({
   lane,
@@ -211,24 +259,17 @@ export function PlayerLiveSheet({
   hours: '12' | '24';
   onClose: () => void;
 }) {
-  const sub = lane ? [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ') : '';
+  const sub = lane ? roundLine(lane) : '';
   return (
-    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520}>
+    <Modal open={!!lane} onClose={onClose} title={lane?.name ?? 'Live round'} description={sub} width={520} head="large">
       {lane && <PlayerLiveBody lane={lane} moments={moments} now={now} coach={coach} hours={hours} />}
     </Modal>
   );
 }
 
-/** The desktop panel's head (the sheet gets its head from Modal). */
+/** What the player is playing, under their name in the desktop panel (the sheet says it in Modal's description). */
 export function PlayerPanelHead({ lane }: { lane: LiveLane }) {
-  const sub = [laneSubline(lane).text.split(' · ')[0], lane.roundType === 'qualifier' && lane.qualifierRound != null ? `Round ${lane.qualifierRound}` : null, lane.courseName].filter(Boolean).join(' · ');
   return (
-    <header className="ch-lv-panel__head">
-      <Avatar name={lane.name} id={lane.playerId} size="md" />
-      <div>
-        <h2>{lane.name}</h2>
-        <p>{sub}</p>
-      </div>
-    </header>
+    <p className="ch-lv-panel__line">{roundLine(lane)}</p>
   );
 }

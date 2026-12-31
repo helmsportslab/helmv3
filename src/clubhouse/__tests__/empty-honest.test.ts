@@ -45,7 +45,6 @@ const ALLOW_LEGACY: Record<string, number> = {
   'screens/calendar/CalendarPhone.tsx': 2,
   'screens/classes/ImportSchedule.tsx': 2,
   'screens/coachhelm/views/DeepDive.tsx': 4,
-  'screens/coachhelm/views/TrackRecord.tsx': 1,
   'screens/home/Week.tsx': 1,
   'screens/messages/MessagesView.tsx': 3,
   'screens/qualifiers/CoursePicker.tsx': 1,

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m } from 'motion/react';
 import { Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -14,16 +15,18 @@ import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, friendlyReason, isOffline, useAction, type ActionCopy, type ActionResult } from '../../lib/use-action';
 import { isRawBrowserFailure } from '../../lib/friendly-reason';
 import { haptic } from '../../lib/haptics';
+import { chHoldLeaving, chLeaveNow } from '../../lib/leave-guard';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { Input } from '../../ui/Input';
 import type { ChInputKind } from '../../ui/keyboard';
 import { useDelayedToast, useToast } from '../../ui/Toast';
 import type { ChProblem, ChResult } from './model';
 import { PresenceRow } from '../../ui/ListPresence';
+import { Tile } from '../../ui/Tile';
 
 /**
- * A settings card is the design system's Surface: 15px title, caption
- * subtitle, actions on the right, a 16/20 body. A card that needs an explicit
+ * A settings card is coach Home's card (ui/Tile, the approved one style of 30 Dec 2026) with what a form needs on top: a
+ * line under the title, a danger title and a foot. A card that needs an explicit
  * save passes `save`: its bar appears under the fields only while there is
  * something to save (SaveBar), and Cmd/Ctrl+S saves it from anywhere in the card.
  */
@@ -50,13 +53,14 @@ export function Card({
   tone?: 'danger';
   children?: ReactNode;
 }) {
-  const section = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   // Kept current for the listener, which is added once (a listener, not a JSX handler: the section is not a control).
   const latest = useRef(save);
   latest.current = save;
   const keyed = !!save;
   useEffect(() => {
-    const el = section.current;
+    // From anywhere in the card, its head included.
+    const el = body.current?.closest('section');
     if (!el || !keyed) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const s = latest.current;
@@ -74,20 +78,14 @@ export function Card({
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [keyed]);
   return (
-    <section ref={section} className={'ch-surface' + (tone === 'danger' ? ' is-danger' : '')} aria-labelledby={id ? `${id}-t` : undefined} data-ch-code={code}>
-      <div className="ch-surface__head">
-        <div style={{ minWidth: 0 }}>
-          <h2 id={id ? `${id}-t` : undefined} className="ch-surface__title">
-            {title}
-          </h2>
-          {description && <div className="ch-surface__sub">{description}</div>}
-        </div>
-        {aside && <div className="ch-surface__actions">{aside}</div>}
+    <Tile title={title} action={aside} code={code} className={'ch-set-card' + (tone === 'danger' ? ' is-danger' : '')}>
+      <div ref={body} id={id}>
+        {description && <div className="ch-set-card__sub">{description}</div>}
+        {children && <div className="ch-set-stackbody">{children}</div>}
+        {save && <SaveBar {...save} />}
+        {foot && <div className="ch-set-card__foot">{foot}</div>}
       </div>
-      {children && <div className="ch-surface__body ch-set-stackbody">{children}</div>}
-      {save && <SaveBar {...save} />}
-      {foot && <div className="ch-surface__foot">{foot}</div>}
-    </section>
+    </Tile>
   );
 }
 
@@ -99,6 +97,29 @@ export function Card({
 export function focusProblemField(problem: ChProblem | null | undefined): void {
   if (!problem?.field || typeof document === 'undefined') return;
   document.getElementById(problem.field)?.focus();
+}
+
+/**
+ * The one field a form's problem names: marked as soon as it can only be wrong, or, while it could still become right
+ * ("Nev"), once they leave it or press Save. `refuse` is the Save key's first question: a wrong form sends nothing and the
+ * focus goes to the field to fix. Shared by the desktop cards and the iPhone sheets.
+ */
+export function useWrongField(problem: ChProblem | null, dirty: boolean) {
+  const [asked, setAsked] = useState(false);
+  if (!problem && asked) setAsked(false);
+  const shown = problem && dirty && (!problem.unfinished || asked) ? problem : null;
+  return {
+    shown,
+    errorAt: (id: string) => (shown?.field === id ? shown : null),
+    /** For a field whose problem can be unfinished. */
+    onBlur: () => setAsked(!!problem),
+    refuse: () => {
+      if (!problem) return false;
+      setAsked(true);
+      focusProblemField(problem);
+      return true;
+    },
+  };
 }
 
 /** CH-8901: the one line beside email switches while customer email is off for everyone. */
@@ -229,16 +250,17 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
           className="ch-set-savebar"
           role="group"
           aria-label="Save changes"
-          initial={reduced ? false : { opacity: 0, transform: 'translateY(6px)' }}
+          initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateY(6px)' }}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
           exit={{ opacity: 0 }}
-          transition={chTween('quick', reduced)}
+          transition={chTween('fade', reduced)}
         >
           {/* CH-8602: "Unsaved changes" becomes "Saved" with a check that settles after 1.8s; CH-8803: it is announced. */}
           <span className="ch-set-status" aria-live="polite" data-ch-code={pending ? 'CH-8402' : undefined}>
             {invalid && dirty ? (
               <span className="is-invalid" data-ch-code={invalid.code}>
-                {invalid.text}
+                {/* The field says what is wrong with it; the bar only points there, so it isn't read twice. */}
+                {invalid.field ? 'Fix the marked field' : invalid.text}
               </span>
             ) : dirty ? (
               <span>
@@ -266,7 +288,8 @@ export function SaveBar({ dirty, pending, invalid, onSave, onReset, label = 'Sav
                 busy={pending}
                 done={done}
                 announceDone={false}
-                disabled={!!invalid && !done}
+                // With a field to go to, the key stays on and takes them there (useWrongField); it still sends nothing.
+                disabled={!!invalid && !invalid.field && !done}
                 aria={pending ? { label: 'Saving…' } : undefined}
                 onClick={onSave}
               >
@@ -303,16 +326,13 @@ export function ReadFailed({
   bare?: boolean;
   covered?: boolean;
 }) {
-  const notice = <InlineNotice code={code} title={`${what} didn’t load`} body="Nothing was changed. Reload to try again." onRetry={onRetry} covered={covered} />;
+  const notice = <InlineNotice code={code} title={`${what} didn’t load`} body="Nothing was changed. Try again." onRetry={onRetry} covered={covered} />;
   if (bare) return notice;
-  if (title) {
-    return (
-      <Card title={title} description={description}>
-        {notice}
-      </Card>
-    );
-  }
-  return <div className="ch-surface ch-set-failed">{notice}</div>;
+  return (
+    <Card title={title ?? what} description={description}>
+      {notice}
+    </Card>
+  );
 }
 
 /**
@@ -331,13 +351,17 @@ export function ReadsFailed({ parts, onRetry }: { parts: readonly string[]; onRe
 
 /**
  * Unsaved-changes guard. While any card is dirty: the browser asks before
- * unload, and an in-app link to another page asks first in a Clubhouse modal.
+ * unload, and an in-app link to another page, or one opened from search, the
+ * bell or quick chat, asks first in a Clubhouse modal.
  * Same-page and hash links pass through.
  */
 export function useUnsavedGuard(dirty: boolean) {
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
+  const router = useRouter();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const latest = useRef(router);
+  latest.current = router;
 
   useEffect(() => {
     if (!dirty) return;
@@ -355,11 +379,15 @@ export function useUnsavedGuard(dirty: boolean) {
       e.preventDefault();
       e.stopPropagation();
       chTrail('settings unsaved guard');
-      setPendingHref(url.pathname + url.search + url.hash);
+      const href = url.pathname + url.search + url.hash;
+      setLeaving({ go: () => latest.current.push(href) });
     };
+    // A page opened from search, the bell or quick chat, none of which is a link.
+    const release = chHoldLeaving((go) => setLeaving({ go }));
     window.addEventListener('beforeunload', onUnload);
     document.addEventListener('click', onClick, true);
     return () => {
+      release();
       delete document.documentElement.dataset.chGuard;
       window.removeEventListener('beforeunload', onUnload);
       document.removeEventListener('click', onClick, true);
@@ -368,23 +396,24 @@ export function useUnsavedGuard(dirty: boolean) {
 
   const modal = (
     <Modal
-      open={pendingHref != null}
+      head="large"
+      open={leaving != null}
       code="CH-8506"
-      onClose={() => setPendingHref(null)}
+      onClose={() => setLeaving(null)}
       title="Leave without saving?"
       description="Your changes on this page haven’t been saved."
       footer={
         <>
-          <Button data-ctl="CTL-P008-051" variant="secondary" onClick={() => setPendingHref(null)}>
+          <Button data-ctl="CTL-P008-051" variant="secondary" onClick={() => setLeaving(null)}>
             Keep editing
           </Button>
           <Button data-ctl="CTL-P008-052"
             variant="danger"
             feel="warning"
             onClick={() => {
-              const href = pendingHref;
-              setPendingHref(null);
-              if (href) window.location.assign(href);
+              const next = leaving;
+              setLeaving(null);
+              if (next) chLeaveNow(next.go);
             }}
           >
             Discard and leave
@@ -398,22 +427,38 @@ export function useUnsavedGuard(dirty: boolean) {
 
 /** A refusal the server gave no plain reason for (a constraint, a PostgREST code): still not the connection. */
 export const REFUSED_BODY = 'The server didn’t accept the change.';
-/** A save with no answer at all: the cause isn't known, so none is guessed (B10.3). A switch or an autosave has already
- * gone back (its own "It is back where it was."); a form keeps the edit on screen and says so (`refineSaveFailure`). */
+/** A save with no answer at all: the cause isn't known, so none is guessed (B10.3); a form keeps the edit on screen and
+ * says so (`refineSaveFailure`). */
 const NO_ANSWER_BODY = 'Try again.';
+const noAnswer = (error: string | undefined) => {
+  const e = error?.trim();
+  return !e || e === 'failed' || isRawBrowserFailure(e);
+};
+
+/**
+ * What the toast says when a switch, a picker or an autosave didn't land. Refused: the control and the saved value are
+ * both back, and why. No answer: the control shows the last value we know, and the new one may be the saved one, so
+ * nothing is claimed.
+ */
+export function instantFailureBody(error: string | undefined): string {
+  return noAnswer(error) ? 'No answer came back, so it may have saved. Try again to be sure.' : `It is back where it was. ${saveFailureBody(error)}`;
+}
+
+/** An old "Try again" tapped after a newer change to the same thing: nothing is sent, and they are told. */
+const NEWER_KEPT = { title: 'You’ve changed this again since', body: 'That older change wasn’t sent.' };
 
 /**
  * What the toast under a failed settings save says (VERIFY 2026-10-02, fixed 2026-10-17). A save that never got an
- * answer (a throw, no reason at all, or the browser's own network wording) says to try again (`noAnswer`: a form passes
+ * answer (a throw, no reason at all, or the browser's own network wording) says to try again (`unanswered`: a form passes
  * "Your changes are kept. Try again."), with no guess at the cause (B10.3); offline is said by useAction's own offline line. A save the
  * server refused says why in plain words: a policy or a missing grant ("violates row-level security", "permission
  * denied", 42501, which friendlyReason drops as technical) is the access line friendlyReason already gives "permission";
  * an expired token is the session line; a short server sentence passes through; anything else technical is
  * REFUSED_BODY. `hint` is the card's own next step, which a refusal with no plain reason keeps.
  */
-export function saveFailureBody(error: string | undefined, hint?: string, noAnswer: string = NO_ANSWER_BODY): string {
+export function saveFailureBody(error: string | undefined, hint?: string, unanswered: string = NO_ANSWER_BODY): string {
   const e = error?.trim();
-  if (!e || e === 'failed' || isRawBrowserFailure(e)) return hint ?? noAnswer;
+  if (!e || noAnswer(e)) return hint ?? unanswered;
   if (/row[- ]level security|permission denied|insufficient privilege|\b42501\b/i.test(e)) return 'Your account doesn’t have access to do this.';
   if (/\bJWT\b|PGRST30[13]/i.test(e)) return 'Your session ended. Sign in again, then retry.';
   return friendlyReason(e) ?? hint ?? REFUSED_BODY;
@@ -429,24 +474,55 @@ export function refineSaveFailure<T>(result: ActionResult<T>, copy: ActionCopy):
  * useAction for a save whose landing finishes the card: commit the draft, clear
  * the fields, close the dialog, ask for a fresh read. That work runs inside the
  * action, so it happens when the toast's Retry lands the save too (the toast
- * re-runs the action, not the button's handler).
+ * re-runs the action, not the button's handler). A toast can outlive its save: a Try again from before a newer save sends
+ * nothing, so it can't put an older value over the newer one.
  */
 export function useSaveAction<A extends unknown[], T>(
   name: string,
   write: (...a: A) => Promise<ChResult<T>>,
   copy: ActionCopy | ((...a: A) => ActionCopy),
   landed: (r: ChResult<T>, ...a: A) => void,
+  /** What a save is about, when one action saves separate things (each request has its own Cancel): only a newer save of the same thing makes an old Try again out of date. */
+  about: (...a: A) => string = () => '',
 ) {
-  return useAction(
+  const toast = useToast();
+  // The newest save asked for from the form itself, and whether it landed. `pressed` is true only while `run` below calls
+  // the action, so the action can tell a press from a toast's Try again.
+  const newest = useRef(new Map<string, { args: string; landed: boolean }>());
+  const pressed = useRef(false);
+  const old = useRef(false);
+  const action = useAction(
     name,
-    async (...a: A) => {
+    async (...a: A): Promise<ChResult<T>> => {
+      const last = newest.current.get(about(...a));
+      const args = JSON.stringify(a);
+      old.current = !pressed.current && !!last && (last.landed || last.args !== args);
+      if (old.current) return { success: false };
       const r = await write(...a);
-      if (r.success || r.ok) landed(r, ...a);
+      if (r.success || r.ok) {
+        const now = newest.current.get(about(...a));
+        if (now?.args === args) now.landed = true;
+        landed(r, ...a);
+      }
       return r;
     },
     copy,
-    refineSaveFailure,
+    (result, c) => {
+      if (!old.current) return refineSaveFailure(result, c);
+      toast(NEWER_KEPT);
+      return { ...c, quiet: true };
+    },
   );
+  const run = (...a: A) => {
+    newest.current.set(about(...a), { args: JSON.stringify(a), landed: false });
+    pressed.current = true;
+    try {
+      return action.run(...a);
+    } finally {
+      pressed.current = false;
+    }
+  };
+  return { ...action, run };
 }
 
 /** Tracks a form against its last saved value. */
@@ -499,6 +575,8 @@ export interface InstantSave {
   failed: string;
   /** Catalog number of the failure toast. */
   code: string;
+  /** Everything this changes, when it is more than its own key: a newer change to any of it makes this one's Try again old. */
+  touches?: readonly string[];
 }
 
 /**
@@ -539,6 +617,8 @@ export function useInstantSave(surface: string) {
   const delayedToast = useDelayedToast();
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const { saved, mark } = useSavedKeys();
+  // Each thing's change count: a failed save puts back, and its Try again sends, only what nothing newer has changed.
+  const changes = useRef(new Map<string, number>());
   const run = async (op: InstantSave): Promise<boolean> => {
     if (isOffline()) {
       // CH-1903: refuse at once while offline, instead of flipping and flipping back.
@@ -546,6 +626,11 @@ export function useInstantSave(surface: string) {
       toast({ tone: 'error', title: `${op.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903' });
       return false;
     }
+    const touched = op.touches ?? [op.key];
+    const count = (k: string) => changes.current.get(k) ?? 0;
+    for (const k of touched) changes.current.set(k, count(k) + 1);
+    const mine = new Map(touched.map((k) => [k, count(k)]));
+    const newest = () => touched.every((k) => count(k) === mine.get(k));
     op.apply();
     setPending((s) => new Set(s).add(op.key));
     chTrail(`settings ${surface} ${op.key}`);
@@ -569,15 +654,14 @@ export function useInstantSave(surface: string) {
       mark(op.key);
       return true;
     }
-    op.rollback();
+    if (newest()) op.rollback();
     haptic('error');
     if (r.error) chReport(new Error(r.error), { surface: `settings.${surface}`, action: op.key, severity: 'low' });
     toast({
       tone: 'error',
       title: op.failed,
-      // A refusal says why; a save that got no answer says only to try again (no guessed cause).
-      body: `It is back where it was. ${saveFailureBody(r.error)}`,
-      action: { label: 'Try again', run: () => void run(op) },
+      body: instantFailureBody(r.error),
+      action: { label: 'Try again', run: () => (newest() ? void run(op) : toast(NEWER_KEPT)) },
       code: op.code,
     });
     return false;

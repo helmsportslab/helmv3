@@ -118,7 +118,7 @@ CH-10008's code.
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
 | 100501 | CH-10101 | `POSTING_WITH_A_HEADLINE_UNDER_THREE_CHARACTERS` | Posting or saving an edit with a headline under three characters |
-| 100502 | CH-10102 | `POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN` | Posting to chosen players with none chosen |
+| 100502 | CH-10102 | `POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN` | Posting to chosen players with none chosen, or with nobody chosen because the trip whose travelers were picked is gone |
 | 100503 | CH-10103 | `A_TRIP_WITH_A_NAME_UNDER_THREE` | A trip with a name under three characters |
 | 100504 | CH-10104 | `A_TRIP_WITH_NO_DESTINATION` | A trip with no destination |
 | 100505 | CH-10105 | `A_TRIP_WITH_NO_DEPARTURE_DAY` | A trip with no departure day |

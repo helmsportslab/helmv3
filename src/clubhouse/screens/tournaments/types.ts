@@ -543,7 +543,12 @@ export interface ChTourDeskData {
   travel: ChTourTrip | null;
   adviceGivers: string[];
   /** The previous edition at the same course, for the desk's Compare (5.4). */
-  previous: { eventId: string; name: string } | null;
+  previous: {
+    eventId: string;
+    name: string;
+    /** Older than the rounds Compare reads, so a side set to it would be empty. */
+    beforePool?: true;
+  } | null;
   errors: Partial<Record<'rounds' | 'holes' | 'field' | 'review' | 'travel', true>>;
   /**
    * P-5 4.11.5: what the desk's Cancel tournament, Restore tournament and Stop tracking need. Null when it couldn't be
@@ -679,6 +684,9 @@ export interface ChTourLinkCandidate {
   suggestion: { eventId: string; roundEventId: string; roundNumber: number; confidence: 'high' | 'medium' | 'low'; ambiguous?: boolean } | null;
 }
 
+/** A round the coach said is not a tournament round. It is still the player's round; it is only not offered here. */
+export type ChTourAsideRound = Pick<ChTourLinkCandidate, 'roundId' | 'playerId' | 'date' | 'courseName' | 'score' | 'toPar'>;
+
 export interface ChTourLinksData {
   now: string;
   players: ChTourPlayer[];
@@ -687,7 +695,9 @@ export interface ChTourLinksData {
   /** Lineup players with no round for an event round ("1 lineup player has no round linked for R2"). */
   missing: Array<{ eventId: string; roundNumber: number; playerId: string }>;
   dismissed: number;
-  errors: Partial<Record<'candidates', true>>;
+  /** The set aside rounds themselves, the newest set aside first, so each can be put back (absent: not read). */
+  aside?: ChTourAsideRound[];
+  errors: Partial<Record<'candidates' | 'aside', true>>;
 }
 
 // ── Comparison (6, A.6.4) ──────────────────────────────────────────────────────────────────────────────────────
@@ -1046,7 +1056,7 @@ export interface ChTourPlayerData {
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** Their card for the round in play. */ 'card' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

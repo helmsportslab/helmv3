@@ -54,8 +54,8 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
   const [filter, setFilter] = useChSessionState<Filter>('filter', 'all');
   const [q, setQ] = useChSessionState('q', '');
 
-  // Prod audit 2026-11-15, N13P-51: past its last day, a qualifier has nothing left for a player to do, so it files under Concluded and
-  // reads "Past last day · awaiting coach’s final"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
+  // Prod audit 2026-11-15, N13P-51: past its last day, a qualifier has nothing left for a player to do, so it files under Past and
+  // reads "Not final yet"; a player saw "Active, Waiting on 7 rounds" 45 days on. The coach keeps it under Active:
   // closing it is theirs (P009-D3).
   const open = (i: ChQListItem) => isActive(i) && (coach || !endedOf(i, data.standingsError, data.today));
   const act = data.items.filter(open);
@@ -86,12 +86,14 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
   // coach's title alone). The lede still says the job.
   const title = 'Qualifiers';
   const lede = listLede(coach);
+  // A player's holds the ones past their last day that aren't final yet, so it can't be called Finished.
+  const doneWord = coach ? 'Finished' : 'Past';
 
   return (
     <main className="ch-qf ch-qf--list" data-canopy="">
       {/* Phone (board 01): Qualifiers opens from More (D-66), so the top bar goes back there. */}
       <PhoneTop heading={false} title="Qualifiers" start />
-      <header className="ch-qf-head" data-canopy-head="tight">
+      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
         <div>
           {/* The title says the page's name, so the eyebrow never repeats it: a player's is the squad and the season, as the
               Tournaments head; a coach, or a team that didn't load, has none. */}
@@ -114,13 +116,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
       </header>
 
       {data.listError ? (
-        <InlineNotice
-          code="CH-09201"
-          title="The qualifiers didn’t load"
-          body="Nothing has changed. Try again."
-          onRetry={refresh}
-          retrying={refreshing}
-        />
+        <EmptyState tone="danger" size="page" code="CH-09201" title="The qualifiers didn’t load" body="Nothing has changed. Try again." />
       ) : data.items.length === 0 ? (
         <EmptyState
           size="page"
@@ -150,7 +146,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                 [
                   ['all', 'All', data.items.length],
                   ['active', 'Active', act.length],
-                  ['concluded', 'Concluded', con.length],
+                  ['concluded', doneWord, con.length],
                 ] as const
               ).map(([k, label, n]) => ({
                 value: k,
@@ -223,7 +219,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                 )}
                 {filter !== 'active' && (
                   <section className="ch-qf-sec is-done" aria-labelledby="ch-qf-concluded">
-                    <h2 id="ch-qf-concluded">Concluded</h2>
+                    <h2 id="ch-qf-concluded">{doneWord}</h2>
                     {concluded.length ? (
                       <div className="ch-qf-grid is-ledger">
                         {concluded.map((i) => (
@@ -232,7 +228,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                       </div>
                     ) : (
                       <div className="ch-qf-empty ch-sheet">
-                        <EmptyState compact code="CH-09303" icon={Flag} title="No concluded qualifiers yet" body="Qualifiers move here once they’re completed." />
+                        <EmptyState compact code="CH-09303" icon={Flag} title={coach ? 'No finished qualifiers yet' : 'No past qualifiers yet'} body={coach ? 'Qualifiers move here once you close them.' : 'Qualifiers move here after their last day.'} />
                       </div>
                     )}
                   </section>
@@ -340,7 +336,7 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
   return (
     <Link data-ctl="CTL-P009-061" href={detailHref(item.id)} className="ch-qf-hero" onClick={opened(item.id, 'hero')} {...press(detailHref(item.id))}>
       <div className="ch-qf-hero__main">
-        <StatusPill status={item.status} ended={ended} viewer={coach ? 'coach' : 'player'} />
+        <StatusPill status={item.status} startDate={item.startDate} today={today} ended={ended} viewer={coach ? 'coach' : 'player'} />
         <h2>
           <SerifText text={item.name} />
         </h2>
@@ -402,7 +398,7 @@ function Card({ item, standingsError, today, line, coach = false, carry = false 
           <h3>{item.name}</h3>
           {item.description && <p>{item.description}</p>}
         </div>
-        <StatusPill status={item.status} ended={ended} viewer={coach ? 'coach' : 'player'} />
+        <StatusPill status={item.status} startDate={item.startDate} today={today} ended={ended} viewer={coach ? 'coach' : 'player'} />
       </div>
       <Meta startDate={item.startDate} endDate={item.endDate} squad={item.squad} course={item.course} today={today} />
       <LiveLine line={line} />

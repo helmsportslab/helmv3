@@ -1,14 +1,14 @@
 'use client';
 
-import { ArrowRight, Flag, GitCompare, Link2, Pencil, Radio, Table2, Upload, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Flag, GitCompare, Link2, ListOrdered, LockOpen, Pencil, Radio, Table2, Upload, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
+import type { MenuItem } from '../../ui/Menu';
+import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
 import { useHScroll, useKeepInView } from '../../ui/use-hscroll';
 import { haptic } from '../../lib/haptics';
@@ -21,10 +21,13 @@ import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playL
 import { HoleEntry } from './HoleEntry';
 import { HoleGrid } from './HoleGrid';
 import { ImportResults } from './ImportResults';
-import { FieldSheet, OfficialKey } from './round-actions';
+import { FieldSheet, useOfficial } from './round-actions';
 import { Review } from './Review';
-import { OfficialResults, TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
+import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths, type ChTourPaths } from './paths';
+import { printScope } from './compare/scope';
+import { LiveStamp, useLiveRefresh } from './live-refresh';
 import { TripSection } from './trip-row';
 import { WhoCounted } from './WhoCounted';
 import { DeskTrackMenu } from './track-actions';
@@ -56,11 +59,15 @@ export function EventDesk({ data, search, load, phone: forced }: EventDeskProps)
 function DeskLoading({ phone }: { phone: boolean }) {
   return (
     <TourLoading view="desk" phone={phone} title="Event" className="ch-tour-desk">
-      <Skeleton width={phone ? '70%' : 420} height={24} radius={12} />
-      <Skeleton width="100%" height={40} radius={12} />
-      <SkelRows rows={phone ? 5 : 7} trail />
+      <TourBars view="desk" phone={phone} />
     </TourLoading>
   );
+}
+
+/** The comparison with both sides set: this event against another, every round of each. */
+function againstHref(base: string, a: string, b: string): string {
+  const side = (id: string) => printScope({ subject: { kind: 'team' }, context: { kind: 'event', id, rounds: null }, period: { kind: 'season' }, refine: [] });
+  return `${base}${base.includes('?') ? '&' : '?'}${new URLSearchParams({ a: side(a), b: side(b) })}`;
 }
 
 /** The URL for a desk state: the tab through the paths, the rest as the desk's own query. */
@@ -114,6 +121,11 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const [importing, setImporting] = useState(false);
   const [entering, setEntering] = useState(false);
   const [fielding, setFielding] = useState(false);
+  // While a round is played the scores move under the page, so it re-reads itself as the live page does. It holds still while
+  // a sheet is being filled in from what is on screen.
+  const playing = e.show !== 'needs_closing' && e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
+  const following = playing && !importing && !entering && !fielding;
+  const behind = useLiveRefresh(following, data.now);
   const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !e.cancelled && e.rounds.length > 0;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
   const openHole = (r: HoleCardRow) => {
@@ -163,6 +175,23 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const manageLineup = e.status !== 'complete' && primary.href !== paths.lineup(e.id);
   // The host's own results page: in the head's keys on a desk, a quiet row under the title on a phone.
   const official = e.resultsUrl ? <OfficialResults data-ctl="CTL-P016-011" href={e.resultsUrl} /> : undefined;
+  const settle = useOfficial(e);
+  const settling = !e.legacy && !e.cancelled ? settle : null;
+  // The head keeps what a coach reaches for at this point in the event; the rest is one press away in its menu, so a phone
+  // reaches the scores first. Marking official stays a key on a desk while it is still to do.
+  const more: MenuItem[] = [
+    ...(phone && manageLineup ? [{ label: 'Manage lineup', icon: Users, href: paths.lineup(e.id) }] : []),
+    ...(phone && !e.legacy ? [{ label: 'Edit event', icon: Pencil, href: paths.editEvent(e.id) }] : []),
+    ...(!phone && canImport
+      ? [
+          { label: 'Import results', icon: Upload, onSelect: () => setImporting(true) },
+          // T9: the other teams' totals and places by hand, when there is no results file.
+          { label: e.field ? 'Edit the field' : 'Add the field', icon: ListOrdered, onSelect: () => setFielding(true) },
+        ]
+      : []),
+    ...(settling && (phone || settling.official) ? [settling.official ? { label: 'Reopen results', icon: LockOpen, onSelect: settling.run, disabled: settling.busy } : { label: 'Mark official', icon: BadgeCheck, onSelect: settling.run, disabled: settling.busy }] : []),
+  ];
+  const menu = <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} extra={more} />;
   const actions = (
     <div className="ch-tour-desk-side">
       {result && (
@@ -180,27 +209,24 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
           </Button>
         )}
         {!phone && official}
-        {canImport && !phone && (
-          <Button variant="ghost" data-ctl="CTL-P016-012" leftIcon={Upload} onClick={() => setImporting(true)}>
-            Import results
+        {settling && !settling.official && !phone && (
+          <Button variant="secondary" data-ctl="CTL-P016-156" busy={settling.busy} onClick={settling.run}>
+            Mark official
           </Button>
         )}
-        {/* T9: the other teams' totals and places by hand, when there is no results file. */}
-        {canImport && !phone && <Button variant="ghost" data-ctl="CTL-P016-140" onClick={() => setFielding(true)}>{e.field ? 'Edit the field' : 'Add the field'}</Button>}
-        {!e.legacy && !e.cancelled && <OfficialKey event={e} phone={phone} />}
-        {manageLineup && (!phone || !data.track) && (
+        {manageLineup && !phone && (
           <Button data-ctl="CTL-P016-013" leftIcon={Users} href={paths.lineup(e.id)}>
             Manage lineup
           </Button>
         )}
         {/* The page the coach is on is where they notice a wrong date or course, so the form opens from here (TRN-C13). */}
-        {!e.legacy && (!phone || !data.track) && (
+        {!e.legacy && !phone && (
           <Button variant="ghost" data-ctl="CTL-P016-162" leftIcon={Pencil} href={paths.editEvent(e.id)}>
             Edit event
           </Button>
         )}
         {/* P-5 4.11.5: Cancel or Restore tournament, and Stop tracking. */}
-        <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} lineupHref={phone && manageLineup ? paths.lineup(e.id) : undefined} editHref={phone && !e.legacy ? paths.editEvent(e.id) : undefined} />
+        {!phone && menu}
         {'href' in primary ? (
           <Button data-ctl="CTL-P016-014" variant="primary" leftIcon={primary.icon} href={primary.href}>
             {primary.label}
@@ -210,28 +236,21 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
             {primary.label}
           </Button>
         )}
+        {phone && menu}
       </div>
+      {settling?.sheet}
     </div>
   );
 
   // #2928: the head reads like a results page. The event's facts are one meta line ("54 holes · stroke play · 6 count 5")
-  // with the one state chip at its end: the published state (Final, Official, Suspended) once there is one, otherwise
-  // where the event is (Needs closing, Live, Today, Upcoming, Completed). Shot-data coverage lives on the Holes tab.
+  // with the one state chip at its end: the published state (Official, Suspended) once there is one, otherwise where the
+  // event is, in the words every screen uses (Upcoming, Today, Live, Needs closing, Finished). Shot-data coverage lives on the Holes tab.
   const facts = [holesLabel(e), playLabel(e.format), countsEachRound(e.format) ? countLabel(e.format) : null].filter(Boolean).join(' · ');
-  const settled = e.show !== 'needs_closing' && e.status !== 'live' && (e.trust === 'final' || e.trust === 'official' || e.trust === 'suspended');
+  const settled = e.show !== 'needs_closing' && e.status !== 'live' && (e.trust === 'official' || e.trust === 'suspended');
   const meta = (
     <span className="ch-tour-desk-meta">
       <span className="ch-tour-desk-meta__l">{facts}</span>
-      {settled ? (
-        <TrustChip state={e.trust} />
-      ) : (
-        <TourChip
-          tone={e.status === 'complete' ? 'ok' : e.show === 'needs_closing' ? 'warn' : e.show === 'live' || e.show === 'today' ? 'live' : undefined}
-          dot={e.status === 'complete' || e.show !== 'upcoming'}
-        >
-          {e.status === 'complete' ? 'Completed' : e.show === 'needs_closing' ? 'Needs closing' : e.show === 'live' ? 'Live' : e.show === 'today' ? 'Today' : 'Upcoming'}
-        </TourChip>
-      )}
+      {settled ? <TrustChip state={e.trust} /> : <TourState show={e.show} />}
     </span>
   );
   const coverage =
@@ -253,7 +272,14 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         eyebrow={`${tourRange(e.startDate, e.endDate)}${phone ? '' : `, ${e.startDate.slice(0, 4)}`}${courses.map((c) => ` · ${c.name}`).join('')}${tees && !phone ? ` · ${tees}` : ''}`}
         title={e.name}
         line={meta}
-        meta={phone ? official : undefined}
+        meta={
+          live || (phone && official) ? (
+            <div className="ch-tour-desk-under">
+              {playing && <LiveStamp readAt={data.now} timezone={data.timezone} playing={following} behind={behind} />}
+              {phone && official}
+            </div>
+          ) : undefined
+        }
         actions={actions}
       />
 
@@ -266,23 +292,23 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       <div role="tabpanel" id={`ch-tour-desk-panel-${tab}`} aria-labelledby={`ch-tour-desk-tab-${tab}`} className="ch-tour-desk-panel">
         {tab === 'overview' && (
           <>
-            <Section id="ch-tour-desk-who" title="Who counted" meta={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
+            <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
               {data.errors.rounds ? <RoundsFailed onRetry={refresh} retrying={refreshing} /> : hasScores ? <WhoCounted event={e} rows={rows} round="all" view="team" phone={phone} onOpen={openScore} /> : <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />}
-            </Section>
+            </TourCard>
             {data.findings.length > 0 && (
-              <Section id="ch-tour-desk-find" title="Where the event turned" meta="Each finding opens its rounds">
+              <TourCard id="ch-tour-desk-find" title="Where the event turned" note="Each finding opens its rounds">
                 <div className="ch-tour-desk-find">
                   {data.findings.map((f) => (
                     <FindingCard key={f.id} finding={f} onOpen={open} onEvidence={(ref) => setEvidence({ ref, card: null })} />
                   ))}
                 </div>
-              </Section>
+              </TourCard>
             )}
-            {data.travel && <TripSection trip={data.travel} />}
+            {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
           </>
         )}
         {tab === 'counted' && (
-          <Section id="ch-tour-desk-counted" title="Who counted" meta={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
+          <TourCard id="ch-tour-desk-counted" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
             {data.errors.rounds ? (
               <RoundsFailed onRetry={refresh} retrying={refreshing} />
             ) : hasScores ? (
@@ -293,13 +319,13 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
             ) : (
               <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />
             )}
-          </Section>
+          </TourCard>
         )}
         {tab === 'holes' && (
-          <Section
+          <TourCard
             id="ch-tour-desk-holes"
             title="Hole analysis"
-            meta={
+            note={
               holesCourse || coverage ? (
                 <>
                   {holesCourse ? `${holesCourse.name} · ${holesCourse.tees} · tap a hole for the scorecard` : null}
@@ -330,22 +356,29 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
               onRetry={refresh}
               retrying={refreshing}
             />
-          </Section>
+          </TourCard>
         )}
         {tab === 'compare' && (
-          <Section id="ch-tour-desk-compare" title="Compare" meta="Players and rounds side by side, with coverage shown">
-            <p className="ch-tour-desk-line">Open the comparison with {e.name} already set as one side{data.previous ? `, or against ${data.previous.name}` : ''}.</p>
+          <TourCard id="ch-tour-desk-compare" title="Compare" note="Players and rounds side by side, with coverage shown">
+            <p className="ch-tour-desk-line">
+              Set {e.name} beside the season’s tournaments{data.previous ? `, or beside ${data.previous.name}, the team’s last event on this course` : ''}.
+            </p>
             <div className="ch-tour-desk-links">
               <Button data-ctl="CTL-P016-019" variant="secondary" leftIcon={GitCompare} href={paths.compare(e.id)}>
                 Compare {e.short}
               </Button>
+              {data.previous && !data.previous.beforePool && (
+                <Button data-ctl="CTL-P016-177" variant="secondary" leftIcon={GitCompare} href={againstHref(paths.compare(e.id), e.id, data.previous.eventId)}>
+                  Compare with {data.previous.name}
+                </Button>
+              )}
               {data.previous && (
                 <Button data-ctl="CTL-P016-020" leftIcon={ArrowRight} href={paths.desk(data.previous.eventId)}>
                   {data.previous.name}
                 </Button>
               )}
             </div>
-          </Section>
+          </TourCard>
         )}
         {tab === 'review' && (
           <Review
@@ -402,22 +435,19 @@ function DeskTabs({ tabs, tab, onPick, reviewCount }: { tabs: readonly ChTourDes
 
 /** Who counted for one round or all, as the team or as a flat list of players. */
 function CountedTools({ event, round, view, phone, onRound, onView }: { event: ChTourEvent; round: 'all' | number; view: 'team' | 'players'; phone: boolean; onRound: (r: 'all' | number) => void; onView: (v: 'team' | 'players') => void }) {
+  const edges = useHScroll<HTMLDivElement>();
   return (
     <div className="ch-tour-desk-tools">
-      <div className="ch-tour-desk-pills" role="group" aria-label="Round">
-        {(['all', ...event.rounds.map((r) => r.number)] as const).map((r) => (
-          <button data-ctl="CTL-P016-022" key={r} type="button" className="ch-tour-desk-pill" aria-pressed={round === r} onClick={() => (haptic('select'), onRound(r))}>
-            {r === 'all' ? 'All rounds' : phone ? `R${r}` : `Round ${r}`}
-          </button>
-        ))}
+      <div ref={edges} className="ch-hscroll ch-tour-desk-rounds">
+        <Segmented<string>
+          size="sm"
+          label="Round"
+          value={String(round)}
+          onChange={(r) => onRound(r === 'all' ? 'all' : Number(r))}
+          options={(['all', ...event.rounds.map((r) => r.number)] as const).map((r) => ({ value: String(r), label: r === 'all' ? 'All rounds' : phone ? `R${r}` : `Round ${r}` }))}
+        />
       </div>
-      <div className="ch-tour-desk-pills" role="group" aria-label="Show">
-        {(['team', 'players'] as const).map((v) => (
-          <button data-ctl="CTL-P016-023" key={v} type="button" className="ch-tour-desk-pill" aria-pressed={view === v} onClick={() => (haptic('select'), onView(v))}>
-            {v === 'team' ? 'Team' : 'Players'}
-          </button>
-        ))}
-      </div>
+      <Segmented<'team' | 'players'> size="sm" label="Show" value={view} onChange={onView} options={[{ value: 'team', label: 'Team' }, { value: 'players', label: 'Players' }]} />
     </div>
   );
 }

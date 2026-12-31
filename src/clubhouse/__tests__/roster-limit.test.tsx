@@ -214,7 +214,7 @@ describe('LineupBuilder · the roster count (F-05)', () => {
       />,
     );
     expect(code('CH-16981')!.textContent).toBe('Roster 10 of 9, 1 over');
-    expect(code('CH-16981')!.querySelector('.ch-tour-chip.is-warn')).not.toBeNull();
+    expect(code('CH-16981')!.querySelector('.ch-badge--warning')).not.toBeNull();
     unmount();
     const ok = render(<LineupBuilder data={{ ...fx, rosterLimit: { chip: 'Roster 8 of 9', over: 0, text: null } }} load="ready" phone={false} />);
     expect(ok.container.textContent).toContain('Roster 8 of 9');

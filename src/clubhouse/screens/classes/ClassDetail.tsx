@@ -1,17 +1,22 @@
 'use client';
 
-import { Bus, Pencil, RotateCw, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Bus, CalendarDays, Pencil, RotateCw, TriangleAlert } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import {
   calendarGap,
   conflictsOf,
   daysLabel,
-  dayToken,
+  eventLabel,
+  inTerm,
   longDay,
+  meetsOn,
   shortDay,
   tabParts,
+  termWindow,
   timeRange,
   type ChClass,
+  type ChClassesPage,
+  type ChTeamEvent,
   type ChTerm,
   type ChWeek,
 } from '../../data/classes-shape';
@@ -22,11 +27,13 @@ import { useAction } from '../../lib/use-action';
 import { ClassStatusDetail } from './ClassStatusDetail';
 import { ExamSheet } from './ExamSheet';
 import { examsOfClass } from './exam-form';
+import { RemoveExamAsk, useExams } from './exams';
 import type { ChClassStatusWrites, ChExam } from './class-status-writes';
 import { Icon } from '../../ui/Icon';
 import { GroupList, GroupRow } from '../../ui/GroupList';
 import { Modal } from '../../ui/Modal';
-import { Surface } from '../../ui/Surface';
+import { Tile } from '../../ui/Tile';
+import { TYPE_ICON } from '../calendar/type-icon';
 import { plural } from '../../lib/plural';
 
 /**
@@ -37,7 +44,10 @@ import { plural } from '../../lib/plural';
  */
 export function ClassDetail({
   c,
+  classes = [],
   todayIso,
+  term,
+  teamTerms,
   week,
   unsynced,
   syncing,
@@ -49,8 +59,11 @@ export function ClassDetail({
   onStatusEnabled,
 }: {
   c: ChClass | null;
+  /** All the player's classes: an exam goes to the one its name fits best. */
+  classes?: readonly ChClass[];
   todayIso: string;
   term: ChTerm;
+  teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
   unsynced: boolean;
   syncing: boolean;
@@ -66,41 +79,36 @@ export function ClassDetail({
   // P-10: the class's status switch and its exams, with the writes given.
   const aware = !!statusWrites;
   const { day: myDay } = useMyClassDay({ enabled: aware });
-  const [exams, setExams] = useState<ChExam[]>([]);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<ChExam | null>(null);
   const [enabledOverride, setEnabledOverride] = useState<boolean | null>(null);
   const classId = c?.id ?? null;
-  const reloadExams = useCallback(async () => {
-    if (!statusWrites || !aware) return;
-    const next = await statusWrites.loadExams(todayIso);
-    if (next) setExams(next);
-  }, [statusWrites, aware, todayIso]);
-  useEffect(() => {
-    setEnabledOverride(null);
-    if (classId) void reloadExams();
-    else setExams([]);
-  }, [classId, reloadExams]);
+  const { exams, failed: examsFailed, loading: examsLoading, reload: reloadExams } = useExams(statusWrites, todayIso, aware && !!classId);
+  useEffect(() => setEnabledOverride(null), [classId]);
   const setEnabled = useAction(
     'classes.statusEnabled',
     (id: string, on: boolean) => statusWrites!.setClassStatusEnabled(id, on),
     { done: '', failed: 'Couldn’t change class status for this class', hint: 'Nothing was changed. Try again.', code: 'CH-12074' },
   );
-  const addExam = useAction('classes.addExam', (v: { on: string; start: string; end: string; label: string }) => statusWrites!.addExam(v), {
+  const addExam = useAction('classes.addExam', (v: Parameters<ChClassStatusWrites['addExam']>[0]) => statusWrites!.addExam(v), {
     done: '',
     failed: 'Couldn’t add the exam',
     hint: 'Nothing was changed. Try again.',
     code: 'CH-12075',
   });
-  const removeExam = useAction('classes.removeExam', (id: string) => statusWrites!.removeExam(id), { done: '', failed: 'Couldn’t remove the exam', hint: 'It is still on your list. Try again.', code: 'CH-12076', destructive: true });
-  const mine2 = c ? examsOfClass(exams, c) : [];
-  const mine = c && !week.error ? conflictsOf([c], week.events, week.dates) : [];
+  const mine2 = c ? examsOfClass(exams, c, classes) : [];
+  const meets = (x: ChClass, day: string) => meetsOn(x, day, term, teamTerms);
+  const mine = c && !week.error ? conflictsOf([c], week.events, week.dates, meets) : [];
   // A class that isn't on the calendar (no days, or no full time) has no meetings to list.
   const gap = c ? calendarGap(c) : null;
-  const thisWeek = c && !gap ? week.dates.filter((d) => c.days.includes(dayToken(d))) : [];
+  const thisWeek = c && !gap ? week.dates.filter((d) => meets(c, d)) : [];
+  const own = c ? (inTerm(c, term) ? term : termWindow(c.semester ?? '', teamTerms)) : null;
+  // Why there is nothing this week: its term is still to come or over, else a break or a day it doesn't meet.
+  const none = own && own.start > week.dates[6]! ? `Classes start ${shortDay(own.start)}.` : own && own.end < week.dates[0]! ? `Classes ended ${shortDay(own.end)}.` : 'This class doesn’t meet this week.';
   return (
     <>
     <Modal
+      head="large"
       open={!!c && !adding && !removing}
       onClose={onClose}
       detent={0.9}
@@ -143,6 +151,9 @@ export function ClassDetail({
               enabled={enabledOverride ?? c.statusEnabled !== false}
               busy={setEnabled.pending}
               exams={mine2}
+              examsFailed={examsFailed}
+              examsLoading={examsLoading}
+              onRetryExams={() => void reloadExams()}
               onToggle={(next) => {
                 setEnabledOverride(next);
                 void setEnabled.run(c.id, next).then(async (r) => {
@@ -178,25 +189,34 @@ export function ClassDetail({
                 <dd>{val}</dd>
               </div>
             ))}
+            {c.notes && (
+              <div className="is-wide">
+                <dt>Notes</dt>
+                <dd>{c.notes}</dd>
+              </div>
+            )}
           </dl>
-          <Surface variant="card" padded={false} title="This week" actions={<span className="ch-cl-meta ch-num">{plural(thisWeek.length, 'meeting')}</span>}>
-              <GroupList inset="16px">
-                {thisWeek.map((d) => (
-                  <GroupRow key={d} className="ch-cl-wk">
-                    <span>
-                      <b className="ch-num">{longDay(d)}</b>
-                      <span className="ch-num">{timeRange(c.start, c.end, hours) ?? '—'}</span>
-                    </span>
-                    {mine.some((x) => x.date === d) && (
-                      <span className="ch-cl-chip is-warn">
-                        <Icon icon={Bus} size={12} /> Travel
+          <Tile level={3} title="This week" meta={plural(thisWeek.length, 'meeting')} flush>
+            {thisWeek.length > 0 ? (
+              <GroupList inset="var(--ch-tile-inset)">
+                {thisWeek.map((d) => {
+                  const over = mine.find((x) => x.date === d);
+                  return (
+                    <GroupRow key={d} className="ch-cl-wk">
+                      <span>
+                        <b className="ch-num">{longDay(d)}</b>
+                        <span className="ch-num">{timeRange(c.start, c.end, hours) ?? '—'}</span>
                       </span>
-                    )}
-                  </GroupRow>
-                ))}
+                      {over && <OverChip event={over.event} />}
+                    </GroupRow>
+                  );
+                })}
               </GroupList>
-            </Surface>
-
+            ) : (
+              <p className="ch-cl-tilefoot">{gap ? 'Add its days and times to see its meetings.' : none}</p>
+            )}
+            {week.error && <p className="ch-cl-tilefoot">Practice and travel didn’t load, so overlaps can’t be shown.</p>}
+          </Tile>
         </div>
       )}
     </Modal>
@@ -218,38 +238,28 @@ export function ClassDetail({
             });
           }}
         />
-        <Modal
-          open={!!removing}
-          onClose={removeExam.pending ? () => {} : () => setRemoving(null)}
-          code="CH-12570"
-          width={420}
-          title="Remove this exam?"
-          description={removing ? `Remove ${removing.label || 'exam'} on ${shortDay(removing.on)}?` : undefined}
-          footer={
-            <>
-              <Button data-ctl="CTL-P012-004" variant="ghost" disabled={removeExam.pending} onClick={() => setRemoving(null)}>
-                Cancel
-              </Button>
-              <Button data-ctl="CTL-P012-005"
-                variant="danger"
-                busy={removeExam.pending}
-                onClick={() => {
-                  if (!removing) return;
-                  void removeExam.run(removing.id).then(async (r) => {
-                    if (!r.success) return;
-                    setRemoving(null);
-                    await reloadExams();
-                    await refetchMyClassDay();
-                  });
-                }}
-              >
-                {removeExam.pending ? 'Removing…' : 'Remove'}
-              </Button>
-            </>
-          }
+        <RemoveExamAsk
+          exam={removing}
+          writes={statusWrites!}
+          onClose={() => setRemoving(null)}
+          onRemoved={async () => {
+            await reloadExams();
+            await refetchMyClassDay();
+          }}
         />
       </>
     )}
     </>
+  );
+}
+
+/** What a meeting runs into: a bus only for travel, else the event by its own name and icon (RD-024 I-12). */
+function OverChip({ event }: { event: ChTeamEvent }) {
+  const travel = event.type === 'travel';
+  return (
+    <span className="ch-cl-chip is-warn">
+      <Icon icon={travel ? Bus : (TYPE_ICON[event.type as keyof typeof TYPE_ICON] ?? CalendarDays)} size={12} />
+      <span>{travel ? 'Travel' : eventLabel(event)}</span>
+    </span>
   );
 }

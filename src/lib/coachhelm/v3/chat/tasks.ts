@@ -281,6 +281,10 @@ const PROGRESS: Record<string, string> = {
 // ---------------------------------------------------------------------------------------------------------------------
 
 const PlayerId = z.string().uuid();
+/** Players a card is for. Left out is the whole roster, so an empty list is refused: nobody chosen must never read as everybody. */
+const ChosenPlayers = z.array(PlayerId).min(1, 'choose at least one player').optional();
+/** The people a stored card lists, for its form. None (a team with no players yet) is the field left out, as it was asked. */
+const listed = (ids: string[] | undefined): string[] | undefined => (ids?.length ? ids : undefined);
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** What the server reads for a planned task's card after its planner ran: who it reaches and what they get. */
@@ -362,7 +366,7 @@ function plannedTask<I, TPlan extends WithPeople>(def: {
     revise: async (ctx, proposal, edits) => {
       coachOnly(ctx);
       const plan0 = proposal.input as TPlan;
-      return plan(ctx, reviseInput(def.input, def.toInput ? def.toInput(plan0) : plan0, edits, def.editable));
+      return plan(ctx, reviseInput(def.input, def.toInput ? def.toInput(plan0) : plan0, edits, def.editable, def.editLabels));
     },
     commit: async (ctx, proposal) => {
       const who = coachOnly(ctx);
@@ -434,12 +438,12 @@ const createFocusArea = plannedTask<Parameters<typeof planFocusArea>[1], FocusAr
 const createTask = plannedTask<Parameters<typeof planTask>[1], TaskPlan>({
   name: 'create_task',
   description: 'Assign a task to players. Leave assign_to_player_ids out to assign it to the whole active roster.',
-  input: z.object({ title: z.string().min(1).max(160), description: z.string().max(600).optional(), due_date: Day.optional(), priority: z.enum(['low', 'medium', 'high']).optional(), assign_to_player_ids: z.array(PlayerId).optional() }),
+  input: z.object({ title: z.string().min(1).max(160), description: z.string().max(600).optional(), due_date: Day.optional(), priority: z.enum(['low', 'medium', 'high']).optional(), assign_to_player_ids: ChosenPlayers }),
   progress: 'Drafting a task',
   editable: ['title', 'description', 'due_date', 'priority', 'assign_to_player_ids'],
   editLabels: { title: 'Task', description: 'Details', due_date: 'Due', assign_to_player_ids: 'Assigned to' },
   // The card names every assignee, so the field holds them, whole roster or not.
-  toInput: (plan) => ({ ...plan, assign_to_player_ids: plan.assignee_ids }),
+  toInput: (plan) => ({ ...plan, assign_to_player_ids: listed(plan.assignee_ids) }),
   plan: planTask,
   truth: (_ctx, _who, plan) => ({
     ids: plan.assignee_ids,
@@ -461,13 +465,13 @@ const createTask = plannedTask<Parameters<typeof planTask>[1], TaskPlan>({
 const createTeamAnnouncement = plannedTask<Parameters<typeof planAnnouncement>[1], AnnouncementPlan>({
   name: 'create_team_announcement',
   description: 'Send a team update. The full text is on the card before anything goes out. Leave recipient_player_ids out to send to the whole team.',
-  input: z.object({ title: z.string().min(1).max(120), body: z.string().min(1).max(2000), urgency: z.enum(['low', 'normal', 'high', 'urgent']).optional(), requires_acknowledgement: z.boolean().optional(), recipient_player_ids: z.array(PlayerId).optional() }),
+  input: z.object({ title: z.string().min(1).max(120), body: z.string().min(1).max(2000), urgency: z.enum(['low', 'normal', 'high', 'urgent']).optional(), requires_acknowledgement: z.boolean().optional(), recipient_player_ids: ChosenPlayers }),
   progress: 'Drafting a team update',
   draft: ['title', 'body'],
   editable: ['title', 'body', 'urgency', 'requires_acknowledgement', 'recipient_player_ids'],
   editLabels: { body: 'Message', requires_acknowledgement: 'Acknowledgement', recipient_player_ids: 'To' },
   // "The whole team" is shown as the people it was when the card was made; an edited card sends to exactly the people it lists.
-  toInput: (plan) => ({ ...plan, recipient_player_ids: plan.recipient_ids ?? plan.seen_people?.map((p) => p.id) }),
+  toInput: (plan) => ({ ...plan, recipient_player_ids: listed(plan.recipient_ids ?? plan.seen_people?.map((p) => p.id)) }),
   plan: planAnnouncement,
   truth: (_ctx, who, plan) => ({
     ids: plan.recipient_ids ?? who.roster.map((p) => p.id),
@@ -506,13 +510,13 @@ const createRecurringPractice = plannedTask<Parameters<typeof planRecurringPract
     first_date: Day.optional(),
     requires_rsvp: z.boolean().default(false),
     rsvp_deadline: z.string().datetime().nullable().optional(),
-    invited_player_ids: z.array(PlayerId).optional().describe('Leave out to invite the whole active roster.'),
+    invited_player_ids: ChosenPlayers.describe('Leave out to invite the whole active roster.'),
   }),
   progress: 'Preparing the practice dates',
   editable: ['title', 'description', 'start_time', 'end_time', 'location', 'occurrence_count', 'first_date', 'requires_rsvp', 'rsvp_deadline', 'invited_player_ids'],
   editLabels: { start_time: 'Starts', end_time: 'Ends', occurrence_count: 'Occurrences', first_date: 'First date', requires_rsvp: 'RSVP', rsvp_deadline: 'Reply by', invited_player_ids: 'Invites' },
   // The stored plan holds the resolved dates; the input it came from is these fields.
-  toInput: (plan) => ({ title: plan.title, ...(plan.description ? { description: plan.description } : {}), weekdays: plan.weekdays, start_time: plan.start_time, ...(plan.end_time ? { end_time: plan.end_time } : {}), ...(plan.location ? { location: plan.location } : {}), occurrence_count: plan.occurrence_count, first_date: plan.start_date, requires_rsvp: plan.requires_rsvp, rsvp_deadline: plan.rsvp_deadline, invited_player_ids: plan.invited_player_ids }),
+  toInput: (plan) => ({ title: plan.title, ...(plan.description ? { description: plan.description } : {}), weekdays: plan.weekdays, start_time: plan.start_time, ...(plan.end_time ? { end_time: plan.end_time } : {}), ...(plan.location ? { location: plan.location } : {}), occurrence_count: plan.occurrence_count, first_date: plan.start_date, requires_rsvp: plan.requires_rsvp, rsvp_deadline: plan.rsvp_deadline, invited_player_ids: listed(plan.invited_player_ids) }),
   plan: planRecurringPractice,
   truth: (_ctx, who, plan) => ({
     ids: plan.invited_player_ids,

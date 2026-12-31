@@ -80,6 +80,8 @@ export function useAuthView(before: () => void) {
   }, [go]);
 
   const showSent = useCallback(() => go('sent', 1), [go]);
+  /** From check-your-email to the form, to correct the address: both are the same history entry. */
+  const backToForgot = useCallback(() => go('forgot', -1), [go]);
 
   const backToSignIn = useCallback(() => {
     if (current.current === 'signin') return;
@@ -90,5 +92,5 @@ export function useAuthView(before: () => void) {
     } else window.history.replaceState(null, '', urlWith(false));
   }, [go]);
 
-  return { view, dir, moved, entry, openForgot, showSent, backToSignIn };
+  return { view, dir, moved, entry, openForgot, showSent, backToForgot, backToSignIn };
 }

@@ -1030,21 +1030,28 @@ function tryParseCompactLine(line: string, semester: string): Partial<ParsedClas
 // DEDUPLICATION & SCORING
 // ============================================================================
 
+/** One meeting read twice: the same days and start, or a reading with one of them missing. A lab or a second section meets at another time. */
+function sameMeeting(a: ParsedClass, b: ParsedClass): boolean {
+  const days = (c: ParsedClass) => [...c.days].sort().join('');
+  const agree = (x: string, y: string) => !x || !y || x === y;
+  return agree(days(a), days(b)) && agree(a.start_time, b.start_time);
+}
+
 function deduplicateClasses(classes: ParsedClass[]): ParsedClass[] {
-  const classMap = new Map<string, ParsedClass>();
+  const kept: ParsedClass[] = [];
 
   for (const cls of classes) {
-    // Key by course code if available, otherwise by name + time
-    const key = cls.course_code
-      || `${cls.course_name}|${cls.start_time}`;
-
-    const existing = classMap.get(key);
-    if (!existing || scoreClass(cls) > scoreClass(existing)) {
-      classMap.set(key, cls);
-    }
+    // The course code says it is one course; without one, the name and the start time do.
+    const at = kept.findIndex((k) =>
+      cls.course_code || k.course_code
+        ? k.course_code === cls.course_code && sameMeeting(k, cls)
+        : k.course_name === cls.course_name && k.start_time === cls.start_time,
+    );
+    if (at < 0) kept.push(cls);
+    else if (scoreClass(cls) > scoreClass(kept[at]!)) kept[at] = cls;
   }
 
-  return Array.from(classMap.values());
+  return kept;
 }
 
 function scoreClass(cls: ParsedClass): number {
