@@ -570,10 +570,10 @@ export function dayLabelOf(day: string, now: Date, tz?: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) }).format(new Date(`${day}T12:00:00Z`));
 }
 
-/** "Official visit · Oct 12", "Official visit", "Oct 12", or null when there is no next step. */
+/** "Official visit · Oct 12" (the dot never starts a line), "Official visit", "Oct 12", or null when there is no next step. */
 export function nextStepLine(p: Pick<ChProspect, 'nextStepLabel' | 'nextStepDate'>, now: Date, tz?: string): string | null {
   const parts = [p.nextStepLabel?.trim() || null, p.nextStepDate ? dayLabelOf(p.nextStepDate, now, tz) : null].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
+  return parts.length ? parts.join('\u00a0· ') : null;
 }
 
 /** Whether the form holds something different from what it opened with. */
@@ -642,6 +642,7 @@ export function screenFile(file: { name: string; size: number }): ChFileProblem 
         : 'Use a PDF, an image, a text or spreadsheet file, or a Word or PowerPoint document.',
     };
   }
+  if (file.size === 0) return { code: 'CH-14110', title: 'That file is empty', body: 'There is nothing in it to add. Choose another file.' };
   const max = recruitDocMaxBytes(ext);
   if (file.size > max) {
     return isRecruitFilmExtension(ext)
