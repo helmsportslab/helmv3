@@ -176,7 +176,10 @@ again sends nothing and says so (CH-09013). If it lands late,
 the page refreshes, but the sheet closes only when it still shows that change.
 
 If no answer comes back, the change may be saved, and the notice says so. Sending
-the same correction again is safe: it is stored once, and the player is told once.
+the same correction again is safe: it isn't stored again, and the player gets no
+second bell notice. A second push is possible only if the first send's bell notice
+failed. If the retry overtakes the first send, two identical rows are stored and
+the board is the same.
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |

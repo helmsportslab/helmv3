@@ -231,8 +231,9 @@ export async function notifySquadReopened(supabase: Sb, args: { qualifierId: str
  * Q1: the player whose qualifier score a coach corrected is told, with the round. False when they were not reached; throws
  * when they can't be read or have no account.
  *
- * Told once: the bell row is written first, under `once.key`, and whichever send writes it also pushes; one that finds it
- * there does nothing. A `repeat` (stored by an earlier send) that can't write the bell doesn't push: that send may have.
+ * The bell row is written first, under `once.key`. Whichever send writes it also pushes; one that finds it there does
+ * nothing. If it can't be written, a first send pushes anyway and a `repeat` (stored by an earlier send) doesn't. So the
+ * bell is never doubled, and a push is only when a first send pushed without its bell and a later one then writes it.
  */
 export async function notifyScoreCorrected(
   supabase: Sb,

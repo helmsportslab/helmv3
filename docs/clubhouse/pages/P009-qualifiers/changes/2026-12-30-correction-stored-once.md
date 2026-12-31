@@ -16,7 +16,7 @@ Held items:     none
 - **A correction sent again isn't stored twice.** When a correction was saved but
   its answer was lost, trying again stored it a second time and told the player
   again. The repeat is now recognised, answered as saved, and the player is told
-  only if they weren't the first time.
+  only if there is no bell notice for it yet.
 - **The notice no longer claims nothing changed** when no answer came back. It
   says the change may have saved, and to try again to be sure.
 - **"Check it, then save" stays with the same kind of change.** It no longer shows

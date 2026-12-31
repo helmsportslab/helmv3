@@ -90,6 +90,16 @@ describe('the same correction sent again', () => {
     expect(push).toHaveBeenCalledTimes(1);
   });
 
+  it('pushes a second time only when the first send pushed without its bell (the known limit)', async () => {
+    db.bellDown = true;
+    await correctQualifierScore(ENTRY);
+    db.bellDown = false;
+    expect(await correctQualifierScore(ENTRY)).toEqual({ ok: true, notified: true });
+    expect(stored()).toEqual([75]);
+    expect(bells()).toBe(1);
+    expect(push).toHaveBeenCalledTimes(2);
+  });
+
   it('answers saved, not refused, when the squad was confirmed in between', async () => {
     await correctQualifierScore(ENTRY);
     db.tables.golf_qualifiers![0]!.selection_state = 'selected';
