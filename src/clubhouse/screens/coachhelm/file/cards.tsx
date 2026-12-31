@@ -18,6 +18,7 @@ import { formatFixed, MINUS } from '../../../lib/format';
 import { sgScale, sgShare } from '../../../lib/sg';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
+import { Swap } from '../../../ui/Swap';
 import { Tile } from '../../../ui/Tile';
 import { lineY } from '../../../ui/charts/Line';
 import type { ChFocusActions } from '../parts';
@@ -66,6 +67,9 @@ function cmpCells(i: ChInsight, team: number | null) {
   // the standing average stands in only for a read that carries none.
   return { you: c ? fmt(you) : (i.evidence.gauge?.you ?? i.value), team: fmt(c?.team ?? team), tour: fmt(tour), youLoses };
 }
+
+/** The page's own box round a card, in either layout: what stands under it moves with a change of height inside it. */
+const CARD_BOX = '.ch-hf-flow > :not(.grid2), .ch-hf-flow > .grid2 > .col > *';
 
 /** The one green card: the top read, its comparison, its evidence (none hideable), and what can be done from here. The whole card opens the read. */
 export function FeatureCard({
@@ -164,7 +168,10 @@ export function FeatureCard({
         {b.evidence.window && <span>{b.evidence.window}</span>}
         {d.firmness && <span>{d.firmness}</span>}
       </div>
-      <div className="feat__acts">{actions}</div>
+      {/* The keys give way to what they did (M-LNS-15, M-LNS-17); the card itself, and the title that opened the pop-up, stay. */}
+      <Swap swapKey={stage} glideAfter={CARD_BOX}>
+        <div className="feat__acts">{actions}</div>
+      </Swap>
     </section>
   );
 }
@@ -566,34 +573,36 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
         <p className="ch-hf-n ch-hf-none">No open reads</p>
       ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
-        <div className="rows">
-          {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
-          {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
-          {mine &&
-            dismissed.map((x) => (
-              <div className="r static undo" key={x.id}>
-                <span className="r__ic">
-                  <Icon icon={X} size={16} />
-                </span>
-                <span className="r__t">
-                  <b className="l2 ch-num">Dismissed: {x.title}</b>
-                  {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
-                </span>
-                <button data-ctl="CTL-P013-164"
-                  type="button"
-                  className="lnk"
-                  data-ch-hf-undo=""
-                  disabled={fa?.busy}
-                  onClick={() => {
-                    const ins = x.ins ?? ({ id: x.id, lifecycle: x.lifecycle } as unknown as ChInsight);
-                    void fa?.undo.run({ playerId: '', first: '', ins });
-                  }}
-                >
-                  {fa?.here('undo', x.id) ? 'Undoing' : 'Undo'}
-                </button>
-              </div>
-            ))}
-        </div>
+        <Swap swapKey={`${firm.map((d) => d.base.id).join()}|${dismissed.map((x) => x.id).join()}`} glideAfter={CARD_BOX}>
+          <div className="rows">
+            {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
+            {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
+            {mine &&
+              dismissed.map((x) => (
+                <div className="r static undo" key={x.id}>
+                  <span className="r__ic">
+                    <Icon icon={X} size={16} />
+                  </span>
+                  <span className="r__t">
+                    <b className="l2 ch-num">Dismissed: {x.title}</b>
+                    {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
+                  </span>
+                  <button data-ctl="CTL-P013-164"
+                    type="button"
+                    className="lnk"
+                    data-ch-hf-undo=""
+                    disabled={fa?.busy}
+                    onClick={() => {
+                      const ins = x.ins ?? ({ id: x.id, lifecycle: x.lifecycle } as unknown as ChInsight);
+                      void fa?.undo.run({ playerId: '', first: '', ins });
+                    }}
+                  >
+                    {fa?.here('undo', x.id) ? 'Undoing' : 'Undo'}
+                  </button>
+                </div>
+              ))}
+          </div>
+        </Swap>
       )}
       <LearningReads list={learning} onOpen={mine ? onOpen : null} />
       {mine && dismissedFailed && (

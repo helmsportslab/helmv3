@@ -10,7 +10,10 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard/coachhelm', useSearchParams: () => new URLSearchParams() }));
-vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => false, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
+const device = vi.hoisted(() => ({ phone: false }));
+// The phone's bar is drawn in the shell's own slot, which this page alone doesn't have: draw its action where the page is.
+vi.mock('../../../../shell/phone-chrome', async (orig) => ({ ...(await orig<typeof import('../../../../shell/phone-chrome')>()), PhoneTop: (p: { action?: ReactNode }) => <div>{p.action}</div> }));
+vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => device.phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
 vi.mock('../../../../shell/nav', async (orig) => ({ ...(await orig<typeof import('../../../../shell/nav')>()), rebuiltHref: (href: string) => href }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
 vi.mock('@/app/golf/actions/insights-feed', () => ({ dismissInsight: vi.fn(), reactivateInsight: vi.fn() }));
@@ -51,6 +54,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  device.phone = false;
 });
 
 describe('the coach file and the lens', () => {
@@ -160,6 +164,21 @@ describe('the pop-up and the plan over a visit', () => {
     rerender(file(previewPlayerFile('default')));
     expect(document.body.textContent).toContain(NOTE);
     expect(document.body.textContent).not.toContain('Not set yet');
+  });
+
+  it('More opens from its own button on both sizes: the button is what the menu is placed against', async () => {
+    for (const phone of [true, false]) {
+      device.phone = phone;
+      render(file(previewPlayerFile('default')), { wrapper: Wrap });
+      const more = screen.getByRole('button', { name: 'More for Eli' });
+      expect(more.getAttribute('aria-haspopup')).toBe('menu');
+      await userEvent.click(more);
+      const menu = await screen.findByRole('menu', { name: 'More for Eli' });
+      // Off the screen is where a menu with no button to open from is drawn.
+      expect(menu.style.left).not.toBe('-9999px');
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      cleanup();
+    }
   });
 
   it('the lens says the reads left for the Deep dive, as the player’s page does', () => {

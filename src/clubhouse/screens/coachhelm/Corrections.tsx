@@ -66,6 +66,8 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  /** Something was said or asked again here: what comes next fades in. An answer already there when the page opens does not. */
+  const [live, setLive] = useState(false);
   const [saving, setSaving] = useState(false);
   if (gone) return null;
 
@@ -79,6 +81,7 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
     setPicking(false);
     setError(null);
     setSaving(true);
+    setLive(true);
     onHeld?.(kind === 'snooze' ? SNOOZE_CHECKPOINTS : null);
     let status: 'recorded' | 'not_available' | 'failed';
     try {
@@ -108,7 +111,7 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
 
   if (answer && !changing) {
     return (
-      <div className="ch-hl-cx is-done" data-ch-code="CH-13971">
+      <div className={'ch-hl-cx is-done' + (live ? ' is-live' : '')} data-ch-code="CH-13971" key="said">
         <p className="ch-hl-cx__done" role="status">
           {answerLine(answer)}
         </p>
@@ -120,6 +123,7 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
           onClick={() => {
             haptic('select');
             setChanging(true);
+            setLive(true);
           }}
         >
           Change
@@ -129,7 +133,7 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
   }
 
   return (
-    <div className="ch-hl-cx" data-ch-code={code}>
+    <div className={'ch-hl-cx' + (live ? ' is-live' : '')} data-ch-code={code} key="ask">
       <p className="ch-hl-cx__k" id={`${id}-k`}>
         Is this read right?
       </p>

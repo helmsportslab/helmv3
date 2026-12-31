@@ -98,17 +98,20 @@ describe('the read’s structure', () => {
     const head = article.querySelector('header.ch-hd-dos__h')!;
     expect([...head.querySelectorAll('dl.ch-hd-read dt')].map((n) => n.textContent)).toEqual(['What', 'Why', 'Next', 'When']);
     expect(head.querySelector('.ch-hl-pri')?.textContent).toBe('Priority');
-    expect(head.nextElementSibling?.getAttribute('data-ch-read-actions')).toBe('open');
+    // The next thing under the head is the actions' frame (they swap in it), holding the one row.
+    const rows = head.nextElementSibling!.querySelectorAll<HTMLElement>('[data-ch-read-actions]');
+    expect([...rows].map((n) => n.getAttribute('data-ch-read-actions'))).toEqual(['open']);
+    const acts = rows[0]!;
     // One primary on the page, and it is Assign as focus; Dismiss and Message sit beside it, not in a menu.
     const primaries = main().querySelectorAll('.ch-btn--primary');
     expect(primaries.length).toBe(1);
     expect(primaries[0]?.textContent).toContain('Assign as focus');
-    const row = within(head.nextElementSibling as HTMLElement);
+    const row = within(acts);
     expect(row.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
     const message = row.getByRole('link', { name: 'Message Eli' });
     expect(message.getAttribute('href')).toContain('messages?player=pl-eli');
     // One group of the real keys: Dismiss and Message are the same quiet Button, side by side after the primary.
-    expect([...(head.nextElementSibling as HTMLElement).children].map((n) => n.className.replace(/\s+/g, ' ').trim())).toEqual(['ch-btn ch-btn--primary', 'ch-btn ch-btn--ghost', 'ch-btn ch-btn--ghost']);
+    expect([...acts.children].map((n) => n.className.replace(/\s+/g, ' ').trim())).toEqual(['ch-btn ch-btn--primary', 'ch-btn ch-btn--ghost', 'ch-btn ch-btn--ghost']);
   });
 
   it('desktop draws every section open, in the design’s order, and no tabs', () => {
@@ -724,5 +727,15 @@ describe('the page over a visit: reads read again, and one read after another', 
     await user.click(screen.getByRole('button', { name: /More/ }));
     await user.click(await screen.findByRole('menuitem', { name: /Copy/ }));
     await waitFor(() => expect(document.querySelector('[data-ch-code="CH-3006"]')).not.toBeNull());
+  });
+});
+
+describe('one row of actions gives way to the next', () => {
+  it('the row left behind fades out of reach: one row for a reader and the keyboard', async () => {
+    show('penalties', 'coach', { holdMs: 5000 });
+    await userEvent.click(screen.getByRole('button', { name: 'Assign as focus' }));
+    const live = () => [...main().querySelectorAll('[data-ch-read-actions]')].filter((n) => !n.closest('[aria-hidden="true"]')).map((n) => n.getAttribute('data-ch-read-actions'));
+    expect(live()).toEqual(['assigned']);
+    expect(screen.queryByRole('button', { name: 'Assign as focus' })).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import { Archive, Flag, MessageCircleQuestion, MessageSquare, RotateCcw, RotateCw } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { deleteFocusArea } from '@/app/golf/actions/development';
 import { refreshPlayerAnalysisAsCoach } from '@/app/golf/actions/insights-coachhelm';
 import { COACHHELM_ENGINE_RATE_LIMITED } from '@/lib/auth/action-rate-limit-messages';
@@ -17,6 +17,7 @@ import { useRefresh } from '../../../lib/use-refresh';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
+import { Swap } from '../../../ui/Swap';
 import { CH_TOAST_ACTION_MS, useToast } from '../../../ui/Toast';
 import { focusStatusSaid, type ChFocusActions } from '../parts';
 import { ProposalRow } from '../Proposals';
@@ -224,8 +225,14 @@ export function CoachActions({
     toast({ tone: 'error', title: limited ? 'Re-check is resting for a moment' : 'Couldn’t re-check this read', body: limited ? (res?.error ?? undefined) : (friendlyReason(res?.error) ?? 'The read is as it was. Try again.'), code: limited ? 'CH-13007' : 'CH-13006' });
   };
 
+  // One row gives way to the next where it stands (M-READ-15, M-READ-16), and what is under the head moves with it.
+  const swap = (row: ReactNode) => (
+    <Swap swapKey={state} glideAfter=".ch-hd-dos">
+      {row}
+    </Swap>
+  );
   if (state === 'removed') {
-    return (
+    return swap(
       <div className="ch-hl-cact" data-ch-read-actions="removed" role="status">
         <p className="ch-hl-path__l ch-hr-done">
           <Icon icon={Flag} size={14} />
@@ -235,7 +242,7 @@ export function CoachActions({
     );
   }
   if (state === 'dismissed') {
-    return (
+    return swap(
       <div className="ch-hl-cact" data-ch-read-actions="dismissed" role="status" data-ch-code="CH-13901">
         <p className="ch-hl-path__l ch-hr-done">
           <Icon icon={Archive} size={14} />
@@ -250,7 +257,7 @@ export function CoachActions({
   if (state === 'assigned') {
     // A focus made from this read can be taken back from here; one on the same stat made elsewhere is Development's to manage.
     const removable = !held && focus?.fromThis ? focus.id : null;
-    return (
+    return swap(
       <div className="ch-hl-cact" data-ch-read-actions="assigned" data-ch-code="CH-13601">
         {messageHref && (
           <Button data-ctl="CTL-P013-228" variant="secondary" leftIcon={MessageSquare} href={messageHref} data={{ 'data-ch-read-act': 'message' }}>
@@ -284,7 +291,7 @@ export function CoachActions({
     </Button>
   );
   if (state === 'note') {
-    return (
+    return swap(
       <div className="ch-hl-cact" data-ch-read-actions="note">
         <p className="ch-hl-cact__m" data-ch-code="CH-13904">
           This card states no finding, so there is nothing to assign.
@@ -293,7 +300,7 @@ export function CoachActions({
       </div>
     );
   }
-  return (
+  return swap(
     <div className="ch-hl-cact" data-ch-read-actions={state}>
       {state === 'unknown' ? (
         <RefreshNotice code="CH-13207" title="Assign as focus isn’t offered right now" body={`${focusStatusSaid(missing, first)} Dismiss still works. Try again.`} />

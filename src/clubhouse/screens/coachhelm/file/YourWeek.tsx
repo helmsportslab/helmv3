@@ -16,6 +16,7 @@ import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
 import { PageRefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
+import { Swap } from '../../../ui/Swap';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head } from '../parts';
 import { ProposalRow } from '../Proposals';
@@ -119,7 +120,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
   const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
   const covered = lost.length > 1 && !empty;
-  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
+  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <Swap key="plan" swapKey={stage}><PlanCard plan={cards.plan} lens="player" first="" /></Swap>;
   const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
   const fieldCard = data.failed.field ? <PartFailed key="f" covered={covered} title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
   const left = [feat, planCard, sgCard];

@@ -6,7 +6,7 @@ import { formatWith } from '../../../lib/dates';
 
 import { Check, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { countsPenalties, readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
 import { moreReadsLine } from '../../../data/coachhelm-shape';
@@ -21,7 +21,6 @@ import { Menu } from '../../../ui/Menu';
 import { EntityHeader } from '../../../ui/Header';
 import { Modal } from '../../../ui/Modal';
 import { FAILURE_COPY } from '../../../ui/Notices';
-import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
@@ -202,7 +201,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     { label: `Open ${first}’s profile`, icon: Users, href: `/golf/dashboard/roster?player=${encodeURIComponent(head.playerId)}` },
     { label: `Message ${first}`, icon: MessageSquare, href: messageHref },
   ];
-  const more = (t: (props: never) => ReactNode) => <Menu label={`More for ${first}`} items={moreItems} trigger={t as never} />;
+  const more = (t: ComponentProps<typeof Menu>['trigger']) => <Menu label={`More for ${first}`} items={moreItems} trigger={t} />;
 
   const featActions =
     lens === 'player' ? (
@@ -273,7 +272,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
-    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
+    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={`${lens}:${planNow?.stage ?? 'none'}`}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
     field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
@@ -352,7 +351,12 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <PhoneTop
           back={{ label: 'CoachHelm', onBack: goBack }}
           title={head.name}
-          action={more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => <PhoneIconAction data-ctl="CTL-P013-153" icon={Ellipsis} label={`More for ${first}`} onClick={p.onClick} />) as never)}
+          // Every one of the menu's own props goes on the button: without its ref the menu had nothing to open from, and drew off the screen.
+          action={more((p) => (
+            <button data-ctl="CTL-P013-153" type="button" className="ch-pbar__icon" aria-label={`More for ${first}`} {...p}>
+              <Icon icon={Ellipsis} size={20} />
+            </button>
+          ))}
         />
       )}
       <div className="dmain">
@@ -389,11 +393,11 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
               toolbar={
                 <>
                   {lensBar}
-                  {more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => (
-                    <button data-ctl="CTL-P013-155" type="button" ref={p.ref} className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} onClick={p.onClick}>
+                  {more((p) => (
+                    <button data-ctl="CTL-P013-155" type="button" className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} {...p}>
                       <Icon icon={Ellipsis} size={19} />
                     </button>
-                  )) as never)}
+                  ))}
                 </>
               }
             />
