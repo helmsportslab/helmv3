@@ -174,6 +174,8 @@ describe('the month grid', () => {
     /** Each day 100 by 100, a run as wide as its days: what dnd-kit measures. */
     const measure = () =>
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        // The card in hand is one day wide, and dnd-kit goes by it once it is drawn.
+        if (this.classList.contains('ch-mo__lift') || this.querySelector(':scope > .ch-mo__lift')) return new DOMRect(200, 200, 100, 20);
         const cells = [...document.querySelectorAll('.ch-mo__gc')];
         const cell = this.closest('.ch-mo__gc');
         const i = cell ? cells.indexOf(cell) : -1;

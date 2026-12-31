@@ -547,14 +547,16 @@ export function TimeGrid({
           // nothing then lies over anything but a class (below).
           // In a day under 140px they lean over each other instead (approved design, 2026-12-30), each name on its own.
           const packed = pack && room === 'pairs';
-          // Three or more at once lean only under 120: their steps leave the last a sliver sooner than equal lanes do.
-          const sideOf = (l: { lanes: number }) => packed || (pack && room === 'threes' && l.lanes > 2);
           // P1-13: in the desk week a day's classes lie under the team's events, each layer in lanes of its own, so a
           // roster's timetable no longer splits every event's width. The classes are drawn first, the events over them.
           const layers = pack && classesUnder ? layerDay(day) : null;
           const laid = layers ? [] : layoutLanes(day);
           const lanesOf = layers ? layers.front : laid;
           const tops = layers ? layers.front.map((l) => l.e) : [];
+          // Three or more at once lean only under 120: their steps leave the last a sliver sooner than equal lanes do. Nor do
+          // two that start together: the one beneath would have no line of its name in the clear.
+          const abreast = pack && !packed ? startTogether(lanesOf) : undefined;
+          const sideOf = (l: ChLaid<ChCalEvent | ChClassGroup>) => packed || (pack && room === 'threes' && l.lanes > 2) || (l.lanes === 2 && !!abreast?.has(l.e));
           const blocks = layers ? [...layers.back.map((l) => ({ ...l, back: true, peek: false })), ...layers.front.map((l) => ({ ...l, back: false }))] : laid.map((l) => ({ ...l, back: false, peek: false }));
           return (
             <div key={d} data-date={d} className={'ch-wk__col' + (onDraw ? ' is-drawable' : '') + (d === now.date ? ' is-today' : d < now.date ? ' is-past' : '') + (drag?.kind === 'move' && drag.to.date === d ? ' is-target' : '')} {...(onDraw ? drawer.bind(d) : {})}>
@@ -704,6 +706,26 @@ function LaneBar({
 const ROOMY_PX = 140;
 /** From here three at once get a lane each: the least that holds a word. */
 const CROWD_PX = 120;
+
+/** Events that overlap one starting within a title's line of them, with every other event of the same tangle. */
+function startTogether<E extends { start: number | null; end: number | null }>(laid: ReadonlyArray<{ e: E }>): Set<E> {
+  const all = laid.map((l) => l.e).sort((a, b) => a.start! - b.start!);
+  const out = new Set<E>();
+  for (let i = 0; i < all.length; ) {
+    let j = i + 1;
+    let end = all[i]!.end!;
+    let close = false;
+    for (; j < all.length && all[j]!.start! < end; j++) {
+      close ||= all[j]!.start! - all[j - 1]!.start! < NAME_LINE_H;
+      end = Math.max(end, all[j]!.end!);
+    }
+    if (close) for (const e of all.slice(i, j)) out.add(e);
+    i = j;
+  }
+  return out;
+}
+/** A title's line and the edge over it, in hours of the desktop grid (22px of 64). */
+const NAME_LINE_H = 0.35;
 
 /** How many events a day has room for side by side: measured on the grid, since the panel beside it takes its share. */
 type Room = 'pairs' | 'threes' | 'none';

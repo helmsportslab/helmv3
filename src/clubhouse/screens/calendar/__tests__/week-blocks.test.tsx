@@ -41,7 +41,7 @@ afterEach(() => {
 const grid = (events: ChCalEvent[], props: Partial<Parameters<typeof TimeGrid>[0]> = {}) =>
   render(<TimeGrid pack dates={WEEK} events={events} people={new Map()} now={{ date: '2026-10-17', hour: 12 }} selId={null} flagged={new Set()} onSelect={() => {}} onDay={() => {}} {...props} />).container;
 const block = (c: HTMLElement, id: string) => c.querySelector<HTMLElement>(`[data-ev-id="${id}"]`)!;
-const pair = [ev({ id: 'a', type: 'practice' }), ev({ id: 'b', type: 'meeting' })];
+const pair = [ev({ id: 'a', type: 'practice' }), ev({ id: 'b', type: 'meeting', start: 9.5 })];
 
 describe('overlapping events follow the day’s real width', () => {
   it('a day of 140 or more sets them side by side', () => {
@@ -54,6 +54,14 @@ describe('overlapping events follow the day’s real width', () => {
     wide(52 + 139 * 7);
     const c = grid(pair);
     expect(block(c, 'b').style.left).toContain('clamp(');
+  });
+
+  // S2-20, seen on the signed-in walk at 1280: the one beneath read "P6 Sunc", and nothing showed the rest.
+  it('two that start together stay side by side in a narrow day, since one would lie over the other’s name', () => {
+    wide(52 + 98 * 7);
+    const c = grid([ev({ id: 'a', type: 'practice' }), ev({ id: 'b', type: 'meeting' }), ev({ id: 'c', type: 'meeting', start: 14, end: 15 }), ev({ id: 'd', type: 'meeting', start: 14.5, end: 16 })]);
+    expect([block(c, 'a').style.left, block(c, 'b').style.left].sort()).toEqual(['calc(0% + 3px)', 'calc(50% + 3px)']);
+    expect(block(c, 'd').style.left).toContain('clamp(');
   });
 
   it('follows the column as the page gives it more or less room', () => {
