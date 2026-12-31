@@ -56,10 +56,13 @@ describe.each([
     ['a question', 'coachhelm?view=ask&q=how+is+Sam', 'coachhelm?view=ask'],
     ['a token or address', 'settings?token=abc123&token_hash=x&code=y&email=a%40b.test', 'settings'],
     ['a form to open', 'calendar?new=1', 'calendar'],
+    ['a person to write to', `messages?player=${ID}`, 'messages'],
+    ['an account to write to', `messages?user=${ID}`, 'messages'],
+    ['a second value', 'settings?section=team&section=golf', 'settings?section=team'],
   ])('%s is left out of the return and of the sign-in address', async (_what, link, kept) => {
     const at = await open(`/golf/dashboard/${link}`, cookie);
     expect(at.searchParams.get('returnTo')).toBe(`/golf/dashboard/${kept}`);
-    expect([...at.searchParams.keys()].filter((k) => k !== 'message')).toEqual(['returnTo']);
+    expect([...at.searchParams.keys()]).toEqual(cookie ? ['message', 'returnTo'] : ['returnTo']);
   });
 
   it.each([
@@ -94,14 +97,36 @@ describe('everything else redirects as before', () => {
     ['/baseball/player/today?tab=lift', '/baseball/login?tab=lift&returnTo=%2Fbaseball%2Fplayer%2Ftoday'],
     ['/lifting/dashboard/plans?tab=week', '/lifting/login?tab=week&returnTo=%2Flifting%2Fdashboard%2Fplans'],
     ['/golf/admin/crm?tab=outreach', '/golf/login?tab=outreach&returnTo=%2Fgolf%2Fadmin%2Fcrm'],
+    ['/admin/errors?tab=open', '/golf/login?tab=open&returnTo=%2Fadmin%2Ferrors'],
   ])('%s', async (link, to) => {
     const at = await open(link);
     expect(at.pathname + at.search).toBe(to);
   });
 
-  it('an idle Baseball session keeps the path alone', async () => {
+  it.each([
+    ['/baseball/dashboard/settings?section=team', '/baseball/login?message=session_expired&returnTo=%2Fbaseball%2Fdashboard%2Fsettings'],
+    ['/lifting/dashboard/plans?tab=week', '/lifting/login?message=session_expired&returnTo=%2Flifting%2Fdashboard%2Fplans'],
+    ['/golf/admin/crm?tab=outreach', '/golf/login?message=session_expired&returnTo=%2Fgolf%2Fadmin%2Fcrm'],
+  ])('idle, %s keeps the path alone', async (link, to) => {
     getUser.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
-    const at = await open('/baseball/dashboard/settings?section=team', `sb_last_activity=${Date.now() - HOURS_9}`);
-    expect(at.pathname + at.search).toBe('/baseball/login?message=session_expired&returnTo=%2Fbaseball%2Fdashboard%2Fsettings');
+    const at = await open(link, `sb_last_activity=${Date.now() - HOURS_9}`);
+    expect(at.pathname + at.search).toBe(to);
+  });
+});
+
+describe('someone already signed in who opens the sign-in address', () => {
+  beforeEach(() => {
+    getUser.mockResolvedValue({ data: { user: { id: 'user-1', last_sign_in_at: new Date(Date.now() - 60_000).toISOString() } }, error: null });
+  });
+
+  it.each([
+    ['/golf/dashboard/settings?section=team', '/golf/dashboard/settings?section=team'],
+    ['https://evil.example/golf/dashboard?section=team', '/golf/dashboard'],
+    ['//evil.example/golf/dashboard', '/golf/dashboard'],
+    ['/\\\\evil.example', '/golf/dashboard'],
+    ['/golf/dashboard//evil.example', '/golf/dashboard'],
+  ])('%s goes to %s', async (returnTo, to) => {
+    const at = await open(`/golf/login?returnTo=${encodeURIComponent(returnTo)}`, `sb_last_activity=${Date.now()}`);
+    expect(at.href).toBe(ORIGIN + to);
   });
 });

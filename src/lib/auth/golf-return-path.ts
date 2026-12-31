@@ -12,7 +12,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const KEPT: ReadonlyMap<string, RegExp> = new Map([
   ...['section', 'tab', 'view', 'window', 'range', 'mode', 'area'].map((k) => [k, WORD] as const),
-  ...['player', 'event', 'conversation', 'user', 'task', 'prospect', 'qualifier'].map((k) => [k, UUID] as const),
+  ...['player', 'event', 'conversation', 'task', 'prospect', 'qualifier'].map((k) => [k, UUID] as const),
   ['date', DAY] as const,
 ]);
 
@@ -24,7 +24,10 @@ export function isGolfDashboardPath(pathname: string): boolean {
 /** `pathname` with the kept part of its query, in the order it was written; each key once. */
 export function golfReturnPath(pathname: string, query: URLSearchParams): string {
   const kept = new URLSearchParams();
+  // Messages starts a conversation for a person named in its link, and sign in should only ever open a page.
+  const messages = pathname.startsWith('/golf/dashboard/messages');
   for (const [key, value] of query) {
+    if (messages && key === 'player') continue;
     if (KEPT.get(key)?.test(value) && !kept.has(key)) kept.set(key, value);
   }
   const search = kept.toString();
