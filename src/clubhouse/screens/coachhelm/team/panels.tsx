@@ -16,7 +16,8 @@ import { formatFixed, formatSigned } from '../../../lib/format';
 import { parColumns, zeroBars } from '../../../lib/chart';
 import { Icon } from '../../../ui/Icon';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
-import { CorrectionChips } from '../Corrections';
+import { ReadAnswer } from '../ReadAnswer';
+import type { ChReadAnswers } from '../use-read-answers';
 import { FocusActions, type ChFocusActions } from '../parts';
 import { askAboutReadHref } from '../chat/ask-links';
 import { Button } from '../../../ui/Button';
@@ -59,7 +60,9 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
   if (c.team != null) rows.push(['Team', c.team, '']);
   if (c.tour != null) rows.push(['Tour', c.tour, 'tour']);
   const { zero, bars } = zeroBars(rows.map(([, v]) => v));
-  const fmt = (v: number) => `${formatFixed(v, c.unit === '%' ? 0 : Math.abs(v) < 10 ? 2 : 1)}${c.unit}`;
+  // A gap between two rates is in points ("23 pts", as its row and its page say), never a rate of its own: it printed "23%".
+  const unit = c.unit === '%' && /\bpts?$/.test(read.value) ? ' pts' : c.unit;
+  const fmt = (v: number) => `${formatFixed(v, c.unit === '%' ? 0 : Math.abs(v) < 10 ? 2 : 1)}${unit}`;
   const row = ([label, v, cls]: [string, number, string], k: number) => (
     <div className="ld" key={label}>
       <span>{label}</span>
@@ -74,7 +77,7 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
     <section className="card">
       <div className="ch">
         <h4>{read.evidence.label}</h4>
-        <span className="meta">{c.higherBetter ? 'Higher is better' : 'Lower is better'}</span>
+        <span className="meta">{c.higherBetter ? 'Higher is better' : unit === ' pts' ? 'Smaller gap is better' : 'Lower is better'}</span>
       </div>
       <div className="lad">{rows.map(row)}</div>
       {c.team == null && <p className="nordss ch-htb-ladnote">Team: not measured for this read</p>}
@@ -107,7 +110,7 @@ function ReadEvidence({ deep, penalties, coach }: { deep: ChDeepInsight; penalti
     ? `Penalties over ${plural(strip.length, 'round')}: average ${formatFixed(mean, 1)} a round, newest round ${newest}.`
     : `Score to par over ${plural(strip.length, 'round')}: ${averageToPar(mean)}, newest round ${newest === 0 ? 'even par' : toParText(newest)}.`;
   const b = deep.base;
-  const meta = [b.evidence.sample, b.evidence.window, deep.firmness, b.evidence.asOf?.toLowerCase()].filter(Boolean).join(' · ');
+  const meta = [b.evidence.sample, b.evidence.window, deep.firmness, b.evidence.asOf?.replace(/^As/, 'as')].filter(Boolean).join(' · ');
   return (
     <>
       {strip.length > 0 && (
@@ -176,6 +179,7 @@ export function ReadPanel({
   onClose,
   role = 'coach',
   deep,
+  answers,
   penalties,
   dismissible = false,
   fileHost = false,
@@ -190,6 +194,8 @@ export function ReadPanel({
   role?: 'coach' | 'player';
   /** The file's host adds the read's rounds, holes, why and corrections. */
   deep?: ChDeepInsight;
+  /** The answers given in this visit, kept by the file's host while its pop-up closes and opens. */
+  answers?: ChReadAnswers;
   /** `golf_rounds.total_penalties`, last 8 countable rounds, oldest first; only on a penalty read. */
   penalties?: ReadonlyArray<{ label: string; value: number }> | null;
   /** Lenses has a place for Undo; Team doesn't (W-TEAM-12). */
@@ -261,9 +267,9 @@ export function ReadPanel({
           </section>
         )
       )}
-      {cx && (
+      {cx && answers && (
         <section className="card ch-hf-cx">
-          <CorrectionChips c={cx} />
+          <ReadAnswer c={cx} answers={answers} />
         </section>
       )}
       {coach && fa && !read.stale && (

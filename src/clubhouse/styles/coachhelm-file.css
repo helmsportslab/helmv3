@@ -32,6 +32,10 @@
 .ch-hf .ch-hf-flow { display: flex; flex-direction: column; gap: var(--ch-space-4); min-width: 0; }
 .ch-hf.is-phone .ch-hf-flow { gap: var(--ch-space-3); }
 .ch-hf.is-phone { padding: 0 var(--ch-page-x-phone) calc(48px + env(safe-area-inset-bottom)); }
+/* Under the green bar the first card stands off it as the read page's does; the view switch, which sticks to it, by half that. */
+.ch-hf.is-phone:not([data-ch^='your-week'], [data-ch-wait='your-week']) { padding-top: var(--ch-space-4); }
+.ch-hf.is-phone:has(.sticky-seg) { padding-top: var(--ch-space-2); }
+.ch-hf .feat > .ch-swap:not(:has(.feat__acts > *)) { display: none; }
 .ch-hf .sticky-seg { position: sticky; top: calc(var(--ch-phone-topbar-h, 0px) + env(safe-area-inset-top)); z-index: 5; margin: 0 0 16px; }
 .ch-hf .pv-wrap { display: flex; justify-content: center; padding-bottom: 16px; }
 .ch-hf .ch-hf-rail { display: none; }
@@ -99,7 +103,9 @@
 .ch-hf.ch-hf-sheet .sheet__f.is-discard p { flex-basis: 100%; margin: 0; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf.ch-hf-sheet .picks button { position: relative; }
 .ch-hf.ch-hf-sheet .picks button::after { content: ''; position: absolute; inset: -4px 0; }
-:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) .ch-hf-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { padding: 0; border: 0; }
+.ch-hf-sheet .ch-hf-cx { padding: var(--ch-space-4); }
+.ch-hf-cx > .ch-hl-cx, :is([data-ui='clubhouse'], #ch-look) .ch-hf-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { padding: 0; border: 0; }
+.ch-hf-cx > .ch-hl-later { margin-bottom: var(--ch-space-2); padding: 0; border: 0; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button { position: relative; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button::after { content: ''; position: absolute; inset: -4px 0; }
 .ch-hf .ch-hf-strip { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
@@ -115,7 +121,6 @@
 .ch-hf .ch-hf-holes p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .ch-hf-why { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .ch-hf-whym { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
-.ch-hf .ch-hf-cx { padding: 12px; }
 .ch-hf .hs__s .fill { transition: transform var(--ch-dur-base) var(--ch-ease-out); }
 /* The cards are the shared Tile (ui/Tile). What sits in one takes its inset, so a row, a note and the title share one edge. */
 .ch-hf :is(.ch-hf-b, .ch-hf-n, .ch-hf-failed) { padding-inline: var(--ch-tile-inset); }
@@ -172,6 +177,8 @@
 .ch-hf .feat__ev span { font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-1); }
 .ch-hf .feat__ev span:not(:last-child)::after { content: '·' / ''; margin-inline: 6px; color: var(--ch-hf-a-feat-2); }
 .ch-hf .feat__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+/* On the phone the keys share the row; a name too long for that puts them one over the other, each the full width, never a ragged pair. */
+.ch-hf.is-phone .feat__acts > .ch-btn { flex: 1 1 auto; justify-content: center; }
 /* What already happened is a status line (a tick and the words) on its own row over the keys, never a filled box beside "Message":
    at a key's height, padding and radius it read as a second button (fix wave 2026-11-11). */
 .ch-hf .stat-done { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-feat-gain); }

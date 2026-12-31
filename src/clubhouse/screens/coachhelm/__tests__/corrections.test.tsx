@@ -14,6 +14,7 @@ import { toChInsight } from '../../../data/coachhelm-map';
 import { haptic } from '../../../lib/haptics';
 import { PREVIEW_TOUR, slope } from '../../../preview/fixtures-coachhelm';
 import { PREVIEW_DIVE_CORRECTIONS } from '../../../preview/fixtures-coachhelm-engine';
+import { LEDGER_FIGURE } from '../parts';
 import { CorrectionChips, CorrectionWritesProvider, answerLine } from '../Corrections';
 import type { ChCorrectionWrites } from '../writes';
 
@@ -99,6 +100,19 @@ describe('correction chips: taps', () => {
     expect(screen.getByRole('button', { name: 'Change your answer on this read' })).toBeTruthy();
   });
 
+  it('tells the page the answer once it is saved, and never one that failed', async () => {
+    const onAnswer = vi.fn();
+    const ok = writesThat({ status: 'recorded', id: 'x' });
+    withWrites(ok.writes, <CorrectionChips c={c} onAnswer={onAnswer} />);
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    expect(onAnswer.mock.calls).toEqual([[{ kind: 'confirm', reason: null }]]);
+    cleanup();
+    onAnswer.mockClear();
+    withWrites(writesThat(new Error('down')).writes, <CorrectionChips c={c} onAnswer={onAnswer} />);
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('rolls a failed save back and says so', async () => {
     const user = userEvent.setup();
     const { writes } = writesThat({ status: 'failed', error: 'nope' });
@@ -108,6 +122,21 @@ describe('correction chips: taps', () => {
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^(Not this|Wrong cause|Already on it|Show later|Good read)/ })).toHaveLength(5);
     expect(haptic).toHaveBeenCalledWith('error');
+  });
+
+  it('a changed answer that does not save says so beside the answer it goes back to', async () => {
+    const user = userEvent.setup();
+    withWrites(writesThat({ status: 'failed', error: 'nope' }).writes, <CorrectionChips c={{ ...c, latest: { kind: 'confirm', reason: null } }} />);
+    await user.click(screen.getByRole('button', { name: 'Change your answer on this read' }));
+    await user.click(screen.getByRole('button', { name: /^Wrong cause/ }));
+    expect((await screen.findByRole('alert')).textContent).toBe('That answer didn’t save. Try again.');
+    expect(screen.getByRole('status').textContent).toBe('Your answer: Good read.');
+    await user.click(screen.getByRole('button', { name: 'Change your answer on this read' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a comparison lines its figure up with the read’s own, whatever space its unit is written with', () => {
+    expect(['PGA Tour 30 ft', 'PGA Tour 30\u00a0ft', 'Tour 0.3', 'Tour 61%'].map((t) => LEDGER_FIGURE.exec(t)?.slice(1))).toEqual([['PGA Tour', '30 ft'], ['PGA Tour', '30\u00a0ft'], ['Tour', '0.3'], ['Tour', '61%']]);
   });
 
   it('treats a write that throws as a failed save', async () => {

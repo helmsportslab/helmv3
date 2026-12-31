@@ -19,6 +19,7 @@ import { loadPlayerStanding } from './coachhelm-standing';
 import type { ChStanding } from './coachhelm-standing-shape';
 import { coachHeadLine, type ChCoachPlayerHead, type ChViewLoad } from './coachhelm-views-shape';
 import { speak, type ChViewer } from './coachhelm-voice';
+import { withCoachAnswers } from './coachhelm-read-answers';
 import { classYearLabel, loadTeamZone } from './season';
 
 /**
@@ -191,7 +192,10 @@ export async function loadCoachPlayerStanding(input: { scope: ChCoachPlayerScope
  * visible reads on file mean it failed.
  */
 export async function loadCoachPlayerDeepDive(input: { scope: ChCoachPlayerScope }): Promise<ChViewLoad<ChDeepDive>> {
-  return (await coachDiveCore(input)).load;
+  const { load } = await coachDiveCore(input);
+  if (load.status !== 'ready' || load.data.list.length === 0) return load;
+  // The coach's own answers, so "Is this read right?" is asked here as it is on the player's file and the read page.
+  return { ...load, data: { ...load.data, list: await withCoachAnswers(await createClient(), load.data.list, input.scope.playerId) } };
 }
 
 /** The Deep dive's one read, with the raw rows the read view needs and the page drops (coachhelm-read 02-PLAN 3.4). */

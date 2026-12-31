@@ -10,7 +10,10 @@ vi.mock('../../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard/coachhelm', useSearchParams: () => new URLSearchParams() }));
-vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => false, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
+const device = vi.hoisted(() => ({ phone: false }));
+// The phone's bar is drawn in the shell's own slot, which this page alone doesn't have: draw its action where the page is.
+vi.mock('../../../../shell/phone-chrome', async (orig) => ({ ...(await orig<typeof import('../../../../shell/phone-chrome')>()), PhoneTop: (p: { action?: ReactNode }) => <div>{p.action}</div> }));
+vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => device.phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
 vi.mock('../../../../shell/nav', async (orig) => ({ ...(await orig<typeof import('../../../../shell/nav')>()), rebuiltHref: (href: string) => href }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
 vi.mock('@/app/golf/actions/insights-feed', () => ({ dismissInsight: vi.fn(), reactivateInsight: vi.fn() }));
@@ -22,7 +25,10 @@ vi.mock('@/app/golf/actions/v3/intent', () => ({ setIntent: vi.fn() }));
 import { FILE_BYPASS } from '../../../../data/coachhelm-views-shape';
 import { previewPlayerFile, previewPlayerWeek } from '../../../../preview/fixtures-coachhelm-player-file';
 import { ToastProvider } from '../../../../ui/Toast';
-import type { ChFileIntent, ChPlayerWeek } from '../../../../data/coachhelm-file-shape';
+import { countsPenalties, type ChFileIntent, type ChPlayerWeek } from '../../../../data/coachhelm-file-shape';
+import { correctionsOf } from '../../../../data/coachhelm-engine-shape';
+import { moreReadsLine } from '../../../../data/coachhelm-shape';
+import { recordCoachHelmCorrection } from '@/app/golf/actions/coachhelm-corrections';
 import type { ChPlayerWrites } from '../../writes';
 import { IntentSheet } from '../IntentSheet';
 import { PlayerFile } from '../PlayerFile';
@@ -48,6 +54,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  device.phone = false;
 });
 
 describe('the coach file and the lens', () => {
@@ -116,6 +123,107 @@ describe('the coach file and the lens', () => {
   it('no row at all reads Not set yet, never a made-up default (S-FILE 29)', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('nointent') }} roster={null} />, { wrapper: Wrap });
     expect(document.body.textContent).toContain('Not set yet');
+  });
+});
+
+describe('the pop-up and the plan over a visit', () => {
+  const file = (data: ReturnType<typeof previewPlayerFile>, over: object = {}) => <PlayerFile load={{ status: 'ready', data }} roster={null} {...over} />;
+  const openFeature = async () => userEvent.click(within(document.querySelector('[data-ch="file-feature"]') as HTMLElement).getByRole('button', { name: /^Open the read:/ }));
+  const withFeat = (over: object): ReturnType<typeof previewPlayerFile> => {
+    const data = previewPlayerFile('default');
+    const feat = data.cards.feat!;
+    return { ...data, cards: { ...data.cards, feat: { ...feat, base: { ...feat.base, ...over } } } };
+  };
+
+  it('only a read that counts penalties draws the penalties of the last rounds: a word in the title or the metric is not one', async () => {
+    render(file(previewPlayerFile('default')), { wrapper: Wrap });
+    await openFeature();
+    expect(screen.getByRole('dialog').textContent).toMatch(/Penalties in the last/);
+    cleanup();
+    render(file(withFeat({ metric: 'putt_slope_downhill_penalty_pct', title: 'Downhill putts: a real penalty' })), { wrapper: Wrap });
+    await openFeature();
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/Penalties in the last/);
+    expect(['penalty_rate_per_round', 'approach_rough_lie_penalty'].map(countsPenalties)).toEqual([true, false]);
+  });
+
+  it('a coach is asked Is this read right?, and the pop-up opened again shows what they said', async () => {
+    vi.mocked(recordCoachHelmCorrection).mockResolvedValue({ status: 'recorded', id: 'x' } as never);
+    const id = previewPlayerFile('default').cards.feat!.base.id;
+    render(file(withFeat({ engine: { ...previewPlayerFile('default').cards.feat!.base.engine, corrections: correctionsOf(id, { role: 'coach', latest: null, laterRounds: null }) } })), { wrapper: Wrap });
+    await openFeature();
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    await screen.findByText(/Your answer: Good read/);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await openFeature();
+    expect(screen.getByText(/Your answer: Good read/)).toBeTruthy();
+  });
+
+  it('a read assigned earlier in the visit opens again and stays open; dismissed from the pop-up, it closes', async () => {
+    const ok = () => vi.fn(async () => ({ success: true }));
+    const writes = { assign: ok(), dismiss: ok(), undo: ok() };
+    render(file(previewPlayerFile('noplan'), { writes }), { wrapper: Wrap });
+    await userEvent.click(document.querySelector('[data-ch-hf-assign]') as HTMLElement);
+    await waitFor(() => expect(writes.assign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.querySelector('[data-ch-hf-assign]:not([inert] *)')).toBeNull());
+    await openFeature();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('dismiss puts the keyboard on Undo, and Undo puts it on the read it brought back', async () => {
+    const ok = () => vi.fn(async () => ({ success: true }));
+    render(file(previewPlayerFile('default'), { writes: { assign: ok(), dismiss: ok(), undo: ok() } }), { wrapper: Wrap });
+    const rows = () => document.querySelector('[data-ch-anchor="reads"] .ch-swap__body:not([inert])') as HTMLElement;
+    const row = rows().querySelector('[data-ch-hf-read]') as HTMLElement;
+    const id = row.getAttribute('data-ch-hf-read');
+    await userEvent.click(row);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const undo = await waitFor(() => rows().querySelector('[data-ch-hf-undo]') as HTMLElement);
+    await userEvent.click(undo);
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-ch-hf-read')).toBe(id));
+    expect(document.activeElement?.closest('[inert]')).toBeNull();
+  });
+
+  it('a last round in context that did not load is said to the coach, never in the player’s view, which has no such card', async () => {
+    // As the loader hands it over: the player's cards never hold a field.
+    const data = previewPlayerFile('fieldfailed');
+    render(file({ ...data, lens: data.lens && { ...data.lens, field: null } }), { wrapper: Wrap });
+    expect(document.body.textContent).toContain('Last round in context');
+    await userEvent.click(document.querySelector('[data-ch-lens="player"]') as HTMLElement);
+    await waitFor(() => expect(document.querySelector('.ch-hf-flow [data-ch-anchor="field"]:not([inert] *)')).toBeNull());
+  });
+
+  it('a plan that failed to load is the coach’s own once Try again brings it, never Not set yet', () => {
+    const { rerender } = render(file(previewPlayerFile('intentfailed')), { wrapper: Wrap });
+    rerender(file(previewPlayerFile('default')));
+    expect(document.body.textContent).toContain(NOTE);
+    expect(document.body.textContent).not.toContain('Not set yet');
+  });
+
+  it('More opens from its own button on both sizes: the button is what the menu is placed against', async () => {
+    for (const phone of [true, false]) {
+      device.phone = phone;
+      render(file(previewPlayerFile('default')), { wrapper: Wrap });
+      const more = screen.getByRole('button', { name: 'More for Eli' });
+      expect(more.getAttribute('aria-haspopup')).toBe('menu');
+      await userEvent.click(more);
+      const menu = await screen.findByRole('menu', { name: 'More for Eli' });
+      // Off the screen is where a menu with no button to open from is drawn.
+      expect(menu.style.left).not.toBe('-9999px');
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      cleanup();
+    }
+  });
+
+  it('the lens says the reads left for the Deep dive, as the player’s page does', () => {
+    const data = previewPlayerFile('default');
+    const more = { ...data, lens: data.lens && { ...data.lens, more: 3 } };
+    render(file(more, { initialLens: 'player' }), { wrapper: Wrap });
+    expect(document.body.textContent).toContain(moreReadsLine(3));
   });
 });
 
@@ -194,6 +302,33 @@ describe('IntentSheet (W-LNS-8)', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(note.value).toBe('old more');
+  });
+
+  it('Try again on a refused save sends what the sheet says now, not the words it was refused with', async () => {
+    const save = vi.fn(async (_i: { notes: string | null }) => ({ ok: false as boolean, error: 'no' }));
+    sheet(save as never);
+    const note = screen.getByRole('textbox') as HTMLTextAreaElement;
+    await userEvent.type(note, ' first');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    await userEvent.type(note, ' second');
+    save.mockResolvedValue({ ok: true, error: '' });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[0].notes).toBe('old first second');
+  });
+
+  it('Try again once the sheet is closed saves nothing and says so, never as a save', async () => {
+    const save = vi.fn(async () => ({ ok: false, error: 'no' }));
+    const sheetAt = (open: boolean) => <IntentSheet open={open} playerId="p1" first="Eli" value={VALUE} save={save as never} onSaved={vi.fn()} onClose={vi.fn()} />;
+    const { rerender } = render(sheetAt(true), { wrapper: Wrap });
+    await userEvent.type(screen.getByRole('textbox'), ' more');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    rerender(sheetAt(false));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText(/plan for Eli is closed/);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('the note is capped at 2000 characters', () => {

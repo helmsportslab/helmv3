@@ -78,10 +78,13 @@ vi.mock('../coachhelm-player', () => ({ coachDiveCore: dive.coach, loadCoachPlay
 vi.mock('../coachhelm-standing', () => ({ loadPlayerStanding: vi.fn(async () => ({ status: 'failed' })), readStandingRows: vi.fn(async () => ({ ok: true, rows: [] })) }));
 vi.mock('../season', async (orig) => ({ ...(await orig<typeof import('../season')>()), loadTeamZone: vi.fn(async () => 'America/New_York') }));
 
+const corrections = vi.hoisted(() => ({ read: vi.fn(async (_db: unknown, _in: unknown) => null as Map<string, unknown> | null) }));
+vi.mock('../coachhelm-corrections', () => ({ readCorrections: corrections.read }));
+
 import { loadProposals, playerTeam, roundsProgress, topInsights } from '../coachhelm';
 import { loadCoachPlayerStanding } from '../coachhelm-player';
 import { loadPlayerStanding, readStandingRows } from '../coachhelm-standing';
-import { coachCards, currentFocus, loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek } from '../coachhelm-file';
+import { coachCards, currentFocus, loadCoachPlayerFile, loadFileRoster, loadFileField, loadFileIntent, loadFilePlan, loadFileTrack, loadPlayerYourWeek, undoneTo } from '../coachhelm-file';
 import { HELM_PLAYERS, penalties, slope } from '../../preview/fixtures-coachhelm';
 import { readTextFor } from '../coachhelm-voice';
 import type { ChDeepInsight } from '../coachhelm-dive-shape';
@@ -253,6 +256,34 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     expect(again.data.cards.dismissed?.[0]).toMatchObject({ title: SECRET_DISMISSED, by: null });
   });
 
+  it('Undo on a dismissed read puts it back on the list: a dismissal files it as archived, which is not a state to go back to', async () => {
+    seedCoachOnly();
+    db.tables.golf_coach_insights = { data: [{ id: 'd1', title: SECRET_DISMISSED, lifecycle_state: 'archived' }, { id: 'd2', title: 't', lifecycle_state: 'matured' }], error: null };
+    const load = await loadCoachPlayerFile({ scope });
+    if (load.status !== 'ready') throw new Error('not ready');
+    expect(load.data.cards.dismissed?.map((d) => d.lifecycle)).toEqual(['detected', 'matured']);
+    expect((['addressed', 'resolved', 'archived', 'anything', null] as const).map(undoneTo)).toEqual(['addressed', 'resolved', 'detected', 'detected', 'detected']);
+  });
+
+  it('the coach’s own answer on a read reaches the coach’s cards and never the lens; a failed read of it leaves the read as it was', async () => {
+    seedCoachOnly();
+    const list = [{ base: { id: 'a', metric: 'm', strength: false, severity: 'high', kind: 'finding', engine: {} }, firmness: 'Solid read' }];
+    dive.coach.mockResolvedValue({ load: { status: 'ready', data: { list, cleared: [], rounds: 8, lastRound: null } }, raw: new Map([['a', { evidence: { ladder: 'working' } }]]), lens: structuredClone(list) });
+    corrections.read.mockClear();
+    corrections.read.mockResolvedValueOnce(new Map([['a', { role: 'coach', latest: { kind: 'wrong_cause', reason: null }, laterRounds: null }]]));
+    const load = await loadCoachPlayerFile({ scope });
+    if (load.status !== 'ready') throw new Error('not ready');
+    expect(corrections.read.mock.calls[0]?.[1]).toEqual({ role: 'coach', reads: [{ id: 'a', playerId: 'p1' }] });
+    expect(load.data.cards.feat?.base.engine?.corrections).toMatchObject({ role: 'coach', latest: { kind: 'wrong_cause' } });
+    // The player's copy of the same read is there, without the coach's word on it.
+    expect(JSON.stringify(load.data.lens)).toContain('"id":"a"');
+    expect(JSON.stringify(load.data.lens)).not.toContain('wrong_cause');
+    const failed = await loadCoachPlayerFile({ scope });
+    if (failed.status !== 'ready') throw new Error('not ready');
+    expect(failed.data.cards.feat?.base.id).toBe('a');
+    expect(failed.data.cards.feat?.base.engine?.corrections).toBeUndefined();
+  });
+
   it('the Undo list reads v3 rows only: a v2 row the retired writer swept to dismissed is not a coach dismissal', async () => {
     seedCoachOnly();
     const load = await loadCoachPlayerFile({ scope });
@@ -264,7 +295,7 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     expect(V3_ENGINE_FILTER).toBe('engine_version.eq.v3,signature.like.v3:%');
   });
 
-  it('the lens field card is the player view: no dots, whatever the coach card has', async () => {
+  it('the lens has no last round in context, whatever the coach card has: the player’s own page can never draw it', async () => {
     seedCoachOnly();
     const rounds = FIELD_OF_FIVE;
     field.rounds.mockResolvedValue(rounds);
@@ -273,7 +304,8 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     const load = await loadCoachPlayerFile({ scope: { ...scope, lastRound: '2026-10-05' } as unknown as ChCoachPlayerScope });
     if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
     expect(load.data.cards.field?.dots).toEqual([4, 6, 8, TEAMMATE_SCORE]);
-    expect(load.data.lens?.field?.dots).toBeNull();
+    expect(load.data.lens).not.toBeNull();
+    expect(load.data.lens?.field).toBeNull();
   });
 
   it('a failed intent read is flagged, not drawn as empty', async () => {
