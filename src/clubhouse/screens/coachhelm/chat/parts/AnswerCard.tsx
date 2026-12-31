@@ -343,7 +343,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
               </div>
             )}
         {/* What stands in place of an answer that was not to be shown. */}
-        {turn.note && !turn.stopped && !(end?.kind === 'failed' && end.notice.message === turn.note) && noteLine}
+        {turn.note && !turn.stopped && !(end?.kind === 'failed' && !offline && end.notice.message === turn.note) && noteLine}
         {segments.map((seg) => {
           if (seg.kind === 'card') return seg.node;
           return (
@@ -360,7 +360,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         {papers}
         {/* Plain words keep their sources and the copy key on one quiet row under them. */}
         {foot && <AnswerFootA reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} />}
-        {rateable && rated.asking && rated.value && <RatingReasons rating={rated.value.rating} onReason={rated.because} onGone={rated.fold} />}
+        {rateable && rated.asking && rated.value && <RatingReasons key={rated.value.rating} rating={rated.value.rating} onReason={rated.because} onGone={() => rated.fold(rated.value!.rating)} />}
         {catching && (
           <p className="ch-ak-rejoin" aria-hidden="true">
             <LiveDot />

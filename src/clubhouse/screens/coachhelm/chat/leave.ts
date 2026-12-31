@@ -1,3 +1,5 @@
+'use client';
+
 import { CH_EASE_OUT_CSS, CH_FADE_MS } from '../../../lib/motion';
 import { chMotionModeNow } from '../../../lib/reduced-motion';
 

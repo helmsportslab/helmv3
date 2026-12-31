@@ -1,7 +1,7 @@
 'use client';
 
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { REASON_LABEL, REASONS_FOR, type AnswerRatingValue, type FeedbackRating, type FeedbackReason, type RateAnswer } from '@/lib/coachhelm/v3/chat/feedback';
 import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
@@ -49,7 +49,14 @@ export function useAnswerRating({ messageId, initial, rate }: { messageId: strin
     save({ rating: value.rating, reason }, value);
   };
 
-  return { value, asking, thumb, because, fold: () => setAsking(false) };
+  // The rows a reason was picked from have faded out. The other thumb, pressed while they went, has reasons of its own to show.
+  const now = useRef(value);
+  now.current = value;
+  const fold = (rating: FeedbackRating) => {
+    if (now.current?.rating === rating) setAsking(false);
+  };
+
+  return { value, asking, thumb, because, fold };
 }
 
 export function RatingKeys({ value, onThumb }: { value: AnswerRatingValue | null; onThumb: (rating: FeedbackRating) => void }) {

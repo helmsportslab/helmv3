@@ -9,19 +9,23 @@ const answer = (data?: object) => ({ id: 'a1', role: 'assistant', parts: [{ type
 
 describe('a chat opened on an answer that failed', () => {
   it('gives the failure’s own words with a way to try again', () => {
-    const note = failedTurnNote([user, answer({ kind: 'provider', note: 'The answer stopped before it finished.' })]);
-    expect(note).toBe('The answer stopped before it finished.');
+    const note = failedTurnNote([user, answer({ kind: 'model', note: 'The answer stopped before it finished.' })]);
+    expect(note).toEqual({ note: 'The answer stopped before it finished.', kind: 'model' });
     expect(failedEarlier(note)).toEqual({ message: 'The answer stopped before it finished.', recovery: 'retry' });
   });
 
+  it('an answer that ran too long is not offered again: the same question would run too long again', () => {
+    expect(failedEarlier(failedTurnNote([user, answer({ kind: 'truncated', note: 'That answer ran too long to finish.' })]))).toEqual({ message: 'That answer ran too long to finish.', recovery: 'none' });
+  });
+
   it('a failure saved without words still says something', () => {
-    expect(failedTurnNote([user, answer({ kind: 'provider', note: ' ' })])).toBeTruthy();
+    expect(failedTurnNote([user, answer({ kind: 'model', note: ' ' })])).toBeTruthy();
   });
 
   it('nothing for an answer that finished, one the person stopped, or a failure they have since asked past', () => {
     expect(failedTurnNote([user, answer()])).toBeNull();
     expect(failedTurnNote([user, answer({ stopped: true })])).toBeNull();
-    expect(failedTurnNote([user, answer({ kind: 'provider', note: 'Stopped.' }), user])).toBeNull();
+    expect(failedTurnNote([user, answer({ kind: 'model', note: 'Stopped.' }), user])).toBeNull();
     expect(failedEarlier(null)).toBeNull();
   });
 });

@@ -348,3 +348,6 @@
 .ch-qcs .qc .qc-starts.is-grid li { display: grid; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-qc-sf); box-shadow: var(--ch-elevation-card-banded); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start { align-content: start; min-height: 104px; padding: calc(var(--ch-space-3) + var(--ch-space-0_5)) var(--ch-space-4); }
 .ch-qcs .qc .qc-starts.is-grid .qc-start__go { grid-row: 2; align-self: end; }
+
+/* A toast over the chat stands above the message box, not on it: the height is QuickChatSession's, set only where the panel leaves no room below. */
+.ch-root[data-qc-toast]:has(.ch-qcs) .ch-toasts:not(.ch-toasts--in-dialog) { bottom: calc(var(--ch-qc-toast-lift, 84px) + var(--ch-space-2)); }
