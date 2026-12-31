@@ -54,7 +54,7 @@ import { useChPhone } from '../../lib/use-phone';
 import { useChInApp } from '../../lib/in-app-files';
 import { useChClock } from '../../lib/use-clock';
 import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
-import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
+import { CH_CURVE, CH_DUR_MS, chFade } from '../../lib/motion';
 import { chMenuMotion } from '../../lib/menu-motion';
 import { useLightPlace } from '../../shell/light';
 import { canvasLenis, canvasScrollNow, usePanelSmoothScroll } from '../../lib/smooth-scroll';
@@ -1607,7 +1607,7 @@ function CalendarBody({
         {coach && data.people.length > 0 && <PeoplePicker people={data.people} sel={sel} setSel={setSel} />}
         <AnimatePresence initial={false}>
           {!data.eventsError && attention.count > 0 && (
-            <m.span key="attention" className="ch-cal-key" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: CH_DUR_MS.fade / 1000 } }} exit={{ opacity: 0, transition: { duration: LEAVE / 1000 } }}>
+            <m.span key="attention" className="ch-cal-key" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: chFade(motion) }} exit={{ opacity: 0, transition: { duration: motion === 'off' ? 0 : LEAVE / 1000 } }}>
               <Button data-ctl="CTL-P006-016" variant="ghost" className="ch-cal-attn ch-num" onClick={toAttention}>
                 {attention.heading} · <DigitRoll value={attention.count} />
               </Button>

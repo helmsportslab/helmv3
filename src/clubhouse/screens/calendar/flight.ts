@@ -2,7 +2,7 @@
 
 import { Component, createElement, useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
-import { useChMotionMode } from '../../lib/reduced-motion';
+import { chMotionModeNow, useChMotionMode } from '../../lib/reduced-motion';
 import { useHydrated } from '../../lib/use-hydrated';
 
 /**
@@ -189,7 +189,8 @@ export class Landing extends Component<{ root: RefObject<HTMLElement | null>; sc
   }
   override componentDidUpdate(prev: Readonly<{ keys: Map<string, string> }>, _state: unknown, was: Map<string, Spot> | null) {
     const root = this.props.root.current;
-    if (!was || !root || typeof root.animate !== 'function') return;
+    // Animations off: every block is at its place at once. Reduce Motion alone still fades a new one in.
+    if (!was || !root || typeof root.animate !== 'function' || chMotionModeNow() === 'off') return;
     const o = root.getBoundingClientRect();
     // A saved event trades its draft's id for its own: the same event, so it doesn't land twice.
     const here = new Set(prev.keys.values());
