@@ -49,6 +49,10 @@ const SHOT_ENTRY_PATHS = [
   `${GOLF_DASHBOARD_PATH}/rounds/continue/*`,
 ];
 
+// The one API route sent past this worker: a practice published as its page
+// closes (usePublish.ts). Shot entry never calls it.
+const PRACTICE_PUBLISH_PATH = '/api/golf/practice/publish';
+
 /**
  * In Chrome a request made in `pagehide` is cut off with the page while this
  * worker is in charge of it, even with `keepalive`, so a change still waiting
@@ -57,9 +61,10 @@ const SHOT_ENTRY_PATHS = [
  * already leaves every POST alone, so the browser sends it without asking us.
  *
  * Shot entry is held as it is: the first matching route wins, and its pages keep
- * going through the fetch handler. /api/ and every other path have no route, so
- * they do too. A browser without static routing (Firefox, Safari before 27) skips
- * this, and a refused route must never stop the worker from installing.
+ * going through the fetch handler. The rest of /api/ and every other path have no
+ * route, so they do too. A browser without static routing (Firefox, Safari
+ * before 27) skips this, and a refused route must never stop the worker from
+ * installing.
  */
 function addDashboardSaveRoutes(event) {
   if (typeof event.addRoutes !== 'function' || typeof URLPattern !== 'function') return;
@@ -77,6 +82,7 @@ function addDashboardSaveRoutes(event) {
         ...SHOT_ENTRY_PATHS.map((path) => post(path, 'fetch-event')),
         post(GOLF_DASHBOARD_PATH, 'network'),
         post(`${GOLF_DASHBOARD_PATH}/*`, 'network'),
+        post(PRACTICE_PUBLISH_PATH, 'network'),
       ])
     ).catch((error) => console.warn('[SW] Save routes refused:', error));
   } catch (error) {

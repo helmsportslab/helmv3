@@ -52,9 +52,17 @@ describe('sw.js: saves sent as a page closes', () => {
     }
   });
 
-  it('reads, API calls and other origins are not routed at all', () => {
+  it('of every API route the app has, only publishing a practice goes straight to the network', () => {
+    const api = readdirSync(join(__dirname, '../../app/api'), { recursive: true, encoding: 'utf8' })
+      .filter((f) => /(^|\/)route\.ts$/.test(f))
+      .map((f) => `/api/${f.replace(/\/?route\.ts$/, '').replace(/\[[^\]]+\]/g, '0b1c')}`);
+    expect(api).toContain('/api/golf/rounds/partial-save');
+    expect(api.filter((path) => sourceOf('POST', `${ORIGIN}${path}`) === 'network')).toEqual(['/api/golf/practice/publish']);
+  });
+
+  it('reads, other API calls and other origins are not routed at all', () => {
     expect(sourceOf('GET', at('/calendar'))).toBe('fetch-event');
-    for (const url of [`${ORIGIN}/api/golf/rounds`, `${ORIGIN}/golf/login`, `${ORIGIN}/baseball/dashboard`, 'https://example.supabase.co/golf/dashboard/calendar']) {
+    for (const url of [`${ORIGIN}/api/golf/rounds`, `${ORIGIN}/api/golf/rounds/partial-save`, `${ORIGIN}/golf/login`, `${ORIGIN}/baseball/dashboard`, 'https://example.supabase.co/golf/dashboard/calendar']) {
       expect(routes().some((r) => r.condition.urlPattern.test(url)), url).toBe(false);
     }
   });
