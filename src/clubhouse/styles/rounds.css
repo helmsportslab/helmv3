@@ -2662,6 +2662,11 @@ span.ch-rd-more__k {
 .ch-rd-more__discard {
   color: var(--ch-text-secondary);
 }
+/* Post is shorter than Continue: the desk's trash keys stand in one column beside either. */
+.ch-rd-more__discard + .ch-rd-more__go {
+  justify-content: flex-end;
+  min-width: 5.5em;
+}
 .ch-rd-more__go[data-ch-pressed],
 .ch-rd-more__discard[data-ch-pressed] {
   background: var(--ch-sel);

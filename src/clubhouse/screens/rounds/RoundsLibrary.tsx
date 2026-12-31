@@ -177,9 +177,16 @@ function useBackMark(root: { current: HTMLElement | null }) {
     if (!row) return;
     row.focus({ preventScroll: true });
     row.dataset.back = '';
+    // The page frame hands the focus to the arriving page's heading, in this same frame. The row takes it back, unless the player
+    // has already moved on.
+    const frame = requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (row.isConnected && (at === document.body || at?.matches('main h1'))) row.focus({ preventScroll: true });
+    });
     const done = () => delete row.dataset.back;
     const timer = window.setTimeout(done, BACK_MARK_MS);
     return () => {
+      cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       done();
     };
@@ -312,6 +319,8 @@ export function RoundsLibrary({
   const countedIds = useMemo(() => (data.rounds.error ? null : list.filter(inSeasonFigures).map((r) => r.id)), [data.rounds.error, list]);
   const risen = useNewCounted(playerId, countedIds);
   const rootRef = useRef<HTMLElement>(null);
+  /** The first match the player can reach: a panel on its way out still stands in the page, inert. */
+  const reach = (selector: string) => Array.from(rootRef.current?.querySelectorAll<HTMLElement>(selector) ?? []).find((el) => !el.closest('[inert]')) ?? null;
   const headRef = useRef<HTMLElement>(null);
   useCountedRise(rootRef, risen);
   useBackMark(rootRef);
@@ -598,7 +607,11 @@ export function RoundsLibrary({
                   title={`No rounds at “${q.trim()}”`}
                   body="Check the spelling, or search part of the course name."
                   action={
-                    <Button data-ctl="CTL-P011-250" variant="secondary" onClick={() => setQ('')}>
+                    <Button data-ctl="CTL-P011-250" variant="secondary" onClick={() => {
+                      setQ('');
+                      // The key goes with the message, so the field it cleared has the focus.
+                      reach('.ch-rd-tools input')?.focus({ preventScroll: true });
+                    }}>
                       Clear search
                     </Button>
                   }
@@ -654,7 +667,7 @@ export function RoundsLibrary({
         code="CH-11501"
         className="ch-rd-ask"
         // The round's own key goes with it: the next round's, or New round.
-        fallbackFocus={() => rootRef.current?.querySelector<HTMLElement>('.ch-rd-unf:not([inert]) .ch-rd-unf__top button') ?? rootRef.current?.querySelector<HTMLElement>('.ch-rf__acts a') ?? null}
+        fallbackFocus={() => reach('.ch-rd-unf__top button') ?? reach('.ch-rf__acts a')}
         title="Discard this round?"
         description={asked ? `Every shot from ${asked.course} on ${shortDay(asked.date)} is deleted. This can’t be undone.` : undefined}
         footer={

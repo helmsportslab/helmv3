@@ -295,7 +295,10 @@ describe('112401 Rounds library, on screen', () => {
     await expectCode('CH-11303', /No rounds at “Pinehurst”/);
     // A search that hides every round is a filtered empty, not a first run (2026-10-23, filtered empties).
     expect(document.querySelector('[data-ch-code="CH-11303"]')!.getAttribute('data-ch-state')).toBe('filtered');
-    await user.clear(search);
+    // The key that clears it goes with the message: the focus goes to the field, not the page.
+    await user.click(document.querySelector('[data-ctl="CTL-P011-250"]')!);
+    expect(search).toHaveProperty('value', '');
+    expect(document.activeElement).toBe(search);
     await user.type(search, 'hope');
     expect(screen.getAllByRole('link').map(roundSummary).filter(Boolean)).toEqual(['Sep 18, Hope Valley CC, 71 (+1)', 'Sep 12, Hope Valley CC, 74 (+4)']);
   });
@@ -427,6 +430,28 @@ describe('Rounds library · back from a round (I-24)', () => {
     sessionStorage.clear();
     popMark.back = false;
     vi.useRealTimers();
+  });
+
+  // Before the test with fake timers: jsdom's frames stop for good once its clock has been faked.
+  it('the row takes the focus back from the heading the page frame gives it to, and leaves a player who has moved on alone', async () => {
+    const nextFrame = () => act(async () => void (await new Promise((done) => setTimeout(done, 60))));
+    popMark.back = true;
+    const id = PREVIEW_ROUNDS_IDLE.rounds.list[2]!.id;
+    const arrive = () => {
+      noteOpenedFromLibrary(id);
+      show(PREVIEW_ROUNDS_IDLE);
+    };
+    arrive();
+    const heading = screen.getByRole('heading', { level: 1 });
+    heading.tabIndex = -1;
+    heading.focus();
+    await nextFrame();
+    expect(document.activeElement).toBe(document.querySelector(`[data-round-id="${id}"]`));
+    cleanup();
+    arrive();
+    screen.getByRole('searchbox').focus();
+    await nextFrame();
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
   });
 
   it('marks the round that was open and gives it the focus, once', () => {
@@ -594,6 +619,16 @@ describe('Discarding an unfinished round', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('link', { name: 'New round' })));
     expect(await screen.findByText('Round discarded')).toBeTruthy();
     expect(hapticSpy).toHaveBeenCalledWith('warning');
+  });
+
+  it('with another round open, the focus goes to that round’s More and not to the panel on its way out', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_ROUNDS_MANY);
+    await askDiscard(user);
+    await user.click(screen.getByRole('button', { name: 'Discard round' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-ctl')).toBe('CTL-P011-091'));
+    expect(document.activeElement!.closest('[inert]')).toBeNull();
   });
 
   it('Keep it closes the question and sends nothing', async () => {
