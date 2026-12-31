@@ -345,7 +345,6 @@ export function PracticeHours({ data }: { data: ChHoursData }) {
       failed="Couldn’t export the practice hours"
       code="CH-6082"
       surface="calendar.hours.export"
-      icon={phone ? 'Export practice hours' : undefined}
     />
   );
 
