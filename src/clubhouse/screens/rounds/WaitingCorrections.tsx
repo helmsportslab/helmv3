@@ -8,7 +8,7 @@ import { plural } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Tile } from '../../ui/Tile';
-import { CardSub, CutRows, WaitingDot } from './EventBoard';
+import { CardSub, CutRows, plainClick, roundIds, WaitingDot } from './EventBoard';
 import { shortDay } from './parts';
 
 const ROWS = 5;
@@ -20,11 +20,14 @@ const ROWS = 5;
 export function WaitingCorrections({
   corrections,
   roundHref,
+  onOpen,
   onRetry,
   retrying,
 }: {
   corrections: readonly ChWaitingCorrection[] | null;
   roundHref: (roundId: string) => string | null;
+  /** A row was opened: the round's Back then comes back here. */
+  onOpen?: (roundId: string, href: string) => void;
   onRetry: () => void;
   retrying: boolean;
 }) {
@@ -71,9 +74,9 @@ export function WaitingCorrections({
             </>
           );
           return (
-            <li key={c.id}>
+            <li key={c.id} {...roundIds([c.roundId])}>
               {href ? (
-                <Link data-ctl="CTL-P011-220" prefetch={false} href={href} className="ch-trl-wrow is-link" data-rf-row="">
+                <Link data-ctl="CTL-P011-220" prefetch={false} href={href} className="ch-trl-wrow is-link" data-rf-row="" onClick={(e) => plainClick(e) && onOpen?.(c.roundId, href)}>
                   {row}
                 </Link>
               ) : (

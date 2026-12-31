@@ -16,6 +16,7 @@ import type { ContextType } from 'react';
 import { PREVIEW_TEAM_ROUNDS, previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { resetPrefetchTabsForTests } from '../shell/use-prefetch-tabs';
 import { noteOpenedFromLibrary, openedFromLibrary } from '../screens/rounds/return-state';
+import { markAppRunning, RouteScope } from '../lib/session-state';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
@@ -132,6 +133,27 @@ describe('Team rounds · the Events tab opens where it says (approved design A)'
     expect(document.querySelector('[data-ch-back]')).toBeNull();
   });
 
+  it('Back from a waiting correction comes back to that row, not to the same round on a board', async () => {
+    const entry = latest.board[1]!;
+    const round = entry.rounds[0]!;
+    const waiting = Array.from({ length: 7 }, (_, i) => ({ id: `c${i}`, roundId: i === 6 ? round.roundId : `r${i}`, playerId: entry.playerId, player: entry.player, date: '2026-10-01', course: 'Pines', hole: i + 1, scoreBefore: 4, scoreAfter: 5 }));
+    const withWaiting = { ...data, corrections: waiting } as typeof data;
+    // The page's own scope, as the shell gives it, so what was open is kept.
+    markAppRunning();
+    const kept = () => <RouteScope.Provider value="rounds">{ui(withWaiting, 'events')}</RouteScope.Provider>;
+    const { unmount } = render(kept());
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
+    fireEvent.click(document.querySelector(`.ch-trl-waiting a[href*="${round.roundId}"]`)!);
+    expect(openedFromLibrary(round.roundId)).toBe(true);
+    unmount();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    render(kept());
+    expect(screen.getByRole('button', { name: 'Show fewer' })).toBeTruthy();
+    await waitFor(() => expect(document.querySelector('[data-ch-back]')).not.toBeNull());
+    expect(document.querySelector('[data-ch-back]')!.closest('.ch-trl-waiting')).not.toBeNull();
+    expect(document.activeElement?.closest('.ch-trl-waiting')).not.toBeNull();
+  });
+
   it('a right click on a round offers Open round and Scorecard, for that round', async () => {
     const was = window.matchMedia;
     window.matchMedia = ((q: string) => ({ ...was(q), matches: q.includes('hover: hover'), addEventListener: () => {}, removeEventListener: () => {} })) as typeof window.matchMedia;
@@ -165,6 +187,6 @@ describe('Team rounds · the Events tab opens where it says (approved design A)'
     fireEvent.click(screen.getByRole('button', { name: /^All \d+ days$/ }));
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Practice'));
     expect(screen.getByRole('radio', { name: 'Practice' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getAllByText('Season totals only include complete 18-hole scores from the current roster.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText((_, el) => el?.tagName === 'P' && el.textContent === 'Season totals only include complete 18-hole scores from the current roster.').length).toBeGreaterThan(0);
   });
 });

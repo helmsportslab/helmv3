@@ -165,7 +165,7 @@ describe('A-11 · ?player=', () => {
     show();
     const live = document.querySelector('[role="status"][aria-live="polite"][data-ch-code="CH-11414"]')!;
     pickByName('Theo Marchetti');
-    expect(live.textContent).toMatch(/^Showing Theo Marchetti: \d+ events?\.$/);
+    expect(live.textContent).toMatch(/^Showing Theo Marchetti: \d+ rounds?\.$/);
     pickByName('All players');
     expect(live.textContent).toBe('Showing all players.');
   });

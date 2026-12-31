@@ -124,6 +124,7 @@ function useOpenRound(r: ChTeamRound) {
       ? (e: MouseEvent<HTMLElement>) => {
           // Only a same-tab open leaves the note (a new-tab click would leave a stale one for a later deep link), as the player library does.
           if (plainClick(e)) {
+            fromWaiting = false;
             noteOpenedFromLibrary(r.id);
             // What the row shows goes ahead into the review's skeleton, so the push lands on the round (E-1).
             carryTo(href, carriedTeamRound(r));
@@ -581,6 +582,9 @@ function useCardsArrive(page: RefObject<HTMLElement | null>) {
 const BACK_MARK_MS = 1100;
 const BACK_LOOK_MS = 1000;
 
+/** The round was opened from Corrections waiting for you: the same round can stand on a board too. */
+let fromWaiting = false;
+
 /** The row of the round just looked at is marked once and takes the focus, wherever the page brought the coach back to (I-24). */
 function useCameBack(page: RefObject<HTMLElement | null>) {
   const taken = useRef<string | null | undefined>(undefined);
@@ -596,7 +600,8 @@ function useCameBack(page: RefObject<HTMLElement | null>) {
     let gone: ReturnType<typeof setTimeout> | undefined;
     let row: HTMLElement | undefined;
     const look = () => {
-      row = Array.from(page.current?.querySelectorAll<HTMLElement>(`[data-ch-rounds~="${CSS.escape(id)}"]`) ?? []).find((el) => !el.closest('[inert]'));
+      const rows = Array.from(page.current?.querySelectorAll<HTMLElement>(`[data-ch-rounds~="${CSS.escape(id)}"]`) ?? []).filter((el) => !el.closest('[inert]'));
+      row = rows.find((el) => (el.closest('.ch-trl-waiting') != null) === fromWaiting) ?? rows[0];
       if (!row) {
         if (performance.now() - from < BACK_LOOK_MS) frame = requestAnimationFrame(look);
         return;
@@ -706,7 +711,7 @@ export function TeamRounds({
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
-  const [announce, setAnnounce] = useState('');
+  const [announces, setAnnounces] = useState(false);
 
   const list = data.rounds.list;
   // A kept filter for a player who has left the team shows everyone rather than an empty list with no way to see why.
@@ -728,8 +733,7 @@ export function TeamRounds({
     else next.delete('player');
     const qs = next.toString();
     router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
-    const who = id ? data.players.find((p) => p.id === id) : null;
-    setAnnounce(who ? `Showing ${who.name}: ${plural(data.events.filter((e) => e.board.some((b) => b.playerId === id)).length, 'event')}.` : 'Showing all players.');
+    setAnnounces(true);
   };
   const pickedName = picked ? (data.players.find((p) => p.id === picked)?.name ?? null) : null;
   const needle = foldText(q.trim());
@@ -794,14 +798,18 @@ export function TeamRounds({
   const whole = !data.rosterError && !data.rounds.error && !noRoster && !nothing;
 
   /** "Clear all filters": the search and the picked player. */
-  const clearFilters = () => {
+  const clearFilters = (byKey = false) => {
     setQ('');
     if (picked) pick(null);
+    // The button goes with what it cleared: from a keyboard or VoiceOver, the focus goes back to the search.
+    if (byKey) page.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
   };
   const showAll = () => pick(null);
   /** What Export takes: the rounds on the shown tab, search and player applied (Events: the boards' rows plus Other counted rounds, no practice). */
   const exported = view === 'practice' ? practice : listing ? ledgerShown : [...eventRounds, ...other];
-  const exportKey = whole && exported.length > 0 && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} icon={phone} />;
+  const takesNone = exported.length === 0;
+  // Desktop: with nothing to take, Export stays where it is, off, so the search box never moves under the caret.
+  const exportKey = whole && (!takesNone || (!phone && list.length > 0)) && <ExportRounds rounds={exported} team name={[data.teamName, pickedName, 'rounds']} read={readHoles} icon={phone} look={phone ? 'quiet' : 'key'} />;
   const find = <FindRounds phone={phone} q={q} onQ={setQ} player={playerId} players={data.players} onPlayer={(id) => pick(id === ALL_PLAYERS ? null : id)} />;
 
   /** Open a round from a board row: what the row shows goes ahead into the review's skeleton, as the ledger's rows do (E-1). */
@@ -809,8 +817,15 @@ export function TeamRounds({
   const opened = (id: string, href: string) => {
     const r = rounds.get(id);
     if (!r) return;
+    fromWaiting = false;
     noteOpenedFromLibrary(r.id);
     carryTo(href, carriedTeamRound(r));
+  };
+  /** Open a round from Corrections waiting for you: one that is not in the list still comes back to its row. */
+  const openedWaiting = (id: string, href: string) => {
+    opened(id, href);
+    noteOpenedFromLibrary(id);
+    fromWaiting = true;
   };
   /** Right click, or hold on the phone, on any row that opens a round. */
   const menu = useContextMenu<RoundRef>({
@@ -819,7 +834,10 @@ export function TeamRounds({
     items: (r) => {
       const href = teamRoundsLinks.review(r.id);
       if (!href) return [];
-      const note = () => noteOpenedFromLibrary(r.id);
+      const note = () => {
+        fromWaiting = false;
+        noteOpenedFromLibrary(r.id);
+      };
       return [
         { label: 'Open round', icon: ArrowRight, href, onSelect: note },
         { label: 'Scorecard', icon: ScrollText, href: `${href}#ch-rcard`, onSelect: note },
@@ -828,7 +846,7 @@ export function TeamRounds({
   });
   const form = useMemo(() => (picked ? playerForm(list, picked, phone ? 6 : 12, data.seasonStart) : null), [list, picked, phone, data.seasonStart]);
   const clearAll = (
-    <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={clearFilters}>
+    <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={(e) => clearFilters(e.detail === 0)}>
       Clear all filters
     </Button>
   );
@@ -872,7 +890,7 @@ export function TeamRounds({
             : shownDays.map((d) => (flat ? <PracticeDeskDay key={d.date} date={d.date} rounds={d.rounds} /> : <PracticeDayRow key={d.date} date={d.date} rounds={d.rounds} />))}
         </ul>
         {days == null && <ShowEarlier className="ch-trd-more" hidden={hidden} onMore={() => setWeeks((n) => n + PRACTICE_DAYS)} />}
-        {partial && <CardFoot note="Season totals only include complete 18-hole scores from the current roster." />}
+        {partial && <CardFoot note={<>Season totals only include complete <span className="ch-nowrap">18-hole</span> scores from the current roster.</>} />}
         {days != null && byDay.length > days && (
           <CardFoot>
             <button data-ctl="CTL-P011-256" type="button" className="ch-trl-more" onClick={() => openTab('practice')}>
@@ -1188,7 +1206,7 @@ export function TeamRounds({
           <div role="group" aria-label="Find and filter team rounds" className={'ch-trb-tools ch-trl-tools' + (phone ? '' : ' is-desk')}>
             {find}
             {!phone && <ViewSwitch view={view} onView={setView} />}
-            {!phone && exportKey && <span className="ch-trl-export">{exportKey}</span>}
+            {!phone && exportKey && <span className="ch-trl-export" inert={takesNone}>{exportKey}</span>}
           </div>
         ) : undefined
       }
@@ -1196,7 +1214,7 @@ export function TeamRounds({
   );
   const waiting = (
     <>
-      <WaitingCorrections corrections={corrections} roundHref={teamRoundsLinks.review} onRetry={refresh} retrying={refreshing} />
+      <WaitingCorrections corrections={corrections} roundHref={teamRoundsLinks.review} onOpen={openedWaiting} onRetry={refresh} retrying={refreshing} />
       <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
     </>
   );
@@ -1299,7 +1317,7 @@ export function TeamRounds({
             </RoundMenu.Provider>
             {/* After a pick, focus stays where it was (the select); this says what the page now shows. */}
             <p className="ch-sr-only" role="status" aria-live="polite" data-ch-code="CH-11414">
-              {announce}
+              {announces && (pickedName ? `Showing ${pickedName}: ${plural(exported.length, 'round')}.` : 'Showing all players.')}
             </p>
             {menu.menu}
           </SectionBoundary>
