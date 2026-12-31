@@ -1,3 +1,4 @@
+import { holeLabel } from '../../../data/hole-label';
 import type { ChReviewHole, ChRoundReview } from '../../../data/round-review-shape';
 import { formatFixed, formatSigned, NO_DATA, partsThatAddUp } from '../../../lib/format';
 import { kickerDay, TYPE_LABEL } from '../labels';
@@ -31,7 +32,12 @@ export function markOf(score: number | null, par: number | null): CardMark | nul
 export const MARK_NAME: Record<CardMark, string> = { eagle: 'Eagle or better', birdie: 'Birdie', bogey: 'Bogey', double: 'Double bogey or worse' };
 
 export interface CardHole {
+  /** The round has a row for this hole. Without one there is nothing to open, so the card draws it but it is no key. */
+  saved: boolean;
+  /** The saved number: what a pick, a link and a lookup use. */
   n: number;
+  /** The number to print and to say (`holeLabel`). */
+  label: number;
   par: number | null;
   score: number | null;
   putts: number | null;
@@ -67,11 +73,11 @@ export interface CardLeg {
 
 export interface CardModel {
   course: string;
-  /** "Jonah Okafor · Wed Oct 14 · Practice": whose round it is, when, and what it counted as. */
+  /** "Jonah Okafor, Wed Oct 14, Practice": whose round it is, when, and what it counted as. */
   kicker: string;
   /** The team's name, for the picture's foot; null when it isn't known. */
   team: string | null;
-  /** "Blue tees · 6,984 yds · 73.1 / 133": whatever the tee facts are. */
+  /** "Blue tees, 6,984 yds, 73.1 / 133": whatever the tee facts are, for the picture and the print. */
   tees: string | null;
   holesPlayed: number;
   /** Holes with a score. */
@@ -98,8 +104,7 @@ export const hasCard = (r: ChRoundReview): boolean => !r.holesError && r.holes.l
 
 /** Where the round's nine hole numbers start: a nine-hole round played on the back nine runs 10 to 18. */
 function firstHole(r: ChRoundReview): 1 | 10 {
-  const lo = Math.min(...r.holes.map((h) => h.n));
-  return r.holesPlayed === 9 && lo > 9 ? 10 : 1;
+  return r.holesPlayed === 9 && r.holes.length > 0 && r.holes.every((h) => h.n > 9) ? 10 : 1;
 }
 
 const sumOf = (holes: CardHole[], k: 'par' | 'score' | 'putts'): number | null => (holes.length && holes.every((h) => h[k] != null) ? holes.reduce((a, h) => a + (h[k] as number), 0) : null);
@@ -109,8 +114,8 @@ function countOf(holes: CardHole[], k: 'fir' | 'gir'): CardCount | null {
   return tracked.length ? { hit: tracked.filter((h) => h[k] === true).length, of: tracked.length } : null;
 }
 
-function slot(n: number, h: ChReviewHole | undefined): CardHole {
-  return { n, par: h?.par ?? null, score: h?.score ?? null, putts: h?.putts ?? null, fir: h?.fairway ?? null, gir: h?.gir ?? null, mark: markOf(h?.score ?? null, h?.par ?? null) };
+function slot(n: number, h: ChReviewHole | undefined, nineStart: 1 | 10): CardHole {
+  return { n, saved: !!h, label: holeLabel(n, nineStart), par: h?.par ?? null, score: h?.score ?? null, putts: h?.putts ?? null, fir: h?.fairway ?? null, gir: h?.gir ?? null, mark: markOf(h?.score ?? null, h?.par ?? null) };
 }
 
 function band(label: 'Out' | 'In', holes: CardHole[]): CardBand {
@@ -125,13 +130,14 @@ export interface CardWho {
 
 export function buildCard(r: ChRoundReview, who: CardWho = {}): CardModel {
   const start = firstHole(r);
-  const nines = r.holesPlayed === 9 ? 1 : 2;
+  // A round posted as a total has no hole to draw: the card is its head, its strokes gained and its foot.
+  const nines = !hasCard(r) ? 0 : r.holesPlayed === 9 ? 1 : 2;
   const byN = new Map(r.holes.map((h) => [h.n, h]));
   const bands: CardBand[] = [];
   for (let b = 0; b < nines; b++) {
     const from = start + b * 9;
-    const holes = Array.from({ length: 9 }, (_, i) => slot(from + i, byN.get(from + i)));
-    bands.push(band(from === 1 ? 'Out' : 'In', holes));
+    const holes = Array.from({ length: 9 }, (_, i) => slot(from + i, byN.get(from + i), r.nineStart));
+    bands.push(band(holes[0]!.label === 1 ? 'Out' : 'In', holes));
   }
   const all = bands.flatMap((b) => b.holes);
   const scored = all.filter((h) => h.score != null).length;
@@ -143,17 +149,31 @@ export function buildCard(r: ChRoundReview, who: CardWho = {}): CardModel {
   const date = kickerDay(r.date);
   return {
     course: r.course,
-    kicker: [r.playerName ?? who.name ?? null, date, r.type ? TYPE_LABEL[r.type] : null].filter(Boolean).join(' · '),
+    kicker: [r.playerName ?? who.name ?? null, date, r.type ? TYPE_LABEL[r.type] : null].filter(Boolean).join(', '),
     team: who.team ?? null,
-    tees: [r.tee, r.teeFacts].filter(Boolean).join(' · ') || null,
+    tees: [r.tee, r.teeFacts?.replaceAll(' · ', ', ')].filter(Boolean).join(', ') || null,
     holesPlayed: r.holesPlayed,
     scored,
-    partial: scored < r.holesPlayed,
+    partial: nines > 0 && scored < r.holesPlayed,
     bands,
     rows: { putts: all.some((h) => h.putts != null), fir: all.some((h) => h.fir != null), gir: all.some((h) => h.gir != null) },
     total: { par: parTotal, score: r.score, toPar: r.toPar, putts: r.putts ?? sumOf(all, 'putts'), fir: countOf(all, 'fir'), gir: countOf(all, 'gir') },
     sg,
   };
+}
+
+/** The running score to par after each scored hole, for the picture's line: under two there is nothing to draw. */
+export function cardLine(m: CardModel): Array<{ at: number; cum: number; delta: number }> {
+  const out: Array<{ at: number; cum: number; delta: number }> = [];
+  let cum = 0;
+  m.bands
+    .flatMap((b) => b.holes)
+    .forEach((h, at) => {
+      if (h.score == null || h.par == null) return;
+      cum += h.score - h.par;
+      out.push({ at, cum, delta: h.score - h.par });
+    });
+  return out.length < 2 ? [] : out;
 }
 
 /** "Thru 14 of 18 holes" for a round with holes missing; otherwise "18 holes" or "9 holes". */
@@ -172,7 +192,7 @@ export function storyLine(r: ChRoundReview): string | null {
   const clauses: string[] = [];
   const points = flow(r.holes);
   const best = points.length ? points.reduce((a, b) => (b.delta < a.delta || (b.delta === a.delta && b.n < a.n) ? b : a)) : null;
-  if (best && best.delta < 0) clauses.push(`Best on hole ${best.n}, ${best.result === 'eagle' ? 'an eagle or better' : 'a birdie'}`);
+  if (best && best.delta < 0) clauses.push(`Best on hole ${holeLabel(best.n, r.nineStart)}, ${best.result === 'eagle' ? 'an eagle or better' : 'a birdie'}`);
   if (r.putts != null && r.holesPlayed > 0) clauses.push(`${r.putts} putts, ${formatFixed(r.putts / r.holesPlayed, 1)} a hole`);
   const sg = shownStrokesGained(r.strokesGained);
   const shown = headline(r) ?? '';

@@ -3,6 +3,7 @@ import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { isUuid } from '@/lib/utils/uuid';
+import { formatToPar } from '@/lib/golf/format-to-par';
 import { formatDateOnlyFull } from '@/lib/golf/date-only';
 import { ClubhouseRoundReviewRoute } from '@/clubhouse/routes/round-review';
 import { chLogServer } from '@/clubhouse/lib/track-server';
@@ -31,16 +32,16 @@ export async function generateMetadata({
     };
   }
 
-  const scoreToPar = round.score_to_par || 0;
-  const scoreDisplay = scoreToPar === 0 ? 'E' : scoreToPar > 0 ? `+${scoreToPar}` : scoreToPar;
+  // Level par is a result; a score to par nobody recorded is left out, never "E".
+  const toPar = round.score_to_par == null ? '' : ` (${formatToPar(round.score_to_par)})`;
 
   return {
-    title: `${round.course_name} - ${round.total_score || '--'} (${scoreDisplay})`,
+    title: `${round.course_name} - ${round.total_score || '--'}${toPar}`,
     // `round_date` is a date-only column; `new Date(iso).toLocaleDateString()`
     // reads it back in the ambient zone and prints the previous day anywhere
     // west of UTC. This runs server-side (UTC on Vercel) so it happens to be
     // right in production today, which is exactly why it would rot silently.
-    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)} - Score: ${round.total_score || '--'} (${scoreDisplay})`,
+    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)} - Score: ${round.total_score || '--'}${toPar}`,
   };
 }
 

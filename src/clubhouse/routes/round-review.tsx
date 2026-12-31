@@ -6,6 +6,7 @@ import { getGolfSessionProfile } from '@/lib/auth/session';
 import { loadRoundReview, type ChReviewViewer } from '../data/round-review';
 import { loadReviewHistory } from '../data/round-history';
 import { RoundReview } from '../screens/rounds/RoundReview';
+import { RoundPlainHead } from '../screens/rounds/CarriedRoundHero';
 import { ReviewLoadFailed } from '../screens/rounds/ReviewLoadFailed';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/States';
@@ -40,17 +41,18 @@ export async function ClubhouseRoundReviewRoute({ id, hole = null, fromRounds = 
     if (viewer?.role === 'coach') redirect(`${LIVE_ROUTE}?player=${encodeURIComponent(result.playerId)}`);
     redirect(`/golf/dashboard/rounds/continue/${id}`);
   }
-  if (result.kind === 'error') return <ReviewLoadFailed />;
-  if (result.kind === 'notFound') return <RoundNotFound coach={viewer?.role === 'coach'} />;
+  if (result.kind === 'error') return <ReviewLoadFailed coach={viewer?.role === 'coach'} fromRounds={fromRounds} fromHome={fromHome} />;
+  if (result.kind === 'notFound') return <RoundNotFound coach={viewer?.role === 'coach'} fromRounds={fromRounds} fromHome={fromHome} />;
   // P-7 stage 3 and the debrief stream in after the review (neither promise rejects), so the review is not held for their reads.
   // Only the player's own view has a debrief to wait for.
   return <RoundReview review={result.review} history={loadReviewHistory(result.historyFrom)} debrief={viewer?.role === 'player' ? result.debrief() : undefined} typeEdit={result.typeEdit} initialHole={hole} fromRounds={fromRounds} fromHome={fromHome} />;
 }
 
 /** CH-11307: a round that answered with nothing (deleted, or a wrong link). Exported for the preview (GAP-S-29). */
-export function RoundNotFound({ coach }: { coach: boolean }) {
+export function RoundNotFound({ coach, fromRounds = false, fromHome = false }: { coach: boolean; fromRounds?: boolean; fromHome?: boolean }) {
   return (
     <main className="ch-rv" aria-labelledby="ch-rv-nf">
+      <RoundPlainHead titleId="ch-rv-nf" coach={coach} fromRounds={fromRounds} fromHome={fromHome} />
       <EmptyState
         size="page"
         code="CH-11307"
@@ -63,9 +65,6 @@ export function RoundNotFound({ coach }: { coach: boolean }) {
           </Button>
         }
       />
-      <span id="ch-rv-nf" className="ch-sr-only">
-        Round not found
-      </span>
     </main>
   );
 }

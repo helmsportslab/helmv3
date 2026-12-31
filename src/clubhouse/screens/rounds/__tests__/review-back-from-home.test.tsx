@@ -50,7 +50,7 @@ describe('a round opened from Home names its Back Home (audit 2026-11-18)', () =
 
   it('the desktop Back reads Home and goes there; without it a coach’s still goes to the player’s Stats', () => {
     const back = (fromHome: boolean) => {
-      const a = /<a[^>]*class="ch-rv-back"[^>]*>[\s\S]*?<\/a>/.exec(renderToString(tree(fromHome)))?.[0] ?? '';
+      const a = /<a[^>]*class="ch-rf__back"[^>]*>[\s\S]*?<\/a>/.exec(renderToString(tree(fromHome)))?.[0] ?? '';
       return [a.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim(), /href="([^"]*)"/.exec(a)?.[1]?.replace(/&amp;/g, '&') ?? ''];
     };
     expect(back(true)).toEqual(['Home', '/golf/dashboard']);

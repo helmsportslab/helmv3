@@ -9,20 +9,17 @@ import { chMotionModeNow, useChReducedMotion } from '../../lib/reduced-motion';
 const EASE_OUT_CSS = `cubic-bezier(${CH_EASE_OUT.join(', ')})`;
 
 /**
- * P-7 4.5.1: the records a round holds, as up to two quiet chips under the course name ("Season low", "Best at Finley").
- * Plain text in a list, not controls; the badge glyph says the tier (filled, half, hollow) and is hidden from a screen
- * reader. Never medals. They come with the review's streamed history (routes/round-review.tsx), just after its first paint.
- *
- * The row is reserved (motion audit 2026-12-03, F3): while the history is still streaming (`pending`) an empty row of the
- * chip's height holds the place, so the hero's text never drops when the chips land. A history that brings no record lets
- * the row go.
+ * P-7 4.5.1: the records a round holds, as up to two quiet lines under the date ("Season low", "Best at Finley"). Plain
+ * text in a list, not controls; the brass glyph says the tier (filled, half, hollow) and is hidden from a screen reader.
+ * Never medals. They come with the review's streamed history (routes/round-review.tsx), just after its first paint. Most
+ * rounds hold none, so no room is kept for them while it streams.
  *
  * The records moment (decision 2, W13; `.claude/rules/clubhouse.md`, "Earned change"): on the round just posted (`earned`),
  * the chips fade in over the quick beat once the review has landed (the push's `data-ch-arriving` cleared) and each glyph
  * scales 0.8 to 1 over the release beat on the iOS curve. No layout shift, and no haptic of its own: the post's success
  * was the one. A revisit, Reduce Motion and Animations off show the chips still.
  */
-export function RecordChips({ marks, pending = false, earned = false }: { marks: readonly ChRecordMark[]; pending?: boolean; earned?: boolean }) {
+export function RecordChips({ marks, earned = false }: { marks: readonly ChRecordMark[]; earned?: boolean }) {
   const reduced = useChReducedMotion();
   const list = useRef<HTMLUListElement>(null);
   const shown = marks.length > 0;
@@ -74,7 +71,7 @@ export function RecordChips({ marks, pending = false, earned = false }: { marks:
     };
   }, [shown, earned, reduced]);
 
-  if (!shown) return pending ? <div className="ch-rv-rec is-held" aria-hidden="true" /> : null;
+  if (!shown) return null;
   return (
     <ul ref={list} className="ch-rv-rec" aria-label="Records">
       {marks.slice(0, 2).map((m) => (

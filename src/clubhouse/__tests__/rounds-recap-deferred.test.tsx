@@ -89,7 +89,7 @@ describe('111504 A completed round without a recap gets one when its review open
     await waitFor(() => expect(screen.getByText(RECAP)).toBeInTheDocument());
     expect(mocks.generateRoundRecap).toHaveBeenCalledTimes(1);
     expect(mocks.generateRoundRecap).toHaveBeenCalledWith('r-pending');
-    expect(screen.getByText('Round recap')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Round recap' })).toBeInTheDocument();
   });
 
   it('StrictMode’s second effect neither asks again nor loses the answer', async () => {
@@ -109,7 +109,7 @@ describe('111504 A completed round without a recap gets one when its review open
     mocks.generateRoundRecap.mockRejectedValueOnce(new Error('gate denied'));
     show({ ...PREVIEW_REVIEW, id: 'r-fail', recap: null, recapPending: true, strokesGained: null });
     await waitFor(() => expect(mocks.generateRoundRecap).toHaveBeenCalledTimes(1));
-    expect(screen.queryByText('Round recap')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Round recap' })).toBeNull();
     expect(document.querySelector('.ch-toast')).toBeNull();
   });
 });
