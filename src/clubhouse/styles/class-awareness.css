@@ -448,12 +448,13 @@
   justify-content: space-between;
   gap: var(--ch-space-4);
 }
-.ch-ca-panel__row p {
+.ch-ca-panel__row > div > p {
   font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
-.ch-ca-panel__row span {
+/* The words only: a switch in the same row is made of spans too, and its thumb sat 4px low. */
+.ch-ca-panel__row > div > span {
   display: block;
   margin-top: var(--ch-space-1);
   color: var(--ch-ink-500);

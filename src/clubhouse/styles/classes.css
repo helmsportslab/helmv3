@@ -1360,7 +1360,8 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: 'wk head over' 'wk bar over' 'wk line over' 'soon soon soon';
   align-items: center;
-  gap: 12px 20px;
+  /* The space between columns belongs to the week tile and the overlap button, so a term with neither has no gap at its sides. */
+  gap: 12px 0;
   padding: 20px;
 }
 .ch-cl-term.is-desk .ch-cl-term__top {
@@ -1368,6 +1369,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 }
 .ch-cl-term.is-desk .ch-cl-term__wk {
   grid-area: wk;
+  margin-right: 20px;
   min-width: 84px;
   min-height: 84px;
 }
@@ -1386,6 +1388,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 .ch-cl-term.is-desk .ch-cl-term__over {
   grid-area: over;
   align-self: start;
+  margin-left: 20px;
 }
 .ch-cl-term.is-desk .ch-cl-term__credits {
   grid-area: bar;
