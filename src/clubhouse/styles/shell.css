@@ -1428,9 +1428,8 @@ button.ch-more__row[disabled] {
   /* A title in plain words (ui/PhoneBar.tsx): a long name ends in an ellipsis inside the title's 52%, never cut. */
   .ch-pbar__tt {
     min-width: 0;
-    /* Room for a g's tail, which the hidden overflow cut on the title's tight line; the bar's height is unchanged. */
-    padding-block: 0.15em;
-    margin-block: -0.15em;
+    /* Room for a g's tail, which the hidden overflow cut on the title's tight line; the bar keeps its own height. */
+    line-height: var(--ch-lead-label);
     overflow: hidden;
     text-overflow: ellipsis;
   }

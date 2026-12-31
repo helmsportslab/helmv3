@@ -35,6 +35,7 @@ function setup() {
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <PhoneChromeProvider>
+          {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
           <ClubhouseMarker role="coach">
             {data && <RecruitingView data={data} writes={writes} initial={{}} />}
           </ClubhouseMarker>

@@ -36,6 +36,7 @@ describe('a late step says so in words', () => {
 describe('an empty stage names a way out that the screen has', () => {
   const at = (phone: boolean) => {
     const { container } = render(
+      // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
       <ClubhouseMarker role="coach">
         <NoMatch phone={phone} query="" stage="offered" onClear={() => {}} onAll={() => {}} />
       </ClubhouseMarker>,

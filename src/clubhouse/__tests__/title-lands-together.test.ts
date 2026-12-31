@@ -12,7 +12,7 @@ describe('page titles land at the same height on desktop', () => {
   it("gives a coach's Qualifiers list, which has no such line, the full room", () => {
     expect(css('qualifiers.css')).toMatch(/\[data-ch-role='coach'\] \.ch-qf--list\s*\{\s*padding-top: var\(--ch-page-top-no-eyebrow\)/);
   });
-  it('gives the phone bar title room for its descenders without growing the bar', () => {
-    expect(css('shell.css')).toMatch(/\.ch-pbar__tt\s*\{[^}]*padding-block: 0\.15em;\s*margin-block: -0\.15em;/);
+  it('gives the phone bar title room for its descenders in a line of its own', () => {
+    expect(css('shell.css')).toMatch(/\.ch-pbar__tt\s*\{[^}]*line-height: var\(--ch-lead-label\)/);
   });
 });
