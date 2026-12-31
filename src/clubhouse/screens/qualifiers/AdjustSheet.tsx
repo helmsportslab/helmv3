@@ -1,7 +1,7 @@
 'use client';
 
 import { SlidersHorizontal } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChQCandidate } from '../../data/qualifiers';
 import { formatToPar, MINUS } from '../../lib/format';
 import type { ChQRoundPar } from './model';
@@ -11,11 +11,25 @@ import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
-import { normalise, useAction } from '../../lib/use-action';
+import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import type { ChQSelectionWrites } from './writes';
 import { Input, Textarea } from '../../ui/Input';
 
 type Mode = 'correct' | 'withdrawn' | 'disqualified' | 'entered';
+
+/** The form as it was when Save was pressed: which opening of the sheet, and everything entered. */
+interface PressedForm {
+  opening: number;
+  playerId: string;
+  round: string;
+  entries: string;
+}
+/** One press of Save, numbered in order. Its Try again carries the same number. */
+interface Press extends PressedForm {
+  press: number;
+}
+/** A retry whose form has changed since: nothing is sent. */
+const MOVED_ON = 'form changed';
 
 const isOut = (c: ChQCandidate | null) => c?.out === 'withdrawn' || c?.out === 'disqualified';
 
@@ -45,6 +59,9 @@ export function signedDigits(value: string): string {
  * The page re-reads behind the sheet (a save refreshes it, and the next correction may already be open), so the form is
  * set up only when the sheet opens or the coach picks a player or a round, never because a prop was replaced. A player
  * who leaves the list stays named, and Save waits for the coach to choose someone.
+ *
+ * A save can fail or answer after the form has moved on. Each one remembers the form it was pressed on: "Try again" sends
+ * nothing once that form has changed, and a late answer closes the sheet only if it is still that form.
  */
 export function AdjustSheet({
   open,
@@ -66,6 +83,7 @@ export function AdjustSheet({
   initial: string | null;
   writes: Pick<ChQSelectionWrites, 'correct' | 'setEntryStatus'>;
   onClose: () => void;
+  /** The change landed: read the page again. Closing the sheet is `onClose`, asked for only when it still shows that change. */
   onDone: () => void;
 }) {
   const toast = useToast();
@@ -104,9 +122,11 @@ export function AdjustSheet({
   // Set up while rendering, not in an effect, so the sheet never shows the last player's entries first.
   const opening = open ? (initial ?? '') : null;
   const [openedFor, setOpenedFor] = useState<string | null>(null);
+  const [openings, setOpenings] = useState(0);
   if (opening !== openedFor) {
     setOpenedFor(opening);
     if (opening !== null) {
+      setOpenings(openings + 1);
       startPlayer(initial ?? candidates[0]?.playerId, '1');
       setNote('');
       setTried(false);
@@ -138,10 +158,44 @@ export function AdjustSheet({
   };
   const valid = !!who && !errors.total && !errors.toPar && !errors.note;
 
+  // What a save was pressed on, against what the form holds now: a retry or a late answer runs in the render it began in.
+  const form: PressedForm = { opening: openings, playerId, round, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
+  const now = useRef({ ...form, open });
+  useEffect(() => {
+    now.current = { ...form, open };
+  });
+  // The notice with Try again outlives the page: once the coach has left it, its form no longer counts.
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+  const presses = useRef(0);
+  /** The latest press that went out: an earlier one never follows it. */
+  const lastSent = useRef(0);
+  const unchanged = (pressed: PressedForm) => !gone.current && now.current.opening === pressed.opening && now.current.entries === pressed.entries;
+
   const save = useAction(
     'qualifiers.adjustPlayer',
-    async () => {
+    async (pressed: Press) => {
       if (!who) return { success: false };
+      const superseded = pressed.press < lastSent.current;
+      if (superseded || !unchanged(pressed)) {
+        const on = now.current;
+        // Only over the same player and round: "then save" must never point at someone else's correction.
+        const here = !superseded && !gone.current && on.open && on.opening === pressed.opening && on.playerId === pressed.playerId && on.round === pressed.round;
+        toast({
+          title: `${who.name}’s change wasn’t sent`,
+          tone: 'error',
+          body: here ? 'You’ve edited it since. Check it, then save.' : 'That was an earlier save. Make this change again if it’s still needed.',
+          code: 'CH-09013',
+          reported: true,
+        });
+        return { success: false, error: MOVED_ON };
+      }
+      lastSent.current = pressed.press;
       const res =
         mode === 'correct'
           ? await writes.correct!(qualifierId, { playerId: who.playerId, round: Number(round), total: strokes, toPar: par, note: why })
@@ -151,16 +205,19 @@ export function AdjustSheet({
         if ((landed.data as { notified?: boolean } | undefined)?.notified === false) {
           toast({ title: `${who.name} wasn’t told`, tone: 'error', body: 'The score is corrected. Let them know yourself.', code: 'CH-09014' });
         }
+        if (unchanged(pressed)) onClose();
         onDone();
       }
       return res;
     },
     () => ({
       done: mode === 'correct' ? `Round ${round} corrected for ${who?.name ?? 'the player'}` : mode === 'entered' ? `${who?.name ?? 'The player'} is back in the field` : `${who?.name ?? 'The player'} marked ${mode === 'withdrawn' ? 'withdrew' : 'disqualified'}`,
-      failed: 'Couldn’t save the change',
+      failed: who ? `Couldn’t save ${who.name}’s change` : 'Couldn’t save the change',
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
     }),
+    // The notice above has said it; any other failure gives the server's reason.
+    (result, c) => (result.success ? c : result.error === MOVED_ON ? { ...c, quiet: true } : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
   );
 
   const options: Array<{ value: Mode; label: string }> = isOut(picked)
@@ -193,7 +250,9 @@ export function AdjustSheet({
             busy={save.pending}
             onClick={() => {
               setTried(true);
-              if (valid) void save.run();
+              if (!valid) return;
+              presses.current += 1;
+              void save.run({ ...form, press: presses.current });
             }}
           >
             {save.pending ? 'Saving…' : mode === 'correct' ? 'Save correction' : mode === 'entered' ? 'Put back in the field' : 'Save'}
