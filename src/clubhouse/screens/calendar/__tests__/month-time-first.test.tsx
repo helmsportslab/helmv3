@@ -105,8 +105,9 @@ describe('the room in a day', () => {
   // In the browser only the run's first day took a press: each day is a layer, and the next one lay over it.
   it('an earlier day stands above the next, so a run can be pressed along its whole length', () => {
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
-    const z = [1, 2, 3, 4, 5, 6].map((n) => Number(css.match(new RegExp(`\\.ch-mo__gc:nth-child\\(${n}\\) \\{\\s*z-index: (\\d);`))?.[1]));
-    expect(z).toEqual([6, 5, 4, 3, 2, 1]);
+    // The first is a step of the stacking ladder (raised, 10) less four.
+    const z = [1, 2, 3, 4, 5, 6].map((n) => css.match(new RegExp(`\\.ch-mo__gc:nth-child\\(${n}\\) \\{\\s*z-index: ([^;]+);`))?.[1]);
+    expect(z).toEqual(['calc(var(--ch-z-raised) - 4)', '5', '4', '3', '2', '1']);
   });
 
   it('a day shows three rows less its own runs, then how many more', () => {

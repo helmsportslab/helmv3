@@ -728,7 +728,6 @@
 }
 .ch-dd-scope__h {
   padding: var(--ch-space-3) var(--ch-space-2) var(--ch-space-1);
-  font: var(--ch-type-13-strong);
   color: var(--ch-text-secondary);
 }
 .ch-dd-scope .ch-menu__item {
@@ -746,7 +745,6 @@
 .ch-dd-scope__help {
   margin: 0;
   padding: 0 var(--ch-space-2) var(--ch-space-2);
-  font: var(--ch-type-12);
   color: var(--ch-text-secondary);
 }
 .ch-dd-scope__cancel {
@@ -1503,7 +1501,7 @@ html[data-fw-theme='dark'] .ch-cg__head {
 /* Each day is a layer of its own (its wash, below), so a later day lay over a run begun before it and took its presses: only a
    run's first day opened it. An earlier day now stands above the next. */
 .ch-mo__gc:nth-child(1) {
-  z-index: 6;
+  z-index: calc(var(--ch-z-raised) - 4);
 }
 .ch-mo__gc:nth-child(2) {
   z-index: 5;
@@ -4097,8 +4095,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   right: 6px;
   transform: translateY(-100%);
   padding-bottom: 2px;
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
   font-style: normal;
@@ -5913,7 +5909,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-root .ch-calm .ch-calm-ev { grid-template-columns: 12px minmax(0, 1fr); }
   .ch-root .ch-calm .ch-calm-ev__t { grid-column: 1 / -1; }
   .ch-root .ch-calm .ch-calm-ev__rail { grid-column: 1; }
+  .ch-root .ch-calm .ch-calm-ev__b ~ :is(.ch-badge, .ch-calm-ev__out, .ch-calm-ev__mine) { grid-area: auto / 2; }
   .ch-root .ch-calm .ch-calm-needs { flex-wrap: wrap; }
+  .ch-root .ch-calm .ch-calm-needs > :first-child { flex: 1 0 100%; }
   .ch-root .ch-calm .ch-calm-needs__n { justify-content: space-between; width: 100%; padding-inline: var(--ch-space-1); }
   .ch-root .ch-calm .ch-calm-mast__t { flex: 1 0 100%; }
   .ch-root .ch-calm :is(.ch-calm-mast__t h2, .ch-calm-mast__t p, .ch-calm-attn b, .ch-calm-next__t b) { white-space: normal; }
@@ -6577,6 +6575,8 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a), .ch-ag__clash) { margin-block: calc(-1 * var(--ch-space-0_5)); }
   .ch-calm .ch-ag__b { grid-area: 2 / 3 / auto / -1; font: 400 calc(14 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
   .ch-calm .ch-ag__clash { grid-area: 3 / 3 / auto / -1; margin-top: 0; }
+  /* Grows with the row's own words, not at the reading scale: at the largest size it ran past a 320 screen. */
+  .ch-calm :is(.ch-ag__out, .ch-calm-ev__out) { font: var(--ch-type-13-medium); }
   .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 1 / 4; align-self: center; }
   /* The Now tag stands half over its line: clear of the names at a large text size, and of the date where it opens the day. */
   .ch-calm .ch-ag__now { margin-block: calc(4 * var(--ch-type-k)); }
@@ -6587,6 +6587,13 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
     .ch-calm .ch-ag__row > :is(.ch-ag__t, .ch-ag__dot) { grid-row: 1 / span 4; }
     .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 4 / 3; justify-self: start; margin: var(--ch-space-1) 0 0; }
     .ch-calm .ch-ag__row > .ch-ag__dot ~ span:empty { display: none; }
+  }
+  /* Day and Month's day, the same way: a tag beside the name left it one letter a line at the largest text on 320. */
+  .ch-calm .ch-calm-agenda { container: ch-dayrows / inline-size; font: var(--ch-type-15); letter-spacing: 0; }
+  @container ch-dayrows (min-width: 210px) and (max-width: 18em) {
+    .ch-calm .ch-calm-ev:has(> :is(.ch-badge, .ch-calm-ev__out)) { grid-template-columns: calc(64 * var(--ch-type-k)) 14px minmax(0, 1fr); }
+    .ch-calm .ch-calm-ev:has(> :is(.ch-badge, .ch-calm-ev__out)) > :is(.ch-calm-ev__t, .ch-calm-ev__rail) { grid-row: 1 / span 2; }
+    .ch-calm .ch-calm-ev__b ~ :is(.ch-badge, .ch-calm-ev__out) { grid-area: 2 / 3; justify-self: start; }
   }
 }
 

@@ -21,4 +21,13 @@ describe('the phone Day row’s time column follows Dynamic Type', () => {
     expect(bodies('.ch-calm-ev__t').some((b) => /white-space:\s*nowrap/.test(b))).toBe(true);
     expect(bodies('.ch-ag__t').some((b) => /white-space:\s*nowrap/.test(b))).toBe(true);
   });
+
+  // The joined Calendar (31 Dec 2026): "1 not accepted" grew at the reading scale, ran past a 320 screen in the List, and left a
+  // Day row's name one letter a line.
+  it('keeps “1 not accepted” at the row’s own scale, and under the name where the row is narrow', () => {
+    const out = bodies('.ch-calm :is(.ch-ag__out, .ch-calm-ev__out)').join();
+    expect(out).toContain('font: var(--ch-type-13-medium)');
+    const narrow = css.slice(css.indexOf('@container ch-dayrows'));
+    expect(narrow.slice(0, 900)).toMatch(/\.ch-calm-ev__b ~ :is\(\.ch-badge, \.ch-calm-ev__out\) \{ grid-area: 2 \/ 3;/);
+  });
 });
