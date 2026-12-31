@@ -222,6 +222,84 @@ describe('the drag', () => {
     expect(container.querySelector('[data-frozen]')).not.toBeNull();
   });
 
+  it('the blocks spring from where the list stood before the page scrolled, and the footprint does not travel', () => {
+    let scrolled = 0;
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(((_x: number, y: number) => void (scrolled += y)) as typeof window.scrollBy);
+    // Rows stand at 300 in the page and blocks at 700; both ride the scroll.
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return new DOMRect(0, (this.tagName === 'LI' ? 300 : 700) - scrolled, 100, 40);
+    });
+    const flown: { el: Element; from: string }[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      value(this: Element, frames: Keyframe[]) {
+        if (frames[0]?.transformOrigin) flown.push({ el: this, from: String(frames[0].transform) });
+        return { cancel: () => {}, finished: Promise.resolve(), addEventListener: () => {} };
+      },
+    });
+    try {
+      const { row, container } = phone();
+      const touched = row();
+      down(touched);
+      hold();
+      touchMove(touched, 200, 332);
+      expect(scrolled).not.toBe(0);
+      const other = flown.find((f) => f.el === container.querySelector('.ch-tl__day .ch-ev:not(.is-held)'));
+      // 300 as seen before the scroll, against the block's 700 less the scroll.
+      expect(other?.from).toContain(`${300 - (700 - scrolled)}px`);
+      expect(container.querySelector('.ch-ev.is-held')).not.toBeNull();
+      expect(flown.some((f) => f.el.classList.contains('is-held'))).toBe(false);
+    } finally {
+      scrollBy.mockRestore();
+      rect.mockRestore();
+      if (had) Object.defineProperty(Element.prototype, 'animate', had);
+      else delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
+  it('a row taller than its own hours (large text) keeps the card under the finger and over its slot', () => {
+    const { row, container } = phone({ events: [ev({ id: 'Practice', end: 16 }), CLASS] });
+    const touched = row();
+    // 50px down a 60px row; half an hour is 32px tall.
+    down(touched, 200, 350);
+    hold();
+    touchMove(touched, 200, 362);
+    const y = Number(container.querySelector<HTMLElement>('.ch-tl__card')!.style.transform.split(',')[1]!.replace('px', ''));
+    expect(362 - y).toBeCloseTo((50 / 60) * 32, 1);
+  });
+
+  it('after the drop the moved event’s row springs from the card, not from the footprint it left', () => {
+    rect.mockImplementation(function (this: Element) {
+      const top = this.classList.contains('ch-tl__card') ? 500 : this.classList.contains('is-held') ? 100 : 0;
+      return new DOMRect(0, top, 100, this.classList.contains('ch-calm-ev') ? 60 : 40);
+    });
+    const flown: { el: Element; from: string }[] = [];
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'animate');
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      value(this: Element, frames: Keyframe[]) {
+        if (frames[0]?.transformOrigin) flown.push({ el: this, from: String(frames[0].transform) });
+        return { cancel: () => {}, finished: Promise.resolve(), addEventListener: () => {} };
+      },
+    });
+    try {
+      const { row, container } = phone();
+      const touched = row();
+      down(touched, 200, 20);
+      hold();
+      touchMove(touched, 200, 400);
+      fireEvent.touchEnd(touched);
+      flown.length = 0;
+      act(() => vi.advanceTimersByTime(FOLD_MS));
+      const li = container.querySelector('.ch-calm-page:not(.is-side) li[data-ev-id="Practice"]');
+      expect(flown.find((x) => x.el === li)?.from).toContain('500px');
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'animate', had);
+      else delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
   it('each quarter ticks hapticScrub step at most once per 80ms; the drop is held and the day folds after 600ms', () => {
     const { row, container, onMove } = phone();
     const touched = row();

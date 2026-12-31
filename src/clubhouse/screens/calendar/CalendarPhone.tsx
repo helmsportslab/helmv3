@@ -1,7 +1,7 @@
 'use client';
 
 import { CalendarDays, Check, ClipboardCheck, Plus, TriangleAlert, X } from 'lucide-react';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { ChCalendarData } from '../../data/calendar';
 import { Badge } from '../../ui/Badge';
 import { EmptyState } from '../../ui/States';
@@ -16,7 +16,7 @@ import { WeekStrip, type WeekStripDay } from '../../ui/WeekStrip';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 import { claimTouch } from '../../lib/touch-claim';
 import type { PeekLift } from '../../ui/Peek';
 import { DayTimeline, flipFrom, holdCardStill, rectsOf, usePhoneDayDrag } from './day-timeline';
@@ -38,9 +38,77 @@ import { plural } from '../../lib/plural';
 import { EMPTY_COPY } from '../../ui/Notices';
 import { Attn, BarTitle, DayAfter, DayTop, MonthCard, PhoneHead, dayCounts, type ChCalPhoneView } from './phone-head';
 import { clashDay, MyTasks, NextLine } from './my-tasks';
+import { landAfter, useFirstView, useViewFlight, type ViewFlight } from './flight';
+import { StateSignal } from '../../ui/StateSignal';
+import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
 
 export const phoneViewOf = (v: ChCalView): ChCalPhoneView => (v === 'month' ? 'month' : v === 'agenda' ? 'list' : 'day');
 const desktopViewOf = (v: ChCalPhoneView): ChCalView => (v === 'month' ? 'month' : v === 'list' ? 'agenda' : 'day');
+
+const EASE = `cubic-bezier(${CH_CURVE.join(',')})`;
+/** The views in the switch's order: a later one comes in from the right. */
+const ORDER: Record<ChCalPhoneView, number> = { day: 0, month: 1, list: 2 };
+/** What stands in every view and so travels between them: the green, down to the line under it, and that line. */
+const FLIGHT: ViewFlight = {
+  head: '.ch-calm-mast',
+  foot: '.ch-calm-needs',
+  line: '.ch-calm-attn',
+  slabClass: 'ch-calm-slab',
+  ghostClass: 'ch-calm-ghost',
+  bandVar: '--ch-calm-band',
+  footVar: '--ch-calm-foot',
+};
+
+/** Month's lower cards glide to their new place when another month is longer or shorter. Laid-out places, so a scroll or a slide in between moves nothing. */
+function useGlide(root: RefObject<HTMLElement | null>, of: string, key: string) {
+  const full = useChMotionMode() === 'full';
+  const was = useRef<{ key: string; at: Map<HTMLElement, number> }>({ key, at: new Map() });
+  useLayoutEffect(() => {
+    const at = new Map([...(root.current?.querySelectorAll<HTMLElement>(of) ?? [])].map((el) => [el, el.offsetTop]));
+    const before = was.current;
+    was.current = { key, at };
+    if (!full || before.key === key) return;
+    for (const [el, y] of at) {
+      const dy = (before.at.get(el) ?? y) - y;
+      if (dy) el.animate?.([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.quick, easing: EASE });
+    }
+  });
+}
+
+/**
+ * Month's day card takes its new height at once; its paper rolls there. While it does, the card's own paper is off and a
+ * still one stands in: a cap with the card's head, and a sheet whose foot travels from the old height to the new.
+ */
+const CAP = 24;
+function useRolledCard(ref: RefObject<HTMLElement | null>, key: string) {
+  const full = useChMotionMode() === 'full';
+  const was = useRef<{ key: string; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return void (was.current = null);
+    const before = was.current;
+    const to = el.offsetHeight;
+    was.current = { key, h: to };
+    if (!full || !before || before.key === key || Math.abs(before.h - to) < 1 || !el.animate) return;
+    el.querySelector(':scope > .ch-calm-paper')?.remove();
+    const paper = document.createElement('div');
+    const roll = document.createElement('i');
+    const tall = Math.max(before.h, to);
+    paper.className = 'ch-calm-paper';
+    paper.setAttribute('aria-hidden', 'true');
+    roll.style.height = `${tall - CAP}px`;
+    const under = document.createElement('div');
+    under.append(roll);
+    paper.append(under);
+    el.prepend(paper);
+    el.dataset.rolling = '';
+    const go = roll.animate([{ transform: `translateY(${before.h - tall}px)` }, { transform: `translateY(${to - tall}px)` }], { duration: CH_DUR_MS.quick, easing: EASE, fill: 'both' });
+    go.onfinish = () => {
+      if (paper.isConnected) delete el.dataset.rolling;
+      paper.remove();
+    };
+  });
+}
 
 const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.allDay ? -1 : (a.start ?? 0)) - (b.allDay ? -1 : (b.start ?? 0));
 
@@ -119,7 +187,27 @@ export function CalendarPhone({
   const pv = phoneViewOf(view);
   // The other event is named from everything loaded, not only the players on show, as the page titles it.
   const clashOf = useMemo(() => overlapLines(overlaps ?? [], data.events, (e) => eventTitle(e, people, viewerId)), [overlaps, data.events, people, viewerId]);
-  const setPv = (v: ChCalPhoneView) => onView(desktopViewOf(v), anchor);
+  // Another view: it comes in from its side of the switch, and what both views have travels (flight.ts).
+  const page = useRef<HTMLElement>(null);
+  const snap = useViewFlight(page, pv, FLIGHT);
+  const show = (v: ChCalView, d: string) => {
+    if (phoneViewOf(v) !== pv) snap();
+    onView(v, d);
+  };
+  const [turn, setTurn] = useState<{ pv: ChCalPhoneView; dir: 1 | -1 }>({ pv, dir: 1 });
+  if (turn.pv !== pv) setTurn({ pv, dir: ORDER[pv] > ORDER[turn.pv] ? 1 : -1 });
+  useFirstView(page, '[data-ev-id], .ch-mt, .ch-ag__day', '[data-ev-id], .ch-mt, .ch-ag__day');
+  useGlide(page, '.ch-calm-monthday, .ch-mt', pv === 'month' ? monthKey(anchor) : pv);
+  const lower = useRef<HTMLDivElement>(null);
+  useRolledCard(lower, anchor);
+  // The arrows step as the Calendar's own do, so a second tap while a day loads goes on from the one it is headed to. On
+  // the week's address (a coach's first page) that step is a week, so the first tap goes to the day itself.
+  const arrow = (dir: 1 | -1) => {
+    if (view === 'day') return void onStep(dir);
+    haptic('select');
+    onView('day', addDays(anchor, dir));
+  };
+  const setPv = (v: ChCalPhoneView) => show(desktopViewOf(v), anchor);
   // B10.4: away from today (another day, or another month on Month), a Today key brings the page back, as on desktop.
   const away = pv === 'month' ? monthKey(anchor) !== monthKey(now.date) : anchor !== now.date;
   const goToday = () => {
@@ -139,10 +227,26 @@ export function CalendarPhone({
   const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && quiet ? 'Nothing needs you this week' : null;
   const top = (step: (dir: 1 | -1) => void) => <DayTop lead={lead} said={said} notices={notices} onStep={step} />;
   // CAL-2: what a player still has to answer, after the schedule on Day and Month (a week ahead) and before it on List (all of it).
-  const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} />);
+  const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} quiet={days == null && events.length && readTo(28) ? 'Nothing to accept' : undefined} />);
+  // The weeks on the page may not reach today, or stop soon after it: then only they are spoken of.
+  const noneAhead = (
+    <EmptyState
+      code="CH-6301"
+      icon={CalendarDays}
+      title={EMPTY_COPY.noEvents(readTo(28) ? 'coming up' : 'in this range')}
+      body={coach ? 'Plan something for the team.' : 'Events your coach invites you to will show up here.'}
+      action={
+        coach ? (
+          <Button data-ctl="CTL-P006-180" variant="primary" size="lg" leftIcon={Plus} onClick={() => onNew(now.date)}>
+            New event
+          </Button>
+        ) : undefined
+      }
+    />
+  );
 
   return (
-    <main className="ch-calm" aria-label="Calendar">
+    <main ref={page} className="ch-calm" aria-label="Calendar">
       <PhoneTop
         start
         title={<BarTitle anchor={anchor} pv={pv} />}
@@ -154,36 +258,38 @@ export function CalendarPhone({
       {pv !== 'day' && notices}
       {data.eventsError &&
         (pv === 'day' ? (
-          <DayView anchor={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} failed={eventsNotice} top={top} />
+          <DayView anchor={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onDay={(d) => onView('day', d)} onArrow={arrow} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} failed={eventsNotice} top={top} />
         ) : pv === 'month' ? (
           <MonthCard anchor={anchor} events={[]} onStep={onStep} failed>
-            {eventsNotice}
+            <div className="ch-calm-fail">{eventsNotice}</div>
           </MonthCard>
         ) : (
-          eventsNotice
+          <div className="ch-calm-fail">{eventsNotice}</div>
         ))}
       {!data.eventsError && (
         <SectionBoundary surface={`calendar.phone.${pv}`} label="The calendar" code="CH-6210">
-          {/* CH-6604: Day, Month and List settle in as the switch moves (base in, quick out); instant with reduced motion. */}
-          <Swap swapKey={pv}>
-            {pv === 'day' && <DayView anchor={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} onNew={onNew} onMove={coach ? onMove : undefined} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} top={top} />}
+          {/* CH-6604: Day, Month and List come in from their side of the switch; a fade with reduced motion. */}
+          <Swap swapKey={pv} kind="slide" dir={turn.dir}>
+            {pv === 'day' && <DayView anchor={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onDay={(d) => onView('day', d)} onArrow={arrow} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} onNew={onNew} onMove={coach ? onMove : undefined} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} top={top} />}
             {pv === 'month' && (
               <>
                 <MonthCard anchor={anchor} events={events} onStep={onStep}>
-                  <MonthGrid anchor={anchor} events={events} now={now} onPick={(d) => onView('day', d)} onStep={onStep} onMonth={(d) => onView('month', d)} />
+                  <MonthGrid anchor={anchor} events={events} now={now} onPick={(d) => show('day', d)} onStep={onStep} onMonth={(d) => onView('month', d)} />
                 </MonthCard>
                 {/* The chosen day's events under the grid, as Day lists them: the grid ended at two thirds of the screen
                     and the rest stood empty, with a tap needed to learn what the ringed day holds. */}
-                <div className="ch-calm-monthday">
-                  <DayPage date={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onNew={onNew} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} />
+                <div ref={lower} className="ch-calm-monthday">
+                  <Swap swapKey={anchor}>
+                    <DayPage month date={anchor} events={events} people={people} now={now} flagged={flagged} clashOf={clashOf} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} onNew={onNew} movedAway={data.movedAway} countReplies={countReplies} teamTz={data.timezone} onAttend={coach ? onAttend : undefined} />
+                  </Swap>
                 </div>
               </>
             )}
             {pv === 'list' ? tasks() : tasks(7)}
             {pv === 'list' &&
-              // As the desktop's list: a range whose events are all past lists them under a "Nothing coming up" card,
+              // As the desktop's list: a range whose events are all past lists them under a "No events coming up" card,
               // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
-              (events.some((e) => e.date >= now.date) || events.length ? (
+              (events.length ? (
                 <AgendaView
                   events={events}
                   people={people}
@@ -195,25 +301,11 @@ export function CalendarPhone({
                   movedAway={data.movedAway}
                   onOpenAt={onOpen}
                   countReplies={countReplies}
-                  nothingAhead={
-                    <EmptyState
-                      kind="first-run"
-                            code="CH-6301"
-                      icon={CalendarDays}
-                      title="Nothing coming up"
-                      body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'}
-                      action={
-                        coach ? (
-                          <Button data-ctl="CTL-P006-180" variant="primary" leftIcon={Plus} onClick={() => onNew(now.date)}>
-                            New event
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  }
+                  // Said over days gone by only when the days ahead were read; otherwise those days stand on their own.
+                  nothingAhead={readTo(28) ? noneAhead : undefined}
                 />
               ) : (
-                <EmptyState code="CH-6301" icon={CalendarDays} title="Nothing on the calendar in this range" body={coach ? 'Events you add show here, with any overlaps and who has accepted.' : 'Events your coach invites you to will show up here.'} />
+                noneAhead
               ))}
           </Swap>
         </SectionBoundary>
@@ -236,6 +328,7 @@ function DayView({
   clashOf,
   selId,
   onDay,
+  onArrow,
   onOpen,
   coach,
   viewerId,
@@ -257,6 +350,8 @@ function DayView({
   clashOf?: Map<string, string>;
   selId: string | null;
   onDay: (date: string) => void;
+  /** The day before or after, from the two arrows. */
+  onArrow: (dir: 1 | -1) => void;
   onOpen: (id: string, date: string) => void;
   coach: boolean;
   /** The signed-in player (null for a coach): their own class titles, and the replies they still owe. */
@@ -308,8 +403,8 @@ function DayView({
   // The day on show and the way it went: a later day comes in from the right, an earlier one from the left. A swipe has
   // already carried the day into place, so it keeps the slide's key and nothing slides twice (P006-B2).
   const swiped = useRef(false);
-  const [day, setDay] = useState<{ key: string; dir: 1 | -1; slide: string }>({ key: anchor, dir: 1, slide: anchor });
-  if (day.key !== anchor) setDay({ key: anchor, dir: anchor > day.key ? 1 : -1, slide: swiped.current ? day.slide : anchor });
+  const [day, setDay] = useState<{ key: string; dir: 1 | -1; slide: number }>({ key: anchor, dir: 1, slide: 0 });
+  if (day.key !== anchor) setDay({ key: anchor, dir: anchor > day.key ? 1 : -1, slide: swiped.current ? day.slide : day.slide + 1 });
   const page = (date: string, live: boolean) =>
     date < range.from || date > range.to ? (
       <div className="ch-calm-dayk is-waiting" aria-hidden="true">
@@ -366,12 +461,12 @@ function DayView({
       ) : (
         strip
       )}
-      {top((dir) => ((swiped.current = false), onDay(addDays(anchor, dir))))}
+      {top((dir) => ((swiped.current = false), onArrow(dir)))}
       {failed ? (
         // The same card as a day that loaded, standing still: there is no day beside it to swipe to.
         <div className="ch-calm-pager">
           <section className="ch-calm-page" aria-label="The day">
-            <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} failed={failed} />
+            <DayPage date={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onOpen={onOpen} coach={coach} viewerId={viewerId} failed={<div className="ch-calm-fail">{failed}</div>} />
           </section>
         </div>
       ) : (
@@ -435,6 +530,7 @@ function DayPage({
   coach,
   viewerId,
   closing = false,
+  month = false,
   failed,
   onNew,
   movedAway,
@@ -459,6 +555,8 @@ function DayPage({
   viewerId: string | null;
   /** Day: the heading is for VoiceOver and the count closes the card. Month shows the heading with its count. */
   closing?: boolean;
+  /** Under Month's grid: a day with nothing on is one quiet line, and a month with nothing on says so. */
+  month?: boolean;
   /** The events didn't load: the heading stays, no count, and the notice in the list's place. */
   failed?: ReactNode;
   /** The day on show's New event (coach); the neighbouring days drawn beside it for a swipe have none. */
@@ -493,21 +591,33 @@ function DayPage({
   const gone = (movedAway ?? []).filter((m) => m.fromDate === anchor && !read(m.changeId).got);
   // P-4 M12, M13: Undo, a refused or stale write, or another coach's move puts a row somewhere else in the
   // day; it glides there on smooth from where it stood. Measured against the list, so a scroll in between moves nothing.
-  const reduced = useChReducedMotion();
+  const motion = useChMotionMode();
+  const reduced = motion !== 'full';
   const agenda = useRef<HTMLOListElement | null>(null);
-  const order = useRef('');
+  const order = useRef<string | null>(null);
+  const lastDay = useRef(anchor);
   const rowsAt = useRef<Map<string, DOMRect>>(new Map());
   useLayoutEffect(() => {
     const el = agenda.current;
     const key = list.map((e) => `${e.id}@${e.start}`).join(',');
     const was = order.current;
     order.current = key;
+    const sameDay = lastDay.current === anchor;
+    lastDay.current = anchor;
     if (!el) return void (rowsAt.current = new Map());
     const box = el.getBoundingClientRect();
     const before = rowsAt.current;
     const now = new Map([...rectsOf(el, ':scope > li[data-ev-id]')].map(([id, r]) => [id, new DOMRect(r.left - box.left, r.top - box.top, r.width, r.height)]));
     rowsAt.current = now;
-    if (reduced || liftedId || !was || was === key) return;
+    if (liftedId || was == null || was === key || !sameDay || motion === 'off') return;
+    // A new row opens where it belongs, once the sheet it came from is out of the way; what stands under it glides.
+    // Not when it only takes its own id from the first read after a save (editor.tsx): that row is already here.
+    const named = [...before.keys()].some((id) => id.startsWith('provisional:'));
+    for (const li of el.querySelectorAll<HTMLElement>(':scope > li[data-ev-id]')) {
+      if (named || before.has(li.dataset.evId!)) continue;
+      li.animate?.(reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-8px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: reduced ? CH_DUR_MS.fade : 240, delay: landAfter(), easing: EASE, fill: 'backwards' });
+    }
+    if (reduced || !was) return;
     const from = new Map([...before].map(([id, r]) => [id, new DOMRect(r.left + box.left, r.top + box.top, r.width, r.height)]));
     flipFrom(el.querySelectorAll<HTMLElement>(':scope > li[data-ev-id]'), from, false);
   });
@@ -549,16 +659,20 @@ function DayPage({
       {deck && deckAt && onAttend && <OnDeck e={deck} phase={deckAt.phase} tally={tallies?.get(tallyKey(deck.id, deck.date)) ?? null} clock={clock} onAttend={onAttend} />}
       {failed ? (
         failed
+      ) : !list.length && !gone.length && month && events.some((e) => monthKey(e.date) === monthKey(anchor)) ? (
+        <p className="ch-calm-quiet" data-ch-code="CH-6308">
+          <StateSignal code="CH-6308" />
+          {EMPTY_COPY.noEvents('on this day')}
+        </p>
       ) : !list.length && !gone.length ? (
         <EmptyState
-          compact
-          code="CH-6308"
+          code={month ? 'CH-6301' : 'CH-6308'}
           icon={CalendarDays}
-          title={EMPTY_COPY.noEvents('on this day')}
+          title={EMPTY_COPY.noEvents(month ? 'this month' : 'on this day')}
           body={coach ? 'Plan something for the team.' : 'Events your coach invites you to will show up here.'}
           action={
             coach && onNew ? (
-              <Button data-ctl="CTL-P006-027" size="sm" variant="ghost" leftIcon={Plus} onClick={() => onNew(anchor)}>
+              <Button data-ctl="CTL-P006-027" variant="primary" size="lg" leftIcon={Plus} onClick={() => onNew(anchor)}>
                 New event
               </Button>
             ) : undefined

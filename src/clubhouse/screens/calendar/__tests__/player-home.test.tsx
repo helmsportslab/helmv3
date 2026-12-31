@@ -115,13 +115,15 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
     expect(dialog.querySelector('.ch-in__reply')!.compareDocumentPosition(dialog.querySelector('.ch-in__facts')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('nothing when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
-    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })] });
-    expect(quiet.container.querySelector('.ch-mt')).toBeNull();
+  it('one quiet line when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
+    // The page reads about six weeks past today; a window that stops sooner says nothing about what is ahead.
+    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })], range: { from: '2026-11-29', to: '2027-01-16' } });
+    expect(quiet.container.querySelector('.ch-mt')!.textContent).toBe('Nothing to accept');
     quiet.unmount();
     const failed = mount({ events: [ev('soon')], rsvpError: true });
     // The card says the replies didn’t load; it lists nothing and claims nothing.
     expect(failed.container.querySelector('.ch-mt:not(.ch-mt--note)')).toBeNull();
+    expect(screen.queryByText('Nothing to accept')).toBeNull();
   });
 
   it('replies that didn’t load leave the overlaps, which come from the events', () => {

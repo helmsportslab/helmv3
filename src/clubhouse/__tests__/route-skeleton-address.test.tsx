@@ -45,7 +45,7 @@ describe('Calendar route skeleton reads ?view= (GAP-S-17)', () => {
     expect(container.querySelector('.ch-cal-body')?.getAttribute('data-view')).toBe('month');
     expect(container.querySelectorAll('.ch-mo__cell')).toHaveLength(35);
     expect(container.querySelector('.ch-calm-skel .ch-calm-month')).not.toBeNull();
-    expect(container.querySelector('.ch-calm-skel__week')).toBeNull();
+    expect(container.querySelector('.ch-calm-skel .ch-wks')).toBeNull();
   });
 
   it('draws the list of days for ?view=agenda, with no week strip on the phone', () => {
@@ -53,7 +53,7 @@ describe('Calendar route skeleton reads ?view= (GAP-S-17)', () => {
     const { container } = render(<CalendarRouteSkeleton />);
     expect(container.querySelector('.ch-cal-body')?.getAttribute('data-view')).toBe('agenda');
     expect(container.querySelectorAll('.ch-ag__day').length).toBeGreaterThan(0);
-    expect(container.querySelector('.ch-calm-skel__week')).toBeNull();
+    expect(container.querySelector('.ch-calm-skel .ch-wks')).toBeNull();
   });
 });
 
