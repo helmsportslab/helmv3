@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
@@ -304,11 +305,84 @@ describe('after the account (/golf/player)', () => {
     expect((screen.getByRole('button', { name: /Finish setup/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('refuses a photo the avatars bucket would refuse, before uploading', async () => {
+  it('sends an iPhone photo on, to be made to fit', async () => {
+    const w = makeWrites();
+    mount(w, 'photo', AFTER);
+    const photo = new File(['x'], 'me.heic', { type: 'image/heic' });
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [photo] } });
+    await waitFor(() => expect(w.uploadPhoto).toHaveBeenCalledWith(photo));
+  });
+
+  it('Skip for now finishes without the photo while it is still uploading, and Back waits for it', async () => {
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
+    mount(w, 'photo', AFTER);
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect(await screen.findByText('Uploading your photo')).toBeTruthy();
+    // The spinner takes the prompt's place: it never sits on top of the words asking for a photo.
+    expect(screen.getByText('Uploading…')).toBeTruthy();
+    expect(screen.queryByText(/to choose/)).toBeNull();
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(w.finishPlayer).mock.calls[0]?.[0]).toMatchObject({ avatarUrl: null });
+    // The upload they left behind lands late: the finished card does not show a photo the profile does not have.
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
+  });
+
+  it('a photo picked while the profile is saving is not taken', async () => {
+    const w = makeWrites({ finishPlayer: vi.fn(() => new Promise<never>(() => {})) });
+    mount(w, 'photo', AFTER);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => expect(w.finishPlayer).toHaveBeenCalledTimes(1));
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect(w.uploadPhoto).not.toHaveBeenCalled();
+    expect((document.querySelector('.ch-ox-drop') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('a player replacing a photo can keep the one they have instead of waiting', async () => {
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
+    mount(w, 'photo', { ...AFTER, photoUrl: 'https://example.test/first.jpg' });
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep this photo' }));
+    expect((screen.getByRole('button', { name: /Finish setup/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
+    expect(document.querySelector('img[src*="first.jpg"]')).toBeTruthy();
+    expect(w.finishPlayer).not.toHaveBeenCalled();
+  });
+
+  it('a coach can cancel a photo that is taking too long and go on', async () => {
+    let land: (r: { ok: true; url: string }) => void = () => {};
+    const w = makeWrites({ uploadPhoto: vi.fn(() => new Promise<{ ok: true; url: string }>((r) => (land = r))) });
+    mount(w, 'cprofile', AFTER);
+    fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'me.png', { type: 'image/png' })] } });
+    expect((await screen.findByRole('button', { name: /Create program/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel upload' }));
+    expect((screen.getByRole('button', { name: /Create program/ }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => land({ ok: true, url: 'https://example.test/late.jpg' }));
+    expect(document.querySelector('img[src*="late.jpg"]')).toBeNull();
+  });
+
+  it('the same photo can be picked again after it did not upload', async () => {
+    const w = makeWrites({ uploadPhoto: vi.fn(async () => ({ ok: false as const, error: 'That photo didn’t upload. Try again, or skip it for now.' })) });
+    mount(w, 'photo', AFTER);
+    const input = document.querySelector('input[type=file]') as HTMLInputElement;
+    await userEvent.upload(input, new File(['x'], 'me.png', { type: 'image/png' }));
+    await screen.findByText('That photo didn’t upload. Try again, or skip it for now.');
+    expect(w.uploadPhoto).toHaveBeenCalledTimes(1);
+    // Left filled, the browser sees no change when the same file is chosen.
+    expect(input.files).toHaveLength(0);
+  });
+
+  it('refuses a file that is not a photo, before uploading', async () => {
     const w = makeWrites();
     mount(w, 'photo', AFTER);
     const input = document.querySelector('input[type=file]') as HTMLInputElement;
-    fireEvent.change(input, { target: { files: [new File(['x'], 'me.heic', { type: 'image/heic' })] } });
+    fireEvent.change(input, { target: { files: [new File(['x'], 'me.pdf', { type: 'application/pdf' })] } });
     expect(await screen.findByText('Choose a JPG, PNG or WebP image.')).toBeTruthy();
     expect(w.uploadPhoto).not.toHaveBeenCalled();
   });

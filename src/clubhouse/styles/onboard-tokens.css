@@ -8,10 +8,10 @@
 [data-ui='clubhouse'] {
   --ch-ox-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ch-ox-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ch-ox-t-step: 720ms;
+  --ch-ox-t-step: 300ms;
   --ch-ox-t-pane: 900ms;
   --ch-ox-t-card: 700ms;
-  --ch-ox-t-key: 260ms;
+  --ch-ox-t-key: 240ms;
   --ch-ox-t-pop: 520ms;
   --ch-ox-t-shake: 380ms;
   --ch-ox-t-flash: 900ms;
@@ -20,8 +20,8 @@
   --ch-ox-t-stamp: 700ms;
   --ch-ox-stamp-delay: 1100ms;
   --ch-ox-t-cam: 1800ms;
-  --ch-ox-t-hover: 260ms;
-  --ch-ox-t-quick: 200ms;
+  --ch-ox-t-hover: 180ms;
+  --ch-ox-t-quick: 180ms;
   --ch-ox-t-err: 220ms;
   --ch-ox-t-spin: 700ms;
   --ch-ox-t-caret: 1s;
@@ -39,7 +39,7 @@
      thumb and the phone's hairline; a value re-wetted on the card dries over this; the coin settles; the card
      already on the desktop tray lifts and is laid back as it is issued. */
   --ch-ox-turn-delay: 60ms;
-  --ch-ox-t-rail: 520ms;
+  --ch-ox-t-rail: 300ms;
   --ch-ox-t-wet: 1100ms;
   --ch-ox-t-coin: 420ms;
   --ch-ox-t-lift: 900ms;

@@ -123,11 +123,15 @@ describe('your game and photo', () => {
     expect(hometownProblem('', '')).toBeNull();
   });
 
-  it('takes only what the avatars bucket stores (JPEG, PNG, GIF, WebP) up to 2 MB', () => {
-    expect(photoProblem({ type: 'application/pdf', size: 10 })).toBe('Choose a JPG, PNG or WebP image.');
-    expect(photoProblem({ type: 'image/heic', size: 1024 })).toBe('Choose a JPG, PNG or WebP image.');
-    expect(photoProblem({ type: 'image/png', size: 3 * 1024 * 1024 })).toMatch(/over 2 MB/);
-    expect(photoProblem({ type: 'image/webp', size: 1024 })).toBeNull();
+  it('takes any photo, of any size, and nothing that is not one', () => {
+    expect(photoProblem({ name: 'form.pdf', type: 'application/pdf' })).toBe('Choose a JPG, PNG or WebP image.');
+    expect(photoProblem({ name: 'form.pdf', type: '' })).toBe('Choose a JPG, PNG or WebP image.');
+    // I-6: a phone's own photo is taken, whatever its size or kind; the upload makes it fit.
+    expect(photoProblem({ name: 'IMG_1.HEIC', type: 'image/heic' })).toBeNull();
+    expect(photoProblem({ name: 'me.webp', type: 'image/webp' })).toBeNull();
+    // iOS gives a camera capture, and some HEIC picks, no type at all.
+    expect(photoProblem({ name: 'IMG_1.HEIC', type: '' })).toBeNull();
+    expect(photoProblem({ name: 'image.jpg', type: '' })).toBeNull();
   });
 });
 

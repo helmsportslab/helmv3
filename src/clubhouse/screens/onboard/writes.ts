@@ -6,6 +6,7 @@ import { completeCoachOnboarding, completePlayerOnboarding } from '@/app/golf/ac
 import { createTeamJoinRequest } from '@/app/golf/actions/teams';
 import { submitDemoRequest } from '@/app/actions/demo-request';
 import { DemoAuthProbeTimeoutError, raceWithTimeout } from '@/lib/demo/gate-probe';
+import { shrinkPhoto } from '@/lib/storage/shrink-photo';
 import { createClient } from '@/lib/supabase/client';
 import { chReport } from '../../lib/track';
 import { deviceTeamZone, REQUEST_INTEREST, requestMessage, type CodeKind, type ProgramDetails, type RequestDetails } from './logic';
@@ -104,28 +105,41 @@ export async function finishPlayer(p: ProfileInput, joinCode: string | null): Pr
   }
 }
 
-/** Uploads a photo to the avatars bucket in the player's own folder, as today's avatar upload does. */
-export async function uploadPhoto(file: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+const PHOTO_FAILED = 'That photo didn’t upload. Try again, or skip it for now.';
+/** Long enough to open and send a photo on a slow phone; past it the person gets their buttons back. */
+const PHOTO_ANSWER_MS = 60_000;
+
+type PhotoAnswer = { ok: true; url: string } | { ok: false; error: string };
+
+/** Uploads a photo to the avatars bucket in the player's own folder, as today's avatar upload does, made to fit first (I-6). */
+export async function uploadPhoto(chosen: File): Promise<PhotoAnswer> {
   try {
-    const supabase = createClient();
-    const { data: s, error: se } = await supabase.auth.getSession();
-    if (se) {
-      chReport(se, { surface: 'onboard.photo', action: 'session', severity: 'low' });
-      return { ok: false, error: 'Couldn’t check your session just now. Try again.' };
-    }
-    const uid = s.session?.user?.id;
-    if (!uid) return { ok: false, error: 'Your session has expired. Sign in again to add a photo.' };
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const { data, error } = await supabase.storage.from('avatars').upload(`${uid}/avatar-${Date.now()}.${ext}`, file, { cacheControl: '3600', upsert: true });
-    if (error || !data) {
-      chReport(error ?? new Error('avatar upload returned no path'), { surface: 'onboard.photo', action: 'upload', severity: 'medium' });
-      return { ok: false, error: 'That photo didn’t upload. Try again, or skip it for now.' };
-    }
-    return { ok: true, url: supabase.storage.from('avatars').getPublicUrl(data.path).data.publicUrl };
+    return await raceWithTimeout(sendPhoto(chosen), PHOTO_ANSWER_MS);
   } catch (e) {
     if (!offlineLike(e)) chReport(e, { surface: 'onboard.photo', severity: 'medium' });
-    return { ok: false, error: AUTH_FAILURE_COPY.network };
+    return { ok: false, error: e instanceof DemoAuthProbeTimeoutError ? PHOTO_FAILED : AUTH_FAILURE_COPY.network };
   }
+}
+
+async function sendPhoto(chosen: File): Promise<PhotoAnswer> {
+  const supabase = createClient();
+  const { data: s, error: se } = await supabase.auth.getSession();
+  if (se) {
+    chReport(se, { surface: 'onboard.photo', action: 'session', severity: 'low' });
+    return { ok: false, error: 'Couldn’t check your session just now. Try again.' };
+  }
+  const uid = s.session?.user?.id;
+  if (!uid) return { ok: false, error: 'Your session has expired. Sign in again to add a photo.' };
+  const file = await shrinkPhoto(chosen);
+  // Not reported: a file that is not a picture is an ordinary mistake, and the page says so.
+  if (!file) return { ok: false, error: 'We couldn’t open that photo. Choose a JPG, PNG or WebP image.' };
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  const { data, error } = await supabase.storage.from('avatars').upload(`${uid}/avatar-${Date.now()}.${ext}`, file, { cacheControl: '3600', upsert: true });
+  if (error || !data) {
+    chReport(error ?? new Error('avatar upload returned no path'), { surface: 'onboard.photo', action: 'upload', severity: 'medium' });
+    return { ok: false, error: PHOTO_FAILED };
+  }
+  return { ok: true, url: supabase.storage.from('avatars').getPublicUrl(data.path).data.publicUrl };
 }
 
 /**

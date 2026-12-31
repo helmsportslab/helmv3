@@ -122,7 +122,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
       stageRef={stageRef}
     >
       {view === 'checking' ? (
-        <GateChecking title="Reset your password" line="Checking your link…" code="CH-15430" />
+        <GateChecking title="Reset your password" line="Checking your link…" newPassword code="CH-15430" />
       ) : view === 'unchecked' ? (
         <Unchecked focusOnMount={moved} busy={checking} onRetry={() => void checkAgain()} />
       ) : view === 'form' ? (
