@@ -642,24 +642,7 @@
   color: var(--ch-text-tertiary);
 }
 
-/* Where the season's figures stop and the older rounds start (Team rounds, by month): a line between two month cards on
-   the phone, a quiet row above the month's band in the desktop table. */
-.ch-trd-earlier {
-  margin: 0;
-  padding-top: var(--ch-space-4);
-  border-top: var(--ch-hairline-w) solid var(--ch-separator);
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  color: var(--ch-text-secondary);
-}
-.ch-trd-tbl .ch-trd-earlier {
-  padding: var(--ch-space-3) var(--ch-space-5);
-  border-top: 0;
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-separator);
-}
-
 /* The end of a cut rounds list (MAC-01, PMAC-02): the press that draws the next 40 rounds, and how many are left. */
-.ch-trd-more,
 .ch-rd-earlier-more {
   display: flex;
   align-items: center;
@@ -1829,340 +1812,14 @@ a.ch-rd-sc:focus-visible {
 .ch-rv-notes p.ch-rv-cn__none {
   color: var(--ch-text-secondary);
 }
-
-/* Team rounds (TeamRounds): the Ledger's rows with a player, the course and tee under it, the score to par at the right. */
-.ch-trd .ch-lgr__lead {
-  min-width: 52px;
-}
-/* Every row has one structure (design review, 10 Nov 2026: a long course name pushed the tee and the chip onto a
-   third line on some rows only): the course on its line, then the tee and what kind of round it was. */
-.ch-trd-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.ch-trd-meta__course {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-trd-meta__kind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  min-width: 0;
-}
-.ch-trd-meta__tee {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.ch-trd-meta__teen {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The usual row has one chip beside the tee. A long tee name ("Championship tees") sent it to a third line on that row
-   only, the fault the course's own line was given for: the tee's name gives way first, and the chip keeps its place.
-   A row with two chips or more (nine holes, not counted) still wraps, since there the tee has nothing left to give. */
-.ch-trd-meta__kind:not(:has(.ch-rd-pill ~ .ch-rd-pill)) {
-  flex-wrap: nowrap;
-}
-.ch-trd-meta__kind > .ch-rd-pill {
-  flex: none;
-}
-.ch-trd-score {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  min-width: 44px;
-}
-.ch-trd-score b {
-  font: var(--ch-type-17-strong);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: -0.01em;
-  color: var(--ch-text-primary);
-}
-.ch-trd-score.is-under em {
-  color: var(--ch-score-under);
-}
-.ch-trd-score em {
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-tight);
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rd.ch-trd .ch-rd-tools {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-.ch-rd.ch-trd .ch-rd-tools .ch-select {
-  width: 220px;
-  flex: none;
-}
-.ch-rd.ch-trd .ch-rd-tools .ch-seg {
-  margin-left: auto;
-}
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rd.ch-trd .ch-rd-tools .ch-select {
-    width: 100%;
-  }
-  /* The four figures share the row evenly, and a label that needs more than its share takes it: "Under par" wrapped
-     under its disc, so its figure sat a line lower than the others (design review, 10 Nov 2026). */
-  .ch-rd.ch-trd.is-phone .ch-fgr {
-    grid-template-columns: repeat(var(--ch-fgr-n, 4), minmax(max-content, 1fr));
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr__c {
-    padding-inline: var(--ch-space-2);
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr__c:first-child {
-    padding-left: 0;
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr__c:last-child {
-    padding-right: 0;
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr dt,
-  .ch-rd.ch-trd.is-phone .ch-fgr .ch-fgr__note {
-    white-space: nowrap;
-  }
-}
 /* Four one-line figures wider than the row at the largest Text Sizes (TeamRounds useFoldFigures): the same two by two. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rd.ch-trd.is-phone .ch-fgr[data-fold] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--ch-space-3);
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr[data-fold] .ch-fgr__c:nth-child(odd) {
-    padding-left: 0;
-    box-shadow: none;
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr[data-fold] dt {
-    white-space: normal;
-  }
-}
 /* On the narrowest phones four one-line labels no longer fit a row: two rows of two, the same rules between them. */
-@container chrd (max-width: 350px) {
-  .ch-rd.ch-trd.is-phone .ch-fgr {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 12px;
-  }
-  .ch-rd.ch-trd.is-phone .ch-fgr__c:nth-child(odd) {
-    padding-left: 0;
-    box-shadow: none;
-  }
-}
 
 /* Team rounds on desktop (design review, 10 Nov 2026). The season's figures sit beside the title, each as wide as what
    it says, over the head's one hairline: a strip as wide as the page held four small figures in wide cells, under an
    empty band between two rules. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h {
-    flex-wrap: wrap;
-    gap: var(--ch-space-5) var(--ch-space-8);
-  }
-  /* RD-004 pictures: the four figures stand flat beside the title between the kit's two hairlines, no card around them. */
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr {
-    flex: none;
-    grid-template-columns: repeat(var(--ch-fgr-n, 4), max-content);
-    padding: var(--ch-space-3) 0;
-  }
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr__c {
-    padding: 0 var(--ch-space-6);
-  }
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr__c:first-child {
-    padding-left: 0;
-  }
-  .ch-rd.ch-trd[data-canopy] .ch-rd-h .ch-fgr__c:last-child {
-    padding-right: 0;
-  }
-}
-
-/* The desktop book: one table in the Roster table's pattern. A card, a quiet label row, a band for each month or
-   player, and a round a row with every value in a cell under its header; a hairline between rows starts at the inset. */
-.ch-trd-tbl {
-  overflow: hidden;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-trd-tr {
-  position: relative;
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 56px 56px 16px;
-  column-gap: var(--ch-space-4);
-  align-items: center;
-  min-height: 56px;
-  padding: var(--ch-space-2) var(--ch-space-5);
-  font: var(--ch-type-14);
-  color: var(--ch-text-secondary);
-  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-}
-.ch-trd-tbl.is-by-player .ch-trd-tr {
-  grid-template-columns: 64px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 56px 56px 16px;
-}
-.ch-trd-tr + .ch-trd-tr::before {
-  position: absolute;
-  inset: 0 0 auto var(--ch-space-5);
-  height: var(--ch-hairline-w);
-  background: var(--ch-separator);
-  content: '';
-}
-.ch-trd-tr--head {
-  min-height: 0;
-  padding-block: var(--ch-space-3);
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-label);
-}
-.ch-trd-tr .r {
-  justify-self: end;
-  text-align: right;
-}
-.ch-trd-tr > [role='cell'] {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* A round opens from its name: the link covers the row, so the whole row is the target and the cells stay cells. */
-.ch-trd-open {
-  min-width: 0;
-  overflow: hidden;
-  /* The row is the target (::after below), but the link itself measured 19 tall (F-0018): 24 and up, paid back by an
-     equal margin so the row keeps its height. */
-  padding-block: 4px;
-  margin-block: -4px;
-  font: var(--ch-type-14-strong);
-  color: var(--ch-text-primary);
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-a.ch-trd-open::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-a.ch-trd-open:focus-visible {
-  outline: none;
-}
-.ch-trd-tr:has(a.ch-trd-open:focus-visible) {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .ch-trd-tr.is-link:hover {
-    background: var(--ch-sel);
-    transition-duration: 0s;
-  }
-}
-.ch-trd-tr.is-link:has(a.ch-trd-open[data-ch-pressed]) {
-  background: var(--ch-sel);
-}
-@media (hover: hover) {
-  .ch-trd-tr.is-link:has(a.ch-trd-open:active) {
-    background: var(--ch-sel);
-  }
-}
-.ch-trd-tr > .ch-trd-td--who {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-}
-.ch-trd-td--date {
-  font: var(--ch-type-14-medium);
-}
-.ch-trd-tr > .ch-trd-td--tee,
-.ch-trd-tr > .ch-trd-td--type {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-}
-.ch-trd-td--score {
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-}
-.ch-trd-td--par {
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-trd-td--par.is-under {
-  color: var(--ch-score-under);
-}
-.ch-trd-td--go {
-  display: inline-flex;
-  justify-self: end;
-  color: var(--ch-ink-500);
-}
-/* The band that opens a month or a player: its name, and the count and average at the row's end. */
-/* F-0010: a season of team rounds is hundreds of rows, and the desktop book drew every one in the first frame. A month's or a
-   player's group off screen keeps the height it last drew (before it first draws, its band and its own count of 56px rows, so the
-   scroll bar holds still). Everything a
-   row draws is inside its own box (the tint, the hairline above it, the focus ring is inset), so the containment clips nothing;
-   the desktop book only, which is a table (the phone's list is a Section per group). */
-.ch-trd-tbl > [role='rowgroup'][aria-labelledby] {
-  content-visibility: auto;
-  contain-intrinsic-size: auto calc(44px + 56px * var(--ch-trd-n, 8));
-}
-.ch-trd-grp {
-  display: block;
-  background: var(--ch-card-bg-raised);
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-separator), inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-separator);
-}
-.ch-trd-grp__c {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  min-height: 44px;
-  padding: var(--ch-space-2) var(--ch-space-5);
-}
-.ch-rd.ch-trd .ch-trd-grp__t {
-  margin: 0;
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-trd-grp__m {
-  margin-left: auto;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  color: var(--ch-text-secondary);
-}
 /* A narrower window (a tablet, the sidebar open on a small laptop) keeps every column and never scrolls sideways: the
    table tightens, and a long name ends in an ellipsis before the score leaves the screen. The tee gives way last. */
-@container chrd (max-width: 900px) {
-  .ch-trd-tr,
-  .ch-trd-tbl.is-by-player .ch-trd-tr {
-    grid-template-columns: 56px minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr) 96px 44px 48px 16px;
-    column-gap: var(--ch-space-3);
-    padding-inline: var(--ch-space-4);
-  }
-  .ch-trd-tbl.is-by-player .ch-trd-tr {
-    grid-template-columns: 56px minmax(0, 1.5fr) minmax(0, 1fr) 96px 44px 48px 16px;
-  }
-  .ch-trd-tr + .ch-trd-tr::before {
-    left: var(--ch-space-4);
-  }
-  .ch-trd-grp__c {
-    padding-inline: var(--ch-space-4);
-  }
-}
-@container chrd (max-width: 640px) {
-  .ch-trd-tr {
-    grid-template-columns: 56px minmax(0, 1.5fr) minmax(0, 1.2fr) 96px 44px 48px 16px;
-  }
-  .ch-trd-tbl.is-by-player .ch-trd-tr {
-    grid-template-columns: 56px minmax(0, 1fr) 96px 44px 48px 16px;
-  }
-  .ch-trd-tr > .ch-trd-td--tee {
-    display: none;
-  }
-}
 @container chrv (max-width: 640px) {
   .ch-rv-hero {
     flex-direction: column;
@@ -6529,15 +6186,6 @@ button.ch-hip__row:focus-visible,
 
 /* Law 1 on the phone (Nick, 20 Nov 2026: "disorganized and no contrast"): the season's four figures are a card on the
    page, not a band between two rules on it. */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rd.ch-trd.is-phone .ch-fgr {
-    padding: calc(var(--ch-space-1) * 3.5) var(--ch-space-4);
-    border: 0;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-}
 
 /*
  * look-09, option F on the round review (Nick approved the card rollout for phone and desktop, 21 Nov 2026): every card's head
@@ -6592,7 +6240,6 @@ button.ch-hip__row:focus-visible,
   .ch-rd-sc,
   a.ch-rd-sc,
   .ch-rv-hero,
-  .ch-trd-tbl,
   .ch-rd.is-phone .ch-rd-unf,
   .ch-rv.is-phone .ch-rv-hero,
   .ch-rv-sk-phone > .ch-rv-hero,
@@ -6617,1059 +6264,9 @@ button.ch-hip__row:focus-visible,
   .ch-rd[data-canopy] .ch-rd-strip,
   .ch-rcard,
   .ch-rcard-share__pic img,
-  .ch-rcard-share__hold,
-  .ch-rd.ch-trd.is-phone .ch-fgr {
+  .ch-rcard-share__hold {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
-  }
-}
-
-/* ── Team rounds event boards (RD-004). Every class here is .ch-trb-; no other stylesheet anchors it. ─────────────────────
-   One board per tournament or qualifier: Pos | Player | a plate per round | Total, on a card; the latest event's board runs
-   flat on the green feature card. Tokens only. A board folds its rows (name over the round plates, wrapped) when the event
-   has 5 or more rounds (EventBoard sets .is-fold) and when the text is large: a container query in em on the board's wrapper,
-   so it follows iPhone Text Size with no script. */
-.ch-trb-boardwrap {
-  --ch-trb-pos: 30px;
-  --ch-trb-cell: 34px;
-  --ch-trb-tot: 44px;
-  --ch-trb-row: 48px;
-  --ch-trb-pad-l: 12px;
-  --ch-trb-pad-r: 16px;
-  container-type: inline-size;
-  /* The em the fold measures in; each part below sets its own role, so this sizes nothing else. */
-  --ch-type-trb-em: calc(16 * var(--ch-type-k));
-  font-size: var(--ch-type-trb-em);
-  min-width: 0;
-}
-.ch-trd:not(.is-phone) .ch-trb-boardwrap {
-  --ch-trb-pos: 36px;
-  --ch-trb-cell: 40px;
-  --ch-trb-tot: 52px;
-  --ch-trb-row: 52px;
-  --ch-trb-pad-l: 16px;
-  --ch-trb-pad-r: 20px;
-}
-.ch-trb-board {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-trb-rows {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-trb-r {
-  display: grid;
-  grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto var(--ch-trb-tot);
-  align-items: center;
-  column-gap: var(--ch-space-2);
-  min-height: var(--ch-trb-row);
-  padding: 0 var(--ch-trb-pad-r) 0 var(--ch-trb-pad-l);
-  box-sizing: border-box;
-  color: inherit;
-  text-decoration: none;
-  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
-  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-trb-rows > .ch-trb-li:first-child > .ch-trb-r {
-  border-top: 0;
-}
-.ch-trb-r.is-head {
-  min-height: 32px;
-  border-top: 0;
-  background: var(--ch-bg-subtle);
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-cells {
-  display: grid;
-  grid-template-columns: repeat(var(--ch-trb-n, 2), var(--ch-trb-cell));
-  gap: var(--ch-space-1_5);
-  justify-items: center;
-  align-items: center;
-}
-.ch-trb-r.is-head .ch-trb-cells > span {
-  text-align: center;
-}
-.ch-trb-pos {
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-r.is-head .ch-trb-pos {
-  font: var(--ch-type-caption);
-}
-.ch-trb-r.is-lead .ch-trb-pos {
-  /* The design's .is-lead: the leader's position number in champagne, bold. */
-  color: var(--ch-champagne-500);
-  font-weight: var(--ch-fw-700);
-}
-.ch-trb-who {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-  min-width: 0;
-}
-.ch-trb-nm {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.ch-trb-nm b {
-  overflow: hidden;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ch-text-primary);
-}
-.ch-trb-nm small {
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-tot {
-  text-align: right;
-  font: var(--ch-type-headline);
-  color: var(--ch-text-primary);
-}
-.ch-trb-r.is-head .ch-trb-tot {
-  font: var(--ch-type-caption);
-  color: inherit;
-}
-.ch-trb-tot.is-under {
-  color: var(--ch-score-under);
-}
-.ch-trb-r.is-me {
-  background: var(--ch-bg-selected);
-}
-.ch-trb-r.is-out .ch-trb-nm b {
-  font-weight: var(--ch-fw-500);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-r.is-out .ch-trb-pos {
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-@media (hover: hover) {
-  .ch-trb-r.is-link:hover {
-    background: var(--ch-bg-hover);
-  }
-  .ch-trb-r.is-link.is-me:hover {
-    background: var(--ch-bg-selected);
-  }
-}
-.ch-trb-r.is-link:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-/* A row that opens to its rounds (phone) is a button: the row's own look, none of the button's. */
-button.ch-trb-r {
-  width: 100%;
-  border: 0;
-  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
-  background: none;
-  font: var(--ch-type-body);
-  text-align: start;
-  cursor: pointer;
-}
-button.ch-trb-r.is-me {
-  background: var(--ch-bg-selected);
-}
-/* Desktop: each plate opens its round, above the latest one's link, which covers the whole row. */
-div.ch-trb-r.is-link {
-  position: relative;
-}
-.ch-trb-rl {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  min-height: 36px;
-  color: inherit;
-  text-decoration: none;
-}
-.ch-trb-rl.is-row {
-  position: static;
-  /* The cells are a grid, where `z-index` still applies to a static item: without this the row's own link would
-     cover the earlier rounds' plates. */
-  z-index: auto;
-}
-.ch-trb-rl.is-row::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-.ch-trb-rl:focus-visible {
-  outline: none;
-}
-.ch-trb-rl:focus-visible .ch-trb-p {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  .ch-trb-rl:hover .ch-trb-p {
-    filter: brightness(0.96);
-  }
-}
-.ch-trb-tot small {
-  display: block;
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-/* Phone: the rounds an opened row shows. */
-.ch-trb-sub {
-  margin: 0;
-  padding: 0 0 var(--ch-space-1);
-  list-style: none;
-}
-.ch-trb-subr {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  min-height: 44px;
-  padding-inline: calc(var(--ch-trb-pad-l) + var(--ch-trb-pos) + var(--ch-space-2)) var(--ch-trb-pad-r);
-  font: var(--ch-type-callout);
-  color: inherit;
-  text-decoration: none;
-}
-.ch-trb-subr__n {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  min-width: 0;
-}
-.ch-trb-subr__n small {
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-subr:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-
-/* A score plate: the hole-map tints on to par; the number is always there, so colour is never the only signal. */
-.ch-trb-p {
-  display: inline-grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: var(--ch-trb-cell);
-  height: 26px;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-hm-level);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-}
-.ch-trb-p b {
-  font-weight: inherit;
-}
-.ch-trb-p.is-u2 {
-  background: var(--ch-hm-under-2);
-  color: var(--ch-score-under);
-  box-shadow: var(--ch-ring-hm-under);
-}
-.ch-trb-p.is-u1 {
-  background: var(--ch-hm-under-1);
-  color: var(--ch-score-under);
-}
-.ch-trb-p.is-o1 {
-  background: var(--ch-hm-over-1);
-}
-.ch-trb-p.is-o2 {
-  background: var(--ch-hm-over-2);
-  box-shadow: var(--ch-ring-hm-over);
-}
-.ch-trb-p.is-none,
-.ch-trb-p.is-out {
-  background: none;
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-text-secondary);
-}
-
-/* "All 5 players" / "Show top 3": the board's expand row, 44 tall. */
-.ch-trb-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ch-space-1);
-  width: 100%;
-  min-height: 44px;
-  border: 0;
-  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
-  background: none;
-  font: var(--ch-type-callout);
-  color: inherit;
-  cursor: pointer;
-}
-.ch-trb-gap {
-  display: grid;
-  place-items: center;
-  min-height: 20px;
-  border-top: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-border-strong) 55%, transparent);
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-note {
-  margin: var(--ch-space-2) var(--ch-space-1) 0;
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-
-/* The event's head on the canvas: the whole title row is one link (a stretched one), with the type pill and a chevron at its end. */
-.ch-trb-ev .ch-sec__head {
-  position: relative;
-  align-items: center;
-}
-.ch-trb-hl {
-  color: inherit;
-  text-decoration: none;
-}
-.ch-trb-hl::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-.ch-trb-hl:focus-visible {
-  outline: none;
-}
-.ch-trb-hl:focus-visible::after {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-md);
-}
-.ch-trb-t {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  font: var(--ch-type-headline);
-  overflow-wrap: anywhere;
-}
-.ch-trb-go {
-  color: var(--ch-text-secondary);
-}
-/* Desktop: each event is a card, its board a bordered table inside it. */
-.ch-trd:not(.is-phone) .ch-trb-ev {
-  gap: 0;
-  padding-bottom: var(--ch-space-4);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-trd:not(.is-phone) .ch-trb-ev .ch-sec__head {
-  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-3);
-  box-shadow: var(--ch-rule-board-head);
-}
-.ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-boardwrap {
-  margin: var(--ch-space-4) var(--ch-space-4) 0;
-}
-.ch-trd:not(.is-phone) .ch-trb-ev .ch-trb-board {
-  border-radius: var(--ch-radius-md);
-  box-shadow: var(--ch-ring-board-rule);
-}
-
-/* Phone: each event is one card, its title row and its board inside it; the board is a ruled table there, not a second card.
-   The refreshed phone Section (ui.css) draws the head and the body as two boxes, so both are flat here. */
-.ch-rd.ch-trd.is-phone .ch-trb-ev {
-  gap: var(--ch-space-3);
-  padding: var(--ch-space-5);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-trb-board:not(.is-flat) {
-  border-radius: var(--ch-radius-md);
-  box-shadow: var(--ch-ring-board-rule);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head {
-  padding: 0;
-  border-top: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-trb-t {
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-20);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-ev .ch-sec__meta {
-  color: var(--ch-text-secondary);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-ev > .ch-sec__head ~ * {
-  padding: 0;
-  background: none;
-  border-radius: 0;
-}
-
-/* The latest event: its board flat on the green feature card. */
-.ch-trb-feat {
-  --ch-trb-me-on-green: var(--ch-on-green-wash-8); /* 8%, so the mint total on your row holds 4.5:1 (10% read 4.47) */
-  gap: var(--ch-space-1_5);
-}
-.ch-trb-ft,
-.ch-rd .ch-trb-feat .ch-trb-ft {
-  color: var(--ch-on-green-ink);
-  margin: 0;
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.ch-trb-feat .ch-trb-boardwrap {
-  margin: var(--ch-space-2) calc(-1 * var(--ch-space-4)) 0;
-}
-.ch-trd:not(.is-phone) .ch-trb-feat {
-  padding: var(--ch-space-5) var(--ch-space-5) var(--ch-space-4);
-}
-.ch-trd:not(.is-phone) .ch-trb-feat .ch-trb-boardwrap {
-  margin: var(--ch-space-2) calc(-1 * var(--ch-space-5)) 0;
-}
-.ch-trb-board.is-flat {
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ch-on-green-ink);
-}
-.ch-trb-board.is-flat .ch-trb-r {
-  padding-inline: var(--ch-space-4);
-  border-color: var(--ch-stage-rule);
-}
-.ch-trd:not(.is-phone) .ch-trb-board.is-flat .ch-trb-r {
-  padding-inline: var(--ch-space-5);
-}
-.ch-trb-board.is-flat .ch-trb-r.is-head {
-  background: var(--ch-on-green-wash-5);
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-board.is-flat .ch-trb-pos,
-.ch-trb-board.is-flat .ch-trb-r.is-out .ch-trb-pos {
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-board.is-flat .ch-trb-nm b,
-.ch-trb-board.is-flat .ch-trb-tot {
-  color: var(--ch-on-green-ink);
-}
-.ch-trb-board.is-flat .ch-trb-r.is-lead .ch-trb-pos {
-  color: var(--ch-champagne-300);
-}
-.ch-trb-board.is-flat .ch-trb-nm small,
-.ch-trb-board.is-flat .ch-trb-tot small,
-.ch-trb-board.is-flat .ch-trb-subr__n small,
-.ch-trb-board.is-flat .ch-trb-gap {
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-board.is-flat .ch-trb-tot.is-under {
-  color: var(--ch-score-under-on-green);
-}
-.ch-trb-board.is-flat .ch-trb-r.is-me {
-  background: var(--ch-trb-me-on-green);
-}
-.ch-trb-board.is-flat .ch-trb-p {
-  background: var(--ch-on-green-wash-8);
-  box-shadow: none;
-  color: var(--ch-on-green-ink);
-}
-.ch-trb-board.is-flat .ch-trb-p.is-u1,
-.ch-trb-board.is-flat .ch-trb-p.is-u2 {
-  background: var(--ch-on-green-wash-16);
-  /* The ink, not the mint: axe read the mint numerals under 4.5:1 on the phone card; the wash still marks the plate. */
-  color: var(--ch-on-green-ink);
-}
-/* On the picked player's tinted row the under-par plates stack a second wash; the row's own tint is enough (4.5:1 on the numerals). */
-.ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u1,
-.ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u2,
-[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u1,
-[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-r.is-me .ch-trb-p.is-u2 {
-  background: none;
-}
-/* Dark: the lighter wash drops the green numerals under 4.5:1, so under-par plates take the ordinary wash there. */
-[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-p.is-u1,
-[data-fw-theme='dark'] .ch-trb-board.is-flat .ch-trb-p.is-u2 {
-  background: var(--ch-on-green-wash-8);
-}
-.ch-trb-board.is-flat .ch-trb-p.is-none,
-.ch-trb-board.is-flat .ch-trb-p.is-out {
-  background: none;
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-board.is-flat .ch-trb-more {
-  justify-content: center;
-  border-color: var(--ch-stage-rule);
-}
-@media (hover: hover) {
-  .ch-trb-board.is-flat .ch-trb-r.is-link:hover {
-    background: var(--ch-on-green-wash-6);
-  }
-}
-.ch-trb-foot {
-  justify-content: space-between;
-  gap: var(--ch-space-3);
-  margin-top: 0;
-}
-.ch-trb-low {
-  min-width: 0;
-}
-.ch-trb-open {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--ch-space-1);
-  min-height: 44px;
-  color: inherit;
-  text-decoration: none;
-}
-
-/* The live round on the feature card: a dot that pulses 3 times and rests, one row per player on the course, a hairline, the foot. */
-.ch-trb-livedot {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  /* The design's live dot: champagne with a soft ring, on the green card's kicker. */
-  background: var(--ch-champagne-300);
-  box-shadow: var(--ch-ring-live-dot);
-}
-.ch-trb-live .ch-feat__kicker {
-  color: var(--ch-champagne-300);
-}
-/* Desktop: one tile a player, side by side (the design's live card), the name in full over "thru 14" and the to par. */
-.ch-trb-live.is-desk .ch-trb-lanes {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--ch-space-3);
-}
-.ch-trb-live.is-desk .ch-trb-lane {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--ch-space-0_5);
-  height: 100%;
-  padding: var(--ch-space-2) var(--ch-space-3);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-on-green-wash-6);
-}
-.ch-trb-live.is-desk .ch-trb-lane__nm {
-  overflow: visible;
-  white-space: normal;
-}
-.ch-trb-live.is-desk .ch-trb-lane__par {
-  text-align: left;
-}
-.ch-trb-lanes {
-  margin: var(--ch-space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-trb-lane {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 56px;
-  align-items: center;
-  column-gap: var(--ch-space-3);
-  min-height: 44px;
-  color: var(--ch-on-green-ink);
-  text-decoration: none;
-}
-.ch-trb-lane:focus-visible {
-  border-radius: var(--ch-radius-sm);
-  outline: 2px solid var(--ch-border-focus-on-dark);
-  outline-offset: 2px;
-}
-/* Phone: a hairline between the rows. Desktop's tiles stand apart without one. */
-.ch-trb-live:not(.is-desk) .ch-trb-lanei + .ch-trb-lanei {
-  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
-}
-.ch-trb-lane__nm {
-  overflow: hidden;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-600);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ch-on-green-ink);
-}
-.ch-trb-lane__thru {
-  font: var(--ch-type-footnote);
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-lane__par {
-  text-align: right;
-  font: var(--ch-type-headline);
-  color: var(--ch-on-green-ink);
-}
-.ch-trb-lane__par.is-under {
-  color: var(--ch-score-under-on-green);
-}
-.ch-trb-lanemore {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--ch-on-green-ink);
-  text-decoration: none;
-}
-.ch-trb-livefoot {
-  margin-top: var(--ch-space-3);
-}
-
-/* Folded: the name on its own line, the round plates wrapped under it, position and total at the sides. 2 lines, 48 tall at least. */
-.ch-trb-board.is-fold .ch-trb-r {
-  grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto;
-  align-items: start;
-  row-gap: var(--ch-space-2);
-  padding-block: var(--ch-space-3);
-}
-.ch-trb-board.is-fold .ch-trb-r.is-head {
-  display: none;
-}
-.ch-trb-board.is-fold .ch-trb-pos,
-.ch-trb-board.is-fold .ch-trb-tot {
-  grid-row: 1;
-}
-.ch-trb-board.is-fold .ch-trb-who {
-  grid-column: 2;
-  grid-row: 1;
-}
-.ch-trb-board.is-fold .ch-trb-nm b {
-  overflow: visible;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.ch-trb-board.is-fold .ch-trb-cells {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 2;
-  grid-row: 2;
-  gap: var(--ch-space-1);
-  justify-content: flex-start;
-}
-.ch-trb-board.is-fold .ch-trb-tot {
-  grid-column: 3;
-}
-@container (max-width: 20em) {
-  .ch-trb-board .ch-trb-r {
-    grid-template-columns: var(--ch-trb-pos) minmax(0, 1fr) auto;
-    align-items: start;
-    row-gap: var(--ch-space-2);
-    padding-block: var(--ch-space-3);
-  }
-  .ch-trb-board .ch-trb-r.is-head {
-    display: none;
-  }
-  .ch-trb-board .ch-trb-pos,
-  .ch-trb-board .ch-trb-tot {
-    grid-row: 1;
-  }
-  .ch-trb-board .ch-trb-who {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .ch-trb-board .ch-trb-nm b {
-    overflow: visible;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .ch-trb-board .ch-trb-cells {
-    display: flex;
-    flex-wrap: wrap;
-    grid-column: 2;
-    grid-row: 2;
-    gap: var(--ch-space-1);
-    justify-content: flex-start;
-  }
-  .ch-trb-board .ch-trb-tot {
-    grid-column: 3;
-  }
-}
-
-/* The phone's four figures stand two by two in their card (the design's pictures), at every Text Size. */
-.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: var(--ch-space-3);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c {
-  padding-inline: var(--ch-space-4);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c:nth-child(odd) {
-  padding-left: 0;
-  box-shadow: none;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr .ch-fgr__c:nth-child(even) {
-  padding-right: 0;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-figs dl.ch-fgr dt {
-  white-space: normal;
-}
-
-/* The season's figures are a card on a desk too (the phone's is above). */
-.ch-trd:not(.is-phone) .ch-trb-figs dl.ch-fgr {
-  padding: calc(var(--ch-space-1) * 3.5) var(--ch-space-5);
-  border: 0;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-/* Team rounds page: the tools row, the main column, the board grid. */
-.ch-trd:not(.is-phone) .ch-trb-figs {
-  display: contents;
-}
-.ch-trb-tools {
-  padding-block: var(--ch-space-2);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--ch-space-2);
-}
-.ch-trb-tools .ch-search {
-  flex: none;
-  width: 100%;
-}
-.ch-trb-tools.is-phone .ch-search {
-  height: 44px;
-}
-/* The player filter: a Select in the tools row on the phone (its own row, full width) and on desktop (beside the search). */
-.ch-trb-psel {
-  display: block;
-  min-width: 0;
-  border-radius: var(--ch-radius-md);
-}
-.ch-trb-psel .ch-select,
-.ch-trb-psel select {
-  width: 100%;
-}
-.ch-trb-psel.is-set {
-  box-shadow: var(--ch-ring-green-rule);
-}
-.ch-trb-psel.is-set select {
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-text-primary);
-}
-.ch-trb-tools.is-phone .ch-seg {
-  width: 100%;
-  margin-left: 0;
-}
-/* The phone's three tabs share the whole track (the owner: it runs all the way across, not clumped left). */
-.ch-trb-tools.is-phone .ch-seg__b {
-  flex: 1 1 0;
-  justify-content: center;
-  text-align: center;
-}
-.ch-trb-tools:not(.is-phone) {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--ch-space-3);
-}
-.ch-trb-tools:not(.is-phone) .ch-search {
-  width: 260px;
-}
-.ch-trb-tools:not(.is-phone) .ch-trb-psel {
-  flex: none;
-  width: 222px;
-}
-.ch-trb-tools:not(.is-phone) .ch-seg {
-  margin-left: 0;
-}
-.ch-trb-tools__sp {
-  flex: 1;
-}
-
-/* The page's column: sections 24 apart (28 on desktop). The boards stand one to a row, two to a row when the column is wide
-   enough to hold both without clipping a name (a container query on the column). */
-.ch-trb-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-6);
-  min-width: 0;
-  container-type: inline-size;
-  container-name: chtrbmain;
-}
-.ch-trd:not(.is-phone) .ch-trb-main {
-  gap: var(--ch-space-6);
-}
-.ch-trb-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ch-space-6);
-}
-.ch-trd:not(.is-phone) .ch-trb-grid {
-  gap: var(--ch-space-6);
-}
-@container chtrbmain (min-width: 720px) {
-  .ch-trb-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-/* On the green feature board the tertiary text role is too dim: the notes take the on-green muted ink and the card's side padding. */
-.ch-trb-feat .ch-trb-note {
-  margin: var(--ch-space-2) var(--ch-trb-pad-l) 0;
-  color: var(--ch-on-green-ink-soft);
-}
-.ch-trb-note.is-block {
-  margin: 0;
-  font: var(--ch-type-footnote);
-}
-/* Practice (the design's list: a day a row, the best plate at the right): beside the feature card on desktop, a flat section last on the phone. */
-.ch-trd:not(.is-phone) .ch-trb-prac {
-  gap: 0;
-  padding-bottom: var(--ch-space-2);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-trd:not(.is-phone) .ch-trb-prac .ch-sec__head {
-  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-3);
-  box-shadow: var(--ch-rule-board-head);
-}
-.ch-trd:not(.is-phone) .ch-trb-prac .ch-lgr {
-  padding: var(--ch-space-2) var(--ch-space-5) 0;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-prac {
-  gap: var(--ch-space-3);
-  padding: var(--ch-space-5);
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head ~ * {
-  padding: 0;
-  border-radius: 0;
-  background: none;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-prac > .ch-sec__head {
-  padding: 0;
-  border-top: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__title {
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-20);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__meta {
-  color: var(--ch-text-secondary);
-}
-/* The meta sits under the title, as the design's pictures set it (not beside it). */
-.ch-rd.ch-trd.is-phone .ch-trb-prac .ch-sec__titles {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--ch-space-1);
-}
-/* A practice day opened: its rounds under it, set in under the day's words. */
-.ch-trb-day {
-  padding: 0 0 var(--ch-space-2) calc(var(--ch-space-12) + var(--ch-space-3));
-}
-.ch-trb-day__go {
-  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-trb-day__go.is-open {
-  transform: rotate(180deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ch-trb-day__go {
-    transition: none;
-  }
-}
-.ch-trb-prac .ch-lgr__title,
-.ch-trb-prac .ch-lgr__meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* The stale notice: the page's ch-notice, not the danger one, with the offline glyph in the warning ink and a Refresh beside the words. */
-.ch-trb-stale .ch-notice__icon {
-  color: var(--ch-warn-icon);
-}
-.ch-trb-best {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ch-space-2);
-}
-.ch-trb-best small {
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-best em {
-  font: var(--ch-type-footnote);
-  font-style: normal;
-  color: var(--ch-text-secondary);
-}
-.ch-trb-p {
-  width: var(--ch-trb-cell, 34px);
-}
-.ch-trb-wk {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-0_5);
-  min-width: 0;
-}
-.ch-trb-wk > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (forced-colors: active) {
-  .ch-trb-board,
-  .ch-trd:not(.is-phone) .ch-trb-ev,
-  .ch-trd:not(.is-phone) .ch-trb-prac {
-    outline: 1px solid CanvasText;
-  }
-}
-
-/* ── Team rounds player filter (RD-004 step 6): the form card and panel, the Practice card. ──────────────────── */
-/* The form card (phone: 6 plates) and panel (desktop: 12). */
-.ch-trb-form {
-  --ch-type-trb-em: calc(16 * var(--ch-type-k));
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-3);
-  padding: var(--ch-space-3) var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-  min-width: 0;
-}
-.ch-trb-form.is-desk {
-  padding: var(--ch-space-4) var(--ch-space-5);
-}
-.ch-trb-form__top {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-}
-.ch-trb-form__who {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.ch-trb-form__who b {
-  overflow: hidden;
-  font: var(--ch-type-headline);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-trb-form__who small {
-  font: var(--ch-type-footnote);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-form__x {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: calc(-1 * var(--ch-space-2)) calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-2)) 0;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: none;
-  color: var(--ch-text-secondary);
-  cursor: pointer;
-}
-.ch-trb-form__x:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .ch-trb-form__x:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-trb-form__plates {
-  display: grid;
-  grid-template-columns: repeat(var(--ch-trb-fn, 6), minmax(0, 1fr));
-  gap: var(--ch-space-1_5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-trb-form.is-desk .ch-trb-form__plates {
-  gap: var(--ch-space-2);
-  max-width: calc(var(--ch-trb-fn) * 52px);
-}
-.ch-trb-form__plates li {
-  display: flex;
-  min-width: 0;
-}
-.ch-trb-fp {
-  display: grid;
-  flex: 1;
-  place-items: center;
-  box-sizing: border-box;
-  width: auto;
-  height: 36px;
-  border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-figure);
-}
-.ch-trb-form.is-desk .ch-trb-fp {
-  height: 44px;
-}
-.ch-trb-fp.is-none {
-  background: none;
-  color: var(--ch-text-secondary);
-  font-weight: var(--ch-fw-400);
-}
-.ch-trb-form__trend {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-1_5);
-  margin: 0;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-500);
-  color: var(--ch-text-secondary);
-}
-.ch-trb-form__trend.is-under {
-  color: var(--ch-score-under);
-}
-.ch-trb-form__trend.is-quiet {
-  color: var(--ch-text-secondary);
-}
-
-/* The faces on the feature's green card: a calm wash, not the paper coin. */
-.ch-trb-feat .ch-avatar {
-  --ch-av-bg: var(--ch-on-green-wash-16);
-  --ch-av-fg: var(--ch-on-green-ink);
-  --ch-av-ring: transparent;
-}
-
-/* Desktop: sections 28 apart, the boards' grid 28 by 24. */
-.ch-trd:not(.is-phone) {
-  /* 28: the spacing scale has no step between 24 and 32. */
-  --ch-trb-gap-28: calc(var(--ch-space-6) + var(--ch-space-1));
-}
-.ch-trd:not(.is-phone) .ch-trb-main {
-  gap: var(--ch-trb-gap-28);
-}
-.ch-trd:not(.is-phone) .ch-trb-grid {
-  column-gap: var(--ch-space-6);
-  row-gap: var(--ch-trb-gap-28);
-}
-/* The design's top row: the latest event's green card (or the live card) with Practice beside it, 1.5 to 1. */
-.ch-trb-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: var(--ch-space-6);
-  align-items: start;
-}
-@container chtrbmain (max-width: 719px) {
-  .ch-trb-top {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (forced-colors: active) {
-  .ch-trb-form {
-    outline: 1px solid CanvasText;
   }
 }
 
@@ -7687,37 +6284,8 @@ div.ch-trb-r.is-link {
     min-height: 125px;
   }
 }
-.ch-trb-sk-phone {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-4);
-}
-.ch-trb-sk-desk {
-  display: none;
-}
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-trb-sk-phone {
-    display: none;
-  }
-  .ch-trb-sk-desk {
-    display: grid;
-  }
-}
 
 /* RD-004 motion. Hover washes at once and fades out (a press wash is the page's useChPress, never a scale). */
-@media (hover: hover) {
-  .ch-trb-r.is-link:hover {
-    transition-duration: 0s;
-  }
-}
-/* The swaps keep the main column's rhythm: the form and the boards sit 24 apart inside the swap frames as they did in the column. */
-.ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body,
-.ch-trb-main > .ch-swap > .ch-swap__item > .ch-swap__body > .ch-swap > .ch-swap__item > .ch-swap__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-6);
-  min-width: 0;
-}
 
 /* Loading cards (CH-11401): every block that lands as a card is that card while it waits, at the loaded page's place with no
    round in progress; the rest is flat bars on the card it lands on (RD-011). */
@@ -7807,6 +6375,1510 @@ div.ch-trb-r.is-link {
 }
 
 /* ---------- Coach list ---------- */
+/* Team rounds, the coach's list (design A, approved 31 Dec 2026). The page is plain cards under the green masthead; every
+   class of its own starts ch-trl-. The lines the design sets that no type token carries: */
+.ch-trl {
+  --ch-trl-l17: calc(17 * var(--ch-type-k));
+  --ch-trl-l20: calc(20 * var(--ch-type-k));
+  --ch-trl-l21: calc(21 * var(--ch-type-k));
+  --ch-trl-l24: calc(24 * var(--ch-type-k));
+  --ch-trl-name: 600 calc(17 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-trl-figure: 600 calc(30 * var(--ch-type-k)) / calc(34 * var(--ch-type-k)) var(--ch-font-sans);
+}
+.ch-trb-main {
+  min-width: 0;
+  container: chtrl / inline-size;
+}
+.ch-trb-feat.ch-trl-latest {
+  display: contents;
+}
+.ch-trl-card {
+  container: chtrlcard / inline-size;
+}
+.ch-trl-card.ch-tile > .ch-tile__head {
+  align-items: flex-start;
+  min-height: 0;
+  padding: 18px var(--ch-space-5) 0;
+}
+[data-ui='clubhouse'] main .ch-trl-card.ch-tile .ch-tile__title {
+  font: var(--ch-type-20-strong);
+  line-height: var(--ch-trl-l24);
+}
+.ch-trl-card a.ch-trl-name svg {
+  display: inline-block;
+  margin-inline-start: 6px;
+  vertical-align: -2px;
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-card a.ch-trl-name {
+  display: inline-block;
+  margin-block: calc(-1 * var(--ch-space-1));
+  padding-block: var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-trl-card ul,
+.ch-trl-card ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-trl-sub {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding: 1px var(--ch-space-5) 18px;
+}
+.ch-trl-sub > p {
+  min-width: 0;
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  line-height: var(--ch-trl-l17);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-trl-sub__end {
+  flex: none;
+  min-width: 38px;
+  margin-inline-end: calc(var(--ch-space-4) + var(--ch-space-3));
+  font: var(--ch-type-13-medium);
+  line-height: var(--ch-trl-l17);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+  text-align: center;
+}
+.ch-trl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-3);
+  min-height: 48px;
+  padding: 0 var(--ch-space-5);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-foot__note {
+  flex: 1 1 0;
+  min-width: min(100%, calc(150 * var(--ch-type-k)));
+  margin: 0;
+  padding-block: var(--ch-space-2);
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+  text-wrap: pretty;
+}
+.ch-trl-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: var(--ch-target-min);
+  margin-inline: auto calc(-1 * var(--ch-space-2));
+  padding: 0 var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-trl-line {
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-card .ch-trd-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+  padding: var(--ch-space-2) var(--ch-space-5);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+
+/* Rows: a hairline between them, one press wash, one focus ring inside the card's edge. */
+.ch-trl-rows > li + li,
+.ch-trb-rows > .ch-trl-li + .ch-trl-li,
+.ch-trl-lanes > li,
+.ch-trl-rows > .ch-trl-day + .ch-trl-day,
+.ch-trl-board > .ch-trl-li,
+.ch-trl-rows > .ch-trl-ev + .ch-trl-ev {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl :is(.ch-trl-br, .ch-trl-subr, .ch-trl-row, .ch-trl-day, .ch-trl-dayr, .ch-trl-pcell, .ch-trl-ev, .ch-trl-wrow, .ch-trl-lane) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  text-align: start;
+  text-decoration: none;
+}
+.ch-trl :is(button.is-link, a.is-link, a.ch-trl-subr, a.ch-trl-lane) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ch-trl :is(.is-link, .ch-trl-subr, a.ch-trl-lane):not(.is-me):hover {
+    background: var(--ch-bg-hover);
+  }
+  .ch-trl-more:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-trl :is(button.is-link, a.is-link, a.ch-trl-subr, a.ch-trl-lane, .ch-trl-more)[data-ch-pressed],
+.ch-trd-tr.is-link:has(a.ch-trd-open[data-ch-pressed]),
+.ch-trl-br.is-link:has(.ch-trl-rl.is-row[data-ch-pressed]) {
+  background: var(--ch-press-wash);
+}
+.ch-trl :is(button.is-link, a.is-link, a.ch-trl-subr, a.ch-trl-lane):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-trl :is(.ch-trl-more, .ch-trl-name, .ch-trl-stats):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 0;
+}
+.ch-trl .ch-trl-stats:focus-visible {
+  outline-color: var(--ch-border-focus-on-dark);
+}
+.ch-trl .is-former :is(b, .ch-trd-open, .ch-trd-score b) {
+  color: var(--ch-text-secondary);
+}
+/* The words of a row: a name and a quieter line under it. */
+.ch-trl-row__day {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  white-space: nowrap;
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-row__txt {
+  display: block;
+  min-width: 0;
+}
+.ch-trl-row__txt > :is(b, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ch-trl-row__txt > b {
+  font: var(--ch-trl-name);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-trl-row__txt > small {
+  font: var(--ch-type-13);
+  line-height: var(--ch-trl-l17);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-go {
+  flex: none;
+  color: var(--ch-text-tertiary);
+  transition: rotate var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-trl-go.is-open {
+  rotate: 180deg;
+}
+/* What a row opens to: the room grows, the words fade in over it. */
+.ch-trl-opens {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-trl-opens.is-open {
+  grid-template-rows: 1fr;
+}
+.ch-trl-opens__in {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--ch-dur-fade) var(--ch-ease-out);
+}
+.ch-trl-opens.is-open > .ch-trl-opens__in {
+  opacity: 1;
+}
+.ch-trl-opens:not(.is-open)[inert] > .ch-trl-opens__in {
+  visibility: hidden;
+  transition: opacity var(--ch-dur-fade) var(--ch-ease-out), visibility 0s var(--ch-dur-base);
+}
+.ch-trl-opens[data-motion='fade'] {
+  transition: none;
+}
+.ch-trl-opens[data-motion='off'],
+.ch-trl-opens[data-motion='off'] > .ch-trl-opens__in {
+  transition: none;
+}
+
+/* The round a coach just came back from is marked once, then the row is itself again (I-24). */
+.ch-trl [data-ch-back] {
+  background-color: color-mix(in srgb, var(--ch-green-500) 16%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .ch-trl [data-ch-back] {
+    background-color: transparent;
+    animation: ch-trl-back var(--ch-trl-back) var(--ch-ease-out);
+  }
+}
+@keyframes ch-trl-back {
+  from {
+    background-color: color-mix(in srgb, var(--ch-green-500) 16%, transparent);
+  }
+}
+
+/* The masthead's own pieces */
+.ch-rf__sub:has(> .ch-trl-stats) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-3);
+}
+.ch-trl .ch-trl-stats {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
+}
+.ch-trl .ch-trl-stats::after {
+  position: absolute;
+  inset: calc((100% - var(--ch-target-min)) / 2) calc(-1 * var(--ch-space-2));
+  content: '';
+}
+.ch-trl-upd:not(:empty) {
+  margin-inline-start: var(--ch-space-2);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-trl-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ch-space-2);
+  width: 100%;
+}
+.ch-trl-tools.is-desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ch-root .ch-trl-tools .ch-trl-search {
+  min-width: 0;
+  height: var(--ch-target-min);
+  box-shadow: none;
+}
+.ch-root .ch-trl-tools .ch-trl-search:focus-within {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-root .ch-trl-tools .ch-trl-search input {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-trl-tools.is-desk .ch-trl-search {
+  flex: 1 1 188px;
+  max-width: 300px;
+  height: var(--ch-space-10);
+}
+/* The picker is as wide as the name it shows: the hidden copy of that name sets the width, the select fills it. */
+.ch-trl-pick {
+  position: relative;
+  display: inline-grid;
+  min-width: 0;
+  max-width: calc(200 * var(--ch-type-k));
+}
+.ch-trl-pick__size {
+  overflow: hidden;
+  height: var(--ch-target-min);
+  padding-inline: 14px 34px;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  white-space: nowrap;
+  visibility: hidden;
+}
+.ch-trl-pick .ch-select {
+  position: absolute;
+  inset: 0;
+}
+.ch-root .ch-trl-pick .ch-select select {
+  height: 100%;
+  padding-inline: 14px 32px;
+  background: transparent;
+  box-shadow: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+  text-overflow: ellipsis;
+}
+.ch-trl-tools.is-desk .ch-trl-pick__size {
+  height: var(--ch-space-10);
+}
+.ch-trl-pick .ch-select option {
+  color: var(--ch-text-primary);
+}
+.ch-trl-pick .ch-select > svg {
+  color: var(--ch-on-green-ink);
+}
+.ch-root .ch-trl-pick .ch-select select:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-root .ch-rf .ch-trl-export .ch-btn {
+  background: var(--ch-on-green-wash-10);
+}
+.ch-root .ch-rf__acts .ch-btn.ch-iconbtn {
+  background: var(--ch-on-green-wash-10);
+}
+
+/* What waits for the coach */
+.ch-trl-waits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-trl-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 9px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-band-accent);
+  box-shadow: 0 0 0 1px var(--ch-warning-600);
+  vertical-align: 2px;
+}
+.ch-trl-wrow {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  padding: var(--ch-space-2) var(--ch-space-5);
+}
+.ch-trl .ch-trl-waiting .ch-trl-rows {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-wrow.is-person {
+  grid-template-columns: auto minmax(0, 1fr) 88px 54px;
+}
+.ch-trl-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  font: var(--ch-type-17);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-change b {
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-trl-done {
+  height: 4px;
+  border-radius: var(--ch-radius-full);
+  background: linear-gradient(var(--ch-green-500) 0 0) 0 0 / calc(100% * var(--ch-trl-done)) 100% no-repeat var(--ch-chart-track);
+}
+.ch-trl-done__n {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+  text-align: end;
+  white-space: nowrap;
+}
+.ch-trl-ask__in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3) var(--ch-space-5);
+  padding: 2px var(--ch-space-5) 18px;
+}
+.ch-trl-ask__q {
+  flex: 1 1 0;
+  min-width: min(100%, calc(260 * var(--ch-type-k)));
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-trl-ask__in > .ch-rf-fail {
+  order: 1;
+  margin-bottom: 0;
+}
+.ch-trl-ask__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2);
+}
+/* The card's shadow is drawn past the room it folds in. */
+.ch-trl-askbox > .ch-trl-opens__in {
+  overflow: visible;
+}
+.ch-trl-askbox:not(.is-open) > .ch-trl-opens__in {
+  overflow: hidden;
+}
+.ch-trl-stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  padding: 14px var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-trl-stale__ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ch-space-8);
+  height: var(--ch-space-8);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-subtle);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-stale__txt {
+  flex: 1 1 0;
+  min-width: min(100%, calc(180 * var(--ch-type-k)));
+}
+.ch-trl-stale__txt p {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-stale__txt .ch-trl-stale__t {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+
+/* The live card */
+.ch-trl-livenow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: var(--ch-trl-l24);
+  font: var(--ch-type-13-strong);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-primary);
+}
+.ch-trl-livedot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-500);
+}
+.ch-trl-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  padding: var(--ch-space-1_5) var(--ch-space-5);
+}
+.ch-trl-live.is-desk .ch-trl-lane {
+  grid-template-columns: minmax(170px, 1fr) 88px repeat(var(--ch-trl-holes), minmax(26px, 34px)) 60px;
+  gap: 3px;
+  min-height: 52px;
+}
+.ch-trl .ch-trl-lane.is-head {
+  min-height: 28px;
+  padding-block: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-lane__who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+}
+.ch-trl-lane__who > .ch-avatar {
+  grid-row: 1 / span 2;
+}
+.ch-trl-live.is-desk .ch-trl-lane__who > .ch-avatar {
+  grid-row: 1;
+}
+.ch-trl-lane__nm {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--ch-trl-name);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-trl-lane__thru {
+  font: var(--ch-type-13);
+  line-height: var(--ch-trl-l17);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-lane__thru::first-letter {
+  text-transform: uppercase;
+}
+span.ch-trl-lane__thru {
+  display: block;
+}
+.ch-trl-lane__h {
+  display: grid;
+  place-items: center;
+  font: var(--ch-type-13-medium);
+}
+.ch-trl-lane:not(.is-head) > .ch-trl-lane__h {
+  height: 30px;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-medium);
+}
+.ch-trl-lane .ch-trl-lane__h.is-under {
+  background: var(--ch-hm-under-2);
+}
+.ch-trl-lane .ch-trl-lane__h.is-over {
+  background: var(--ch-hm-over-1);
+}
+.ch-trl-lane .ch-trl-lane__h.is-next {
+  box-sizing: border-box;
+  height: 28px;
+  border: 1.5px solid var(--ch-green-500);
+}
+.ch-trl-lane__par {
+  font: var(--ch-type-17-strong);
+  text-align: end;
+}
+.ch-trl .is-head > .ch-trl-lane__par {
+  font: inherit;
+}
+.ch-trl :is(.ch-trl-lane__par, .ch-trl-tot, .ch-trl-ev__top b).is-under {
+  color: var(--ch-score-under);
+}
+.ch-trl-lane__last {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+.ch-trl-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-text-tertiary);
+}
+.ch-trl-pip.is-under {
+  background: var(--ch-green-500);
+}
+.ch-trl-pip.is-over {
+  border-radius: 1px;
+  background: var(--ch-warning-600);
+}
+
+/* An event's board */
+.ch-trl-board {
+  display: block;
+  width: 100%;
+}
+.ch-trl-board :is(thead, tbody) {
+  display: block;
+}
+.ch-trl-br {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: 48px;
+  padding: 0 16px 0 14px;
+}
+.ch-trl-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--ch-trl-n), 40px);
+  gap: var(--ch-space-1);
+}
+.ch-trl-board.is-desk .ch-trl-br {
+  grid-template-columns: 32px minmax(0, 1fr) repeat(var(--ch-trl-n), clamp(64px, 7vw, 96px)) 72px;
+  gap: 0;
+  min-height: 55px;
+  padding: 0 var(--ch-space-5);
+}
+.ch-trl-latest .ch-trl-card:only-child,
+.ch-trl-board.is-desk {
+  min-width: 0;
+}
+.ch-trb-main > * > * > .ch-tiles > .ch-trl-latest .ch-trl-board.is-desk .ch-trl-br {
+  min-height: 48px;
+}
+.ch-trl .ch-trl-br.is-head {
+  min-height: 24px;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-board th {
+  padding: 0;
+  font: inherit;
+  text-align: start;
+}
+.ch-trl-board td {
+  padding: 0;
+}
+.ch-trl-board.is-desk .ch-trb-rows > tr {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trb-rows > .ch-trl-li:first-child {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-pos {
+  font: var(--ch-type-15);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-block: var(--ch-space-1);
+}
+.ch-trl-nm {
+  min-width: 0;
+}
+.ch-trl-nm > b {
+  display: block;
+  overflow-wrap: anywhere;
+  font: var(--ch-type-17-strong);
+  line-height: var(--ch-trl-l20);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-trl .is-long .ch-trl-nm > b {
+  font: var(--ch-type-15-strong);
+  line-height: var(--ch-trl-l20);
+}
+.ch-trl-nm > small {
+  display: block;
+  font: var(--ch-type-13);
+  line-height: var(--ch-trl-l17);
+  color: var(--ch-text-secondary);
+}
+.ch-trl .is-out :is(.ch-trl-nm > b, .ch-trl-tot, .ch-trl-pos) {
+  color: var(--ch-text-secondary);
+}
+.ch-trl .ch-trl-br :is(.ch-trl-cell, .ch-trl-cell > a) {
+  text-align: center;
+  text-decoration: none;
+}
+.ch-trl-none {
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-tot {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  text-align: end;
+}
+.ch-trl .is-head > .ch-trl-tot {
+  font: inherit;
+  text-align: end;
+}
+.ch-trl-tot > small {
+  display: block;
+  font: var(--ch-type-13);
+  line-height: var(--ch-trl-l17);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-rl {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--ch-target-min);
+  min-height: var(--ch-target-min);
+  z-index: 1;
+}
+/* The latest round's link covers the row, under the other plates' own links. */
+.ch-trl-rl.is-row {
+  position: static;
+}
+.ch-trl-rl.is-row::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.ch-trl-rl:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-sm);
+}
+@media (hover: hover) {
+  .ch-trl-rl:hover > .ch-rf-plate {
+    box-shadow: 0 0 0 1px var(--ch-border-strong);
+  }
+}
+.ch-trl-gap {
+  padding: var(--ch-space-1) var(--ch-space-5);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl .ch-trl-br.is-me {
+  background: var(--ch-bg-selected);
+}
+.ch-trl .ch-trl-subs {
+  padding-bottom: var(--ch-space-1);
+}
+.ch-trl-subr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--ch-target-min);
+  padding: 0 16px 0 44px;
+}
+.ch-trl-subr__n {
+  flex: 1;
+}
+.ch-trl-subr__n > small {
+  margin-inline-start: var(--ch-space-2);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-trl-subr > b {
+  font: var(--ch-type-17-strong);
+}
+.ch-trl-subr > svg {
+  color: var(--ch-text-tertiary);
+}
+/* Five rounds or more: the name keeps its line and the rounds go under it. */
+.ch-trl-board.is-fold:not(.is-desk) .ch-trl-br {
+  grid-template-columns: 26px minmax(0, 1fr) 48px;
+  padding-block: var(--ch-space-1_5);
+}
+.ch-trl-board.is-fold:not(.is-desk) .ch-trl-cells {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: 2 / 2 / auto / -1;
+  padding-bottom: var(--ch-space-1);
+}
+.ch-trl-board.is-fold .is-head :is(.ch-trl-cells, .ch-trl-cell) {
+  display: none;
+}
+.ch-trl-board.is-fold .is-head > :last-child {
+  grid-column: -2;
+}
+.ch-trl-board.is-fold.is-desk .ch-trl-br {
+  grid-template-columns: 32px repeat(var(--ch-trl-n), minmax(0, 48px)) minmax(0, 1fr) 72px;
+  padding-block: var(--ch-space-1_5);
+}
+.ch-trl-board.is-fold.is-desk .ch-trl-br > :is(.ch-trl-who, th:nth-child(2)) {
+  grid-column: 2 / -2;
+}
+.ch-trl-board.is-fold.is-desk .ch-trl-br > .ch-trl-tot {
+  grid-area: 1 / -2;
+}
+.ch-trl-board.is-fold.is-desk .ch-trl-br > .ch-trl-cell {
+  grid-row: 2;
+  text-align: start;
+}
+.ch-trl-board.is-fold.is-desk .ch-trl-br > .ch-trl-cell:nth-child(3) {
+  grid-column: 2;
+}
+
+/* Desktop: the latest event beside Practice; both cards end on one line, their feet at the bottom. */
+.ch-trb-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+}
+@container chtrl (min-width: 900px) {
+  .ch-trb-top {
+    grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1fr);
+  }
+}
+.ch-trb-top .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+}
+.ch-trb-top .ch-tile__body > .ch-trl-foot {
+  margin-top: auto;
+}
+
+/* Practice, a day a row */
+.ch-trl-day,
+.ch-trl-dayr {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 58px;
+  padding: var(--ch-space-1_5) var(--ch-space-5);
+}
+.ch-trl-pday.is-head + .ch-trl-rows {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-day .ch-rf-plate {
+  min-width: 38px;
+}
+.ch-trl-dayr {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 48px;
+  padding-block: var(--ch-space-1);
+  padding-inline-end: calc(var(--ch-space-5) + 28px);
+}
+.ch-trl-dayrs > li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-dayr .ch-trd-score b {
+  font: var(--ch-type-17-strong);
+}
+.ch-trl-dayr .ch-trl-row__txt > b {
+  font: var(--ch-type-15-strong);
+}
+/* The score, then its plate. */
+.ch-trd-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ch-trd-score b {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+.ch-trd-score em {
+  display: inline-grid;
+  justify-items: end;
+  min-width: 38px;
+  font: var(--ch-type-15);
+  font-style: normal;
+  color: var(--ch-text-tertiary);
+}
+.ch-trd-score.is-under em {
+  color: var(--ch-score-under);
+}
+.ch-trd-score .ch-rf-plate {
+  min-width: 38px;
+}
+/* Desktop's Practice tab: a day's rounds stand side by side. */
+.ch-trl-pday {
+  display: grid;
+  grid-template-columns: 56px minmax(150px, 250px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ch-space-5);
+  min-height: 56px;
+  padding: var(--ch-space-1_5) var(--ch-space-5);
+}
+.ch-trl-pday.is-head {
+  min-height: 32px;
+  padding-block: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-pday__c {
+  overflow-wrap: anywhere;
+  font: var(--ch-trl-name);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-trl .ch-trl-pday__r {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 var(--ch-space-3);
+}
+.ch-trl-pcell {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: var(--ch-target-min);
+  border-radius: var(--ch-radius-md);
+}
+.ch-trl-pcell .ch-trl-row__txt > b {
+  font: var(--ch-type-15-strong);
+}
+.ch-trl-pcell .ch-trd-score {
+  gap: var(--ch-space-2);
+}
+.ch-trl-pcell .ch-trd-score b {
+  font: var(--ch-type-17-strong);
+}
+.ch-trl-practice.is-flat .ch-trl-day {
+  grid-template-columns: 56px minmax(0, 1fr) auto 16px;
+  column-gap: var(--ch-space-5);
+}
+
+/* Desktop: the earlier events */
+.ch-trl-ev {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)) 16px;
+  align-items: center;
+  gap: var(--ch-space-10);
+  min-height: 60px;
+  padding: var(--ch-space-1_5) var(--ch-space-5);
+}
+.ch-trl .ch-trl-ev.is-head {
+  min-height: 32px;
+  padding-block: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-ev.is-head + .ch-trl-rows {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-ev__top {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 0;
+  font: var(--ch-type-15);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-ev__who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ch-text-primary);
+}
+.ch-trl-ev__top > b {
+  padding-inline-start: var(--ch-space-2);
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-trl-li.is-open > .ch-trl-ev,
+.ch-trl-li > .ch-trl-opens > .ch-trl-opens__in > .ch-trl-inside {
+  background: var(--ch-bg-subtle);
+}
+.ch-trl-inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 3fr);
+  column-gap: var(--ch-space-10);
+  padding: var(--ch-space-1) calc(var(--ch-space-5) + var(--ch-space-4)) var(--ch-space-2) var(--ch-space-5);
+}
+.ch-trl-inside__note {
+  margin: 0;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-trl-inside__board {
+  grid-column: 2;
+  min-width: 0;
+}
+.ch-trl-inside .ch-trl-board.is-desk .ch-trl-br {
+  min-height: var(--ch-target-min);
+  padding-inline: 0;
+}
+.ch-trl .ch-trl-inside .ch-trl-br.is-head {
+  min-height: 28px;
+}
+.ch-trl-inside__foot {
+  display: flex;
+  grid-column: 2;
+  justify-content: flex-end;
+}
+
+/* The book: every round, a player's, or a search's */
+.ch-trl-month__h + .ch-trl-rows,
+.ch-trl-month__h + .ch-trl-row {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trl-rows > li:has(> .ch-trl-month__h) {
+  border-top: 0;
+}
+.ch-trl-month__h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-3) 16px var(--ch-space-1_5);
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+}
+[data-ui='clubhouse'] main .ch-trl-month__h :is(h3, b) {
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-trl-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 70px;
+  padding: var(--ch-space-2) 16px;
+}
+.ch-trl-row.is-own {
+  min-height: 58px;
+}
+.ch-trl-row.is-own .ch-trl-row__txt > b {
+  line-height: var(--ch-trl-l20);
+}
+.ch-trd-earlier {
+  margin: 0;
+  padding: var(--ch-space-3) 16px;
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-trd-tbl {
+  --ch-trl-cols: 113px minmax(0, 1.35fr) minmax(0, 1.75fr) minmax(0, 1.25fr) minmax(0, 1.15fr) 72px 102px;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trd-tbl.is-own {
+  --ch-trl-cols: 105px minmax(0, 1.9fr) minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.35fr) 72px 102px;
+}
+/* A season is hundreds of rows (F-0010): a month off screen keeps its room without being drawn. */
+.ch-trd-tbl > [role='rowgroup'][aria-labelledby] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(34px + 46px * var(--ch-trd-n, 8));
+}
+.ch-trd-tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ch-trl-cols);
+  align-items: center;
+  min-height: 46px;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-trd-tr > * {
+  min-width: 0;
+  padding-inline: var(--ch-space-3);
+}
+.ch-trd-tr > :first-child {
+  padding-inline-start: var(--ch-space-5);
+}
+.ch-trd-tr > :last-child {
+  padding-inline-end: var(--ch-space-5);
+}
+.ch-trd-tr > .r {
+  text-align: end;
+}
+.ch-trd-tr--head {
+  min-height: 34px;
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-13);
+  color: var(--ch-text-tertiary);
+}
+[role='rowgroup'] > .ch-trd-tr:not(.ch-trd-tr--head),
+.ch-trd-tbl li > .ch-trd-tr {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trd-tbl .ch-trl-rows > li + li {
+  border-top: 0;
+}
+.ch-trd-td--date {
+  color: var(--ch-text-tertiary);
+}
+.ch-trd-td--who,
+.ch-trd-td--course,
+.ch-trd-td--event {
+  display: flex;
+  min-width: 0;
+}
+.ch-trd-td--course,
+.ch-trd-td--type,
+.ch-trd-td--event {
+  overflow-wrap: anywhere;
+  color: var(--ch-text-secondary);
+}
+.ch-trd-td--tee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-2);
+  color: var(--ch-text-secondary);
+}
+/* The row is the target (::after below); the link itself is 24 and up (F-0018), paid back so the row keeps its height. */
+.ch-trd-open {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
+  margin-block: -4px;
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+a.ch-trd-open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+a.ch-trd-open:focus-visible {
+  outline: none;
+}
+a.ch-trd-open:focus-visible::after {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-trd-td--score {
+  font: var(--ch-type-17-strong);
+}
+.ch-trd-grp {
+  display: block;
+  background: var(--ch-bg-subtle);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-trd-grp__c {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 34px;
+  padding: var(--ch-space-1) var(--ch-space-5);
+}
+[data-ui='clubhouse'] main .ch-trd-grp__t {
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-trd-grp__m {
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trd-tbl .ch-trd-earlier {
+  display: block;
+  padding: var(--ch-space-3) var(--ch-space-5);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+
+/* A player's form: a bar a round from the par line, under par up, over par down. */
+.ch-trl-bars {
+  position: relative;
+  min-width: 0;
+}
+.ch-trl-bars__plot {
+  display: flex;
+  position: relative;
+  height: 132px;
+}
+.ch-trl-bars__plot::before {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(22px + (100% - 44px) * var(--ch-trl-zero));
+  height: 1px;
+  background: var(--ch-border-strong);
+  content: '';
+}
+.ch-trl-bar {
+  --ch-trl-h: max(3px, (100% - 44px) * var(--ch-trl-v) / var(--ch-trl-of));
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-trl-bar > i {
+  position: absolute;
+  left: 50%;
+  width: min(26px, 100% - 6px);
+  height: var(--ch-trl-h);
+  border-radius: 3px;
+  transform: translateX(-50%);
+}
+.ch-trl-bar > b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  font: var(--ch-type-13-strong);
+  line-height: var(--ch-trl-l17);
+  text-align: center;
+}
+.ch-trl-bar.is-under > i {
+  bottom: calc(100% - 22px - (100% - 44px) * var(--ch-trl-zero));
+  transform-origin: 50% 100%;
+}
+.ch-trl-bar.is-under > b {
+  bottom: calc(100% - 22px - (100% - 44px) * var(--ch-trl-zero) + var(--ch-trl-h) + 3px);
+}
+.ch-trl-bar:is(.is-over, .is-even) > i {
+  top: calc(22px + (100% - 44px) * var(--ch-trl-zero));
+  transform-origin: 50% 0;
+}
+.ch-trl-bar:is(.is-over, .is-even) > b {
+  top: calc(22px + (100% - 44px) * var(--ch-trl-zero) + var(--ch-trl-h) + 3px);
+}
+.ch-trl-bar.is-under > i {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-trl-bar.is-even > i {
+  background: var(--ch-border-strong);
+}
+.ch-trl-bar.is-over > i {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-trl-bars__days {
+  display: flex;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-trl-bars__days > span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+.ch-trl-bars.is-green {
+  padding-inline-start: var(--ch-space-10);
+}
+.ch-trl-bars.is-green .ch-trl-bars__plot {
+  max-width: calc(120px * var(--ch-trl-count, 12));
+}
+.ch-trl-bars__par {
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(22px + (100% - 44px) * var(--ch-trl-zero));
+  font: var(--ch-type-13);
+  color: var(--ch-on-green-ink-meta);
+  transform: translateY(-50%);
+}
+.ch-trl-bars.is-green .ch-trl-bars__plot::before {
+  background: color-mix(in srgb, var(--ch-on-green-ink) 46%, transparent);
+}
+.ch-trl-bars.is-green .ch-trl-bar.is-under > i {
+  background: var(--ch-score-under-on-green);
+}
+.ch-trl-bars.is-green .ch-trl-bar.is-even > i {
+  background: var(--ch-on-green-ink-meta);
+}
+.ch-trl-bars.is-green .ch-trl-bar.is-over > i {
+  background: var(--ch-on-green-ink);
+}
+.ch-trl-bars.is-green .ch-trl-bar:last-child > i {
+  background: var(--ch-band-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .ch-trl-bars[data-grow] .ch-trl-bar > i {
+    animation: ch-trl-grow 280ms var(--ch-ease-out) calc(96ms + var(--ch-trl-i) * var(--ch-trl-step)) backwards;
+  }
+  html:not([data-motion='off']) .ch-trl-bars[data-grow] .ch-trl-bar > b {
+    animation: ch-trl-word var(--ch-dur-fade) var(--ch-ease-out) calc(96ms + var(--ch-trl-i) * var(--ch-trl-step)) backwards;
+  }
+}
+@keyframes ch-trl-grow {
+  from {
+    transform: translateX(-50%) scaleY(0);
+  }
+}
+@keyframes ch-trl-word {
+  from {
+    opacity: 0;
+  }
+}
+.ch-trl-formchart__h {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-4);
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-trl-form__n {
+  font: var(--ch-trl-figure);
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wdth' 88;
+}
+.ch-trl-form__in {
+  padding: 0 16px 16px;
+}
+.ch-trl .ch-trl-form__trend {
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+
+.ch-trl-none-yet {
+  padding-block: var(--ch-space-8);
+}
+[data-ui='clubhouse'] .ch-trl .ch-trl-none-yet :is(.ch-es, .ch-es__copy) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.ch-trl .ch-trl-none-yet .ch-es__title {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+}
+.ch-trl .ch-trl-none-yet .ch-es__body {
+  max-width: calc(290 * var(--ch-type-k));
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+}
+/* The keys on these cards, as drawn: corners of 12, the second one a plain wash. */
+.ch-root .ch-trl :is(.ch-trl-ask__acts, .ch-trl-stale) .ch-btn {
+  height: auto;
+  min-height: var(--ch-space-10);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-root .ch-trl :is(.ch-trl-ask__acts, .ch-trl-stale) .ch-btn--secondary {
+  box-shadow: none;
+}
+
+/* Loading */
+.ch-trl-sk__line {
+  display: flex;
+  align-items: center;
+  height: calc(var(--ch-trl-line) * var(--ch-type-k));
+}
+.ch-trl-sk__end {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+/* The cards arrive once, on the first visit: 8px up, one after the other. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='off']) .ch-trl[data-arrive] .ch-trl-page > * {
+    animation: ch-trl-in var(--ch-dur-base) var(--ch-ease-out) backwards;
+  }
+  html:not([data-motion='off']) .ch-trl[data-arrive] .ch-trl-page > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  html:not([data-motion='off']) .ch-trl[data-arrive] .ch-trl-page > :nth-child(n + 3) {
+    animation-delay: 60ms;
+  }
+}
+@keyframes ch-trl-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-trl-waits.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-trl-waits.is-two > .ch-trl-askbox {
+    grid-column: 1 / -1;
+  }
+}
+/* Narrower desktops: smaller names in the tight cards, no faces in the day grid. */
+@container chtrl (min-width: 560px) and (max-width: 1100px) {
+  .ch-trl-practice .ch-trl-row__txt > b,
+  .ch-trl-pday__c {
+    font: var(--ch-type-15-strong);
+  }
+  .ch-trl-ev {
+    gap: 26px;
+  }
+  .ch-trl-inside {
+    column-gap: 26px;
+  }
+  .ch-trl-pcell {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ch-trl-pcell > .ch-avatar {
+    display: none;
+  }
+}
+@container chtrl (max-width: 900px) {
+  .ch-trl .ch-trl-pday__r {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-trl-waits {
+    gap: var(--ch-space-3);
+  }
+  .ch-trl-card.ch-tile > .ch-tile__head {
+    padding: 14px 16px 0;
+  }
+  .ch-trl-sub {
+    padding: 1px 16px 10px;
+  }
+  .ch-trl-foot,
+  .ch-trl-card .ch-trd-more {
+    padding-inline: 16px;
+  }
+  .ch-trl-wrow,
+  .ch-trl-day {
+    min-height: 58px;
+    padding-inline: 16px;
+  }
+  .ch-trl-wrow.is-person {
+    grid-template-columns: auto minmax(0, 1fr) 56px 54px;
+    column-gap: 10px;
+  }
+  .ch-trl-wrow:not(.is-person) {
+    grid-template-columns: 50px minmax(0, 1fr) auto 16px;
+    column-gap: var(--ch-space-2);
+  }
+  .ch-trl-row {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    column-gap: var(--ch-space-2);
+  }
+  .ch-trl-day {
+    grid-template-columns: 50px minmax(0, 1fr) auto 16px;
+    column-gap: var(--ch-space-2);
+  }
+  .ch-trl-day > .ch-rf-plate {
+    margin-inline-end: 2px;
+  }
+  .ch-trl-dayr {
+    padding-inline: 16px 42px;
+  }
+  .ch-trl-pick__size {
+    padding-inline-end: 44px;
+  }
+  .ch-trl-lane {
+    padding-inline: 16px;
+  }
+  .ch-trl-ask__in {
+    padding: 2px 16px 16px;
+  }
+  .ch-trl-ask__acts {
+    width: 100%;
+  }
+  .ch-trl-ask__acts > .ch-btn {
+    flex: 1 1 auto;
+  }
+  .ch-trl-stale {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 14px 16px;
+  }
+  .ch-trl-stale > .ch-btn {
+    grid-column: 2;
+    justify-self: start;
+    min-width: 122px;
+  }
+}
+/* Narrow cards: three rounds and up go under the name before a name is squeezed to nothing. */
+@container chtrlcard (max-width: 420px) {
+  .ch-trl-board[data-n='4']:not(.is-desk) .ch-trl-cells {
+    grid-template-columns: repeat(var(--ch-trl-n), 34px);
+  }
+  .ch-trl-board[data-n='4']:not(.is-desk) .ch-trl-nm > b {
+    font: var(--ch-type-15-strong);
+  }
+}
+@media (forced-colors: active) {
+  .ch-trl-stale,
+  .ch-trl-lane .ch-trl-lane__h:is(.is-under, .is-over, .is-next) {
+    border: 1px solid CanvasText;
+  }
+  .ch-trl-bar > i,
+  .ch-trl-pip,
+  .ch-trl-dot,
+  .ch-trl-livedot {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .ch-trl [data-ch-back] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 
 /* ---------- Player list ---------- */
 
