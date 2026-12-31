@@ -579,11 +579,6 @@
   gap: 0;
   padding: var(--ch-inb-18) var(--ch-space-4) var(--ch-space-1);
 }
-[data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__title h1 {
-  /* 26 in the artifact; the type scale has 22 and 28 and ratchets everything else, so the title takes the 28 step. */
-  font: var(--ch-type-28-strong);
-  letter-spacing: var(--ch-track-28);
-}
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__ctx {
   margin: var(--ch-inb-2) 0 var(--ch-space-3);
   font: var(--ch-type-footnote);
@@ -807,8 +802,8 @@
   display: block;
 }
 .ch-inb-sk__title {
-  width: 150px;
-  height: 30px;
+  width: 160px;
+  height: 38px;
   border-radius: var(--ch-radius-sm);
 }
 .ch-inb-sk__search {
