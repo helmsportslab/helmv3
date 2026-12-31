@@ -163,6 +163,6 @@ describe('Recruiting · nothing moves under the coach’s hands', () => {
 
   it('the Committed rule takes no height of its own and lies on the panel’s hairline', () => {
     const css = readFileSync('src/clubhouse/styles/recruiting.css', 'utf8');
-    expect(css).toMatch(/\.ch-rec-commit \{[^}]*height: 1px;[^}]*margin: 15px 0 -16px;/);
+    expect(css).toMatch(/\.ch-rec-commit \{[^}]*height: 1px;[^}]*margin: calc\(var\(--ch-space-4\) - var\(--ch-space-px\)\) 0 calc\(-1 \* var\(--ch-space-4\)\);/);
   });
 });
