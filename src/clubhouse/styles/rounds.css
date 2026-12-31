@@ -1221,56 +1221,6 @@ a.ch-rd-sc:focus-visible {
   display: flex;
   justify-content: flex-end;
 }
-/* RND-C18: correcting a hole of a posted round, and the mark the round keeps. */
-.ch-rv-fix {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--ch-space-1) var(--ch-space-2) var(--ch-space-2);
-}
-.ch-rv-fix__more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ch-space-2);
-  margin-top: var(--ch-space-3);
-}
-.ch-rv-fix__score {
-  margin: var(--ch-space-3) 0 0;
-  font: var(--ch-type-subhead);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-fix__score b {
-  color: var(--ch-text-primary);
-}
-.ch-rv-corr ul {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--ch-space-4) var(--ch-space-2);
-}
-.ch-rv-corr li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ch-space-2) var(--ch-space-4);
-  min-height: 52px;
-  padding: var(--ch-space-2) 0;
-}
-.ch-rv-corr li + li {
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
-}
-.ch-rv-corr li > div:first-child {
-  display: grid;
-  gap: var(--ch-space-1);
-  font: var(--ch-type-subhead);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-corr li b {
-  color: var(--ch-text-primary);
-}
-.ch-rv-corr__do {
-  display: flex;
-  gap: var(--ch-space-2);
-}
 .ch-rv-figs > div {
   padding: 0 16px;
   display: flex;
@@ -1801,33 +1751,6 @@ a.ch-rd-sc:focus-visible {
   font: var(--ch-type-14);
   color: var(--ch-green-700);
   white-space: pre-line;
-}
-
-/* The coach's note on a round (CoachNote): the player's notes card, with a plain editor for the coach. */
-.ch-rv-cn__form {
-  display: grid;
-  gap: 8px;
-  padding: 0 20px 16px;
-}
-.ch-rv-cn__form .ch-textarea {
-  width: 100%;
-  min-height: 96px;
-  resize: vertical;
-}
-.ch-rv-cn__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.ch-rv-cn__count {
-  margin-right: auto;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  color: var(--ch-text-tertiary);
-}
-.ch-rv-notes p.ch-rv-cn__none {
-  color: var(--ch-text-secondary);
 }
 
 /* Team rounds (TeamRounds): the Ledger's rows with a player, the course and tee under it, the score to par at the right. */
@@ -2547,8 +2470,7 @@ a.ch-trd-open:focus-visible {
 .ch-rv.is-phone .ch-rv-cardw,
 .ch-rv.is-phone .ch-rv-shots,
 .ch-rv.is-phone .ch-rv-dist,
-.ch-rv.is-phone .ch-rv-notes p,
-.ch-rv.is-phone .ch-rv-cn__form {
+.ch-rv.is-phone .ch-rv-notes p {
     padding-inline: 0;
   }
   .ch-rv.is-phone .ch-rv-cardw {
@@ -3009,8 +2931,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv[data-canopy] .ch-rv-cardw,
 .ch-rv[data-canopy] .ch-rv-shots,
 .ch-rv[data-canopy] .ch-rv-dist,
-.ch-rv[data-canopy] .ch-rv-notes p,
-.ch-rv[data-canopy] .ch-rv-cn__form {
+.ch-rv[data-canopy] .ch-rv-notes p {
     padding-inline: 0;
   }
   .ch-rv[data-canopy] .ch-rv-hole .ch-notice,
@@ -3611,19 +3532,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-znbig.is-loss {
   color: var(--ch-chart-loss);
 }
-.ch-rv .ch-rzsvg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  font-family: inherit;
-}
-/* P-7: the arc is a slider; its focus ring sits on the stage. */
-.ch-rv .ch-rzsvg:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-lg);
-}
 .ch-rv .ch-rzmeta {
   margin: 16px 0 0;
   font: var(--ch-type-14);
@@ -3756,35 +3664,39 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   color: var(--ch-warning-600);
 }
 
-/* fairways and greens: one mark a hole */
+/* fairways and greens: one mark a hole. Under 22px a mark the holes fold into nines, Out above In as the card reads. */
 .ch-rv .ch-rzth {
   display: grid;
-  gap: 20px;
+  gap: var(--ch-space-4);
 }
 .ch-rv .ch-rzhit {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
+  container: chrh / inline-size;
 }
 .ch-rv .ch-rzhit > b {
-  font: var(--ch-type-14-strong);
+  display: block;
+  margin-bottom: var(--ch-space-2);
+  font: var(--ch-type-13-strong);
+  letter-spacing: var(--ch-track-13);
   color: var(--ch-text-primary);
 }
 .ch-rv .ch-rzhit > div {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(var(--ch-rz-n, 18), minmax(0, 1fr));
+  gap: var(--ch-space-1_5) 0;
+}
+@container chrh (max-width: 460px) {
+  .ch-rv .ch-rzhit > div {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
 }
 .ch-rv .ch-rzhit__c {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--ch-space-0_5);
 }
 .ch-rv .ch-rzhit__c i {
-  width: 20px;
-  height: 20px;
+  width: var(--ch-space-5);
+  height: var(--ch-space-5);
   border-radius: 50%;
   box-sizing: border-box;
 }
@@ -3795,56 +3707,51 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   border: 2px solid var(--ch-chart-flat);
 }
 .ch-rv .ch-rzhit__c.is-na i {
-  width: 12px;
+  width: var(--ch-space-3);
   height: 2px;
-  margin: 8px 0;
+  margin: 9px 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ivory-400);
+  background: var(--ch-separator-chart);
 }
-.ch-rv .ch-rzhit__c em {
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
+.ch-rv :is(.ch-rzhit__c, .ch-rzpt__c) em {
+  font: var(--ch-type-12-medium);
+  letter-spacing: var(--ch-track-12);
   font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-/* A chart's key (#2930): swatch and word in a row under the marks, in the marks' own fills. */
-.ch-rv .ch-rzlegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ch-space-2) var(--ch-space-5);
-  margin: 0;
-  font: var(--ch-type-footnote);
+  font-variant-numeric: tabular-nums;
   color: var(--ch-text-secondary);
 }
-.ch-rv .ch-rzlegend span,
-.ch-rv .ch-rzsplit span {
+/* A chart's key (#2930): a mark and a word in a row, in the marks' own fills. */
+.ch-rv :is(.ch-rzlegend, .ch-rzsplit) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1_5) var(--ch-space-5);
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv :is(.ch-rzlegend, .ch-rzsplit) span {
   display: inline-flex;
   align-items: center;
 }
 .ch-rv .ch-rzkey {
-  display: inline-block;
   flex: none;
   width: 10px;
   height: 10px;
-  margin-right: var(--ch-space-2);
+  margin-inline-end: var(--ch-space-2);
   border-radius: 50%;
   box-sizing: border-box;
 }
-.ch-rv .ch-rzkey.is-hit,
-.ch-rv .ch-rzkey.is-one {
+.ch-rv .ch-rzkey:is(.is-hit, .is-one) {
   background: var(--ch-chart-gain-fill);
 }
 .ch-rv .ch-rzkey.is-miss {
   border: 2px solid var(--ch-chart-flat);
 }
 .ch-rv .ch-rzkey.is-na {
-  width: 10px;
   height: 2px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ivory-400);
+  background: var(--ch-separator-chart);
 }
 .ch-rv .ch-rzkey.is-two {
   background: var(--ch-chart-par);
@@ -3852,9 +3759,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzkey.is-three {
   background: var(--ch-chart-loss-fill);
 }
-.ch-rv .ch-rzsplit .ch-rzkey {
-  border-radius: var(--ch-radius-sm);
-}
+/* A chart's key (#2930): swatch and word in a row under the marks, in the marks' own fills. */
 .ch-rv .ch-rzpair {
   display: flex;
   gap: 40px;
@@ -3878,36 +3783,54 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 }
 
 /* putts a hole */
+.ch-rv .ch-rzb + .ch-rzb {
+  margin-top: var(--ch-space-5);
+}
+.ch-rv .ch-rzb h3 {
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rzb p {
+  margin: 0;
+  font: var(--ch-type-14);
+  letter-spacing: var(--ch-track-14);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rzb {
+  container-type: inline-size;
+}
 .ch-rv .ch-rzpt {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: 6px;
-  height: 150px;
 }
 .ch-rv .ch-rzpt__c {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto 112px auto;
   justify-items: center;
-  height: 100%;
-  gap: 6px;
+  gap: var(--ch-space-1);
 }
 .ch-rv .ch-rzpt__c b {
-  font: 700 13px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
+  font: var(--ch-type-12-strong);
+  letter-spacing: var(--ch-track-12);
   color: var(--ch-text-primary);
 }
+/* Eighteen numbers stay apart on the narrowest phone and at the largest text. */
+.ch-rv .ch-rzpt__c em {
+  font-size: min(calc(12 * var(--ch-type-k)), 3.8cqi);
+}
 .ch-rv .ch-rzpt__c i {
-  /* The column fills its cell and is scaled up from the foot by its share (--ch-rz-p, 0 to 1), so a change glides on
-     transform. */
-  align-self: stretch;
-  width: min(22px, 80%);
-  transform: scaleY(var(--ch-rz-p, 0));
-  transform-origin: center bottom;
-  border-radius: var(--ch-radius-sm) var(--ch-radius-sm) 0 0;
+  /* The column fills its cell and is let down from the top by what it lacks (--ch-rz-p, 0 to 1), so a change glides on
+     transform and its rounded end stays round. */
+  width: 64%;
+  max-width: var(--ch-space-5);
+  clip-path: inset(0 0 calc((1 - var(--ch-rz-p, 0)) * 100%) round var(--ch-radius-sm) var(--ch-radius-sm) 0 0);
+  transform: translateY(calc((1 - var(--ch-rz-p, 0)) * 100%));
   /* One putt the gain fill, two the par fill, three or more the amber loss fill, in both themes (#2923). */
   background: var(--ch-chart-par);
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-rv .ch-rzpt__c i.is-one {
   background: var(--ch-chart-gain-fill);
@@ -3915,27 +3838,21 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzpt__c i.is-three {
   background: var(--ch-chart-loss-fill);
 }
-.ch-rv .ch-rzpt__c em {
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: var(--ch-text-tertiary);
+@media (hover: hover) {
+  .ch-rv .ch-rzpt:hover .ch-rzpt__c:not(:hover) i {
+    opacity: 0.55;
+  }
 }
 .ch-rv .ch-rzsplit {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  margin-top: 16px;
-  font: var(--ch-type-14);
-  color: var(--ch-text-secondary);
+  gap: var(--ch-space-1) var(--ch-space-8);
+  margin-top: var(--ch-space-3);
+  font: var(--ch-type-14-medium);
+  letter-spacing: var(--ch-track-14);
 }
 .ch-rv .ch-rzsplit b {
-  margin-right: 8px;
-  font: 700 20px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
+  margin-inline-end: var(--ch-space-2);
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
   color: var(--ch-text-primary);
 }
 .ch-rv .ch-rzsplit .is-warn b {
@@ -3943,18 +3860,21 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 }
 .ch-rv .ch-rzrows {
   display: grid;
-  gap: 12px;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-2);
 }
 .ch-rv .ch-rzrow {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr) 70px;
+  grid-template-columns: calc(96 * var(--ch-type-k)) minmax(0, 1fr) calc(60 * var(--ch-type-k));
   align-items: center;
-  gap: 16px;
+  gap: var(--ch-space-4);
   font: var(--ch-type-14-strong);
+  letter-spacing: var(--ch-track-14);
+  color: var(--ch-text-primary);
 }
 .ch-rv .ch-rzrow__t {
   position: relative;
-  height: 12px;
+  height: var(--ch-space-3);
   overflow: hidden;
   border-radius: var(--ch-radius-full);
   background: var(--ch-bg-inset);
@@ -3965,30 +3885,15 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   inset: 0;
   border-radius: inherit;
   background: var(--ch-green-500);
-  /* Full width, slid in from the left by its share (--ch-rz-p, 0 to 1), as the scoring distribution's bars are: a change
-     moves on transform and the rounded end stays round; the track's clip draws the start. */
+  /* Full width, slid in from the left by its share (--ch-rz-p, 0 to 1): the rounded end stays round, the track clips the start. */
   transform: translateX(calc((var(--ch-rz-p, 0) - 1) * 100%));
 }
 .ch-rv .ch-rzrow b {
   text-align: right;
-  font: 700 14px/1 var(--ch-font-sans);
+  font: inherit;
   font-variant-numeric: tabular-nums;
 }
-
-.ch-rv .ch-rztrail {
-  margin: 4px 0 12px;
-}
-
-@container chrv (max-width: 900px) {
-  .ch-rv .ch-rzhit {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-}
 @container chrv (max-width: 640px) {
-  .ch-rv .ch-rzrow {
-    grid-template-columns: 96px minmax(0, 1fr) 60px;
-  }
   .ch-rv .ch-zn .ch-rv-sg__r {
     grid-template-columns: 96px minmax(0, 1fr);
   }
@@ -4010,211 +3915,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-zn .ch-rv-cardw {
   min-width: 0;
   max-width: 100%;
-}
-/* The pictures are drawn on a 720 unit canvas, so their words are sized by each picture's own width (its stage or plate is
-   the `chrz` container, whose content box is the drawing's width), not the review's: two side by side on a desktop are
-   about 510px each. Each step keeps the words at about 11px on screen or more. The shot numbers inside the trail's dots
-   keep their size (they fit the dot). */
-.ch-rv .ch-rzstage,
-.ch-rv .ch-rzplate {
-  container: chrz / inline-size;
-}
-@container chrz (max-width: 720px) {
-  .ch-rv .ch-rzsvg text:not(.ch-rzsvg__in) {
-    font-size: 14px;
-  }
-  .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
-    font-size: 14px;
-  }
-}
-@container chrz (max-width: 600px) {
-  .ch-rv .ch-rzsvg text:not(.ch-rzsvg__in) {
-    font-size: 17px;
-  }
-  .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
-    font-size: 17px;
-  }
-}
-@container chrz (max-width: 480px) {
-  .ch-rv .ch-rzsvg text:not(.ch-rzsvg__in) {
-    font-size: 22px;
-  }
-  .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
-    font-size: 22px;
-  }
-}
-/* A phone: the pictures are about 290px wide, so their words are set at 31 units (about 12px on screen) and the stages
-   give the drawing more of the width. Every other hole number and score tick gives way where they would touch
-   (RoundZones `ch-rzsvg__alt`); the trail lays its own labels out at this size. */
-@container chrz (max-width: 360px) {
-  .ch-rv .ch-rzsvg text:not(.ch-rzsvg__in),
-  .ch-rv .ch-rzsvg text[font-weight='700']:not(.ch-rzsvg__in) {
-    font-size: 34px;
-  }
-  .ch-rv .ch-rzsvg .ch-rzsvg__alt {
-    display: none;
-  }
-  /* The trail's shot numbers sit inside 7px dots here, too small to hold a figure: the dots keep their colour and
-     the list under the trail numbers the shots. */
-  .ch-rv .ch-rzsvg .ch-rzsvg__in {
-    display: none;
-  }
-}
-
-/* The stage for the round's line and the plate for the hole's shots (their green ground is #2924, held for the owner). The
-   marks drawn in the zones are flat fills in the chart tokens with no shadow, and figures are ink (#2923; DESIGN_LANGUAGE
-   law 3, §3 "Data marks", §4): the "premium pass" that put gradients, gloss and the raised elevation on every mark is gone. */
-.ch-rv .ch-rzstage,
-.ch-rv .ch-rzplate {
-  position: relative;
-  border-radius: var(--ch-radius-card);
-  background:
-    var(--ch-feature-bg);
-  box-shadow:
-    var(--ch-elevation-card-feature);
-}
-.ch-rv .ch-rzstage {
-  padding: 24px 24px 16px;
-}
-/* Inside a zone card the stage is a plate on the card, not a second card. */
-.ch-rv .ch-zn .ch-rzstage {
-  border-radius: var(--ch-radius-md);
-  box-shadow: none;
-}
-.ch-rv .ch-rzplate {
-  margin: 4px 0 16px;
-  padding: 16px 16px 8px;
-}
-@container chrv (max-width: 440px) {
-  .ch-rv .ch-rzstage {
-    padding: 16px 12px 8px;
-  }
-  .ch-rv .ch-rzplate {
-    padding: 16px 12px 6px;
-  }
-}
-/* Each row of fairway or green marks is its own size container: where eighteen in a line would sit under the 22px mark
-   apart (a phone's are about 14px), the holes fold into nines, Out above In as the card reads, so every mark and
-   number keeps its own column. A desktop row (about 550px) keeps one line. */
-.ch-rv .ch-rzhit {
-  container: chrh / inline-size;
-}
-@container chrh (max-width: 520px) {
-  .ch-rv .ch-rzhit > div {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    row-gap: 8px;
-  }
-}
-.ch-rv .ch-rzstage .ch-rzsvg,
-.ch-rv .ch-rzplate .ch-rzsvg {
-  cursor: crosshair;
-  touch-action: pan-y;
-}
-.ch-rv .ch-rzplate .ch-rzsvg {
-  cursor: default;
-}
-/* The card that reads a hole out sits on a still, full-width track that is its size container; the card moves along it by
-   `translate` in container units (--ch-rz-x, 0 to 100), so it glides on the compositor and the track never leaves the stage.
-   The card centres itself on that point. */
-.ch-rv .ch-rzstage__tipx {
-  position: absolute;
-  top: 16px;
-  right: 0;
-  left: 0;
-  z-index: 2;
-  container-type: inline-size;
-  pointer-events: none;
-}
-.ch-rv .ch-rzstage__tip {
-  display: grid;
-  gap: 4px;
-  width: max-content;
-  min-width: 150px;
-  padding: 8px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-tip-bg);
-  box-shadow: var(--ch-elevation-overlay);
-  color: var(--ch-tip-ink);
-  transform: translateX(-50%);
-}
-.ch-rv .ch-rzstage__tip b {
-  font: 700 calc(13 * var(--ch-type-k))/1.2 var(--ch-font-sans);
-}
-.ch-rv .ch-rzstage__tip span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-13-strong);
-}
-.ch-rv .ch-rzstage__tip span i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-.ch-rv .ch-rzstage__tip em {
-  font: var(--ch-type-caption);
-  font-style: normal;
-  color: var(--ch-tip-ink-soft);
-}
-
-/* Micro motion on the round review. Every duration is a token, so Animations off and reduced motion make each of these instant; a
-   delay is zeroed for reduced motion below. Nothing draws in at first paint (Q-139). */
-.ch-rv .ch-rzline {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.ch-rv .ch-rzdot {
-  transform-box: view-box;
-  transition: transform var(--ch-dur-quick) var(--ch-ease-ios);
-}
-.ch-rv .ch-rzdot.is-hot {
-  transform: scale(1.35);
-}
-.ch-rv .ch-rzdot__halo {
-  opacity: 0.16;
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rv .ch-rzdot.is-hot .ch-rzdot__halo {
-  opacity: 0.34;
-}
-.ch-rv .ch-rzstage__tip {
-  opacity: 0;
-  translate: calc(var(--ch-rz-x, 0) * 1cqw) 4px;
-  /* It fades where it stands: sliding from the last dot, it crossed the dots between (RND-C34). */
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rv .ch-rzstage__tip.is-on {
-  opacity: 1;
-  translate: calc(var(--ch-rz-x, 0) * 1cqw) 0;
-}
-
-/* a hole's shots are shown at once, in the order they were hit */
-.ch-rv .ch-rzshot__arc {
-  stroke-dasharray: 1;
-}
-.ch-rv .ch-rzshot__dot {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* values that change under the pointer or the filter glide to their new length, on transform (the scoring distribution's
-   bars keep their own slide). The strokes-gained bars are sized inline and do not glide. */
-.ch-rv .ch-rzrow__t i {
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
-}
-.ch-rv .ch-rzpt__c i {
-  transition:
-    transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rzpt:hover .ch-rzpt__c:not(:hover) i {
-    opacity: 0.55;
-  }
-  .ch-rv .ch-rzpt__c:hover i {
-    filter: brightness(1.1) saturate(1.1);
-  }
 }
 .ch-rv .ch-rzcost button[data-ch-pressed] {
   transform: scale(0.985);
@@ -5326,88 +5026,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   contain-intrinsic-size: auto 320px;
 }
 
-/* P-7 4.5.3: "What the round says". Phone: a flush 2 × 2 grid with a hairline cross; desktop: one card, 4 × 1. No colour on
-   the values (owner call 7). */
-.ch-rv .ch-says {
-  display: grid;
-  /* Two columns at the default Text Size; past about 1.3 a tile no longer fits half the width and the grid is one column. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(136px * var(--ch-type-k, 1))), 1fr));
-  column-gap: 16px;
-  margin-top: 12px;
-}
-.ch-rv .ch-says__tile {
-  position: relative;
-  margin: 0;
-  min-height: 96px;
-  padding: 12px 48px 12px 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
-}
-.ch-rv .ch-says__tile figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ch-rv .ch-says__label,
-.ch-rv .ch-says__cap {
-  font: var(--ch-type-13);
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-says__value {
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-22);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-says__info {
-  position: absolute;
-  top: 2px;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ch-text-secondary);
-  border-radius: var(--ch-radius-lg);
-}
-.ch-rv .ch-says__info:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-/* The press (lib/press.ts; dsx-08): the round icon key takes the linen wash under a finger, as every quiet key does. */
-.ch-rv .ch-says__info[data-ch-pressed] {
-  background: var(--ch-sel);
-}
-.ch-rv .ch-says__about {
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border: var(--ch-hairline-w) solid var(--ch-border-subtle);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  font: var(--ch-type-13);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-says__about[hidden] {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .ch-rv .ch-says {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    column-gap: 0;
-    border: var(--ch-hairline-w) solid var(--ch-border-subtle);
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-bg-surface);
-  }
-  .ch-rv .ch-says__tile {
-    padding: 16px 48px 16px 16px;
-    border-top: 0;
-    border-left: var(--ch-hairline-w) solid var(--ch-border-subtle);
-  }
-  .ch-rv .ch-says__tile:first-child {
-    border-left: 0;
-  }
-}
 /* P-7 4.5.1: record chips under the course name. Plain text, not controls (no hover, no hit target); the glyph is the tier. */
 .ch-rv-rec {
   display: flex;
@@ -5589,8 +5207,6 @@ a.ch-rd-grp__h.is-link:focus-visible {
   .ch-rv-nine thead th:first-child,
   .ch-rv-nine thead,
   .ch-rd-strip span.is-played em,
-  .ch-rv .ch-rzhit__c em,
-  .ch-rv .ch-rzpt__c em,
   .ch-hmap-t__n,
   .ch-hmap-t__p,
   .ch-cmp__cell em {
@@ -5692,14 +5308,9 @@ a.ch-rd-grp__h.is-link:focus-visible {
   .ch-rv-sk-phone > .ch-rv-hero,
   .ch-rv-card,
   .ch-rv .ch-rv-nine,
-  .ch-rv .ch-rzstage,
-  .ch-rv .ch-rzplate,
-  .ch-rv .ch-rzstage__tip,
   .ch-rv .ch-zn .ch-rv-sg__v.is-gain,
   .ch-rv .ch-zn .ch-rv-sg__v.is-loss,
   .ch-rv .ch-zn .ch-rv-dist__t i,
-  .ch-rv .ch-rzhit__c.is-hit i,
-  .ch-rv .ch-rzpt__c i,
   .ch-rv .ch-rzcost__n,
   .ch-rv-figs,
   .ch-rd .ch-rd-range i.is-best,
@@ -7042,6 +6653,15 @@ div.ch-trb-r.is-link {
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
+.ch-root .ch-ch-key.ch-btn--primary {
+  background: var(--ch-primary-bg);
+  color: var(--ch-action-ink);
+}
+.ch-root .ch-ch-key.ch-btn:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+  background: var(--ch-bg-inset);
+  box-shadow: none;
+  color: var(--ch-text-tertiary);
+}
 .ch-ch-held {
   display: contents;
 }
@@ -7883,6 +7503,1007 @@ button.ch-hip__row {
 .ch-cmp2__t tr:not(:last-child) > *,
 .ch-cmp2__t thead th {
   border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+
+/* ---------- A round's own pieces (design A, 31 Dec 2026) ---------- */
+
+/* The running line, on the masthead's green. */
+.ch-rzl {
+  --ch-rzl-h: 96px;
+  position: relative;
+  min-width: 0;
+  color: var(--ch-on-green-ink);
+}
+.ch-rzl.is-plate {
+  padding: var(--ch-space-5) var(--ch-tile-inset) var(--ch-space-3);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+}
+.ch-rzl__hit {
+  /* 14 at each side, so the first and last dots stand clear of the ends of the par line. */
+  padding: var(--ch-space-5) calc(var(--ch-space-3) + var(--ch-space-0_5)) 0;
+  border-radius: var(--ch-radius-md);
+  /* A finger drawn sideways picks; up and down scrolls the page. */
+  touch-action: pan-y;
+  user-select: none;
+  cursor: pointer;
+}
+.ch-rzl__hit:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-rzl__plot {
+  position: relative;
+  height: var(--ch-rzl-h);
+}
+.ch-rzl__par {
+  position: absolute;
+  right: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
+  left: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
+  height: var(--ch-hairline-w);
+  background: var(--ch-on-green-mark);
+}
+.ch-rzl__parl {
+  position: absolute;
+  left: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
+  transform: translateY(calc(-100% - var(--ch-space-0_5)));
+  font: var(--ch-type-12-medium);
+  letter-spacing: var(--ch-track-12);
+}
+.ch-rzl__parl.is-below {
+  transform: translateY(var(--ch-space-0_5));
+}
+.ch-rzl__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ch-rzl__svg path {
+  fill: none;
+  stroke: var(--ch-on-green-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ch-rzghost {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-rzghost path {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linecap: butt;
+  stroke-opacity: 0.6;
+}
+.ch-rzghost.is-off {
+  opacity: 0;
+}
+@starting-style {
+  .ch-rzghost {
+    opacity: 0;
+  }
+}
+/* The line's window, opened once from the left as the page opens. It stands a little proud, so the line is never cut. */
+.ch-rzl__wipe {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-1));
+  overflow: hidden;
+  pointer-events: none;
+}
+.ch-rzl__hold {
+  position: absolute;
+  inset: 0;
+}
+.ch-rzl__hold > .ch-rzl__svg {
+  inset: var(--ch-space-1);
+  width: calc(100% - 2 * var(--ch-space-1));
+  height: calc(100% - 2 * var(--ch-space-1));
+}
+.ch-rzl__marks {
+  position: absolute;
+  inset: 0;
+}
+.ch-rzl__dot,
+.ch-rzl__ring {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.ch-rzl__dot {
+  width: 10px;
+  height: 10px;
+  background: var(--ch-on-green-ink);
+}
+.ch-rzl__dot.is-under,
+.ch-rzl__ring.is-under::after {
+  background: var(--ch-stage-line);
+}
+.ch-rzl__ring {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ch-on-green-ink);
+  background: var(--ch-feature-solid);
+}
+.ch-rzl__ring:not(.is-par)::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: var(--ch-on-green-ink);
+  content: '';
+}
+.ch-rzl__ring.is-under:not(.is-par)::after {
+  background: var(--ch-stage-line);
+}
+.ch-rzl__see {
+  position: absolute;
+  top: calc(-1 * var(--ch-space-2));
+  bottom: calc(-1 * var(--ch-space-2));
+  width: var(--ch-hairline-w);
+  background: var(--ch-on-green-mark);
+}
+.ch-rzl__ns {
+  position: relative;
+  height: calc(16 * var(--ch-type-k));
+  margin-top: var(--ch-space-2);
+  container-type: inline-size;
+}
+.ch-rzl__ns span {
+  position: absolute;
+  transform: translateX(-50%);
+  font: var(--ch-type-12-medium);
+  /* Eighteen numbers share the width at any text size. */
+  font-size: min(calc(12 * var(--ch-type-k)), 3.8cqi);
+  letter-spacing: var(--ch-track-12);
+}
+.ch-rzl__ns .is-strong {
+  font-weight: 700;
+}
+/* The card that reads a hole out keeps clear of the line: under a dot in the upper half, over one in the lower. */
+.ch-rzl__tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: var(--ch-space-0_5);
+  width: max-content;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-tip-bg);
+  box-shadow: var(--ch-elevation-overlay);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-tip-ink);
+  opacity: 0;
+  /* It fades where it stands: sliding from the last dot, it crossed the dots between (RND-C34). At either end it slides
+     inward by its own share, so it never leaves the line's width. */
+  transform: translate(calc(-1 * var(--ch-rz-x, 50%)), var(--ch-space-4));
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+  pointer-events: none;
+}
+.ch-rzl__tip.is-above {
+  transform: translate(calc(-1 * var(--ch-rz-x, 50%)), calc(-100% - var(--ch-space-4)));
+}
+.ch-rzl__tip.is-on {
+  opacity: 1;
+}
+.ch-rzl__tip b {
+  font: var(--ch-type-13-strong);
+}
+.ch-rzl__tip span:last-child {
+  color: var(--ch-tip-ink-soft);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-rzl {
+    --ch-rzl-h: 82px;
+  }
+}
+
+/* A hole and its shots, tee to flag. Along the hole a place is a share of the way from tee to flag. */
+.ch-rzh {
+  --ch-rzh-w: 2px;
+  position: relative;
+}
+.ch-rzh__in {
+  position: relative;
+}
+.ch-rzh__in > * {
+  position: absolute;
+  box-sizing: border-box;
+}
+.ch-rzh__arcs {
+  overflow: visible;
+}
+.ch-rzh__arcs path {
+  fill: none;
+  stroke: var(--ch-green-600);
+  stroke-width: var(--ch-rzh-w);
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ch-rzh__gr {
+  border-radius: 50%;
+}
+.ch-rzh__at {
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.ch-rzh__pen {
+  padding: 0 var(--ch-space-1);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-danger-100);
+  font: var(--ch-type-12-strong);
+  color: var(--ch-danger-600);
+}
+.ch-rzh__pin {
+  width: 2px;
+  background: var(--ch-green-700);
+}
+.ch-rzh__pin > i {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: var(--ch-space-3);
+  height: var(--ch-space-2);
+  background: var(--ch-band-accent);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+/* On the hole card, across. The line of play is the middle of the fairway, 26 down. */
+.ch-rzh.is-card {
+  height: 44px;
+  margin: var(--ch-space-3) 0 var(--ch-space-4);
+}
+.ch-rzh.is-card .ch-rzh__in {
+  height: 26px;
+  margin: 0 29px 0 10px;
+}
+.ch-rzh.is-card .ch-rzh__fw {
+  top: 11px;
+  left: 16.5%;
+  width: 74%;
+  height: 30px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-100);
+}
+.ch-rzh.is-card .ch-rzh__gr {
+  top: 11px;
+  left: calc(100% - 18px);
+  width: 36px;
+  height: 30px;
+  background: var(--ch-chart-fairway-alt);
+}
+.ch-rzh.is-card .ch-rzh__arcs {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ch-rzh.is-card .ch-rzh__tee {
+  top: 20px;
+  left: -4px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--ch-green-500);
+}
+.ch-rzh.is-card .ch-rzh__pin {
+  top: 0;
+  left: 100%;
+  height: 26px;
+}
+.ch-rzh.is-card .ch-rzh__at {
+  top: 100%;
+  left: var(--ch-rz-at);
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ch-green-800);
+  background: var(--ch-card-bg);
+}
+:where(html[data-fw-theme='dark']) .ch-rzh.is-card .ch-rzh__at {
+  border-color: var(--ch-card-bg);
+  background: var(--ch-text-primary);
+}
+:where(html[data-fw-theme='dark']) .ch-rzh.is-card .ch-rzh__gr {
+  background: var(--ch-green-fill-500);
+}
+.ch-rzh.is-card .ch-rzh__pen {
+  bottom: calc(100% - 8px);
+  left: var(--ch-rz-at);
+  transform: translateX(-50%);
+}
+
+/* What the round says: four figures, two by two, or one under another where two don't fit. */
+.ch-says {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-6) 0;
+}
+.ch-says-card.ch-tile {
+  container-type: inline-size;
+}
+.ch-says__tile {
+  position: relative;
+  margin: 0;
+  padding-inline-end: calc(var(--ch-target-min) + var(--ch-space-2));
+}
+.ch-says__tile figcaption {
+  display: grid;
+  gap: var(--ch-space-0_5);
+}
+.ch-says__label,
+.ch-says__cap {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-says__value {
+  font: var(--ch-type-22-strong);
+  letter-spacing: var(--ch-track-22);
+  color: var(--ch-text-primary);
+}
+.ch-says__info {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ch-target-min);
+  height: var(--ch-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-says__info[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-says__info:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-says__info:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-says__about {
+  margin: var(--ch-space-2) calc(-1 * var(--ch-space-8)) 0 0;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-primary);
+}
+.ch-says__about[hidden] {
+  display: none;
+}
+@container (max-width: 459px) {
+  .ch-says {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ch-says__tile {
+    padding-block: var(--ch-space-3);
+    border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  }
+  .ch-says__tile:last-child {
+    padding-bottom: 0;
+  }
+  .ch-says__info {
+    top: var(--ch-space-1);
+  }
+}
+
+/* The coach's note. Its slot measures the room it was given: across a whole row the words stand beside the title. */
+.ch-rv-cn {
+  display: grid;
+  container: chcn / inline-size;
+}
+.ch-rv-cn__t {
+  margin: 0;
+  font: var(--ch-type-17);
+  line-height: 1.4;
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ch-rv-cn__none {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-cn__form {
+  display: grid;
+  gap: var(--ch-space-3);
+}
+.ch-root .ch-rv-cn__form .ch-textarea {
+  width: 100%;
+  min-height: calc(112 * var(--ch-type-k));
+  border-color: transparent;
+  background: var(--ch-bg-subtle);
+  resize: vertical;
+}
+.ch-rv-cn__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ch-space-2);
+}
+.ch-rv-cn__count {
+  margin-inline-end: auto;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-cn .ch-rf-fail {
+  margin-bottom: 0;
+}
+@container chcn (min-width: 860px) {
+  .ch-rv-cn .ch-ch-card.ch-tile {
+    grid-template-columns: 260px minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+  }
+  .ch-rv-cn .ch-ch-card__in {
+    grid-area: 1 / 2 / span 2;
+    padding: 0 var(--ch-tile-inset) var(--ch-tile-inset) 0;
+  }
+  .ch-rv-cn .ch-tile__act {
+    grid-area: 1 / 3 / span 2;
+  }
+}
+
+/* A changed hole: the question that waits, then what was answered. */
+.ch-rv-corrs {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-rv-corr__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: var(--ch-space-1_5);
+  border: 1px solid var(--ch-chart-gilt);
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--ch-band-accent);
+  vertical-align: 0.12em;
+}
+.ch-rv-corr__is {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: var(--ch-space-8);
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-corr .ch-rf-fail {
+  margin: var(--ch-space-3) 0 0;
+}
+.ch-rv-corr__do {
+  display: flex;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+}
+.ch-rv-corr__done {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: var(--ch-space-2) 0 0;
+  list-style: none;
+}
+.ch-rv-corr__done li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-3);
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-corr__done b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-rv-corrs {
+    gap: var(--ch-space-3);
+  }
+  .ch-rv-corr__do > * {
+    flex: 1 1 0;
+  }
+}
+
+/* Correct this hole, and the sheet behind it: the hole on green beside its shots on a desk, over them on the phone. */
+.ch-rv-fix {
+  display: contents;
+}
+.ch-rv-fix__cols {
+  display: grid;
+  grid-template: 'stage shots' auto 'more shots' 1fr / 304px minmax(0, 1fr);
+  gap: var(--ch-space-4) var(--ch-space-6);
+}
+.ch-rv-fix__stage {
+  grid-area: stage;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  min-height: 420px;
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  box-sizing: border-box;
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-ink);
+}
+.ch-rv-fix__stage.is-waiting {
+  padding: 0;
+  overflow: hidden;
+  background: none;
+}
+.ch-rv-fix__is {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-rv-fix__is b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rv-fix__is p {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rv-fix__marks {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+/* The hole's score on green: drawn in cream line, a ring under par, a square over it, two for two. */
+.ch-rv-fix__stage .ch-rv-fix__marks .ch-score {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(40 * var(--ch-type-k));
+  height: calc(40 * var(--ch-type-k));
+  border: 2px solid transparent;
+  border-radius: var(--ch-radius-md);
+  box-sizing: border-box;
+  background: none;
+  box-shadow: none;
+  font: var(--ch-type-22-strong);
+  color: inherit;
+}
+.ch-rv-fix__stage .ch-rv-fix__marks .ch-score:is(.ch-score--bogey, .ch-score--double, .ch-score--birdie, .ch-score--eagle) {
+  border-color: currentcolor;
+}
+.ch-rv-fix__stage .ch-rv-fix__marks .ch-score:is(.ch-score--birdie, .ch-score--eagle) {
+  border-radius: 50%;
+  color: var(--ch-stage-line);
+}
+.ch-rv-fix__stage .ch-rv-fix__marks .ch-score:is(.ch-score--double, .ch-score--eagle) {
+  margin: var(--ch-space-1);
+  outline: 1px solid currentcolor;
+  outline-offset: 2px;
+}
+.ch-rv-fix__stage .ch-rv-fix__marks .ch-score:first-child:not(:last-child) {
+  scale: 0.85;
+  opacity: 0.72;
+}
+.ch-rv-fix__shots,
+.ch-rv-fix__wait {
+  grid-area: shots;
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rv-fix__wait {
+  display: grid;
+  gap: var(--ch-space-5);
+}
+.ch-rv-fix__wait > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-rv-fix__shots li {
+  position: relative;
+}
+/* The strokes hang on one line, the number of each on it. */
+.ch-rv-fix__shots li + li::before {
+  position: absolute;
+  top: calc(-29 * var(--ch-type-k) + 18px);
+  left: 19px;
+  width: 2px;
+  height: calc(58 * var(--ch-type-k) - 36px);
+  background: var(--ch-border-strong);
+  content: '';
+}
+.ch-rv-fix__shots button {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: calc(58 * var(--ch-type-k));
+  padding: var(--ch-space-2) var(--ch-space-2) var(--ch-space-2) var(--ch-space-1);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  text-align: start;
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+@media (hover: hover) {
+  .ch-rv-fix__shots button:not(:disabled):hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-rv-fix__shots button[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+.ch-rv-fix__shots button:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-rv-fix__shots button:disabled {
+  cursor: default;
+}
+.ch-rv-fix__shots button > svg {
+  flex: none;
+}
+.ch-rv-fix__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ch-space-8);
+  height: var(--ch-space-8);
+  border-radius: 50%;
+  background: var(--ch-green-200);
+  font: var(--ch-type-13-strong);
+  color: var(--ch-text-primary);
+}
+.ch-rv-fix__n.is-on {
+  background: var(--ch-green-fill-500);
+  color: var(--ch-on-fill-100);
+}
+.ch-rv-fix__n.is-off {
+  background: var(--ch-bg-inset);
+}
+.ch-rv-fix__n.is-pen {
+  background: var(--ch-warning-100);
+  color: var(--ch-warning-600);
+}
+.ch-rv-fix__b {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-rv-fix__b b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-rv-fix__more {
+  grid-area: more;
+  align-self: start;
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-root .ch-rv-fix__more > .ch-btn {
+  min-height: 40px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  box-shadow: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-fix__warn {
+  display: flex;
+  flex: 1 0 100%;
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  box-sizing: border-box;
+  background: var(--ch-warning-100);
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  text-align: start;
+  color: var(--ch-text-primary);
+}
+.ch-rv-fix__warn > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ch-warning-600);
+}
+.ch-rv-fix__more > .ch-rv-fix__warn {
+  margin-bottom: var(--ch-space-2);
+}
+/* A read that failed inside a sheet or the note card. */
+:is(.ch-rv-fixm, .ch-rv-cn) .ch-notice {
+  margin: 0;
+  padding: var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  box-shadow: none;
+}
+/* The hole on the sheet's green: upright on a desk. */
+.ch-rzh.is-green {
+  flex: 1;
+  min-height: 300px;
+}
+.ch-rzh.is-green .ch-rzh__in {
+  position: absolute;
+  inset: 22px 50% 14px;
+  width: 0;
+}
+.ch-rzh.is-green .ch-rzh__fw {
+  bottom: 5.5%;
+  left: -23px;
+  width: 46px;
+  height: 75%;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-on-green-wash-10);
+}
+.ch-rzh.is-green .ch-rzh__gr {
+  top: -19px;
+  left: -38px;
+  width: 76px;
+  height: 84px;
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rzh.is-green .ch-rzh__arcs path {
+  stroke: var(--ch-on-green-ink);
+}
+.ch-rzh.is-green .ch-rzh__arcs {
+  display: none;
+}
+.ch-rzh.is-green .ch-rzh__arcs.is-tall {
+  display: block;
+  top: 0;
+  right: 0;
+  width: 26px;
+  height: 100%;
+}
+.ch-rzh.is-green :is(.ch-rzh__tee, .ch-rzh__pin::after) {
+  border-radius: 50%;
+  background: var(--ch-on-green-ink);
+}
+.ch-rzh.is-green .ch-rzh__tee {
+  top: 100%;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+}
+.ch-rzh.is-green .ch-rzh__pin {
+  bottom: 100%;
+  left: -1px;
+  height: 22px;
+  background: var(--ch-on-green-ink);
+}
+.ch-rzh.is-green .ch-rzh__pin::after {
+  position: absolute;
+  bottom: -3px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  content: '';
+}
+.ch-rzh.is-green .ch-rzh__at {
+  bottom: var(--ch-rz-at);
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--ch-on-green-ink);
+  background: var(--ch-feature-solid);
+  translate: -50% 50%;
+}
+.ch-rzh.is-green .ch-rzh__pen {
+  bottom: var(--ch-rz-at);
+  left: var(--ch-space-3);
+  transform: translateY(50%);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-root :is(.ch-rv-fixm, .ch-rv-pen) .ch-modal__foot > .ch-btn {
+    min-height: var(--ch-space-12);
+  }
+  .ch-modal.ch-modal--large:is(.ch-rv-fixm, .ch-rv-pen) .ch-modal__foot {
+    background: var(--ch-bg-surface);
+  }
+  .ch-rv-fix__cols {
+    grid-template: 'stage' auto 'shots' auto 'more' auto / minmax(0, 1fr);
+    gap: var(--ch-space-3);
+  }
+  .ch-rv-fix__stage {
+    min-height: 146px;
+  }
+  .ch-rv-fix__stage.is-waiting {
+    height: 150px;
+  }
+  .ch-rv-fix__is {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ch-space-3);
+  }
+  .ch-rv-fix__more {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150 * var(--ch-type-k))), 1fr));
+  }
+  .ch-root .ch-rv-fix__more > .ch-btn {
+    min-height: var(--ch-target-min);
+    padding-inline: var(--ch-space-2);
+  }
+  /* Across, as on the hole card. */
+  .ch-rzh.is-green {
+    flex: none;
+    height: 66px;
+    min-height: 0;
+  }
+  .ch-rzh.is-green .ch-rzh__in {
+    inset: 20px 17px auto;
+    width: auto;
+    height: 22px;
+  }
+  .ch-rzh.is-green .ch-rzh__fw {
+    top: 8px;
+    bottom: auto;
+    left: 9.6%;
+    width: 67%;
+    height: 28px;
+  }
+  .ch-rzh.is-green .ch-rzh__gr {
+    top: 2px;
+    left: calc(100% - 55px);
+    width: 76px;
+    height: 40px;
+  }
+  .ch-rzh.is-green .ch-rzh__arcs {
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .ch-rzh.is-green .ch-rzh__arcs.is-tall {
+    display: none;
+  }
+  .ch-rzh.is-green .ch-rzh__pin {
+    bottom: 0;
+    left: calc(100% - 1px);
+  }
+  .ch-rzh.is-green .ch-rzh__at {
+    top: 100%;
+    bottom: auto;
+    left: var(--ch-rz-at);
+    translate: -50% -50%;
+  }
+  .ch-rzh.is-green .ch-rzh__pen {
+    bottom: calc(100% - 6px);
+    left: var(--ch-rz-at);
+    transform: translateX(-50%);
+  }
+}
+
+/* Add a missed penalty: Back stands before the title, and each question is one block of rows. */
+.ch-modal.ch-rv-pen .ch-modal__head {
+  display: grid;
+  grid-template-columns: var(--ch-target-min) minmax(0, 1fr) var(--ch-target-min);
+}
+.ch-modal.ch-rv-pen .ch-modal__titles {
+  grid-area: 1 / 2;
+  text-align: center;
+}
+.ch-modal.ch-rv-pen .ch-modal__action {
+  grid-area: 1 / 1;
+}
+.ch-modal.ch-rv-pen .ch-modal__close {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+.ch-root .ch-rv-pen .ch-modal__action .ch-iconbtn {
+  border-radius: 50%;
+  background: var(--ch-bg-subtle);
+  color: var(--ch-action-line);
+}
+.ch-rv-pen h3 {
+  margin: var(--ch-space-4) 0 var(--ch-space-2);
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rv-pen .ch-rv-fix__warn {
+  margin-top: var(--ch-space-3);
+}
+.ch-rv-pen .ch-rt-opts {
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+}
+.ch-root .ch-rv-pen .ch-rt-opt {
+  position: relative;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  min-height: calc(56 * var(--ch-type-k));
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-root .ch-rv-pen .ch-rt-opt + .ch-rt-opt::before {
+  position: absolute;
+  top: 0;
+  right: var(--ch-space-4);
+  left: var(--ch-space-4);
+  height: var(--ch-hairline-w);
+  background: var(--ch-separator);
+  content: '';
+}
+@media (hover: hover) {
+  .ch-root .ch-rv-pen .ch-rt-opt:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+.ch-root .ch-rv-pen .ch-rt-opt[aria-checked='true'] {
+  background: var(--ch-green-100);
+  box-shadow: none;
+}
+.ch-root .ch-rv-pen .ch-rt-opt:focus-visible {
+  outline-offset: -2px;
+}
+.ch-rv-pen .ch-rt-opt > span:last-child {
+  gap: 0;
+}
+.ch-rv-pen .ch-rt-opt b {
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rv-pen .ch-rt-opt[aria-checked='true'] b {
+  font: var(--ch-type-17-strong);
+}
+.ch-rv-pen .ch-rt-opt em {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-root .ch-rv-pen .ch-rt-radio {
+  display: grid;
+  place-items: center;
+  width: var(--ch-space-6);
+  height: var(--ch-space-6);
+  background: var(--ch-action);
+  box-shadow: none;
+  opacity: 0;
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-root .ch-rv-pen .ch-rt-opt[aria-checked='true'] .ch-rt-radio {
+  box-shadow: none;
+  opacity: 1;
+}
+.ch-rv-pen .ch-rt-radio::after {
+  width: 10px;
+  height: 5px;
+  border: solid var(--ch-on-fill-100);
+  border-width: 0 0 1.75px 1.75px;
+  transform: translateY(-1.5px) rotate(-45deg);
+  content: '';
 }
 
 /* Touch, hover and focus for the course page's own controls. */

@@ -141,7 +141,7 @@ export function RoundsHere({ rounds, cards, title }: { rounds: ChLibraryRound[];
               {picked.length === 2 ? '2 chosen' : `${picked.length} of 2 chosen`}
             </span>
             {pair ? (
-              <Button data-ctl="CTL-P011-048" variant="primary" onClick={() => setOpen(true)}>
+              <Button data-ctl="CTL-P011-048" variant="primary" className="ch-ch-key" onClick={() => setOpen(true)}>
                 Compare {shortDate(pair[0].date)} and {shortDate(pair[1].date)}
               </Button>
             ) : (
