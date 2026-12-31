@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,8 +14,10 @@ vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }
 import '../../../__tests__/dialog-polyfill';
 import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../../../preview/fixtures-calendar';
 import { Calendar } from '../Calendar';
+import { CalendarRouteSkeleton, CalendarSkeleton } from '../CalendarSkeleton';
 import { CAL_HH } from '../model';
 import { TimeGrid } from '../views';
+import { ClubhouseMarker } from '../../../shell/context';
 import { ToastProvider } from '../../../ui/Toast';
 import type { ChCalendarData } from '../../../data/calendar';
 
@@ -230,5 +232,179 @@ describe('a link to one event', () => {
 
   it('on a later day of a run that began before, stays at now rather than midnight', async () => {
     expect(await open('early', { start: 0, end: 24, span: { from: '2026-10-10', to: '2026-10-13', start: 7, end: 16 } })).toBeGreaterThan((14 - 6) * CAL_HH);
+  });
+});
+
+describe('what is open, over the week', () => {
+  const details = () => screen.getByRole('complementary', { name: 'Details' });
+  const block = (id: string) => q(`.ch-wk [data-ev-id="${id}"]`)!;
+
+  it('comes in on the side its own day is not on', async () => {
+    const user = userEvent.setup();
+    wrap(PREVIEW_CALENDAR);
+    const on = (id: string) => new Date(`${PREVIEW_CALENDAR.events.find((e) => e.id === id)!.date}T12:00:00Z`).getUTCDay();
+    // e3 is on Tuesday, e9 on Thursday.
+    expect([on('e3'), on('e9')]).toEqual([2, 4]);
+    await user.click(block('e3'));
+    expect(details().dataset.side).toBe('end');
+    await user.click(block('e9'));
+    expect(details().dataset.side).toBe('start');
+  });
+
+  it('keeps what it said as it leaves, out of reach, and is empty once it has gone', async () => {
+    const user = userEvent.setup();
+    wrap(PREVIEW_CALENDAR);
+    await user.click(block('e3'));
+    await user.keyboard('{Escape}');
+    expect(details().textContent).toContain('Range and wedges');
+    expect(details().hasAttribute('inert')).toBe(true);
+    // Leaving, it can't be read either: nothing in it is offered twice.
+    expect(within(details()).queryByRole('heading')).toBeNull();
+    await waitFor(() => expect(q('.ch-cal-body')!.hasAttribute('data-open')).toBe(false));
+    expect(details().hasAttribute('inert')).toBe(false);
+    // Its words went with it: none fade out again in the empty panel.
+    expect(details().textContent).toBe('');
+  });
+
+  it('opened from the keyboard it takes focus, past the words it takes the place of: from the List, and from one event to another', async () => {
+    const user = userEvent.setup();
+    const titleHasFocus = (name: string) => {
+      const at = document.activeElement as HTMLElement;
+      expect(at.className).toContain('ch-in__title');
+      expect(at.textContent).toContain(name);
+      expect(at.closest('[inert]')).toBeNull();
+    };
+    const week = wrap(PREVIEW_CALENDAR);
+    block('e3').focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Range and wedges');
+    block('e2').focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Strength');
+    week.unmount();
+    wrap({ ...PREVIEW_CALENDAR, view: 'agenda' });
+    const row = [...document.querySelectorAll<HTMLElement>('.ch-ag__row')].find((r) => r.textContent!.includes('Short-game block'))!;
+    row.focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Short-game block');
+  });
+});
+
+describe('Needs attention', () => {
+  const canvas = () => {
+    const el = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ch-canvas' }));
+    el.scrollTo = vi.fn() as unknown as typeof el.scrollTo;
+    return el;
+  };
+
+  // W8: the player's button moved the page and left the keyboard behind.
+  it('a player’s takes the keyboard to their first thing to answer, on the week and with an event open on the month', async () => {
+    const user = userEvent.setup();
+    const el = canvas();
+    try {
+      const week = wrap(PREVIEW_CALENDAR_PLAYER);
+      const press = async () => {
+        screen.getByRole('button', { name: /^Needs your attention · / }).focus();
+        await user.keyboard('{Enter}');
+      };
+      await press();
+      await waitFor(() => expect(q('[data-ch-attention]')!.contains(document.activeElement)).toBe(true));
+      expect(document.activeElement!.tagName).toBe('BUTTON');
+      week.unmount();
+      wrap({ ...PREVIEW_CALENDAR_PLAYER, view: 'month' });
+      await user.click(q('.ch-mo__ev')!);
+      expect(q('.ch-in__title')).not.toBeNull();
+      await press();
+      await waitFor(() => expect(document.activeElement?.closest('[data-ch-attention]')).toBeTruthy());
+    } finally {
+      el.remove();
+    }
+  });
+});
+
+describe('overlaps', () => {
+  // They were worked out from the events as saved, so a moved event's clash waited for the save to come back.
+  it('are read from where the events are drawn: moving one onto another says so at once, and off it clears it', () => {
+    const one = { ...PREVIEW_CALENDAR.events.find((e) => e.id === 'e5')!, id: 'a', title: 'First' };
+    const two = { ...one, id: 'b', title: 'Second', date: '2026-10-15' };
+    wrap({ ...PREVIEW_CALENDAR, view: 'month', events: [one, two] });
+    const rows = () => q('[data-ch-attention]')!.querySelectorAll('.ch-in__need').length;
+    const chip = () => [...document.querySelectorAll<HTMLElement>('.ch-mo__ev')].find((e) => e.textContent!.includes('Second'))!;
+    expect(rows()).toBe(0);
+    fireEvent.keyDown(chip(), { key: 'ArrowLeft', altKey: true });
+    expect(rows()).toBeGreaterThan(0);
+    fireEvent.keyDown(chip(), { key: 'ArrowRight', altKey: true });
+    expect(rows()).toBe(0);
+  });
+});
+
+describe('nothing on', () => {
+  const none = (over: Partial<ChCalendarData> = {}, base = PREVIEW_CALENDAR) => wrap({ ...base, events: [], ...over });
+  const card = () => q('[data-ch-code="CH-6301"]')!;
+
+  it.each([
+    ['day', 'No events on this day', 'Plan something for the team, or draw a time on the grid.'],
+    ['week', 'No events this week', 'Plan something for the team, or draw a time on the grid.'],
+    ['month', 'No events this month', 'Plan something for the team.'],
+    ['agenda', 'No events coming up', 'Plan something for the team.'],
+  ] as const)('%s: names the days on show and offers a coach a new event', async (view, title, body) => {
+    const user = userEvent.setup();
+    none({ view });
+    expect(card().textContent).toContain(title);
+    expect(card().textContent).toContain(body);
+    // The days stay under it to press or draw on; the List has none.
+    expect(!!q('.ch-wk__grid, .ch-mo')).toBe(view !== 'agenda');
+    await user.click(within(card()).getByRole('button', { name: 'New event' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('a player is told where events come from, and has nothing to press', () => {
+    none({ view: 'week' }, PREVIEW_CALENDAR_PLAYER);
+    expect(card().textContent).toContain('Events your coach invites you to will show up here.');
+    expect(within(card()).queryByRole('button')).toBeNull();
+  });
+
+  it('for the players chosen, others may have some: Show everyone clears the choice', async () => {
+    const user = userEvent.setup();
+    // One player's event, so the week is only empty for the rest.
+    const one = PREVIEW_CALENDAR.events.find((e) => e.type === 'class' && e.date >= '2026-10-11' && e.date <= '2026-10-17')!;
+    wrap({ ...PREVIEW_CALENDAR, events: [one] });
+    expect(card()).toBeNull();
+    const other = PREVIEW_CALENDAR.people.find((p) => p.id !== one.owner)!;
+    await user.click(q('.ch-pp__trigger')!);
+    await user.click([...document.querySelectorAll<HTMLElement>('.ch-pp__row')].find((r) => r.textContent!.includes(other.name))!);
+    await user.keyboard('{Escape}');
+    expect(card().textContent).toContain('No events this week for these players');
+    // From the keyboard, focus goes to the choice it cleared; the button itself is gone.
+    within(card()).getByRole('button', { name: 'Show everyone' }).focus();
+    await user.keyboard('{Enter}');
+    expect(card()).toBeNull();
+    expect(document.activeElement).toBe(q('.ch-pp__trigger'));
+  });
+});
+
+describe('the page as it loads', () => {
+  const load = (el: React.ReactNode, role: 'coach' | 'player' = 'coach') =>
+    render(
+      <ClubhouseMarker role={role}>
+        <LazyMotion features={domAnimation}>{el}</LazyMotion>
+      </ClubhouseMarker>,
+    );
+
+  it('says the days it will show, the views and the panel’s headings, with nothing to press', () => {
+    load(<CalendarSkeleton view="week" date="2026-10-14" />);
+    expect(q('.ch-cal-title h1')!.textContent).toBe('Oct 11 – 17');
+    expect([...document.querySelectorAll('.ch-wk__n')].map((n) => n.textContent)).toEqual(['11', '12', '13', '14', '15', '16', '17']);
+    expect(q('.ch-in-wrap')!.textContent).toContain('Needs attention');
+    expect(q('.ch-cal-head')!.hasAttribute('inert')).toBe(true);
+  });
+
+  it('an address that names no view waits on the role’s own: the coach’s week, the player’s List', () => {
+    const coach = load(<CalendarRouteSkeleton />);
+    expect(q('.ch-cal')!.dataset.view).toBe('week');
+    coach.unmount();
+    load(<CalendarRouteSkeleton />, 'player');
+    expect(q('.ch-cal')!.dataset.view).toBe('agenda');
+    expect(q('.ch-in-wrap')!.textContent).toContain('Needs you');
   });
 });

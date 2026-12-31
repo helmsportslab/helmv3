@@ -16,18 +16,20 @@ export function CalendarFirstRun({ onNew }: { onNew: () => void }) {
   return (
     <main className="ch-cal ch-cal--page" aria-labelledby="ch-cal-page-title" data-canopy="">
       <CalendarPageHead />
-      <EmptyState
-        size="page"
-        code="CH-6309"
-        icon={CalendarDays}
-        title={EMPTY_COPY.noEvents('yet')}
-        body="Add practices, qualifiers and trips. Players see them on their calendar, and accept when you ask them to."
-        action={
-          <Button data-ctl="CTL-P006-017" variant="primary" leftIcon={Plus} onClick={onNew}>
-            New event
-          </Button>
-        }
-      />
+      <div className="ch-cal-surface ch-cal-page">
+        <EmptyState
+          size="page"
+          code="CH-6309"
+          icon={CalendarDays}
+          title={EMPTY_COPY.noEvents('yet')}
+          body="Add practices, qualifiers and trips. Players see them on their calendar, and accept when you ask them to."
+          action={
+            <Button data-ctl="CTL-P006-017" variant="primary" leftIcon={Plus} onClick={onNew}>
+              New event
+            </Button>
+          }
+        />
+      </div>
     </main>
   );
 }
