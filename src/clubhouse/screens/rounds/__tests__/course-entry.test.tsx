@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ChLibraryRound } from '../../../data/rounds-shape';
 import type { ChRoundReview } from '../../../data/round-review-shape';
 import { phonePushedTop, isRebuilt } from '../../../shell/nav';
-import { CourseLink } from '../CourseLink';
+import { CourseLink, FirstHere } from '../CourseLink';
 import { groupRounds } from '../RoundsLibrary';
 
 afterEach(cleanup);
@@ -31,21 +31,28 @@ describe('the course page entry points (P-7 E1 to E3)', () => {
   });
 
   const review = (rounds: number, over: Partial<ChRoundReview> = {}) =>
-    ({ id: 'r1', playerId: 'p1', playerName: 'Lena Park', history: { course: { key: 'n-finley%20gc', name: 'Finley', rounds }, records: [], usual: null, hereBefore: {}, ghosts: { average: null, best: null } }, ...over }) as ChRoundReview;
+    ({ id: 'r1', playerId: 'p1', playerName: 'Lena Park', course: 'Finley GC', history: { course: { key: 'n-finley%20gc', name: 'Finley', rounds }, records: [], usual: null, hereBefore: {}, ghosts: { average: null, best: null } }, ...over }) as ChRoundReview;
 
   it('links the review to the history, says a first round, and names the player for a coach', () => {
     const one = render(<CourseLink review={review(6)} coach={false} />);
     const a = one.getByRole('link');
-    expect(a.textContent).toBe('Your history at Finley · 6 rounds');
+    const says = (link: HTMLElement) => document.getElementById(link.getAttribute('aria-describedby')!)!.textContent;
+    expect(a.textContent).toBe('Finley GC');
+    expect(says(a)).toBe('Your history at Finley · 6 rounds');
     expect(a.getAttribute('href')).toBe('/golf/dashboard/rounds/course/n-finley%20gc');
     cleanup();
-    expect(render(<CourseLink review={review(1)} coach={false} />).container.textContent).toBe('First round at Finley');
+    // One round there is no history to open: the name is plain, and the masthead says it is the first.
+    expect(render(<CourseLink review={review(1)} coach={false} />).queryByRole('link')).toBeNull();
+    expect(render(<FirstHere review={review(1)} />).container.textContent).toBe('First round at Finley');
+    expect(render(<FirstHere review={review(2)} />).container.textContent).toBe('');
     cleanup();
     const c = render(<CourseLink review={review(6)} coach />).getByRole('link');
-    expect(c.textContent).toBe('Lena’s history at Finley · 6 rounds');
+    expect(says(c)).toBe('Lena’s history at Finley · 6 rounds');
     expect(c.getAttribute('href')).toBe('/golf/dashboard/rounds/course/n-finley%20gc?player=p1');
     cleanup();
-    expect(render(<CourseLink review={review(6, { history: null })} coach={false} />).container.innerHTML).toBe('');
+    const none = render(<CourseLink review={review(6, { history: null })} coach={false} />);
+    expect(none.queryByRole('link')).toBeNull();
+    expect(none.container.textContent).toBe('Finley GC');
   });
 
   it('is a rebuilt page that pushes in with a Back to where it came from', () => {
