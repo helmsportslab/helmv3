@@ -182,7 +182,12 @@ describe('normalizeNotificationRow', () => {
       action_url: '/golf/dashboard/intelligence',
       created_at: '2026-07-20T10:00:00.000Z',
       read_at: '2026-07-20T11:00:00.000Z',
+      lapses: true,
     });
+  });
+
+  it('says a CoachHelm row lapses only when it carries the tag the unread count reads', () => {
+    expect(normalizeNotificationRow(notifRow({ type: 'dev_plan_assigned', data: null })).lapses).toBeUndefined();
   });
 
   it('falls back a null created_at to the epoch instead of null (safe for sorting)', () => {

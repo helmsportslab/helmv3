@@ -292,6 +292,7 @@ export function CommandLayer({
           pathname={pathname}
           people={people}
           peopleState={peopleState}
+          onRetryPeople={seedOnOpen}
           events={teamEvents}
           recent={recent}
           recentPlayers={players}

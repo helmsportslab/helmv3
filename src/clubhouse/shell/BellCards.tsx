@@ -3,20 +3,21 @@
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { formatWith } from '../lib/dates';
+import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { dayLabel, sparkPath, type BellPreview, type BellSender } from './bell-preview';
 
 /**
- * The bell's avatar and the per-kind modules a card shows (docs/clubhouse/notifications SPEC 11): a person's initials
- * on their hue with the kind's badge, or the kind's tile for a system sender; and the message quote, event date block,
+ * The bell's avatar and the per-kind modules a card shows (docs/clubhouse/notifications SPEC 11): a person's coin
+ * (ui/Avatar) with the kind's badge, or the kind's tile for a system sender; and the message quote, event date block,
  * join request's stats, CoachHelm's stat or score, a form's due line, an announcement's acknowledgements. A kind without
  * its data falls back to the body text, never an empty module. Styles: styles/bell-focus.css.
  */
 
 type Kind = UnifiedNotificationItem['category'];
 
-export function BellAvatar({ sender, kind, size }: { sender: BellSender; kind: Kind; size: 28 | 40 | 44 }) {
+export function BellAvatar({ sender, kind, size }: { sender: BellSender; kind: Kind; size: 28 | 40 }) {
   const glyph = CH_NOTIFICATION_KIND[kind]?.icon ?? CH_NOTIFICATION_KIND.messages.icon;
   if (sender.kind === 'system') {
     return (
@@ -27,9 +28,7 @@ export function BellAvatar({ sender, kind, size }: { sender: BellSender; kind: K
   }
   return (
     <span className="ch-bf-avw" aria-hidden="true">
-      <span className="ch-bf-av" data-hue={sender.hue} data-size={size}>
-        {sender.initials}
-      </span>
+      {size === 28 ? <Avatar name={sender.name} id={sender.id} size="sm" /> : <Avatar name={sender.name} id={sender.id} size="lg" />}
       {size !== 28 && (
         <span className="ch-bf-av__badge" data-kind={kind}>
           <Icon icon={glyph} size={10} />

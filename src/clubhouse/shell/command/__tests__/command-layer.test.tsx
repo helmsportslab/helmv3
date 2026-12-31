@@ -188,7 +188,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
     key('k', { metaKey: true });
     await settle();
     search('mae');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Your players didn’t load\. Close this and open it again to try again\./);
+    expect(within(palette()).getByRole('status').textContent).toMatch(/Your players didn’t load/);
     key('k', { metaKey: true });
     key('k', { metaKey: true });
     await settle();
@@ -196,6 +196,31 @@ describe('the palette (Cmd or Ctrl K)', () => {
     search('mae');
     expect(options()).toContain('Mae Lindqvist');
     expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('players that didn\'t load can be asked for again without closing the search', async () => {
+    const load = vi.fn<() => Promise<{ id: string; name: string }[] | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce([{ id: 'p1', name: 'Mae Lindqvist' }]);
+    mount('coach', null, load);
+    key('k', { metaKey: true });
+    await settle();
+    search('mae');
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your players again/ }));
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(options()).toContain('Mae Lindqvist');
+    expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('players that fail again leave their row lit, so Enter asks once more', async () => {
+    const load = vi.fn(async () => null);
+    mount('coach', null, load);
+    key('k', { metaKey: true });
+    await settle();
+    search('ros');
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your players again/ }));
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(within(palette()).getByRole('option', { name: /Load your players again/ }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('a failed read says nothing once the Roster has published players to search', async () => {

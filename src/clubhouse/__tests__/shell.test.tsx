@@ -257,8 +257,8 @@ describe('Shell · bell', () => {
     bell({ unread: 0, load: vi.fn(() => Promise.resolve({ success: true, data: { items: [] } })) });
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
     await expectCode('CH-1302', /Nothing new/);
-    // The shared section empty, not a centred block of its own.
-    expect(code('CH-1302')!.classList).toContain('ch-es--section');
+    // The shared page empty (its card, medallion and sentence): it is all the panel holds. Screen refresh, 30 Dec 2026.
+    expect(code('CH-1302')!.classList).toContain('ch-es--page');
     expect(code('CH-1302')!.querySelector('.ch-es__title')!.textContent).toBe('Nothing new');
   });
 
