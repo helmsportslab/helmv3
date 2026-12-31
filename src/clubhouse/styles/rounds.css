@@ -2778,17 +2778,10 @@ span.ch-rd-more__k {
   background: none;
   box-shadow: none;
 }
-/* The band and the quiet chip. At night on desktop the approved picture draws both a step lighter than the card, not darker. */
-.ch-rd-lib {
-  --ch-rd-band: var(--ch-bg-subtle);
-}
-html[data-fw-theme='dark'] .ch-rd-lib:not(.is-phone) {
-  --ch-rd-band: color-mix(in srgb, var(--ch-text-primary) 6%, var(--ch-bg-surface));
-}
 .ch-rd-grp__band {
   border-block: var(--ch-hairline-w) solid var(--ch-border-subtle);
   border-bottom: 0;
-  background: var(--ch-rd-band);
+  background: var(--ch-bg-subtle);
 }
 .ch-rd-grp__h {
   display: flex;
@@ -2912,11 +2905,15 @@ html[data-fw-theme='dark'] .ch-rd-lib:not(.is-phone) {
   min-height: calc(18 * var(--ch-type-k));
   padding: 0 var(--ch-space-1_5);
   border-radius: var(--ch-radius-tail);
-  background: var(--ch-rd-band);
+  background: var(--ch-bg-subtle);
   box-shadow: none;
   font: var(--ch-type-12-medium);
   letter-spacing: var(--ch-track-12);
   color: var(--ch-text-secondary);
+}
+/* At night on a desk the approved picture draws the band and this chip a step lighter than the card, not darker. */
+html[data-fw-theme='dark'] .ch-rd-lib:not(.is-phone) :is(.ch-rd-grp__band, .ch-rd-sc__k > .ch-badge.ch-badge--neutral) {
+  background: var(--ch-bg-elevated);
 }
 .ch-rd-sc__m {
   display: contents;
