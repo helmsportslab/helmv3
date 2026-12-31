@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 
 import { chMoveStarted, chNavOnceReset, chNavStarted } from '../../lib/nav-once';
-import { chStepOff } from '../../lib/sheet-back';
+import { chStepOff, useSheetBack } from '../../lib/sheet-back';
 import { FormSheet } from '../FormSheet';
 import { useLeaveGuard } from '../use-leave-guard';
 import { Modal } from '../Modal';
@@ -277,6 +277,26 @@ describe('a form on a page of its own, saved (31 Dec 2026)', () => {
     await settle();
     await back();
     expect(window.location.pathname).toBe(LIST);
+  });
+
+  it('takes no new step under a page on its way while the saved form is still counted open (Back opened the form again)', async () => {
+    function Form() {
+      useSheetBack(true, () => {});
+      return null;
+    }
+    render(<Form />);
+    await settle();
+    expect(window.history.state?.chSheet).toBe(1);
+    // The router's replace: the move starts now, the address changes once the page has come.
+    chStepOff(() => chMoveStarted(LIST));
+    await settle(160);
+    expect(window.history.state?.chSheet).toBeUndefined();
+    window.history.replaceState(null, '', LIST);
+    cleanup();
+    await settle(160);
+    await back();
+    expect(window.location.pathname).toBe(LIST);
+    expect(window.history.state?.chSheet).toBeUndefined();
   });
 
   it('with no step held it goes at once', () => {

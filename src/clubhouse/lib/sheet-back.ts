@@ -96,6 +96,9 @@ function sync() {
   // A reload keeps the entry's `chSheet` and forgets `base`, so the first pop up after one says where it stands too.
   if (live.length && (at === 0 || !base)) base = window.location.pathname;
   if (at < live.length) {
+    // A saved form still counts as open until its page goes. A step taken now would be what the new page replaces, and Back
+    // would open the form again. (A pop up that opens over a page on its way ends that move first: `chMoveOver`.)
+    if (chMoveUnderWay()) return queue(NAV_RETRY_MS);
     // The state under it goes along (Next's own, a pushed phone screen's, a deep link's), so each still reads its step.
     for (let n = at + 1; n <= live.length; n++) window.history.pushState({ ...(window.history.state as object | null), chSheet: n }, '');
     standing = live.length;
