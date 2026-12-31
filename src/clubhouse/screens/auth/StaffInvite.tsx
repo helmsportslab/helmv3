@@ -50,16 +50,17 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
   const [failure, setFailure] = useState<string | null>(initial?.failure ?? null);
   const returnTo = `/golf/staff/join/${token}`;
   const program = preview.organizationName ?? 'this program';
-  const to = (href: string) => (navigate ? navigate(href) : router.push(href));
+  // The invitation is spent once it is accepted: the dashboard takes its place, so Back never opens it as a refusal.
+  const to = (href: string) => (navigate ? navigate(href) : router.replace(href));
 
   // Who is here: signed in is one button, signed out is an account. Read once, by the browser's own session.
   useEffect(() => {
-    if (!preview.valid || initial?.stage) return;
+    if (initial?.stage) return;
     let live = true;
     void writes.signedIn().then((who) => {
       if (!live) return;
       setSignedIn(who ? (who.email ?? '') : null);
-      go(who ? 'accept' : 'create');
+      if (preview.valid) go(who ? 'accept' : 'create');
     });
     return () => {
       live = false;
@@ -96,7 +97,7 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
       stageRef={stageRef}
     >
       {!preview.valid ? (
-        <Invalid message={preview.error} />
+        <Invalid message={preview.error} signedIn={signedIn !== null} />
       ) : view === 'checking' ? (
         <GateChecking title={`Join ${program}`} line="You’ve been invited to coach. Checking your session…" rows={3} newPassword plate={1} code="CH-15433" />
       ) : view === 'accept' ? (
@@ -136,15 +137,16 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
   );
 }
 
-function Invalid({ message }: { message?: string }) {
+/** `signedIn`: their own old invitation, opened again. Sign in would only pass them on, so the way out says where it goes. */
+function Invalid({ message, signedIn }: { message?: string; signedIn: boolean }) {
   return (
     <div className="ch-au-form" role="alert" data-ch-code="CH-15940">
       <h1>This invitation isn’t valid</h1>
       <p className="ch-au-sub">{message ?? 'That invitation link is not valid.'}</p>
       {!/head coach/i.test(message ?? '') && <p className="ch-au-body">Ask your head coach to send a new one.</p>}
       <div className="ch-au-submit">
-        <Button data-ctl="CTL-P015-035" href="/golf/login" variant="primary" size="lg">
-          Go to sign in
+        <Button data-ctl="CTL-P015-035" href={signedIn ? '/golf/dashboard' : '/golf/login'} variant="primary" size="lg">
+          {signedIn ? 'Go to your dashboard' : 'Go to sign in'}
         </Button>
       </div>
     </div>

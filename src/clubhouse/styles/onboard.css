@@ -505,7 +505,7 @@
 /* A coach's names have more fields under them, so the empty line takes no room there; a refusal glides them down. */
 .ch-ox-hello:empty:has(+ .ch-ox-fields) {
   min-height: 0;
-  margin-top: -16px;
+  margin-top: calc(-1 * var(--ch-space-4));
 }
 .ch-ox-hello > span {
   display: inline-block;
@@ -1948,7 +1948,7 @@
   }
   /* The card is as tall as its lines here, so the name's auto margin has no room to share: the same step as the row below. */
   .ch-ox-mc__who {
-    margin-top: 16px;
+    margin-top: var(--ch-space-4);
   }
   .ch-ox-mc__f b {
     font-size: calc(13 * var(--ch-type-k));
