@@ -350,6 +350,29 @@ describe('the action row on a coach’s Deep dive', () => {
     expect(rows()).toHaveLength(before.length - 1);
   });
 
+  it('CH-13901 several dismissed in turn, the page re-read after each: every read keeps its place; another player’s page starts clean', async () => {
+    const u = user();
+    const w = okWrites();
+    const page = (data: ChDeepDive, v: ChViewVoice = voice) => wrap(<DeepDive load={{ status: 'ready', data }} voice={v} writes={w} />);
+    const rows = () => [...document.querySelectorAll<HTMLButtonElement>('.ch-hd-it')];
+    const names = () => rows().map((b) => b.querySelector('b')!.textContent);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    const before = names();
+    let list = PREVIEW_COACH_DIVE.list;
+    for (const n of [0, 1, 2]) {
+      const title = before[n];
+      await u.click(rows()[n]!);
+      await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+      await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+      const gone = vi.mocked(w.dismiss).mock.lastCall![0];
+      list = list.filter((i) => i.base.id !== gone);
+      rerender(page({ ...PREVIEW_COACH_DIVE, list }));
+      expect(names(), `after ${title}`).toEqual(before);
+    }
+    rerender(page({ ...PREVIEW_COACH_DIVE, list }, { ...voice, playerId: 'pl-other' }));
+    expect(names()).toHaveLength(list.length);
+  });
+
   it('CH-13901 the new list can land before the save answers: the read is kept while it is being dismissed', async () => {
     const u = user();
     const w = okWrites();

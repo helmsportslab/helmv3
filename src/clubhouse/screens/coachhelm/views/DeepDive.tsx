@@ -28,7 +28,7 @@ import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
 import { coachHelmLinks } from '../links';
 import { useHydrated } from '../use-hydrated';
 import { useKeptReads } from './dive-kept';
-import { Figures, trueMinus } from './Figures';
+import { Figures, minusesIn } from './Figures';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { SerifText } from '../../../ui/SerifText';
 import { Line } from '../../../ui/charts/Line';
@@ -485,7 +485,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
             <span>{b.category}</span>
           </div>
           <h2 id={`${b.id}-t`} tabIndex={-1}>
-            <SerifText text={trueMinus(b.title)} />
+            <SerifText text={minusesIn(b.title)} />
           </h2>
         </header>
         <ReadLater rounds={held} />
@@ -501,7 +501,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
           <span className={'ch-hl-pri is-' + i.stance.cls}>{i.stance.word}</span>
         </div>
         <h2 id={`${b.id}-t`} tabIndex={-1}>
-          <SerifText text={trueMinus(b.title)} />
+          <SerifText text={minusesIn(b.title)} />
         </h2>
         {/* The four lines are what is read first; the parts below are their evidence. */}
         <Read i={i} tour={d.tour} voice={voice} />
@@ -535,7 +535,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
       <Section id={`${b.id}-meas`} title="What was measured">
         <div className={'ch-hd-meas ' + paint(tone)}>
           <div className="ch-hd-meas__v">
-            <b className="ch-num">{trueMinus(i.measured.value)}</b>
+            <b className="ch-num">{minusesIn(i.measured.value)}</b>
             <span>{i.measured.label}</span>
           </div>
           {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
@@ -560,7 +560,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
 function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: boolean; onPick: () => void; dismissed?: boolean }) {
   // "1.5 per round" is a figure and what it counts, so its words go under it as a unit does, and the title keeps its width.
   const [, figure, per] = /^(\S+) (per .+)$/.exec(i.base.value) ?? [];
-  const amount = trueMinus(figure ?? i.base.value);
+  const amount = minusesIn(figure ?? i.base.value);
   const unit = i.base.valueUnit || per;
   return (
     <li>
@@ -594,13 +594,9 @@ function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: bool
 }
 
 /** A cleared read, kept in its area as one line (D6): "Cleared Oct 12", what it was about, and the recheck's numbers. */
-function ClearedRow({ c, isNew, lead }: { c: ChDiveCleared; isNew: boolean; lead: boolean }) {
-  const row = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (lead) row.current?.focus();
-  }, [lead]);
+function ClearedRow({ c, isNew, lead }: { c: ChDiveCleared; isNew: boolean; lead?: React.Ref<HTMLLIElement> }) {
   return (
-    <li ref={row} className={'ch-hd-cl' + (isNew ? ' is-new' : '')} tabIndex={lead ? -1 : undefined}>
+    <li ref={lead} className={'ch-hd-cl' + (isNew ? ' is-new' : '')} tabIndex={lead ? -1 : undefined}>
       <span className="ch-hd-it__d" aria-hidden="true" />
       <span className="ch-hd-cl__b">
         <b className="ch-num"><Figures text={c.title} /></b>
@@ -622,6 +618,10 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
   // The rows "N more cleared" brought: they settle in, and the first takes the focus the button leaves behind as it goes.
   const first = clearedShown(cleared, false);
   const isNew = (c: ChDiveCleared) => all && !first.has(c.id);
+  const leadRow = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (all) leadRow.current?.focus();
+  }, [all]);
   const areas = DIVE_AREAS.map((a) => ({ ...a, reads: list.filter((i) => i.area === a.id), open: list.filter((i) => i.area === a.id && !dismissed?.[i.base.id]).length, done: cleared.filter((c) => c.area === a.id && shown.has(c.id)) })).filter((a) => a.reads.length > 0 || a.done.length > 0);
   const lead = areas.flatMap((a) => a.done).find(isNew)?.id;
   return (
@@ -633,7 +633,7 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
               <Item key={i.base.id} i={i} on={i.base.id === pickedId} onPick={() => onPick(i.base.id)} dismissed={!!dismissed?.[i.base.id]} />
             ))}
             {a.done.map((c) => (
-              <ClearedRow key={c.id} c={c} isNew={isNew(c)} lead={c.id === lead} />
+              <ClearedRow key={c.id} c={c} isNew={isNew(c)} lead={c.id === lead ? leadRow : undefined} />
             ))}
           </ul>
         </Tile>
@@ -681,7 +681,19 @@ function Hero({ d, voice = PLAYER_VOICE }: { d: ChDeepDive; voice?: ChViewVoice 
  * under each read (Assign as focus, Dismiss, Message; `writes`, the board's own), an inferred cause marked Likely, not measured, and
  * rounds and plans linking to the coach's screens. The read kept for the tab is kept per player.
  */
-export function DeepDive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COACHHELM_WRITES }: { load: ChViewLoad<ChDeepDive>; initialId?: string | null; voice?: ChViewVoice; writes?: ChCoachHelmWrites }) {
+export function DeepDive(p: ChDeepDiveProps) {
+  // One player's page at a time: another player's is a new page, so nothing done on the first (a dismissed read, an answer) is carried over.
+  return <Dive key={p.voice?.role === 'coach' ? p.voice.playerId : 'own'} {...p} />;
+}
+
+interface ChDeepDiveProps {
+  load: ChViewLoad<ChDeepDive>;
+  initialId?: string | null;
+  voice?: ChViewVoice;
+  writes?: ChCoachHelmWrites;
+}
+
+function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COACHHELM_WRITES }: ChDeepDiveProps) {
   const phone = useChPhone();
   const reduced = useChReducedMotion();
   const coach = voice.role === 'coach' ? voice : null;

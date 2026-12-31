@@ -232,7 +232,6 @@
   color: var(--ch-text-tertiary);
   text-wrap: pretty;
 }
-/* "2 more cleared": shows the rest in their areas. */
 /* The rows "N more cleared" brought settle in under the ones that were there. */
 .ch-hd-cl.is-new {
   --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
@@ -246,6 +245,7 @@
   outline-offset: -2px;
   border-radius: var(--ch-radius-lg);
 }
+/* "2 more cleared": shows the rest in their areas. */
 .ch-hd-more {
   all: unset;
   cursor: pointer;

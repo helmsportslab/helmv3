@@ -6,19 +6,20 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 
 import { PREVIEW_STANDING } from '../../../../preview/fixtures-coachhelm-views';
 import { ToastProvider } from '../../../../ui/Toast';
-import { Figures, trueMinus } from '../Figures';
+import { Figures, minusesIn } from '../Figures';
 import { Standing } from '../Standing';
 
 describe('Figures', () => {
   it('a loss takes the true minus; a hyphen inside a word, a range and a date stay', () => {
-    expect(trueMinus('-0.20 per shot')).toBe('−0.20 per shot');
-    expect(trueMinus('per par-3 tee shot: -0.20 per shot')).toBe('per par-3 tee shot: −0.20 per shot');
-    expect(trueMinus('3-putts, 2026-10-05, 5-10 ft')).toBe('3-putts, 2026-10-05, 5-10 ft');
+    expect(minusesIn('-0.20 per shot')).toBe('−0.20 per shot');
+    expect(minusesIn('per par-3 tee shot: -0.20 per shot')).toBe('per par-3 tee shot: −0.20 per shot');
+    expect(minusesIn('3-putts, 2026-10-05, 5-10 ft')).toBe('3-putts, 2026-10-05, 5-10 ft');
   });
   it('a range keeps its unit on its line, and the words read the same', () => {
     const { container } = render(<Figures text="125–175 yd approaches finish 43 ft away" />);
     expect(container.textContent).toBe('125–175 yd approaches finish 43 ft away');
     expect(container.querySelector('.ch-hv-fig')?.textContent).toBe('125–175 yd');
+    expect(render(<Figures text="1.5-2.5 ft, won 40-38, 555-123-4567" />).container.textContent).toBe('1.5–2.5 ft, won 40-38, 555-123-4567');
     // The Monday brief's titles come as the engine wrote them.
     expect(render(<Figures text="50-125 yd approaches, 2026-10-05" />).container.textContent).toBe('50–125 yd approaches, 2026-10-05');
   });
