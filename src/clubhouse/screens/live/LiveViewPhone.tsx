@@ -7,7 +7,7 @@ import { LiveAnnouncer } from '../../live/LiveAnnouncer';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { PlayerLiveSheet } from './PlayerLiveSheet';
-import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu, UpdatedPill } from './live-parts';
+import { LiveEmpty, LiveEvents, LiveFailed, LiveFilter, LiveGroupsList, LiveNarrowed, LiveSortMenu } from './live-parts';
 import type { LiveViewState } from './use-live-view';
 import '../../styles/live.css';
 
@@ -31,7 +31,6 @@ export function LiveViewPhone({ v }: { v: LiveViewState }) {
         <LiveFilter v={v} />
         {total > 1 && <LiveSortMenu v={v} />}
       </div>
-      <UpdatedPill v={v} />
       {v.failed ? (
         <LiveFailed />
       ) : total === 0 && !v.events.length ? (

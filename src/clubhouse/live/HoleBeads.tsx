@@ -23,7 +23,7 @@ export function HoleBeads({
   change,
   reduced,
 }: {
-  lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' | 'holes' | 'currentHole'>;
+  lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' | 'holes' | 'currentHole'> & Partial<Pick<LiveLane, 'phase'>>;
   density: 'compact' | 'full';
   change?: LaneChange;
   reduced: boolean;

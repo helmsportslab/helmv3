@@ -68,6 +68,19 @@ describe('where everyone is accounts for every player', () => {
   });
 });
 
+describe('a round that is over has no place on the course', () => {
+  it.each(['stopped', 'posted'] as const)('a %s round shows its card, and no hole being played', (phase) => {
+    const { container } = view({ ...PREVIEW_LIVE, lanes: [{ ...SOFIA, phase, endedAt: new Date(PREVIEW_LIVE_NOW - 5 * 60_000).toISOString() }] }, { playerId: SOFIA.playerId });
+    const panel = container.querySelector<HTMLElement>('.ch-lv-panel')!;
+    expect(within(panel).getByRole('heading', { name: SOFIA.name })).toBeTruthy();
+    expect(panel.querySelector('.ch-lv-sc')).not.toBeNull();
+    expect(panel.querySelector('[data-ch-code="CH-16616"]')).toBeNull();
+    expect(panel.querySelector('.ch-lv-ribbon')).toBeNull();
+    // The round says it was stopped, as its row does; a posted one just reads F.
+    expect(panel.querySelector('.ch-lv-figure__side')!.textContent).toBe(phase === 'stopped' ? `Stopped thru ${SOFIA.thru}` : 'F');
+  });
+});
+
 describe('nine-hole rounds', () => {
   const numbers = (c: HTMLElement, sel: string) => [...c.querySelectorAll(sel)].map((n) => n.textContent);
 
@@ -146,7 +159,7 @@ describe('a narrowed page says so', () => {
   it('a linked player who is not out never reads as nobody out', () => {
     const { container } = view(PREVIEW_LIVE_EMPTY, { playerId: 'p-none', label: 'Ana Diaz' });
     const empty = container.querySelector<HTMLElement>('[data-ch-code="CH-16608"]')!;
-    expect(empty.querySelector('h2')!.textContent).toBe('Ana Diaz isn’t on the course right now');
+    expect(empty.querySelector('h2')!.textContent).toBe('No live round to show for Ana Diaz');
     expect(within(empty).getByRole('link', { name: 'Show everyone' }).getAttribute('href')).toBe(LIVE_ROUTE);
     expect(container.querySelector('[data-ch-code="CH-16619"]')).toBeNull();
     // One way out on the page, not two.

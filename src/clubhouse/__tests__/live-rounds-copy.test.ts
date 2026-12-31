@@ -75,7 +75,7 @@ const EXPECTED: Record<string, string> = {
   'CH-16604': 'Can’t refresh right now',
   'CH-16605': 'You’re offline',
   'CH-16607': 'Showing Sofia Reyes only / Showing one qualifier only / Showing practice rounds only · Show everyone',
-  'CH-16608': 'Ana Diaz isn’t on the course right now / No one from this event is on the course right now / No one is playing a practice round right now. This page is showing one part of the team. Others may be out.',
+  'CH-16608': 'No live round to show for Ana Diaz / No one from this event is on the course right now / No live practice rounds right now. This page is showing one part of the team. Others may be out.',
   'CH-16609': 'Live isn’t available for this team',
   'CH-16610': 'Live',
   'CH-16611': 'All / Qualifier / Practice / Tournament',

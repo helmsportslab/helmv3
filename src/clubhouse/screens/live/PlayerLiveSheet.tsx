@@ -12,6 +12,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { ScrollRegion } from '../../ui/ScrollRegion';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
@@ -56,7 +57,7 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
   const partial = nines.filter((n) => n.partial > 0);
   return (
     <>
-    <div className="ch-lv-scgrid">
+    <ScrollRegion label="Scorecard" className="ch-lv-scgrid">
       {nines.map((nine) => (
         <table key={nine.label} className="ch-lv-sc">
           <caption className="ch-sr-only">{nine.label}</caption>
@@ -93,7 +94,7 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
           </tbody>
         </table>
       ))}
-    </div>
+    </ScrollRegion>
     {partial.length > 0 && <p className="ch-lv-note">{partial.map((n) => `${n.cap} adds up the ${plural(n.partial, 'hole')} played so far.`).join(' ')}</p>}
     </>
   );
@@ -179,7 +180,13 @@ export function PlayerLiveBody({
           {toParText(lane.toPar)}
         </span>
         <span className="ch-lv-figure__side">
-          <span className="ch-num">{thruText(lane)}</span>
+          {f.kind === 'stopped' ? (
+            <span className="ch-num" data-ch-code="CH-16674">
+              {LIVE_COPY.stopped(f.thru)}
+            </span>
+          ) : (
+            <span className="ch-num">{thruText(lane)}</span>
+          )}
           {next && (
             <span className="ch-lv-figure__next" data-ch-code="CH-16616">
               {LIVE_COPY.nextHole(next.hole, next.par, next.yds)}
@@ -197,7 +204,8 @@ export function PlayerLiveBody({
           {LIVE_COPY.noUpdateSince(f.since, hours)}
         </p>
       )}
-      <CourseRibbon lanes={[lane]} label={`${lane.name}, where they are`} />
+      {/* A round that is over is on no hole: its card says the rest. */}
+      {next && <CourseRibbon lanes={[lane]} label={`${lane.name}, where they are`} />}
       <LiveScorecard lane={lane} />
       {list.length > 0 && (
         <section className="ch-lv-moments" aria-label={MOMENTS_TITLE} data-ch-code="CH-16617">

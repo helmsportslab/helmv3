@@ -16,7 +16,8 @@ export function MomentumLine({ lane, freshN }: { lane: Pick<LiveLane, 'holesPlan
   const hi = Math.max(0, ...pts);
   const span = Math.max(1, hi - lo);
   // Under par (negative) is up: a low cumulative number sits high in the box.
-  const y = (v: number) => PAD + ((v - lo) / span) * (H - 2 * PAD);
+  // A round level all the way runs through the middle: neither end of the box is its place.
+  const y = (v: number) => hi === lo ? H / 2 : PAD + ((v - lo) / span) * (H - 2 * PAD);
   const x = (i: number) => PAD + (i / (pts.length - 1)) * (W - 2 * PAD);
   const last = pts[pts.length - 1]!;
   const tone = last < 0 ? 'is-under' : '';

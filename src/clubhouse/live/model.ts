@@ -134,9 +134,11 @@ export function orderedHoles(lane: Pick<LiveLane, 'holesPlanned' | 'startPositio
 
 /**
  * The hole the player plays next: the hole they are on when it has no score yet, else the first unscored hole after it
- * in play order, else the first unscored hole of the round. Null when every planned hole is scored.
+ * in play order, else the first unscored hole of the round. Null when every planned hole is scored, and once the round is
+ * over: a stopped round keeps its unscored holes, and nobody is on them.
  */
-export function nextHole(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' | 'holes' | 'currentHole'>): { hole: number; par: number | null; yds: number | null } | null {
+export function nextHole(lane: Pick<LiveLane, 'holesPlanned' | 'startPosition' | 'holes' | 'currentHole'> & Partial<Pick<LiveLane, 'phase'>>): { hole: number; par: number | null; yds: number | null } | null {
+  if (lane.phase === 'stopped' || lane.phase === 'posted') return null;
   const order = beadOrder(lane);
   const byNumber = new Map(lane.holes.map((h) => [h.n, h]));
   const open = (n: number) => byNumber.get(n)?.score == null;
@@ -321,12 +323,14 @@ export function laneAria(lane: LiveLane, now: number, hours: '12' | '24' = '12')
   const f = laneFreshness(lane, now);
   const type = ROUND_TYPE_LABEL[lane.roundType] + (lane.roundType === 'qualifier' && lane.qualifierRound != null ? `, round ${lane.qualifierRound}` : '');
   if (lane.phase === 'posted') return `${lane.name}, finished, ${lane.strokes != null ? `${lane.strokes}, ` : ''}${toParWords(lane.toPar)}. ${type}.`;
+  // How far it got is said once, at the end: "Stopped through 9."
+  if (f.kind === 'stopped') return `${lane.name}, ${toParWords(lane.toPar)}. ${type}. Stopped through ${f.thru}.`;
   const where = lane.phase === 'finished' ? 'finished, not posted' : (() => {
     const next = nextHole(lane);
     return `through ${lane.thru}${next ? `, playing hole ${next.hole}${next.par != null ? `, par ${next.par}` : ''}` : ''}`;
   })();
   const tail =
-    f.kind === 'stale' ? ` Last update ${f.minutes} minutes ago.` : f.kind === 'quiet' ? ` No update since ${clockText(f.since, hours)}.` : f.kind === 'stopped' ? ` Stopped through ${f.thru}.` : '';
+    f.kind === 'stale' ? ` Last update ${f.minutes} minutes ago.` : f.kind === 'quiet' ? ` No update since ${clockText(f.since, hours)}.` : '';
   return `${lane.name}, ${toParWords(lane.toPar)} ${where}. ${type}.${tail}`;
 }
 

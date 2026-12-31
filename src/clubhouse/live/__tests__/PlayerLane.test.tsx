@@ -36,10 +36,12 @@ describe('PlayerLane', () => {
   });
 
   it('shows the figures: to-par with a true minus, thru, and where they are', () => {
-    draw(byName('Sofia Reyes'), { onOpen: vi.fn() });
+    const { container } = draw(byName('Sofia Reyes'), { onOpen: vi.fn() });
     expect(screen.getByText('−2')).toBeTruthy();
     expect(screen.getByText('thru 11')).toBeTruthy();
-    expect(screen.getByText(/Qualifier · R2 · 12 · Par 3/)).toBeTruthy();
+    expect(container.querySelector('.ch-lv-sub')!.textContent).toMatch(/Qualifier · R2 · 12 · Par 3/);
+    // Each fact is its own piece, so a line that wraps breaks between facts.
+    expect([...container.querySelectorAll('.ch-lv-sub__fact')].length).toBeGreaterThanOrEqual(4);
   });
 
   it('says a stale lane is stale in words, and a quiet one when it last spoke, and keeps both at full strength', () => {
