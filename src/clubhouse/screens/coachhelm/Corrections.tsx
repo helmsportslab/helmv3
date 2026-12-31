@@ -55,9 +55,10 @@ const FAILED = 'That answer didn’t save. Try again.';
 
 /**
  * `held` is the parent's Show later state (rounds left, or null when the read is shown) and `onHeld` sets it, so a Show later tap
- * hides the read at once and a failed save brings it back as it was.
+ * hides the read at once and a failed save brings it back as it was. `onAnswer` is told each answer once it is saved, for a parent
+ * that draws the read again in the same visit: the save does not read the page again, and the chips keep their answer only while drawn.
  */
-export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: { c: ChCorrections; held?: number | null; onHeld?: (rounds: number | null) => void; code?: string }) {
+export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-13970' }: { c: ChCorrections; held?: number | null; onHeld?: (rounds: number | null) => void; onAnswer?: (answer: ChCorrectionAnswer) => void; code?: string }) {
   const writes = useContext(CorrectionWritesContext);
   const id = useId();
   const [answer, setAnswer] = useState<ChCorrectionAnswer | null>(c.latest);
@@ -89,6 +90,7 @@ export function CorrectionChips({ c, held = null, onHeld, code = 'CH-13970' }: {
     }
     setSaving(false);
     if (status === 'recorded') {
+      onAnswer?.({ kind, reason });
       haptic('success');
       return;
     }

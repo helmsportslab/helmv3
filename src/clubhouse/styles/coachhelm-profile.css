@@ -179,6 +179,11 @@
 .ch-hg-m__how[open] summary svg {
   rotate: 180deg;
 }
+/* Opened, the detail settles in from its summary (as .ch-values does); Reduce Motion makes it instant. */
+.ch-hg-m__how[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
 .ch-hg-m__how summary:focus-visible::after {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;

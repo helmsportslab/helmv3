@@ -1125,6 +1125,8 @@ describe('the Deep dive ledger and where it happened', () => {
     expect(said()).toEqual(['3–5 ft putts', '4–6 ft putts', 'Par 5 scoring']);
     await userEvent.click(screen.getByRole('button', { name: '2 more cleared' }));
     expect(said()).toEqual(['3–5 ft putts', '4–6 ft putts', '6–10 ft putts', 'Par 5 scoring', 'Par 3 scoring']);
+    // The button is gone, so the first row it brought takes the focus.
+    expect(document.activeElement?.querySelector('b')?.textContent).toBe('6–10 ft putts');
     expect(screen.queryByRole('button', { name: /more cleared/ })).toBeNull();
   });
 

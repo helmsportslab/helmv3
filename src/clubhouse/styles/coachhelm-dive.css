@@ -25,14 +25,15 @@
 .ch-hl:not(.ch-hr) .ch-hd {
   gap: var(--ch-space-4);
 }
-/* The reads: a card for each area, beside the open read, keeping their own scroll. The 4 keeps a card's edge inside it. */
+/* The reads: a card for each area, beside the open read, keeping their own scroll. The room round them keeps a card's edge
+   and its shadow inside it, and the list sticks clear of the top bar. */
 .ch-hd-list {
   position: sticky;
-  top: 12px;
+  top: calc(var(--ch-topbar-h) + var(--ch-space-3));
   align-content: start;
-  max-height: calc(100dvh - 24px);
-  margin: -4px;
-  padding: 4px;
+  max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-6));
+  margin: -4px -12px -24px;
+  padding: 4px 12px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -232,6 +233,19 @@
   color: var(--ch-text-tertiary);
   text-wrap: pretty;
 }
+/* The rows "N more cleared" brought settle in under the ones that were there. */
+.ch-hd-cl.is-new {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
+.ch-hd-cl.is-new:focus {
+  outline: none;
+}
+.ch-hd-cl.is-new:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-lg);
+}
 /* "2 more cleared": shows the rest in their areas. */
 .ch-hd-more {
   all: unset;
@@ -253,7 +267,17 @@
 /* One read in full */
 .ch-hd-main {
   min-width: 0;
-  scroll-margin-top: 16px;
+  scroll-margin-top: calc(var(--ch-topbar-h) + var(--ch-space-4));
+}
+/* "Why do you think so?" opened: its lines settle in from the question. */
+.ch-hd-dos .ch-hd-audit:not([hidden]) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
+/* A pick swaps the read beside the list: the card holds still and its words fade in, so the change is seen and not a flash. Never on
+   the first draw. */
+.ch-hd-main[data-ch-swap] > .ch-hd-dos > * {
+  animation: ch-fade var(--ch-dur-fade) var(--ch-ease-out) backwards;
 }
 .ch-hd-dos {
   display: flex;
@@ -364,6 +388,7 @@
   gap: 12px;
 }
 .ch-hd-sec h3 {
+  color: var(--ch-text-primary);
   font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
 }
@@ -1199,8 +1224,8 @@
 :where(html[data-fw-theme='dark']) :is(.ch-hl.is-phone) .ch-hd-it {
   border-top-color: var(--ch-border-hairline);
 }
-:where(html[data-fw-theme='dark']) .ch-hd-dx,
-:where(html[data-fw-theme='dark']) .ch-hd-plan__i {
+:where(html[data-fw-theme='dark']) :is(.ch-hl:not(.is-phone)) .ch-hd-dx,
+:where(html[data-fw-theme='dark']) :is(.ch-hl:not(.is-phone)) .ch-hd-plan__i {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
 }
 
@@ -1248,6 +1273,26 @@
   .ch-hd-msg {
     min-height: 44px;
   }
+}
+
+/* A row's rule belongs to its line, not to the rounded link in it, which bent the rule down at both ends. On a desk the row's
+   words start on the section's own edge and its hover well reaches 8 past it. */
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) :is(.ch-hd-rounds, .ch-hd-where) > li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) :is(.ch-hd-r, .ch-hd-where__i) {
+  border-top: 0;
+}
+.ch-hl:not(.ch-hr, .is-phone) :is(.ch-hd-r, .ch-hd-where__i) {
+  margin-inline: calc(-1 * var(--ch-space-2));
+}
+/* The scores' name sits level with the top of its chart. */
+.ch-hl:not(.ch-hr) .ch-hd-strip {
+  align-items: start;
+}
+/* The dismissed notice has its own rule under it, so the engine's lines start without a second one. */
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) .ch-hd-dos > [data-ch-code='CH-13901'] + dl > div:first-child {
+  border-top: 0;
 }
 
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
