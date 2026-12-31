@@ -1288,8 +1288,8 @@ button.ch-more__row[disabled] {
      so Tab and VoiceOver cannot reach a button nobody can see (a slow load keeps it out for seconds); visibility flips
      after the fade out and back at once, before the fade in.
      The shared keys (search, CoachHelm, the bell) are the same on every section, so they stay up and working while a
-     page loads (31 Dec 2026: they used to go too, and a slow load left the bar bare). Shot entry's own loading page
-     keeps its bar as it was ([data-ch-entry]). */
+     page loads (31 Dec 2026: they used to go too, and a slow load left the bar bare). Shot entry's bar
+     steps back as it always did, on leaving and while it loads ([data-ch-entry]). */
   .ch-topbar__actions,
   .ch-topbar .ch-pbar__right {
     transition:
@@ -1297,6 +1297,7 @@ button.ch-more__row[disabled] {
       visibility 0s;
   }
   .ch-topbar[data-switching] .ch-pbar__right,
+  [data-ui='clubhouse'][data-ch-entry] .ch-topbar[data-switching] .ch-topbar__actions,
   [data-ui='clubhouse'][data-ch-entry]:has(main[aria-busy='true'][aria-label^='Loading']) .ch-topbar .ch-topbar__actions {
     opacity: 0;
     visibility: hidden;

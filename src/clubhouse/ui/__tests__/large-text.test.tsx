@@ -104,3 +104,17 @@ describe('cards', () => {
     expect(rules('base.css', '.ch-tile .ch-hg-sec')[0]).toContain('outline: none');
   });
 });
+
+describe('a card head whose words wrap (31 Dec 2026)', () => {
+  it('keeps the card’s own distance from the top edge; a head with an action keeps its size', () => {
+    const [rule] = rules('tile.css', '.ch-tile__head:not(:has(.ch-tile__act))');
+    expect(rule).toMatch(/padding-block: var\(--ch-space-3\)/);
+  });
+});
+
+describe('menu rows (31 Dec 2026)', () => {
+  it('grow with their words, except in shot entry, which keeps its fixed rows', () => {
+    expect(rules('controls.css', '.ch-menu__item')[0]).toMatch(/height: auto;\s*min-height: 34px;/);
+    expect(rules('controls.css', ':where(.ch-root[data-ch-entry]) .ch-menu__item').map((r) => r.trim())).toEqual(['height: 34px;', 'height: 44px;']);
+  });
+});

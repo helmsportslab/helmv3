@@ -428,6 +428,10 @@
      until then the wash is today's press well on the base curve. */
   transition: background-color var(--ch-dur-press) var(--ch-ease-out);
 }
+/* Shot entry keeps its fixed rows (the phone's 44 below). */
+:where(.ch-root[data-ch-entry]) .ch-menu__item {
+  height: 34px;
+}
 .ch-menu__item svg {
   flex: none;
   /* Ink glyphs (decision 12, D4, applied as recommended; macOS): green marks only the checked row's tick. */
@@ -836,6 +840,9 @@
   /* A menu's rows are 44px tall on the phone (the rows touch, so a hit area around them would overlap). */
   .ch-menu__item {
     min-height: 44px;
+  }
+  :where(.ch-root[data-ch-entry]) .ch-menu__item {
+    height: 44px;
   }
   /* The keyboard never resizes the WebView: an open sheet sits on top of the keyboard, shrinks to the
      space left above it, and scrolls its body, so the focused field and the footer's Save stay visible.

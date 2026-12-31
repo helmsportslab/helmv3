@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronLeft, CircleAlert, FlagTriangleRight, Pencil, Undo2 } from 'lucide-react';
 import { correctPostedHole, loadHoleForCorrection } from '@/app/golf/actions/round-correction';
@@ -15,8 +15,6 @@ import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
 import { calculateHoleStats } from '@/lib/utils/shot-helpers';
 import { yardsToDisplay, type DistancePreference } from '@/lib/golf/distance-units';
 import { holeLabel } from '../../data/hole-label';
-import { chSpringCurve } from '../../lib/motion';
-import { useChReducedMotion } from '../../lib/reduced-motion';
 import { friendlyReason } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { invalidatePrefetchTabs } from '../../shell/use-prefetch-tabs';
@@ -124,31 +122,6 @@ function HoleWaiting({ hole }: { hole: number }) {
 
 /** The hole before it is read: the sheet opens on this and keeps standing as the real one arrives. */
 const unread = (number: number): CorrectableHole => ({ number, par: 4, yardage: null, score: 0, shots: [], seen: { shotIds: [], corrections: 0 } });
-
-/**
- * A phone sheet whose content grew under the finger (Which shot, once a penalty is picked) rises the rest of the way
- * instead of jumping there. Transform only, on the sheet's own curve; nothing on the desk, where a dialog grows from its
- * middle, and nothing under Reduce Motion or Animations off.
- */
-function useSheetGrows(open: boolean, step: string, selector: string) {
-  const reduced = useChReducedMotion();
-  const phone = useChPhone();
-  const was = useRef<{ step: string; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const panel = open ? document.querySelector<HTMLElement>(`${selector}[open] > .ch-modal__panel`) : null;
-    if (!panel) {
-      was.current = null;
-      return;
-    }
-    const last = was.current;
-    const height = panel.offsetHeight;
-    was.current = { step, height };
-    // A sheet still on its way up, or under a finger, keeps that movement.
-    if (!last || last.step === step || height <= last.height || reduced || !phone || panel.getAnimations?.().some((a) => a.playState === 'running')) return;
-    const curve = chSpringCurve('smooth');
-    panel.animate?.([{ transform: `translateY(${height - last.height}px)` }, { transform: 'none' }], { duration: curve.ms, easing: curve.linear });
-  }, [open, step, selector, reduced, phone]);
-}
 
 /** A shot's place on the sheet's drawing: the nearer the flag, the more room, so a chip and two putts stand apart. */
 function drawn(shots: readonly ShotRecord[], yardage: number): DrawnShot[] {
@@ -278,7 +251,6 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
   const score = settled ? after : before;
 
   const body = failed ? 'failed' : loaded ? 'hole' : 'waiting';
-  useSheetGrows(showing, body, '.ch-rv-fixm');
   return (
     <>
       <Modal
@@ -447,7 +419,6 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
 function MissedPenaltySheet({ open, shots, line, onClose, onAdd }: { open: boolean; shots: ShotRecord[]; line: (s: ShotRecord) => string; onClose: () => void; onAdd: (index: number, type: MissedPenaltyType) => void }) {
   const [type, setType] = useState<MissedPenaltyType | null>(null);
   const [index, setIndex] = useState<number | null>(null);
-  useSheetGrows(open, type ? 'shots' : 'type', '.ch-rv-pen');
   const fits = type ? shots.flatMap((s, i) => (penaltyFits(shots, i, type) ? [{ s, i }] : [])) : [];
   const picked = index != null && fits.some((f) => f.i === index) ? index : null;
   const reset = () => {

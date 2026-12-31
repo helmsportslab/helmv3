@@ -59,7 +59,7 @@ export function HoleBars({ holes, selected, onSelect, set }: { holes: readonly C
     const el = group.current;
     if (!opening || !el || typeof el.animate !== 'function') return undefined;
     const bars = Array.from(el.querySelectorAll<HTMLElement>('.ch-hmap-t__b')).sort((a, b) => Number(a.dataset.n === String(first.current)) - Number(b.dataset.n === String(first.current)));
-    const step = Math.min(ARRIVE.step, (ARRIVE.last - ARRIVE.ms) / Math.max(1, bars.length - 1));
+    const step = Math.min(ARRIVE.step, (ARRIVE.last - ARRIVE.wait - ARRIVE.ms) / Math.max(1, bars.length - 1));
     const runs = bars.map((b, i) => b.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: ARRIVE.ms, delay: ARRIVE.wait + i * step, easing: CH_EASE_OUT_CSS, fill: 'backwards' }));
     return () => runs.forEach((r) => r.cancel());
   }, [opening]);

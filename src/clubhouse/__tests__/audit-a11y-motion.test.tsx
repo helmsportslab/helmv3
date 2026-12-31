@@ -139,6 +139,8 @@ describe('review 2026-10-15: a page change never shows two pages, and a faded ba
     expect(rule).toMatch(/main\[aria-busy='true'\]\[aria-label\^='Loading'\]/);
     // A loading page hides the bar only in shot entry, which keeps its own.
     expect(rule).toContain("[data-ui='clubhouse'][data-ch-entry]:has(main");
+    // Leaving shot entry by the menu steps its bar back too, as before.
+    expect(rule).toContain("[data-ui='clubhouse'][data-ch-entry] .ch-topbar[data-switching] .ch-topbar__actions");
     expect(rule.split(',')[0]).not.toContain('.ch-topbar__actions');
     expect(rule).toMatch(/opacity: 0;\s*visibility: hidden;/);
     expect(rule).toMatch(/visibility 0s linear var\(--ch-dur-press\);/);
