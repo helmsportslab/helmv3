@@ -15,6 +15,8 @@ const redirect = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => router, redirect }));
 vi.mock('@/lib/utils/capacitor', () => ({ isNativeApp: () => false }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
+const sent = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock('next/headers', () => ({ headers: async () => sent.headers }));
 const load = vi.hoisted(() => ({ current: { kind: 'failed' } as { kind: string } }));
 vi.mock('../data/onboard', () => ({ loadPlayerOnboard: async () => load.current }));
 vi.mock('../screens/onboard/Onboard', () => ({ Onboard: () => <form aria-label="player form" /> }));
@@ -28,6 +30,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   redirect.mockReset();
+  sent.headers = new Headers();
   vi.unstubAllGlobals();
 });
 
@@ -50,6 +53,26 @@ describe('player onboarding when the account read fails (GAP-S-04)', () => {
     const { container } = render(await ClubhousePlayerOnboardRoute());
     expect(container.querySelector('[data-ch-code="CH-15290"]')).toBeNull();
     expect(screen.getByRole('form', { name: 'player form' })).toBeTruthy();
+  });
+
+  it.each(['onboarded', 'failed'])('keeps the finished card on screen when the save that finished it draws the page again: %s', async (kind) => {
+    load.current = { kind };
+    sent.headers = new Headers({ 'next-action': 'a1' });
+    render(await ClubhousePlayerOnboardRoute());
+    expect(redirect).not.toHaveBeenCalled();
+    // The same screen in the same place, so what it shows is kept.
+    expect(screen.getByRole('form', { name: 'player form' })).toBeTruthy();
+  });
+
+  it.each(['onboarded', 'coach'])('sends a visit from someone already set up to the dashboard: %s', async (kind) => {
+    load.current = { kind };
+    // A coach is never shown this form, whatever asked for the page.
+    sent.headers = new Headers(kind === 'coach' ? { 'next-action': 'a1' } : {});
+    redirect.mockImplementation(() => {
+      throw new Error('NEXT_REDIRECT');
+    });
+    await expect(ClubhousePlayerOnboardRoute()).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirect).toHaveBeenCalledWith('/golf/dashboard');
   });
 
   it('a signed-out visit with a team code goes to sign in and comes back to that team, never dropping the code', async () => {
