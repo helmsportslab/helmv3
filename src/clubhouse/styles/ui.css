@@ -2908,8 +2908,12 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   margin-bottom: var(--ch-space-3);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  :is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head, .ch-cl-h) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head) {
     margin-top: var(--ch-space-3);
+  }
+  /* Classes' own head starts where every page's title does. */
+  :is([data-ui='clubhouse'], #ch-look) .ch-cl-h {
+    margin-top: var(--ch-page-top-phone);
   }
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-spm-head, .ch-shs-skel-head) {
     margin-inline: var(--ch-space-4);

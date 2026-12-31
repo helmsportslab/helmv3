@@ -1437,6 +1437,13 @@ button.ch-more__row[disabled] {
     max-width: none;
     transform: none;
   }
+  /* On a narrow phone the menu, the mark and up to three keys leave the name about 82px, so there it keeps the bar's own size
+     at large text, as iOS bar titles do: "Calen…" named nothing (Calendar's join, 31 Dec 2026). */
+  @media (max-width: 379px) {
+    .ch-pbar__title.is-start {
+      font-size: min(17px, calc(17 * var(--ch-type-k)));
+    }
+  }
   /* The shell's bar with the CoachHelm key in it (quick-chat.css): the key and the action's slot, 44px each and 4px
      apart, stand 8px in from the edge, and the title ends 8px before them. This holds from the first paint and for the
      shell's stand-in; the measured room replaces it once the page's bar is in. */
