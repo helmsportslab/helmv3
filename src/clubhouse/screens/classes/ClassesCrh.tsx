@@ -175,10 +175,12 @@ function ClassRow({ c, sub, onOpen }: { c: ChClass; sub: string | null; onOpen?:
   const body = (
     <>
       <RowTime start={c.start} end={c.end} />
-      <i className={`ch-cl-tr__dot ch-cl-t-${c.tone}`} />
-      <span className="ch-cl-tr__b">
-        <b>{c.name}</b>
-        {sub && <span>{sub}</span>}
+      <span className="ch-cl-tr__what">
+        <i className={`ch-cl-tr__dot ch-cl-t-${c.tone}`} />
+        <span className="ch-cl-tr__b">
+          <b>{c.name}</b>
+          {sub && <span>{sub}</span>}
+        </span>
       </span>
     </>
   );
@@ -204,10 +206,12 @@ function EventRow({ e, date }: { e: ChTeamEvent; date: string }) {
       <span className="ch-cl-tr__btn">
         {/* A trip that carries on past midnight has no end today, so none is given. */}
         <RowTime words={allDay ? 'All day' : undefined} start={w ? hhmm(w[0]) : null} end={w && w[1] < 1440 ? hhmm(w[1]) : null} />
-        <i className="ch-cl-tr__dot is-team" />
-        <span className="ch-cl-tr__b">
-          <b>{eventLabel(e)}</b>
-          {e.where && <span>{e.where}</span>}
+        <span className="ch-cl-tr__what">
+          <i className="ch-cl-tr__dot is-team" />
+          <span className="ch-cl-tr__b">
+            <b>{eventLabel(e)}</b>
+            {e.where && <span>{e.where}</span>}
+          </span>
         </span>
       </span>
     </GroupRow>

@@ -61,6 +61,7 @@ export function ClassForm({
   term,
   teamTerms,
   week,
+  todayIso,
   saving,
   saveLabel = 'Save changes',
   asksFrom = false,
@@ -75,6 +76,8 @@ export function ClassForm({
   term: ChTerm;
   teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
+  /** Today in the team's zone: near a term's end the other names stay as they are. */
+  todayIso?: string;
   saving: boolean;
   /** What an edit's button says. The import's review keeps the change and saves nothing yet, so it says Done. */
   saveLabel?: string;
@@ -363,7 +366,7 @@ export function ClassForm({
             <label htmlFor={id('term')} className="ch-field__label">
               Term
             </label>
-            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester, teamTerms).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
+            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester, teamTerms, todayIso).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
             {err('semester')}
           </div>
           <div className="ch-field">

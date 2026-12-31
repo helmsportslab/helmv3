@@ -47,6 +47,8 @@
 .ch-ca-row__name {
   overflow: hidden;
   font: var(--ch-type-subhead);
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   letter-spacing: var(--ch-track-15);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -307,6 +309,10 @@
   border-radius: var(--ch-radius-full);
   background: var(--ch-ink-400);
 }
+/* The phone's dark sheet is lighter than the page: a step up keeps the bars 3:1 on it, and the green line readable over them. */
+[data-fw-theme='dark'] :is(.ch-ca-strip__block, .ch-ca-strip__slot) {
+  background: color-mix(in srgb, var(--ch-ink-400), var(--ch-ink-500) 35%);
+}
 .ch-ca-strip__slot {
   top: auto;
   bottom: 0;
@@ -434,6 +440,8 @@
 }
 .ch-ca-panel__top p {
   font: var(--ch-type-subhead);
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
@@ -466,6 +474,8 @@
 }
 .ch-ca-panel__row > div > p {
   font: var(--ch-type-subhead);
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
@@ -499,6 +509,8 @@
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   letter-spacing: var(--ch-track-15);
   text-align: start;
   cursor: pointer;
@@ -547,6 +559,10 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--ch-space-3);
 }
+/* A fault under a pair of fields takes the pair's width, not half of it under the wrong one. */
+.ch-ca-2 > .ch-field__help {
+  grid-column: 1 / -1;
+}
 .ch-ca-radios {
   display: grid;
   gap: var(--ch-space-1);
@@ -560,6 +576,8 @@
   min-height: 52px;
   color: var(--ch-text-primary);
   font: var(--ch-type-subhead);
+  font-size: calc(15 * var(--ch-type-k-read));
+  line-height: calc(20 * var(--ch-type-k-read));
   letter-spacing: var(--ch-track-15);
   cursor: pointer;
 }
@@ -571,6 +589,11 @@
   color: var(--ch-ink-600);
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
+}
+.ch-ca-radio input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ch-action);
 }
 .ch-ca-radio input:focus-visible {
   outline: 2px solid var(--ch-border-focus);

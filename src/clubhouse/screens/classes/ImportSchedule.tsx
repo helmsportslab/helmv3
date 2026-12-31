@@ -20,8 +20,8 @@ import {
   shortDay,
   tabParts,
   termEnd,
-  termNamer,
   termOptions,
+  termToSave,
   termWindow,
   timeRange,
   type ChClass,
@@ -33,7 +33,6 @@ import {
 import { useChClock } from '../../lib/use-clock';
 import { useChPhone } from '../../lib/use-phone';
 import { haptic } from '../../lib/haptics';
-import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chReport } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
@@ -59,8 +58,6 @@ type Step = 'pick' | 'reading' | 'review' | 'error';
 const READ_DELAY_MS = 150;
 /** …and once shown, it holds at least this long. */
 const READ_MIN_MS = 450;
-/** One found row a beat as the read's result arrives. */
-const ROW_BEAT_MS = 90;
 type Tab = 'file' | 'paste';
 
 /** The board's error views (`ERR` in classes.jsx), one per way a read can fail. */
@@ -147,12 +144,9 @@ export function ImportSchedule({
   const [slow, setSlow] = useState(false);
   const [pasteEmpty, setPasteEmpty] = useState(false);
   const [over, setOver] = useState(false);
-  // P012-B1: the read shows its work. Nothing for the first beat, then the reading state holds for a minimum, then the
-  // rows the read found arrive one by one, each with what to check, if anything. Reduced motion and Animations
-  // off show them all at once.
-  const reduced = useChReducedMotion();
+  // P012-B1: the read shows its work. Nothing for the first beat, then the reading state holds for a minimum, then every
+  // row the read found is there at once, each with what to check, if anything: the sheet's own swap is the motion.
   const [readingShown, setReadingShown] = useState(false);
-  const [shown, setShown] = useState(0);
   const shownAt = useRef(0);
   const token = useRef(0);
   const last = useRef<ChReadSource | null>(null);
@@ -226,13 +220,12 @@ export function ImportSchedule({
     // The server holds no grant (withdrawn in another tab): forget this tab's, so Try again asks again.
     if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
-      const name = termNamer(term, teamTerms);
+      const name = termToSave(term, todayIso, teamTerms);
       // A schedule that names no term is for the one a new class is, and the review says which before anything is saved.
       setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: name(r.semester || term.forNew) })), classes, term.label));
       setTouched(false);
       setFound(result.rows.length);
       setWarnings(result.warnings);
-      setShown(reduced ? result.rows.length : 0);
       setStep('review');
     } else failWith(result.kind, result.message);
   };
@@ -245,17 +238,6 @@ export function ImportSchedule({
     setOver(false);
     choose(e.dataTransfer.files);
   };
-
-  // The rows arrive one by one, a row a beat (rows removed while they arrive just shorten the list).
-  useEffect(() => {
-    if (step !== 'review' || shown >= rows.length) return undefined;
-    if (reduced) {
-      setShown(rows.length);
-      return undefined;
-    }
-    const t = window.setTimeout(() => setShown((n) => n + 1), ROW_BEAT_MS);
-    return () => window.clearTimeout(t);
-  }, [step, shown, rows.length, reduced]);
 
   const done = imported != null;
   // What the sheet shows, for the one swap between its steps.
@@ -279,6 +261,8 @@ export function ImportSchedule({
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
   const checks = useMemo(() => checkRows(rows, hours, classes, term.label), [rows, hours, classes, term.label]);
   const holding = rows.filter((r) => checks.get(r.key)?.holds).length;
+  // The key counts what it will add: a class already on the schedule is left out, as its row says.
+  const adding = rows.filter((r) => !checks.get(r.key)?.there).length;
   const semester = rowsTerm(rows);
   const terms = [...new Set(rows.map((r) => r.semester))];
   const span = semester ? termWindow(semester, teamTerms) : null;
@@ -319,7 +303,7 @@ export function ImportSchedule({
                 Start over
               </Button>
               <Button data-ctl="CTL-P012-037" variant="primary" leftIcon={Check} busy={importing} disabled={!rows.length || holding > 0} aria={{ describedby: holding > 0 ? `${uid}-hold` : undefined }} onClick={() => void onImport(rows)}>
-                {importing ? 'Importing…' : `Import ${plural(rows.length, 'class', 'classes')}`}
+                {importing ? 'Importing…' : rows.length && !adding ? 'Import' : `Import ${plural(adding, 'class', 'classes')}`}
               </Button>
             </>
           ) : undefined
@@ -416,7 +400,7 @@ export function ImportSchedule({
                   <Select
                     id={`${uid}-term`}
                     value={semester ?? ''}
-                    options={[...(semester ? [] : [{ value: '', label: 'More than one term' }]), ...termOptions(term.label, semester, teamTerms).map((t) => ({ value: t, label: t }))]}
+                    options={[...(semester ? [] : [{ value: '', label: 'More than one term' }]), ...termOptions(term.label, semester, teamTerms, todayIso).map((t) => ({ value: t, label: t }))]}
                     describedBy={`${uid}-dates`}
                     onChange={(t) => t && change((r) => ({ ...r, semester: t }))}
                   />
@@ -432,16 +416,16 @@ export function ImportSchedule({
                   </span>
                 </div>
               )}
-              <p className="ch-cl-rv__line ch-num" role="status" id={`${uid}-hold`} data-ch-code={holding > 0 && shown >= rows.length ? 'CH-12115' : undefined}>
-                {shown < rows.length ? 'Reading' : 'Read'} {Math.min(shown, rows.length)} {pluralWord(Math.min(shown, rows.length), 'class', 'classes')}
-                {shown < rows.length || checks.size === 0 ? '' : holding > 0 ? ` · Fix ${holding} before you import` : ` · ${checks.size} to check`}
+              <p className="ch-cl-rv__line ch-num" role="status" id={`${uid}-hold`} data-ch-code={holding > 0 ? 'CH-12115' : undefined}>
+                Read {plural(rows.length, 'class', 'classes')}
+                {checks.size === 0 ? '' : holding > 0 ? ` · Fix ${holding} before you import` : ` · ${checks.size} to check`}
               </p>
               {rows.length === 0 ? (
                 <EmptyState compact title="Every class was removed" body="Start over to read the schedule again." />
               ) : (
                 <ul className="ch-cl-rv" aria-label="Classes found">
                   <ListPresence>
-                  {rows.slice(0, shown).map((r, i) => {
+                  {rows.map((r, i) => {
                     const tab = tabParts({ code: r.code, name: r.name });
                     const label = r.code || r.name || 'Untitled class';
                     const check = checks.get(r.key);
@@ -490,6 +474,7 @@ export function ImportSchedule({
             <>
               {/* CH-12705: switching between a file and pasted text is a selection tap (Segmented). */}
               <Segmented
+                block
                 label="How to add your schedule"
                 value={tab}
                 onChange={(t) => {
@@ -615,6 +600,7 @@ export function ImportSchedule({
         term={term}
         teamTerms={teamTerms}
         week={week}
+        todayIso={todayIso}
         saving={false}
         saveLabel="Done"
         onSave={(input) => {

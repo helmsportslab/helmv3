@@ -26,6 +26,13 @@ Held items:     the two Classes migrations stay held
   longer says it is on the schedule.
 - The link that adds a class (`?new=1`) opened the form again on a reload.
 - Remove class could be closed while it was still removing.
+- The coach's name for a term is kept in the days before it starts and after it
+  ends. In a term's last three weeks a class read as another term keeps that
+  name, because the coach's next term is usually not saved yet.
+- A fall with no saved dates was listed under later terms when the coach's
+  winter starts before the fall's usual last day.
+- An import retried after a lost answer names the class it left out.
+- The import's key counts only the classes it will add.
 
 ### Fixed, focus and motion
 
@@ -35,8 +42,16 @@ Held items:     the two Classes migrations stay held
   term move with the shared parts. The desktop In class now panel leaves as well
   as arrives, and grows from the line that opened it.
 
+- The rows an import read are all there when the review opens. They came in one
+  by one, which held the list back and pushed it down while it was read.
+
 ### Fixed, look
 
+- Day tiles have room for a five-figure start time on a desktop.
+- The status strip's bars reach 3:1 on the phone's dark sheet.
+- An exam's time fault sits under both of its fields, and names no longer end
+  up smaller than their notes at the largest text.
+- A warning's mark keeps its size beside a line that wraps.
 - The day strip's end hours were cut off or wrapped, and all six ran together at
   the largest text.
 - The status card and the sync notice wrap at large text and on a narrow phone.

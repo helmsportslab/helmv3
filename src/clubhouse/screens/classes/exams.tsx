@@ -58,7 +58,7 @@ export function RemoveExamAsk({ exam, writes, onClose, onRemoved }: { exam: ChEx
       // The row and its key have gone by the time this closes.
       fallbackFocus={() => document.querySelector<HTMLElement>('dialog[open] [data-ctl="CTL-P012-012"]') ?? document.getElementById('ch-ca-panel-h')}
       title="Remove this exam?"
-      description={exam ? `Remove ${exam.label || 'exam'} on ${shortDay(exam.on)}?` : undefined}
+      description={exam ? `${exam.label || 'Exam'}, ${shortDay(exam.on)}.` : undefined}
       footer={
         <>
           <Button data-ctl="CTL-P012-004" variant="ghost" disabled={remove.pending} onClick={onClose}>

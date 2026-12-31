@@ -358,22 +358,27 @@ export function seasonOf(saved: Pick<TeamTermDates, 'label' | 'start' | 'end'>, 
 
 /** Days a term must have left for a new class to go in it, as `inferTermForImport` has it. */
 const ROOM_LEFT = 21;
+const hasRoom = (end: string, todayIso: string) => dateOf(end).getTime() - dateOf(todayIso).getTime() >= ROOM_LEFT * DAY_MS;
 
 /** The academic term in progress on `todayIso`, or the next one to begin. `tagged`: the player's classes' own terms (a winter one counts only then). */
 export function termOn(todayIso: string, tagged: ReadonlyArray<string | null> = [], teamTerms: readonly TeamTermDates[] = [], breaks?: readonly ChTermBreak[]): ChTerm | null {
   // The coach's saved term that covers today is the term, whatever the usual dates say (RD-024 I-5). They decide only when none does.
   const covering = teamTerms.find((t) => t.start <= todayIso && todayIso <= t.end);
   const own = covering ? seasonOf(covering, teamTerms, tagged) : null;
-  const label = own ?? termInProgress(todayIso, tagged);
-  const window = classWindow(label, { terms: [...teamTerms], breaks: [] });
-  if (!label || !window) return null;
+  const usual = own ?? termInProgress(todayIso, tagged);
+  const window = classWindow(usual, { terms: [...teamTerms], breaks: [] });
+  if (!usual || !window) return null;
+  // Before a saved term starts, or once its last day has gone, the calendar still reads the usual name as that term: it keeps the coach's name then too.
+  const its = own ? undefined : teamTerms.find((t) => t.start === window.start && t.end === window.end);
+  const label = (its && seasonOf(its, teamTerms, tagged)) ?? usual;
   const span = dateOf(window.end).getTime() - dateOf(window.start).getTime();
   const guess = inferTermForImport(todayIso);
+  const room = hasRoom(window.end, todayIso);
   const sinceStart = Math.round((dateOf(todayIso).getTime() - dateOf(window.start).getTime()) / DAY_MS);
   const weeks = Math.ceil((span / DAY_MS + 1) / 7);
   return {
     label,
-    forNew: own && dateOf(window.end).getTime() - dateOf(todayIso).getTime() >= ROOM_LEFT * DAY_MS ? own : ((guess && termNamer({ label, start: window.start, end: window.end }, teamTerms)(guess)) ?? label),
+    forNew: own && room ? own : ((guess && room ? termNamer({ label, start: window.start, end: window.end }, teamTerms)(guess) : guess) ?? label),
     start: window.start,
     end: window.end,
     week: sinceStart < 0 ? null : Math.min(weeks, Math.floor(sinceStart / 7) + 1),
@@ -400,6 +405,13 @@ export function termNamer(term: Pick<ChTerm, 'label' | 'start' | 'end'>, teamTer
   };
 }
 
+/**
+ * The name to save a new class's term under. The page's own while the term has room for one. In its last weeks another name most likely means
+ * the term to come, whose dates the coach hasn't saved yet, so it is kept: the class moves into that term once they are.
+ */
+export const termToSave = (term: Pick<ChTerm, 'label' | 'start' | 'end'>, todayIso: string, teamTerms: readonly TeamTermDates[] = []): ((name: string) => string) =>
+  hasRoom(term.end, todayIso) ? termNamer(term, teamTerms) : (name) => name;
+
 /** The class under the page's name for its term. What is stored is kept beside it, since the database compares names (`importKey`). */
 export function inOwnTerm(c: ChClass, name: (semester: string) => string): ChClass {
   const own = c.semester ? name(c.semester) : null;
@@ -417,7 +429,8 @@ export function splitByTerm<T extends Pick<ChClass, 'semester'>>(classes: readon
   const out = { now: [] as T[], past: [] as T[], later: [] as T[] };
   for (const c of classes) {
     if (inTerm(c, term)) out.now.push(c);
-    else if ((termWindow(c.semester ?? '', teamTerms)?.end ?? '9999') < term.start) out.past.push(c);
+    // By its first day: a term with no saved dates has the usual ones, and those can run on past the day the coach's next term starts.
+    else if ((termWindow(c.semester ?? '', teamTerms)?.start ?? '9999') < term.start) out.past.push(c);
     else out.later.push(c);
   }
   return out;
@@ -479,13 +492,14 @@ const TERM_NAMES = ['Spring', 'Summer', 'Fall', 'Winter'] as const;
  * The term picker: the one before the current term, the current one and the next three, plus the class's own if it is none of them. In the
  * order they run, by the coach's dates where saved: a winter quarter from January comes before that spring, not a year after it.
  */
-export function termOptions(current: string, keep?: string | null, teamTerms: readonly TeamTermDates[] = []): string[] {
+export function termOptions(current: string, keep?: string | null, teamTerms: readonly TeamTermDates[] = [], todayIso?: string): string[] {
   const label = current.trim();
-  const m = /^(Spring|Summer|Fall|Winter)\s+(\d{4})$/i.exec(label);
+  // A coach's name can hold more than its season ("Spring 2027 Semester"), as `parseSemesterDates` reads it.
+  const m = /(Spring|Summer|Fall|Winter)\s+(\d{4})/i.exec(label);
   const out: string[] = [];
   const window = m && termWindow(label, teamTerms);
   if (m && window) {
-    const name = termNamer({ label, ...window }, teamTerms);
+    const name = termToSave({ label, ...window }, todayIso ?? window.start, teamTerms);
     const year = Number(m[2]);
     const all = [year - 1, year, year + 1, year + 2]
       .flatMap((y) => TERM_NAMES.map((t) => `${t} ${y}`))
@@ -801,6 +815,8 @@ export interface ChImportRow extends ChClassInput {
 export interface ChRowCheck {
   text: string;
   holds: boolean;
+  /** The same class is saved already, so the import leaves this row out. */
+  there?: true;
 }
 
 const LONG_CLASS_MIN = 4 * 60;
@@ -827,10 +843,12 @@ export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12', s
   const nameOf = (c: Pick<ChClass, 'code' | 'name'>) => classNameOf(c.code, c.name);
   const whenOf = (c: Pick<ChClass, 'days' | 'start' | 'end'>) => importKey('', '', c);
   /** What this row would do beside the classes already saved: nothing, or a second one of the same name. */
-  const already = (r: ChClass): string | null => {
-    const same = saved.filter((c) => nameOf(c) === nameOf(r) && sameTerm(c.semester || currentTerm, r.semester ?? ''));
+  const already = (r: ChClass): ChRowCheck | null => {
+    const same = saved.filter((c) => nameOf(c) === nameOf(r) && [c.semester || currentTerm, c.storedTerm].some((t) => t && sameTerm(t, r.semester ?? '')));
     if (!same.length) return null;
-    return same.some((c) => whenOf(c) === whenOf(r)) ? 'Already on your schedule. It won’t be added again' : 'Already on your schedule at another time. Remove this one if it’s the same class';
+    return same.some((c) => whenOf(c) === whenOf(r))
+      ? { text: 'Already on your schedule. It won’t be added again', holds: false, there: true }
+      : { text: 'Already on your schedule at another time. Remove this one if it’s the same class', holds: false };
   };
   const classes = rows.map(rowAsClass);
   rows.forEach((r, i) => {
@@ -841,7 +859,7 @@ export function checkRows(rows: readonly ChImportRow[], hours: ChClock = '12', s
     }
     const kept = already(classes[i]!);
     if (kept) {
-      out.set(r.key, { text: kept, holds: false });
+      out.set(r.key, kept);
       return;
     }
     const s = toMinutes(r.start);

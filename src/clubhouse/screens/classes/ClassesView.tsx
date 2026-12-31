@@ -81,7 +81,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   // The two lists under this term's classes (CAL-C74): terms that are over wait closed, terms still to come are open.
   const [showing, setShowing] = useState({ past: false, later: true });
   // A list opened by hand fades in; one that is open as the page arrives is just there.
-  const [unfolded, setUnfolded] = useState(false);
+  const [unfolded, setUnfolded] = useState<'past' | 'later' | null>(null);
   const [importing, setImporting] = useState(false);
   // Read when an import lands: the sheet may have been closed while it saved, and then a short message gives the result (RD-024 I-23).
   const importOpen = useRef(false);
@@ -104,10 +104,13 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
   const own = (row: ChClassRow) => inOwnTerm(toChClass(row, 'mist'), termName);
   const open = classes.find((c) => c.id === openId) ?? null;
   // One field changed on classes already here (a term tag, the status switch).
-  const changeHere = (list: ChClass[], over: Partial<ChClass>) => {
-    noteOwn(written.current, list.map((c) => [c.id, { ...c, ...over }] as const));
-    const ids = new Set(list.map((c) => c.id));
-    setClasses((prev) => prev.map((c) => (ids.has(c.id) ? { ...c, ...over } : c)));
+  // Its answer can come after another change to the class, or its removal: the class is read as it is now.
+  const shownNow = useRef(classes);
+  shownNow.current = classes;
+  const changeHere = (pick: (c: ChClass) => boolean, over: Partial<ChClass>) => {
+    const now = shownNow.current.filter(pick).map((c) => ({ ...c, ...over }));
+    noteOwn(written.current, now.map((c) => [c.id, c] as const));
+    setClasses((prev) => prev.map((c) => (pick(c) ? { ...c, ...over } : c)));
   };
   // The status card reads the database's own answer for today, so it is asked again when a class is saved, removed or tagged here.
   const readFor = useRef(classes);
@@ -116,6 +119,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     readFor.current = classes;
     void refetchMyClassDay();
   }, [classes]);
+  // A read already on its way may be from before the write that has just landed, so ask after it.
+  const askStatusAgain = () => void refetchMyClassDay().then(refetchMyClassDay);
   const flag = (set: typeof setFailedSync, ids: string[], on: boolean) =>
     set((prev) => {
       const next = new Set(prev);
@@ -149,8 +154,8 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     markUnplaced(landed, false);
     // A start belongs to the change it was made for: once that has landed, a later Re-sync decides again.
     for (const id of landed) startedFrom.current.delete(id);
-    // Its "calendar times don't match" line goes once they do. A read already on its way may be from before this landed, so ask after it.
-    if (landed.length) void refetchMyClassDay().then(refetchMyClassDay);
+    // Its "calendar times don't match" line goes once they do.
+    if (landed.length) askStatusAgain();
     const bad = results.filter((x) => !x.ok);
     mark(
       bad.map((x) => x.c.id),
@@ -174,7 +179,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       return {
         ...c,
         failed: total === 1 ? c.failed : `${failed.length} of ${total} classes are saved, but not on your calendar`,
-        hint: `${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' and more' : ''}${why ? `: ${why}` : '.'} Try again.`,
+        hint: `${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ' and more' : ''}${why ? `: ${why}` : '.'}${why && /try again/i.test(why) ? '' : ' Try again.'}`,
       };
     },
   );
@@ -244,6 +249,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     if (normalise(res).success) {
       noteOwn(written.current, [[c.id, null]]);
       setClasses((prev) => prev.filter((x) => x.id !== c.id));
+      askStatusAgain();
       mark([c.id], false);
       startedFrom.current.delete(c.id);
       setAsking((a) => (a?.id === c.id ? null : a));
@@ -271,6 +277,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       if (gone.size) {
         noteOwn(written.current, data.removed.map((id) => [id, null] as const));
         setClasses((prev) => prev.filter((x) => !gone.has(x.id)));
+        askStatusAgain();
         mark(data.removed, false);
         for (const id of data.removed) startedFrom.current.delete(id);
         setOpenId((id) => (id && gone.has(id) ? null : id));
@@ -321,10 +328,11 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
 
   // ── Import (CH-12004): the rows are saved here, then put on the calendar ───
   const importAction = async (rows: ChImportRow[]) => {
-    const keyOf = (c: Pick<ChClass, 'code' | 'name' | 'semester' | 'days' | 'start' | 'end'>) => importKey(classNameOf(c.code, c.name || c.code || 'Untitled class'), c.semester || term.label, c);
+    const keyOf = (c: Pick<ChClass, 'code' | 'name' | 'semester' | 'days' | 'start' | 'end'>) => importKey(classNameOf(c.code, c.name || c.code || 'Untitled class'), termName(c.semester || term.label), c);
     // The database compares the names terms are stored under, so a class stored under another name for this term would be added twice: it is held back here.
     const renamed = new Set(classes.filter((c) => c.storedTerm).map(keyOf));
-    const held = rows.filter((x) => renamed.has(keyOf(x)));
+    // In a term's last weeks a row can keep the other name (`termToSave`), and then the database compares it itself.
+    const held = rows.filter((x) => sameTerm(x.semester || term.label, term.label) && renamed.has(keyOf(x)));
     const sent = rows.filter((x) => !held.includes(x));
     const res: Awaited<ReturnType<ChClassesWrites['importRows']>> = sent.length ? await writes.importRows(sent) : { success: true, data: { rows: [], skipped: [] } };
     const r = normalise(res);
@@ -335,12 +343,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
       const added = [...(r.data?.rows ?? []).map(own), ...recovered];
       noteOwn(written.current, added.map((c) => [c.id, c] as const));
       setClasses((prev) => orderClasses([...prev, ...added.filter((a) => !prev.some((p) => p.id === a.id))]));
-      // One name can be two sections: each class brought back answers for one skipped name, never for every one alike.
       const skipped = [...(r.data?.skipped ?? [])];
-      for (const c of recovered) {
-        const at = skipped.indexOf(classNameOf(c.code, c.name));
-        if (at >= 0) skipped.splice(at, 1);
-      }
       // Skipped by its name alone, and nothing on the schedule meets when it does: a lab the lecture's name kept out. It is not there, so it is never called so.
       const saved = [...classes, ...(r.data?.known ?? []).map(own), ...added];
       const there = new Set(saved.map(keyOf));
@@ -352,6 +355,11 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         if (at < 0) continue;
         skipped.splice(at, 1);
         notAdded.push([x.code || x.name, daysLabel(x.days)].filter(Boolean).join(', '));
+      }
+      // One name can be two sections: each class brought back answers for one skipped name, never for every one alike.
+      for (const c of recovered) {
+        const at = skipped.indexOf(classNameOf(c.code, c.name));
+        if (at >= 0) skipped.splice(at, 1);
       }
       skipped.push(...held.map((x) => classNameOf(x.code, x.name)));
       setImported({ classes: added, skipped, notAdded });
@@ -476,7 +484,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
           className="ch-cl-terms__h"
           aria-expanded={showing[which]}
           onClick={() => {
-            setUnfolded(true);
+            setUnfolded(which);
             setShowing((s) => ({ ...s, [which]: !s[which] }));
           }}
         >
@@ -484,7 +492,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
           <Icon icon={ChevronDown} size={16} className="ch-chev" />
         </button>
         {showing[which] && (
-          <div className={'ch-cl-deck' + (unfolded ? ' is-unfolded' : '')}>
+          <div className={'ch-cl-deck' + (unfolded === which ? ' is-unfolded' : '')}>
             <ListPresence>{list.map((c) => card(c, timetableDays(list)))}</ListPresence>
           </div>
         )}
@@ -550,7 +558,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
             classes={classes}
             writes={statusWrites}
             termLabel={term.label}
-            onTagged={(termLabel) => changeHere(classes.filter((c) => !c.semester), { semester: termLabel })}
+            onTagged={(termLabel) => changeHere((c) => !c.semester, { semester: termLabel })}
             onResync={(id) => {
               const k = classes.find((x) => x.id === id);
               if (k) void syncClasses([k]);
@@ -700,7 +708,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         onRemove={askRemove}
         onRetrySync={(c) => void syncClasses([c])}
         statusWrites={statusWrites}
-        onStatusEnabled={(id, on) => changeHere(classes.filter((c) => c.id === id), { statusEnabled: on })}
+        onStatusEnabled={(id, on) => changeHere((c) => c.id === id, { statusEnabled: on })}
       />
       <ClassForm
         open={!!form}
@@ -712,6 +720,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
         term={term}
         teamTerms={data.teamTerms}
         week={week}
+        todayIso={todayIso}
         saving={save.pending}
         asksFrom={!!form?.editing && !unplaced.has(form.editing.id) && termUnderWay(form.editing.semester, term, todayIso, data.teamTerms)}
         onSave={(input, editing, wholeTerm) => save.run(input, editing, form?.id || newClassId(), wholeTerm)}
