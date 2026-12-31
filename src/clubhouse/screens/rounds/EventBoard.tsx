@@ -69,7 +69,8 @@ export function useRoundRow() {
 export const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /** The round a player walked off: its holes stop part way, so the board draws a dash, not a score like the others'. */
-const walkedOff = (e: ChEventEntry, r: ChEventRound) => e.status === 'wd' && e.wdAfterHole != null && r === latestRound(e);
+const walkedOff = (e: ChEventEntry, r: ChEventRound) =>
+  e.status === 'wd' && r === latestRound(e) && r.holes != null && r.holes < 18 && (r.holes !== 9 || e.wdAfterHole === 9);
 
 /** The rounds a row stands for, so the row a coach comes back from can be found again (I-24). */
 export const roundIds = (ids: readonly string[]) => ({ 'data-ch-rounds': ids.join(' ').toLowerCase() });
@@ -202,7 +203,7 @@ const isNine = (r: Pick<ChEventRound, 'holes'>) => r.holes === 9;
  * full round, and then says so: 1 under for nine holes doesn't beat even par for eighteen. Null when no round has a to par.
  */
 export function teamLow(event: ChTeamEvent): string | null {
-  const all = event.board.flatMap((e) => e.rounds.flatMap((r) => (r.toPar == null ? [] : [{ r, toPar: r.toPar, who: e.player }])));
+  const all = event.board.flatMap((e) => e.rounds.flatMap((r) => (r.toPar == null || walkedOff(e, r) ? [] : [{ r, toPar: r.toPar, who: e.player }])));
   const full = all.filter((x) => !isNine(x.r));
   const from = full.length ? full : all;
   if (!from.length) return null;

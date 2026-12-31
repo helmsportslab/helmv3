@@ -53,7 +53,8 @@ export function EventSuggestion({ suggestion: s, onAnswering, onMade }: { sugges
   const create = async () => {
     onAnswering(s);
     const res = await make.run(s.roundIds);
-    if (!res.success || !res.data) return onAnswering(null);
+    // Not made: the card keeps the failure, whatever tab the coach has gone to, until it is tried again or answered.
+    if (!res.success || !res.data) return;
     const { id: event, name } = res.data;
     setMade(true);
     timer.current = setTimeout(() => setClosing(true), SAID_MS);

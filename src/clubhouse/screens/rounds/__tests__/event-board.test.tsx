@@ -155,6 +155,18 @@ describe('EventBoard · withdrawals (CH-11926)', () => {
     expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
   });
 
+  it('draws a dash for the round walked off, never for a finished one before it', () => {
+    const e = byName(events('wd'), 'Fall Finale');
+    const tyler = e.board.find((b) => b.status === 'wd')!;
+    const plates = () => [...screen.getAllByRole('listitem').at(-1)!.querySelectorAll('.ch-trl-cell')].map((c) => c.textContent!.trim());
+    const { unmount } = draw({ event: e });
+    expect(plates()[1]).toContain('–');
+    unmount();
+    // The coach marked the withdrawal and there is no second card: the first round was finished, so it keeps its score.
+    draw({ event: { ...e, board: e.board.map((b) => (b === tyler ? { ...b, rounds: b.rounds.slice(0, 1) } : b)) } });
+    expect(plates()[0]).not.toContain('–');
+  });
+
   it('draws no footnote on a board with nobody withdrawn', () => {
     draw({ event: byName(events(), 'Fall Finale') });
     expect(screen.queryByText(/not ranked\./)).toBeNull();
