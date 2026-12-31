@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Archive, Check, Flag } from 'lucide-react';
 import { ACTIVE_FOCUS_DUPLICATE_ERROR } from '@/lib/coachhelm/focus-areas/duplicate-guard';
 import { type ChBoardMissing, type ChHelmAssigned, type ChHelmEvidence, type ChInsight } from '../../data/coachhelm-shape';
@@ -151,6 +151,10 @@ export function useFocusActions(writes: ChCoachHelmWrites) {
   const [acting, setActing] = useState<{ insightId: string; kind: 'assign' | 'dismiss' | 'undo' } | null>(null);
   const [assigned, setAssigned] = useState<Record<string, ChHelmAssigned>>({});
   const [dismissed, setDismissed] = useState<Record<string, true>>({});
+  /** Where each read dismissed in this visit stood, for an Undo pressed once the page has read it back as a row of the dismissed list. */
+  const [was, setWas] = useState<Record<string, ChHelmLifecycle | undefined>>({});
+  /** The focus this visit made is gone again: the read is no longer assigned from here. */
+  const unassign = useCallback((insightId: string) => setAssigned(({ [insightId]: _gone, ...rest }) => rest), []);
   const assign = useAction(
     'coachhelm.assign',
     async (t: ChFocusTarget) => {
@@ -182,7 +186,10 @@ export function useFocusActions(writes: ChCoachHelmWrites) {
       setActing({ insightId: t.ins.id, kind: 'dismiss' });
       try {
         const res = await writes.dismiss(t.ins.id);
-        if (normalise(res).success) setDismissed((d) => ({ ...d, [t.ins.id]: true }));
+        if (normalise(res).success) {
+          setWas((w) => ({ ...w, [t.ins.id]: t.ins.lifecycle }));
+          setDismissed((d) => ({ ...d, [t.ins.id]: true }));
+        }
         return res;
       } finally {
         setActing(null);
@@ -211,7 +218,7 @@ export function useFocusActions(writes: ChCoachHelmWrites) {
   const busy = assign.pending || dismiss.pending || undo.pending;
   /** Whether this kind of write is in flight for this read. */
   const here = (kind: 'assign' | 'dismiss' | 'undo', insightId: string | undefined) => acting?.kind === kind && acting.insightId === insightId;
-  return { assign, dismiss, undo, busy, here, assigned, dismissed };
+  return { assign, dismiss, undo, busy, here, assigned, dismissed, was, unassign };
 }
 
 export type ChFocusActions = ReturnType<typeof useFocusActions>;

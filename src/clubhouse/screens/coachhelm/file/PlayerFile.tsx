@@ -180,12 +180,15 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     [glide, lens],
   );
 
-  // On success the sheet closes first, then the card swaps (M-LNS-15, M-LNS-18). A failed write keeps it open (S-FILE.read error).
-  const openId = openRead;
-  const didWrite = !!openId && (!!fa.assigned[openId] || !!fa.dismissed[openId]);
+  // A write that lands from the pop-up closes it, and the card changes as it leaves (M-LNS-15, M-LNS-18). A failed write keeps it open
+  // (S-FILE.read error), and so does a read written earlier in the visit and opened again: only the moment of the write closes it.
+  const written = !openRead ? null : fa.dismissed[openRead] ? 'dismissed' : fa.assigned[openRead] ? 'assigned' : null;
+  const seen = useRef({ id: openRead, written });
   useEffect(() => {
-    if (didWrite) setOpenRead(null);
-  }, [didWrite]);
+    const before = seen.current;
+    seen.current = { id: openRead, written };
+    if (openRead && written && before.id === openRead && before.written !== written) setOpenRead(null);
+  }, [openRead, written]);
 
   // Assign just now: the plan moves to Suggested without a reload; its row chip reads Assigned.
   const planNow: ChFilePlan | null = useMemo(() => {
@@ -272,7 +275,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
-    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={`${lens}:${planNow?.stage ?? 'none'}`}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
+    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
     field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
@@ -415,7 +418,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         </div>
       </div>
 
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb" fallbackFocus={() => file.current?.querySelector<HTMLElement>('.ch-swap__body:not([inert]) [data-ch-hf-undo]') ?? null}>
         <div className="ins">
           {openRead &&
             (deepOpen ? (

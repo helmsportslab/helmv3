@@ -582,7 +582,7 @@ describe('the lane stylesheet', () => {
     // Seen in WebKit, 10 Nov: `document.elementFromPoint` at the Cause tab returned a chip, whose ::after filled the page. jsdom has no
     // layout, so the order of the two declarations in the shared rule (coachhelm.css, fixed in 6622146c30) is held here.
     const shared = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    const rule = /\n\.ch-hl-cx__c \{([^}]*)\}/.exec(shared)?.[1] ?? '';
+    const rule = /\n\.ch-hl-cx \.ch-hl-cx__c \{([^}]*)\}/.exec(shared)?.[1] ?? '';
     expect(rule.indexOf('all: unset')).toBeGreaterThanOrEqual(0);
     expect(rule.indexOf('position: relative')).toBeGreaterThan(rule.indexOf('all: unset'));
     expect(rules).not.toContain('ch-hl-cx__c');
@@ -703,6 +703,46 @@ describe('the page over a visit: reads read again, and one read after another', 
       expect(main().getAttribute('data-ch-read-state')).toBe('open');
     }));
 
+  it('a focus assigned and then removed in one visit leaves the read open, never Assigned to a focus that is gone', () =>
+    pastUndo(async () => {
+      const { rerender } = render(page(view('penalties')), { wrapper: WrapPage });
+      await userEvent.click(screen.getByRole('button', { name: 'Assign as focus' }));
+      closeUndo();
+      await waitFor(() => expect(writes.assign).toHaveBeenCalledTimes(1));
+      rerender(page(view('penalties', 'assigned')));
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove focus' }));
+      closeUndo();
+      await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(main().textContent).not.toContain('until Undo closes'));
+      rerender(page(view('penalties')));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Assign as focus' })).toBeTruthy());
+      expect(main().getAttribute('data-ch-read-state')).toBe('open');
+    }));
+
+  it('stepping to another read while a removal waits sends it, and the read is open again on the way back', async () => {
+    // The phone's row leaves with its read at once; the desktop's leaves when the swap has faded, which jsdom never plays out.
+    device.phone = true;
+    const other = (v: ChReadView): ChReadView => ({ ...v, read: v.read && { ...v.read, insight: { ...v.read.insight, id: 'in-two' } } });
+    const { rerender } = render(page(view('penalties', 'assigned')), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Remove focus' }));
+    rerender(page(view('penalties', undefined, other)));
+    await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+    rerender(page(view('penalties')));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('open'));
+    expect(main().textContent).not.toContain('until Undo closes');
+  });
+
+  it('a read dismissed, undone and gone later is gone, not the copy kept for the Undo', async () => {
+    const { rerender } = render(page(view('penalties'), 'in-pen'), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('dismissed'));
+    await userEvent.click(within(main().querySelector('[data-ch-read-actions="dismissed"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('open'));
+    rerender(page(view('penalties'), 'in-pen'));
+    rerender(page(view('penalties', 'gone'), 'in-pen'));
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
   it('an answer and an open How sure belong to their own read, and the answer is there on the way back', async () => {
     device.phone = true;
     const pen = view('penalties', undefined, withAnswers);
@@ -710,7 +750,11 @@ describe('the page over a visit: reads read again, and one read after another', 
     const { rerender } = render(page(pen), { wrapper: WrapPage });
     await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
     await screen.findByText(/Your answer: Good read/);
+    const sure = () => screen.getByRole('button', { name: /How sure is this/ });
+    await userEvent.click(sure());
+    expect(sure().getAttribute('aria-expanded')).toBe('true');
     rerender(page(other));
+    expect(sure().getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText(/Your answer: Good read/)).toBeNull();
     expect(screen.getByRole('group', { name: 'Is this read right?' })).toBeTruthy();
     rerender(page(pen));

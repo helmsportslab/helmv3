@@ -159,6 +159,20 @@ describe('the pop-up and the plan over a visit', () => {
     expect(screen.getByText(/Your answer: Good read/)).toBeTruthy();
   });
 
+  it('a read assigned earlier in the visit opens again and stays open; dismissed from the pop-up, it closes', async () => {
+    const ok = () => vi.fn(async () => ({ success: true }));
+    const writes = { assign: ok(), dismiss: ok(), undo: ok() };
+    render(file(previewPlayerFile('noplan'), { writes }), { wrapper: Wrap });
+    await userEvent.click(document.querySelector('[data-ch-hf-assign]') as HTMLElement);
+    await waitFor(() => expect(writes.assign).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(document.querySelector('[data-ch-hf-assign]:not([inert] *)')).toBeNull());
+    await openFeature();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
   it('a plan that failed to load is the coach’s own once Try again brings it, never Not set yet', () => {
     const { rerender } = render(file(previewPlayerFile('intentfailed')), { wrapper: Wrap });
     rerender(file(previewPlayerFile('default')));
@@ -278,6 +292,19 @@ describe('IntentSheet (W-LNS-8)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1]?.[0].notes).toBe('old first second');
+  });
+
+  it('Try again once the sheet is closed saves nothing and says so, never as a save', async () => {
+    const save = vi.fn(async () => ({ ok: false, error: 'no' }));
+    const sheetAt = (open: boolean) => <IntentSheet open={open} playerId="p1" first="Eli" value={VALUE} save={save as never} onSaved={vi.fn()} onClose={vi.fn()} />;
+    const { rerender } = render(sheetAt(true), { wrapper: Wrap });
+    await userEvent.type(screen.getByRole('textbox'), ' more');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    rerender(sheetAt(false));
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await screen.findByText(/plan for Eli is closed/);
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('the note is capped at 2000 characters', () => {

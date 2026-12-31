@@ -267,14 +267,16 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
 
   it('the coach’s own answer on a read reaches the coach’s cards and never the lens; a failed read of it leaves the read as it was', async () => {
     seedCoachOnly();
-    const list = [{ base: { id: 'a', metric: 'm', strength: false, severity: 'high', kind: 'leak', engine: {} }, firmness: 'Solid read' }];
-    dive.coach.mockResolvedValue({ load: { status: 'ready', data: { list, cleared: [], rounds: 8, lastRound: null } }, raw: new Map([['a', { evidence: { ladder: 'working' } }]]), lens: [] });
+    const list = [{ base: { id: 'a', metric: 'm', strength: false, severity: 'high', kind: 'finding', engine: {} }, firmness: 'Solid read' }];
+    dive.coach.mockResolvedValue({ load: { status: 'ready', data: { list, cleared: [], rounds: 8, lastRound: null } }, raw: new Map([['a', { evidence: { ladder: 'working' } }]]), lens: structuredClone(list) });
     corrections.read.mockClear();
     corrections.read.mockResolvedValueOnce(new Map([['a', { role: 'coach', latest: { kind: 'wrong_cause', reason: null }, laterRounds: null }]]));
     const load = await loadCoachPlayerFile({ scope });
     if (load.status !== 'ready') throw new Error('not ready');
     expect(corrections.read.mock.calls[0]?.[1]).toEqual({ role: 'coach', reads: [{ id: 'a', playerId: 'p1' }] });
     expect(load.data.cards.feat?.base.engine?.corrections).toMatchObject({ role: 'coach', latest: { kind: 'wrong_cause' } });
+    // The player's copy of the same read is there, without the coach's word on it.
+    expect(JSON.stringify(load.data.lens)).toContain('"id":"a"');
     expect(JSON.stringify(load.data.lens)).not.toContain('wrong_cause');
     const failed = await loadCoachPlayerFile({ scope });
     if (failed.status !== 'ready') throw new Error('not ready');

@@ -109,6 +109,8 @@ export function ReadPage({
   if (live?.read && live !== kept) setKept(live);
   const keptId = kept?.read?.insight.id ?? null;
   if (keptId && fa.dismissed[keptId] && droppedHere !== keptId) setDroppedHere(keptId);
+  // Undone and read again: open as any other, so if it goes later, it is gone.
+  if (droppedHere && live?.read?.insight.id === droppedHere && !fa.dismissed[droppedHere]) setDroppedHere(null);
   const data = live && !live.read && kept && droppedHere === keptId && (asked ?? keptId) === keptId ? kept : live;
   const read = data?.read ?? null;
   const id = read?.insight.id ?? '';
@@ -118,6 +120,13 @@ export function ReadPage({
 
   // A write waiting behind its Undo is this read's alone: another read never shows it.
   const [heldFor, setHeldFor] = useState<{ id: string; kind: ReadHeld }>({ id, kind: null });
+  // The focus taken away on this page, by the read it was made from. Kept here, not in the row: stepping to another read sends the
+  // removal at once and takes the row with it, and on the way back the row still has to know.
+  const [removed, setRemoved] = useState<{ id: string; focusId: string } | null>(null);
+  if (removed && live?.read?.insight.id === removed.id && live.read.todo.plan.focus?.id !== removed.focusId) {
+    setRemoved(null);
+    if (heldFor.id === removed.id && heldFor.kind === 'remove') setHeldFor({ id: removed.id, kind: null });
+  }
   const held: ReadHeld = heldFor.id === id ? heldFor.kind : null;
 
   // The tab is the read's: another read opens on Measured.
@@ -235,7 +244,7 @@ export function ReadPage({
   const shown = coach && mine && !read.insight.assigned ? { ...read, stance: 'Assigned', stanceCls: 'done' } : read;
   const head = <ReadHead d={shown} voice={voice} />;
   const actions = coach ? (
-    <CoachActions key={id} d={read} coach={coach} fa={fa} writes={readWrites} missing={data.missing} messageHref={messageHref} held={held} onHeld={(kind) => setHeldFor({ id, kind })} holdMs={holdMs} />
+    <CoachActions key={id} d={read} coach={coach} fa={fa} writes={readWrites} missing={data.missing} messageHref={messageHref} held={held} onHeld={(kind) => setHeldFor({ id, kind })} removed={removed?.id === id} onRemoved={(focusId) => setRemoved({ id, focusId })} holdMs={holdMs} />
   ) : (
     <PlayerActions d={read} askHref={askHref} messageHref={messageHref} coachName={data.coach?.name ?? null} coachUserId={data.coach?.userId ?? null} writes={playerWrites} />
   );

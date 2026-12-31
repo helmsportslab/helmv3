@@ -433,7 +433,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     const supabase = await createClient();
     const zone = await loadTeamZone(supabase, scope.teamId, 'coachhelm');
     const first = scope.head.first;
-    const [standing, rowsRead, plan, field, intent, track, dismissed, counted, penalties, sgRounds] = await Promise.all([
+    const [standing, rowsRead, plan, field, intent, track, dismissed, counted, penalties, sgRounds, list] = await Promise.all([
       loadCoachPlayerStanding({ scope, ladder: false }),
       readStandingRows(scope.playerId),
       loadFilePlan(scope, zone),
@@ -444,8 +444,8 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
       roundsProgress(supabase, scope.playerId),
       loadFilePenalties(supabase, scope.playerId, zone),
       loadFileSgRounds(supabase, { playerId: scope.playerId, teamId: scope.teamId }).catch((err: unknown) => (log('sg', err), null)),
+      withCoachAnswers(supabase, load.data.list, scope.playerId),
     ]);
-    const list = await withCoachAnswers(supabase, load.data.list, scope.playerId);
     const rows = rowsRead.ok ? rowsRead.rows : [];
     const st: ChStanding | null = standing.status === 'ready' ? standing.data : null;
     // One number, one source: the legs are the rounds' own over the player's last ten, as on the hole and in Stats; the team's tick is

@@ -117,7 +117,7 @@ async function CoachPlayerFilePage({ coachId, teamId, playerId, at, insight }: {
   const { scope } = checked;
   const card = at && FILE_CARDS.includes(at) ? (at as PlayerFileCard) : undefined;
   return (
-    <Suspense fallback={<FileSkeleton first={scope.head.first} chained />}>
+    <Suspense fallback={<FileSkeleton first={scope.head.first} name={scope.head.name} chained />}>
       <CoachPlayerFileRead scope={scope} at={card} insight={insight} />
     </Suspense>
   );

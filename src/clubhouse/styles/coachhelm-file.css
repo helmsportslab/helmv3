@@ -32,6 +32,10 @@
 .ch-hf .ch-hf-flow { display: flex; flex-direction: column; gap: var(--ch-space-4); min-width: 0; }
 .ch-hf.is-phone .ch-hf-flow { gap: var(--ch-space-3); }
 .ch-hf.is-phone { padding: 0 var(--ch-page-x-phone) calc(48px + env(safe-area-inset-bottom)); }
+/* Under the green bar the first card stands off it as the read page's does; the view switch, which sticks to it, by half that. */
+.ch-hf.is-phone:not([data-ch^='your-week'], [data-ch-wait='your-week']) { padding-top: var(--ch-space-4); }
+.ch-hf.is-phone:has(.sticky-seg) { padding-top: var(--ch-space-2); }
+.ch-hf .feat > .ch-swap:not(:has(.feat__acts > *)) { display: none; }
 .ch-hf .sticky-seg { position: sticky; top: calc(var(--ch-phone-topbar-h, 0px) + env(safe-area-inset-top)); z-index: 5; margin: 0 0 16px; }
 .ch-hf .pv-wrap { display: flex; justify-content: center; padding-bottom: 16px; }
 .ch-hf .ch-hf-rail { display: none; }
@@ -117,7 +121,6 @@
 .ch-hf .ch-hf-holes p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .ch-hf-why { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .ch-hf-whym { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
-.ch-hf .ch-hf-cx { padding: 12px; }
 .ch-hf .hs__s .fill { transition: transform var(--ch-dur-base) var(--ch-ease-out); }
 /* The cards are the shared Tile (ui/Tile). What sits in one takes its inset, so a row, a note and the title share one edge. */
 .ch-hf :is(.ch-hf-b, .ch-hf-n, .ch-hf-failed) { padding-inline: var(--ch-tile-inset); }

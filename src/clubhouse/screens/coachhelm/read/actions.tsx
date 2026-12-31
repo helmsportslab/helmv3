@@ -109,6 +109,8 @@ export function CoachActions({
   messageHref,
   held,
   onHeld,
+  removed,
+  onRemoved,
   holdMs = READ_HOLD_MS,
 }: {
   d: ChReadDetail;
@@ -119,6 +121,9 @@ export function CoachActions({
   messageHref: string | null;
   held: ReadHeld;
   onHeld: (h: ReadHeld) => void;
+  /** The focus made from this read is deleted; the row says so until the page is read again without it. */
+  removed: boolean;
+  onRemoved: (focusId: string) => void;
   holdMs?: number;
 }) {
   const toast = useToast();
@@ -126,23 +131,12 @@ export function CoachActions({
   const { refresh } = useRefresh();
   const [rechecking, setRechecking] = useState(false);
   const [removing, setRemoving] = useState(false);
-  /** The focus this page took away: the row says so until the page is read again without it, then offers Assign as before. */
-  const [removedId, setRemovedId] = useState<string | null>(null);
   const ins = d.insight;
   const first = coach.first;
   const target = { playerId: coach.playerId, first, ins };
   const focus = d.todo.plan.focus;
   const mine = held === 'assign' ? 'proposed' : (fa.assigned[ins.id] ?? ins.assigned);
   const state = held === 'remove' ? 'removed' : assignStateOf(ins, { dismissed: !!fa.dismissed[ins.id], assigned: !!mine, missing });
-
-  const removalRead = held === 'remove' && removedId !== null && focus?.id !== removedId;
-  useEffect(() => {
-    if (!removalRead) return;
-    setRemovedId(null);
-    onHeld(null);
-    // `onHeld` is the page's setter, new each render: only the page's new read moves this on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [removalRead]);
 
   const message = messageHref ? (
     <Button data-ctl="CTL-P013-226" variant="ghost" leftIcon={MessageSquare} href={messageHref} data={{ 'data-ch-read-act': 'message' }}>
@@ -185,7 +179,9 @@ export function CoachActions({
           .then((res) => {
             setRemoving(false);
             if (res.success) {
-              setRemovedId(focusAreaId);
+              // Assigned and taken away in one visit: this page's own mark goes with the focus.
+              fa.unassign(ins.id);
+              onRemoved(focusAreaId);
               return refresh();
             }
             // Not removed: the focus is still there, and the row says so again.
@@ -236,7 +232,7 @@ export function CoachActions({
       <div className="ch-hl-cact" data-ch-read-actions="removed" role="status">
         <p className="ch-hl-path__l ch-hr-done">
           <Icon icon={Flag} size={14} />
-          <span>{removing ? 'Removing the focus…' : removedId ? 'Focus removed.' : `Focus removed. ${first} is told nothing until Undo closes.`}</span>
+          <span>{removing ? 'Removing the focus…' : removed ? 'Focus removed.' : `Focus removed. ${first} is told nothing until Undo closes.`}</span>
         </p>
       </div>
     );

@@ -77,7 +77,7 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
     <section className="card">
       <div className="ch">
         <h4>{read.evidence.label}</h4>
-        <span className="meta">{c.higherBetter ? 'Higher is better' : 'Lower is better'}</span>
+        <span className="meta">{c.higherBetter ? 'Higher is better' : unit === ' pts' ? 'Smaller gap is better' : 'Lower is better'}</span>
       </div>
       <div className="lad">{rows.map(row)}</div>
       {c.team == null && <p className="nordss ch-htb-ladnote">Team: not measured for this read</p>}
