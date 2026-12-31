@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
-import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind } from '../../data/whats-new-shape';
-import { readHref } from '../../data/coachhelm-views-shape';
+import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind, ChWhatsNewReads } from '../../data/whats-new-shape';
+import { playerFileHref, readHref } from '../../data/coachhelm-views-shape';
 import { useChSessionState } from '../../lib/session-state';
 import { useChClockText } from '../../lib/use-clock';
 import { useLastGood } from '../../lib/use-last-good';
@@ -11,21 +11,31 @@ import { useChPhone } from '../../lib/use-phone';
 import { useRefresh } from '../../lib/use-refresh';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { rebuiltHref } from '../../shell/nav';
+import { PageHeader } from '../../ui/Header';
 import { LedgerList, LedgerRow } from '../../ui/Ledger';
 import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { NoTeam } from '../../ui/NoTeam';
-import '../../styles/rounds.css';
+import { Tile } from '../../ui/Tile';
 import '../../styles/whats-new.css';
-import { plural, pluralWord } from '../../lib/plural';
-import { LargeTitle } from '../../ui/LargeTitle';
+import { plural } from '../../lib/plural';
 
 type Filter = 'all' | ChWhatsNewKind;
 
 const KIND_NAME: Record<ChWhatsNewKind, string> = { insights: 'Insights', patterns: 'Patterns', focus: 'Focus areas' };
+
+/** The filter's words: "Focus" to the eye, "Focus areas" to VoiceOver, so four kinds and their counts fit a small phone. */
+const FILTER_NAME: Record<ChWhatsNewKind, ReactNode> = {
+  insights: KIND_NAME.insights,
+  patterns: KIND_NAME.patterns,
+  focus: (
+    <>
+      Focus<span className="ch-sr-only"> areas</span>
+    </>
+  ),
+};
 
 /** "Insights", "Insights and patterns", "Insights, patterns and focus areas". */
 const listOf = (names: string[]) => {
@@ -36,9 +46,38 @@ const listOf = (names: string[]) => {
 /** The feed landed: a week worth keeping while a later refresh of it fails (`useLastGood`). */
 const landed = (d: ChWhatsNew) => !d.error;
 
-/** An insight's row opens that insight; a focus area opens the player's Development tab, a pattern their stats. */
-export const whatsNewLink = (it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'insightId'>) =>
-  rebuiltHref(it.kind === 'insights' && it.insightId ? readHref(it.playerId, it.insightId) : `/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
+/**
+ * Where a row goes. An insight opens its open read: itself, or the card it was joined into (`reads`). With no open read, or before
+ * the page knows, it opens the player's reads, never "This read is no longer open" (CH-13861). A focus area opens the player's
+ * Development tab, a pattern their stats. A player who left the team has no page to open.
+ */
+export function whatsNewLink(it: Pick<ChWhatsNewItem, 'playerId' | 'kind' | 'insightId' | 'offTeam'>, reads: ChWhatsNewReads = {}): string | null {
+  if (it.offTeam) return null;
+  if (it.kind === 'insights' && it.insightId) {
+    const open = reads[it.insightId];
+    return rebuiltHref(open ? readHref(it.playerId, open) : playerFileHref(it.playerId, { card: 'reads' }), 'coach');
+  }
+  return rebuiltHref(`/golf/dashboard/stats?player=${it.playerId}${it.kind === 'focus' ? '&tab=dev' : ''}`, 'coach');
+}
+
+/**
+ * The open reads, once they land. The rows are drawn before them; only where a row leads changes, nothing the eye sees. A
+ * refresh that failed has none to give, so the week it leaves on screen keeps the ones it had.
+ */
+function useOpenReads(coming: Promise<ChWhatsNewReads> | undefined, failed: boolean): ChWhatsNewReads {
+  const [reads, setReads] = useState<ChWhatsNewReads>({});
+  useEffect(() => {
+    let current = true;
+    if (failed) return;
+    void coming?.then((r) => {
+      if (current) setReads(r);
+    });
+    return () => {
+      current = false;
+    };
+  }, [coming, failed]);
+  return reads;
+}
 
 /**
  * L-065: a body ends at a sentence, never mid-word. The phone keeps the first sentence; the desk keeps whole sentences up to
@@ -60,12 +99,24 @@ export function sentenceClamp(text: string, phone: boolean, max = 180): string {
 }
 
 /**
+ * Sliding along the filter picks the option under the finger by its place across only, so on two rows (large text) it would pick
+ * from the wrong one. There a slide does nothing and a tap chooses.
+ */
+function holdOnTwoRows(e: PointerEvent<HTMLElement>) {
+  const options = e.currentTarget.querySelectorAll<HTMLElement>('.ch-seg__b');
+  if (options.length > 1 && options[0]!.offsetTop !== options[options.length - 1]!.offsetTop) e.stopPropagation();
+}
+
+/** The dot stays with the words before it, so a line that wraps never starts with one. */
+const DOT = '\u00a0· ';
+
+/**
  * One update. On desktop the time leads the row, one width for every time, so the titles line up; on the phone that
  * column and the chevron left the text about 22 characters a line (design review, 10 Nov 2026), so the time opens the
  * line under the title instead and the title and body take the row's width.
  */
-function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone: boolean; repeat?: boolean }) {
-  const href = whatsNewLink(it);
+function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem; reads: ChWhatsNewReads; phone: boolean; repeat?: boolean }) {
+  const href = whatsNewLink(it, reads);
   const time = useChClockText()(it.time);
   return (
     <LedgerRow data-ctl="CTL-P001-001"
@@ -74,13 +125,13 @@ function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone:
       meta={
         <span className="ch-wn-meta">
           <span className="ch-wn-who">
-            {phone && <span className="ch-num">{time}{repeat ? '' : ' · '}</span>}
+            {phone && <span className="ch-num">{time}</span>}
             {/* L-065: the same player and kind as the row above is said once, on the first of the run. */}
-            {!repeat && (
-              <>
-                {it.player} · <span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
-              </>
-            )}
+            {/* VoiceOver still hears them on every row: someone moving row by row has no row above to read. */}
+            <span className={repeat ? 'ch-sr-only' : undefined}>
+              {phone && DOT}
+              {it.player}{DOT}<span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
+            </span>
           </span>
           {it.detail && ' '}
           {it.detail && <span className="ch-wn-detail">{sentenceClamp(it.detail, phone)}</span>}
@@ -92,17 +143,17 @@ function WhatsNewRow({ it, phone, repeat = false }: { it: ChWhatsNewItem; phone:
 }
 
 /** The week's days, drawn in a child of the section's boundary so a row that cannot draw is contained there. */
-function Days({ days, phone }: { days: ChWhatsNewDay[]; phone: boolean }) {
+function Days({ days, reads, phone }: { days: ChWhatsNewDay[]; reads: ChWhatsNewReads; phone: boolean }) {
   return (
     <>
       {days.map((d) => (
-        <Section key={d.key} id={`ch-wn-${d.key}`} title={d.label} meta={<span className="ch-num">{d.items.length} {pluralWord(d.items.length, 'update')}</span>}>
-          <LedgerList label={`${d.label}, ${d.items.length} updates`}>
+        <Tile key={d.key} title={d.label} meta={plural(d.items.length, 'update')}>
+          <LedgerList label={`${d.label}, ${plural(d.items.length, 'update')}`}>
             {d.items.map((it, i) => (
-              <WhatsNewRow key={it.key} it={it} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
+              <WhatsNewRow key={it.key} it={it} reads={reads} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
             ))}
           </LedgerList>
-        </Section>
+        </Tile>
       ))}
     </>
   );
@@ -114,7 +165,8 @@ function Days({ days, phone }: { days: ChWhatsNewDay[]; phone: boolean }) {
  * team's zone. Every label and time arrives already formatted by the server, so nothing here reads the clock or the
  * viewer's zone (the Fairway feed threw React #418 on exactly that). Each row opens the player it is about.
  */
-export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
+export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Promise<ChWhatsNewReads> }) {
+  const open = useOpenReads(reads, Boolean(fresh.error));
   const phone = useChPhone();
   const { refresh, refreshing } = useRefresh();
   // A refresh that fails keeps the week the coach was reading and says it may be out of date; a first load that fails is the error as it came.
@@ -130,28 +182,37 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
   // the rest of the week draws below it.
   const nothing = !data.error && !data.noTeam && data.total === 0 && data.failed.length === 0;
   const missing = data.failed.filter((k): k is ChWhatsNewKind => k !== 'names').map((k) => KIND_NAME[k]);
-  const countOf = (k: ChWhatsNewKind) => (data.failed.includes(k) ? '—' : String(c[k]));
+  const countOf = (k: ChWhatsNewKind) =>
+    data.failed.includes(k) ? (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="ch-sr-only">didn’t load</span>
+      </>
+    ) : (
+      c[k]
+    );
 
   return (
-    <main className={'ch-rd ch-wn' + (phone ? ' is-phone' : '')} aria-labelledby="ch-wn-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
+    <main className={'ch-tiles-page ch-tiles ch-wn' + (phone ? ' is-phone' : '')} aria-labelledby="ch-wn-title" aria-busy={refreshing || undefined} data-canopy={phone ? undefined : ''}>
       {phone && <PhoneTop start heading={false} title="What’s new" />}
-      {/* The tight head, as Team rounds: no rule above the eyebrow, where nothing sits for it to close (design review, 10 Nov 2026). */}
-      <header className="ch-rd-h" data-canopy-head={phone ? undefined : 'tight'}>
-        <div>
-          <span className="ch-rd-k">{data.total ? `Past 7 days · ${plural(data.total, 'update')}` : 'Past 7 days'}</span>
-          <span className="ch-rd-upd" role="status" data-ch-code={refreshing ? 'CH-13431' : undefined}>
-            {refreshing ? 'Updating…' : ''}
-          </span>
-          <LargeTitle id="ch-wn-title">What’s new</LargeTitle>
-        </div>
-      </header>
+      <PageHeader look="home" tight title="What’s new" titleId="ch-wn-title"
+        eyebrow={
+          <>
+            Past 7 days{refreshing ? ' · ' : data.total ? ` · ${plural(data.total, 'update')}` : ''}
+            {/* The words take the count's place on its own line, so the page below never moves while it reads again. */}
+            <span role="status" data-ch-code={refreshing ? 'CH-13431' : undefined}>
+              {refreshing ? 'Updating…' : ''}
+            </span>
+          </>
+        }
+      />
 
       {stale && <InlineNotice code="CH-13230" title="This week may be out of date" body="We couldn’t refresh it just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
 
       {data.noTeam ? (
         <NoTeam code="CH-13385" coach body="Your team’s new insights, validated patterns and focus areas show up here once your team is set up." />
       ) : data.error ? (
-        <InlineNotice code="CH-13231" title="What’s new didn’t load" body={FAILURE_COPY.page} onRetry={refresh} retrying={refreshing} />
+        <EmptyState size="page" tone="danger" code="CH-13231" title="What’s new didn’t load" body={FAILURE_COPY.page} />
       ) : nothing ? (
         <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights, validated patterns and focus areas for your team show up here as they happen." />
       ) : (
@@ -169,34 +230,35 @@ export function WhatsNew({ data: fresh }: { data: ChWhatsNew }) {
               retrying={refreshing}
             />
           )}
-          <div className="ch-rd-tools">
+          <div className="ch-wn-tools" onPointerMoveCapture={holdOnTwoRows}>
             <Segmented
               redraws
               label="Show"
-              size="sm"
               block={phone}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: `All ${c.all}` },
+                { value: 'all', label: <span>All {c.all}</span> },
                 // A kind that didn't load has no count (— is no data), never a 0 that reads as "none this week".
                 // A kind that loaded with nothing this week is not offered (owner-approved, 18 Nov 2026: "Patterns 0"
                 // filtered to an empty list), unless it is the one picked now.
                 ...(['insights', 'patterns', 'focus'] as const)
                   .filter((k) => k === filter || data.failed.includes(k) || c[k] > 0)
-                  .map((k) => ({ value: k, label: `${KIND_NAME[k]} ${countOf(k)}` })),
+                  .map((k) => ({ value: k, label: <span>{FILTER_NAME[k]} {countOf(k)}</span> })),
               ]}
             />
           </div>
-          {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? null : days.length === 0 && filter === 'all' ? (
+          {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? (
+            <EmptyState code="CH-13331" kind="filtered" compact title={`${KIND_NAME[filter]} didn’t load`} body="Pick All to see the rest of the week." />
+          ) : days.length === 0 && filter === 'all' ? (
             <EmptyState code="CH-13331" kind="filtered" compact title="Nothing else this week" body="The updates that loaded had nothing in the past seven days." />
           ) : days.length === 0 ? (
             <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />
           ) : (
-            <Days days={days} phone={phone} />
+            <Days days={days} reads={open} phone={phone} />
           )}
           {data.truncated && (
-            <p className="ch-rd-unscored" data-ch-code="CH-13332">
+            <p className="ch-wn-more" data-ch-code="CH-13332">
               Older updates from earlier in the week may be missing.
             </p>
           )}
