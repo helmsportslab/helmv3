@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { Icon } from '../../ui/Icon';
 import { ChevronRight, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,8 @@ import { Modal } from '../../ui/Modal';
 import { Spinner } from '../../ui/Spinner';
 import { pluralWord } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
+import { chMenuMotion } from '../../lib/menu-motion';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useOnline } from '../../lib/use-online';
 import { usePopoverFit } from '../../lib/use-popover-fit';
 import { rebuiltHref } from '../../shell/nav';
@@ -83,16 +86,19 @@ export function InClassSheet(props: InClassSheetProps) {
       </Modal>
     );
   }
-  return open ? <Popover {...props} model={model} title={title} sub={sub} /> : null;
+  return <AnimatePresence>{open && <Popover key="in-class" {...props} model={model} title={title} sub={sub} />}</AnimatePresence>;
 }
 
 function Popover(props: InClassSheetProps & { model: ReturnType<typeof sheetModel> | null; title: string; sub?: string }) {
   const { onClose, triggerRef, model, title, sub } = props;
   const ref = useRef<HTMLDivElement | null>(null);
   const placement = usePopoverFit(ref);
+  const reduced = useChReducedMotion();
+  const present = useIsPresent();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
+    if (!present) return;
     ref.current?.querySelector<HTMLElement>('h2')?.focus();
     const onDown = (e: MouseEvent) => {
       if (ref.current?.contains(e.target as Node) || triggerRef.current?.contains(e.target as Node)) return;
@@ -110,7 +116,7 @@ function Popover(props: InClassSheetProps & { model: ReturnType<typeof sheetMode
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [triggerRef]);
+  }, [triggerRef, present]);
   const arrows = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const rows = [...(ref.current?.querySelectorAll<HTMLElement>('.ch-ca-row.is-button') ?? [])];
@@ -122,14 +128,16 @@ function Popover(props: InClassSheetProps & { model: ReturnType<typeof sheetMode
   };
   return (
     // The keydown only moves focus between rows; every row is a button reachable with Tab as well.
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div
+    <m.div
       ref={ref}
       className="ch-ca-pop"
       role="dialog"
       aria-label={title}
+      inert={!present}
       onKeyDown={arrows}
-      style={placement ? { left: placement.left, top: placement.top, maxHeight: placement.maxHeight } : { left: 0, top: '100%' }}
+      {...chMenuMotion(reduced)}
+      // It grows from the line that opened it: up from Messages' composer, down from Home's head.
+      style={placement ? { left: placement.left, top: placement.top, maxHeight: placement.maxHeight, transformOrigin: placement.top < 0 ? 'bottom left' : 'top left' } : { left: 0, top: '100%' }}
     >
       <header className="ch-ca-pop__head">
         <div>
@@ -142,7 +150,7 @@ function Popover(props: InClassSheetProps & { model: ReturnType<typeof sheetMode
           }} />
       </header>
       <SheetBody {...props} model={model} />
-    </div>
+    </m.div>
   );
 }
 

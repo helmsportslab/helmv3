@@ -61,10 +61,12 @@ export function ClassForm({
   term,
   teamTerms,
   week,
+  todayIso,
   saving,
   saveLabel = 'Save changes',
   asksFrom = false,
   returnTo,
+  atRest = false,
   onSave,
   onClose,
 }: {
@@ -74,6 +76,8 @@ export function ClassForm({
   term: ChTerm;
   teamTerms?: ChClassesPage['teamTerms'];
   week: ChWeek;
+  /** Today in the team's zone: near a term's end the other names stay as they are. */
+  todayIso?: string;
   saving: boolean;
   /** What an edit's button says. The import's review keeps the change and saves nothing yet, so it says Done. */
   saveLabel?: string;
@@ -81,6 +85,8 @@ export function ClassForm({
   asksFrom?: boolean;
   /** Where focus goes when what opened the form is gone. */
   returnTo?: () => HTMLElement | null;
+  /** Opened by a link: it is there as the page is, with no rise. */
+  atRest?: boolean;
   onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
@@ -170,6 +176,7 @@ export function ClassForm({
         head="large"
         open={open && !discarding}
         fallbackFocus={returnTo}
+        atRest={atRest}
         onClose={requestClose}
         title={editing ? 'Edit class' : 'Add a class'}
         // A new class starts on its course code, so it can be typed at once. An edit keeps the heading first, and the phone
@@ -359,7 +366,7 @@ export function ClassForm({
             <label htmlFor={id('term')} className="ch-field__label">
               Term
             </label>
-            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
+            <Select id={id('term')} value={v.semester} options={termOptions(term.label, editing?.semester ?? v.semester, teamTerms, todayIso).map((t) => ({ value: t, label: t }))} onChange={(t) => set('semester', t)} />
             {err('semester')}
           </div>
           <div className="ch-field">

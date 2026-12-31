@@ -88,6 +88,8 @@ failure toast carries Retry, which runs the whole action again (121401).
 | `screens/classes/NoClassTodaySheet.tsx` | P-10: No class today | — |
 | `screens/classes/class-status-writes.ts` | P-10: the player's own RLS-scoped writes | — |
 | `screens/classes/TermSheet.tsx`, `term-form.ts`, `TeamBreakSheet.tsx`, `InClassSheet.tsx`, `TodayStrip.tsx`, `in-class-model.ts` | P-10, coach: the term, a team break and In class now, opened from Coach Home | — |
+| `screens/classes/own-changes.ts` | What this page has just saved or removed, kept over a server list read before it: a calendar write answers with the page as it was read while that write ran | — |
+| `screens/classes/sheet-focus.ts` | Where focus goes when a save is refused, when a sheet's opener has closed, and when a key goes with its own answer | — |
 | `screens/classes/ClassesCrh.tsx` | The term card, This week and its day card, Next up, the class list and Overlaps | CH-12202, CH-12207 |
 | `screens/classes/exams.tsx` | The player's exams: the read, the list and the remove question, in a class's sheet and in the status card | CH-12210, CH-12570, CH-12076 |
 | `screens/classes/Classes.tsx` | The live wrapper: server data and the live writes | — |
