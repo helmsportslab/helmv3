@@ -38,6 +38,9 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
   if (coach && !viewer) {
     return (
       <main className="ch-ch" aria-labelledby="ch-ch-nf">
+        <h1 id="ch-ch-nf" className="ch-sr-only">
+          Course history
+        </h1>
         <EmptyState
           size="page"
           code="CH-11391"
@@ -50,9 +53,6 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
             </Button>
           }
         />
-        <span id="ch-ch-nf" className="ch-sr-only">
-          Course history
-        </span>
       </main>
     );
   }
@@ -63,6 +63,9 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
     const off = result.kind === 'notOnTeam';
     return (
       <main className="ch-ch" aria-labelledby="ch-ch-nf">
+        <h1 id="ch-ch-nf" className="ch-sr-only">
+          Course history not found
+        </h1>
         <EmptyState
           size="page"
           code={off ? 'CH-11331' : 'CH-11330'}
@@ -75,9 +78,6 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
             </Button>
           }
         />
-        <span id="ch-ch-nf" className="ch-sr-only">
-          Course history not found
-        </span>
       </main>
     );
   }

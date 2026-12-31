@@ -375,8 +375,11 @@ export function toCourseHistory(input: {
         };
       })(),
       windows: (() => {
-        if (!holesById) return null;
-        const has = (r: ChCourseListRow) => (holesById.get(r.id) ?? []).some((h) => h.score != null);
+        // Counted over every round here, not the window's: read from the window's own holes, a season page found the two the same
+        // and took the choice away, with no way back to All time.
+        if (input.window === 'season') return { all: group.rounds.length, season: all.length };
+        if (!read) return null;
+        const has = (r: ChCourseListRow) => (read.get(r.id) ?? []).some((h) => h.score != null);
         const allN = group.rounds.filter(has).length;
         const seasonN = group.rounds.filter((r) => r.round_date.slice(0, 10) >= input.seasonStart && has(r)).length;
         return seasonN >= 2 && seasonN !== allN ? { all: allN, season: seasonN } : null;

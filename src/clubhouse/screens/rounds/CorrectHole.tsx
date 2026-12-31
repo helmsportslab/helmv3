@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronLeft, CircleAlert, FlagTriangleRight, Pencil, Undo2 } from 'lucide-react';
 import { correctPostedHole, loadHoleForCorrection } from '@/app/golf/actions/round-correction';
@@ -15,6 +15,8 @@ import { deriveHoleCounts } from '@/lib/golf/round-entry-validation';
 import { calculateHoleStats } from '@/lib/utils/shot-helpers';
 import { yardsToDisplay, type DistancePreference } from '@/lib/golf/distance-units';
 import { holeLabel } from '../../data/hole-label';
+import { chSpringCurve } from '../../lib/motion';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { friendlyReason } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { invalidatePrefetchTabs } from '../../shell/use-prefetch-tabs';
@@ -24,6 +26,7 @@ import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { SkelLine, Skeleton } from '../../ui/States';
+import { SwapFade } from './course-motion';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 import { HoleDrawing, type DrawnShot } from './HoleDrawing';
 import { PENALTY_OPTIONS, scoreName, shotLine, shotTitle } from './track/labels';
@@ -76,72 +79,73 @@ export function CorrectHole({ roundId, hole, waits }: { roundId: string; hole: n
           Correct this hole
         </Button>
       </div>
-      {loaded ? (
-        <CorrectionSheet
-          roundId={roundId}
-          hole={loaded}
-          waits={waits}
-          open={open}
-          onClose={close}
-          onSaved={() => {
-            close();
-            setLoaded(null);
-          }}
-          onReload={() => {
-            setLoaded(null);
-            void load();
-          }}
-        />
-      ) : (
-        <HoleWaiting open={open} onClose={close} hole={hole} waits={waits} failed={loading ? null : failed} onRetry={() => void load()} />
-      )}
+      <CorrectionSheet
+        roundId={roundId}
+        number={hole}
+        hole={loaded}
+        failed={loading ? null : failed}
+        waits={waits}
+        open={open}
+        onClose={close}
+        onSaved={() => {
+          close();
+          setLoaded(null);
+        }}
+        onReload={() => {
+          setLoaded(null);
+          void load();
+        }}
+        onRetry={() => void load()}
+      />
     </>
   );
 }
 
-/** The sheet while its hole is read, and when that read failed. */
-export function HoleWaiting({ open, onClose, hole, waits, failed, onRetry }: { open: boolean; onClose: () => void; hole: number; waits: boolean; failed: string | null; onRetry: () => void }) {
+/** The sheet's body while its hole is read. */
+function HoleWaiting({ hole }: { hole: number }) {
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      head="large"
-      width={800}
-      className="ch-rv-fixm"
-      title={`Correct hole ${holeLabel(hole)}`}
-      code="CH-11525"
-      footer={
-        failed ? undefined : (
-          <>
-            <Button data-ctl="CTL-P011-237" variant="secondary" className="ch-ch-key" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button data-ctl="CTL-P011-238" variant="primary" className="ch-ch-key" disabled>
-              {waits ? 'Send to coach' : 'Save correction'}
-            </Button>
-          </>
-        )
-      }
-    >
-      {failed ? (
-        <InlineNotice code="CH-11225" title={NOT_LOADED} body={failed === NOT_LOADED ? 'Nothing on the round has changed.' : `${failed}.`} onRetry={onRetry} />
-      ) : (
-        <div className="ch-rv-fix__cols" data-ch-code="CH-11415" role="status" aria-label={`Loading hole ${holeLabel(hole)}`}>
-          <div className="ch-rv-fix__stage is-waiting">
-            <Skeleton shape="solid" width="100%" height="100%" />
+    <div className="ch-rv-fix__cols" data-ch-code="CH-11415" role="status" aria-label={`Loading hole ${holeLabel(hole)}`}>
+      <div className="ch-rv-fix__stage is-waiting">
+        <Skeleton shape="solid" width="100%" height="100%" />
+      </div>
+      <div className="ch-rv-fix__wait">
+        {[82, 68, 74, 60, 78].map((w) => (
+          <div key={w}>
+            <Skeleton width={32} height={32} radius={16} />
+            <SkelLine line={20} bar={14} width={`${w}%`} />
           </div>
-          <div className="ch-rv-fix__wait">
-            {[82, 68, 74, 60, 78].map((w) => (
-              <div key={w}>
-                <Skeleton width={32} height={32} radius={16} />
-                <SkelLine line={20} bar={14} width={`${w}%`} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </Modal>
+        ))}
+      </div>
+    </div>
   );
+}
+
+/** The hole before it is read: the sheet opens on this and keeps standing as the real one arrives. */
+const unread = (number: number): CorrectableHole => ({ number, par: 4, yardage: null, score: 0, shots: [], seen: { shotIds: [], corrections: 0 } });
+
+/**
+ * A phone sheet whose content grew under the finger (Which shot, once a penalty is picked) rises the rest of the way
+ * instead of jumping there. Transform only, on the sheet's own curve; nothing on the desk, where a dialog grows from its
+ * middle, and nothing under Reduce Motion or Animations off.
+ */
+function useSheetGrows(open: boolean, step: string, selector: string) {
+  const reduced = useChReducedMotion();
+  const phone = useChPhone();
+  const was = useRef<{ step: string; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const panel = open ? document.querySelector<HTMLElement>(`${selector}[open] > .ch-modal__panel`) : null;
+    if (!panel) {
+      was.current = null;
+      return;
+    }
+    const last = was.current;
+    const height = panel.offsetHeight;
+    was.current = { step, height };
+    // A sheet still on its way up, or under a finger, keeps that movement.
+    if (!last || last.step === step || height <= last.height || reduced || !phone || panel.getAnimations?.().some((a) => a.playState === 'running')) return;
+    const curve = chSpringCurve('smooth');
+    panel.animate?.([{ transform: `translateY(${height - last.height}px)` }, { transform: 'none' }], { duration: curve.ms, easing: curve.linear });
+  }, [open, step, selector, reduced, phone]);
 }
 
 /** A shot's place on the sheet's drawing: the nearer the flag, the more room, so a chip and two putts stand apart. */
@@ -173,7 +177,12 @@ function Warn({ code, children }: { code: string; children: ReactNode }) {
 
 const yardsWords = (yards: number, pref: DistancePreference) => `${yardsToDisplay(yards, pref)} ${pref === 'meters' ? 'meters' : 'yards'}`;
 
-export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, onReload }: { roundId: string; hole: CorrectableHole; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void; onReload: () => void }) {
+/**
+ * One sheet from the press to the save: it opens on its loading body and the hole arrives inside it, so it rises once, and it
+ * drops with what it held when it closes. `loaded` is null while the hole is read or when that read failed.
+ */
+function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, onClose, onSaved, onReload, onRetry }: { roundId: string; number: number; hole: CorrectableHole | null; failed: string | null; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void; onReload: () => void; onRetry: () => void }) {
+  const hole = useMemo(() => loaded ?? unread(number), [loaded, number]);
   const router = useRouter();
   const phone = useChPhone();
   const n = holeLabel(hole.number);
@@ -187,6 +196,19 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
   // Another device corrected the hole after this sheet opened: these shots can't be saved over it.
   const [stale, setStale] = useState(false);
 
+  // The edit sheet keeps drawing its shot while it closes.
+  const [lastEdit, setLastEdit] = useState<{ shot: ShotRecord; form: EditFormData; inserting: boolean } | null>(null);
+  // Another hole has arrived (the first read, or the newest version): the sheet starts again from its shots.
+  const [from, setFrom] = useState(hole);
+  if (from !== hole) {
+    setFrom(hole);
+    setPenalty(false);
+    setStale(false);
+    setLastEdit(null);
+    dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: hole.shots } });
+    dispatch({ type: 'RESET_FOR_HOLE_CHANGE', payload: { initialShots: hole.shots, initialShotNumber: hole.shots.length + 1, holeYardage: hole.yardage ?? 0 } });
+  }
+
   const shots = state.shotHistory;
   const before = hole.score;
   const after = deriveHoleCounts(shots).score;
@@ -194,7 +216,7 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
   // that was never saved. The database holds the same line.
   const saved = deriveHoleCounts(hole.shots).score;
   const missing = saved < before ? Math.max(0, before - after) : 0;
-  const changed = JSON.stringify(shots) !== JSON.stringify(hole.shots);
+  const changed = !!loaded && JSON.stringify(shots) !== JSON.stringify(hole.shots);
   const playedOut = isPlayedOut(shots);
 
   const editOpen = !!(state.showEditModal && state.editingShot && state.editFormData);
@@ -234,8 +256,6 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
     },
   );
 
-  // The edit sheet keeps drawing its shot while it closes.
-  const [lastEdit, setLastEdit] = useState<{ shot: ShotRecord; form: EditFormData; inserting: boolean } | null>(null);
   if (editOpen && (lastEdit?.shot !== state.editingShot || lastEdit?.form !== state.editFormData)) {
     setLastEdit({ shot: state.editingShot!, form: state.editFormData!, inserting: state.insertingShot });
   }
@@ -265,94 +285,113 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
         description={waits ? 'This round counts in an event, so your coach has to agree before the score changes.' : 'Fix what was entered wrong. Your score and stats change when you save.'}
         code="CH-11525"
         footer={
-          <>
-            {phone && warning}
-            <SaveFailed failure={save.failure} />
-            <Button data-ctl="CTL-P011-210" variant="secondary" className="ch-ch-key" disabled={save.pending} onClick={onClose}>
-              Cancel
-            </Button>
-            {stale ? (
-              <Button
-                data-ctl="CTL-P011-225"
-                variant="primary"
-                className="ch-ch-key"
-                onClick={() => {
-                  onReload();
-                  router.refresh();
-                }}
-              >
-                Open the newest
+          failed ? undefined : !loaded ? (
+            <>
+              <Button data-ctl="CTL-P011-237" variant="secondary" className="ch-ch-key" onClick={onClose}>
+                Cancel
               </Button>
-            ) : (
-              <Button data-ctl="CTL-P011-211" variant="primary" className="ch-ch-key" busy={save.pending} disabled={!changed || !playedOut || missing > 0} onClick={() => void save.run()}>
-                {save.pending ? 'Saving…' : waits ? 'Send to coach' : 'Save correction'}
+              <Button data-ctl="CTL-P011-238" variant="primary" className="ch-ch-key" disabled>
+                {waits ? 'Send to coach' : 'Save correction'}
               </Button>
-            )}
-          </>
+            </>
+          ) : (
+            <>
+              {phone && warning}
+              <SaveFailed failure={save.failure} />
+              <Button data-ctl="CTL-P011-210" variant="secondary" className="ch-ch-key" disabled={save.pending} onClick={onClose}>
+                Cancel
+              </Button>
+              {stale ? (
+                <Button
+                  data-ctl="CTL-P011-225"
+                  variant="primary"
+                  className="ch-ch-key"
+                  onClick={() => {
+                    onReload();
+                    router.refresh();
+                  }}
+                >
+                  Open the newest
+                </Button>
+              ) : (
+                <Button data-ctl="CTL-P011-211" variant="primary" className="ch-ch-key" busy={save.pending} disabled={!changed || !playedOut || missing > 0} onClick={() => void save.run()}>
+                  {save.pending ? 'Saving…' : waits ? 'Send to coach' : 'Save correction'}
+                </Button>
+              )}
+            </>
+          )
         }
       >
-        <div className="ch-rv-fix__cols">
-          <div className="ch-rv-fix__stage">
-            <div className="ch-rv-fix__is">
-              <span className="ch-rv-fix__marks" aria-hidden="true">
-                {settled && before !== after && (
-                  <>
-                    <ScoreMark score={before} par={hole.par} hidden />
-                    <Icon icon={ArrowRight} size={18} />
-                  </>
-                )}
-                <ScoreMark score={score} par={hole.par} hidden />
-              </span>
-              <div>
-                <b>{scoreName(score, hole.par)}</b>
-                {settled ? (
-                  <p className="ch-num" role="status">
-                    Score on this hole: {before} to {after}
-                  </p>
-                ) : (
-                  <p className="ch-num">
-                    Par {hole.par}
-                    {hole.yardage ? `, ${yardsWords(hole.yardage, distancePref)}` : ''}
-                  </p>
+        <SwapFade swap={failed ? 'failed' : loaded ? 'hole' : 'waiting'}>
+          {failed ? (
+            <InlineNotice code="CH-11225" title={NOT_LOADED} body={failed === NOT_LOADED ? 'Nothing on the round has changed.' : `${failed}.`} onRetry={onRetry} />
+          ) : !loaded ? (
+            <HoleWaiting hole={number} />
+          ) : (
+            <div className="ch-rv-fix__cols">
+              <div className="ch-rv-fix__stage">
+                <div className="ch-rv-fix__is">
+                  <span className="ch-rv-fix__marks" aria-hidden="true">
+                    {settled && before !== after && (
+                      <>
+                        <ScoreMark score={before} par={hole.par} hidden />
+                        <Icon icon={ArrowRight} size={18} />
+                      </>
+                    )}
+                    <ScoreMark score={score} par={hole.par} hidden />
+                  </span>
+                  <div>
+                    <b>{scoreName(score, hole.par)}</b>
+                    {settled ? (
+                      <p className="ch-num" role="status">
+                        Score on this hole: {before} to {after}
+                      </p>
+                    ) : (
+                      <p className="ch-num">
+                        Par {hole.par}
+                        {hole.yardage ? `, ${yardsWords(hole.yardage, distancePref)}` : ''}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <HoleDrawing look="green" fairway={hole.par !== 3} shots={drawn(shots, roundHole.yardage)} />
+              </div>
+              <ol className="ch-rv-fix__shots">
+                {shots.map((s) => (
+                  <li key={s.shotNumber}>
+                    <button data-ctl="CTL-P011-212" type="button" disabled={save.pending} aria-label={`Change shot ${s.shotNumber}: ${shotTitle(s)}, ${shotLine(s, distancePref)}`} onClick={() => edit.handleEditShot(s)}>
+                      <span className={`ch-rv-fix__n ch-num ${place(s)}`} aria-hidden="true">
+                        {s.isPenalty ? 'P' : s.shotNumber}
+                      </span>
+                      <span className="ch-rv-fix__b">
+                        <b>{shotTitle(s)}</b>
+                        <span className="ch-num">{shotLine(s, distancePref)}</span>
+                      </span>
+                      <Icon icon={Pencil} size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="ch-rv-fix__more">
+                {!phone && warning}
+                <Button data-ctl="CTL-P011-213" variant="secondary" leftIcon={phone ? undefined : FlagTriangleRight} disabled={save.pending} onClick={() => setPenalty(true)}>
+                  Add a missed penalty
+                </Button>
+                {changed && (
+                  <Button
+                    data-ctl="CTL-P011-214"
+                    variant="secondary"
+                    leftIcon={phone ? undefined : Undo2}
+                    disabled={save.pending}
+                    onClick={() => dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: hole.shots } })}
+                  >
+                    Put it back as posted
+                  </Button>
                 )}
               </div>
             </div>
-            <HoleDrawing look="green" fairway={hole.par !== 3} shots={drawn(shots, roundHole.yardage)} />
-          </div>
-          <ol className="ch-rv-fix__shots">
-            {shots.map((s) => (
-              <li key={s.shotNumber}>
-                <button data-ctl="CTL-P011-212" type="button" disabled={save.pending} aria-label={`Change shot ${s.shotNumber}: ${shotTitle(s)}, ${shotLine(s, distancePref)}`} onClick={() => edit.handleEditShot(s)}>
-                  <span className={`ch-rv-fix__n ch-num ${place(s)}`} aria-hidden="true">
-                    {s.isPenalty ? 'P' : s.shotNumber}
-                  </span>
-                  <span className="ch-rv-fix__b">
-                    <b>{shotTitle(s)}</b>
-                    <span className="ch-num">{shotLine(s, distancePref)}</span>
-                  </span>
-                  <Icon icon={Pencil} size={18} />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="ch-rv-fix__more">
-            {!phone && warning}
-            <Button data-ctl="CTL-P011-213" variant="secondary" leftIcon={phone ? undefined : FlagTriangleRight} disabled={save.pending} onClick={() => setPenalty(true)}>
-              Add a missed penalty
-            </Button>
-            {changed && (
-              <Button
-                data-ctl="CTL-P011-214"
-                variant="secondary"
-                leftIcon={phone ? undefined : Undo2}
-                disabled={save.pending}
-                onClick={() => dispatch({ type: 'EDIT_SAVE_COMPLETE', payload: { updatedHistory: hole.shots } })}
-              >
-                Put it back as posted
-              </Button>
-            )}
-          </div>
-        </div>
+          )}
+        </SwapFade>
       </Modal>
       <MissedPenaltySheet
         open={open && penalty}
@@ -388,9 +427,10 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
 }
 
 /** A penalty the player forgot: which one, then which shot it came from. The rows are built by `addMissedPenalty`. */
-export function MissedPenaltySheet({ open, shots, line, onClose, onAdd }: { open: boolean; shots: ShotRecord[]; line: (s: ShotRecord) => string; onClose: () => void; onAdd: (index: number, type: MissedPenaltyType) => void }) {
+function MissedPenaltySheet({ open, shots, line, onClose, onAdd }: { open: boolean; shots: ShotRecord[]; line: (s: ShotRecord) => string; onClose: () => void; onAdd: (index: number, type: MissedPenaltyType) => void }) {
   const [type, setType] = useState<MissedPenaltyType | null>(null);
   const [index, setIndex] = useState<number | null>(null);
+  useSheetGrows(open, type ? 'shots' : 'type', '.ch-rv-pen');
   const fits = type ? shots.flatMap((s, i) => (penaltyFits(shots, i, type) ? [{ s, i }] : [])) : [];
   const picked = index != null && fits.some((f) => f.i === index) ? index : null;
   const reset = () => {
@@ -433,19 +473,21 @@ export function MissedPenaltySheet({ open, shots, line, onClose, onAdd }: { open
           <Choice key={value} checked={type === value} title={title} onPick={() => setType(value)} />
         ))}
       </Choices>
-      {type &&
-        (fits.length === 0 ? (
-          <Warn code="CH-11944">No shot on this hole can have that penalty.</Warn>
-        ) : (
-          <>
-            <h3>Which shot</h3>
-            <Choices label="Which shot">
-            {fits.map(({ s, i }) => (
-              <Choice key={i} checked={picked === i} title={`Shot ${s.shotNumber}: ${shotTitle(s)}`} detail={line(s)} onPick={() => setIndex(i)} />
-            ))}
-            </Choices>
-          </>
-        ))}
+      <SwapFade swap={!!type}>
+        {type &&
+          (fits.length === 0 ? (
+            <Warn code="CH-11944">No shot on this hole can have that penalty.</Warn>
+          ) : (
+            <>
+              <h3>Which shot</h3>
+              <Choices label="Which shot">
+                {fits.map(({ s, i }) => (
+                  <Choice key={i} checked={picked === i} title={`Shot ${s.shotNumber}: ${shotTitle(s)}`} detail={line(s)} onPick={() => setIndex(i)} />
+                ))}
+              </Choices>
+            </>
+          ))}
+      </SwapFade>
     </Modal>
   );
 }

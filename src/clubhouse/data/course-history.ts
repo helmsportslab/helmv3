@@ -76,7 +76,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     viewer.role === 'coach'
       ? supabase.from('golf_team_members').select('id').eq('team_id', viewer.teamId).eq('player_id', viewer.playerId).eq('status', 'active').limit(1)
       : Promise.resolve({ data: [{ id: 'self' }], error: null }),
-    coach ? supabase.from('golf_players').select('first_name').eq('id', viewer.playerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    coach ? supabase.from('golf_players').select('first_name, last_name').eq('id', viewer.playerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
     key.kind === 'id' ? supabase.from('golf_courses').select('id, name, city, state').eq('id', key.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     zoneTeam ? loadTeamZone(supabase, zoneTeam, 'rounds.course') : Promise.resolve(SEASON_DEFAULT_TZ),
     loadCourseNames(supabase, zoneTeam, (err) => log('course-names', err)),
@@ -151,7 +151,9 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   const [holes, noteRes, teeCards] = await Promise.all([holesRead, supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(), cardsRead]);
   if (noteRes.error) log('coach-note', noteRes.error);
 
-  const playerName = playerRes.data?.first_name?.trim() || null;
+  // The page's title is the whole name; everywhere else the first one does.
+  const first = playerRes.data?.first_name?.trim() || null;
+  const playerName = [first, playerRes.data?.last_name?.trim()].filter(Boolean).join(' ') || null;
   const shaped = toCourseHistory({
     rawKey,
     list,
@@ -162,7 +164,7 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     window: opts.window,
     seasonStart: seasonStartDate(new Date(), zone),
     // A coach's page names the player; a name that didn't load reads as "This player", never an invented name.
-    who: coach ? (playerName ?? 'This player') : null,
+    who: coach ? (first ?? playerName ?? 'This player') : null,
   });
   if (shaped.kind === 'redirect') return { kind: 'redirect', to: shaped.key };
   if (shaped.kind === 'notFound') return { kind: 'notFound' };
