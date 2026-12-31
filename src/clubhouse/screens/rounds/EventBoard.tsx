@@ -10,6 +10,7 @@ import { formatToPar, toParWords } from '../../lib/format';
 import { CH_DUR_MS } from '../../lib/motion';
 import { firstName } from '../../lib/names';
 import { useChMotionMode } from '../../lib/reduced-motion';
+import { useChSessionState } from '../../lib/session-state';
 import { usePressPrefetch } from '../../shell/use-prefetch-tabs';
 import { Avatar } from '../../ui/Avatar';
 import type { ContextMenuBind } from '../../ui/ContextMenu';
@@ -201,10 +202,13 @@ export function eventWhen(event: ChTeamEvent): string {
 /** A name longer than this takes the smaller size, so it wraps instead of being cut. */
 const LONG_NAME = 20;
 
+const NONE_OPEN: readonly string[] = [];
+
 export function EventBoard({ event, picked = null, as = 'card', limit, folded, desk = false, filter = null, rowHref, onOpen }: EventBoardProps) {
-  const [open, setOpen] = useState(false);
+  // Both are kept for the session, so Back from a round finds the board as it was left.
+  const [open, setOpen] = useChSessionState(`board:${event.key}`, false);
   /** Phone: the players whose rows are open to their rounds. */
-  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set());
+  const [shown, setShown] = useChSessionState<readonly string[]>(`board-rows:${event.key}`, NONE_OPEN);
   const ids = useId();
   const roundRow = useRoundRow();
   const n = Math.max(1, event.board.reduce((m, e) => Math.max(m, e.rounds.length, 0), event.roundsPlanned ?? 0));
@@ -294,7 +298,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
   const phoneRow = (e: ChEventEntry) => {
     const { last, href, out, pos, total } = facts(e);
     const toRounds = href != null && e.rounds.length > 1;
-    const isOpen = toRounds && shown.has(e.playerId);
+    const isOpen = toRounds && shown.includes(e.playerId);
     const listId = `${ids}-${e.playerId}`;
     const body = (
       <>
@@ -321,7 +325,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
             className={rowClass(e, true)}
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            onClick={() => setShown((s) => (s.has(e.playerId) ? new Set([...s].filter((id) => id !== e.playerId)) : new Set([...s, e.playerId])))}
+            onClick={() => setShown((s) => (s.includes(e.playerId) ? s.filter((id) => id !== e.playerId) : [...s, e.playerId]))}
           >
             {body}
           </button>

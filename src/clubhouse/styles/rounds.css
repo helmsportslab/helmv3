@@ -6723,6 +6723,9 @@ button.ch-hip__row:focus-visible,
   color: var(--ch-on-green-ink);
   text-overflow: ellipsis;
 }
+.ch-trl-tools.is-desk .ch-trl-pick {
+  flex: none;
+}
 .ch-trl-tools.is-desk .ch-trl-pick__size {
   height: var(--ch-space-10);
 }
@@ -6762,7 +6765,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trl-wrow {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto 16px;
+  grid-template-columns: calc(48px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 60px;
@@ -6992,7 +6995,7 @@ span.ch-trl-lane__thru {
 .ch-trl-br {
   position: relative;
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto 48px;
+  grid-template-columns: calc(26px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 48px;
   align-items: center;
   gap: var(--ch-space-1);
   min-height: 48px;
@@ -7151,7 +7154,7 @@ span.ch-trl-lane__thru {
 }
 /* Five rounds or more: the name keeps its line and the rounds go under it. */
 .ch-trl-board.is-fold:not(.is-desk) .ch-trl-br {
-  grid-template-columns: 26px minmax(0, 1fr) 48px;
+  grid-template-columns: calc(26px * var(--ch-type-scale, 1)) minmax(0, 1fr) 48px;
   padding-block: var(--ch-space-1_5);
 }
 .ch-trl-board.is-fold:not(.is-desk) .ch-trl-cells {
@@ -7207,7 +7210,7 @@ span.ch-trl-lane__thru {
 .ch-trl-day,
 .ch-trl-dayr {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto 16px;
+  grid-template-columns: calc(48px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 58px;
@@ -7262,7 +7265,7 @@ span.ch-trl-lane__thru {
 /* Desktop's Practice tab: a day's rounds stand side by side. */
 .ch-trl-pday {
   display: grid;
-  grid-template-columns: 56px minmax(150px, 250px) minmax(0, 1fr);
+  grid-template-columns: calc(56px * var(--ch-type-scale, 1)) minmax(150px, 250px) minmax(0, 1fr);
   align-items: center;
   gap: var(--ch-space-5);
   min-height: 56px;
@@ -7302,7 +7305,7 @@ span.ch-trl-lane__thru {
   font: var(--ch-type-17-strong);
 }
 .ch-trl-practice.is-flat .ch-trl-day {
-  grid-template-columns: 56px minmax(0, 1fr) auto 16px;
+  grid-template-columns: calc(56px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 16px;
   column-gap: var(--ch-space-5);
 }
 
@@ -7401,7 +7404,7 @@ span.ch-trl-lane__thru {
 }
 .ch-trl-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-columns: calc(48px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 70px;
@@ -7422,11 +7425,11 @@ span.ch-trl-lane__thru {
   color: var(--ch-text-secondary);
 }
 .ch-trd-tbl {
-  --ch-trl-cols: 113px minmax(0, 1.35fr) minmax(0, 1.75fr) minmax(0, 1.25fr) minmax(0, 1.15fr) 72px 102px;
+  --ch-trl-cols: calc(113px * var(--ch-type-scale, 1)) minmax(0, 1.35fr) minmax(0, 1.75fr) minmax(0, 1.25fr) minmax(0, 1.15fr) 72px 102px;
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trd-tbl.is-own {
-  --ch-trl-cols: 105px minmax(0, 1.9fr) minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.35fr) 72px 102px;
+  --ch-trl-cols: calc(105px * var(--ch-type-scale, 1)) minmax(0, 1.9fr) minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.35fr) 72px 102px;
 }
 /* A season is hundreds of rows (F-0010): a month off screen keeps its room without being drawn. */
 .ch-trd-tbl > [role='rowgroup'][aria-labelledby] {
@@ -7783,6 +7786,64 @@ a.ch-trd-open:focus-visible::after {
   .ch-trl .ch-trl-pday__r {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .ch-trd-tbl {
+    --ch-trl-cols: 80px minmax(0, 1.3fr) minmax(0, 1.5fr) minmax(0, 1fr) 112px 54px 74px;
+  }
+  .ch-trd-tbl.is-own {
+    --ch-trl-cols: 80px minmax(0, 1.6fr) minmax(0, 1fr) 112px minmax(0, 1.3fr) 54px 74px;
+  }
+  .ch-trd-tr > :not(:first-child, :last-child) {
+    padding-inline: var(--ch-space-2);
+  }
+}
+@container chtrl (min-width: 460px) and (max-width: 620px) {
+  .ch-trd-tbl {
+    --ch-trl-cols: 78px minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.8fr) 100px 48px 76px;
+  }
+  .ch-trd-tbl.is-own {
+    --ch-trl-cols: 78px minmax(0, 1.3fr) minmax(0, 0.7fr) 100px minmax(0, 1.15fr) 48px 76px;
+  }
+  .ch-trd-tr {
+    font: var(--ch-type-13);
+    letter-spacing: var(--ch-track-13);
+  }
+  .ch-trd-tr > :first-child {
+    padding-inline-end: 0;
+  }
+  .ch-trd-tr > :last-child {
+    padding-inline-start: 0;
+  }
+}
+/* The narrowest desktops: an event's leading three take a line of their own, and so do a live player's holes (below). */
+@container chtrl (min-width: 460px) and (max-width: 780px) {
+  .ch-trl-ev {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 16px;
+    gap: var(--ch-space-1) var(--ch-space-6);
+    padding-block: var(--ch-space-3);
+  }
+  .ch-trl-ev > :first-child {
+    grid-column: 1 / 4;
+  }
+  .ch-trl-ev > :last-child {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+  }
+  .ch-trl .ch-trl-ev.is-head {
+    padding-block: 0;
+  }
+  .ch-trl-ev.is-head > :last-child {
+    display: none;
+  }
+  .ch-trl-pday {
+    grid-template-columns: 52px minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: var(--ch-space-3);
+  }
+  .ch-trl-inside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-trl-inside__board {
+    grid-column: 1;
+  }
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -7805,19 +7866,19 @@ a.ch-trd-open:focus-visible::after {
     padding-inline: 16px;
   }
   .ch-trl-wrow.is-person {
-    grid-template-columns: auto minmax(0, 1fr) 56px 54px;
+    grid-template-columns: auto minmax(0, 1fr) 56px calc(54px * var(--ch-type-scale, 1));
     column-gap: 10px;
   }
   .ch-trl-wrow:not(.is-person) {
-    grid-template-columns: 50px minmax(0, 1fr) auto 16px;
+    grid-template-columns: calc(50px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 16px;
     column-gap: var(--ch-space-2);
   }
   .ch-trl-row {
-    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-columns: calc(50px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto;
     column-gap: var(--ch-space-2);
   }
   .ch-trl-day {
-    grid-template-columns: 50px minmax(0, 1fr) auto 16px;
+    grid-template-columns: calc(50px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto 16px;
     column-gap: var(--ch-space-2);
   }
   .ch-trl-day > .ch-rf-plate {
@@ -7851,6 +7912,31 @@ a.ch-trd-open:focus-visible::after {
     grid-column: 2;
     justify-self: start;
     min-width: 122px;
+  }
+}
+@container chtrlcard (max-width: 860px) {
+  .ch-trl-live.is-desk .ch-trl-lane {
+    grid-template-columns: repeat(var(--ch-trl-holes), minmax(0, 1fr));
+    padding-block: var(--ch-space-2);
+  }
+  .ch-trl-live.is-desk .ch-trl-lane > :nth-child(1) {
+    grid-column: 1 / -7;
+    grid-row: 1;
+  }
+  .ch-trl-live.is-desk .ch-trl-lane > :nth-child(2) {
+    grid-column: -7 / -4;
+    grid-row: 1;
+    text-align: end;
+  }
+  .ch-trl-live.is-desk .ch-trl-lane > .ch-trl-lane__par {
+    grid-column: -4 / -1;
+    grid-row: 1;
+  }
+}
+/* Below 1024 a select's words are 16px (the iPhone zoom guard), so the picker keeps a little more room. */
+@media (max-width: 1023px) {
+  .ch-trl-tools.is-desk .ch-trl-pick__size {
+    padding-inline-end: 44px;
   }
 }
 /* Narrow cards: three rounds and up go under the name before a name is squeezed to nothing. */
