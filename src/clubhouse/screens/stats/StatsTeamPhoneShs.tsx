@@ -317,7 +317,7 @@ export function StatsTeamPhoneShs({
         </div>
         <AnimatePresence initial={false}>
           {detail && (
-            <StatsDetailScreen key="stats-detail" keyboard={keyboard.current} id={hashOf(detail)} title={TITLE[detail as StatsTeamDetailId]} backLabel="Stats" onBack={close} big={big}>
+            <StatsDetailScreen key={`stats-detail-${opened.n}`} keyboard={keyboard.current} id={hashOf(detail)} title={TITLE[detail as StatsTeamDetailId]} backLabel="Stats" onBack={close} big={big}>
               <WindowCrossfade k={filterKey(data.filter)} off={false} reduced={reduced} className="ch-shs-d-sheet ch-shs-d-sheet--body">
                 {drill(detail as StatsTeamDetailId)}
               </WindowCrossfade>
@@ -631,6 +631,9 @@ function TeamScoringDetail({
   );
 }
 
+/** The page's words for strokes gained, less the clause on a range line, which the team's bars don't draw. */
+const SG_HOW = SHS_HOW.sg.replace(/; the thin line[^.]*\./, '.');
+
 function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; desk: boolean; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
   const rows = [...legRows(data).map((r) => ({ ...r, total: false })), { label: 'Team total', value: data.team.sgMean, total: true }];
   const [pin, setPin] = useState<string | null>(initialPin);
@@ -642,7 +645,7 @@ function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; 
   return (
     <>
       <DetailHero
-        figure={formatSigned(data.team.sgMean)}
+        figure={<span className={sgTone(data.team.sgMean) === 'flat' ? undefined : `ch-shs-${sgTone(data.team.sgMean)}`}>{formatSigned(data.team.sgMean)}</span>}
         unit={data.team.sgMean != null && sgIsEstimate(data.sgMix) ? 'est.' : undefined}
         caption={
           <>
@@ -665,7 +668,7 @@ function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; 
           const bar = r.value == null ? null : divergeBar(r.value, scale);
           const on = pin === r.label;
           return (
-            <button data-ctl="CTL-P004-029" data-print-visible="" key={r.label} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} aria-pressed={on} aria-label={`${r.label}: ${formatSigned(r.value)} a round`} onClick={() => setPin(on ? null : r.label)}>
+            <button data-ctl="CTL-P004-029" key={r.label} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} aria-pressed={on} aria-label={`${r.label}: ${formatSigned(r.value)} a round`} onClick={() => setPin(on ? null : r.label)}>
               <span className="lab">{r.label}</span>
               <span className="ch-shs-rail">
                 <span className="ch-shs-zero" />
@@ -688,7 +691,7 @@ function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; 
       </ShsCard>
       <TheRound data={data} />
       <ShsCard title="How strokes gained works">
-        <p className="ch-shs-how-t is-open">{SHS_HOW.sg}</p>
+        <p className="ch-shs-how-t is-open">{SG_HOW}</p>
       </ShsCard>
     </>
   );

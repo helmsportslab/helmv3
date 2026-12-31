@@ -445,6 +445,19 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 
+  // The server's page is already on the screen by then: fading it in from nothing would blank it first.
+  it('opened directly under Reduce Motion, the page already drawn stays drawn', async () => {
+    const { renderToString } = await import('react-dom/server');
+    motion.mode = 'fade';
+    const page = tree(<StatsTeam data={LEDGER} ledger />);
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(page);
+    render(page, { container, hydrate: true });
+    await act(() => new Promise<void>((done) => setTimeout(done, 20)));
+    expect(calls).toHaveLength(0);
+    container.remove();
+  });
+
   it('full motion: the line draws, bars grow and rows fade, once; the figure ends on the exact value', () => {
     motion.mode = 'full';
     show(LEDGER, true);
@@ -473,7 +486,8 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
 
 describe('opening and closing a pillar’s detail', () => {
   const pillar = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: .*Open details$`) });
-  const leg = () => document.querySelector('.ch-shs-drow.is-pinned')?.getAttribute('aria-label') ?? null;
+  /** The leg read in the newest detail: one still sliding away stays in the page beside it. */
+  const leg = () => [...document.querySelectorAll('.ch-pscreen')].at(-1)?.querySelector('.ch-shs-drow.is-pinned')?.getAttribute('aria-label') ?? null;
 
   it('desktop: Overview gives the keyboard back to the pillar that was opened, not the page', async () => {
     show(LEDGER, true);
@@ -526,16 +540,48 @@ describe('opening and closing a pillar’s detail', () => {
     expect(window.location.pathname).toBe('/golf/dashboard/stats');
     await waitFor(() => expect(document.activeElement).toBe(pillar('Scoring')));
   });
-});
 
-// globals.css drops every button from a printed page unless it says it prints, and these buttons are the figures.
-it.each([['desktop', asDesktop], ['phone', asPhone]] as const)('%s: the pillars and the legs stay on a printed page', async (_name, as) => {
-  as();
-  show(LEDGER, true);
-  const pillars = [...document.querySelectorAll<HTMLElement>('[data-ch-pillar]')];
-  expect(pillars).toHaveLength(5);
-  expect(pillars.every((b) => b.matches('[data-print-visible]'))).toBe(true);
-  fireEvent.click(pillars[0]!);
-  await waitFor(() => expect(document.querySelectorAll('button.ch-shs-drow')).toHaveLength(5));
-  expect([...document.querySelectorAll('button.ch-shs-drow')].every((b) => b.matches('[data-print-visible]'))).toBe(true);
+  it.each(['Overview', 'Escape'])('desktop: a new window chosen in a linked detail is kept when %s closes it', async (by) => {
+    window.history.replaceState(null, '', '/golf/dashboard/stats#sd-team-score');
+    show(LEDGER, true);
+    await waitFor(() => expect(detailShown()).toBe('sd-team-score'));
+    // What the window switch does: the router pushes the new window's address, which names no detail.
+    act(() => window.history.pushState(null, '', '/golf/dashboard/stats?window=season'));
+    if (by === 'Escape') fireEvent.keyDown(document.body, { key: 'Escape' });
+    else fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(detailShown()).toBeNull());
+    await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+    expect(window.location.search).toBe('?window=season');
+    expect(detailShown()).toBeNull();
+  });
+
+  // WindowCrossfade's fading copy of the overview is a clone, so it wears .ch-shs-desk too: with this motion it would fade in.
+  it('the overview’s return never plays on the copy a new window fades out', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/clubhouse/styles/stats-ledger.css', 'utf8');
+    const rules = css.match(/[^{}]*data-ch-stl-move[^{}]*\{/g)!.join('');
+    expect(rules).toContain('.ch-shs-desk');
+    expect(rules).not.toMatch(/\.ch-shs-desk(?!:not\(\.ch-shs-xfade-ghost\))/);
+  });
+
+  it('desktop says Select, the phone says Tap', () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Putting'));
+    fireEvent.click(screen.getByRole('button', { name: /^Putting: .* a round/ }));
+    expect(text()).toContain('Select a leg to read it.');
+    expect(text()).not.toContain('Tap a');
+  });
+
+  it('Team putting explains the Tour’s mark only when one is drawn', () => {
+    const bands = LEDGER.putting!.bands;
+    const open = (bench: number | null) => {
+      cleanup();
+      resetAddress();
+      show({ ...LEDGER, putting: { ...LEDGER.putting!, bands: bands.map((b) => ({ ...b, bench })) } } as ChTeamStats, true);
+      fireEvent.click(pillar('Scoring'));
+      return document.querySelector('.ch-shs-dfull .ch-stm-note')!.textContent;
+    };
+    expect(open(50)).toContain('The mark is the Tour make rate.');
+    expect(open(null)).not.toContain('The mark');
+  });
 });

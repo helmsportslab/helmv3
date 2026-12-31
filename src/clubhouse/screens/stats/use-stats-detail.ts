@@ -91,6 +91,12 @@ export function useStatsDetail({ screen, tab, area, state = 'ready' }: { screen:
   /** Pop: the hash goes, and `popstate` closes the detail. */
   const close = useCallback(() => {
     if (closing.current) return;
+    // A new window or filter chosen in the detail pushed an address of its own, with no detail in it: a Back from there would
+    // bring the old window and the detail back, so the detail closes where it stands.
+    if (!isDetailHash(window.location.hash)) {
+      setDetail(null);
+      return;
+    }
     closing.current = true;
     window.history.back();
   }, []);
