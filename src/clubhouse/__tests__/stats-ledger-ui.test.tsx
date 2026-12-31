@@ -26,7 +26,7 @@ import { ShsTeamSkeleton } from '../screens/stats/ShsSkeleton';
 import { StatsTeamBentoSkeleton } from '../screens/stats/StatsBentoSkeleton';
 import { resetLedgerMotion } from '../screens/stats/ledger/ledger-motion';
 import { CH_STATS_LEDGER } from '../lib/motion';
-import { asDesktop, asPhone, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
+import { asDesktop, asPhone, browserBack, detailShown, painted, resetAddress, tree } from '../screens/stats/__tests__/_shs-harness';
 
 const show = (data: ChTeamStats, ledger?: boolean) => render(tree(ledger === undefined ? <StatsTeam data={data} /> : <StatsTeam data={data} ledger={ledger} />));
 const code = (c: string) => document.querySelector<HTMLElement>(`[data-ch-code="${c}"]`);
@@ -469,4 +469,73 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(calls).toEqual([]);
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
+});
+
+describe('opening and closing a pillar’s detail', () => {
+  const pillar = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}: .*Open details$`) });
+  const leg = () => document.querySelector('.ch-shs-drow.is-pinned')?.getAttribute('aria-label') ?? null;
+
+  it('desktop: Overview gives the keyboard back to the pillar that was opened, not the page', async () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Around the green'));
+    fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Around the green')));
+  });
+
+  it('desktop: so does Escape', async () => {
+    show(LEDGER, true);
+    fireEvent.click(pillar('Scoring'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Scoring')));
+  });
+
+  it('the phone: Back gives the keyboard back to the pillar that was opened', async () => {
+    asPhone();
+    show(LEDGER, true);
+    fireEvent.click(pillar('Putting'));
+    await waitFor(() => expect(detailShown()).toBe('sd-team-game'));
+    await browserBack();
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Putting')));
+  });
+
+  it('the phone: a second pillar opened while the first is still sliding away shows its own leg', async () => {
+    asPhone();
+    motion.mode = 'full';
+    show(LEDGER, true);
+    fireEvent.click(pillar('Approach'));
+    await waitFor(() => expect(leg()).toMatch(/^Approach/));
+    // Slid all the way in, so leaving has somewhere to go.
+    await waitFor(() => expect(document.querySelector<HTMLElement>('.ch-pscreen')!.style.transform).not.toContain('100%'), { timeout: 3000 });
+    await act(async () => {
+      fireEvent.click(document.querySelector('.ch-pbar__back')!);
+      await new Promise<void>((done) => window.addEventListener('popstate', () => done(), { once: true }));
+    });
+    expect(detailShown(), 'still leaving').toBe('sd-team-game');
+    fireEvent.click(document.querySelector('[data-ch-ledger="phone"] .ch-stl-prow[aria-label^="Putting"]')!);
+    expect(leg()).toMatch(/^Putting/);
+  });
+
+  it.each(['Overview', 'Escape'])('desktop: a detail opened from a link stays closed after %s, and its name leaves the address', async (by) => {
+    window.history.replaceState(null, '', '/golf/dashboard/stats#sd-team-score');
+    show(LEDGER, true);
+    await waitFor(() => expect(detailShown()).toBe('sd-team-score'));
+    if (by === 'Escape') fireEvent.keyDown(document.body, { key: 'Escape' });
+    else fireEvent.click(screen.getByRole('button', { name: /Overview/ }));
+    await waitFor(() => expect(detailShown()).toBeNull());
+    await waitFor(() => expect(window.location.hash).toBe(''));
+    expect(window.location.pathname).toBe('/golf/dashboard/stats');
+    await waitFor(() => expect(document.activeElement).toBe(pillar('Scoring')));
+  });
+});
+
+// globals.css drops every button from a printed page unless it says it prints, and these buttons are the figures.
+it.each([['desktop', asDesktop], ['phone', asPhone]] as const)('%s: the pillars and the legs stay on a printed page', async (_name, as) => {
+  as();
+  show(LEDGER, true);
+  const pillars = [...document.querySelectorAll<HTMLElement>('[data-ch-pillar]')];
+  expect(pillars).toHaveLength(5);
+  expect(pillars.every((b) => b.matches('[data-print-visible]'))).toBe(true);
+  fireEvent.click(pillars[0]!);
+  await waitFor(() => expect(document.querySelectorAll('button.ch-shs-drow')).toHaveLength(5));
+  expect([...document.querySelectorAll('button.ch-shs-drow')].every((b) => b.matches('[data-print-visible]'))).toBe(true);
 });

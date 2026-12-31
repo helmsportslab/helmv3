@@ -545,7 +545,7 @@ export function Putting({ data, covered }: { data: ChTeamStats; covered: boolean
           );
         })}
       </div>
-      <p className="ch-stm-note">{puttingNote(data.putting.bands)} The mark is the Tour make rate.</p>
+      <p className="ch-stm-note">{puttingNote(data.putting.bands)}{bands.some((b) => b.bench != null) && ' The mark is the Tour make rate.'}</p>
     </section>
   );
 }
