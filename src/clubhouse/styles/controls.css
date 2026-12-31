@@ -5,6 +5,11 @@
    inside a card), sm 32 (a dense card). Heights follow Text Size through --ch-type-k. */
 .ch-seg {
   display: inline-flex;
+  /* At large text on a small phone the options take a second row instead of running off the page. */
+  flex-wrap: wrap;
+  max-width: 100%;
+  /* Beside other things it keeps its one row: only the box it sits in may fold it. */
+  flex-shrink: 0;
   gap: 0;
   padding: var(--ch-seg-inset);
   border-radius: var(--ch-radius-full);
@@ -12,10 +17,15 @@
 /* The track is a well too, and a well's own corner is 16 (base.css). The two rules weighed the same, so the sheet that loaded last chose the
    shape: the dev server, which loads base.css again after this one, drew every toggle as a box (Nick, 22 Dec 2026). The pill wins on weight. */
 .ch-seg.ch-well {
-  border-radius: var(--ch-radius-full);
+  border-radius: var(--ch-radius-seg);
   /* RD-011: a flat tint of the action green, no recess. */
   background: var(--ch-action-well);
   box-shadow: none;
+}
+/* A row made to scroll sideways keeps its options on one line. */
+.ch-hscroll > .ch-seg {
+  flex-wrap: nowrap;
+  max-width: none;
 }
 .ch-seg__b {
   position: relative;
@@ -112,10 +122,6 @@
   /* What the shared press rule (B5, below) paints under a finger: the page's pale green would hide the ivory word. */
   --ch-sel: var(--ch-on-green-rule);
   --ch-border-focus: var(--ch-on-green-bright);
-  /* At large text on a small phone the options wrap; the corner still rounds a single row fully. */
-  flex-wrap: wrap;
-  max-width: 100%;
-  border-radius: var(--ch-radius-xl);
   background: var(--ch-on-green-rule);
 }
 .ch-seg--green .ch-seg__b:not(.is-on) {

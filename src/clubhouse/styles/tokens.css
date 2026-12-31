@@ -720,6 +720,8 @@
   --ch-radius-card: var(--ch-radius-lg);
   /* The Practice style's thumb sits 3px inside its well (MOTION-AND-VISUAL 4.2): the control's own geometry, not spacing. */
   --ch-seg-inset: 3px;
+  /* Half the tallest toggle (lg) and its inset: full ends on one row at any size, and the same corner once options wrap. */
+  --ch-radius-seg: calc(19 * var(--ch-type-k) + var(--ch-seg-inset));
   --ch-radius-xs: 4px;
   --ch-radius-bubble: 18px;
   --ch-radius-tail: 6px;
