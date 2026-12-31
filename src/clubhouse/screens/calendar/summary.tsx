@@ -90,8 +90,15 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
               <span style={{ minWidth: 0 }}>
                 <span className="ch-in__na">{next.title}</span>
                 <span className="ch-in__nb">
-                  {next.location ? `${next.location}\u00a0· ` : ''}
-                  <span className="ch-in__nw">{nextToday ? until : nextAt}</span>
+                  {next.location && (
+                    <>
+                      <span>{next.location}</span>{' '}
+                    </>
+                  )}
+                  <span className="ch-in__nw">
+                    {next.location && <span className="ch-in__sep">· </span>}
+                    {nextToday ? until : nextAt}
+                  </span>
                 </span>
               </span>
               <Icon icon={ArrowRight} size={15} />

@@ -1085,7 +1085,7 @@ async function deleteGolfEventImpl(
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return { success: false, error: 'You must be signed in to delete events' };
+      return { success: false, error: `You must be signed in to ${options?.hard ? 'delete' : 'cancel'} events` };
     }
 
     // Try to get coach profile first
