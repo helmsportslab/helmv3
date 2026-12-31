@@ -188,6 +188,13 @@ describe('the pop-up and the plan over a visit', () => {
     expect(document.activeElement?.closest('[inert]')).toBeNull();
   });
 
+  it('a last round in context that did not load is said to the coach, never in the player’s view, which has no such card', async () => {
+    render(file(previewPlayerFile('fieldfailed')), { wrapper: Wrap });
+    expect(document.body.textContent).toContain('Last round in context');
+    await userEvent.click(document.querySelector('[data-ch-lens="player"]') as HTMLElement);
+    await waitFor(() => expect(document.querySelector('.ch-hf-flow [data-ch-anchor="field"]:not([inert] *)')).toBeNull());
+  });
+
   it('a plan that failed to load is the coach’s own once Try again brings it, never Not set yet', () => {
     const { rerender } = render(file(previewPlayerFile('intentfailed')), { wrapper: Wrap });
     rerender(file(previewPlayerFile('default')));

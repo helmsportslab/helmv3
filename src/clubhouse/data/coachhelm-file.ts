@@ -453,14 +453,13 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     const mine = sgRounds ? playerStrokesGained(sgRounds.rounds.filter((r) => r.player_id === scope.playerId)) : null;
     const sg = sgRounds && mine ? { ...toChFileSgOver(mine, teamLastTenStrokesGained(sgRounds.rounds, sgRounds.roster), { you: false, first }), mix: sgRounds.mix } : null;
     const lensSg = sgRounds && mine ? { ...toChFileSgOver(mine, null, { you: true, first }), mix: sgRounds.mix } : null;
-    // The player's own view of the same round: no dots, no card under five (SHARED-11).
-    const lensField = field === null || field === undefined ? null : await loadFileField(scope, { role: 'player' }, zone);
     // The standing rows' own window, for the two places the file still shows a standing figure: the featured read's Team cell
     // (when the read carries no team figure) and the link to the Standing page.
     const basis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
     const from = readsFrom(scope.lastRound, zone);
     const cards: ChFileCards = { from, ...coachCards(list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
-    const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: lensField ?? null } : null;
+    // No last round in context: a player's own sign-in can't read teammates' rounds, so their page never has that card.
+    const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: null } : null;
     const failed: ChPlayerFile['failed'] = {
       ...(sgRounds === null ? { sg: true as const } : {}),
       ...(plan === null ? { plan: true as const } : {}),

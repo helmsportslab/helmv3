@@ -241,7 +241,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   // The parts of this view that did not load, by their cards' names: two or more are said once, over the cards.
   const lost = [
     data.failed.plan && !isEmpty && `${first}’s plan`,
-    data.failed.field && 'Last round in context',
+    data.failed.field && lens === 'coach' && 'Last round in context',
     data.failed.sg && !isEmpty && 'Where the strokes go',
     lens === 'coach' && data.failed.dismissed && !isEmpty && 'Dismissed reads',
     lens === 'coach' && data.failed.intent && `Your plan for ${first}`,
@@ -276,7 +276,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       </Swap>
     ),
     plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
-    field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
+    field: data.failed.field && lens === 'coach' ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
     sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
     working: (

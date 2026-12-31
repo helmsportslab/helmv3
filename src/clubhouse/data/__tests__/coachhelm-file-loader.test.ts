@@ -295,7 +295,7 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     expect(V3_ENGINE_FILTER).toBe('engine_version.eq.v3,signature.like.v3:%');
   });
 
-  it('the lens field card is the player view: no dots, whatever the coach card has', async () => {
+  it('the lens has no last round in context, whatever the coach card has: the player’s own page can never draw it', async () => {
     seedCoachOnly();
     const rounds = FIELD_OF_FIVE;
     field.rounds.mockResolvedValue(rounds);
@@ -304,7 +304,8 @@ describe('the coach file and its lens (W-LNS-4, S-FILE 31)', () => {
     const load = await loadCoachPlayerFile({ scope: { ...scope, lastRound: '2026-10-05' } as unknown as ChCoachPlayerScope });
     if (load.status !== 'ready') throw new Error(`expected ready, got ${load.status}`);
     expect(load.data.cards.field?.dots).toEqual([4, 6, 8, TEAMMATE_SCORE]);
-    expect(load.data.lens?.field?.dots).toBeNull();
+    expect(load.data.lens).not.toBeNull();
+    expect(load.data.lens?.field).toBeNull();
   });
 
   it('a failed intent read is flagged, not drawn as empty', async () => {
