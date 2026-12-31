@@ -76,6 +76,9 @@ const KIND: Record<WhatsNewType, { kind: ChWhatsNewKind; what: string; good: boo
   focus_area_completed: { kind: 'focus', what: 'Focus area completed', good: true },
 };
 
+/** Outcomes a coach records on a finished focus area that are not good news. */
+const NOT_BETTER: ReadonlySet<string> = new Set(['no_change', 'worsened']);
+
 /** The longest passage a row shows; the rest is the player's page. */
 const DETAIL_MAX = 220;
 
@@ -131,7 +134,7 @@ export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number
     const key = `${it.type}:${about}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good, at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description), ...(opts.team && !opts.team.has(it.playerId) ? { offTeam: true as const } : {}) });
+    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good && !NOT_BETTER.has(it.outcome ?? ''), at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description), ...(opts.team && !opts.team.has(it.playerId) ? { offTeam: true as const } : {}) });
   }
   rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.key.localeCompare(b.key)));
   const days: ChWhatsNewDay[] = [];

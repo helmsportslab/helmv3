@@ -179,6 +179,8 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
   // An empty week is claimed only when every kind answered (GAP-S-02): with a kind that failed, the notice says so and
   // the rest of the week draws below it.
   const nothing = !data.error && !data.noTeam && data.total === 0 && data.failed.length === 0;
+  /** Some kinds loaded and some didn't: a notice over the week. */
+  const partial = !data.error && !data.noTeam && data.failed.length > 0;
   const missing = data.failed.filter((k): k is ChWhatsNewKind => k !== 'names').map((k) => KIND_NAME[k]);
   const countOf = (k: ChWhatsNewKind) =>
     data.failed.includes(k) ? (
@@ -205,7 +207,23 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
         }
       />
 
-      {stale && <InlineNotice code="CH-13230" title="This week may be out of date" body="We couldn’t refresh it just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
+      {/* One frame for what the page has to say about its week. When a Try again works the notice fades and the list glides up. */}
+      <Swap className="ch-wn-notes" swapKey={`${stale}:${partial}`}>
+        {stale && <InlineNotice code="CH-13230" title="This week may be out of date" body="We couldn’t refresh it just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
+        {partial && (
+          <InlineNotice
+            code="CH-13285"
+            title="Some updates didn’t load"
+            body={
+              missing.length > 0
+                ? `${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`
+                : 'Player names couldn’t be read just now, so these updates say “A player”. Try again.'
+            }
+            onRetry={refresh}
+            retrying={refreshing}
+          />
+        )}
+      </Swap>
 
       {data.noTeam ? (
         <NoTeam code="CH-13385" coach body="Your team’s new insights and focus areas show up here once your team is set up." />
@@ -215,19 +233,6 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
         <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights and focus areas for your team show up here as they happen." />
       ) : (
         <SectionBoundary surface="whatsnew.feed" label="What’s new" code="CH-13232">
-          {data.failed.length > 0 && (
-            <InlineNotice
-              code="CH-13285"
-              title="Some updates didn’t load"
-              body={
-                missing.length > 0
-                  ? `${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`
-                  : 'Player names couldn’t be read just now, so these updates say “A player”. Try again.'
-              }
-              onRetry={refresh}
-              retrying={refreshing}
-            />
-          )}
           <div className="ch-wn-tools">
             <Segmented
               redraws

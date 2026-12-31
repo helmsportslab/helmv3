@@ -24,10 +24,20 @@
   inset: 0;
   min-height: 100%;
 }
-/* The days inside the filter's swap keep the page's own gap. */
+/* What a swap holds keeps the page's own gap. */
+.ch-wn {
+  --ch-wn-gap: var(--ch-space-4);
+}
 .ch-wn .ch-swap__body {
   display: grid;
-  gap: var(--ch-space-4);
+  gap: var(--ch-wn-gap);
+}
+/* The notices carry the gap below them, so a week with nothing to say has none, and one that leaves glides the page by its full height. */
+.ch-wn-notes .ch-swap__body:not(:empty) {
+  padding-bottom: var(--ch-wn-gap);
+}
+.ch-wn > .ch-wn-notes + * {
+  margin-top: calc(-1 * var(--ch-wn-gap));
 }
 /* A row's lines. */
 .ch-wn-meta {
@@ -97,8 +107,8 @@
   .ch-wn .ch-wn-tools--wait {
     width: auto;
   }
-  .ch-wn .ch-swap__body {
-    gap: var(--ch-space-3);
+  .ch-wn {
+    --ch-wn-gap: var(--ch-space-3);
   }
   /* The filter fits any phone at any Text Size: when four kinds and their counts can't share a line they take two, never cut
      and never run into each other. The corner is one row's pill, so the taller track keeps the same end. */
