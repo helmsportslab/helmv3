@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_DUR, CH_EASE_OUT_CSS } from '../../lib/motion';
 import { chMotionModeNow } from '../../lib/reduced-motion';

@@ -4509,7 +4509,7 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   }
   /* The four green mastheads start at one height, as drawn; the player's list sets its own with the rest of its page. */
   .ch-rv:not(.is-phone),
-  .ch-tiles-page.ch-trl {
+  .ch-trl.ch-tiles-page {
     padding-top: var(--ch-space-5);
   }
 }
