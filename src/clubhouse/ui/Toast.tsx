@@ -451,13 +451,13 @@ function ToastCard({
    * Closed with focus inside it (Escape, its X from the keyboard), focus moves on to the next toast, as React Aria's does,
    * and from the last one back to where it was before it came into the stack, never to the page's body.
    */
-  const close = () => {
+  const close = (leave: (id: number) => void = onDismiss) => {
     const el = ref.current;
     const inside = !!el?.contains(document.activeElement);
     const cards = el?.parentElement ? Array.from(el.parentElement.querySelectorAll<HTMLElement>(':scope > .ch-toast:not([inert])')) : [];
     const at = el ? cards.indexOf(el) : -1;
     const next = at >= 0 ? (cards[at + 1] ?? cards[at - 1]) : undefined;
-    onDismiss(t.id);
+    leave(t.id);
     if (!inside) return;
     if (next) (next.querySelector<HTMLElement>('button') ?? next).focus();
     else onHandBack();
@@ -613,7 +613,9 @@ function ToastCard({
             // E1: a Try again pressed on a numbered toast is a retry of what it reported.
             if (t.code && /try again/i.test(t.action?.label ?? '')) chSignal({ kind: 'toast', code: t.code, outcome: 'retry' });
             t.action?.run();
-            onAct(t.id);
+            // Its action (Undo) goes with it too, so focus is handed on the same way. Shot entry keeps today's behavior.
+            if (onShotEntryPage()) onAct(t.id);
+            else close(onAct);
           }}
         >
           {t.ring && <ToastRing id={t.id} clockOf={clockOf} reduced={reduced} />}
@@ -621,7 +623,7 @@ function ToastCard({
         </button>
       )}
       <Tooltip label="Dismiss notification">
-        <button data-ctl="CTL-P000-052" type="button" className="ch-toast__close" aria-label="Dismiss notification" onClick={close}>
+        <button data-ctl="CTL-P000-052" type="button" className="ch-toast__close" aria-label="Dismiss notification" onClick={() => close()}>
           <Icon icon={X} size={14} />
         </button>
       </Tooltip>
