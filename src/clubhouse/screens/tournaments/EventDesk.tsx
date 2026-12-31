@@ -127,7 +127,10 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const playing = e.show !== 'needs_closing' && e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
   const following = playing && !importing && !entering && !field.open;
   const behind = useLiveRefresh(following, data.now);
-  const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !e.cancelled && e.rounds.length > 0;
+  // Cancelled as soon as the coach says so; the save waits on its Undo (DeskTrackMenu).
+  const [cancelling, setCancelling] = useState(false);
+  const cancelled = !!e.cancelled || cancelling;
+  const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !cancelled && e.rounds.length > 0;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
   const openHole = (r: HoleCardRow) => {
     const pr = e.playerRounds.find((p) => p.playerId === r.playerId && p.roundNumber === r.card.roundNumber);
@@ -159,7 +162,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
 
   const primary = (() => {
     // Nothing to build, start or follow in a cancelled event: restoring it is in its menu.
-    if (e.cancelled) return null;
+    if (cancelled) return null;
     // Past its day and not final, the one action closes the round it left open (coach audit, 13 Nov 2026), never Follow live.
     if (e.show === 'needs_closing' && e.close) return { label: closeLabel(e.close), icon: Flag, href: paths.live(e.id, e.close.round) };
     // On the day, with the lineup out, the next thing is the round itself. The lineup stays a key beside it.
@@ -167,7 +170,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
     if (start) return { label: startLabel(start), icon: Radio, href: paths.live(e.id, start.round) };
     switch (e.mood) {
       case 'prep':
-        return { label: e.lineup.status === 'none' ? 'Build lineup' : 'Edit lineup', icon: Users, href: paths.lineup(e.id) };
+        return { label: e.lineup.status === 'none' ? 'Build lineup' : e.lineup.status === 'locked' ? 'Manage lineup' : 'Edit lineup', icon: Users, href: paths.lineup(e.id) };
       case 'live':
         return { label: 'Follow live', icon: Radio, href: paths.live(e.id) };
       default:
@@ -179,7 +182,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   // The host's own results page: in the head's keys on a desk, a quiet row under the title on a phone.
   const official = e.resultsUrl ? <OfficialResults data-ctl="CTL-P016-011" href={e.resultsUrl} /> : undefined;
   const settle = useOfficial(e);
-  const settling = !e.legacy && !e.cancelled ? settle : null;
+  const settling = !e.legacy && !cancelled ? settle : null;
   // The head keeps what a coach reaches for at this point in the event; the rest is one press away in its menu, so a phone
   // reaches the scores first. Marking official stays a key on a desk while it is still to do.
   const more: MenuItem[] = [
@@ -194,7 +197,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       : []),
     ...(settling && (phone || settling.official) ? [settling.official ? { label: 'Reopen results', icon: LockOpen, onSelect: settling.run, disabled: settling.busy } : { label: 'Mark official', icon: BadgeCheck, onSelect: settling.run, disabled: settling.busy }] : []),
   ];
-  const menu = <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} extra={more} />;
+  const menu = <DeskTrackMenu tournamentId={e.id} name={e.name} track={data.track} extra={more} onHeld={setCancelling} />;
   const actions = (
     <div className="ch-tour-desk-side">
       {result && (
@@ -253,7 +256,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const meta = (
     <span className="ch-tour-desk-meta">
       <span className="ch-tour-desk-meta__l">{facts}</span>
-      {settled ? <TrustChip state={e.trust} /> : <TourState show={e.show} cancelled={e.cancelled} />}
+      {settled ? <TrustChip state={e.trust} /> : <TourState show={e.show} cancelled={cancelled} />}
     </span>
   );
   const coverage =

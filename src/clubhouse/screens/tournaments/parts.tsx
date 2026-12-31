@@ -16,6 +16,7 @@ import { PageIntro } from '../../ui/Ledger';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelLine, Skeleton } from '../../ui/States';
 import { formatToPar } from './format';
+import { StaleNotice } from './keep-good';
 import { useTourPaths } from './paths';
 import { eventStateTone, eventStateWord, tournamentState, type ChEventViewer } from '../../lib/event-state';
 import { Badge, type BadgeTone } from '../../ui/Badge';
@@ -97,6 +98,7 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
         <PageIntro className="ch-tour-intro ch-head--home" eyebrow={eyebrow} title={title} titleId={id} brief={line} large />
         {meta}
         {actions && <div className="ch-tour-head__a">{actions}</div>}
+        <StaleNotice />
       </>
     );
   return (
@@ -114,6 +116,7 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
         detail={meta}
         toolbar={actions || undefined}
       />
+      <StaleNotice />
     </>
   );
 }

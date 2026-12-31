@@ -52,10 +52,14 @@ describe('the desk menu after a cancel and a restore', () => {
 
   it('lets a cancel that is still waiting on its Undo go, and saves nothing', async () => {
     action.setCancelled.mockClear();
-    render(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={track(false)} />);
+    const onHeld = vi.fn();
+    render(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={track(false)} onHeld={onHeld} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel tournament' }));
     await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'Cancel tournament' }).at(-1)!));
+    // The head says Cancelled with the message, not once the save lands.
+    expect(onHeld.mock.calls).toEqual([[true]]);
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Restore tournament' })));
+    expect(onHeld).toHaveBeenLastCalledWith(false);
     expect(action.setCancelled).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Cancel tournament' })).toBeTruthy();
     cleanup();

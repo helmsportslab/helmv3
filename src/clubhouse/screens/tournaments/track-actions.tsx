@@ -34,7 +34,7 @@ export function stopTrackingBlock(t: Pick<ChTourTrack, 'official' | 'scoredRound
   return null;
 }
 
-export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** What else the head keeps here, above cancelling and tracking. */ extra?: MenuItem[] }) {
+export function DeskTrackMenu({ tournamentId, name, track, extra = [], onHeld }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** What else the head keeps here, above cancelling and tracking. */ extra?: MenuItem[]; /** A cancel starts or stops waiting on its Undo, so the head says Cancelled as soon as the message does. */ onHeld?: (held: boolean) => void }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -42,7 +42,11 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   /** A cancel waiting on its Undo: shown as cancelled here at once, written when the toast goes or the page is left. */
-  const [held, setHeld] = useState(false);
+  const [held, keepHeld] = useState(false);
+  const setHeld = (on: boolean) => {
+    keepHeld(on);
+    onHeld?.(on);
+  };
   const write = useRef<(() => void) | null>(null);
   const flush = useCallback(() => write.current?.(), []);
   useEffect(() => {
