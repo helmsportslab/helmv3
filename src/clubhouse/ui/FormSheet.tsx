@@ -58,6 +58,8 @@ function useSheetDialog(open: boolean, onClose: () => void, guard?: { busy?: boo
   const dialogProps = {
     ref,
     onCancel: (e: SyntheticEvent) => {
+      // Not a pop-up's own opened from this one, nor a file picker's (as ActionSheet below).
+      if (e.target !== e.currentTarget && !onShotEntryPage()) return;
       e.preventDefault();
       requestClose();
     },

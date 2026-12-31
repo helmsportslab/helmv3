@@ -42,7 +42,11 @@ function queue(ms = 0) {
 }
 
 /** What to do once the history stands on the page itself (`chStepOff`). */
+let waited = false;
 let onPage: (() => void) | null = null;
+/** How many steps `sync` last left standing: a refresh rewrites the entry's state and takes `chSheet` with it. */
+let standing = 0;
+const held = () => level() || (live.length && window.location.pathname === base ? standing : 0);
 
 function step(by: number) {
   ownPop = window.setTimeout(() => landed(true), SETTLE_MS);
@@ -53,8 +57,16 @@ function landed(late = false) {
   if (typeof window === 'undefined') return;
   if (ownPop !== null) window.clearTimeout(ownPop);
   ownPop = null;
+  standing = level();
   if (onPage) {
+    // Late: the page was busy and the step may still be on its way, so it is waited for once more before going anyway.
+    if (late && !waited) {
+      waited = true;
+      ownPop = window.setTimeout(() => landed(true), SETTLE_MS);
+      return;
+    }
     if (!late && level() > 0) return step(-level());
+    waited = false;
     const go = onPage;
     onPage = null;
     go();
@@ -68,9 +80,11 @@ function landed(late = false) {
  * sent again).
  */
 export function chStepOff(go: () => void): void {
-  if (level() === 0 && ownPop === null) return go();
+  const by = held();
+  if (by === 0 && ownPop === null) return go();
   onPage = go;
-  if (ownPop === null) step(-level());
+  waited = false;
+  if (ownPop === null) step(-by);
 }
 
 function sync() {
@@ -81,6 +95,7 @@ function sync() {
   if (at < live.length) {
     // The state under it goes along (Next's own, a pushed phone screen's, a deep link's), so each still reads its step.
     for (let n = at + 1; n <= live.length; n++) window.history.pushState({ ...(window.history.state as object | null), chSheet: n }, '');
+    standing = live.length;
   } else if (at > live.length) {
     if (chNavHeld() || chMoveUnderWay()) queue(NAV_RETRY_MS);
     else step(live.length - at);

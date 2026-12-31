@@ -68,10 +68,10 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
     expect(code('CH-8001')).toBeNull();
   });
 
-  it('another item’s failure keeps its notice and its Try again', async () => {
+  it('another item’s failure keeps its notice and its Try again, even where the words name no one', async () => {
     const save = vi.fn(async (who: string) => ({ success: who === 'Eli' }));
     function Two() {
-      const a = useAction('test.remind', save, (who: string) => ({ done: `Reminder sent to ${who}`, failed: `Couldn’t remind ${who}`, code: 'CH-8001' }));
+      const a = useAction('test.remind', save, (who: string) => ({ done: `Reminder sent to ${who}`, failed: 'Couldn’t send the reminder', code: 'CH-8001' }));
       return ['Ava', 'Eli'].map((who) => (
         <button key={who} type="button" onClick={() => void a.run(who)}>
           {who}
@@ -89,7 +89,31 @@ describe('A failure notice leaves when the same thing is sent again (31 Dec 2026
     await waitFor(() => expect(code('CH-8001')).not.toBeNull());
     await act(async () => screen.getByRole('button', { name: 'Eli' }).click());
     await screen.findByText('Reminder sent to Eli');
-    expect(code('CH-8001')?.textContent).toMatch(/Couldn’t remind Ava/);
+    expect(code('CH-8001')?.textContent).toMatch(/Couldn’t send the reminder/);
+  });
+});
+
+describe('The page under a notice', () => {
+  it('has room to scroll its last buttons clear of it while it is up, and only where it already scrolls', async () => {
+    const scrolls = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    render(
+      <LazyMotion features={domAnimation}>
+        <div className="ch-root" data-ui="clubhouse">
+          <ToastProvider>
+            <div className="ch-canvas">
+              <Form save={async () => ({ success: false })} onResult={vi.fn()} />
+            </div>
+          </ToastProvider>
+        </div>
+      </LazyMotion>,
+    );
+    const room = () => document.querySelector('.ch-canvas > .ch-toast-room:last-child');
+    expect(room()).toBeNull();
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await waitFor(() => expect(room()).not.toBeNull());
+    await act(async () => (code('CH-8001')!.querySelector('[aria-label="Dismiss notification"]') as HTMLButtonElement).click());
+    await waitFor(() => expect(room()).toBeNull());
+    scrolls.mockRestore();
   });
 });
 

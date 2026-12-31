@@ -312,20 +312,31 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
   const returnTo = useRef<HTMLElement | null>(null);
   const live = toasts.length > 0;
   // Room to scroll the page's last buttons clear of the notice (31 Dec 2026): it stood over them at the end of a page, with
-  // nothing left to scroll. Only a page that already scrolls gets it, and only while a notice is up over the page itself.
+  // nothing left to scroll. Only a page that already scrolls gets it, and only while a notice is up over the page itself. A
+  // real element, last in the page, so the smooth scroller (lib/smooth-scroll.ts) reads the new end.
+  const room = useRef<HTMLElement | null>(null);
+  const over = live && !host && !pill;
   useEffect(() => {
-    const stack = stackRef.current;
-    const page = stack && !host && !pill ? stack.closest('.ch-root')?.querySelector<HTMLElement>('.ch-canvas') : null;
-    if (!live || !stack || !page || onShotEntryPage()) return;
+    const page = over ? stackRef.current?.closest('.ch-root')?.querySelector<HTMLElement>('.ch-canvas') : null;
+    if (!page || onShotEntryPage()) return;
     const doc = document.documentElement;
     if (page.scrollHeight <= page.clientHeight + 1 && doc.scrollHeight <= doc.clientHeight + 1) return;
-    page.style.setProperty('--ch-toast-room', `${stack.offsetHeight + 24}px`);
-    page.setAttribute('data-ch-toast-room', '');
+    const spacer = document.createElement('div');
+    spacer.className = 'ch-toast-room';
+    spacer.setAttribute('aria-hidden', 'true');
+    page.append(spacer);
+    room.current = spacer;
     return () => {
-      page.style.removeProperty('--ch-toast-room');
-      page.removeAttribute('data-ch-toast-room');
+      room.current = null;
+      spacer.remove();
     };
-  }, [live, toasts, host, pill]);
+  }, [over]);
+  useEffect(() => {
+    // It only grows while notices are up, so a page scrolled into it doesn't move as one of them leaves.
+    const spacer = room.current;
+    const wants = (stackRef.current?.offsetHeight ?? 0) + 24;
+    if (spacer && wants > (parseFloat(spacer.style.getPropertyValue('--ch-toast-room')) || 0)) spacer.style.setProperty('--ch-toast-room', `${wants}px`);
+  }, [over, toasts]);
   useEffect(() => {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {

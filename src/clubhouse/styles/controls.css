@@ -835,7 +835,7 @@
   }
   /* A menu's rows are 44px tall on the phone (the rows touch, so a hit area around them would overlap). */
   .ch-menu__item {
-    height: 44px;
+    min-height: 44px;
   }
   /* The keyboard never resizes the WebView: an open sheet sits on top of the keyboard, shrinks to the
      space left above it, and scrolls its body, so the focused field and the footer's Save stay visible.

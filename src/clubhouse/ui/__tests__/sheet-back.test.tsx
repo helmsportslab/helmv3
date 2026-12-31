@@ -267,6 +267,18 @@ describe('a form on a page of its own, saved (31 Dec 2026)', () => {
     expect(window.location.pathname).toBe(LIST);
   });
 
+  it('still so when a refresh has rewritten the entry and dropped the step’s mark', async () => {
+    render(<Form />);
+    await settle();
+    window.history.replaceState({}, '', PAGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await settle();
+    cleanup();
+    await settle();
+    await back();
+    expect(window.location.pathname).toBe(LIST);
+  });
+
   it('with no step held it goes at once', () => {
     const go = vi.fn();
     chStepOff(go);
