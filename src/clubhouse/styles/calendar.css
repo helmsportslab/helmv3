@@ -5120,25 +5120,41 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       color: var(--ch-on-green-ink);
     }
   }
-  [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):is([data-ch-pressed], :active, [aria-expanded='true']):not(:disabled):not([aria-disabled='true']) {
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):is([data-ch-pressed], [aria-expanded='true']):not(:disabled):not([aria-disabled='true']) {
     background: var(--ch-on-green-wash-16);
     box-shadow: none;
     color: var(--ch-on-green-ink);
   }
-  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn):is(:hover, [data-ch-pressed], :active):not(:disabled):not([aria-disabled='true']) {
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn)[data-ch-pressed]:not(:disabled):not([aria-disabled='true']) {
     background: var(--ch-band-accent);
     box-shadow: none;
     color: var(--ch-on-brass-ink);
   }
+  @media (hover: hover) {
+    [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn):active:not(:disabled):not([aria-disabled='true']) {
+      background: var(--ch-band-accent);
+      box-shadow: none;
+      color: var(--ch-on-brass-ink);
+    }
+    [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn):hover:not(:disabled):not([aria-disabled='true']) {
+      background: var(--ch-band-accent);
+      box-shadow: none;
+      color: var(--ch-on-brass-ink);
+    }
+  }
   .ch-cal-head .ch-cal-attn > .ch-btn__layer {
     display: block;
   }
-  .ch-cal-head :is(.ch-cal-title, .ch-pp__trigger, .ch-seg__b:not(.is-on)):is([data-ch-pressed], :active) {
+  /* The Today card's own rows and key stand on the green too. */
+  .ch-cal-head :is(.ch-cal-title, .ch-pp__trigger)[data-ch-pressed],
+  [data-ui='clubhouse'] main.ch-cal .ch-in__today :is(.ch-in__next, .ch-mynext__open)[data-ch-pressed] {
     background: var(--ch-on-green-wash-16);
   }
-  /* The Today card's own rows and key stand on the green too. */
-  [data-ui='clubhouse'] main.ch-cal .ch-in__today :is(.ch-in__next, .ch-mynext__open):is([data-ch-pressed], :active) {
-    background: var(--ch-on-green-wash-16);
+  @media (hover: hover) {
+    .ch-cal-head :is(.ch-cal-title, .ch-pp__trigger):active,
+    [data-ui='clubhouse'] main.ch-cal .ch-in__today :is(.ch-in__next, .ch-mynext__open):active {
+      background: var(--ch-on-green-wash-16);
+    }
   }
   .ch-cal-head .ch-btn__kbd {
     background: color-mix(in srgb, var(--ch-on-brass-ink) 14%, transparent);
