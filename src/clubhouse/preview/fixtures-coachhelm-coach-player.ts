@@ -36,6 +36,11 @@ export const PREVIEW_COACH_DIVE: ChDeepDive = diveOf([
   coachDeep(DIVE_BIG, FULL_INPUTS),
 ], { themes: themesByCategory(DIVE_THEMES, 'coach') });
 
+/** Jonah before his numbers: two rounds in, nothing measured yet (Standing), and rounds with no reads (the Deep dive). */
+export const PREVIEW_COACH_STANDING_EMPTY: ChStanding = toChStanding([], { status: 'ok', roundsPlayed: 2, scoringAverage: null }, undefined, VIEWER, undefined, 'season');
+export const PREVIEW_COACH_GAME_EMPTY: ChGame = toChGame(null, VIEWS_NOW, VIEWER);
+export const PREVIEW_COACH_DIVE_EMPTY: ChDeepDive = diveOf([], { rounds: 14, themes: {} });
+
 /** The player file's reads (S-FILE): the top read is the accepted focus, so its sheet and the rows say so. */
 export const PREVIEW_FILE_DIVE: ChDeepDive = diveOf([
   coachDeep(DIVE_PENALTIES, FULL_INPUTS, { drillText: DRILL, assigned: 'active' }),
