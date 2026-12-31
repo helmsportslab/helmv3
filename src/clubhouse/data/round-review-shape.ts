@@ -134,6 +134,8 @@ export interface ChRoundReview {
   teeError?: boolean;
   /** A coach's read of the player's name failed, or found no player row: the name is missing, and the page says so (never an invented "Player"). */
   playerError?: boolean;
+  /** The hole corrections read failed: one that waits for the coach may be missing, and the page says so. */
+  correctionsError?: boolean;
   /** The team's read failed: which Tour the strokes gained is measured against is unknown, and the card says so (no team at all is not this). */
   tourError?: boolean;
   /**
@@ -318,6 +320,7 @@ export function toReview(
     playerFormer?: boolean;
     teeError?: boolean;
     playerError?: boolean;
+    correctionsError?: boolean;
     tourError?: boolean;
     coachNote?: string | null;
     coachNoteError?: boolean;
@@ -369,6 +372,7 @@ export function toReview(
     shotsError: input.shotsError,
     ...(input.teeError ? { teeError: true } : {}),
     ...(input.playerError ? { playerError: true } : {}),
+    ...(input.correctionsError ? { correctionsError: true } : {}),
     ...(input.tourError ? { tourError: true } : {}),
     ...(input.corrections?.length ? { corrections: input.corrections } : {}),
     ...(input.correctable ? { correctable: true } : {}),

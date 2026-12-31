@@ -33,15 +33,16 @@ export async function generateMetadata({
   }
 
   // Level par is a result; a score to par nobody recorded is left out, never "E".
-  const toPar = round.score_to_par == null ? '' : ` (${formatToPar(round.score_to_par)})`;
+  // So is a score: the tab then says only the course.
+  const score = round.total_score ? `${round.total_score}${round.score_to_par == null ? '' : ` (${formatToPar(round.score_to_par)})`}` : null;
 
   return {
-    title: `${round.course_name} - ${round.total_score || '--'}${toPar}`,
+    title: [round.course_name, score].filter(Boolean).join(' - '),
     // `round_date` is a date-only column; `new Date(iso).toLocaleDateString()`
     // reads it back in the ambient zone and prints the previous day anywhere
     // west of UTC. This runs server-side (UTC on Vercel) so it happens to be
     // right in production today, which is exactly why it would rot silently.
-    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)} - Score: ${round.total_score || '--'}${toPar}`,
+    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)}${score ? ` - Score: ${score}` : ''}`,
   };
 }
 

@@ -48,6 +48,7 @@ import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { TYPE_LABEL } from './labels';
 import { checkedRecap } from './recap-check';
 import { openedFromLibrary } from './return-state';
+import { useArrivalGlide } from './round-glide';
 import { approachFinish, flow, headline, puttSplit, teeMisses, turningStretch } from './round-insights';
 import { useCoachHelmReview } from './use-coachhelm-review';
 import { useRoundRecap } from './use-round-recap';
@@ -60,10 +61,13 @@ export function reviewBack(r: ChRoundReview): { label: string; href: string } {
   return isCoachView(r) && !r.playerFormer ? { label: r.playerName ?? 'Stats', href: `/golf/dashboard/stats?player=${r.playerId}&tab=rounds` } : { label: 'Rounds', href: '/golf/dashboard/rounds' };
 }
 
-/** CH-11216: what the review's supporting reads (the tee, the coach's read of the player's name) left out, in words. */
+const AND = new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' });
+
+/** CH-11216: what the review's supporting reads (the tee, the coach's read of the player's name, the corrections) left out, in words. */
 function missingDetails(r: ChRoundReview): string {
-  const gone = [r.teeError ? 'tee’s yardage' : null, r.playerError ? 'player’s name' : null].filter(Boolean);
-  return `The ${gone.join(' and the ')} ${gone.length > 1 ? 'are' : 'is'} missing; the scores are right. Try again.`;
+  const gone = [r.teeError ? 'tee’s yardage' : null, r.playerError ? 'player’s name' : null, r.correctionsError ? 'corrections asked for' : null].filter((g): g is string => !!g);
+  const many = gone.length > 1 || !!r.correctionsError;
+  return `The ${AND.format(gone.map((g, i) => (i ? `the ${g}` : g)))} ${many ? 'are' : 'is'} missing; the scores are right. Try again.`;
 }
 
 /** The hole a review opens on: the first one over par (the board's choice), else the first. */
@@ -259,7 +263,7 @@ function WordsCard({ review: r, recap, pending, coach, holesScored }: { review: 
         recap && (
           <section className="ch-rv-recap" aria-label="Round recap">
             <p className="ch-rv-sub ch-num">
-              Written by CoachHelm from {holesScored} {pluralWord(holesScored, 'hole')}
+              Written by CoachHelm{holesScored > 0 && ` from ${holesScored} ${pluralWord(holesScored, 'hole')}`}
             </p>
             <p className="ch-rv-recap__t">{recap}</p>
           </section>
@@ -275,31 +279,33 @@ function WordsCard({ review: r, recap, pending, coach, holesScored }: { review: 
   );
 }
 
-/** A round posted as a total has no card to say its nines and counts, so they stand here. */
+/** A round posted as a total has no card to say its nines and counts, so the ones it has stand here. One nobody recorded is left out. */
 function TotalFigures({ review: r }: { review: ChRoundReview }) {
-  const pct = (c: { hit: number; of: number }) => `${Math.round((c.hit / c.of) * 100)}%`;
-  const nine = (label: string, n: ChRoundReview['front']): [string, string, string] => [label, n.score == null ? NO_DATA : String(n.score), n.toPar == null ? '' : formatToPar(n.toPar)];
-  const count = (label: string, c: ChRoundReview['greens']): [string, string, string] => [label, c ? `${c.hit}/${c.of}` : NO_DATA, c ? pct(c) : ''];
+  const nine = (label: string, n: ChRoundReview['front']) => (n.score == null ? [] : [[label, String(n.score), n.toPar == null ? '' : formatToPar(n.toPar)] as const]);
+  const count = (label: string, c: ChRoundReview['greens']) => (c ? [[label, `${c.hit}/${c.of}`, `${Math.round((c.hit / c.of) * 100)}%`] as const] : []);
   const figs = [
-    nine('Front 9', r.front),
-    ...(r.holesPlayed === 18 ? [nine('Back 9', r.back)] : []),
-    ['Putts', r.putts == null ? NO_DATA : String(r.putts), r.putts == null ? '' : `${formatFixed(r.putts / r.holesPlayed, 1)} / hole`] as [string, string, string],
-    count('Fairways', r.fairways),
-    count('Greens', r.greens),
+    ...nine('Front 9', r.front),
+    ...(r.holesPlayed === 18 ? nine('Back 9', r.back) : []),
+    ...(r.putts == null ? [] : [['Putts', String(r.putts), `${formatFixed(r.putts / r.holesPlayed, 1)} / hole`] as const]),
+    ...count('Fairways', r.fairways),
+    ...count('Greens', r.greens),
   ];
   const tees = [r.tee, r.teeFacts].filter(Boolean).join(', ');
+  if (!tees && figs.length === 0) return null;
   return (
     <section className="ch-tile ch-rv-tile ch-rv-figcard" aria-label="Totals">
       {tees && <p className="ch-rv-sub ch-num">{tees}</p>}
-      <dl className="ch-rv-figs">
-        {figs.map(([k, v, note]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd className="ch-num">{v}</dd>
-            <dd className="ch-num">{note}</dd>
-          </div>
-        ))}
-      </dl>
+      {figs.length > 0 && (
+        <dl className="ch-rv-figs">
+          {figs.map(([k, v, note]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd className="ch-num">{v}</dd>
+              {note && <dd className="ch-num">{note}</dd>}
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }
@@ -404,19 +410,24 @@ export function RoundReview({
   /** `?from=home`, Home's round links: Back is named Home and steps back there (audit 2026-11-18: it said Stats). */
   fromHome?: boolean;
 }) {
+  const masthead = useRef<HTMLElement>(null);
+  const justSubmitted = useJustSubmitted();
+  const arriving = useArrivalGlide(masthead, justSubmitted);
   const [streamed, setStreamed] = useState<{ from: PromiseLike<ChReviewHistory | null>; history: ChReviewHistory | null } | null>(null);
   useEffect(() => {
     if (!historyIn) return;
     let live = true;
     // A stream cut off in the browser is the same as a failed read: no history, said once below (GAP-S-27).
-    Promise.resolve(historyIn).then(
-      (history) => live && setStreamed({ from: historyIn, history }),
-      () => live && setStreamed({ from: historyIn, history: HISTORY_FAILED }),
-    );
+    const land = (history: ChReviewHistory | null) => {
+      if (!live) return;
+      arriving();
+      setStreamed({ from: historyIn, history });
+    };
+    Promise.resolve(historyIn).then(land, () => land(HISTORY_FAILED));
     return () => {
       live = false;
     };
-  }, [historyIn]);
+  }, [historyIn, arriving]);
   const [debriefed, setDebriefed] = useState<{ from: PromiseLike<ChDebrief | null>; debrief: ChDebrief | null } | null>(null);
   useEffect(() => {
     if (!debriefIn) return;
@@ -439,7 +450,6 @@ export function RoundReview({
   );
   const phone = useChPhone();
   const reduced = useChReducedMotion();
-  const justSubmitted = useJustSubmitted();
   const router = useRouter();
   const { refresh, refreshing } = useRefresh();
   const r = review;
@@ -463,7 +473,8 @@ export function RoundReview({
   // the recap, so the recap the page draws is not queued behind it.
   useCoachHelmReview(r.id, r.playerId, r.coachHelmPending === true);
   const recap = useMemo(() => checkedRecap({ ...r, recap: recapText }), [r, recapText]);
-  const holesScored = r.holes.filter((h) => h.score != null).length || r.holesPlayed;
+  // A round posted as a total has no holes to count; a card that didn't load still had them.
+  const holesScored = r.holes.filter((h) => h.score != null).length || (r.holesError ? r.holesPlayed : 0);
   // A coach who opened this round from Team rounds goes back there, as a player goes back to the library. The note is in
   // session storage: read during render on the client (an in-app open, the only way a note exists), so the back label is
   // right before the first paint (visual pass 2026-10-28; it was set after mount and swapped "Stats" for "Rounds" in
@@ -547,7 +558,6 @@ export function RoundReview({
   const model = useCardModel(r);
   const inApp = useChInApp();
   const main = useRef<HTMLElement>(null);
-  const masthead = useRef<HTMLElement>(null);
   const [sharing, setSharing] = useState(false);
   const [more, setMore] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -609,12 +619,12 @@ export function RoundReview({
   );
 
   // The reads that failed. One says so in its own card; two or more share one notice and one Try again.
-  const details = r.teeError || r.playerError;
+  const details = r.teeError || r.playerError || r.correctionsError;
   const lost = [
     details && { part: 'Some details of this round', code: 'CH-11216', title: 'Some details of this round didn’t load', body: missingDetails(r) },
     // The history read failed (GAP-S-27): the records, the usual and the earlier plays are left out, and the review says so.
     r.history?.failed && { part: 'History', code: 'CH-11290', title: 'History didn’t load', body: 'Records and past rounds are left out. This round’s own figures are unaffected. Try again.' },
-    r.holesError && { part: 'The scorecard', code: 'CH-11204', title: 'The scorecard didn’t load', body: 'The round’s totals are right; the hole-by-hole card is missing. Try again.' },
+    r.holesError && { part: 'the scorecard', code: 'CH-11204', title: 'The scorecard didn’t load', body: 'The round’s totals are right; the hole-by-hole card is missing. Try again.' },
   ].filter((n): n is { part: string; code: string; title: string; body: string } => !!n);
   const notices = lost.length > 0 && (
     <div className="ch-tile ch-rv-lost">
@@ -685,8 +695,23 @@ export function RoundReview({
       ) : (
         <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Posted as a total" body="This round was posted with its score only, so there’s no hole-by-hole card or shots to show." />
       )}
-      {(r.score != null || r.tee || r.teeFacts || r.putts != null || r.fairways || r.greens || r.front.score != null || r.back.score != null) && <TotalFigures review={r} />}
+      <TotalFigures review={r} />
     </>
+  );
+  // What the reader can be halfway through typing, a coach's note and a player's hole correction, keeps its place in the tree
+  // from phone to desk, so turning an iPad or resizing the window never drops it. The boxes around it lie flat instead.
+  const playerCols = (
+    <div key="cols" className={phone || !card ? 'ch-rv-flat' : 'ch-rv-cols'}>
+      <div>
+        {holeCard}
+        {!phone && tee}
+      </div>
+      <div>
+        {strokes}
+        {phone && tee}
+        {putts}
+      </div>
+    </div>
   );
   const aside = (left: ReactNode, right: ReactNode) => (left && right ? <div className="ch-rv-pair">{[<div key="l">{left}</div>, <div key="r">{right}</div>]}</div> : left || right);
 
@@ -716,37 +741,42 @@ export function RoundReview({
         joined={!coach && card && lost.length === 0}
       />
       {notices}
+      {coach && (
+        <div className={!phone && fixes && note ? 'ch-rv-pair' : 'ch-rv-flat'}>
+          <div>{fixes}</div>
+          <div>{note}</div>
+        </div>
+      )}
       {phone ? (
         <>
           {!coach && note}
-          {fixes}
-          {coach && note}
+          {!coach && fixes}
           {empty}
           {coach && strokes}
           {scorecard}
-          {holeCard}
-          {!coach && strokes}
-          {coach ? putts : tee}
-          {coach ? tee : putts}
+          {coach ? holeCard : playerCols}
+          {coach && putts}
+          {coach && tee}
           {saying}
           {words}
         </>
       ) : (
         <>
-          {coach && aside(fixes, note)}
           {empty}
           {scorecard}
           {!coach && note}
           {!coach && fixes}
-          {card ? (
+          {!coach ? (
+            playerCols
+          ) : card ? (
             <div className="ch-rv-cols">
               <div>
-                {coach ? strokes : holeCard}
-                {coach ? putts : tee}
+                {strokes}
+                {putts}
               </div>
               <div>
-                {coach ? holeCard : strokes}
-                {coach ? tee : putts}
+                {holeCard}
+                {tee}
               </div>
             </div>
           ) : (

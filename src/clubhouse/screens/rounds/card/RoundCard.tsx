@@ -19,7 +19,7 @@ import { Tile } from '../../../ui/Tile';
 import { useToast } from '../../../ui/Toast';
 import { SaveFailed, type ChSaveFailure } from '../frame/SaveFailed';
 import { buildCard, countText, figure, holesLine, MARK_NAME, storyLine, type CardBand, type CardHole, type CardModel } from './card-model';
-import { canvasBlob, renderCardCanvas } from './draw-card';
+import { canvasBlob, CARD_W, cardHeight, renderCardCanvas } from './draw-card';
 import { canShareFile, cardFileName, deliverCard, downloadFile } from './share-card';
 
 /**
@@ -375,7 +375,7 @@ export function ShareCard({ open, onClose, model, dateIso }: { open: boolean; on
             {src ? (
               <img src={src} alt={`Scorecard: ${model.course}, ${figure(model.total.score)}, ${formatToPar(model.total.toPar)}`} />
             ) : (
-              <span className={'ch-rcard-share__hold' + (model.bands.length === 1 ? ' is-nine' : model.bands.length ? '' : ' is-total')} role="img" aria-label="Drawing the card" />
+              <span className={'ch-rcard-share__hold' + (model.bands.length === 1 ? ' is-nine' : model.bands.length ? '' : ' is-total')} style={{ aspectRatio: `${CARD_W} / ${cardHeight(model, { sg: showSg, tally: showTally })}` }} role="img" aria-label="Drawing the card" />
             )}
           </div>
         )}

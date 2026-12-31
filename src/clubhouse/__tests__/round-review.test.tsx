@@ -486,6 +486,11 @@ describe('Round review: never a wrong figure or a silent difference', () => {
     expect(code('CH-11216')!.textContent).toMatch(/The tee’s yardage and the player’s name are missing/);
   });
 
+  it('CH-11216 corrections that couldn’t be read are said, so a coach never takes silence for none', () => {
+    show({ ...PREVIEW_REVIEW_COACH, correctionsError: true });
+    expect(code('CH-11216')!.textContent).toMatch(/The corrections asked for are missing/);
+  });
+
   it('the Tour a review names is the team’s own baseline setting, else its gender’s; an old stored value is no baseline', async () => {
     const tourOf = async (settings: Record<string, unknown>, gender = 'mens') => {
       tables.current = { ...base(), golf_teams: { data: { gender } }, golf_team_settings: settings };
