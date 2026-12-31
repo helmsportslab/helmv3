@@ -164,6 +164,7 @@ export function BoardV2Head({
 
       {coach && (
         <Modal
+          head="large"
           open={confirm}
           onClose={() => setConfirm(false)}
           title="Reopen this qualifier?"

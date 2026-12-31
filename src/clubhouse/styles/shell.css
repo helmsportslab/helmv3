@@ -519,7 +519,7 @@
 .ch-empty-page:not(.ch-notyet *, .ch-surface *, .ch-sheet *, .ch-tile *, .ch-modal *, main[data-ch='practice'] *, .ch-ask-state *) {
   border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-empty-page__in {
   display: flex;
@@ -1428,6 +1428,9 @@ button.ch-more__row[disabled] {
   /* A title in plain words (ui/PhoneBar.tsx): a long name ends in an ellipsis inside the title's 52%, never cut. */
   .ch-pbar__tt {
     min-width: 0;
+    /* Room for a g's tail, which the hidden overflow cut on the title's tight line; the bar's height is unchanged. */
+    padding-block: 0.15em;
+    margin-block: -0.15em;
     overflow: hidden;
     text-overflow: ellipsis;
   }

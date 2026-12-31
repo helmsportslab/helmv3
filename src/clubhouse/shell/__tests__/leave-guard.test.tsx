@@ -9,7 +9,7 @@ vi.unmock('next/navigation');
 
 import { chNavOnceReset } from '../../lib/nav-once';
 import { useUnsavedGuard } from '../../screens/settings/parts';
-import { useLeaveGuard } from '../../screens/tournaments/use-leave-guard';
+import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { ToastProvider } from '../../ui/Toast';
 import { OfflineNav } from '../offline-nav';
 
@@ -117,4 +117,21 @@ it('a landed save leaves without the question', () => {
   type('x');
   tap('Saved');
   expect(router.push.mock.calls).toEqual([['/golf/dashboard/tournaments/saved']]);
+});
+
+it('Discard with no network keeps the page, and the next way off asks again', () => {
+  const net = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+  const question = () => document.querySelector<HTMLElement>('dialog[open][data-ch-code="CH-8509"]');
+  mount(TourForm);
+  type('Test Invitational');
+  tap('Roster');
+  const roster = question()!;
+  net.mockReturnValue(false);
+  fireEvent.click(within(roster).getByRole('button', { name: 'Discard' }));
+  expect(router.push).not.toHaveBeenCalled();
+  net.mockReturnValue(true);
+  tap('Roster');
+  expect(router.push).not.toHaveBeenCalled();
+  expect(question()).not.toBeNull();
+  net.mockRestore();
 });

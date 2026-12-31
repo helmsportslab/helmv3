@@ -316,6 +316,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
     <>
       {/* The sheet steps aside while Start over is asked (one dialog at a time), and comes back as it was. */}
       <Modal
+        head="large"
         open={guard.formOpen && !restarting}
         onClose={guard.requestClose}
         busy={save.pending}
@@ -494,6 +495,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
       </Modal>
       <DiscardAsk guard={guard} />
       <Modal
+        head="large"
         open={open && restarting}
         onClose={() => setRestarting(false)}
         icon={TriangleAlert}

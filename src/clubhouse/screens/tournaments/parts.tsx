@@ -132,7 +132,7 @@ export function TourViewSwitch({ current, phone, held = false }: { current: 'hom
     <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
         label="Tournaments view"
-        size={phone ? 'sm' : 'md'}
+        size="md"
         block={phone}
         value={current}
         onChange={go}

@@ -2,11 +2,25 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { chPageBefore } from '../../lib/back-to';
-import { chHoldLeaving, chLeaveNow } from '../../lib/leave-guard';
-import { chNavStarted, usePushOnce } from '../../lib/nav-once';
-import { useSheetBack } from '../../lib/sheet-back';
-import { DiscardAsk } from '../../ui/DiscardAsk';
+import { chPageBefore } from '../lib/back-to';
+import { chHoldLeaving, chLeaveNow } from '../lib/leave-guard';
+import { chNavStarted, usePushOnce } from '../lib/nav-once';
+import { refusedMoves } from '../lib/refused-move';
+import { useSheetBack } from '../lib/sheet-back';
+import { DiscardAsk } from './DiscardAsk';
+
+export interface ChLeaveGuard {
+  /** The question, drawn once on the page. */
+  question: ReactNode;
+  /** The same question for a page that draws its own: whether it is up, and its two answers. */
+  asking: boolean;
+  keep: () => void;
+  discard: () => void;
+  /** Asks before `go`, which leaves the page. */
+  ask: (go: () => void) => void;
+  /** Opens a page without the question: what a landed save calls. */
+  leave: (href: string, how?: { replace: boolean }) => void;
+}
 
 /** The link a click follows in this tab to another page of ours, or null when it stays here or opens elsewhere. */
 function linkOut(e: MouseEvent): string | null {
@@ -27,7 +41,7 @@ function linkOut(e: MouseEvent): string | null {
  * `leave` opens a page without the question: what a landed save calls. `parent` is where Back goes when the page before
  * this one isn't known.
  */
-export function useLeaveGuard(dirty: boolean, parent: string): { question: ReactNode; leave: (href: string) => void } {
+export function useLeaveGuard(dirty: boolean, parent: string): ChLeaveGuard {
   const router = useRouter();
   const push = usePushOnce(router);
   const [go, setGo] = useState<(() => void) | null>(null);
@@ -39,11 +53,11 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
   if (!on && go) setGo(null);
 
   const leave = useCallback(
-    (href: string) => {
+    (href: string, how?: { replace: boolean }) => {
       setLeft(true);
-      chLeaveNow(() => push(href));
+      chLeaveNow(() => (how?.replace ? router.replace(href) : push(href)));
     },
-    [push],
+    [push, router],
   );
   const back = () => {
     // On its way: the step this guard holds in the history isn't taken off under the page that opens (lib/sheet-back.ts).
@@ -86,9 +100,12 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
   const keep = () => setGo(null);
   const discard = () => {
     setGo(null);
-    setLeft(true);
-    if (go) chLeaveNow(go);
+    if (!go) return;
+    const before = refusedMoves();
+    chLeaveNow(go);
+    // Refused with no network, the page and what was typed are still here, so the next way off asks again.
+    setLeft(refusedMoves() === before);
   };
   const asking = on && go !== null;
-  return { question: <DiscardAsk guard={{ formOpen: !asking, asking, requestClose: keep, keep, discard }} />, leave };
+  return { question: <DiscardAsk guard={{ formOpen: !asking, asking, requestClose: keep, keep, discard }} />, asking, keep, discard, ask: (next) => setGo(() => next), leave };
 }

@@ -233,6 +233,7 @@ export function AdjustSheet({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={480}

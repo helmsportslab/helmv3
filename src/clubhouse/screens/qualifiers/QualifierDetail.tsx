@@ -161,6 +161,7 @@ export function QualifierDetail({
 
   const closeConfirm = (
     <Modal
+      head="large"
       code="CH-09501"
       open={confirmClose}
       onClose={() => setConfirmClose(false)}

@@ -5,7 +5,7 @@ import { useCallback, useContext, useEffect, useMemo, type ReactNode } from 'rea
 import { haptic } from '../lib/haptics';
 import { pageHeld } from '../lib/held-page';
 import { chAskToLeave, chLeavesPage } from '../lib/leave-guard';
-import { chMoveStarted, chNavStarted } from '../lib/nav-once';
+import { chMoveRefused, chMoveStarted, chNavStarted } from '../lib/nav-once';
 import { noteRefusedMove } from '../lib/refused-move';
 import { isOffline } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
@@ -40,6 +40,7 @@ export function OfflineNav({ children }: { children: ReactNode }) {
 
   const refuse = useCallback(() => {
     noteRefusedMove();
+    chMoveRefused();
     haptic('warning');
     toast({ tone: 'error', title: 'You’re offline', body: 'That page needs a connection. This one stays open.', code: 'CH-1914', reported: true, replace: 'offline-nav' });
   }, [toast]);
@@ -72,6 +73,8 @@ export function OfflineNav({ children }: { children: ReactNode }) {
       let result: R | undefined;
       chAskToLeave(() => {
         // Answered later: the step the form held in the history stays put under the page that opens (lib/sheet-back.ts).
+        // The connection may have gone while the question stood.
+        if (!asked && wouldLoseThePage(href)) return refuse();
         if (!asked) chNavStarted(href);
         result = go();
       });

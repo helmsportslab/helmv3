@@ -68,7 +68,7 @@ export function AskEvidencePanel({ focus, messages: live, phone, onClose, open =
 
   if (phone) {
     return (
-      <Modal open={open} onClose={onClose} title={title} description={subtitle} code="CH-13851">
+      <Modal open={open} head="large" onClose={onClose} title={title} description={subtitle} code="CH-13851">
         {body}
       </Modal>
     );

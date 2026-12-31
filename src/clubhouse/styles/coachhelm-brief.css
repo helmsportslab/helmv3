@@ -45,6 +45,7 @@
 }
 /* The week's totals close the card, over a quiet rule. */
 .ch-hmb .ch-hmb-counts {
+  max-width: none;
   margin-top: var(--ch-space-4);
   padding-top: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);

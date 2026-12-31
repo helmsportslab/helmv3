@@ -839,10 +839,10 @@ export function poolRoundPar(own: readonly Pick<PoolHole, 'par'>[], holesPlayed:
   return savedPar ?? (holesPlayed === 9 ? 36 : 72);
 }
 
-/** Every round a comparison can draw on: the team's completed GolfHelm rounds this season and last, and entered tournament scores. */
 /** Compare reads this season's rounds and last season's. */
 const poolStart = (today: string) => `${Number(seasonIdOf(today).slice(0, 4)) - 1}-08-01`;
 
+/** Every round a comparison can draw on: the team's completed GolfHelm rounds this season and last, and entered tournament scores. */
 async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly string[], today: string): Promise<ChTourCompareRound[]> {
   const since = poolStart(today);
   const rounds = await allIn<PoolRound>('poolRounds', playerIds, (chunk, from, to) =>

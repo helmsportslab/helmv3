@@ -49,6 +49,7 @@ export function ReasonSheet({
   return (
     <>
     <Modal
+      head="large"
       open={guard.formOpen}
       onClose={guard.requestClose}
       busy={busy}
@@ -126,6 +127,7 @@ export function SwapSheet({
   );
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={460}
@@ -231,6 +233,7 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
   return (
     <>
     <Modal
+      head="large"
       open={guard.formOpen}
       onClose={guard.requestClose}
       busy={save.pending}

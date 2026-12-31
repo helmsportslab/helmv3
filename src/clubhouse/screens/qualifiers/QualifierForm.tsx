@@ -15,6 +15,7 @@ import { InlineNotice } from '../../ui/Notices';
 import { Modal } from '../../ui/Modal';
 import { BackLink } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
+import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { friendlyReason, normalise, useAction } from '../../lib/use-action';
 import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
@@ -26,7 +27,6 @@ import { PhoneTextAction } from '../../ui/PhoneBar';
 import { rebuiltHref } from '../../shell/nav';
 import { enteredExempt, FIELD_ORDER, FORM_HELP, FORM_LEDE, plural, ruleMoves, ruleMovesText, SQUAD_MAX, validateForm, type ChQField, type ChQFormValues, type ChQProblem } from './model';
 import { CoursePicker, type ChQPickedCourse } from './CoursePicker';
-import { isPlainClick } from './return-state';
 import { LIVE_WRITES, type ChQEditPlan, type ChQWrites } from './writes';
 import { pluralWord } from '../../lib/plural';
 import '../../styles/qualifiers.css';
@@ -72,7 +72,6 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
   const [courses, setCourses] = useState<Map<number, ChQFormRoundCourse>>(() => new Map(data.roundCourses.map((c) => [c.number, c])));
   const [tried, setTried] = useState(false);
   const [picking, setPicking] = useState<number | null>(null);
-  const [leaving, setLeaving] = useState(false);
   // What a failed edit save did and didn't save. The toast is brief; this stays until the next save.
   const [saveNote, setSaveNote] = useState<string | null>(null);
   // Name, dates, rounds and players come first; the rest waits under More settings. An edit opens it, since that is where most edits are.
@@ -90,6 +89,8 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
     [v, courses, data.initial, data.roundCourses],
   );
   const doneHref = editing && data.id ? `${LIST}/${data.id}` : LIST;
+  // Every way off the form asks first while something is unsaved (CH-09502): Cancel, a link, the browser's Back, search, the bell.
+  const { asking, keep, discard, ask, leave } = useLeaveGuard(dirty, doneHref);
   // Opens Roster's invite sheet (Roster reads `?invite=1` once), as Home's Invite players.
   const inviteHref = rebuiltHref('/golf/dashboard/roster?invite=1');
   // Nobody on the roster: a qualifier needs an entrant, so Create waits, and the form says so first (CH-09305), not
@@ -153,7 +154,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
       if (normalise(res).success) {
         createdRef.current = true;
         setCreated(true);
-        router.replace(res.data?.qualifierId ? `${LIST}/${res.data.qualifierId}` : LIST);
+        leave(res.data?.qualifierId ? `${LIST}/${res.data.qualifierId}` : LIST, { replace: true });
       }
       return (rulesFailed || exemptFailed) && normalise(res).success
         ? { ...res, data: { ...res.data!, ...(rulesFailed ? { rulesFailed: true } : {}), ...(exemptFailed ? { exemptFailed: true } : {}) } }
@@ -216,7 +217,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
       }
       if (normalise(res).success) {
         // Replaced, not pushed: Back from the qualifier goes to where the coach came from, not into the form they just saved.
-        router.replace(doneHref);
+        leave(doneHref, { replace: true });
         router.refresh();
       }
       return res;
@@ -253,7 +254,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
   // Phone (docs/clubhouse/phone/qualifiers.md, board 04): Cancel and the submit sit in the top bar, so the
   // keyboard never covers them, and the tab bar steps aside.
   usePhoneTabsHidden(phone);
-  const cancel = () => (dirty ? setLeaving(true) : router.push(doneHref));
+  const cancel = () => (dirty ? ask(() => router.push(doneHref)) : router.push(doneHref));
 
   const toggle = (id: string, on: boolean) => set('playerIds', on ? [...v.playerIds, id] : v.playerIds.filter((x) => x !== id));
   // One tap for the whole roster: Select all enters every active player; Clear all keeps those with a round or a squad place.
@@ -314,15 +315,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
         />
       )}
       {/* The way back is Cancel's: with unsaved changes it asks first (CH-09502); otherwise it is the link, so a new tab still works. */}
-      <div
-        className="ch-qf-back"
-        onClickCapture={(e) => {
-          if (dirty && isPlainClick(e)) {
-            e.preventDefault();
-            setLeaving(true);
-          }
-        }}
-      >
+      <div className="ch-qf-back">
         <BackLink data-ctl="CTL-P009-029" href={doneHref}>{editing ? 'Qualifier' : 'Qualifiers'}</BackLink>
       </div>
       <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
@@ -644,19 +637,20 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
 
       <CoursePicker round={picking} onClose={() => setPicking(null)} onPick={pick} writes={writes} />
       <Modal
+        head="large"
         code="CH-09502"
-        open={leaving}
-        onClose={() => setLeaving(false)}
+        open={asking}
+        onClose={keep}
         width={440}
         icon={TriangleAlert}
         title="Discard your changes?"
         description={editing ? 'Nothing you changed here has been saved.' : 'The qualifier hasn’t been created.'}
         footer={
           <>
-            <Button data-ctl="CTL-P009-034" variant="ghost" onClick={() => setLeaving(false)}>
+            <Button data-ctl="CTL-P009-034" variant="ghost" onClick={keep}>
               Keep editing
             </Button>
-            <Button data-ctl="CTL-P009-035" variant="danger" feel="warning" onClick={() => router.push(doneHref)}>
+            <Button data-ctl="CTL-P009-035" variant="danger" feel="warning" onClick={discard}>
               Discard
             </Button>
           </>

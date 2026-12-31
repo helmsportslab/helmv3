@@ -33,6 +33,7 @@ export function ConfirmAction({
 }) {
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       busy={busy}

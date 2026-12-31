@@ -40,7 +40,7 @@ import {
 import { TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
-import { useLeaveGuard } from './use-leave-guard';
+import { useLeaveGuard } from '../../ui/use-leave-guard';
 import type { ChTourCandidate, ChTourLineupData, ChTourPlayer, LineupBuilderProps } from './types';
 import '../../styles/tournaments-lineup.css';
 import { TourWash } from './TourWash';
@@ -530,6 +530,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       )}
       {phone && bar}
       <Modal
+        head="large"
         code="CH-16560"
         open={asking}
         onClose={() => setAsking(false)}

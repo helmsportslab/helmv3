@@ -40,7 +40,7 @@ export const STARTER_ICONS: Record<string, LucideIcon> = {
 
 function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   return (
-    <Modal open={open} onClose={onClose} title={title} className="ch-ask-list">
+    <Modal head="large" open={open} onClose={onClose} title={title} className="ch-ask-list">
       {children}
     </Modal>
   );

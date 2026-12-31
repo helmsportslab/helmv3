@@ -16,6 +16,10 @@
   .ch-st[data-canopy]:has(.ch-shs-dhead) {
     padding-top: var(--ch-page-top-no-eyebrow);
   }
+  /* The team's head has its team line over the title, so that line is the room. */
+  .ch-st[data-canopy]:has(.ch-shs-dhead__k) {
+    padding-top: var(--ch-page-top-eyebrow-low-2);
+  }
   /* A coach's view of a player opens with the way back, so it is a detail page (tokens.css, --ch-page-back-top): the back
      row's top 2px under the bar (the page's top and the head's own 12px taken back) and the player's name on the detail
      pages' title line (the row's 30px and the head's 16px gap taken off the way). It stood 14.5px higher. */

@@ -5,8 +5,8 @@ import { SkeletonCoachActions } from './SkeletonCoachActions';
 import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
 import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
-import '../../styles/qualifiers.css';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
+import '../../styles/qualifiers.css';
 
 // Each page's loading frame is the finished page on its own classes with only the unknown words missing: the page's and
 // each card's title are said, and a bar stands for every word that comes from the read, in that word's own type

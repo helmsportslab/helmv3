@@ -242,7 +242,7 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
       <button data-ctl="CTL-P013-091" type="button" className="ed is-quiet" onClick={() => setSeeing(true)}>
         What CoachHelm can see
       </button>
-      <Modal open={seeing} title="What CoachHelm can see" onClose={() => setSeeing(false)}>
+      <Modal head="large" open={seeing} title="What CoachHelm can see" onClose={() => setSeeing(false)}>
         <AskCanSee />
       </Modal>
       {error && (

@@ -48,7 +48,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
             : 'Tournament digest';
 
   return (
-    <Modal open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {clockText(asOf)}</small> : undefined}>
+    <Modal head="large" open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {clockText(asOf)}</small> : undefined}>
       {(opens === 'findings' || opens === 'digest') && (
         <>
           {data.digest && (

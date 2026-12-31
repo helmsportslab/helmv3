@@ -173,6 +173,7 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
     <>
       <Menu label="Tournament actions" items={items} trigger={(p) => <IconButton data-ctl="CTL-P016-134" icon={Ellipsis} label="Tournament actions" menu={p} disabled={busy} />} />
       <Modal
+        head="large"
         code="CH-16551"
         open={ask === 'cancel'}
         onClose={() => setAsk(null)}
@@ -203,6 +204,7 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
         </label>
       </Modal>
       <Modal
+        head="large"
         code="CH-16550"
         open={ask === 'untrack'}
         onClose={() => setAsk(null)}

@@ -46,7 +46,7 @@ export function EvidenceDrawer({ evidence, onClose }: { evidence: DeskEvidence |
   const ref = evidence?.ref;
   const used = ref ? ref.rounds.filter((r) => r.included).length : 0;
   return (
-    <Modal open={!!evidence} onClose={onClose} title={ref?.title ?? 'Evidence'} description={ref?.formula} width={520}>
+    <Modal head="large" open={!!evidence} onClose={onClose} title={ref?.title ?? 'Evidence'} description={ref?.formula} width={520}>
       {ref && (
         <div className="ch-tour-desk-ev">
           <dl className="ch-tour-desk-ev__fig">

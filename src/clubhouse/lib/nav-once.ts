@@ -70,6 +70,14 @@ export function chMoveStarted(href: string, now: number = performance.now()): vo
 /** What was tapped opened something on this page instead: no page is on its way. */
 export function chMoveOver(): void {
   moving = null;
+  // React opens a pop up before the link's click has left the document, so the click under way starts nothing either.
+  candidate = null;
+}
+
+/** The app's router refused the page (no network): nothing is on its way, for the history or for the next tap. */
+export function chMoveRefused(): void {
+  pending = null;
+  moving = null;
 }
 
 /** A navigation started (a link's click, or a push in code): the shared hold starts. Same address: nothing to hold. */

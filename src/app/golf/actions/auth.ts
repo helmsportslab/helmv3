@@ -747,10 +747,10 @@ export type PasswordResetResult = {
   message?: string;
 };
 
-/** Said only for a failure that is the same for every address (see where it is returned). */
 /** How long the mail may take, after the reply, before it is logged as unfinished. */
 const RESET_MAIL_LIMIT_MS = 20_000;
 
+/** Said only for a failure that is the same for every address (see where it is returned). */
 const RESET_NOT_SENT: PasswordResetResult = {
   success: false,
   error: 'We couldn’t send a link just now. Try again in a little while.',

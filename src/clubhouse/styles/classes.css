@@ -47,6 +47,10 @@
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
 }
+/* Over the title on desktop, so it wears the ink every page's line over its title does. */
+.ch-cl:not(.is-phone) .ch-cl-k {
+  color: var(--ch-ledger-eyebrow);
+}
 .ch-cl-h {
   display: flex;
   align-items: flex-end;

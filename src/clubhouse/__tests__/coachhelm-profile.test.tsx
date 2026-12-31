@@ -221,7 +221,7 @@ describe('Standing’s How you play section', () => {
     const groups = screen.getAllByRole('region').filter((r) => r.classList.contains('ch-hs-g'));
     expect(groups.at(-1)!.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(s).getByText((t) => t.replace(/\u00a0/g, ' ') === 'Mixed off the tee · thrives on par-3 holes · tendency to miss left.')).toBeTruthy();
-    expect(within(s).getByText('Last 90 days · 14 rounds · Refreshed yesterday').textContent).toBe('Last 90 days\u00a0· 14 rounds\u00a0· Refreshed yesterday');
+    expect(within(s).getByText('Last 90 days · 14 rounds · Refreshed yesterday').textContent).toBe('Last 90 days\u00a0· 14 rounds\u00a0· Refreshed\u00a0yesterday');
     expect(within(s).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Miss-side bias', 'Back-9 stamina', 'Scoring trend', 'Driver usage']);
     // The Game profile's duplicates are gone: no "What CoachHelm sees" board, no Strong / Worth watching list, no second scrambling.
     expect(screen.queryByText('What CoachHelm sees')).toBeNull();

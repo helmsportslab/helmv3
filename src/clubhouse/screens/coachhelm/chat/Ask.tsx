@@ -607,7 +607,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
         </>
       )}
       {data.knows && !player && (
-        <Modal open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
+        <Modal head="large" open={settingsOpen} title="Chat settings" detent={0.62} className="ch-ak-settings" onClose={() => setSettingsOpen(false)}>
           <AskKnowsPanel knows={data.knows} kept={kept} conversationId={openId} />
         </Modal>
       )}

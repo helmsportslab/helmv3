@@ -143,6 +143,7 @@
 .ch-hf .wrap-collapse > * { min-height: 0; }
 .ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-card-feature); display: flex; flex-direction: column; gap: 12px; }
 .ch-hf .feat__who { display: flex; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
+.ch-hf .feat__who > .ch-avatar { flex: none; }
 .ch-hf .feat__who b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__k { font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
 /* Brass is for what waits on this person: a focus their coach suggested, until they answer. */

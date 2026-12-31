@@ -499,6 +499,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
       {phone && primary && <div className="ch-qfs-foot">{primary}</div>}
 
       <Modal
+        head="large"
         code="CH-09503"
         open={asking === 'start'}
         onClose={() => setAsking(null)}
@@ -525,6 +526,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         <ClosingMoves moves={data.atClose} />
       </Modal>
       <Modal
+        head="large"
         code="CH-09505"
         open={asking === 'confirm'}
         onClose={() => setAsking(null)}
@@ -549,6 +551,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         }
       />
       <Modal
+        head="large"
         code="CH-09504"
         open={!!removing}
         onClose={() => setRemoving(null)}
@@ -576,6 +579,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         }
       />
       <Modal
+        head="large"
         open={reopening}
         onClose={() => setReopening(false)}
         width={460}
@@ -690,6 +694,7 @@ function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: 
   );
   return (
     <Modal
+      head="large"
       code="CH-09507"
       open={open}
       onClose={onClose}
@@ -820,6 +825,7 @@ function PickDialog({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={520}

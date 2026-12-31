@@ -267,6 +267,7 @@ function CompareReady({ data, search, phone, embedded }: { data: ChTourCompareDa
       )}
       <EvidenceDrawer evidence={evidence} onClose={() => setEvidence(null)} />
       <Modal
+        head="large"
         open={editing}
         onClose={() => setEditing(false)}
         title="Edit comparison"

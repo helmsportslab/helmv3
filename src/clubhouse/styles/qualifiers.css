@@ -10,6 +10,12 @@
   margin: 0 auto;
   padding: var(--ch-page-top-eyebrow-low-2) var(--ch-page-gutter) 80px;
 }
+/* A coach's list has no line over its title, so the page's top holds that room and the title lands where every page's does. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ch-role='coach'] .ch-qf--list {
+    padding-top: var(--ch-page-top-no-eyebrow);
+  }
+}
 .ch-qf--form {
   max-width: var(--ch-measure-page);
 }
@@ -35,7 +41,7 @@
 .ch-qf-head h1 {
   font: var(--ch-type-large-title);
   letter-spacing: var(--ch-track-large-title);
-  color: var(--ch-text-primary);
+  color: var(--ch-title-ink);
   overflow-wrap: anywhere;
 }
 .ch-qf-head p {

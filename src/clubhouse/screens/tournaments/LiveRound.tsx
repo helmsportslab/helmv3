@@ -339,6 +339,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         onConfirm={() => void status.run('live', undefined, true)}
       />
       <Modal
+        head="large"
         code="CH-16570"
         open={finishing}
         onClose={() => setFinishing(false)}
@@ -755,6 +756,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
   const hasScore = saved != null && (saved.total != null || saved.roundId != null || saved.status !== 'ok');
   return (
     <Modal
+      head="large"
       open={!!lane}
       onClose={onClose}
       width={460}

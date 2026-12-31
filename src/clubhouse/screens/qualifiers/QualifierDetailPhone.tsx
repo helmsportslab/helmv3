@@ -306,6 +306,7 @@ export function QualifierDetailPhone({
       {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal
+        head="large"
         open={actions}
         onClose={() => setActions(false)}
         title={data.name}
@@ -705,6 +706,7 @@ function PlayerRounds({ data, row, onClose }: { data: ChQDetailCore; row: ChQRow
 
   return (
     <Modal
+      head="large"
       open={!!row}
       onClose={onClose}
       title={row?.name ?? ''}

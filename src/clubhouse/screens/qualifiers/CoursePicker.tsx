@@ -137,7 +137,7 @@ export function CoursePicker({
   };
 
   return (
-    <Modal open={open} onClose={onClose} width={520} icon={MapPin} title={title ?? (round ? `Course for round ${round}` : 'Course')} description={course ? course.name : 'Choose the course, then its tees.'}>
+    <Modal head="large" open={open} onClose={onClose} width={520} icon={MapPin} title={title ?? (round ? `Course for round ${round}` : 'Course')} description={course ? course.name : 'Choose the course, then its tees.'}>
       <div className="ch-qf-picker">
         {!course ? (
           <>

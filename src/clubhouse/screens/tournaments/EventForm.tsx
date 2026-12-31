@@ -18,7 +18,7 @@ import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, 
 import { HEAD_LINE, TourCard, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
-import { useLeaveGuard } from './use-leave-guard';
+import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { stateFromDraft, toUpdateInput } from './edit-model';
 import { needsReload, refusalText } from './tour-write';
 import type { ChTourFormData, EventFormProps } from './types';

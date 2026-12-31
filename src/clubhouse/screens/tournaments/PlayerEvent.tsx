@@ -28,7 +28,7 @@ import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
-import { useLeaveGuard } from './use-leave-guard';
+import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
 import '../../styles/tournaments-player.css';
