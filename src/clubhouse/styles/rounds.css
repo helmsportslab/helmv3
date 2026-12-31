@@ -393,7 +393,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
 }
 /* Eighteen numbers stay apart on the narrowest phone and at the largest text. */
 .ch-rv .ch-rzpt__c em {
-  font-size: min(calc(12 * var(--ch-type-k)), 3.8cqi);
+  font-size: max(11px, min(calc(12 * var(--ch-type-k)), 3.8cqi));
 }
 .ch-rv {
   --ch-rz-two: color-mix(in srgb, var(--ch-chart-flat) 75%, var(--ch-card-bg));
@@ -5605,7 +5605,7 @@ button.ch-hip__row {
   transform: translateX(-50%);
   font: var(--ch-type-12-medium);
   /* Eighteen numbers share the width at any text size. */
-  font-size: min(calc(12 * var(--ch-type-k)), 3.8cqi);
+  font-size: max(11px, min(calc(12 * var(--ch-type-k)), 3.8cqi));
   letter-spacing: var(--ch-track-12);
 }
 /* The card that reads a hole out keeps clear of the line: under a dot in the upper half, over one in the lower. */

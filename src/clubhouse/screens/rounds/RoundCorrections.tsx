@@ -1,19 +1,20 @@
 'use client';
 
-import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, m } from 'framer-motion';
 import { decideHoleCorrection } from '@/app/golf/actions/round-correction';
 import type { RoundCorrection } from '@/lib/golf/round-correction/types';
 import { holeLabel } from '../../data/hole-label';
 import type { ChReviewHole } from '../../data/round-review-shape';
-import { CH_DUR_MS, CH_EASE_OUT_CSS, chTween } from '../../lib/motion';
+import { chTween } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { invalidatePrefetchTabs } from '../../shell/use-prefetch-tabs';
 import { Button } from '../../ui/Button';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 import { PieceCard } from './PieceCard';
+import { useCloseUp } from './use-close-up';
 
 type Viewer = 'player' | 'coach' | null;
 
@@ -78,35 +79,6 @@ export function RoundCorrections({ corrections, viewer, holes, playerFirst }: { 
       </AnimatePresence>
     </div>
   );
-}
-
-/** What follows the pile on the page, and the cards in it: everything a card leaving it moves. */
-function after(pile: HTMLElement): HTMLElement[] {
-  const parts = [...pile.children].filter((el): el is HTMLElement => el instanceof HTMLElement);
-  for (let at: HTMLElement | null = pile; at && at.tagName !== 'MAIN'; at = at.parentElement)
-    for (let next = at.nextElementSibling; next; next = next.nextElementSibling) if (next instanceof HTMLElement) parts.push(next);
-  return parts;
-}
-
-/**
- * The cards under an answered one close up over it instead of jumping: `mark` keeps where they stand, `play` slides them from
- * there once the page is drawn without it. Transform only; nothing under Reduce Motion or Animations off.
- */
-function useCloseUp(pile: RefObject<HTMLElement | null>, reduced: boolean) {
-  const stood = useRef<Map<HTMLElement, number> | null>(null);
-  const mark = useCallback(() => {
-    stood.current = pile.current && !reduced ? new Map(after(pile.current).map((el) => [el, el.getBoundingClientRect().top])) : null;
-  }, [pile, reduced]);
-  const play = useCallback(() => {
-    const was = stood.current;
-    stood.current = null;
-    was?.forEach((top, el) => {
-      const by = top - el.getBoundingClientRect().top;
-      if (el.isConnected && Math.abs(by) >= 1 && getComputedStyle(el).position !== 'absolute')
-        el.animate?.([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_OUT_CSS, composite: 'add' });
-    });
-  }, []);
-  return { mark, play };
 }
 
 /** A card of the pile fades out once it is answered, and the answered one fades in where the round has it. */

@@ -1,17 +1,19 @@
 'use client';
 
 import { ChevronRight, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveRoundCoachNote } from '@/app/golf/actions/round-coach-note';
 import { Button } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { Icon } from '../../ui/Icon';
 import { Textarea } from '../../ui/Input';
 import { SwapFade } from './course-motion';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 import { PieceCard } from './PieceCard';
+import { useCloseUp } from './use-close-up';
 
 const NOTE_MAX = 2000;
 
@@ -30,8 +32,12 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
   const [saved, setSaved] = useState<string | null>(null);
   const shown = saved ?? note;
   const card = useRef<HTMLDivElement>(null);
+  // The writer is taller than the note: what is below slides to make room for it and back.
+  const { mark, play } = useCloseUp(card, useChReducedMotion());
+  useLayoutEffect(play, [editing, play]);
   // The editor closes and the focus goes back to the key that opened it, not to the page.
   const stop = () => {
+    mark();
     setEditing(false);
     requestAnimationFrame(() => {
       if (document.activeElement === document.body || !document.activeElement) card.current?.querySelector<HTMLElement>('[data-cn-start]')?.focus({ preventScroll: true });
@@ -62,6 +68,7 @@ export function CoachNote({ roundId, note, error, canWrite, playerFirst }: { rou
 
   const start = () => {
     setDraft(shown ?? '');
+    mark();
     setEditing(true);
   };
   const trimmed = draft.trim();
