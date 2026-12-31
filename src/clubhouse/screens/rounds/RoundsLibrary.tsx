@@ -9,6 +9,7 @@ import { formatFixed, formatToPar } from '../../lib/format';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
+import { carryTo } from '../../lib/carry';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
 import { useChPhone } from '../../lib/use-phone';
@@ -44,6 +45,7 @@ import { useRoundSharing } from './track/LiveShareSheet';
 import { courseHref, groupCourseRounds } from '../../data/course-key';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
 import { Opens } from './EventBoard';
+import { kickerDay, TYPE_LABEL } from './labels';
 import { DeskBar } from './frame/DeskBar';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
@@ -97,6 +99,23 @@ export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array
     groups.set(k, xs);
   }
   return [...groups].map(([key, rounds]) => ({ key, rounds }));
+}
+
+/** A row's round is being opened: noted for the way back, and what its row shows goes ahead into the loading page (E-1, lib/carry.ts). */
+function openingRound(r: ChLibraryRound, href: string | null) {
+  noteOpenedFromLibrary(r.id);
+  if (!href) return;
+  carryTo(href, {
+    kind: 'round',
+    kicker: [kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null].filter(Boolean).join(' · '),
+    course: r.course,
+    score: String(r.score),
+    toPar: formatToPar(r.toPar),
+    under: r.toPar != null && r.toPar < 0,
+    tee: r.tee,
+    teeColor: r.teeColor,
+    nine: r.holes === 9,
+  });
 }
 
 /** New round, wherever the page offers it: the masthead, the short bar or an empty page. */
@@ -378,7 +397,7 @@ export function RoundsLibrary({
     items: (r) => {
       const href = roundsLinks.review(r.id);
       if (!href) return [];
-      const note = () => noteOpenedFromLibrary(r.id);
+      const note = () => openingRound(r, href);
       return [
         { label: 'Open round', icon: ArrowRight, href, onSelect: note },
         { label: 'Scorecard', icon: ScrollText, href: `${href}#ch-rcard`, onSelect: note },
@@ -626,7 +645,7 @@ export function RoundsLibrary({
                         </div>
                         <div className="ch-rd-book">
                           {rows.map((r) => (
-                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} href={roundsLinks.review(r.id)} onOpen={() => noteOpenedFromLibrary(r.id)} bind={postedCtx.bind(r)} />
+                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
                           ))}
                         </div>
                       </section>

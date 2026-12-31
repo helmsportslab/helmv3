@@ -35,6 +35,8 @@ import { seasonFrom, teeColorFor, teeLabel, toLibraryRound, type ChRoundsLibrary
 import { ClubhouseRoundsRoute } from '../routes/rounds';
 import { groupRounds, RoundsLibrary } from '../screens/rounds/RoundsLibrary';
 import { ParChart } from '../screens/rounds/parts';
+import { carriedFor } from '../lib/carry';
+import { carriedWords } from '../screens/rounds/CarriedRoundHero';
 import { noteOpenedFromLibrary } from '../screens/rounds/return-state';
 import { RoundsSkeleton } from '../screens/rounds/RoundsSkeleton';
 import { LIVE_ROUNDS_WRITES, type ChRoundsWrites } from '../screens/rounds/writes';
@@ -498,6 +500,20 @@ describe('Rounds library · back from a round (I-24)', () => {
     cleanup();
     show(PREVIEW_ROUNDS_IDLE);
     expect(document.querySelector('[data-back]')).toBeNull();
+  });
+
+  it('opening a round carries what its row shows into the round’s loading page', () => {
+    show(PREVIEW_ROUNDS_IDLE);
+    const r = PREVIEW_ROUNDS_IDLE.rounds.list[2]!;
+    const row = document.querySelector<HTMLElement>(`[data-round-id="${r.id}"]`)!;
+    row.addEventListener('click', (e) => e.preventDefault());
+    fireEvent.click(row, { metaKey: true });
+    expect(carriedFor(row.getAttribute('href')!)).toBeNull();
+    fireEvent.click(row);
+    const carried = carriedFor(row.getAttribute('href')!)!;
+    expect(carried).toMatchObject({ course: r.course, score: String(r.score) });
+    expect(carriedWords(carried).player).toBeNull();
+    expect(carriedWords(carried).day).toMatch(/^[A-Z][a-z]{2} \d+/);
   });
 
   it('marks nothing on a fresh visit, or when the round is not in the list any more', () => {
