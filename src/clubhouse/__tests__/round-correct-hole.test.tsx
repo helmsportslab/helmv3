@@ -20,7 +20,7 @@ import { readWaitingCorrections, toWaitingCorrections, type ChWaitingCorrection 
 import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH } from '../preview/fixtures-round-review';
 import { previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { RoundReview } from '../screens/rounds/RoundReview';
-import { shownCorrections } from '../screens/rounds/RoundCorrections';
+import { RoundCorrections, shownCorrections } from '../screens/rounds/RoundCorrections';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
@@ -132,6 +132,21 @@ describe('Correct this hole', () => {
     expect(screen.getByText('Hole 1 corrected')).toBeTruthy();
   });
 
+  it('is one sheet from the press to the save: the hole arrives inside it, and it closes with what it held', async () => {
+    show();
+    fireEvent.click(button('Correct this hole'));
+    const sheet = coded('CH-11415')!.closest('dialog')!;
+    expect(sheet.open).toBe(true);
+    await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Add a missed penalty' })).toBeTruthy());
+    expect(sheet.isConnected && sheet.open).toBe(true);
+    await addWater();
+    fireEvent.click(button('Save correction'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    // The same sheet drops; it is not taken off the page, and it does not fall back to its loading look on the way.
+    expect(sheet.isConnected).toBe(true);
+    expect(coded('CH-11415')).toBeNull();
+  });
+
   it('has nothing to save until something changed, and puts it back as posted', async () => {
     show();
     fireEvent.click(button('Correct this hole'));
@@ -210,6 +225,17 @@ describe('Correct this hole', () => {
     await waitFor(() => expect(document.querySelector('[data-ch-code="CH-11225"]')).not.toBeNull());
     fireEvent.click(within(document.querySelector<HTMLElement>('[data-ch-code="CH-11225"]')!).getByRole('button'));
     await waitFor(() => expect(button(/^Change shot 1/)).toBeTruthy());
+    // The key pressed is gone, so the title has the focus, not the page behind.
+    expect(document.activeElement?.textContent).toMatch(/^Correct hole/);
+  });
+
+  it('gives focus back to its key after a save that went through the penalty sheet', async () => {
+    show();
+    button('Correct this hole').focus();
+    await addWater();
+    fireEvent.click(button('Save correction'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(document.activeElement).toBe(button('Correct this hole')));
   });
 });
 
@@ -227,8 +253,74 @@ describe('the mark on the round', () => {
     fireEvent.click(button('Change to 6 on hole 7'));
     await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: true }));
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  it('puts an answered change where it belongs at once, without waiting for the page', async () => {
+    show({ corrections: [change()] }, 'coach');
+    fireEvent.click(button('Change to 6 on hole 7'));
+    await waitFor(() => expect(screen.getByText('Corrected after posting')).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText('Hole 7, 5 to 6?')).toBeNull());
+    expect(coded('CH-11945')!.textContent).toContain('5 changed to 6');
+  });
+
+  it('holds the answer on its card when the save brings the new page back with it', async () => {
+    let answer!: (r: object) => void;
+    act.decide.mockReturnValue(new Promise((done) => (answer = done)));
+    const page = (status: RoundCorrection['status']) => (
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <RoundCorrections corrections={[change({ status })]} viewer="coach" />
+        </ToastProvider>
+      </LazyMotion>
+    );
+    const { rerender } = render(page('waiting'));
+    fireEvent.click(button('Change to 6 on hole 7'));
+    rerender(page('applied'));
+    expect(screen.getByText('Hole 7, 5 to 6?')).toBeTruthy();
+    answer({ success: true, status: 'applied' });
+    await waitFor(() => expect(screen.getByText('5 changed to 6')).toBeTruthy());
+    expect(screen.getByText('Hole 7, 5 to 6?')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Corrected after posting')).toBeTruthy());
+    await waitFor(() => expect(screen.queryByText('Hole 7, 5 to 6?')).toBeNull());
+  });
+
+  it('a request taken back leaves the page, with no key still saying Saving', async () => {
+    show({ corrections: [change()] });
+    fireEvent.click(button('Take back the change to hole 7'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(coded('CH-11945')).toBeNull());
+  });
+
+  it('sends the coach’s no', async () => {
+    show({ corrections: [change()] }, 'coach');
     fireEvent.click(button('Keep 5 on hole 7'));
-    await waitFor(() => expect(act.decide).toHaveBeenLastCalledWith({ correctionId: 'c1', approve: false }));
+    await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: false }));
+  });
+
+  it('takes one answer: once it is in, neither key sends another', async () => {
+    show({ corrections: [change()] }, 'coach');
+    fireEvent.click(button('Change to 6 on hole 7'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    fireEvent.click(button('Keep 5 on hole 7'));
+    fireEvent.click(button('Change to 6 on hole 7'));
+    expect(act.decide).toHaveBeenCalledTimes(1);
+  });
+
+  // W37: a former player's round. Nobody here can answer, so the card says so and offers nothing.
+  it('says a request waits, with no keys, to a viewer who can’t answer', () => {
+    render(<RoundCorrections corrections={[change()]} viewer={null} />);
+    const card = document.querySelector<HTMLElement>('[data-ch-code="CH-11945"]')!;
+    expect(card.textContent).toContain('Waiting for a coach’s answer');
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
+
+  it('asks for each waiting change on its own card, newest first, over one card of answered ones', () => {
+    show({ corrections: [change({ id: 'a', holeNumber: 2, status: 'applied' }), change({ id: 'b', holeNumber: 9 }), change({ id: 'c' })] }, 'coach');
+    const cards = [...document.querySelectorAll('[data-ch-code="CH-11945"]')].map((c) => c.textContent!);
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toContain('Hole 7, 5 to 6?');
+    expect(cards[1]).toContain('Hole 9, 5 to 6?');
+    expect(cards[2]).toContain('Corrected after posting');
   });
 
   it('lets the player take a waiting one back, never approve it', async () => {
@@ -269,10 +361,10 @@ describe('Corrections waiting for you', () => {
     const list = screen.getByRole('list', { name: 'Corrections waiting for you, 6 holes' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).getAllByRole('link')[0]!.getAttribute('href')).toContain(round.id);
-    expect(list.textContent).toContain('Hole 1 · Pines');
+    expect(list.textContent).toContain('Hole 1, Pines');
     expect(list.textContent).toContain('5 to 6');
     fireEvent.click(button('Show all 6'));
-    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(screen.getByRole('list', { name: 'Corrections waiting for you, 6 holes, the rest' })).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('is not there when nothing waits, and says a failed read', () => {

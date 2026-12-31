@@ -1,33 +1,24 @@
 'use client';
 
 import Link from 'next/link';
-import { m } from 'motion/react';
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { avgToPar, shortDate, type ChCourseHole } from '../../data/course-page-shape';
-import { haptic, hapticScrub } from '../../lib/haptics';
-import { useChReducedMotion } from '../../lib/reduced-motion';
-import { useSlidePlate } from '../../lib/slide-plate';
+import { holeLabel } from '../../data/hole-label';
+import { haptic } from '../../lib/haptics';
 import { formatFixed, formatToPar } from '../../lib/format';
 import { plural } from '../../lib/plural';
+import { useChPhone } from '../../lib/use-phone';
 import { Icon } from '../../ui/Icon';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Segmented } from '../../ui/Segmented';
-import { FadeNum, useFadeOnChange } from './course-motion';
+import { FadeNum, SwapFade, Travel } from './course-motion';
+import { PieceCard } from './PieceCard';
 
 /**
- * P-7 4.2.4: the course hole by hole. A map of 18 tiles, Out over In, tinted by the player's average to par there (MOTION-AND-VISUAL
- * 4.7: the gain family under par, amber over, plain level, and level whenever the average is inside its noise), with a detail
- * panel for the picked hole; or the same as a list. With a keyboard the map is a radio group (arrows a hole, up and down
- * a nine, Home and End the ends). A tile takes colour only from five plays; from two to four it is an early read on the
- * level fill.
- *
- * Phone (owner call 2, settled as version (b)): under 600 px the map is three rows of six tiles, each its own tap target
- * of 56 px or more (`.ch-hmap__grid` in rounds.css). Out and In ride on one summary line above the grid and a seam marks
- * the turn between 9 and 10; there is no scrub and no stepper there, since every tile is a full target. From 600 px it is
- * Out over In, nine across, as before. Either way the map shows only while a tile fits its widest figure ("+8.8":
- * 2.07 em + 4 px), decided in CSS by a container query so nothing swaps after paint, and mirrored to the switch by a
- * ResizeObserver; past that (a large Text Size) the List shows alone.
+ * The chosen hole of a course (design A, 31 Dec 2026): what the player averages there, the facts past their floors and every
+ * past score, each opening its round at that hole; or, on List, all of them in a table. The bars in the masthead
+ * (`HoleBars`) are the map: they and this card share the chosen hole.
  */
 
 const spoken = (v: number) => (Math.abs(v) < 0.05 ? 'level' : `${v > 0 ? 'plus' : 'minus'} ${formatFixed(Math.abs(v), 1)}`);
@@ -45,337 +36,204 @@ export function mostToGain(holes: readonly ChCourseHole[]): number | null {
 export function tileLabel(h: ChCourseHole, gain: boolean): string {
   const s = h.stats;
   const par = h.par != null ? `, par ${h.par}` : '';
-  if (s.n === 0) return `Hole ${h.n}, not played here`;
-  if (s.n === 1) return `Hole ${h.n}${par}, played once, ${spoken(s.avg as number).replace('level', 'level par')}`;
-  if (s.state === 'early') return `Hole ${h.n}${par}, early read, ${spoken(s.avg as number)} average over ${s.n} rounds`;
+  const hole = `Hole ${holeLabel(h.n)}`;
+  if (s.n === 0) return `${hole}, not played here`;
+  if (s.n === 1) return `${hole}${par}, played once, ${spoken(s.avg as number).replace('level', 'level par')}`;
+  if (s.state === 'early') return `${hole}${par}, early read, ${spoken(s.avg as number)} average over ${s.n} rounds`;
   const level = s.tint === 'l' ? ', about level' : '';
-  return `Hole ${h.n}${par}${level}, ${spoken(s.avg as number)} average over ${s.n} rounds${gain ? ', most to gain' : ''}`;
+  return `${hole}${par}${level}, ${spoken(s.avg as number)} average over ${s.n} rounds${gain ? ', most to gain' : ''}`;
 }
 
-/** The facts under the detail, each only past its floor: "Fairway 3 of 5 · Green 2 of 6 · 1.8 putts". */
-export function holeFacts(h: ChCourseHole): string | null {
+/** The facts of a hole, each only past its floor: fairways and greens from two tries, putts when the hole has an average. */
+export function holeFacts(h: ChCourseHole): { label: string; value: string }[] {
   const s = h.stats;
-  const out: string[] = [];
-  if (s.fairways[1] >= 2) out.push(`Fairway ${s.fairways[0]} of ${s.fairways[1]}`);
-  if (s.greens[1] >= 2) out.push(`Green ${s.greens[0]} of ${s.greens[1]}`);
-  if (s.putts != null) out.push(`${formatFixed(s.putts, 1)} putts`);
-  return out.length ? out.join(' · ') : null;
-}
-
-/** "Out · +1.4": the nine's sum of hole averages, only when every hole of it passes the show floor. */
-function nineCaption(holes: readonly ChCourseHole[], label: string): string {
-  if (holes.length && holes.every((h) => h.stats.n >= 2 && h.stats.avg != null)) {
-    return `${label} · ${avgWords(holes.reduce((a, h) => a + (h.stats.avg as number), 0))}`;
-  }
-  return label;
+  const out: { label: string; value: string }[] = [];
+  if (s.fairways[1] >= 2) out.push({ label: 'Fairway hit', value: `${s.fairways[0]} of ${s.fairways[1]}` });
+  if (s.greens[1] >= 2) out.push({ label: 'Green hit', value: `${s.greens[0]} of ${s.greens[1]}` });
+  if (s.putts != null) out.push({ label: 'Putts', value: formatFixed(s.putts, 1) });
+  return out;
 }
 
 const PILLS_MAX = 8;
 
-/** Tiles across on a phone (owner call 2, version (b)) and from 600 px. */
-export const PHONE_COLS = 6;
-export const WIDE_COLS = 9;
-/** Where the map goes six across: the same width as the `max-width: 599px` block for `.ch-hmap__grid` in rounds.css. */
-export const HMAP_PHONE_QUERY = '(max-width: 599px)';
-/** Tiles across right now, read when it is needed (a key, a resize) so the first paint stays CSS's alone. */
-export function hmapCols(): number {
-  return typeof window !== 'undefined' && window.matchMedia?.(HMAP_PHONE_QUERY).matches ? PHONE_COLS : WIDE_COLS;
-}
-
-/** The width `cols` tiles need, per the widest figure a tile holds ("+8.8" is 2.07 em) plus its 4 px of padding, and the gaps. */
-export function mapFits(width: number, fontPx: number, cols = WIDE_COLS, gapPx = 4): boolean {
-  return width >= cols * (2.07 * fontPx + 4) + (cols - 1) * gapPx;
-}
-
-/** The hole a vertical arrow lands on in a grid `cols` wide: the next row down or up in the same column, wrapping. */
-export function rowStep(i: number, count: number, cols: number, dir: 1 | -1): number {
-  const col = i % cols;
-  if (dir === 1) return i + cols < count ? i + cols : col;
-  if (i - cols >= 0) return i - cols;
-  return col + cols * Math.floor((count - 1 - col) / cols);
-}
-
 /** A nine-hole course: holes 10 to 18 have no par and no play here, so only the front nine is drawn. */
-export function shownHoles(holes: ChCourseHole[]): ChCourseHole[] {
+export function shownHoles(holes: readonly ChCourseHole[]): readonly ChCourseHole[] {
   return holes.length > 9 && holes.slice(9).every((h) => h.par == null && h.stats.n === 0) ? holes.slice(0, 9) : holes;
 }
 
-export function HoleMap({ holes: all, selected: asked, onSelect, coverage, sample }: { holes: ChCourseHole[]; selected: number; onSelect: (n: number) => void; coverage: string | null; sample: number }) {
-  const holes = shownHoles(all);
-  const count = holes.length;
+/** The hole the page opens on when none is asked for: the one that costs most, however few the plays; else the first. */
+export function firstHole(holes: readonly ChCourseHole[]): number {
+  const top = holes.reduce<ChCourseHole | null>((a, h) => (h.stats.avg != null && h.stats.avg > (a?.stats.avg ?? 0) ? h : a), null);
+  return mostToGain(holes) ?? top?.n ?? holes[0]?.n ?? 1;
+}
+
+const averageOf = (h: ChCourseHole) => avgWords(h.stats.avg as number);
+const toneOf = (h: ChCourseHole) => (h.stats.avg == null || Math.abs(h.stats.avg) < 0.05 ? '' : h.stats.avg < 0 ? 'is-under' : 'is-over');
+
+export function HoleMap({ holes, selected, onSelect, coverage, sample, who = null }: { holes: readonly ChCourseHole[]; selected: number; onSelect: (n: number) => void; coverage: string | null; sample: number; /** The coach's player; null on the player's own page. */ who?: string | null }) {
+  const phone = useChPhone();
   const [view, setView] = useState<'map' | 'list'>('map');
-  const [fits, setFits] = useState(true);
-  const [allPlays, setAllPlays] = useState(false);
-  // M4: the views fade once the reader has switched them (CSS, [data-swapped]); never on first paint.
-  const [swapped, setSwapped] = useState(false);
-  // M3: the hole a scrub began on. While a finger scrubs, the detail panel keeps its fade key, so it updates in place and fades once on release (M2).
-  const [scrubFrom, setScrubFrom] = useState<number | null>(null);
-  const reduced = useChReducedMotion();
-  const group = useRef<HTMLDivElement>(null);
-  const root = useRef<HTMLElement>(null);
-  const scrub = useRef<{ active: boolean; last: number; at: number }>({
-    active: false,
-    last: 0,
-    at: 0,
-  });
-  const gain = mostToGain(holes);
-  // The picked hole, always one that is drawn: a back-nine hole asked of a nine-hole map (?hole=14, or a window whose
-  // cards hold only the front nine) falls back to the first, so one tile is checked and in the tab order, and the
-  // detail, the keys and the page all use the same hole.
-  const hole = holes.find((h) => h.n === asked) ?? holes[0]!;
-  const selected = hole.n;
-  // M1: the 2 px selection ring settles from the tile it left to the one picked, on the compositor (lib/slide-plate.ts, which replaced layoutId here and elsewhere).
-  useSlidePlate(group, '[data-hole][aria-checked="true"] > .ch-hmap-sel', String(selected), { reduced, still: () => !group.current?.offsetWidth });
-  const panelFade = useFadeOnChange(scrubFrom ?? hole.n, reduced);
-
-  // The CSS container query decides the first paint; this mirrors it to the switch as the width or the text size changes.
-  useEffect(() => {
-    const el = root.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      const font = parseFloat(getComputedStyle(el).fontSize) || 16;
-      setFits(mapFits(el.clientWidth, font, hmapCols()));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  useEffect(() => setAllPlays(false), [selected]);
-  // Tell the page when the hole it asked for isn't drawn, so the arc and the address follow the hole shown.
-  useEffect(() => {
-    if (asked !== selected) onSelect(selected);
-  }, [asked, selected, onSelect]);
-
-  const pick = (n: number) => {
-    if (n !== selected) onSelect(n);
-  };
-  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = selected - 1;
-    // Up and down move one row: six on a phone, nine (a nine) from 600 px.
-    const to =
-      e.key === 'ArrowRight'
-        ? (i + 1) % count
-        : e.key === 'ArrowLeft'
-          ? (i + count - 1) % count
-          : e.key === 'ArrowDown'
-            ? rowStep(i, count, hmapCols(), 1)
-            : e.key === 'ArrowUp'
-              ? rowStep(i, count, hmapCols(), -1)
-              : e.key === 'Home'
-                ? 0
-                : e.key === 'End'
-                  ? count - 1
-                  : null;
-    if (to == null) return;
-    e.preventDefault();
-    pick(to + 1);
-    group.current?.querySelector<HTMLElement>(`[data-hole="${to + 1}"]`)?.focus();
-  };
-  // The scrub: the nearest tile under the finger; a step haptic each new hole, at most every 40 ms.
-  const nearest = (e: PointerEvent<HTMLDivElement>): number | null => {
-    const tiles = group.current?.querySelectorAll<HTMLElement>('[data-hole]');
-    if (!tiles?.length) return null;
-    let best: { n: number; d: number } | null = null;
-    for (const t of tiles) {
-      const r = t.getBoundingClientRect();
-      const d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-      if (!best || d < best.d) best = { n: Number(t.dataset.hole), d };
-    }
-    return best?.n ?? null;
-  };
-  const onDown = (e: PointerEvent<HTMLDivElement>) => {
-    // Six across, every tile is a 56 px target of its own: a tap picks it (onClick), and a pan over the map only scrolls.
-    if (e.pointerType !== 'touch' || hmapCols() === PHONE_COLS) return;
-    const n = nearest(e);
-    if (n == null) return;
-    scrub.current = { active: true, last: n, at: e.timeStamp };
-    setScrubFrom(selected);
-    hapticScrub('start');
-    pick(n);
-  };
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!scrub.current.active) return;
-    const n = nearest(e);
-    if (n == null || n === scrub.current.last) return;
-    scrub.current.last = n;
-    if (e.timeStamp - scrub.current.at >= 40) {
-      scrub.current.at = e.timeStamp;
-      hapticScrub('step');
-    }
-    pick(n);
-  };
-  const onUp = () => {
-    if (!scrub.current.active) return;
-    scrub.current.active = false;
-    setScrubFrom(null);
-    hapticScrub('end');
-  };
-  const step = (d: 1 | -1) => {
+  const [trip, setTrip] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 });
+  const at = Math.max(0, holes.findIndex((h) => h.n === selected));
+  const hole = holes[at]!;
+  const [allFor, setAllFor] = useState<number | null>(null);
+  const step = (dir: 1 | -1) => {
     haptic('select');
-    pick(((selected - 1 + d + count) % count) + 1);
+    setTrip((t) => ({ n: t.n + 1, dir }));
+    onSelect(holes[(at + dir + holes.length) % holes.length]!.n);
   };
-
-  const tile = (h: ChCourseHole) => {
-    const s = h.stats;
-    const on = h.n === selected;
-    return (
-      <button data-ctl="CTL-P011-025"
-        key={h.n}
-        type="button"
-        role="radio"
-        aria-checked={on}
-        tabIndex={on ? 0 : -1}
-        data-hole={h.n}
-        className={`ch-hmap-t is-${s.tint}` + (on ? ' is-sel' : '') + (s.n === 0 ? ' is-none' : s.n === 1 ? ' is-once' : '') + (gain === h.n ? ' is-gain' : '')}
-        aria-label={tileLabel(h, gain === h.n)}
-        onKeyDown={onKey}
-        onClick={(e) => {
-          // A finger has already picked it on the way down (the scrub); a click from a mouse or the keyboard picks it here.
-          if (e.detail === 0 || !scrub.current.last || scrub.current.last !== h.n) pick(h.n);
-        }}
-      >
-        <span className="ch-hmap-t__n ch-num">{h.n}</span>
-        <b>
-          <FadeNum className="ch-num" text={s.n === 0 ? '–' : s.n === 1 ? formatToPar(s.avg as number) : avgWords(s.avg as number)} />
-        </b>
-        <span className="ch-hmap-t__p ch-num">{h.par != null ? `P${h.par}` : ''}</span>
-        {on && <span className="ch-hmap-sel" aria-hidden="true" />}
-      </button>
-    );
-  };
-
-  const front = holes.slice(0, 9);
-  const back = holes.slice(9, 18);
-  const plays = hole.plays.slice(0, allPlays ? undefined : PILLS_MAX);
-  const facts = holeFacts(hole);
-  const reviewAt = (roundId: string) => `/golf/dashboard/rounds/${roundId}?hole=${hole.n}`;
-
+  const list = view === 'list';
+  const gain = mostToGain(holes);
+  const title = list ? 'Every hole' : `Hole ${holeLabel(hole.n)}`;
+  const facts = [hole.par != null ? `Par ${hole.par}` : null, hole.yards ? `${hole.yards} yards` : null].filter(Boolean).join(', ');
+  const sub = list ? (who ? 'Scores against par. A tap marks the hole above.' : 'Your scores against par. A tap marks the hole above.') : facts;
   return (
-    <section ref={root} className="ch-ch-sec ch-hmap-sec" data-view={fits ? view : 'list'} data-swapped={swapped ? '' : undefined} aria-labelledby="ch-hmap-h">
-      <div className="ch-ch-sec__h">
-        <h2 id="ch-hmap-h">Hole by hole</h2>
-        <div className="ch-hmap-switch">
-          <Segmented
-            label="Show the holes as"
-            size="sm"
-            value={fits ? view : 'list'}
-            onChange={(v) => {
-              haptic('select');
-              setSwapped(true);
-              setView(v);
-            }}
-            options={[
-              { value: 'map', label: 'Map' },
-              { value: 'list', label: 'List' },
-            ]}
-          />
-        </div>
+    <PieceCard
+      className="ch-hmap-card"
+      id="ch-hmap-detail"
+      title={<span id="ch-hmap-h">{title}</span>}
+      sub={sub}
+      action={
+        list ? undefined : (
+          <div className="ch-hmap__steps">
+            <button data-ctl="CTL-P011-027" type="button" className="ch-hmap__step" aria-label="Previous hole" onClick={() => step(-1)}>
+              <Icon icon={ChevronLeft} size={20} />
+            </button>
+            <button data-ctl="CTL-P011-028" type="button" className="ch-hmap__step" aria-label="Next hole" onClick={() => step(1)}>
+              <Icon icon={ChevronRight} size={20} />
+            </button>
+          </div>
+        )
+      }
+    >
+      <div className="ch-hmap-switch">
+        <Segmented
+          label="Show the holes as"
+          block={phone}
+          value={view}
+          onChange={(v) => {
+            haptic('select');
+            setView(v);
+          }}
+          options={[
+            { value: 'map', label: 'Map' },
+            { value: 'list', label: 'List' },
+          ]}
+        />
       </div>
-      <p className="ch-ch-sec__note">
-        {coverage ?? `From ${plural(sample, 'round')} with hole scores`}
-        {holes.some((h) => h.stats.state === 'early') ? ' · Colour shows from 5 plays of a hole' : ''}
-      </p>
-      {/* Both views render; CSS shows one (data-view, the phone gate, the fit), so the first paint is final. */}
-      <div className="ch-hmap-mapv">
-        {/* The scrub surface wraps the group: pointer handlers here, the radios' keys on each radio. */}
-        <div data-ctl="CTL-P011-026" className="ch-hmap" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-          <div ref={group} role="radiogroup" className="ch-hmap__grid" data-phone-cols={PHONE_COLS} aria-label="Hole by hole, average to par" aria-controls="ch-hmap-detail">
-            {/* Phone only: six across, the turn lands mid row two, so Out and In share one line above the grid. */}
-            <span className="ch-hmap__sum" aria-hidden="true">
-              <span>{nineCaption(front, 'Out')}</span>
-              {back.length > 0 && <span>{nineCaption(back, 'In')}</span>}
-            </span>
-            <span className="ch-hmap__cap" aria-hidden="true">
-              {nineCaption(front, 'Out')}
-            </span>
-            <div className="ch-hmap__row">{front.map(tile)}</div>
-            {back.length > 0 && (
-              <>
-                <span className="ch-hmap__cap" aria-hidden="true">
-                  {nineCaption(back, 'In')}
+      <SwapFade swap={view}>
+        {list ? (
+          <HoleList holes={holes} selected={hole.n} onSelect={onSelect} gain={gain} from={coverage ?? `From ${plural(sample, 'round')} with hole scores`} />
+        ) : (
+          <Travel trip={trip}>
+            <HoleDetail hole={hole} steady={holes.some((h) => holeFacts(h).length > 0)} all={allFor === hole.n} onAll={() => setAllFor(hole.n)} />
+            {coverage && <p className="ch-ch-sec__note">{coverage}</p>}
+          </Travel>
+        )}
+      </SwapFade>
+    </PieceCard>
+  );
+}
+
+function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some hole here has its facts, so every hole keeps their room. */ steady: boolean; all: boolean; onAll: () => void }) {
+  const { stats: s } = hole;
+  const plays = all ? hole.plays : hole.plays.slice(0, PILLS_MAX);
+  const facts = holeFacts(hole);
+  return (
+    <div className={`ch-hmap-d${steady ? ' is-steady' : ''}`}>
+      {s.n === 0 ? (
+        <p className="ch-hmap-d__v">
+          <span>Not played here yet.</span>
+        </p>
+      ) : (
+        <p className="ch-hmap-d__v">
+          <b className="ch-num">
+            <FadeNum text={averageOf(hole)} />
+          </b>{' '}
+          <span>{s.n === 1 ? 'played once' : s.state === 'early' ? `early read, ${s.n} times` : `average to par, ${s.n} times`}</span>
+        </p>
+      )}
+      {facts.length > 0 && (
+        <dl className="ch-hmap-d__f">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd className="ch-num">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {plays.length > 0 && (
+        <>
+          <h3 className="ch-hmap-d__h">Past scores here</h3>
+          <div className="ch-hmap-d__plays">
+            {plays.map((p) => (
+              <Link data-ctl="CTL-P011-030" prefetch={false} key={p.roundId} className="ch-hmap-d__pill" href={`/golf/dashboard/rounds/${p.roundId}?hole=${hole.n}`}>
+                <ScoreMark score={p.score} par={p.par} size="sm" hidden />
+                <span className="ch-num">
+                  {shortDate(p.date)}
+                  <span className="ch-sr-only">{`: ${p.score} on par ${p.par}. Open the round at this hole`}</span>
                 </span>
-                <div className="ch-hmap__row">{back.map(tile)}</div>
-              </>
+              </Link>
+            ))}
+            {!all && hole.plays.length > PILLS_MAX && (
+              <button data-ctl="CTL-P011-031" type="button" className="ch-hmap-d__all" onClick={onAll}>
+                All {hole.plays.length}
+              </button>
             )}
           </div>
-        </div>
-        <div className="ch-hmap__steps">
-          <button data-ctl="CTL-P011-027" type="button" className="ch-hmap__step" aria-label="Previous hole" onClick={() => step(-1)}>
-            <Icon icon={ChevronLeft} size={20} />
-          </button>
-          <button data-ctl="CTL-P011-028" type="button" className="ch-hmap__step" aria-label="Next hole" onClick={() => step(1)}>
-            <Icon icon={ChevronRight} size={20} />
-          </button>
-        </div>
-      </div>
-      <div className="ch-hmap-listv">
-        <table className="ch-hmap-list">
-          <thead>
-            <tr>
-              <th scope="col">Hole</th>
-              <th scope="col">Par</th>
-              <th scope="col">Average</th>
-              <th scope="col">Best</th>
-              <th scope="col">Times</th>
-            </tr>
-          </thead>
-          <tbody className="ch-num">
-            {holes.map((h) => (
-              <tr key={h.n} className={h.n === selected ? 'is-sel' : undefined} aria-selected={h.n === selected}>
-                <th scope="row">
-                  <button data-ctl="CTL-P011-029" type="button" className="ch-hmap-list__go" onClick={() => pick(h.n)} aria-label={tileLabel(h, gain === h.n)}>
-                    {h.n}
-                  </button>
-                </th>
-                <td className="ch-num">{h.par ?? '–'}</td>
-                <td className="ch-num">
-                  <i className={`ch-hmap-list__dot is-${h.stats.tint}`} aria-hidden="true" />
-                  <FadeNum text={h.stats.n === 0 ? 'Not played' : avgWords(h.stats.avg as number)} />
-                </td>
-                <td className="ch-num">{h.stats.best == null ? '–' : formatToPar(h.stats.best)}</td>
-                <td className="ch-num">{h.stats.n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div id="ch-hmap-detail" className="ch-hmap-d">
-        <m.div className="ch-hmap-d__c" style={{ opacity: panelFade }}>
-          <div className="ch-hmap-d__h">
-            <h3>Hole {hole.n}</h3>
-            <span className="ch-num">{[hole.par != null ? `par ${hole.par}` : null, hole.yards ? `${hole.yards} yards` : null].filter(Boolean).join(' · ')}</span>
-            {gain === hole.n && <span className="ch-hmap-d__tag">Most to gain</span>}
-          </div>
-          {hole.stats.n === 0 ? (
-            <p className="ch-hmap-d__s">Not played here yet.</p>
-          ) : (
-            <p className="ch-hmap-d__v">
-              <b className="ch-num">
-                <FadeNum text={hole.stats.n === 1 ? formatToPar(hole.stats.avg as number) : avgWords(hole.stats.avg as number)} scope={hole.n} />
-              </b>
-              <span>{hole.stats.n === 1 ? 'played once' : hole.stats.state === 'early' ? `Early read · ${hole.stats.n} times` : `average to par · ${hole.stats.n} times`}</span>
-            </p>
-          )}
-          {plays.length > 0 && (
-            <div className="ch-hmap-d__plays">
-              {plays.map((p) => (
-                <Link data-ctl="CTL-P011-030" prefetch={false} key={p.roundId} className="ch-hmap-d__pill" href={reviewAt(p.roundId)}>
-                  <ScoreMark score={p.score} par={p.par} size="sm" hidden />
-                  <span className="ch-num">
-                    {shortDate(p.date)}
-                    <span className="ch-sr-only">{`: ${p.score} on par ${p.par}. Open the round at this hole`}</span>
-                  </span>
-                </Link>
-              ))}
-              {!allPlays && hole.plays.length > PILLS_MAX && (
-                <button data-ctl="CTL-P011-031" type="button" className="ch-hmap-d__all" onClick={() => setAllPlays(true)}>
-                  All {hole.plays.length}
+        </>
+      )}
+    </div>
+  );
+}
+
+function HoleList({ holes, selected, onSelect, gain, from }: { holes: readonly ChCourseHole[]; selected: number; onSelect: (n: number) => void; gain: number | null; from: string }) {
+  return (
+    <div className="ch-hmap-listv">
+      <table className="ch-hmap-list">
+        <thead>
+          <tr>
+            <th scope="col">Hole</th>
+            <th scope="col">Par</th>
+            <th scope="col">Average</th>
+            <th scope="col">Best</th>
+            <th scope="col">Times</th>
+          </tr>
+        </thead>
+        <tbody className="ch-num">
+          {holes.map((h) => (
+            <tr data-ctl="CTL-P011-241" key={h.n} className={h.n === selected ? 'is-sel' : undefined} onClick={() => onSelect(h.n)}>
+              <th scope="row">
+                <button
+                  data-ctl="CTL-P011-029"
+                  type="button"
+                  className="ch-hmap-list__go"
+                  aria-pressed={h.n === selected}
+                  aria-label={tileLabel(h, gain === h.n)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    haptic('select');
+                    onSelect(h.n);
+                  }}
+                >
+                  {holeLabel(h.n)}
                 </button>
-              )}
-            </div>
-          )}
-          {facts && <p className="ch-hmap-d__f">{facts}</p>}
-      </m.div>
-      </div>
-    </section>
+              </th>
+              <td>{h.par ?? '–'}</td>
+              <td className={toneOf(h)}>
+                <FadeNum text={h.stats.n === 0 ? 'Not played' : averageOf(h)} />
+              </td>
+              <td>{h.stats.best == null ? '–' : formatToPar(h.stats.best)}</td>
+              <td>{h.stats.n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="ch-ch-sec__note">
+        {from}
+        {gain != null && `. Most to gain: hole ${holeLabel(gain)}`}
+      </p>
+    </div>
   );
 }

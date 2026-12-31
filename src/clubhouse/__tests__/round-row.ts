@@ -5,5 +5,5 @@
 export function roundSummary(el: Element): string | null {
   if (!el.matches('.ch-rd-sc')) return null;
   const q = (s: string) => el.querySelector(s)?.textContent?.trim() ?? '';
-  return `${q('.ch-rd-sc__date .ch-sr-only')} ${q('.ch-rd-sc__date b')}, ${q('.ch-rd-sc__c > b')}, ${q('.ch-rd-sc__s em')} (${q('.ch-rd-sc__s b')})`;
+  return `${q('.ch-rd-sc__date')}, ${q('.ch-rd-sc__c > b')}, ${q('.ch-rd-sc__s em')} (${q('.ch-rd-sc__s [aria-hidden]')})`;
 }

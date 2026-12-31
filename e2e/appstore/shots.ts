@@ -85,7 +85,7 @@ export const APP_STORE_SHOTS: AppStoreShot[] = [
     role: 'player',
     list: { path: '/golf/dashboard/rounds', link: 'main.ch-rd a.ch-rd-sc[data-round-id]' },
     markers: [
-      { selector: '#ch-rv-title', source: { file: `${SCREENS}/rounds/RoundReview.tsx`, text: 'id="ch-rv-title"' } },
+      { selector: '#ch-rv-title', source: { file: `${SCREENS}/rounds/RoundReview.tsx`, text: 'titleId="ch-rv-title"' } },
       { selector: '#ch-rv-sg-h', source: { file: `${SCREENS}/rounds/RoundReview.tsx`, text: 'id="ch-rv-sg-h">Strokes gained' } },
     ],
   },

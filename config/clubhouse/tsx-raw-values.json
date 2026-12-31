@@ -1,9 +1,9 @@
 {
   "note": "Colour and size literals per Clubhouse module (helm/clubhouse-no-raw-value, dsx-09). Counts may only fall; lower with npm run clubhouse:raw-values -- --update.",
-  "total": 56,
+  "total": 54,
   "kinds": {
     "colour": 23,
-    "size": 33,
+    "size": 31,
     "arbitrary": 0
   },
   "files": {
@@ -18,8 +18,7 @@
     "src/clubhouse/screens/messages/details/NewMessage.tsx": 1,
     "src/clubhouse/screens/messages/thread/ThreadScroller.tsx": 2,
     "src/clubhouse/screens/roster/RosterProfileCrh.tsx": 1,
-    "src/clubhouse/screens/rounds/RoundsSkeleton.tsx": 3,
-    "src/clubhouse/screens/rounds/TeamRoundsSkeleton.tsx": 1,
+    "src/clubhouse/screens/rounds/RoundsSkeleton.tsx": 2,
     "src/clubhouse/screens/settings/phone/ui.tsx": 2,
     "src/clubhouse/screens/stats/StatsSkeleton.tsx": 4,
     "src/clubhouse/ui/HelmMark.tsx": 7

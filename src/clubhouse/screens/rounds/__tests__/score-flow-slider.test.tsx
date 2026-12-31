@@ -19,23 +19,23 @@ const draw = (over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
   return render(<ScoreFlow holes={ROUND} outScore={35} outToPar={-1} inScore={39} inToPar={3} selected={14} turning={turning} {...over} />);
 };
 
-describe('the band of a round that turned at the end (EAR-C22)', () => {
-  // Its words used to run over "In 39 · +3". RD-007 fix 4 prints them above the chart at every size, so nothing is left to overlap.
-  it('writes no words of its own in the chart, and starts under Out and In', () => {
-    const late = holes([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1]);
-    const turning = turningStretch(flow(late))!;
-    const { container } = draw({ holes: late, turning });
-    const words = [...container.querySelectorAll('svg text')];
-    expect(words.some((t) => t.textContent?.includes(turning.words))).toBe(false);
-    const ins = words.filter((t) => /^(Out|In)\b/.test(t.textContent ?? ''));
-    expect(ins).toHaveLength(2);
-    const top = Number(container.querySelector('.ch-rzband rect')!.getAttribute('y'));
-    for (const t of ins) expect(top - Number(t.getAttribute('y'))).toBeGreaterThanOrEqual(4);
+// Design A (31 Dec 2026): the line stands alone. The stretch that turned the round is said to a screen reader.
+describe('the stretch that turned the round (EAR-C22)', () => {
+  it('writes no words of its own in the drawing', () => {
+    const { container } = draw();
+    expect(container.querySelector('.ch-rzl__plot')!.textContent).not.toMatch(/Lost|Out|In /);
+    expect(container.querySelector('.ch-rzband')).toBeNull();
   });
 
-  it('says them above the chart', () => {
+  it('is spoken after the nines', () => {
+    const { container } = draw();
+    expect(container.querySelector('.ch-sr-only')!.textContent).toBe('Out in 35, minus 1. In in 39, plus 3. Lost 3 on 13 to 14.');
+  });
+
+  // The round page (design A, 31 Dec 2026) shows no sentence of its own for it, so the chart has to be given the stretch.
+  it('reaches the chart from the round page', () => {
     const review = readFileSync(join(__dirname, '../RoundReview.tsx'), 'utf8');
-    expect(review).toMatch(/\{turning\.words\}/);
+    expect(review).toMatch(/\bturning=\{turning\}/);
   });
 });
 
@@ -72,34 +72,6 @@ describe('ScoreFlow is a slider over the holes (P-7, 7.2)', () => {
     expect(flowKeyStep('Home', 9, 18)).toBe(0);
     expect(flowKeyStep('Enter', 9, 18)).toBeNull();
     expect(flowValueText({ n: 3, par: 3, score: 3, delta: 0, cum: 0, result: 'par' })).toBe('Hole 3, par 3, made 3, level par through 3');
-  });
-});
-
-describe('the turning band (P-7, 4.5.2)', () => {
-  it('draws the stretch behind the line, in place of the worst-hole label, and leaves its sentence above the chart', () => {
-    const { container } = draw();
-    const band = container.querySelector('.ch-rzband')!;
-    expect(band.getAttribute('class')).toContain('is-loss');
-    // RD-007 fix 4: the sentence is printed above the chart, so no words sit in the band.
-    expect(container.querySelector('.ch-rzband__label')).toBeNull();
-    expect([...container.querySelectorAll('svg text')].some((t) => t.textContent === 'Lost 3 on 13 to 14')).toBe(false);
-    // Hole 14 is the worst and sits inside the band, so its own label gives way.
-    expect([...container.querySelectorAll('text')].some((t) => t.textContent?.startsWith('Hole 14:'))).toBe(false);
-    expect(container.querySelector('.ch-sr-only')!.textContent).toBe('Out in 35, minus 1. In in 39, plus 3. Lost 3 on 13 to 14.');
-  });
-
-  it('a gain is the stage gain (MOTION-AND-VISUAL 4.7: red is for errors only), never red', () => {
-    const { container } = draw({ turning: { from: 3, to: 5, sum: -3, words: 'Got 3 back on 3 to 5' } });
-    const band = container.querySelector('.ch-rzband.is-gain')!;
-    expect(band.querySelector('rect')!.getAttribute('fill')).toBe('var(--ch-stage-gain)');
-    expect(band.querySelector('rect')!.getAttribute('fill-opacity')).toBe('0.12');
-    expect([...band.querySelectorAll('line')].map((l) => l.getAttribute('stroke'))).toEqual(['var(--ch-stage-gain)', 'var(--ch-stage-gain)']);
-  });
-
-  it('keeps the worst-hole label when there is no band', () => {
-    const { container } = draw({ turning: null });
-    expect(container.querySelector('.ch-rzband')).toBeNull();
-    expect([...container.querySelectorAll('text')].some((t) => t.textContent?.startsWith('Hole 14:'))).toBe(true);
   });
 });
 

@@ -23,7 +23,6 @@ const SKELETONS: ReadonlyArray<[string, () => ReactElement]> = [
   ['Practice insights', () => <InsightsSkeleton />],
   ['Practice plan format', () => <PlanFormatSkeleton />],
   ['Round in play', () => <RoundRuntimeSkeleton />],
-  ['Course history', () => <CourseHistorySkeleton />],
   ['Recover a round', () => <RoundRecoverSkeleton />],
   ['A player’s file', () => <FileSkeleton first="Jonah" />],
 ];
@@ -38,6 +37,20 @@ describe('route loading states that no page test pinned', () => {
     expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(3);
     // Held controls are the one exception: inert and hidden from assistive tech (the Practice tabs).
     for (const el of container.querySelectorAll('h1, h2, h3, a, button, input')) expect(el.closest('[inert][aria-hidden="true"]')).not.toBeNull();
+  });
+
+  // The course page loads as itself (design A, 31 Dec 2026): its cards' real names, and Back, which works; nothing else can be pressed.
+  it('Course history is one busy page with bars, its cards’ names and a Back that works', () => {
+    const { container } = render(<CourseHistorySkeleton />);
+    const mains = container.querySelectorAll('main');
+    expect(mains.length).toBe(1);
+    expect(mains[0]!.getAttribute('aria-busy')).toBe('true');
+    expect(mains[0]!.getAttribute('aria-label')).toMatch(/^Loading /);
+    expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(3);
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    const open = [...container.querySelectorAll('a, button, input')].filter((el) => !el.closest('[inert][aria-hidden="true"]'));
+    expect(open.length).toBeGreaterThan(0);
+    for (const el of open) expect(el.textContent).toBe('Rounds');
   });
 });
 

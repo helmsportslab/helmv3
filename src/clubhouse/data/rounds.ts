@@ -121,6 +121,7 @@ async function loadUnfinished(supabase: Supabase, playerId: string, postedOn: (d
         readyToSubmit: finished && !posted.error && !taken.has(`${course}|${date}`),
         holesError: !!holes.error,
         submitUnchecked: finished && posted.error,
+        sameDayPosted: finished && !posted.error && taken.has(`${course}|${date}`),
       };
     }),
   };

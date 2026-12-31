@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { render, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,6 +53,12 @@ const wrap = (node: ReactNode) =>
       </ToastProvider>
     </LazyMotion>,
   );
+
+/** On a desk the round's "More" is a menu. */
+async function openType(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Change round type' }));
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -180,14 +186,15 @@ describe('CH-11522 Change round type on the review', () => {
 
   it('is not drawn without a type change (the preview, a fixture)', () => {
     wrap(<RoundReview review={PREVIEW_REVIEW} />);
-    expect(code('CH-11522')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
+    expect(screen.queryByText('Change round type')).toBeNull();
   });
 
   it('the player picks Qualifier, its first free round, and Save sends updateRoundType Fairway’s payload, then the page reads again', async () => {
     updateRoundType.mockResolvedValue({ success: true });
     const user = userEvent.setup();
     wrap(<RoundReview review={PREVIEW_REVIEW} typeEdit={edit()} />);
-    await user.click(within(code('CH-11522') as HTMLElement).getByRole('button', { name: 'Change round type' }));
+    await openType(user);
     const sheet = code('CH-11521') as HTMLElement;
     await user.click(within(sheet).getByRole('radio', { name: 'Qualifier' }));
     // One entered qualifier is picked for them; round 1 is held by another round, so round 2 is chosen.
@@ -202,7 +209,7 @@ describe('CH-11522 Change round type on the review', () => {
     const user = userEvent.setup();
     const options = { readFailed: false, qualifiers: [{ id: 'q3', name: 'Spring qualifier', numRounds: 2, takenRoundNumbers: [], isCompleted: false, playerEntered: false }] };
     wrap(<RoundReview review={PREVIEW_REVIEW} typeEdit={edit({ viewer: 'coach', options })} />);
-    await user.click(within(code('CH-11522') as HTMLElement).getByRole('button', { name: 'Change round type' }));
+    await openType(user);
     const sheet = code('CH-11521') as HTMLElement;
     await user.click(within(sheet).getByRole('radio', { name: 'Qualifier' }));
     expect(sheet.textContent).toContain('Not entered yet. Saving enters the player in it.');
@@ -214,7 +221,7 @@ describe('CH-11522 Change round type on the review', () => {
   it('CH-11316 a coach whose team has no qualifier is told to create one, not to ask a coach', async () => {
     const user = userEvent.setup();
     wrap(<RoundReview review={PREVIEW_REVIEW} typeEdit={edit({ viewer: 'coach', options: { readFailed: false, qualifiers: [] } })} />);
-    await user.click(within(code('CH-11522') as HTMLElement).getByRole('button', { name: 'Change round type' }));
+    await openType(user);
     await user.click(within(code('CH-11521') as HTMLElement).getByRole('radio', { name: 'Qualifier' }));
     expect(code('CH-11316')!.textContent).toBe('This team has no qualifier to add a round to. Create one, then change this round here.');
   });
@@ -223,7 +230,7 @@ describe('CH-11522 Change round type on the review', () => {
     updateRoundType.mockResolvedValue({ success: false, error: "You don't have permission to change this round." });
     const user = userEvent.setup();
     wrap(<RoundReview review={PREVIEW_REVIEW} typeEdit={edit({ viewer: 'coach', current: { type: 'qualifier', qualifierId: 'q1', roundNumber: 2 } })} />);
-    await user.click(within(code('CH-11522') as HTMLElement).getByRole('button', { name: 'Change round type' }));
+    await openType(user);
     const sheet = code('CH-11521') as HTMLElement;
     await user.click(within(sheet).getByRole('radio', { name: 'Practice' }));
     await user.click(within(sheet).getByRole('button', { name: 'Save' }));

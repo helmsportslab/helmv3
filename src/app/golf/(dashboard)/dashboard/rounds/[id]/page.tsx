@@ -3,7 +3,9 @@ import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { isUuid } from '@/lib/utils/uuid';
+import { formatToPar } from '@/lib/golf/format-to-par';
 import { formatDateOnlyFull } from '@/lib/golf/date-only';
+import { roundTotals } from '@/clubhouse/data/round-scope';
 import { ClubhouseRoundReviewRoute } from '@/clubhouse/routes/round-review';
 import { chLogServer } from '@/clubhouse/lib/track-server';
 
@@ -18,7 +20,7 @@ export async function generateMetadata({
 
   const { data: round, error } = await supabase
     .from('golf_rounds')
-    .select('course_name, round_date, total_score, score_to_par')
+    .select('course_name, round_date, total_score, score_to_par, front_nine, back_nine, holes_played')
     .eq('id', id)
     .maybeSingle();
   // The tab keeps its generic title; the page's own read says what failed.
@@ -31,16 +33,19 @@ export async function generateMetadata({
     };
   }
 
-  const scoreToPar = round.score_to_par || 0;
-  const scoreDisplay = scoreToPar === 0 ? 'E' : scoreToPar > 0 ? `+${scoreToPar}` : scoreToPar;
+  // The total the page itself prints (F-0003), read from the round's own row.
+  const { total, toPar } = roundTotals(round);
+  // Level par is a result; a score to par nobody recorded is left out, never "E".
+  // So is a score: the tab then says only the course.
+  const score = total ? `${total}${toPar == null ? '' : ` (${formatToPar(toPar)})`}` : null;
 
   return {
-    title: `${round.course_name} - ${round.total_score || '--'} (${scoreDisplay})`,
+    title: [round.course_name, score].filter(Boolean).join(' - '),
     // `round_date` is a date-only column; `new Date(iso).toLocaleDateString()`
     // reads it back in the ambient zone and prints the previous day anywhere
     // west of UTC. This runs server-side (UTC on Vercel) so it happens to be
     // right in production today, which is exactly why it would rot silently.
-    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)} - Score: ${round.total_score || '--'} (${scoreDisplay})`,
+    description: `Round details from ${round.course_name} on ${formatDateOnlyFull(round.round_date)}${score ? ` - Score: ${score}` : ''}`,
   };
 }
 

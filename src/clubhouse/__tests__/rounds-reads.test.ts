@@ -130,6 +130,10 @@ describe('Round review reads', () => {
     expect(without.kind).toBe('ok');
     expect(without).not.toHaveProperty('review.corrections');
     expect(without).not.toHaveProperty('review.correctable');
+    expect(without).not.toHaveProperty('review.correctionsError');
+    // A read that failed is not "none": the page says a correction may be missing.
+    tables.current = { ...reviewTables, golf_round_corrections: { error: { code: 'XX000', message: 'down' } } };
+    expect(await loadRoundReview(PREVIEW_REVIEW_ROUND.id, player)).toMatchObject({ review: { correctionsError: true } });
   });
 
   it('RND-C18: a practice round linked to a tournament says its correction waits for the coach; one that is not, or can’t be told, does not', async () => {

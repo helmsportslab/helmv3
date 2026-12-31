@@ -100,7 +100,7 @@ the card, the figures and the shots.
 
 ### Primary action
 
-Library: Start a round (or Continue at hole N when one is in progress). Review:
+Library: Start a round (or Continue on hole N when one is in progress). Review:
 read; the hole picker is the interaction. Setup: Start round. Shot screen: Next
 shot (Hole out on the last putt).
 

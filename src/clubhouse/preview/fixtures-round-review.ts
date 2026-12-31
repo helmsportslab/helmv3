@@ -1,6 +1,8 @@
-import { toHoles, toReview, type ChHoleRow, type ChReviewRoundRow, type ChRoundReview, type ChShotRow } from '../data/round-review-shape';
+import { toHoles, toReview, type ChHoleRow, type ChReviewRoundRow, type ChReviewTypeEdit, type ChRoundReview, type ChShotRow } from '../data/round-review-shape';
 import { previewRoundId } from './fixtures-rounds';
 import { buildDebrief, type ChDebriefHistoryRow } from '../data/round-debrief-shape';
+import { HISTORY_FAILED, toReviewHistory, type ChHistoryRoundRow } from '../data/round-history-shape';
+import type { ChPlayHole } from '../data/stats-extra';
 
 /**
  * A round review from design/handoff/rounds-review.jsx: Finley GC, Blue tees
@@ -185,3 +187,119 @@ export const PREVIEW_REVIEW_COACH_NOTED = review({ playerName: 'Jonah Okafor', c
 export const PREVIEW_REVIEW_PLAYER_NOTED = review({ coachNote: COACH_NOTE });
 /** The note's read failed. */
 export const PREVIEW_REVIEW_NOTE_FAILED = review({ coachNoteError: true });
+
+/** A coach's view whose tee and player reads failed: no name and no yardage (CH-11216). */
+export const PREVIEW_REVIEW_DETAILS_MISSING = review({ coachView: true, playerError: true, teeError: true, teeYards: null });
+/** Which Tour the strokes gained is against didn't load (CH-11217). */
+export const PREVIEW_REVIEW_TOUR_FAILED = review({ tour: null, tourError: true });
+/** The player's other rounds didn't load (CH-11290). */
+export const PREVIEW_REVIEW_HISTORY_FAILED: ChRoundReview = { ...PREVIEW_REVIEW, history: HISTORY_FAILED };
+
+/** Seven earlier rounds at Finley from the same tees, all above this one's 74: its records, the usual, "here before" and both ghosts. */
+const EARLIER_OVER: readonly number[][] = [
+  [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1],
+  [0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0],
+  [0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 2, 0, 0, 1, 0, 1],
+  [1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+  [0, 1, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 0],
+  [1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1],
+  [0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+];
+const add = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0);
+const historyRow = (r: ChReviewRoundRow, over: Partial<ChHistoryRoundRow> = {}): ChHistoryRoundRow => ({
+  id: r.id,
+  course_id: null,
+  course_name: r.course_name,
+  tees_played: r.tees_played,
+  tee_id: null,
+  round_date: r.round_date,
+  holes_played: r.holes_played,
+  total_score: r.total_score,
+  front_nine: r.front_nine,
+  back_nine: r.back_nine,
+  total_putts: r.total_putts,
+  round_type: 'qualifier',
+  ...over,
+});
+function finleyHistory() {
+  const holes = new Map<string, readonly ChPlayHole[]>();
+  const list = EARLIER_OVER.map((overs, i): ChHistoryRoundRow => {
+    const id = previewRoundId(110 + i);
+    const card = FINLEY.map(([par, yards], h): ChPlayHole => ({ n: h + 1, par, score: par + overs[h]!, putts: overs[h]! > 1 ? 3 : 2, gir: overs[h] === 0, fairway: par === 3 ? null : (h + i) % 3 !== 0, yards }));
+    holes.set(id, card);
+    const scores = card.map((h) => h.score ?? 0);
+    return historyRow(PREVIEW_REVIEW_ROUND, { id, round_date: `2026-0${8 + (i % 2)}-${String(4 + i * 3).padStart(2, '0')}`, total_score: add(scores), front_nine: add(scores.slice(0, 9)), back_nine: add(scores.slice(9)), total_putts: add(card.map((h) => h.putts ?? 0)) });
+  });
+  return toReviewHistory({ round: historyRow(PREVIEW_REVIEW_ROUND), list, holes, seasonStart: '2026-08-01' });
+}
+export const PREVIEW_REVIEW_HISTORY: ChRoundReview = { ...review({}, { round_type: 'qualifier' }), history: finleyHistory() };
+
+/** Started and posted with one hole scored: no running line can be drawn. */
+export const PREVIEW_REVIEW_ONE_HOLE = review(
+  { holes: toHoles(HOLES.slice(0, 1), SHOTS.filter((s) => s.hole_number === 1)) },
+  { total_score: null, score_to_par: null, front_nine: null, back_nine: null, total_putts: 2, total_fairways_hit: 1, total_fairways: 1, total_gir: 1, total_gir_possible: 1, ai_recap: null, strokes_gained_total: null, strokes_gained_tee: null, strokes_gained_approach: null, strokes_gained_around_green: null, strokes_gained_putting: null },
+);
+/** Nine holes, with no back nine. */
+const NINE = HOLES.slice(0, 9);
+export const PREVIEW_REVIEW_NINE = review(
+  { holes: toHoles(NINE, SHOTS.filter((s) => (s.hole_number ?? 0) <= 9)), teeYards: 3387 },
+  {
+    holes_played: 9,
+    total_score: sum(1, 9, 'score'),
+    score_to_par: sum(1, 9, 'score') - sum(1, 9, 'par'),
+    back_nine: null,
+    total_putts: add(NINE.map((h) => h.putts ?? 0)),
+    total_fairways_hit: NINE.filter((h) => h.fairway_hit).length,
+    total_fairways: NINE.filter((h) => h.par !== 3).length,
+    total_gir: NINE.filter((h) => h.gir).length,
+    total_gir_possible: 9,
+    ai_recap: null,
+    notes: null,
+  },
+);
+export const PREVIEW_REVIEW_NO_RECAP = review({}, { ai_recap: null });
+/** A course typed in by hand: no tee, rating or slope, and no yardage on the fourth. */
+export const PREVIEW_REVIEW_UNLINKED = review(
+  { teeYards: null, holes: toHoles(HOLES.map((h) => (h.hole_number === 4 ? { ...h, yardage: null } : h)), SHOTS.map((s) => (s.hole_number === 4 && s.shot_number === 1 ? { ...s, distance_to_hole_before: null } : s))) },
+  { course_name: 'Miller’s back field loop', tees_played: null, course_rating: null, course_slope: null },
+);
+/** The player left the team: a coach reads the round as history. */
+export const PREVIEW_REVIEW_FORMER = review({ coachView: true, playerFormer: true, coachNote: COACH_NOTE });
+/** One hole changed after posting and one waiting for the coach; the player can ask for more. */
+export const PREVIEW_REVIEW_CORRECTIONS = review(
+  {
+    correctable: true,
+    correctionWaits: true,
+    corrections: [
+      { id: 'preview-correction-1', holeNumber: 5, status: 'applied', scoreBefore: 4, scoreAfter: 3, askedAt: '2026-10-14T21:10:00Z', decidedAt: '2026-10-14T22:05:00Z' },
+      { id: 'preview-correction-2', holeNumber: 7, status: 'waiting', scoreBefore: 6, scoreAfter: 5, askedAt: '2026-10-15T13:20:00Z', decidedAt: null },
+    ],
+  },
+  { round_type: 'qualifier' },
+);
+/** The player's own type choice, which is what offers Correct this hole; no qualifiers to pick from. */
+export const PREVIEW_REVIEW_TYPE_EDIT: ChReviewTypeEdit = { viewer: 'player', current: { type: 'qualifier', qualifierId: null, roundNumber: null }, options: { qualifiers: [], readFailed: false } };
+/** A long day: 95, 23 over, on a course with a 37-character name. */
+const STRESS_OVER = [2, 1, 1, 2, 1, 0, 3, 1, 1, 1, 2, 1, 2, 0, 1, 1, 2, 1];
+const STRESS = HOLES.map((h, i) => ({ ...h, score: (h.par ?? 0) + STRESS_OVER[i]!, putts: STRESS_OVER[i]! > 1 ? 3 : 2, gir: STRESS_OVER[i] === 0, fairway_hit: h.par === 3 ? null : i % 3 === 0 }));
+const stressSum = (from: number, to: number) => add(STRESS.slice(from - 1, to).map((h) => h.score));
+export const PREVIEW_REVIEW_STRESS = review(
+  { holes: toHoles(STRESS, []) },
+  {
+    course_name: 'Pine Hollow Lakes Golf Club, North 18',
+    total_score: stressSum(1, 18),
+    score_to_par: add(STRESS_OVER),
+    front_nine: stressSum(1, 9),
+    back_nine: stressSum(10, 18),
+    total_putts: add(STRESS.map((h) => h.putts)),
+    total_fairways_hit: STRESS.filter((h) => h.fairway_hit).length,
+    total_gir: STRESS.filter((h) => h.gir).length,
+    ai_recap: null,
+    notes: null,
+    strokes_gained_total: -14.2,
+    strokes_gained_tee: -3.1,
+    strokes_gained_approach: -5.6,
+    strokes_gained_around_green: -2.2,
+    strokes_gained_putting: -3.3,
+  },
+);

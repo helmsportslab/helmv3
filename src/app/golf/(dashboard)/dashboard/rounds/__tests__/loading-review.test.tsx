@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * At a round's address it draws the review's skeleton (with the hero the row carried), not the team list's.
  */
 const nav = vi.hoisted(() => ({ path: '/golf/dashboard/rounds' }));
-vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
+vi.mock('next/navigation', () => ({ usePathname: () => nav.path, useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }));
 vi.mock('@/clubhouse/shell/context', () => ({ useClubhouseRole: () => 'coach' }));
 
 import Loading from '../loading';

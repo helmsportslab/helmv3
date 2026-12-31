@@ -89,6 +89,8 @@ export interface ChRoundReview {
   /** "6,984 yds · 73.1 / 133": whatever of yards, rating and slope is known. */
   teeFacts: string | null;
   holesPlayed: number;
+  /** The hole a nine's saved 1 to 9 are printed from (`holeLabel`). Always 1 for now: a back nine is not told apart yet. */
+  nineStart: 1 | 10;
   /** The round's total; null when none is recorded (the hero says so: never drawn as 0 strokes). */
   score: number | null;
   toPar: number | null;
@@ -132,6 +134,8 @@ export interface ChRoundReview {
   teeError?: boolean;
   /** A coach's read of the player's name failed, or found no player row: the name is missing, and the page says so (never an invented "Player"). */
   playerError?: boolean;
+  /** The hole corrections read failed: one that waits for the coach may be missing, and the page says so. */
+  correctionsError?: boolean;
   /** The team's read failed: which Tour the strokes gained is measured against is unknown, and the card says so (no team at all is not this). */
   tourError?: boolean;
   /**
@@ -316,6 +320,7 @@ export function toReview(
     playerFormer?: boolean;
     teeError?: boolean;
     playerError?: boolean;
+    correctionsError?: boolean;
     tourError?: boolean;
     coachNote?: string | null;
     coachNoteError?: boolean;
@@ -345,6 +350,7 @@ export function toReview(
     type: roundType(r.round_type),
     teeFacts: facts.length ? facts.join(' · ') : null,
     holesPlayed: r.holes_played ?? 18,
+    nineStart: 1,
     score,
     toPar,
     front,
@@ -366,6 +372,7 @@ export function toReview(
     shotsError: input.shotsError,
     ...(input.teeError ? { teeError: true } : {}),
     ...(input.playerError ? { playerError: true } : {}),
+    ...(input.correctionsError ? { correctionsError: true } : {}),
     ...(input.tourError ? { tourError: true } : {}),
     ...(input.corrections?.length ? { corrections: input.corrections } : {}),
     ...(input.correctable ? { correctable: true } : {}),

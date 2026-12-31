@@ -43,7 +43,7 @@ describe('Team rounds · the Events tab', () => {
     show(data);
     expect(screen.getByRole('radio', { name: 'Events' })).toBeChecked();
     expect(boards().length).toBe(data.events.length);
-    expect(document.querySelector('[role="table"]')).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Team rounds' })).toBeNull();
   });
 
   it('switches to Practice and All, and All is the ledger', async () => {
@@ -71,7 +71,7 @@ describe('Team rounds · the Events tab', () => {
     expect(document.querySelector('[data-ch-code="CH-11928"]')?.textContent).toBe('7 rounds');
     expect(screen.getByRole('list', { name: 'Other counted rounds, 7' }).children.length).toBe(5);
     fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
-    expect(screen.getByRole('list', { name: 'Other counted rounds, 7' }).children.length).toBe(7);
+    expect(screen.getByRole('list', { name: 'Other counted rounds, 7, the rest' }).children.length).toBe(2);
     expect(screen.queryByRole('button', { name: 'Show all 7' })).toBeNull();
   });
 

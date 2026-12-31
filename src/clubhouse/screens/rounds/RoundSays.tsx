@@ -11,7 +11,9 @@ import { bigNumbers, bounceBack, closingThree, holesInPlayOrder, puttsPerGir, RO
 export const RATE_MIN_GREENS = 10;
 import { formatFixed, formatToPar } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
-import { ZoneBlock } from '../../ui/Zone';
+import { holeLabel } from '../../data/hole-label';
+import { SwapFade } from './course-motion';
+import { PieceCard } from './PieceCard';
 
 /**
  * P-7 4.5.3: "What the round says", four figures the round's holes say beyond its score, each with the player's usual
@@ -34,7 +36,8 @@ const withUsual = (lead: string, usual: string | null | undefined) => (usual ? `
 
 /** "Holes 16 to 18", or the holes named when the three wrap past the last hole ("Holes 17, 18 and 1"). */
 export function holesWords(h: readonly [number, number, number]): string {
-  return h[1] === h[0] + 1 && h[2] === h[1] + 1 ? `Holes ${h[0]} to ${h[2]}` : `Holes ${h[0]}, ${h[1]} and ${h[2]}`;
+  const [a, b, c] = h.map((n) => holeLabel(n));
+  return h[1] === h[0] + 1 && h[2] === h[1] + 1 ? `Holes ${a} to ${c}` : `Holes ${a}, ${b} and ${c}`;
 }
 
 /** The four figures for a round, from its holes, its start hole and the player's usual (null when that read is missing). */
@@ -88,6 +91,9 @@ export function saysFigures(input: { holes: readonly ChReviewHole[]; startHole: 
   return out;
 }
 
+/** Facts in a row, read as a sentence: a dot between them could start or end a wrapped line. */
+const commas = (s: string) => s.replaceAll(' · ', ', ');
+
 function SaysTile({ f }: { f: ChSaysFigure }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -98,14 +104,16 @@ function SaysTile({ f }: { f: ChSaysFigure }) {
         <span className="ch-says__value">
           <span className="ch-num">{f.value ?? <NoData label={f.missing ?? 'None'} />}</span>
         </span>
-        <span className="ch-says__cap">{f.caption}</span>
+        <span className="ch-says__cap">{commas(f.caption)}</span>
       </figcaption>
       <button data-ctl="CTL-P011-043" type="button" className="ch-says__info" aria-label={`About ${lowerFirst(f.label)}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
-        <Icon icon={Info} size={16} />
+        <Icon icon={Info} size={18} />
       </button>
-      <p id={id} className="ch-says__about" hidden={!open}>
-        {f.about}
-      </p>
+      <SwapFade swap={open}>
+        <p id={id} className="ch-says__about" hidden={!open}>
+          {f.about}
+        </p>
+      </SwapFade>
     </figure>
   );
 }
@@ -113,12 +121,12 @@ function SaysTile({ f }: { f: ChSaysFigure }) {
 export function RoundSays({ figures }: { figures: ChSaysFigure[] }) {
   if (!figures.length) return null;
   return (
-    <ZoneBlock title="What the round says" id="ch-rv-says-h">
+    <PieceCard className="ch-says-card" title={<span id="ch-rv-says-h">What the round says</span>}>
       <div className="ch-says">
         {figures.map((f) => (
           <SaysTile key={f.id} f={f} />
         ))}
       </div>
-    </ZoneBlock>
+    </PieceCard>
   );
 }

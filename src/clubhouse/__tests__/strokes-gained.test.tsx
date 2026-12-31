@@ -768,21 +768,21 @@ describe('round review · strokes gained', () => {
   const show = (r: ChRoundReview) => wrap(<RoundReview review={r} />);
   const rows = () => [...document.querySelectorAll('.ch-rv-sg__r')];
 
-  it('the total and the four legs, each bar on the round’s own scale (approach +1.3 of 2), vs Tour', () => {
+  it('the total and the four legs, each bar on the round’s own scale (its longest leg, +1.3), against the Tour', () => {
     show(PREVIEW_REVIEW);
     const card = screen.getByRole('heading', { level: 2, name: 'Strokes gained' }).closest('section')!;
-    expect(card.querySelector('.ch-rv-card__h span')!.textContent).toBe('vs Tour');
+    expect(card.querySelector('.ch-rv-sub')!.textContent).toBe('Against the Tour baseline');
     const total = card.querySelector('.ch-rv-sg__tot b')!;
-    expect(total.textContent).toBe('+0.6');
-    expect(total.className).toContain('is-gain');
+    expect(total.querySelector('.ch-sr-only')?.textContent ?? total.textContent).toBe('+0.6');
     expect(rows().map((r) => [r.querySelector('dt')!.textContent, r.querySelector('b')!.textContent])).toEqual([
       ['Off the tee', '+0.4'],
       ['Approach', '+1.3'],
       ['Around green', '−0.2'],
       ['Putting', '−0.9'],
     ]);
-    // Scale: the largest value (1.3) rounded up is 2.
-    expect(barWidth(rows()[1]!)).toBeCloseTo((1.3 / 2) * 50, 1);
+    // Scale: the round's longest leg (approach, +1.3) fills its half; the others are drawn against it.
+    expect(barWidth(rows()[1]!)).toBeCloseTo(50, 1);
+    expect(barWidth(rows()[3]!)).toBeCloseTo((0.9 / 1.3) * 50, 0);
     expect(rows()[1]!.querySelector('.ch-rv-sg__v')!.className).toContain('is-gain');
     expect(rows()[3]!.querySelector('.ch-rv-sg__v')!.className).toContain('is-loss');
     expect(rows()[3]!.querySelector('.ch-rv-sg__v')!.getAttribute('style')).toContain('right: 50%');
@@ -790,14 +790,15 @@ describe('round review · strokes gained', () => {
 
   it('a women’s team’s round says so; a nine-hole round says it is nine holes', () => {
     show({ ...PREVIEW_REVIEW, tour: 'lpga', holesPlayed: 9 });
-    expect(document.querySelector('.ch-rv-sg .ch-rv-card__h span')!.textContent).toBe("9 holes · vs the women's Tour baseline");
+    expect(document.querySelector('.ch-rv-sg .ch-rv-sub')!.textContent).toBe("Against the women's Tour baseline, 9 holes");
   });
 
   it('CH-11313 a round posted without shots has none: one honest line instead of a card of dashes', () => {
     show(PREVIEW_REVIEW_NO_SG);
     expect(code('CH-11313')!.textContent).toBe('No strokes gained for this round. It is worked out from shots tracked hole by hole.');
-    expect(screen.queryByRole('heading', { level: 2, name: 'Strokes gained' })).toBeNull();
-    expect(document.querySelector('.ch-rv-sg')).toBeNull();
+    // The card stays for what the scores alone can say; it holds no total and no legs.
+    expect(document.querySelector('.ch-rv-sg__tot')).toBeNull();
+    expect(rows()).toEqual([]);
   });
 
   it('a leg the round has no value for is a dash, not zero', () => {

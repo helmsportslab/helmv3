@@ -70,8 +70,9 @@ describe('polish W1 token pairs', () => {
   });
 
   it('L-025: Round Review figures read at night: solid primary ink, no gradient fill to vanish (#2923 replaced the night gradient)', () => {
-    expect(css('rounds.css')).toMatch(/\n\.ch-rv \.ch-rzpair b \{[^}]*color: var\(--ch-text-primary\)/);
-    expect(css('rounds.css')).not.toMatch(/\.ch-rzpair b \{[^}]*gradient/);
+    // The figures stand in one list on the redesigned page (approved design A, 31 Dec 2026).
+    expect(css('rounds.css')).toMatch(/\n\.ch-rv \.ch-rv-figs dd \{[^}]*color: var\(--ch-text-primary\)/);
+    expect(css('rounds.css')).not.toMatch(/\.ch-rv-figs[^{]*\{[^}]*gradient/);
   });
 
   it('L-052: two scrim levels, the deep one never lighter than the base, and no overlay hard-codes its own dim', () => {

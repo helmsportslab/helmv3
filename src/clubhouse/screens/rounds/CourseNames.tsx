@@ -8,6 +8,7 @@ import { plural } from '../../lib/plural';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
 import { useToast } from '../../ui/Toast';
+import { PieceCard } from './PieceCard';
 
 const FAILED = 'The rounds and the course names are as they were. Try again.';
 
@@ -45,12 +46,9 @@ export function CourseNames({ names: n, who }: { names: ChCoursePageNames; who: 
   };
 
   return (
-    <section className="ch-ch-sec" aria-labelledby="ch-ch-names-h">
-      <div className="ch-ch-sec__h">
-        <h2 id="ch-ch-names-h">Course names</h2>
-      </div>
+    <PieceCard className="ch-ch-names" title="Course names" sub="Rounds typed in under another name can be counted here.">
       {n.joined.length > 0 && (
-        <ul className="ch-ch-names">
+        <ul className="ch-ch-names__l">
           {n.joined.map(({ line, rounds }) => (
             <li key={line.from}>
               <span>
@@ -64,21 +62,23 @@ export function CourseNames({ names: n, who }: { names: ChCoursePageNames; who: 
         </ul>
       )}
       {n.offer && (
-        <div className="ch-ch-plate ch-ch-names__ask" data-ch-code="CH-11942">
-          <b>Is {n.offer.name} the same course?</b>
+        <div className="ch-ch-names__ask" data-ch-code="CH-11942">
           <p>
-            {who} has {plural(n.offer.rounds, 'round')} logged under that name. Joined, they count as one course for everyone on the team, and no round is changed.
+            Is <b>{n.offer.name}</b> the same course?
           </p>
           <div className="ch-ch-names__go">
-            <Button data-ctl="CTL-P011-204" variant="primary" size="sm" busy={save.pending} disabled={busy} onClick={() => void answer(true)}>
+            <Button data-ctl="CTL-P011-204" variant="secondary" className="ch-ch-key" busy={save.pending} disabled={busy} onClick={() => void answer(true)}>
               Same course
             </Button>
-            <Button data-ctl="CTL-P011-205" variant="secondary" size="sm" disabled={busy} onClick={() => void answer(false)}>
+            <Button data-ctl="CTL-P011-205" variant="secondary" className="ch-ch-key" disabled={busy} onClick={() => void answer(false)}>
               Different course
             </Button>
           </div>
+          <p className="ch-ch-names__n">
+            {who} has {plural(n.offer.rounds, 'round')} logged under that name. Joined, they count as one course for everyone on the team, and no round is changed.
+          </p>
         </div>
       )}
-    </section>
+    </PieceCard>
   );
 }

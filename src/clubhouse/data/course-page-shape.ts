@@ -5,6 +5,7 @@ import { countsInAverages, holeCoverage, isScoreCountable, recordedPutts } from 
 import { teeLabel, toLibraryRound, type ChLibraryRound } from './rounds-shape';
 import { formatFixed, formatSigned, formatToPar } from '../lib/format';
 import { plural } from '../lib/plural';
+import { holeLabel } from './hole-label';
 import type { ChPlayHole } from './stats-extra';
 import type { ChCompareCard } from './compare-rounds';
 
@@ -136,7 +137,7 @@ const mean = (xs: readonly number[]) => xs.reduce((a, x) => a + x, 0) / xs.lengt
 export const avgToPar = (v: number) => (Math.abs(v) < 0.05 ? 'E' : formatSigned(v, 1));
 const perRound = (v: number) => `${avgToPar(v)} a round`;
 const perHole = (v: number) => `${avgToPar(v)} a hole`;
-const stretchWords = (from: number) => `Holes ${from} to ${from + 2}`;
+const stretchWords = (from: number) => `Holes ${holeLabel(from)} to ${holeLabel(from + 2)}`;
 /** "1.4 a round over your usual": a stretch is measured against the player's own average, so it says so. */
 const againstUsual = (v: number, usual: string) => `${formatFixed(Math.abs(v), 1)} a round ${v > 0 ? 'over' : 'under'} ${usual}`;
 
@@ -374,8 +375,11 @@ export function toCourseHistory(input: {
         };
       })(),
       windows: (() => {
-        if (!holesById) return null;
-        const has = (r: ChCourseListRow) => (holesById.get(r.id) ?? []).some((h) => h.score != null);
+        // Counted over every round here, not the window's: read from the window's own holes, a season page found the two the same
+        // and took the choice away, with no way back to All time.
+        if (input.window === 'season') return { all: group.rounds.length, season: all.length };
+        if (!read) return null;
+        const has = (r: ChCourseListRow) => (read.get(r.id) ?? []).some((h) => h.score != null);
         const allN = group.rounds.filter(has).length;
         const seasonN = group.rounds.filter((r) => r.round_date.slice(0, 10) >= input.seasonStart && has(r)).length;
         return seasonN >= 2 && seasonN !== allN ? { all: allN, season: seasonN } : null;
@@ -391,7 +395,7 @@ export function toCourseHistory(input: {
 export function coachDraft(h: Pick<ChCourseHistory, 'name' | 'stretch' | 'compared'>): string {
   const lead = `I was looking at your rounds at ${h.name}.`;
   const w = h.stretch.worst;
-  if (w) return `${lead} Holes ${w.from} to ${w.from + 2} have cost you about ${formatFixed(w.avg, 1)} a round over your usual there. Want to go through them at practice?`;
+  if (w) return `${lead} Holes ${holeLabel(w.from)} to ${holeLabel(w.from + 2)} have cost you about ${formatFixed(w.avg, 1)} a round over your usual there. Want to go through them at practice?`;
   const c = h.compared;
   if (!('needs' in c) && (c.words === 'harder' || c.words === 'easier')) {
     return `${lead} It’s played about ${formatFixed(Math.abs(c.diff), 1)} shots ${c.words} for you than your other courses. Want to talk through a plan for it?`;
