@@ -3,11 +3,11 @@
 import { Component, createElement, useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
 import { useChMotionMode } from '../../lib/reduced-motion';
+import { useHydrated } from '../../lib/use-hydrated';
 
 /**
  * How things on the Calendar travel from where they were drawn to where they are now (approved design, 30 Dec 2026).
- * Transform and opacity only. The player's card uses RowFlow today; the rest is here for the Calendar's motion pass,
- * which owns this file and hands in its own class names.
+ * Transform and opacity only. Each page hands in its own class names.
  */
 const EASE = `cubic-bezier(${CH_CURVE.join(',')})`;
 /** Calendar's approved motion (design A, 30 Dec 2026): a row or card glides for --ch-dur-base (tokens.css), and what leaves is gone in 100. */
@@ -20,6 +20,7 @@ export const landAfter = () => (document.querySelector('dialog.ch-modal[open]') 
 
 type Box = { x: number; y: number; w: number; h: number };
 type Still = { at: Box; node: HTMLElement };
+/** Where things stood on the screen, not in the page: a view that opens at its top has scrolled by the time it is drawn. */
 type ViewWas = { bottom: number; line: Still | null; side: Still | null };
 export type ViewFlight = {
   /** The band's own element, and what carries it further down in some views. */
@@ -68,22 +69,26 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
     const still = (el: HTMLElement | null): Still | null => {
       if (!el) return null;
       const a = el.getBoundingClientRect();
-      return { at: { x: a.left - o.left, y: a.top - o.top, w: a.width, h: a.height }, node: el.cloneNode(true) as HTMLElement };
+      return { at: { x: a.left, y: a.top, w: a.width, h: a.height }, node: el.cloneNode(true) as HTMLElement };
     };
     snapped.current = {
-      bottom: slab.current ? slab.current.getBoundingClientRect().bottom - o.top : b.bottom,
+      bottom: slab.current ? slab.current.getBoundingClientRect().bottom : b.bottom + o.top,
       line: still(ghost.current ?? (part.line ? live(r, part.line) : null)),
       side: still(part.side ? live(r, part.side) : null),
     };
   }, [root, bandOf, part]);
   useLayoutEffect(() => {
     const r = root.current;
-    const was = snapped.current;
+    const seen = snapped.current;
     snapped.current = null;
+    const o = r?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const here = (s: Still | null): Still | null => s && { ...s, at: { ...s.at, x: s.at.x - o.left, y: s.at.y - o.top } };
+    const was: ViewWas | null = seen && { bottom: seen.bottom - o.top, line: here(seen.line), side: here(seen.side) };
     // The desk's band is one gradient over the masthead and the week's day row: sized to the two together, in the same frame.
     const head = r?.querySelector<HTMLElement>(part.head);
     const foot = r && live(r, part.foot);
-    if (r && head && foot && window.scrollY < 1) r.style.setProperty(part.bandVar, `${Math.round(foot.getBoundingClientRect().bottom - head.getBoundingClientRect().top)}px`);
+    // Their own heights, not the space from one to the other: the day row stays on screen as the masthead scrolls away.
+    if (r && head && foot) r.style.setProperty(part.bandVar, `${head.getBoundingClientRect().height + foot.getBoundingClientRect().height}px`);
     if (lastKey.current === key) return;
     lastKey.current = key;
     slab.current?.parentElement?.remove();
@@ -207,14 +212,15 @@ export class Landing extends Component<{ root: RefObject<HTMLElement | null>; sc
 
 /** The page's first view this visit: its events rise 8 and fade in, column by column. Never again on a return. */
 const firstView = { met: false };
-/** `of`: what rises. `not`: what holds things already counted once (a day's list, a side panel). */
+/** `of`: what rises. `not`: what holds things already counted once (a day's list, a side panel). Nothing the server already drew. */
 export function useFirstView(root: RefObject<HTMLElement | null>, of: string, not: string) {
   const full = useChMotionMode() === 'full';
+  const drawnHere = useHydrated();
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || firstView.met) return;
     firstView.met = true;
-    if (!full || typeof el.animate !== 'function') return;
+    if (!full || !drawnHere || typeof el.animate !== 'function') return;
     const wide = innerWidth > 820;
     const seen = [...el.querySelectorAll<HTMLElement>(of)]
       .map((x) => ({ x, r: x.getBoundingClientRect() }))

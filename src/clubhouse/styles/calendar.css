@@ -2981,11 +2981,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
    at 1440, where they were 100). The week's body takes the stacked shape a narrow canvas has just above, at any width:
    its summary ([data-under]: Today, what needs attention) under the view. Day, Month and List keep the panel beside
    them.
-   While an event, an overlap or attendance is open ([data-open]) the body is the side-by-side layout again, with the
-   detail panel beside the grid: it sticks under the top bar, so it is on screen wherever the page is scrolled. The
-   summary stays under the grid, in the grid's column, and the panel runs down both rows; the page keeps its height,
-   so nothing moves up or down under the pointer when the panel opens or closes. */
-.ch-cal-body[data-view='week']:not([data-open]) {
+   An event, an overlap or attendance opened there ([data-open]) lies over the grid, under the day names, on the side its
+   own day is not on ([data-side]); it sticks there, so it is on screen wherever the page is scrolled, and nothing under
+   it moves (approved design, 2026-12-30). */
+.ch-cal-body[data-view='week'] {
   grid-template-columns: minmax(0, 1fr);
 }
 .ch-cal-body[data-view='week'] > .ch-in-wrap[data-under] {
@@ -2994,12 +2993,21 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   max-height: none;
 }
 .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  /* The toolbar's button takes the page to its end, where a row of the list opens this panel: it must fit between the
-     top bar and the page's foot there (72px above, 64px and the frame's 8px below), or its Back link slides under the
-     bar (at the 790px it has beside the other views, by 34px). */
-  max-height: calc(100dvh - 144px);
+  position: sticky;
+  top: calc(var(--ch-topbar-h) + 84px);
+  z-index: 12;
+  grid-area: 1 / 1;
+  justify-self: end;
+  width: 356px;
+  max-height: calc(100dvh - var(--ch-topbar-h) - 116px);
+  margin: 88px 12px 12px;
+}
+.ch-cal-body[data-view='week'] > .ch-in-wrap[data-side='start']:not([data-under]) {
+  justify-self: start;
+  margin-left: 64px;
+}
+.ch-cal-body[data-view='week'] > div:first-child {
+  grid-area: 1 / 1;
 }
 /* Closed, the panel is empty and has no place in the grid; it stays on the page as the live region that says what
    opens (CH-6802). */
@@ -3007,30 +3015,33 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   position: absolute;
   width: 0;
   height: 0;
+  margin: 0;
   padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
-/* The panel a tap opens after the page was drawn crossfades in on the quick beat (motion.css ch-in); the grid takes its
-   width at once (no width animates, so opening never lays the week out per frame). None with Animations off or reduced
-   motion. */
+/* A panel a press opens fades in as it comes 16px from its own edge (Calendar.tsx), and goes back the same way. The
+   shared fades alone with reduced motion, nothing with Animations off (the tokens are 0 there). */
 .ch-cal-body[data-view='week'] > .ch-in-wrap[data-enter] {
-  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
+  animation: ch-in var(--ch-dur-base) var(--ch-ease-out) both;
+}
+.ch-cal-body[data-view='week'] > .ch-in-wrap[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(16px);
+  transition:
+    opacity var(--ch-dur-quick) var(--ch-ease-out),
+    transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cal-body[data-view='week'] > .ch-in-wrap[data-side='start'][data-leaving] {
+  transform: translateX(-16px);
 }
 [data-ui='clubhouse'][data-motion='off'] .ch-cal-body[data-view='week'] > .ch-in-wrap[data-enter] {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch-cal-body[data-view='week'] > .ch-in-wrap[data-enter] {
-    animation: none;
-  }
-}
-/* A narrow canvas stacks all three: the view, the open panel, the summary. */
-@container (max-width: 1060px) {
-  .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
-    grid-column: auto;
-    grid-row: auto;
-    max-height: none;
+  .ch-cal-body[data-view='week'] > .ch-in-wrap[data-leaving] {
+    transform: none;
   }
 }
 @container (max-width: 900px) {
@@ -3207,7 +3218,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
   }
   /* The bar carries the title on the phone, so the framed head over a whole-page empty isn't drawn. */
-  .ch-cal--page > .ch-cal-mast {
+  .ch-cal--page > .ch-cal-head {
     display: none;
   }
   .ch-calm {
@@ -4026,10 +4037,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     }
   }
   /* The week stacks the same way at any width (owner, 2026-11-11; .ch-cal-body[data-view='week'] above): the same
-     three rules, so the summary under the full-width week is the panel a narrow canvas already draws. Its rule is the
-     hairline the column rule it replaces was (row 36), as the page's other Ledger rules are. With something open the
-     body is the Ledger's own two columns and column rule again; the summary keeps its rule, in the grid's column. */
-  .ch-cal[data-canopy] .ch-cal-body[data-view='week']:not([data-open]) {
+     three rules, so the summary under the full-width week is the panel a narrow canvas already draws. */
+  .ch-cal[data-canopy] .ch-cal-body[data-view='week'] {
     grid-template-columns: minmax(0, 1fr);
   }
   .ch-cal[data-canopy] .ch-cal-body[data-view='week'] > .ch-in-wrap.ch-cal-surface[data-under] {
@@ -5197,7 +5206,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background: var(--ch-feature-bg);
   }
   /* The panel beside the grid leaves the masthead's right corner free. */
-  .ch-cal:is(:not([data-view='week']), [data-panel]) .ch-cal-head {
+  .ch-cal:not([data-view='week']) .ch-cal-head {
     border-bottom-right-radius: var(--ch-radius-card);
   }
   /* Named down from the page: the shell's framed head (shell.css, [data-canopy-head]) sets its padding and keyline. */
@@ -5281,7 +5290,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-bottom-right-radius: 0;
   }
   .ch-cal[data-canopy] > .ch-cal-surface {
-    padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-4) var(--ch-space-5);
+    padding: 48px;
     border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
     clip-path: inset(0 -60px -60px);
   }
@@ -5342,8 +5351,13 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-top: var(--ch-hairline-w) solid var(--ch-separator);
   }
   /* Stacked, the grid runs the masthead's full width again. */
-  @container (max-width: 1060px) {
-    .ch-cal[data-view] .ch-cal-head {
+  @container (max-width: 999.98px) {
+    .ch-cal[data-view='month'] .ch-cal-head {
+      border-bottom-right-radius: 0;
+    }
+  }
+  @container (max-width: 719.98px) {
+    .ch-cal[data-view='day'] .ch-cal-head {
       border-bottom-right-radius: 0;
     }
   }
@@ -6064,6 +6078,399 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 }
 
 /* Stage 2, Part 5 */
+/* The approved design (Calendar, 2026-12-30): what travels when the view changes, where the side panel stands at each
+   width, and the page with nothing on it, not loaded yet, or not loaded at all. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  /* The masthead's words, and the band that rolls from one view's height to the next (flight.ts). */
+  .ch-cal {
+    position: relative;
+  }
+  .ch-cal[data-flight] {
+    isolation: isolate;
+  }
+  .ch-cal-word {
+    position: relative;
+    display: inline-block;
+  }
+  .ch-cal-word :is(.ch-swap__item, .ch-swap__body) {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .ch-cal-slab {
+    position: absolute;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .ch-cal-slab > i {
+    position: absolute;
+    inset: 0 0 auto;
+    background: var(--ch-feature-bg);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 100% var(--ch-cal-band-h, 226px);
+    will-change: transform;
+  }
+  .ch-cal[data-flight] .ch-wk .ch-wk__head {
+    background: none;
+  }
+  .ch-cal[data-canopy][data-flight] .ch-cal-body :is(.ch-wk.ch-cal-surface, .ch-wk__top) {
+    background: linear-gradient(transparent var(--ch-cal-foot-h, 76px), var(--ch-card-bg) 0);
+    box-shadow: none;
+  }
+  /* The dark card's edge would show as a line across the green, between the masthead and the day names. */
+  .ch-cal[data-view='week'] .ch-cal-head {
+    z-index: 1;
+  }
+  .ch-cal .ch-cal-bar {
+    flex-wrap: wrap;
+  }
+  .ch-cal-key {
+    display: inline-flex;
+    margin-block: -2px;
+  }
+  [data-fw-theme='dark'] .ch-cal-head :is(.ch-seg__b.is-on, .ch-seg__b.is-on .ch-seg__l) {
+    color: var(--ch-action-ink);
+  }
+  :is(.ch-cal-head, .ch-cal .ch-wk__head, .ch-in__today) :focus-visible {
+    outline-color: var(--ch-on-green-ink);
+  }
+
+  /* The button shows only where the summary is not beside the view: Week, a narrow Month, and anything under 720. */
+  .ch-cal:not([data-view='week']) .ch-cal-key {
+    display: none;
+  }
+  @container (max-width: 999.98px) {
+    .ch-cal[data-view='month'] .ch-cal-key {
+      display: inline-flex;
+    }
+  }
+  @container (max-width: 719.98px) {
+    .ch-cal.ch-cal .ch-cal-key {
+      display: inline-flex;
+    }
+  }
+
+  /* Day and List keep the panel beside them down to a 720 canvas (a 1024 window), Month down to 1000 (a 1280 window). */
+  @container (min-width: 720px) and (max-width: 1060px) {
+    .ch-cal[data-canopy] .ch-cal-body:is([data-view='day'], [data-view='agenda']) {
+      grid-template-columns: minmax(0, 1fr) 280px;
+    }
+    .ch-cal[data-canopy] .ch-cal-body:is([data-view='day'], [data-view='agenda']) > .ch-in-wrap.ch-cal-surface {
+      position: sticky;
+      max-height: calc(100dvh - 144px);
+      padding: 4px 16px;
+    }
+  }
+  /* Beside the panel on a narrow canvas the List's day runs along the top of its card, not down its side. */
+  @container (min-width: 720px) and (max-width: 880px) {
+    .ch-cal[data-canopy] .ch-cal-body[data-view='agenda'] .ch-ag__day {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    .ch-cal[data-canopy] .ch-cal-body[data-view='agenda'] .ch-ag__when {
+      padding: var(--ch-space-3);
+    }
+  }
+  @container (min-width: 1000px) and (max-width: 1060px) {
+    .ch-cal[data-canopy] .ch-cal-body[data-view='month'] {
+      grid-template-columns: minmax(0, 1fr) 292px;
+    }
+    .ch-cal[data-canopy] .ch-cal-body[data-view='month'] > .ch-in-wrap.ch-cal-surface {
+      position: sticky;
+      max-height: calc(100dvh - 144px);
+      padding: 4px 16px;
+    }
+  }
+  /* A narrow Month has its summary under it, so what is open lies over the grid as it does on Week. */
+  @container (max-width: 999.98px) {
+    .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
+      width: 316px;
+    }
+    .ch-cal[data-panel] .ch-cal-body[data-view='month'] > div:first-child {
+      grid-area: 1 / 1;
+    }
+    .ch-cal[data-canopy][data-panel] .ch-cal-body[data-view='month'] > .ch-in-wrap.ch-cal-surface {
+      position: sticky;
+      top: calc(var(--ch-topbar-h) + var(--ch-space-5));
+      z-index: 12;
+      grid-area: 1 / 1;
+      justify-self: end;
+      width: 316px;
+      max-height: calc(100dvh - 144px);
+      margin: 52px 12px 12px;
+      padding: 4px 16px;
+      box-shadow: var(--ch-home-raised);
+    }
+    .ch-cal[data-panel] .ch-cal-body[data-view='month'] > .ch-in-wrap.ch-cal-surface[data-side='start'] {
+      justify-self: start;
+    }
+    .ch-cal .ch-pp__stack {
+      display: none;
+    }
+  }
+  .ch-cal[data-canopy] .ch-cal-body[data-view='week'] > .ch-in-wrap.ch-cal-surface:not([data-under]) {
+    box-shadow: var(--ch-home-raised);
+  }
+  /* The summary under the view, in columns: the day and its sources, then what needs an answer. The panel is the
+     container, so beside a view it stays one column. */
+  @container (min-width: 640px) {
+    .ch-in:has(> .ch-in__today, > .ch-mynext) {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      align-items: start;
+      column-gap: 28px;
+    }
+    .ch-in > :is(.ch-in__today, .ch-mynext):first-child {
+      grid-area: 1 / 1;
+    }
+    .ch-in > :is(.ch-in__today, .ch-mynext) + * {
+      grid-area: 1 / 2 / 3 / 3;
+      margin-top: 0;
+      padding-top: 4px;
+      border-top: 0;
+    }
+    .ch-in > :is(.ch-in__today, .ch-mynext) + * + .ch-in__sec {
+      grid-area: 2 / 1;
+      border-top: 0;
+    }
+  }
+  @container (min-width: 1000px) {
+    .ch-in:has(> .ch-in__today, > .ch-mynext) {
+      grid-template-columns: 320px minmax(0, 1fr) 248px;
+    }
+    .ch-in > :is(.ch-in__today, .ch-mynext) + * + .ch-in__sec {
+      grid-area: 1 / 3;
+      margin-top: 0;
+      padding-top: 4px;
+    }
+  }
+
+  /* Nothing on. Only the button takes the pointer: a press or a drag beside it goes to the grid. */
+  .ch-swap__body:has(> .ch-cal-gridempty:not(.ch-cal-surface)) {
+    position: relative;
+  }
+  .ch-cal-gridempty:not(.ch-cal-surface) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ch-cal-gridempty .ch-btn {
+    pointer-events: auto;
+  }
+  .ch-cal-gridempty > .ch-es {
+    position: absolute;
+    z-index: 5;
+    top: 132px;
+    left: 50%;
+    width: 400px;
+    max-width: calc(100% - 88px);
+    border-radius: var(--ch-radius-lg);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-home-raised);
+    transform: translateX(-50%);
+  }
+  .ch-cal-gridempty[data-view='week'] > .ch-es {
+    /* The column's middle, kept clear of the grid's edges and the hours. */
+    left: clamp(268px, calc(64px + (100% - 76px) * (var(--ch-cal-at) + 0.5) / 7), calc(100% - 212px));
+  }
+  .ch-cal-gridempty[data-view='day'] > .ch-es {
+    top: 104px;
+  }
+  .ch-cal-gridempty .ch-es__copy {
+    gap: 0;
+    padding: 28px 20px 26px;
+  }
+  :is(.ch-cal-gridempty, .ch-cal-page) .ch-es__title {
+    font: 600 calc(20 * var(--ch-type-k)) / calc(24 * var(--ch-type-k)) var(--ch-font-sans);
+    letter-spacing: -0.015em;
+  }
+  :is(.ch-cal-gridempty, .ch-cal-page) .ch-es__body {
+    max-width: 300px;
+    font: 400 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+    text-wrap: balance;
+  }
+  .ch-cal-gridempty .ch-es__text {
+    margin-top: 16px;
+  }
+  .ch-cal-gridempty .ch-es__a {
+    margin-top: 18px;
+  }
+  :is(.ch-cal-gridempty, .ch-cal-page, .ch-cal-fail) .ch-btn {
+    height: 44px;
+    padding-inline: 20px;
+    border-radius: var(--ch-radius-full);
+    font-size: calc(16 * var(--ch-type-k));
+  }
+  /* Month: a slim strip over the third week. */
+  .ch-cal-gridempty[data-view='month'] > .ch-es {
+    top: 301px;
+    width: 560px;
+    max-width: calc(100% - 32px);
+  }
+  .ch-cal-gridempty[data-view='month'] .ch-es__copy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    min-height: 72px;
+    padding: 8px 14px 8px 18px;
+  }
+  .ch-cal-gridempty[data-view='month'] .ch-es__text {
+    justify-items: start;
+    margin: 0;
+    text-align: left;
+  }
+  .ch-cal-gridempty[data-view='month'] .ch-es__title {
+    font: 600 calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+  .ch-cal-gridempty[data-view='month'] .ch-es__a {
+    margin: 0;
+  }
+  /* The List has no grid: the card stands in its place. */
+  .ch-cal-gridempty.ch-cal-surface {
+    display: grid;
+    place-items: center;
+    min-height: 420px;
+    margin-top: 12px;
+  }
+  .ch-cal[data-canopy] .ch-cal-gridempty.ch-cal-surface {
+    border-radius: var(--ch-radius-lg);
+  }
+  .ch-cal-gridempty.ch-cal-surface > .ch-es {
+    position: static;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* The events didn't load: one plain card in the grid's place. */
+  .ch-cal[data-canopy] > .ch-cal-fail {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    min-height: 620px;
+  }
+  .ch-cal-fail > .ch-notice {
+    justify-self: center;
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ch-cal-fail .ch-notice__in {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    padding: 20px;
+    text-align: center;
+  }
+  .ch-cal-fail .ch-notice__in > * {
+    grid-column: 1;
+    justify-self: center;
+  }
+  .ch-cal-fail .ch-notice__icon {
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 12px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ch-danger-600) 10%, transparent);
+    color: var(--ch-danger-600);
+  }
+  .ch-cal-fail .ch-notice__txt {
+    display: grid;
+    justify-items: center;
+  }
+  .ch-cal-fail .ch-notice__title {
+    margin: 14px 0 0;
+    font: 600 calc(20 * var(--ch-type-k)) / calc(24 * var(--ch-type-k)) var(--ch-font-sans);
+    letter-spacing: -0.015em;
+  }
+  .ch-cal-fail .ch-notice__body {
+    margin: 4px 0 0;
+    color: var(--ch-text-secondary);
+    font: 400 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  }
+  .ch-cal-fail .ch-notice__act {
+    margin: 18px 0 0;
+    padding: 0;
+  }
+
+  /* A whole page with no calendar yet (a new team, or no team): the same card under the same green. */
+  .ch-cal--page {
+    gap: 0;
+    padding: 20px 28px 48px;
+  }
+  .ch-cal--page > .ch-cal-head {
+    border-bottom-right-radius: 0;
+  }
+  [data-ui='clubhouse'] main.ch-cal--page .ch-cal-head .ch-cal-mast[data-canopy-head='tight'] {
+    padding: 20px;
+  }
+  .ch-cal--page .ch-cal-head h1 {
+    margin: 0;
+    color: var(--ch-on-green-ink);
+    font: var(--ch-type-34-strong);
+    letter-spacing: var(--ch-track-34);
+  }
+  .ch-cal[data-canopy] > .ch-cal-page {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    min-height: 560px;
+  }
+  [data-ui='clubhouse'] main[data-canopy] .ch-cal-page > .ch-es.ch-es--page {
+    background: none;
+    box-shadow: none;
+  }
+  [data-ui='clubhouse'] main[data-canopy] .ch-cal-page > .ch-es.ch-es--page > .ch-es__copy {
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* As it loads: the finished page, drawn in full, with bars where its words will be (CalendarSkeleton.tsx). */
+  .ch-cal.ch-cal--skel[aria-busy='true'] {
+    opacity: 1;
+  }
+  /* The lighter shade: a page this full of bars in the deeper one reads as content. */
+  .ch-cal--skel {
+    --ch-skel-base: var(--ch-skel-sheen);
+  }
+  .ch-cal--skel :is(.ch-cal-head, .ch-wk__head, .ch-in__today) {
+    --ch-skel-base: var(--ch-on-green-wash-16);
+  }
+  .ch-cal--skel :is(.ch-cal-title, .ch-pp__trigger, .ch-ag__row, .ch-in__need) {
+    pointer-events: none;
+  }
+  .ch-cal--skel .ch-wk__allday {
+    /* The height of one all-day event, which most weeks have. */
+    min-height: 53px;
+  }
+  .ch-cal--skel[data-view='day'] .ch-wk__allday {
+    min-height: 0;
+  }
+  .ch-cal--skel .ch-pp__stack > .ch-skel + .ch-skel {
+    margin-left: 1px;
+  }
+  .ch-cal-block {
+    position: absolute;
+    inset-inline: 3px;
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-skel-base);
+  }
+  .ch-cal-blank {
+    background: var(--ch-skel-base);
+    box-shadow: none;
+  }
+}
+
 
 /* Stage 2, Part 6 */
 
