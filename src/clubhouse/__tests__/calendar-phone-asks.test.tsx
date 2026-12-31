@@ -141,7 +141,8 @@ describe('calendar-02: a move that has to ask, on the phone', () => {
     const before = label('e4');
     await dragTo('e4', 16.5, [SERIES]);
     expect(label('e4')).not.toBe(before);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel' }));
+    // Approved design (Calendar, 30 Dec 2026): the safe button says what it does.
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Keep it' }));
     expect(screen.queryByRole('menu', { name: 'Repeating event' })).toBeNull();
     expect(label('e4')).toBe(before);
     await wait(CH_TOAST_ACTION_MS);

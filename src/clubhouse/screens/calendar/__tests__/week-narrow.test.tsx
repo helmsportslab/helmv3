@@ -140,15 +140,17 @@ describe('a busy block under an event comes out as a tile of its own', () => {
     expect(accessibleName(b)).toMatch(/^staff, busy, /);
   });
 
-  it('with a row for its time, or two lines for its title, it keeps the word', () => {
+  // Approved design (Calendar, 30 Dec 2026): busy time says its name alone at every height, not only on one row.
+  it('with a row for its time, or two lines for its title, it still says its name alone', () => {
     const hour = grid([ev({ id: 'call', type: 'busy', start: 9, end: 10 })]);
-    expect(hour.container.querySelector('[data-ev-id="call"] .ch-ev__t')!.textContent).toBe('Busy · call');
+    expect(hour.container.querySelector('[data-ev-id="call"] .ch-ev__t')!.textContent).toBe('call');
     cleanup();
     // 38px (under 40 minutes at 64px an hour): one short row in a wide column, two title lines in a narrow one.
     const two = grid([ev({ id: 'sync', type: 'busy', start: 14, end: 14.625 })]);
     const b = two.container.querySelector<HTMLElement>('[data-ev-id="sync"]')!;
     expect(b.className).toContain('ch-ev--two');
-    expect(b.querySelector('.ch-ev__t')!.textContent).toBe('Busy · sync');
+    expect(b.querySelector('.ch-ev__t')!.textContent).toBe('sync');
+    expect(accessibleName(b)).toMatch(/^sync, busy, /);
   });
 
   it('a one-row event that is not busy time is untouched', () => {

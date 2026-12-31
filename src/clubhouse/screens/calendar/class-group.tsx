@@ -84,15 +84,15 @@ export function ClassGroupBlock({
   const more = names.length - 1;
   const sel = g.items.some((e) => e.id === selId);
   const k = useChTypeK();
-  // The lines as the CSS draws them at the reader's text size: the title 13/18 and each line under it 12/16 after a gap of
-  // 2, under 6px of padding (it counted 15 a line, so a larger Text Size pushed the last name out of the block).
-  const short = h < 6 + 34 * k;
-  const lines = short ? 0 : Math.min(2, Math.floor((h - 6 - 18 * k + 0.5) / (2 + 16 * k)));
+  // The lines as the CSS draws them at the reader's text size: the title and each line under it 14/18 after a gap of 2,
+  // under 6px of padding (it counted 15 a line, so a larger Text Size pushed the last name out of the block).
+  const short = h < 6 + 36 * k;
+  const lines = short ? 0 : Math.min(2, Math.floor((h - 6 - 18 * k + 0.5) / (2 + 18 * k)));
   // Under a block that lies over this one, the lines of names that would be cut at its side: every line that ends below
   // where it begins (less the 2px of its edge), counted under the cascaded block's 4px of padding. In a narrow column
   // they go (calendar.css, .ch-ev__who[data-covered]); a wide column shows them whole in the strip at the left.
   const room = cover != null && cover < end ? (Math.max(cover, start) - start) * CAL_HH - 2 : null;
-  const cut = (line: number) => (room != null && 4 + 18 * k + line * (2 + 16 * k) > room ? '' : undefined);
+  const cut = (line: number) => (room != null && 4 + 18 * k + line * (2 + 18 * k) > room ? '' : undefined);
   const fill = names.length >= 7 ? 3 : names.length >= 4 ? 2 : 1;
 
   const close = useCallback((focus = true) => {

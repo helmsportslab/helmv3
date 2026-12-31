@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// W44 (preview walk, 11 Nov): month events read as grey lines cut after a few words. A timed event now leads with its
-// start, and its name is in primary ink; an all-day event and a tournament or qualifier chip are unchanged.
+// W44 (preview walk, 11 Nov): month events read as grey lines cut after a few words, so their names are in primary ink.
+// Approved design (Calendar, 30 Dec 2026): the name has the whole space, on two lines when it needs them; the time is in
+// the card a rest of the pointer or keyboard focus opens, and in the spoken name.
 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 
+import { accessibleName } from '../../../__tests__/label-in-name';
 import type { ChCalEvent } from '../model';
 import { DndMonth } from '../month-dnd';
 
@@ -23,23 +25,76 @@ const ev = (over: Partial<ChCalEvent> & { id: string }): ChCalEvent =>
 const month = (events: ChCalEvent[]) =>
   render(<DndMonth anchor="2026-10-14" events={events} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} coach={false} />).container;
 
-describe('W44 month chips lead with the time', () => {
-  it('a timed practice shows its start before the name', () => {
-    const c = month([ev({ id: 'Range and wedges' })]);
-    const chip = c.querySelector('button.ch-mo__ev')!;
-    expect(chip.querySelector('.ch-mo__at')?.textContent).toBe('3:30');
-    expect(chip.textContent).toMatch(/^3:30\s*Range and wedges/);
+describe('month rows lead with the name', () => {
+  it('a timed practice draws its name alone and says its time', () => {
+    const chip = month([ev({ id: 'Range and wedges' })]).querySelector<HTMLElement>('button.ch-mo__ev')!;
+    expect(chip.querySelector('.ch-mo__at, time')).toBeNull();
+    expect(chip.querySelector(':scope > span:not(.ch-sr-only)')!.textContent).toBe('Range and wedges');
+    expect(accessibleName(chip)).toBe('Range and wedges, 3:30 PM');
   });
 
-  it('an all-day event and a qualifier chip carry no time', () => {
-    const c = month([ev({ id: 'Day off', allDay: true, start: null, end: null }), ev({ id: 'Fall qualifier', type: 'qualifier', date: '2026-10-16' })]);
-    expect(c.querySelectorAll('.ch-mo__at')).toHaveLength(0);
+  it('a qualifier’s place leads, and its type is still said', () => {
+    const chip = month([ev({ id: 'Qualifier · Pinehurst No. 2', type: 'qualifier' })]).querySelector<HTMLElement>('button.ch-mo__ev')!;
+    expect(chip.querySelector(':scope > span:not(.ch-sr-only)')!.textContent).toBe('Pinehurst No. 2');
+    expect(accessibleName(chip)).toBe('Pinehurst No. 2, Qualifier, 3:30 PM');
   });
 
-  it('the name is primary ink, the time quieter', () => {
+  it('a line never starts with the dot between two facts, and a round keeps its number', () => {
+    const c = month([ev({ id: 'Course prep · 9 holes' }), ev({ id: 'Tar Heel · R1', type: 'tournament', date: '2026-10-16', round: { tournamentId: 't', name: 'Tar Heel', roundNo: 1, roundsCount: 3 } as never })]);
+    const [prep, round] = [...c.querySelectorAll('button.ch-mo__ev')];
+    expect(prep!.querySelector(':scope > span')!.textContent).toBe('Course prep\u00a0· 9 holes');
+    expect(round!.querySelector('.ch-rn')!.textContent).toBe('R1');
+    expect(round!.querySelector(':scope > span')!.textContent).toBe('Tar Heel');
+  });
+
+  it('the name is primary ink', () => {
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const body = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1]!.trim() === sel)?.[2] ?? '';
     expect(body('button.ch-mo__ev:not(.is-major)')).toMatch(/color:\s*var\(--ch-text-primary\)/);
-    expect(body('.ch-mo__at')).toMatch(/color:\s*var\(--ch-text-tertiary\)/);
+  });
+});
+
+describe('the card with the time', () => {
+  const people = new Map([['p1', { id: 'p1', name: 'Ava Lindqvist' }]]) as never;
+  const open = async (props = {}) => {
+    vi.useFakeTimers();
+    // A mouse that can hover, on the desktop layout.
+    vi.mocked(window.matchMedia).mockImplementation((q: string) => ({ matches: q.includes('hover: hover'), media: q, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as never);
+    const c = render(<DndMonth anchor="2026-10-14" events={[ev({ id: 'Range and wedges' })]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} people={people} coach {...props} />).container;
+    const chip = c.querySelector('button.ch-mo__ev')!;
+    fireEvent.pointerEnter(chip.parentElement!, { pointerType: 'mouse', clientX: 5, clientY: 5 });
+    act(() => void vi.advanceTimersByTime(400));
+    vi.useRealTimers();
+    return document.body.textContent ?? '';
+  };
+  it('a rest of the pointer opens the event’s card, with its time', async () => {
+    expect(await open()).toContain('Thu, October 15 · 3:30 – 5:00 PM');
+  });
+});
+
+describe('the room in a day', () => {
+  const RUN = ['2026-10-12', '2026-10-13', '2026-10-14'].map((d) => ev({ id: 'trip', title: 'Pinehurst trip', type: 'travel', date: d, allDay: true, start: null, end: null, span: { from: '2026-10-12', to: '2026-10-14' } }));
+  const day = (c: HTMLElement, d: string) => c.querySelector<HTMLElement>(`[data-date="${d}"]`)!;
+  const three = (date: string) => ['a', 'b', 'c'].map((x, i) => ev({ id: `${x}-${date}`, title: x, date, start: 9 + i, end: 10 + i }));
+
+  it('a run takes room only on the days it crosses', () => {
+    const c = month(RUN);
+    expect(day(c, '2026-10-13').querySelector<HTMLElement>('.ch-mo__cell')!.style.getPropertyValue('--ch-mo-lanes')).toBe('1');
+    expect(day(c, '2026-10-15').querySelector<HTMLElement>('.ch-mo__cell')!.style.getPropertyValue('--ch-mo-lanes')).toBe('');
+  });
+
+  it('a day shows three rows less its own runs, then how many more', () => {
+    const c = month([...RUN, ...three('2026-10-13'), ...three('2026-10-15'), ...three('2026-10-16'), ev({ id: 'd', date: '2026-10-16', start: 18, end: 19 })]);
+    const rows = (d: string) => [day(c, d).querySelectorAll('.ch-mo__ev').length, day(c, d).querySelector('.ch-mo__more')?.textContent ?? ''];
+    expect(rows('2026-10-15')).toEqual([3, '']);
+    expect(rows('2026-10-16')).toEqual([2, '2 more']);
+    expect(rows('2026-10-13')).toEqual([1, '2 more']);
+  });
+
+  it('a one-day ribbon with a long name gives its week a taller row', () => {
+    const one = (title: string) => month([ev({ id: 'q', title, type: 'qualifier', date: '2026-10-16', allDay: true, start: null, end: null })]);
+    expect(one('Qualifier · Pinehurst No. 2').querySelectorAll('.ch-mo__week.is-tall')).toHaveLength(1);
+    cleanup();
+    expect(one('Qualifier · Finley').querySelectorAll('.ch-mo__week.is-tall')).toHaveLength(0);
   });
 });

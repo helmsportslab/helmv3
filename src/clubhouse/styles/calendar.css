@@ -500,6 +500,8 @@
 }
 .ch-wk__col.is-today {
   background-color: rgb(21 90 57 / 0.015);
+  /* The time line goes behind this column's blocks, and no further. */
+  isolation: isolate;
 }
 /* Time that has gone (overnight polish, 2026-10-15): past days and today's hours above the now line take a faint wash,
    and ended events step back, so the week reads from the now line forward. Hover, focus and selection bring one back. */
@@ -1702,12 +1704,6 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   font: var(--ch-type-caption);
   color: var(--ch-text-secondary);
 }
-/* W44: the start leads a timed chip, in the chip's own weight, then the name (gap 8 from the dot, 4 to the name). */
-.ch-mo__at {
-  flex: none;
-  margin-right: -4px;
-  color: var(--ch-text-tertiary);
-}
 .ch-mo__ev i {
   flex: none;
   width: 6px;
@@ -1718,22 +1714,6 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-/* A major event with the cell to itself takes two lines before it ellipsizes (the "N more" rows never do). */
-.ch-mo__ev.is-two {
-  align-items: flex-start;
-}
-/* Its glyph stays level with the first line, where a one-line chip centres it: the glyph's box is one line tall and the
-   drawing keeps its size, centred in it. */
-.ch-mo__ev.is-two > svg {
-  height: 1lh;
-}
-.ch-mo__ev.is-two span:first-of-type {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: normal;
 }
 .ch-mo__ev.is-major {
   margin: 0 -4px;
@@ -6066,6 +6046,174 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* Stage 2, Part 5 */
 
 /* Stage 2, Part 6 */
+
+/* Week and Day. The grids follow the text size to 135%, the most the app allows (an hour is a fixed height, so past that
+   a name would lose its lower half); the List has everything at any size. */
+:is(.ch-wk, .ch-mo) { --ch-cal-gk: min(var(--ch-type-k), 1.353px); }
+/* Behind every block, so it never crosses a name; its brass time on the rail stays in the clear. */
+.ch-wk__col > .ch-wk__now { z-index: -1; box-shadow: none; }
+.ch-wk__col.is-drawable { cursor: cell; }
+.ch-wk__sunset {
+  right: 8px;
+  font: 500 calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  letter-spacing: 0;
+  color: var(--ch-text-secondary);
+}
+/* The class count's middle step: its word measured 4.39:1 on the darker slate. */
+html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-text-primary); }
+/* An event opened from the keyboard takes the app's focus colour, a trip's included. */
+.ch-ev:focus-visible { outline-color: var(--ch-border-focus); }
+/* An empty dashed place where the event was, while it is carried. */
+.ch-ev.is-held { color: var(--ch-text-secondary); outline-color: var(--ch-text-secondary); }
+.ch-ev.is-held :is(.ch-ev__g, .ch-ev__warn) { display: none; }
+.ch-ev-bar > span:not([class]) { text-wrap: balance; }
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-ev { padding-inline: 7px; }
+  .ch-ev__t { font-size: calc(14 * var(--ch-cal-gk, 1px)); line-height: calc(18 * var(--ch-cal-gk, 1px)); hyphens: none; -webkit-hyphens: none; }
+  .ch-ev :is(.ch-ev__m, .ch-ev__who) { font-size: calc(14 * var(--ch-cal-gk, 1px)); line-height: calc(18 * var(--ch-cal-gk, 1px)); }
+  /* A narrow lane, or one row, keeps whole words with a smaller line. */
+  @container (max-width: 72px) {
+    .ch-ev .ch-ev__t { font-size: calc(13 * var(--ch-cal-gk, 1px)); }
+    .ch-ev.has-mark:not(.is-covered) .ch-ev__warn { right: 2px; bottom: 2px; }
+  }
+  .ch-ev--short:not(.ch-ev--two) .ch-ev__t { font-size: calc(13 * var(--ch-cal-gk, 1px)); }
+  /* A block another lies over: its one line gives the glyph's room to the name, and the overlap mark goes to its top. */
+  .ch-ev.is-covered .ch-ev__g { display: none; }
+  .ch-ev.is-covered.has-mark .ch-ev__warn { top: 5px; bottom: auto; }
+  .ch-ev.is-covered.has-mark .ch-ev__w > .ch-ev__t { box-sizing: border-box; padding-inline-end: 18px; }
+  /* Under the pointer or the keyboard it comes forward with its whole name. */
+  .ch-ev.is-covered:focus-visible { z-index: 6; }
+  .ch-ev.is-covered:focus-visible .ch-ev__w { height: calc(100% + 6px); }
+  .ch-ev.is-covered:focus-visible .ch-ev__w > .ch-ev__t { -webkit-line-clamp: 3; line-clamp: 3; }
+  @media (hover: hover) {
+    .ch-ev.is-covered:hover { z-index: 6; }
+    .ch-ev.is-covered:hover .ch-ev__w { height: calc(100% + 6px); }
+    .ch-ev.is-covered:hover .ch-ev__w > .ch-ev__t { -webkit-line-clamp: 3; line-clamp: 3; }
+  }
+  .ch-ev-bar > span { font-size: min(calc(12 * var(--ch-type-k)), 16px); }
+  @container (max-width: 118px) {
+    .ch-ev-bar--span > .ch-ev__g { display: none; }
+  }
+  :is(.ch-wk__head, .ch-wk__allday, .ch-wk__grid) { grid-template-columns: max(52px, calc(38 * var(--ch-type-k))) repeat(var(--ch-cols), minmax(0, 1fr)); }
+  .ch-wk__head .ch-wk__n { font-size: min(calc(17 * var(--ch-type-k)), 19px); }
+  .ch-wk__nowlbl { font-size: min(calc(12 * var(--ch-type-k)), 16px); }
+  /* The day under the event in hand is ringed in the masthead. */
+  .ch-wk__day.is-target .ch-wk__n { box-shadow: inset 0 0 0 1.5px var(--ch-on-green-ink); }
+  .ch-wk__day.is-target.is-today .ch-wk__n { box-shadow: 0 0 0 1.5px var(--ch-green-800), 0 0 0 3px var(--ch-on-green-ink); }
+  /* A day name's ring sits inside its cell, below the masthead that covers the cell's top edge. */
+  .ch-wk__day:focus-visible { position: relative; outline: none; }
+  .ch-wk__day:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 5px 3px 1px;
+    border: 2px solid var(--ch-on-green-ink);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+}
+
+/* Month: names first, two lines. A ribbon takes room only on the days it crosses. */
+.ch-mo__week { --ch-mo-lane-h: calc(max(24px, 21 * var(--ch-cal-gk))); min-height: 104px; }
+.ch-mo__week.is-tall { --ch-mo-lane-h: calc(42 * var(--ch-cal-gk)); }
+.ch-mo__n { font-size: min(calc(13 * var(--ch-type-k)), 18px); }
+.ch-mo__evs { gap: 2px; margin-top: calc(var(--ch-mo-lanes, 0) * var(--ch-mo-lane-h)); }
+.ch-mo__ev {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 3px 0 3px 14px;
+  font: 500 calc(13 * var(--ch-cal-gk)) / calc(17 * var(--ch-cal-gk)) var(--ch-font-sans);
+}
+.ch-mo__ev i { position: absolute; top: calc(8.5 * var(--ch-cal-gk)); left: 1px; }
+.ch-mo__ev > span:not(.ch-sr-only):first-of-type {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.ch-mo__ev .ch-mo__chg { position: absolute; top: calc(6.5 * var(--ch-cal-gk)); right: 0; margin: 0; }
+.ch-mo__ev:has(.ch-mo__chg) { padding-inline-end: 14px; }
+.ch-mo__ev.is-major { width: calc(100% + 8px); padding: 4px 8px; font-weight: 600; }
+.ch-mo__ev.is-major:has(.ch-mo__chg) { padding-inline-end: 20px; }
+.ch-mo__ev.is-major .ch-mo__chg { right: 6px; }
+.ch-mo__ev.is-major > span:not(.ch-sr-only):first-of-type { -webkit-line-clamp: 3; line-clamp: 3; }
+/* The type's glyph opens the first line. At a larger text size it steps aside, so the name's first word is whole. */
+.ch-mo__ev.is-major > svg:first-child,
+.ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child {
+  position: absolute;
+  top: calc(7.5 * var(--ch-cal-gk));
+  left: 8px;
+  width: clamp(0px, calc(11px - (var(--ch-cal-gk) - 1.05px) * 999), 11px);
+}
+.ch-mo__ev.is-major > span:not(.ch-sr-only):first-of-type,
+.ch-mo__week.is-tall .ch-mo__ribbon > span:not(.ch-sr-only):first-of-type {
+  text-indent: clamp(0px, calc(17px - (var(--ch-cal-gk) - 1.05px) * 999), 17px);
+}
+.ch-mo__ribbon { top: calc(var(--ch-space-2) + 30px + var(--ch-mo-lane, 0) * var(--ch-mo-lane-h)); height: calc(var(--ch-mo-lane-h) - 4px); font-size: calc(12 * var(--ch-cal-gk)); }
+.ch-mo__week.is-tall .ch-mo__ribbon {
+  height: auto;
+  min-height: calc(24 * var(--ch-cal-gk));
+  padding-block: 2px;
+  font: 600 calc(13 * var(--ch-cal-gk)) / calc(17 * var(--ch-cal-gk)) var(--ch-font-sans);
+}
+.ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child { top: 5px; }
+.ch-mo__week.is-tall .ch-mo__ribbon > span:not(.ch-sr-only):first-of-type {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  text-wrap: balance;
+}
+/* Beside the summary, or in a small window, the names take the glyph's room and a third line. */
+@container (max-width: 1060px) {
+  .ch-mo__ev.is-major > svg:first-child,
+  .ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child { display: none; }
+  .ch-mo__ev.is-major > span:not(.ch-sr-only):first-of-type,
+  .ch-mo__week.is-tall .ch-mo__ribbon > span:not(.ch-sr-only):first-of-type { text-indent: 0; }
+  .ch-mo__ev.is-major,
+  .ch-mo__week.is-tall .ch-mo__ribbon { padding-inline: 6px; }
+  .ch-mo__ev > span:not(.ch-sr-only):first-of-type { -webkit-line-clamp: 3; line-clamp: 3; }
+}
+.ch-mo__more { padding-left: 14px; font: 500 calc(13 * var(--ch-cal-gk)) / calc(18 * var(--ch-cal-gk)) var(--ch-font-sans); color: var(--ch-text-secondary); }
+.ch-mo__ev:focus-visible { border-radius: 8px; }
+.ch-mo__ev.is-held { border-radius: 8px; }
+.ch-mo__ev.is-held :is(i, svg) { visibility: hidden; }
+/* The card in hand is drawn in the page root, so it carries the month's own measures. */
+.ch-mo__lift { --ch-cal-gk: min(var(--ch-type-k), 1.353px); }
+.ch-mo__lift .ch-mo__ev { padding: 4px 10px 4px 16px; border-radius: 8px; box-shadow: var(--ch-home-raised); color: var(--ch-text-primary); }
+.ch-mo__lift .ch-mo__ev i { top: calc(9.5 * var(--ch-cal-gk)); left: 6px; }
+.ch-mo__lift .ch-mo__ev.is-major { width: 100%; margin: 0; padding-left: 10px; }
+.ch-mo__lift .ch-mo__ev.is-major:not(.is-qualifier) { color: var(--ch-on-fill-100); }
+
+/* A drop's question, by the event it moved: the app's one question, small. */
+.ch-dd-scope { padding: 8px; }
+.ch-dd-scope__h {
+  padding: 8px 8px 4px;
+  font: 600 calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  color: var(--ch-text-primary);
+  text-wrap: balance;
+}
+.ch-dd-scope__help { font: 400 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-dd-scope .ch-menu__item { height: auto; min-height: 44px; }
+.ch-dd-scope[role='dialog'] { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-dd-scope[role='dialog'] > :is(.ch-dd-scope__h, .ch-dd-scope__help) { flex: 1 1 100%; padding-bottom: 0; }
+.ch-dd-scope[role='dialog'] > .ch-menu__sep { display: none; }
+.ch-dd-scope[role='dialog'] > .ch-menu__item {
+  flex: 1 1 0;
+  justify-content: center;
+  width: auto;
+  margin-top: 4px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-inset);
+  font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  color: var(--ch-text-primary);
+}
+.ch-dd-scope[role='dialog'] > .ch-menu__item[data-primary] { background: var(--ch-action); color: var(--ch-action-ink); }
 
 /* Stage 2, Part 7 */
 

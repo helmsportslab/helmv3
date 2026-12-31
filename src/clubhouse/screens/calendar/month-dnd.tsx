@@ -7,7 +7,8 @@
  *
  * A coach drags a chip to another day and it keeps its time; a ribbon keeps its length and times. dnd-kit runs the
  * gesture (pointer 5px, touch hold 450ms, keyboard), with its own auto-scroll off (P-4 changelog: it writes scrollTop
- * behind Lenis). The overlay lifts the chip at 1.02 with no tilt; the pill says "Fri 17 · 8:42 AM". The grid is a
+ * behind Lenis). The overlay lifts the chip at 1.02 with no tilt; the pill says "Fri 17 · 8:42 AM". It is drawn in the
+ * page root: the view's slide is a transform, and a fixed box inside one is placed from it, not the window. The grid is a
  * roving tab stop: arrows move between days, the focused day's chips take Tab, and dnd-kit's arrows stay inside it.
  */
 import {
@@ -29,7 +30,8 @@ import {
   type DropAnimation,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { haptic } from '../../lib/haptics';
 import { chSpringCurve, CH_DUR, CH_EASE } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -37,16 +39,40 @@ import { chSupportsLinear } from '../../lib/sheet-drag';
 import { useChClock } from '../../lib/use-clock';
 import { plural } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
+import type { PeekLift } from '../../ui/Peek';
 import { barSpan, daysBetween, draggable, isBar, laneBars, moveSpan, type ChBarTarget, type ChLaneBar, type ChMoveTarget } from './drag-model';
-import { addDays, dayNum, dowOf, fmtHour, isMajor, monthCells, monthName, type ChCalEvent } from './model';
+import { addDays, dayNum, dowOf, fmtHour, isMajor, monthCells, monthName, TYPE_LABEL, type ChCalEvent, type ChCalPerson } from './model';
+import { EventPeek } from './peek';
 import { TYPE_ICON } from './type-icon';
 import { markGlyph, useRowMark } from './change-note';
 import { roundLabel, RoundTitle } from './round-label';
 import type { ChDragKind } from './use-time-drag';
 
+/**
+ * "Qualifier · Pinehurst No. 2" is "Pinehurst No. 2" where the outline and the glyph already say qualifier and the space
+ * is one narrow column. The spoken name keeps the type.
+ */
+export function lead(e: Pick<ChCalEvent, 'title' | 'type'>): string {
+  const kind = `${TYPE_LABEL[e.type]} · `;
+  return e.title.startsWith(kind) ? e.title.slice(kind.length) : e.title;
+}
+/** The dot between two facts stays with the first, so a line never starts with it. */
+export const dot = (t: string) => t.replace(/ · /g, '\u00a0· ');
+/** A round's own number is read off the end of its stored title, so its dot is left as it is. */
+const drawnName = (e: ChCalEvent) => (e.round ? lead(e) : dot(lead(e)));
+/** The type `lead` took off, for the hidden words. */
+const kindSaid = (e: ChCalEvent) => (lead(e) === e.title ? '' : `, ${TYPE_LABEL[e.type]}`);
+
 const DOW_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 const longDay = (d: string) => `${DOW_LONG[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${monthName(d)} ${dayNum(d)}`;
 const LANE_PX = 24;
+/** A one-day ribbon's name longer than this takes two lines. */
+const LONG_NAME = 13;
+/** What a day holds under its numeral: its ribbons, its events and "N more". */
+const DAY_ROWS = 3;
+const NO_PEOPLE = new Map<string, ChCalPerson>();
+/** On touch a hold picks the event up, so its peek card stays out of the way. */
+const HOLD_LIFTS: PeekLift = { lift: () => true, drag: () => {}, settle: () => {} };
 
 /** CH-6806: what the month says while a chip is carried by keyboard or pointer. */
 export function monthAnnouncements(clock: ReturnType<typeof useChClock>): Announcements {
@@ -71,6 +97,7 @@ export function DndMonth({
   onMove,
   onBarMove,
   coach,
+  people = NO_PEOPLE,
 }: {
   anchor: string;
   events: ChCalEvent[];
@@ -80,6 +107,8 @@ export function DndMonth({
   onMove?: (e: ChCalEvent, to: ChMoveTarget, kind: ChDragKind) => void;
   onBarMove?: (e: ChCalEvent, to: ChBarTarget) => void;
   coach?: boolean;
+  /** For the card a rest of the pointer or keyboard focus opens on an event (EventPeek), as the week's blocks have. */
+  people?: Map<string, ChCalPerson>;
 }) {
   const clock = useChClock();
   const reduced = useChReducedMotion();
@@ -93,6 +122,8 @@ export function DndMonth({
   const [over, setOver] = useState<string | null>(null);
   /** The day under the pointer when a ribbon was grabbed, so a drop moves it by the days the pointer went. */
   const grabDate = useRef<string | null>(null);
+  const [root, setRoot] = useState<Element | null>(null);
+  const follow = useFollow(grid, setFocusDate);
   const canDrag = (e: ChCalEvent) => !!coach && !!draggable(e, true);
 
   // dnd-kit numbers its contexts as they mount (DndDescribedBy-0, -1…), and the server's count and the browser's differ,
@@ -115,10 +146,11 @@ export function DndMonth({
     const d = a.data.current as { e: ChCalEvent; ribbon: boolean };
     // Picked up: `lift`. Each day crossed ticks (onDragOver); a drop on a new day snaps into it (`snap`).
     haptic('lift');
+    setRoot(grid.current?.closest('.ch-root') ?? null);
     setActive(d);
     if (!d.ribbon || !grabDate.current) grabDate.current = d.e.date;
   };
-  const end = ({ active: a, over: o }: DragEndEvent) => {
+  const end = ({ active: a, over: o, activatorEvent }: DragEndEvent) => {
     setActive(null);
     setOver(null);
     const d = a.data.current as { e: ChCalEvent; ribbon: boolean };
@@ -128,8 +160,17 @@ export function DndMonth({
     if (!target || target === from) return;
     haptic('snap');
     const days = daysBetween(from, target);
+    if (activatorEvent.type === 'keydown') follow(d.e.id, target);
     if (isBar(d.e)) onBarMove?.(d.e, moveSpan(barSpan(d.e), days));
     else if (d.e.start != null && d.e.end != null) onMove?.(d.e, { date: addDays(d.e.date, days), start: d.e.start, end: d.e.end }, 'move');
+  };
+
+  const openRun = (r: ChLaneBar, dates: string[]) => onPick(r.span.from < dates[0]! ? dates[0]! : r.span.from);
+  const nudge = (e: ChCalEvent, days: number) => {
+    if (e.start == null || e.end == null) return;
+    const to = addDays(e.date, days);
+    follow(e.id, to);
+    onMove?.(e, { date: to, start: e.start, end: e.end }, 'move');
   };
 
   /** Arrows between days on the grid's one tab stop; Enter opens the day. Alt with the arrows moves a chip a day. */
@@ -156,13 +197,16 @@ export function DndMonth({
         {weeks.map((week) => {
           const dates = week.map((c) => c.date);
           const ribbons = laneBars(team, dates);
-          const lanes = ribbons.length ? Math.max(...ribbons.map((r) => r.row + 1)) : 0;
+          const tall = ribbons.some((r) => r.c0 === r.c1 && lead(r.e).length > LONG_NAME);
           return (
-            <div key={dates[0]} className="ch-mo__week" role="row">
+            <div key={dates[0]} className={'ch-mo__week' + (tall ? ' is-tall' : '')} role="row">
               {week.map(({ date, out }, ci) => {
                 const evs = team.filter((e) => e.date === date && !isBar(e)).sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
                 const spanned = team.filter((e) => e.date === date && isBar(e)).length;
-                const shown = evs.slice(0, Math.max(0, 3 - lanes));
+                // Only the days a ribbon crosses give it room.
+                const lanes = Math.max(0, ...ribbons.filter((r) => r.c0 <= ci && ci <= r.c1).map((r) => r.row + 1));
+                const fits = Math.max(1, DAY_ROWS - lanes);
+                const shown = evs.length > fits ? evs.slice(0, Math.max(1, fits - 1)) : evs;
                 const hidden = evs.length - shown.length;
                 // P-14: a changed event wears a small glyph after its title (month cells are too small to read a struck value).
                 const changed = evs.filter((e) => rowMark(e)).length;
@@ -177,7 +221,7 @@ export function DndMonth({
                         data-print-visible
                         className="ch-mo__n"
                         tabIndex={date === focusDate ? 0 : -1}
-                        aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}: ${evs.length + spanned ? plural(evs.length + spanned, 'event') : 'no events'}${changed ? `, ${changed} changed` : ''}`}
+                        aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}${date === now.date ? ', today' : ''}: ${evs.length + spanned ? plural(evs.length + spanned, 'event') : 'no events'}${changed ? `, ${changed} changed` : ''}`}
                         aria-pressed={date === selDate}
                         onFocus={() => setFocusDate(date)}
                         onClick={() => {
@@ -190,11 +234,15 @@ export function DndMonth({
                       {ribbons
                         .filter((r) => r.c0 === ci)
                         .map((r) => (
-                          <Ribbon key={r.e.id} r={r} tab={dates.includes(focusDate) && r.c0 <= dates.indexOf(focusDate) && dates.indexOf(focusDate) <= r.c1} canDrag={canDrag(r.e)} onPick={() => onPick(r.span.from < dates[0]! ? dates[0]! : r.span.from)} onGrab={(d) => (grabDate.current = d)} dates={dates} lifted={active?.e.id === r.e.id} />
+                          <EventPeek key={r.e.id} e={r.e} coach={!!coach} people={people} onOpen={() => openRun(r, dates)} lift={canDrag(r.e) ? HOLD_LIFTS : undefined} disabled={!!active}>
+                            <Ribbon r={r} tab={dates.includes(focusDate) && r.c0 <= dates.indexOf(focusDate) && dates.indexOf(focusDate) <= r.c1} canDrag={canDrag(r.e)} onPick={() => openRun(r, dates)} onGrab={(d) => (grabDate.current = d)} dates={dates} lifted={active?.e.id === r.e.id} />
+                          </EventPeek>
                         ))}
                       <div className="ch-mo__evs">
-                        {shown.map((e, i) => (
-                          <Chip key={e.id} two={i === 0 && isMajor(e.type) && lanes === 0 && hidden === 0 && shown.length <= 2} e={e} tab={date === focusDate} canDrag={canDrag(e)} onPick={() => onPick(date)} lifted={active?.e.id === e.id} onAltMove={(d) => e.start != null && e.end != null && onMove?.(e, { date: addDays(e.date, d), start: e.start, end: e.end }, 'move')} />
+                        {shown.map((e) => (
+                          <EventPeek key={e.id} e={e} coach={!!coach} people={people} onOpen={() => onPick(date)} lift={canDrag(e) ? HOLD_LIFTS : undefined} disabled={!!active}>
+                            <Chip e={e} tab={date === focusDate} canDrag={canDrag(e)} onPick={() => onPick(date)} lifted={active?.e.id === e.id} onAltMove={(d) => nudge(e, d)} />
+                          </EventPeek>
                         ))}
                         {hidden > 0 && <span className="ch-mo__more">{hidden} more</span>}
                       </div>
@@ -209,6 +257,26 @@ export function DndMonth({
     </div>
   );
   if (!coach) return body;
+  const inHand = (
+    <DragOverlay dropAnimation={drop}>
+      {active && (
+        <div className="ch-mo__lift" data-ch-code="CH-6806">
+          <span className={'ch-mo__ev' + (isMajor(active.e.type) ? ` is-major is-${active.e.type}` : '')}>
+            {isMajor(active.e.type) ? <Icon icon={TYPE_ICON[active.e.type]} size={11} /> : <i className={`ch-dot-${active.e.type}`} />}
+            <span>{lead(active.e)}</span>
+          </span>
+          {over && (
+            <span className="ch-dd-pill ch-num">
+              <span>
+                {dowOf(over)} {dayNum(over)}
+                {active.e.allDay || active.e.start == null ? '' : ` · ${fmtHour(active.e.start, true, clock)}`}
+              </span>
+            </span>
+          )}
+        </div>
+      )}
+    </DragOverlay>
+  );
   return (
     <DndContext
       id={dndId}
@@ -230,27 +298,46 @@ export function DndMonth({
       }}
     >
       {body}
-      <DragOverlay dropAnimation={drop}>
-        {active && (
-          <div className="ch-mo__lift" data-ch-code="CH-6806">
-            <span className={'ch-mo__ev' + (isMajor(active.e.type) ? ` is-major is-${active.e.type}` : '')}>
-              {isMajor(active.e.type) ? <Icon icon={TYPE_ICON[active.e.type]} size={11} /> : <i className={`ch-dot-${active.e.type}`} />}
-              <span>{active.e.title}</span>
-            </span>
-            {over && (
-              <span className="ch-dd-pill ch-num">
-                <span>
-                  {dowOf(over)} {dayNum(over)}
-                  {active.e.allDay || active.e.start == null ? '' : ` · ${fmtHour(active.e.start, true, clock)}`}
-                </span>
-              </span>
-            )}
-          </div>
-        )}
-      </DragOverlay>
+      {root ? createPortal(inHand, root) : inHand}
     </DndContext>
   );
 }
+
+/**
+ * S2-18: an event moved from the keyboard keeps the focus on its new day. The button it left goes with its old cell, so
+ * the focus falls to the page; this waits for the event's new one (a question may stand between), and leaves the focus
+ * alone wherever else the person has taken it. An event folded into "N more" gives it to the day.
+ */
+function useFollow(grid: RefObject<HTMLDivElement | null>, setFocusDate: (d: string) => void) {
+  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  useEffect(() => () => clearInterval(timer.current), []);
+  return useCallback(
+    (id: string, to: string) => {
+      clearInterval(timer.current);
+      let since = Date.now();
+      timer.current = setInterval(() => {
+        const at = document.activeElement;
+        if (document.querySelector('dialog[open]') || at?.closest('[role="menu"], [role="dialog"]')) {
+          since = Date.now();
+          return;
+        }
+        const waited = Date.now() - since;
+        if (waited > FOLLOW_MS) clearInterval(timer.current);
+        if (at && at !== document.body) return;
+        const ev = grid.current?.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(id)}"]`);
+        const day = ev?.closest<HTMLElement>('[data-date]')?.dataset.date;
+        const el = ev ?? (waited > FOLD_MS ? grid.current?.querySelector<HTMLElement>(`[data-date="${to}"] .ch-mo__n`) : null);
+        if (!el) return;
+        setFocusDate(day ?? to);
+        el.focus({ preventScroll: true });
+      }, 60);
+    },
+    [grid, setFocusDate],
+  );
+}
+/** How long a moved event is waited for, and how long before the day stands in for one that is folded away. */
+const FOLLOW_MS = 1500;
+const FOLD_MS = 400;
 
 /** The day under the pointer; by keyboard (no pointer), the cell nearest the moved chip. */
 const dayCollision: CollisionDetection = (args) => (args.pointerCoordinates ? pointerWithin(args) : closestCenter(args));
@@ -283,13 +370,11 @@ function useMaybeDraggable(id: string, data: object, on: boolean) {
   return on ? d : { ...d, attributes: {}, listeners: undefined };
 }
 
-function Chip({ e, two = false, tab, canDrag, onPick, lifted, onAltMove }: { e: ChCalEvent; two?: boolean; tab: boolean; canDrag: boolean; onPick: () => void; lifted: boolean; onAltMove: (days: number) => void }) {
+function Chip({ e, tab, canDrag, onPick, lifted, onAltMove }: { e: ChCalEvent; tab: boolean; canDrag: boolean; onPick: () => void; lifted: boolean; onAltMove: (days: number) => void }) {
   const { setNodeRef, attributes, listeners } = useMaybeDraggable(`chip:${e.id}`, { e, ribbon: false }, canDrag);
   const mk = useRowMark()(e);
   const clock = useChClock();
-  // W44: a timed event leads with its start ("3:30 Range and wedges"), as a month in Calendar does; the meridiem is dropped,
-  // the chip is narrow and the day's order already reads morning to evening.
-  const at = e.allDay || e.start == null ? null : fmtHour(e.start, false, clock);
+  // The name has the row; its time is in the peek card and in the hidden words.
   return (
     <button data-ctl="CTL-P006-147"
       ref={setNodeRef}
@@ -297,10 +382,10 @@ function Chip({ e, two = false, tab, canDrag, onPick, lifted, onAltMove }: { e: 
       data-print-visible
       {...attributes}
       {...listeners}
+      data-ev-id={e.id}
       tabIndex={tab ? 0 : -1}
       aria-roledescription={canDrag ? 'draggable event' : undefined}
-      title={roundLabel(e, e.title).name}
-      className={'ch-mo__ev' + (isMajor(e.type) ? ` is-major is-${e.type}` : '') + (two ? ' is-two' : '') + (canDrag ? ' is-draggable' : '') + (lifted ? ' is-held' : '') + (e.cancelled ? ' is-cancelled' : '')}
+      className={'ch-mo__ev' + (isMajor(e.type) ? ` is-major is-${e.type}` : '') + (canDrag ? ' is-draggable' : '') + (lifted ? ' is-held' : '') + (e.cancelled ? ' is-cancelled' : '')}
       onKeyDown={(ev) => {
         if (canDrag && ev.altKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
           ev.preventDefault();
@@ -316,15 +401,10 @@ function Chip({ e, two = false, tab, canDrag, onPick, lifted, onAltMove }: { e: 
       }}
     >
       {isMajor(e.type) ? <Icon icon={TYPE_ICON[e.type]} size={11} /> : <i className={`ch-dot-${e.type}`} />}
-      {at && !isMajor(e.type) && (
-        <time className="ch-mo__at ch-num" aria-hidden="true">
-          {at}
-        </time>
-      )}
-      <RoundTitle e={e} title={e.title} />
+      <RoundTitle e={e} title={drawnName(e)} />
       {/* SWP-03 (WCAG 2.5.3 Label in Name): named by the title it shows, then these hidden words. An aria-label named it
           "Range and wedges, 3:30 PM" over "3:30" and "Range and wedges", which axe and Voice Control could not match. */}
-      <span className="ch-sr-only">{`${roundLabel(e, e.title).spokenRound}${e.allDay || e.start == null ? '' : `, ${fmtHour(e.start, true, clock)}`}${e.cancelled ? ', cancelled' : ''}${mk?.aria ?? ''}`}</span>
+      <span className="ch-sr-only">{`${kindSaid(e)}${roundLabel(e, e.title).spokenRound}${e.allDay || e.start == null ? '' : `, ${fmtHour(e.start, true, clock)}`}${e.cancelled ? ', cancelled' : ''}${mk?.aria ?? ''}`}</span>
       {mk && !e.cancelled && <Icon icon={markGlyph(mk.change)} size={10} className="ch-mo__chg" />}
     </button>
   );
@@ -343,7 +423,6 @@ function Ribbon({ r, tab, canDrag, onPick, onGrab, dates, lifted }: { r: ChLaneB
       {...listeners}
       tabIndex={tab ? 0 : -1}
       aria-roledescription={canDrag ? 'draggable event' : undefined}
-      title={roundLabel(e, e.title).name}
       className={`ch-mo__ribbon ch-ev--${e.type}${isMajor(e.type) ? ' is-major' : ''}${r.clipStart ? ' is-clip-start' : ''}${r.clipEnd ? ' is-clip-end' : ''}${canDrag ? ' is-draggable' : ''}${lifted ? ' is-held' : ''}`}
       style={{ ['--ch-mo-span' as string]: n, ['--ch-mo-lane' as string]: r.row } as React.CSSProperties}
       onPointerDownCapture={(ev) => {
@@ -357,9 +436,9 @@ function Ribbon({ r, tab, canDrag, onPick, onGrab, dates, lifted }: { r: ChLaneB
       }}
     >
       <Icon icon={TYPE_ICON[e.type]} size={11} />
-      <RoundTitle e={e} title={e.title} />
+      <RoundTitle e={e} title={drawnName(e)} />
       {/* SWP-03: named by the title it shows, then the days in hidden words. */}
-      <span className="ch-sr-only">{`${roundLabel(e, e.title).spokenRound}, ${dowOf(span.from)} ${dayNum(span.from)} to ${dowOf(span.to)} ${dayNum(span.to)}${e.cancelled ? ', cancelled' : ''}`}</span>
+      <span className="ch-sr-only">{`${kindSaid(e)}${roundLabel(e, e.title).spokenRound}, ${dowOf(span.from)} ${dayNum(span.from)} to ${dowOf(span.to)} ${dayNum(span.to)}${e.cancelled ? ', cancelled' : ''}`}</span>
     </button>
   );
 }
