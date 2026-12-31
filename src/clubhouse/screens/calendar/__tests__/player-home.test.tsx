@@ -116,7 +116,8 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
   });
 
   it('one quiet line when none is owed, and nothing when replies didn’t load (never “nothing owed”)', () => {
-    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })] });
+    // The page reads about six weeks past today; a window that stops sooner says nothing about what is ahead.
+    const quiet = mount({ events: [ev('done', { rsvp: { jonah: 'accepted' } })], range: { from: '2026-11-29', to: '2027-01-16' } });
     expect(quiet.container.querySelector('.ch-mt')!.textContent).toBe('Nothing to accept');
     quiet.unmount();
     const failed = mount({ events: [ev('soon')], rsvpError: true });

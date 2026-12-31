@@ -227,13 +227,13 @@ export function CalendarPhone({
   const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && quiet ? 'Nothing needs you this week' : null;
   const top = (step: (dir: 1 | -1) => void) => <DayTop lead={lead} said={said} notices={notices} onStep={step} />;
   // CAL-2: what a player still has to answer, after the schedule on Day and Month (a week ahead) and before it on List (all of it).
-  const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} quiet={days == null && events.length && readToday ? 'Nothing to accept' : undefined} />);
+  const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} quiet={days == null && events.length && readTo(28) ? 'Nothing to accept' : undefined} />);
+  // The weeks on the page may not reach today, or stop soon after it: then only they are spoken of.
   const noneAhead = (
     <EmptyState
       code="CH-6301"
       icon={CalendarDays}
-      // The weeks on the page may not reach today: then only they are spoken of.
-      title={EMPTY_COPY.noEvents(readToday ? 'coming up' : 'in this range')}
+      title={EMPTY_COPY.noEvents(readTo(28) ? 'coming up' : 'in this range')}
       body={coach ? 'Plan something for the team.' : 'Events your coach invites you to will show up here.'}
       action={
         coach ? (
@@ -301,7 +301,8 @@ export function CalendarPhone({
                   movedAway={data.movedAway}
                   onOpenAt={onOpen}
                   countReplies={countReplies}
-                  nothingAhead={noneAhead}
+                  // Said over days gone by only when the days ahead were read; otherwise those days stand on their own.
+                  nothingAhead={readTo(28) ? noneAhead : undefined}
                 />
               ) : (
                 noneAhead
@@ -590,7 +591,8 @@ function DayPage({
   const gone = (movedAway ?? []).filter((m) => m.fromDate === anchor && !read(m.changeId).got);
   // P-4 M12, M13: Undo, a refused or stale write, or another coach's move puts a row somewhere else in the
   // day; it glides there on smooth from where it stood. Measured against the list, so a scroll in between moves nothing.
-  const reduced = useChReducedMotion();
+  const motion = useChMotionMode();
+  const reduced = motion !== 'full';
   const agenda = useRef<HTMLOListElement | null>(null);
   const order = useRef<string | null>(null);
   const lastDay = useRef(anchor);
@@ -607,7 +609,7 @@ function DayPage({
     const before = rowsAt.current;
     const now = new Map([...rectsOf(el, ':scope > li[data-ev-id]')].map(([id, r]) => [id, new DOMRect(r.left - box.left, r.top - box.top, r.width, r.height)]));
     rowsAt.current = now;
-    if (liftedId || was == null || was === key || !sameDay) return;
+    if (liftedId || was == null || was === key || !sameDay || motion === 'off') return;
     // A new row opens where it belongs, once the sheet it came from is out of the way; what stands under it glides.
     // Not when it only takes its own id from the first read after a save (editor.tsx): that row is already here.
     const named = [...before.keys()].some((id) => id.startsWith('provisional:'));

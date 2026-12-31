@@ -3604,7 +3604,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     width: min(44px, calc(32 * var(--ch-type-k)));
     height: min(44px, calc(32 * var(--ch-type-k)));
     border-radius: 50%;
-    font: 500 calc(15 * var(--ch-type-k))/1 var(--ch-font-sans);
+    font: 500 min(calc(15 * var(--ch-type-k)), 20px)/1 var(--ch-font-sans);
     color: var(--ch-text-primary);
   }
   .ch-calm-month__c.is-out b {
@@ -5393,7 +5393,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-calm-mast__t h2 {
     margin: 0;
-    font: 700 calc(22 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans);
+    font: 700 min(calc(22 * var(--ch-type-k)), 28px) / 1.18 var(--ch-font-sans);
     font-variation-settings: 'wdth' 90;
     letter-spacing: -0.02em;
     color: inherit;
@@ -5633,10 +5633,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card-banded);
   }
-  /* A coach's List that opens on the earlier days' key: only a card tucks up behind the green's lip. */
-  .ch-calm .ch-swap__body > .ch-ag:first-child:not(:has(> .ch-ag__day:first-child)) {
-    margin-top: calc(var(--ch-space-3) + var(--ch-space-6));
-  }
   /* Under a strip that says what didn't load, the strip has cleared the lip already. */
   .ch-calm > .ch-notice ~ .ch-swap > .ch-swap__item > .ch-swap__body > :is(.ch-ag, .ch-mt):first-child {
     margin-top: 0;
@@ -5761,6 +5757,14 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     align-items: center;
     min-width: 0;
     font: var(--ch-type-headline);
+    /* The date in the bar keeps its last digit at every text size. */
+    font-size: min(calc(17 * var(--ch-type-k-read)), var(--ch-calm-bar-cap, 20px));
+    line-height: var(--ch-lead-tight);
+  }
+  @media (max-width: 350px) {
+    .ch-calm-bartitle {
+      --ch-calm-bar-cap: 15px;
+    }
   }
   .ch-calm-bartitle > span {
     grid-area: 1 / 1;
@@ -5863,7 +5867,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-mt:has(+ .ch-ag) { margin-bottom: var(--ch-space-6); }
 .ch-mt--note { padding: 0; background: none; box-shadow: none; }
 .ch-mt.is-quiet { padding: var(--ch-space-3) var(--ch-space-4); }
-.ch-mt.is-quiet p { display: flex; align-items: center; gap: var(--ch-space-3); margin: 0; color: var(--ch-text-secondary); font: 400 calc(15 * var(--ch-type-k)) / calc(21 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-mt.is-quiet p { display: flex; align-items: center; gap: var(--ch-space-3); margin: 0; color: var(--ch-text-primary); font: var(--ch-type-callout); }
 .ch-mt__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
 .ch-mt h3 { margin: 0; color: inherit; font: 600 calc(20 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans); letter-spacing: -0.01em; }
 .ch-mt__h > span { color: var(--ch-text-secondary); font: var(--ch-type-detail); }
@@ -6046,6 +6050,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     letter-spacing: var(--ch-track-20);
   }
   .ch-calm .ch-empty__body {
+    max-width: 300px;
+    text-wrap: balance;
     font: var(--ch-type-subhead);
     letter-spacing: var(--ch-track-15);
   }
@@ -6114,8 +6120,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm :is(.ch-empty, .ch-calm-fail) .ch-btn {
     min-height: 44px;
     padding-inline: var(--ch-space-5);
-    font: var(--ch-type-headline);
-    font-size: calc(16 * var(--ch-type-k-read));
+    font: 600 calc(16 * var(--ch-type-k-read)) / calc(22 * var(--ch-type-k-read)) var(--ch-font-sans);
   }
 
   /* As it loads: the loaded page's own boxes, with bars where the words go. */
@@ -6174,8 +6179,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-skel .ch-calm-ev__b > span {
     width: 100%;
   }
-  .ch-calm-skel .ch-ag__day .ch-calm-ev__rail::before {
-    content: none;
+  .ch-calm-skel .ch-ag__row > :nth-child(3) {
+    flex: 1;
+    min-width: 0;
   }
   .ch-calm-skel .ch-ag__earlier .ch-btn {
     gap: var(--ch-space-1_5);

@@ -455,7 +455,12 @@ export function usePhoneDayDrag(opts: {
           const row = live.current.root.current?.querySelector(`[data-ev-id="${CSS.escape(e.id)}"] .ch-calm-ev__b`);
           const rootLeft = live.current.root.current?.getBoundingClientRect().left ?? 0;
           if (row) setRail(Math.round(row.getBoundingClientRect().left - rootLeft));
-          g.current = { e, grabPx: Math.max(0, at.y - rect.top), x0: at.x, x: at.x, y: at.y, to: { date: e.date, start: e.start!, end: e.end! }, day: e.date, started: false, tick: -Infinity, raf: 0, last: 0, strip: null, edge: null, grow: null, align: false, vy: 0, mt: 0 };
+          // A row taller than the event's own hours (large text): the card is taken as far down as the row was, never
+          // past its foot, so it stays under the finger and over the slot it will land in.
+          const off = Math.max(0, at.y - rect.top);
+          const tall = Math.max((e.end! - e.start!) * PHONE_HH, 22);
+          const grabPx = rect.height > tall ? (off / rect.height) * tall : Math.min(off, tall);
+          g.current = { e, grabPx, x0: at.x, x: at.x, y: at.y, to: { date: e.date, start: e.start!, end: e.end! }, day: e.date, started: false, tick: -Infinity, raf: 0, last: 0, strip: null, edge: null, grow: null, align: false, vy: 0, mt: 0 };
           claimTouch('lifted');
           hapticScrub('start');
           setLifted(e);

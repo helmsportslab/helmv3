@@ -52,7 +52,22 @@ function ListDay({ today, rows }: { today?: string; rows: number }) {
         {today ? <b>Today</b> : <SkelLine line={26} bar={15} width={92} />}
         {today ? <span>{`${dowOf(today)}, ${monthName(today)} ${dayNum(today)}`}</span> : <SkelLine line={16} bar={10} width={104} />}
       </div>
-      <Rows n={rows} />
+      <div className="ch-ag__list ch-cal-surface">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="ch-ag__row">
+            <span className="ch-ag__t">
+              <SkelLine line={20} bar={11} width={48} />
+              <SkelLine line={18} bar={10} width={44} />
+            </span>
+            <Skeleton width={8} height={8} radius={4} />
+            <span>
+              <SkelLine line={21} bar={13} width={`${[66, 46, 76, 56][i % 4]}%`} />
+              <SkelLine line={18} bar={10} width={`${[42, 58, 38, 50][i % 4]}%`} />
+            </span>
+            <span />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

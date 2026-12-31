@@ -107,6 +107,17 @@ describe.each(ROLES)('the iPhone page for a %s', (role, base) => {
     expect(screen.getByText('No events in this range')).toBeTruthy();
   });
 
+  it('weeks that stop just after today, or long before it, never say nothing is ahead', () => {
+    const past = base.events.slice(0, 3);
+    const upTo = (events: typeof past, to: string) => wrap({ ...base, view: 'agenda', events, attention: null, range: { from: '2026-08-01', to } } as ChCalendarData).container.textContent;
+    const on = (date: string) => past.map((e) => ({ ...e, date, rsvp: {} }));
+    expect(upTo(on('2026-10-12'), '2026-10-15')).not.toMatch(/Nothing to accept|No events/);
+    cleanup();
+    const text = upTo(on('2026-08-20'), '2026-09-15');
+    expect(text).toContain(past[0]!.title);
+    expect(text).not.toMatch(/Nothing to accept|No events/);
+  });
+
   it('only the replies missing: the events stay, under a strip that says what is missing', () => {
     const { container } = wrap({ ...base, view: 'agenda', rsvpError: true });
     // The coach reads it on the green; the player's To accept card says it, with Try again.
