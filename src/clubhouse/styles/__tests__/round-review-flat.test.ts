@@ -140,7 +140,7 @@ describe('score text reads on what is behind it, in light and dark', () => {
   // The drawn layers: the review's nines, and the player's Rounds (approved design A, 31 Dec 2026): a row, its month's band and the
   // fills they take under a mouse, a press or a selection; then the plates a score to par stands on, each its own pair.
   const review = rules('rounds.css', /^\.ch-rv(?:\.is-phone)? \.ch-rv-nine\b/);
-  const list = rules('rounds.css', /^(?:a?\.ch-rd-sc(?:__(?:date|k)|:hover|\[data-ch-pressed\])?|\.ch-rd-grp__(?:band|h|sum)|\.ch-root \.ch-rd-sc \.ch-rd-sc__k > \.ch-badge\.ch-badge--neutral)$/);
+  const list = rules('rounds.css', /^(?:a?\.ch-rd-sc(?:__(?:date|k)|:hover|\[data-ch-pressed\])?|\.ch-rd-grp__(?:band|h|sum)|\.ch-root \.ch-rd-sc \.ch-rd-sc__k > \.ch-badge\.ch-badge--neutral|\.ch-rd-lib:not\(\.is-phone\) :is\(\.ch-rd-grp__band, .+\))$/);
   const plates = rules('rounds-frame.css', /^\.ch-rf-plate(?:\.is-[a-z0-9-]+)?$/);
   const marks = (['birdie', 'eagle', 'bogey', 'double'] as const).map((m) => ({ m, set: rules('ui.css', new RegExp(`^\\.ch-score--${m}$`)) }));
 
@@ -152,6 +152,8 @@ describe('score text reads on what is behind it, in light and dark', () => {
     it(`the Rounds rows, ${theme}`, () => {
       expect(list.filter((r) => r.color).length).toBeGreaterThan(3);
       expect(list.filter((r) => r.bg).length).toBeGreaterThan(3);
+      // The desk's own night fill, a step lighter than the card, is measured too.
+      expect(list.some((r) => r.theme === 'dark' && r.bg === 'var(--ch-bg-elevated)')).toBe(true);
       expect(unreadable(list, theme)).toEqual([]);
       // The plates' ink, and the four filled ones (even is an outline).
       expect([plates.filter((r) => r.color).length, plates.filter((r) => r.bg).length]).toEqual([2, 4]);

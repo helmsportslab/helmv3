@@ -128,6 +128,8 @@ describe('Rounds on the phone: an unfinished round swipes to Discard (NA-2)', ()
 
   it('VoiceOver and a keyboard reach the same Discard: the row has a hidden-until-focused Actions control', async () => {
     render(tree);
+    // Closed, the other rounds are out of reach for everyone; the line opens them.
+    fireEvent.click(screen.getByRole('button', { name: /more unfinished rounds$/ }));
     const actions = screen.getAllByRole('button', { name: /^Actions for the round at / })[0]!;
     expect(actions.parentElement!.classList.contains('ch-sr-only--focusable')).toBe(true);
     fireEvent.click(actions);

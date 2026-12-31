@@ -35,6 +35,8 @@ import { seasonFrom, teeColorFor, teeLabel, toLibraryRound, type ChRoundsLibrary
 import { ClubhouseRoundsRoute } from '../routes/rounds';
 import { groupRounds, RoundsLibrary } from '../screens/rounds/RoundsLibrary';
 import { ParChart } from '../screens/rounds/parts';
+import { carriedFor } from '../lib/carry';
+import { carriedWords } from '../screens/rounds/CarriedRoundHero';
 import { noteOpenedFromLibrary } from '../screens/rounds/return-state';
 import { RoundsSkeleton } from '../screens/rounds/RoundsSkeleton';
 import { LIVE_ROUNDS_WRITES, type ChRoundsWrites } from '../screens/rounds/writes';
@@ -207,6 +209,35 @@ describe('112401 Rounds library, on screen', () => {
     expect(within(more).getByRole('link', { name: 'Continue the round at Hope Valley CC' }).getAttribute('href')).toBe(`/golf/dashboard/rounds/continue/${PREVIEW_ROUNDS_MANY.unfinished.list[1]!.id}`);
   });
 
+  it('a second tap part way turns the other rounds round, and their words stay until they have closed', async () => {
+    const user = userEvent.setup();
+    const runs: { cancel: () => void; finish: () => void }[] = [];
+    const had = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(() => {
+      let finish = () => {};
+      const finished = new Promise<void>((done) => (finish = done));
+      const run = { cancel: vi.fn(), finish, finished };
+      runs.push(run);
+      return run as unknown as Animation;
+    });
+    try {
+      show(PREVIEW_ROUNDS_MANY);
+      const line = screen.getByRole('button', { name: '2 more unfinished rounds' });
+      const inside = document.getElementById(line.getAttribute('aria-controls')!)!;
+      expect(inside.classList.contains('is-shut')).toBe(true);
+      await user.click(line);
+      const opening = runs.splice(0);
+      expect(opening.length).toBeGreaterThan(0);
+      await user.click(line);
+      for (const run of opening) expect(run.cancel).toHaveBeenCalled();
+      expect([inside.hasAttribute('inert'), inside.classList.contains('is-shut')]).toEqual([true, false]);
+      await act(async () => runs.forEach((run) => run.finish()));
+      expect(inside.classList.contains('is-shut')).toBe(true);
+    } finally {
+      Element.prototype.animate = had;
+    }
+  });
+
   it('CH-11304 with no round in progress: no panel at all, the season has the width, and New round is the way in', async () => {
     show(PREVIEW_ROUNDS_IDLE);
     await expectCode('CH-11304', /^RoundsSince August 1/);
@@ -295,7 +326,10 @@ describe('112401 Rounds library, on screen', () => {
     await expectCode('CH-11303', /No rounds at “Pinehurst”/);
     // A search that hides every round is a filtered empty, not a first run (2026-10-23, filtered empties).
     expect(document.querySelector('[data-ch-code="CH-11303"]')!.getAttribute('data-ch-state')).toBe('filtered');
-    await user.clear(search);
+    // The key that clears it goes with the message: the focus goes to the field, not the page.
+    await user.click(document.querySelector('[data-ctl="CTL-P011-250"]')!);
+    expect(search).toHaveProperty('value', '');
+    expect(document.activeElement).toBe(search);
     await user.type(search, 'hope');
     expect(screen.getAllByRole('link').map(roundSummary).filter(Boolean)).toEqual(['Sep 18, Hope Valley CC, 71 (+1)', 'Sep 12, Hope Valley CC, 74 (+4)']);
   });
@@ -429,6 +463,28 @@ describe('Rounds library · back from a round (I-24)', () => {
     vi.useRealTimers();
   });
 
+  // Before the test with fake timers: jsdom's frames stop for good once its clock has been faked.
+  it('the row takes the focus back from the heading the page frame gives it to, and leaves a player who has moved on alone', async () => {
+    const nextFrame = () => act(async () => void (await new Promise((done) => setTimeout(done, 60))));
+    popMark.back = true;
+    const id = PREVIEW_ROUNDS_IDLE.rounds.list[2]!.id;
+    const arrive = () => {
+      noteOpenedFromLibrary(id);
+      show(PREVIEW_ROUNDS_IDLE);
+    };
+    arrive();
+    const heading = screen.getByRole('heading', { level: 1 });
+    heading.tabIndex = -1;
+    heading.focus();
+    await nextFrame();
+    expect(document.activeElement).toBe(document.querySelector(`[data-round-id="${id}"]`));
+    cleanup();
+    arrive();
+    screen.getByRole('searchbox').focus();
+    await nextFrame();
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  });
+
   it('marks the round that was open and gives it the focus, once', () => {
     vi.useFakeTimers();
     popMark.back = true;
@@ -437,12 +493,27 @@ describe('Rounds library · back from a round (I-24)', () => {
     show(PREVIEW_ROUNDS_IDLE);
     const row = document.querySelector<HTMLElement>(`[data-round-id="${id}"]`)!;
     expect(document.activeElement).toBe(row);
-    expect(row.hasAttribute('data-back')).toBe(true);
+    // 'going' is the fade, once, from full strength (rounds.css).
+    expect(row.getAttribute('data-back')).toBe('going');
     act(() => vi.advanceTimersByTime(1200));
     expect(row.hasAttribute('data-back')).toBe(false);
     cleanup();
     show(PREVIEW_ROUNDS_IDLE);
     expect(document.querySelector('[data-back]')).toBeNull();
+  });
+
+  it('opening a round carries what its row shows into the round’s loading page', () => {
+    show(PREVIEW_ROUNDS_IDLE);
+    const r = PREVIEW_ROUNDS_IDLE.rounds.list[2]!;
+    const row = document.querySelector<HTMLElement>(`[data-round-id="${r.id}"]`)!;
+    row.addEventListener('click', (e) => e.preventDefault());
+    fireEvent.click(row, { metaKey: true });
+    expect(carriedFor(row.getAttribute('href')!)).toBeNull();
+    fireEvent.click(row);
+    const carried = carriedFor(row.getAttribute('href')!)!;
+    expect(carried).toMatchObject({ course: r.course, score: String(r.score) });
+    expect(carriedWords(carried).player).toBeNull();
+    expect(carriedWords(carried).day).toMatch(/^[A-Z][a-z]{2} \d+/);
   });
 
   it('marks nothing on a fresh visit, or when the round is not in the list any more', () => {
@@ -524,6 +595,7 @@ describe('Rounds library: never a false empty or a wrong figure', () => {
     const finished = { ...PREVIEW_UNFINISHED, id: 'a0000000-0000-4000-8000-000000000043', course: 'Governors Club', played: all, toParThru: 0, nextHole: null, readyToSubmit: false, submitUnchecked: true };
     show({ ...PREVIEW_ROUNDS_FAILED, unfinished: { list: [PREVIEW_UNFINISHED, finished], error: false } });
     const more = screen.getByRole('region', { name: '1 more unfinished round' });
+    fireEvent.click(within(more).getByRole('button', { name: '1 more unfinished round' }));
     expect(within(more).getByText(/through 18, couldn’t check if posted/)).toBeTruthy();
     expect(within(more).queryByRole('link', { name: /Post/ })).toBeNull();
     expect(within(more).getByRole('link', { name: 'Continue the round at Governors Club' })).toBeTruthy();
@@ -594,6 +666,29 @@ describe('Discarding an unfinished round', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('link', { name: 'New round' })));
     expect(await screen.findByText('Round discarded')).toBeTruthy();
     expect(hapticSpy).toHaveBeenCalledWith('warning');
+  });
+
+  it('the last round keeps its keys while its panel fades, so nothing under it jumps, and they lead nowhere', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_ROUNDS);
+    const keys = () => Array.from(document.querySelectorAll('.ch-rd-unf[inert] .ch-rd-unf__f > *'), (k) => k.textContent);
+    const before = Array.from(document.querySelectorAll('.ch-rd-unf .ch-rd-unf__f > *'), (k) => k.textContent);
+    expect(before.length).toBeGreaterThan(0);
+    await askDiscard(user);
+    await user.click(screen.getByRole('button', { name: 'Discard round' }));
+    await waitFor(() => expect(keys()).toEqual(before));
+    expect(document.querySelector('.ch-rd-unf[inert] a[href]')).toBeNull();
+    await waitFor(() => expect(document.querySelector('.ch-rd-unf')).toBeNull());
+  });
+
+  it('with another round open, the focus goes to that round’s More and not to the panel on its way out', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_ROUNDS_MANY);
+    await askDiscard(user);
+    await user.click(screen.getByRole('button', { name: 'Discard round' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-ctl')).toBe('CTL-P011-091'));
+    expect(document.activeElement!.closest('[inert]')).toBeNull();
   });
 
   it('Keep it closes the question and sends nothing', async () => {
@@ -800,6 +895,17 @@ describe('Rounds loader', () => {
     expect(groupRounds(list, 'course', '').map((g) => g.key)).toEqual(['Finley GC', 'Hope Valley CC', 'Old Chatham GC', 'Carolina GC']);
     expect(groupRounds(list, 'month', 'CHATHAM').map((g) => [g.key, g.rounds.length])).toEqual([['August 2026', 1]]);
   });
+
+  it('a search by a course’s name finds every round its group holds, however each was typed', () => {
+    const [one, two] = PREVIEW_ROUNDS_IDLE.rounds.list;
+    const list = [
+      { ...one!, course: 'Finley', courseRaw: 'Finley', courseId: 'c-1', courseLibrary: 'UNC Finley GC' },
+      { ...two!, course: 'Finley', courseRaw: 'Finley', courseId: null, courseLibrary: null },
+    ];
+    expect(groupRounds(list, 'course', '').map((g) => [g.key, g.rounds.length])).toEqual([['UNC Finley GC', 2]]);
+    expect(groupRounds(list, 'course', 'unc').map((g) => g.rounds.length)).toEqual([2]);
+    expect(groupRounds(list, 'month', 'unc').flatMap((g) => g.rounds)).toHaveLength(2);
+  });
 });
 
 describe('Rounds route', () => {
@@ -849,6 +955,20 @@ describe('Rounds route', () => {
     expect(page.querySelector('.ch-rd-grp > .ch-rd-grp__band + .ch-rd-book')).not.toBeNull();
     // Nothing in the list can be used before it is there.
     expect(page.querySelector('.ch-rd-list')!.hasAttribute('inert')).toBe(true);
+  });
+
+  it('CH-11401 the skeleton stands by course when the list last did', () => {
+    window.sessionStorage.clear();
+    show(PREVIEW_ROUNDS);
+    fireEvent.click(screen.getByRole('radio', { name: 'By course' }));
+    cleanup();
+    render(<RoundsSkeleton />);
+    expect(document.querySelector<HTMLElement>('.ch-rd-tools [aria-checked="true"]')!.textContent).toBe('By course');
+    cleanup();
+    show(PREVIEW_ROUNDS);
+    cleanup();
+    render(<RoundsSkeleton />);
+    expect(document.querySelector<HTMLElement>('.ch-rd-tools [aria-checked="true"]')!.textContent).toBe('By month');
   });
 
   it('CH-11401 the skeleton leaves room for a round in progress only when it is told to', () => {

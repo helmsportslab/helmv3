@@ -9,6 +9,7 @@ import { formatFixed, formatToPar } from '../../lib/format';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
+import { carryTo } from '../../lib/carry';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
 import { useChPhone } from '../../lib/use-phone';
@@ -32,7 +33,7 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { Swap } from '../../ui/Swap';
 import { Tooltip } from '../../ui/Tooltip';
-import { inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
+import { groupSeen, inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
 import { noteOpenedFromLibrary, takeOpenedRound } from './return-state';
 import { COUNTED_ROLL_DELAY_MS, useCountedRise, useNewCounted } from './counted-rise';
 import { DigitRoll } from '../../ui/DigitRoll';
@@ -43,6 +44,8 @@ import { browserSharePorts, type LiveSharePorts } from '../../live/share-ports';
 import { useRoundSharing } from './track/LiveShareSheet';
 import { courseHref, groupCourseRounds } from '../../data/course-key';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
+import { Opens } from './EventBoard';
+import { kickerDay, TYPE_LABEL } from './labels';
 import { DeskBar } from './frame/DeskBar';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
@@ -68,12 +71,16 @@ export const roundsLinks = {
  */
 export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array<{ key: string; rounds: ChLibraryRound[]; href?: string | null }> {
   const needle = q.trim().toLowerCase();
-  // A round filed under a library course is found by that course's name too, the name its "By course" group reads under.
-  const shown = needle ? list.filter((r) => [r.course, r.courseLibrary].some((n) => n?.toLowerCase().includes(needle))) : list;
+  const of = new Map<string, string>();
+  const courses =
+    needle || by === 'course'
+      ? groupCourseRounds(list.map((r) => ({ id: r.id, course_id: r.courseId ?? null, course_name: r.courseRaw === undefined ? r.course : r.courseRaw, course_library_name: r.courseLibrary ?? null, r })))
+      : new Map<string, never>();
+  for (const [k, g] of courses) for (const x of g.rounds) of.set(x.id, k);
+  // A round is found by the name it was logged under, its library course's, or the one its "By course" group reads under, so a
+  // search for a course finds all of its rounds, however each was typed.
+  const shown = needle ? list.filter((r) => [r.course, r.courseLibrary, courses.get(of.get(r.id) ?? '')?.name].some((n) => n?.toLowerCase().includes(needle))) : list;
   if (by === 'course') {
-    const courses = groupCourseRounds(shown.map((r) => ({ id: r.id, course_id: r.courseId ?? null, course_name: r.courseRaw === undefined ? r.course : r.courseRaw, course_library_name: r.courseLibrary ?? null, r })));
-    const of = new Map<string, string>();
-    for (const [k, g] of courses) for (const x of g.rounds) of.set(x.id, k);
     const out = new Map<string, { key: string; rounds: ChLibraryRound[]; href?: string | null }>();
     for (const r of shown) {
       const k = of.get(r.id);
@@ -92,6 +99,23 @@ export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array
     groups.set(k, xs);
   }
   return [...groups].map(([key, rounds]) => ({ key, rounds }));
+}
+
+/** A row's round is being opened: noted for the way back, and what its row shows goes ahead into the loading page (E-1, lib/carry.ts). */
+function openingRound(r: ChLibraryRound, href: string | null) {
+  noteOpenedFromLibrary(r.id);
+  if (!href) return;
+  carryTo(href, {
+    kind: 'round',
+    kicker: [kickerDay(r.date), r.type ? TYPE_LABEL[r.type] : null].filter(Boolean).join(' · '),
+    course: r.course,
+    score: String(r.score),
+    toPar: formatToPar(r.toPar),
+    under: r.toPar != null && r.toPar < 0,
+    tee: r.tee,
+    teeColor: r.teeColor,
+    nine: r.holes === 9,
+  });
 }
 
 /** New round, wherever the page offers it: the masthead, the short bar or an empty page. */
@@ -162,7 +186,7 @@ function DiscardHoles({ round }: { round: ChUnfinishedRound }) {
   );
 }
 
-/** How long the row you came back from stays marked (I-24; plan, section 7). */
+/** How long the row you came back from takes to lose its mark (I-24; plan, section 7). */
 const BACK_MARK_MS = 1100;
 
 /** I-24: after Back, the row of the round that was open is tinted once and has the focus. A row that isn't drawn is left alone. */
@@ -177,9 +201,20 @@ function useBackMark(root: { current: HTMLElement | null }) {
     if (!row) return;
     row.focus({ preventScroll: true });
     row.dataset.back = '';
+    row.style.setProperty('--ch-rd-back', `${BACK_MARK_MS}ms`);
+    // Drawn at full strength first, so there is a tint to fade (rounds.css); Reduce Motion holds it for the same time, then it is gone.
+    void row.offsetHeight;
+    row.dataset.back = 'going';
+    // The page frame hands the focus to the arriving page's heading, in this same frame. The row takes it back, unless the player
+    // has already moved on.
+    const frame = requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (row.isConnected && (at === document.body || at?.matches('main h1'))) row.focus({ preventScroll: true });
+    });
     const done = () => delete row.dataset.back;
     const timer = window.setTimeout(done, BACK_MARK_MS);
     return () => {
+      cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       done();
     };
@@ -193,7 +228,7 @@ function useBackMark(root: { current: HTMLElement | null }) {
  */
 function useLastRoundLeaves(root: { current: HTMLElement | null }) {
   const [left, setLeft] = useState<ChUnfinishedRound | null>(null);
-  const was = useRef<Array<{ el: HTMLElement; at: DOMRect }> | null>(null);
+  const was = useRef<{ foot: number; moves: Array<{ el: HTMLElement; at: DOMRect }> } | null>(null);
   const go = useCallback((r: ChUnfinishedRound) => {
     if (chMotionModeNow() !== 'off') setLeft(r);
   }, []);
@@ -205,7 +240,8 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
       panel?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS, fill: 'forwards' });
       const timer = window.setTimeout(() => {
         const moves = el.querySelectorAll<HTMLElement>('.ch-rf__lead, .ch-rf__figs, .ch-rf__chart, .ch-rf ~ *');
-        was.current = Array.from(moves, (m) => ({ el: m, at: m.getBoundingClientRect() }));
+        const foot = el.querySelector('.ch-rf')?.getBoundingClientRect().bottom ?? 0;
+        was.current = { foot, moves: Array.from(moves, (m) => ({ el: m, at: m.getBoundingClientRect() })) };
         setLeft(null);
       }, CH_DUR_MS.fade);
       return () => window.clearTimeout(timer);
@@ -213,41 +249,25 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
     const before = was.current;
     was.current = null;
     if (!before || chMotionModeNow() !== 'full') return undefined;
-    for (const { el: m, at } of before) {
-      if (!m.isConnected || typeof m.animate !== 'function') continue;
-      const now = m.getBoundingClientRect();
-      const x = at.left - now.left;
-      const y = at.top - now.top;
-      if (x || y) m.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
+    const slide = (m: Element, x: number, y: number) => {
+      if ((x || y) && typeof m.animate === 'function') m.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
+    };
+    // On the phone the masthead's green runs on above it, so the green itself slides up with the list and its foot never leaves the
+    // figures bare; what stands in it is carried back by the same way, so the title holds still.
+    const head = el.querySelector<HTMLElement>('.ch-rf');
+    const drop = head && el.classList.contains('is-phone') ? before.foot - head.getBoundingClientRect().bottom : 0;
+    const places = before.moves.map(({ el: m, at }) => ({ m, at, now: m.getBoundingClientRect() }));
+    if (head && drop) {
+      slide(head, 0, drop);
+      const top = head.querySelector('.ch-rf__top');
+      if (top) slide(top, 0, -drop);
     }
+    // On desktop the chart comes in from where the panel had pushed it, wider now: what would pass the card's edge is cut there.
+    else head?.animate?.([{ overflow: 'clip' }, { overflow: 'clip' }], { duration: CH_DUR_MS.base });
+    for (const { m, at, now } of places) if (m.isConnected) slide(m, at.left - now.left, at.top - now.top - (head?.contains(m) ? drop : 0));
     return undefined;
   }, [left, root]);
   return { left, go };
-}
-
-/**
- * The other unfinished rounds open and close in place: their words fade in, and what stands below slides to where it now is, by
- * a transform alone. Reduce Motion keeps the fade; Animations off has neither.
- */
-function useOpensInPlace(open: boolean) {
-  const inner = useRef<HTMLDivElement>(null);
-  const was = useRef(open);
-  const height = useRef(0);
-  useLayoutEffect(() => {
-    const el = inner.current;
-    const moved = was.current !== open;
-    was.current = open;
-    if (open && el) height.current = el.offsetHeight;
-    const mode = chMotionModeNow();
-    if (!el || !moved || mode === 'off' || typeof el.animate !== 'function') return;
-    if (open) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS });
-    if (mode !== 'full' || !height.current) return;
-    const from = `translateY(${open ? -height.current : height.current}px)`;
-    for (let n = el.closest('section')?.nextElementSibling; n; n = n.nextElementSibling) {
-      n.animate([{ transform: from }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
-    }
-  }, [open]);
-  return inner;
 }
 
 /** The season's bars, worked out inside the chart's own boundary, so a round it can't read costs the chart and not the page. */
@@ -293,7 +313,6 @@ export function RoundsLibrary({
   const [asking, setAsking] = useState<ChUnfinishedRound | null>(null);
   const [moreOpen, setMoreOpen] = useChSessionState('more', false);
   const moreId = useId();
-  const moreIn = useOpensInPlace(moreOpen);
 
   const list = data.rounds.list;
   const unfinished = useMemo(() => data.unfinished.list.filter((r) => !discarded.has(r.id)), [data.unfinished.list, discarded]);
@@ -312,6 +331,8 @@ export function RoundsLibrary({
   const countedIds = useMemo(() => (data.rounds.error ? null : list.filter(inSeasonFigures).map((r) => r.id)), [data.rounds.error, list]);
   const risen = useNewCounted(playerId, countedIds);
   const rootRef = useRef<HTMLElement>(null);
+  /** The first match the player can reach: a panel on its way out still stands in the page, inert. */
+  const reach = (selector: string) => Array.from(rootRef.current?.querySelectorAll<HTMLElement>(selector) ?? []).find((el) => !el.closest('[inert]')) ?? null;
   const headRef = useRef<HTMLElement>(null);
   useCountedRise(rootRef, risen);
   useBackMark(rootRef);
@@ -376,7 +397,7 @@ export function RoundsLibrary({
     items: (r) => {
       const href = roundsLinks.review(r.id);
       if (!href) return [];
-      const note = () => noteOpenedFromLibrary(r.id);
+      const note = () => openingRound(r, href);
       return [
         { label: 'Open round', icon: ArrowRight, href, onSelect: note },
         { label: 'Scorecard', icon: ScrollText, href: `${href}#ch-rcard`, onSelect: note },
@@ -389,13 +410,15 @@ export function RoundsLibrary({
   const nothing = !data.rounds.error && list.length === 0 && unscored === 0 && unfinished.length === 0 && !data.unfinished.error;
   const [current, ...more] = unfinished;
   // The share line (CH-16631) reads the round's level in the browser after the page is up, so it adds nothing to the page's reads.
-  const sharing = useRoundSharing(current && current.type !== 'tournament' ? { roundId: current.id, type: current.type ?? 'practice', ports: sharePorts } : undefined);
-
+  // A round on its way out keeps its sharing line until its panel has faded, so nothing under it jumps.
   const open = current ?? left;
+  const sharing = useRoundSharing(open && open.type !== 'tournament' ? { roundId: open.id, type: open.type ?? 'practice', ports: sharePorts } : undefined);
+
   const hasPanel = !!current || data.unfinished.error;
   useEffect(() => {
     openRoundSeen.current = hasPanel;
-  }, [hasPanel]);
+    groupSeen.current = group;
+  }, [hasPanel, group]);
   const idle = !current && !data.unfinished.error;
   const listed = season.listed ?? season.rounds;
   const roll = (what: string, value: string | number) => <DigitRoll value={value} persistKey={`${seenKey}:${what}`} delay={rollDelay} />;
@@ -518,7 +541,7 @@ export function RoundsLibrary({
                   <Icon icon={ChevronDown} size={20} />
                 </button>
               </h2>
-              <div ref={moreIn} id={moreId} className="ch-rd-more__in" inert={!moreOpen}>
+              <Opens open={moreOpen} id={moreId} keep className="ch-rd-more__in">
                 <ul>
                   {/* A discarded round leaves in place (ui/ListPresence, Lane 4's remove), and the rounds below close the gap. */}
                   <ListPresence>
@@ -576,7 +599,7 @@ export function RoundsLibrary({
                     })}
                   </ListPresence>
                 </ul>
-              </div>
+              </Opens>
             </section>
           )}
 
@@ -598,7 +621,11 @@ export function RoundsLibrary({
                   title={`No rounds at “${q.trim()}”`}
                   body="Check the spelling, or search part of the course name."
                   action={
-                    <Button data-ctl="CTL-P011-250" variant="secondary" onClick={() => setQ('')}>
+                    <Button data-ctl="CTL-P011-250" variant="secondary" onClick={() => {
+                      setQ('');
+                      // The key goes with the message, so the field it cleared has the focus.
+                      reach('.ch-rd-tools input')?.focus({ preventScroll: true });
+                    }}>
                       Clear search
                     </Button>
                   }
@@ -618,7 +645,7 @@ export function RoundsLibrary({
                         </div>
                         <div className="ch-rd-book">
                           {rows.map((r) => (
-                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} href={roundsLinks.review(r.id)} onOpen={() => noteOpenedFromLibrary(r.id)} bind={postedCtx.bind(r)} />
+                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
                           ))}
                         </div>
                       </section>
@@ -654,7 +681,7 @@ export function RoundsLibrary({
         code="CH-11501"
         className="ch-rd-ask"
         // The round's own key goes with it: the next round's, or New round.
-        fallbackFocus={() => rootRef.current?.querySelector<HTMLElement>('.ch-rd-unf:not([inert]) .ch-rd-unf__top button') ?? rootRef.current?.querySelector<HTMLElement>('.ch-rf__acts a') ?? null}
+        fallbackFocus={() => reach('.ch-rd-unf__top button') ?? reach('.ch-rf__acts a')}
         title="Discard this round?"
         description={asked ? `Every shot from ${asked.course} on ${shortDay(asked.date)} is deleted. This can’t be undone.` : undefined}
         footer={

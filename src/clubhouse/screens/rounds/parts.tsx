@@ -170,10 +170,11 @@ export function UnfinishedCard({
   // The menu's own events reach the panel through React, so a press on one of its rows is not a press on the panel.
   const hold = menu && onlyOwn(menu);
   // A link in view is fetched ahead, so a round that no longer exists has none.
+  // On its way out the panel keeps the key's room, as a key that goes nowhere.
   const cta =
-    go && continueHref && !leaving ? (
+    go && continueHref ? (
       // CH-11703: New round, Continue and Post round are primary taps (light, from the shared Button).
-      <Button data-ctl="CTL-P011-092" variant="primary" href={continueHref}>
+      <Button data-ctl="CTL-P011-092" variant="primary" href={leaving ? undefined : continueHref}>
         {go}
       </Button>
     ) : null;
@@ -344,6 +345,9 @@ export function seasonFigures(season: ChRoundsSeason): Array<{ label: string; va
 
 /** Whether the page last stood with a round in progress: its loading page leaves room for the panel, or doesn't. */
 export const openRoundSeen = { current: true };
+
+/** How the list last stood, by month or by course, so its loading page doesn't turn the switch as the page lands. */
+export const groupSeen: { current: 'month' | 'course' } = { current: 'month' };
 
 /** The desktop table's head. The rows say each figure's name themselves, so it is for the eye alone. */
 export function RoundsTableHead({ by }: { by: 'month' | 'course' }) {

@@ -13,7 +13,7 @@ import '../../styles/rounds-recover.css';
 import '../../styles/rounds-track.css';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { rebuiltHref } from '../../shell/nav';
-import { openRoundSeen, RoundsTableHead } from './parts';
+import { groupSeen, openRoundSeen, RoundsTableHead } from './parts';
 
 export { CourseHistorySkeleton } from './CourseHistorySkeleton';
 export { RoundReviewSkeleton } from './RoundReviewSkeleton';
@@ -130,7 +130,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
             <Segmented
               label="Group rounds"
               size="md"
-              value="month"
+              value={groupSeen.current}
               onChange={() => {}}
               options={[
                 { value: 'month', label: phone ? 'Month' : 'By month' },
@@ -140,7 +140,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
             {phone ? <IconButton data-ctl="CTL-P011-252" icon={Download} label="Export" /> : <Button data-ctl="CTL-P011-253" variant="secondary" leftIcon={Download}>Export</Button>}
           </div>
         </div>
-        <RoundsTableHead by="month" />
+        <RoundsTableHead by={groupSeen.current} />
         <div className="ch-rd-grp">
           {band(78)}
           <div className="ch-rd-book">{rows(6)}</div>
