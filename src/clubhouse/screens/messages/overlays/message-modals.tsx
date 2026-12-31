@@ -19,6 +19,7 @@ export function EditMessageModal({ api, message, onClose }: { api: ChMessagesApi
   const same = !!message && text.trim() === message.text.trim();
   return (
     <Modal
+      head="large"
       open={message != null}
       onClose={onClose}
       icon={Pencil}
@@ -65,6 +66,7 @@ export function DeleteMessageModal({ api, message, onClose }: { api: ChMessagesA
   const [busy, setBusy] = useState(false);
   return (
     <Modal
+      head="large"
       code="CH-7501"
       open={message != null}
       onClose={onClose}

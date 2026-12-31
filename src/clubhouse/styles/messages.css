@@ -1208,6 +1208,7 @@
   color: var(--ch-forest-800);
 }
 .ch-ms-to__c button {
+  position: relative;
   display: grid;
   place-items: center;
   width: 20px;
@@ -1217,6 +1218,12 @@
   background: transparent;
   color: var(--ch-green-700);
   cursor: pointer;
+}
+/* Drawn at 20, it takes a 44 point tap. */
+.ch-ms-to__c button::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
 }
 @media (hover: hover) {
   .ch-ms-to__c button:hover {
@@ -2850,6 +2857,19 @@ html[data-fw-theme='dark'] .ch-ms-grp.is-ann.is-urgent {
   /* Opened by a tap: it crossfades in over the quick beat, with no drop (motion.css ch-in; MOTION-AND-VISUAL 3.12). */
   animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
 }
+/* Rows and parts that come into a list already on screen (Show all, earlier announcements, an announcement's tasks and
+   files after their wait): the same crossfade, nothing moving. */
+.ch-ms-arrive,
+.ch-ms-ann__sec,
+.ch-msv-versions {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
+}
+/* Reduce Motion keeps a fade that moves nothing (base.css). */
+@media (prefers-reduced-motion: reduce) {
+  :is(.ch-ms-fold__body, .ch-ms-arrive, .ch-ms-ann__sec, .ch-msv-versions) {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 .ch-ms-fold__body .ch-ms-more {
   margin-inline: 12px;
 }
@@ -4202,19 +4222,6 @@ body:has([data-ch-ms-v2]) .ch-toast {
 .ch-msv-sheet .ch-modal__panel {
   border-radius: var(--ch-radius-xl);
 }
-.ch-msv-sheet .ch-modal__head .ch-iconbtn {
-  position: relative;
-  flex: none;
-  width: 40px;
-  height: 40px;
-}
-.ch-msv-sheet .ch-modal__head .ch-iconbtn::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-}
-.ch-msv-sheet .ch-modal__titles h2 {
-  font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
 .ch-msv-sheet .ch-seen-row__meta {
   font: var(--ch-type-13);
   color: var(--ch-text-tertiary);

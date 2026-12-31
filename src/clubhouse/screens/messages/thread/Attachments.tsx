@@ -36,7 +36,7 @@ function ImageAttachment({ f, from, caption }: { f: ChAttachment; from?: string;
         {/* A plain img on purpose: a signed storage URL, sized by the thread, not an optimised asset. MSG-220: alt reads "Photo of ..." from the message. */}
         <img src={f.url ?? undefined} alt={caption ? `Photo of ${caption}` : f.name} loading="lazy" decoding="async" onError={() => setBroken(true)} />
       </button>
-      <Modal open={viewing} title={f.name} onClose={() => setViewing(false)}>
+      <Modal head="large" open={viewing} title={f.name} onClose={() => setViewing(false)}>
         <div className="ch-ms-imgview">
           <img src={f.url ?? undefined} alt={f.name} decoding="async" />
           <a data-ctl="CTL-P007-115" className="ch-ms-imgview__orig" href={f.url ?? undefined} target="_blank" rel="noreferrer" onClick={openInAppBrowser}>

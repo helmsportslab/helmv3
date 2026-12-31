@@ -9,7 +9,6 @@ import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { tokenBeat, usePopIn } from './details-v2';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { MS_BEATS, msAnimate, sheetCloseCurve } from './motion/messages-motion';
 import type { ChMessagesApi } from './MessagesView';
 import { personOf } from './person-of';
 import { FORMER_MEMBER } from '../../lib/person-fallback';
@@ -23,13 +22,8 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
-  const pane = useRef<HTMLElement | null>(null);
   const reduced = useChReducedMotion();
   const pop = usePopIn();
-  // MOT-X-12: the form fades in over 200 ms on the house ease (a crossfade under Reduce Motion).
-  useEffect(() => {
-    if (pane.current) msAnimate(pane.current, [{ opacity: 0 }, { opacity: 1 }], null, { reduced, timing: { ms: MS_BEATS.arrow, easing: sheetCloseCurve.easing } });
-  }, [reduced]);
   const coach = api.viewer.role === 'coach';
   useEffect(() => input.current?.focus(), []);
   useEffect(() => {
@@ -60,7 +54,7 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
     }, tokenBeat(reduced));
   };
   return (
-    <section ref={pane} className="ch-msv-newpane ch-msd-newpane" aria-labelledby="ch-msv-new-title">
+    <section className="ch-msv-newpane ch-msd-newpane" aria-labelledby="ch-msv-new-title">
       <header className="ch-msv-newpane__bar">
         <b id="ch-msv-new-title">New message</b>
         <button data-ctl="CTL-P007-010" type="button" onClick={onCancel}>
@@ -87,7 +81,7 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
               <b>{api.teamName ?? 'Your team'}</b>
             </header>
             {people.map((p) => (
-              <button data-ctl="CTL-P007-012" key={p.userId} type="button" className={'ch-msv-suggest__r ch-msd-sug' + (matches(p.name) ? '' : ' is-dim')} onClick={() => pick(p.userId)}>
+              <button data-ctl="CTL-P007-012" key={p.userId} type="button" className={'ch-msv-suggest__r ch-msd-sug' + (matches(p.name) ? '' : ' is-dim')} disabled={!matches(p.name)} onClick={() => pick(p.userId)}>
                 <Avatar name={p.name} id={p.playerId ?? p.userId} size="md" />
                 <span className="ch-msv-member__b">
                   <b>{p.name}</b>

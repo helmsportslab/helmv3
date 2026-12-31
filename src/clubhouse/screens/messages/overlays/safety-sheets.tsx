@@ -166,6 +166,7 @@ export function RemoveMessageModal({ api, message, onClose }: { api: ChMessagesA
   const [busy, setBusy] = useState(false);
   return (
     <Modal
+      head="large"
       code="CH-7508"
       open={message != null}
       onClose={onClose}

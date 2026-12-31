@@ -27,10 +27,17 @@
 }
 /* Item 38: pressing it shows the earlier words. Still reads as the same small word. */
 [data-ch-ms-v2] .ch-ms-bub button.ch-msv-edited {
+  position: relative;
   border: 0;
   padding: 0;
   background: none;
   cursor: pointer;
+}
+/* One small word: the tap reaches 44 points round it. */
+[data-ch-ms-v2] .ch-ms-bub button.ch-msv-edited::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ch-space-3) * -1 - var(--ch-space-0_5)) calc(var(--ch-space-1_5) * -1);
 }
 .ch-msv-versions {
   display: grid;
@@ -90,7 +97,7 @@
 
 /* messages-92: the "New" line over the first message that was unread when the conversation opened. The day marker's words
    in the accent, between two hairlines, so the eye finds it when the thread opens on it. */
-.ch-ms-new {
+.ch-ms-newline {
   display: flex;
   align-items: center;
   gap: var(--ch-space-3);
@@ -99,8 +106,8 @@
   font-weight: var(--ch-fw-600);
   color: var(--ch-accent-ink);
 }
-.ch-ms-new::before,
-.ch-ms-new::after {
+.ch-ms-newline::before,
+.ch-ms-newline::after {
   content: "";
   flex: 1;
   height: var(--ch-hairline-w);

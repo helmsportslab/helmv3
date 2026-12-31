@@ -299,7 +299,7 @@ export function PhoneNewMessage({
               {people.map((p) => {
                 const on = to.includes(p.userId);
                 return (
-                  <button data-ctl="CTL-P007-054" key={p.userId} type="button" role="option" aria-selected={on} className={"ch-msp-row is-btn ch-msd-sug" + (matches(p.name) ? "" : " is-dim")} onClick={() => toggle(p.userId)}>
+                  <button data-ctl="CTL-P007-054" key={p.userId} type="button" role="option" aria-selected={on} className={"ch-msp-row is-btn ch-msd-sug" + (matches(p.name) ? "" : " is-dim")} disabled={!matches(p.name)} onClick={() => toggle(p.userId)}>
                     <Avatar name={p.name} id={p.playerId ?? p.userId} size="md" />
                     <span className="ch-msp-row__b">
                       <b>{p.name}</b>

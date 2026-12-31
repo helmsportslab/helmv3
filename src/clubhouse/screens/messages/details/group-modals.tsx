@@ -18,6 +18,7 @@ export function LeaveGroupModal({ api, conv, open, onClose, onLeft }: { api: ChM
   const [busy, setBusy] = useState(false);
   return (
     <Modal
+      head="large"
       code="CH-7502"
       open={open}
       onClose={onClose}
@@ -55,6 +56,7 @@ export function DeleteConversationModal({ api, conv, open, onClose, onDeleted }:
   const [busy, setBusy] = useState(false);
   return (
     <Modal
+      head="large"
       code="CH-7503"
       open={open}
       onClose={onClose}
@@ -98,6 +100,7 @@ export function RemoveMemberModal({ api, conv, member, onClose }: { api: ChMessa
   const keep = member ? `Keep ${first}` : "Keep them";
   return (
     <Modal
+      head="large"
       code="CH-7504"
       open={member != null}
       onClose={onClose}
@@ -166,6 +169,7 @@ export function AddMembersModal({ api, conv, open, onClose }: { api: ChMessagesA
   }, [open, attempt, load]);
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={UserPlus}

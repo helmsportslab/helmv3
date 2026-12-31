@@ -170,7 +170,7 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
     copy.current.replaceChildren(clone);
     el.style.visibility = HIDDEN;
     const phone = window.matchMedia(CH_PHONE_QUERY).matches;
-    const place = placeLift(geom, { barW: rbar.current?.offsetWidth ?? 260, menuW: menu.current?.offsetWidth ?? 236, menuH: menu.current?.offsetHeight ?? 0 }, { w: window.innerWidth, h: window.innerHeight }, { mine, phone, inset: chSafeAreaInsets() });
+    const place = placeLift(geom, { barW: rbar.current?.offsetWidth ?? 272, menuW: menu.current?.offsetWidth ?? 236, menuH: menu.current?.offsetHeight ?? 0 }, { w: window.innerWidth, h: window.innerHeight }, { mine, phone, inset: chSafeAreaInsets() });
     // The bar and menu are placed here, after the menu can be measured: a render alone would leave them at the unshifted spot.
     if (rbar.current) {
       rbar.current.style.top = `${place.barTop}px`;

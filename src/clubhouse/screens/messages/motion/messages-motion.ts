@@ -44,14 +44,18 @@ export interface MsAnimateOptions {
   timing?: { ms: number; easing: string };
 }
 
+/** Settings › Animations off, as `chMotionModeNow` reads it: read here because that module is a client one and this is not. */
+const animationsOff = () => document.documentElement.getAttribute('data-motion') === 'off';
+
 const OPAQUE = (k: Keyframe) => (k.opacity === undefined ? null : Number(k.opacity));
 
 /**
  * The artifact's `anim()`: play `keyframes` on `node` with a named spring (its sampled `linear()` curve) or an explicit
- * beat. Returns the animation, or null when nothing played (no WAAPI, or Reduce Motion with no opacity to fade).
+ * beat. Returns the animation, or null when nothing played (no WAAPI, Settings › Animations off, which shows every end
+ * state at once, or Reduce Motion with no opacity to fade).
  */
 export function msAnimate(node: HTMLElement, keyframes: Keyframe[], spring: MsSpringKind | null, opts: MsAnimateOptions = {}): Animation | null {
-  if (typeof node.animate !== 'function' || !keyframes.length) return null;
+  if (typeof node.animate !== 'function' || !keyframes.length || animationsOff()) return null;
   const { live = false, composite, reduced = false, rd, delay = 0, fill = 'none', timing } = opts;
   if (reduced) {
     if (rd === null) return null;

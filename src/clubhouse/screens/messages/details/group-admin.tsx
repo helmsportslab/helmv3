@@ -117,6 +117,7 @@ function RenameGroupModal({ api, conv, open, onClose }: { api: ChMessagesApi; co
   };
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={Pencil}
@@ -153,6 +154,7 @@ function HandOverGroupModal({ api, conv, coaches, open, onClose }: { api: ChMess
   };
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={UserCog}

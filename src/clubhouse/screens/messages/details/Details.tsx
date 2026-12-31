@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { personOf } from '../person-of';
 import { rebuiltHref } from '../../../shell/nav';
 import { useMuteAction, detailsLine, QuickActions, ConversationSearch, MuteMenu, MembersCard, PhotosAndFiles, ClassStatusCard } from '../details-v2';
-import { useChReducedMotion } from '../../../lib/reduced-motion';
+import { chMotionModeNow, useChReducedMotion } from '../../../lib/reduced-motion';
 import { msAnimate } from '../motion/messages-motion';
 import { IconButton } from '../../../ui/Button';
 import { X, Users } from 'lucide-react';
@@ -87,7 +87,7 @@ export function Details({
           mute={mute}
           profileHref={profileHref}
           onSearch={() => setSearching((v) => !v)}
-          onFiles={() => detailsBody.current?.querySelector(".ch-msv-files")?.scrollIntoView({ block: "start" })}
+          onFiles={() => detailsBody.current?.querySelector(".ch-msv-files")?.scrollIntoView({ block: "start", behavior: chMotionModeNow() === "full" ? "smooth" : "auto" })}
           onAdd={() => setAdding(true)}
           onLeave={() => setLeaving(true)}
         />

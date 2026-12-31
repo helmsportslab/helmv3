@@ -39,6 +39,10 @@ describe('messages-36 New message lists everyone, a chat already open or not', (
     expect(screen.queryByText(/No one to message/)).toBeNull();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zz' } });
     expect(screen.getByText(/zz/)).toBeInTheDocument();
+    // A name that no longer matches is dimmed, so it can't be picked by a stray tap or reached by Tab.
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ava' } });
+    expect(screen.getByRole('button', { name: /Ben Lind/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Ava Lind/ })).toBeEnabled();
   });
 });
 

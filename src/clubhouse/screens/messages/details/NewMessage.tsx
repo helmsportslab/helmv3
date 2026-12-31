@@ -108,6 +108,7 @@ export function NewMessage({
   };
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={560}

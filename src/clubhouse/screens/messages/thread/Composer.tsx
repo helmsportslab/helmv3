@@ -420,6 +420,7 @@ export function Composer({
         </>
       )}
       <Modal
+        head="large"
         open={replacing != null}
         onClose={() => setReplacing(null)}
         title="Replace your draft?"

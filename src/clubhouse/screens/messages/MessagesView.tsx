@@ -20,9 +20,11 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
   const [details, setDetails] = useState(false);
   const [compose, setCompose] = useState(false);
   const [dialogMode, setDialogMode] = useState<"group" | "announce" | null>(null);
-  const detailsMounted = useDetailsColumn(details);
   // A prefilled message keeps today's dialog: it carries people, a group name and a draft (MSG-NEW-02 draws only the plain start).
   const newPane = compose && !api.prefill && !dialogMode;
+  // Details belong to the open conversation: they step aside for New message and come back with the thread.
+  const detailsOpen = details && !newPane;
+  const detailsMounted = useDetailsColumn(detailsOpen);
   const conv = api.convs.find((c) => c.id === api.selectedId) ?? null;
   const ann = api.announcements.find((a) => a.id === api.selectedAnnId) ?? null;
   useEffect(() => setDetails(false), [api.selectedId]);
@@ -34,6 +36,14 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
     setCompose(false);
     clearPrefill?.();
   }, [clearPrefill]);
+  // Cancel gives the keyboard back to the New message key. A chat it started takes focus itself, so only a lost focus moves.
+  const cancelNew = useCallback(() => {
+    setCompose(false);
+    requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body || at.closest('[inert]')) document.querySelector<HTMLElement>('.ch-msv-new')?.focus({ preventScroll: true });
+    });
+  }, []);
   // CH-7605: going from one open thread or announcement to another settles the new one in (base in, quick out). The
   // first one a visit opens (the newest thread, or a link's) appears at once.
   const paneKey = ann ? `a:${ann.id}` : conv ? `c:${conv.id}` : null;
@@ -45,8 +55,8 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
       data-view="desktop"
       className={
         "ch-ms ch-msd-ms" +
-        (conv || ann ? " has-open" : "") +
-        (details && conv ? " has-details" : "")
+        (conv || ann || newPane ? " has-open" : "") +
+        (detailsOpen && conv ? " has-details" : "")
       }
     >
       <SectionBoundary
@@ -56,15 +66,16 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
       >
         <Rail api={api} onNew={() => setCompose(true)} />
       </SectionBoundary>
-      {newPane ? (
-        <NewMessagePane
-          api={api}
-          onCancel={() => setCompose(false)}
-          onDialog={(mode) => setDialogMode(mode)}
-        />
-      ) : (
-      <Swap swapKey={pane.turn} className="ch-ms-pane">
-        {ann ? (
+      {/* New message settles in where the thread was and back out again (Cancel, or the chat it started), as one thread
+          does over another. */}
+      <Swap swapKey={newPane ? 'new' : pane.turn} className="ch-ms-pane">
+        {newPane ? (
+          <NewMessagePane
+            api={api}
+            onCancel={cancelNew}
+            onDialog={(mode) => setDialogMode(mode)}
+          />
+        ) : ann ? (
           <SectionBoundary
             surface="messages.announcement"
             label="This announcement"
@@ -127,7 +138,6 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
           </section>
         )}
       </Swap>
-      )}
       {conv && detailsMounted && (
         <SectionBoundary
           surface="messages.details"

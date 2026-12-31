@@ -30,6 +30,7 @@ export function EditedMark({ api, messageId }: { api: ChMessagesApi; messageId: 
         Edited
       </button>
       <Modal
+        head="large"
         open={open}
         onClose={() => setOpen(false)}
         title="Earlier versions"

@@ -8,6 +8,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Skeleton, SkelRows } from '../../ui/States';
+import { Swap } from '../../ui/Swap';
 import { useToast } from '../../ui/Toast';
 import { haptic } from '../../lib/haptics';
 import { zoneFormat } from '../../lib/zone-format';
@@ -103,13 +104,13 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
       {shown && (
         <div className="ch-ms-fold__body">
           <div ref={card} className="ch-ms-sec__card">
-            {list.map((a) => {
+            {list.map((a, i) => {
               const mine = needsMyAck(a, api.viewer.role);
               return (
                 <button data-ctl="CTL-P007-019"
                   key={a.id}
                   type="button"
-                  className={'ch-ms-row is-ann' + (mine ? ' is-unread' : '') + (api.selectedAnnId === a.id ? ' is-sel' : '')}
+                  className={'ch-ms-row is-ann' + (i >= FIRST ? ' ch-ms-arrive' : '') + (mine ? ' is-unread' : '') + (api.selectedAnnId === a.id ? ' is-sel' : '')}
                   aria-current={api.selectedAnnId === a.id ? 'true' : undefined}
                   onClick={() => {
                     // Opening an announcement is navigation, as opening a conversation is: no haptic (F-0071, MO-14).
@@ -271,28 +272,33 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
             </p>
           )}
 
-          {mine && (
-            <div className="ch-ms-ann__ack">
-              <span>Coach asked everyone to confirm they’ve read this.</span>
-              <Button data-ctl="CTL-P007-022"
-                variant="primary"
-                leftIcon={Check}
-                busy={busy === 'ack'}
-                onClick={async () => {
-                  setBusy('ack');
-                  await api.acknowledge(a.id);
-                  setBusy(null);
-                }}
-              >
-                {busy === 'ack' ? 'Sending…' : 'Acknowledge'}
-              </Button>
-            </div>
-          )}
-          {!coach && a.requiresAck && a.acknowledgedByMe && (
-            <p className="ch-ms-ann__done">
-              <Icon icon={CircleCheck} size={15} />
-              You acknowledged this.
-            </p>
+          {/* The ask turns into its answer in the same place, so the tap reads as received. */}
+          {!coach && a.requiresAck && (
+            <Swap swapKey={mine ? 'ask' : 'done'}>
+              {mine && (
+                <div className="ch-ms-ann__ack">
+                  <span>Coach asked everyone to confirm they’ve read this.</span>
+                  <Button data-ctl="CTL-P007-022"
+                    variant="primary"
+                    leftIcon={Check}
+                    busy={busy === 'ack'}
+                    onClick={async () => {
+                      setBusy('ack');
+                      await api.acknowledge(a.id);
+                      setBusy(null);
+                    }}
+                  >
+                    {busy === 'ack' ? 'Sending…' : 'Acknowledge'}
+                  </Button>
+                </div>
+              )}
+              {!mine && a.acknowledgedByMe && (
+                <p className="ch-ms-ann__done">
+                  <Icon icon={CircleCheck} size={15} />
+                  You acknowledged this.
+                </p>
+              )}
+            </Swap>
           )}
 
           {failed ? (

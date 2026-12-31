@@ -816,8 +816,8 @@
 }
 .ch-inb-sk__new {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 /* The filter well's box: 30k buttons in 4 of padding. Its margins are the loaded well's (set above for .ch-seg). */
@@ -862,6 +862,10 @@
  * champagne ink, the announcement's title and two lines of it, then Acknowledge and Open. It leaves with the last
  * announcement waiting.
  */
+/* Holds the card's margin, so what is under it glides the whole way when the card goes. */
+.ch-ms-ackswap {
+  display: flow-root;
+}
 [data-ch-ms-v2] .ch-ms-ack {
   display: grid;
   gap: var(--ch-space-1_5);

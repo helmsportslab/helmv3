@@ -417,6 +417,7 @@ function PollVotesModal({
   );
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={undefined}
@@ -466,6 +467,7 @@ function ClosePollModal({ api, messageId, open, onClose }: { api: ChMessagesApi;
   const [busy, setBusy] = useState(false);
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={Lock}
@@ -737,6 +739,7 @@ export function PollSheet({ api, conv, open, onClose }: { api: ChMessagesApi; co
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       icon={undefined}

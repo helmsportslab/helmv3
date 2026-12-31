@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
-import { MS_BEATS, chSpringCurve, menuOpenCurve, msAnimate } from './motion/messages-motion';
+import { MS_BEATS, chSpringCurve, menuOpenCurve, msAnimate, sheetCloseCurve } from './motion/messages-motion';
 import '../../styles/messages-overlays.css';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
@@ -283,11 +283,38 @@ export function ClassStatusCard({ children }: { children: ReactNode }) {
 /** Today's search, scoped to this conversation (S-MSG.search; 03 Details). A hit opens the thread at its message. */
 export function ConversationSearch({ api, conv, onClose, onPicked }: { api: ChMessagesApi; conv: ChConv; onClose: () => void; /** The phone pops back to the thread. */ onPicked?: () => void }) {
   const [q, setQ] = useState('');
+  const reduced = useChReducedMotion();
+  const box = useRef<HTMLDivElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  // It opens from the Search key: the field is ready to type in, and it fades in so the cards under it don't just jump.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    opener.current = document.activeElement as HTMLElement | null;
+    msAnimate(el, [{ opacity: 0 }, { opacity: 1 }], null, { reduced, timing: { ms: MS_BEATS.fillInk, easing: sheetCloseCurve.easing } });
+    el.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    // Once, as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const close = () => {
+    onClose();
+    if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+  };
   return (
-    <div className="ch-msv-consearch">
+    // Escape on an empty field closes the search (with words in it, the field clears them first).
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      ref={box}
+      className="ch-msv-consearch"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        close();
+      }}
+    >
       <div className="ch-msv-consearch__f">
         <SearchField value={q} onChange={setQ} placeholder="Search" label={`Search this conversation with ${conv.title}`} />
-        <button data-ctl="CTL-P007-033" type="button" className="ch-msv-consearch__x" onClick={onClose}>
+        <button data-ctl="CTL-P007-033" type="button" className="ch-msv-consearch__x" onClick={close}>
           Cancel
         </button>
       </div>
@@ -329,11 +356,11 @@ export function MembersCard({
         </div>
       ) : (
         <>
-          {(all ? list : list.slice(0, 6)).map((m) => {
+          {(all ? list : list.slice(0, 6)).map((m, i) => {
             const you = m.userId === api.viewer.userId;
             const coach = (you ? api.viewer.role : personOf(api, m.userId)?.role) === 'coach';
             return (
-              <div key={m.userId} className="ch-msv-member ch-msd-member">
+              <div key={m.userId} className={'ch-msv-member ch-msd-member' + (i >= 6 ? ' ch-ms-arrive' : '')}>
                 {/* The drawn row has no key of its own: the row is what messages them (today's action, kept). */}
                 <button data-ctl="CTL-P007-034" type="button" className="ch-msv-member__to" disabled={you} aria-label={you ? undefined : `Message ${m.name}`} onClick={() => onMessage(m.userId)}>
                   <Avatar name={m.name} id={personOf(api, m.userId)?.playerId ?? m.userId} size={32} />
@@ -530,7 +557,7 @@ export function useDetailsColumn(open: boolean): boolean {
 export const DETAILS_LEAVING = 'is-leaving';
 const DETAILS_MOTION_ID = 'ch-msd-details';
 /** What the reader can see of the thread that the column's arrival moves: rows and day markers, the composer pill, the bar's keys, the jump key, the date pill. */
-const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-new, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
+const THREAD_MOVERS = '.ch-ms-msg__col, .ch-ms-day > span, .ch-ms-newline, .ch-ms-comp__field, .ch-ms-th__act, .ch-msv-jump, .ch-msv-datepill';
 
 /**
  * FLIP the thread across the track change: read each visible piece with the old track, read it again with the new one, and let

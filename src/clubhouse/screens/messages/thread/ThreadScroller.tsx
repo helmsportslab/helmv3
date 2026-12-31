@@ -108,7 +108,7 @@ export function ThreadScroller({
                     ]
                   : [
                       it.startsNew && (
-                        <PresenceRow as="div" key={`new:${it.key}`} className="ch-ms-new" role="separator" aria-label="New messages" data-ch-new="">
+                        <PresenceRow as="div" key={`new:${it.key}`} className="ch-ms-newline" role="separator" aria-label="New messages" data-ch-new="">
                           <span aria-hidden="true">New</span>
                         </PresenceRow>
                       ),
