@@ -1795,7 +1795,7 @@ describe('Recruiting · phone', () => {
     // REC-C14: Lila has committed, so her old step is never late.
     expect(plate('Lila Brennan')?.textContent).toBe('Next step: Decision due\u00a0· Sep 20');
     // Beyond the two-week plate, and a label with no day: both shown while sorted by the step.
-    expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call · Oct 28');
+    expect(plate('Caleb Nguyen')?.textContent).toBe('Next step: Call\u00a0· Oct 28');
     expect(plate('Owen Park')?.textContent).toBe('Next step: Unofficial visit');
     expect(plate('Hannah Duarte')).toBeNull();
   });
@@ -1908,7 +1908,7 @@ describe('Recruiting · next step (C1)', () => {
     fireEvent.change(form.getByLabelText('Due'), { target: { value: '2026-10-03' } });
     await user.click(form.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(w.update).toHaveBeenCalledWith('p-hannah', { next_step_label: 'Unofficial visit', next_step_date: '2026-10-03' }, { next_step_label: null, next_step_date: null }));
-    await waitFor(() => expect(within(panel('Hannah Duarte')).getByRole('region', { name: 'Next step' }).textContent).toContain('Unofficial visit · Oct 3'));
+    await waitFor(() => expect(within(panel('Hannah Duarte')).getByRole('region', { name: 'Next step' }).textContent).toContain('Unofficial visit\u00a0· Oct 3'));
   });
 
   it('the rules: kinds, due, the head count and the sort', () => {
