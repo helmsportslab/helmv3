@@ -643,6 +643,25 @@
 .ch-empty-page--danger .ch-empty-page__ic {
   box-shadow: var(--ch-elevation-cast);
 }
+/* The failed card (approved design, 30 Dec 2026): a red mark in a quiet red circle, no rings and no tile, as on Calendar.
+   Shot entry keeps the medallion above ([data-ch-entry]). */
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger {
+  --ch-medallion-bg: color-mix(in srgb, var(--ch-danger-600) 10%, transparent);
+  --ch-medallion-ink: var(--ch-danger-600);
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__art {
+  width: 48px;
+  height: 48px;
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__art::before {
+  content: none;
+}
+.ch-root:not([data-ch-entry]) .ch-empty-page--danger .ch-empty-page__ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  box-shadow: none;
+}
 /* The error page centres the view itself, so the anatomy adds no air of its own there. */
 .ch-notyet > .ch-empty-page {
   min-height: 0;
@@ -1253,18 +1272,21 @@ button.ch-more__row[disabled] {
     color: var(--ch-text-secondary);
   }
   /* A section chosen, its page not here yet (section-switch's `switching`): the title already names the new section,
-     so the old section's buttons and mark step back with it, and the new page's arrive with the page. One change to
-     the bar, not the title now and the buttons a beat later (phone test 2026-10-13). Opacity only. Once faded they are
-     hidden too, so Tab and VoiceOver cannot reach buttons nobody can see (a slow load keeps them out for seconds);
-     visibility flips after the fade out and back at once, before the fade in. */
+     so the old page's own action steps back with it, and the new page's arrives with the page. One change to the bar,
+     not the title now and the action a beat later (phone test 2026-10-13). Opacity only. Once faded it is hidden too,
+     so Tab and VoiceOver cannot reach a button nobody can see (a slow load keeps it out for seconds); visibility flips
+     after the fade out and back at once, before the fade in.
+     The shared keys (search, CoachHelm, the bell) are the same on every section, so they stay up and working while a
+     page loads (31 Dec 2026: they used to go too, and a slow load left the bar bare). Shot entry's own loading page
+     keeps its bar as it was ([data-ch-entry]). */
   .ch-topbar__actions,
   .ch-topbar .ch-pbar__right {
     transition:
       opacity var(--ch-dur-quick) var(--ch-ease),
       visibility 0s;
   }
-  .ch-topbar[data-switching] :is(.ch-topbar__actions, .ch-pbar__right),
-  [data-ui='clubhouse']:has(main[aria-busy='true'][aria-label^='Loading']) .ch-topbar .ch-topbar__actions {
+  .ch-topbar[data-switching] .ch-pbar__right,
+  [data-ui='clubhouse'][data-ch-entry]:has(main[aria-busy='true'][aria-label^='Loading']) .ch-topbar .ch-topbar__actions {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -1272,8 +1294,6 @@ button.ch-more__row[disabled] {
       opacity var(--ch-dur-press) var(--ch-ease),
       visibility 0s linear var(--ch-dur-press);
   }
-  /* The address changes as soon as the route's skeleton commits, which ends `switching`; the skeleton's bar is the
-     shell's default (the bell), not the page's, so its buttons wait for the page too (the second rule above). */
   .ch-toasts {
     right: var(--ch-page-x-phone);
     left: var(--ch-page-x-phone);

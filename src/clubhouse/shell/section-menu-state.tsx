@@ -9,6 +9,7 @@ import type { ChShellData } from '../data/shell';
 import { getSectionMenuExtra } from '../data/section-menu';
 import { chReport } from '../lib/track';
 import { useChClock } from '../lib/use-clock';
+import { useHydrated } from '../lib/use-hydrated';
 import { holdLastGood, menuItems, menuRows, menuTiles, menuUpNext, menuWaiting, type MenuExtra, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { phoneSectionsFor, type ChNavItem, type ChRole } from './nav';
 
@@ -203,6 +204,7 @@ export function SectionMenuProvider({
   useEffect(() => setOpenState(false), [pathname]);
   const badges = useNotificationBadges();
   const clock = useChClock();
+  const hydrated = useHydrated();
   const items = useMemo(() => menuItems(phoneSectionsFor(role)), [role]);
   const { extra, warm } = useMenuExtra(`${role}\u0000${teamId ?? ''}`, shell.sectionMenu?.extra, shell.fixture === true, open, loadExtra);
   const model = useMemo<ChSectionMenuModel | null>(() => {
@@ -211,8 +213,8 @@ export function SectionMenuProvider({
     const now = new Date();
     const tiles = menuTiles(role, items, shell, badges, extra, now, clock);
     const rows = menuRows(role, items, shell, badges, extra);
-    return { upNext: menuUpNext(role, extra, now, shell.timezone, clock), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
-  }, [enabled, role, items, shell, badges, extra, open, clock]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
+    return { upNext: menuUpNext(role, extra, hydrated ? now : null, shell.timezone, clock), tiles, rows: rows.visible, folded: rows.folded, items, waiting: menuWaiting(tiles, rows) };
+  }, [enabled, role, items, shell, badges, extra, open, clock, hydrated]); // eslint-disable-line react-hooks/exhaustive-deps -- `open` refreshes the clock
   const value = useMemo(() => ({ enabled, role, pathname, open: enabled && open, setOpen, toggle, warm, model, back, setBack }), [enabled, role, pathname, open, setOpen, toggle, warm, model, back]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

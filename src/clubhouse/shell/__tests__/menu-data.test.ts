@@ -119,6 +119,10 @@ describe('menuRows: SPEC 2 and 3.3', () => {
 });
 
 describe('menuUpNext: SPEC 3.1', () => {
+  it('no date until the browser has the page: the server may have drawn it on another day', () => {
+    expect(menuUpNext('coach', { nextEvent: PRACTICE }, null, TZ)).toMatchObject({ eyebrow: 'Today', title: 'Short-game block', when: '3:30 – 5:00 PM' });
+  });
+
   it('an event', () => {
     const u = menuUpNext('coach', { nextEvent: PRACTICE, waits: [{ count: 1, text: 'join request', href: '/r' }, { count: 0, text: 'x', href: '/x' }] }, NOW, TZ);
     expect(u).toMatchObject({ eyebrow: 'Today · Wed, Oct 14', kind: 'Up next · Practice', title: 'Short-game block', when: '3:30 – 5:00 PM', where: 'Practice green', status: null });

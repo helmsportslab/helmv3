@@ -561,6 +561,27 @@
     }
   }
 }
+/* And never grayed (Nick, 22 Dec 2026: "For pop up screens I want just the screen and then blur behind it"): where the page
+   behind is blurred, the tint is clear, in light and dark, and the panel's own edge stands it off (--ch-elevation-popup).
+   Ask's drawer, quick chat and a bell card's reader draw their own layer from the same two tokens, so they are named here
+   too. Under Reduce Transparency or forced colors nothing is blurred, so the solid tint stays. Shot entry keeps its tint
+   ([data-ch-entry], shell/nav.ts shotEntry): its screens are not part of this change. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x) {
+    --ch-scrim: transparent;
+    --ch-scrim-deep: transparent;
+  }
+  html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog) > .ch-modal__panel, .ch-fsheet, .ch-fsheet-act, .ch-peek__card, .ch-peek__menu, .ch-qcs) {
+    --ch-elevation-overlay: var(--ch-elevation-popup);
+    --ch-elevation-sheet: var(--ch-glass-specular), var(--ch-elevation-popup);
+  }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    html:not([data-reduce-transparency]) .ch-root:not([data-ch-entry]) :is(.ch-modal:not(.ch-gl-dialog, [data-ch-pop='palette']), .ch-fsheet-dlg, .ch-fsheet-act, .ch-peek, .ch-ask-drawer, .ch-qcs, .ch-bf-x) {
+      --ch-scrim: revert;
+      --ch-scrim-deep: revert;
+    }
+  }
+}
 /* Every dialog's dim starts at full; useDialogLifetime and the sheet drag move it (A9). */
 .ch-root dialog {
   --ch-scrim-a: 1;
@@ -2548,5 +2569,60 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
   .ch-modal.ch-modal--large .ch-modal__foot > .ch-btn {
     flex: 1 1 0;
     min-width: fit-content;
+  }
+}
+
+/* A save that failed while its pop-up is open (ui/SaveFailed.tsx; approved design, 30 Dec 2026): a quiet strip above the
+   buttons, 12 clear of them (the footer's own gap is 8). Rises 8 in 240; Reduce Motion fades it, Animations off just
+   shows it. */
+.ch-savefail {
+  --ch-arrive-t: translateY(var(--ch-space-2));
+  display: flex;
+  flex: 1 0 100%;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  box-sizing: border-box;
+  min-width: 0;
+  margin-bottom: var(--ch-space-1);
+  padding: var(--ch-space-3) calc(var(--ch-space-3) + var(--ch-space-0_5));
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  text-align: start;
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-savefail > svg {
+  flex: none;
+  margin-top: var(--ch-space-px);
+  color: var(--ch-danger-600);
+}
+.ch-savefail > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-savefail p {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-savefail .ch-savefail__t {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-savefail .ch-savefail__b {
+  margin-top: var(--ch-space-0_5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-savefail {
+    --ch-arrive-t: none;
+    animation-duration: var(--ch-dur-fade);
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-savefail {
+  animation: none;
+}
+@media (forced-colors: active) {
+  .ch-savefail {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }

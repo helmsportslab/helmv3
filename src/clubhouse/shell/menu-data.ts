@@ -201,9 +201,9 @@ export function isRealUpNext(next: MenuUpNext): boolean {
   return next.kind !== 'Up next';
 }
 
-/** The Up next card (SPEC 3.1). The server writes its labels (a tee time, a trip's first leg) in 12 hours; they are rewritten for the person's clock. */
-export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?: string, clock: ChClock = '12'): MenuUpNext {
-  const eyebrow = `Today · ${shortDate(now, timeZone)}`;
+/** The Up next card (SPEC 3.1). `now` is null while the page hydrates: the server may have drawn it on another day, so the date waits for the browser. The server writes its labels (a tee time, a trip's first leg) in 12 hours; they are rewritten for the person's clock. */
+export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date | null, timeZone?: string, clock: ChClock = '12'): MenuUpNext {
+  const eyebrow = now ? `Today · ${shortDate(now, timeZone)}` : 'Today';
   const calendar = '/golf/dashboard/calendar';
   const e = extra.nextEvent;
   if (e === undefined && extra.loading)
