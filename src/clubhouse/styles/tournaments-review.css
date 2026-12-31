@@ -436,6 +436,28 @@
   flex: 1 1 0;
   min-height: 44px;
 }
+/* No match suggested: the one other answer sits under "Link to an event…", from the same edge. */
+.ch-tour-links-row.is-phone > .ch-tour-links-row__act:has(> .ch-btn:only-child) {
+  justify-content: flex-start;
+  margin-top: calc(-1 * var(--ch-space-3));
+}
+.ch-tour-links-row.is-phone > .ch-tour-links-row__act > .ch-btn:only-child {
+  flex: none;
+  padding-inline: 0;
+}
+/* The set aside rounds open under their line; the chevron says so and turns with it. */
+.ch-tour-links-aside > summary > svg {
+  flex: none;
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-tour-links-aside[open] > summary > svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-links-aside > summary > svg {
+    transition-duration: 0s;
+  }
+}
 .ch-tour-links-miss__row > span {
   flex: 1 1 calc(110px * var(--ch-type-scale-read, 1));
   min-width: 0;

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 import { dismissTournamentLink, enterTournamentScore, linkTournamentRound, restoreTournamentLink, type TourScoreNow } from '@/app/golf/actions/tournaments';
@@ -12,6 +13,7 @@ import { ConfirmAction } from '../../ui/ConfirmAction';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { InlineNotice } from '../../ui/Notices';
 import { Select } from '../../ui/Select';
+import { Icon } from '../../ui/Icon';
 import { EmptyState } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { formatToPar, tourDay } from './format';
@@ -162,7 +164,10 @@ function usePutBack(onBack: (roundId: string) => void) {
 function AsideRounds({ rounds, unseen, player, busy, onPutBack }: { rounds: readonly ChTourAsideRound[]; unseen: number; player: (id: string) => ChTourPlayer | undefined; busy: boolean; onPutBack: (r: ChTourAsideRound, name: string) => void }) {
   return (
     <details className="ch-tour-links-aside">
-      <summary data-ctl="CTL-P016-175">{plural(rounds.length + unseen, 'round')} set aside as not a tournament round</summary>
+      <summary data-ctl="CTL-P016-175">
+        {plural(rounds.length + unseen, 'round')} set aside as not a tournament round
+        <Icon icon={ChevronDown} size={16} />
+      </summary>
       <ul className="ch-tour-links-miss">
         <ListPresence>
         {rounds.map((r) => {

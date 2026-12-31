@@ -337,6 +337,14 @@ describe('PlayerEvent, the reflection', () => {
     expect(screen.getByRole('button', { name: 'Save reflection' })).toBeDisabled();
   });
 
+  it('says a cancelled event is cancelled, and promises no lineup or reflection for it', () => {
+    const ev = oakmont.event!;
+    const event = { ...ev.event, cancelled: true, trust: 'live' as const, status: 'upcoming' as const, show: 'final' as const, playerRounds: [], rounds: ev.event.rounds.map((r) => ({ ...r, status: 'upcoming' as const, cancelled: 'calendar' as const })) };
+    const c = draw({ ...oakmont, event: { ...ev, event, reveal: null, reflection: { state: 'unwritten', body: '', updatedAt: null }, sharedNotes: [], card: null } });
+    expect(c.textContent).toContain('Cancelled');
+    expect(c.textContent).not.toMatch(/Finished|isn’t published yet|You can write a reflection/);
+  });
+
   it('re-reads while their round is being played, says when it can’t, and is quiet otherwise (TRN-C10)', () => {
     vi.useFakeTimers();
     try {

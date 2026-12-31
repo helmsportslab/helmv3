@@ -1468,9 +1468,12 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
       if (scored.ok) {
         for (const r of scored.value.rows) {
           const l = scored.value.linked.find((x) => x.id === r.round_id);
-          const total = r.entered_total ?? (l?.status === 'completed' ? l.total_score : null);
+          // Their own total as the page shows it (a card scored hole by hole included); a teammate's is the submitted total only.
+          const mine = r.player_id === ctx.playerId ? ownRounds(open).find((p) => p.roundEventId === r.round_event_id) : undefined;
+          const total = mine ? mine.total : (r.entered_total ?? (l?.status === 'completed' ? l.total_score : null));
+          const unread = !mine && total == null && r.round_id != null && r.status === 'ok';
           const byPlayer = scoresByRound.get(r.round_event_id) ?? new Map<string, FinalScore>();
-          byPlayer.set(r.player_id, { total, status: r.status });
+          byPlayer.set(r.player_id, { total, status: r.status, ...(unread ? { unread: true as const } : {}) });
           scoresByRound.set(r.round_event_id, byPlayer);
         }
       }

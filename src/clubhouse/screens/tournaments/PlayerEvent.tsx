@@ -401,12 +401,12 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   // A reflection is about golf they played: open with a score (or to change one already saved), promised to a player who
   // may still get one, and not asked of the alternate, of a player who stayed home, or after an event they have no score in.
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
-  const out = ev.reveal?.status === 'alternate' || ev.reveal?.status === 'not_travelling' || e.status === 'complete';
+  const out = ev.reveal?.status === 'alternate' || ev.reveal?.status === 'not_travelling' || e.status === 'complete' || e.cancelled;
   const reflects = wrote || e.playerRounds.some((p) => p.total != null) ? 'now' : out ? 'never' : 'later';
   const retry = { onRetry: refresh, retrying: refreshing };
   const spot = data.errors.reveal ? (
     <InlineNotice code="CH-16293" title="Your spot didn’t load" body={FAILURE_COPY.shown} {...retry} />
-  ) : (
+  ) : e.cancelled && !ev.reveal ? null : (
     <>
       <Lineup ev={ev} started={started} timezone={data.team.timezone} />
       {data.errors.finals && <InlineNotice code="CH-16293" title="Whether your scores counted didn’t load" body={FAILURE_COPY.shown} {...retry} />}
@@ -486,7 +486,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         line={[tourRange(e.startDate, e.endDate), ...ev.courseNames].join(' · ')}
         meta={
           <div className="ch-tour-pl-meta">
-            {e.trust === 'suspended' || e.trust === 'official' ? <TrustChip state={e.trust} /> : <TourState show={e.show} viewer="player" />}
+            {e.trust === 'suspended' || e.trust === 'official' ? <TrustChip state={e.trust} /> : <TourState show={e.show} viewer="player" cancelled={e.cancelled} />}
             {playing && <LiveStamp readAt={data.now} timezone={data.team.timezone} playing behind={behind} />}
             {e.resultsUrl && <OfficialResults data-ctl="CTL-P016-173" href={e.resultsUrl} />}
           </div>

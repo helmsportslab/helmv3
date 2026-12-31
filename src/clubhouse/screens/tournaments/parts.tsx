@@ -349,7 +349,8 @@ export function TourChip({ tone, dot = false, children }: { tone?: 'ok' | 'warn'
 }
 
 /** Where an event is, in the words every screen uses (lib/event-state.ts). */
-export function TourState({ show, viewer = 'coach' }: { show: ChTourEvent['show']; viewer?: ChEventViewer }) {
+export function TourState({ show, viewer = 'coach', cancelled = false }: { show: ChTourEvent['show']; viewer?: ChEventViewer; /** Every round is cancelled: said in place of the state, which would read Finished. */ cancelled?: boolean }) {
+  if (cancelled) return <Badge tone="neutral">Cancelled</Badge>;
   const state = tournamentState(show);
   return (
     <Badge tone={eventStateTone(state, viewer)} dot={state !== 'upcoming'}>

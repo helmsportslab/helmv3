@@ -158,6 +158,8 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const withShots = e.coverage.withShots;
 
   const primary = (() => {
+    // Nothing to build, start or follow in a cancelled event: restoring it is in its menu.
+    if (e.cancelled) return null;
     // Past its day and not final, the one action closes the round it left open (coach audit, 13 Nov 2026), never Follow live.
     if (e.show === 'needs_closing' && e.close) return { label: closeLabel(e.close), icon: Flag, href: paths.live(e.id, e.close.round) };
     // On the day, with the lineup out, the next thing is the round itself. The lineup stays a key beside it.
@@ -173,7 +175,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
     }
   })();
   // The lineup is a key of its own whenever the primary is something else: in the head on a desk, in the menu on a phone.
-  const manageLineup = e.status !== 'complete' && primary.href !== paths.lineup(e.id);
+  const manageLineup = e.status !== 'complete' && !!primary && primary.href !== paths.lineup(e.id);
   // The host's own results page: in the head's keys on a desk, a quiet row under the title on a phone.
   const official = e.resultsUrl ? <OfficialResults data-ctl="CTL-P016-011" href={e.resultsUrl} /> : undefined;
   const settle = useOfficial(e);
@@ -228,7 +230,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         )}
         {/* P-5 4.11.5: Cancel or Restore tournament, and Stop tracking. */}
         {!phone && menu}
-        {'href' in primary ? (
+        {!primary ? null : 'href' in primary ? (
           <Button data-ctl="CTL-P016-014" variant="primary" leftIcon={primary.icon} href={primary.href}>
             {primary.label}
           </Button>
@@ -251,7 +253,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const meta = (
     <span className="ch-tour-desk-meta">
       <span className="ch-tour-desk-meta__l">{facts}</span>
-      {settled ? <TrustChip state={e.trust} /> : <TourState show={e.show} />}
+      {settled ? <TrustChip state={e.trust} /> : <TourState show={e.show} cancelled={e.cancelled} />}
     </span>
   );
   const coverage =
