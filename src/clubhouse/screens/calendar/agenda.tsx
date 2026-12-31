@@ -117,7 +117,9 @@ export function AgendaView({
               aria-pressed={selId === e.id}
               onClick={() => {
                 haptic('select');
-                onSelect(e.id);
+                // Its own day: a later day of a run opens as that day, not as the first.
+                if (onOpenAt) onOpenAt(e.id, e.date);
+                else onSelect(e.id);
               }}
             >
               <span className="ch-ag__t">

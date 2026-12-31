@@ -89,6 +89,20 @@ describe('Practice hours sheets ask before losing changes', () => {
     expect(saveSettings).not.toHaveBeenCalled();
   });
 
+  it('CH-6080 a save that fails says so inside Limits, with the change kept; pressed again it saves', async () => {
+    const user = userEvent.setup();
+    saveSettings.mockResolvedValueOnce({ success: false, error: 'nope' });
+    page();
+    const d = await openLimits(user);
+    await user.type(untimed(d), '2.5');
+    await user.click(within(d).getByRole('button', { name: 'Save limits' }));
+    expect((await within(d).findByRole('alert')).textContent).toMatch(/Couldn’t save your limits/);
+    expect(untimed(d)).toHaveProperty('value', '2.5');
+    await user.click(within(d).getByRole('button', { name: 'Save limits' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(saveSettings).toHaveBeenCalledTimes(2);
+  });
+
   it('Limits with nothing changed closes without asking', async () => {
     const user = userEvent.setup();
     page();

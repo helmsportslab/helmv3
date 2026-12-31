@@ -6864,7 +6864,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 /* Every pop-up of the Calendar's own: one head, one body, one foot (approved design, 30 Dec 2026). The rules stop at the
    dialog's own panel, so a date or time picker opened from inside keeps its own shape. */
 /* The design's own steps, between the shared ones: a field's side, the space between two keys, a sheet's own edge. */
-.ch-ed-form, .ch-calm-sheet, .ch-in, .ch-in-wrap, .ch-cal-ftb { --ch-ed-side-in: 14px; --ch-ed-near: 10px; --ch-ed-edge: 18px; }
+.ch-ed-form, .ch-hrs-sheet, .ch-calm-sheet, .ch-in, .ch-in-wrap, .ch-cal-ftb { --ch-ed-side-in: 14px; --ch-ed-near: 10px; --ch-ed-edge: 18px; }
 .ch-ed-form {
   --ch-ed-side: var(--ch-space-5);
   --ch-ed-key: calc(44 * var(--ch-type-k));
@@ -7066,7 +7066,6 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-cal .ch-in__att:first-child { border-top: 0; }
   .ch-cal .ch-in__att .ch-seg { display: flex; width: 100%; max-width: none; height: 36px; }
   .ch-cal .ch-in__att .ch-seg__b { flex: 1 1 0; min-width: 0; height: 32px; }
-  .ch-cal__side .ch-in__foot > .ch-btn--ghost { padding-inline: var(--ch-ed-near); }
 
   .ch-cal .ch-in__att .ch-seg__b { font: var(--ch-type-15-medium); letter-spacing: var(--ch-track-15); }
 }

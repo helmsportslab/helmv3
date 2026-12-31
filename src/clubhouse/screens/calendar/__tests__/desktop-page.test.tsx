@@ -428,6 +428,21 @@ describe('Month and List, joined to the page', () => {
     await waitFor(() => expect([...document.querySelectorAll('.ch-in__title')].map((t) => t.textContent)).toContain(name));
   });
 
+  it('W12: a day, and the “2 more” under it, open that day, where every event of it can be read', async () => {
+    const one = PREVIEW_CALENDAR.events.find((e) => e.title === 'Short-game block')!;
+    const four = [1, 2, 3, 4, 5].map((n) => ({ ...one, id: `m${n}`, title: `Block ${n}`, date: '2026-10-21', start: 8 + n, end: 9 + n, seriesId: null }));
+    wrap({ ...PREVIEW_CALENDAR, events: four });
+    await view('Month');
+    const more = await waitFor(() => {
+      const el = q('.ch-mo__more');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    await userEvent.click(more);
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Day' }).getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() => expect([...document.querySelectorAll('.ch-wk .ch-ev')].map((e) => e.getAttribute('data-ev-id')).sort()).toEqual(['m1', 'm2', 'm3', 'm4', 'm5']));
+  });
+
   it('opened from the keyboard in Month, the panel takes focus and gives it back', async () => {
     wrap(PREVIEW_CALENDAR);
     await view('Month');

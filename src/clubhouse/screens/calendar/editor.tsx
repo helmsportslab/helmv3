@@ -2,7 +2,7 @@
 
 import { plural } from '../../lib/plural';
 import { CalendarPlus, Check, Copy, RotateCw, Info, Trash2, TriangleAlert } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { createGolfEvent, deleteGolfEvent, deleteGolfEventPermanently, updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { createTournamentFromCalendar } from '@/app/golf/actions/tournaments-calendar';
 import { useRouter } from 'next/navigation';
@@ -316,12 +316,13 @@ export function EventEditor({
 }: {
   seed: EditorSeed | null;
   onClose: () => void;
-  onSaved: (date: string) => void;
+  /** `from`: the opening it was sent from, which by then may not be the one on the page. */
+  onSaved: (date: string, from: EditorSeed | null) => void;
   /**
    * A new single event is drawn the moment it is published (F-0029): `add` puts its block on the calendar and closes the
    * editor, and returns the undo; a failure takes the block back and `reopen` opens the editor on what was typed.
    */
-  provisional?: { add: (e: ChCalEvent) => () => void; reopen: (e: ChCalEvent) => void };
+  provisional?: { add: (e: ChCalEvent, from: EditorSeed | null) => () => void; reopen: (e: ChCalEvent) => void };
   events: ChCalEvent[];
   people: ChCalPerson[];
   /** The roster didn't load: the invite list is unknown, never "no players" (C-21). */
@@ -663,7 +664,20 @@ export function EventEditor({
   // The coach's choice is an argument, so the toast's Retry sends the same one.
   const reopened = useRef(false);
   const tourAnswered = useRef(false);
-  const unsaved = useRef<((f: ChSaveFailure) => void) | null>(null);
+  const unsaved = useRef<{ strip: (f: ChSaveFailure) => void; here: () => boolean } | null>(null);
+  /** Why a tournament was refused, when its form has closed by then: the notice above the fields has nobody to read it. */
+  const refusedWhy = useRef<string | null>(null);
+  // The opening on the page now, and whether anything is typed in it: an answer can come after the next form has opened.
+  const seedNow = useRef(seed);
+  const dirtyNow = useRef(false);
+  useLayoutEffect(() => {
+    seedNow.current = seed;
+  }, [seed]);
+  const stillMine = () => seedNow.current === null || seedNow.current === seed;
+  /** The kept draft goes with the event it was for, unless another form has written its own over it. */
+  const dropDraft = () => {
+    if (stillMine() || !dirtyNow.current) forgetDraft();
+  };
   const save = usePopupSave<[boolean], unknown>(
     'calendar.saveEvent',
     async (tell) => {
@@ -672,10 +686,11 @@ export function EventEditor({
         provisional && !base && !tracked && repeat === 'none' && extraDays === 0
           ? { id: `provisional:${Date.now()}`, type, title: title.trim(), date, start: allDay ? null : win[0], end: allDay ? null : win[1], allDay, location: loc.trim() || null, notes: notes.trim() || null, recurring: null, people: invited, rsvp: {}, rsvpRequired: rsvp, owner: null, busyOnly: false, instructor: null, pattern: null, canEdit: false, cancelled: false, seriesId: null, startIso: `${date}T${allDay ? '00:00' : toHHMM(win[0])}:00`, span: null }
           : null;
-      const undo = draft ? provisional!.add(draft) : null;
+      const undo = draft ? provisional!.add(draft, seed) : null;
       let res: Awaited<ReturnType<typeof send>> | undefined;
       refusedStale.current = false;
       tourAnswered.current = false;
+      refusedWhy.current = null;
       reopened.current = false;
       try {
         res = await send(tell);
@@ -684,15 +699,18 @@ export function EventEditor({
       } finally {
         if (undo && draft && !normalise<unknown>(res).success) {
           undo();
-          reopened.current = true;
-          provisional!.reopen(draft);
+          // With another event open by now, that form stays as it is; the notice's Try again sends this one as typed.
+          if (stillMine()) {
+            reopened.current = true;
+            provisional!.reopen(draft);
+          }
         }
       }
       if (tracked) {
         tourAnswered.current = true;
         const r = res as { success: boolean; error?: string; code?: TournamentRefusal; data?: { tournamentId: string; version: number; replayed: boolean; rounds: { roundNumber: number; eventId: string }[]; tiebreakFailed?: boolean; lockFailed?: boolean } };
         if (r.success && r.data) {
-          forgetDraft();
+          dropDraft();
           setTourNote(null);
           const name = title.trim();
           const id = r.data.tournamentId;
@@ -700,16 +718,21 @@ export function EventEditor({
           const saved = tournamentSavedToast(name, id);
           toast({ title: saved.title, code: saved.code, ...(notSaved(r.data) ? { body: notSaved(r.data) } : {}), action: { label: saved.action, run: () => router.push(saved.href) } });
           onTournamentSaved?.({ tournamentId: id, version: r.data.version, name, rounds: r.data.rounds, state: tourState, invited, rsvp, notes: notes.trim() || null, fromEventId: base?.id ?? null });
-          onSaved(tourState.firstDay);
+          onSaved(tourState.firstDay, seed);
         } else {
           const refusal = r.code ?? 'failed';
           const n = refusalNotice(refusal, { save: 'create', name: title.trim() });
+          refusedWhy.current = null;
+          if (!unsaved.current?.here()) {
+            refusedWhy.current = refusal === 'failed' ? 'Nothing was saved. Try again.' : n.text;
+            return res;
+          }
           haptic('error');
           // A refusal that has a place to go (fix the days, open it, reload) is the notice above the fields; a plain
           // failure is the strip above the buttons, as every other save's is.
           if (refusal === 'failed') {
             setTourNote(null);
-            unsaved.current?.({ title: 'Couldn’t set up the tournament', body: 'Nothing was saved. What you entered is still here. Try again.', code: n.code });
+            unsaved.current.strip({ title: 'Couldn’t set up the tournament', body: 'Nothing was saved. What you entered is still here. Try again.', code: n.code });
           } else {
             setTourNote({ ...n, refusal });
             requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
@@ -724,8 +747,8 @@ export function EventEditor({
         return res;
       }
       if (normalise<unknown>(res).success) {
-        forgetDraft();
-        onSaved(date);
+        dropDraft();
+        onSaved(date, seed);
         const note = invitationsNote(res);
         const untold = tellNote(res);
         if (note || untold) {
@@ -756,7 +779,9 @@ export function EventEditor({
       reopened,
       away: 'Nothing was saved. Try again.',
       refine: (result, c, here) =>
-        // The connection dropped before Tournaments answered: nothing above has said so.
+        tracked && !result.success && refusedWhy.current
+          ? { ...c, failed: 'Couldn’t set up the tournament', hint: refusedWhy.current }
+          : // The connection dropped before Tournaments answered: nothing above has said so.
         tracked && !result.success && !tourAnswered.current
           ? { ...c, failed: 'Couldn’t set up the tournament', hint: 'What you entered is still here. Try again.' }
           : // Refused as out of date after the editor closed: the notice above its fields has nobody to read it.
@@ -766,7 +791,9 @@ export function EventEditor({
     },
   );
 
-  useEffect(() => void (unsaved.current = save.setFailure), [save.setFailure]);
+  useEffect(() => {
+    unsaved.current = { strip: save.setFailure, here: save.here };
+  });
 
   /** Puts an event's own values in the form, as opening it would. */
   const fill = (v: ReturnType<typeof valuesOf>) => {
@@ -861,6 +888,9 @@ export function EventEditor({
   const tourDirty = tracked && JSON.stringify(tour) !== tourBaseline;
   const current = snapshot({ title, type, date, win, allDay, repeat, moreDays, loc, notes, invited, rsvp, extra: extraDays });
   const dirty = open && (current !== baseline || tourDirty);
+  useLayoutEffect(() => {
+    dirtyNow.current = dirty;
+  }, [dirty]);
 
   // KB-4: a plain New event keeps what is typed on this device (lib/use-local-draft.ts), one draft per coach and team,
   // and offers it back on the next New event. Never for an edit, a Duplicate, a moved block, a reopened publish or a
@@ -1350,7 +1380,7 @@ export function EventEditor({
   );
 }
 
-export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void }) {
+export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | null; onClose: () => void; onDone: (e: ChCalEvent) => void }) {
   const [scope, setScope] = useState<Scope>('this');
   useEffect(() => setScope('this'), [event]);
   // A series delete takes the practices' plans with it, and the server refuses it when one of them holds players' scores (PRAC-C11).
@@ -1362,7 +1392,7 @@ export function CancelEvent({ event, onClose, onDone }: { event: ChCalEvent | nu
     async () => {
       if (!event) return { success: false, error: 'No event' };
       const res = event.seriesId && scope !== 'this' ? await deleteRecurringEvent(event.id, event.startIso, scope) : await deleteGolfEvent(event.id);
-      if (normalise(res).success) onDone();
+      if (normalise(res).success) onDone(event);
       return res;
     },
     () => ({ done: `Cancelled · ${event?.title ?? 'event'}${event?.rsvpRequired ? ' · attendees notified' : ''}`, failed: `Couldn’t cancel ${event?.title ?? 'the event'}`, hint: 'It’s still on the calendar. Try again.', code: 'CH-6002', destructive: true }),
@@ -1457,7 +1487,7 @@ function usePracticeOnEvent(event: ChCalEvent | null, preview?: boolean) {
  * attendance. A trip linked to the event outlives it, so the question names it (HUB-C03). A practice's plan goes with it, and one
  * with players' scores can't be deleted, so both are read before Delete is offered (PRAC-C11). Asked first (CH-6506); the warning haptic plays when the confirmed delete lands (Article XX), as Cancel event's does.
  */
-export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: () => void; preview?: boolean }) {
+export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalEvent | null; onClose: () => void; onDone: (e: ChCalEvent) => void; preview?: boolean }) {
   const trip = useLinkedTrip(event?.id ?? null, preview);
   const tripName = trip?.event_name || trip?.destination;
   const practice = usePracticeOnEvent(event, preview);
@@ -1470,7 +1500,7 @@ export function DeleteEvent({ event, onClose, onDone, preview }: { event: ChCalE
     async () => {
       if (!event) return { success: false, error: 'No event' };
       const res = await deleteGolfEventPermanently(event.id);
-      if (normalise(res).success) onDone();
+      if (normalise(res).success) onDone(event);
       return res;
     },
     () => ({ done: `Deleted · ${event?.title ?? 'event'}`, failed: `Couldn’t delete ${event?.title ?? 'the event'}`, hint: 'It’s still on the calendar, marked cancelled. Try again.', code: 'CH-6017', destructive: true }),

@@ -50,18 +50,24 @@ export function usePopupSave<A extends unknown[], T>(
   const openings = useRef(0);
   const showing = useRef(0);
   const sentFrom = useRef(0);
+  // The pop-up's own button is being pressed (a toast's Try again runs `save.run` on its own).
+  const pressed = useRef(false);
   const threw = useRef(false);
   useEffect(() => {
-    if (!open) {
-      setFailure(null);
-      return;
-    }
+    // Cleared as it opens too: a save that failed while the pop-up was away says so in a toast, never in the next one.
+    if (!open || !reopened?.current) setFailure(null);
+    if (!open) return;
     showing.current = ++openings.current;
     return () => {
       showing.current = 0;
     };
-  }, [open]);
+  }, [open, reopened]);
+  const here = () => !!reopened?.current || (showing.current !== 0 && showing.current === sentFrom.current);
   const send = async (...args: A) => {
+    // Only here, where it really goes out: a press refused while an earlier save is still unanswered must not make that
+    // save's answer this opening's.
+    sentFrom.current = pressed.current ? showing.current : 0;
+    if (pressed.current) setFailure(null);
     threw.current = false;
     try {
       return await action(...args);
@@ -71,12 +77,12 @@ export function usePopupSave<A extends unknown[], T>(
     }
   };
   const save = useAction<A, T>(name, send, copy, (result, was) => {
-    const here = !!reopened?.current || (showing.current !== 0 && showing.current === sentFrom.current);
-    const c = refine ? refine(result, was, here) : was;
+    const isHere = here();
+    const c = refine ? refine(result, was, isHere) : was;
     if (result.success || c.quiet) return c;
     const reason = reasonOf(result.error);
     // The order a plain failure toast keeps: the server's reason, then the hint.
-    if (!here) return { ...c, hint: c.hint !== was.hint ? c.hint : (friendlyReason(result.error) ?? away ?? c.hint) };
+    if (!isHere) return { ...c, hint: c.hint !== was.hint ? c.hint : (friendlyReason(result.error) ?? away ?? c.hint) };
     haptic('error');
     // A throw is reported by `useAction` itself.
     if (!threw.current) chReport(new Error(result.error || 'action failed'), { surface: name.split('.')[0] ?? name, action: name, severity: 'low' });
@@ -93,13 +99,12 @@ export function usePopupSave<A extends unknown[], T>(
       setFailure({ title: `${c.failed}: you’re offline`, body: 'Nothing was changed. Reconnect, then try again.', code: 'CH-1903' });
       return { success: false, error: 'offline' };
     }
-    if (!save.pending) {
-      setFailure(null);
-      sentFrom.current = showing.current;
-    }
-    return save.run(...args);
+    pressed.current = true;
+    const out = save.run(...args);
+    pressed.current = false;
+    return out;
   };
-  return { run, pending: save.pending, failure, setFailure };
+  return { run, pending: save.pending, failure, setFailure, here };
 }
 
 /** The strip itself: first in the pop-up's footer. */

@@ -755,9 +755,10 @@ function CalendarBody({
   useEffect(() => setPublished(null), [data.events]);
   const provisional = useMemo(
     () => ({
-      add: (e: ChCalEvent) => {
+      add: (e: ChCalEvent, from: EditorSeed | null) => {
         setPublished(e);
-        setEditor(null);
+        // Only the form it came from closes: a Try again from the notice must not take away the next one.
+        setEditor((cur) => (cur === from ? null : cur));
         return () => setPublished(null);
       },
       reopen: (e: ChCalEvent) => setEditor({ event: null, copyOf: e, resend: true }),
@@ -1311,7 +1312,8 @@ function CalendarBody({
           event={roundSeed ? editor!.event : null}
           onClose={() => setEditor(null)}
           onSaved={(d) => {
-            setEditor(null);
+            // An answer can come after the coach has opened another event: that form stays, with what is typed in it.
+            setEditor((cur) => (cur === editor ? null : cur));
             setInsp(null);
             markSaved(d, editor?.event?.id);
             if (d < data.range.from || d > data.range.to) go(view, d);
@@ -1340,12 +1342,13 @@ function CalendarBody({
           seed={roundSeed ? null : editor}
           onClose={() => setEditor(null)}
           provisional={provisional}
-          onSaved={(d) => {
-            setEditor(null);
+          onSaved={(d, from) => {
+            // An answer can come after the coach has opened another event: that form stays, with what is typed in it.
+            setEditor((cur) => (cur === from ? null : cur));
             setInsp(null);
             // Set up from calendar is on its way to Tournaments: no move here to race it.
             if (leaving.current) return;
-            markSaved(d, editor?.event?.id);
+            markSaved(d, from?.event?.id);
             if (d < data.range.from || d > data.range.to) go(view, d);
             else refresh();
           }}
@@ -1368,8 +1371,8 @@ function CalendarBody({
           event={deleting}
           preview={preview}
           onClose={() => setDeleting(null)}
-          onDone={() => {
-            setDeleting(null);
+          onDone={(e) => {
+            setDeleting((cur) => (cur?.id === e.id ? null : cur));
             setInsp(null);
             refresh();
           }}
@@ -1379,8 +1382,9 @@ function CalendarBody({
         <CancelEvent
           event={cancelling}
           onClose={() => setCancelling(null)}
-          onDone={() => {
-            setCancelling(null);
+          onDone={(e) => {
+            // A late answer closes its own question, never the one now asked of another event.
+            setCancelling((cur) => (cur?.id === e.id ? null : cur));
             refresh();
           }}
         />
@@ -1631,13 +1635,8 @@ function CalendarBody({
                       events={events}
                       now={now}
                       selDate={anchor}
-                      onPick={(d) => {
-                        setAnchor(d);
-                        window.history.replaceState(null, '', buildUrl('month', d, data.today, undefined, homeView(data.role)));
-                        const firstEv = events.filter((e) => e.date === d && e.type !== 'class').sort((a, b) => (a.start ?? -1) - (b.start ?? -1))[0];
-                        if (firstEv) open(firstEv.id, d);
-                        else if (monthKey(d) !== monthKey(anchor)) go('month', d);
-                      }}
+                      // W12: a day, and the “2 more” under it, open that day.
+                      onPick={(d) => go('day', d)}
                       onOpen={open}
                       people={people}
                       onMove={coach ? onGridMove : undefined}

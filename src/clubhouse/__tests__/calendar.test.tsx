@@ -1918,6 +1918,65 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
     expect(a.deleteGolfEvent.mock.calls[1]).toEqual(a.deleteGolfEvent.mock.calls[0]);
   });
 
+  it('a cancel that lands late closes its own question, never the one now asked of another event', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await user.click(screen.getAllByRole('button', { name: /^Range and wedges/ })[0]!);
+    await waitFor(() => expect([...document.querySelectorAll('.ch-in__title')].some((t) => t.textContent!.includes('Range and wedges'))).toBe(true));
+    await eventMenu(user, 'Cancel event');
+    expect(code('CH-6501')!.textContent).toMatch(/Cancel Range and wedges/);
+    await act(async () => answer({ success: true }));
+    await screen.findByText(/^Cancelled · Travel briefing/);
+    expect(document.querySelector('dialog[open]')!.textContent).toMatch(/Cancel Range and wedges/);
+  });
+
+  describe('an answer that comes after the next form has opened', () => {
+    const twoForms = async (user: ReturnType<typeof userEvent.setup>) => {
+      let answer: (v: unknown) => void = () => {};
+      a.createGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+      wrap(cal(), { initialNew: true });
+      await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
+      await user.click(screen.getByRole('button', { name: 'Add event' }));
+      await waitFor(noDialogOpen);
+      await user.click(screen.getAllByRole('button', { name: /New event/ })[0]!);
+      const title = (await screen.findByRole('textbox', { name: 'Event title' })) as HTMLInputElement;
+      await user.clear(title);
+      await user.type(title, 'Film');
+      return async (v: unknown) => act(async () => answer(v));
+    };
+    const typed = () => (screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value;
+
+    it('saved: the second form stays, with what is typed in it', async () => {
+      const user = userEvent.setup();
+      const answer = await twoForms(user);
+      await answer({ success: true, data: { id: 'x1' } });
+      await screen.findByText(/^Added · Short game/);
+      expect(typed()).toBe('Film');
+      expect(document.querySelector('dialog[open]')).not.toBeNull();
+    });
+
+    it('failed: the second form is not written over, and Try again sends the first as it was typed', async () => {
+      const user = userEvent.setup();
+      const answer = await twoForms(user);
+      await answer({ success: false, error: 'nope' });
+      await expectCode('CH-6001', /Couldn’t add Short game/);
+      expect(document.querySelector('.ch-ed-fail')).toBeNull();
+      expect(typed()).toBe('Film');
+      a.createGolfEvent.mockResolvedValue({ success: true, data: { id: 'x1' } });
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(2));
+      expect((a.createGolfEvent.mock.calls[1]![0] as { title: string }).title).toBe('Short game');
+      await screen.findByText(/^Added · Short game/);
+      expect(typed()).toBe('Film');
+    });
+  });
+
   it('an edit that fails after the editor closed gives the server’s reason, and never says the changes are still in it', async () => {
     const user = userEvent.setup();
     let answer: (v: unknown) => void = () => {};

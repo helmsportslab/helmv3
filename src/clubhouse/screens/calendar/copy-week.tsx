@@ -45,9 +45,13 @@ export function CopyWeekSheet({
   const rows = useMemo(() => copyRows(events, weekStart), [events, weekStart]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [notify, setNotify] = useState(false);
+  // The ticks as the sheet opened: a teammate's change to the week behind it is not a change made here.
+  const [seeded, setSeeded] = useState<Set<string>>(picked);
   useEffect(() => {
     if (!open) return;
-    setPicked(new Set(rows.filter((r) => r.on).map((r) => r.e.id)));
+    const start = new Set(rows.filter((r) => r.on).map((r) => r.e.id));
+    setPicked(start);
+    setSeeded(start);
     setNotify(false);
     // Only when the sheet opens: a refresh behind it must not undo the coach's ticks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,8 +75,7 @@ export function CopyWeekSheet({
     onClose();
     if (week) onDone(week);
   };
-  const start = rows.filter((r) => r.on);
-  const dirty = notify || picked.size !== start.length || start.some((r) => !picked.has(r.e.id));
+  const dirty = notify || picked.size !== seeded.size || [...seeded].some((id) => !picked.has(id));
 
   const publish = usePopupSave(
     'calendar.copyWeek',

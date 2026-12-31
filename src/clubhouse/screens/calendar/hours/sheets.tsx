@@ -11,7 +11,7 @@ import { Segmented } from '../../../ui/Segmented';
 import { Select } from '../../../ui/Select';
 import { Switch } from '../../../ui/Switch';
 import { plural } from '../../../lib/plural';
-import { useAction } from '../../../lib/use-action';
+import { SaveFailed, usePopupSave } from '../save-failed';
 import { shortDay, type ChHoursLine } from './model';
 import {
   checkHoursAdjustment,
@@ -173,7 +173,7 @@ export function LimitsSheet({
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
   };
-  const save = useAction(
+  const save = usePopupSave(
     'calendar.hours.saveLimits',
     async (input: { settings: ChHoursSettings; untimedHours: number | null }) => {
       const res = await saveHoursSettings({ teamId, ...input });
@@ -184,6 +184,7 @@ export function LimitsSheet({
       return res;
     },
     () => ({ done: 'Limits saved', failed: 'Couldn’t save your limits', hint: 'Your changes are still here. Try again.', code: 'CH-6080' }),
+    { open },
   );
   const submit = () => {
     const next = settingsOf(draft);
@@ -210,6 +211,7 @@ export function LimitsSheet({
         description="What each week is read against. Your players see the same limits."
         footer={
           <>
+            <SaveFailed failure={save.failure} />
             <Button data-ctl="CTL-P006-112" variant="ghost" onClick={guard.requestClose}>
               Cancel
             </Button>
@@ -384,7 +386,7 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
     setProblem(null);
   };
   const title = l?.title ?? 'the event';
-  const save = useAction(
+  const save = usePopupSave(
     'calendar.hours.saveAdjustment',
     async (input: { eventId: string; adjustment: { counted: boolean; hours: number | null; note: string | null } | null }) => {
       const res = await saveHoursAdjustment({ teamId, ...input });
@@ -404,6 +406,7 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
       hint: 'Your change is still here. Try again.',
       code: 'CH-6081',
     }),
+    { open },
   );
   const submit = () => {
     if (!l) return;
@@ -441,6 +444,7 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
         description={l ? `${shortDay(l.date)} · Drafted: ${l.adjustment ? 'changed by you' : l.why}` : undefined}
         footer={
           <>
+            <SaveFailed failure={save.failure} />
             <Button data-ctl="CTL-P006-114" variant="ghost" onClick={guard.requestClose}>
               Cancel
             </Button>
