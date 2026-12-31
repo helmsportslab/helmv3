@@ -183,7 +183,7 @@ RPCs:     golf_qualifier_selection_reasons (via readQualifierSelectionReasons; t
           until the D-35 migration is applied)
 Storage:  none
 Realtime: ch-qualifier-<id>: golf_rounds filtered to the qualifier, live qualifiers only
-          (a player: own rounds only, plus a re-read every 60s while on screen, `PLAYER_REREAD_MS`)
+          (a player: own rounds only, plus a re-read every 60s while on screen, `PLAYER_REREAD_MS`; both roles: one when back online)
 Cache:    none on the Clubhouse side. qualifiers/page.tsx sets revalidate 300 (once the Fairway page's); the Clubhouse route
           is a server render.
 Refresh:  a live `router.refresh()` is a transition: the page on screen (standings, courses, cards) stays until the new render,

@@ -1148,6 +1148,8 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
   if (reasons.error) chLogServer('qualifiers', 'entryReasons', reasons.error, 'qualifiers');
   if (fixes.error) chLogServer('qualifiers', 'corrections', fixes.error, 'qualifiers');
   const coachNames = fixes.rows.length ? await readStaffNames(supabase, input.teamId) : new Map<string, string>();
+  // Once confirmed the reason kept with the squad is the record: a later round can part the two players, never the reason.
+  const tieReason = (c: (typeof ws.candidates)[number]) => (state === 'selected' && c.selection?.selection_type === 'top_score' ? c.selection.coach_reasoning : null) ?? tiePlaceReason(c, ws.candidates);
   return {
     kind: 'ok',
     data: {
@@ -1172,7 +1174,7 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
         ...(c.out ? { out: c.out } : {}),
         ...(c.inactive ? { inactive: true } : {}),
         ...(exemptIds.has(c.player_id) ? { exempt: true as const } : {}),
-        ...(tiePlaceReason(c, ws.candidates) ? { tieReason: tiePlaceReason(c, ws.candidates) } : {}),
+        ...(tieReason(c) ? { tieReason: tieReason(c) } : {}),
         ...(forms?.forms.has(c.player_id) ? { form: forms.forms.get(c.player_id)! } : {}),
         slots: c.rounds_by_slot ?? [],
       })),

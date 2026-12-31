@@ -1225,6 +1225,13 @@
   .ch-qf-more > .ch-qf-more__sum svg {
     transition: none;
   }
+  /* These only fade, so they still fade (base.css runs a keyframe in 1ms unless its rule says otherwise). */
+  .ch-qf-more[data-eased][open] > .ch-qf-fs,
+  .ch-qf-tray > *,
+  .ch-qf-rankchip,
+  .ch-qf-crosswash {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
 }
 .ch-qf-formact {
   display: flex;
@@ -1499,6 +1506,18 @@
 #qf-exempt > .ch-field__label {
   margin-bottom: var(--ch-space-2);
 }
+#qf-exempt .ch-check {
+  font: var(--ch-type-callout);
+}
+/* A finger's row each: the names stood 32 apart, and the wrong player is easy to exempt. */
+@media (pointer: coarse) {
+  #qf-exempt {
+    gap: 0;
+  }
+  #qf-exempt .ch-check {
+    min-height: 44px;
+  }
+}
 .ch-qfs-tiewhy {
   display: flex;
   flex-wrap: wrap;
@@ -1602,6 +1621,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-1);
+}
+.ch-qfs-adjust__log li > span:first-child {
+  font: var(--ch-type-callout);
 }
 /* The reason sits right under its line: the row's gap is the only space between them. */
 .ch-qfs-adjust__log li > .ch-qf-why {
@@ -2773,6 +2795,10 @@ html:has([data-ui='clubhouse'])::view-transition-group(.ch-rank) {
   /* <html>-scoped: tokens on [data-ui='clubhouse'] never reach these pseudos. */
   animation-duration: var(--ch-dur-vt-move);
   animation-timing-function: var(--ch-ease-vt-move);
+}
+/* The row that moved passes over the ones that make room for it. */
+html:has([data-ui='clubhouse'])::view-transition-group(.ch-rank-mover) {
+  z-index: 1;
 }
 html:has([data-ui='clubhouse'])::view-transition-old(.ch-rank) {
   display: none;
@@ -4587,7 +4613,8 @@ button.ch-qf-prounds__r.is-open {
 }
 .ch-qf-rankchip {
   position: absolute;
-  top: 4px;
+  /* On the row's top edge, clear of the place it stands over. */
+  top: calc(var(--ch-space-2) * -1);
   left: 4px;
   z-index: 1;
   display: inline-flex;
@@ -4602,6 +4629,11 @@ button.ch-qf-prounds__r.is-open {
   color: var(--ch-ink-600);
   pointer-events: none;
   animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
+}
+/* The desktop's rows stand under column heads that stick, which would cover the first row's: there it is on the lower edge. */
+.ch-qf-board:not(.ch-qv2-board) .ch-qf-rankrow > .ch-qf-rankchip {
+  top: auto;
+  bottom: calc(var(--ch-space-2) * -1);
 }
 .ch-qf-rankchip.is-gain {
   color: var(--ch-chart-gain);
@@ -4776,6 +4808,9 @@ button.ch-qf-prounds__r.is-open {
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-list li > b {
     flex-basis: calc(72 * var(--ch-type-k));
     white-space: normal;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li.has-why {
+    row-gap: var(--ch-space-1);
   }
   /* At the largest text a row wraps: its score and its key stay on the right edge. */
   :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li > :is(.ch-btn, .ch-qf-tp) {

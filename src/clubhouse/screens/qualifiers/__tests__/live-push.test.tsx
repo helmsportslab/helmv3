@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 
 import type { LiveChannel, LiveRealtime } from '../../../live/channel';
-import { PLAYER_REREAD_MS, useLiveStandings } from '../live';
+import { PLAYER_REREAD_MS, RETRY_MS, useLiveStandings } from '../live';
 
 function fakeRealtime() {
   const rec = { topic: '', private: false, handlers: {} as Record<string, (m: { payload?: unknown }) => void>, status: (_s: string) => {} };
@@ -49,13 +49,17 @@ function fakeRealtime() {
   return { rt, rec };
 }
 
+const ping = vi.fn();
 beforeEach(() => {
+  ping.mockReset().mockResolvedValue({ status: 204 });
+  vi.stubGlobal('fetch', ping);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   vi.setSystemTime(new Date('2026-10-14T18:40:00Z'));
   router.refresh.mockClear();
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -142,6 +146,37 @@ describe('a player’s live page', () => {
     await see('visible');
     await flush(1_000);
     expect(router.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks the server first: with no answer it leaves the page alone, and tries again soon after', async () => {
+    ping.mockRejectedValue(new TypeError('Failed to fetch'));
+    renderHook(() => useLiveStandings('q1', true, undefined, undefined, { everyMs: PLAYER_REREAD_MS }));
+    await flush(PLAYER_REREAD_MS + 1_000);
+    expect(ping).toHaveBeenCalledTimes(1);
+    expect(router.refresh).not.toHaveBeenCalled();
+    ping.mockResolvedValue({ status: 204 });
+    await flush(RETRY_MS);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sign-in page of the network answering in our place is not an answer', async () => {
+    ping.mockResolvedValue({ status: 200 });
+    renderHook(() => useLiveStandings('q1', true, undefined, undefined, { everyMs: PLAYER_REREAD_MS }));
+    await flush(PLAYER_REREAD_MS + 1_000);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('reads at once when the connection comes back, for a player and a coach', async () => {
+    for (const reread of [{ everyMs: PLAYER_REREAD_MS }, undefined]) {
+      router.refresh.mockClear();
+      const { unmount } = renderHook(() => useLiveStandings('q1', true, undefined, undefined, reread));
+      await flush(5_000);
+      expect(router.refresh).not.toHaveBeenCalled();
+      await act(async () => void window.dispatchEvent(new Event('online')));
+      await flush(1_000);
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+      unmount();
+    }
   });
 
   it('stops once the page is not live, and a coach’s page never does it', async () => {

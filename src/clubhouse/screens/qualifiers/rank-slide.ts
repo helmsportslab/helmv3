@@ -40,10 +40,10 @@ export function useRankSlide(order: readonly string[], held: boolean): boolean {
 
 /**
  * Whether a dialog is up. One that is mounted but put away is not: the phone's notification drop (shell/Bell.tsx) stays
- * rendered, inert and hidden, and the section menu (shell/SectionMenu.tsx) stays inside a host that is. Counted here, a
- * shut one stopped every slide on every screen size.
+ * rendered, inert and hidden, the section menu (shell/SectionMenu.tsx) stays inside a host that is, and a coach's quick
+ * chat stays in the page as `hidden` once it has loaded. Counted here, a shut one stopped every slide.
  */
-const PUT_AWAY = "[inert], [aria-hidden='true']";
+const PUT_AWAY = "[inert], [hidden], [aria-hidden='true']";
 function dialogUp(): boolean {
   return Array.from(document.querySelectorAll("[role='dialog'], dialog[open]")).some((el) => !el.closest(PUT_AWAY));
 }

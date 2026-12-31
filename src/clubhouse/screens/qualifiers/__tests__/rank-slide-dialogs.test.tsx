@@ -26,6 +26,10 @@ it('slides over a panel that is itself put away', () => {
   expect(slidesOver('<div role="dialog" inert></div>')).toBe(true);
 });
 
+it('slides over a coach’s quick chat that has loaded and is shut', () => {
+  expect(slidesOver('<section role="dialog" aria-label="CoachHelm" hidden></section>')).toBe(true);
+});
+
 it('holds still under a sheet or a menu that is open', () => {
   expect(slidesOver('<div><div role="dialog"></div></div>')).toBe(false);
   document.body.replaceChildren();
