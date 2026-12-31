@@ -571,7 +571,7 @@
   letter-spacing: var(--ch-track-15);
 }
 .ch-hrs-sheet .ch-field__help {
-  font: var(--ch-type-15);
+  font: var(--ch-type-subhead);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
@@ -589,6 +589,7 @@
   padding-inline-start: 14px;
   border-radius: var(--ch-radius-lg);
   font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
 }
 .ch-modal.ch-hrs-sheet .ch-textarea {
   padding: var(--ch-space-3) 14px;
@@ -614,6 +615,7 @@
   min-height: 50px;
   padding-block: var(--ch-space-3);
   font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot {
@@ -624,6 +626,7 @@
     flex: 1 1 0;
     min-height: calc(50 * var(--ch-type-k));
     font: var(--ch-type-17-strong);
+    letter-spacing: var(--ch-track-17);
   }
   .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn:last-child {
     flex-grow: 2;
@@ -642,15 +645,18 @@
   .ch-modal.ch-modal--large.ch-hrs-sheet .ch-modal__foot > .ch-btn {
     min-height: calc(40 * var(--ch-type-k));
     font: var(--ch-type-15-strong);
+    letter-spacing: var(--ch-track-15);
   }
   .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-textarea, .ch-select select) {
     font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
   }
   .ch-modal.ch-hrs-sheet :is(.ch-input, .ch-select select) {
     min-height: calc(44 * var(--ch-type-k));
   }
   .ch-hrs-form__switch .ch-switch {
     font: var(--ch-type-16);
+    letter-spacing: var(--ch-track-16);
   }
   .ch-hrs-sheet .ch-field__help {
     font: var(--ch-type-13);

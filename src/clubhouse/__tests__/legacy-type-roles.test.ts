@@ -44,11 +44,11 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
 /** Lines reading a numeric type step per stylesheet on 15 Nov 2026, after the named roles moved. Only falls. */
 const STEP_READS: Record<string, number> = {
   'styles/auth.css': 1,
-  'styles/calendar.css': 80,
+  'styles/calendar.css': 84, // Calendar approved design A, stage 2 part 6 (31 Dec 2026): +4, the drag question, the List's overlap line and the sunset
   'styles/component-playground.css': 3,
   'styles/controls.css': 28,
   'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
-  'styles/hours.css': 3, // Calendar approved design A (30 Dec 2026): the page title and the lines under it
+  'styles/hours.css': 11, // Calendar approved design A (30 Dec 2026): the page title and the lines under it; stage 2 part 6: +8, the two sheets' fields and keys
   'styles/hub.css': 91,
   'styles/messages-inbox.css': 12,
   'styles/messages-overlays.css': 9,

@@ -6041,7 +6041,7 @@ html:not([data-fw-theme='dark']) .ch-ag__dot.ch-dot-busy { background: color-mix
 .ch-wk__col.is-drawable { cursor: cell; }
 .ch-wk__sunset {
   right: 8px;
-  font: 500 calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-12-medium);
   letter-spacing: 0;
   color: var(--ch-text-secondary);
 }
@@ -6065,7 +6065,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   }
   /* A lane 40px wide: a line that holds "Short" or "Team" whole. */
   @container (max-width: 28px) {
-    .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__t { width: calc(100% + 12px); margin-inline: -6px; font-size: calc(12 * var(--ch-cal-gk, 1px)); line-height: calc(16 * var(--ch-cal-gk, 1px)); letter-spacing: -0.02em; }
+    .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__t { width: calc(100% + 12px); margin-inline: calc(-1 * var(--ch-space-1_5)); font-size: calc(12 * var(--ch-cal-gk, 1px)); line-height: calc(16 * var(--ch-cal-gk, 1px)); letter-spacing: -0.02em; }
   }
   /* Three at once in the week: no room for a whole time, so the name has the lane. The grid and the peek card give the time. */
   @container (max-width: 40px) {
@@ -6077,11 +6077,11 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   .ch-ev.is-covered.has-mark .ch-ev__warn { top: 5px; bottom: auto; }
   .ch-ev.is-covered.has-mark .ch-ev__w > .ch-ev__t { box-sizing: border-box; padding-inline-end: 18px; }
   /* Under the pointer or the keyboard it comes forward with its whole name. */
-  .ch-ev.is-covered:focus-visible { z-index: 6; }
+  .ch-ev.is-covered:focus-visible { z-index: calc(var(--ch-z-raised) - 4); }
   .ch-ev.is-covered:focus-visible .ch-ev__w { height: calc(100% + 6px); }
   .ch-ev.is-covered:focus-visible .ch-ev__w > .ch-ev__t { -webkit-line-clamp: 3; line-clamp: 3; }
   @media (hover: hover) {
-    .ch-ev.is-covered:hover { z-index: 6; }
+    .ch-ev.is-covered:hover { z-index: calc(var(--ch-z-raised) - 4); }
     .ch-ev.is-covered:hover .ch-ev__w { height: calc(100% + 6px); }
     .ch-ev.is-covered:hover .ch-ev__w > .ch-ev__t { -webkit-line-clamp: 3; line-clamp: 3; }
   }
@@ -6102,7 +6102,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
     position: absolute;
     inset: 5px 3px 1px;
     border: 2px solid var(--ch-on-green-ink);
-    border-radius: 12px;
+    border-radius: var(--ch-radius-md);
     pointer-events: none;
   }
 }
@@ -6111,7 +6111,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 .ch-mo__week { --ch-mo-lane-h: calc(max(24px, 21 * var(--ch-cal-gk))); min-height: 104px; }
 .ch-mo__week.is-tall { --ch-mo-lane-h: calc(42 * var(--ch-cal-gk)); }
 .ch-mo__n { font-size: min(calc(13 * var(--ch-type-k)), 18px); }
-.ch-mo__evs { gap: 2px; margin-top: calc(var(--ch-mo-lanes, 0) * var(--ch-mo-lane-h)); }
+.ch-mo__evs { gap: var(--ch-space-0_5); margin-top: calc(var(--ch-mo-lanes, 0) * var(--ch-mo-lane-h)); }
 .ch-mo__ev {
   position: relative;
   display: block;
@@ -6131,9 +6131,9 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 }
 .ch-mo__ev .ch-mo__chg { position: absolute; top: calc(6.5 * var(--ch-cal-gk)); right: 0; margin: 0; }
 .ch-mo__ev:has(.ch-mo__chg) { padding-inline-end: 14px; }
-.ch-mo__ev.is-major { width: calc(100% + 8px); padding: 4px 8px; font-weight: 600; }
-.ch-mo__ev.is-major:has(.ch-mo__chg) { padding-inline-end: 20px; }
-.ch-mo__ev.is-major .ch-mo__chg { right: 6px; }
+.ch-mo__ev.is-major { width: calc(100% + 8px); padding: var(--ch-space-1) var(--ch-space-2); font-weight: 600; }
+.ch-mo__ev.is-major:has(.ch-mo__chg) { padding-inline-end: var(--ch-space-5); }
+.ch-mo__ev.is-major > .ch-mo__chg { right: 6px; }
 /* The type's glyph opens the first line. At a larger text size it steps aside, so the name's first word is whole. */
 .ch-mo__ev.is-major > svg:first-child,
 .ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child {
@@ -6150,7 +6150,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 .ch-mo__week.is-tall .ch-mo__ribbon {
   height: auto;
   min-height: calc(24 * var(--ch-cal-gk));
-  padding-block: 2px;
+  padding-block: var(--ch-space-0_5);
   font: 600 calc(13 * var(--ch-cal-gk)) / calc(17 * var(--ch-cal-gk)) var(--ch-font-sans);
 }
 .ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child { top: 5px; }
@@ -6169,19 +6169,19 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   .ch-mo__ev.is-major > span:not(.ch-sr-only):first-of-type,
   .ch-mo__week.is-tall .ch-mo__ribbon > span:not(.ch-sr-only):first-of-type { text-indent: 0; }
   .ch-mo__ev.is-major,
-  .ch-mo__week.is-tall .ch-mo__ribbon { padding-inline: 6px; }
+  .ch-mo__week.is-tall .ch-mo__ribbon { padding-inline: var(--ch-space-1_5); }
 }
 .ch-mo__more { padding-left: 14px; font: 500 calc(13 * var(--ch-cal-gk)) / calc(18 * var(--ch-cal-gk)) var(--ch-font-sans); color: var(--ch-text-secondary); }
-button.ch-mo__more { width: 100%; margin: 0; padding-block: 0; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
-button.ch-mo__more:focus-visible { outline: none; box-shadow: var(--ch-ring-ink); }
+button.ch-mo__more { width: 100%; margin: 0; padding-block: 0; border: 0; border-radius: var(--ch-radius-sm); background: transparent; text-align: left; cursor: pointer; }
+button.ch-mo__more:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   button.ch-mo__more:hover { color: var(--ch-text-primary); text-decoration: underline; text-underline-offset: 3px; }
 }
 @media (pointer: coarse) {
   button.ch-mo__more { min-height: 44px; }
 }
-.ch-mo__ev:focus-visible { border-radius: 8px; }
-.ch-mo__ev.is-held { border-radius: 8px; }
+.ch-mo__ev:focus-visible { border-radius: var(--ch-radius-sm); }
+.ch-mo__ev.is-held { border-radius: var(--ch-radius-sm); }
 .ch-mo__ev.is-held :is(i, svg) { visibility: hidden; }
 /* An event in hand has no card of its own over the days it is carried across, and none that could hold itself open. */
 body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hidden; pointer-events: none; }
@@ -6193,32 +6193,32 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 .ch-mo__cell { transition: background-color var(--ch-dur-quick) var(--ch-ease-out), box-shadow var(--ch-dur-quick) var(--ch-ease-out); }
 /* The card in hand is drawn in the page root, so it carries the month's own measures. */
 .ch-mo__lift { --ch-cal-gk: min(var(--ch-type-k), 1.353px); }
-.ch-mo__lift .ch-mo__ev { padding: 4px 10px 4px 16px; border-radius: 8px; box-shadow: var(--ch-home-raised); color: var(--ch-text-primary); }
+.ch-mo__lift .ch-mo__ev { padding: var(--ch-space-1) 10px var(--ch-space-1) var(--ch-space-4); border-radius: var(--ch-radius-sm); box-shadow: var(--ch-home-raised); color: var(--ch-text-primary); }
 .ch-mo__lift .ch-mo__ev i { top: calc(9.5 * var(--ch-cal-gk)); left: 6px; }
 .ch-mo__lift .ch-mo__ev.is-major { width: 100%; margin: 0; padding-left: 10px; }
 .ch-mo__lift .ch-mo__ev.is-major:not(.is-qualifier) { color: var(--ch-on-fill-100); }
 
 /* A drop's question, by the event it moved: the app's one question, small. */
-.ch-dd-scope { padding: 8px; }
+.ch-dd-scope { padding: var(--ch-space-2); }
 .ch-dd-scope__h {
-  padding: 8px 8px 4px;
-  font: 600 calc(17 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  padding: var(--ch-space-2) var(--ch-space-2) var(--ch-space-1);
+  font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
   text-wrap: balance;
 }
-.ch-dd-scope__help { font: 400 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
+.ch-dd-scope__help { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-dd-scope .ch-menu__item { height: auto; min-height: 44px; }
-.ch-dd-scope[role='dialog'] { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-dd-scope[role='dialog'] { display: flex; flex-wrap: wrap; gap: var(--ch-space-2); }
 .ch-dd-scope[role='dialog'] > :is(.ch-dd-scope__h, .ch-dd-scope__help) { flex: 1 1 100%; padding-bottom: 0; }
 .ch-dd-scope[role='dialog'] > .ch-menu__sep { display: none; }
 .ch-dd-scope[role='dialog'] > .ch-menu__item {
   flex: 1 1 0;
   justify-content: center;
   width: auto;
-  margin-top: 4px;
+  margin-top: var(--ch-space-1);
   border-radius: var(--ch-radius-full);
   background: var(--ch-bg-inset);
-  font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-15-strong); letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-dd-scope[role='dialog'] > .ch-menu__item[data-primary] { background: var(--ch-action); color: var(--ch-action-ink); }
@@ -6228,22 +6228,22 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  margin-top: 2px;
-  font: 500 calc(14 * var(--ch-type-k)) / calc(19 * var(--ch-type-k)) var(--ch-font-sans);
+  margin-top: var(--ch-space-0_5);
+  font: var(--ch-type-14-medium);
   color: var(--ch-warning-600);
 }
 .ch-ag__clash > svg { flex: none; margin-top: calc(3 * var(--ch-type-k)); }
 .ch-ag__row .ch-badge { flex-shrink: 0; height: auto; min-height: max(22px, calc(18 * var(--ch-type-k))); }
-.ch-ag__row:focus-visible { border-radius: 8px; }
-.ch-ag__earlier .ch-btn:focus-visible { outline-offset: -4px; }
+.ch-ag__row:focus-visible { border-radius: var(--ch-radius-sm); }
+.ch-ag__earlier .ch-btn:focus-visible { outline-offset: -2px; }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-cal[data-canopy] .ch-ag__day { grid-template-columns: max(148px, calc(98 * var(--ch-type-k))) minmax(0, 1fr); }
   .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(78px, calc(56 * var(--ch-type-k))) 10px minmax(0, 1fr) auto; }
   /* Beside the summary in a small window, the date goes above its rows. */
   @container (max-width: 999.98px) {
     .ch-cal[data-canopy] .ch-ag__day { display: block; }
-    .ch-cal[data-canopy] .ch-ag__when { flex-flow: row wrap; align-items: baseline; gap: 0 8px; padding: 12px 16px 8px; }
-    .ch-cal[data-canopy] .ch-ag__row { padding-inline: 16px; grid-template-columns: max(66px, calc(56 * var(--ch-type-k))) 8px minmax(0, 1fr) auto; }
+    .ch-cal[data-canopy] .ch-ag__when { flex-flow: row wrap; align-items: baseline; gap: 0 var(--ch-space-2); padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-2); }
+    .ch-cal[data-canopy] .ch-ag__row { padding-inline: var(--ch-space-4); grid-template-columns: max(66px, calc(56 * var(--ch-type-k))) 8px minmax(0, 1fr) auto; }
   }
 }
 /* iPhone: the detail runs on under the row's tag, so neither line is cut. Where the List is under 20 letters across, the
@@ -6255,7 +6255,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   .ch-calm .ch-ag__row:first-child {
     display: grid;
     grid-template-columns: calc(62 * var(--ch-type-k)) 8px minmax(0, 1fr) auto;
-    gap: 2px 8px;
+    gap: var(--ch-space-0_5) var(--ch-space-2);
     align-content: center;
   }
   .ch-calm .ch-ag__row > :is(.ch-ag__t, .ch-ag__dot) { grid-row: 1 / span 3; align-self: center; }
@@ -6269,7 +6269,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   }
   .ch-calm .ch-ag__row.is-class .ch-ag__a { font-weight: 500; }
   /* The tag is taller than the name's line: it takes nothing from the row. */
-  .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a), .ch-ag__clash) { margin-block: -2px; }
+  .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a), .ch-ag__clash) { margin-block: calc(-1 * var(--ch-space-0_5)); }
   .ch-calm .ch-ag__b { grid-area: 2 / 3 / auto / -1; font: 400 calc(14 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
   .ch-calm .ch-ag__clash { grid-area: 3 / 3 / auto / -1; margin-top: 0; }
   .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 1 / 4; align-self: center; }
@@ -6277,7 +6277,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
     .ch-calm .ch-ag__row,
     .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(62 * var(--ch-type-k)) 8px minmax(0, 1fr); }
     .ch-calm .ch-ag__row > :is(.ch-ag__t, .ch-ag__dot) { grid-row: 1 / span 4; }
-    .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 4 / 3; justify-self: start; margin: 4px 0 0; }
+    .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 4 / 3; justify-self: start; margin: var(--ch-space-1) 0 0; }
     .ch-calm .ch-ag__row > .ch-ag__dot ~ span:empty { display: none; }
   }
 }
