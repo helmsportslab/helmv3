@@ -19,7 +19,7 @@ const draw = (over: Partial<Parameters<typeof ScoreFlow>[0]> = {}) => {
   return render(<ScoreFlow holes={ROUND} outScore={35} outToPar={-1} inScore={39} inToPar={3} selected={14} turning={turning} {...over} />);
 };
 
-// Design A (31 Dec 2026): the line stands alone. The stretch that turned the round is said above it and to a screen reader.
+// Design A (31 Dec 2026): the line stands alone. The stretch that turned the round is said to a screen reader.
 describe('the stretch that turned the round (EAR-C22)', () => {
   it('writes no words of its own in the drawing', () => {
     const { container } = draw();
@@ -32,9 +32,10 @@ describe('the stretch that turned the round (EAR-C22)', () => {
     expect(container.querySelector('.ch-sr-only')!.textContent).toBe('Out in 35, minus 1. In in 39, plus 3. Lost 3 on 13 to 14.');
   });
 
-  it('says them above the chart', () => {
+  // The round page (design A, 31 Dec 2026) shows no sentence of its own for it, so the chart has to be given the stretch.
+  it('reaches the chart from the round page', () => {
     const review = readFileSync(join(__dirname, '../RoundReview.tsx'), 'utf8');
-    expect(review).toMatch(/\{turning\.words\}/);
+    expect(review).toMatch(/\bturning=\{turning\}/);
   });
 });
 

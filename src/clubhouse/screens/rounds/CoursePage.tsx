@@ -10,6 +10,7 @@ import type { ChCoursePageNames } from '../../data/same-course';
 import { useBackTo } from '../../lib/back-to';
 import { formatFixed, formatToPar, toParWords } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
+import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
@@ -164,10 +165,10 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   );
   const plays = (
     <SectionBoundary key="plays" surface="rounds.course.plays" label="How it plays" code="CH-11291">
-      <HowItPlays data={h.howItPlays} who={who} onHole={toHole} />
+      <HowItPlays data={h.howItPlays} who={who && firstName(who)} onHole={toHole} />
     </SectionBoundary>
   );
-  const roundsTitle = who ? `${who}’s rounds here` : 'Your rounds here';
+  const roundsTitle = who ? `${firstName(who)}’s rounds here` : 'Your rounds here';
   const rounds = (
     <SectionBoundary key="rounds" surface="rounds.course.rounds" label={roundsTitle} code="CH-11291">
       <RoundsHere rounds={h.rounds} cards={h.cards} title={roundsTitle} />
@@ -211,7 +212,14 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
             }
             lead={lead}
             figures={figuresOf(h)}
-            chart={holes.length ? <HoleBars holes={holes} selected={hole} onSelect={setHole} set={h.window} /> : undefined}
+            chart={
+              holes.length ? (
+                // Its own section inside the masthead: bars that crash leave the title and the way back.
+                <SectionBoundary surface="rounds.course.bars" label="Hole by hole" code="CH-11291">
+                  <HoleBars holes={holes} selected={hole} onSelect={setHole} set={h.window} />
+                </SectionBoundary>
+              ) : undefined
+            }
           />
         </SectionBoundary>
         <DeskBar head={head} title={title} sub={who ? h.name : undefined} figure={lead.value} action={action} />

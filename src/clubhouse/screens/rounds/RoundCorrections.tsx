@@ -80,7 +80,6 @@ const HOLD_MS = { change: 700, keep: 300 } as const;
 
 function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: RoundCorrection; viewer: Viewer; par: number | null; playerFirst: string | null }) {
   const router = useRouter();
-  const reduced = useChReducedMotion();
   const hole = holeLabel(c.holeNumber);
   // The answer being sent, and the one that went in: the card keeps showing it until the page has read it back.
   const [answer, setAnswer] = useState<boolean | null>(null);
@@ -94,7 +93,7 @@ function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: 
         sent.current = true;
         setSettled(true);
         invalidatePrefetchTabs();
-        setTimeout(() => router.refresh(), reduced ? 0 : approve ? HOLD_MS.change : HOLD_MS.keep);
+        setTimeout(() => router.refresh(), approve ? HOLD_MS.change : HOLD_MS.keep);
       }
       return res;
     },

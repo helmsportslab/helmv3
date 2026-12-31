@@ -160,7 +160,7 @@ function drawn(shots: readonly ShotRecord[], yardage: number): DrawnShot[] {
 }
 
 /** Where a shot finished, as its number's colour: on the green or in, off the fairway, or a penalty. */
-const place = (s: ShotRecord) => (s.isPenalty ? 'is-pen' : s.result === 'green' || s.result === 'hole' ? 'is-on' : s.result === 'fairway' ? 'is-fair' : 'is-off');
+const place = (s: ShotRecord) => (s.isPenalty ? 'is-pen' : s.result === 'green' || s.result === 'hole' ? 'is-green' : s.result === 'fairway' ? 'is-fair' : 'is-off');
 
 function Warn({ code, children }: { code: string; children: ReactNode }) {
   return (
@@ -274,7 +274,8 @@ export function CorrectionSheet({ roundId, hole, waits, open, onClose, onSaved, 
             {stale ? (
               <Button
                 data-ctl="CTL-P011-225"
-                variant="primary" className="ch-ch-key"
+                variant="primary"
+                className="ch-ch-key"
                 onClick={() => {
                   onReload();
                   router.refresh();
@@ -413,7 +414,8 @@ export function MissedPenaltySheet({ open, shots, line, onClose, onAdd }: { open
         <>
           <Button
             data-ctl="CTL-P011-216"
-            variant="primary" className="ch-ch-key"
+            variant="primary"
+            className="ch-ch-key"
             disabled={!type || picked == null}
             onClick={() => {
               if (!type || picked == null) return;

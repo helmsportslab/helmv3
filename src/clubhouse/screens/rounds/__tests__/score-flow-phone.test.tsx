@@ -52,10 +52,10 @@ describe('the running line', () => {
     plot.getBoundingClientRect = () => ({ left: 0, width: 80, top: 0, height: 80, right: 80, bottom: 80, x: 0, y: 0, toJSON: () => '' });
     const hit = c.querySelector('.ch-rzl__hit')!;
     fireEvent.pointerMove(hit, { clientX: 31, pointerType: 'mouse' });
-    expect(c.querySelector('.ch-rzl__tip')!.className).toContain('is-on');
+    expect(c.querySelector('.ch-rzl__tip')!.className).toContain('is-shown');
     expect(c.querySelector('.ch-rzl__tip b')!.textContent).toMatch(/^Hole \d · Par 4$/);
     fireEvent.pointerLeave(hit);
-    expect(c.querySelector('.ch-rzl__tip')!.className).not.toContain('is-on');
+    expect(c.querySelector('.ch-rzl__tip')!.className).not.toContain('is-shown');
   });
 
   it('picks the hole nearest a click', () => {
@@ -64,6 +64,9 @@ describe('the running line', () => {
     c.querySelector<HTMLElement>('.ch-rzl__plot')!.getBoundingClientRect = () => ({ left: 0, width: 80, top: 0, height: 80, right: 80, bottom: 80, x: 0, y: 0, toJSON: () => '' });
     fireEvent.click(c.querySelector('.ch-rzl__hit')!, { clientX: 61 });
     expect(onPick).toHaveBeenCalledExactlyOnceWith(7, 'pointer');
+    // The chosen hole can be tapped again: the page takes the reader back to its card.
+    fireEvent.click(c.querySelector('.ch-rzl__hit')!, { clientX: 10 });
+    expect(onPick).toHaveBeenLastCalledWith(2, 'pointer');
   });
 
   it('brings a green plate only where the page has none', () => {

@@ -3709,7 +3709,7 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-rzhit__c.is-na i {
   width: var(--ch-space-3);
   height: 2px;
-  margin: 9px 0;
+  margin: calc((var(--ch-space-5) - var(--ch-space-0_5)) / 2) 0;
   border-radius: var(--ch-radius-full);
   background: var(--ch-separator-chart);
 }
@@ -6705,7 +6705,7 @@ div.ch-trb-r.is-link {
 .ch-ch-note p {
   margin: 0;
   font: var(--ch-type-17);
-  line-height: 1.4;
+  line-height: var(--ch-lead-caption);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
@@ -6791,7 +6791,8 @@ div.ch-trb-r.is-link {
   font-size: min(calc(12 * var(--ch-type-k)), 3.6cqi);
   letter-spacing: var(--ch-track-12);
 }
-.ch-hmap-t.is-sel > .ch-hmap-t__n {
+.ch-hmap-t.is-sel > .ch-hmap-t__n,
+.ch-rzl__ns .is-strong {
   font-weight: 700;
 }
 /* The soft plate behind the chosen hole slides from the one it left (useSlidePlate in HoleBars). */
@@ -6900,7 +6901,7 @@ div.ch-trb-r.is-link {
 .ch-hmap-d__plays {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ch-space-1) var(--ch-space-2);
+  gap: var(--ch-space-1);
   margin: var(--ch-space-1) calc(-1 * var(--ch-space-1)) 0;
 }
 .ch-hmap-d__pill,
@@ -6980,6 +6981,7 @@ div.ch-trb-r.is-link {
 .ch-hmap-list td.is-under,
 .ch-hmap-list td.is-over {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-score-under);
 }
 .ch-hmap-list td.is-over {
@@ -7083,7 +7085,7 @@ div.ch-trb-r.is-link {
   fill: var(--ch-green-100);
 }
 .ch-carc__par {
-  stroke: var(--ch-hm-over-2);
+  stroke: var(--ch-chart-par);
 }
 .ch-carc__mean,
 .ch-carc__best,
@@ -7478,6 +7480,7 @@ button.ch-hip__row {
   border-collapse: collapse;
   table-layout: fixed;
   font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-cmp2__t :is(th, td) {
@@ -7658,9 +7661,6 @@ button.ch-hip__row {
   font-size: min(calc(12 * var(--ch-type-k)), 3.8cqi);
   letter-spacing: var(--ch-track-12);
 }
-.ch-rzl__ns .is-strong {
-  font-weight: 700;
-}
 /* The card that reads a hole out keeps clear of the line: under a dot in the upper half, over one in the lower. */
 .ch-rzl__tip {
   position: absolute;
@@ -7685,7 +7685,7 @@ button.ch-hip__row {
 .ch-rzl__tip.is-above {
   transform: translate(calc(-1 * var(--ch-rz-x, 50%)), calc(-100% - var(--ch-space-4)));
 }
-.ch-rzl__tip.is-on {
+.ch-rzl__tip.is-shown {
   opacity: 1;
 }
 .ch-rzl__tip b {
@@ -7756,7 +7756,7 @@ button.ch-hip__row {
 }
 .ch-rzh.is-card .ch-rzh__in {
   height: 26px;
-  margin: 0 29px 0 10px;
+  margin: 0 var(--ch-space-8) 0 var(--ch-space-2);
 }
 .ch-rzh.is-card .ch-rzh__fw {
   top: 11px;
@@ -7783,7 +7783,7 @@ button.ch-hip__row {
   left: -4px;
   width: 8px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: var(--ch-radius-sample);
   background: var(--ch-green-500);
 }
 .ch-rzh.is-card .ch-rzh__pin {
@@ -7905,7 +7905,7 @@ button.ch-hip__row {
 .ch-rv-cn__t {
   margin: 0;
   font: var(--ch-type-17);
-  line-height: 1.4;
+  line-height: var(--ch-lead-caption);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
@@ -8081,6 +8081,7 @@ button.ch-hip__row {
   background: none;
   box-shadow: none;
   font: var(--ch-type-22-strong);
+  letter-spacing: var(--ch-track-22);
   color: inherit;
 }
 .ch-rv-fix__stage .ch-rv-fix__marks .ch-score:is(.ch-score--bogey, .ch-score--double, .ch-score--birdie, .ch-score--eagle) {
@@ -8174,7 +8175,7 @@ button.ch-hip__row {
   font: var(--ch-type-13-strong);
   color: var(--ch-text-primary);
 }
-.ch-rv-fix__n.is-on {
+.ch-rv-fix__n.is-green {
   background: var(--ch-green-fill-500);
   color: var(--ch-on-fill-100);
 }
@@ -8195,6 +8196,7 @@ button.ch-hip__row {
 }
 .ch-rv-fix__b b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-rv-fix__more {
@@ -8477,6 +8479,7 @@ button.ch-hip__row {
 }
 .ch-rv-pen .ch-rt-opt[aria-checked='true'] b {
   font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
 }
 .ch-rv-pen .ch-rt-opt em {
   font: var(--ch-type-13-medium);
@@ -8547,10 +8550,24 @@ button.ch-hip__row {
   }
 }
 @media (forced-colors: active) {
-  .ch-hmap-t__b,
+  .ch-hmap-t > .ch-hmap-t__b,
+  .ch-hmap-t:is(.is-costs, .is-under, .is-sel) > .ch-hmap-t__b,
   .ch-carc__at,
-  .ch-carc__dot {
+  .ch-carc__dot,
+  .ch-rzl .ch-rzl__dot,
+  .ch-rv .ch-rzhit__c:is(.is-hit, .is-na) i,
+  .ch-rv .ch-rzkey:not(.is-miss),
+  .ch-rv .ch-rzpt__c i:is(i, .is-one, .is-three),
+  .ch-rzh.is-card :is(.ch-rzh__tee, .ch-rzh__pen) {
     background: CanvasText;
+  }
+  .ch-rzl .ch-rzl__svg path,
+  .ch-rzh .ch-rzh__arcs path {
+    stroke: CanvasText;
+  }
+  .ch-rzl__tip,
+  .ch-cmp-bar {
+    border: 1px solid CanvasText;
   }
   .ch-hmap-t.is-sel {
     outline: 2px solid Highlight;

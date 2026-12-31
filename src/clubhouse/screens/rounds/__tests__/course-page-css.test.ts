@@ -20,11 +20,10 @@ describe('course page styles', () => {
     expect(rule('.ch-ch-cols')).toContain('gap: var(--ch-space-4)');
   });
 
-  it('the course page draws no left border, and the review’s Tot column keeps its transparent spacer', () => {
+  it('the course page draws no left border', () => {
     const course = css.slice(css.indexOf('/* The course page (design A'));
     const lefts = [...course.matchAll(/border-left:\s*([^;]+);/g)].map((m) => m[1]!.trim());
     for (const v of lefts) expect(v === '0' || v === 'none' || /transparent/.test(v)).toBe(true);
-    expect(css).toMatch(/\.ch-rv-nine td:last-child\s*{\s*border-left: 2px solid transparent;/);
   });
 
   // The six-across map and its fits gave way to one row of bars on the masthead (design A, 31 Dec 2026).

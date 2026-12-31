@@ -49,6 +49,7 @@ describe('route loading states that no page test pinned', () => {
     expect(container.querySelectorAll('.ch-skel').length).toBeGreaterThan(3);
     expect(container.querySelectorAll('h1')).toHaveLength(1);
     const open = [...container.querySelectorAll('a, button, input')].filter((el) => !el.closest('[inert][aria-hidden="true"]'));
+    expect(open.length).toBeGreaterThan(0);
     for (const el of open) expect(el.textContent).toBe('Rounds');
   });
 });

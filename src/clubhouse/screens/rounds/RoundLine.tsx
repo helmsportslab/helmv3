@@ -123,7 +123,8 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
 
   const pick = (to: number, via: 'pointer' | 'key') => {
     draw.current.forEach((r) => r.finish());
-    if (to !== selected) onPick?.(to, via);
+    // A tap on the chosen hole still counts: the page takes the reader to its card.
+    if (via === 'pointer' || to !== selected) onPick?.(to, via);
   };
   const near = (clientX: number): number => {
     const r = plot.current!.getBoundingClientRect();
@@ -240,7 +241,7 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
             {chosen >= 0 && <span ref={mark} className={`ch-rzl__ring ${kind(value.delta)}`} style={place(value.n)} />}
           </div>
           {shown && (
-            <div className={'ch-rzl__tip' + (active != null ? ' is-on' : '') + (at(shown.n)!.top > 50 ? ' is-above' : '')} style={{ ...place(shown.n), '--ch-rz-x': `${x(shown.n)}%` } as CSSProperties}>
+            <div className={'ch-rzl__tip' + (active != null ? ' is-shown' : '') + (at(shown.n)!.top > 50 ? ' is-above' : '')} style={{ ...place(shown.n), '--ch-rz-x': `${x(shown.n)}%` } as CSSProperties}>
               <b>
                 Hole {holeLabel(shown.n)} · Par {shown.par}
               </b>
