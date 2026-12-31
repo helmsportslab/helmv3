@@ -16,18 +16,19 @@ import { Icon } from '../../ui/Icon';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { NoData } from '../../ui/NoData';
 import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
 import { Select } from '../../ui/Select';
 import { SideScroll } from '../../ui/SideScroll';
-import { EmptyState, SkelLine, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
 import { openEvents } from './event-order';
 import { LiveStamp, useLiveRefresh } from './live-refresh';
 import { daysUntil, firstTeeLabel, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
 import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
-import { OfficialResults, TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, ToPar, tourGate, useTourPhone } from './parts';
+import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { TourBars } from './TourBars';
+import { useLeaveGuard } from './use-leave-guard';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
 import '../../styles/tournaments-player.css';
@@ -50,52 +51,12 @@ export function PlayerEvent({ data, load, phone: forced }: PlayerEventProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="player" phone={phone} title={name} className="ch-tour-pl">
-        {/* The list waits in its two columns (the next event's card, the results beside it); an event in its one. */}
-        {data.event ? (
-          <div className="ch-tour-pl-body">
-            <Skeleton width="100%" height={phone ? 120 : 140} radius={16} shape="solid" />
-            <SkelRows rows={3} lead />
-          </div>
-        ) : phone ? (
-          // The next event's card, then the card of results, at the heights the loaded list draws them.
-          <div className="ch-tour-pl-body ch-tour-pl-body--list is-two">
-            <Skeleton width="100%" height={240} radius={16} shape="solid" />
-            <Skeleton width="100%" height={238} radius={16} shape="solid" />
-          </div>
-        ) : (
-          // On a desktop each column opens with its section's heading, so the card and the rows wait where they land.
-          <div className="ch-tour-pl-body ch-tour-pl-body--list is-two">
-            <div className="ch-sec">
-              <SectionHeadSkeleton />
-              <Skeleton width="100%" height={186} radius={16} shape="solid" />
-            </div>
-            <div className="ch-sec">
-              <SectionHeadSkeleton />
-              <SkelRows rows={3} lead />
-            </div>
-          </div>
-        )}
+        <TourBars view={data.event ? 'player-event' : 'player'} phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="player" phone={phone} id={TITLE_ID} eyebrow={data.team.label} title={name} className="ch-tour-pl" />,
     ready: () => (data.event ? <EventPage data={data} ev={data.event} phone={phone} /> : <ListPage data={data} phone={phone} />),
   });
-}
-
-/**
- * A section's heading in waiting, in the kit Section's own head (ui/Section.tsx): its title line and caption line at the
- * loaded line heights over the same rule, so what follows starts where the loaded section's body does. No heading is
- * announced while the page is busy.
- */
-function SectionHeadSkeleton() {
-  return (
-    <div className="ch-sec__head" aria-hidden="true">
-      <div className="ch-sec__titles">
-        <SkelLine line={25} bar={16} width={96} />
-        <SkelLine line={18} bar={10} width={176} />
-      </div>
-    </div>
-  );
 }
 
 type ListRow = ChTourPlayerData['list'][number];
@@ -141,19 +102,18 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
   const rest = later.length > 0 && !then && <LaterRows data-ctl="CTL-P016-091" rows={later} today={today} href={paths.player} />;
   const calendar = data.calendar ?? [];
   const onCalendar = (calendar.length > 0 || data.errors.calendar) && (
-    <Section id="ch-tour-pl-cal" title="On the calendar">
+    <TourCard id="ch-tour-pl-cal" title="On the calendar">
       {data.errors.calendar ? (
         <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       ) : (
         <CalendarRows rows={calendar} />
       )}
-    </Section>
+    </TourCard>
   );
-  const upNext = upcoming.length > 0 && (
-    <Section id="ch-tour-pl-up" title="Up next" meta={`${plural(upcoming.length, 'event')} on the calendar`}>
-      {card}
+  const comingUp = rest && (
+    <TourCard id="ch-tour-pl-up" title="Coming up" count={plural(later.length, 'event')}>
       {rest}
-    </Section>
+    </TourCard>
   );
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
@@ -179,26 +139,27 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
         />
       ) : (
         <div className={'ch-tour-pl-body ch-tour-pl-body--list' + ((upcoming.length > 0 || onCalendar) && played.length > 0 ? ' is-two' : '')}>
+          {/* The next event's green card stands on the canvas; every group after it is a card of its own. */}
           {phone ? (
-            // The phone's order (the coach's phone home): the card on the canvas, then each group in its own card.
             <>
               {card}
-              {rest && (
-                <Section id="ch-tour-pl-up" title="Coming up" meta={plural(later.length, 'event')}>
-                  {rest}
-                </Section>
-              )}
+              {comingUp}
               {onCalendar}
             </>
           ) : (
-            // One column on the left: the section by itself, or the two stacked when the calendar holds more.
-            (onCalendar ? <div className="ch-tour-pl-col">{upNext}{onCalendar}</div> : upNext)
+            (card || onCalendar) && (
+              <div className="ch-tour-pl-col">
+                {card}
+                {comingUp}
+                {onCalendar}
+              </div>
+            )
           )}
           {played.length > 0 && (
-            <Section
+            <TourCard
               id="ch-tour-pl-played"
               title="Played"
-              meta={phone ? 'Your total, to par' : 'Your own scores, round by round'}
+              note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
               actions={
                 seasons.length > 1 ? (
                   <Select
@@ -214,7 +175,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               }
             >
               {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
-            </Section>
+            </TourCard>
           )}
         </div>
       )}
@@ -302,7 +263,7 @@ function LaterRows({ rows, today, href }: { rows: ChTourPlayerData['list']; toda
           }
           title={x.name}
           meta={<Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status === 'upcoming' && inDays(today, x.startDate)]} />}
-          trail={x.show === 'live' ? <TrustChip state="live" /> : undefined}
+          trail={x.show === 'live' ? <TourState show="live" viewer="player" /> : undefined}
         />
       ))}
     </LedgerList>
@@ -353,7 +314,7 @@ function PlayedRows({ rows, href }: { rows: ChTourPlayerData['list']; href: (id:
           <Link data-ctl="CTL-P016-098" href={href(x.eventId)} className="ch-tour-pl-row">
             <span className="ch-tour-pl-row__t">
               <b>{x.name}</b>
-              <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Scores pending']} />
+              <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Not final yet']} />
             </span>
             <span className="ch-tour-pl-row__r">
               <b>
@@ -377,7 +338,7 @@ function PlayedTable({ rows, href }: { rows: ChTourPlayerData['list']; href: (id
   const rounds = Math.max(1, ...rows.map((x) => x.days.length));
   const cols = Array.from({ length: rounds }, (_, i) => i + 1);
   return (
-    <SideScroll className="ch-tour-pl-res ch-sheet" role="table" aria-label="Events played" style={{ ['--ch-tour-pl-rounds' as string]: rounds }}>
+    <SideScroll className="ch-tour-pl-res" role="table" aria-label="Events played" style={{ ['--ch-tour-pl-rounds' as string]: rounds }}>
       <div className="ch-tour-pl-res__row is-head" role="row">
         <span role="columnheader">Event</span>
         {cols.map((n) => (
@@ -401,7 +362,7 @@ function PlayedTable({ rows, href }: { rows: ChTourPlayerData['list']; href: (id
             <Link data-ctl="CTL-P016-099" href={href(x.eventId)} className="ch-tour-pl-res__open">
               {x.name}
             </Link>
-            <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Scores pending']} />
+            <Bits items={[tourRange(x.startDate, x.endDate), x.courseName, x.status !== 'complete' && 'Not final yet']} />
           </span>
           {cols.map((n) => {
             const score = x.mine?.scores.find((r) => r.number === n)?.total;
@@ -434,6 +395,8 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const started = e.rounds.some((r) => r.status !== 'upcoming');
   const playing = e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
   const behind = useLiveRefresh(playing, data.now);
+  const [lastCard, setLastCard] = useState(ev.card);
+  if (ev.card && ev.card !== lastCard) setLastCard(ev.card);
   // A reflection is about golf they played: open with a score (or to change one already saved), promised to a player who
   // may still get one, and not asked of the alternate, of a player who stayed home, or after an event they have no score in.
   const wrote = !!ev.reflection?.body || !!data.errors.reflection;
@@ -449,7 +412,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
     </>
   );
   const rounds = (
-    <Section id="ch-tour-pl-rounds" title="Your rounds" meta="Days, tee times and your own score">
+    <TourCard id="ch-tour-pl-rounds" title="Your rounds" note="Days, tee times and your own score">
       {e.rounds.length === 0 ? (
         <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
       ) : (
@@ -484,28 +447,27 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           })}
         </ul>
       )}
-    </Section>
+    </TourCard>
   );
-  const card = ev.card && <MyCard me={data.me} card={ev.card} />;
-  const trip = ev.trip && <TripSection trip={ev.trip} className="ch-tour-pl-later" />;
-  const notes = data.errors.notes ? (
+  // A re-read that loses the holes keeps the card on screen (and the sheet open over it); it is only said when there is none.
+  const shownCard = ev.card ?? (data.errors.card && e.rounds.some((r) => r.roundEventId === lastCard?.roundEventId && r.status === 'live') ? lastCard : null);
+  const card = shownCard ? <MyCard me={data.me} card={shownCard} /> : data.errors.card && <InlineNotice code="CH-16297" title="Your card didn’t load" body="Every hole you saved is safe. Try again." {...retry} />;
+  const trip = ev.trip ? <TripSection trip={ev.trip} className="ch-tour-pl-later" /> : data.errors.trip && <InlineNotice code="CH-16296" title="Your trip didn’t load" body={FAILURE_COPY.shown} {...retry} />;
+  // Nothing in the app writes these yet, so an empty section would promise something that can't arrive. One already saved still shows.
+  const notes = ev.sharedNotes.length === 0 && !data.errors.notes ? null : data.errors.notes ? (
     <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body={FAILURE_COPY.shown} {...retry} />
   ) : (
-    <Section id="ch-tour-pl-notes" title="From your coach" meta="Only what your coach chose to share with you">
-      {ev.sharedNotes.length === 0 ? (
-        <EmptyState compact kind="first-run" code="CH-16392" title="Nothing shared yet" body="A note your coach shares with you shows here." />
-      ) : (
-        <ul className="ch-tour-pl-notes">
-          {ev.sharedNotes.map((n) => (
-            <li key={n.label} className="ch-tour-pl-note">
-              <b>{n.label}</b>
-              <p>{n.text}</p>
-              <span className="ch-tour-pl-muted">{n.author}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
+    <TourCard id="ch-tour-pl-notes" title="From your coach" note="Only what your coach chose to share with you">
+      <ul className="ch-tour-pl-notes">
+        {ev.sharedNotes.map((n) => (
+          <li key={n.label} className="ch-tour-pl-note">
+            <b>{n.label}</b>
+            <p>{n.text}</p>
+            <span className="ch-tour-pl-muted">{n.author}</span>
+          </li>
+        ))}
+      </ul>
+    </TourCard>
   );
   const reflection = reflects !== 'never' && (
     <Reflection ev={ev} wait={reflects === 'later' ? (started ? 'You can write a reflection once your score is in.' : 'You can write a reflection once the first round has started.') : null} error={!!data.errors.reflection} retry={retry} />
@@ -523,7 +485,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
         line={[tourRange(e.startDate, e.endDate), ...ev.courseNames].join(' · ')}
         meta={
           <div className="ch-tour-pl-meta">
-            <TrustChip state={e.trust === 'live' ? 'live' : e.trust === 'suspended' ? 'suspended' : e.trust === 'final' ? 'final' : e.trust === 'official' ? 'official' : 'upcoming'} />
+            {e.trust === 'suspended' || e.trust === 'official' ? <TrustChip state={e.trust} /> : <TourState show={e.show} viewer="player" />}
             {playing && <LiveStamp readAt={data.now} timezone={data.team.timezone} playing behind={behind} />}
             {e.resultsUrl && <OfficialResults data-ctl="CTL-P016-173" href={e.resultsUrl} />}
           </div>
@@ -535,8 +497,8 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       {phone ? (
         <div className="ch-tour-pl-body">
           {spot}
-          {rounds}
           {card}
+          {rounds}
           {trip}
           {notes}
           {reflection}
@@ -565,7 +527,7 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
   const [open, setOpen] = useState(false);
   const line = cardLine(card.holes);
   return (
-    <Section id="ch-tour-pl-card" title="Your card" meta={`Round ${card.roundNumber} is being played`}>
+    <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
       <div className="ch-tour-pl-card" data-ch-card="">
         <span className="ch-tour-pl-muted">
           {line.thru === 0 ? 'Nothing scored yet.' : <>Through <span className="ch-num">{line.thru}</span> of <span className="ch-num">{card.holes.length}</span>{line.toPar != null && <> · <ToPar value={line.toPar} /></>}</>}
@@ -575,7 +537,7 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
         </Button>
       </div>
       {open && <HoleSheet key={card.roundEventId} open onClose={() => setOpen(false)} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
-    </Section>
+    </TourCard>
   );
 }
 
@@ -631,10 +593,12 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
 /** The player's reflection: one text, saved to the row their coach reads in the review. Writing opens with their first score. */
 function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why it is not open yet; null when it is. */ wait: string | null; error: boolean; retry: { onRetry: () => void; retrying: boolean } }) {
   const router = useRouter();
+  const paths = useTourPaths();
   const saved = ev.reflection?.body ?? '';
   const [text, setText] = useState(saved);
   const [last, setLast] = useState(saved);
   const dirty = text.trim() !== last.trim();
+  const { question } = useLeaveGuard(dirty, paths.player());
   const left = TOUR_REFLECTION_MAX - text.length;
   const save = useAction<[], unknown>(
     'tournaments.reflection',
@@ -652,7 +616,8 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (
-    <Section id="ch-tour-pl-reflect" title="Your reflection" meta="Your coach reads this in the event’s review">
+    <TourCard id="ch-tour-pl-reflect" title="Your reflection" note="Your coach reads this in the event’s review">
+      {question}
       {error ? (
         <InlineNotice code="CH-16292" title="Your reflection didn’t load" body={FAILURE_COPY.shown} {...retry} />
       ) : wait ? (
@@ -668,7 +633,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
         >
           <label className="ch-field">
             <span className="ch-field__label">What went well, what cost strokes, what you will work on</span>
-            <Textarea kind="notes" className="ch-input ch-tour-pl-reflect__box" rows={5} maxLength={TOUR_REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
+            <Textarea kind="notes" className="ch-textarea ch-tour-pl-reflect__box" rows={5} maxLength={TOUR_REFLECTION_MAX} value={text} onChange={(x) => setText(x.target.value)} />
           </label>
           <div className="ch-tour-pl-reflect__a">
             <span className="ch-tour-pl-muted">
@@ -686,6 +651,6 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
           </div>
         </form>
       )}
-    </Section>
+    </TourCard>
   );
 }

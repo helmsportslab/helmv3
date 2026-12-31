@@ -7,14 +7,14 @@ import { EmptyState } from '../../ui/States';
 import { SideScroll } from '../../ui/SideScroll';
 import { NoData } from '../../ui/NoData';
 import { countShort, finishOf, firstNames, holesLabel, teamFigure, tourDay, tourRange } from './format';
-import { Coverage, ToPar } from './parts';
+import { Coverage, ToPar, TourCard } from './parts';
 import { useTourPaths } from './paths';
 import type { ChTourEvent, ChTourPlayer, ChTourSeason } from './types';
 
 /**
  * The season ledger (board `Ledger`, shared by Home and History): the finished events of each season, newest first,
- * with the official finish, the counting total and how much shot data the event has. Desktop is flush rows on the
- * canvas under a header, the whole row one link to the event's desk; the phone is the board's grouped list. Numbers
+ * with the official finish, the counting total and how much shot data the event has. Desktop is rows under
+ * a header in the page's card, the whole row one link to the event's desk; the phone is a card a season. Numbers
  * arrive computed (`event.team.result`, `event.finish`); nothing here sums a score.
  */
 export function SeasonLedger({
@@ -44,8 +44,7 @@ export function SeasonLedger({
   return phone ? (
     <div className="ch-tour-led is-phone">
       {groups.map((g) => (
-        <section key={g.season.id} aria-label={label(g.season)}>
-          <h3 className="ch-tour-led__season">{label(g.season)}</h3>
+        <TourCard key={g.season.id} id={`ch-tour-led-${g.season.id}`} title={label(g.season)}>
           {g.events.length === 0 ? <NoneYet /> : (
             <ul className="ch-tour-led__list">
               {g.events.map((e) => (
@@ -53,7 +52,7 @@ export function SeasonLedger({
               ))}
             </ul>
           )}
-        </section>
+        </TourCard>
       ))}
     </div>
   ) : (
@@ -144,7 +143,7 @@ function DeskRow({ event: e, course, players }: { event: ChTourEvent; course: st
         <Coverage withShots={e.coverage.withShots} of={e.coverage.scorecards} />
       </span>
       <span role="cell" className="ch-tour-led__go" aria-hidden="true">
-        <Icon icon={ChevronRight} size={15} />
+        <Icon icon={ChevronRight} size={16} />
       </span>
     </div>
   );
@@ -182,7 +181,7 @@ function PhoneRow({ event: e, course, past }: { event: ChTourEvent; course: stri
             {r?.through && ` ${r.through}`}
           </em>
         </span>
-        <Icon icon={ChevronRight} size={15} className="ch-tour-led__go" />
+        <Icon icon={ChevronRight} size={16} className="ch-tour-led__go" />
       </Link>
     </li>
   );

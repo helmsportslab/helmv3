@@ -10,9 +10,11 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), 
 const link = vi.fn();
 const dismiss = vi.fn();
 const clear = vi.fn();
+const restore = vi.fn();
 vi.mock('@/app/golf/actions/tournaments', () => ({
   linkTournamentRound: (...a: unknown[]) => link(...a),
   dismissTournamentLink: (...a: unknown[]) => dismiss(...a),
+  restoreTournamentLink: (...a: unknown[]) => restore(...a),
   enterTournamentScore: (...a: unknown[]) => clear(...a),
 }));
 
@@ -20,6 +22,7 @@ beforeEach(() => {
   link.mockReset();
   dismiss.mockReset();
   clear.mockReset();
+  restore.mockReset();
   refresh.mockReset();
 });
 afterEach(cleanup);
@@ -114,7 +117,7 @@ describe('LinkInbox', () => {
     const c = draw(data);
     const miss = c.querySelector('.ch-tour-links-miss__row') as HTMLElement;
     expect(miss.textContent).toContain('Eli');
-    expect(within(miss).getByRole('link', { name: 'Enter a score' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e32/live');
+    expect(within(miss).getByRole('link', { name: 'Enter a score' })).toHaveAttribute('href', '/golf/dashboard/tournaments/e32/live?round=3');
   });
 
   it('says nothing to link when there is nothing (CH-16338), never a failure', () => {
@@ -128,6 +131,53 @@ describe('LinkInbox', () => {
     const alert = c.querySelector('[data-ch-code="CH-16238"]');
     expect(alert?.textContent).toContain('The rounds didn’t load');
     expect(c.querySelector('[data-ch-code="CH-16338"]')).toBeNull();
+  });
+});
+
+describe('"Not a tournament round" has a way back (I-9)', () => {
+  const page = (d: ChTourLinksData = data) => render(<ToastProvider><LinkInbox data={d} load="ready" phone={false} /></ToastProvider>).container;
+  const ids = (c: Element) => [...c.querySelectorAll('[data-ch-link-round]')].map((x) => x.getAttribute('data-ch-link-round'));
+  const first = data.candidates[0]!;
+  const aside: ChTourLinksData = { ...data, dismissed: 1, aside: [{ roundId: 'g-old', playerId: 'eli', date: '2026-09-02', courseName: 'Dogwood Lakes', score: 81, toPar: 9 }] };
+
+  it('offers Undo as it goes, and Undo puts the row back', async () => {
+    dismiss.mockResolvedValue({ success: true, data: null });
+    restore.mockResolvedValue({ success: true, data: null });
+    const c = page();
+    fireEvent.click(within(c.querySelector('.ch-tour-links-row') as HTMLElement).getByRole('button', { name: 'Not a tournament round' }));
+    await waitFor(() => expect(ids(c)).not.toContain(first.roundId));
+    fireEvent.click(await screen.findByRole('button', { name: /^Undo/ }));
+    await waitFor(() => expect(restore).toHaveBeenCalledWith(first.roundId));
+    await waitFor(() => expect(ids(c)).toContain(first.roundId));
+  });
+
+  it('keeps every set aside round on the page, so it can be put back after a reload', async () => {
+    restore.mockResolvedValue({ success: true, data: null });
+    const c = page(aside);
+    const list = c.querySelector('.ch-tour-links-aside') as HTMLElement;
+    expect(list.querySelector('summary')?.textContent).toContain('1 round set aside');
+    expect(list.textContent).toContain('Dogwood Lakes');
+    expect(list.textContent).toContain('81');
+    fireEvent.click(within(list).getByRole('button', { name: /^Put back/, hidden: true }));
+    await waitFor(() => expect(restore).toHaveBeenCalledWith('g-old'));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('CH-16041: a refused way back says so and leaves the round set aside', async () => {
+    restore.mockResolvedValue({ success: false, error: 'It didn’t save. Try again.' });
+    const c = page(aside);
+    fireEvent.click(within(c.querySelector('.ch-tour-links-aside') as HTMLElement).getByRole('button', { name: /^Put back/, hidden: true }));
+    expect(await screen.findByText('Couldn’t put Eli’s round back')).toBeInTheDocument();
+    expect(c.querySelector('.ch-tour-links-aside')?.textContent).toContain('Dogwood Lakes');
+  });
+
+  it('CH-16239: says when the set aside rounds didn’t load, never that there are none', () => {
+    const c = page({ ...data, dismissed: 4, errors: { aside: true } });
+    expect(c.querySelector('[data-ch-code="CH-16239"]')?.textContent).toContain('The rounds you set aside didn’t load');
+  });
+
+  it('shows nothing about set aside rounds when there are none', () => {
+    expect(page({ ...data, dismissed: 0, aside: [] }).querySelector('.ch-tour-links-aside')).toBeNull();
   });
 });
 

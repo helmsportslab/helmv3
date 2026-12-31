@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { chSwitchTo } from '../../lib/nav-motion';
+import { usePushOnce } from '../../lib/nav-once';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { PageHeader } from '../../ui/Header';
@@ -16,7 +17,11 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState, SkelLine, Skeleton } from '../../ui/States';
 import { formatToPar } from './format';
 import { useTourPaths } from './paths';
-import type { ChTourLoad } from './types';
+import { eventStateTone, eventStateWord, tournamentState, type ChEventViewer } from '../../lib/event-state';
+import { Badge, type BadgeTone } from '../../ui/Badge';
+import { Tile } from '../../ui/Tile';
+import type { ChTourEvent, ChTourLoad } from './types';
+import { leaveTour } from './use-leave-guard';
 import '../../styles/tournaments.css';
 
 /**
@@ -39,10 +44,11 @@ export function useTourPhone(forced?: boolean): boolean {
  */
 export function TourPhoneTop({ phone, title, back, add = false }: { phone: boolean; title: string; back?: { label: string; href: string }; add?: boolean }) {
   const router = useRouter();
+  const push = usePushOnce(router);
   const paths = useTourPaths();
   if (!phone) return null;
   return back ? (
-    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => router.push(back.href) }} />
+    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => leaveTour(() => push(back.href)) }} />
   ) : (
     <PhoneTop heading={false} start title={title} action={add ? <PhoneIconAction data-ctl="CTL-P016-171" icon={Plus} label="Add event" onClick={() => router.push(paths.newEvent())} /> : undefined} />
   );
@@ -74,12 +80,21 @@ export function TourMain({ view, phone, labelledBy, className, busy, label, chil
 /** The desk head's own hooks on the one header (dsx-08): tournaments.css places it, the header draws it. */
 const TOUR_HEAD = { root: 'ch-tour-head', text: 'ch-tour-head__t', eyebrow: 'ch-tour-head__k', end: 'ch-tour-head__a' } as const;
 
+/** The heads' fixed sentences, in one place so the loading heads say them too. */
+export const HEAD_LINE = {
+  season: 'What happened at each event, who counted, and how it compares with qualifying, practice and last season.',
+  links: 'GolfHelm rounds that look like tournament rounds. Link one and it counts in that event.',
+  review: 'What the rounds show, what each rests on, and what might explain it.',
+  create: 'Name it, pick the days and the course. The team’s lineup comes next.',
+  edit: 'Change the days, the course or the format. Scores and the lineup stay as they are.',
+} as const;
+
 export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb, tightAlways = false }: { id: string; phone: boolean; tightAlways?: boolean; eyebrow: ReactNode; title: ReactNode; line?: ReactNode; meta?: ReactNode; actions?: ReactNode; crumb?: ReactNode }) {
   if (phone)
     return (
       <>
         {crumb}
-        <PageIntro className="ch-tour-intro" eyebrow={eyebrow} title={title} titleId={id} brief={line} large />
+        <PageIntro className="ch-tour-intro ch-head--home" eyebrow={eyebrow} title={title} titleId={id} brief={line} large />
         {meta}
         {actions && <div className="ch-tour-head__a">{actions}</div>}
       </>
@@ -89,6 +104,7 @@ export function TourHead({ id, phone, eyebrow, title, line, meta, actions, crumb
       {crumb}
       <PageHeader
         slots={TOUR_HEAD}
+        look="home"
         tight={tightAlways ? 'always' : true}
         large={false}
         eyebrow={eyebrow ?? ''}
@@ -178,9 +194,33 @@ const SWITCHED: ReadonlySet<ChTourView> = new Set(['home', 'compare', 'history']
 /** The views that open with the way back to the season or the event (TourCrumb) on a desk. */
 const DETAIL_VIEWS: ReadonlySet<ChTourView> = new Set(['desk', 'review', 'links', 'lineup', 'form', 'live']);
 
+/** The title a view always has, so its loading head says it. An event's own name, and a round's number, wait for the read. */
+function knownTitle(view: ChTourView, title: string): string | null {
+  if (SWITCHED.has(view)) return 'Tournaments';
+  return view === 'links' || view === 'lineup' || view === 'form' || view === 'player' ? title : null;
+}
+
+/** The sentence under a loading head: the real one where it never changes, a bar where it depends on the read, or none. */
+function waitingLine(view: ChTourView, title: string, phone: boolean): ReactNode {
+  if (SWITCHED.has(view)) return phone ? null : HEAD_LINE.season;
+  if (view === 'links') return HEAD_LINE.links;
+  if (view === 'review') return HEAD_LINE.review;
+  if (view === 'form') return title === 'Edit event' ? HEAD_LINE.edit : HEAD_LINE.create;
+  if (view === 'player' && title === 'Tournaments') return null;
+  return <Skeleton width={220} height={12} />;
+}
+
+/** The lines a loaded head draws under its sentence (chips, the result, its keys), by height, so the cards start where they will. */
+const HEAD_ROWS: Partial<Record<ChTourView, { phone: number[]; desk: number[] }>> = {
+  desk: { phone: [28, 43, 44], desk: [] },
+  live: { phone: [28, 48, 38], desk: [28, 38] },
+  lineup: { phone: [56], desk: [24, 36] },
+  compare: { phone: [], desk: [70] },
+};
+
 /**
- * The loading state at the view's final geometry (CH-16401): the head's eyebrow and title as placeholders, then the
- * view's own body blocks, in place, marked busy.
+ * The loading state at the view's final geometry (CH-16401): the head with its title where that is already known and bars
+ * where it isn't, then the view's own body blocks, in place, marked busy.
  */
 export function TourLoading({ view, phone, title, className, children }: { view: ChTourView; phone: boolean; title: string; className?: string; children: ReactNode }) {
   // The three views under the head's switch draw it, held, at the view the address names (TourViewSwitch).
@@ -195,6 +235,12 @@ export function TourLoading({ view, phone, title, className, children }: { view:
       {!phone && <Skeleton width={108} height={36} radius={12} />}
     </>
   ) : null;
+  const known = knownTitle(view, title);
+  const line = waitingLine(view, title, phone);
+  const event = view === 'player' && title !== 'Tournaments';
+  const rows = (event ? (phone ? [24, 24] : [41]) : (HEAD_ROWS[view]?.[phone ? 'phone' : 'desk'] ?? [])).map((h, i) => (
+    <Skeleton key={i} width={h === 44 || h === 48 ? '100%' : h > 50 ? '80%' : 240} height={h} radius={12} />
+  ));
   return (
     <TourMain view={view} phone={phone} busy label={`Loading ${title.toLowerCase()}`} className={'ch-tour--skel' + (className ? ` ${className}` : '')}>
       {phone ? (
@@ -216,37 +262,53 @@ export function TourLoading({ view, phone, title, className, children }: { view:
               and Link rounds have none), then the large title's own block, so the title stands where it will and the bar
               hides its copy while loading as it does once the page lands (CONS-13). The view switch under it is the real
               one, held, as TourHead draws it in its actions row. */}
-          <header className="ch-intro ch-tour-intro" aria-hidden="true">
+          <header className="ch-intro ch-tour-intro ch-head--home" aria-hidden="true">
             {view !== 'form' && view !== 'links' && (
               <span className="ch-intro__eyebrow">
                 <Skeleton width={150} height={13} />
               </span>
             )}
             <span className="ch-intro__row">
-              <LargeTitleSkeleton width={200} className="ch-intro__title" />
+              {known ? (
+                <div className="ch-large-title ch-intro__title" data-ch-large-title="">
+                  {known}
+                </div>
+              ) : (
+                <LargeTitleSkeleton width={200} className="ch-intro__title" />
+              )}
             </span>
+            {line && <p className="ch-intro__brief">{line}</p>}
           </header>
+          {rows}
           {held && <div className="ch-tour-head__a">{held}</div>}
         </>
       ) : (
         <>
           {/* An event's own pages open with the way back over the head: its line is held, so the head stands on the detail
               pages' line while loading as it does once the page lands. */}
-          {DETAIL_VIEWS.has(view) && (
+          {(DETAIL_VIEWS.has(view) || event) && (
             <span className="ch-tour-crumb" aria-hidden="true">
               <Skeleton width={90} height={12} />
             </span>
           )}
-          <header className="ch-tour-head" data-canopy-head="tight">
+          <header className="ch-tour-head ch-head--home" data-canopy-head="tight">
             <div className="ch-tour-head__t">
               {/* The eyebrow's own line and the title's (tournaments.css), so both stand where the loaded ones do. */}
               <span className="ch-tour-head__k">
                 <Skeleton width={150} height={13} />
               </span>
-              <SkelLine line={47.5} bar={36} width={300} />
+              {known ? (
+                <span className="ch-tour-head__known" aria-hidden="true">
+                  {known}
+                </span>
+              ) : (
+                <SkelLine line={41} bar={30} width={300} />
+              )}
+              {line && <p className="ch-head__meta">{line}</p>}
             </div>
             {held && <div className="ch-tour-head__a">{held}</div>}
           </header>
+          {rows}
         </>
       )}
       {children}
@@ -256,9 +318,13 @@ export function TourLoading({ view, phone, title, className, children }: { view:
 
 /** The page failure (CH-16201): the head stays, then "Tournaments didn’t load" with Try again. */
 export function TourFailed({ view, phone, id, eyebrow, title, className }: { view: ChTourView; phone: boolean; id: string; eyebrow: ReactNode; title: ReactNode; className?: string }) {
+  const paths = useTourPaths();
+  // Events, Compare and History are the section itself; every other page came from there, and keeps its way back.
+  const root = title === 'Tournaments' || title === 'Compare' || title === 'History';
   return (
     <TourMain view={view} phone={phone} labelledBy={id} className={className}>
-      <TourHead id={id} phone={phone} eyebrow={eyebrow} title={title} />
+      <TourPhoneTop phone={phone} title={root || typeof title !== 'string' ? 'Tournaments' : title} back={root ? undefined : { label: 'Tournaments', href: paths.home() }} />
+      <TourHead id={id} phone={phone} crumb={phone || root ? undefined : <TourCrumb data-ctl="CTL-P016-178" href={paths.home()} />} eyebrow={eyebrow} title={title} />
       <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />
     </TourMain>
   );
@@ -271,13 +337,37 @@ export function tourGate(load: ChTourLoad | undefined, states: { loading: () => 
   return states.ready();
 }
 
-/** A small pill: neutral, positive (confirmed, complete) or warning (provisional, missing data). */
+const CHIP: Record<'ok' | 'warn' | 'live', BadgeTone> = { ok: 'positive', warn: 'warning', live: 'accent' };
+
+/** A small pill in the shared Badge: neutral, positive (confirmed, complete), warning (provisional, missing data) or live. */
 export function TourChip({ tone, dot = false, children }: { tone?: 'ok' | 'warn' | 'live'; dot?: boolean; children: ReactNode }) {
   return (
-    <span className={'ch-tour-chip' + (tone ? ` is-${tone}` : '')}>
-      {dot && <i aria-hidden="true" />}
+    <Badge tone={tone && CHIP[tone]} dot={dot}>
       {children}
-    </span>
+    </Badge>
+  );
+}
+
+/** Where an event is, in the words every screen uses (lib/event-state.ts). */
+export function TourState({ show, viewer = 'coach' }: { show: ChTourEvent['show']; viewer?: ChEventViewer }) {
+  const state = tournamentState(show);
+  return (
+    <Badge tone={eventStateTone(state, viewer)} dot={state !== 'upcoming'}>
+      {eventStateWord(state, viewer)}
+    </Badge>
+  );
+}
+
+/**
+ * A titled card on every Tournaments view: the shared Tile, with a sentence under the title where the numbers need one
+ * (`note`) and a short count at the head's end (`count`). The title keeps its own id, so a page can name it.
+ */
+export function TourCard({ id, title, count, note, actions, flush, className, children }: { id: string; title: ReactNode; count?: ReactNode; note?: ReactNode; actions?: ReactNode; flush?: boolean; className?: string; children?: ReactNode }) {
+  return (
+    <Tile title={<span id={`${id}-t`}>{title}</span>} meta={count} action={actions || undefined} flush={flush} className={'ch-tour-card' + (className ? ` ${className}` : '')}>
+      {note != null && note !== false && <p className="ch-tour-note">{note}</p>}
+      {children}
+    </Tile>
   );
 }
 

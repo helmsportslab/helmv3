@@ -12,11 +12,10 @@ import { Avatar } from '../../ui/Avatar';
 import { Button, IconButton } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { Select } from '../../ui/Select';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { andList, formatToPar, tourDayTime, tourRange } from './format';
 import {
   addPicks,
@@ -38,8 +37,10 @@ import {
   type LineupDraft,
   type LineupTarget,
 } from './lineup-model';
-import { TourChip, TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
+import { TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
+import { useLeaveGuard } from './use-leave-guard';
 import type { ChTourCandidate, ChTourLineupData, ChTourPlayer, LineupBuilderProps } from './types';
 import '../../styles/tournaments-lineup.css';
 import { TourWash } from './TourWash';
@@ -70,8 +71,7 @@ export function LineupBuilder({ data, load, phone: forced }: LineupBuilderProps)
   return tourGate(load, {
     loading: () => (
       <TourLoading view="lineup" phone={phone} title="Lineup" className="ch-tour-lu">
-        <Skeleton width="100%" height={phone ? 260 : 220} radius={16} shape="solid" />
-        <SkelRows rows={4} lead />
+        <TourBars view="lineup" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="lineup" phone={phone} id={TITLE_ID} eyebrow={data.event.name} title="Lineup" className="ch-tour-lu" />,
@@ -108,6 +108,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const availability = useMemo(() => new Map(data.candidates.map((c) => [c.playerId, c.availability])), [data.candidates]);
   const player = (id: string) => data.players.find((p) => p.id === id);
   const dirty = !sameDraft(draft, saved);
+  const { question } = useLeaveGuard(dirty, paths.desk(e.id));
   const notes = notesOf(draft, data.players, availability);
   // An individual event has no team spots: its players are the individuals (and any spot an older save filled).
   const individual = e.format.kind === 'individual';
@@ -325,6 +326,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       <p className="ch-sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {question}
       {overdue && data.lineup.locksAt && (
         <p className="ch-tour-lu-hint" data-ch-code="CH-16382">
           The lock time, {tourDayTime(data.lineup.locksAt, data.timezone)}, has passed. Lock the lineup now; it locks itself when round 1 starts.
@@ -416,7 +418,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               ) : (
               <>
               {(!individual || spots.set > 0) && (
-              <Section id="ch-tour-lu-slots" title="Playing" meta={`${spots.set} of ${spots.of} spots set`}>
+              <TourCard id="ch-tour-lu-slots" title="Playing" count={`${spots.set} of ${spots.of} spots set`}>
                 <SectionBoundary surface="tournaments.lineup.slots" label="Playing" code="CH-16294">
                   <ol className="ch-tour-lu-slots">
                     {/* MO-10: each spot owns its wash (TourWash), so the spot a player took is the one washed; a swap washes both. */}
@@ -440,9 +442,9 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                     ))}
                   </ol>
                 </SectionBoundary>
-              </Section>
+              </TourCard>
               )}
-              <Section id="ch-tour-lu-extra" title={individual ? 'Players' : 'Alternate and individuals'} meta={individual ? 'Everyone plays for themselves; there is no team score' : 'The alternate is next in; individuals play for themselves and never count toward the team'}>
+              <TourCard id="ch-tour-lu-extra" title={individual ? 'Players' : 'Alternate and individuals'} note={individual ? 'Everyone plays for themselves; there is no team score' : 'The alternate is next in; individuals play for themselves and never count toward the team'}>
                 <SectionBoundary surface="tournaments.lineup.extra" label="Alternate and individuals" code="CH-16294">
                   <div className="ch-tour-lu-extra">
                     {(!individual || draft.alternate) && (
@@ -480,12 +482,12 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                     </div>
                   </div>
                 </SectionBoundary>
-              </Section>
+              </TourCard>
               </>
               )}
             </div>
             <div className="ch-tour-lu-col ch-tour-lu-side">
-              <Section id="ch-tour-lu-roster" title="Roster" meta="Form is the last five team rounds; counts is how often a score counted">
+              <TourCard id="ch-tour-lu-roster" title="Roster" note="Form is the last five team rounds; counts is how often a score counted">
                 <SectionBoundary surface="tournaments.lineup.roster" label="Roster" code="CH-16294">
                   <ul className="ch-tour-lu-roster">
                     {roster.map((p) => {
@@ -521,7 +523,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                     })}
                   </ul>
                 </SectionBoundary>
-              </Section>
+              </TourCard>
             </div>
           </div>
         </div>
@@ -586,7 +588,7 @@ function BTeam({
   const set = b.slots.filter(Boolean).length;
   const options = (empty: string) => [{ value: EMPTY, label: empty }, ...roster.map((p) => ({ value: p.id, label: optionLabel(p, draft, availability.get(p.id) ?? p.availability) }))];
   return (
-    <Section id="ch-tour-lu-b" title="B team" meta={`${set} of ${b.slots.length} spots set. The B team plays as individuals: its scores never count in the team’s record.`}>
+    <TourCard id="ch-tour-lu-b" title="B team" note={`${set} of ${b.slots.length} spots set. The B team plays as individuals: its scores never count in the team’s record.`}>
       <ol className="ch-tour-lu-slots" data-ch-squad="B">
         {b.slots.map((id, i) => (
           <TourWash key={i} as="li" on={id} className="ch-tour-lu-slot">
@@ -619,7 +621,7 @@ function BTeam({
           />
         </TourWash>
       </div>
-    </Section>
+    </TourCard>
   );
 }
 

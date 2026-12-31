@@ -142,19 +142,19 @@ export function startLabel(start: { round: number; resume: boolean }): string {
 }
 
 /**
- * The coach's word for an event now, on the team's day: "Needs closing" past its day and not final, "Live now" in play
+ * The coach's word for an event now, on the team's day: "Needs closing" past its day and not final, "Live" in play
  * today, "Today" on its first day before play, else how far off it is.
  */
 export function showChip(e: { show: 'upcoming' | 'today' | 'live' | 'needs_closing' | 'final'; startDate: string }, today: string): string {
   if (e.show === 'needs_closing') return 'Needs closing';
-  if (e.show === 'live') return 'Live now';
+  if (e.show === 'live') return 'Live';
   if (e.show === 'today') return 'Today';
   return inDays(today, e.startDate);
 }
 
-/** The player's word for an event now: a past event the coach hasn't closed is "Scores pending" (closing is the coach's job). */
+/** The player's word for an event now: a past event the coach hasn't closed is "Not final yet" (closing is the coach's job). */
 export function playerShowChip(e: { show: 'upcoming' | 'today' | 'live' | 'needs_closing' | 'final'; startDate: string }, today: string): string {
-  return e.show === 'needs_closing' ? 'Scores pending' : showChip(e, today);
+  return e.show === 'needs_closing' ? 'Not final yet' : showChip(e, today);
 }
 
 /**

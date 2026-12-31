@@ -44,7 +44,7 @@ describe('the live round with nobody in it', () => {
     const c = render(<LiveRound data={solo} load="ready" phone={false} />).container;
     expect(c.querySelector('#ch-tour-live-lineup-t')).toBeNull();
     expect(c.querySelector('.ch-tour-live-team')).toBeNull();
-    const list = c.querySelector('[aria-labelledby="ch-tour-live-ind-t"]')!;
+    const list = c.querySelector('#ch-tour-live-ind-t')!.closest('section')!;
     expect(list.querySelectorAll('[data-ch-lane]')).toHaveLength(live.lanes.length);
     expect(list.textContent).not.toMatch(/Counting|Not counting|count toward the team/);
   });

@@ -74,6 +74,11 @@ describe('one event’s page', () => {
     expect(scoredFor(calls)).not.toHaveLength(0);
   });
 
+  it('marks an earlier event that is older than the rounds Compare reads', async () => {
+    const load = await loadTournamentDesk({ ...ctx([]), now: '2027-10-01T16:00:00.000Z' }, 't3');
+    expect(load.kind === 'ready' && load.data.previous).toEqual({ eventId: 't1', name: 'Pine Classic', beforePool: true });
+  });
+
   it('names no earlier event when none was on that course', async () => {
     const load = await loadTournamentDesk(ctx([]), 't2');
     expect(load.kind === 'ready' && load.data.previous).toBeNull();

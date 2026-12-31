@@ -186,6 +186,20 @@
   overflow: clip;
   container-type: inline-size;
 }
+/* The rounds switch scrolls inside its own row where a narrow screen or a larger text size can't hold it whole. */
+.ch-tfx__mode {
+  max-width: calc(100% + 2 * var(--ch-space-1_5));
+  margin: calc(-1 * var(--ch-space-1_5));
+  padding: var(--ch-space-1_5);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ch-tfx__mode::-webkit-scrollbar {
+  display: none;
+}
+.ch-tfx__mode > .ch-seg {
+  width: max-content;
+}
 .ch-tfx__round {
   position: relative;
   display: flex;

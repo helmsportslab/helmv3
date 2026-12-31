@@ -216,16 +216,18 @@ export function TournamentFields({
       <div className="ch-tfx__row">
         <span className="ch-tfx__lbl">Rounds</span>
         <div>
-          <Segmented<'daily' | 'custom'>
-            size="sm"
-            label="Rounds"
-            value={s.mode}
-            onChange={(mode) => onChange({ ...s, mode, rounds: mode === 'daily' ? roundsFromRange(s.firstDay, s.lastDay, s.rounds) : s.rounds })}
-            options={[
-              { value: 'daily', label: `One round each day (${Math.min(days, MAX_ROUNDS + 1)})` },
-              { value: 'custom', label: 'Custom' },
-            ]}
-          />
+          <div className="ch-tfx__mode">
+            <Segmented<'daily' | 'custom'>
+              size="sm"
+              label="Rounds"
+              value={s.mode}
+              onChange={(mode) => onChange({ ...s, mode, rounds: mode === 'daily' ? roundsFromRange(s.firstDay, s.lastDay, s.rounds) : s.rounds })}
+              options={[
+                { value: 'daily', label: `One round each day (${Math.min(days, MAX_ROUNDS + 1)})` },
+                { value: 'custom', label: 'Custom' },
+              ]}
+            />
+          </div>
           <div className="ch-tfx__rounds ch-tfx__gap" aria-describedby={roundsErr ? `${idPrefix}-rounds-err` : undefined}>
             <AnimatePresence initial={false}>
               {s.rounds.map((r, i) => (

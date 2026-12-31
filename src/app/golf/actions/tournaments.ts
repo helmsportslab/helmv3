@@ -563,6 +563,20 @@ async function dismissTournamentLinkImpl(roundId: string): Promise<ActionResult<
   });
 }
 
+/**
+ * The way back from "Not a tournament round": the team's own dismissal of that round is taken off, so the link inbox offers
+ * it again. Nothing of the player's round is touched, and a round nobody dismissed is left as it is.
+ */
+async function restoreTournamentLinkImpl(roundId: string): Promise<ActionResult<null>> {
+  if (!uuid.safeParse(roundId).success) return refuse('invalid');
+  return asCoach(async (c) => {
+    const { error } = await tourTable(c.supabase, 'golf_tournament_link_dismissals').delete().eq('team_id', c.teamId).eq('round_id', roundId);
+    if (error) return refused('restoreTournamentLink', error);
+    revalidatePath(`${ROUTE}/links`);
+    return { success: true, data: null };
+  });
+}
+
 const reviewInput = z.object({ observation: z.string().max(4000).nullable(), hypothesis: z.string().max(4000).nullable() });
 export type TourReviewInput = z.infer<typeof reviewInput>;
 
@@ -718,6 +732,10 @@ export async function enterTournamentScore(roundEventId: string, playerId: strin
 const observedDismiss = withAdminObserved('dismissTournamentLink', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, dismissTournamentLinkImpl);
 export async function dismissTournamentLink(roundId: string) {
   return observedDismiss(roundId);
+}
+const observedRestoreLink = withAdminObserved('restoreTournamentLink', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, restoreTournamentLinkImpl);
+export async function restoreTournamentLink(roundId: string) {
+  return observedRestoreLink(roundId);
 }
 const observedReview = withAdminObserved('saveTournamentReview', { sport: 'golf', feature: 'calendar_events', demoSafe: true, observeSoftFailures: false }, saveTournamentReviewImpl);
 export async function saveTournamentReview(id: string, review: TourReviewInput) {

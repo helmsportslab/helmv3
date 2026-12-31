@@ -24416,8 +24416,8 @@
     "item": 25,
     "name": "PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING",
     "chCode": "CH-16392",
-    "meaning": "Player event: the coach has shared nothing",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-30: nothing in the app writes a shared note yet, so the empty section promised something that can’t arrive. Player event: the coach has shared nothing",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
@@ -24967,6 +24967,61 @@
     "name": "LINK_ROUNDS_LINK_8_SURE_MATCHES_LINKS",
     "chCode": "CH-16040",
     "meaning": "Link rounds: \"Link 8 sure matches\" links none of them, or its Undo leaves some linked",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160640,
+    "page": "P016",
+    "category": 6,
+    "item": 40,
+    "name": "LINK_ROUNDS_PUTTING_BACK_A_ROUND_SET",
+    "chCode": "CH-16041",
+    "meaning": "Link rounds: putting back a round set aside as not a tournament round fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160641,
+    "page": "P016",
+    "category": 6,
+    "item": 41,
+    "name": "EVENT_DESK_OVERVIEW_THE_TRIP_READ_FAILS",
+    "chCode": "CH-16223",
+    "meaning": "Event desk, Overview: the trip read fails (`errors.travel`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160642,
+    "page": "P016",
+    "category": 6,
+    "item": 42,
+    "name": "LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL",
+    "chCode": "CH-16239",
+    "meaning": "Link rounds: the rounds set aside fail to load (`errors.aside`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160643,
+    "page": "P016",
+    "category": 6,
+    "item": 43,
+    "name": "PLAYER_EVENT_THE_TRIP_READ_FAILS",
+    "chCode": "CH-16296",
+    "meaning": "Player event: the trip read fails (`errors.trip`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160644,
+    "page": "P016",
+    "category": 6,
+    "item": 44,
+    "name": "PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS",
+    "chCode": "CH-16297",
+    "meaning": "Player event: the player’s own card fails to load (`errors.card`)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

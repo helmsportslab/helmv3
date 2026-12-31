@@ -13,6 +13,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { Icon } from '../../ui/Icon';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { ScrollRegion } from '../../ui/ScrollRegion';
 import { Segmented } from '../../ui/Segmented';
@@ -184,11 +185,17 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
     code: 'CH-16080',
   });
 
-  const close = () => {
-    // A read still running is left to finish unheard.
-    token.current += 1;
-    onClose();
-  };
+  // Read results are unsaved until Save, and pasted text is typed work: closing asks before letting them go (I-1).
+  const guard = useDiscardGuard({
+    open,
+    dirty: step === 'check' || (step !== 'done' && text.trim() !== ''),
+    busy: save.pending,
+    onClose: () => {
+      // A read still running is left to finish unheard.
+      token.current += 1;
+      onClose();
+    },
+  });
 
   const begin = (next: { name: string; sheets: ChResultsSheet[] }) => {
     const found = findLayouts(next.sheets);
@@ -309,15 +316,16 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
     <>
       {/* The sheet steps aside while Start over is asked (one dialog at a time), and comes back as it was. */}
       <Modal
-        open={open && !restarting}
-        onClose={close}
+        open={guard.formOpen && !restarting}
+        onClose={guard.requestClose}
+        busy={save.pending}
         title={title}
         description={description}
         width={step === 'check' ? 760 : 600}
         className="ch-tour-imp-modal"
         footer={
           step === 'done' ? (
-            <Button data-ctl="CTL-P016-044" variant="primary" onClick={close}>
+            <Button data-ctl="CTL-P016-044" variant="primary" onClick={guard.requestClose}>
               Done
             </Button>
           ) : step === 'check' ? (
@@ -403,6 +411,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
             <>
               <Segmented
                 label="How to add the results"
+                block
                 value={tab}
                 onChange={(t) => {
                   setTab(t);
@@ -483,6 +492,7 @@ export function ImportResults({ open, onClose, data }: { open: boolean; onClose:
           )}
         </div>
       </Modal>
+      <DiscardAsk guard={guard} />
       <Modal
         open={open && restarting}
         onClose={() => setRestarting(false)}

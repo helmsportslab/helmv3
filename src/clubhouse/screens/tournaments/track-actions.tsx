@@ -1,6 +1,6 @@
 'use client';
 
-import { Ban, CircleX, Ellipsis, Pencil, RotateCcw, Users } from 'lucide-react';
+import { Ban, CircleX, Ellipsis, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setTournamentCancelled, untrackTournament } from '@/app/golf/actions/tournaments-calendar';
@@ -34,7 +34,7 @@ export function stopTrackingBlock(t: Pick<ChTourTrack, 'official' | 'scoredRound
   return null;
 }
 
-export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** Manage lineup, where the head has no room for its own key (the phone). */ lineupHref?: string; /** Edit event, there for the same reason. */ editHref?: string }) {
+export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tournamentId: string; name: string; track: ChTourTrack | null | undefined; /** What else the head keeps here, above cancelling and tracking. */ extra?: MenuItem[] }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -57,8 +57,8 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
     };
   }, [flush]);
 
-  if (!track) return null;
-  const cancelled = track.cancelled || held;
+  if (!track && !extra.length) return null;
+  const cancelled = !!track?.cancelled || held;
   const fail = (refusal: TournamentRefusal, save: 'cancel' | 'untrack', verb: string) => {
     const n = refusalNotice(refusal, { save, name });
     haptic('error');
@@ -66,6 +66,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
   };
 
   const cancel = (why: string | null) => {
+    if (!track) return;
     setAsk(null);
     setHeld(true);
     const run = () => {
@@ -110,6 +111,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
   };
 
   const restore = async () => {
+    if (!track) return;
     flush();
     setBusy(true);
     try {
@@ -130,6 +132,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
   };
 
   const untrack = async () => {
+    if (!track) return;
     setBusy(true);
     try {
       const res = await untrackTournament(tournamentId, track.version);
@@ -150,16 +153,20 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
     }
   };
 
-  const block = stopTrackingBlock(track);
+  const entries = track?.entries ?? 0;
+  const block = track ? stopTrackingBlock(track) : null;
   const items: MenuItem[] = [
-    ...(lineupHref ? [{ label: 'Manage lineup', icon: Users, href: lineupHref }] : []),
-    ...(editHref ? [{ label: 'Edit event', icon: Pencil, href: editHref }] : []),
-    ...(lineupHref || editHref ? [{ kind: 'separator' as const }] : []),
-    cancelled
-      ? { label: 'Restore tournament', icon: RotateCcw, onSelect: () => void restore() }
-      : { label: 'Cancel tournament', icon: CircleX, danger: true, onSelect: () => (setReason(''), setAsk('cancel')) },
-    { kind: 'separator' },
-    { label: 'Stop tracking', icon: Ban, onSelect: () => setAsk('untrack') },
+    ...extra,
+    ...(track
+      ? [
+          ...(extra.length ? [{ kind: 'separator' as const }] : []),
+          cancelled
+            ? { label: 'Restore tournament', icon: RotateCcw, onSelect: () => void restore() }
+            : { label: 'Cancel tournament', icon: CircleX, danger: true, onSelect: () => (setReason(''), setAsk('cancel')) },
+          { kind: 'separator' as const },
+          { label: 'Stop tracking', icon: Ban, onSelect: () => setAsk('untrack') },
+        ]
+      : []),
   ];
 
   return (
@@ -172,7 +179,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
         width={420}
         icon={CircleX}
         title={`Cancel ${name}?`}
-        description={`All ${track.entries} ${track.entries === 1 ? 'round is' : 'rounds are'} struck through for players. Nothing is deleted, so you can restore it.`}
+        description={`All ${entries} ${entries === 1 ? 'round is' : 'rounds are'} struck through for players. Nothing is deleted, so you can restore it.`}
         footer={
           <>
             <Button data-ctl="CTL-P016-135" variant="ghost" onClick={() => setAsk(null)}>
@@ -204,7 +211,7 @@ export function DeskTrackMenu({ tournamentId, name, track, lineupHref, editHref 
         title={block ? `${name} stays tracked` : `Stop tracking ${name}?`}
         description={
           block ??
-          `Its ${track.entries} calendar ${track.entries === 1 ? 'entry stays' : 'entries stay'}, so players still see the days. The lineup, tee times and notes for it are removed.`
+          `Its ${entries} calendar ${entries === 1 ? 'entry stays' : 'entries stay'}, so players still see the days. The lineup, tee times and notes for it are removed.`
         }
         footer={
           block ? (
