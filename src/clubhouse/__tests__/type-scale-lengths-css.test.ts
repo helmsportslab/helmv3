@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * is no size at all: the browser drops the whole declaration, and a prospect's chevron wrapped under their photo on every
  * iPhone (31 Dec 2026). The sheets named here still do it; they belong to other work and may only leave the list.
  */
-const STILL = { 'practice-builder-time.css': 1, 'roster.css': 1, 'rounds.css': 2 };
+const STILL = { 'practice-builder-time.css': 1, 'roster.css': 1 };
 
 describe('a size that grows with Text Size', () => {
   it('multiplies the type scale by a plain number, never by a length', () => {

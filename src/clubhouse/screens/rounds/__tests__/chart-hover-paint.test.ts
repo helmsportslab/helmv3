@@ -8,7 +8,8 @@ describe('rounds.css', () => {
 
   it('animates no filter', () => {
     const transitions = [...css.matchAll(/transition(?:-property)?:([^;]+);/g)].map((m) => m[1]!.trim());
-    expect(transitions.length).toBeGreaterThan(20);
+    // The read isn't empty (20 since approved design A dropped the old page's rules, 31 Dec 2026).
+    expect(transitions.length).toBeGreaterThan(10);
     expect(transitions.filter((t) => /(^|[\s,])filter\b/.test(t))).toEqual([]);
   });
 });

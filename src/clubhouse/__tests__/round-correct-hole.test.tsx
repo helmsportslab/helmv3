@@ -299,7 +299,7 @@ describe('Corrections waiting for you', () => {
     const list = screen.getByRole('list', { name: 'Corrections waiting for you, 6 holes' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(within(list).getAllByRole('link')[0]!.getAttribute('href')).toContain(round.id);
-    expect(list.textContent).toContain('Hole 1 · Pines');
+    expect(list.textContent).toContain('Hole 1, Pines');
     expect(list.textContent).toContain('5 to 6');
     fireEvent.click(button('Show all 6'));
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);

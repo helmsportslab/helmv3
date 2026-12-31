@@ -55,7 +55,6 @@ const ROOTS: [file: string, context: string, selector: string][] = [
   ['coachhelm.css', PHONE, '.ch-hl.is-phone'],
   ['rounds.css', PHONE, '.ch-rd.is-phone'],
   ['rounds.css', PHONE, '.ch-rv.is-phone'],
-  ['rounds.css', PHONE, ".ch-rd[data-ch-code='CH-11401'], .ch-rv[data-ch-code='CH-11406']"],
 ];
 
 /** Today's values (R7 section 13). Changing one is the owner's call (OQ-63); this pins it so it is not a side effect. The
@@ -122,7 +121,6 @@ const PHONE_EDGES: [file: string, context: string, selector: string][] = [
 ];
 /** Full-bleed pieces: out to the screen edge by the gutter, and their content back in by it. */
 const PHONE_BLEEDS: [file: string, context: string, selector: string][] = [
-  ['rounds.css', PHONE, '.ch-rv.is-phone .ch-rv-cardw'],
   ['stats.css', PHONE, '.ch-stm .ch-gd.is-phone .ch-gd__nav'],
   ['rounds-setup.css', PHONE, ".ch-rsu[data-ui='clubhouse'] .ch-rsu-band"],
   ['rounds-setup.css', PHONE, ".ch-rsu[data-ui='clubhouse'] .ch-rsu-dock"],

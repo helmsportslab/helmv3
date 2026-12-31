@@ -197,7 +197,7 @@ describe('type roles (B1)', () => {
 
   it('every desktop page title is the large title role (34/41 700, coach Home\'s; Nick, 30 Dec 2026: one header style)', () => {
     expect(tokens).toMatch(/--ch-type-large-title: 700 calc\(34 \* var\(--ch-type-k\)\)\/calc\(41 \* var\(--ch-type-k\)\)/);
-    for (const [f, sel] of [['shell.css', '.ch-hero__title {'], ['qualifiers.css', '.ch-qf-head h1 {'], ['rounds.css', '.ch-rd-h h2 {'], ['classes.css', '.ch-cl-h h1 {']] as const) {
+    for (const [f, sel] of [['shell.css', '.ch-hero__title {'], ['qualifiers.css', '.ch-qf-head h1 {'], ['rounds-frame.css', "[data-ui='clubhouse'] main .ch-rf .ch-rf__t {"], ['classes.css', '.ch-cl-h h1 {']] as const) {
       const src = read(f);
       expect(src.slice(src.indexOf(sel), src.indexOf('}', src.indexOf(sel))), f).toMatch(/font: var\(--ch-type-large-title\);/);
     }
@@ -309,7 +309,7 @@ const OFF_TRACK: Record<string, number> = {
   'styles/qualifiers.css': 2,
   'styles/roster.css': 1,
   'styles/rounds-track.css': 4,
-  'styles/rounds.css': 7,
+  'styles/rounds.css': 2,
   'styles/settings.css': 1,
   // 4: the Ledger's h2/h3 -0.022em override is now a zero-weight default on the role tracking (visual pass 2026-10-28).
   'styles/shell.css': 3,

@@ -24,10 +24,10 @@
   position: relative;
   overflow: hidden;
   padding: 24px 32px;
-  border-radius: var(--ch-radius-card);
+  border-radius: var(--ch-radius-lg);
   color: var(--ch-on-fill-100);
-  background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
+  background: var(--ch-green-800);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-rsu-band__back {
   display: inline-flex;
@@ -1263,6 +1263,7 @@ html[data-fw-theme='dark'] .ch-acs-sum > div:last-child {
 @container chrs (max-width: 640px) {
   .ch-rsu-band {
     padding: 16px 16px;
+    border-radius: var(--ch-radius-lg);
   }
   .ch-rsu-band h1 {
     font-size: calc(22 * var(--ch-type-k));
@@ -1323,6 +1324,7 @@ html[data-fw-theme='dark'] .ch-acs-sum > div:last-child {
   .ch-rsu-band {
     margin: 0 -12px;
     padding-top: calc(env(safe-area-inset-top) + 12px);
+    border-radius: 0 0 var(--ch-radius-xl) var(--ch-radius-xl);
   }
   .ch-rsu-band__back {
     position: relative;
@@ -1344,6 +1346,11 @@ html[data-fw-theme='dark'] .ch-rsu-spine .is-on em,
 html[data-fw-theme='dark'] .ch-rsu-spine .is-done em,
 html[data-fw-theme='dark'] .ch-rsu-hole.is-edited .ch-rsu-hole__n {
   color: var(--ch-on-green-ink);
+}
+html[data-fw-theme='dark'] .ch-rsu-band {
+  box-shadow:
+    0 0 0 1px var(--ch-green-900),
+    var(--ch-elevation-cast);
 }
 html[data-fw-theme='dark'] .ch-rsu-spine--sm i {
   background: linear-gradient(90deg, var(--ch-green-500) var(--ch-rsu-fill, 0%), rgb(237 231 216 / 0.1) var(--ch-rsu-fill, 0%));
@@ -1433,10 +1440,6 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-band {
     margin: 0 calc(-1 * var(--ch-page-x-phone));
     padding-inline: var(--ch-page-x-phone);
-    /* The iPhone header's own green, edge to edge. */
-    border-radius: 0;
-    background: var(--ch-light-bar), var(--ch-green-800);
-    box-shadow: none;
   }
   .ch-rsu[data-ui='clubhouse'] .ch-rsu-cols {
     gap: 40px;
@@ -1772,6 +1775,15 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
   }
 }
 
+/* P011-A1: the setup band is the round's green feature: the shell's sky falls across it from the sun's side, a hairline
+   rim on its sun-facing top edge, and the cast shadow leaning away from the light (tokens.css). */
+.ch-rsu-band {
+  background: var(--ch-light-sky), var(--ch-green-800);
+  box-shadow:
+    inset var(--ch-light-rim-x) 1px 0 color-mix(in oklab, var(--ch-light-rim) 30%, transparent),
+    0 0 0 1px var(--ch-green-900),
+    var(--ch-elevation-cast);
+}
 /* ==========================================================================================================================
    P011 New round setup, premium pass (2026-10-09). Presentation only: a lighter band with a numbered stepper, the scorecard as two
    hung boards (Out and In), a gilt-edged course band, the qualifier offer, the picker's tiles and the micro motion that goes with them.
@@ -1875,6 +1887,14 @@ html[data-fw-theme='dark'] .ch-rsu-card__h h2 {
     justify-self: start;
     margin-bottom: 8px;
   }
+}
+/* The band has the gilt hairline of the review's green hero along its foot. */
+.ch-rsu-band {
+  box-shadow:
+    inset var(--ch-light-rim-x) 1px 0 color-mix(in oklab, var(--ch-light-rim) 30%, transparent),
+    inset 0 -3px 0 var(--ch-champagne-500),
+    0 0 0 1px var(--ch-green-900),
+    var(--ch-elevation-cast);
 }
 .ch-rsu-band__back {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);

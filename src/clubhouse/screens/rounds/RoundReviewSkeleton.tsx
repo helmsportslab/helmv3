@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
+import { TERMS } from '../../lib/glossary';
 import { useCarried } from '../../lib/carry';
 import { useChPhone } from '../../lib/use-phone';
 import { Icon } from '../../ui/Icon';
@@ -157,7 +158,7 @@ export function RoundReviewSkeleton() {
   const strokes = (
     <Card title={coach ? 'Where the strokes went' : 'Strokes gained'} className="ch-rv-sg" action={<W is="total" />}>
       <dl className="ch-rv-sg__legs">
-        {['Off the tee', 'Approach', 'Around green', 'Putting'].map((label, i) => (
+        {['Off the tee', 'Approach', TERMS.sgArg.short, 'Putting'].map((label, i) => (
           <div key={label} className="ch-rv-sg__r">
             <dt>{label}</dt>
             <dd>

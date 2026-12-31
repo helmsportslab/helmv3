@@ -94,7 +94,7 @@ export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array
   return [...groups].map(([key, rounds]) => ({ key, rounds }));
 }
 
-/** A "By course" group's header: a link row to the course page when the group is a course (P-7 E3), else plain. */
+/** New round, wherever the page offers it: the masthead, the short bar or an empty page. */
 function NewRoundButton({ href, variant, 'data-ctl': ctl }: { 'data-ctl': string; href: string; variant: 'primary' | 'secondary' }) {
   return (
     <Button data-ctl={ctl} variant={variant} leftIcon={Plus} href={href}>
@@ -103,6 +103,7 @@ function NewRoundButton({ href, variant, 'data-ctl': ctl }: { 'data-ctl': string
   );
 }
 
+/** A "By course" group's header: a link row to the course page when the group is a course (P-7 E3), else plain. */
 function GroupHead({ href, children, 'data-ctl': ctl }: { 'data-ctl'?: string; href: string | null; children: ReactNode }) {
   if (!href) return <div className="ch-rd-grp__h">{children}</div>;
   return (

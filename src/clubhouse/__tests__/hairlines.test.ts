@@ -43,7 +43,6 @@ const ALLOW_ELEMENTS: Record<string, number> = {
   'styles/messages.css': 2,
   'styles/qualifiers.css': 2,
   'styles/recruiting.css': 1,
-  'styles/rounds.css': 2,
   'styles/shell.css': 1,
   'styles/stats.css': 11,
   'styles/ui.css': 1,
