@@ -189,7 +189,9 @@ describe('the pop-up and the plan over a visit', () => {
   });
 
   it('a last round in context that did not load is said to the coach, never in the player’s view, which has no such card', async () => {
-    render(file(previewPlayerFile('fieldfailed')), { wrapper: Wrap });
+    // As the loader hands it over: the player's cards never hold a field.
+    const data = previewPlayerFile('fieldfailed');
+    render(file({ ...data, lens: data.lens && { ...data.lens, field: null } }), { wrapper: Wrap });
     expect(document.body.textContent).toContain('Last round in context');
     await userEvent.click(document.querySelector('[data-ch-lens="player"]') as HTMLElement);
     await waitFor(() => expect(document.querySelector('.ch-hf-flow [data-ch-anchor="field"]:not([inert] *)')).toBeNull());
