@@ -14,6 +14,7 @@ import { formatClock } from '../../lib/dates';
 import { NoData } from '../../ui/NoData';
 import { useChSessionState } from '../../lib/session-state';
 import { useLastGood } from '../../lib/use-last-good';
+import { CH_PHONE_QUERY } from '../../lib/phone-query';
 import { useChPhone } from '../../lib/use-phone';
 import { firstName } from '../../lib/names';
 import { useNow } from '../../lib/use-now';
@@ -218,9 +219,9 @@ function earlierStartsAt(groups: readonly RoundGroup[], by: Group, seasonStart: 
 }
 
 /** The cells of one desktop row: the day, whose round (left out of one player's list), the course, tees, type, their event, the score. */
-function RoundCells({ r, own, role }: { r: ChTeamRound; own: boolean; /** Null inside a list, whose rows are no table's. */ role: 'cell' | null }) {
+function RoundCells({ r, own, as }: { r: ChTeamRound; own: boolean; /** Null inside a list, whose rows are no table's. */ as: 'cell' | null }) {
   const open = useOpenRound(r);
-  const cell = role ? { role } : {};
+  const cell = as ? { role: as } : {};
   const name = own ? r.course : r.player;
   const opener = open.href ? (
     <Link data-ctl="CTL-P011-059" prefetch={false} href={open.href} className="ch-trd-open" aria-label={open.label} {...open.press} onClick={open.onClick}>
@@ -306,7 +307,7 @@ function TeamRoundsTable({ groups, by, own, earlierAt }: { groups: Array<{ group
           </div>
           {rows.map((r) => (
             <div key={r.id} className={rowClass(r)} role="row" data-rf-row="" {...roundIds([r.id])}>
-              <RoundCells r={r} own={own} role="cell" />
+              <RoundCells r={r} own={own} as="cell" />
             </div>
           ))}
         </div>
@@ -345,6 +346,15 @@ function holesOf(rounds: readonly ChTeamRound[]): string {
 /** Whether a row stands open, kept with the page, so Back from a round comes back to the same rows (I-24). */
 const useRowOpen = (key: string) => useChSessionState<boolean>(`open:${key}`, false);
 
+/** The link of a practice round: a day's one round (`only`), or one of several. `row` marks it for the list's arrow keys. */
+function PracticeLink({ open, only = false, row = false, className, children }: { open: ReturnType<typeof useOpenRound>; only?: boolean; row?: boolean; className: string; children: ReactNode }) {
+  return (
+    <Link data-ctl={only ? 'CTL-P011-182' : 'CTL-P011-196'} prefetch={false} href={open.href!} className={className} {...(row ? { 'data-rf-row': '' } : null)} {...open.press} onClick={open.onClick}>
+      {children}
+    </Link>
+  );
+}
+
 /** One round of an opened practice day: who, where (a day on two courses), its holes and the score; it opens the round. */
 function PracticeDayRound({ r, courses }: { r: ChTeamRound; courses: number }) {
   const open = useOpenRound(r);
@@ -360,9 +370,9 @@ function PracticeDayRound({ r, courses }: { r: ChTeamRound; courses: number }) {
   return (
     <li className="ch-trl-li" {...roundIds([r.id])}>
       {open.href ? (
-        <Link data-ctl="CTL-P011-196" prefetch={false} href={open.href} className={'ch-trl-dayr is-link' + (r.former ? ' is-former' : '')} data-rf-row="" {...open.press} onClick={open.onClick}>
+        <PracticeLink open={open} className={'ch-trl-dayr is-link' + (r.former ? ' is-former' : '')} row>
           {body}
-        </Link>
+        </PracticeLink>
       ) : (
         <div className={'ch-trl-dayr' + (r.former ? ' is-former' : '')}>{body}</div>
       )}
@@ -383,7 +393,7 @@ const bestLabel = (best: ChTeamRound, rounds: number) => `${rounds > 1 ? 'best '
  * One practice day: its date, the course ("3 players, 2 courses" when they weren't all at one), who played, their holes and the best
  * round on its plate. A day of one round is that round's link; a longer day opens to its rounds, each a link (RND-C39).
  */
-function PracticeDayRow({ date, rounds, children }: { date: string; rounds: ChTeamRound[]; /** Desktop's Practice tab: the day's rounds drawn flat instead of a plate. */ children?: ReactNode }) {
+function PracticeDayRow({ date, rounds }: { date: string; rounds: ChTeamRound[] }) {
   const [expanded, setExpanded] = useRowOpen(`day:${date}`);
   const listId = useId();
   const open = useOpenRound(rounds[0]!);
@@ -404,9 +414,9 @@ function PracticeDayRow({ date, rounds, children }: { date: string; rounds: ChTe
   if (one)
     return (
       <li className="ch-trl-li" {...roundIds([rounds[0]!.id])}>
-        <Link data-ctl="CTL-P011-182" prefetch={false} href={open.href!} className="ch-trl-day is-link" data-rf-row="" {...open.press} onClick={open.onClick}>
+        <PracticeLink open={open} only className="ch-trl-day is-link" row>
           {body}
-        </Link>
+        </PracticeLink>
       </li>
     );
   return (
@@ -416,7 +426,9 @@ function PracticeDayRow({ date, rounds, children }: { date: string; rounds: ChTe
       </button>
       <Opens open={expanded} id={listId}>
         <ul className="ch-trl-dayrs" aria-label={`Practice rounds on ${shortDay(date)}`}>
-          {(children as never) ?? rounds.map((r) => <PracticeDayRound key={r.id} r={r} courses={courses} />)}
+          {rounds.map((r) => (
+            <PracticeDayRound key={r.id} r={r} courses={courses} />
+          ))}
         </ul>
       </Opens>
     </li>
@@ -440,9 +452,9 @@ function PracticeCell({ r, only }: { r: ChTeamRound; /** The day's one round: it
   return (
     <li {...roundIds([r.id])}>
       {open.href ? (
-        <Link data-ctl={only ? 'CTL-P011-182' : 'CTL-P011-196'} prefetch={false} href={open.href} className={cls + ' is-link'} {...open.press} onClick={open.onClick}>
+        <PracticeLink open={open} only={only} className={cls + ' is-link'}>
           {body}
-        </Link>
+        </PracticeLink>
       ) : (
         <span className={cls}>{body}</span>
       )}
@@ -543,6 +555,9 @@ function QuietEmpty(state: { code: string; kind: 'first-run' | 'filtered'; icon:
 let seenArrive = false;
 const noSubscribe = () => () => {};
 
+/** How long each card waits for the one above it: the plan's times for the phone's column and the desk's wider page. */
+const CARD_STAGGER = { phone: '30ms', desk: '16ms' } as const;
+
 /** The cards rise one after the other on the first visit: never over a page the server drew, on Back, or with motion reduced. */
 function useCardsArrive(page: RefObject<HTMLElement | null>) {
   const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
@@ -550,7 +565,10 @@ function useCardsArrive(page: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     if (!first.current) return;
     first.current = false;
-    if (!hydrating && !seenArrive && !chReturning() && chMotionModeNow() === 'full') page.current?.setAttribute('data-arrive', '');
+    if (!hydrating && !seenArrive && !chReturning() && chMotionModeNow() === 'full') {
+      page.current?.style.setProperty('--ch-trl-stagger', CARD_STAGGER[window.matchMedia?.(CH_PHONE_QUERY).matches ? 'phone' : 'desk']);
+      page.current?.setAttribute('data-arrive', '');
+    }
     seenArrive = true;
   }, [hydrating, page]);
 }
@@ -579,6 +597,9 @@ function useCameBack(page: RefObject<HTMLElement | null>) {
       taken.current = null;
       row.style.setProperty('--ch-trl-back', `${BACK_MARK_MS}ms`);
       row.setAttribute('data-ch-back', '');
+      // Drawn at full strength first, so there is a fill to fade.
+      void row.offsetHeight;
+      row.setAttribute('data-ch-back', 'going');
       const links = Array.from(row.querySelectorAll<HTMLElement>('a[href], button'));
       (links.find((a) => a.getAttribute('href')?.toLowerCase().includes(id)) ?? links[0])?.focus({ preventScroll: true });
       gone = setTimeout(() => row?.removeAttribute('data-ch-back'), BACK_MARK_MS);
@@ -950,7 +971,7 @@ export function TeamRounds({
                   <TeamRoundRow r={r} by="month" />
                 ) : (
                   <div className={rowClass(r)} data-rf-row="">
-                    <RoundCells r={r} own={false} role={null} />
+                    <RoundCells r={r} own={false} as={null} />
                   </div>
                 )}
               </li>
@@ -1133,7 +1154,7 @@ export function TeamRounds({
       code="CH-11319"
       layout={chart ? 'side' : 'row'}
       sub={
-        <>
+        <span className="ch-trl-mastsub">
           {!whole ? 'Since August 1' : pickedName ? (phone ? 'Since August 1' : `${pickedName}, ${since}`) : <span className="ch-num">{`${data.players.length} current ${pluralWord(data.players.length, 'player')}, ${since}`}</span>}
           {whole && statsHref && (
             <Link prefetch={false} href={statsHref} className="ch-trl-stats" aria-label={`${pickedName}, stats`}>
@@ -1144,7 +1165,7 @@ export function TeamRounds({
           <span className="ch-trl-upd" role="status" data-ch-code={refreshing ? 'CH-11412' : undefined}>
             {refreshing ? 'Updating…' : ''}
           </span>
-        </>
+        </span>
       }
       lead={lead}
       figures={
@@ -1157,7 +1178,7 @@ export function TeamRounds({
           : undefined
       }
       chart={chart}
-      actions={phone && exportKey ? exportKey : undefined}
+      actions={phone && exportKey ? <span className="ch-trl-export">{exportKey}</span> : undefined}
       view={phone && whole ? <ViewSwitch view={view} onView={setView} block /> : undefined}
       tools={
         whole ? (

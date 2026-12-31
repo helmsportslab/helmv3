@@ -117,7 +117,23 @@ describe('wd · a withdrawal and a search that keeps some players', () => {
     show(previewTeamRounds('wd'));
     expect(screen.getByText('WD: withdrew during round 2, not ranked.')).toBeTruthy();
     cleanup();
-    show(previewTeamRounds('loaded'), { q: 'Cole' });
-    expect(screen.getAllByText(/^Showing 2 of 5$/).length).toBeGreaterThan(0);
+    const e = previewTeamRounds('loaded').events[0]!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <EventBoard event={e} filter={new Set(e.board.slice(0, 2).map((b) => b.playerId))} rowHref={teamRoundsLinks.review} />
+      </LazyMotion>,
+    );
+    expect(screen.getByText(`Showing 2 of ${e.board.length}`)).toBeTruthy();
+  });
+
+  // Approved design A (31 Dec 2026): a search on Events lists the rounds it leaves in one card.
+  it('a search on Events lists the matching rounds of the season, named by the words searched', () => {
+    const data = previewTeamRounds('loaded');
+    show(data, { q: 'springfield' });
+    expect(screen.getByRole('heading', { name: 'Rounds for “springfield”' })).toBeTruthy();
+    const want = data.rounds.list.filter((r) => r.date >= data.seasonStart && (/springfield/i.test(r.course) || /springfield/i.test(r.event?.name ?? '')));
+    expect(want.length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[role="table"] a.ch-trd-open')).toHaveLength(want.length);
+    expect(document.querySelector('.ch-trl-book .ch-trl-sub')!.textContent).toBe(`${want.length} posted since August 1`);
   });
 });

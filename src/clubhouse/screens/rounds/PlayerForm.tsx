@@ -31,6 +31,8 @@ export function formTrend(form: Pick<ChPlayerForm, 'counted' | 'trend'>): { text
 /** The most a chart's bars wait for one another, and the time over which all of them have set off (Rounds plan, section 7). */
 const STEP_MS = 22;
 const SET_OFF_MS = 170;
+/** The bars' wait after the page arrives, and each one's own time. */
+const GROW = { '--ch-trl-wait': '96ms', '--ch-trl-grow': '280ms' };
 const noSubscribe = () => () => {};
 
 /** The bars grow from the par line once, as the chart arrives: never over a page the server drew, on Back, or with motion reduced. */
@@ -56,7 +58,7 @@ export function FormBars({ form, label, dates = false, green = false }: { form: 
   const under = Math.max(1, ...pars.map((v) => -v));
   const step = rounds.length > 1 ? Math.min(STEP_MS, SET_OFF_MS / (rounds.length - 1)) : 0;
   return (
-    <div ref={box} className={'ch-trl-bars' + (green ? ' is-green' : '')} style={{ '--ch-trl-zero': under / (over + under), '--ch-trl-of': over + under, '--ch-trl-step': `${step}ms` } as CSSProperties} role="img" aria-label={`${label}: ${rounds.map((r) => `${shortDay(r.date)}, ${r.score}${r.toPar == null ? '' : `, ${toParWords(r.toPar)}`}`).join('. ')}`}>
+    <div ref={box} className={'ch-trl-bars' + (green ? ' is-green' : '')} style={{ ...GROW, '--ch-trl-zero': under / (over + under), '--ch-trl-of': over + under, '--ch-trl-step': `${step}ms` } as CSSProperties} role="img" aria-label={`${label}: ${rounds.map((r) => `${shortDay(r.date)}, ${r.score}${r.toPar == null ? '' : `, ${toParWords(r.toPar)}`}`).join('. ')}`}>
       {green && <span className="ch-trl-bars__par">Par</span>}
       <div className="ch-trl-bars__plot">
         {rounds.map((r, i) => (

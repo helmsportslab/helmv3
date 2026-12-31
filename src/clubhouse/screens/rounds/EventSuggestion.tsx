@@ -69,32 +69,32 @@ export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEvent
   };
   return (
     <Opens open={!closing} id={id} className="ch-trl-askbox">
-    <Tile
-      flush
-      list
-      className="ch-trl-card ch-trl-ask"
-      title={
-        <>
-          <WaitingDot />
-          Was this a tournament?
-        </>
-      }
-    >
-      <div className="ch-trl-ask__in">
-        <p className="ch-trl-ask__q" data-ch-code="CH-11937">
-          {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end)}. Make it an event and they get a board, and it goes on the team calendar.`}
-        </p>
-        <SaveFailed failure={make.failure} />
-        <div className="ch-trl-ask__acts">
-          <Button data-ctl="CTL-P011-199" variant="primary" busy={make.pending} done={made} doneLabel="Made" announceDone={false} onClick={() => void create()}>
-            Make the event
-          </Button>
-          <Button data-ctl="CTL-P011-200" variant="secondary" disabled={make.pending || made} onClick={dismiss}>
-            Not one event
-          </Button>
+      <Tile
+        flush
+        list
+        className="ch-trl-card ch-trl-ask"
+        title={
+          <>
+            <WaitingDot />
+            Was this a tournament?
+          </>
+        }
+      >
+        <div className="ch-trl-ask__in">
+          <p className="ch-trl-ask__q" data-ch-code="CH-11937">
+            {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end)}. Make it an event and they get a board, and it goes on the team calendar.`}
+          </p>
+          <SaveFailed failure={make.failure} />
+          <div className="ch-trl-ask__acts">
+            <Button data-ctl="CTL-P011-199" variant="primary" busy={make.pending} done={made} doneLabel="Made" announceDone={false} onClick={() => void create()}>
+              Make the event
+            </Button>
+            <Button data-ctl="CTL-P011-200" variant="secondary" disabled={make.pending || made} onClick={dismiss}>
+              Not one event
+            </Button>
+          </div>
         </div>
-      </div>
-    </Tile>
+      </Tile>
     </Opens>
   );
 }

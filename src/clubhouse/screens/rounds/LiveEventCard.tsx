@@ -132,7 +132,7 @@ export function LiveEventCard({
       list
       className={'ch-trl-card ch-trl-live' + (phone ? '' : ' is-desk')}
       title={
-        <Link data-ctl="CTL-P011-190" prefetch={false} href={LIVE_ROUTE} className="ch-trl-name">
+        <Link prefetch={false} href={LIVE_ROUTE} className="ch-trl-name">
           {name}
         </Link>
       }

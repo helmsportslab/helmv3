@@ -1,13 +1,14 @@
 'use client';
 
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import { entryPosition } from '../../data/team-events';
 import { holeLabel } from '../../data/hole-label';
 import type { ChEventEntry, ChEventRound, ChTeamEvent } from '../../data/team-rounds-shape';
 import { formatToPar, toParWords } from '../../lib/format';
-import { CH_DUR_MS } from '../../lib/motion';
+import { CH_DUR_MS, CH_EASE_OUT_CSS } from '../../lib/motion';
 import { firstName } from '../../lib/names';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { useChSessionState } from '../../lib/session-state';
@@ -64,28 +65,76 @@ export function useRoundRow() {
 /** The rounds a row stands for, so the row a coach comes back from can be found again (I-24). */
 export const roundIds = (ids: readonly string[]) => ({ 'data-ch-rounds': ids.join(' ').toLowerCase() });
 
+/** What stands under `box` as far up as its page, with how far each part moves when the box takes its room. */
+function under(box: HTMLElement): [HTMLElement, number][] {
+  const parts: HTMLElement[] = [];
+  for (let at: HTMLElement | null = box; at && !at.classList.contains('ch-trl-page') && at.tagName !== 'MAIN'; at = at.parentElement)
+    for (let next = at.nextElementSibling; next; next = next.nextElementSibling) if (next instanceof HTMLElement) parts.push(next);
+  const open = parts.map((el) => el.getBoundingClientRect().top);
+  box.style.display = 'none';
+  const shut = parts.map((el) => el.getBoundingClientRect().top);
+  box.style.display = '';
+  return parts.map((el, i): [HTMLElement, number] => [el, open[i]! - shut[i]!]).filter(([, by], i) => Math.abs(by) >= 1 && shut[i]! < window.innerHeight);
+}
+
+/** Slides `box` open or shut from wherever it stands: the rows below move by transform, the box is uncovered at their pace, its words fade. */
+function slide(box: HTMLElement, open: boolean, running: Animation[]): Animation[] {
+  const cut = running.length ? Number(/([\d.]+)%/.exec(getComputedStyle(box).clipPath)?.[1] ?? 0) / 100 : open ? 1 : 0;
+  const ink = running.length && box.firstElementChild ? Number(getComputedStyle(box.firstElementChild).opacity) : open ? 0 : 1;
+  for (const a of running) a.cancel();
+  const to = open ? 0 : 1;
+  const time = { duration: CH_DUR_MS.base, easing: CH_EASE_OUT_CSS, fill: 'both' as const };
+  const words = box.firstElementChild?.animate([{ opacity: ink }, { opacity: 1 - to }], { ...time, duration: CH_DUR_MS.fade });
+  return [
+    box.animate([{ clipPath: `inset(0 0 ${cut * 100}% 0)` }, { clipPath: `inset(0 0 ${to * 100}% 0)` }], time),
+    ...(words ? [words] : []),
+    ...under(box).map(([el, by]) => el.animate([{ transform: `translateY(${-by * cut}px)` }, { transform: `translateY(${-by * to}px)` }], time)),
+  ];
+}
+
+/** Reduce Motion's way in and out: a fade, with the room there at once. */
+const fade = (box: HTMLElement, open: boolean) => [box.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_OUT_CSS, fill: 'both' })];
+
 /**
- * What a row opens to, in place: the room grows while its contents fade in. Closed, it is gone from the page, or with `keep`
- * out of reach but still mounted. Reduce Motion fades only; Animations off opens at once.
+ * What a row opens to, in place: the rows below slide down as it is uncovered and its words fade in, and closing is the same
+ * way back. No height is animated, so no frame of it is laid out. A tap part way turns it round from where it stands. Closed,
+ * it is gone from the page, or with `keep` out of reach but still mounted. Reduce Motion fades only; Animations off opens at once.
  */
 export function Opens({ open, id, keep = false, className, children }: { open: boolean; id: string; keep?: boolean; className?: string; children: ReactNode }) {
   const mode = useChMotionMode();
   const [here, setHere] = useState(open);
-  const [wide, setWide] = useState(open);
   const box = useRef<HTMLDivElement>(null);
+  const moving = useRef<Animation[]>([]);
+  const was = useRef(open);
   if (open && !here) setHere(true);
   useLayoutEffect(() => {
-    // The closed box is laid out once first, so it has somewhere to grow from.
-    if (open) void box.current?.offsetHeight;
-    setWide(open);
-    if (open) return;
-    if (mode === 'off') return setHere(false);
-    const gone = setTimeout(() => setHere(false), mode === 'fade' ? CH_DUR_MS.fade : CH_DUR_MS.base);
-    return () => clearTimeout(gone);
+    if (was.current === open) return;
+    was.current = open;
+    const el = box.current;
+    const stop = () => {
+      for (const a of moving.current) a.cancel();
+      moving.current = [];
+    };
+    if (mode === 'off' || !el?.animate) {
+      stop();
+      if (!open) setHere(false);
+      return;
+    }
+    if (mode === 'fade') stop();
+    const run = mode === 'fade' ? fade(el, open) : slide(el, open, moving.current);
+    moving.current = run;
+    // Closed, the box leaves in the frame its motion ends, so the rows below keep the places they slid to.
+    run[0]!.finished
+      .then(() => {
+        if (moving.current !== run) return;
+        if (!open) flushSync(() => setHere(false));
+        stop();
+      })
+      .catch(() => {}); // Turned round part way: the next run takes over.
   }, [open, mode]);
   if (!here && !keep) return null;
   return (
-    <div ref={box} id={id} className={'ch-trl-opens' + (wide && open ? ' is-open' : '') + (className ? ` ${className}` : '')} data-motion={mode} inert={!open} aria-hidden={open ? undefined : true}>
+    <div ref={box} id={id} className={'ch-trl-opens' + (here ? '' : ' is-shut') + (className ? ` ${className}` : '')} inert={!open} aria-hidden={open ? undefined : true}>
       <div className="ch-trl-opens__in">{children}</div>
     </div>
   );
