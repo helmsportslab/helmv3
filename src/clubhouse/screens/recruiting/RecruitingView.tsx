@@ -6,6 +6,7 @@ import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '..
 import {
   countByStage,
   fullName,
+  isNoted,
   isSort,
   nextStepSummary,
   notedLine,
@@ -44,6 +45,8 @@ import type { ChRecruitingWrites } from './writes';
 const SORT_KEY = 'ch-recruiting-sort';
 /** The coach's own pick of division for the recruiting calendar, on this device, when the team's organization doesn't say. */
 const DIVISION_KEY = 'ch-recruiting-division';
+
+const NO_DRAFTS: Record<string, string> = {};
 
 /** Where the page starts, for the preview and the tests. A live page starts from the browser's last sort and stage. */
 export interface RecInitial {
@@ -306,7 +309,17 @@ export function RecruitingView({
   // ── Add a note (REC-C4) ────────────────────────────────────────────────────
   // A note goes on top of the notes under its day and the coach's name. Another coach's note saved in between is kept: the
   // refusal carries the notes as they are now, and this one goes on top of those.
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  // What was typed is kept for this visit, as the search is, so leaving the page half way through a note doesn't lose it.
+  const [noteDrafts, setNoteDrafts] = useChSessionState<Record<string, string>>('notes', NO_DRAFTS);
+  // A note saved as the coach left the page is on the prospect already: its kept words are not offered a second time.
+  useEffect(() => {
+    setNoteDrafts((d) => {
+      const left = Object.entries(d).filter(([id, text]) => !isNoted(data.prospects.find((p) => p.id === id)?.notes, text));
+      return left.length === Object.keys(d).length ? d : Object.fromEntries(left);
+    });
+    // Once, over what the page came back with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [reached, setReached] = useState<{ id: string; how: 'call' | 'email' } | null>(null);
   const dropDraft = (id: string) => setNoteDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
   const noteAction = async (p: ChProspect, text: string) => {
@@ -348,6 +361,7 @@ export function RecruitingView({
     const res = await writes.remove(p.id);
     if (normalise(res).success) {
       moves.drop(p.id);
+      dropDraft(p.id);
       setProspects((prev) => prev.filter((x) => x.id !== p.id));
       setSelectedId((id) => (id === p.id ? null : id));
       setDetailId((id) => (id === p.id ? null : id));

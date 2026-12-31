@@ -563,6 +563,15 @@ export function notedLine(text: string, by: string | null | undefined, now: Date
 /** The notes with a new one on top; everything already written stays exactly as it was. */
 export const withNote = (notes: string | null | undefined, line: string): string => (notes?.trim() ? `${line}\n\n${notes}` : line);
 
+/** Whether these words are the newest dated note already: a note that was saved as the coach left the page. */
+export function isNoted(notes: string | null | undefined, text: string): boolean {
+  const said = text.trim();
+  const newest = /^[A-Z][a-z]{2} \d{1,2}, \d{4}[^:\n]*: /.exec(notes ?? '');
+  if (!said || !newest) return false;
+  const rest = notes!.slice(newest[0].length);
+  return rest === said || rest.startsWith(`${said}\n\n`);
+}
+
 /** "Oct 12", or "Oct 12, 2027" in another year, for a yyyy-mm-dd day. */
 export function dayLabelOf(day: string, now: Date, tz?: string): string {
   if (!isDay(day)) return '—';
@@ -642,6 +651,7 @@ export function screenFile(file: { name: string; size: number }): ChFileProblem 
         : 'Use a PDF, an image, a text or spreadsheet file, or a Word or PowerPoint document.',
     };
   }
+  if (file.size === 0) return { code: 'CH-14110', title: 'That file is empty', body: 'There is nothing in it to add. Choose another file.' };
   const max = recruitDocMaxBytes(ext);
   if (file.size > max) {
     return isRecruitFilmExtension(ext)

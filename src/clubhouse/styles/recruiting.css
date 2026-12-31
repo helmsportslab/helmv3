@@ -192,6 +192,13 @@
   padding-bottom: 16px;
   box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
 }
+/* The sort lays itself out in the bar; with nothing to sort it keeps its place unseen. */
+.ch-rec-sort {
+  display: contents;
+}
+.ch-rec-sort.is-idle {
+  visibility: hidden;
+}
 .ch-rec-search {
   flex: 1 1 calc(180 * var(--ch-type-k));
   min-width: 0;
@@ -243,6 +250,7 @@
   color: var(--ch-text-tertiary);
 }
 .ch-rec-tb .is-next {
+  padding-block: 6px;
   text-wrap: balance;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -258,7 +266,7 @@
   gap: 12px;
   width: 100%;
   min-height: 56px;
-  padding: 0;
+  padding: 6px 0;
   border: 0;
   background: none;
   font: inherit;
@@ -364,6 +372,10 @@
   }
   .ch-rec-tb:has(th.is-next) .ch-rec-tb__sub {
     display: block;
+  }
+  /* The name carries the class and hometown here, so it gets the room before a long step does. */
+  .ch-rec-tb:has(th.is-next) th[scope='col']:first-child {
+    width: 36%;
   }
 }
 @container ch-rec-list (max-width: 31.25rem) {
@@ -551,7 +563,8 @@
 .ch-rec-commit {
   display: block;
   height: 1px;
-  margin-top: 8px;
+  /* It lies in the gap under the control, so a prospect who commits doesn't push the panel down. */
+  margin: 8px 0 -9px;
   background: var(--ch-champagne-500);
 }
 .ch-rec-commit.is-waiting {
@@ -807,6 +820,9 @@
   overflow: hidden;
   border-radius: var(--ch-radius-full);
   background: var(--ch-ivory-150);
+}
+.ch-rec-up__bar.is-idle {
+  background: none;
 }
 /* The fill is the track's full width, slid in from the left by the share sent: it moves by transform, never by width,
    and keeps its rounded end (the track clips the rest). */
@@ -1339,6 +1355,10 @@
   }
   .ch-recm-det > .ch-rec-sec {
     padding: 16px;
+  }
+  /* A tappable row's own room is most of the card's bottom space already. */
+  .ch-recm-det > .ch-rec-sec > .ch-rec-row:last-child {
+    margin-bottom: -10px;
   }
   /* Stage, then Email and Call: full-width rows on seams, tinting under the finger. Each way to reach them shows the whole
      address or number it uses, however long. */

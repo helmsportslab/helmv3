@@ -224,10 +224,13 @@ export function NotesSection({ p, note, level }: { p: ChProspect; note: RecNote;
   const writing = draft !== null;
   // The page adds the day, the name and a blank line; 80 characters covers them.
   const full = writing && draft.trim().length + (p.notes?.length ?? 0) + 80 > FIELD_LIMITS.notes;
-  // Opening the box puts the cursor after what is already in it ("Called. ").
+  // Opening the box puts the cursor after what is already in it ("Called. "). A box that was open already when the prospect
+  // came up (words kept from before) waits to be picked, so the page doesn't scroll to it or raise the keyboard.
+  const kept = useRef(writing);
   useEffect(() => {
     const el = box.current;
-    if (!writing || !el) return;
+    if (!writing) kept.current = false;
+    if (!writing || !el || kept.current) return;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, [writing]);

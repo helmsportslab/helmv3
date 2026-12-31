@@ -374,10 +374,12 @@ function UploadDialog({
 }) {
   const titleId = useId();
   const refused = staged?.problem;
+  const sent = busy ? progress : null;
   return (
     <Modal
       open={!!staged}
-      onClose={() => !busy && onClose()}
+      onClose={onClose}
+      busy={busy}
       width={480}
       head="large"
       icon={Upload}
@@ -429,14 +431,18 @@ function UploadDialog({
               onChange={(category) => onChange({ ...staged, category })}
             />
           </div>
-          {busy && progress !== null && (
-            <div className="ch-rec-up__progress" data-ch-code="CH-14407">
-              <div className="ch-rec-up__bar" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                <span style={{ transform: `translateX(${progress - 100}%)` }} />
+          {/* The bar's place is held from the start, so the dialog doesn't change height as the file begins to go. The
+              button shows a spinner while it is busy, so how much has gone is said here. */}
+          <div className="ch-rec-up__progress" data-ch-code={sent === null ? undefined : 'CH-14407'}>
+            {sent === null ? (
+              <div className="ch-rec-up__bar is-idle" aria-hidden="true" />
+            ) : (
+              <div className="ch-rec-up__bar" role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sent}>
+                <span style={{ transform: `translateX(${sent - 100}%)` }} />
               </div>
-              <span className="ch-rec-note">Keep this page open until it finishes.</span>
-            </div>
-          )}
+            )}
+            <span className="ch-rec-note ch-num">{sent === null ? 'Private to your staff.' : `${sent}% sent. Keep this page open until it finishes.`}</span>
+          </div>
           <button data-ctl="CTL-P014-010" type="submit" hidden />
         </form>
       )}

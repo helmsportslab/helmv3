@@ -1,5 +1,25 @@
 # P014 — Recruiting: changelog
 
+## 2026-12-31 — Full check in the signed-in app
+
+```text
+Design package: none (the approved look stands)
+PR/commit:      see git log (claude/full-check-recruiting)
+Contract IDs:   CH-14110, CH-14404, CH-14407
+Actions:        ACT-P014-UPLOAD-DOCUMENT
+Data impact:    none
+Held items:     none
+```
+
+- A half typed note is kept for the visit, so leaving the page no longer loses
+  it. One that was saved as the coach left is not offered again.
+- An empty file chosen with Upload is refused in the dialog.
+- The upload dialog says how much has been sent; the busy button hid it. It
+  keeps its height when the bar appears, and Close is off during the transfer.
+- The search field keeps its width when nothing matches.
+- With a next step column, the prospect's name gets the room first.
+- A prospect who commits no longer pushes the panel down by 9px.
+
 ## 2026-10-21 — Film uploads on
 
 ```text
