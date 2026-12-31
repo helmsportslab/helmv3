@@ -104,6 +104,9 @@ const USER_INPUT_REJECTION_PATTERNS: readonly RegExp[] = [
   /you have already submitted this qualifier round/i,
   /^invalid email or password/i,
   /^too many login attempts/i,
+  // A reset link refused for this network's own limit (golf auth.ts RESET_NOT_SENT). Mail not being set up says the same
+  // words, and that one logs its own error.
+  /^we couldn’t send a link just now/i,
   /^account (?:is )?locked/i,
   /^this isn't available in the live demo/i,
   /^choose a valid/i,

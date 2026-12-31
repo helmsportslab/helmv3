@@ -11,11 +11,11 @@ import { OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateKey, PasswordInput, PasswordRules } from './gate-fields';
 import { isPlainClick, ResetForm, ResetSent, type ResetWords } from './ForgotPassword';
-import { RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
+import { RESET_FORM_REPLACED, RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
 import { resetWrites, type ResetWrites } from './reset-writes';
 import { Input } from '../../ui/Input';
 
-export type ResetStage = 'checking' | 'form' | 'expired' | 'sent' | 'saved';
+export type ResetStage = 'checking' | 'unchecked' | 'form' | 'expired' | 'sent' | 'saved';
 
 /** The preview draws a chosen state without a round trip. */
 export interface ResetPreview {
@@ -36,16 +36,19 @@ const EXPIRED_WORDS: ResetWords = {
   working: 'Sending…',
 };
 
+const REPLACED_WORDS: ResetWords = { ...EXPIRED_WORDS, title: 'This form is no longer open', sub: RESET_FORM_REPLACED };
+
 /**
  * /golf/reset-password in Clubhouse: the page the reset email's button opens. Today's page, drawn in the sign-in
  * panel: the link's token is checked once, a new password is chosen with the sign-up rules ticking off as it is typed,
  * and a spent link asks for a new one right here. What it does is `reset-writes.ts`, which is today's page's calls.
  *
  *   checking  the link's token_hash is verified
+ *   unchecked the link could not be checked (no connection, a server fault): it is kept, and Try again checks it again
  *   form      choose a password
  *   expired   the link is used or expired; ask for a new one
  *   sent      a new link is on its way
- *   saved     the password is changed, this device stays signed in and the others are signed out
+ *   saved     the password is changed and this device stays signed in; it says whether the others were signed out
  */
 export function ResetPassword({ writes = resetWrites, initial, navigate }: { writes?: ResetWrites; initial?: ResetPreview; navigate?: (href: string) => void } = {}) {
   const router = useRouter();
@@ -54,27 +57,40 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
   const [email, setEmail] = useState(initial?.email ?? '');
   const [previous, setPrevious] = useState<string | null>(initial?.previous ?? null);
   const [leaving, setLeaving] = useState(false);
+  const [othersOut, setOthersOut] = useState(true);
+  // The form ended because the device signed in again, not because the link ran out.
+  const [replaced, setReplaced] = useState(false);
+  const [checking, setChecking] = useState(false);
   // A one-time token is spent by the first check: a development double effect must not make a second one.
   const started = useRef(false);
+
+  async function check() {
+    const url = new URL(window.location.href);
+    const result = await writes.verifyLink(url.searchParams.get('token_hash') ?? '');
+    if (!result.ok) {
+      // CH-15293: not checked, so not expired: the link stays in the address for Try again (and for a reload).
+      // CH-15930: used, expired or tampered with: one way forward, a new link.
+      haptic('warning');
+      go(result.unchecked ? 'unchecked' : 'expired');
+      return;
+    }
+    setEmail(result.email);
+    setPrevious(result.previous);
+    go('form');
+    // Drop the one-time token from the address bar so a reload or a shared screenshot doesn't carry it.
+    window.history.replaceState(null, '', url.pathname);
+  }
+  const checkAgain = async () => {
+    if (checking) return;
+    setChecking(true);
+    await check();
+    setChecking(false);
+  };
 
   useEffect(() => {
     if (initial || started.current) return;
     started.current = true;
-    void (async () => {
-      const url = new URL(window.location.href);
-      const result = await writes.verifyLink(url.searchParams.get('token_hash') ?? '');
-      if (!result.ok) {
-        // CH-15930: used, expired or tampered with: one way forward, a new link.
-        haptic('warning');
-        go('expired');
-        return;
-      }
-      setEmail(result.email);
-      setPrevious(result.previous);
-      go('form');
-      // Drop the one-time token from the address bar so a reload or a shared screenshot doesn't carry it.
-      window.history.replaceState(null, '', url.pathname);
-    })();
+    void check();
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,17 +103,19 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
     window.setTimeout(() => to(href), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
   };
 
-  const signIn = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  // The link signed this device in, so from the form on the way out is the dashboard: sign in would only pass it on.
+  const signedIn = view === 'form' || view === 'saved';
+  const keepPassword = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
-    to('/golf/login');
+    to('/golf/dashboard');
   };
 
   return (
     <GateFrame
       label="Choose a new password"
       say={{ title: 'Back on the course in a minute.', line: 'A new password, and you’re in' }}
-      back={{ href: '/golf/login', label: 'Sign in' }}
+      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard' } : { href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
       dir={dir}
@@ -105,6 +123,8 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
     >
       {view === 'checking' ? (
         <GateChecking title="Reset your password" line="Checking your link…" code="CH-15430" />
+      ) : view === 'unchecked' ? (
+        <Unchecked focusOnMount={moved} busy={checking} onRetry={() => void checkAgain()} />
       ) : view === 'form' ? (
         <NewPassword
           email={email}
@@ -112,17 +132,23 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
           writes={writes}
           focusOnMount={moved}
           preview={initial}
-          onSaved={() => go('saved')}
-          onExpired={() => go('expired')}
-          onSignIn={signIn}
+          onSaved={(others) => {
+            setOthersOut(others);
+            go('saved');
+          }}
+          onOver={(why) => {
+            setReplaced(why === 'replaced');
+            go('expired');
+          }}
+          onKeep={keepPassword}
         />
       ) : view === 'expired' ? (
         <ResetForm
-          initialEmail=""
+          initialEmail={email}
           focusOnMount={moved}
           stageRef={stageRef}
           requestReset={writes.requestReset}
-          words={EXPIRED_WORDS}
+          words={replaced ? REPLACED_WORDS : EXPIRED_WORDS}
           onSent={(sentTo) => {
             setEmail(sentTo);
             go('sent');
@@ -130,9 +156,9 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
           onBack={() => to('/golf/login')}
         />
       ) : view === 'sent' ? (
-        <ResetSent email={email} focusOnMount={moved} onBack={() => to('/golf/login')} requestReset={writes.requestReset} />
+        <ResetSent email={email} focusOnMount={moved} onBack={() => to('/golf/login')} onFix={() => go('expired', -1)} requestReset={writes.requestReset} />
       ) : (
-        <Saved email={email} focusOnMount={moved} onContinue={() => leave('/golf/dashboard')} />
+        <Saved email={email} othersOut={othersOut} focusOnMount={moved} onContinue={() => leave('/golf/dashboard')} />
       )}
     </GateFrame>
   );
@@ -145,17 +171,20 @@ function NewPassword({
   focusOnMount,
   preview,
   onSaved,
-  onExpired,
-  onSignIn,
+  onOver,
+  onKeep,
 }: {
   email: string;
   previous: string | null;
   writes: ResetWrites;
   focusOnMount: boolean;
   preview?: ResetPreview;
-  onSaved: () => void;
-  onExpired: () => void;
-  onSignIn: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** Whether the other devices were signed out. */
+  onSaved: (othersOut: boolean) => void;
+  /** The form can't save any more: its session ended, or this device signed in again. */
+  onOver: (why: 'expired' | 'replaced') => void;
+  /** They remembered the password they have, so it stays. */
+  onKeep: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const ids = useId();
   const rulesId = `${ids}-rules`;
@@ -222,9 +251,9 @@ function NewPassword({
       inFlight.current = false;
       setBusy(false);
       const { failure } = saved;
-      if (failure.kind === 'expired') {
+      if (failure.kind === 'expired' || failure.kind === 'replaced') {
         haptic('warning');
-        onExpired();
+        onOver(failure.kind);
         return;
       }
       if (failure.kind === 'field') {
@@ -239,8 +268,7 @@ function NewPassword({
       return;
     }
     // Every OTHER session is signed out (owner 2026-10-18): whoever prompted the reset loses access, this device stays.
-    await writes.revokeOthers();
-    onSaved();
+    onSaved(await writes.revokeOthers());
   }
 
   const shake = nonce > 0 && problem ? (nonce % 2 ? 'a' : 'b') : undefined;
@@ -308,16 +336,36 @@ function NewPassword({
       <GateKey idle="Save password" working="Saving…" busy={busy} code="CH-15431" />
       <p className="ch-au-alt">
         Remembered it?{' '}
-        <Link data-ctl="CTL-P015-022" href="/golf/login" onClick={onSignIn}>
-          Sign in
+        <Link data-ctl="CTL-P015-022" href="/golf/dashboard" onClick={onKeep}>
+          Go to your dashboard
         </Link>
       </p>
     </form>
   );
 }
 
-/** Saved (CH-15932): the password is changed and this device is signed in; the others were signed out. */
-function Saved({ email, focusOnMount, onContinue }: { email: string; focusOnMount: boolean; onContinue: () => void }) {
+/** The link could not be checked (CH-15293): nobody said it was bad, so it is kept and checked again here. */
+function Unchecked({ focusOnMount, busy, onRetry }: { focusOnMount: boolean; busy: boolean; onRetry: () => void }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const present = useIsPresent();
+  useEffect(() => {
+    if (present && focusOnMount) titleRef.current?.focus({ preventScroll: true });
+  }, [present, focusOnMount]);
+  return (
+    <div className="ch-au-form" data-ch-code="CH-15293">
+      <h1 ref={titleRef} tabIndex={-1}>
+        We couldn’t check your link
+      </h1>
+      <div className="ch-au-err">
+        <AuthNotice tone="danger">Your link may still work. Try again.</AuthNotice>
+      </div>
+      <GateKey data-ctl="CTL-P015-106" idle="Try again" working="Checking…" busy={busy} type="button" onClick={onRetry} />
+    </div>
+  );
+}
+
+/** Saved (CH-15932): the password is changed and this device is signed in; whether the others were signed out is said as it was. */
+function Saved({ email, othersOut, focusOnMount, onContinue }: { email: string; othersOut: boolean; focusOnMount: boolean; onContinue: () => void }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const present = useIsPresent();
   useEffect(() => {
@@ -337,7 +385,7 @@ function Saved({ email, focusOnMount, onContinue }: { email: string; focusOnMoun
           'You’re signed in.'
         )}
       </p>
-      <p className="ch-au-body">For your security, your other devices were signed out.</p>
+      <p className="ch-au-body">{othersOut ? 'For your security, your other devices were signed out.' : 'We couldn’t sign out your other devices. They may still be signed in.'}</p>
       <GateKey data-ctl="CTL-P015-023" idle="Continue to GolfHelm" working="Opening…" type="button" onClick={onContinue} />
     </div>
   );

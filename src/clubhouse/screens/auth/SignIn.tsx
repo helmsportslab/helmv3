@@ -54,7 +54,7 @@ export function SignIn({
   useKeyboardLift(panelRef);
   const stageGliders = useMemo<Glider[]>(() => [{ ref: stageRef }], []);
   const glide = useGlide(reduced, stageGliders);
-  const { view, dir, moved, entry, openForgot, showSent, backToSignIn } = useAuthView(glide.capture);
+  const { view, dir, moved, entry, openForgot, showSent, backToForgot, backToSignIn } = useAuthView(glide.capture);
   // Light status-bar glyphs over the course in both themes (CapacitorProvider watches data-status-bar); what was there
   // comes back when sign in unmounts, as the phone frame's edges do (lib/phone-edges.ts).
   useLayoutEffect(() => {
@@ -169,7 +169,7 @@ export function SignIn({
                 }}
               />
             ) : (
-              <ResetSent email={sentTo} focusOnMount={moved} onBack={backToSignIn} requestReset={requestReset} />
+              <ResetSent email={sentTo} focusOnMount={moved} onBack={backToSignIn} onFix={backToForgot} requestReset={requestReset} />
             )}
           </Swap>
         </div>
