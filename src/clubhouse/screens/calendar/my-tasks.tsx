@@ -327,7 +327,7 @@ export function MyNext({ events, now, viewerId, onOpen, onRefresh, sure = true }
   if (!n) {
     return (
       <div className="ch-in__today ch-mynext">
-        <h2 className="ch-in__title" data-ch-code="CH-6302">Nothing coming up</h2>
+        <h2 className="ch-in__title" data-ch-code="CH-6302">No events coming up</h2>
         <p className="ch-mynext__m">Events your coach invites you to show here.</p>
       </div>
     );

@@ -408,3 +408,48 @@ describe('the page as it loads', () => {
     expect(q('.ch-in-wrap')!.textContent).toContain('Needs you');
   });
 });
+
+/** Two pieces the Month and the List were built with, wired to the page when the parts were joined (31 Dec 2026). */
+describe('Month and List, joined to the page', () => {
+  const view = (name: string) => userEvent.click(screen.getByRole('radio', { name }));
+
+  it('an event pressed in Month opens that event, not the first of its day', async () => {
+    wrap(PREVIEW_CALENDAR);
+    await view('Month');
+    const day = await waitFor(() => {
+      const cell = [...document.querySelectorAll('.ch-mo__cell')].find((c) => c.querySelectorAll('.ch-mo__ev').length > 1);
+      expect(cell).toBeTruthy();
+      return cell!;
+    });
+    const second = day.querySelectorAll<HTMLElement>('.ch-mo__ev')[1]!;
+    const id = second.dataset.evId!;
+    const name = PREVIEW_CALENDAR.events.find((e) => e.id === id)!.title;
+    await userEvent.click(second);
+    await waitFor(() => expect([...document.querySelectorAll('.ch-in__title')].map((t) => t.textContent)).toContain(name));
+  });
+
+  it('opened from the keyboard in Month, the panel takes focus and gives it back', async () => {
+    wrap(PREVIEW_CALENDAR);
+    await view('Month');
+    const ev = await waitFor(() => {
+      const el = q('.ch-mo__ev');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    const id = ev.getAttribute('data-ev-id');
+    ev.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(document.activeElement!.closest('.ch-in-wrap')).not.toBeNull());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement!.getAttribute('data-ev-id')).toBe(id));
+  });
+
+  it('the List names the other event in an overlap', async () => {
+    wrap(PREVIEW_CALENDAR);
+    await view('List');
+    await waitFor(() => expect(q('.ch-ag__clash')).not.toBeNull());
+    const said = [...document.querySelectorAll('.ch-ag__clash')].map((c) => c.textContent!);
+    expect(said.length).toBeGreaterThan(0);
+    for (const s of said) expect(s).toMatch(/^Overlaps (?!another event)/);
+  });
+});

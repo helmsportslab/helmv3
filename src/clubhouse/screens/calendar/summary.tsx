@@ -6,9 +6,11 @@ import { InlineNotice } from '../../ui/Notices';
 import { haptic } from '../../lib/haptics';
 import { pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
+import { useChMotionMode } from '../../lib/reduced-motion';
 import { COACH_WHO, addDays, dayNum, dowOf, fmtHour, rangeLabel, startLabel, type ChCalEvent } from './model';
 import { Fact, attentionOf, clashOn, find, playerOverlapWith, useNames, type InspCtx } from './inspector';
 import { MyNext, MyTasks } from './my-tasks';
+import { RowFlow } from './flight';
 
 /* Nothing selected: today, what needs attention, where the data comes from. */
 export function Summary({ ctx }: { ctx: InspCtx }) {
@@ -134,6 +136,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
   const clock = useChClock();
   const nameOf = useNames(people);
   const { pendingRows, weekOverlaps, heading } = attentionOf(ctx);
+  const motion = useChMotionMode();
   // The day an overlap happens: a run of days has one entry a day, all with one id, and its first is often not it.
   const clashOf = (o: InspCtx['overlaps'][number]) => clashOn(events, o, ctx.now)?.e ?? find(events, o.eventId)!;
   return (
@@ -217,6 +220,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
               {pendingRows.length - limit} more {pendingRows.length - limit === 1 ? 'event is' : 'events are'} waiting to be accepted this week.
             </p>
           )}
+          <RowFlow of=".ch-in__need" reduced={motion !== 'full'} />
         </div>
       )}
     </div>

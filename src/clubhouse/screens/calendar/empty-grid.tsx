@@ -48,7 +48,7 @@ export function EmptyGrid({
         body={body}
         action={
           filtered ? (
-            <Button variant="secondary" onClick={onEveryone}>
+            <Button data-ctl="CTL-P006-208" variant="secondary" onClick={onEveryone}>
               Show everyone
             </Button>
           ) : onNew ? (
@@ -57,7 +57,7 @@ export function EmptyGrid({
                 New event
               </Button>
             ) : (
-              <Button variant="primary" leftIcon={Plus} onClick={onNew}>
+              <Button data-ctl="CTL-P006-209" variant="primary" leftIcon={Plus} onClick={onNew}>
                 New event
               </Button>
             )

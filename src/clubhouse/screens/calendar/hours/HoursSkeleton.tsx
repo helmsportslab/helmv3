@@ -93,7 +93,7 @@ export function HoursSkeleton() {
         <header className="ch-hrs-h" data-canopy-head="tight">
           <div className="ch-hrs-h__t">
             <span className="ch-hrs-sk-head">
-              <BackLink data-ctl="CTL-P006-110" href="/golf/dashboard/calendar">
+              <BackLink data-ctl="CTL-P006-210" href="/golf/dashboard/calendar">
                 Calendar
               </BackLink>
             </span>

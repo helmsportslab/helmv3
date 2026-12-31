@@ -22,10 +22,10 @@ import { useNow } from '../../lib/use-now';
 import { haptic } from '../../lib/haptics';
 import { chReport, chTrail } from '../../lib/track';
 import { chReturning } from '../../lib/pop-mark';
-import { addDays, addMonths, CAL_HH, daylightOn, zonedNow, dayNum, dowOf, fmtHour, type ChDaylight, findOverlaps, flaggedEvents, focusHour, monthCells, monthKey, monthName, viewTitle, weekDates, yearOf, zoneGapMin, zoneGapWords, homeView, type ChCalEvent, type ChCalPerson, type ChCalType, type ChCalView } from './model';
+import { addDays, addMonths, CAL_HH, daylightOn, zonedNow, dayNum, dowOf, fmtHour, type ChDaylight, findOverlaps, flaggedEvents, focusHour, monthCells, monthKey, monthName, overlapLines, viewTitle, weekDates, yearOf, zoneGapMin, zoneGapWords, homeView, type ChCalEvent, type ChCalPerson, type ChCalType, type ChCalView } from './model';
 import { useDeviceZone } from './device-zone';
 import { AgendaView } from './agenda';
-import { MonthView, TimeGrid, type ChMoveTarget, type ChNow } from './views';
+import { eventTitle, MonthView, TimeGrid, type ChMoveTarget, type ChNow } from './views';
 import { barPill, barSpan, daysBetween, respan, type ChBarTarget } from './drag-model';
 import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
 import { clashesAt, clashSummary } from './drag-model';
@@ -140,6 +140,8 @@ const DESK_FLIGHT: ViewFlight = {
 const VIEW_ORDER: readonly ChCalView[] = ['day', 'week', 'month', 'agenda'];
 /** The week's panel leaves over 180 ms (calendar.css, transitions on the way out); its content stays a little longer, so it never empties on the way. */
 const PANE_KEPT_MS = 220;
+/** What opens an event when pressed: from the keyboard, focus goes into its panel and comes back here. */
+const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon';
 /** The desktop's --ch-dur-base, which its fade in runs on. */
 const PANE_IN_MS = 240;
 
@@ -850,6 +852,8 @@ function CalendarBody({
   // Read from the events as they stand on the grid: a moved event's mark clears at the drop, and is back if the save fails.
   const overlaps = useMemo(() => findOverlaps(placed.filter((e) => !e.cancelled && !e.id.startsWith('provisional:'))), [placed]);
   const flagged = useMemo(() => flaggedEvents(overlaps, placed), [overlaps, placed]);
+  // The List names what each flagged event overlaps, as the phone's day does.
+  const clashOf = useMemo(() => overlapLines(overlaps, placed, (e) => eventTitle(e, people, data.viewerPlayerId)), [overlaps, placed, people, data.viewerPlayerId]);
 
   const desk = useRef<HTMLElement | null>(null);
   const hours = !phone && (view === 'week' || view === 'day');
@@ -1113,11 +1117,11 @@ function CalendarBody({
     // A-25: an event opened from the keyboard (Enter or Space on its block, bar or agenda row) takes focus into its
     // panel, and closing the panel hands focus back to it. A click leaves focus where the pointer put it.
     const from = document.activeElement;
-    const keyboard = keyed.current && !phone && from instanceof HTMLElement && from.matches('.ch-ev, .ch-ev-bar, .ch-ag__row');
+    const keyboard = keyed.current && !phone && from instanceof HTMLElement && from.matches(OPENS);
     // The week's panel comes in over the grid, so something else can lie under a pointer that has not moved: the second
     // click of a double click must not open that instead (F-0057: a double click runs nothing twice).
     if (view === 'week' && !phone && insp && clicks.current > 1 && !(insp.kind === 'event' && insp.id === e.id)) return;
-    opener.current = !phone && from instanceof HTMLElement && from.matches('.ch-ev, .ch-ev-bar, .ch-ag__row') ? { el: from, keyed: keyboard } : null;
+    opener.current = !phone && from instanceof HTMLElement && from.matches(OPENS) ? { el: from, keyed: keyboard } : null;
     toPanel.current = keyboard;
     // The event already open stays the same state, so a double click runs nothing twice (F-0057).
     setInsp((cur) => (cur?.kind === 'event' && cur.id === e.id && cur.date === e.date ? cur : { kind: 'event', id: e.id, date: e.date }));
@@ -1634,6 +1638,8 @@ function CalendarBody({
                         if (firstEv) open(firstEv.id, d);
                         else if (monthKey(d) !== monthKey(anchor)) go('month', d);
                       }}
+                      onOpen={open}
+                      people={people}
                       onMove={coach ? onGridMove : undefined}
                       onBarMove={coach ? (e, to) => onGridMove(e, to, 'bar') : undefined}
                     />
@@ -1646,6 +1652,7 @@ function CalendarBody({
                         now={now}
                         selId={selId}
                         flagged={flagged}
+                        clashOf={clashOf}
                         onSelect={open}
                         viewerId={data.viewerPlayerId}
                         movedAway={data.movedAway}

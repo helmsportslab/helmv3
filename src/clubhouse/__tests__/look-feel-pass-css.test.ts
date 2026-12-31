@@ -214,7 +214,8 @@ const RAW_FONT: Record<string, number> = {
   'styles/base.css': 1,
   // 43 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player’s card, 12 and 13 for the smallest lines, and the hours sheets.
   // Calendar approved design A, stage 2 part 6 (31 Dec 2026): +5, the month's names and the iPhone List's two lines, on the grid's own capped text size.
-  'styles/calendar.css': 48,
+  // Stage 2 parts 5 and 8: +4, the empty weeks' and the forms' lines beside them.
+  'styles/calendar.css': 52,
   'styles/classes.css': 3,
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
@@ -262,7 +263,7 @@ const RAW_LEAD: Record<string, number> = {
 const RAW_LONGHAND: Record<string, number> = {
   'styles/auth.css': 20,
   'styles/base.css': 1,
-  'styles/calendar.css': 33, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead; stage 2 part 6: +12, the grids' text, capped at 135%
+  'styles/calendar.css': 34, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead; stage 2 part 6: +12, the grids' text, capped at 135%
   'styles/classes.css': 6,
   'styles/coachhelm-ask.css': 7,
   'styles/coachhelm-brief.css': 2,
@@ -296,7 +297,7 @@ const RAW_LONGHAND: Record<string, number> = {
 const OFF_TRACK: Record<string, number> = {
   'styles/auth.css': 7,
   'styles/base.css': 2,
-  'styles/calendar.css': 1, // Calendar approved design A (30 Dec 2026): the phone's day heading
+  'styles/calendar.css': 3, // Calendar approved design A (30 Dec 2026): the phone's day heading and the forms' headings
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,

@@ -296,6 +296,7 @@ export function CalendarPhone({
                   now={now}
                   selId={selId}
                   flagged={flagged}
+                  clashOf={clashOf}
                   onSelect={(id) => onOpen(id, events.find((e) => e.id === id)?.date ?? anchor)}
                   viewerId={viewerId}
                   movedAway={data.movedAway}

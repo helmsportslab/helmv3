@@ -197,7 +197,7 @@ export class Landing extends Component<{ root: RefObject<HTMLElement | null>; sc
       const a = was.get(el.dataset.evId!);
       if (!a) {
         if (here.has(this.props.keys.get(el.dataset.evId!) ?? '')) continue;
-        el.animate(this.props.reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: this.props.reduced ? CH_DUR_MS.fade : GLIDE, delay: landAfter(), easing: EASE, fill: 'backwards' });
+        el.animate(this.props.reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: this.props.reduced ? CH_DUR_MS.fade : GLIDE, delay: landAfter(), easing: EASE, fill: 'backwards' });
         continue;
       }
       if (this.props.reduced) continue;
@@ -288,7 +288,7 @@ export class RowFlow extends Component<{ of: string; reduced: boolean; /** The m
       out.onfinish = out.oncancel = () => ghost.remove();
     }
     const glide = (el: HTMLElement, dy: number) => {
-      if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.quick, easing: EASE });
+      if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: GLIDE, easing: EASE });
     };
     for (const el of now) {
       const a = was.rows.find((w) => w.el === el) ?? was.rows.find((w) => w.text === el.textContent);

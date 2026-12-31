@@ -295,15 +295,15 @@ export function CalendarSkeleton({ view = 'week', date }: { view?: ChCalView; /*
           <div className="ch-cal-date-nav">
             {stepped && (
               <span className="ch-cal-step">
-                <IconButton icon={ChevronLeft} label="Previous" onClick={still} />
-                <IconButton icon={ChevronRight} label="Next" onClick={still} />
+                <IconButton data-ctl="CTL-P006-204" icon={ChevronLeft} label="Previous" onClick={still} />
+                <IconButton data-ctl="CTL-P006-205" icon={ChevronRight} label="Next" onClick={still} />
               </span>
             )}
           </div>
           <div className="ch-cal-tools">
-            <IconButton icon={Ellipsis} variant="secondary" label="More" onClick={still} />
+            <IconButton data-ctl="CTL-P006-206" icon={Ellipsis} variant="secondary" label="More" onClick={still} />
             {!player && (
-              <Button variant="primary" leftIcon={Plus} kbd="N" onClick={still}>
+              <Button data-ctl="CTL-P006-207" variant="primary" leftIcon={Plus} kbd="N" onClick={still}>
                 New event
               </Button>
             )}

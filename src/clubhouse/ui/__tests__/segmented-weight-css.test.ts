@@ -20,7 +20,8 @@ const segmented = readFileSync(join(__dirname, '../Segmented.tsx'), 'utf8');
 const SELECTED_PAINTS: Record<string, number> = {
   // Seven, for days and the player filter, never a mode: the week strip's brass day, its mark, today's ring and the two
   // washes of the days around it, the month's chosen day, and the open filter on the band. Calendar approved design A (30 Dec 2026).
-  'styles/calendar.css': 7,
+  // Eighth: an unpicked type in the event form, drawn as a tile of its own (design A, screens D11 and P9, 31 Dec 2026).
+  'styles/calendar.css': 8,
   'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
@@ -53,6 +54,9 @@ const SELECTED_PAINTS: Record<string, number> = {
 /** Page rules that draw the segmented control's look. Practice's desk head sits on the green band, so its labels take the
  * band's ivory ink; nothing else may. */
 const SEGMENT_LOOK: Record<string, number> = {
+  // The event form's six types are tiles in two rows, not one well (Calendar approved design A, 30 Dec 2026): the well goes, the
+  // unpicked tiles get a field's fill and edge, their icons green. The picked one keeps the shared chip. And the masthead's dark ink.
+  'styles/calendar.css': 4,
   'styles/coachhelm-team.css': 1,
   'styles/practice.css': 3,
 };
