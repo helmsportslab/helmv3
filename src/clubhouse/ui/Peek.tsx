@@ -412,6 +412,9 @@ function ActionKey({ a, onDone, className }: { a: PeekAction; onDone: () => void
   );
 }
 
+/** How long the click of the finger that opened the card may still take to arrive. */
+const LET_GO_MS = 400;
+
 /** The open dialog on top, if any: the last one opened is last in the top layer. */
 function topOpenDialog(): HTMLDialogElement | null {
   const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
@@ -495,7 +498,7 @@ function PressPeek({
   children,
 }: {
   open: boolean;
-  /** It opened as the finger came up (P-4: a lift let go): there is no lift still to come, its keys answer at once. */
+  /** It opened as the finger came up (P-4: a lift let go): its keys answer from the next touch, not to the click that letting go makes. */
   up?: boolean;
   rect: DOMRect | null;
   label: string;
@@ -516,9 +519,22 @@ function PressPeek({
   const settled = useRef(false);
   useEffect(() => {
     if (!open) return;
-    settled.current = up;
-    if (up) return;
+    settled.current = false;
     let tick = 0;
+    if (up) {
+      // Opened as the finger came up (a row that lifts on the hold): the click that letting go makes is still on its way, and
+      // would press whichever action came up under the finger. The next touch, or a moment, is the person's own.
+      const ready = () => {
+        window.clearTimeout(tick);
+        settled.current = true;
+      };
+      tick = window.setTimeout(ready, LET_GO_MS);
+      window.addEventListener('pointerdown', ready, { capture: true, once: true });
+      return () => {
+        window.clearTimeout(tick);
+        window.removeEventListener('pointerdown', ready, { capture: true });
+      };
+    }
     const settle = () => {
       tick = window.setTimeout(() => {
         settled.current = true;

@@ -41,16 +41,36 @@ function queue(ms = 0) {
   }, ms);
 }
 
+/** What to do once the history stands on the page itself (`chStepOff`). */
+let onPage: (() => void) | null = null;
+
 function step(by: number) {
-  ownPop = window.setTimeout(landed, SETTLE_MS);
+  ownPop = window.setTimeout(() => landed(true), SETTLE_MS);
   window.history.go(by);
 }
 
-function landed() {
+function landed(late = false) {
   if (typeof window === 'undefined') return;
   if (ownPop !== null) window.clearTimeout(ownPop);
   ownPop = null;
+  if (onPage) {
+    if (!late && level() > 0) return step(-level());
+    const go = onPage;
+    onPage = null;
+    go();
+  }
   queue();
+}
+
+/**
+ * Runs `go` with the history on the page's own entry, not on a step a pop up or an unsaved form holds over it. For a move
+ * that replaces the page: replacing the held step instead would leave the page one Back away (a form just saved, ready to be
+ * sent again).
+ */
+export function chStepOff(go: () => void): void {
+  if (level() === 0 && ownPop === null) return go();
+  onPage = go;
+  if (ownPop === null) step(-level());
 }
 
 function sync() {

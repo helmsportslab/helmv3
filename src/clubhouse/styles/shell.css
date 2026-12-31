@@ -28,6 +28,13 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(0 0 0 / 0.12);
   container-type: inline-size;
 }
+/* While a notice is up, the page scrolls far enough to bring its last buttons clear of it (ui/Toast.tsx). */
+.ch-canvas[data-ch-toast-room]::after {
+  content: '';
+  display: block;
+  flex: none;
+  height: var(--ch-toast-room);
+}
 /* Lenis on the desktop canvas (lib/smooth-scroll.ts): it eases the canvas's own scrollTop, so native smooth scrolling
    must not run underneath it, and a stopped scroller does not scroll. */
 .ch-canvas.lenis.lenis-smooth {

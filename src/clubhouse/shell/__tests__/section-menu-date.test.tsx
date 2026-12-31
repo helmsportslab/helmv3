@@ -20,6 +20,7 @@ function Eyebrow() {
   );
 }
 const page = (
+  // eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role
   <SectionMenuProvider role="coach" shell={shell as never} pathname="/golf/dashboard" loadExtra={async () => extra}>
     <Eyebrow />
   </SectionMenuProvider>

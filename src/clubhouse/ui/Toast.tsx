@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
 import { CH_DUR, CH_MS, chSpringCurve, chTween } from '../lib/motion';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { chSupportsLinear, chThrownExit } from '../lib/sheet-drag';
 import { chSignal } from '../lib/signal';
@@ -310,6 +311,21 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
   /** Where focus was before it came into the stack, for the last toast closed from the keyboard to hand it back to. */
   const returnTo = useRef<HTMLElement | null>(null);
   const live = toasts.length > 0;
+  // Room to scroll the page's last buttons clear of the notice (31 Dec 2026): it stood over them at the end of a page, with
+  // nothing left to scroll. Only a page that already scrolls gets it, and only while a notice is up over the page itself.
+  useEffect(() => {
+    const stack = stackRef.current;
+    const page = stack && !host && !pill ? stack.closest('.ch-root')?.querySelector<HTMLElement>('.ch-canvas') : null;
+    if (!live || !stack || !page || onShotEntryPage()) return;
+    const doc = document.documentElement;
+    if (page.scrollHeight <= page.clientHeight + 1 && doc.scrollHeight <= doc.clientHeight + 1) return;
+    page.style.setProperty('--ch-toast-room', `${stack.offsetHeight + 24}px`);
+    page.setAttribute('data-ch-toast-room', '');
+    return () => {
+      page.style.removeProperty('--ch-toast-room');
+      page.removeAttribute('data-ch-toast-room');
+    };
+  }, [live, toasts, host, pill]);
   useEffect(() => {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {
