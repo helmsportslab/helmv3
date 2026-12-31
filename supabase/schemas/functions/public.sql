@@ -6527,12 +6527,52 @@ $$;
 
 ALTER FUNCTION "public"."golf_recruit_documents_touch_updated_at"() OWNER TO "postgres";
 
+CREATE OR REPLACE FUNCTION "public"."golf_skip_repeated_correction"()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  -- One at a time for this player's round, until the transaction ends. The
+  -- read below is its own statement, so it sees what the wait let through.
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'golf_qualifier_score_corrections:' || NEW.qualifier_id::text || ':'
+      || NEW.player_id::text || ':' || NEW.round_number::text,
+    0
+  ));
+  IF EXISTS (
+    SELECT 1
+    FROM (
+      SELECT c.total_score, c.score_to_par, c.note, c.corrected_by
+      FROM public.golf_qualifier_score_corrections AS c
+      WHERE c.qualifier_id = NEW.qualifier_id
+        AND c.player_id = NEW.player_id
+        AND c.round_number = NEW.round_number
+      ORDER BY c.corrected_at DESC, c.id DESC
+      LIMIT 1
+    ) AS latest
+    WHERE latest.total_score = NEW.total_score
+      AND latest.score_to_par = NEW.score_to_par
+      AND latest.note = NEW.note
+      AND latest.corrected_by = NEW.corrected_by
+  ) THEN
+    RETURN NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+ALTER FUNCTION "public"."golf_skip_repeated_correction"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."golf_skip_repeated_correction"() IS 'Before a qualifier score correction is stored: one that equals the latest for that player and round (strokes, to par, note, coach) is skipped, not stored twice. Going back to an earlier score is stored.';
+
 CREATE OR REPLACE FUNCTION "public"."golf_teammate_round_totals"("p_round_ids" "uuid"[])
 RETURNS TABLE (
-  id uuid,
-  player_id uuid,
-  status text,
-  total_score integer
+    id uuid,
+    player_id uuid,
+    status text,
+    total_score integer
 )
 LANGUAGE plpgsql
 STABLE
@@ -6540,6 +6580,8 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 #variable_conflict use_column
+DECLARE
+  v_teams uuid[];
 BEGIN
   IF p_round_ids IS NULL OR cardinality(p_round_ids) = 0 THEN
     RETURN;
@@ -6549,9 +6591,40 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  -- The teams the caller is an active player of.
+  v_teams := ARRAY(
+    SELECT gtm.team_id
+    FROM public.golf_team_members AS gtm
+    JOIN public.golf_players AS gp ON gp.id = gtm.player_id
+    WHERE gp.user_id = (SELECT auth.uid())
+      AND gtm.status = 'active'::public.team_member_status
+  );
+
   RETURN QUERY
-  SELECT gr.id, gr.player_id, gr.status, gr.total_score
+  SELECT
+    gr.id,
+    gr.player_id,
+    CASE WHEN card.total IS NULL THEN gr.status ELSE 'completed' END,
+    coalesce(card.total, gr.total_score)
   FROM public.golf_rounds AS gr
+  LEFT JOIN LATERAL (
+    -- A card not submitted, with every hole scored, in a final round.
+    SELECT sum(h.score)::integer AS total
+    FROM public.golf_tournament_player_rounds AS pr
+    JOIN public.golf_tournament_rounds AS tr
+      ON tr.round_event_id = pr.round_event_id
+    JOIN public.golf_tournaments AS t ON t.id = tr.tournament_id
+    JOIN public.golf_holes AS h ON h.round_id = pr.round_id
+    WHERE gr.status IS DISTINCT FROM 'completed'
+      AND pr.round_id = gr.id
+      AND pr.player_id = gr.player_id
+      AND pr.team_id = ANY (v_teams)
+      AND tr.status = 'final'
+      AND h.score IS NOT NULL
+    GROUP BY t.id, t.holes_per_round
+    HAVING count(*) = t.holes_per_round
+      AND count(*) >= coalesce(gr.holes_played, 18)
+  ) AS card ON true
   WHERE gr.id = ANY (p_round_ids)
     AND (
       gr.player_id IN (
@@ -6559,20 +6632,14 @@ BEGIN
         FROM public.golf_players AS gp
         WHERE gp.user_id = (SELECT auth.uid())
       )
-      OR gr.team_id IN (
-        SELECT gtm.team_id
-        FROM public.golf_team_members AS gtm
-        JOIN public.golf_players AS gp ON gp.id = gtm.player_id
-        WHERE gp.user_id = (SELECT auth.uid())
-          AND gtm.status = 'active'::public.team_member_status
-      )
+      OR gr.team_id = ANY (v_teams)
     );
 END
 $$;
 
 ALTER FUNCTION "public"."golf_teammate_round_totals"("p_round_ids" "uuid"[]) OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."golf_teammate_round_totals"("p_round_ids" "uuid"[]) IS 'Id, player, status and total of the given rounds (at most 200 ids): the caller''s own and those on a team they are an active member of. No other column. Owner decision Q6 (2026-12-02): teammates see score and rank only.';
+COMMENT ON FUNCTION "public"."golf_teammate_round_totals"("p_round_ids" "uuid"[]) IS 'Id, player, status and total of the given rounds (at most 200 ids): the caller''s own and those on a team they are an active member of. No other column. A tournament card with every hole scored but not submitted reads as completed, with the sum of its holes, once its tournament round is final. Owner decision Q6 (2026-12-02): teammates see score and rank only.';
 
 CREATE OR REPLACE FUNCTION "public"."golf_team_by_join_code"("p_code" "text") RETURNS TABLE("id" "uuid", "name" "text", "season" "text", "organization_id" "uuid", "organization_name" "text", "organization_city" "text", "organization_state" "text", "organization_logo_url" "text")
     LANGUAGE "sql" STABLE SECURITY DEFINER

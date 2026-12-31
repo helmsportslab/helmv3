@@ -5,7 +5,8 @@
 -- it. The coach's pages read such a card as finished once every hole has a
 -- score (linkedRoundOf in src/clubhouse/data/tournaments-shape.ts). A player
 -- can't read a teammate's holes, and golf_teammate_round_totals gave that round
--- no total, so the player's "counted" line waited until the teammate submitted.
+-- no total, so the player's "counted" line waited, or was wrong, until the
+-- teammate submitted.
 --
 -- What. The same function: same name, arguments, columns, callers and rows.
 -- One answer changes. For a card not submitted, it now gives status
@@ -17,15 +18,17 @@
 -- Every other round answers exactly as before.
 --
 -- Privacy. No new person can call it and no new round is listed. What a
--- teammate newly learns is one number, the total of a finished card in a
--- final round of their own tournament team. They already read that number when
--- the coach typed it in or the player submitted it (policy golf_tpr_select,
--- final rounds only). Holes, how far an unfinished card has got, notes and
--- statistics stay unreadable.
+-- teammate newly learns is one number, the total of a finished card in a final
+-- round of their own tournament team. They already read that number when the
+-- coach typed it in (policy golf_tpr_select, once final) or the player
+-- submitted it (this function). Holes, how far an unfinished card has got,
+-- notes and statistics stay unreadable.
 --
 -- Order against the app: any. The live app and the new one already read
--- 'completed' with a total. Without this file the player reads "Waiting on the
--- team's scores" (live app: not counted), until the teammate submits.
+-- 'completed' with a total. Without this file the new app says "Waiting on the
+-- team's scores" whenever that card could change the answer. The live app
+-- leaves the card out, so a player whose score was dropped can be told it
+-- counted.
 --
 -- Risk: LOW. Only a function body changes; no table, policy, grant or row.
 -- The file stops if the live body is not the one it was written against.
@@ -55,9 +58,9 @@ BEGIN
     'public.golf_teammate_round_totals(uuid[])'
   );
   IF v_body IS NULL
-    OR (
-      pg_catalog.md5(v_body) <> 'b3a2d28c8905ae470622c818b02b7f4e'
-      AND pg_catalog.strpos(v_body, 'holes_per_round') = 0
+    OR pg_catalog.md5(v_body) NOT IN (
+      'b3a2d28c8905ae470622c818b02b7f4e', -- 20261202140000
+      '1757d32be185c2f23661fcc7177f913b' -- this file
     )
   THEN
     RAISE EXCEPTION

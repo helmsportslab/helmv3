@@ -19,7 +19,7 @@
 -- src/lib/golf/qualifier-adjustments.ts).
 --
 -- Doubles already stored. The file STOPS, changes nothing and deletes nothing.
--- Run this first (read only); no row means the file will run:
+-- Run this first (read only); no row means no stored double stops it:
 --
 --   select * from (
 --     select id, qualifier_id, player_id, round_number, total_score,
@@ -29,9 +29,14 @@
 --       ) over (
 --         partition by qualifier_id, player_id, round_number
 --         order by corrected_at, id
---       ) as repeats_the_one_before
+--       ) as repeats_the_one_before, note
 --     from public.golf_qualifier_score_corrections
---   ) c where repeats_the_one_before;
+--   ) c where repeats_the_one_before and note <> 'Removed with the account';
+--
+-- If it lists a row, leave the row and this file alone: removing a stored
+-- correction needs Nick's yes. A deleted player's notes all read "Removed with
+-- the account", so two different corrections can look alike there; those are
+-- not counted as doubles.
 --
 -- Who. The trigger function runs as the caller, so it reads only corrections
 -- the caller may read. Policies, grants, columns and rows do not change.
@@ -51,13 +56,13 @@
 -- VERIFY:   'public.golf_skip_repeated_correction()', 'execute');
 SET LOCAL lock_timeout = '3s';
 
--- No correction may arrive between the check and the trigger.
-LOCK TABLE public.golf_qualifier_score_corrections IN SHARE ROW EXCLUSIVE MODE;
-
 DO $$
 DECLARE
   v_doubles bigint;
 BEGIN
+  -- No correction may arrive between the check and the trigger.
+  LOCK TABLE public.golf_qualifier_score_corrections
+  IN SHARE ROW EXCLUSIVE MODE;
   SELECT count(*) INTO v_doubles
   FROM (
     SELECT (c.total_score, c.score_to_par, c.note, c.corrected_by) = lag(
@@ -65,10 +70,11 @@ BEGIN
     ) OVER (
       PARTITION BY c.qualifier_id, c.player_id, c.round_number
       ORDER BY c.corrected_at, c.id
-    ) AS repeated
+    ) AS repeated,
+    c.note
     FROM public.golf_qualifier_score_corrections AS c
   ) AS d
-  WHERE d.repeated;
+  WHERE d.repeated AND d.note <> 'Removed with the account';
   IF v_doubles > 0 THEN
     RAISE EXCEPTION
       '% score correction(s) are already stored twice. Nothing was changed.',
