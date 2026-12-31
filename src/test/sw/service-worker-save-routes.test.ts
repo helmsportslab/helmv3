@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,11 +7,11 @@ import { shotEntry } from '../../clubhouse/shell/nav';
 /**
  * public/sw.js: a dashboard save sent as its page closes goes straight to the network (Chrome cuts it off otherwise), and
  * shot entry's pages stay on the fetch handler as before. Which source wins is worked out as the browser does: the first
- * route that matches, else the fetch handler. The browser itself is checked by hand: see SHARED-PIECES-NOTES.md.
+ * route that matches, else the fetch handler. The browser's own answer was measured in Chromium by hand (31 Dec 2026).
  */
 const SW = readFileSync(join(__dirname, '../../..', 'public/sw.js'), 'utf8');
 const ORIGIN = 'https://helmsportslabs.com';
-type Route = { condition: { requestMethod: string; urlPattern: { test(url: string): boolean } }; source: string };
+type Route = { condition: { requestMethod: string; urlPattern: { test(url: string): boolean; hasRegExpGroups: boolean } }; source: string };
 
 function install(addRoutes?: (r: Route[]) => unknown) {
   const handlers: Record<string, (e: unknown) => void> = {};
@@ -32,6 +32,11 @@ const sourceOf = (method: string, url: string) => routes().find((r) => r.conditi
 const at = (path: string) => `${ORIGIN}/golf/dashboard${path}`;
 
 const ENTRY = ['/rounds/new', '/rounds/new/', '/rounds/new?qualifier=q1', '/rounds/recover', '/rounds/recover/', '/rounds/continue', '/rounds/continue/', '/rounds/continue/0b1c', '/rounds/continue/0b1c/', '/rounds/continue/0b1c?hole=4'];
+/** Every page the app has under Rounds, so one added there is held to `shotEntry` too. */
+const ROUNDS = join(__dirname, '../../app/golf/(dashboard)/dashboard/rounds');
+const PAGES = readdirSync(ROUNDS, { recursive: true, encoding: 'utf8' })
+  .filter((f) => /(^|\/)page\.tsx$/.test(f))
+  .map((f) => `/rounds/${f.replace(/\/?page\.tsx$/, '').replace(/\[[^\]]+\]/g, '0b1c')}`.replace(/\/$/, ''));
 const OTHER = ['', '/', '/coachhelm/player/p1?tab=reads', '/calendar', '/practice', '/rounds', '/rounds/0b1c', '/rounds/course/new', '/rounds/newest'];
 
 describe('sw.js: saves sent as a page closes', () => {
@@ -41,7 +46,8 @@ describe('sw.js: saves sent as a page closes', () => {
 
   it('shot entry keeps the fetch handler, on every address the app calls shot entry', () => {
     for (const path of ENTRY) expect(sourceOf('POST', at(path)), path).toBe('fetch-event');
-    for (const path of [...ENTRY, ...OTHER]) {
+    expect(PAGES).toContain('/rounds/continue/0b1c');
+    for (const path of [...ENTRY, ...OTHER, ...PAGES]) {
       expect(sourceOf('POST', at(path)) === 'fetch-event', path).toBe(shotEntry(new URL(at(path)).pathname));
     }
   });
@@ -51,6 +57,11 @@ describe('sw.js: saves sent as a page closes', () => {
     for (const url of [`${ORIGIN}/api/golf/rounds`, `${ORIGIN}/golf/login`, `${ORIGIN}/baseball/dashboard`, 'https://example.supabase.co/golf/dashboard/calendar']) {
       expect(routes().some((r) => r.condition.urlPattern.test(url)), url).toBe(false);
     }
+  });
+
+  it('uses only patterns a browser accepts: one with a regular expression group is refused, and every route with it', () => {
+    expect(routes().map((r) => r.condition.urlPattern.hasRegExpGroups)).not.toContain(true);
+    expect(routes().length).toBeGreaterThan(0);
   });
 
   it('installs without static routing, and when the routes are refused', () => {

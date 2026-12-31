@@ -58,8 +58,8 @@ const SHOT_ENTRY_PATHS = [
  *
  * Shot entry is held as it is: the first matching route wins, and its pages keep
  * going through the fetch handler. /api/ and every other path have no route, so
- * they do too. Browsers without static routing (Safari, Firefox) skip this, and
- * a refused route must never stop the worker from installing.
+ * they do too. A browser without static routing (Firefox, Safari before 27) skips
+ * this, and a refused route must never stop the worker from installing.
  */
 function addDashboardSaveRoutes(event) {
   if (typeof event.addRoutes !== 'function' || typeof URLPattern !== 'function') return;

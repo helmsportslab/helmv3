@@ -451,7 +451,7 @@ interface Single {
   today: string;
 }
 
-/** The old time, named the way the new one sits beside it: a time, a day and time, a range, or "All day". */
+/** The old time, named the way the new one sits beside it: a time, a day and time, a range, "Until Fri" for an all-day run whose last day moved, or "All day". */
 function wasTime(s: Single, before: ChangeSnapshot, after: ChangeSnapshot): string {
   if (before.all_day && !after.all_day) return 'All day';
   if (s.kind === 'retime' && !before.all_day) return rangeText(s.b, s.be);
@@ -459,6 +459,12 @@ function wasTime(s: Single, before: ChangeSnapshot, after: ChangeSnapshot): stri
     const near = Math.abs(dayDiff(s.b.date, s.a.date)) <= 6;
     const day = near ? DOW[s.b.dow]! : longDate(s.b.date);
     return before.all_day ? day : `${day} ${clockText(s.b)}`;
+  }
+  // All day before and after, on the same first day: what moved is the last day (a run with no end is one day long).
+  if (before.all_day && s.d.endMoved) {
+    const was = s.be ?? s.b;
+    const now = s.ae ?? s.a;
+    if (was.date !== now.date) return `Until ${Math.abs(dayDiff(was.date, now.date)) <= 6 ? DOW[was.dow]! : longDate(was.date)}`;
   }
   return before.all_day ? 'All day' : clockText(s.b);
 }
@@ -532,9 +538,12 @@ function composeOne(item: ChangeItem, input: ChangeCopyInput): Omit<ChangeCopy, 
       panelLine1 = `Moved from ${longDate(b.date)}${sameClock ? '' : ` at ${oldTime}`}`;
     }
   } else if (kind === 'retime') {
-    if (after.all_day && ae && be) {
-      title = `${name} now runs until ${longDate(ae.date)} (was ${longDate(be.date)})`;
-      panelLine1 = `Now runs until ${longDate(ae.date)}, was ${longDate(be.date)}`;
+    if (after.all_day) {
+      const now = longDate((ae ?? a).date);
+      const last = longDate((be ?? b).date);
+      // An end written where there was none, on the same day, moves nothing a reader can see.
+      title = now === last ? `${name} changed` : `${name} now runs until ${now} (was ${last})`;
+      panelLine1 = now === last ? 'Changed' : `Now runs until ${now}, was ${last}`;
     } else if (d.endMoved && !d.startMoved && ae && be) {
       title = `${name} now ends at ${clockText(ae)} (was ${clockText(be)})`;
       panelLine1 = `Now ends at ${clockText(ae)}, was ${clockText(be)}`;
@@ -591,7 +600,7 @@ function composeOne(item: ChangeItem, input: ChangeCopyInput): Omit<ChangeCopy, 
     body = input.reason?.trim() ? input.reason.trim() : context;
   } else if (isSeveral) {
     const oldBits: string[] = [];
-    const oldWhen = d.time ? (d.dayMoved ? `${longDate(b.date)}${d.clockMoved ? ` at ${oldTime}` : ''}` : oldTime) : null;
+    const oldWhen = d.time ? (d.dayMoved ? `${longDate(b.date)}${d.clockMoved ? ` at ${oldTime}` : ''}` : (was.time ?? oldTime).replace(/^(All|Until) /, (w) => w.toLowerCase())) : null;
     const oldWhere = d.place ? (placeWas ?? 'no place') : null;
     const rest = oldWhen && oldWhere ? `${oldWhen} at ${oldWhere}` : (oldWhen ?? oldWhere);
     if (d.rename) oldBits.push(oldName);
