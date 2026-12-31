@@ -1,3 +1,5 @@
+'use client';
+
 import { Component, createElement, useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { CH_CURVE } from '../../lib/motion';
 import { useChMotionMode } from '../../lib/reduced-motion';

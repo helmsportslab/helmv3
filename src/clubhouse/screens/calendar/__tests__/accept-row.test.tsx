@@ -209,4 +209,39 @@ describe('Accept on a player’s row', () => {
     expect(document.querySelector('.ch-mynext__yes')!.textContent).toBe('Accepted');
     expect(refresh).toHaveBeenCalledTimes(1);
   });
+
+  it('a read that began before the accept doesn’t bring the row back; the next one that still asks does', async () => {
+    const view = render(tasks([ev('a'), ev('b')]));
+    fireEvent.click(accept('a'));
+    await settle();
+    await settle(900);
+    expect(screen.queryByRole('button', { name: 'Accept Meeting a' })).toBeNull();
+    view.rerender(tasks([ev('a'), ev('b')]));
+    expect(screen.queryByRole('button', { name: 'Accept Meeting a' })).toBeNull();
+    view.rerender(tasks([ev('a'), ev('b')]));
+    expect(accept('a')).toBeTruthy();
+  });
+
+  it('the last row on a desk hands the keyboard to the next event’s card', async () => {
+    render(wrap(<><MyNext events={[ev('a', { rsvp: { jonah: 'accepted' } })]} now={now} viewerId="jonah" onOpen={() => {}} onRefresh={refresh} /><MyTasks events={[ev('b')]} now={now} viewerId="jonah" onOpen={() => {}} onRefresh={refresh} /></>));
+    accept('b').focus();
+    fireEvent.click(accept('b'));
+    await settle();
+    await settle(900);
+    expect(document.activeElement?.className).toBe('ch-mynext__open');
+  });
+
+  it('the next event’s card keeps the keyboard on Accepted, and asks again when the coach does', async () => {
+    const card = (status: 'pending' | 'accepted') => wrap(<MyNext events={[ev('a', { rsvp: { jonah: status } })]} now={now} viewerId="jonah" onOpen={() => {}} onRefresh={refresh} />);
+    const view = render(card('pending'));
+    const key = screen.getByRole('button', { name: 'Accept' });
+    key.focus();
+    fireEvent.click(key);
+    await settle();
+    expect(document.activeElement?.className).toBe('ch-mynext__yes');
+    view.rerender(card('accepted'));
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    view.rerender(card('pending'));
+    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
 });

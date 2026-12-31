@@ -212,8 +212,8 @@ describe('type roles (B1)', () => {
 const RAW_FONT: Record<string, number> = {
   'styles/auth.css': 32,
   'styles/base.css': 1,
-  // 39 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player's card and the hours sheets.
-  'styles/calendar.css': 39,
+  // 43 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player’s card, 12 and 13 for the smallest lines, and the hours sheets.
+  'styles/calendar.css': 43,
   'styles/classes.css': 5,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 1,

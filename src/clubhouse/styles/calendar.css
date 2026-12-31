@@ -310,7 +310,8 @@
 .ch-pp__txt span {
   overflow: hidden;
   color: inherit;
-  font: var(--ch-type-12);
+  /* The approved size: the shared 12 is drawn at 14 (ui.css), which pushes the row's last key along. */
+  font: 400 calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2031,7 +2032,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 .ch-in__sechead h3 {
   margin: 0;
   font: var(--ch-type-headline);
-  font-size: calc(14 * var(--ch-type-k));
+  font-size: calc(14 * var(--ch-type-k-read));
   color: var(--ch-text-primary);
 }
 .ch-in__resp {
@@ -3087,7 +3088,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-cal-warn b {
   display: block;
-  font: var(--ch-type-14-strong);
+  font: 600 calc(14 * var(--ch-type-k-read)) / calc(19 * var(--ch-type-k-read)) var(--ch-font-sans);
   color: var(--ch-text-primary);
 }
 .ch-cal-warn p {
@@ -3466,7 +3467,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     color: var(--ch-text-primary);
   }
   .ch-calm-ev__t em {
-    font: var(--ch-type-13);
+    font: 400 calc(13 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
     font-variant-numeric: tabular-nums;
     font-style: normal;
     color: var(--ch-text-tertiary);
@@ -4195,6 +4196,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   html[data-fw-theme='dark'] .ch-calm .ch-ag__t {
     color: var(--ch-text-primary);
+  }
+  /* Practice's own green is 2.2:1 on the dark card: halfway to the lighter one it clears 3 and stays apart from Competition's. */
+  html[data-fw-theme='dark'] :is(.ch-calm-ev__rail, .ch-calm-month__c, .ch-calm-month__lg) i:is(.ch-dot-practice, .ch-dot-workout) {
+    background: color-mix(in srgb, var(--ch-green-fill-500) 50%, var(--ch-green-500));
   }
   html[data-fw-theme='dark'] .ch-calm-month__c i.is-major,
   html[data-fw-theme='dark'] .ch-calm-month__lg i.is-major {
@@ -5206,6 +5211,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     flex-direction: column;
   }
   [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1 {
+    font: var(--ch-type-34-strong);
+    letter-spacing: var(--ch-track-34);
+    font-variation-settings: normal;
     color: var(--ch-on-green-ink);
   }
   .ch-cal-head .ch-cal-title__yr {
@@ -5318,9 +5326,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     .ch-ev--lane:not(.ch-ev--short) .ch-ev__w > .ch-ev__m {
       margin-inline: calc(-1 * var(--ch-space-1));
     }
-  }
-  .ch-cal[data-view='agenda'] .ch-cal-body > div:first-child {
-    margin-top: 12px;
   }
   .ch-cal .ch-in-wrap {
     margin-top: 16px;
@@ -5704,7 +5709,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-count {
     margin: 0;
     padding: 10px 0 6px;
-    font: var(--ch-type-13-medium);
+    font: 500 calc(13 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
     color: var(--ch-text-secondary);
   }
 
@@ -6018,6 +6023,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 
 /* iPhone: the open event's small keys take a finger. */
 .ch-calm-sheet:is([data-kind='event'], [data-kind='attention']) .ch-btn--sm:not(.ch-iconbtn) { min-height: 44px; }
+/* The kind and More stand on a full line at the top of the green card, as drawn. */
+.ch-calm-sheet .ch-in__plate .ch-in__kick { min-height: 44px; }
 
 /* iPhone: the attention sheet's own head names the list, so the list keeps only its span. Its rows are plain, parted by a
    hairline (the desktop panel's are Part 1's). */

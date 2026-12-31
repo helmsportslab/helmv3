@@ -99,6 +99,13 @@ describe('a player’s panel', () => {
     expect(within(q('[data-ch-attention]')!).getByRole('button', { name: /1:1 with Jonah/ })).toBeTruthy();
   });
 
+  it('on a page months away, says nothing about days it never read', () => {
+    const range = { from: '2027-04-01', to: '2027-06-30' };
+    wrap({ ...PREVIEW_CALENDAR_PLAYER, anchor: '2027-05-12', range, events: [{ ...PREVIEW_CALENDAR_PLAYER.events[0]!, date: '2027-05-03' }] });
+    expect(q('.ch-mynext')).toBeNull();
+    expect(screen.queryByText(/Nothing to accept/)).toBeNull();
+  });
+
   it('the next event’s card opens that event', async () => {
     wrap(PREVIEW_CALENDAR_PLAYER);
     // One heading: the card's own. Opened, the event's detail has it too.

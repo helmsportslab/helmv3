@@ -123,6 +123,20 @@ describe('CAL-2 with the owner’s accept: To accept heads a player’s List, qu
     // The card says the replies didn’t load; it lists nothing and claims nothing.
     expect(failed.container.querySelector('.ch-mt:not(.ch-mt--note)')).toBeNull();
   });
+
+  it('replies that didn’t load leave the overlaps, which come from the events', () => {
+    const { container } = mount({ ...PREVIEW_CALENDAR_PLAYER, rsvpError: true });
+    expect(container.querySelector('.ch-mt--note')).not.toBeNull();
+    expect(container.querySelector('.ch-mt__clash')).not.toBeNull();
+    expect(container.querySelector('.ch-mt__do')).toBeNull();
+  });
+
+  it('Month keeps its arrows when the events didn’t load, and gives no count', () => {
+    const { container } = mount({ ...PREVIEW_CALENDAR_PLAYER, view: 'month', eventsError: true });
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeTruthy();
+    expect(container.querySelector('.ch-calm-mcard')!.textContent).not.toMatch(/team event/i);
+  });
 });
 
 describe('A player’s Subscribe sits in More, not in the top bar (Calendar’s approved design)', () => {

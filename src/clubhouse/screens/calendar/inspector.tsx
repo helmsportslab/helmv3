@@ -102,6 +102,8 @@ export interface InspCtx {
   now: ChNow;
   /** The team-zone hour the server read this data: "Checked 2:40 PM". */
   loadedHour: number;
+  /** The days that were read. A page months away never read today. */
+  range: { from: string; to: string };
   people: Map<string, ChCalPerson>;
   events: ChCalEvent[];
   overlaps: ChCalOverlap[];

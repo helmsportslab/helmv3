@@ -1042,6 +1042,7 @@ function CalendarBody({
     timezone: data.timezone,
     now,
     loadedHour: data.nowHour,
+    range: data.range,
     people,
     // What the grid draws: a new event counts on the Today card the moment it is published, not when the re-read lands.
     events: placed,

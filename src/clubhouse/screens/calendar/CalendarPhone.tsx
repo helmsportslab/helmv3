@@ -155,6 +155,10 @@ export function CalendarPhone({
       {data.eventsError &&
         (pv === 'day' ? (
           <DayView anchor={anchor} events={[]} people={people} now={now} flagged={flagged} selId={selId} onDay={(d) => onView('day', d)} onOpen={onOpen} coach={coach} viewerId={viewerId} range={data.range} failed={eventsNotice} top={top} />
+        ) : pv === 'month' ? (
+          <MonthCard anchor={anchor} events={[]} onStep={onStep} failed>
+            {eventsNotice}
+          </MonthCard>
         ) : (
           eventsNotice
         ))}

@@ -42,6 +42,8 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
     );
   // Who has classes saved is the roster's to say; the days loaded only say whether any fall in them (CAL-C48).
   const shownOwners = new Set(events.filter((e) => e.type === 'class' && e.owner).map((e) => e.owner!));
+  // A player's next event and "nothing to accept" are said only of days that were read, as the iPhone's head does.
+  const readTo = (days: number) => ctx.range.from <= now.date && ctx.range.to >= addDays(now.date, days);
   const classOwners = new Set([...Object.keys(ctx.classTerms ?? {}), ...shownOwners]).size;
 
   return (
@@ -50,13 +52,13 @@ export function Summary({ ctx }: { ctx: InspCtx }) {
         <>
           {/* Approved design (Calendar, 2026-12-30): a player's panel is theirs. Their next event, then what needs them. */}
           {/* With the replies not loaded, whether they have accepted isn't known, so the card doesn't ask. */}
-          <MyNext events={events} now={now} viewerId={ctx.rsvpError ? null : ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} />
+          {readTo(0) && <MyNext events={events} now={now} viewerId={ctx.rsvpError ? null : ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} sure={readTo(28)} />}
           {/* The replies that didn't load say so, over the overlaps, which are still known and still counted by the week's button. */}
           {ctx.rsvpError ? (
             <NeedsAttention ctx={ctx} />
           ) : (
             <div data-ch-attention="">
-              <MyTasks events={events} overlaps={ctx.overlaps} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} covered={ctx.covered} days={7} quiet="Nothing to accept in the next 7 days." />
+              <MyTasks events={events} overlaps={ctx.overlaps} now={now} viewerId={ctx.viewerPlayerId} onOpen={onOpen} onRefresh={ctx.refresh} covered={ctx.covered} days={7} quiet={readTo(6) ? 'Nothing to accept in the next 7 days.' : undefined} />
             </div>
           )}
         </>

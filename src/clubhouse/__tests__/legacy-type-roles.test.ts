@@ -44,7 +44,7 @@ describe('type roles (MOTION-AND-VISUAL 4.3)', () => {
 /** Lines reading a numeric type step per stylesheet on 15 Nov 2026, after the named roles moved. Only falls. */
 const STEP_READS: Record<string, number> = {
   'styles/auth.css': 1,
-  'styles/calendar.css': 83,
+  'styles/calendar.css': 80,
   'styles/component-playground.css': 3,
   'styles/controls.css': 28,
   'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this

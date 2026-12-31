@@ -71,6 +71,7 @@
   letter-spacing: var(--ch-track-15);
 }
 .ch-hrs-lim > span:first-child {
+  color: var(--ch-on-green-ink);
   font: 600 calc(20 * var(--ch-type-k)) / calc(26 * var(--ch-type-k)) var(--ch-font-sans);
   letter-spacing: -0.012em;
 }

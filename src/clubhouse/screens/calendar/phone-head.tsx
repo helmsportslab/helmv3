@@ -205,13 +205,13 @@ export function DayTop({
 }
 
 /** Month: the card round `MonthGrid`, headed by the month's team events and its arrows (AX-4: a button path beside the swipe). */
-export function MonthCard({ anchor, events, onStep, children }: { anchor: string; events: ChCalEvent[]; onStep: (dir: 1 | -1) => unknown; children: ReactNode }) {
+export function MonthCard({ anchor, events, onStep, failed, children }: { anchor: string; events: ChCalEvent[]; onStep: (dir: 1 | -1) => unknown; /** The events didn't load: no count to give, but the month can still be left. */ failed?: boolean; children: ReactNode }) {
   // A run of days is one event.
   const n = new Set(events.filter((e) => monthKey(e.date) === monthKey(anchor) && isTeam(e)).map((e) => e.id)).size;
   return (
     <div className="ch-calm-mcard">
       <div className="ch-calm-mcard__h">
-        <b className="ch-num">{n ? `${n} team ${pluralWord(n, 'event')}` : 'No team events'}</b>
+        <b className="ch-num">{failed ? monthName(anchor) : n ? `${n} team ${pluralWord(n, 'event')}` : 'No team events'}</b>
         <span>
           <IconButton data-ctl="CTL-P006-021" icon={ChevronLeft} label="Previous month" size="sm" onClick={() => onStep(-1)} />
           <IconButton data-ctl="CTL-P006-022" icon={ChevronRight} label="Next month" size="sm" onClick={() => onStep(1)} />

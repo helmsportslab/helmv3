@@ -1,7 +1,7 @@
 'use client';
 
 // A player's own list: what is next, what overlaps, what to accept. Used by CalendarPhone.tsx and summary.tsx.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, Clock, MapPin, TriangleAlert } from 'lucide-react';
 import { respondToEvent } from '@/app/golf/actions/calendar-events';
 import { readRsvpLockCode } from '@/hooks/useRSVP';
@@ -92,7 +92,7 @@ export function NextLine({ events, now, onOpen, sure = true }: { events: ChCalEv
 }
 
 /** Accept from a row or the next card: the same action, words and rules as the event's own Accept (`PlayerReply`). */
-export function useAccept(e: ChCalEvent, on: { sent: () => void; back: () => void; landed: () => void }) {
+export function useAccept(e: ChCalEvent, on: { sent: () => unknown; back: () => void; landed: () => void }) {
   return useAction(
     'calendar.rsvp',
     async () => {
@@ -123,7 +123,9 @@ type Step = 'sent' | 'said' | 'gone';
 function passFocus(li: HTMLElement | null) {
   if (!li?.contains(document.activeElement)) return;
   const next = [li.nextElementSibling, li.previousElementSibling].map((x) => x?.querySelector<HTMLElement>('.ch-mt__do .ch-btn, .ch-mt__clash')).find(Boolean);
-  (next ?? document.querySelector<HTMLElement>('.ch-calm-mast h2'))?.focus({ preventScroll: true });
+  // The iPhone's date; on a desk the card above this one, or the page's own title.
+  const on = ['.ch-calm-mast h2', '.ch-mynext__open', '.ch-cal-title'].map((s) => document.querySelector<HTMLElement>(s)).find(Boolean);
+  (next ?? on)?.focus({ preventScroll: true });
 }
 
 function OwedRow({ e, step, onOpen, onStep, onLanded }: { e: ChCalEvent; step?: Step; onOpen: Open; onStep: (e: ChCalEvent, step: Step | null) => void; onLanded: () => void }) {
@@ -202,11 +204,13 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   const motion = useChMotionMode();
   const [all, setAll] = useState(false);
   // Accepted here, until the page's next read confirms it.
-  const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: Step }>>({});
+  const [done, setDone] = useState<Record<string, { e: ChCalEvent; at: Step; /** One read has come in since the row left. */ read?: boolean }>>({});
   const [read, setRead] = useState(events);
   if (read !== events) {
     setRead(events);
-    setDone((d) => Object.fromEntries(Object.entries(d).filter(([, v]) => v.at !== 'gone')));
+    // A read that began before the accept can land after it and still say pending: the row stays gone for that one.
+    const owes = (id: string) => events.some((e) => e.id === id && playerReplyNeeded(e, viewerId, now));
+    setDone((d) => Object.fromEntries(Object.entries(d).flatMap(([id, v]) => (v.at !== 'gone' ? [[id, v]] : v.read || !owes(id) ? [] : [[id, { ...v, read: true }]]))));
   }
   const until = days === Infinity ? '9999' : addDays(now.date, days);
   const ahead = (e: ChCalEvent) => e.date >= now.date && !isPastEvent(e, now);
@@ -226,12 +230,37 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   // Said only once every accept has landed, and only of the days this card covers.
   const allIn = Object.values(done).some((v) => v.at === 'sent') ? '' : asked.some((e) => e.date >= until && !done[e.id]) ? 'All accepted this week' : 'All accepted';
 
-  if (failed) {
-    if (covered) return null;
-    return (
-      <div className="ch-mt ch-mt--note">
-        <InlineNotice code="CH-6204" title="Replies didn’t load." body="Events to accept show here once they do." onRetry={onRefresh} covered={covered} />
+  const clashRows = clash.map(({ o, e }) => (
+    <li key={o.id} className="ch-mt__li">
+      <div>
+        <button data-ctl="CTL-P006-200" type="button" className="ch-mt__row ch-mt__clash" onClick={() => onOpen(e.id, e.date)}>
+          <span className="ch-mt__open">
+            <b>{e.title}</b>
+            <span className="ch-num"><Icon icon={TriangleAlert} size={14} />{playerOverlapWith(events, o)}, {dowOf(e.date)} {fmtHour(o.from, true, clock)}</span>
+          </span>
+          <Icon icon={ChevronRight} size={17} />
+        </button>
       </div>
+    </li>
+  ));
+  if (failed) {
+    // Overlaps come from the events, which did load, so they still show.
+    return (
+      <>
+        {!covered && (
+          <div className="ch-mt ch-mt--note">
+            <InlineNotice code="CH-6204" title="Replies didn’t load." body="Events to accept show here once they do." onRetry={onRefresh} />
+          </div>
+        )}
+        {clash.length > 0 && (
+          <section className="ch-mt" aria-label="Needs your attention">
+            <div className="ch-mt__h">
+              <h3>Needs you</h3>
+            </div>
+            <ul>{clashRows}</ul>
+          </section>
+        )}
+      </>
     );
   }
   if (!rows.length && !clash.length) return quiet ? <section className="ch-mt is-quiet"><p>{quiet}</p></section> : null;
@@ -243,19 +272,7 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
         <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : allIn}</span>
       </div>
       <ul>
-        {clash.map(({ o, e }) => (
-          <li key={o.id} className="ch-mt__li">
-            <div>
-              <button data-ctl="CTL-P006-200" type="button" className="ch-mt__row ch-mt__clash" onClick={() => onOpen(e.id, e.date)}>
-                <span className="ch-mt__open">
-                  <b>{e.title}</b>
-                  <span className="ch-num"><Icon icon={TriangleAlert} size={14} />{playerOverlapWith(events, o)}, {dowOf(e.date)} {fmtHour(o.from, true, clock)}</span>
-                </span>
-                <Icon icon={ChevronRight} size={17} />
-              </button>
-            </div>
-          </li>
-        ))}
+        {clashRows}
         {shown.map((e) => (
           <OwedRow
             key={e.id}
@@ -281,8 +298,9 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
 }
 
 /** Desktop: the green card at the top of the player's side panel is their next event. */
-export function MyNext({ events, now, viewerId, onOpen, onRefresh }: { events: ChCalEvent[]; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
+export function MyNext({ events, now, viewerId, onOpen, onRefresh, sure = true }: { /** The weeks ahead were read, so nothing found means nothing coming up. */ sure?: boolean; events: ChCalEvent[]; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
   const n = nextFor(events, now);
+  if (!n && !sure) return null;
   if (!n) {
     return (
       <div className="ch-in__today ch-mynext">
@@ -297,11 +315,25 @@ export function MyNext({ events, now, viewerId, onOpen, onRefresh }: { events: C
 function NextCard({ e, live, now, viewerId, onOpen, onRefresh }: { e: ChCalEvent; live: boolean; now: ChNow; viewerId: string | null; onOpen: Open; onRefresh: () => void }) {
   const clock = useChClock();
   const [sent, setSent] = useState(false);
-  const accept = useAccept(e, { sent: () => {}, back: () => {}, landed: () => (setSent(true), onRefresh()) });
+  // The server's own answer always wins: asked again while this card is up, it asks again.
+  const current = viewerId ? e.rsvp[viewerId] : undefined;
+  useEffect(() => setSent(false), [current]);
+  // Accept becomes a word, so a focus that was on it goes with it, as in the open event.
+  const card = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  useLayoutEffect(() => {
+    if (!sent || !held.current || document.activeElement !== document.body) return;
+    card.current?.querySelector<HTMLElement>('.ch-mynext__yes')?.focus({ preventScroll: true });
+  }, [sent]);
+  const accept = useAccept(e, {
+    sent: () => (held.current = !!card.current?.contains(document.activeElement)),
+    back: () => {},
+    landed: () => (setSent(true), onRefresh()),
+  });
   const owed = !sent && playerReplyNeeded(e, viewerId, now);
   const yes = sent || (!!viewerId && e.rsvp[viewerId] === 'accepted');
   return (
-    <div className="ch-in__today ch-mynext">
+    <div ref={card} className="ch-in__today ch-mynext">
       <div className="ch-in__kick">
         <span>{live ? (e.allDay ? 'Today' : 'Now') : 'Next'}</span>
         <span className="ch-num">{live ? onUntil(e, clock) : whenFor(e, now)}</span>
@@ -316,7 +348,7 @@ function NextCard({ e, live, now, viewerId, onOpen, onRefresh }: { e: ChCalEvent
           Accept
         </Button>
       ) : yes ? (
-        <span className="ch-mynext__yes"><Icon icon={Check} size={16} />Accepted</span>
+        <span className="ch-mynext__yes" tabIndex={-1}><Icon icon={Check} size={16} />Accepted</span>
       ) : null}
     </div>
   );
