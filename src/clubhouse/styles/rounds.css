@@ -4506,6 +4506,11 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   .ch-ch {
     padding: var(--ch-space-5) var(--ch-page-gutter) var(--ch-page-bottom-tall);
   }
+  /* The four green mastheads start at one height, as drawn; the player's list sets its own with the rest of its page. */
+  .ch-rv:not(.is-phone),
+  .ch-tiles-page.ch-trl {
+    padding-top: var(--ch-space-5);
+  }
 }
 .ch-ch {
   display: flex;
