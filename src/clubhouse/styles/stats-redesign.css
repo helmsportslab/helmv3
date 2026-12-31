@@ -3149,6 +3149,12 @@ p.ch-shs-mini-cap {
   gap: var(--ch-space-2);
 }
 .ch-shs-player .ch-shs-index .ch-shs-sech { margin: 0 auto 0 0; padding: 0; }
+.ch-shs-player .ch-shs-index button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  white-space: nowrap;
+}
 .ch-shs-player .ch-shs-index button,
 .ch-shs-separate a,
 .ch-shs-trend > summary {
