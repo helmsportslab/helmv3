@@ -39,602 +39,6 @@
   letter-spacing: var(--ch-track-large-title);
 }
 
-/* The hero: the round in progress beside the season */
-.ch-rd-hero {
-  display: grid;
-  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.4fr);
-  gap: 16px;
-  align-items: stretch;
-}
-.ch-rd-unf {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 24px 16px;
-  border-radius: var(--ch-radius-lg);
-  color: var(--ch-on-fill-100);
-  background: var(--ch-field-green);
-  box-shadow: inset 0 1px 0 rgb(210 244 221 / 0.12), var(--ch-elevation-cast);
-}
-.ch-rd-unf.is-idle {
-  background: var(--ch-green-800);
-}
-.ch-rd-unf .ch-notice {
-  margin: auto 0;
-}
-/* MO-4: the last unfinished round leaving as the idle state rises (parts.tsx LeavingCard). The two stand in one grid cell
-   inside the card's frame, so the card keeps the taller one's height and nothing animates a height. */
-.ch-rd-unf.is-swap {
-  display: grid;
-}
-.ch-rd-unf__layer {
-  grid-area: 1 / 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.ch-rd-unf__layer.is-was {
-  pointer-events: none;
-}
-/* With nothing leaving, the idle words stand in the card itself, as flex items of its column. */
-.ch-rd-unf__body {
-  display: contents;
-}
-.ch-rd-unf__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.ch-rd-unf__k {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-hero-mint);
-}
-.ch-rd-unf__k i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7bc79a;
-  box-shadow: 0 0 0 3px rgb(123 199 154 / 0.22);
-}
-.ch-rd-unf__k.is-idle i {
-  background: rgb(244 241 232 / 0.35);
-  box-shadow: none;
-}
-.ch-rd-unf__t {
-  font: var(--ch-type-12);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-on-green-3);
-}
-.ch-rd-unf__c {
-  margin-top: 16px;
-  font: var(--ch-type-28-strong);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: -0.03em;
-  font-variation-settings: 'wdth' 96;
-}
-.ch-rd-unf__m {
-  margin-top: 4px;
-  font: var(--ch-type-13);
-  color: rgb(244 241 232 / 0.7);
-}
-/* L-005: on the dark in-progress card the share chip is an outline, so "Continue" stays the one bright action. */
-.ch-rd-unf .ch-lv-sharechip {
-  margin-top: 8px;
-  background: transparent;
-  box-shadow: var(--ch-ring-on-green);
-  color: var(--ch-on-green-2);
-}
-/* The holes so far, set like the scoreboard: centred in the card's free height so the card never ends in a dead
-   band, with the board's finishes (a red disc under par, an ivory outline over it). */
-.ch-rd-strip {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 44px));
-  gap: 6px 4px;
-  margin: auto 0;
-  padding: 20px 0 16px;
-}
-.ch-rd-strip span {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  background: rgb(0 0 0 / 0.18);
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
-  /* An unplayed hole's number still reads (4.5:1 on the green); the recess, not a faded ink, says it is to come. */
-  color: var(--ch-on-green-ink-muted);
-}
-.ch-rd-strip span.is-played {
-  grid-auto-rows: min-content;
-  align-content: center;
-  gap: 1px;
-}
-.ch-rd-strip span.is-played em {
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  opacity: 0.72;
-}
-.ch-rd-strip span.is-par {
-  background: rgb(255 255 255 / 0.1);
-  color: var(--ch-on-fill-100);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
-}
-/* Under par on the green: the board's mint disc (ui.css) under the deep green numeral, 7.0:1 (MOTION-AND-VISUAL 4.7). */
-.ch-rd-strip span.is-under {
-  border-radius: 50%;
-  background: var(--ch-feature-gain-fill);
-  color: var(--ch-green-900);
-  box-shadow: var(--ch-board-birdie-shadow);
-}
-.ch-rd-strip span.is-over {
-  background: transparent;
-  color: var(--ch-on-green-ink);
-  box-shadow: var(--ch-board-bogey-shadow);
-}
-.ch-rd-strip span.is-next {
-  background: transparent;
-  color: var(--ch-hero-mint);
-  box-shadow: inset 0 0 0 1.5px #7bc79a;
-}
-.ch-rd-strip.is-ghost span {
-  color: rgb(244 241 232 / 0.22);
-}
-.ch-rd-unf__f {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
-  font: var(--ch-type-13);
-  font-variant-numeric: tabular-nums;
-  color: rgb(244 241 232 / 0.72);
-}
-.ch-rd-unf__f b {
-  font: var(--ch-type-16-strong);
-  letter-spacing: var(--ch-track-16);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-on-fill-100);
-}
-.ch-rd-unf__acts {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ch-rd-unf__cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 16px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-14-strong);
-  line-height: var(--ch-lead-tight);
-  /* The raised secondary key on tokens (premium plan G3b): no literal ivory gradient, and it has a night face. */
-  color: var(--ch-green-700);
-  text-decoration: none;
-  white-space: nowrap;
-  background: var(--ch-raised-bg);
-  box-shadow: var(--ch-round-key-shadow);
-  transition: transform var(--ch-dur-press) var(--ch-ease-out);
-}
-.ch-rd-unf__cta[data-ch-pressed] {
-  transform: translateY(1px);
-}
-@media (hover: hover) {
-  .ch-rd-unf__cta:active {
-    transform: translateY(1px);
-  }
-}
-.ch-rd-unf__cta:focus-visible,
-.ch-rd-unf__discard:focus-visible {
-  outline: 2px solid var(--ch-border-focus-on-dark);
-  outline-offset: 2px;
-}
-.ch-rd-unf__discard {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: rgb(255 255 255 / 0.08);
-  color: rgb(244 241 232 / 0.7);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .ch-rd-unf__discard:hover {
-    background: rgb(255 255 255 / 0.14);
-    color: var(--ch-on-fill-100);
-  }
-}
-
-/* Season scoring */
-.ch-rd-season {
-  position: relative;
-  padding: 20px 24px 16px;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rd-season.is-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  justify-content: center;
-}
-.ch-rd-season__none {
-  font: var(--ch-type-20-strong);
-  letter-spacing: -0.02em;
-}
-.ch-rd-season__nonebody {
-  max-width: 460px;
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-.ch-rd-season__h {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: 16px 32px;
-}
-.ch-rd-season__big {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 8px;
-}
-.ch-rd-season__big b {
-  font: 600 46px/0.9 var(--ch-font-sans);
-
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd-season__big em {
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: var(--ch-text-secondary);
-}
-.ch-rd-season__of {
-  display: block;
-  margin-top: var(--ch-space-2);
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-season__f {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-}
-.ch-rd-fig {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 0 16px;
-}
-.ch-rd-fig + .ch-rd-fig {
-  box-shadow: var(--ch-seam-y);
-}
-.ch-rd-fig dt {
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-}
-.ch-rd-fig dd {
-  margin: 0;
-}
-.ch-rd-fig__v {
-  font: var(--ch-type-22-medium);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-22);
-  color: var(--ch-text-primary);
-}
-.ch-rd-fig__viz {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 2px 0;
-}
-/* The figure's caption: a dd, so the list stays dt/dd pairs (axe definition-list). */
-.ch-rd-fig__m {
-  overflow: hidden;
-  font: var(--ch-type-12);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--ch-text-tertiary);
-}
-/* Best: the season's rounds on their range. */
-.ch-rd-range {
-  position: relative;
-  height: 14px;
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
-}
-.ch-rd-range i {
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--ch-ink-400);
-  translate: -50% -50%;
-}
-.ch-rd-range i.is-best {
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  background: var(--ch-green-fill-600);
-  box-shadow: 0 0 0 2px var(--ch-sheet-bg);
-}
-.ch-rd-range b {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ink-900);
-  translate: -50% 0;
-}
-.ch-rd-range__ends {
-  display: flex;
-  justify-content: space-between;
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
-/* Putts: a bar against two putts a green (36), ticked. */
-.ch-rd-putts {
-  position: relative;
-  height: 8px;
-  margin: 4px 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-well-soft-bg);
-  box-shadow: var(--ch-well-soft-shadow);
-}
-/* The fill is scaled from its left edge (--ch-rd-fill, 0 to 1), not sized, so a change glides without relayout. */
-.ch-rd-putts i {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--ch-radius-sm);
-  background: linear-gradient(90deg, var(--ch-green-500), var(--ch-green-600));
-  transform: scaleX(var(--ch-rd-fill, 0));
-  transform-origin: left center;
-}
-.ch-rd-putts b {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ink-900);
-  translate: -50% 0;
-}
-/* GIR: the 18 greens of a round. */
-.ch-rd-greens {
-  display: grid;
-  grid-template-columns: repeat(9, 1fr);
-  gap: 4px;
-}
-.ch-rd-greens i {
-  height: 7px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ivory-300);
-}
-.ch-rd-greens i.is-hit {
-  background: var(--ch-green-fill-500);
-}
-.ch-rd-season__ch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin-top: 16px;
-  font: var(--ch-type-12);
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-season__ch b {
-  font: var(--ch-type-13-strong);
-  color: var(--ch-text-primary);
-}
-.ch-rd-rib {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 8px;
-}
-.ch-rd-rib line {
-  /* Gridlines (audit S2.2): the chart separator, dashed 2 4, 3:1 on the card. */
-  stroke: var(--ch-separator-chart);
-  stroke-dasharray: 2 4;
-}
-.ch-rd-rib line.is-par {
-  stroke: var(--ch-chart-zero);
-  stroke-dasharray: none;
-}
-.ch-rd-rib line.ch-rd-rib__avg {
-  stroke: var(--ch-green-500);
-  stroke-opacity: 0.7;
-  stroke-dasharray: 1 5;
-  stroke-linecap: round;
-  stroke-width: 1.8;
-}
-.ch-rd-rib__chip {
-  fill: var(--ch-green-50);
-  stroke: rgb(21 90 57 / 0.25);
-}
-.ch-rd-rib rect.is-under {
-  fill: var(--ch-score-under);
-}
-.ch-rd-rib rect.is-even {
-  fill: var(--ch-ink-900);
-}
-/* Over par a warm grey at 3:1 on the paper (D5; #bfb59c was 1.8:1). */
-.ch-rd-rib rect.is-over {
-  fill: var(--ch-ink-400);
-}
-/* A qualifier is a second channel: a gilt outline on whatever its score is (data gilt, 3.97:1). */
-.ch-rd-rib rect.is-q {
-  stroke: var(--ch-chart-gilt);
-  stroke-width: 2.5;
-  paint-order: stroke;
-}
-.ch-rd-rib__t {
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  fill: var(--ch-ink-500);
-}
-.ch-rd-rib__t.is-avg {
-  fill: var(--ch-green-500);
-}
-.ch-rd-rib__v {
-  font: var(--ch-type-11-strong);
-  letter-spacing: var(--ch-track-11);
-  fill: var(--ch-text-secondary);
-  font-variant-numeric: tabular-nums;
-  /* The ground's colour as a halo, so a gridline or the average line does not strike through the figure (L-009). */
-  stroke: var(--ch-rd-halo, var(--ch-sheet-bg));
-  stroke-width: 4px;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-.ch-rd-rib__v.is-under {
-  fill: var(--ch-score-under);
-}
-.ch-rd-rib__d {
-  font: var(--ch-type-11-strong);
-  letter-spacing: var(--ch-track-11);
-  fill: var(--ch-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rd-season__lg {
-  display: flex;
-  gap: 16px;
-  padding-top: 6px;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-season__lg span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.ch-rd-season__lg i {
-  width: 9px;
-  height: 9px;
-  border-radius: var(--ch-radius-full);
-}
-.ch-rd-season__lg i.is-under {
-  background: var(--ch-score-under);
-}
-.ch-rd-season__lg i.is-over {
-  background: var(--ch-ink-400);
-}
-.ch-rd-season__lg i.is-even {
-  height: 3px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ink-900);
-}
-.ch-rd-season__lg i.is-q {
-  background: none;
-  box-shadow: inset 0 0 0 2px var(--ch-chart-gilt);
-}
-
-/* More unfinished rounds */
-.ch-rd-more {
-  padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rd-more h2 {
-  margin: 0 0 6px;
-  font: var(--ch-type-14-strong);
-}
-.ch-rd-more ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-rd-more li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
-}
-.ch-rd-more li:first-child {
-  border-top: 0;
-}
-.ch-rd-more li > span {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ch-rd-more b {
-  font: var(--ch-type-14-strong);
-}
-.ch-rd-more em {
-  font: var(--ch-type-13);
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-more__discard {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: none;
-  color: var(--ch-text-tertiary);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .ch-rd-more__discard:hover {
-    background: var(--ch-bg-hover);
-    color: var(--ch-text-primary);
-  }
-}
-.ch-rd-more__go {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--ch-radius-md);
-  font: var(--ch-type-13-strong);
-  color: var(--ch-green-700);
-  text-decoration: none;
-  box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.25);
-}
-.ch-rd-more__discard:focus-visible,
-.ch-rd-more__go:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-
 /* A posted round with no score at all is said, not hidden (CH-11315) */
 .ch-rd-unscored {
   margin: 0;
@@ -670,139 +74,7 @@
   color: var(--ch-text-tertiary);
 }
 
-/* Tools */
-.ch-rd-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.ch-rd-tools .ch-search {
-  min-width: 260px;
-}
-/* The grouping and Export (F-02) sit together at the end of the row. */
-.ch-rd-tools .ch-seg {
-  margin-left: auto;
-}
-
-/* The book */
-.ch-rd-grp {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-}
-.ch-rd-grp__h {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 0 2px;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-grp__h h2 {
-  margin: 0;
-  font: var(--ch-type-title);
-  letter-spacing: -0.004em;
-  color: var(--ch-ink-950);
-}
-.ch-rd-grp__h b {
-  font-weight: 600;
-  color: var(--ch-ink-950);
-}
-.ch-rd-grp__rule {
-  flex: 1;
-  height: 1px;
-  align-self: center;
-  background: linear-gradient(90deg, rgb(176 149 96 / 0.45), rgb(176 149 96 / 0));
-}
-.ch-rd-book {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-3);
-}
-.ch-rd-sc {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 64px minmax(160px, 1.1fr) auto minmax(180px, 1fr) 68px;
-  gap: 20px;
-  align-items: center;
-  padding: 8px 16px 8px 8px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-sheet-bg);
-  color: inherit;
-  text-decoration: none;
-  box-shadow: var(--ch-elevation-card);
-  transition:
-    box-shadow var(--ch-dur-quick) var(--ch-ease-out),
-    transform var(--ch-dur-quick) var(--ch-ease-out);
-}
-/* Off the Ledger (a narrow window), a round card that opens its review lifts 1px with a deeper shadow on hover (quick);
-   on the desktop Ledger it takes the row tint instead (CH-11601, below). */
-@media (hover: hover) {
-  a.ch-rd-sc:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--ch-elevation-card);
-  }
-}
-a.ch-rd-sc:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
 /* No photography (Q-72a): the photo tile becomes a green date tile. */
-/* The date: an ivory key with the day as a serif numeral in the field green, like a dated card in a club ledger
-   (owner: green only for the field, selection and the scoreboard, so no green block per row). */
-.ch-rd-sc__date {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 64px;
-  height: 60px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-raised-bg);
-  color: var(--ch-field-green);
-  box-shadow: var(--ch-key-raised-shadow);
-}
-.ch-rd-sc__date b {
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.ch-rd-sc__date em {
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-sc__c {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ch-rd-sc__c > b {
-  overflow: hidden;
-  font: var(--ch-type-16-strong);
-  line-height: var(--ch-lead-tight);
-  letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ch-rd-sc__c > span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
 .ch-rd-tee {
   flex: none;
   width: 10px;
@@ -869,231 +141,12 @@ a.ch-rd-sc:focus-visible {
   color: var(--ch-text-tertiary);
   box-shadow: inset 0 0 0 1px var(--ch-border-control);
 }
-.ch-rd-sc__grid {
-  display: flex;
-  border-radius: var(--ch-radius-md);
-  overflow: hidden;
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule);
-}
-.ch-rd-sc__grid > span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 48px;
-  height: 48px;
-  background: #fff;
-}
-.ch-rd-sc__grid > span + span {
-  border-left: var(--ch-hairline-w) solid var(--ch-border-subtle);
-}
-.ch-rd-sc__grid em {
-  font: var(--ch-type-11-medium);
-  letter-spacing: var(--ch-track-11);
-  line-height: var(--ch-lead-tight);
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-sc__grid b {
-  font: var(--ch-type-16-strong);
-  letter-spacing: var(--ch-track-16);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rd-sc__grid .is-tot {
-  background: var(--ch-ivory-100);
-}
-/* D18: the score box keeps one width, so a nine-hole row (Holes, Tot) doesn't pull the meters 24px left. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rd-sc__grid {
-    justify-content: flex-end;
-    width: 146px;
-  }
-  .ch-rd-sc__grid > span {
-    flex: 1 1 0;
-  }
-}
-.ch-rd-sc__m {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.ch-rd-meter {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 42px;
-  gap: 8px;
-  align-items: center;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-meter em {
-  font-style: normal;
-}
-.ch-rd-meter b {
-  text-align: right;
-  font: var(--ch-type-12-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-ink-950);
-  white-space: nowrap;
-}
-.ch-rd-meter__t {
-  height: 5px;
-  border-radius: var(--ch-radius-full);
-  background: rgb(28 25 18 / 0.08);
-  overflow: hidden;
-}
-.ch-rd-meter__t i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, #3e8a61, var(--ch-green-500));
-  transform: scaleX(var(--ch-rd-fill, 0));
-  transform-origin: left center;
-}
-.ch-rd-meter__t.is-p i {
-  background: linear-gradient(90deg, var(--ch-ink-400), var(--ch-ink-600));
-}
-.ch-rd-sc__s {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 58px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-ivory-100);
-  box-shadow: inset 0 1px 2px rgb(28 25 18 / 0.08);
-}
-.ch-rd-sc__s b {
-  font: var(--ch-type-22-medium);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-22);
-  color: var(--ch-ink-950);
-}
-.ch-rd-sc__s em {
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rd-sc__s.is-under {
-  background: var(--ch-score-under-bg);
-  box-shadow: inset 0 0 0 2px var(--ch-score-under);
-}
-.ch-rd-sc__s.is-under b {
-  color: var(--ch-score-under);
-}
 
-@container chrd (max-width: 860px) {
-  .ch-rd-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container chrd (max-width: 1000px) {
-  .ch-rd-sc {
-    grid-template-columns: 64px minmax(0, 1fr) auto 64px;
-  }
-  .ch-rd-sc__m {
-    display: none;
-  }
-}
 /* Phone (Player - Rounds - Mobile.html) */
 @container chrd (max-width: 640px) {
   .ch-rd-h h1,
 .ch-rd-h h2 {
     font-size: calc(38 * var(--ch-type-k));
-  }
-  .ch-rd-tools {
-    flex-wrap: nowrap;
-  }
-  .ch-rd-tools .ch-search {
-    flex: 1;
-    min-width: 0;
-  }
-  .ch-rd-unf {
-    padding: 16px 16px 16px;
-  }
-  .ch-rd-unf__c {
-    font-size: calc(22 * var(--ch-type-k));
-    margin-top: 12px;
-  }
-  .ch-rd-unf__f {
-    flex-wrap: wrap;
-    row-gap: 12px;
-  }
-  .ch-rd-unf__f > span:first-child {
-    flex-shrink: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-  .ch-rd-unf__acts {
-    margin-left: auto;
-  }
-  .ch-rd-unf__cta {
-    height: 44px;
-  }
-  .ch-rd-unf__discard {
-    width: 44px;
-    height: 44px;
-  }
-  .ch-rd-strip {
-    margin: 16px 0 12px;
-    gap: 4px;
-  }
-  .ch-rd-season {
-    padding: 16px 16px 8px;
-  }
-  .ch-rd-season__big b {
-    font-size: calc(34 * var(--ch-type-k));
-  }
-  .ch-rd-season__h {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ch-rd-season__f {
-    width: 100%;
-  }
-  .ch-rd-season__f > div {
-    padding: 0 8px;
-  }
-  .ch-rd-season__f > div:first-child {
-    padding-left: 0;
-  }
-  .ch-rd-grp__h {
-    gap: 8px;
-  }
-  .ch-rd-grp__h > span:nth-last-child(-n + 2) {
-    display: none;
-  }
-  .ch-rd-sc {
-    grid-template-columns: 56px minmax(0, 1fr) 56px;
-    gap: 12px;
-    padding: 8px 8px 8px 8px;
-  }
-  .ch-rd-sc__grid {
-    display: none;
-  }
-  .ch-rd-sc__date {
-    width: 56px;
-    height: 54px;
-  }
-  .ch-rd-sc__c > b {
-    font-size: calc(16 * var(--ch-type-k));
-    line-height: 1.3;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .ch-rd-sc__s {
-    height: 50px;
-  }
-  .ch-rd-sc__s b {
-    font-size: calc(20 * var(--ch-type-k));
   }
 }
 .ch-rd.is-phone {
@@ -2264,7 +1317,7 @@ a.ch-trd-open:focus-visible {
     gap: var(--ch-gap-section-phone);
     padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
-  /* The eyebrow takes the page's whole width, as the intro's does; New round sits at the end of the title's line. */
+
   /* The head opens the sheet, so it has no rule above it: the intro's double rule only drew a line under the bar (owner,
      11 Nov 2026: no double line where nothing sits above it), as on Calendar and Team Hub. It starts 8px in, as theirs do. */
   .ch-rd.is-phone > .ch-rd-h {
@@ -2292,188 +1345,6 @@ a.ch-trd-open:focus-visible {
   /* The large title (.ch-large-title, shell.css), 10px under the eyebrow. */
   .ch-rd.is-phone .ch-rd-h h1 {
     margin-top: 8px;
-  }
-
-  /* The round in progress: the feature card. */
-  .ch-rd.is-phone .ch-rd-hero {
-    gap: 32px;
-  }
-  .ch-rd.is-phone .ch-rd-unf {
-    padding: 16px 16px 16px;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card-feature);
-  }
-  /* A notice on the card (the round couldn't be checked, its scores or its posting didn't load) takes the on-green inks,
-     as on the shared feature card (shell.css); the card's own padding insets it. */
-  .ch-rd.is-phone .ch-rd-unf .ch-notice--danger {
-    --ch-notice-ink: var(--ch-notice-on-green-ink);
-    --ch-notice-icon: var(--ch-notice-on-green-ink);
-    --ch-notice-body: var(--ch-notice-on-green-body);
-  }
-
-  /* Season scoring: the label is the section's heading under the double rule; the average, then the figures between
-     hairlines, then the ribbon. */
-  .ch-rd.is-phone .ch-rd-season {
-    padding: var(--ch-space-5);
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
-  .ch-rd.is-phone .ch-rd-season .ch-rd-k {
-    display: block;
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd.is-phone .ch-rd-season__h {
-    gap: 16px;
-  }
-  .ch-rd.is-phone .ch-rd-season__big {
-    margin-top: 16px;
-  }
-  .ch-rd.is-phone .ch-rd-season__big b {
-    font-size: calc(48 * var(--ch-type-k));
-    font-weight: 600;
-    letter-spacing: -0.035em;
-  }
-  /* Under the round card the heading needs no rule of its own: the card's edge already parts them, and a second
-     double rule sat in its shadow. */
-  .ch-rd.is-phone .ch-rd-unf + .ch-rd-season .ch-rd-k {
-    padding-top: 0;
-    border-top: 0;
-  }
-  /* Putts draws the widest picture (its bar against 36), so its column is the wide one. */
-  .ch-rd.is-phone .ch-rd-season__f {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-    padding: 12px 0;
-    border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-    border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-  }
-  .ch-rd.is-phone .ch-rd-fig + .ch-rd-fig {
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rd.is-phone .ch-rd-fig__v {
-    font-weight: 600;
-  }
-  .ch-rd.is-phone .ch-rd-range i.is-best {
-    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
-  }
-  .ch-rd.is-phone .ch-rd-season.is-empty {
-    gap: 6px;
-  }
-  .ch-rd.is-phone .ch-rd-season.is-empty .ch-rd-k {
-    margin-bottom: 6px;
-  }
-
-  /* More unfinished rounds: a section, one row each. */
-  .ch-rd.is-phone .ch-rd-more {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd.is-phone .ch-rd-more h2 {
-    margin: 0 0 4px;
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd.is-phone .ch-rd-more li {
-    /* 12, not 8: each key's touch area grows 5 past its 34 box, so at 8 the two met (PL-RND-03). */
-    gap: 12px;
-    min-height: 58px;
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-  /* NA-2: on the phone each unfinished round is a swipe row (ui/SwipeRow.tsx). The li is the swipe's frame, keeping its
-     rule; the row's layout moves to the content that slides, so the course and Continue travel together over Discard. */
-  .ch-rd.is-phone .ch-rd-more li.ch-rd-more__swipe {
-    display: block;
-    padding: 0;
-  }
-  .ch-rd.is-phone .ch-rd-more__row {
-    display: flex;
-    align-items: center;
-    gap: var(--ch-space-3);
-    min-height: 58px;
-    padding: var(--ch-space-2) 0;
-  }
-  .ch-rd.is-phone .ch-rd-more__row > span:first-child {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--ch-space-1);
-  }
-
-  /* The book: each month a section under the double rule; each round a row. */
-  .ch-rd.is-phone .ch-rd-grp {
-    gap: 2px;
-    margin-top: 16px;
-  }
-  .ch-rd.is-phone .ch-rd-grp__h {
-    padding: 12px 0 0;
-    border-top: var(--ch-ledger-rule-double);
-  }
-  .ch-rd.is-phone .ch-rd-grp__h h2 {
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd.is-phone .ch-rd-grp__rule {
-    background: none;
-  }
-  .ch-rd.is-phone .ch-rd-book {
-    gap: 0;
-  }
-  .ch-rd.is-phone .ch-rd-sc {
-    min-height: 64px;
-    padding: 8px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    transition: background-color var(--ch-dur-press) var(--ch-ease-out);
-  }
-  .ch-rd.is-phone .ch-rd-sc + .ch-rd-sc {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rd.is-phone a.ch-rd-sc[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
-    .ch-rd.is-phone a.ch-rd-sc:active {
-      background: var(--ch-sel);
-    }
-  }
-  .ch-rd.is-phone .ch-rd-sc__date {
-    width: 44px;
-    height: auto;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd.is-phone .ch-rd-sc__s {
-    align-items: flex-end;
-    height: auto;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd.is-phone .ch-rd-sc__s b {
-    font-size: calc(20 * var(--ch-type-k));
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-  .ch-rd.is-phone .ch-rd-sc__s.is-under {
-    background: none;
-    box-shadow: none;
   }
 
   /* A round's review. */
@@ -2633,22 +1504,6 @@ a.ch-trd-open:focus-visible {
     gap: var(--ch-gap-section-phone);
     padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
-  /* At the loaded geometry (measured in WebKit at 390, 2026-11-11, the page at rest): the intro is 81px (8px, the eyebrow's
-     24px line box, 8px, the title's own 41px line; the title's rule names the skeleton's block three deep, or the shell's
-     margin reset takes its 8px), the card and season scoring stand 32px apart, a month opens 48px under the tools and its
-     rows are 64.8px. */
-  .ch-rd-sk-h {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding-top: 8px;
-  }
-  .ch-rd-sk-phone .ch-rd-sk-h .ch-rd-sk-title {
-    display: flex;
-    align-items: center;
-    min-height: 1lh;
-    margin-top: 8px;
-  }
   /* Team rounds and What's new while loading (CH-11413, CH-13430): one skeleton serves both widths with no is-phone on
      its root, so it stood in the base page's frame (40px sides) with its title 21px high. The phone's frame and the
      head's lines are named here: the head starts 8px in, the eyebrow's 13px bar is centred in the eyebrow's 24px line box
@@ -2661,81 +1516,6 @@ a.ch-trd-open:focus-visible {
   }
   .ch-rd:is([data-ch-code='CH-11413'], [data-ch-code='CH-13430'])[aria-busy='true'] > .ch-rd-h > div > .ch-skel:first-child {
     margin-block: 5.5px 3.5px;
-  }
-  .ch-rd-sk-hero {
-    container: chrdsk / inline-size;
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-  }
-  /* The round card's place follows the idle card as the phone widens (measured in WebKit from 355 to 440px): its holes
-     are squares nine across the card, two rows of them, so it grows by two ninths of the card's width; and its foot
-     (the last round beside New round) takes one line from a 345px card (a 377px phone), two below. */
-  .ch-rd-sk-hero > .ch-skel {
-    height: calc(266.5px + 22.222cqw) !important;
-  }
-  @container chrdsk (min-width: 345px) {
-    .ch-rd-sk-hero > .ch-skel {
-      height: calc(235.6px + 22.222cqw) !important;
-    }
-  }
-  /* Season scoring, flush on the parchment as the page draws it: its heading, the average 16px under it, the three figures
-     between hairlines (Putts' column the wide one), then the chart's heading (its title, its two-line note, its key) and
-     the chart 8px under that. */
-  .ch-rd-sk-season {
-    display: flex;
-    flex-direction: column;
-  }
-  .ch-rd-sk-season > span:nth-child(2) {
-    margin-top: 16px;
-  }
-  .ch-rd-sk-season > .ch-rd-sk-figs {
-    box-sizing: border-box;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-    height: 143.3px;
-    margin-top: 16px;
-  }
-  .ch-rd-sk-season > .ch-rd-sk-figs > span {
-    gap: 6px;
-    padding: 0 8px;
-  }
-  .ch-rd-sk-season > .ch-rd-sk-figs > span:first-child {
-    padding-left: 0;
-  }
-  .ch-rd-sk-chart {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 4px;
-  }
-  /* The chart scales with the page's width (its viewBox is 380 wide on the phone and about 218 tall for a usual season), so
-     its place does too. */
-  .ch-rd-sk-season > .ch-skel {
-    height: auto !important;
-    margin-top: 8px;
-    aspect-ratio: 380 / 218;
-  }
-  /* The tools: Search takes the room the grouping control leaves, as on the page. */
-  .ch-rd-sk-phone > .ch-rd-tools {
-    flex-wrap: nowrap;
-  }
-  .ch-rd-sk-phone > .ch-rd-tools > .ch-skel:first-child {
-    flex: 1;
-    min-width: 0;
-  }
-  .ch-rd-sk-sec.ch-rd-sk-grp {
-    gap: 0;
-    margin-top: 16px;
-  }
-  .ch-rd-sk-grp > span:first-child {
-    margin-bottom: 2px;
-  }
-  .ch-rd-sk-sec {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: var(--ch-ledger-rule-double);
   }
   .ch-rd-sk-figs,
 .ch-rv-sk-figs {
@@ -2783,21 +1563,6 @@ a.ch-trd-open:focus-visible {
       height: 562.2px !important;
     }
   }
-  .ch-rd-sk-row {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    height: 64.8px;
-  }
-  .ch-rd-sk-row > span {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .ch-rd-sk-row + .ch-rd-sk-row {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
 }
 
 /* Dark ("Clubhouse at night"). The ivory ramp turns into the dark surfaces, so ivory type on a green band reads the
@@ -2810,23 +1575,12 @@ html[data-fw-theme='dark'] .ch-rv-shots__n,
 html[data-fw-theme='dark'] .ch-rv-recap {
   color: var(--ch-on-green-ink);
 }
-@media (hover: hover) {
-  html[data-fw-theme='dark'] .ch-rd-unf__discard:hover {
-    color: var(--ch-on-green-ink);
-  }
-}
-html[data-fw-theme='dark'] .ch-rd-rib__chip {
-  stroke: rgb(107 187 140 / 0.3);
-}
 /* Over par a warm grey (4.4:1 on the card), qualifiers the gilt, so the three bar kinds stay apart. */
 html[data-fw-theme='dark'] .ch-rd-rib rect.is-over,
 html[data-fw-theme='dark'] .ch-rd-season__lg i.is-over,
 :where(html[data-fw-theme='dark']) .ch-rv-dist__t i {
   fill: #8a8373;
   background: #8a8373;
-}
-html[data-fw-theme='dark'] .ch-rd-more__go {
-  box-shadow: inset 0 0 0 1px rgb(107 187 140 / 0.28);
 }
 html[data-fw-theme='dark'] .ch-rd-tee {
   box-shadow: 0 0 0 1px rgb(237 231 216 / 0.3);
@@ -2835,27 +1589,9 @@ html[data-fw-theme='dark'] .ch-rd-tee--white {
   border: 0;
   background: #f1ece0;
 }
-html[data-fw-theme='dark'] .ch-rd-sc__grid {
-  box-shadow: 0 0 0 1px var(--ch-border-control);
-}
-html[data-fw-theme='dark'] .ch-rd-sc__grid > span {
-  background: var(--ch-ivory-50);
-}
-html[data-fw-theme='dark'] .ch-rd-sc__grid > span + span {
-  border-left-color: var(--ch-border-subtle);
-}
-html[data-fw-theme='dark'] .ch-rd-sc__grid .is-tot {
-  background: var(--ch-ivory-150);
-}
 html[data-fw-theme='dark'] .ch-rd-meter__t,
 html[data-fw-theme='dark'] .ch-rv-dist__t {
   background: rgb(237 231 216 / 0.08);
-}
-html[data-fw-theme='dark'] .ch-rd-meter__t i {
-  background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-500));
-}
-html[data-fw-theme='dark'] .ch-rd-sc__s {
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
 }
 html[data-fw-theme='dark'] .ch-rv-back,
 html[data-fw-theme='dark'] .ch-rv-step button {
@@ -2885,9 +1621,6 @@ html[data-fw-theme='dark'] .ch-rv-shots li:not(:last-child)::before {
   background: rgb(107 187 140 / 0.22);
 }
 
-html[data-fw-theme='dark'] .ch-rd-sc__date {
-  color: var(--ch-green-700);
-}
 /* A holed shot's disc on the deep fill, so its ivory number keeps 4.5:1 (the 500 fill measured 4.4). */
 html[data-fw-theme='dark'] .ch-rv-shots__n.is-hole {
   background: var(--ch-green-fill-600);
@@ -3233,354 +1966,8 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rd[data-canopy] .ch-rd-h[data-canopy-head] h1 {
     margin-top: 8px;
   }
-
-  /* The two panes */
-  .ch-rd[data-canopy] .ch-rd-hero {
-    gap: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-unf {
-    overflow: visible;
-    padding: 0 32px 0 0;
-    border-radius: 0;
-    color: var(--ch-text-primary);
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-unf .ch-lv-sharechip {
-    background: var(--ch-bg-subtle);
-    box-shadow: none;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__top {
-    padding-bottom: 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__k {
-    gap: 8px;
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__k i {
-    width: 8px;
-    height: 8px;
-    background: var(--ch-green-fill-500);
-    box-shadow: 0 0 0 3px var(--ch-green-100);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__k.is-idle i {
-    background: var(--ch-ink-300);
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__t {
-    font: var(--ch-type-footnote);
-    color: var(--ch-text-tertiary);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__c {
-    margin-top: 24px;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__m {
-    margin-bottom: 20px;
-    font-size: calc(14 * var(--ch-type-k));
-    color: var(--ch-text-secondary);
-  }
-  /* The holes so far stay a scoreboard: a small recessed green board with the board's finishes. The pane reads top
-     down (the course, the board, where the round stands) and ends where its content does, as Home's week does. */
-  .ch-rd[data-canopy] .ch-rd-strip {
-    align-self: flex-start;
-    margin: 0 0 16px;
-    padding: 16px;
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-board-bg);
-    box-shadow: var(--ch-board-shadow);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf .ch-notice {
-    margin: 0 0 16px;
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__f {
-    margin-top: 0;
-    padding-top: 16px;
-    border-top: 0;
-    color: var(--ch-text-secondary);
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__f b {
-    color: var(--ch-text-primary);
-  }
-  /* One primary per page (New round, in the head): Continue is the raised secondary key, in green ink. */
-  .ch-rd[data-canopy] .ch-rd-unf__cta {
-    background: var(--ch-raised-bg);
-    color: var(--ch-green-700);
-    box-shadow: var(--ch-round-key-shadow);
-    transition:
-      transform var(--ch-dur-press) var(--ch-ease-out),
-      box-shadow var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  @media (hover: hover) {
-    .ch-rd[data-canopy] .ch-rd-unf__cta:hover {
-      box-shadow: var(--ch-round-key-hover-shadow);
-    }
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__discard {
-    background: none;
-    color: var(--ch-text-tertiary);
-  }
-  @media (hover: hover) {
-    .ch-rd[data-canopy] .ch-rd-unf__discard:hover {
-      background: var(--ch-bg-hover);
-      color: var(--ch-text-primary);
-    }
-  }
-  .ch-rd[data-canopy] .ch-rd-unf__cta:focus-visible,
-.ch-rd[data-canopy] .ch-rd-unf__discard:focus-visible {
-    outline-color: var(--ch-border-focus);
   }
 
-  /* Season scoring: the label becomes the pane's heading over the engraved rule; the average and the three figures
-     sit under it, then the ribbon. */
-  .ch-rd[data-canopy] .ch-rd-season {
-    padding: 0 0 0 32px;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rd[data-canopy] .ch-rd-season.is-empty {
-    justify-content: flex-start;
-    gap: 8px;
-  }
-  .ch-rd[data-canopy] .ch-rd-season .ch-rd-k {
-    grid-area: k;
-    padding-bottom: 12px;
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    color: var(--ch-text-primary);
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rd[data-canopy] .ch-rd-season.is-empty .ch-rd-k {
-    margin-bottom: 12px;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__h {
-    grid-template-areas:
-      'k k'
-      'big figs';
-    row-gap: 24px;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__h > div:first-child {
-    display: contents;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__big {
-    grid-area: big;
-    align-self: center;
-    margin-top: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__f {
-    grid-area: figs;
-  }
-  .ch-rd[data-canopy] .ch-rd-fig + .ch-rd-fig {
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rd[data-canopy] .ch-rd-range i.is-best {
-    box-shadow: 0 0 0 2px var(--ch-chart-knockout);
-  }
-  .ch-rd[data-canopy] .ch-rd-season__ch {
-    margin-top: 24px;
-  }
-  /* Rounds failed: the notice stands in the season's pane, past the column rule. */
-  .ch-rd[data-canopy] .ch-rd-hero > .ch-notice {
-    align-self: start;
-    margin-left: 32px;
-  }
-
-  /* More unfinished rounds: a section, one row each. */
-  .ch-rd[data-canopy] .ch-rd-more {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-more h2 {
-    margin: 0;
-    padding-bottom: 12px;
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rd[data-canopy] .ch-rd-more li {
-    padding: 12px 0;
-    border-top: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-more li + li {
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-  }
-  /* Continue and Submit share one width, so the discard buttons line up down the list. */
-  .ch-rd[data-canopy] .ch-rd-more__go {
-    box-sizing: border-box;
-    min-width: 92px;
-    text-align: center;
-  }
-
-  /* The book: the tools lead the months; each month is a section, each round a row. */
-  .ch-rd[data-canopy] .ch-rd-tools {
-    margin: 0 0 -12px;
-  }
-  .ch-rd[data-canopy] .ch-rd-grp {
-    gap: 0;
-    margin-top: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-grp__h {
-    padding: 0 0 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rd[data-canopy] .ch-rd-grp__h h2 {
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-grp__rule {
-    background: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-book {
-    gap: 0;
-    margin: 6px -12px 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc {
-    position: relative;
-    padding: 12px;
-    border-radius: var(--ch-radius-md);
-    background: none;
-    box-shadow: none;
-    transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  .ch-rd[data-canopy] .ch-rd-sc + .ch-rd-sc::before {
-    position: absolute;
-    top: 0;
-    right: 12px;
-    left: 12px;
-    height: var(--ch-hairline-w);
-    background: var(--ch-ledger-rule-soft);
-    content: '';
-    pointer-events: none;
-  }
-  /* CH-11601: a round that opens its review takes the Ledger row tint on hover (quick), as Home's leaderboard rows do.
-     A flush row has no card to lift, so it neither lifts nor rings. */
-  @media (hover: hover) {
-    .ch-rd[data-canopy] a.ch-rd-sc:hover {
-      transform: none;
-      background: var(--ch-sel);
-      box-shadow: none;
-      transition-duration: 0s;
-    }
-  }
-  @media (hover: hover) {
-    .ch-rd[data-canopy] a.ch-rd-sc:hover::before,
-.ch-rd[data-canopy] a.ch-rd-sc:hover + .ch-rd-sc::before {
-      opacity: 0;
-    }
-  }
-  /* CH-11601: a press deepens the tint over the press beat (the shell's CH-1606: a row never scales). */
-  .ch-rd[data-canopy] a.ch-rd-sc[data-ch-pressed] {
-    background: var(--ch-sel);
-    transition-duration: var(--ch-dur-press);
-  }
-  @media (hover: hover) {
-    .ch-rd[data-canopy] a.ch-rd-sc:active {
-      background: var(--ch-sel);
-      transition-duration: var(--ch-dur-press);
-    }
-  }
-
-  /* One column below a 860px page: the panes stack, the column rule goes. */
-  @container chrd (max-width: 860px) {
-    .ch-rd[data-canopy] .ch-rd-hero {
-      row-gap: 40px;
-    }
-    .ch-rd[data-canopy] .ch-rd-unf {
-      padding-right: 0;
-    }
-    .ch-rd[data-canopy] .ch-rd-season {
-      padding-left: 0;
-      box-shadow: none;
-    }
-    .ch-rd[data-canopy] .ch-rd-hero > .ch-notice {
-      margin-left: 0;
-    }
-  }
-  /* Below 640px (a narrow desktop window) the season's figures go under the average, as on the phone. */
-  @container chrd (max-width: 640px) {
-    .ch-rd[data-canopy] .ch-rd-season__h {
-      grid-template-areas:
-        'k'
-        'big'
-        'figs';
-    }
-    .ch-rd[data-canopy] .ch-rd-season__big {
-      justify-self: start;
-    }
-  }
-
-  /* Loading (CH-11401): the head is the loaded tight head, line for line (RoundsSkeleton: the eyebrow's 18px line, 8px,
-     the title's 47.5px line, between the shell's 12px and 32px; 117.5px in WebKit at 1440, 2026-11-11), so nothing moves
-     on load. Its placeholders keep the panes' own gutters (32px each side of the column rule, none once the panes stack)
-     and the rows' height, on the head's edges. */
-  .ch-rd-sk-unf {
-    container: chrdsku / inline-size;
-    min-width: 0;
-    padding-right: 32px;
-  }
-  /* What the round pane holds, at the idle pane's height: its ghost holes are squares nine across the pane, two rows of
-     them, so it grows by two ninths of the pane's width (318.4px at 1280, 331.8px at 1440). */
-  .ch-rd-sk-unf > .ch-skel {
-    height: calc(245.6px + 22.222cqw) !important;
-  }
-  .ch-rd[data-ch-code='CH-11401'][data-canopy] .ch-rd-book {
-    margin: 6px 0 0;
-  }
-  /* The season pane in waiting: its head's block, then the vs-par stage at the chart's own proportion (640 by about
-     218, under the stage's 16px padding, its 44px key and 8px), so the pane, and the tools under the hero, land where
-     the loaded chart puts them at any width. */
-  .ch-rd-sk-pane {
-    container: chrdskp / inline-size;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding-left: 32px;
-  }
-  .ch-rd-sk-stage {
-    margin-top: 32px;
-    padding: 68px 24px 8px;
-  }
-  .ch-rd-sk-stage > span {
-    display: block;
-    aspect-ratio: 640 / 218;
-  }
-  /* The chart's note takes a second line in a pane under 632px (a 1392px window and narrower): the stage's head is 18px taller. */
-  @container chrdskp (max-width: 632px) {
-    .ch-rd-sk-stage {
-      padding-top: 86px;
-    }
-  }
-  /* Stacked, the round pane's note is one line and its holes stop growing at 44px. */
-  @container chrd (max-width: 860px) {
-    .ch-rd-sk-unf {
-      padding-right: 0;
-    }
-    .ch-rd-sk-unf > .ch-skel {
-      height: 329.8px !important;
-    }
-    .ch-rd-sk-pane {
-      padding-left: 0;
-    }
-  }
-}
-
-/* P011-A1: one sun for the round. The round in progress takes the shell's light (tokens.css --ch-light-*, from the team's
-   place and the hour): the sky falls across the card from the sun's side, a hairline rim catches the sun-facing top edge,
-   and the contact shadow (the cast token) leans away from the light. Paint only, on the material: the scores and figures
-   on the card keep their ink. */
-.ch-rd-unf,
-.ch-rd.is-phone .ch-rd-unf {
-  background: var(--ch-feature-bg);
-  box-shadow:
-    var(--ch-elevation-card-feature);
-}
 /* The review's hero on the phone is the page's one green card, flat: no sky light and no lit rim, so the score reads in
    solid ink on one surface (#2917; DESIGN_LANGUAGE law 5). */
 .ch-rv.is-phone .ch-rv-hero {
@@ -3591,9 +1978,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 /* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
 .ch-rv-hero__s b {
   color: var(--ch-on-green-ink);
-}
-.ch-rd-unf.is-idle {
-  background: var(--ch-light-sky), var(--ch-feature-bg);
 }
 
 /* P011: the review as zones (RoundZones). Each area of the round is a band under a gold rule: what it is and one reading on the
@@ -4244,629 +2628,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     color var(--ch-dur-quick) var(--ch-ease-out);
 }
 
-/* ==========================================================================================================================
-   P011 Rounds library, premium pass (2026-10-09). Presentation only: the season figures and their chart on a stage, gold heads,
-   the book's rows as a ledger with a small hung board for Out, In and Tot, a month's trend, and the micro motion that goes with them.
-   Prefix .ch-rd. Tokens only; every duration is a --ch-dur-* token, so Animations off and reduced motion make each of these instant.
-   ========================================================================================================================== */
-
-
-/* The gold segment that opens a head: the same short gilt rule the stats zones set under their titles. */
-.ch-rd-unf__top,
-.ch-rd-season .ch-rd-k,
-.ch-rd-more h2,
-.ch-rd-grp__h {
-  position: relative;
-}
-.ch-rd[data-canopy] .ch-rd-unf__top::after,
-.ch-rd[data-canopy] .ch-rd-season:not(.is-empty) .ch-rd-k::after,
-.ch-rd[data-canopy] .ch-rd-season.is-empty .ch-rd-k::after,
-.ch-rd[data-canopy] .ch-rd-more h2::after,
-.ch-rd[data-canopy] .ch-rd-grp__h::after {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 44px;
-  height: 3px;
-  border-radius: var(--ch-radius-full);
-  background: linear-gradient(90deg, var(--ch-champagne-500), var(--ch-champagne-300));
-  content: '';
-  pointer-events: none;
-}
-
-/* ---- The season: the average, then three figures that are each drawn ---- */
-.ch-rd .ch-rd-fig__v {
-  font: var(--ch-type-28-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-28);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd .ch-rd-fig dt {
-  font: var(--ch-type-13-strong);
-  line-height: var(--ch-lead-tight);
-}
-/* A caption wraps to a second line before it is cut: "5.1 unde…" said nothing. */
-.ch-rd .ch-rd-fig__m {
-  display: -webkit-box;
-  overflow: hidden;
-  font: var(--ch-type-13);
-  white-space: normal;
-  text-overflow: ellipsis;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  text-wrap: pretty;
-}
-/* Best's course name keeps its words together ("Carolina / GC" split it); the date takes the next line. */
-.ch-rd-fig__course {
-  white-space: nowrap;
-}
-/* On the phone the captions are one short line each (parts.tsx), set on one line across the three figures: each
-   picture is centred in the band the tallest one sets, and the caption sits at the foot of its column. */
-.ch-rd.is-phone .ch-rd-fig__viz {
-  flex: 1;
-  justify-content: center;
-}
-.ch-rd.is-phone .ch-rd-fig__m {
-  margin-top: auto;
-}
-.ch-rd .ch-rd-fig__viz {
-  gap: 4px;
-  padding: 4px 0;
-}
-.ch-rd .ch-rd-range {
-  height: 12px;
-  border-radius: var(--ch-radius-full);
-}
-.ch-rd .ch-rd-range i {
-  width: 6px;
-  height: 6px;
-  background: var(--ch-ink-400);
-}
-.ch-rd .ch-rd-range i.is-best {
-  width: 12px;
-  height: 12px;
-  background: radial-gradient(circle at 35% 30%, var(--ch-green-400), var(--ch-green-800));
-  box-shadow:
-    0 0 0 2px var(--ch-chart-knockout),
-    0 0 0 3.5px var(--ch-champagne-500),
-    var(--ch-elevation-raised);
-}
-.ch-rd .ch-rd-range b {
-  top: -4px;
-  bottom: -4px;
-}
-.ch-rd .ch-rd-putts {
-  height: 10px;
-  margin: 2px 0;
-  border-radius: var(--ch-radius-sm);
-}
-.ch-rd .ch-rd-putts i {
-  border-radius: var(--ch-radius-sm);
-  background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700));
-  box-shadow: var(--ch-elevation-raised);
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
-}
-.ch-rd .ch-rd-putts b {
-  top: -5px;
-  bottom: -5px;
-  background: var(--ch-champagne-500);
-}
-.ch-rd .ch-rd-greens {
-  gap: 4px;
-}
-.ch-rd .ch-rd-greens i {
-  height: 9px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-ivory-300);
-  box-shadow: inset 0 1px 1px rgb(28 25 18 / 0.12);
-}
-.ch-rd .ch-rd-greens i.is-hit {
-  background: linear-gradient(180deg, var(--ch-green-400), var(--ch-green-700));
-  box-shadow: var(--ch-elevation-raised);
-}
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rd[data-canopy] .ch-rd-season__big {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__big b {
-    order: 1;
-    font: 600 58px/0.92 var(--ch-font-sans);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'wdth' 88;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__big::after {
-    width: 36px;
-    height: 3px;
-    margin: 12px 0 8px;
-    border-radius: var(--ch-radius-full);
-    background: linear-gradient(90deg, var(--ch-champagne-500), var(--ch-champagne-300));
-    content: '';
-    order: 2;
-  }
-  .ch-rd[data-canopy] .ch-rd-season__big em {
-    order: 3;
-    font: var(--ch-type-footnote);
-    font-variant-numeric: tabular-nums;
-  }
-  .ch-rd[data-canopy] .ch-rd-fig + .ch-rd-fig {
-    box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-champagne-rule-strong);
-  }
-}
-
-/* ---- The chart: every round against par ---- */
-.ch-rd .ch-rd-stage {
-  --ch-rd-under-a: var(--ch-stage-line);
-  --ch-rd-under-b: var(--ch-feature-gain-fill);
-  --ch-rd-over-a: rgb(244 238 221 / 0.36);
-  --ch-rd-over-b: rgb(244 238 221 / 0.9);
-  --ch-rd-ink: var(--ch-stage-ink);
-  --ch-rd-soft: var(--ch-stage-ink-soft);
-  --ch-rd-rule: var(--ch-stage-rule);
-  --ch-rd-par: rgb(244 238 221 / 0.58);
-  --ch-rd-gold: var(--ch-stage-gold);
-  --ch-rd-avg-ink: var(--ch-stage-gold);
-  --ch-rd-chip: rgb(231 184 102 / 0.16);
-  --ch-rd-chip-ring: rgb(231 184 102 / 0.5);
-  --ch-rd-under-ink: var(--ch-stage-gain);
-  --ch-rd-halo: var(--ch-stage-bg);
-  position: relative;
-  margin-top: 32px;
-  padding: 16px 24px 8px;
-  border-radius: var(--ch-radius-lg);
-  background:
-    var(--ch-stage-bg);
-  box-shadow:
-    var(--ch-elevation-card);
-  color: var(--ch-rd-ink);
-}
-.ch-rd .ch-rd-stage__h {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 6px 16px;
-}
-.ch-rd .ch-rd-stage .ch-rd-season__ch {
-  display: contents;
-}
-.ch-rd .ch-rd-stage .ch-rd-season__ch b {
-  grid-column: 1;
-  grid-row: 1;
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-rd-ink);
-}
-.ch-rd .ch-rd-stage .ch-rd-season__ch span {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  font: var(--ch-type-13);
-  color: var(--ch-rd-soft);
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg {
-  grid-column: 2;
-  grid-row: 1;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px 16px;
-  padding: 0;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-rd-soft);
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg i {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--ch-radius-full);
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg i.is-under {
-  background: linear-gradient(180deg, var(--ch-rd-under-a), var(--ch-rd-under-b));
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg i.is-over {
-  background: linear-gradient(0deg, var(--ch-rd-over-a), var(--ch-rd-over-b));
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg i.is-even {
-  height: 3px;
-  background: var(--ch-rd-ink);
-}
-.ch-rd .ch-rd-stage .ch-rd-season__lg i.is-q {
-  background: none;
-  box-shadow: inset 0 0 0 2px var(--ch-rd-gold);
-}
-.ch-rd-rib-w {
-  position: relative;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib {
-  margin-top: 8px;
-  overflow: visible;
-  touch-action: pan-y;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib line {
-  stroke: var(--ch-rd-rule);
-}
-.ch-rd .ch-rd-stage .ch-rd-rib line.is-par {
-  stroke: var(--ch-rd-par);
-  stroke-width: 1.5;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib line.ch-rd-rib__avg {
-  stroke: var(--ch-rd-gold);
-  stroke-dasharray: 2 6;
-  stroke-width: 2;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib__chip {
-  fill: var(--ch-rd-chip);
-  stroke: var(--ch-rd-chip-ring);
-}
-/* The ribbon is drawn on a 640 unit canvas about 516px wide on a desktop: its words are set at 13.75 to 14 units so they
-   read at 11px or more there (the phone's narrower canvas sets its own, below). */
-.ch-rd .ch-rd-stage .ch-rd-rib__t {
-  fill: var(--ch-rd-soft);
-  font-size: 14px;
-  font-weight: 500;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib__t.is-par {
-  fill: var(--ch-rd-ink);
-  font-weight: 700;
-}
-/* The average's words fill a 90 unit chip, so they stay a step smaller and keep its ends clear (+12.4 still fits). */
-.ch-rd .ch-rd-stage .ch-rd-rib__t.is-avg {
-  fill: var(--ch-rd-avg-ink);
-  font-size: 13px;
-  font-weight: 600;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib__v {
-  fill: var(--ch-rd-ink);
-  font-size: 14px;
-  font-weight: 600;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib__v.is-under {
-  fill: var(--ch-rd-under-ink);
-}
-.ch-rd .ch-rd-stage .ch-rd-rib__d {
-  fill: var(--ch-rd-ink);
-  font-size: 14px;
-  font-weight: 600;
-}
-.ch-rd .ch-rd-stage .ch-rd-rib rect.is-even {
-  fill: var(--ch-rd-ink);
-}
-/* A qualifier is a second channel: a gilt outline on whatever its score is. */
-.ch-rd .ch-rd-stage .ch-rd-rib rect.is-q {
-  stroke: var(--ch-rd-gold);
-  stroke-width: 2.5;
-  paint-order: stroke;
-}
-.ch-rd .ch-rd-rib__hit {
-  fill: transparent;
-  pointer-events: all;
-}
-.ch-rd .ch-rd-rib__bar {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transition:
-    transform var(--ch-dur-base) var(--ch-ease-out),
-    opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rd .ch-rd-rib__bar.is-down {
-  transform-origin: 50% 0%;
-}
-.ch-rd .ch-rd-rib__v {
-  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rd .ch-rd-rib__g.is-dim .ch-rd-rib__bar,
-.ch-rd .ch-rd-rib__g.is-dim .ch-rd-rib__v {
-  opacity: 0.4;
-}
-.ch-rd .ch-rd-rib__g.is-hot .ch-rd-rib__bar {
-  filter: brightness(1.14) saturate(1.1);
-}
-/* The card that reads a round out: the date and kind, then the score against par. It sits on a still, full-width track that
-   is its size container and moves along it by `translate` in container units (--ch-rd-x, 0 to 100), so it glides on the
-   compositor and the track never overflows the chart; the card centres itself on that point. */
-.ch-rd .ch-rd-rib__tipx {
-  position: absolute;
-  top: 6px;
-  right: 0;
-  left: 0;
-  z-index: 2;
-  container-type: inline-size;
-  pointer-events: none;
-}
-.ch-rd .ch-rd-rib__tip {
-  display: grid;
-  gap: 4px;
-  width: max-content;
-  min-width: 118px;
-  padding: 8px 12px;
-  border-radius: var(--ch-radius-lg);
-  background: rgb(244 238 221 / 0.97);
-  box-shadow:
-    0 0 0 1px rgb(8 43 28 / 0.14),
-    var(--ch-elevation-overlay);
-  color: #1c1b18;
-  opacity: 0;
-  transform: translateX(-50%);
-  translate: calc(var(--ch-rd-x, 0) * 1cqw) 4px;
-  transition:
-    opacity var(--ch-dur-quick) var(--ch-ease-out),
-    translate var(--ch-dur-quick) var(--ch-ease-out);
-}
-.ch-rd .ch-rd-rib__tip.is-on {
-  opacity: 1;
-  translate: calc(var(--ch-rd-x, 0) * 1cqw) 0;
-}
-.ch-rd .ch-rd-rib__tip b {
-  font: 700 13px/1.2 var(--ch-font-sans);
-}
-.ch-rd .ch-rd-rib__tip span {
-  font: var(--ch-type-13-strong);
-}
-
-/* On the phone the chart stays on the page, as the Mobile pass has it (one green card there): the same picture in the page's own inks. */
-.ch-rd.is-phone .ch-rd-stage {
-  --ch-rd-under-a: var(--ch-score-birdie-fill);
-  --ch-rd-under-b: var(--ch-score-under-fill);
-  --ch-rd-under-ink: var(--ch-score-under);
-  --ch-rd-over-a: var(--ch-ink-400);
-  --ch-rd-over-b: var(--ch-ink-500);
-  --ch-rd-ink: var(--ch-text-primary);
-  --ch-rd-soft: var(--ch-text-secondary);
-  --ch-rd-rule: var(--ch-separator-chart);
-  --ch-rd-par: var(--ch-chart-zero);
-  --ch-rd-gold: var(--ch-chart-gilt);
-  --ch-rd-avg-ink: var(--ch-green-500);
-  --ch-rd-chip: var(--ch-green-50);
-  --ch-rd-chip-ring: rgb(21 90 57 / 0.25);
-  --ch-rd-halo: var(--ch-sheet-bg);
-  margin-top: 4px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ch-rd.is-phone .ch-rd-stage .ch-rd-rib__v.is-under {
-  fill: var(--ch-score-under);
-}
-.ch-rd.is-phone .ch-rd-stage__h {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-.ch-rd.is-phone .ch-rd-stage .ch-rd-season__lg {
-  grid-column: 1;
-  grid-row: 3;
-  justify-content: flex-start;
-}
-.ch-rd.is-phone .ch-rd-stage .ch-rd-rib__t,
-.ch-rd.is-phone .ch-rd-stage .ch-rd-rib__v,
-.ch-rd.is-phone .ch-rd-stage .ch-rd-rib__d {
-  font-size: 13px;
-}
-.ch-rd.is-phone .ch-rd-rib__tip {
-  background: var(--ch-sheet-bg);
-  box-shadow:
-    0 0 0 var(--ch-hairline-w) var(--ch-border-subtle),
-    var(--ch-elevation-overlay);
-}
-
-/* ---- The round in progress ---- */
-.ch-rd[data-canopy] .ch-rd-strip {
-  box-shadow:
-    var(--ch-board-shadow),
-    0 0 0 var(--ch-hairline-w) var(--ch-champagne-rule-strong),
-    var(--ch-elevation-card);
-}
-.ch-rd[data-canopy] .ch-rd-unf__f > span:first-child {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: calc(14 * var(--ch-type-k));
-}
-.ch-rd[data-canopy] .ch-rd-unf:not(.is-idle) .ch-rd-unf__f b {
-  font: var(--ch-type-28-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-28);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd.is-phone .ch-rd-unf:not(.is-idle) .ch-rd-unf__f b {
-  font: var(--ch-type-title);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd .ch-rd-unf__cta svg {
-  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
-}
-@media (hover: hover) {
-  .ch-rd .ch-rd-unf__cta:hover svg {
-    transform: translateX(3px);
-  }
-}
-@media (hover: hover) {
-  .ch-rd .ch-rd-more__go:hover {
-    background: var(--ch-green-50);
-    box-shadow: inset 0 0 0 1px rgb(21 90 57 / 0.45);
-  }
-}
-.ch-rd .ch-rd-more__go {
-  transition:
-    background-color var(--ch-dur-quick) var(--ch-ease-out),
-    box-shadow var(--ch-dur-quick) var(--ch-ease-out);
-}
-
-/* ---- The book ---- */
-.ch-rd .ch-rd-grp__h h2 {
-  font: var(--ch-type-20-strong);
-  letter-spacing: var(--ch-track-20);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rd .ch-rd-grp__h {
-  align-items: center;
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-}
-.ch-rd .ch-rd-grp__h b {
-  font-weight: 600;
-  color: var(--ch-text-primary);
-}
-/* A month's trend: one small bar a round, oldest to newest, from a par line on a fixed-minimum range (CH-09). */
-.ch-rd-grp__spark {
-  position: relative;
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-  height: 22px;
-}
-.ch-rd-grp__spark b {
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  height: 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-chart-zero);
-}
-.ch-rd-grp__spark i {
-  position: relative;
-  display: block;
-  width: 5px;
-  min-height: 1px;
-  border-radius: var(--ch-radius-full);
-  background: linear-gradient(180deg, var(--ch-ink-400), var(--ch-ink-600));
-}
-.ch-rd-grp__spark i.is-under {
-  background: linear-gradient(180deg, var(--ch-score-birdie-fill), var(--ch-score-under-fill));
-}
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rd[data-canopy] .ch-rd-sc {
-    grid-template-columns: 56px minmax(160px, 1.1fr) auto minmax(180px, 1fr) 68px;
-    gap: 24px;
-  }
-  /* The date is a flush figure with a gilt hairline on its right, not a raised key. */
-  .ch-rd[data-canopy] .ch-rd-sc__date {
-    gap: 4px;
-    width: 56px;
-    height: 52px;
-    padding-right: 4px;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset calc(-1 * var(--ch-hairline-w)) 0 0 var(--ch-champagne-rule-strong);
-    color: var(--ch-green-700);
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__date b {
-    font: var(--ch-type-28-strong);
-    line-height: var(--ch-lead-tight);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: var(--ch-track-28);
-    font-variation-settings: 'wdth' 88;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__date em {
-    font: var(--ch-type-caption);
-    line-height: var(--ch-lead-tight);
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__c > b {
-    font-size: 17px;
-    transition: color var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  /* Out, In and Tot: plain figures in the row, the total in a heavier weight. No board and no plates behind the scores
-     (#2917; DESIGN_LANGUAGE §10, "a gradient behind text inside a card"). */
-  .ch-rd[data-canopy] .ch-rd-sc__grid {
-    gap: 4px;
-    padding: 0;
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__grid > span {
-    height: 42px;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__grid > span + span {
-    border-left: 0;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__grid .is-tot {
-    background: none;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__grid b {
-    font: var(--ch-type-figure);
-    font-variant-numeric: tabular-nums;
-    color: var(--ch-text-primary);
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__grid .is-tot b {
-    font-weight: var(--ch-fw-700);
-  }
-  .ch-rd[data-canopy] .ch-rd-meter__t {
-    height: 6px;
-    background: var(--ch-well-soft-bg);
-    box-shadow: inset 0 1px 1px rgb(28 25 18 / 0.14);
-  }
-  .ch-rd[data-canopy] .ch-rd-meter__t i {
-    background: linear-gradient(90deg, var(--ch-green-400), var(--ch-green-700));
-    transition: transform var(--ch-dur-base) var(--ch-ease-out);
-  }
-  .ch-rd[data-canopy] .ch-rd-meter__t.is-p i {
-    background: linear-gradient(90deg, var(--ch-champagne-300), var(--ch-champagne-500));
-  }
-  /* To par stands on the page; only a round under par keeps its ring. */
-  .ch-rd[data-canopy] .ch-rd-sc__s {
-    height: 52px;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__s b {
-    font: var(--ch-type-28-strong);
-    line-height: var(--ch-lead-tight);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: var(--ch-track-28);
-    font-variation-settings: 'wdth' 88;
-  }
-  .ch-rd[data-canopy] .ch-rd-sc__s.is-under {
-    border-radius: var(--ch-radius-lg);
-    background: var(--ch-score-under-bg);
-    box-shadow: inset 0 0 0 2px var(--ch-score-under);
-  }
-  @media (hover: hover) {
-    .ch-rd[data-canopy] a.ch-rd-sc:hover .ch-rd-sc__c > b {
-      color: var(--ch-green-700);
-    }
-  }
-}
-@container chrd (max-width: 1000px) {
-  .ch-rd[data-canopy] .ch-rd-sc {
-    grid-template-columns: 56px minmax(0, 1fr) auto 64px;
-  }
-}
-
-/* L-057: the open chevron, drawn on the phone only (its own last column), in the ledger's chevron ink. */
-.ch-rd-sc__go {
-  display: none;
-}
-.ch-rd.is-phone a.ch-rd-sc {
-  grid-template-columns: 56px minmax(0, 1fr) 56px 16px;
-}
-.ch-rd.is-phone a.ch-rd-sc .ch-rd-sc__go {
-  display: block;
-  color: var(--ch-ink-500);
-}
-
-/* ---- The phone: flush rows keep their shape; the date and the score take the same figures ---- */
-.ch-rd.is-phone .ch-rd-sc__date {
-  color: var(--ch-green-700);
-}
-.ch-rd.is-phone .ch-rd-sc__date b {
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
-.ch-rd.is-phone .ch-rd-grp__h {
-  align-items: center;
-}
-
 /* -- The round card (P011; docs/clubhouse/phone/round-card.md) --------------------------------------------------------
    A scorecard on ledger paper: the thing a player keeps, shares as a picture and prints. Outline marks (a circle is a
    birdie, a double circle an eagle or better, a square a bogey, a double square a double bogey or worse): the gain green
@@ -5317,15 +3078,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   }
 }
 
-/* B8: a season of rounds draws only the month groups near the screen; an off-screen group keeps the height it last drew
-   (a month's header and a few rows before it first draws). The phone's flat list only: the paint containment clips what
-   a group's rows draw outside it, and on the desktop that is the Ledger's row tint (its book bleeds 12px each side), a
-   card's shadow and its focus ring (auditor #12). */
-.ch-rd.is-phone .ch-rd-grp {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
-}
-
 /* P-7 4.5.3: "What the round says". Phone: a flush 2 × 2 grid with a hairline cross; desktop: one card, 4 × 1. No colour on
    the values (owner call 7). */
 .ch-rv .ch-says {
@@ -5714,27 +3466,6 @@ a.ch-rv-crs:focus-visible {
 }
 .ch-rv[data-canopy] .ch-rv-crs.is-first,
 .ch-rv[data-canopy] .ch-rv-crs__go {
-  color: var(--ch-text-secondary);
-}
-a.ch-rd-grp__h.is-link {
-  min-height: 52px;
-  color: inherit;
-  text-decoration: none;
-}
-a.ch-rd-grp__h.is-link[data-ch-pressed] {
-  background: var(--ch-sel);
-}
-@media (hover: hover) {
-  a.ch-rd-grp__h.is-link:active {
-    background: var(--ch-sel);
-  }
-}
-a.ch-rd-grp__h.is-link:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-.ch-rd-grp__go {
-  flex: none;
   color: var(--ch-text-secondary);
 }
 
@@ -7719,104 +5450,1053 @@ div.ch-trb-r.is-link {
   min-width: 0;
 }
 
-/* Loading cards (CH-11401): every block that lands as a card is that card while it waits, at the loaded page's place with no
-   round in progress; the rest is flat bars on the card it lands on (RD-011). */
-.ch-rd-sk-strip {
-  display: block;
-  height: 110px;
-  margin-bottom: var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rd-sk-unf__head {
-  height: 156px;
-}
-.ch-rd-sk-pane__h {
-  height: 204px;
-}
-.ch-rd-sk-bookrow {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 82px;
-}
-.ch-rd-sk-bookrow + .ch-rd-sk-bookrow {
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
-}
-[data-ui='clubhouse'] main[data-canopy] .ch-skel--block.ch-rd-sk-stage {
-  background: var(--ch-feature-bg);
-}
-[data-ui='clubhouse'] main[data-canopy] .ch-skel--block.ch-rd-sk-stage::before,
-[data-ui='clubhouse'] main[data-canopy] .ch-skel--block.ch-rd-sk-stage::after {
-  background: color-mix(in srgb, var(--ch-on-green-ink) 16%, transparent);
-}
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rd-sk-hero {
-    margin-top: var(--ch-space-3);
-  }
-  /* Season scoring lands under a green band, and the month is a card under its own. */
-  .ch-rd-sk-phone .ch-rd-sk-season {
-    position: relative;
-    isolation: isolate;
-    min-height: 579px;
-    padding: var(--ch-space-5);
-    box-shadow: var(--ch-elevation-card-banded);
-  }
-  .ch-rd-sk-phone .ch-rd-sk-season::before,
-  .ch-rd-sk-phone .ch-rd-sk-grp::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 auto;
-    height: 265px;
-    border-radius: var(--ch-radius-card) var(--ch-radius-card) 0 0;
-    background-color: var(--ch-feature-solid);
-    background-image: var(--ch-band-bg);
-    content: '';
-  }
-  .ch-rd-sk-phone .ch-rd-sk-season > span:nth-child(-n + 3) .ch-skel,
-  .ch-rd-sk-phone .ch-rd-sk-grp > span:first-child .ch-skel {
-    background: color-mix(in srgb, var(--ch-on-green-ink) 16%, transparent);
-  }
-  .ch-rd-sk-phone .ch-rd-sk-sec.ch-rd-sk-grp {
-    position: relative;
-    isolation: isolate;
-    min-height: 352px;
-    margin-top: calc(var(--ch-space-1) * 2.5);
-    padding: var(--ch-space-4);
-    border-top: 0;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card-banded);
-  }
-  .ch-rd-sk-phone .ch-rd-sk-grp::before {
-    height: 52px;
-  }
-  .ch-rd-sk-phone .ch-rd-sk-grp > span:first-child {
-    height: 36px !important;
-    margin-bottom: var(--ch-space-3);
-  }
-  @container chrdsk (min-width: 345px) {
-    .ch-rd-sk-phone .ch-rd-sk-hero > .ch-skel {
-      height: calc(240.8px + 22.222cqw) !important;
-    }
-  }
-}
-.ch-rd-sk-desk .ch-rd-grp__h .ch-skel {
-  background: color-mix(in srgb, var(--ch-on-green-ink) 16%, transparent);
-}
-
 /* ---------- Coach list ---------- */
 
 /* ---------- Player list ---------- */
+/* The player's Rounds (design A, Masthead, approved 31 Dec 2026): the round in progress, the season and every round
+   against par in the green masthead (rounds-frame.css), then one card with the rounds. */
+/* The drawn line heights that are tighter than the type roles' own. */
+.ch-rd-lib,
+.ch-rd-sc {
+  --ch-rd-lead-20: calc(24 * var(--ch-type-k));
+  --ch-rd-lead-17: calc(21 * var(--ch-type-k));
+  --ch-rd-lead-15: calc(20 * var(--ch-type-k));
+  --ch-rd-lead-12: calc(14 * var(--ch-type-k));
+}
+.ch-rd-lib {
+  --ch-rf-gap: var(--ch-space-4);
+  /* The list card's inner margin. */
+  --ch-rd-x: var(--ch-space-5);
+}
+.ch-rd.ch-rd-lib {
+  gap: var(--ch-rf-gap);
+}
+.ch-rd-now:not(:empty)::before {
+  content: '\00b7\0020';
+}
+.ch-rd-now {
+  margin-inline-start: var(--ch-space-1);
+}
+
+/* The season's words when nothing is counted yet: the title at 20, the reason at 15. */
+.ch-rd-first {
+  display: grid;
+  gap: var(--ch-space-1_5);
+}
+.ch-rd-first > b {
+  font: var(--ch-type-20-strong);
+  line-height: var(--ch-rd-lead-20);
+  letter-spacing: var(--ch-track-20);
+  text-wrap: balance;
+}
+.ch-rd-first > span {
+  max-width: calc(344 * var(--ch-type-k));
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+}
+/* With no open round the lead is as wide as its words and the chart has the rest. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  @container chrf (min-width: 621px) {
+    .ch-rd-lib .ch-rf.is-side.is-plain:not(.has-panel) .ch-rf__body:has(.ch-rf__say) {
+      grid-template-columns: fit-content(440px) minmax(0, 1fr);
+    }
+  }
+}
+
+/* ----- The round in progress ----- */
+.ch-rd-unf {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* A check that failed has the panel to itself, so its key stands at the panel's foot. */
+.ch-rd-lib .ch-rf__panel:has(.ch-rd-unf > .ch-rd-fault:first-child) :is(.ch-swap, .ch-swap__item, .ch-swap__body, .ch-rd-unf) {
+  height: 100%;
+}
+.ch-rd-unf > .ch-rd-fault:first-child {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.ch-rd-unf > .ch-rd-fault:first-child > .ch-rd-unf__f {
+  margin-top: auto;
+  padding-top: var(--ch-space-3);
+}
+.ch-rd-unf__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-2);
+}
+.ch-rd-lib .ch-rd-unf__c {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  font: var(--ch-type-20-strong);
+  line-height: var(--ch-rd-lead-20);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-on-green-ink);
+  overflow-wrap: anywhere;
+}
+/* The key's 44 stands in the panel's corner, so the course and its line keep their own spacing. */
+.ch-rd-unf__top > .ch-iconbtn,
+.ch-rd-unf__top > :not(h2) {
+  flex: none;
+  margin: calc(-1 * var(--ch-space-2)) calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-3)) 0;
+}
+.ch-rd-unf__m {
+  margin: 0;
+  font: var(--ch-type-15-medium);
+  line-height: var(--ch-rd-lead-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-root .ch-rd-unf__top .ch-iconbtn:is([aria-expanded='true'], [data-ch-pressed]) {
+  background: var(--ch-on-green-wash-16);
+  color: var(--ch-on-green-ink);
+}
+@media (hover: hover) {
+  .ch-root .ch-rd-unf__top .ch-iconbtn:hover {
+    background: var(--ch-on-green-wash-16);
+    color: var(--ch-on-green-ink);
+  }
+}
+/* A bar a hole; a wider gap after the ninth. */
+.ch-rd-strip {
+  display: flex;
+  gap: calc(var(--ch-space-0_5) + var(--ch-space-px));
+  margin-top: calc(var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-rd-strip > i {
+  flex: 1 1 0;
+  height: 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rd-strip > i:nth-child(9):not(:last-child) {
+  margin-inline-end: calc(var(--ch-space-1) + var(--ch-space-px));
+}
+.ch-rd-strip > i.is-played {
+  background: var(--ch-on-green-ink);
+}
+.ch-rd-strip > i.is-next {
+  background: var(--ch-band-accent);
+}
+.ch-rd-strip.is-unread > i {
+  background: none;
+  box-shadow: inset 0 0 0 var(--ch-space-px) var(--ch-on-green-rule);
+}
+.ch-rd-unf__why {
+  margin: var(--ch-space-2) 0 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rd-unf__f {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-1);
+  margin-top: calc(var(--ch-space-3) + var(--ch-space-0_5));
+}
+.ch-rd-lib .ch-lv-sharechip {
+  align-self: center;
+  margin-block: calc(-1 * var(--ch-space-px));
+  padding: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink);
+}
+.ch-rd-lib .ch-lv-sharechip > span {
+  border-bottom: var(--ch-hairline-w) solid var(--ch-on-green-mark);
+}
+.ch-rd-lib .ch-lv-sharechip[data-ch-pressed] {
+  background: var(--ch-on-green-wash-10);
+}
+.ch-rd-lib .ch-lv-sharechip:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-rd-fault {
+  margin-top: var(--ch-space-2);
+}
+.ch-rd-unf > .ch-rd-fault:first-child {
+  margin-top: 0;
+}
+.ch-rd-fault__t {
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+}
+.ch-rd-fault__b {
+  margin: var(--ch-space-0_5) 0 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink-meta);
+  text-wrap: pretty;
+}
+.ch-rd-fault .ch-btn--secondary {
+  min-width: calc(122 * var(--ch-type-k));
+}
+
+/* ----- Every round against par ----- */
+/* `--ch-rd-y` is where par stands and `--ch-rd-u` a stroke's height, so the tallest bar and its score always fit. */
+.ch-rd-par {
+  container: chpar / inline-size;
+  --ch-rd-plot: 80px;
+  --ch-rd-room: calc(18 * var(--ch-type-k));
+}
+.ch-rd-par__in {
+  --ch-rd-u: calc(var(--ch-rd-plot) / var(--ch-rd-span-w));
+  --ch-rd-y: calc(var(--ch-rd-room) + var(--ch-rd-u) * var(--ch-rd-under-w));
+  position: relative;
+  height: calc(var(--ch-rd-plot) + 2 * var(--ch-rd-room));
+}
+.ch-rd-par__k {
+  position: absolute;
+  top: var(--ch-rd-y);
+  left: 0;
+  font: var(--ch-type-11-medium);
+  letter-spacing: var(--ch-track-11);
+  color: var(--ch-on-green-ink-meta);
+  transform: translateY(-50%);
+}
+.ch-rd-par__k.is-avg {
+  top: calc(var(--ch-rd-y) + max(calc(14 * var(--ch-type-k)), var(--ch-rd-u) * var(--ch-rd-v)));
+}
+.ch-rd-par__k.is-avg.is-up {
+  top: calc(var(--ch-rd-y) + min(calc(-14 * var(--ch-type-k)), var(--ch-rd-u) * var(--ch-rd-v)));
+}
+.ch-rd-par__line {
+  --ch-rd-gutter: calc(32 * var(--ch-type-k));
+  position: absolute;
+  top: var(--ch-rd-y);
+  right: 0;
+  left: var(--ch-rd-gutter);
+  border-top: var(--ch-space-px) solid var(--ch-on-green-mark);
+}
+.ch-rd-par__line.is-avg {
+  top: calc(var(--ch-rd-y) + var(--ch-rd-u) * var(--ch-rd-v));
+  border-top: 0;
+  height: var(--ch-space-px);
+  background: repeating-linear-gradient(90deg, var(--ch-on-green-ink-meta) 0 3px, transparent 3px 6px);
+}
+.ch-rd-par__slots {
+  position: absolute;
+  inset: 0 0 0 calc(38 * var(--ch-type-k));
+  display: flex;
+}
+.ch-rd-par__s {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-rd-par__b {
+  position: absolute;
+  /* Over the green edge that keeps its score clear of the average's line. */
+  z-index: 1;
+  left: calc(50% - min(13px, 36%));
+  box-sizing: border-box;
+  width: min(26px, 72%);
+  height: calc(var(--ch-rd-u) * var(--ch-rd-v));
+  border-radius: var(--ch-radius-xs);
+}
+.is-over > .ch-rd-par__b {
+  top: var(--ch-rd-y);
+  background: var(--ch-on-green-ink);
+  transform-origin: top;
+}
+.is-under > .ch-rd-par__b {
+  bottom: calc(100% - var(--ch-rd-y));
+  background: var(--ch-score-under-on-green);
+  transform-origin: bottom;
+}
+.is-even > .ch-rd-par__b {
+  top: calc(var(--ch-rd-y) - var(--ch-space-px));
+  height: 3px;
+  background: var(--ch-band-accent);
+}
+.is-out:not(.is-even) > .ch-rd-par__b {
+  background: none;
+  border: 1.5px solid var(--ch-on-green-ink);
+}
+.is-out.is-under > .ch-rd-par__b {
+  border-color: var(--ch-score-under-on-green);
+}
+.ch-rd-par__n {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: var(--ch-type-12-strong);
+  line-height: var(--ch-rd-lead-12);
+  color: var(--ch-on-green-ink);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* The average's line stops short of a score it would cross. The edge is the green behind it: flat on the iPhone, partway up
+   the masthead's shade on a desk. */
+.is-cut > .ch-rd-par__n {
+  -webkit-text-stroke: 5px var(--ch-rd-ground, var(--ch-green-800));
+  paint-order: stroke fill;
+}
+.ch-rd-par__n > b {
+  font-weight: inherit;
+}
+.ch-rd-par__n > em {
+  font: var(--ch-type-11-medium);
+  letter-spacing: var(--ch-track-11);
+  color: var(--ch-on-green-ink-meta);
+}
+:is(.is-over, .is-even) > .ch-rd-par__n {
+  top: calc(var(--ch-rd-y) + var(--ch-rd-u) * var(--ch-rd-v) + var(--ch-space-0_5));
+}
+.is-even > .ch-rd-par__n {
+  top: calc(var(--ch-rd-y) + var(--ch-space-1));
+}
+.is-under > .ch-rd-par__n {
+  bottom: calc(100% - var(--ch-rd-y) + var(--ch-rd-u) * var(--ch-rd-v) + var(--ch-space-0_5));
+  flex-direction: column-reverse;
+}
+/* Room for ten, not twenty: the newest ten, on their own scale. */
+@container chpar (max-width: 559px) {
+  .ch-rd-par__in {
+    --ch-rd-u: calc(var(--ch-rd-plot) / var(--ch-rd-span-n));
+    --ch-rd-y: calc(var(--ch-rd-room) + var(--ch-rd-u) * var(--ch-rd-under-n));
+  }
+  .ch-rd-par:not(.is-few) .ch-rd-par__s:nth-last-child(n + 11) {
+    display: none;
+  }
+}
+/* Beside an open round on a small desktop there is room for six. */
+@container chpar (max-width: 220px) {
+  .ch-rd-par:not(.is-few) .ch-rd-par__s:nth-last-child(n + 7) {
+    display: none;
+  }
+}
+/* Two rounds or fewer: par waits a little above the middle, with a dot for each round to come. */
+.ch-rd-par.is-few .ch-rd-par__in {
+  --ch-rd-h: calc(var(--ch-rd-plot) + 2 * var(--ch-rd-room));
+  --ch-rd-y: calc(0.44 * var(--ch-rd-h));
+  --ch-rd-label: calc(30 * var(--ch-type-k));
+  --ch-rd-u: min(7px, calc((var(--ch-rd-y) - var(--ch-rd-label)) / var(--ch-rd-under-1)), calc((var(--ch-rd-h) - var(--ch-rd-y) - var(--ch-rd-label)) / var(--ch-rd-over-1)));
+}
+.ch-rd-par.is-few .ch-rd-par__slots {
+  inset-inline: calc(38 * var(--ch-type-k)) var(--ch-space-2);
+}
+.is-few .ch-rd-par__b {
+  left: calc(50% - min(11px, 36%));
+  width: min(22px, 72%);
+}
+.ch-rd-par__s.is-dot::before {
+  position: absolute;
+  top: var(--ch-rd-y);
+  left: 50%;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--ch-on-green-ink);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-green-800);
+  content: '';
+  transform: translate(-50%, calc(-50% + 0.5px));
+}
+.ch-rd-par__s.is-dot.is-next::before {
+  border-color: var(--ch-band-accent);
+  background: var(--ch-band-accent);
+}
+.ch-rd-par.is-none {
+  --ch-rd-plot: 60px;
+}
+/* Nine dots where eighteen would crowd. */
+@container chpar (max-width: 559px) {
+  .ch-rd-par__s.is-dot:nth-child(n + 10) {
+    display: none;
+  }
+}
+
+/* Out of date, with what loaded last time still under it. */
+.ch-root .ch-rd-stale .ch-notice__title {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-root .ch-rd-stale .ch-notice__body {
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+}
+
+/* ----- The card with the rounds ----- */
+.ch-rd-list {
+  overflow: clip;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-rd-lib .ch-rd-more h2 {
+  margin: 0;
+}
+.ch-rd-more__k {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: var(--ch-space-2) var(--ch-rd-x);
+  border: 0;
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+span.ch-rd-more__k {
+  cursor: default;
+}
+.ch-rd-more__k > svg {
+  flex: none;
+  color: var(--ch-text-secondary);
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+.ch-rd-more__k[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.ch-rd-more__k[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+.ch-rd-more__k:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--ch-radius-card);
+}
+/* The rounds open in place: what is below slides by a transform (RoundsLibrary, useOpensInPlace) while their words fade in. */
+.ch-rd-more__in {
+  display: none;
+}
+[data-open] > .ch-rd-more__in {
+  display: block;
+}
+.ch-rd-more__in > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-rd-more__k > svg {
+    transition: none;
+  }
+}
+.ch-rd-more li:not(.ch-rd-more__swipe),
+.ch-rd-more__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  box-sizing: border-box;
+  min-height: 58px;
+  padding: var(--ch-space-2) var(--ch-rd-x);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
+  background: var(--ch-bg-surface);
+}
+.ch-rd-more__c {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ch-rd-more__c > * {
+  display: block;
+}
+.ch-rd-more__c > b {
+  font: var(--ch-type-17-strong);
+  line-height: var(--ch-rd-lead-17);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rd-more__c > em {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-more__go,
+.ch-rd-more__discard {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ch-target-min);
+  min-height: var(--ch-target-min);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-rd-more__go {
+  margin-inline-end: calc(-1 * var(--ch-space-2));
+  padding: 0 var(--ch-space-2);
+}
+.ch-rd-more__discard {
+  color: var(--ch-text-secondary);
+}
+.ch-rd-more__go[data-ch-pressed],
+.ch-rd-more__discard[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+.ch-rd-more__go:focus-visible,
+.ch-rd-more__discard:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+
+/* Search, the grouping and Export in one row. */
+.ch-rd-lib .ch-rd-tools {
+  background: var(--ch-bg-surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-3) var(--ch-rd-x);
+}
+.ch-rd-more + .ch-rd-tools,
+.ch-rd-more ~ * > .ch-rd-tools {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
+}
+.ch-rd-lib .ch-rd-tools > .ch-search {
+  flex: 0 1 320px;
+  min-width: 0;
+  margin-inline-end: auto;
+}
+/* The switch and Export stay together; when the text is too large for one row they take the next. */
+.ch-rd-tools__r {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-2);
+  max-width: 100%;
+}
+.ch-rd-tools__r > .ch-btn {
+  flex: none;
+}
+.ch-root .ch-rd-tools__r > .ch-btn {
+  color: var(--ch-text-primary);
+}
+.ch-root .ch-rd-tools__r > .ch-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The card's own quiet keys (Export, Clear search): a soft green with corners of 12, as on the masthead. */
+.ch-rd-list {
+  --ch-btn-secondary-shadow: none;
+  --ch-btn-secondary-hover-shadow: none;
+  --ch-btn-secondary-shadow-press: none;
+  --ch-btn-secondary-shadow-sunk: none;
+}
+.ch-root .ch-rd-list .ch-btn--secondary {
+  height: auto;
+  min-height: var(--ch-space-10);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+
+/* No match: the words alone, as drawn. */
+.ch-root .ch-rd-list > .ch-es {
+  padding: var(--ch-space-8) var(--ch-rd-x) var(--ch-space-10);
+}
+.ch-root .ch-rd-list > .ch-es > .ch-es__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ch-space-3);
+  padding: 0;
+  text-align: center;
+}
+.ch-root .ch-rd-list > .ch-es .ch-es__glyph {
+  display: none;
+}
+.ch-root .ch-rd-list > .ch-es .ch-es__title {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+
+/* The desktop's table: the head and every row on the same columns. */
+.ch-rd-cols,
+.ch-rd-sc {
+  --ch-rd-cols: 93px minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.3fr) minmax(84px, 0.41fr);
+  display: grid;
+  grid-template-columns: var(--ch-rd-cols);
+  align-items: center;
+  padding-inline: var(--ch-rd-x, var(--ch-space-5));
+}
+.ch-rd-cols {
+  min-height: 30px;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-cols > :last-child {
+  text-align: end;
+}
+
+/* A month or a course: a band across the card, then its rounds. The band's head is a step deeper than the shared look for
+   player cards (ui.css "Content surfaces") reaches, and the group gives up that look here. */
+:is([data-ui='clubhouse'], #ch-look) main.ch-rd.ch-rd-lib .ch-rd-list .ch-rd-grp {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-rd-grp__band {
+  border-block: var(--ch-hairline-w) solid var(--ch-border-subtle);
+  border-bottom: 0;
+  background: var(--ch-bg-subtle);
+}
+.ch-rd-grp__h {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+  box-sizing: border-box;
+  min-height: 33px;
+  padding: var(--ch-space-1) var(--ch-rd-x);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+.ch-rd-lib .ch-rd-grp__h h2 {
+  min-width: 0;
+  margin: 0;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: inherit;
+}
+/* The month keeps its name and its figures; the ticks between them give way first. */
+.ch-rd-lib .ch-rd-grp__h h2:has(+ .ch-rd-grp__spark) {
+  flex: none;
+}
+.ch-rd-grp__sum {
+  margin-inline-start: auto;
+  text-align: end;
+  text-wrap: balance;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-grp__go {
+  flex: none;
+  color: var(--ch-text-secondary);
+}
+.ch-rd-grp__h.is-link[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+.ch-rd-grp__h.is-link:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* The month's rounds against par, a tick each: up is under, down is over, pale is not counted, a dash is even. */
+.ch-rd-grp__spark {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1000 auto;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  height: 24px;
+  overflow-x: clip;
+  transform: translateY(var(--ch-rd-shift, 0));
+}
+.ch-rd-grp__spark b {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: var(--ch-space-px) solid var(--ch-border-strong);
+}
+.ch-rd-grp__spark i {
+  position: relative;
+  flex: none;
+  width: 6px;
+  min-height: 2px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-chart-loss);
+}
+.ch-rd-grp__spark i.is-under {
+  background: var(--ch-action);
+}
+.ch-rd-grp__spark i.is-even {
+  background: var(--ch-text-secondary);
+}
+.ch-rd-grp__spark i.is-out:not(.is-even) {
+  background: var(--ch-ivory-400);
+}
+
+/* One round. */
+.ch-rd-sc {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 54px;
+  padding-block: var(--ch-space-1_5);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+}
+.ch-rd-sc + .ch-rd-sc {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
+}
+.ch-rd-sc__date {
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-rd-sc__c {
+  min-width: 0;
+  padding-inline-end: var(--ch-space-3);
+}
+.ch-rd-sc__c > b {
+  display: block;
+  font: var(--ch-type-17-strong);
+  line-height: var(--ch-rd-lead-17);
+  letter-spacing: var(--ch-track-17);
+  text-wrap: balance;
+}
+.ch-rd-sc__k {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-1_5);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-root .ch-rd-sc .ch-rd-sc__k > .ch-badge.ch-badge--neutral {
+  height: auto;
+  min-height: calc(18 * var(--ch-type-k));
+  padding: 0 var(--ch-space-1_5);
+  border-radius: var(--ch-radius-tail);
+  background: var(--ch-bg-subtle);
+  box-shadow: none;
+  font: var(--ch-type-12-medium);
+  letter-spacing: var(--ch-track-12);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-sc__m {
+  display: contents;
+}
+.ch-rd-meter {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ch-rd-meter > b {
+  flex: none;
+  min-width: calc(55 * var(--ch-type-k));
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+/* The head over the player's list says what each figure is; anywhere else the figure does. */
+.ch-rd-meter__k {
+  flex: none;
+  margin-inline-end: var(--ch-space-1);
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-lib .ch-rd-meter__k {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ch-rd-meter__t {
+  flex: 0 1 153px;
+  height: 4px;
+  margin-inline-end: var(--ch-space-5);
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-rd-track, var(--ch-sel));
+}
+.ch-rd-meter__t > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ch-action);
+  transform: translateX(calc((var(--ch-rd-fill, 0) - 1) * 100%));
+}
+.ch-rd-sc__s {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-rd-sc__s > em {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+}
+.ch-rd-sc__s > .ch-rf-plate {
+  min-width: 38px;
+}
+@media (hover: hover) {
+  a.ch-rd-sc:hover,
+  .ch-rd-grp__h.is-link:hover,
+  .ch-rd-more__k:not(span):hover,
+  .ch-rd-more__go:hover,
+  .ch-rd-more__discard:hover {
+    background: var(--ch-sel);
+  }
+}
+a.ch-rd-sc[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+a.ch-rd-sc:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* I-24: the round you came back from, marked once. */
+.ch-rd-sc::after {
+  position: absolute;
+  inset: 0;
+  background: var(--ch-green-500);
+  opacity: 0;
+  content: '';
+  pointer-events: none;
+  transition: opacity var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-rd-sc[data-back]::after {
+  opacity: 0.16;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-rd-sc::after {
+    transition: none;
+  }
+}
+.ch-rd-earlier-more {
+  display: flex;
+  justify-content: center;
+  padding: var(--ch-space-3) var(--ch-rd-x);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-subtle);
+}
+/* By course the band has said the course: the row leads with what kind of round it was. */
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-by='course'] .ch-rd-sc__c > b {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  [data-by='course'] .ch-rd-sc__k {
+    font: var(--ch-type-15-medium);
+    letter-spacing: var(--ch-track-15);
+    color: var(--ch-text-primary);
+  }
+  .ch-rd.ch-rd-lib {
+    padding-top: var(--ch-space-5);
+  }
+  .ch-rd-lib .ch-rd-par {
+    --ch-rd-ground: color-mix(in srgb, var(--ch-green-800), var(--ch-on-green-ink) 4%);
+  }
+  .ch-rd-lib .ch-rd-par:not(.is-none) {
+    --ch-rd-plot: 100px;
+  }
+  .ch-rd-lib .ch-rd-par.is-few:not(.is-none) {
+    --ch-rd-plot: 114px;
+  }
+  .ch-rd-lib .ch-rd-par.is-none {
+    --ch-rd-plot: 80px;
+  }
+}
+/* Narrower, the figures keep their numbers and the bars go. */
+@container chrd (max-width: 900px) {
+  .ch-rd-cols,
+  .ch-rd-sc {
+    --ch-rd-cols: 76px minmax(0, 1fr) 72px 72px 56px 100px;
+  }
+  .ch-rd-meter__t {
+    display: none;
+  }
+}
+
+/* The question before a round is deleted: its scored holes, so it is the right round. */
+.ch-rd-gone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ch-space-2) var(--ch-space-4);
+  padding: var(--ch-space-2) var(--ch-space-4);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+}
+.ch-rd-gone > ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rd-gone li {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-1);
+  min-width: 28px;
+  font: var(--ch-type-12-medium);
+  color: var(--ch-text-secondary);
+}
+.ch-rd-gone > p {
+  margin: 0 0 var(--ch-space-0_5);
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-root .ch-modal.ch-modal--large.ch-rd-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn {
+  min-width: calc(124 * var(--ch-type-k));
+  height: auto;
+  min-height: var(--ch-target-min);
+  border-radius: var(--ch-radius-md);
+  box-shadow: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+
+/* ----- Loading: the same boxes ----- */
+/* Paler than the shared bars: this card is as drawn, with the real search and switch among them (approved pictures). */
+.ch-rd-lib[aria-busy='true'] > .ch-rd-list {
+  --ch-skel-base: var(--ch-ivory-200);
+  --ch-skel-sheen: var(--ch-ivory-100);
+}
+.ch-rd-sk-unf {
+  display: flex;
+  flex-direction: column;
+}
+.ch-rd-sk-unf i {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--ch-radius-tail);
+  background: var(--ch-on-green-wash-10);
+}
+.ch-rd-sk-unf > i {
+  margin-block: var(--ch-space-1);
+}
+.ch-rd-sk-keys {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: calc(var(--ch-space-3) + var(--ch-space-0_5));
+}
+.ch-rd-sk-unf .ch-rd-strip {
+  margin-top: calc(var(--ch-space-2) + var(--ch-space-0_5));
+}
+.ch-rd-sk-unf .ch-rd-strip > i {
+  height: 6px;
+}
+.ch-rd-sk-par {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: calc(var(--ch-rd-plot) + 2 * var(--ch-rd-room));
+  padding: calc(48 * var(--ch-type-k)) var(--ch-space-1_5) 0 calc(39 * var(--ch-type-k));
+}
+.ch-rd-sk-par > i {
+  width: 26px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rd-lib[aria-busy='true'] .ch-rd-sc__c > .ch-skel + .ch-skel {
+  margin-top: var(--ch-space-2);
+}
+
+/* ----- iPhone ----- */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-rd-lib {
+    --ch-rf-gap: var(--ch-space-3);
+    --ch-rd-x: var(--ch-space-4);
+  }
+  .ch-rd-lib .ch-rf__figs,
+  .ch-rd-cols,
+  .ch-rd-sc__m {
+    display: none;
+  }
+  .ch-rd-unf__f,
+  .ch-rd-sk-keys {
+    margin-top: var(--ch-space-3);
+  }
+  .ch-rd-sk-keys {
+    min-height: var(--ch-target-min);
+  }
+  .ch-rd-lib .ch-rd-tools {
+    padding: var(--ch-space-2) var(--ch-space-3);
+  }
+  .ch-rd-lib .ch-rd-tools > .ch-search {
+    flex: 1 1 calc(94 * var(--ch-type-k));
+  }
+  .ch-rd-sc {
+    --ch-rd-cols: calc(58 * var(--ch-type-k)) minmax(0, 1fr) auto;
+    min-height: 58px;
+    padding-block: var(--ch-space-2);
+    padding-inline: var(--ch-rd-x, var(--ch-space-4));
+  }
+  .ch-rd-sc__k {
+    gap: 0 var(--ch-space-1);
+  }
+  .ch-rd-grp__h.is-link {
+    min-height: var(--ch-target-min);
+  }
+  .ch-root .ch-modal.ch-modal--large.ch-rd-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn {
+    min-height: var(--ch-space-12);
+  }
+  .ch-root .ch-rd-tools__r > .ch-iconbtn {
+    width: var(--ch-target-min);
+    height: var(--ch-target-min);
+  }
+}
+/* B8: a season of rounds draws only the groups near the screen; one off screen keeps the height it last drew. The phone's
+   list only: the containment clips what a group draws outside its box, and nothing here does. */
+.ch-rd.is-phone .ch-rd-grp {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+/* ----- Dark, more contrast ----- */
+html[data-fw-theme='dark'] .ch-rd-lib[aria-busy='true'] > .ch-rd-list {
+  --ch-skel-base: var(--ch-ivory-400);
+  --ch-skel-sheen: var(--ch-ivory-300);
+}
+html[data-fw-theme='dark'] .ch-rd-lib {
+  --ch-rd-track: var(--ch-green-800);
+}
+@media (forced-colors: active) {
+  .ch-rd-list,
+  .ch-rd-grp__band,
+  .ch-rd-gone {
+    border: 1px solid CanvasText;
+  }
+  .ch-rd-strip > i,
+  .ch-rd-strip > i.is-played,
+  :is(.is-over, .is-under, .is-even) > .ch-rd-par__b,
+  .ch-rd-grp__spark i,
+  .ch-rd-grp__spark i:is(.is-under, .is-even, .is-out),
+  .ch-rd-meter__t > i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .ch-rd-strip > i:not(.is-played, .is-next) {
+    background: GrayText;
+  }
+  .ch-rd-strip > i.is-next {
+    background: Highlight;
+  }
+  .is-out:not(.is-even) > .ch-rd-par__b {
+    border: 1.5px solid CanvasText;
+    background: Canvas;
+  }
+}
 
 /* ---------- Round detail ---------- */
 
 /* ---------- Course and card ---------- */
-
-@media (forced-colors: active) {
-  .ch-rd-sk-strip {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-}

@@ -1,134 +1,156 @@
+'use client';
+
+import { Download, Plus } from 'lucide-react';
+import { useRef } from 'react';
+import { useChPhone } from '../../lib/use-phone';
+import { PhoneTop } from '../../shell/phone-chrome';
+import { Button, IconButton } from '../../ui/Button';
+import { SearchField } from '../../ui/SearchField';
+import { Segmented } from '../../ui/Segmented';
 import { Skeleton } from '../../ui/States';
 import '../../styles/rounds.css';
 import '../../styles/rounds-recover.css';
 import '../../styles/rounds-track.css';
-import { LargeTitleSkeleton } from '../../ui/LargeTitle';
-import { SkelLine } from './skeleton-parts';
+import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
+import { rebuiltHref } from '../../shell/nav';
+import { openRoundSeen, RoundsTableHead } from './parts';
 
 export { CourseHistorySkeleton } from './CourseHistorySkeleton';
 export { RoundReviewSkeleton } from './RoundReviewSkeleton';
 
-/**
- * Route loading for Rounds: the header, the round card beside the season, then a month of rounds, in place. Both widths
- * draw the page at rest (no round in progress: the idle card, and no New round in the head, which the page only shows
- * beside a round in progress). On desktop the header is the framed page head at its loaded height, line for line (the
- * eyebrow's 18px line, the title's 47.5px line 8px under it), and each pane holds the loaded pane's box (measured in
- * WebKit at 1440, 2026-11-11).
- */
-export function RoundsSkeleton() {
+const bar = (w: number | string, h: number, r?: string) => ({ width: w, height: h, borderRadius: r }) as const;
+
+/** The panel of a round in progress: the course, how far it is, the holes, then Continue and who can watch. */
+function PanelBars() {
   return (
-    <main className="ch-rd" aria-busy="true" aria-label="Loading your rounds" data-ch-code="CH-11401" data-canopy="">
-      <div className="ch-rd-sk-desk">
-        <header className="ch-rd-h" data-canopy-head="tight">
-          <div>
-            <SkelLine h={18} w={200} sh={13} />
-            <div style={{ height: 7.5 }} />
-            <SkelLine h={47.5} w={220} sh={36} r={10} />
-          </div>
-        </header>
-        {/* The round card's content, and the season pane: its head, then the vs-par stage sized as the chart is (rounds.css). */}
-        <div className="ch-rd-hero">
-          <div className="ch-rd-sk-unf">
-            {/* Flat on the card, as the pane loads: its words, then the holes on their green plate, then the last round. */}
-            <div className="ch-rd-sk-unf__head">
-              <SkelLine h={28} w="54%" sh={16} />
-              <SkelLine h={34} w="62%" sh={22} />
-              <SkelLine h={38} w="88%" sh={11} />
-            </div>
-            <span className="ch-rd-sk-strip" aria-hidden="true" />
-            <SkelLine h={38} w="52%" sh={14} />
-          </div>
-          <div className="ch-rd-sk-pane">
-            <div className="ch-rd-sk-pane__h">
-              <SkelLine h={28} w={150} sh={16} />
-              <SkelLine h={68} w={110} sh={44} />
-              <SkelLine h={20} w="48%" sh={11} />
-            </div>
-            <span className="ch-skel ch-skel--block ch-rd-sk-stage" aria-hidden="true">
-              <span />
-            </span>
-          </div>
-        </div>
-        <div className="ch-rd-tools">
-          <Skeleton width={260} height={36} radius={12} />
-          <Skeleton width={177} height={34} radius={16} />
-        </div>
-        {/* The first month under its heading, as the library draws it. */}
-        <section className="ch-rd-grp">
-          <div className="ch-rd-grp__h">
-            <SkelLine h={25} w={132} sh={17} />
-          </div>
-          <div className="ch-rd-book">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <span key={i} className="ch-rd-sk-bookrow">
-                <SkelLine h={22} w="24%" sh={13} />
-                <SkelLine h={20} w="16%" sh={11} />
-              </span>
-            ))}
-          </div>
-        </section>
+    <div className="ch-rd-sk-unf" aria-hidden="true">
+      <i style={bar(96, 16)} />
+      <i style={bar(148, 12)} />
+      <div className="ch-rd-strip">
+        {Array.from({ length: 18 }, (_, i) => (
+          <i key={i} />
+        ))}
       </div>
-      <PhoneRoundsSkeleton />
-    </main>
+      <span className="ch-rd-sk-keys">
+        <i style={bar(168, 40, 'var(--ch-radius-md)')} />
+        <i style={bar(96, 12)} />
+      </span>
+    </div>
   );
 }
 
+/** Nine bars where the season's rounds will hang, at heights that say nothing about them. */
+const CHART_BARS = [30, 18, 40, 24, 34, 14, 28, 20, 36];
+const ROW_BARS = [
+  [112, 64],
+  [128, 84],
+  [104, 58],
+  [136, 72],
+  [96, 90],
+  [120, 66],
+];
+
 /**
- * The phone's loading shape (the Mobile clubhouse pass, 2026-10-08), at the loaded page's geometry so nothing moves when it lands
- * (measured in WebKit at 390, 2026-11-11, on the page at rest): the intro (the eyebrow's line box, the title's own line 8px under
- * it), the green round card at the idle card's height (a round in progress is a little shorter), season scoring (its heading,
- * the average, the figures between hairlines, the chart's heading and the chart), the tools, then a month and its rows. The
- * card's height follows the idle card at other widths (rounds.css). It is drawn beside the desktop shape and rounds.css shows
- * the one for the width, so the server needs no width to draw it.
+ * Route loading for the player's Rounds (CH-11401; approved design A): the page's own boxes, with bars where words and
+ * numbers land. The title, New round, the search, the switch and the table's head are the real ones, so nothing moves or
+ * changes as the page arrives. `idle` is the page with no round in progress; left out, it is the way the page last stood.
  */
-function PhoneRoundsSkeleton() {
-  return (
-    <div className="ch-rd-sk-phone">
-      <header className="ch-rd-sk-h">
-        <SkelLine h={24} w={190} sh={11} />
-        <LargeTitleSkeleton width={100} className="ch-rd-sk-title" />
-      </header>
-      <div className="ch-rd-sk-hero">
-        <Skeleton width="100%" height={315} radius={14} shape="feature" />
-        <div className="ch-rd-sk-season">
-          <SkelLine h={25} w={150} sh={17} r={6} />
-          <SkelLine h={43.2} w={150} sh={40} r={8} />
-          <span className="ch-rd-sk-figs">
-            {[0, 1, 2].map((i) => (
-              <span key={i}>
-                <SkelLine h={14.3} w={42} sh={11} />
-                <SkelLine h={30.8} w={56} sh={24} r={6} />
-                <SkelLine h={37.2} w="86%" sh={8} r={4} />
-                <SkelLine h={18} w="80%" sh={10} />
-              </span>
-            ))}
-          </span>
-          <span className="ch-rd-sk-chart">
-            <SkelLine h={20} w={150} sh={13} />
-            <SkelLine h={36} w="88%" sh={12} />
-            <SkelLine h={13.2} w={290} sh={10} />
-          </span>
-          <Skeleton width="100%" height={205} radius={10} shape="solid" />
-        </div>
+export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boolean } = {}) {
+  const phone = useChPhone();
+  const headRef = useRef<HTMLElement>(null);
+  const newHref = rebuiltHref('/golf/dashboard/rounds/new', 'player');
+  const rows = (n: number, from = 0) =>
+    Array.from({ length: n }, (_, i) => ROW_BARS[(i + from) % ROW_BARS.length]!).map(([c, k], i) => (
+      <div key={i} className="ch-rd-sc">
+        <span className="ch-rd-sc__date">
+          <Skeleton width={42} height={12} />
+        </span>
+        <span className="ch-rd-sc__c">
+          <Skeleton width={c} height={14} />
+          <Skeleton width={k} height={10} />
+        </span>
+        <span className="ch-rd-sc__m">
+          <Skeleton width={30} height={4} />
+          <Skeleton width={30} height={4} />
+          <Skeleton width={30} height={4} />
+        </span>
+        <span className="ch-rd-sc__s">
+          <Skeleton width={24} height={16} />
+          <Skeleton width={38} height={30} radius={8} />
+        </span>
       </div>
-      <div className="ch-rd-tools">
-        <Skeleton width="100%" height={36} radius={12} />
-        <Skeleton width={177} height={42} radius={16} />
-      </div>
-      <div className="ch-rd-sk-sec ch-rd-sk-grp">
-        <SkelLine h={25} w={132} sh={17} r={6} />
-        {[0, 1, 2, 3].map((i) => (
-          <span key={i} className="ch-rd-sk-row">
-            <Skeleton width={44} height={39} radius={6} />
-            <span>
-              <SkelLine h={20.8} w="54%" sh={14} />
-              <SkelLine h={20} w="38%" sh={11} />
-            </span>
-            <Skeleton width={28} height={22} radius={6} />
-          </span>
-        ))}
+    ));
+  const band = (w: number) => (
+    <div className="ch-rd-grp__band">
+      <div className="ch-rd-grp__h">
+        <Skeleton width={w} height={12} />
+        <span className="ch-rd-grp__sum">
+          <Skeleton width={52} height={10} />
+        </span>
       </div>
     </div>
+  );
+  return (
+    <main className={'ch-rd ch-rd-lib' + (phone ? ' is-phone' : '')} aria-busy="true" aria-label="Loading your rounds" data-ch-code="CH-11401">
+      {phone && <PhoneTop start heading={false} title={<RoundsBarTitle rest="Rounds" title="Rounds" head={headRef} />} />}
+      <RoundsHead
+        headRef={headRef}
+        title="Rounds"
+        titleId="ch-rd-title"
+        sub="Since August 1"
+        loading
+        actions={
+          newHref && (
+            <Button data-ctl={idle ? 'CTL-P011-089' : 'CTL-P011-050'} variant={idle ? 'primary' : 'secondary'} leftIcon={Plus} href={newHref}>
+              New round
+            </Button>
+          )
+        }
+        panel={idle ? undefined : <PanelBars />}
+        figures={['Best', 'Putts', 'Greens'].map((label) => ({ label, value: '' }))}
+        chart={
+          <div className={'ch-rd-par ch-rd-sk-par' + (idle ? '' : ' has-panel')} aria-hidden="true">
+            {CHART_BARS.map((h, i) => (
+              <i key={i} style={{ height: h }} />
+            ))}
+          </div>
+        }
+      />
+      <div className="ch-rd-list" aria-hidden="true" inert>
+        {!idle && (
+          <div className="ch-rd-more">
+            <span className="ch-rd-more__k">
+              <Skeleton width={164} height={12} />
+            </span>
+          </div>
+        )}
+        <div className="ch-rd-tools">
+          <SearchField value="" onChange={() => {}} placeholder={phone ? 'Search' : 'Search course'} label="Search rounds by course" />
+          <div className="ch-rd-tools__r">
+            <Segmented
+              label="Group rounds"
+              size="md"
+              value="month"
+              onChange={() => {}}
+              options={[
+                { value: 'month', label: phone ? 'Month' : 'By month' },
+                { value: 'course', label: phone ? 'Course' : 'By course' },
+              ]}
+            />
+            {phone ? <IconButton icon={Download} label="Export" /> : <Button variant="secondary" leftIcon={Download}>Export</Button>}
+          </div>
+        </div>
+        <RoundsTableHead by="month" />
+        <div className="ch-rd-grp">
+          {band(78)}
+          <div className="ch-rd-book">{rows(6)}</div>
+        </div>
+        <div className="ch-rd-grp">
+          {band(56)}
+          <div className="ch-rd-book">{rows(3)}</div>
+        </div>
+      </div>
+    </main>
   );
 }
 

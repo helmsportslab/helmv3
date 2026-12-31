@@ -57,10 +57,21 @@ describe('Rounds library: the share chip (CH-16631)', () => {
 
   it('reads Not live and Coaches and team for the other two levels', async () => {
     const off = render(shell(<RoundsLibrary data={PREVIEW_ROUNDS_MANY} playerId="p1" sharePorts={ports('off')} />));
-    expect((await screen.findByRole('button', { name: /Sharing: Not live/ })).textContent).toBe('Not live');
+    expect((await screen.findByRole('button', { name: /Sharing: Not live/ })).textContent).toBe('Sharing: not live');
     off.unmount();
     render(shell(<RoundsLibrary data={PREVIEW_ROUNDS_MANY} playerId="p1" sharePorts={ports('team')} />));
-    expect((await screen.findByRole('button', { name: /Sharing: Coaches and team/ })).textContent).toBe('Coaches and team');
+    expect((await screen.findByRole('button', { name: /Sharing: Coaches and team/ })).textContent).toBe('Sharing: coaches and team');
+  });
+
+  it('with the scores not loaded, who can watch is still one press away, in More', async () => {
+    const [first, ...rest] = PREVIEW_ROUNDS_MANY.unfinished.list;
+    const data = { ...PREVIEW_ROUNDS_MANY, unfinished: { error: false, list: [{ ...first!, played: [], toParThru: null, readyToSubmit: false, holesError: true }, ...rest] } };
+    const p = ports('coaches');
+    render(shell(<RoundsLibrary data={data} playerId="p1" sharePorts={p} />));
+    await waitFor(() => expect(p.loadRoundShare).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: /^More for the round at/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sharing: coaches' }));
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('draws no chip while sharing is not there yet (the level is unknown)', async () => {

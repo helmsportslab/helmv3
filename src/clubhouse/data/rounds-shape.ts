@@ -68,6 +68,8 @@ export interface ChUnfinishedRound {
   holesError?: boolean;
   /** Every hole is scored but the posted rounds didn't load, so "already submitted" can't be judged: Submit is not offered on this card. */
   submitUnchecked?: boolean;
+  /** Every hole is scored, and a round is already posted at this course on this day: Post is not offered, and the card says why. */
+  sameDayPosted?: boolean;
 }
 
 /**

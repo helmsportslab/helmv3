@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
 
 /**
- * MO-4 (owner pick, 2026-12-03): once the server confirms the discard of the last unfinished round, the round leaves its
- * card (fades and shrinks to 0.96 over the quick beat on ease-out) and 'Ready when you are' rises 8 px as it fades in over
- * the base beat on the iOS curve, 120 ms in, in the same card frame. Nothing moves before the server's yes or after a
- * failure. Reduce Motion crossfades over the quick beat; Animations off shows the idle card at once.
+ * MO-4 (owner pick, 2026-12-03; redrawn with the approved Rounds design A, 31 Dec 2026): once the server confirms the discard of
+ * the last unfinished round, its panel fades over the fade beat, then what stood under it closes up over the base beat on the iOS
+ * curve. Nothing moves before the server's yes or after a failure. Reduce Motion fades it and nothing slides; Animations off
+ * takes it away at once.
  */
 const prefs = vi.hoisted(() => ({ showAnimations: true }));
 const haptic = vi.hoisted(() => vi.fn());
@@ -23,7 +23,7 @@ vi.mock('@/lib/utils/emergency-save', () => ({ clearEmergencySave: vi.fn(), mark
 import { PREVIEW_ROUNDS_MANY } from '../../../preview/fixtures-rounds';
 import { ToastProvider } from '../../../ui/Toast';
 import { RoundsLibrary } from '../RoundsLibrary';
-import { UNF_ARRIVE_DELAY_MS } from '../parts';
+import { CH_DUR_MS } from '../../../lib/motion';
 
 type Played = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions };
 let played: Played[] = [];
@@ -51,6 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  document.documentElement.removeAttribute('data-motion');
   HTMLElement.prototype.animate = origAnimate!;
 });
 
@@ -63,71 +64,81 @@ const tree = (
     </ToastProvider>
   </LazyMotion>
 );
-const card = () => document.querySelector<HTMLElement>('.ch-rd-unf')!;
-const layerMoves = (cls: string) => played.filter((p) => (p.el as HTMLElement).matches?.(`.ch-rd-unf__layer${cls}`));
+const card = () => document.querySelector<HTMLElement>('.ch-rd-unf');
+const movesOf = (sel: string) => played.filter((p) => p.el.matches(sel));
+const IOS = 'cubic-bezier(0.29, 0.51, 0.03, 1)';
+let origRect: typeof HTMLElement.prototype.getBoundingClientRect;
+/** The list stands 96 lower while the panel is there. */
+function withLayout() {
+  origRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+    return new DOMRect(0, this.matches('.ch-rd-list') && card() ? 196 : 100, 300, 50);
+  };
+}
 
 async function discardLast() {
   const user = userEvent.setup();
   render(tree);
-  expect(card().classList.contains('is-idle')).toBe(false);
-  await user.click(card().querySelector<HTMLButtonElement>('.ch-rd-unf__discard')!);
+  expect(card()).not.toBeNull();
+  await user.click(screen.getByRole('button', { name: /^More for the round at / }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Discard round' }));
   await user.click(await screen.findByRole('button', { name: 'Discard round' }));
   await waitFor(() => expect(discard).toHaveBeenCalledTimes(1));
+  played = played.filter((p) => !p.el.closest('dialog'));
 }
 
-describe('Rounds: the last unfinished round leaves its card', () => {
-  it('on the server’s yes the round leaves (0.96, quick, ease-out) and the idle state rises 8 px (base, iOS, 120 ms in)', async () => {
-    await discardLast();
-    await waitFor(() => expect(card().classList.contains('is-swap')).toBe(true));
-    expect(card().classList.contains('is-idle')).toBe(true);
-    // The card keeps one frame; the round's copy is out of reach while it goes.
-    const was = card().querySelector<HTMLElement>('.ch-rd-unf__layer.is-was')!;
-    expect(was.getAttribute('aria-hidden')).toBe('true');
-    expect(was.hasAttribute('inert')).toBe(true);
-    // Its Continue is drawn, not a link: a link in view would be prefetched for a round that no longer exists.
-    expect(was.querySelector('a')).toBeNull();
-    expect(was.querySelector('.ch-rd-unf__cta')).not.toBeNull();
-    expect(card().querySelector('.ch-rd-unf__layer:not(.is-was) .ch-rd-unf__c')!.textContent).toBe('Ready when you are');
-    const [out] = layerMoves('.is-was');
-    expect(out!.keyframes).toEqual([
-      { opacity: 1, transform: 'none' },
-      { opacity: 0, transform: 'scale(0.96)' },
-    ]);
-    expect(out!.options).toMatchObject({ duration: 300, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)', fill: 'forwards' });
-    const [arrive] = layerMoves(':not(.is-was)');
-    expect(arrive!.keyframes).toEqual([
-      { opacity: 0, transform: 'translateY(8px)' },
-      { opacity: 1, transform: 'none' },
-    ]);
-    expect(UNF_ARRIVE_DELAY_MS).toBe(200);
-    expect(arrive!.options).toMatchObject({ duration: 300, delay: 200, easing: 'cubic-bezier(0.29, 0.51, 0.03, 1)' });
-    // Transform and opacity only, and no haptic of its own beyond the toast's success.
-    expect(played.filter((p) => (p.el as HTMLElement).matches?.('.ch-rd-unf__layer')).flatMap((p) => p.keyframes.flatMap((k) => Object.keys(k))).every((k) => k === 'opacity' || k === 'transform')).toBe(true);
+describe('Rounds: the last unfinished round leaves the masthead', () => {
+  it('on the server’s yes its panel fades, out of reach, then the list closes up over the base beat', async () => {
+    withLayout();
+    try {
+      await discardLast();
+      await waitFor(() => expect(movesOf('.ch-rf__panel')).toHaveLength(1));
+      const leaving = card()!;
+      expect([leaving.getAttribute('aria-hidden'), leaving.hasAttribute('inert')]).toEqual(['true', true]);
+      // No link to a round that no longer exists: one in view would be fetched ahead.
+      expect(leaving.querySelector('a')).toBeNull();
+      const [fade] = movesOf('.ch-rf__panel');
+      expect(fade!.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+      expect(fade!.options).toMatchObject({ duration: CH_DUR_MS.fade, easing: IOS, fill: 'forwards' });
+      expect(movesOf('.ch-rd-list')).toHaveLength(0);
+      await waitFor(() => expect(card()).toBeNull());
+      expect(document.querySelector('[data-ch-code="CH-11304"]')).not.toBeNull();
+      const [close] = movesOf('.ch-rd-list');
+      expect(close!.keyframes).toEqual([{ transform: 'translate(0px, 96px)' }, { transform: 'none' }]);
+      expect(close!.options).toMatchObject({ duration: CH_DUR_MS.base, easing: IOS });
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origRect;
+    }
     expect(haptic.mock.calls.filter(([k]) => k === 'success').length).toBeLessThanOrEqual(1);
   });
 
-  it('a discard that failed keeps the card as it was, with nothing moving', async () => {
+  it('a discard that failed keeps the round as it was, with nothing moving', async () => {
     discard.mockImplementation(() => Promise.resolve({ success: false, error: 'no' }));
     await discardLast();
-    expect(card().classList.contains('is-swap')).toBe(false);
-    expect(layerMoves('')).toHaveLength(0);
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-11001"]')).not.toBeNull());
+    expect(card()!.hasAttribute('inert')).toBe(false);
+    expect(movesOf('.ch-rf__panel, .ch-rd-list')).toHaveLength(0);
   });
 
-  it('Reduce Motion: the two crossfade over the quick beat; nothing moves or scales', async () => {
+  it('Reduce Motion: the panel fades and nothing slides', async () => {
     reduce = true;
-    await discardLast();
-    await waitFor(() => expect(card().classList.contains('is-swap')).toBe(true));
-    expect(layerMoves('.is-was')[0]!.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
-    expect(layerMoves(':not(.is-was)')[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
-    expect(layerMoves(':not(.is-was)')[0]!.options).toMatchObject({ duration: 180, delay: 0 });
+    withLayout();
+    try {
+      await discardLast();
+      await waitFor(() => expect(card()).toBeNull());
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = origRect;
+    }
+    expect(movesOf('.ch-rf__panel')[0]!.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
+    expect(movesOf('.ch-rd-list')).toHaveLength(0);
   });
 
-  it('Animations off: the idle card at once, the round’s copy hidden', async () => {
+  it('Animations off: the round is gone at once', async () => {
+    // As the app has it with Settings, Animations off (ThemeScript, ClubhouseFrame).
     prefs.showAnimations = false;
+    document.documentElement.setAttribute('data-motion', 'off');
     await discardLast();
-    await waitFor(() => expect(card().classList.contains('is-idle')).toBe(true));
-    expect(layerMoves('')).toHaveLength(0);
-    const was = card().querySelector<HTMLElement>('.ch-rd-unf__layer.is-was');
-    if (was) expect(was.style.visibility).toBe('hidden');
+    await waitFor(() => expect(card()).toBeNull());
+    expect(movesOf('.ch-rf__panel, .ch-rd-list')).toHaveLength(0);
   });
 });
