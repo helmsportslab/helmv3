@@ -711,7 +711,8 @@ function CalendarBody({
   const [cancelling, setCancelling] = useState<ChCalEvent | null>(null);
   const [deleting, setDeleting] = useState<ChCalEvent | null>(null);
   const [subs, setSubs] = useState(false);
-  const [busyOpen, setBusyOpen] = useState(false);
+  // Each opening is its own object, so a slow save closes the sheet it was sent from and never one opened since.
+  const [busyOpen, setBusyOpen] = useState<object | null>(null);
   // The block the sheet edits; kept while it closes, so its words don't turn to "Add" on the way out.
   const [busyBlock, setBusyBlock] = useState<ChCalEvent | null>(null);
   // CAL-3: More › Copy a week.
@@ -972,7 +973,7 @@ function CalendarBody({
   }, [editor, cancelling, deleting, subs, busyOpen, view, insp, step, undoLatest]);
   // N (a coach's new event) and T (today): page letters, through the shell's one guard and desk gate (#2874). Not while
   // the editor or one of the calendar's own sheets is up.
-  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || busyOpen;
+  const calBusy = !!editor || !!cancelling || !!deleting || !!subs || !!busyOpen;
   usePageKeys('Calendar', coach ? CAL_COACH_KEYS : CAL_KEYS, {
     n: () => {
       if (!coach || calBusy) return false;
@@ -1165,7 +1166,7 @@ function CalendarBody({
     // Opening a panel item is navigation: silent (CH-6701).
     go: (n) => setInsp(n),
     onEdit: (e, proposal) => setEditor({ event: e, proposal }),
-    onEditBusy: (e) => (setBusyBlock(e), setBusyOpen(true)),
+    onEditBusy: (e) => (setBusyBlock(e), setBusyOpen({})),
     onCancel: (e) => setCancelling(e),
     onRestore: (e) => void restore.run(e),
     onDelete: (e) => setDeleting(e),
@@ -1265,7 +1266,7 @@ function CalendarBody({
     // The board's Print week: the browser's print of what is on screen; the print rules (calendar.css, shell.css) drop the chrome.
     // Not in the iOS app, whose web view has no print (window.print() does nothing there): a key that does nothing is not offered.
     ...(inApp ? [] : [{ label: `Print ${view}`, icon: Printer, onSelect: () => window.print() }]),
-    ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => (setBusyBlock(null), setBusyOpen(true)) }] : []),
+    ...(coach ? [{ label: 'Add busy time', icon: Lock, onSelect: () => (setBusyBlock(null), setBusyOpen({})) }] : []),
     ...(coach ? [{ label: 'Copy a week', icon: CopyPlus, onSelect: () => setCopyOpen(true) }] : []),
     ...(coach && overlaps.length ? [{ label: `Overlaps · ${overlaps.length}`, icon: TriangleAlert, onSelect: () => setInsp({ kind: 'overlaps' as const }) }] : []),
   ];
@@ -1412,12 +1413,12 @@ function CalendarBody({
       )}
       {coach && (
         <BusySheet
-          open={busyOpen}
+          open={!!busyOpen}
           block={busyBlock}
           today={now.date}
-          onClose={() => setBusyOpen(false)}
+          onClose={() => setBusyOpen(null)}
           onSaved={(d) => {
-            setBusyOpen(false);
+            setBusyOpen((cur) => (cur === busyOpen ? null : cur));
             markSaved(d, busyBlock?.id);
             // An edited repeat keeps the reader on the day they are on: its first day may be weeks back.
             if (busyBlock?.recurring) return refresh();

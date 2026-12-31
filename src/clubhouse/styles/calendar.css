@@ -6489,12 +6489,12 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   text-wrap: balance;
 }
 .ch-dd-scope__help { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
-.ch-dd-scope .ch-menu__item { height: auto; min-height: 44px; }
+.ch-dd-scope .ch-menu__item { height: auto; min-height: 44px; padding-block: var(--ch-space-2); }
 .ch-dd-scope[role='dialog'] { display: flex; flex-wrap: wrap; gap: var(--ch-space-2); }
 .ch-dd-scope[role='dialog'] > :is(.ch-dd-scope__h, .ch-dd-scope__help) { flex: 1 1 100%; padding-bottom: 0; }
 .ch-dd-scope[role='dialog'] > .ch-menu__sep { display: none; }
 .ch-dd-scope[role='dialog'] > .ch-menu__item {
-  flex: 1 1 0;
+  flex: 1 1 0; min-width: max-content;
   justify-content: center;
   width: auto;
   margin-top: var(--ch-space-1);
@@ -6522,6 +6522,8 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-cal[data-canopy] .ch-ag__day { grid-template-columns: max(148px, calc(98 * var(--ch-type-k))) minmax(0, 1fr); }
   .ch-cal[data-canopy] .ch-ag__row { grid-template-columns: max(78px, calc(56 * var(--ch-type-k))) 10px minmax(0, 1fr) auto; }
+  /* Before the day's first event the Now tag stands inside the card, which clips what leaves it (full check, 31 Dec 2026). */
+  .ch-cal[data-canopy] .ch-ag__now:first-child { margin-top: calc(var(--ch-space-1_5) + 10 * var(--ch-type-k)); }
   /* Beside the summary in a small window, the date goes above its rows. */
   @container (max-width: 999.98px) {
     .ch-cal[data-canopy] .ch-ag__day { display: block; }

@@ -807,6 +807,42 @@ describe('Calendar · saves that fail', () => {
     expect(ids()[5]).not.toBe(ids()[3]);
   });
 
+  it('CH-1990 a busy-time add that lands after the coach stopped waiting leaves the sheet opened since on the page', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let land: (v: { success: true; data: { id: string } }) => void = () => {};
+      a.addCoachBlockedTime.mockImplementation(() => new Promise((r) => (land = r)));
+      wrap(cal());
+      const open = async () => {
+        await user.click(screen.getByRole('button', { name: /More/ }));
+        await user.click(await screen.findByRole('menuitem', { name: /Add busy time/ }));
+        return within((await screen.findByRole('heading', { name: 'Add busy time' })).closest('dialog') as HTMLElement);
+      };
+      let d = await open();
+      await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
+      await user.click(d.getByRole('button', { name: 'Add busy time' }));
+      await act(async () => vi.advanceTimersByTimeAsync(20_500));
+      const slow = screen.getByText('This is taking longer than usual').closest('[data-ch-code="CH-1990"]') as HTMLElement;
+      await user.click(within(slow).getByRole('button', { name: 'Cancel' }));
+      await screen.findByText('Stopped waiting');
+      await user.click(d.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+      await user.click(await screen.findByRole('button', { name: 'Discard' }));
+      d = await open();
+      await user.type(d.getByPlaceholderText('Recruiting call'), 'Visit');
+      await act(async () => land({ success: true, data: { id: 'b-late' } }));
+      await screen.findByText('Busy time added · Film');
+      const sheet = screen.getByRole('heading', { name: 'Add busy time' }).closest('dialog')!;
+      expect(sheet.hasAttribute('open')).toBe(true);
+      expect((within(sheet as HTMLElement).getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Visit');
+    } finally {
+      // The open sheet's own tidying runs on this clock: let it finish here, or the next tests' menus never leave.
+      cleanup();
+      await vi.advanceTimersByTimeAsync(10_000);
+      vi.useRealTimers();
+    }
+  });
+
   it('CH-6008 CH-6207 CH-6403 CH-6303 files: loading, failing, empty, and a failed remove', async () => {
     const user = userEvent.setup();
     a.getEventDocuments.mockImplementationOnce(never);
