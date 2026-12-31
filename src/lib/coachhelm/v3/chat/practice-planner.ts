@@ -122,8 +122,10 @@ export function planRecurringPractice(
     throw new PracticePlanError('That schedule produces no dates. Check the day and start date.');
   }
 
+  // Left out is the whole roster. An empty choice is nobody, never everybody.
+  if (input.invited_player_ids?.length === 0) throw new PracticePlanError('Who is the practice for? Choose at least one player.');
   const invitedIds =
-    input.invited_player_ids && input.invited_player_ids.length > 0
+    input.invited_player_ids
       ? input.invited_player_ids.filter((id) => ctx.roster.some((p) => p.id === id))
       : ctx.roster.map((p) => p.id);
   const invitedNames = invitedIds

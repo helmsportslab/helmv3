@@ -174,6 +174,7 @@ function blocked(fields: readonly EditableField[], values: Record<string, Value>
     const v = values[f.key] ?? null;
     if (f.required && empty(v)) return `${f.label} cannot be empty.`;
     if (Array.isArray(v)) {
+      if (f.type === 'people' && f.min_items === 1 && v.length === 0) return `${f.label}: choose at least one player.`;
       if (f.min_items != null && v.length < f.min_items) return `${f.label} needs at least ${f.min_items}.`;
       if (f.max_items != null && v.length > f.max_items) return `${f.label} takes at most ${f.max_items}.`;
     }

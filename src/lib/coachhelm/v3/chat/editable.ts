@@ -79,10 +79,11 @@ export function editableFields(schema: z.ZodType, keys: readonly string[], input
 
 /**
  * The stored input with the coach's edits, validated by the task's own schema. Only keys the card offered may be
- * edited; `null` clears an optional field. Anything the server read for the old card (`seen`) is dropped: the plan
+ * edited; `null` clears an optional field, and a list the card filled is cleared to an empty list, not to "not given"
+ * (which can mean the whole team). `labels` names a field as the card does. Anything the server read for the old card (`seen`) is dropped: the plan
  * that follows reads the world again.
  */
-export function reviseInput<I>(schema: z.ZodType<I>, stored: unknown, edits: Record<string, unknown>, editable: readonly string[]): I {
+export function reviseInput<I>(schema: z.ZodType<I>, stored: unknown, edits: Record<string, unknown>, editable: readonly string[], labels: Record<string, string> = {}): I {
   const unknown = Object.keys(edits).filter((k) => !editable.includes(k));
   if (unknown.length) throw new EditRefused(`${words(unknown[0]!)} cannot be changed on this card. Ask for it in words instead.`);
   // What the model first gave, as the schema keeps it (the schema drops what the server added).
@@ -90,13 +91,14 @@ export function reviseInput<I>(schema: z.ZodType<I>, stored: unknown, edits: Rec
   if (!before.success) throw new EditRefused('This card can no longer be edited. Ask for it again.');
   const merged: Record<string, unknown> = { ...(before.data as Record<string, unknown>) };
   for (const [key, value] of Object.entries(edits)) {
-    if (value === null || value === '') delete merged[key];
+    if (value === null && Array.isArray(merged[key])) merged[key] = [];
+    else if (value === null || value === '') delete merged[key];
     else merged[key] = value;
   }
   const after = schema.safeParse(merged);
   if (!after.success) {
     const issue = after.error.issues[0];
-    const field = issue?.path[0] !== undefined ? words(String(issue.path[0])) : 'That';
+    const field = issue?.path[0] !== undefined ? (labels[String(issue.path[0])] ?? words(String(issue.path[0]))) : 'That';
     throw new EditRefused(`${field}: ${issue?.message ?? 'that value is not allowed'}.`.replace(/\.\.$/, '.'));
   }
   return after.data;
