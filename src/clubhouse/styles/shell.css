@@ -1397,7 +1397,8 @@ button.ch-more__row[disabled] {
     height: 44px;
     margin: 0;
     overflow: hidden;
-    transform: translateX(-50%);
+    /* Off centre only when large text leaves no room there (ui/PhoneBar.tsx measures it). */
+    transform: translateX(calc(-50% + var(--ch-pbar-title-shift, 0px)));
     /* The bar title, pushed or at a tab's root: 17/600, as iOS draws both (B1; it was 16 pushed). Its own tracking, not
        the app's global h1 rule: the shell's stand-in draws the title as plain text (CH-1402), and the two must match to
        the pixel. */
