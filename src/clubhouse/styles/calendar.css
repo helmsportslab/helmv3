@@ -6115,8 +6115,8 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 .ch-mo__ev > span:not(.ch-sr-only):first-of-type {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   white-space: normal;
   overflow-wrap: break-word;
   text-wrap: balance;
@@ -6126,7 +6126,6 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 .ch-mo__ev.is-major { width: calc(100% + 8px); padding: 4px 8px; font-weight: 600; }
 .ch-mo__ev.is-major:has(.ch-mo__chg) { padding-inline-end: 20px; }
 .ch-mo__ev.is-major .ch-mo__chg { right: 6px; }
-.ch-mo__ev.is-major > span:not(.ch-sr-only):first-of-type { -webkit-line-clamp: 3; line-clamp: 3; }
 /* The type's glyph opens the first line. At a larger text size it steps aside, so the name's first word is whole. */
 .ch-mo__ev.is-major > svg:first-child,
 .ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child {
@@ -6155,7 +6154,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   white-space: normal;
   text-wrap: balance;
 }
-/* Beside the summary, or in a small window, the names take the glyph's room and a third line. */
+/* Beside the summary, or in a small window, the names take the glyph's room. */
 @container (max-width: 1060px) {
   .ch-mo__ev.is-major > svg:first-child,
   .ch-mo__week.is-tall .ch-mo__ribbon > svg:first-child { display: none; }
@@ -6163,7 +6162,6 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   .ch-mo__week.is-tall .ch-mo__ribbon > span:not(.ch-sr-only):first-of-type { text-indent: 0; }
   .ch-mo__ev.is-major,
   .ch-mo__week.is-tall .ch-mo__ribbon { padding-inline: 6px; }
-  .ch-mo__ev > span:not(.ch-sr-only):first-of-type { -webkit-line-clamp: 3; line-clamp: 3; }
 }
 .ch-mo__more { padding-left: 14px; font: 500 calc(13 * var(--ch-cal-gk)) / calc(18 * var(--ch-cal-gk)) var(--ch-font-sans); color: var(--ch-text-secondary); }
 button.ch-mo__more { width: 100%; margin: 0; padding-block: 0; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
