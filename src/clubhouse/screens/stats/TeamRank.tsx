@@ -32,7 +32,7 @@ const pct = (v: number) => `${v.toFixed(2)}%`;
  * "Open player", and a second tap on the pinned row (or Enter) opens them. The grid ledger below stays the table and the CSV.
  * `phone` draws the same plot as an inset panel with 44px rows.
  */
-export function TeamRank({ data, phone = false }: { data: TeamRankData; phone?: boolean }) {
+export function TeamRank({ data, phone = false, verb = phone ? 'Tap' : 'Select' }: { data: TeamRankData; phone?: boolean; /** What picking a row is called: the desktop drill draws the phone's panel, where nobody taps. */ verb?: 'Tap' | 'Select' }) {
   const router = useRouter();
   const [stored, setMetric] = useChSessionState<TeamRankMetric>('team-rank-metric', 'sg');
   // Rounds posted as totals have no strokes gained to rank: the plot ranks what they do have, and the menu offers only that.
@@ -135,7 +135,7 @@ export function TeamRank({ data, phone = false }: { data: TeamRankData; phone?: 
       >
         <div className="ch-sv-tr__top">
           <p className={'ch-sv-read' + (shown ? ' is-on' : '')} aria-hidden="true">
-            {shown ?? (phone ? 'Tap a player to see their likely range; tap again to open them.' : 'Select a player to see their likely range; select again to open them.')}
+            {shown ?? `${verb} a player to see their likely range; ${verb.toLowerCase()} again to open them.`}
           </p>
           {pin.pinned != null && (
             <Link data-ctl="CTL-P004-033" href={href(pin.pinned)} className="ch-sv-open" data-ch-press="">

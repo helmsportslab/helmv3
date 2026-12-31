@@ -54,7 +54,9 @@ export function LedgerDeskSkeleton() {
         <Card title="Team strokes gained a round" height={505}>
           <Skeleton width={120} height={56} />
           <SkelLine line={20} bar={14} width={220} />
-          <Skeleton width="100%" height={250} shape="solid" />
+          <SkelLine line={20} bar={14} width="80%" />
+          <Skeleton width="100%" height={220} shape="solid" />
+          <SkelLine line={20} bar={14} width={180} />
         </Card>
         <Card title="Where the strokes go" height={505}>
           {rows(5, 120)}
@@ -93,7 +95,11 @@ export function LedgerPhoneSkeleton() {
       <Card title="Team strokes gained a round" height={499}>
         <Skeleton width={110} height={48} />
         <SkelLine line={20} bar={14} width={200} />
-        <Skeleton width="100%" height={200} shape="solid" />
+        <SkelLine line={20} bar={14} width="92%" />
+        <SkelLine line={20} bar={14} width="70%" />
+        <Skeleton width="100%" height={180} shape="solid" />
+        <SkelLine line={20} bar={14} width={170} />
+        <SkelLine line={20} bar={14} width="86%" />
       </Card>
       <div className="ch-stl-tiles is-phone">
         {TILES.map(([title]) => (
