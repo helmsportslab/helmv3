@@ -1,8 +1,10 @@
 /* The coach's CoachHelm Monday brief (P013 `?view=monday-brief`; CoachHelm task chs-28,
    supercharge 04 §4 and Layout 1). Up to five rows, each one line of who and what, its ladder word and strokes, one action. */
 
-/* The head and the cards under it: the cards' own gap (ui/Tile), so the page reads as one stack. */
-.ch-hl.ch-hmb,
+/* The head and the cards under it: 16 on a desk and 12 on the phone, as Standing and Deep dive, so the page reads as one stack. */
+.ch-hl.ch-hmb {
+  gap: var(--ch-space-4);
+}
 .ch-hl.ch-hmb.is-phone {
   gap: var(--ch-space-3);
 }

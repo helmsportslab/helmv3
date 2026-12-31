@@ -268,7 +268,9 @@ function Why({ i }: { i: ChDeepInsight }) {
             <dl className="ch-hd-dx__d">
               {drivers.map((x) => (
                 <div key={x.label}>
-                  <dt>{x.label}</dt>
+                  <dt>
+                    <Figures text={x.label} />
+                  </dt>
                   <dd className="ch-num">
                     {x.value}
                     {x.n != null && <em> · {x.n} counted</em>}
@@ -283,7 +285,9 @@ function Why({ i }: { i: ChDeepInsight }) {
       {why && (
         <div className="ch-hd-full">
           {box && <span className="ch-hd-full__k">The full write-up</span>}
-          <p className="ch-hd-why">{why}</p>
+          <p className="ch-hd-why">
+            <Figures text={why} />
+          </p>
         </div>
       )}
     </Section>
@@ -308,7 +312,9 @@ function Where({ id, where }: { id: string; where: ChDiveWhere | null }) {
                 <b>
                   {h.course ?? 'Round'} <span className="ch-num">· hole {h.hole}</span>
                 </b>
-                <span>{h.what}</span>
+                <span>
+                  <Figures text={h.what} />
+                </span>
               </span>
             </>
           );
@@ -353,7 +359,7 @@ function Read({ i, tour, voice = PLAYER_VOICE }: { i: ChDeepInsight; tour: strin
           // With the root-cause flag on, the cause state the engine stored says the Why: a counted path, or exactly why it is not
           // traced (a count-down or a data gap). An inferred cause is never the player's (Q3), so theirs reads as not traced.
           <dd className={cause.state === 'counted' ? undefined : 'is-none'} data-ch-code="CH-13993">
-            {cause.word}: {cause.line}
+            {cause.word}: <Figures text={cause.line} />
           </dd>
         ) : (
           <dd className={r.why.level ? undefined : 'is-none'}>
@@ -363,7 +369,7 @@ function Read({ i, tour, voice = PLAYER_VOICE }: { i: ChDeepInsight; tour: strin
               </span>
             )}
             {r.why.basis && ' '}
-            {r.why.text}
+            <Figures text={r.why.text} />
           </dd>
         )}
       </div>
@@ -378,7 +384,7 @@ function Read({ i, tour, voice = PLAYER_VOICE }: { i: ChDeepInsight; tour: strin
             </span>
           )}
           {n.drill && n.text && ' '}
-          {n.text ? sentence(n.text) : n.none}
+          {n.text ? <Figures text={sentence(n.text)} /> : n.none}
         </dd>
       </div>
       <div>
@@ -536,7 +542,9 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
         <div className={'ch-hd-meas ' + paint(tone)}>
           <div className="ch-hd-meas__v">
             <b className="ch-num">{minusesIn(i.measured.value)}</b>
-            <span>{i.measured.label}</span>
+            <span>
+              <Figures text={i.measured.label} />
+            </span>
           </div>
           {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
         </div>
@@ -741,6 +749,8 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
   // GAP-H-17: on a desk a pick swaps the read beside the list, so focus goes to the read's title, as a split view's detail takes it;
   // a screen reader then reads the new read rather than nothing. Only on a pick, never on the first draw.
   const [picks, setPicks] = useState(0);
+  // The new read's words fade in once per pick; what a later save draws in it (the dismissed notice, CH-13901) takes its place at once.
+  const [swap, setSwap] = useState(false);
   useEffect(() => {
     if (picks === 0 || phone) return;
     dossier.current?.querySelector<HTMLElement>('.ch-hd-dos__h h2')?.focus({ preventScroll: true });
@@ -748,8 +758,12 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
   const pick = (id: string) => {
     choose(id);
     setPicks((n) => n + 1);
-    // A narrow desktop stacks the read under the list: bring it into view.
-    if (!phone) dossier.current?.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    setSwap(true);
+    if (phone) return;
+    // Scrolled down a long read, the next one opens at its top (at once: its words are fading in). A narrow desktop stacks the read
+    // under the list: bring it into view.
+    const above = (dossier.current?.getBoundingClientRect().top ?? 0) < 0;
+    dossier.current?.scrollIntoView?.(above ? { block: 'start', behavior: 'auto' } : { block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   };
 
   if (load.status === 'off') {
@@ -843,7 +857,7 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
             <Ledger list={list} cleared={d.cleared} pickedId={phone ? null : shown?.base.id ?? null} onPick={pick} dismissed={coach ? fa.dismissed : undefined} />
           </nav>
           {!phone && shown && (
-            <div className="ch-hd-main" ref={dossier} data-ch-swap={picks > 0 ? '' : undefined}>
+            <div className="ch-hd-main" ref={dossier} data-ch-swap={swap ? '' : undefined} onAnimationEnd={() => setSwap(false)}>
               <Dossier key={shown.base.id} i={shown} d={d} voice={voice} fa={fa} answers={answers} />
             </div>
           )}

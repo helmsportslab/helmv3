@@ -117,6 +117,7 @@
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
   text-wrap: balance;
 }
 .ch-hs-r__h p {
@@ -128,6 +129,7 @@
 }
 /* A row's own round count: a quiet fact after the comparison, never a verdict colour. */
 .ch-hs-n {
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
 }
 .ch-hs-vs.is-ahead {
@@ -432,6 +434,7 @@ span.ch-hs-g__p {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
 .ch-hs-ld__v {
   font: var(--ch-type-headline);
@@ -683,7 +686,7 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
   z-index: 2;
   width: 18px;
   height: 18px;
-  margin: -8px 0 0 -8px;
+  margin: -9px 0 0 -9px;
   background: var(--ch-hs-tone);
   box-shadow:
     0 0 0 3px var(--ch-ivory-25),
