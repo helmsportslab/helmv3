@@ -179,7 +179,7 @@ export function RoundEditor({
       requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
       return;
     }
-    setFailure({ title: `Couldn’t save ${n ? rn : 'this round'}`, body: refusal === 'failed' ? 'Your changes are still here. Try again.' : notice.text, code: notice.code });
+    setFailure({ title: `Couldn’t save ${n ? rn : 'this round'}`, body: refusal === 'failed' ? 'Your changes are still here. Try again.' : `${notice.text} Your changes are still here.`, code: notice.code });
   };
 
   const save = async () => {

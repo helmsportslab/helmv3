@@ -188,6 +188,17 @@ describe('P-5 the tournament section', () => {
     expect(hapticSpy).toHaveBeenCalledWith('error');
   });
 
+  it('a create the connection dropped says so over the buttons and keeps what was entered', async () => {
+    t.create.mockRejectedValueOnce(new Error('dropped'));
+    wrap(data(), { initialNew: true, initialType: 'tournament' });
+    const dlg = await waitFor(editor);
+    fireEvent.change(within(dlg).getByLabelText('Tournament name'), { target: { value: 'Pinehurst Invitational' } });
+    await pickCourse(dlg);
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Create tournament' }));
+    expect((await within(dlg).findByRole('alert')).textContent).toBe('Couldn’t set up the tournamentWhat you entered is still here. Try again.');
+    expect((within(editor()).getByLabelText('Tournament name') as HTMLInputElement).value).toBe('Pinehurst Invitational');
+  });
+
   it('a typed course is offered when the library has no match (CH-6340), stored as a label', async () => {
     wrap(data(), { initialNew: true, initialType: 'tournament' });
     const dlg = await waitFor(editor);

@@ -1,6 +1,6 @@
 /** CAL-3 (owner pick, 2026-12-03): More › Copy a week. Bridge IDs 60185 (the sheet) and 60691 (a part that fails). */
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -132,6 +132,18 @@ describe('CAL-3 More › Copy a week (60185)', () => {
     // The new week is on show, and the page reads again so the copies appear.
     expect(window.location.search).toContain('date=2026-12-06');
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it('CH-8509: ticks changed and not published are asked about; unchanged, it closes at once', async () => {
+    const { user, d } = await openSheet();
+    await user.click(d.getByRole('switch', { name: 'Tell invited players' }));
+    await user.click(d.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect((screen.getByRole('switch', { name: 'Tell invited players' }) as HTMLInputElement).checked).toBe(true);
+    await user.click(screen.getByRole('switch', { name: 'Tell invited players' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('button', { name: 'Keep editing' })).toBeNull();
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
   });
 
   it('60691 CH-6025: a part that fails names what didn’t publish and offers Try again; the rest are kept', async () => {

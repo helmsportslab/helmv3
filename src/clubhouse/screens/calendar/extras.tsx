@@ -721,7 +721,7 @@ function FilePicker({ open, teamId, eventId, attached, preview, onClose, onAttac
       hint: 'Your choice is still here. Try again.',
       code: 'CH-6007',
     }),
-    { open },
+    { open, away: 'Nothing was attached. Try again.' },
   );
   return (
     <Modal

@@ -18,11 +18,14 @@ export type ChSaveFailure = { title: string; body: string; code?: string };
 /** "Failed to update event" says nothing the title hasn't; a reason a person can act on goes before what is safe. */
 function reasonOf(error: string | undefined): string {
   const said = friendlyReason(error);
-  if (!said || /^(failed to|something went|unknown)/i.test(said)) return '';
-  return said.replace(/[.,]?\s*((and|then|pl\w+) )?try again\.?$/i, '.');
+  if (!said || /^(failed to|something went|unknown)/i.test(said) || /\b(uuid|json|sql|syntax)\b/i.test(said)) return '';
+  return said.replace(/[.,]?\s*((and|then|pl\w+) )?(try again|retry)\.?$/i, '.');
 }
 
-/** `useAction` for a pop-up's own button. A failure is the strip while the pop-up is open, and the usual toast once it has closed. */
+/**
+ * `useAction` for a pop-up's own button. A failure is the strip while the pop-up it was sent from is still open, and the
+ * usual toast once that one has closed, even if the same pop-up is open again by then for another event.
+ */
 export function usePopupSave<A extends unknown[], T>(
   name: string,
   action: (...args: A) => Promise<ServerResult<T>>,
@@ -31,41 +34,69 @@ export function usePopupSave<A extends unknown[], T>(
     open,
     refine,
     reopened,
+    away,
   }: {
     open: boolean;
-    refine?: (result: ActionResult<T>, copy: ActionCopy) => ActionCopy;
+    /** `here`: the pop-up this was sent from is still open. */
+    refine?: (result: ActionResult<T>, copy: ActionCopy, here: boolean) => ActionCopy;
     /** The pop-up closed as it sent and is being opened again with what was typed (a new event's place on the calendar). */
     reopened?: RefObject<boolean>;
+    /** The hint once the pop-up has closed, when its own speaks of what is still in the form. */
+    away?: string;
   },
 ) {
   const [failure, setFailure] = useState<ChSaveFailure | null>(null);
-  const isOpen = useRef(open);
+  // Which opening of the pop-up is on the page (0: none), and which one the save was sent from.
+  const openings = useRef(0);
+  const showing = useRef(0);
+  const sentFrom = useRef(0);
+  const threw = useRef(false);
   useEffect(() => {
-    isOpen.current = open;
-    if (!open) setFailure(null);
+    if (!open) {
+      setFailure(null);
+      return;
+    }
+    showing.current = ++openings.current;
+    return () => {
+      showing.current = 0;
+    };
   }, [open]);
-  const save = useAction<A, T>(name, action, copy, (result, was) => {
-    const c = refine ? refine(result, was) : was;
+  const send = async (...args: A) => {
+    threw.current = false;
+    try {
+      return await action(...args);
+    } catch (err) {
+      threw.current = true;
+      throw err;
+    }
+  };
+  const save = useAction<A, T>(name, send, copy, (result, was) => {
+    const here = !!reopened?.current || (showing.current !== 0 && showing.current === sentFrom.current);
+    const c = refine ? refine(result, was, here) : was;
     if (result.success || c.quiet) return c;
     const reason = reasonOf(result.error);
     // The order a plain failure toast keeps: the server's reason, then the hint.
-    if (!isOpen.current && !reopened?.current) return { ...c, hint: refine ? c.hint : (friendlyReason(result.error) ?? c.hint) };
+    if (!here) return { ...c, hint: c.hint !== was.hint ? c.hint : (friendlyReason(result.error) ?? away ?? c.hint) };
     haptic('error');
-    chReport(new Error(result.error || 'action failed'), { surface: name.split('.')[0] ?? name, action: name, severity: 'low' });
+    // A throw is reported by `useAction` itself.
+    if (!threw.current) chReport(new Error(result.error || 'action failed'), { surface: name.split('.')[0] ?? name, action: name, severity: 'low' });
     const safe = c.hint ?? 'Nothing was changed. Try again.';
     setFailure({ title: c.failed, body: reason && !safe.startsWith(reason) ? `${reason} ${safe}` : safe, code: c.code });
     return { ...c, quiet: true };
   });
   const run = async (...args: A): Promise<ActionResult<T>> => {
     // CH-1903: nothing is sent while offline. Said here, in the pop-up, for the same reason.
-    if (!save.pending && isOpen.current && isOffline()) {
+    if (!save.pending && showing.current !== 0 && isOffline()) {
       const c = typeof copy === 'function' ? copy(...args) : copy;
       haptic('warning');
       chSignal({ kind: 'action', outcome: 'offline', code: 'CH-1903', act: name });
       setFailure({ title: `${c.failed}: you’re offline`, body: 'Nothing was changed. Reconnect, then try again.', code: 'CH-1903' });
       return { success: false, error: 'offline' };
     }
-    if (!save.pending) setFailure(null);
+    if (!save.pending) {
+      setFailure(null);
+      sentFrom.current = showing.current;
+    }
     return save.run(...args);
   };
   return { run, pending: save.pending, failure, setFailure };

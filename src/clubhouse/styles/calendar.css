@@ -4735,12 +4735,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-red__plate {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: calc(32 * var(--ch-type-k));
+  height: calc(32 * var(--ch-type-k));
   background: var(--ch-bg-surface);
   border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-footnote);
-  letter-spacing: var(--ch-track-13);
   color: var(--ch-green-700);
 }
 .ch-red__l1 {
@@ -5927,7 +5925,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 
 /* The player's Accept is the panel's one main action; accepted, a check and the word stand in its place. */
 .ch-root .ch-in__reply > .ch-btn--primary { justify-content: center; width: 100%; min-height: 50px; }
-.ch-in__reply .ch-in__said { display: inline-flex; align-items: center; gap: var(--ch-space-2); color: var(--ch-green-700); }
+.ch-in__reply .ch-in__said { display: inline-flex; align-items: center; gap: var(--ch-space-2); color: var(--ch-text-primary); }
 
 /* A player's overlap reads across the card, with its one action under it. */
 [data-ch-role='player'] .ch-cal-warn { row-gap: var(--ch-space-1); }
@@ -6010,7 +6008,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-ed-fail > div { min-width: 0; overflow-wrap: anywhere; }
 .ch-ed-fail b { display: block; color: var(--ch-text-primary); }
 .ch-ed-fail p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
-@media (prefers-reduced-motion: reduce) { .ch-ed-fail { --ch-arrive-t: none; } }
+@media (prefers-reduced-motion: reduce) { .ch-ed-fail { --ch-arrive-t: none; animation-duration: var(--ch-dur-fade); } }
 [data-ui='clubhouse'][data-motion='off'] .ch-ed-fail { animation: none; }
 
 /* One question: the safe answer, Escape and a press outside all close it, so there is no Close. */
@@ -6023,6 +6021,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn--ghost { background: var(--ch-bg-inset); color: var(--ch-text-primary); }
 .ch-ed-askmore { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
 .ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost { justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--ch-space-3)); }
+
+/* Text left below the buttons at large type shows a line above them; at its end, or when it all fits, the line is covered. */
+.ch-root .ch-ed-ask > .ch-modal__panel > .ch-modal__body { background: linear-gradient(var(--ch-card-bg), var(--ch-card-bg)) bottom / 100% 2px no-repeat local, linear-gradient(var(--ch-separator), var(--ch-separator)) bottom / 100% 1px no-repeat scroll; }
 
 /* Labels, help and fields. */
 .ch-root .ch-ed-form .ch-field { gap: 0; }
@@ -6117,6 +6118,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* A round: Cancel round can be undone, so it is not red. */
 .ch-btn.ch-red__danger { color: var(--ch-text-primary); }
 .ch-ed-form .ch-red__banner { border: 0; border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); }
+.ch-root .ch-ed-form .ch-tfx__lbl { color: var(--ch-text-primary); }
 .ch-ed-form .ch-red__l2 { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); text-wrap: pretty; }
 .ch-ed-form--round .ch-ed__opts > .ch-btn { margin-left: calc(-1 * var(--ch-space-3)); }
 
@@ -6130,15 +6132,16 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 
 /* Focus inside a group draws inward, so no neighbour covers it. */
 .ch-root .ch-ed-form :is(.ch-ed-grp .ch-df__btn, .ch-pp__row, .ch-ed__types .ch-seg__b):focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: -2px; }
+.ch-root .ch-ed-form .ch-ed__types .ch-seg__b.is-on:focus-visible { outline: 2px solid var(--ch-border-focus-on-dark); outline-offset: -2px; }
 /* On the green plate the ring is the light one: in the dark theme the green one was lost there. */
-.ch-in__plate :is(a, button):focus-visible, .ch-in__plate .ch-in__trip:focus-visible { outline: 2px solid var(--ch-border-focus-on-dark); outline-offset: 2px; }
+.ch-root .ch-in__plate :is(a, button):focus-visible { outline: 2px solid var(--ch-border-focus-on-dark); outline-offset: 2px; }
 
 /* Type, by size. */
 .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn,
 .ch-ed-fail b,
 .ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost,
 .ch-root .ch-ed-form :is(.ch-ed__lbl, .ch-field__label),
-.ch-root .ch-ed-form .ch-tfx__title,
+.ch-root .ch-ed-form :is(.ch-tfx__title, .ch-tfx__lbl, .ch-red__fields .ch-ed__opts > .ch-btn),
 .ch-root .ch-ed-form .ch-in__sechead .ch-btn,
 .ch-ed-form .ch-rcpt dd,
 .ch-root .ch-ed-form .ch-ed__types .ch-seg__b,
@@ -6156,10 +6159,13 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 .ch-in__sechead > b,
 .ch-ed-form .ch-feed b,
 .ch-ed-form .ch-copy__title { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
+.ch-root .ch-calm-sheet .ch-in :is(.ch-cal-sub, .ch-in__up),
 .ch-root .ch-ed-form .ch-ed-grp > .ch-ed__row + .ch-verify + .ch-field__help:not(.is-error, .ch-ed-grp__hint) { font: var(--ch-type-15-medium); letter-spacing: var(--ch-track-15); }
 .ch-root .ch-ed-grp .ch-ed__days .ch-pill,
+.ch-red__plate,
 .ch-in__resp dt { font: var(--ch-type-13-medium); letter-spacing: var(--ch-track-13); }
 .ch-in__resp dd { font: var(--ch-type-28-strong); letter-spacing: var(--ch-track-28); }
+.ch-root .ch-ed-form .ch-ed__title:placeholder-shown,
 .ch-ed-form .ch-copy__row:has(input:disabled) .ch-copy__title { font: var(--ch-type-17); letter-spacing: var(--ch-track-17); }
 
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
@@ -6191,6 +6197,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { padding-top: var(--ch-space-2); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { padding-bottom: var(--ch-space-4); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 auto; min-width: 0; max-width: 100%; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-space-4); white-space: normal; }
+  .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot:has(.ch-ed-fail) > .ch-ed__note { display: none; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn--primary { flex-grow: 2; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: fit-content; }
   .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { flex: 1 0 100%; order: -1; margin: 0; text-align: center; }
@@ -6226,6 +6233,8 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm-sheet .ch-in__plate { gap: var(--ch-space-3); padding: var(--ch-ed-side-in) var(--ch-space-4) var(--ch-ed-edge); }
   .ch-calm-sheet .ch-in__facts { gap: var(--ch-space-3); margin: 0; }
   .ch-calm-sheet .ch-in__facts .ch-in__fact { color: var(--ch-text-primary); }
+  .ch-root .ch-modal:has(.ch-calm-sheet .ch-in) > .ch-modal__panel { background: var(--ch-card-bg); }
+  .ch-calm-sheet .ch-in .ch-in__up::after { inset: -12px 0; }
   .ch-calm-sheet .ch-in__sechead { flex-wrap: wrap; row-gap: 2px; }
   .ch-calm-sheet .ch-in__sechead > span { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
   .ch-calm-sheet :is(.ch-in__sechead, .ch-in__grphead) > .ch-btn--ghost { margin-right: calc(-1 * var(--ch-space-3)); }

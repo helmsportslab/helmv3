@@ -662,6 +662,7 @@ export function EventEditor({
   const [telling, setTelling] = useState(false);
   // The coach's choice is an argument, so the toast's Retry sends the same one.
   const reopened = useRef(false);
+  const tourAnswered = useRef(false);
   const unsaved = useRef<((f: ChSaveFailure) => void) | null>(null);
   const save = usePopupSave<[boolean], unknown>(
     'calendar.saveEvent',
@@ -674,6 +675,7 @@ export function EventEditor({
       const undo = draft ? provisional!.add(draft) : null;
       let res: Awaited<ReturnType<typeof send>> | undefined;
       refusedStale.current = false;
+      tourAnswered.current = false;
       reopened.current = false;
       try {
         res = await send(tell);
@@ -687,6 +689,7 @@ export function EventEditor({
         }
       }
       if (tracked) {
+        tourAnswered.current = true;
         const r = res as { success: boolean; error?: string; code?: TournamentRefusal; data?: { tournamentId: string; version: number; replayed: boolean; rounds: { roundNumber: number; eventId: string }[]; tiebreakFailed?: boolean; lockFailed?: boolean } };
         if (r.success && r.data) {
           forgetDraft();
@@ -751,7 +754,15 @@ export function EventEditor({
     {
       open,
       reopened,
-      refine: (result, c) => (tracked || refusedStale.current ? { ...c, quiet: true } : result.success && (invitationsNote(result) || tellNote(result)) ? { ...c, quiet: true } : c),
+      away: 'Nothing was saved. Try again.',
+      refine: (result, c, here) =>
+        // The connection dropped before Tournaments answered: nothing above has said so.
+        tracked && !result.success && !tourAnswered.current
+          ? { ...c, failed: 'Couldn’t set up the tournament', hint: 'What you entered is still here. Try again.' }
+          : // Refused as out of date after the editor closed: the notice above its fields has nobody to read it.
+            refusedStale.current && !here
+            ? { ...c, hint: 'It changed while you were editing. Open it again to see the change.', retry: false }
+            : tracked || refusedStale.current ? { ...c, quiet: true } : result.success && (invitationsNote(result) || tellNote(result)) ? { ...c, quiet: true } : c,
     },
   );
 

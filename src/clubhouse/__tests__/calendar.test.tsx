@@ -1895,6 +1895,73 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
     expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(2);
   });
 
+  it('a cancel that fails after its question closed is a toast of its own, never a strip in the next question', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await eventMenu(user, 'Cancel event');
+    await act(async () => answer({ success: false, error: 'Only coaches can cancel this event' }));
+    await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
+    expect(document.querySelector('.ch-ed-fail')).toBeNull();
+    // The server's reason is kept, as it was before the strip.
+    expect(code('CH-6002')!.textContent).toMatch(/Only coaches can cancel this event/);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(a.deleteGolfEvent).toHaveBeenCalledTimes(2));
+    expect(a.deleteGolfEvent.mock.calls[1]).toEqual(a.deleteGolfEvent.mock.calls[0]);
+  });
+
+  it('an edit that fails after the editor closed gives the server’s reason, and never says the changes are still in it', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.updateGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await user.click(screen.getByRole('button', { name: /^Edit/ }));
+    const title = (await screen.findByLabelText('Event title')) as HTMLInputElement;
+    await user.type(title, ' two');
+    const dlg = title.closest('dialog') as HTMLElement;
+    await user.click(within(dlg).getByRole('button', { name: 'Save changes' }));
+    await user.click(within(dlg).getByRole('button', { name: 'Cancel' }));
+    await waitFor(noDialogOpen);
+    await act(async () => answer({ success: false, error: 'Only coaches can edit this event' }));
+    await expectCode('CH-6001', /Couldn’t save Travel briefing two/);
+    expect(code('CH-6001')!.textContent).toMatch(/Only coaches can edit this event/);
+    expect(code('CH-6001')!.textContent).not.toMatch(/still in the editor/);
+  });
+
+  it('a save that was never answered is reported once, not twice', async () => {
+    const user = userEvent.setup();
+    a.addCoachBlockedTime.mockRejectedValueOnce(new Error('dropped'));
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    vi.mocked(chReport).mockClear();
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await within(dlg).findByRole('alert');
+    expect(vi.mocked(chReport)).toHaveBeenCalledTimes(1);
+  });
+
+  it('a removal whose block left the page meanwhile still says it failed', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteCoachBlockedTime.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const data = cal();
+    const busy = { ...PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!, id: 'bz', type: 'busy' as const, title: 'Dentist', busy: { from: PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!.date, to: PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!.date, rule: null } };
+    const view = wrap(cal({ events: [...data.events, busy] }), { initialEvent: 'bz' });
+    await user.click(await screen.findByRole('button', { name: /^Remove/ }));
+    const ask = await screen.findByRole('heading', { name: /Remove Dentist/ });
+    await user.click(within(ask.closest('dialog') as HTMLElement).getByRole('button', { name: 'Remove busy time' }));
+    await user.click(within(ask.closest('dialog') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await user.click(screen.getAllByRole('button', { name: 'Today' })[0]!);
+    await act(async () => answer({ success: false, error: 'x' }));
+    await waitFor(() => expect(screen.getByText(/Couldn’t remove/)).toBeTruthy());
+    view.unmount();
+  });
+
   it('a question that failed keeps the event on the calendar, says so, and is clean the next time it is asked', async () => {
     const user = userEvent.setup();
     a.deleteGolfEvent.mockImplementationOnce(fail);

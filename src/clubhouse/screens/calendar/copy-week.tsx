@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { SaveFailed, usePopupSave } from './save-failed';
 import { useChClock } from '../../lib/use-clock';
 import { addDays, dayNum, dowOf, rangeLabel, type ChCalEvent, type ChCalPerson } from './model';
@@ -70,6 +71,8 @@ export function CopyWeekSheet({
     onClose();
     if (week) onDone(week);
   };
+  const start = rows.filter((r) => r.on);
+  const dirty = notify || picked.size !== start.length || start.some((r) => !picked.has(r.e.id));
 
   const publish = usePopupSave(
     'calendar.copyWeek',
@@ -99,10 +102,14 @@ export function CopyWeekSheet({
     } },
   );
 
+  // Ticks changed and not published are asked about first; a copy on its way, or partly made, closes as it always has.
+  const guard = useDiscardGuard({ open, dirty: dirty && !publish.pending && landed.current === null, onClose: close });
+
   return (
+    <>
     <Modal
-      open={open}
-      onClose={close}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
       width={800}
       head="large"
       className="ch-ed-form ch-ed-form--copy"
@@ -111,7 +118,7 @@ export function CopyWeekSheet({
       footer={
         <>
           <SaveFailed failure={publish.failure} />
-          <Button data-ctl="CTL-P006-176" variant="ghost" onClick={close}>
+          <Button data-ctl="CTL-P006-176" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P006-177"
@@ -178,5 +185,7 @@ export function CopyWeekSheet({
         </div>
       </div>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }
