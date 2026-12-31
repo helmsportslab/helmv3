@@ -12,6 +12,14 @@
 .ch-bst[data-focus] .ch-bst__drag > .ch-grab {
   background: var(--ch-separator);
 }
+/* The round in progress steps aside while the phone's bell is down: it lay over Keep until tomorrow and the last rows. */
+:root:has(.ch-bst) .ch-dock {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out), visibility var(--ch-dur-quick);
+}
+:root:has(.ch-bst[data-state='open']) .ch-dock {
+  opacity: 0;
+  visibility: hidden;
+}
 .ch-bs {
   display: flex;
   flex: 1;

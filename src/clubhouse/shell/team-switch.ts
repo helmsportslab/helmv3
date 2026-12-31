@@ -77,6 +77,26 @@ export const TEAM_SWITCH_REFUSED: Record<string, string> = {
 };
 
 /**
+ * While `on`, the old team's page fades and takes no taps (`data-ch-switching` on `.ch-root`, shell.css). Also the
+ * bell's, which switches to open another team's notice.
+ */
+export function useSwitchingMark(on: boolean) {
+  // A layout effect, so the mark lifts inside the commit the page crossfade snapshots: the new page is never captured
+  // faded.
+  useLayoutEffect(() => {
+    if (!on) return;
+    const root = document.querySelector<HTMLElement>('.ch-root');
+    const content = document.getElementById('ch-content');
+    root?.setAttribute('data-ch-switching', '');
+    content?.setAttribute('aria-busy', 'true');
+    return () => {
+      root?.removeAttribute('data-ch-switching');
+      content?.removeAttribute('aria-busy');
+    };
+  }, [on]);
+}
+
+/**
  * Switching teams: the same server action Fairway uses (it writes the active-team cookie after checking the coach is
  * staffed on that team), then `router.refresh()` so every screen reads for the new team. The new team shows at once
  * and goes back if the switch fails. The failure is a toast (CH-1003); a success says nothing more than the new team.
@@ -125,19 +145,7 @@ export function useTeamSwitch({ choices, activeId }: ChTeamSwitch, onSwitched?: 
   );
 
   const switching = action.pending || refreshing;
-  // A layout effect, so the mark lifts inside the commit the page crossfade snapshots: the new page is never captured
-  // faded.
-  useLayoutEffect(() => {
-    if (!switching) return;
-    const root = document.querySelector<HTMLElement>('.ch-root');
-    const content = document.getElementById('ch-content');
-    root?.setAttribute('data-ch-switching', '');
-    content?.setAttribute('aria-busy', 'true');
-    return () => {
-      root?.removeAttribute('data-ch-switching');
-      content?.removeAttribute('aria-busy');
-    };
-  }, [switching]);
+  useSwitchingMark(switching);
 
   // `onSwitched` (the phone's More sheet closing) waits for the new team's page: closing at once unmounted this hook
   // and lifted the mark while the old page was still on screen.

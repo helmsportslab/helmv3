@@ -126,8 +126,12 @@ describe('another team’s notification', () => {
     await u.click(card('Message from Cole Bennett'));
     expect(switcher.setActiveTeam).toHaveBeenCalledWith(DEMO.id);
     expect(routerSpy.push).not.toHaveBeenCalled();
+    // The bell has closed, so the page says something is happening: it fades and takes no taps.
+    const switching = () => document.querySelector('.ch-root')!.hasAttribute('data-ch-switching');
+    expect(switching()).toBe(true);
     release({ success: true });
     await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith(DEMO_LINK));
+    await waitFor(() => expect(switching()).toBe(false));
     expect(await screen.findByText('Switched to Demo University Golf')).toBeTruthy();
   });
 
@@ -139,6 +143,7 @@ describe('another team’s notification', () => {
     await u.click(card('Message from Cole Bennett'));
     expect(await screen.findByText('Couldn’t switch to Demo University Golf')).toBeTruthy();
     expect(screen.getByText('You aren’t staffed on that team.')).toBeTruthy();
+    expect(document.querySelector('.ch-root')!.hasAttribute('data-ch-switching')).toBe(false);
     expect(routerSpy.push).not.toHaveBeenCalled();
   });
 
@@ -152,6 +157,21 @@ describe('another team’s notification', () => {
     expect(screen.getByText('Only a head coach staffed on more than one team can switch.')).toBeTruthy();
     expect(switcher.setActiveTeam).not.toHaveBeenCalled();
     expect(routerSpy.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('a notice over the phone’s bell', () => {
+  it('Undo puts the unread marks back and leaves the bell open', async () => {
+    phone.on = true;
+    const u = userEvent.setup();
+    const api = openBell();
+    await u.click(screen.getByRole('button', { name: /Notifications/ }));
+    await u.click(await screen.findByRole('button', { name: /^All$/ }));
+    await u.click(await screen.findByRole('button', { name: 'Mark all read' }));
+    await u.click(await screen.findByRole('button', { name: /^Undo/ }));
+    expect(document.querySelector('.ch-bst')).toHaveAttribute('data-state', 'open');
+    expect(document.querySelectorAll('.ch-bb__row[data-unread]')).toHaveLength(3);
+    expect(api.markAll).not.toHaveBeenCalled();
   });
 });
 

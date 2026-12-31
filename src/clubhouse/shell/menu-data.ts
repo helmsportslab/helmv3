@@ -116,6 +116,17 @@ export const MENU_MORE: Record<ChRole, readonly string[]> = {
   player: ['qualifiers', 'tournaments', 'classes', 'settings'],
 };
 
+/**
+ * A player who can't ask CoachHelm has no live line for its tile, so the next row with a figure, My stats, takes its place
+ * and CoachHelm leads the rows (SPEC 3.2): its section is still there, and the menu is the phone's only way to it. A
+ * coach's tile counts unread insights with or without Ask, so it stays.
+ */
+const askOff = (role: ChRole, shell: Pick<ChShellData, 'askAvailable'>) => role === 'player' && shell.askAvailable === false;
+const tileIds = (role: ChRole, shell: ChShellData): readonly string[] =>
+  askOff(role, shell) ? [...MENU_TILES[role].filter((id) => id !== 'coachhelm'), 'stats'] : MENU_TILES[role];
+const rowIds = (role: ChRole, shell: ChShellData): readonly string[] =>
+  askOff(role, shell) ? ['coachhelm', ...MENU_ROWS[role].filter((id) => id !== 'stats')] : MENU_ROWS[role];
+
 /** Badge text: two digits, then 99+ (matches Bell.tsx). */
 export const badgeText = (n: number): string => (n > 99 ? '99+' : String(n));
 
@@ -175,6 +186,19 @@ function timeRange(e: MenuNextEvent, timeZone?: string, clock?: ChClock): string
   return am && am === bm ? `${ac} – ${b}` : `${a} – ${b}`;
 }
 
+/**
+ * "Tomorrow · 1:08 – 3:08 PM": the card's top line is today's date, so a time (or "All day") alone read as today's. A
+ * trip's label already names its days.
+ */
+function onItsDay(when: string, e: MenuNextEvent, now: Date, timeZone?: string): string {
+  const today = dayKey(now, timeZone);
+  const first = e.days?.first ?? dayKey(new Date(e.startsAt), timeZone);
+  if (first <= today || (e.days && e.days.first !== e.days.last)) return when;
+  const noon = new Date(`${first}T12:00:00Z`);
+  const tomorrow = noon.getTime() - Date.parse(`${today}T12:00:00Z`) === 24 * 3600e3;
+  return `${tomorrow ? 'Tomorrow' : formatWith(noon, { timeZone: 'UTC', weekday: 'short' })} · ${when}`;
+}
+
 const RSVP: Record<'accepted' | 'pending' | 'declined', { text: string; attention: boolean }> = {
   accepted: { text: 'Accepted', attention: false },
   pending: { text: 'Not answered', attention: true },
@@ -229,7 +253,7 @@ export function menuUpNext(role: ChRole, extra: MenuExtra, now: Date, timeZone?:
     startsAt: countdownFrom(e),
     kind: `Up next · ${e.kind}`,
     title: e.title,
-    when: label(e.teeTime) ?? label(e.days?.label) ?? timeRange(e, timeZone, clock),
+    when: label(e.teeTime) ?? onItsDay(label(e.days?.label) ?? timeRange(e, timeZone, clock), e, now, timeZone),
     where: label(e.tripFirstLeg) ?? e.place ?? null,
     status: role === 'player' && e.rsvp ? RSVP[e.rsvp] : null,
     waits: (extra.waits ?? []).filter((w) => w.count > 0),
@@ -249,7 +273,7 @@ export function countdownText(startsAt: number | null, now: number): string | nu
   return `in ${Math.ceil(ms / 60e3)} min`;
 }
 
-/** The four big tiles (SPEC 3.2), in order; one whose section the role lacks (or CoachHelm switched off) is left out. */
+/** The four big tiles (SPEC 3.2), in order; one whose section the role lacks is left out. */
 export function menuTiles(
   role: ChRole,
   items: Readonly<Record<string, ChNavItem>>,
@@ -261,7 +285,7 @@ export function menuTiles(
 ): MenuTile[] {
   const tz = shell.timezone;
   const out: MenuTile[] = [];
-  for (const id of MENU_TILES[role]) {
+  for (const id of tileIds(role, shell)) {
     const item = items[id];
     if (!item) continue;
     const t = tile(id, item);
@@ -273,12 +297,11 @@ export function menuTiles(
   function tile(id: string, item: ChNavItem): Omit<MenuTile, 'id' | 'label' | 'href' | 'name'> | null {
     switch (id) {
       case 'coachhelm': {
-        if (shell.askAvailable === false) return null;
         if (role === 'player') return { figure: 'Ask', line: 'about your rounds', hot: false };
         const u = extra.unreadInsights;
-        return u && u.count > 0
-          ? { figure: badgeText(u.count), unit: 'new', line: u.newestTitle, hot: true }
-          : { figure: 'Ask', line: 'about your team', hot: false };
+        if (u && u.count > 0) return { figure: badgeText(u.count), unit: 'new', line: u.newestTitle, hot: true };
+        if (shell.askAvailable !== false) return { figure: 'Ask', line: 'about your team', hot: false };
+        return u ? { figure: '0', unit: 'new', line: 'All caught up', hot: false } : { figure: '—', line: 'Reads on your team', hot: false };
       }
       case 'calendar': {
         const e = extra.nextEvent;
@@ -330,7 +353,7 @@ export function menuRows(
   badges: MenuBadges,
   extra: MenuExtra,
 ): { visible: MenuRow[]; folded: MenuRow[] } {
-  const tiles = new Set(MENU_TILES[role]);
+  const tiles = new Set(tileIds(role, shell));
   const trailOf = (it: ChNavItem): MenuTrail => {
     const n = badgeCount(it, badges, shell);
     if (n) return { kind: 'badge', count: n };
@@ -343,7 +366,7 @@ export function menuRows(
     const say = !trail ? '' : trail.kind === 'badge' ? `, ${trail.count} new` : trail.kind === 'dot' ? ', new' : `, ${trail.text}`;
     return { id, label: it.label, href: it.href, trail, name: it.label + say };
   };
-  const visible = MENU_ROWS[role].map(make).filter((r): r is MenuRow => !!r);
+  const visible = rowIds(role, shell).map(make).filter((r): r is MenuRow => !!r);
   const folded: MenuRow[] = [];
   for (const r of MENU_MORE[role].map(make)) {
     if (!r) continue;
