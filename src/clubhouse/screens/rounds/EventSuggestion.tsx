@@ -12,6 +12,8 @@ import { useTourPaths } from '../tournaments/paths';
 import { dateRange, Opens, WaitingDot } from './EventBoard';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 
+/** Keeps the dates on one line of the question: "Dec" never ends a line with "28–29" on the next. */
+const NBSP = '\u00a0';
 const PREFIX = 'ch-not-event:';
 /** The answer stays on the button this long before the card folds away (Rounds plan, section 7). */
 const SAID_MS = 700;
@@ -84,7 +86,7 @@ export function EventSuggestion({ suggestion: s, onAnswering, onMade }: { sugges
       >
         <div className="ch-trl-ask__in">
           <p className="ch-trl-ask__q" data-ch-code="CH-11937">
-            {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end)}. Make it an event and they get a board, and it goes on the team calendar.`}
+            {`${namesLine(s.players)} posted ${s.roundIds.length} tournament rounds at ${s.course}, ${dateRange(s.start, s.end).replaceAll(' ', NBSP)}. Make it an event and they get a board, and it goes on the team calendar.`}
           </p>
           <SaveFailed failure={make.failure} />
           <div className="ch-trl-ask__acts">

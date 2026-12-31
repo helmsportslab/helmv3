@@ -1,14 +1,12 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
-import { ChevronDown } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import type { ChUnsentRound } from '../../data/unsent-rounds';
 import { plural } from '../../lib/plural';
 import { Avatar } from '../../ui/Avatar';
-import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Tile } from '../../ui/Tile';
-import { CardFoot, CardSub } from './EventBoard';
+import { CardSub, CutRows } from './EventBoard';
 import { shortDay } from './parts';
 
 const ROWS = 5;
@@ -18,7 +16,6 @@ const ROWS = 5;
  * has it. A round is the player's until they post it, so a row opens nothing; `rounds` null is a read that failed, said as that.
  */
 export function NotSentIn({ rounds, onRetry, retrying }: { rounds: readonly ChUnsentRound[] | null; onRetry: () => void; retrying: boolean }) {
-  const [all, setAll] = useState(false);
   if (!rounds) return <InlineNotice code="CH-11936" title="Rounds not sent in didn’t load" body="The rounds below are right. Try again to see who still has one to send in." onRetry={onRetry} retrying={retrying} />;
   if (!rounds.length) return null;
   return (
@@ -29,8 +26,12 @@ export function NotSentIn({ rounds, onRetry, retrying }: { rounds: readonly ChUn
           {plural(rounds.length, 'round')}
         </span>
       </CardSub>
-      <ul className="ch-trl-rows" aria-label={`Not sent in, ${plural(rounds.length, 'round')}`}>
-        {(all ? rounds : rounds.slice(0, ROWS)).map((r) => (
+      <CutRows
+        data-ctl="CTL-P011-198"
+        name="open:unsent"
+        label={`Not sent in, ${plural(rounds.length, 'round')}`}
+        limit={ROWS}
+        rows={rounds.map((r) => (
           <li key={r.id} className="ch-trl-wrow is-person">
             <Avatar name={r.player} id={r.playerId} size="sm" />
             <span className="ch-trl-row__txt">
@@ -44,15 +45,7 @@ export function NotSentIn({ rounds, onRetry, retrying }: { rounds: readonly ChUn
             </span>
           </li>
         ))}
-      </ul>
-      {rounds.length > ROWS && !all && (
-        <CardFoot>
-          <button data-ctl="CTL-P011-198" type="button" className="ch-trl-more" onClick={() => setAll(true)}>
-            Show all {rounds.length}
-            <Icon icon={ChevronDown} size={14} />
-          </button>
-        </CardFoot>
-      )}
+      />
     </Tile>
   );
 }

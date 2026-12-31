@@ -689,7 +689,8 @@ html[data-fw-theme='dark'] .ch-rv-card {
 .ch-trl-board > .ch-trl-li,
 .ch-trl .ch-trl-board > .ch-trl-li.ch-trl-br,
 .ch-trl-rows > .ch-trl-wrow + .ch-trl-wrow,
-.ch-trl-rows > .ch-trl-ev + .ch-trl-ev {
+.ch-trl-rows > .ch-trl-ev + .ch-trl-ev,
+.ch-trl-rows.is-rest > li:first-child:not(:has(> .ch-trl-month__h, > .ch-trd-tr)) {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trl :is(.ch-trl-br, .ch-trl-subr, .ch-trl-row, .ch-trl-day, .ch-trl-dayr, .ch-trl-pcell, .ch-trl-ev, .ch-trl-wrow, .ch-trl-lane) {
@@ -926,7 +927,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
   min-height: 60px;
   padding: var(--ch-space-2) var(--ch-space-5);
 }
-.ch-trl .ch-trl-waiting .ch-trl-rows {
+.ch-trl .ch-trl-waiting .ch-trl-rows:not(.is-rest) {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trl-wrow.is-person {

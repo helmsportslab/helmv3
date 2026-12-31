@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Flag, ScrollText, Search, Trophy, UserPlus, Users, WifiOff, X, type LucideIcon } from 'lucide-react';
@@ -40,7 +40,7 @@ import { LiveNowCard } from '../home/LiveNowCard';
 import { LiveEventCard, liveEventLanes, liveLaneScope } from './LiveEventCard';
 import type { LiveLane, LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
-import { CardFoot, CardSub, EventBoard, eventWhen, Opens, plainClick, RoundMenu, RoundPlate, roundIds, useRoundRow, type BoardFilter, type RoundRef } from './EventBoard';
+import { CardFoot, CardSub, CutRows, EventBoard, eventWhen, Opens, plainClick, RoundMenu, RoundPlate, roundIds, useRoundRow, type BoardFilter, type RoundRef } from './EventBoard';
 import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
 import { WaitingCorrections } from './WaitingCorrections';
@@ -543,10 +543,10 @@ function EarlierEvent({ event, children }: { event: ChTeamEvent; children: React
 }
 
 /** An empty part of the page with nothing to press: the same white card the page's other empties stand in. */
-function QuietEmpty(state: { code: string; kind: 'first-run' | 'filtered'; icon: LucideIcon; title: string; body: string }) {
+function QuietEmpty({ action, ...state }: { code: string; kind: 'first-run' | 'filtered'; icon: LucideIcon; title: string; body: string; action?: ReactElement }) {
   return (
     <div className="ch-tile ch-trl-none-yet">
-      <EmptyState {...state} />
+      {action ? <EmptyState {...state} action={action} /> : <EmptyState {...state} />}
     </div>
   );
 }
@@ -557,6 +557,8 @@ const noSubscribe = () => () => {};
 
 /** How long each card waits for the one above it: the plan's times for the phone's column and the desk's wider page. */
 const CARD_STAGGER = { phone: '30ms', desk: '16ms' } as const;
+/** When the last card has risen (its wait and `--ch-dur-base`, with room to spare): a card that comes later is just there. */
+const ARRIVED_MS = 700;
 
 /** The cards rise one after the other on the first visit: never over a page the server drew, on Back, or with motion reduced. */
 function useCardsArrive(page: RefObject<HTMLElement | null>) {
@@ -567,7 +569,9 @@ function useCardsArrive(page: RefObject<HTMLElement | null>) {
     first.current = false;
     if (!hydrating && !seenArrive && !chReturning() && chMotionModeNow() === 'full') {
       page.current?.style.setProperty('--ch-trl-stagger', CARD_STAGGER[window.matchMedia?.(CH_PHONE_QUERY).matches ? 'phone' : 'desk']);
-      page.current?.setAttribute('data-arrive', '');
+      const el = page.current;
+      el?.setAttribute('data-arrive', '');
+      setTimeout(() => el?.removeAttribute('data-arrive'), ARRIVED_MS);
     }
     seenArrive = true;
   }, [hydrating, page]);
@@ -698,7 +702,6 @@ export function TeamRounds({
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
   const [answering, setAnswering] = useState<NonNullable<typeof data.suggestion> | null>(null);
-  const [otherAll, setOtherAll] = useChSessionState<boolean>('other', false);
   // The pick is kept in the address too (?player=<id>, replaced, never pushed) so a link opens on the same player.
   const router = useRouter();
   const pathname = usePathname();
@@ -824,6 +827,11 @@ export function TeamRounds({
     },
   });
   const form = useMemo(() => (picked ? playerForm(list, picked, phone ? 6 : 12, data.seasonStart) : null), [list, picked, phone, data.seasonStart]);
+  const clearAll = (
+    <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={clearFilters}>
+      Clear all filters
+    </Button>
+  );
   const nothingMatches = (
     <EmptyState
       size="page"
@@ -832,11 +840,7 @@ export function TeamRounds({
       icon={Search}
       title={`No rounds for “${q.trim()}”`}
       body="Check the spelling, or search part of a name or course."
-      action={
-        <Button data-ctl="CTL-P011-060" variant="secondary" leftIcon={X} onClick={clearFilters}>
-          Clear all filters
-        </Button>
-      }
+      action={clearAll}
     />
   );
 
@@ -929,7 +933,6 @@ export function TeamRounds({
 
   /** Counted rounds that belong to no event, by month: the same rows as the book's, in one list. */
   const otherCard = () => {
-    const shownOther = otherAll ? other : other.slice(0, OTHER_ROWS);
     const months = groupTeamRounds(other, 'month', '', ALL_PLAYERS);
     const monthOf = new Map(months.flatMap((g) => (g.rounds[0] ? [[g.rounds[0].id, g] as const] : [])));
     const monthHead = (r: ChTeamRound) => {
@@ -957,39 +960,35 @@ export function TeamRounds({
           </span>{' '}
           with no event
         </CardSub>
-        <div className={phone ? undefined : 'ch-trd-tbl is-list'}>
-          {!phone && (
-            <div className="ch-trd-tr ch-trd-tr--head" aria-hidden="true">
-              {columnsFor(false).map((c) => (
-                <span key={c} className={c === 'Score' || c === 'To par' ? 'r' : undefined}>
-                  {c}
-                </span>
-              ))}
-            </div>
-          )}
-          <ul className="ch-trl-rows" aria-label={`Other counted rounds, ${other.length}`}>
-            {shownOther.map((r) => (
-              <li key={r.id} className="ch-trl-li" {...roundIds([r.id])}>
-                {monthHead(r)}
-                {phone ? (
-                  <TeamRoundRow r={r} by="month" />
-                ) : (
-                  <div className={rowClass(r)} data-rf-row="">
-                    <RoundCells r={r} own={false} as={null} />
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-        {other.length > OTHER_ROWS && !otherAll && (
-          <CardFoot>
-            <button data-ctl="CTL-P011-186" type="button" className="ch-trl-more" onClick={() => setOtherAll(true)}>
-              Show all {other.length}
-              <Icon icon={ChevronDown} size={14} />
-            </button>
-          </CardFoot>
-        )}
+        <CutRows
+          data-ctl="CTL-P011-186"
+          name="other"
+          label={`Other counted rounds, ${other.length}`}
+          limit={OTHER_ROWS}
+          head={
+            !phone && (
+              <div className="ch-trd-tr ch-trd-tr--head" aria-hidden="true">
+                {columnsFor(false).map((c) => (
+                  <span key={c} className={c === 'Score' || c === 'To par' ? 'r' : undefined}>
+                    {c}
+                  </span>
+                ))}
+              </div>
+            )
+          }
+          rows={other.map((r) => (
+            <li key={r.id} className="ch-trl-li" {...roundIds([r.id])}>
+              {monthHead(r)}
+              {phone ? (
+                <TeamRoundRow r={r} by="month" />
+              ) : (
+                <div className={rowClass(r)} data-rf-row="">
+                  <RoundCells r={r} own={false} as={null} />
+                </div>
+              )}
+            </li>
+          ))}
+        />
       </Tile>
     );
   };
@@ -1107,7 +1106,7 @@ export function TeamRounds({
         {groups.length > 0
           ? roundsCard()
           : !noEvent && (
-              <QuietEmpty kind="filtered" code="CH-11321" icon={Search} title={needle ? `No rounds for “${q.trim()}”` : 'No rounds for this player'} body={needle ? 'Check the spelling, or search part of a name or course.' : 'They haven’t posted a round yet.'} />
+              <QuietEmpty kind="filtered" code="CH-11321" icon={Search} title={needle ? `No rounds for “${q.trim()}”` : 'No rounds for this player'} body={needle ? 'Check the spelling, or search part of a name or course.' : 'They haven’t posted a round yet.'} action={needle ? clearAll : undefined} />
             )}
       </div>
     );

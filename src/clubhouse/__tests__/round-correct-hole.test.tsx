@@ -302,7 +302,7 @@ describe('Corrections waiting for you', () => {
     expect(list.textContent).toContain('Hole 1, Pines');
     expect(list.textContent).toContain('5 to 6');
     fireEvent.click(button('Show all 6'));
-    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(screen.getByRole('list', { name: 'Corrections waiting for you, 6 holes, the rest' })).getAllByRole('listitem')).toHaveLength(1);
   });
 
   it('is not there when nothing waits, and says a failed read', () => {

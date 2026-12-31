@@ -276,6 +276,50 @@ function MoreButton({ open, limit, of, onClick, 'data-ctl': ctl }: { 'data-ctl':
   );
 }
 
+/**
+ * A card's rows, cut short at `limit`: the rest slides open under them and folds back, and the button stays under the finger
+ * and keeps the focus. Kept with the page under `name`, so Back from a round comes back to the same rows (I-24).
+ */
+export function CutRows({ name, label, limit, rows, head, 'data-ctl': ctl }: { 'data-ctl': string; name: string; label: string; limit: number; rows: readonly ReactNode[]; /** A table's head: the rows are its body. */ head?: ReactNode }) {
+  const [open, setOpen] = useChSessionState(name, false);
+  const id = useId();
+  const cut = rows.length > limit;
+  const lists = (
+    <>
+      <ul className="ch-trl-rows" aria-label={label}>
+        {rows.slice(0, limit)}
+      </ul>
+      {cut && (
+        <Opens open={open} id={id}>
+          <ul className="ch-trl-rows is-rest" aria-label={`${label}, the rest`}>
+            {rows.slice(limit)}
+          </ul>
+        </Opens>
+      )}
+    </>
+  );
+  return (
+    <>
+      {head ? (
+        <div className="ch-trd-tbl is-list">
+          {head}
+          {lists}
+        </div>
+      ) : (
+        lists
+      )}
+      {cut && (
+        <CardFoot>
+          <button data-ctl={ctl} type="button" className="ch-trl-more" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
+            {open ? 'Show fewer' : `Show all ${rows.length}`}
+            <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
+          </button>
+        </CardFoot>
+      )}
+    </>
+  );
+}
+
 /** A name longer than this takes the smaller size, so it wraps instead of being cut. */
 const LONG_NAME = 20;
 

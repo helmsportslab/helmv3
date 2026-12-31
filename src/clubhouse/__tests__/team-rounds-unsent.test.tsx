@@ -69,10 +69,15 @@ describe('Not sent in', () => {
 
   it('shows five and the rest on a press; a failed read is said, never read as none', () => {
     const { unmount } = show({ ...loaded, unsent: Array.from({ length: 7 }, (_, i) => unsent(`u${i}`)) });
-    const rows = () => within(screen.getByRole('list', { name: 'Not sent in, 7 rounds' })).getAllByRole('listitem').length;
+    const rows = () => screen.getAllByRole('list', { name: /^Not sent in, 7 rounds/ }).flatMap((l) => within(l).getAllByRole('listitem')).length;
     expect(rows()).toBe(5);
     fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }));
     expect(rows()).toBe(7);
+    // The same button folds it back, so a keyboard or VoiceOver never loses its place.
+    const fewer = screen.getByRole('button', { name: 'Show fewer', expanded: true });
+    fireEvent.click(fewer);
+    expect(screen.getByRole('button', { name: 'Show all 7', expanded: false })).toBe(fewer);
+    expect(rows()).toBe(5);
     unmount();
     show({ ...loaded, unsent: null });
     expect(document.querySelector('[data-ch-code="CH-11936"]')).not.toBeNull();

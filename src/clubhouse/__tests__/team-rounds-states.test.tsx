@@ -75,6 +75,13 @@ describe('nomatch · a search that finds nothing', () => {
     expect(document.querySelector('[data-ch-code="CH-11321"]')).not.toBeNull();
     expect(screen.getByText('Check the spelling, or search part of a name or course.')).toBeTruthy();
   });
+
+  it('All offers Clear all filters too, and it brings every round back', () => {
+    show(previewTeamRounds('loaded'), { q: 'Brenden', view: 'all' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    expect(document.querySelector('[data-ch-code="CH-11321"]')).toBeNull();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+  });
 });
 
 describe('one · a single event this season', () => {

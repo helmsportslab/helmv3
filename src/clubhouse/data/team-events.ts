@@ -1,5 +1,6 @@
 import { countsTowardAverage } from './rounds-shape';
 import type { ChEventEntry, ChEventKind, ChEventStatus, ChRoundEvent, ChTeamEvent, ChTeamRound } from './team-rounds-shape';
+import { FORMER_MEMBER } from '../lib/person-fallback';
 import { mean } from '../lib/stats-signal';
 import { rebuiltHref } from '../shell/nav';
 import { buildBoard, parseStatus, roundOfRow, type ChQBoard, type ChQEntrant, type ChQRound, type ChQRow } from '../screens/qualifiers/model';
@@ -231,7 +232,7 @@ function listedBoard(draft: Draft): ChQBoard {
 const OUT_STATUS = { withdrawn: 'wd', disqualified: 'dq' } as const;
 
 /** `show`: the players this page lists; the rest keep their places on the qualifier page and are left off here. */
-function qualifierBoard(draft: Draft, show: ReadonlySet<string> | null): { board: ChEventEntry[]; roundsPlayed: number; countBest: number | null } {
+function qualifierBoard(draft: Draft, names: ReadonlyMap<string, string>, show: ReadonlySet<string> | null): { board: ChEventEntry[]; roundsPlayed: number; countBest: number | null } {
   const board = draft.board ?? listedBoard(draft);
   const holesOf = new Map(draft.members.flatMap((m) => (m.round ? [[m.round.id, m.round.holes] as const] : [])));
   const entry = (row: ChQRow): ChEventEntry => {
@@ -239,7 +240,9 @@ function qualifierBoard(draft: Draft, show: ReadonlySet<string> | null): { board
     const counted = row.rounds.filter((r) => r.total != null && r.toPar != null);
     const slots = slottedRounds(counted.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })), draft.roundsPlanned);
     const rounds = slots.map((s) => ({ n: s.slot, roundId: counted[s.index]!.id, score: counted[s.index]!.total, toPar: counted[s.index]!.toPar, holes: holesOf.get(counted[s.index]!.id) ?? null })).sort((a, b) => a.n - b.n);
-    return { playerId: row.playerId, player: row.name, rounds, total: row.total, toPar: row.toPar, status: row.out && row.out !== 'left' ? OUT_STATUS[row.out] : 'ok', wdAfterHole: null, position: row.position, tied: row.tied };
+    // The qualifier's own board still names a player who left; this page calls them "Former member" in every list.
+    const player = names.get(row.playerId) === FORMER_MEMBER ? FORMER_MEMBER : row.name;
+    return { playerId: row.playerId, player, rounds, total: row.total, toPar: row.toPar, status: row.out && row.out !== 'left' ? OUT_STATUS[row.out] : 'ok', wdAfterHole: null, position: row.position, tied: row.tied };
   };
   const listed = (rows: readonly ChQRow[]) => rows.filter((r) => !show || show.has(r.playerId)).map(entry);
   const field = listed(board.rows);
@@ -327,7 +330,7 @@ export function buildSeason(input: ChSeasonInput): ChTeamSeasonSections {
   const roundEvents = new Map<string, ChRoundEvent>();
   const show = input.players ? new Set(input.players.map((p) => p.id)) : null;
   for (const draft of drafts.values()) {
-    const { board, roundsPlayed, countBest } = draft.kind === 'tournament' ? { ...tournamentBoard(draft, names), countBest: null } : qualifierBoard(draft, show);
+    const { board, roundsPlayed, countBest } = draft.kind === 'tournament' ? { ...tournamentBoard(draft, names), countBest: null } : qualifierBoard(draft, names, show);
     if (!board.length) continue;
     const course = sharedCourse(draft.members.flatMap((m) => (m.round ? [m.round] : [])));
     events.push({
