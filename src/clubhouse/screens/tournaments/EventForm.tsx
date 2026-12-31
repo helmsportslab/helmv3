@@ -219,7 +219,7 @@ function NewEvent({ data, phone }: { data: ChTourFormData; phone: boolean }) {
             {/* The generic refusal already is this sentence: say it once (audit 2026-10-31). */}
             {note.text !== 'Couldn’t set up the tournament. Nothing was saved.' && <span>{note.text}</span>}
             {stale && (
-              <Button data-ctl="CTL-P016-028" size="sm" onClick={() => router.refresh()}>
+              <Button data-ctl="CTL-P016-028" size="sm" className="ch-tfx-note__act" onClick={() => router.refresh()}>
                 Reload the event
               </Button>
             )}

@@ -112,7 +112,16 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [] }: { tourn
 
   const restore = async () => {
     if (!track) return;
-    flush();
+    // A cancel still waiting on its Undo was never sent: Restore lets it go, as Undo does. Sending it here raced this
+    // save, which lost on the version, so the event ended cancelled with "Couldn’t restore" beside it.
+    if (write.current) {
+      write.current = null;
+      setHeld(false);
+      haptic('select');
+      const t = deskTrackToast('restored', name);
+      toast({ title: t.title, code: t.code, replace: 'tour-track' });
+      return;
+    }
     setBusy(true);
     try {
       const res = await setTournamentCancelled(tournamentId, null, false, null, track.version);

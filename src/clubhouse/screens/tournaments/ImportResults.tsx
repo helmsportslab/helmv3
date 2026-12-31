@@ -703,7 +703,7 @@ function CheckView({
                 <TeamHead event={data.event} />
                 {us && <TeamRow t={us} event={data.event} />}
                 {others.map((t) => (
-                  <TeamRow key={t.key} t={t} event={data.event} onKeep={(keep) => onKeep(t.key, keep)} />
+                  <TeamRow key={t.key} t={t} event={data.event} onKeep={savesTeam(t, plan.places) ? (keep) => onKeep(t.key, keep) : undefined} />
                 ))}
               </ul>
               <p className="ch-tour-imp-note">
@@ -874,6 +874,11 @@ function TeamHead({ event }: { event: ChTourDeskData['event'] }) {
       <span />
     </li>
   );
+}
+
+/** Whether the file has anything of a team's to save: with no round totals and no place there is nothing to tick. */
+function savesTeam(t: ChPlanTeam, places: ChImportPlan['places']): boolean {
+  return t.rounds.some((v) => v != null) || (places !== 'none' && t.place != null);
 }
 
 function TeamRow({ t, event, onKeep }: { t: ChPlanTeam; event: ChTourDeskData['event']; onKeep?: (keep: boolean) => void }) {

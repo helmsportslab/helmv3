@@ -329,7 +329,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
             note={
               holesCourse || coverage ? (
                 <>
-                  {holesCourse ? `${holesCourse.name} · ${holesCourse.tees} · tap a hole for the scorecard` : null}
+                  {holesCourse ? [holesCourse.name, holesCourse.tees, 'tap a hole for the scorecard'].filter(Boolean).join(' · ') : null}
                   {holesCourse && coverage ? ' · ' : null}
                   {coverage}
                 </>
@@ -543,7 +543,7 @@ function scoreEvidence(data: ChTourDeskData, row: DeskRow | null, pr: ChTourPlay
     },
     card:
       card && pr.holesKnown
-        ? { player: name, roundNumber: pr.roundNumber, courseLine: course ? `${course.name} · ${course.tees}` : '', holes: card.holes, startHole: card.startHole, shotData: pr.shotData }
+        ? { player: name, roundNumber: pr.roundNumber, courseLine: [course?.name, course?.tees].filter(Boolean).join(' · '), holes: card.holes, startHole: card.startHole, shotData: pr.shotData }
         : null,
   };
 }

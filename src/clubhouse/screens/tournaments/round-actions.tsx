@@ -340,17 +340,17 @@ export function useOfficial(event: ChTourEvent): OfficialAct | null {
         reopening.hide();
         router.refresh();
         // Marking official is one tap, so its message offers the way back; the record keeps both, with this as the reason.
-        if (state === 'official')
-          toast({
-            title: `${event.short}’s results are official`,
-            replace: `tour-official:${event.id}`,
-            action: { label: 'Undo', run: () => void mark.run('reopened', 'Undone right after it was marked official.') },
-          });
+        // Reopening takes that message's place: an Undo of something already undone must not stay on screen.
+        toast({
+          title: `${event.short}’s results are ${state}`,
+          replace: `tour-official:${event.id}`,
+          action: state === 'official' ? { label: 'Undo', run: () => void mark.run('reopened', 'Undone right after it was marked official.') } : undefined,
+        });
       }
       return res;
     },
     (state) => ({
-      done: state === 'official' ? '' : `${event.short}’s results are reopened`,
+      done: '',
       failed: state === 'official' ? 'Couldn’t mark the results official' : 'Couldn’t reopen the results',
       hint: 'Nothing was changed. Try again.',
       code: 'CH-16074',
