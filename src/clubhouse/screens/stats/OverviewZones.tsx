@@ -14,6 +14,7 @@ import { PuttBands } from './PuttBands';
 import { ScoreMixBar } from './ScoreMixBar';
 import { sgLegBars } from './leg-rows';
 import { missSplit } from './miss-split';
+import { teeSplit, type TeePart } from './tee-split';
 import { plural, pluralWord } from '../../lib/plural';
 
 /**
@@ -102,7 +103,7 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
   const fwRight = s?.missRightCount ?? 0;
   const fwHit = s?.fairwaysHit ?? 0;
   const fwOther = Math.max(0, fwOpp - fwHit - fwLeft - fwRight);
-  const fwBase = Math.max(1, fwOpp);
+  const fwPct = Object.fromEntries((s ? teeSplit(s) : []).map((x) => [x.key, x.p])) as Partial<Record<TeePart['key'], number>>;
   const missTotal = fwLeft + fwRight;
   const penBench = data.bench.penalty_rate_per_round ?? null;
 
@@ -283,18 +284,18 @@ export function OverviewZones({ data, coach, ribbon, onOpenLeg }: { data: ChPlay
             <Vis title="Where tee shots finish" note={`${fwOpp} tee shots on par 4s and 5s. The strip reads left to right across the hole.`}>
               <div className="ch-zfw" role="img" aria-label={`Left ${fwLeft}, fairway ${fwHit}, right ${fwRight}${fwOther > 0 ? `, missed with the side not logged ${fwOther}` : ''}`}>
                 <div className="is-rough" style={{ flexGrow: fwLeft }}>
-                  <b className="ch-num">{Math.round((fwLeft / fwBase) * 100)}%</b>Left · {fwLeft}
+                  <b className="ch-num">{fwPct.left}%</b>Left · {fwLeft}
                 </div>
                 {fwOther > 0 && (
                   <div className="is-other" style={{ flexGrow: fwOther }}>
-                    <b className="ch-num">{Math.round((fwOther / fwBase) * 100)}%</b>Missed, side not logged · {fwOther}
+                    <b className="ch-num">{fwPct.other}%</b>Missed, side not logged · {fwOther}
                   </div>
                 )}
                 <div className="is-fw" style={{ flexGrow: fwHit }}>
-                  <b className="ch-num">{Math.round((fwHit / fwBase) * 100)}%</b>Fairway · {fwHit}
+                  <b className="ch-num">{fwPct.fairway}%</b>Fairway · {fwHit}
                 </div>
                 <div className="is-rough" style={{ flexGrow: fwRight }}>
-                  <b className="ch-num">{Math.round((fwRight / fwBase) * 100)}%</b>Right · {fwRight}
+                  <b className="ch-num">{fwPct.right}%</b>Right · {fwRight}
                 </div>
               </div>
               {missTotal > 0 && Math.abs(fwLeft - fwRight) >= 1 && (

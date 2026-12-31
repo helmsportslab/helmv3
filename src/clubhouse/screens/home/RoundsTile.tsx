@@ -12,7 +12,7 @@ import { HomeTile } from './HomeTile';
 import { ScorecardStrip } from './ScorecardStrip';
 import { TILE_FAILED, roundsTile, scoreNote } from './board-model';
 import type { Fail } from './board-fail';
-import { fullDay, noCardNote } from './latest-round-model';
+import { noCardNote } from './latest-round-model';
 import { roundHref } from './player-links';
 import { TYPE_LABEL } from '../rounds/labels';
 
@@ -21,16 +21,20 @@ type Who = 'coach' | 'player';
 /** Practice, Qualifier or Tournament, in Rounds' own words (HOME-C11); nothing for a round with no type. */
 const kindWord = (r: ChLatestRound) => (r.kind ? TYPE_LABEL[r.kind] : null);
 
+/** A round link's name: the words drawn on it, in their order (WCAG 2.5.3), then what it opens. */
+const recapName = (drawn: Array<string | number | null | undefined>) => `${drawn.filter((w) => w != null && w !== '').join(', ')}. Open recap`;
+
 /** The newest round in full: its player, where and when, the score and to par, then the strip (marks only, two nine totals). */
 function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; years?: Record<string, ChYearKey>; holesError: boolean }) {
   const recap = roundHref(r.id, who);
   const said = scoreNote(r);
+  const where = [r.meta, kindWord(r)].filter(Boolean).join(' · ');
   const head = (
     <>
       <Avatar name={r.playerName} id={r.playerId} size="md" year={years?.[r.playerId] ?? null} />
       <span className="ch-h-rd__b">
         <b>{r.playerName}</b>
-        <span className="ch-num">{[r.meta, kindWord(r)].filter(Boolean).join(' · ')}</span>
+        <span className="ch-num">{where}</span>
       </span>
       <span className={'ch-h-rd__score ch-num' + (r.toPar != null && r.toPar < 0 ? ' is-under' : '')}>
         <b>{r.score}</b>
@@ -41,7 +45,7 @@ function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; yea
   return (
     <div className="ch-h-rd is-newest" data-ch-share-scope="">
       {recap ? (
-        <Link data-ctl="CTL-P002-006" href={recap} className="ch-h-rd__row" onClick={() => chTrail('home open newest round')} aria-label={`${[r.playerName, r.score, said, r.date && fullDay(r.date), kindWord(r)].filter((w) => w != null && w !== '').join(', ')}. Open recap`}>
+        <Link data-ctl="CTL-P002-006" href={recap} className="ch-h-rd__row" onClick={() => chTrail('home open newest round')} aria-label={recapName([r.playerName, where, r.score, said])}>
           {head}
         </Link>
       ) : (
@@ -64,23 +68,24 @@ function Newest({ r, who, years, holesError }: { r: ChLatestRound; who: Who; yea
 function Compact({ r, name, who, years }: { r: ChLatestRound; /** The player's short name, told apart from the rest ("Sam M."). */ name: string; who: Who; years?: Record<string, ChYearKey> }) {
   const recap = roundHref(r.id, who);
   const said = scoreNote(r);
+  const where = [who === 'coach' ? r.day : r.meta, kindWord(r)].filter(Boolean).join(' · ');
   const body = (
     <>
       <Avatar name={r.playerName} id={r.playerId} size="sm" year={years?.[r.playerId] ?? null} />
       {who === 'coach' ? (
         <span className="ch-h-rd__b">
           <b>{name}</b>
-          <span className="ch-num">{[r.day, kindWord(r)].filter(Boolean).join(' · ')}</span>
+          <span className="ch-num">{where}</span>
         </span>
       ) : (
-        <span className="ch-h-rd__name">{[r.meta, kindWord(r)].filter(Boolean).join(' · ')}</span>
+        <span className="ch-h-rd__name">{where}</span>
       )}
       <b className="ch-h-rd__n ch-num">{r.score}</b>
       <span className="ch-h-rd__par ch-num">{said}</span>
     </>
   );
   return recap ? (
-    <Link data-ctl="CTL-P002-098" href={recap} className="ch-h-rd__row is-compact" onClick={() => chTrail('home open round')} aria-label={`${[r.playerName, r.score, said, r.date && fullDay(r.date), kindWord(r)].filter((w) => w != null && w !== '').join(', ')}. Open recap`}>
+    <Link data-ctl="CTL-P002-098" href={recap} className="ch-h-rd__row is-compact" onClick={() => chTrail('home open round')} aria-label={recapName([who === 'coach' ? name : null, where, r.score, said])}>
       {body}
     </Link>
   ) : (

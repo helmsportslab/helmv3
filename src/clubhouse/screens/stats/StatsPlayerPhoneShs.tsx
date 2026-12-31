@@ -3,7 +3,6 @@
 import { ChartValues } from '../../ui/charts/ChartValues';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { HeroCount } from '../../ui/HeroCount';
-import { roundSplit } from '../../lib/shares';
 import { ChevronRight, Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
@@ -43,6 +42,7 @@ import { FocusLoop } from './FocusLoop';
 import { ApproachBands, GameDetail, type ChReadsSource } from './GameDetail';
 import { GoalSetButton, GoalStatus, GoalSuggestions } from './Goals';
 import { legReadout, sgLegRows } from './leg-rows';
+import { teeSplit } from './tee-split';
 import { GoalBar, MiniDiverging, MiniRails, RoundStrip, RoundTicker, type MiniRailRow } from './MiniCharts';
 import { CACHE_ERROR, countWords, shotsWords } from './notes';
 import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
@@ -883,13 +883,7 @@ function PartCard({ data, part, onOpen }: { data: ChPlayerProfile; part: (typeof
   const rails = partRails(data, part.id);
   const strip = partStrip(data, part.id);
   const opp = s?.fairwayOpportunities ?? 0;
-  // Shown together, so rounded together (with the drives that had no side logged): the three never read 99.
-  const teeP = s && opp > 0 ? roundSplit([s.missLeftCount, s.fairwaysHit, s.missRightCount], opp) : [0, 0, 0];
-  const tee = part.id === 'tee' && s && opp > 0 ? [
-    { label: 'Left', share: (s.missLeftCount / opp) * 100, p: teeP[0], cls: 'ch-shs-fill-flat' },
-    { label: 'Fairway', share: (s.fairwaysHit / opp) * 100, p: teeP[1], cls: 'ch-shs-fill-gain' },
-    { label: 'Right', share: (s.missRightCount / opp) * 100, p: teeP[2], cls: 'ch-shs-fill-miss' },
-  ] : null;
+  const tee = part.id === 'tee' && s && opp > 0 ? teeSplit(s) : null;
   return (
     <SummaryCard go={part.id} onOpen={onOpen} icon={part.icon} title={part.name} ariaLabel={`${part.name}: ${kf.label} ${kf.value == null ? 'no value' : `${kf.value}${kf.unit}`}. Open details`}>
       <div className="ch-shs-kfr">

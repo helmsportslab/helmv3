@@ -1,4 +1,3 @@
-import { roundShares } from '../../lib/shares';
 import { ArrowDownRight, ArrowUpRight, Flag } from 'lucide-react';
 import { Settle } from './settle';
 import type { ReactNode } from 'react';
@@ -12,6 +11,7 @@ import { deltaTone, deltaWords, type DeltaTone } from '../../lib/stats-signal';
 import { plural } from '../../lib/plural';
 import { NoData } from '../../ui/NoData';
 import { puttBelowTour } from './putt-bands';
+import { teeSplit, type TeePart } from './tee-split';
 
 /**
  * The yardage book: charts drawn the way a caddie's book reads, numbers where
@@ -241,26 +241,27 @@ export function FairwayStrip({ opportunities, hit, left: leftN, right: rightN }:
   const otherN = Math.max(0, opportunities - hit - leftN - rightN);
   const other = share(otherN);
   const bias = left - right;
-  // Shown together, so rounded together: the four zones add to 100.
-  const [leftP, fwP, rightP, otherP] = roundShares([leftN, hit, rightN, otherN]);
+  // Shown together, so rounded together, round the "Fairways hit" figure: the four zones add to 100.
+  const zones = teeSplit({ fairwayOpportunities: opportunities, fairwaysHit: hit, missLeftCount: leftN, missRightCount: rightN });
+  const pctOf = (key: TeePart['key']) => zones.find((z) => z.key === key)?.p ?? 0;
   return (
     <div className="ch-fws">
       <div className="ch-fws__strip">
         <span className="ch-fws__z is-rough" style={{ flex: Math.max(left, 1) }}>
-          <b className="ch-num">{leftP}%</b>
+          <b className="ch-num">{pctOf('left')}%</b>
           <em>Left</em>
         </span>
         <span className="ch-fws__z is-fw" style={{ flex: Math.max(fw, 1) }}>
-          <b className="ch-num">{fwP}%</b>
+          <b className="ch-num">{pctOf('fairway')}%</b>
           <em>Fairway</em>
         </span>
         <span className="ch-fws__z is-rough" style={{ flex: Math.max(right, 1) }}>
-          <b className="ch-num">{rightP}%</b>
+          <b className="ch-num">{pctOf('right')}%</b>
           <em>Right</em>
         </span>
         {other > 0 && (
           <span className="ch-fws__z is-rough" style={{ flex: Math.max(other, 1) }}>
-            <b className="ch-num">{otherP}%</b>
+            <b className="ch-num">{pctOf('other')}%</b>
             <em>Other</em>
           </span>
         )}

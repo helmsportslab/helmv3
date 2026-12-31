@@ -13,7 +13,7 @@ export interface PlanBlock {
   min: number;
   /** Always the block's own name: the strip lists the ones it has no room to write. */
   name: string;
-  /** 15 minutes or more: wide enough to carry its words on the strip. */
+  /** 15 minutes or more: may carry its words on the strip, when they also fit its width (TodaysPlan's `measured`). */
   fits: boolean;
   state: PlanBlockState;
 }
@@ -56,6 +56,28 @@ export type TodaysPlanView =
 
 /** The shortest block that can carry its name on the strip. */
 const NAME_FITS_MIN = 15;
+
+/** The strip on a 390pt phone, a block's side padding, the gap between blocks, and a wide letter of the 13px label. */
+const PHONE_STRIP = 330;
+const SEG_PAD = 16;
+const SEG_GAP = 4;
+const LETTER = 8;
+
+/**
+ * Whether each block's longest word fits its share of a phone's strip: the answer before the drawn strip is measured (the server's
+ * frame), so a word is never cut. A word breaks only at a space or after a hyphen.
+ */
+export function wordsFitPhone(blocks: readonly PlanBlock[]): boolean[] {
+  const total = blocks.reduce((n, b) => n + b.min, 0);
+  const room = PHONE_STRIP - SEG_GAP * (blocks.length - 1);
+  return blocks.map((b) => {
+    const longest = Math.max(0, ...b.name.replace(/-/g, '- ').split(/\s+/).map((w) => w.length));
+    return b.fits && (b.min / total) * room - SEG_PAD >= longest * LETTER;
+  });
+}
+
+/** A stop's line is its drill, then its note ("Lag ladder · 10 balls from 30 feet"); a block has room for the drill alone. */
+const drillOf = (line: string) => line.split(' · ')[0]!;
 
 export const NEW_PLAN_HREF = '/golf/dashboard/practice?new=1';
 
@@ -183,7 +205,7 @@ export function playerTodaysPlan(load: ChPracticeLoad<ChPlayerPracticeHome>, now
     place: next.stops[0]?.place ?? '',
     minutes: sum || null,
     label: next.group?.name ?? null,
-    blocks: stops.map((s, i) => ({ key: `${i}`, min: mins[i]!, name: s.line, fits: mins[i]! >= NAME_FITS_MIN, state: states[i]! })),
+    blocks: stops.map((s, i) => ({ key: `${i}`, min: mins[i]!, name: drillOf(s.line), fits: mins[i]! >= NAME_FITS_MIN, state: states[i]! })),
     ends: stops.length ? { from: bareClock(item.time), mid: stops.length > 2 && sum > 0 ? { label: stops[midIdx]!.time, at: (stops[midIdx]!.startsAt! - stops[0]!.startsAt!) / 60_000 / sum } : null, to: zone ? fmt(stops[stops.length - 1]!.endsAt!) : null } : null,
     href: next.planHref,
   };

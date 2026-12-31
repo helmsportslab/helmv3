@@ -774,6 +774,7 @@
 }
 .ch-shs-mini-key {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px;
   margin-top: 8px;
@@ -1954,6 +1955,11 @@ li + li > .ch-shs-rrow::before {
 .ch-shs-fill-miss {
   background: var(--ch-shs-s-ink-3);
 }
+/* The misses with no side logged: an open block, so it never reads as a third direction. */
+.ch-shs-fill-unsided {
+  outline: 1px solid var(--ch-shs-s-ink-3);
+  outline-offset: -1px;
+}
 .ch-shs-stack > span {
   flex: 0 0 auto;
   flex-basis: 0;
@@ -3014,7 +3020,8 @@ p.ch-shs-mini-cap {
 }
 .ch-shs-rstrip li.is-best {
   background: var(--ch-shs-s-gain-fill);
-  color: var(--ch-on-green-plate);
+  /* The fill is forest by day and pale mint at night; the card's own ground is light, then dark, against it. */
+  color: var(--ch-shs-s-card);
 }
 /*
  * A game area's drill on the full-width desk page: its panels stand two across on shared rows. The drill's head, the figures card
@@ -3299,7 +3306,6 @@ p.ch-shs-mini-cap {
 .ch-shs-outcomes dd { margin:0; font:var(--ch-type-headline); color:var(--ch-ink-900); }
 .ch-shs-player .ch-shs-ticker { color:var(--ch-ink-600); font:var(--ch-type-subhead); }
 .ch-shs-player .ch-shs-ticker .ch-shs-tick { margin-top:var(--ch-space-3); background:var(--ch-well-bg-flat); border-radius:var(--ch-radius-md); }
-.ch-root .ch-shs-player .ch-shs-card.is-flushb:has(.ch-shs-history) > .ch-shs-ah { padding-inline:var(--ch-space-4); margin-inline:0; }
 .ch-shs-player .ch-shs-gc .m { overflow-wrap:anywhere; }
 .ch-root .ch-shs-player .ch-shs-card[data-go='scoring']:not(.ch-shs-feature) {
   --ch-panel-head-bg: transparent;
@@ -3422,7 +3428,8 @@ p.ch-shs-mini-cap {
   outline: 2px solid var(--ch-border-focus);
   outline-offset:-2px;
 }
-:is([data-ui='clubhouse'], #ch-look) .ch-shs-player .ch-shs-card:has(.ch-shs-history) > .ch-shs-ah {
+/* ui.css pulls every card's title out by the card's side padding. A flush card has none, so its title keeps its place. */
+:is([data-ui='clubhouse'], #ch-look) .ch-shs-player .ch-shs-card.is-flushb > .ch-shs-ah {
   margin-inline:0;
   padding-inline:var(--ch-space-4);
 }
@@ -3580,7 +3587,7 @@ p.ch-shs-mini-cap {
   & .ch-shs-player .ch-shs-m4 { background:var(--ch-player-tint); }
   & .ch-shs-player .ch-shs-screen .ch-gm-p > header { background:var(--ch-player-tint); color:var(--ch-player-ink); }
   & .ch-shs-player .ch-shs-history select { background:var(--ch-player-tint); }
-  & .ch-shs-player .ch-shs-screen .ch-shs-rrow .ch-shs-score:not(.is-under) { background:var(--ch-player-tint); color:var(--ch-player-key); }
+  & .ch-shs-player .ch-shs-screen .ch-shs-rrow .ch-shs-score:not(.is-under) { background:var(--ch-player-tint); color:var(--ch-player-action); }
   & .ch-shs-feature .ch-shs-basis { margin-block:var(--ch-space-2); }
   & .ch-shs-feature .ch-shs-outcomes { margin-bottom:var(--ch-space-2); }
   & .ch-shs-dhead__id h1, & .ch-shs-sech, & .ch-shs-dfull__t { color:var(--ch-player-ink); }
@@ -3791,7 +3798,7 @@ p.ch-shs-mini-cap {
   & .ch-shs-sum .ch-shs-kfr { margin:0; gap:var(--ch-space-2); flex-wrap:wrap; align-items:center; }
   & .ch-shs-sum .ch-shs-kfr > div { display:flex; align-items:center; gap:var(--ch-space-3); flex:1 1 11rem; min-width:0; flex-wrap:wrap; }
   & .ch-shs-sum .ch-shs-kfr .ch-shs-cap { flex:1 1 6rem; margin:0; color:var(--ch-player-text); font:var(--ch-type-body); }
-  & .ch-shs-sum .ch-shs-kfr .ch-shs-bigv { font:var(--ch-type-figure-lead); letter-spacing:var(--ch-track-figure-hero); color:var(--ch-player-key); }
+  & .ch-shs-sum .ch-shs-kfr .ch-shs-bigv { font:var(--ch-type-figure-lead); letter-spacing:var(--ch-track-figure-hero); color:var(--ch-player-action); }
   & .ch-shs-sum .ch-shs-kfr .ch-shs-bigv small { font:var(--ch-type-title); color:var(--ch-player-brass); }
   & .ch-shs-sum:has(.ch-shs-kfr) > .ch-shs-strip { align-items:start; }
   & .ch-shs-sum:has(.ch-shs-kfr) > .ch-shs-ah h3 { font:var(--ch-type-title); font-weight:var(--ch-fw-700); }

@@ -4595,9 +4595,25 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   display: none;
   font: var(--ch-type-13);
 }
+/* Whole words only: a name wraps at its spaces, and one that still overflows is `data-tight` (TodaysPlan's useWordsFit). */
 .ch-h-plan__seg > span {
   display: block;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: normal;
+}
+/* No room for the name: the block is hatched, as one never written on is, and the list under the strip says it. The words keep the
+   block's inner width, unseen, so they are measured again when the strip changes size. */
+.ch-h-plan__seg[data-tight] {
+  position: relative;
+  -webkit-mask: var(--ch-bar-hatch);
+  mask: var(--ch-bar-hatch);
+}
+.ch-h-plan__seg[data-tight] > :is(span, small) {
+  position: absolute;
+  inset-inline: var(--ch-space-2);
+  inset-block-start: 0;
+  visibility: hidden;
 }
 .ch-h-plan__seg[data-state='next'] {
   background: var(--ch-green-500);
@@ -4712,6 +4728,11 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-h-board.is-phone > .ch-h-tile:is(.is-empty, .is-failed) {
   grid-column: 1 / -1;
 }
+/* Then the other half tile has no neighbour, so it takes its own row too instead of standing beside a gap. */
+.ch-h-board.is-phone:has(> [data-tile='queue']:is(.is-empty, .is-failed)) > [data-tile='week'],
+.ch-h-board.is-phone:has(> [data-tile='week']:is(.is-empty, .is-failed)) > [data-tile='queue'] {
+  grid-column: 1 / -1;
+}
 .ch-h-board > * {
   min-width: 0;
 }
@@ -4721,6 +4742,18 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 }
 .ch-h-slot > * {
   flex: 1;
+}
+/* The event changes inside a Swap, whose frames pass the row's height down to the card, so it stands as tall as Today's plan. */
+.ch-h-slot > .ch-swap,
+.ch-h-slot > .ch-swap > .ch-swap__item,
+.ch-h-slot > .ch-swap > .ch-swap__item > .ch-swap__body {
+  display: flex;
+  flex-direction: column;
+}
+.ch-h-slot > .ch-swap > .ch-swap__item,
+.ch-h-slot > .ch-swap > .ch-swap__item > .ch-swap__body,
+.ch-h-slot > .ch-swap > .ch-swap__item > .ch-swap__body > .ch-h-up {
+  flex: 1 0 auto;
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-h-board:not(.is-phone) {
@@ -4756,6 +4789,10 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
   .ch-h-board > [data-slot='upnext'],
   .ch-h-board > [data-tile='plan'] {
     order: 0;
+  }
+  /* A card as tall as its row keeps its last line at the foot, for the player as for the coach. */
+  .ch-h-slot .ch-h-up__f {
+    margin-block-start: auto;
   }
 }
 button.ch-h-tile__go {

@@ -54,7 +54,7 @@ describe('Recent rounds says whose rounds they are and that more exist (HOME-8)'
     expect(compact.map((r) => r.querySelector('.ch-h-rd__b b')!.textContent)).toEqual(['Theo', 'Jonah']);
     expect(compact.map((r) => r.querySelector('.ch-h-rd__n')!.textContent)).toEqual(['74', '72']);
     // Each row is its own link, named by whose round it is (the coin's initials are not the name).
-    expect(screen.getByRole('link', { name: 'Theo Marchetti, 74, 2 over, Monday, November 30. Open recap' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Theo, 74, 2 over. Open recap' })).toBeTruthy();
   });
 
   it('the title row counts the newest day when the rows leave some of it out, and opens Team rounds', () => {
@@ -99,9 +99,19 @@ describe('a round says whose it is (HOME-9)', () => {
     expect(fullDay('2026-10-12')).toBe('Monday, October 12');
   });
 
-  it('the newest round’s link names the player, the score, the to-par and the day in full', () => {
-    mount(null);
-    expect(screen.getByRole('link', { name: 'Sofia Alvarez, 70, 2 under, Tuesday, December 1. Open recap' })).toBeTruthy();
+  it('each round’s link is named by the words drawn on it, in their order, so a voice command that reads them opens it (WCAG 2.5.3)', () => {
+    mount(null, [
+      { ...ROUNDS[0]!, meta: 'Stonegate Links · Tue, Dec 1 · Blue tees', kind: 'practice' },
+      { ...ROUNDS[1]!, day: 'Mon, Nov 30', kind: 'practice' },
+    ]);
+    expect(screen.getByRole('link', { name: 'Sofia Alvarez, Stonegate Links · Tue, Dec 1 · Blue tees · Practice, 70, 2 under. Open recap' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Theo, Mon, Nov 30 · Practice, 74, 2 over. Open recap' })).toBeTruthy();
+    for (const row of document.querySelectorAll('a.ch-h-rd__row')) {
+      const said = row.getAttribute('aria-label')!;
+      const drawn = [...row.querySelectorAll('.ch-h-rd__b > *, .ch-h-rd__name, .ch-h-rd__score > *, .ch-h-rd__n, .ch-h-rd__par')].map((n) => n.textContent!);
+      expect(drawn.length).toBeGreaterThanOrEqual(4);
+      for (const words of drawn) expect(said).toContain(words);
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scoreKind } from '../../../ui/ScoreMark';
 import { HomeTile } from '../HomeTile';
@@ -191,6 +191,50 @@ describe('Today’s practice against the clock', () => {
     expect(container.querySelector('.ch-h-plan__names')!.textContent).toBe(names.join(', '));
     const read = screen.getByRole('img').getAttribute('aria-label')!;
     for (const n of names) expect(read).toContain(n);
+  });
+});
+
+/** 31 Dec 2026: the strip broke words in half ("Pressu / re finis / h") and a player's blocks carried their whole drill notes. */
+describe('the strip writes a name only where its words fit whole', () => {
+  const plan = (rows: Array<[title: string, min: number]>) => {
+    const load = previewHomePractice('published');
+    if (load.status !== 'ready') throw new Error('ready');
+    const up = load.data.upNext!;
+    return { ...load, data: { ...load.data, upNext: { ...up, rows: rows.map(([title, min]) => ({ ...up.rows[0]!, title, min })) } } };
+  };
+  const five = () => plan([['Warm-up', 15], ['Wedge ladder', 25], ['Putting gate', 25], ['Driver', 20], ['Pressure finish', 15]]);
+  const written = (root: ParentNode) => [...root.querySelectorAll('.ch-h-plan__seg:not([data-tight]) > span')].map((n) => n.textContent);
+  const sized = (el: Element, client: number, scroll: number) => {
+    Object.defineProperty(el, 'clientWidth', { configurable: true, value: client });
+    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: scroll });
+  };
+
+  it('before it is measured, a block too narrow on a phone keeps its name for the list under the strip', () => {
+    const { container } = render(<TodaysPlan who="coach" practice={five()} serverNow={HOME_PLAN_NOW} />);
+    expect(written(container)).not.toContain('Pressure finish');
+    const list = container.querySelector('.ch-h-plan__names')!;
+    expect(list.classList.contains('is-repeated')).toBe(false);
+    expect(list.textContent).toBe('Warm-up, Wedge ladder, Putting gate, Driver, Pressure finish');
+  });
+  it('once measured, the drawn width decides, both ways', () => {
+    const { container } = render(<TodaysPlan who="coach" practice={five()} serverNow={HOME_PLAN_NOW} />);
+    const names = [...container.querySelectorAll('.ch-h-plan__seg > span')];
+    names.forEach((n, i) => sized(n, 100, i === 1 ? 130 : 100));
+    fireEvent(window, new Event('resize'));
+    expect(written(container)).toEqual(['Warm-up', 'Putting gate', 'Driver', 'Pressure finish']);
+    sized(names[1]!, 140, 140);
+    fireEvent(window, new Event('resize'));
+    expect(written(container)).toHaveLength(5);
+    expect(container.querySelector('.ch-h-plan__names')!.classList.contains('is-repeated')).toBe(true);
+  });
+  it('a player’s block is named by its drill, never by the drill’s note', () => {
+    const load = previewPlayerHomePractice('published');
+    if (load.status !== 'ready') throw new Error('ready');
+    const next = load.data.next!;
+    const noted = { ...load, data: { ...load.data, next: { ...next, stops: next.stops.map((s, i) => (i === 0 ? { ...s, line: 'Lag ladder · 10 balls from 30, 40 and 50 feet, finish inside 3' } : s)) } } };
+    const p = playerTodaysPlan(noted, HOME_PLAN_NOW);
+    if (p.kind !== 'plan') throw new Error('plan');
+    expect(p.blocks[0]!.name).toBe('Lag ladder');
   });
 });
 

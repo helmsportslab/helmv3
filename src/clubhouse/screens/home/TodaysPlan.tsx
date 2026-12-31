@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { HomeTile, TileBlock } from './HomeTile';
-import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
+import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, wordsFitPhone, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
 
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 
@@ -61,12 +61,51 @@ const stripLabel = (blocks: readonly PlanBlock[]) => {
   return `${plural(blocks.length, 'block')}, ${total} min: ${blocks.map((b) => `${b.name} ${b.min} min${b.state === 'next' ? ' (up)' : ''}`).join(', ')}`;
 };
 
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+/** A name may take this many lines in its block; past that it is a tall thin column, and the list under the strip reads better. */
+const NAME_LINES = 3;
+
+/**
+ * Which blocks have room for their name, whole words on at most three lines. The model's phone estimate until the strip is drawn, then
+ * its own measure, again whenever the strip's size or the fonts change. A name with no room stays in its block unseen, at the same
+ * width, so it can be measured again when the strip grows.
+ */
+function useWordsFit(blocks: readonly PlanBlock[]) {
+  const bar = useRef<HTMLDivElement>(null);
+  const names = blocks.map((b) => `${b.name}:${b.min}`).join('|');
+  const [measured, setMeasured] = useState<{ names: string; fits: boolean[] } | null>(null);
+  useBrowserLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const measure = () => {
+      const spans = [...el.children].map((seg) => seg.querySelector<HTMLElement>(':scope > span'));
+      // Nothing laid out (a hidden card, a strip too narrow to write on): keep the last answer.
+      if (!spans.some((s) => s && s.clientWidth > 0)) return;
+      const fits = spans.map((s) => !!s && s.scrollWidth <= s.clientWidth && !(s.offsetHeight > NAME_LINES * parseFloat(getComputedStyle(s).lineHeight) + 1));
+      setMeasured((was) => (was?.names === names && was.fits.every((f, i) => f === fits[i]) ? was : { names, fits }));
+    };
+    measure();
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    watch?.observe(el);
+    window.addEventListener('resize', measure);
+    let live = true;
+    void document.fonts?.ready.then(() => live && measure());
+    return () => {
+      live = false;
+      watch?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [names]);
+  return { bar, fits: measured?.names === names ? measured.fits : wordsFitPhone(blocks) };
+}
+
 function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlock[]; ends: PlanEnds | null; outline?: boolean }) {
+  const { bar, fits } = useWordsFit(blocks);
   return (
     <div className={'ch-h-plan__strip' + (outline ? ' is-outline' : '')}>
-      <div className="ch-h-plan__bar" {...(outline ? { 'aria-hidden': true } : { role: 'img', 'aria-label': stripLabel(blocks) })}>
-        {blocks.map((b) => (
-          <i key={b.key} className="ch-h-plan__seg" data-state={b.state} style={{ flexGrow: b.min }}>
+      <div ref={bar} className="ch-h-plan__bar" {...(outline ? { 'aria-hidden': true } : { role: 'img', 'aria-label': stripLabel(blocks) })}>
+        {blocks.map((b, i) => (
+          <i key={b.key} className="ch-h-plan__seg" data-state={b.state} data-tight={b.fits && !fits[i] ? '' : undefined} style={{ flexGrow: b.min }}>
             {b.fits && (
               <>
                 <span>{b.name}</span>
@@ -88,7 +127,7 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
         </div>
       )}
       {!outline && blocks.length > 0 && (
-        <p className={blocks.every((b) => b.fits) ? 'ch-h-plan__names is-repeated' : 'ch-h-plan__names'} aria-hidden="true">
+        <p className={fits.every(Boolean) ? 'ch-h-plan__names is-repeated' : 'ch-h-plan__names'} aria-hidden="true">
           {blocks.map((b) => b.name).join(', ')}
         </p>
       )}

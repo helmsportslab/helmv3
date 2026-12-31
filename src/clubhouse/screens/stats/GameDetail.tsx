@@ -2,7 +2,6 @@
 import { HowStatsCountLink, StatTerm } from '../../ui/StatTerm';
 
 import { breakMake } from './break-make';
-import { roundSplit } from '../../lib/shares';
 import { ArrowRight, CircleDot, Crosshair, Flag, FlagTriangleRight, MoveUpRight, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense, use, useEffect, useState, type ReactNode } from 'react';
@@ -25,6 +24,7 @@ import { formatFixed, formatPct, NO_DATA } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { FLOORS, floorRate, sampleState, type FloorKind } from '../../lib/stats-signal';
 import { lieNote, lieRate, missAdvice } from './sample-rows';
+import { teeSplit } from './tee-split';
 import { Compare, CupMiss, FairwayStrip, GreenMiss, Ladder, ParTiles } from './charts';
 import { PuttBands } from './PuttBands';
 import { HBars, MiniRails, type MiniRailRow } from './MiniCharts';
@@ -496,14 +496,7 @@ export function GameDetail({
   const right = s.missRightPct;
   const benchPen = bench.penalty_rate_per_round ?? null;
   const yds = (v: number | null | undefined) => (v == null ? NO_DATA : `${Math.round(v)} yds`);
-  const driveTotal = s.fairwayOpportunities || 1;
-  // Shown together, so rounded together (with the drives that had no side logged): the three never read 99.
-  const [leftP, fwP, rightP] = roundSplit([s.missLeftCount, s.fairwaysHit, s.missRightCount], driveTotal);
-  const driveSplit = [
-    { label: 'Left', share: (s.missLeftCount / driveTotal) * 100, p: leftP, cls: 'ch-shs-fill-flat' },
-    { label: 'Fairway', share: (s.fairwaysHit / driveTotal) * 100, p: fwP, cls: 'ch-shs-fill-gain' },
-    { label: 'Right', share: (s.missRightCount / driveTotal) * 100, p: rightP, cls: 'ch-shs-fill-miss' },
-  ];
+  const driveSplit = teeSplit(s);
 
   // Approach
   const girBands: Array<[string, number | null]> = [
