@@ -93,7 +93,8 @@ const menuButton = () => document.querySelector<HTMLElement>('.ch-menubtn');
 export function markMatch(label: string, query: string): ReactNode {
   const q = query.trim();
   if (!q) return label;
-  const at = label.toLowerCase().indexOf(q.toLowerCase());
+  const plain = (s: string) => s.replace(/[‘’]/g, "'").toLowerCase();
+  const at = plain(label).indexOf(plain(q));
   if (at < 0) return label;
   return (
     <>

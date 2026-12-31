@@ -484,7 +484,7 @@ function FocusCard({
         <span className="ch-bf-who">
           <b>{sender.name}</b>
           <span>
-            {kind.label} · {agoLong(item.created_at)}
+            {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
           </span>
         </span>
       </div>
@@ -681,7 +681,7 @@ function FullView({
           <span className="ch-bf-who">
             <b>{sender.name}</b>
             <span>
-              {kind.label} · {agoLong(item.created_at)}
+              {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
             </span>
           </span>
           <button data-ctl="CTL-P001-078" ref={closeBtn} type="button" className="ch-bf-x__close" aria-label="Close" onClick={() => close()}>

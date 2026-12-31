@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { relinkFor } from '@/clubhouse/shell/relink';
 import { createFakeSupabase, type FakeSupabase } from '@/test/fixtures/fake-supabase';
 import { conversationIdOf, forTeam, type UnifiedNotificationItem } from '../unified-notifications-model';
 
@@ -148,6 +149,67 @@ describe('reading a conversation id out of a link', () => {
     expect(conversationIdOf('/golf/dashboard/roster')).toBeNull();
     expect(conversationIdOf('/golf/dashboard/messages?conversation=not-an-id')).toBeNull();
     expect(conversationIdOf(null)).toBeNull();
+  });
+});
+
+/**
+ * Full check, 31 Dec 2026: a head coach on two teams opened the other team's event, task and plan from the bell and was
+ * told "This event isn’t available" or "That task was removed". Each now names its team, so the bell switches first.
+ */
+describe('a notice about another team’s event, task, plan or player names that team', () => {
+  const ID = (n: number) => `55555555-5555-4555-8555-55555555555${n}`;
+  const demo = { id: DEMO, name: 'Demo University Golf' };
+  const seedLinked = () => {
+    const row = (id: string, action_url: string, m: number) => ({ id, user_id: 'coach-user', type: 'event_reminder', title: id, body: null, action_url, created_at: minutesAgo(m), read_at: null, data: {} });
+    fake = createFakeSupabase({
+      user: { id: 'coach-user' },
+      tables: {
+        golf_calendar_notifications: [{ id: 'event', user_id: 'coach-user', notification_type: 'rsvp_response', title: 'Reply', message: null, action_url: `/golf/dashboard/calendar?event=${ID(1)}`, created_at: minutesAgo(1), read_at: null, event_id: ID(1) }],
+        notifications: [
+          row('task', `/golf/dashboard/tasks?task=${ID(2)}`, 2),
+          row('plan', `/golf/dashboard/practice/plan/${ID(3)}`, 3),
+          row('player', `/golf/dashboard/stats?player=${ID(4)}&tab=dev`, 4),
+          row('both', `/golf/dashboard/stats?player=${ID(5)}&tab=dev`, 5),
+          row('gone', `/golf/dashboard/tasks?task=${ID(6)}`, 6),
+          { ...row('worse', `/golf/dashboard/players/${ID(4)}`, 8), data: { coachhelm_category: 'focus_area_verdict', player_id: ID(4) } },
+          row('page', '/golf/dashboard/calendar', 7),
+        ],
+        golf_events: [{ id: ID(1), team: demo }],
+        golf_tasks: [{ id: ID(2), team: demo }],
+        golf_practice_plans: [{ id: ID(3), team: demo }],
+        golf_team_members: [
+          { player_id: ID(4), status: 'active', team: demo },
+          { player_id: ID(4), status: 'removed', team: { id: GUILFORD, name: 'Guilford' } },
+          { player_id: ID(5), status: 'active', team: demo },
+          { player_id: ID(5), status: 'active', team: { id: GUILFORD, name: 'Guilford' } },
+        ],
+      },
+    });
+  };
+  const teams = async () => Object.fromEntries((await getUnifiedNotifications({ limit: 30 })).data!.items.map((i) => [i.id, i.team?.id ?? null]));
+
+  it('reads each from what the notice links to; a player on both teams, a deleted task and a plain page name none', async () => {
+    seedLinked();
+    expect(await teams()).toEqual({ event: DEMO, task: DEMO, plan: DEMO, player: DEMO, both: null, gone: null, page: null, worse: DEMO });
+  });
+
+  it('a task opens at Team Hub’s own address, so the bell can open it over Team Hub’s board', async () => {
+    seedLinked();
+    const task = (await getUnifiedNotifications({ limit: 30 })).data!.items.find((i) => i.id === 'task')!;
+    expect(task.action_url).toBe(`/golf/dashboard/team-hub?tab=tasks&task=${ID(2)}`);
+    expect(relinkFor(task.action_url!, '/golf/dashboard/team-hub', '')).toMatchObject({ when: 'arrival' });
+  });
+
+  it('one kind that can’t be read leaves the others their teams', async () => {
+    seedLinked();
+    const from = fake.from.bind(fake);
+    fake.from = ((t: string) => {
+      const real = from(t);
+      if (t !== 'golf_tasks') return real;
+      const failing = { in: () => Promise.resolve({ data: null, error: { code: '57014', message: 'timeout' } }) };
+      return { ...real, select: () => failing };
+    }) as unknown as typeof fake.from;
+    expect(await teams()).toMatchObject({ event: DEMO, task: null, plan: DEMO });
   });
 });
 

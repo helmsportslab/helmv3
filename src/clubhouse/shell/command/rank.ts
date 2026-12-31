@@ -18,8 +18,8 @@ const NAME_WORD = 2.5;
 const NAME_ANY_ORDER = 2;
 const OTHER_WORD = 1.5;
 
-/** Lower case with accents taken off, so "jose" finds José and "josé" finds Jose (SET-C33). */
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** Lower case with accents taken off, so "jose" finds José and "josé" finds Jose (SET-C33); a keyboard's straight apostrophe finds a typeset one. */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'").toLowerCase();
 const words = (s: string) => fold(s).split(/[\s·,/()\-–—]+/).filter(Boolean);
 
 /** Whether each typed word starts a word of the name, each word of the name used once, in any order. */

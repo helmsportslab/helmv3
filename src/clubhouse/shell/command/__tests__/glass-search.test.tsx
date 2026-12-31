@@ -204,6 +204,11 @@ describe('Glass search: missing data hides, never invents', () => {
     render(<p data-testid="m">{markMatch('Theo Marchetti', 'MAR')}</p>);
     expect(screen.getByTestId('m').innerHTML).toBe('Theo <mark>Mar</mark>chetti');
   });
+
+  it('marks a typeset apostrophe from a straight one', () => {
+    render(<p data-testid="apos">{markMatch('What’s new', "what's")}</p>);
+    expect(screen.getByTestId('apos').querySelector('mark')?.textContent).toBe('What’s');
+  });
 });
 
 describe('Glass search: motion and transparency (SPEC 5, MOTION.md)', () => {

@@ -13,7 +13,7 @@ import { activeNavItemFrom, CH_NAV_SECTIONS, navFor } from "./nav";
 import { NavPlate } from "./NavPlate";
 import { ResumeRoundCard } from "./Dock";
 import { badgeCount } from "./badge-count";
-import { Lightbulb, LifeBuoy, LogOut, MessageSquareWarning, Settings, Sparkles, Users } from "lucide-react";
+import { Check, Lightbulb, LifeBuoy, LogOut, MessageSquareWarning, Settings, Sparkles, Users } from "lucide-react";
 import { Menu, type MenuItem } from "../ui/Menu";
 import { useToast } from "../ui/Toast";
 import { haptic } from "../lib/haptics";
@@ -160,7 +160,7 @@ function IdentityMenuWithTeams({ userData, headCoach, teamSwitch }: { userData: 
   const teams: MenuItem[] = teamSwitch.choices.map((c) => {
     const checked = c.id === sw.shownId;
     const waiting = checked ? undefined : unread[c.id];
-    return { label: c.label, icon: Users, checked, count: waiting ? unreadCount(waiting) : undefined, onSelect: () => sw.pick(c.id) };
+    return { label: c.label, icon: checked ? Check : Users, checked, count: waiting ? unreadCount(waiting) : undefined, onSelect: () => sw.pick(c.id) };
   });
   return <IdentityMenu userData={userData} headCoach={headCoach} teams={teams} onOpenChange={setOpen} />;
 }

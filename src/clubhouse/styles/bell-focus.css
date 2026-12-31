@@ -12,6 +12,18 @@
 .ch-bst[data-focus] .ch-bst__drag > .ch-grab {
   background: var(--ch-separator);
 }
+/* The round in progress steps aside while the phone's bell is down: it lay over Keep until tomorrow and the last rows. */
+:root:has(.ch-bst) .ch-dock {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out), visibility var(--ch-dur-quick);
+}
+:root:has(.ch-bst[data-state='open']) .ch-dock {
+  opacity: 0;
+  visibility: hidden;
+}
+/* Nor is its height kept for it: a notice stood on an empty gap, over the rows. */
+:root:has(.ch-bst[data-state='open']) .ch-toasts {
+  --ch-dock-h: 0px;
+}
 .ch-bs {
   display: flex;
   flex: 1;
@@ -849,6 +861,12 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   text-align: center;
+}
+/* The shortest phones have no room for it at large text: it ran under Keep until tomorrow. The buttons say the same. */
+@media (max-height: 600px) {
+  .ch-bs .ch-bf__hint {
+    display: none;
+  }
 }
 /* Up next: the rest of the queue as quiet rows, on tall phones only (SPEC 11). */
 .ch-bs .ch-bf__next {

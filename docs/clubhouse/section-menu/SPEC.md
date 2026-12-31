@@ -75,8 +75,8 @@ asks for action (green ink, bold).
 
 | Tile | Role | Figure | Live line | Hot when | Data source today | Fallback (no data / read failed) |
 | ------ | ------ | -------- | ----------- | ---------- | ------------------- | ---------------------------------- |
-| CoachHelm | coach | `1 new` (count of unread insights) | `Insight about Eli` (title of newest unread) | any unread | CoachHelm insights feed (the `coachhelm` category in `shell/notification-stacks.ts`) | Figure `Ask`, line `about your team` |
-| CoachHelm | player | `Ask` | `about your rounds` | never | static; `shell.askAvailable` false hides the tile and promotes the next row | — |
+| CoachHelm | coach | `1 new` (count of unread insights) | `Insight about Eli` (title of newest unread) | any unread | CoachHelm insights feed (the `coachhelm` category in `shell/notification-stacks.ts`) | Figure `Ask`, line `about your team`; without Ask, `0 new`, `All caught up` (`—`, `Reads on your team` when the read failed) |
+| CoachHelm | player | `Ask` | `about your rounds` | never | static; `shell.askAvailable` false promotes My stats to the tile (`+2.1`, `To par on average`; `—`, `Your trends`) and moves CoachHelm to the first row | — |
 | Calendar | both | next day with something, `Fri`, or a time today `3:30 PM` | the event's title `Pinehurst qualifier` | event within 24 h that needs an RSVP | Calendar events (the same read as Up next) | Figure `—`, line `Nothing this week` |
 | Roster | coach | `8 players` | `1 request to join` | `shell.pendingJoinRequests > 0` | `data/shell.ts` `pendingJoinRequests` (already read with the page) | line `Everyone's in` when 0; `—` figure if null |
 | Stats | coach | team scoring average `73.4` | `Team average · −2.7` (to par, last 30 days) | never | Stats page's team average | Figure `—`, line `No rounds yet` |

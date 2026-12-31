@@ -116,8 +116,11 @@ export interface NotificationTeam {
   name: string;
 }
 
-/** What a raw row says about its team before anything is read: a team id in its data, or the conversation it links to. */
-export type NotificationTeamRef = { kind: 'team'; id: string } | { kind: 'conversation'; id: string };
+/**
+ * What a raw row says about its team before anything is read: a team id in its data, or the thing it links to (a
+ * conversation, event, task, practice plan or player), whose team is read with it.
+ */
+export type NotificationTeamRef = { kind: 'team' | 'conversation' | 'event' | 'task' | 'plan' | 'player'; id: string };
 
 /** Subset of `notifications` columns the list/count queries select. */
 export interface RawNotificationRow {
@@ -229,6 +232,10 @@ export function notificationActionUrl(row: Pick<RawNotificationRow, 'action_url'
   ) {
     return `/golf/dashboard/stats?player=${player}&tab=dev`;
   }
+  // The stored address is a redirect. The bell's "open it again on the page already showing" compares paths, so from Team
+  // Hub it saw another page and left the board up.
+  const task = /^\/golf\/dashboard\/tasks\?task=([\w-]{1,64})$/.exec(row.action_url ?? '')?.[1];
+  if (task) return `/golf/dashboard/team-hub?tab=tasks&task=${task}`;
   return row.action_url;
 }
 
@@ -562,15 +569,31 @@ export function conversationIdOf(actionUrl: string | null): string | null {
   return id && UUID.test(id) ? id : null;
 }
 
+const PLAN_PATH = /^\/golf\/dashboard\/practice\/plan\/([^/?#]+)/;
+
 /**
  * Where a row's team can be read from. Neither table has a team column: a `notifications` row may name one in its data
- * (`team_join`), and a message row links to its conversation, whose team is read in one batch.
+ * (`team_join`), and the rest link to something that belongs to a team, read in one batch per kind. Without it a head
+ * coach on two teams opened the other team's event, task or plan on this team, which said it had been removed.
  */
 export function notificationTeamRef(row: { action_url: string | null; data?: Json | null }): NotificationTeamRef | null {
   const teamId = readJsonObject(row.data ?? null).team_id;
   if (typeof teamId === 'string' && UUID.test(teamId)) return { kind: 'team', id: teamId };
-  const conversation = conversationIdOf(row.action_url);
-  return conversation ? { kind: 'conversation', id: conversation } : null;
+  // Where the bell opens it, not the stored address: an older "focus area got worse" is rewritten to its player there.
+  const url = notificationActionUrl({ action_url: row.action_url, data: row.data ?? null });
+  const conversation = conversationIdOf(url);
+  if (conversation) return { kind: 'conversation', id: conversation };
+  const [path = '', query = ''] = (url?.split('#')[0] ?? '').split('?');
+  const at = new URLSearchParams(query);
+  const linked = (
+    [
+      ['event', path === '/golf/dashboard/calendar' ? at.get('event') : null],
+      ['task', path === '/golf/dashboard/team-hub' && at.get('tab') === 'tasks' ? at.get('task') : null],
+      ['player', path === '/golf/dashboard/stats' ? at.get('player') : null],
+      ['plan', PLAN_PATH.exec(path)?.[1] ?? null],
+    ] as const
+  ).find(([, id]) => id && UUID.test(id));
+  return linked?.[1] ? { kind: linked[0], id: linked[1] } : null;
 }
 
 /** The items for one team's screens: this team's, and those that name no team (a direct message, an unread team). */
