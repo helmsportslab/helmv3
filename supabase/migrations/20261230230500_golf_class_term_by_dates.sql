@@ -35,14 +35,14 @@
 -- VERIFY:   public.golf_team_terms)', 'execute');
 SET LOCAL lock_timeout = '5s';
 
-create or replace function public.golf_class_in_term(
+CREATE OR REPLACE FUNCTION public.golf_class_in_term(
     p_semester text, p_created_at timestamptz, p_term public.golf_team_terms
 )
-returns boolean
-language sql
-stable
-set search_path = public, pg_temp
-as $$
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = public, pg_temp
+AS $$
   select case
     when p_term.id is null then false
     when nullif(btrim(p_semester), '') is null
