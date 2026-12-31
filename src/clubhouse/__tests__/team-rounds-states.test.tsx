@@ -75,6 +75,24 @@ describe('nomatch · a search that finds nothing', () => {
     expect(document.querySelector('[data-ch-code="CH-11321"]')).not.toBeNull();
     expect(screen.getByText('Check the spelling, or search part of a name or course.')).toBeTruthy();
   });
+
+  it('All offers Clear all filters too, and it brings every round back', () => {
+    show(previewTeamRounds('loaded'), { q: 'Brenden', view: 'all' });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }));
+    expect(document.querySelector('[data-ch-code="CH-11321"]')).toBeNull();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
+    // Pressed from the keyboard, the button that goes hands its focus to the search.
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+  });
+
+  it('Export keeps its place, off, so the search box never moves while a coach types', () => {
+    show(previewTeamRounds('loaded'), { q: 'Brenden' });
+    const key = document.querySelector('.ch-trl-export')!;
+    expect(key.querySelector('[data-ctl="CTL-P011-024"]')).not.toBeNull();
+    expect(key.hasAttribute('inert')).toBe(true);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(document.querySelector('.ch-trl-export')!.hasAttribute('inert')).toBe(false);
+  });
 });
 
 describe('one · a single event this season', () => {

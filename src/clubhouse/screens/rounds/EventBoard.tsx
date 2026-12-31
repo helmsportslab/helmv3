@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- the board is a table laid out as a grid, which takes its table roles away in Safari: they are given back by name. */
 
 /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role -- the desktop board is a
    grid, and Safari drops a table's own roles once its rows stop being display: table, so each is written out */
@@ -77,19 +78,34 @@ const walkedOff = (e: ChEventEntry, r: ChEventRound) =>
 /** The rounds a row stands for, so the row a coach comes back from can be found again (I-24). */
 export const roundIds = (ids: readonly string[]) => ({ 'data-ch-rounds': ids.join(' ').toLowerCase() });
 
-/** What stands under `box` as far up as its page, with how far each part moves when the box takes its room. */
-function under(box: HTMLElement): [HTMLElement, number][] {
+/**
+ * What stands under `box` as far up as its page, with how far each part moves when the box takes its room, and the cards that
+ * grow with it: its own, and the one beside it in the same row.
+ */
+function around(box: HTMLElement): { under: [HTMLElement, number][]; cards: [HTMLElement, number][] } {
   const parts: HTMLElement[] = [];
   for (let at: HTMLElement | null = box; at && !at.classList.contains('ch-trl-page') && at.tagName !== 'MAIN'; at = at.parentElement)
     for (let next = at.nextElementSibling; next; next = next.nextElementSibling) if (next instanceof HTMLElement) parts.push(next);
-  const open = parts.map((el) => el.getBoundingClientRect().top);
+  const tiles = Array.from(box.closest('.ch-trl-page')?.querySelectorAll<HTMLElement>('.ch-tile') ?? []);
+  const tops = () => parts.map((el) => el.getBoundingClientRect().top);
+  const tall = () => tiles.map((el) => el.offsetHeight);
+  const [open, grown] = [tops(), tall()];
   box.style.display = 'none';
-  const shut = parts.map((el) => el.getBoundingClientRect().top);
+  const [shut, was] = [tops(), tall()];
   box.style.display = '';
-  return parts.map((el, i): [HTMLElement, number] => [el, open[i]! - shut[i]!]).filter(([, by], i) => Math.abs(by) >= 1 && shut[i]! < window.innerHeight);
+  return {
+    under: parts.map((el, i): [HTMLElement, number] => [el, open[i]! - shut[i]!]).filter(([, by], i) => Math.abs(by) >= 1 && shut[i]! < window.innerHeight),
+    cards: tiles.map((el, i): [HTMLElement, number] => [el, grown[i]! - was[i]!]).filter(([, by]) => by >= 1),
+  };
 }
 
-/** Slides `box` open or shut from wherever it stands: the rows below move by transform, the box is uncovered at their pace, its words fade. */
+/** A card cut `off` its foot, its lower corners still round: the room round its other sides keeps its shadow. */
+function footAt(card: HTMLElement, off: number): string {
+  const [w, h, r] = [card.offsetWidth + 1, card.offsetHeight + 1 - off, parseFloat(getComputedStyle(card).borderBottomLeftRadius) || 0];
+  return `path("M-40 -40H${w + 40}V${h - r}H${w}A${r} ${r} 0 0 1 ${w - r} ${h}H${r - 1}A${r} ${r} 0 0 1 -1 ${h - r}H-40Z")`;
+}
+
+/** Slides `box` open or shut from wherever it stands: the rows below move by transform, the box is uncovered at their pace, its words fade, its card's foot goes with them. */
 function slide(box: HTMLElement, open: boolean, running: Animation[]): Animation[] {
   const cut = running.length ? Number(/([\d.]+)%/.exec(getComputedStyle(box).clipPath)?.[1] ?? 0) / 100 : open ? 1 : 0;
   const ink = running.length && box.firstElementChild ? Number(getComputedStyle(box.firstElementChild).opacity) : open ? 0 : 1;
@@ -97,10 +113,12 @@ function slide(box: HTMLElement, open: boolean, running: Animation[]): Animation
   const to = open ? 0 : 1;
   const time = { duration: CH_DUR_MS.base, easing: CH_EASE_OUT_CSS, fill: 'both' as const };
   const words = box.firstElementChild?.animate([{ opacity: ink }, { opacity: 1 - to }], { ...time, duration: CH_DUR_MS.fade });
+  const { under, cards } = around(box);
   return [
     box.animate([{ clipPath: `inset(0 0 ${cut * 100}% 0)` }, { clipPath: `inset(0 0 ${to * 100}% 0)` }], time),
     ...(words ? [words] : []),
-    ...under(box).map(([el, by]) => el.animate([{ transform: `translateY(${-by * cut}px)` }, { transform: `translateY(${-by * to}px)` }], { ...time, composite: 'add' })),
+    ...cards.map(([el, by]) => el.animate([{ clipPath: footAt(el, by * cut) }, { clipPath: footAt(el, by * to) }], time)),
+    ...under.map(([el, by]) => el.animate([{ transform: `translateY(${-by * cut}px)` }, { transform: `translateY(${-by * to}px)` }], { ...time, composite: 'add' })),
   ];
 }
 
@@ -275,6 +293,50 @@ function MoreButton({ open, limit, of, onClick, 'data-ctl': ctl }: { 'data-ctl':
       {open ? `Show top ${limit}` : `All ${of} players`}
       <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
     </button>
+  );
+}
+
+/**
+ * A card's rows, cut short at `limit`: the rest slides open under them and folds back, and the button keeps
+ * the focus. Kept with the page under `name`, so Back from a round comes back to the same rows (I-24).
+ */
+export function CutRows({ name, label, limit, rows, head, 'data-ctl': ctl }: { 'data-ctl': string; name: string; label: string; limit: number; rows: readonly ReactNode[]; /** A table's head: the rows are its body. */ head?: ReactNode }) {
+  const [open, setOpen] = useChSessionState(name, false);
+  const id = useId();
+  const cut = rows.length > limit;
+  const lists = (
+    <>
+      <ul className="ch-trl-rows" aria-label={label}>
+        {rows.slice(0, limit)}
+      </ul>
+      {cut && (
+        <Opens open={open} id={id}>
+          <ul className="ch-trl-rows is-rest" aria-label={`${label}, the rest`}>
+            {rows.slice(limit)}
+          </ul>
+        </Opens>
+      )}
+    </>
+  );
+  return (
+    <>
+      {head ? (
+        <div className="ch-trd-tbl is-list">
+          {head}
+          {lists}
+        </div>
+      ) : (
+        lists
+      )}
+      {cut && (
+        <CardFoot>
+          <button data-ctl={ctl} type="button" className="ch-trl-more" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((o) => !o)}>
+            {open ? 'Show fewer' : `Show all ${rows.length}`}
+            <Icon icon={open ? ChevronUp : ChevronDown} size={14} />
+          </button>
+        </CardFoot>
+      )}
+    </>
   );
 }
 

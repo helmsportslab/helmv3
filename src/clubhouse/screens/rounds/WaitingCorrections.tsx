@@ -1,15 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { holeLabel } from '../../data/hole-label';
 import type { ChWaitingCorrection } from '../../data/waiting-corrections';
 import { plural } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { Tile } from '../../ui/Tile';
-import { CardFoot, CardSub, WaitingDot } from './EventBoard';
+import { CardSub, CutRows, plainClick, roundIds, WaitingDot } from './EventBoard';
 import { shortDay } from './parts';
 
 const ROWS = 5;
@@ -21,15 +20,17 @@ const ROWS = 5;
 export function WaitingCorrections({
   corrections,
   roundHref,
+  onOpen,
   onRetry,
   retrying,
 }: {
   corrections: readonly ChWaitingCorrection[] | null;
   roundHref: (roundId: string) => string | null;
+  /** A row was opened: the round's Back then comes back here. */
+  onOpen?: (roundId: string, href: string) => void;
   onRetry: () => void;
   retrying: boolean;
 }) {
-  const [all, setAll] = useState(false);
   if (!corrections) return <InlineNotice code="CH-11226" title="Corrections waiting for you didn’t load" body="The rounds below are right. Try again to see if a player has asked to change one." onRetry={onRetry} retrying={retrying} />;
   if (!corrections.length) return null;
   return (
@@ -50,8 +51,12 @@ export function WaitingCorrections({
           {plural(corrections.length, 'hole')}
         </span>
       </CardSub>
-      <ul className="ch-trl-rows" aria-label={`Corrections waiting for you, ${plural(corrections.length, 'hole')}`}>
-        {(all ? corrections : corrections.slice(0, ROWS)).map((c) => {
+      <CutRows
+        data-ctl="CTL-P011-221"
+        name="open:corrections"
+        label={`Corrections waiting for you, ${plural(corrections.length, 'hole')}`}
+        limit={ROWS}
+        rows={corrections.map((c) => {
           const href = roundHref(c.roundId);
           const row = (
             <>
@@ -69,9 +74,9 @@ export function WaitingCorrections({
             </>
           );
           return (
-            <li key={c.id}>
+            <li key={c.id} {...roundIds([c.roundId])}>
               {href ? (
-                <Link data-ctl="CTL-P011-220" prefetch={false} href={href} className="ch-trl-wrow is-link" data-rf-row="">
+                <Link data-ctl="CTL-P011-220" prefetch={false} href={href} className="ch-trl-wrow is-link" data-rf-row="" onClick={(e) => plainClick(e) && onOpen?.(c.roundId, href)}>
                   {row}
                 </Link>
               ) : (
@@ -80,15 +85,7 @@ export function WaitingCorrections({
             </li>
           );
         })}
-      </ul>
-      {corrections.length > ROWS && !all && (
-        <CardFoot>
-          <button data-ctl="CTL-P011-221" type="button" className="ch-trl-more" onClick={() => setAll(true)}>
-            Show all {corrections.length}
-            <Icon icon={ChevronDown} size={14} />
-          </button>
-        </CardFoot>
-      )}
+      />
     </Tile>
   );
 }

@@ -692,7 +692,8 @@ html[data-fw-theme='dark'] .ch-rv-card {
 .ch-trl-board > .ch-trl-li,
 .ch-trl .ch-trl-board > .ch-trl-li.ch-trl-br,
 .ch-trl-rows > .ch-trl-wrow + .ch-trl-wrow,
-.ch-trl-rows > .ch-trl-ev + .ch-trl-ev {
+.ch-trl-rows > .ch-trl-ev + .ch-trl-ev,
+.ch-trl-rows.is-rest > li:first-child:not(:has(> .ch-trl-month__h, > .ch-trd-tr)) {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trl :is(.ch-trl-br, .ch-trl-subr, .ch-trl-row, .ch-trl-day, .ch-trl-dayr, .ch-trl-pcell, .ch-trl-ev, .ch-trl-wrow, .ch-trl-lane) {
@@ -846,9 +847,10 @@ html[data-fw-theme='dark'] .ch-rv-card {
   font: var(--ch-type-trl-15);
   letter-spacing: var(--ch-track-15);
 }
+/* A width of its own, not its words' and its clear key's: it stands still while a coach types. */
 .ch-trl-tools.is-desk .ch-trl-search {
-  flex: 1 1 188px;
-  max-width: 300px;
+  flex: 0 1 auto;
+  width: calc(245 * var(--ch-type-k));
   height: var(--ch-space-10);
 }
 /* The picker is as wide as the name it shows: the hidden copy of that name sets the width, the select fills it. */
@@ -900,6 +902,9 @@ html[data-fw-theme='dark'] .ch-rv-card {
 .ch-trl-export {
   display: flex;
 }
+.ch-trl-export[inert] {
+  opacity: 0.45;
+}
 .ch-root .ch-trl .ch-trl-export .ch-btn {
   background: var(--ch-on-green-wash-10);
 }
@@ -929,7 +934,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
   min-height: 60px;
   padding: var(--ch-space-2) var(--ch-space-5);
 }
-.ch-trl .ch-trl-waiting .ch-trl-rows {
+.ch-trl .ch-trl-waiting .ch-trl-rows:not(.is-rest) {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trl-wrow.is-person {
@@ -1250,6 +1255,10 @@ span.ch-trl-lane__thru {
 .ch-trl .is-out :is(.ch-trl-nm > b, .ch-trl-tot, .ch-trl-pos) {
   color: var(--ch-text-secondary);
 }
+.ch-trl .is-out .ch-trl-pos {
+  font: var(--ch-type-trl-13);
+  letter-spacing: var(--ch-track-13);
+}
 .ch-trl .ch-trl-br :is(.ch-trl-cell, .ch-trl-cell > a) {
   text-align: center;
   text-decoration: none;
@@ -1401,6 +1410,7 @@ span.ch-trl-lane__thru {
 }
 .ch-trl-day .ch-rf-plate {
   min-width: 38px;
+  margin-inline: 0;
 }
 .ch-trl-dayr {
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1432,7 +1442,7 @@ span.ch-trl-lane__thru {
 }
 .ch-trd-score em {
   display: inline-grid;
-  justify-items: end;
+  justify-items: center;
   min-width: 38px;
   font: var(--ch-type-trl-15);
   letter-spacing: var(--ch-track-15);
