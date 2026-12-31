@@ -122,6 +122,14 @@ describe('the questions', () => {
     expect(hapticSpy).not.toHaveBeenCalledWith('warning');
   });
 
+  it('CH-15624 a missing name puts the cursor in its field, read out with what it needs', async () => {
+    mount(writes(), 'cprofile', { ...SEED, first: 'Maya', last: '' });
+    fireEvent.click(await screen.findByRole('button', { name: /Create program/ }));
+    const last = screen.getByLabelText('Last name');
+    await waitFor(() => expect(last).toHaveFocus());
+    expect(last).toHaveAccessibleDescription('Add your last name to continue.');
+  });
+
   it('the member card beside them is the coach’s, and fills in with the program as it is typed', () => {
     mount(writes());
     expect(screen.getByRole('img', { name: /member card for Maya Reyes/ })).toBeTruthy();

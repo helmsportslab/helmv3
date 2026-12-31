@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { CH_DUR, CH_EASE } from '../../lib/motion';
 
 export interface Glider {
@@ -41,6 +41,11 @@ function inFlight(el: HTMLElement): number {
   return (v.length === 16 ? v[13] : v[5]) || 0;
 }
 
+function slide(el: HTMLElement, dy: number) {
+  if (Math.abs(dy) < 0.5) return;
+  el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: EASE, id: ID });
+}
+
 /**
  * CH-15608: a refusal appearing or changing under the fields moves what is below it (and, on the desktop, recentres the
  * form). Height is never animated: the layout changes at once and each glider is drawn where it was, then slides home
@@ -64,9 +69,69 @@ export function useGlide(reduced: boolean, gliders: readonly Glider[]) {
       const after = now[i];
       if (!el || before == null || after == null || typeof el.animate !== 'function') return;
       const dy = before - after + inFlight(el);
-      if (Math.abs(dy) < 0.5) return;
-      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: EASE, id: ID });
+      slide(el, dy);
     });
   }, [gliders, reduced]);
   return useMemo(() => ({ capture, play }), [capture, play]);
+}
+
+type Spots = Map<HTMLElement, { top: number; parent: HTMLElement | null }>;
+
+function spotsOf(root: HTMLElement, parts: string, within: HTMLElement | null): Spots {
+  const spots: Spots = new Map();
+  // Document order, so a part's own tracked parent is always read before it.
+  for (const el of [root, ...Array.from(root.querySelectorAll<HTMLElement>(parts))]) {
+    // A view on its way out keeps its place; only the one on show is measured.
+    if (!(el instanceof HTMLElement) || !el.offsetParent || el.closest('[inert]')) continue;
+    let parent = el === root ? null : el.parentElement;
+    while (parent && !spots.has(parent)) parent = parent === root ? null : parent.parentElement;
+    spots.set(el, { top: layoutTop(el) - (parent ? layoutTop(parent) : within ? layoutTop(within) : 0), parent });
+  }
+  return spots;
+}
+
+/**
+ * The same glide for a whole form, with no `capture`: whenever an answer adds or removes something (a refusal, the team a
+ * code matched, the handicap scale), what was already there slides from where it stood to its new place instead of
+ * jumping. What arrives brings its own fade. A change of `view` is the frame's to animate (`useGateView`, a question's
+ * turn), and a move nobody asked for (the window, a font) is taken as it comes. The page's own parts are watched, not this
+ * component's renders: a form keeps its refusal in its own state. The watcher answers before the change is painted.
+ * `within`: the sheet the form stands in. It rides over the keyboard on its own, and that ride is no move of the form.
+ */
+export function useSettle(root: RefObject<HTMLElement | null>, reduced: boolean, parts: string, view: string = '', on = true, within?: RefObject<HTMLElement | null>) {
+  const seen = useRef<{ spots: Spots; view: string } | null>(null);
+  const shown = useRef(view);
+  useLayoutEffect(() => {
+    shown.current = view;
+  }, [view]);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !on || reduced || typeof el.animate !== 'function') return;
+    const look = () => {
+      seen.current = { spots: spotsOf(el, parts, within?.current ?? null), view: shown.current };
+    };
+    const settle = () => {
+      if (el.closest('[inert]')) return;
+      const before = seen.current;
+      look();
+      if (!before || before.view !== shown.current) return;
+      for (const [part, now] of seen.current?.spots ?? []) {
+        const old = before.spots.get(part);
+        if (!old || old.parent !== now.parent || Math.abs(old.top - now.top) < 0.5) continue;
+        slide(part, old.top - now.top + inFlight(part));
+      }
+    };
+    look();
+    const changed = new MutationObserver(settle);
+    changed.observe(el, { childList: true, characterData: true, subtree: true });
+    const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    sized?.observe(el);
+    window.addEventListener('resize', look);
+    return () => {
+      changed.disconnect();
+      sized?.disconnect();
+      window.removeEventListener('resize', look);
+      seen.current = null;
+    };
+  }, [root, parts, reduced, on, within]);
 }

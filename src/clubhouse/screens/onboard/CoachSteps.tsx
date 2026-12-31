@@ -213,6 +213,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
     const problem = coachNameProblem(d.first, d.last);
     if (problem) {
       setBad(problem.field);
+      focusField(`ch-ox-c${problem.field}`);
       return;
     }
     inFlight.current = true;
@@ -240,6 +241,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
             <span>First name</span>
             <Input
               kind="name"
+              id="ch-ox-cfirst"
               value={d.first}
               onChange={(e) => {
                 up({ first: e.target.value.slice(0, 100) });
@@ -248,6 +250,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
               placeholder="First"
               autoComplete="given-name"
               aria-invalid={bad === 'first' ? true : undefined}
+              aria-describedby={bad === 'first' ? 'ch-ox-cname-e' : undefined}
               // eslint-disable-next-line jsx-a11y/no-autofocus -- the first question on this screen
               autoFocus={!phone}
             />
@@ -256,6 +259,7 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
             <span>Last name</span>
             <Input
               kind="name"
+              id="ch-ox-clast"
               value={d.last}
               onChange={(e) => {
                 up({ last: e.target.value.slice(0, 100) });
@@ -264,18 +268,19 @@ export function CProfile({ d, up, next, back, dir, phone }: StepProps) {
               placeholder="Last"
               autoComplete="family-name"
               aria-invalid={bad === 'last' ? true : undefined}
+              aria-describedby={bad === 'last' ? 'ch-ox-cname-e' : undefined}
             />
           </label>
         </div>
         <div className="ch-ox-hello" aria-live="polite" data-error={bad ? '' : undefined}>
-          {bad ? <span>Add your {bad} name to continue.</span> : null}
+          {bad ? <span id="ch-ox-cname-e">Add your {bad} name to continue.</span> : null}
         </div>
         <div className="ch-ox-fields">
           <Field id="ch-ox-ctitle" label="Title" optional>
             <Input kind="text" id="ch-ox-ctitle" value={d.title} onChange={(e) => up({ title: e.target.value.slice(0, 100) })} placeholder="Head coach" autoComplete="organization-title" />
           </Field>
           <div className="ch-ox-avrow">
-            {d.photoUrl ? <img className="ch-ox-av" src={d.photoUrl} alt="" /> : <Avatar name={name || 'Coach'} size={44} />}
+            {d.photoUrl ? <img className="ch-ox-av ch-ox-in" src={d.photoUrl} alt="" /> : <Avatar name={name || 'Coach'} size={44} />}
             <div>
               <b>Photo</b>
               <span>{uploading ? 'Uploading…' : d.photoUrl ? 'Players see this on your messages.' : 'Optional. Players see it on your messages.'}</span>

@@ -45,11 +45,15 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
   const left = useRef(false);
   const { team, player } = data;
   const to = (href: string) => (navigate ? navigate(href) : router.push(href));
+  // Off the page, the walk to the dashboard is off too.
+  const leaveTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
   const leave = () => {
+    window.clearTimeout(leaveTimer.current);
     if (left.current) return;
     left.current = true;
     setLeaving(true);
-    window.setTimeout(() => to('/golf/dashboard'), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
+    leaveTimer.current = window.setTimeout(() => to('/golf/dashboard'), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
   };
 
   async function join() {
@@ -70,7 +74,7 @@ export function JoinTeam({ data, playerId, writes = gateWrites, initial, navigat
       haptic('success');
       go(result.alreadyMember ? 'already' : 'joined');
       // As today's page: the success is seen for a moment, then the dashboard.
-      window.setTimeout(leave, reduced ? 600 : 1400);
+      leaveTimer.current = window.setTimeout(leave, reduced ? 600 : 1400);
     } catch (err) {
       chReport(err, { surface: 'auth.join', action: 'join', severity: 'high' });
       haptic('error');

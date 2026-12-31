@@ -128,6 +128,34 @@ describe('choosing a password', () => {
     expect(screen.getByText('4 of 4 requirements met')).toBeInTheDocument();
   });
 
+  it('neither way out works while the new password is being saved: it would leave on a change nobody was told about', async () => {
+    let finish: (r: { ok: true }) => void = () => {};
+    window.sessionStorage.setItem('ch-reset-recovery', JSON.stringify({ id: 's1', at: Date.now() }));
+    render(<ResetPassword writes={writes({ savePassword: vi.fn(() => new Promise<{ ok: true }>((r) => (finish = r))) })} />);
+    await heading('Choose a new password');
+    await userEvent.type(newPw(), GOOD);
+    await userEvent.type(confirmPw(), GOOD);
+    await userEvent.click(save());
+    for (const name of ['Go to your dashboard', 'Back to your dashboard']) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.click(screen.getByRole('link', { name }));
+    }
+    expect(router.push).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('ch-reset-recovery')).not.toBeNull();
+    await act(async () => finish({ ok: true }));
+    await heading('Password updated');
+    expect(screen.getByRole('link', { name: 'Back to your dashboard' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it.each(['Go to your dashboard', 'Back to your dashboard'])('leaving the form by "%s" closes it: this tab no longer keeps the link’s session', async (name) => {
+    window.sessionStorage.setItem('ch-reset-recovery', JSON.stringify({ id: 's1', at: Date.now() }));
+    render(<ResetPassword writes={writes()} />);
+    await heading('Choose a new password');
+    await userEvent.click(screen.getByRole('link', { name }));
+    expect(window.sessionStorage.getItem('ch-reset-recovery')).toBeNull();
+    expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
+  });
+
   it('CH-15431 CH-15932 saving: updateUser, then every other session signed out, then "Password updated"; Continue goes to the dashboard', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

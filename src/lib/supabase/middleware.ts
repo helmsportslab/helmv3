@@ -26,6 +26,7 @@ import {
   isBounceWhenAuthedRoute,
   resolvePostAuthDestination,
 } from '@/lib/auth/post-auth-destination';
+import { golfReturnPath, isGolfDashboardPath } from '@/lib/auth/golf-return-path';
 import { isDemoMetadataUser, type ProbedUser } from '@/lib/demo/gate-probe';
 import { isDemoCoachEmail } from '@/lib/demo/config.server';
 import { isBaseballDemoCoachEmail } from '@/lib/demo/baseball-config.server';
@@ -848,7 +849,11 @@ export async function updateSession(request: NextRequest) {
         // Already gated on isIdleGatedRoute via the enclosing `if` above, so
         // returnTo is always set here — send the user back to the exact page
         // they were bounced from once they re-authenticate.
-        loginUrl.searchParams.set('returnTo', pathname);
+        // On a GolfHelm dashboard page that includes the section or record it was on.
+        loginUrl.searchParams.set(
+          'returnTo',
+          isGolfDashboardPath(pathname) ? golfReturnPath(pathname, request.nextUrl.searchParams) : pathname,
+        );
       }
 
       const res = NextResponse.redirect(loginUrl);
@@ -894,7 +899,13 @@ export async function updateSession(request: NextRequest) {
     } else {
       url.pathname = sport ? `/${sport}/login` : '/baseball/login';
     }
-    url.searchParams.set('returnTo', pathname);
+    if (isGolfDashboardPath(pathname)) {
+      // The section or record the link opens on comes back too; the rest of its query is not left on the sign-in address.
+      url.search = '';
+      url.searchParams.set('returnTo', golfReturnPath(pathname, request.nextUrl.searchParams));
+    } else {
+      url.searchParams.set('returnTo', pathname);
+    }
     return NextResponse.redirect(url);
   }
 

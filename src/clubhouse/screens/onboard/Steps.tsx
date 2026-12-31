@@ -74,6 +74,8 @@ import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
 import { APP_STORE_CODE, APP_STORE_URL, useAppPlace } from '../../lib/app-store';
 import { useNativeShell } from '../auth/use-native-shell';
+import { useSettle } from '../auth/use-glide';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { APP_JOIN_LINE, joinReason } from './join-reason';
 import { Input, Textarea } from '../../ui/Input';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
@@ -103,6 +105,9 @@ const CODE_PAUSE_MS = 800;
 /** A choice advances after its tick has been seen (design: 260 to 280ms). */
 export const CHOICE_MS = 270;
 
+/** What moves when an answer changes the question on show: its parts, theirs, and a field's own (a refusal under a box moves what follows it). */
+const Q_PARTS = ':scope > *, :scope > .ch-ox-body > *, :scope > .ch-ox-body > .ch-ox-fields > *, :scope > .ch-ox-body > .ch-ox-fields > * > *';
+
 export function Q({
   eyebrow,
   title,
@@ -126,8 +131,11 @@ export function Q({
   const id = useId();
   // The browser's Back and the phone's back swipe wait too (flow.ts).
   useFlowHold(hold);
+  const form = useRef<HTMLFormElement>(null);
+  useSettle(form, useChReducedMotion(), Q_PARTS);
   return (
     <form
+      ref={form}
       className="ch-ox-q"
       data-dir={dir}
       aria-labelledby={`${id}-h`}
@@ -260,6 +268,13 @@ export function Intro({ d, next, hour, dir, signInHref }: StepProps) {
   );
 }
 
+/** Words the answer on this screen just changed: they fade in where the old ones stood. */
+const Fresh = ({ on, children }: { on: string; children: ReactNode }) => (
+  <span key={on} className="ch-ox-in">
+    {children}
+  </span>
+);
+
 // ── Team code ────────────────────────────────────────────────────────────────
 
 type CodeState = 'idle' | 'checking' | 'ok' | 'error' | 'net';
@@ -330,7 +345,7 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
       : 'You’ll join the roster when you finish setting up.';
 
   return (
-    <Q dir={dir} back={back} title={title} sub={sub} onSubmit={submit}>
+    <Q dir={dir} back={back} title={<Fresh on={d.kind ?? 'ask'}>{title}</Fresh>} sub={<Fresh on={d.kind ?? 'ask'}>{sub}</Fresh>} onSubmit={submit}>
       <div className="ch-ox-body">
         <label className="ch-ox-code" data-focus={focus ? '' : undefined} data-st={st}>
           <Input
@@ -367,22 +382,22 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
         </label>
         <div className="ch-ox-code__foot" id="ch-ox-code-foot" aria-live="polite">
           {st === 'checking' ? (
-            <span className="ch-ox-check">
+            <span key="checking" className="ch-ox-check ch-ox-in">
               <Spinner size="sm" />
               Checking your code…
             </span>
           ) : st === 'ok' ? (
-            <span className="ch-ox-check" data-tone="ok">
+            <span key="ok" className="ch-ox-check ch-ox-in" data-tone="ok">
               <Icon icon={CircleCheck} size={15} />
               Code matched
             </span>
           ) : st === 'error' ? (
-            <span className="ch-ox-check" data-tone="error">
+            <span key="error" className="ch-ox-check ch-ox-in" data-tone="error">
               <Icon icon={CircleAlert} size={15} />
               That code didn’t match a team
             </span>
           ) : st === 'net' ? (
-            <span className="ch-ox-check" data-tone="warn">
+            <span key="warn" className="ch-ox-check ch-ox-in" data-tone="warn">
               <Icon icon={WifiOff} size={15} />
               We couldn’t check your code
             </span>
@@ -776,7 +791,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
             </span>
             <span className="ch-ox-hcp__desc">{unset && open ? 'Set your number below.' : hcpWords(d.hcp)}</span>
             {!none && (
-              <span className="ch-ox-steps">
+              <span className="ch-ox-steps ch-ox-in">
                 <Tooltip>
                   <button data-ctl="CTL-P015-075" type="button" className="ch-ox-step" aria-label="Lower" onClick={() => step(-0.1)}>
                     <Icon icon={Minus} size={16} />
@@ -794,7 +809,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
             <>
               <input
                 data-ctl="CTL-P015-108"
-                className="ch-ox-range"
+                className="ch-ox-range ch-ox-in"
                 type="range"
                 min={HCP_MIN}
                 max={HCP_MAX}
@@ -807,7 +822,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
                 aria-labelledby="ch-ox-hcp-k"
                 aria-valuetext={unset ? 'Not set yet' : formatHcp(n)}
               />
-              <div className="ch-ox-scale" aria-hidden="true">
+              <div className="ch-ox-scale ch-ox-in" aria-hidden="true">
                 {MARKS.map(([v, l]) => (
                   <span key={v} data-mark={v === 0 ? '' : undefined} style={{ left: `${((v - HCP_MIN) / (HCP_MAX - HCP_MIN)) * 100}%` }}>
                     {l}
@@ -1003,7 +1018,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
             <span className="ch-ox-preview__k">How you’ll look on the roster</span>
             <div className="ch-ox-prow">
               {d.photoUrl ? (
-                <img className="ch-ox-av" src={d.photoUrl} alt="" />
+                <img className="ch-ox-av ch-ox-in" src={d.photoUrl} alt="" />
               ) : (
                 <Avatar name={name} size="lg" />
               )}
@@ -1129,7 +1144,7 @@ function useAskToJoin() {
 function AskToJoin({ ask }: { ask: Ask }) {
   if (ask.sent) {
     return (
-      <div className="ch-ox-body">
+      <div className="ch-ox-body ch-ox-in">
         <AuthNotice tone="positive" code="CH-15122">
           Request sent. You’ll be on the roster when your coach approves it.
         </AuthNotice>

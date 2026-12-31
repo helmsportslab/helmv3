@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { haptic } from '../../lib/haptics';
-import { chSignOut } from '../../lib/sign-out';
+import { chEndSession, chSignOut } from '../../lib/sign-out';
 import { chReport } from '../../lib/track';
 import { Avatar } from '../../ui/Avatar';
 import { AuthNotice } from './AuthNotice';
@@ -14,6 +14,12 @@ import { GateKey } from './gate-fields';
 /** How often a waiting page looks again while it is in front of someone, and the least it waits between two looks. */
 export const PENDING_RECHECK_MS = 60_000;
 export const PENDING_MIN_GAP_MS = 15_000;
+
+/** A player who came in as a coach: their session ends first, because the sign-up page sends anyone signed in back here. */
+async function toSignUp() {
+  await chEndSession('auth.pending', { keepUnsent: true });
+  window.location.replace('/golf/signup');
+}
 
 /**
  * /golf/coach/pending in Clubhouse: where an assistant coach waits for the head coach to approve them. Today's page
@@ -28,7 +34,7 @@ export const PENDING_MIN_GAP_MS = 15_000;
  * again (the same read), and never the waiting copy: a coach who has been approved is not told to wait, and nobody is
  * told a request was sent that could not be read. It still looks again by itself, as the waiting page does.
  */
-export function CoachPending({ programName, failed = false, signOut = chSignOut, refresh, initial }: { programName: string | null; failed?: boolean; signOut?: () => Promise<boolean | void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
+export function CoachPending({ programName, failed = false, signOut = chSignOut, signUp = toSignUp, refresh, initial }: { programName: string | null; failed?: boolean; signOut?: () => Promise<boolean | void>; signUp?: () => Promise<void>; refresh?: () => void; initial?: { checked?: boolean; signOutFailed?: boolean } }) {
   const router = useRouter();
   const { view, dir, stageRef } = useGateView('waiting');
   const [pending, start] = useTransition();
@@ -60,13 +66,13 @@ export function CoachPending({ programName, failed = false, signOut = chSignOut,
     };
   }, [look]);
 
-  async function out() {
+  async function out(how: () => Promise<boolean | void> = signOut) {
     if (signingOut) return;
     setSigningOut(true);
     setSignOutFailed(false);
     haptic('press');
     try {
-      await signOut();
+      await how();
     } catch (err) {
       chReport(err, { surface: 'auth.pending', action: 'signOut', severity: 'medium' });
       haptic('error');
@@ -84,7 +90,17 @@ export function CoachPending({ programName, failed = false, signOut = chSignOut,
       foot={
         // Web only: sign-up never happens in the app (owner, 2026-12-14), and the proxy sends the app's /golf/signup to sign in.
         <span data-ch-web-only="">
-          Expected to be a player? <Link data-ctl="CTL-P015-001" href="/golf/signup">Sign up with your team code</Link>
+          Expected to be a player?{' '}
+          <Link
+            data-ctl="CTL-P015-001"
+            href="/golf/signup"
+            onClick={(e) => {
+              e.preventDefault();
+              void out(signUp);
+            }}
+          >
+            Sign up with your team code
+          </Link>
         </span>
       }
       viewKey={view}

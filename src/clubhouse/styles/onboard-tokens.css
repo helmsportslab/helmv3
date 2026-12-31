@@ -6,12 +6,14 @@
  * a literal duration or easing is allowed.
  */
 [data-ui='clubhouse'] {
-  --ch-ox-ease: cubic-bezier(0.32, 0.72, 0, 1);
-  --ch-ox-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* The app's one curve. Controls, choices, errors and characters take the app's own beats too; only the set pieces (the
+     pane, the card, the stamp, the fold) keep the design's lengths. */
+  --ch-ox-ease: var(--ch-ease-ios);
+  --ch-ox-out: var(--ch-ease-out);
   --ch-ox-t-step: 300ms;
   --ch-ox-t-pane: 900ms;
   --ch-ox-t-card: 700ms;
-  --ch-ox-t-key: 240ms;
+  --ch-ox-t-key: var(--ch-dur-base);
   --ch-ox-t-pop: 520ms;
   --ch-ox-t-shake: 380ms;
   --ch-ox-t-flash: 900ms;
@@ -20,9 +22,9 @@
   --ch-ox-t-stamp: 700ms;
   --ch-ox-stamp-delay: 1100ms;
   --ch-ox-t-cam: 1800ms;
-  --ch-ox-t-hover: 180ms;
-  --ch-ox-t-quick: 180ms;
-  --ch-ox-t-err: 220ms;
+  --ch-ox-t-hover: var(--ch-dur-quick);
+  --ch-ox-t-quick: var(--ch-dur-quick);
+  --ch-ox-t-err: var(--ch-dur-quick);
   --ch-ox-t-spin: 700ms;
   --ch-ox-t-caret: 1s;
   --ch-ox-t-leave: 420ms;
@@ -32,7 +34,7 @@
   --ch-ox-paper-delay: 250ms;
   --ch-ox-t-fold-cam: 1600ms;
   --ch-ox-t-home: 500ms;
-  --ch-ox-home-delay: 900ms;
+  --ch-ox-home-delay: 1200ms;
   --ch-ox-slot-step: 40ms;
   --ch-ox-seal-delay: 200ms;
   /* October 7 finish (CH-15620 to CH-15624): the next question starts this beat after the leaving one; the rail's

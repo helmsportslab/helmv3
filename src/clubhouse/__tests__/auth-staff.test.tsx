@@ -65,6 +65,25 @@ describe('the invitation', () => {
     expect(screen.getByText(/jordan@university.edu/)).toBeInTheDocument();
   });
 
+  it('once accepted, the invitation being used up never turns "You’re on the staff" into "not valid"', async () => {
+    const user = userEvent.setup();
+    const w = gate({ signedIn: vi.fn(async () => ({ email: 'jordan@university.edu' })) });
+    const { rerender } = render(<StaffInvite token="tok-1" preview={VALID} writes={w} />);
+    await user.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    await screen.findByRole('heading', { name: 'You’re on the staff' });
+    // The refresh after the save reads the same page again, and the token is spent by then.
+    rerender(<StaffInvite token="tok-1" preview={{ valid: false, error: 'That invitation has already been used.' }} writes={w} />);
+    expect(screen.getByRole('heading', { name: 'You’re on the staff' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('CH-15940 a spent invitation opened by someone signed in offers their dashboard, not sign in', async () => {
+    const w = gate({ signedIn: vi.fn(async () => ({ email: 'jordan@university.edu' })) });
+    render(<StaffInvite token="tok-1" preview={{ valid: false, error: 'That invitation has already been used.' }} writes={w} />);
+    expect(await screen.findByRole('link', { name: 'Go to your dashboard' })).toHaveAttribute('href', '/golf/dashboard');
+    expect(screen.queryByRole('link', { name: 'Go to sign in' })).toBeNull();
+  });
+
   it('CH-15941 CH-15946 Accept redeems the token and goes on to the dashboard', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
@@ -75,7 +94,9 @@ describe('the invitation', () => {
     expect(w.redeemStaff).toHaveBeenCalledWith('tok-1');
     expect(router.refresh).toHaveBeenCalled();
     await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
-    expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
+    // The invitation is spent: it leaves the history, so Back from the dashboard never lands on a refusal.
+    expect(router.replace).toHaveBeenCalledWith('/golf/dashboard');
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('CH-15944 CH-15943 an account that belongs to another program is a warning with the way out: switch account, back to this link', async () => {
