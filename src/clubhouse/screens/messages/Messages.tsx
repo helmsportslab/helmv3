@@ -876,6 +876,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
     clock: hours,
     now,
     teamName: data.teamName,
+    teamId: data.teamId,
     ...inboxApi,
     ...threadApi,
     ...overlayApi,

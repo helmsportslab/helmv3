@@ -16,6 +16,9 @@ import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
 import { Input, Textarea } from '../../../ui/Input';
+import { type AnnDraft, NO_ANN } from './phone-types';
+import { useAnnouncementDraft } from './use-announcement-draft';
+import { AnnouncementDraftOffer } from './AnnouncementDraftOffer';
 
 /* New message */
 
@@ -32,15 +35,15 @@ export function NewMessage({
   initialMode?: "group" | "announce";
 }) {
   const [mode, setMode] = useState<"direct" | "group" | "announce">("direct");
-  const [body, setBody] = useState("");
-  const [urgent, setUrgent] = useState(false);
-  const [ack, setAck] = useState(true);
   const [to, setTo] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [title, setTitle] = useState("");
   // The announcement's own title: its draft (with the message and the two switches) outlives Cancel, Esc and the
-  // backdrop until a post lands, as Team Hub's compose does (wave 5 #7). A group's name is the prefill's or empty.
-  const [annTitle, setAnnTitle] = useState("");
+  // backdrop until a post lands, as Team Hub's compose does (wave 5 #7), and leaving Messages too. A group's name is the
+  // prefill's or empty.
+  const annDraft = useAnnouncementDraft(api.teamId);
+  const { title: annTitle, body, urgent, ack } = annDraft.draft;
+  const setAnn = (part: Partial<AnnDraft>) => annDraft.set({ ...annDraft.draft, ...part });
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const prefill = api.prefill ?? null;
@@ -99,10 +102,9 @@ export function NewMessage({
         : await api.createGroup(to, title.trim());
     setBusy(false);
     if (ok && announce) {
-      setAnnTitle("");
-      setBody("");
-      setUrgent(false);
-      setAck(true);
+      // The emptied form is closing, not refusing: it marks nothing.
+      setTouched(false);
+      annDraft.set(NO_ANN);
     }
     if (ok) onClose();
   };
@@ -159,6 +161,7 @@ export function NewMessage({
         )}
         {announce ? (
           <>
+            <AnnouncementDraftOffer draft={annDraft} />
             <label className="ch-field">
               <span className="ch-field__label">Title</span>
               <Input
@@ -166,7 +169,7 @@ export function NewMessage({
                 className="ch-input"
                 placeholder="Bus time moved to 6:00"
                 value={annTitle}
-                onChange={(e) => setAnnTitle(e.target.value)}
+                onChange={(e) => setAnn({ title: e.target.value })}
                 maxLength={200}
                 aria-invalid={touched && needsTitle}
               />
@@ -184,7 +187,7 @@ export function NewMessage({
                 rows={4}
                 placeholder="What the team needs to know, and by when"
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
+                onChange={(e) => setAnn({ body: e.target.value })}
                 maxLength={5000}
                 aria-invalid={touched && needsBody}
               />
@@ -201,7 +204,7 @@ export function NewMessage({
                   checked={urgent}
                   onChange={(e) => (
                     haptic("select"),
-                    setUrgent(e.target.checked)
+                    setAnn({ urgent: e.target.checked })
                   )}
                 />
                 <span className="ch-switch__t" aria-hidden="true" />
@@ -211,7 +214,7 @@ export function NewMessage({
                 <input data-ctl="CTL-P007-044"
                   type="checkbox"
                   checked={ack}
-                  onChange={(e) => (haptic("select"), setAck(e.target.checked))}
+                  onChange={(e) => (haptic("select"), setAnn({ ack: e.target.checked }))}
                 />
                 <span className="ch-switch__t" aria-hidden="true" />
                 Ask players to acknowledge

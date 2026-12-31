@@ -46,10 +46,19 @@ export function useThreadAnchor(
     held.current = paused;
   }, [paused]);
   const viewportHeight = useRef<number | null>(null);
+  // How tall the messages were when the thread was last placed or read, and where it stood: `onScroll` tells the thread
+  // growing under a still reader from the reader moving.
+  const contentHeight = useRef(0);
+  const lastTop = useRef(0);
   const seen = useRef({ convId, count });
   const [unseen, setUnseen] = useState(0);
   // State only when it flips, so scrolling doesn't render the thread each frame.
   const [atEnd, setAtEnd] = useState(true);
+
+  const measured = useCallback((s: HTMLElement) => {
+    contentHeight.current = s.scrollHeight;
+    lastTop.current = s.scrollTop;
+  }, []);
 
   const toEnd = useCallback(() => {
     const s = scroller.current;
@@ -66,11 +75,12 @@ export function useThreadAnchor(
       } else {
         s.scrollTop = s.scrollHeight;
       }
+      measured(s);
     }
     nearEnd.current = true;
     setUnseen(0);
     setAtEnd(true);
-  }, [scroller]);
+  }, [scroller, measured]);
 
   /** Where the scroll sits with the "New" line at the top of what can be read, or null when the end shows it anyway. */
   const lineTop = useCallback((): number | null => {
@@ -104,6 +114,11 @@ export function useThreadAnchor(
       // A keyboard/composer resize can emit scroll before ResizeObserver runs.
       // Preserve the reader's previous intent until that new geometry is anchored.
       if (viewportHeight.current !== null && viewportHeight.current > 0 && s.clientHeight !== viewportHeight.current) return;
+      // So can a photo or a file taller than the room held for it: this event is the thread's own scroll to its end, but it
+      // already reads the taller list. Someone leaves the end by scrolling up; growth with no move up leaves them at it, and
+      // the observer follows. Safari has no scroll anchoring to hide this.
+      if (nearEnd.current && contentHeight.current > 0 && s.scrollHeight > contentHeight.current && s.scrollTop >= lastTop.current - 1) return;
+      measured(s);
       const away = s.scrollHeight - s.scrollTop - s.clientHeight;
       nearEnd.current = away <= NEAR_END_PX;
       // MSG-211: the count clears once the reader is within 8 px of the bottom, not merely near it.
@@ -112,7 +127,7 @@ export function useThreadAnchor(
     };
     s.addEventListener('scroll', onScroll, { passive: true });
     return () => s.removeEventListener('scroll', onScroll);
-  }, [scroller, convId]);
+  }, [scroller, convId, measured]);
 
   // Quote previews, multiline input and the keyboard resize the viewport without
   // changing message count. Follow those changes only for a reader already at the end.
@@ -123,12 +138,13 @@ export function useThreadAnchor(
     const observer = new ResizeObserver(() => {
       viewportHeight.current = s.clientHeight;
       if (nearEnd.current && !held.current) toEnd();
+      else measured(s);
     });
     observer.observe(s);
     // Loaded attachments can grow the content while the viewport stays unchanged.
     if (s.firstElementChild) observer.observe(s.firstElementChild);
     return () => observer.disconnect();
-  }, [scroller, convId, toEnd]);
+  }, [scroller, convId, toEnd, measured]);
 
   useLayoutEffect(() => {
     const was = seen.current;

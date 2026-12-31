@@ -130,6 +130,32 @@ describe('useThreadAnchor · layout changes', () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
+  it('a photo and file that grow under a thread at its end leave it at the end, though the scroll event lands first', () => {
+    const { resize } = resizeHarness();
+    render(<Thread convId="a" count={10} />);
+    geometry(2000, 1600);
+    resize();
+    expect(el.scrollTop).toBe(2000);
+    geometry(2000, 1600); // A browser stops at the last full view; jsdom does not clamp.
+    // The rows grow past the room held for them. The browser reports the thread's own scroll to the end before it reports
+    // the resize, so this event already reads the taller list: the reader has not moved.
+    geometry(2170, 1600);
+    expect(screen.queryByText('away from the end')).toBeNull();
+    resize();
+    expect(el.scrollTop).toBe(2170);
+  });
+
+  it('a reader who scrolls up as the thread grows is let go, and is not pulled back when it settles', () => {
+    const { resize } = resizeHarness();
+    render(<Thread convId="a" count={10} />);
+    geometry(2000, 1600);
+    resize();
+    geometry(2170, 1200);
+    expect(screen.getByText('away from the end')).toBeTruthy();
+    resize();
+    expect(el.scrollTop).toBe(1200);
+  });
+
   it('older-message readers keep their position across viewport and loaded-content resizing', () => {
     const { resize } = resizeHarness();
     render(<Thread convId="a" count={10} />);

@@ -46,19 +46,27 @@ describe('Messages rail · Announcements is a row on the rail’s grid', () => {
     expect(decls(`${RAIL} .ch-ms-row.is-ann.is-sel .ch-ms-count`)).toMatchObject({ background: 'var(--ch-green-fill-600)' });
   });
 
-  it('a hairline parts it from the conversations above, on the rows’ text edges, and only when something is above', () => {
-    const after = `${RAIL} .ch-ms-sec ~ .ch-ms-sec.is-ann`;
-    expect(decls(after)).toMatchObject({ position: 'relative', 'padding-top': 'var(--ch-space-2)' });
-    expect(decls(`${after}::before`)).toMatchObject({
-      top: '0',
-      right: 'var(--ch-inb-18)',
-      left: 'var(--ch-inb-18)',
-      height: 'var(--ch-hairline-w)',
-      background: 'var(--ch-separator)',
+  it('the section is a card on the edges of the cards above it, and its own edge parts it: no second line', () => {
+    const sheet = postcss.parse(readFileSync(join(import.meta.dirname, '../../../styles/messages.css'), 'utf8'));
+    const card: Record<string, string> = {};
+    sheet.walkRules('[data-ch-ms-v2] .ch-ms-rail .ch-ms-sec', (r) => {
+      if (r.parent?.type === 'atrule') r.walkDecls((d) => void (card[d.prop] = d.value));
     });
-    // The label above the rows sits on the same edge.
-    expect(decls(`${RAIL} .ch-ms-sec__l`).padding).toBe('0 var(--ch-inb-18)');
+    expect(card.margin).toBe('0 var(--ch-space-3) var(--ch-space-4)');
+    expect(decls(`${RAIL} .ch-ms-sec.is-ann`)).toEqual({ margin: card.margin });
+    expect(decls(`${RAIL} .ch-ms-sec ~ .ch-ms-sec.is-ann`)).toEqual({});
+    expect(decls(`${RAIL} .ch-ms-sec ~ .ch-ms-sec.is-ann::before`)).toEqual({});
     expect(decls(`${RAIL} .ch-ms-sec.is-ann::before`)).toEqual({});
+    // The label above the rows sits on the rows' text edge.
+    expect(decls(`${RAIL} .ch-ms-sec__l`).padding).toBe('0 var(--ch-inb-18)');
+  });
+
+  it('the list leaves room over its first card, whose edge is drawn outside its box and would be clipped', () => {
+    expect(decls(`${RAIL} .ch-ms-rail__body`).padding).toBe('var(--ch-space-1) 0 var(--ch-space-6)');
+  });
+
+  it('the unread dot stays inside the name, which clips its overflow', () => {
+    expect(decls('[data-ch-ms-v2] .ch-inb .ch-ms-row .ch-msv-dot').margin).toBe('0 var(--ch-space-1_5) 1px 0');
   });
 
   it('on the phone too, an opened announcement keeps its count beside its lines, never as a bar under them', () => {

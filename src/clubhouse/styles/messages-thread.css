@@ -380,7 +380,8 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
   padding-bottom: 0;
 }
 
-/* MSG-202 The desktop bar: glass over the page, 64 high, who left and tools right; the hairline shows only with content under it. */
+/* MSG-202 The desktop bar: 64 high, who left and tools right; the hairline shows only with content under it. It is docked,
+   not floating, so it is the pane's own solid tone: as glass, the green and photos passing under it smeared through. */
 [data-ch-ms-v2] .ch-ms-thread.is-layered {
   position: relative;
 }
@@ -395,9 +396,7 @@ body [data-ch-ms-v2] .ch-pscreen.ch-msp-thread[data-fw-keyboard-aware][data-ch-v
   min-height: 64px;
   padding: 10px 14px;
   border-bottom: 0;
-  background: var(--ch-glass-pane);
-  -webkit-backdrop-filter: var(--ch-glass-filter);
-  backdrop-filter: var(--ch-glass-filter);
+  background: var(--ch-page-mid);
 }
 [data-ch-ms-v2] .ch-ms-thread.is-layered > .ch-ms-th::after {
   content: '';

@@ -47,6 +47,8 @@ export interface ChMessagesApi {
   clock?: ChClock;
   now: string;
   teamName: string | null;
+  /** The team the page is on: a kept announcement draft belongs to it. A test's partial api leaves it out and keeps none. */
+  teamId?: string | null;
 
   convs: ChConv[];
   convsLoading: boolean;

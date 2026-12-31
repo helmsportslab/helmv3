@@ -61,6 +61,38 @@ describe('MSG-402 placement', () => {
     const high = placeLift({ ...geom, bubble: { ...geom.bubble, top: 50, bottom: 90 } }, box, view, { mine: true, phone: false, inset: still });
     expect(high.shift).toBe(12 - (50 - 56));
   });
+  // A message with words, a photo and a file on an iPhone 17 Pro: taller than the room left by the bar and the menu.
+  const tall: LiftGeometry = { ...geom, bubble: { left: 12, top: 150, right: 290, bottom: 524 } };
+  const phoneView = { w: 402, h: 681 };
+  const tallBox = { barW: 272, menuW: 236, menuH: 230 };
+  it('a message too tall for the screen shrinks, so the bar stays on it and the menu stays clear of the message box', () => {
+    const p = placeLift(tall, tallBox, phoneView, { mine: false, phone: true, inset: still, floor: 627 });
+    expect(p.barTop).toBeGreaterThanOrEqual(60);
+    expect(p.menuTop + tallBox.menuH).toBeLessThanOrEqual(627);
+    expect(p.scale).toBeLessThan(1);
+    expect(p.scale).toBeGreaterThanOrEqual(0.6);
+    // The shrunk message sits between the two: 56 under the bar's top, 10 over the menu.
+    const height = tall.bubble.bottom - tall.bubble.top;
+    const middle = (tall.bubble.top + tall.bubble.bottom) / 2 + p.shift;
+    expect(middle - (height * p.scale) / 2).toBeCloseTo(p.barTop + 56, 1);
+    expect(middle + (height * p.scale) / 2).toBeCloseTo(p.menuTop - 10, 1);
+  });
+  it('a message taller than the screen keeps its bar and its whole menu on it', () => {
+    const p = placeLift({ ...tall, bubble: { ...tall.bubble, top: -400, bottom: 600 } }, tallBox, phoneView, { mine: true, phone: true, inset: still, floor: 627 });
+    expect(p.barTop).toBe(60);
+    expect(p.menuTop).toBeGreaterThanOrEqual(p.barTop + 52);
+    expect(p.menuTop + tallBox.menuH).toBeLessThanOrEqual(627);
+    expect(p.scale).toBe(0.6);
+  });
+  it('a message that fits keeps its size, and lifts clear of the message box', () => {
+    const p = placeLift({ ...geom, bubble: { ...geom.bubble, top: 560, bottom: 600 } }, box, phoneView, { mine: true, phone: true, inset: still, floor: 627 });
+    expect(p.scale).toBe(1);
+    expect(p.menuTop + box.menuH).toBe(619);
+  });
+  it('with the keyboard up there is no room over the message box, so the screen’s own edge is the limit', () => {
+    const p = placeLift({ ...geom, bubble: { ...geom.bubble, top: 200, bottom: 240 } }, box, phoneView, { mine: true, phone: true, inset: still, floor: 300 });
+    expect(p).toMatchObject({ shift: 0, scale: 1, barTop: 144, menuTop: 250 });
+  });
   it('takes the press scale out of a measured box', () => {
     const scaled = new DOMRect(10.15, 5.15, 97, 29.1);
     const rest = atRestBox(new DOMRect(10.15, 5.15, 97, 29.1), scaled, 100);

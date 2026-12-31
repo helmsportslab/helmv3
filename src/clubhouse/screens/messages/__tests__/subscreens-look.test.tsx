@@ -55,6 +55,19 @@ describe('the New message form and the thread’s New line are drawn by their ow
   });
 });
 
+describe('surfaces in a conversation and its forms', () => {
+  it('the desktop bar is docked, so it is solid: glass let the messages smear through it', () => {
+    const bar = css('messages-thread.css').match(/\.ch-ms-thread\.is-layered > \.ch-ms-th \{([^}]*)\}/)![1]!;
+    expect(bar).toMatch(/background: var\(--ch-page-mid\);/);
+    expect(css('messages.css')).not.toMatch(/--ch-glass-pane/);
+    expect(bar).not.toMatch(/backdrop-filter|glass/);
+  });
+
+  it('a switch or a note in a phone card keeps the card’s side space', () => {
+    expect(css('messages.css')).toMatch(/\[data-ch-ms-v2\] \.ch-msp-panel > \.ch-msp-set \{\s*padding-inline: var\(--ch-space-4\);/);
+  });
+});
+
 describe('every Messages pop-up has the app’s one pop-up head', () => {
   it('each Modal asks for the large head', () => {
     const plain = files(join(SRC, 'screens/messages')).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<Modal\b(?!\s+head="large")/g)].map(() => f.slice(SRC.length)));

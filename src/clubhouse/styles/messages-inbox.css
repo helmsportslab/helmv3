@@ -520,7 +520,8 @@
   display: inline-block;
   width: 9px;
   height: 9px;
-  margin: 0 calc(var(--ch-space-1_5)) 1px -1px;
+  /* No pull to the left: the name clips its overflow for its ellipsis, and 1px outside it cut the dot's round side flat. */
+  margin: 0 var(--ch-space-1_5) 1px 0;
   border-radius: 50%;
   background: var(--ch-accent-ink);
 }
@@ -577,7 +578,7 @@
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__head {
   gap: 0;
-  padding: var(--ch-inb-18) var(--ch-space-4) var(--ch-space-1);
+  padding: var(--ch-inb-18) var(--ch-space-4) 0;
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__ctx {
   margin: var(--ch-inb-2) 0 var(--ch-space-3);
@@ -590,7 +591,9 @@
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__body {
   gap: 0;
-  padding: 0 0 var(--ch-space-6);
+  /* The room under the head is inside the list, not the head: the list clips what scrolls, and with none here it cut the
+     first card's top edge (a ring drawn outside its box). */
+  padding: var(--ch-space-1) 0 var(--ch-space-6);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-rail__notice {
   /* On the title's and the search's edge (messages-51); it touched the list's sides. */
@@ -614,25 +617,9 @@
    sits inset on the rail's grid, and its one-line preview was cut with room to spare. Here it is a row like the others:
    the same box, the same 40 face, the count and the chevron on the title's line where a row has its time, and the
    newest title under it on two lines. The announcements it opens to are rows on the same grid. */
+/* The section is a card like Pinned and Recent above it, on their edges (messages.css); its own edge parts it from them. */
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-sec.is-ann {
-  margin: var(--ch-space-2) 0 0;
-}
-/* Under the conversations it read as one more of them. A hairline sets it apart, from the rows' text edge to the times'
-   edge, with the same room above and below; with nothing above it (a search that matches only announcements) there is
-   nothing to part, and no line. */
-[data-ch-ms-v2] .ch-inb--rail .ch-ms-sec ~ .ch-ms-sec.is-ann {
-  position: relative;
-  padding-top: var(--ch-space-2);
-}
-[data-ch-ms-v2] .ch-inb--rail .ch-ms-sec ~ .ch-ms-sec.is-ann::before {
-  position: absolute;
-  top: 0;
-  right: var(--ch-inb-18);
-  left: var(--ch-inb-18);
-  height: var(--ch-hairline-w);
-  background: var(--ch-separator);
-  content: '';
-  pointer-events: none;
+  margin: 0 var(--ch-space-3) var(--ch-space-4);
 }
 [data-ch-ms-v2] .ch-inb--rail .ch-ms-sec.is-ann .ch-ms-fold {
   grid-template-columns: 40px minmax(0, 1fr) auto auto;

@@ -3859,6 +3859,10 @@ body:has([data-ch-ms-v2]) .ch-toast {
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
+/* A panel is a card now, not a section on the page, so a switch or a note in it keeps the card's 16 at each side. */
+[data-ch-ms-v2] .ch-msp-panel > .ch-msp-set {
+  padding-inline: var(--ch-space-4);
+}
 [data-ch-ms-v2] .ch-msv-coachchip {
   padding: 2px 6px;
   border-radius: var(--ch-radius-sm);
@@ -4185,9 +4189,7 @@ body:has([data-ch-ms-v2]) .ch-toast {
     position: absolute;
     inset: 0 0 auto;
     z-index: 3;
-    background: var(--ch-glass-pane);
-    -webkit-backdrop-filter: var(--ch-glass-filter);
-    backdrop-filter: var(--ch-glass-filter);
+    background: var(--ch-page-mid);
   }
   [data-ch-ms-v2] .ch-ms-th::after {
     content: '';
@@ -4208,9 +4210,7 @@ body:has([data-ch-ms-v2]) .ch-toast {
     max-height: 60%;
     overflow: auto;
     padding: 8px 24px;
-    background: var(--ch-glass-pane);
-    -webkit-backdrop-filter: var(--ch-glass-filter);
-    backdrop-filter: var(--ch-glass-filter);
+    background: var(--ch-page-mid);
   }
 }
 /* No hover on a finger: a long press holds the bar and the time open (MOB-MSG-2). */

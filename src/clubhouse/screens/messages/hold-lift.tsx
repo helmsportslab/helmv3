@@ -67,33 +67,61 @@ export function measureLift(messageId: string): LiftGeometry | null {
 }
 
 export interface LiftPlacement {
-  /** How far the message moves so the bar and the menu both fit (negative: up). */
+  /** How far the message's middle moves so the bar and the menu both fit (negative: up). */
   shift: number;
+  /** 1, or less for a message too tall to stand between the bar and the menu at its own size. */
+  scale: number;
   barTop: number;
   menuTop: number;
   barLeft: number;
   menuLeft: number;
 }
 
+/** From the bar's top to the message, and from the message to the menu. */
+const BAR_OVER = 56;
+const MENU_UNDER = 10;
+/** The bar's own height with the gap under it: the highest a menu may sit. */
+const BAR_CLEAR = 62;
+/** One line of a message: with less room than this over the message box, the menu may cover the box. */
+const ONE_LINE = 44;
+/** How small a tall message may get and still be the message that was held. */
+const SMALLEST = 0.6;
+
 /**
  * MSG-402 placement. The bar sits 56 above the bubble's top, the menu 10 below its bottom, inside 60 top / 36 bottom on a phone and
- * 12 / 12 on desktop (plus the safe-area insets). Mine align right to the bubble's right edge, theirs left to its left edge, each
- * clamped 8 px from the screen's edges. A bubble too tall for the screen keeps the menu on it; the copy clips at the top.
+ * 12 / 12 on desktop (plus the safe-area insets). On a phone the menu also stops 8 short of the message box (`floor`), unless the
+ * keyboard or a turned phone leaves no room over it. Mine align right to the bubble's right edge, theirs left to its left edge, each
+ * clamped 8 px from the screen's edges. A message too tall to stand between the two shrinks to fit, to 0.6 at the least; one taller
+ * still runs on under the menu. The bar and the whole menu are always on the screen.
  */
-export function placeLift(g: LiftGeometry, box: { barW: number; menuW: number; menuH: number }, view: { w: number; h: number }, o: { mine: boolean; phone: boolean; inset: { top: number; bottom: number } }): LiftPlacement {
+export function placeLift(g: LiftGeometry, box: { barW: number; menuW: number; menuH: number }, view: { w: number; h: number }, o: { mine: boolean; phone: boolean; inset: { top: number; bottom: number }; floor?: number }): LiftPlacement {
   const insetTop = (o.phone ? 60 : 12) + o.inset.top;
-  const limit = view.h - (o.phone ? 36 : 12) - o.inset.bottom;
-  const top = g.bubble.top - 56;
-  const bottom = g.bubble.bottom + 10 + box.menuH;
-  const shift = bottom > limit ? (bottom - top > limit - insetTop ? limit - bottom : Math.max(limit - bottom, insetTop - top)) : top < insetTop ? insetTop - top : 0;
+  const screen = view.h - (o.phone ? 36 : 12) - o.inset.bottom;
+  const around = BAR_OVER + MENU_UNDER + box.menuH;
+  const clear = o.floor ? Math.min(screen, o.floor - 8) : screen;
+  const limit = clear - insetTop >= around + ONE_LINE ? clear : screen;
   const clamp = (v: number, w: number) => Math.max(8, Math.min(v, view.w - w - 8));
-  return {
-    shift,
-    barTop: g.bubble.top + shift - 56,
-    menuTop: g.bubble.bottom + shift + 10,
+  const sides = {
     barLeft: clamp(o.mine ? g.bubble.right - box.barW : g.bubble.left, box.barW),
     menuLeft: clamp(o.mine ? g.bubble.right - box.menuW : g.bubble.left, box.menuW),
   };
+  const height = g.bubble.bottom - g.bubble.top;
+  const room = limit - insetTop - around;
+  if (height > room) {
+    const scale = Math.min(1, Math.max(SMALLEST, room / height));
+    const top = insetTop + BAR_OVER;
+    return {
+      shift: top + (height * scale) / 2 - (g.bubble.top + g.bubble.bottom) / 2,
+      scale,
+      barTop: insetTop,
+      menuTop: Math.max(insetTop + BAR_CLEAR, Math.min(limit - box.menuH, top + height * scale + MENU_UNDER)),
+      ...sides,
+    };
+  }
+  const top = g.bubble.top - BAR_OVER;
+  const bottom = g.bubble.bottom + MENU_UNDER + box.menuH;
+  const shift = bottom > limit ? limit - bottom : top < insetTop ? insetTop - top : 0;
+  return { shift, scale: 1, barTop: top + shift, menuTop: g.bubble.bottom + shift + MENU_UNDER, ...sides };
 }
 
 const HIDDEN = 'hidden';
@@ -131,7 +159,7 @@ export function useLiftPick(onClosed: () => void) {
  * The lift (MSG-402, MOT-HOLD-1..6): the held message's row is copied into an overlay at the same place, over a scrim blurred 14 px
  * (set once, only its opacity moves). The copy rises (`translateY(shift) scale(1.02)` on `lift`, from the live press scale) with the
  * reaction bar 56 above it (growing from its top corner on `pop`) and the menu 10 below it (unfolding 0.8 to 1 on `lift`). The real
- * row hides while the copy is up. Dismissing settles the copy home from where it is, shrinks the bar and menu over 160 ms, fades the
+ * row hides while the copy is up. A message too tall for the screen shrinks to stand between the two instead of growing. Dismissing settles the copy home from where it is, shrinks the bar and menu over 160 ms, fades the
  * scrim over 280 ms, restores the row and returns focus to the bubble (a pick has had its focus already, useLiftPick). Touching the
  * copy while it settles takes it back from the live frame, unless something was picked. Reduce Motion: the copy appears in place and every part crossfades.
  */
@@ -170,7 +198,9 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
     copy.current.replaceChildren(clone);
     el.style.visibility = HIDDEN;
     const phone = window.matchMedia(CH_PHONE_QUERY).matches;
-    const place = placeLift(geom, { barW: rbar.current?.offsetWidth ?? 272, menuW: menu.current?.offsetWidth ?? 236, menuH: menu.current?.offsetHeight ?? 0 }, { w: window.innerWidth, h: window.innerHeight }, { mine, phone, inset: chSafeAreaInsets() });
+    // The message box, which the menu stays clear of on a phone (its thread floats it over the messages).
+    const floor = phone ? el.closest('.ch-msp-thread, .ch-ms-thread')?.querySelector('.ch-ms-comp')?.getBoundingClientRect().top : undefined;
+    const place = placeLift(geom, { barW: rbar.current?.offsetWidth ?? 272, menuW: menu.current?.offsetWidth ?? 236, menuH: menu.current?.offsetHeight ?? 0 }, { w: window.innerWidth, h: window.innerHeight }, { mine, phone, inset: chSafeAreaInsets(), floor });
     // The bar and menu are placed here, after the menu can be measured: a render alone would leave them at the unshifted spot.
     if (rbar.current) {
       rbar.current.style.top = `${place.barTop}px`;
@@ -180,10 +210,14 @@ export function HoldLift({ messageId, mine, bar, children, onClosed, closeSignal
       menu.current.style.top = `${place.menuTop}px`;
       menu.current.style.left = `${place.menuLeft}px`;
     }
-    const to = `translateY(${place.shift}px) scale(1.02)`;
+    const shrunk = place.scale < 1;
+    const size = Math.round(place.scale * 1000) / 1000;
+    // A shrunk copy keeps the edge the bar and the menu line up on.
+    if (shrunk) copy.current.style.transformOrigin = `${(mine ? geom.bubble.right : geom.bubble.left) - geom.row.left}px ${(geom.bubble.top + geom.bubble.bottom) / 2 - geom.row.top}px`;
+    const to = `translateY(${place.shift}px) scale(${shrunk ? size : 1.02})`;
     const s0 = Math.min(1, Math.max(0.9, geom.sink));
     // Where the exit's settle ends, and where Reduce Motion stands without the grow.
-    copy.current.style.transform = reduced ? `translateY(${place.shift}px)` : to;
+    copy.current.style.transform = reduced && !shrunk ? `translateY(${place.shift}px)` : to;
     if (scrim.current) msAnimate(scrim.current, [{ opacity: 0 }, { opacity: 1 }], 'smooth', { reduced });
     msAnimate(copy.current, [{ transform: `translateY(0) scale(${Math.round(s0 * 1000) / 1000})` }, { transform: to }], 'settle', { reduced, rd: null });
     // The bar and the menu arrive as a menu does, from just under full size over the quick beat, ease-out: not from half

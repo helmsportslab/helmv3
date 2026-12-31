@@ -2,7 +2,8 @@
 
 import type { ChMessagesApi } from './api/types';
 import { useState, useEffect, useCallback } from 'react';
-import { type FirstMessage, type AnnDraft, type GroupDraft, NO_ANN } from './details/phone-types';
+import type { FirstMessage, GroupDraft } from './details/phone-types';
+import { useAnnouncementDraft } from './details/use-announcement-draft';
 import { usePhoneStackHistory, PhoneTop } from '../../shell/phone-chrome';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { PhoneInboxV2 } from './inbox/PhoneInboxV2';
@@ -39,7 +40,7 @@ export function MessagesPhone({ api }: { api: ChMessagesApi }) {
   const [newDraft, setNewDraft] = useState<FirstMessage>({ text: "", files: [] });
   // So do a group's people and name: Cancel, Esc and the edge swipe back all leave them for the next New message (I-79).
   const [groupDraft, setGroupDraft] = useState<GroupDraft | null>(null);
-  const [annDraft, setAnnDraft] = useState<AnnDraft>(NO_ANN);
+  const annDraft = useAnnouncementDraft(api.teamId);
   const conv = api.convs.find((c) => c.id === api.selectedId) ?? null;
   const ann = api.announcements.find((a) => a.id === api.selectedAnnId) ?? null;
   useEffect(() => setDetails(false), [api.selectedId]);
@@ -131,7 +132,7 @@ export function MessagesPhone({ api }: { api: ChMessagesApi }) {
           />
         )}
         {top === "announce" && (
-          <PhoneAnnouncementForm key="announce" api={api} onCancel={() => setAnnouncing(false)} draft={annDraft} onDraft={setAnnDraft} />
+          <PhoneAnnouncementForm key="announce" api={api} onCancel={() => setAnnouncing(false)} draft={annDraft} />
         )}
         {top === "thread" && conv && details && (
           <PhoneDetails key={`details-${conv.id}`} api={api} conv={conv} onBack={() => setDetails(false)} />

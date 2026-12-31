@@ -1,7 +1,9 @@
 'use client';
 
 import type { ChMessagesApi } from '../api/types';
-import { type AnnDraft, NO_ANN } from './phone-types';
+import { NO_ANN } from './phone-types';
+import type { AnnouncementDraft } from './use-announcement-draft';
+import { AnnouncementDraftOffer } from './AnnouncementDraftOffer';
 import { useState } from 'react';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
@@ -10,8 +12,9 @@ import { Input, Textarea } from '../../../ui/Input';
 
 /* New announcement (a coach's, from New message: D-44) */
 
-export function PhoneAnnouncementForm({ api, onCancel, draft, onDraft }: { api: ChMessagesApi; onCancel: () => void; draft: AnnDraft; onDraft: (d: AnnDraft) => void }) {
+export function PhoneAnnouncementForm({ api, onCancel, draft: kept }: { api: ChMessagesApi; onCancel: () => void; draft: AnnouncementDraft }) {
   // Held by MessagesPhone, so Cancel keeps it until the post lands (wave 5 #7).
+  const { draft, set: onDraft } = kept;
   const { title, body, urgent, ack } = draft;
   const setTitle = (v: string) => onDraft({ ...draft, title: v });
   const setBody = (v: string) => onDraft({ ...draft, body: v });
@@ -28,7 +31,10 @@ export function PhoneAnnouncementForm({ api, onCancel, draft, onDraft }: { api: 
     setBusy(true);
     const ok = await api.createAnnouncement({ title: title.trim(), body: body.trim(), urgent, ack });
     setBusy(false);
-    if (ok) onDraft(NO_ANN);
+    if (!ok) return;
+    // The emptied form is leaving, not refusing: it marks nothing.
+    setTouched(false);
+    onDraft(NO_ANN);
   };
   return (
     <PhoneScreen labelledBy="ch-msp-announce-title" className="ch-msp-announce" keyboardAware>
@@ -45,6 +51,7 @@ export function PhoneAnnouncementForm({ api, onCancel, draft, onDraft }: { api: 
       <div className="ch-msp-scroll">
         <div className="ch-msp-page">
           <p className="ch-msp-hint">Goes to everyone on {api.teamName ?? "the team"}. Players can acknowledge it.</p>
+          <AnnouncementDraftOffer draft={kept} />
           <label className="ch-field">
             <span className="ch-field__label">Title</span>
             <Input kind="text" className="ch-input" placeholder="Bus time moved to 6:00" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} aria-invalid={touched && needsTitle} />
