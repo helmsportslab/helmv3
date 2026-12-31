@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ChevronRight, Flag } from 'lucide-react';
 import { distribution, type ChReviewHole, type ChReviewTypeEdit, type ChRoundReview } from '../../data/round-review-shape';
 import { HISTORY_FAILED, type ChReviewHistory } from '../../data/round-history-shape';
@@ -17,6 +16,7 @@ import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { plural, pluralWord } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { sgBaseline, sgShare } from '../../lib/sg';
+import { useBackTo } from '../../lib/back-to';
 import { chScrollIntoView } from '../../lib/smooth-scroll';
 import { useChPhone } from '../../lib/use-phone';
 import { useRefresh } from '../../lib/use-refresh';
@@ -413,7 +413,9 @@ export function RoundReview({
   const masthead = useRef<HTMLElement>(null);
   const justSubmitted = useJustSubmitted();
   const arriving = useArrivalGlide(masthead, justSubmitted);
-  const [streamed, setStreamed] = useState<{ from: PromiseLike<ChReviewHistory | null>; history: ChReviewHistory | null } | null>(null);
+  // A save reads the page again, and both streams with it: what this round's last ones said stays until the new ones land.
+  const roundId = given.id;
+  const [streamed, setStreamed] = useState<{ of: string; history: ChReviewHistory | null } | null>(null);
   useEffect(() => {
     if (!historyIn) return;
     let live = true;
@@ -421,36 +423,35 @@ export function RoundReview({
     const land = (history: ChReviewHistory | null) => {
       if (!live) return;
       arriving();
-      setStreamed({ from: historyIn, history });
+      setStreamed({ of: roundId, history });
     };
     Promise.resolve(historyIn).then(land, () => land(HISTORY_FAILED));
     return () => {
       live = false;
     };
-  }, [historyIn, arriving]);
-  const [debriefed, setDebriefed] = useState<{ from: PromiseLike<ChDebrief | null>; debrief: ChDebrief | null } | null>(null);
+  }, [historyIn, arriving, roundId]);
+  const [debriefed, setDebriefed] = useState<{ of: string; debrief: ChDebrief | null } | null>(null);
   useEffect(() => {
     if (!debriefIn) return;
     let live = true;
     // A stream cut off in the browser is no debrief: the recap stands in its place, as when there is nothing to say.
     Promise.resolve(debriefIn).then(
-      (debrief) => live && setDebriefed({ from: debriefIn, debrief }),
-      () => live && setDebriefed({ from: debriefIn, debrief: null }),
+      (debrief) => live && setDebriefed({ of: roundId, debrief }),
+      () => live && setDebriefed({ of: roundId, debrief: null }),
     );
     return () => {
       live = false;
     };
-  }, [debriefIn]);
-  const debriefHere = debriefed && debriefed.from === debriefIn ? debriefed.debrief : null;
+  }, [debriefIn, roundId]);
+  const debriefHere = debriefed?.of === roundId ? debriefed.debrief : null;
   // Until it is known whether there is a debrief, neither it nor the recap is drawn, so one never replaces the other on screen.
-  const debriefPending = !!debriefIn && debriefed?.from !== debriefIn && !given.debrief;
+  const debriefPending = !!debriefIn && debriefed?.of !== roundId && !given.debrief;
   const review = useMemo(
-    () => ({ ...given, ...(streamed && streamed.from === historyIn ? { history: streamed.history } : {}), ...(debriefHere ? { debrief: debriefHere } : {}) }),
-    [given, streamed, historyIn, debriefHere],
+    () => ({ ...given, ...(streamed?.of === roundId ? { history: streamed.history } : {}), ...(debriefHere ? { debrief: debriefHere } : {}) }),
+    [given, streamed, roundId, debriefHere],
   );
   const phone = useChPhone();
   const reduced = useChReducedMotion();
-  const router = useRouter();
   const { refresh, refreshing } = useRefresh();
   const r = review;
   // Only a hole the player picked is kept; until then the review opens on the first hole over par of what it has. A card that
@@ -513,6 +514,7 @@ export function RoundReview({
   const ghostChoice = ghostOptions.some((o) => o.value === ghostPref) ? ghostPref : 'none';
   const chooseGhost = (v: 'none' | 'average' | 'best') => {
     haptic('select');
+    arriving(false); // On iPhone the line that names the other round makes the masthead taller.
     setGhostPref(v);
     try {
       window.localStorage.setItem('ch.rv.compare', v);
@@ -532,17 +534,9 @@ export function RoundReview({
   );
   // Every hole that cost a stroke, in the order they were played.
   const over = useMemo(() => points.filter((p) => p.delta > 0), [points]);
-  // Rule 8: a player's review opened from the library goes back in history, so the library returns with its search and its place
-  // (screens/rounds/return-state.ts), and so does a coach's from Team rounds; anywhere else (a deep link, a reload in a fresh tab, a coach's Stats) it goes to the address as before.
-  // A tab with no history behind it (a copied note in a new tab) has nothing to step back to: it goes to the address.
-  const stepBack = () => {
-    if (window.history.length <= 1 || !(fromHome || openedFromLibrary(r.id))) return false;
-    router.back();
-    return true;
-  };
-  const goBack = () => {
-    if (!stepBack()) router.push(back.href);
-  };
+  // Rule 8: Back steps back in history when the page it names is the one before this, so that page returns with its search and its
+  // place; otherwise (a deep link, a round opened again from its course's history) it goes to the address.
+  const goBack = useBackTo(back.href);
   const former = !r.playerName && r.playerFormer ? FORMER_MEMBER : null;
   const player = r.playerName ?? former;
   const title = (coach && player) || r.course;
@@ -580,7 +574,7 @@ export function RoundReview({
   };
   const drawn = points.length >= 2;
   // While the history is on its way the switch stands where the loading page drew it, off, so the page below doesn't move.
-  const waitsGhosts = !!historyIn && streamed?.from !== historyIn && !given.history && r.holesPlayed !== 9;
+  const waitsGhosts = !!historyIn && streamed?.of !== roundId && !given.history && r.holesPlayed !== 9;
   const ghostSwitch = (size: 'desk' | 'phone' | 'bar') => (
     <Segmented on="green" block={size === 'phone'} label="Draw under this round" value={ghostChoice} onChange={chooseGhost} options={ghostOptions} />
   );
@@ -636,7 +630,8 @@ export function RoundReview({
   );
 
   const first = r.playerName?.split(' ')[0] ?? null;
-  const fixes = r.corrections && shownCorrections(r.corrections).length > 0 ? <RoundCorrections corrections={r.corrections} viewer={typeEdit?.viewer ?? null} holes={r.holes} playerFirst={first} /> : null;
+  // The player's card fades out by itself when its last request is taken back; the coach's half beside the note goes at once.
+  const fixes = r.corrections?.length && (!coach || shownCorrections(r.corrections).length > 0) ? <RoundCorrections corrections={r.corrections} viewer={typeEdit?.viewer ?? null} holes={r.holes} playerFirst={first} /> : null;
   const canWrite = coach && !r.playerFormer;
   const note = canWrite || r.coachNote || r.coachNoteError ? <CoachNote roundId={r.id} note={r.coachNote} error={r.coachNoteError} canWrite={canWrite} playerFirst={first} /> : null;
   const scorecard = card && (
@@ -717,7 +712,7 @@ export function RoundReview({
 
   return (
     <main ref={main} className={'ch-rv' + (phone ? ' is-phone' : '')} aria-labelledby="ch-rv-title">
-      {phone && <PhoneTop heading={false} title={<RoundsBarTitle rest="Round" title={title} head={masthead} />} back={{ label: fromHome ? 'Home' : coach && !fromList ? 'Stats' : 'Rounds', onBack: () => goBack() }} />}
+      {phone && <PhoneTop heading={false} title={<RoundsBarTitle rest="Round" title={title} head={masthead} />} back={{ label: fromHome ? 'Home' : coach && !fromList && !r.playerFormer ? 'Stats' : 'Rounds', onBack: () => goBack() }} />}
       <RoundsHead
         headRef={masthead}
         titleId="ch-rv-title"
@@ -741,7 +736,7 @@ export function RoundReview({
         joined={!coach && card && lost.length === 0}
       />
       {notices}
-      {coach && (
+      {coach && (fixes || note) && (
         <div className={!phone && fixes && note ? 'ch-rv-pair' : 'ch-rv-flat'}>
           <div>{fixes}</div>
           <div>{note}</div>

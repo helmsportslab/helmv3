@@ -3237,6 +3237,12 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-flat > div {
   display: contents;
 }
+/* A box that lies flat can't be drawn up over the masthead's foot as the first card is (rounds-frame.css): what it holds is. */
+.ch-rv.is-phone > .ch-rf + .ch-rv-flat > div:first-child > :first-child,
+.ch-rv.is-phone > .ch-rf + .ch-rv-flat > div:first-child:empty + div > :first-child {
+  position: relative;
+  margin-top: calc(-1 * var(--ch-space-3) - var(--ch-rf-gap));
+}
 @container chrv (max-width: 640px) {
   .ch-rv:not(.is-phone) :is(.ch-rv-cols, .ch-rv-pair) {
     grid-template-columns: minmax(0, 1fr);
@@ -4284,6 +4290,9 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   width: 100%;
   height: 100%;
   min-height: calc(136 * var(--ch-type-k));
+}
+.ch-rv:not(.is-phone) .ch-rv-waitline {
+  min-height: calc(140 * var(--ch-type-k));
 }
 .ch-rv-waitline > i {
   position: absolute;

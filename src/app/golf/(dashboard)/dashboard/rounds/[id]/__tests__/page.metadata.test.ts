@@ -26,6 +26,8 @@ describe('round detail metadata', () => {
     expect(await title({ total_score: null, score_to_par: null })).toBe('Finley GC');
     expect(await title({ total_score: null, score_to_par: 2 })).toBe('Finley GC');
   });
+  it('says the total the page prints when the nines were changed after the round was posted', async () =>
+    expect(await title({ front_nine: 37, back_nine: 39, holes_played: 18 })).toBe('Finley GC - 76 (+4)'));
   it('keeps the plain title, and logs, when the read fails', async () => {
     expect(await title(null, { message: 'down' })).toBe('Round');
     expect(log).toHaveBeenCalledWith('rounds', 'metadata', expect.anything());

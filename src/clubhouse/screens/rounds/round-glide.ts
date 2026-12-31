@@ -27,24 +27,25 @@ const topOf = (el: Element) => el.getBoundingClientRect().top;
  * The page's other rounds arrive just after the page itself. They can put a record or "First round at" under the date, or
  * take the switch under the line away, and everything below then stands somewhere else. It glides there, and the new line
  * comes in as the room opens. No room is kept beforehand: most rounds hold no record, and an empty line would close up in
- * front of the reader on nearly every visit. Call the returned function just before the arrival is drawn.
+ * front of the reader on nearly every visit. Call the returned function just before the
+ * arrival is drawn; with false, for a change that brings no such line, only what moves is moved.
  */
-export function useArrivalGlide(head: RefObject<HTMLElement | null>, still: boolean): () => void {
-  const was = useRef<Map<Element, number> | null>(null);
+export function useArrivalGlide(head: RefObject<HTMLElement | null>, still: boolean): (fade?: boolean) => void {
+  const was = useRef<{ tops: Map<Element, number>; fade: boolean } | null>(null);
   useLayoutEffect(() => {
     const before = was.current;
     was.current = null;
     if (!before || chMotionModeNow() !== 'full') return;
     // Every new place is read before anything moves.
-    const moves = [...before].map(([el, top]) => [el, top - topOf(el)] as const).filter(([el, by]) => el.isConnected && Math.abs(by) >= 1 && typeof el.animate === 'function');
+    const moves = [...before.tops].map(([el, top]) => [el, top - topOf(el)] as const).filter(([el, by]) => el.isConnected && Math.abs(by) >= 1 && typeof el.animate === 'function');
     for (const [el, by] of moves) el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: CH_DUR.base * 1000, easing: CH_EASE_OUT_CSS });
-    if (still || moves.length === 0) return;
+    if (still || !before.fade || moves.length === 0) return;
     for (const el of head.current?.querySelectorAll('.ch-rv-rec, .ch-rv-first') ?? [])
       if (typeof el.animate === 'function') el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], { duration: CH_DUR.base * 1000, easing: 'linear' });
   });
-  return useCallback(() => {
+  return useCallback((fade = true) => {
     const el = head.current;
     if (!el) return;
-    was.current = new Map([...el.querySelectorAll('.ch-rf__body'), ...below(el)].map((n) => [n, topOf(n)]));
+    was.current = { tops: new Map([...el.querySelectorAll('.ch-rf__body'), ...below(el)].map((n) => [n, topOf(n)])), fade };
   }, [head]);
 }

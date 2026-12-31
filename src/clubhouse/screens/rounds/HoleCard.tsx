@@ -108,7 +108,7 @@ const THROWN_MS = 110;
  */
 function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => boolean, onStep: (d: -1 | 1) => void) {
   const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; x: number; y: number; from: number; live: boolean; dx: number; trail: { x: number; t: number }[] } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; from: number; at: number; live: boolean; dx: number; trail: { x: number; t: number }[] } | null>(null);
   const back = useRef<Animation | null>(null);
   const rest = useCallback(
     (from: number) => {
@@ -126,7 +126,7 @@ function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => b
     drag.current = null;
     // A finger that only stopped a hole on its way back lets it go on.
     if (!d.live) {
-      if (d.from) rest(d.from);
+      if (d.at) rest(d.at);
       return;
     }
     const el = box.current;
@@ -161,11 +161,13 @@ function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => b
         if (e.pointerType === 'mouse' || !e.isPrimary || e.clientX < SWIPE.edge) return;
         // A hole still springing back stops under the finger and goes on from there.
         const el = box.current;
-        const from = el && back.current?.playState === 'running' ? shiftOf(el).x : 0;
+        const at = el && back.current?.playState === 'running' ? shiftOf(el).x : 0;
         back.current?.cancel();
         back.current = null;
-        if (el && from) el.style.transform = `translateX(${from}px)`;
-        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from, live: false, dx: from, trail: [{ x: e.clientX, t: e.timeStamp }] };
+        if (el && at) el.style.transform = `translateX(${at}px)`;
+        // At the round's ends the hole is drawn at a part of the finger's way, so it goes on from the whole of it.
+        const from = canStep(at < 0 ? 1 : -1) ? at : at / SWIPE.soft;
+        drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from, at, live: false, dx: from, trail: [{ x: e.clientX, t: e.timeStamp }] };
       },
       onPointerMove: (e: ReactPointerEvent) => {
         const d = drag.current;
@@ -180,7 +182,7 @@ function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => b
           // The first move past the slop settles whose it is: the page's, down, or the hole's, sideways.
           if (across <= dy) {
             drag.current = null;
-            if (d.from) rest(d.from);
+            if (d.at) rest(d.at);
             return;
           }
           d.live = true;
@@ -217,7 +219,7 @@ function useGlide(card: { current: HTMLElement | null }, key: number, mode: ChMo
       last?.cancel();
       gliding.current.set(n, n.animate([{ transform: `translateY(${from}px)` }, { transform: 'none' }], { duration: CH_DUR.base * 1000, easing: CH_EASE_OUT_CSS }));
     }
-  }, [card, key, mode]);
+  });
 }
 
 /** One hole of the round: the score, the shots drawn and listed, the way to the next one and to this hole's history. */
