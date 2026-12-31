@@ -16,6 +16,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { chFocusQuietly } from '../../lib/focus-quietly';
 import { haptic, hapticScrub } from '../../lib/haptics';
 import { chSpringCurve, CH_DUR, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chSupportsLinear } from '../../lib/sheet-drag';
@@ -174,7 +175,10 @@ export function usePhoneDayDrag(opts: {
   const [over, setOver] = useState<string | null>(null);
   const [extra, setExtra] = useState({ before: 0, after: 0 });
   const [rail, setRail] = useState(92);
+  /** Where Adjust time's bar is drawn, from the first time it opens; the bar itself; and the event it closed on. */
   const [foot, setFoot] = useState<Element | null>(null);
+  const bar = useRef<HTMLDivElement | null>(null);
+  const closed = useRef<string | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
   /** The gesture in refs: where the finger is, where it took the row, and the timers riding on it. */
@@ -384,6 +388,7 @@ export function usePhoneDayDrag(opts: {
       live.current.onDrop(e, to, 'move');
       live.current.onLanded?.();
       g.current = null;
+      const at = live.current.anchor;
       window.clearTimeout(fold.current);
       fold.current = window.setTimeout(() => {
         const date = to.date;
@@ -392,7 +397,8 @@ export function usePhoneDayDrag(opts: {
         if (from && card.current) from.set(e.id, card.current.getBoundingClientRect());
         foldFrom.current = from;
         reset();
-        if (date !== live.current.anchor) live.current.onDay(date);
+        // Unless the coach has already turned to another day themselves.
+        if (date !== at && live.current.anchor === at) live.current.onDay(date);
       }, FOLD_MS);
     },
     [reset],
@@ -483,10 +489,26 @@ export function usePhoneDayDrag(opts: {
         flips.current = flipFrom(el.querySelectorAll<HTMLElement>('.ch-tl__col [data-ev-id]'), rows, true);
         const away = rowTop - (el.getBoundingClientRect().top + slot);
         const curve = chSpringCurve('settle');
-        if (Math.abs(away) > 1) card.current?.animate?.([{ transform: `translate3d(0, ${slot + away}px, 0)` }, { transform: `translate3d(0, ${slot}px, 0)` }], { duration: curve.ms, easing: easingOf(curve) });
+        const come = Math.abs(away) > 1 && card.current?.animate?.([{ transform: `translate3d(0, ${slot + away}px, 0)` }, { transform: `translate3d(0, ${slot}px, 0)` }], { duration: curve.ms, easing: easingOf(curve) });
+        if (come) flips.current.push(come);
       }
     }
-    return () => window.scrollTo(0, y0);
+    // Until Cancel or Done the page is this one event's: another day or view under it would leave the time in hand behind.
+    const root = live.current.root.current;
+    const rest = [...(root?.closest('.ch-calm')?.querySelectorAll<HTMLElement>(':scope > :is(.ch-calm-mast, .ch-calm-today)') ?? []), ...(root?.querySelectorAll<HTMLElement>(':scope > :not(.ch-tl)') ?? [])].filter((x) => !x.inert);
+    for (const x of rest) x.inert = true;
+    const key = bar.current?.querySelector<HTMLElement>('button:last-child');
+    if (key) chFocusQuietly(key);
+    return () => {
+      for (const x of rest) x.inert = false;
+      // Closed here, not left for another page: that one keeps its own place.
+      const id = closed.current;
+      closed.current = null;
+      if (!id) return;
+      window.scrollTo(0, y0);
+      const row = root?.querySelector<HTMLElement>(`.ch-calm-page:not(.is-side) [data-ev-id="${CSS.escape(id)}"] .ch-calm-ev`);
+      if (row) chFocusQuietly(row);
+    };
   }, [adjusting]);
 
   // M11: after the fold, the list's rows spring from the blocks they were; a new hold stops it.
@@ -599,10 +621,14 @@ export function usePhoneDayDrag(opts: {
     let last = origin;
     let tick = -Infinity;
     hapticScrub('start');
+    // A finger that lands while the card is still coming in takes it at once.
+    stopFlips();
     // MOT-19: composited while the finger is down on it, and only then.
     const held = card.current;
     if (held) held.style.willChange = 'transform';
     const move = (m: PointerEvent) => {
+      // Cancel or Done, pressed with another finger, ends it.
+      if (dragRef.current?.mode !== 'adjust') return up();
       const r = el.getBoundingClientRect();
       const h = hourAt(m.clientY, r.top, PHONE_HH, b.from);
       const span = edge ? resizeTarget(origin, edge, h, b) : moveTarget(origin, h, grabH, b);
@@ -614,7 +640,7 @@ export function usePhoneDayDrag(opts: {
         tick = now;
         hapticScrub('step');
       }
-      const base = dragRef.current!.e;
+      const base = d.e;
       const kind = to.end - to.start !== base.end! - base.start! ? 'resize' : 'move';
       setDrag({ e: base, to, mode: 'adjust', kind, edge: kind === 'resize' ? (edge ?? (to.start !== base.start ? 'start' : 'end')) : undefined, clashes: clashesAt(base, to, live.current.events) });
     };
@@ -636,13 +662,18 @@ export function usePhoneDayDrag(opts: {
     const from = live.current.reduced ? null : rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
     if (d && from && card.current) from.set(d.e.id, card.current.getBoundingClientRect());
     foldFrom.current = from;
+    closed.current = d?.e.id ?? null;
     reset();
   }, [reset]);
 
   const done = useCallback(() => {
     const d = dragRef.current;
     if (!d) return;
-    const { e, to } = d;
+    const { to } = d;
+    // An earlier move of the same event may have been saved while the hours were open: the write starts from that save, or
+    // it would be turned away as out of date. Moved elsewhere meanwhile, it stays as picked up, and the server says so.
+    const cur = live.current.events.find((x) => x.id === d.e.id && x.date === d.e.date);
+    const e = cur && cur.start === d.e.start && cur.end === d.e.end ? cur : d.e;
     if (to.start !== e.start || to.end !== e.end) {
       live.current.onDrop(e, to, to.end - to.start !== e.end! - e.start! ? 'resize' : 'move');
       live.current.onLanded?.();
@@ -650,7 +681,7 @@ export function usePhoneDayDrag(opts: {
     close();
   }, [close]);
 
-  return { lifted, drag, day: shownDay, over, bounds, rail, grid, card, liftFor, adjust, adjustPointer, done, cancel: close, foot, unfolded: !!drag, reduced: opts.reduced };
+  return { lifted, drag, day: shownDay, over, bounds, rail, grid, card, liftFor, adjust, adjustPointer, done, cancel: close, foot, bar, unfolded: !!drag, reduced: opts.reduced };
 }
 
 /**
@@ -688,7 +719,23 @@ export function DayTimeline({
   }, [day, reduced]);
   // M4: the landing slot springs to each new quarter on settle; a CSS transition retargets from where it is.
   const slotCurve = drag && !reduced ? chSpringCurve('settle') : null;
-  if (!drag) return null;
+  // At the screen's foot, from the page itself: a view that has slid in keeps a transform, and would hold the bar at its
+  // own end. Once opened it stays, out of reach, so it can leave as it came.
+  const open = drag?.mode === 'adjust';
+  const foot =
+    engine.foot &&
+    createPortal(
+      <div ref={engine.bar} className="ch-tl__bar" data-on={open ? '' : undefined} inert={!open} role="group" aria-label={open ? `Adjust ${drag.e.title}` : 'Adjust time'}>
+        <Button data-ctl="CTL-P006-042" variant="ghost" onClick={engine.cancel}>
+          Cancel
+        </Button>
+        <Button data-ctl="CTL-P006-043" variant="primary" onClick={engine.done}>
+          Done
+        </Button>
+      </div>,
+      engine.foot,
+    );
+  if (!drag) return foot;
   const { from, to } = bounds;
   const { e } = drag;
   const waiting = day < range.from || day > range.to;
@@ -701,6 +748,7 @@ export function DayTimeline({
   const clash = clashSummary(e, drag.clashes, events, people).line;
   const nowVisible = day === now.date && now.hour >= from && now.hour <= to;
   return (
+    <>
     <section className={'ch-tl' + (adjusting ? ' is-adjust' : '')} aria-label={`${dowOf(day)}, ${monthName(day)} ${dayNum(day)}, by the hour`} style={{ '--ch-tl-rail': `${rail}px` } as CSSProperties}>
       <div className="ch-calm-dayk">
         <h3>
@@ -724,9 +772,9 @@ export function DayTimeline({
           {nowVisible && <div className="ch-wk__now" role="separator" aria-label={`Now, ${fmtHour(now.hour, true, clock)}`} style={{ top: (now.hour - from) * PHONE_HH }} />}
           <div data-ctl="CTL-P006-039"
             ref={engine.card}
-            className="ch-dd-card ch-tl__card"
+            className={'ch-dd-card ch-tl__card' + (slotH < 60 ? ' is-short' : '')}
             aria-hidden={adjusting ? undefined : true}
-            style={{ height: slotH, ...(adjusting ? { transform: `translate3d(0, ${slotTop}px, 0)` } : {}) } as CSSProperties}
+            style={{ height: slotH, '--ch-tl-half': `${slotH / 2}px`, ...(adjusting ? { transform: `translate3d(0, ${slotTop}px, 0)` } : {}) } as CSSProperties}
             onPointerDown={adjusting ? (ev) => engine.adjustPointer(ev) : undefined}
           >
             <EventBlock e={{ ...e, date: target.date, start: target.start, end: target.end }} lane={0} lanes={1} sel={adjusting} flagged={false} people={people} viewerId={viewerId} onSelect={() => {}} from={target.start} to={target.end} hh={PHONE_HH} state="card" />
@@ -747,20 +795,8 @@ export function DayTimeline({
           </div>
         </div>
       </div>
-      {adjusting &&
-        engine.foot &&
-        // At the screen's foot, from the page itself: a view that has slid in keeps a transform, and would hold the bar at its own end.
-        createPortal(
-          <div className="ch-tl__bar" role="group" aria-label={`Adjust ${e.title}`}>
-            <Button data-ctl="CTL-P006-042" variant="ghost" onClick={engine.cancel}>
-              Cancel
-            </Button>
-            <Button data-ctl="CTL-P006-043" variant="primary" onClick={engine.done}>
-              Done
-            </Button>
-          </div>,
-          engine.foot,
-        )}
     </section>
+    {foot}
+    </>
   );
 }

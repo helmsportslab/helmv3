@@ -3534,7 +3534,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm-month__c.is-on b {
     font-weight: 600;
     color: var(--ch-green-700);
-    box-shadow: inset 0 0 0 1.5px var(--ch-green-rule);
+    /* The ring in the number's own green: a paler one read 2:1 on the card. */
+    box-shadow: inset 0 0 0 1.5px currentColor;
   }
   .ch-calm-month__c.is-today b {
     background: var(--ch-action);
@@ -3557,6 +3558,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     background: var(--ch-green-fill-700);
   }
   /* Travel is a ring, as the week's legend draws it, so it is never told from a meeting by a shade of grey alone. */
+  .ch-calm-band__dot.ch-dot-travel,
   .ch-calm-month__c i.ch-dot-travel,
   .ch-calm-month__lg i.ch-dot-travel {
     background: transparent;
@@ -4336,6 +4338,21 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-tl__grip.is-bottom {
     bottom: -15px;
   }
+  /* A short event: the two hit areas meet at its middle and reach outward, the pills where they were. */
+  .is-short > .ch-tl__grip {
+    /* Clear of the name and time, which share the one line. */
+    left: 80%;
+  }
+  .is-short > .ch-tl__grip.is-top {
+    top: calc(var(--ch-tl-half) - 44px);
+    align-items: end;
+    padding-bottom: calc(var(--ch-tl-half) - 9px);
+  }
+  .is-short > .ch-tl__grip.is-bottom {
+    bottom: calc(var(--ch-tl-half) - 44px);
+    align-items: start;
+    padding-top: calc(var(--ch-tl-half) - 9px);
+  }
   .ch-tl__grip i {
     width: 28px;
     height: 5px;
@@ -4355,19 +4372,35 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-radius: var(--ch-radius-xl);
     background: var(--ch-sheet-bg);
     box-shadow: var(--ch-elevation-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(24px);
     transition: opacity var(--ch-dur-quick) var(--ch-ease-ios), transform var(--ch-dur-base) var(--ch-ease-ios);
   }
-  /* It rises where the Today key stood; with Reduce Motion it only fades. */
+  .ch-tl__bar[data-on] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+  /* It rises where the Today key stood, and leaves the same way; with Reduce Motion it only fades. */
   @starting-style {
-    .ch-tl__bar {
+    .ch-tl__bar[data-on] {
       opacity: 0;
       transform: translateY(24px);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ch-tl__bar {
+    .ch-tl__bar:is(div) {
+      transform: none;
       transition-property: opacity;
     }
+  }
+  /* The other days step back while one event's time is in hand. */
+  .ch-calm-dayv .ch-wks__d {
+    transition: background-color var(--ch-dur-press) var(--ch-ease-out), opacity var(--ch-dur-quick) var(--ch-ease-out);
+  }
+  .ch-calm-dayv > [inert] .ch-wks__d:not(.is-on) {
+    opacity: 0.5;
   }
   /* The last hour clears the bar. */
   .ch-tl.is-adjust {
@@ -5516,7 +5549,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     color: var(--ch-on-green-ink-meta);
   }
   .ch-calm .ch-wks__d b {
-    font: 600 calc(18 * var(--ch-type-k)) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+    /* Two figures keep a gap from the next day's at the largest text on the smallest phone. */
+    font: 600 min(calc(18 * var(--ch-type-k)), 7.5vw) / calc(22 * var(--ch-type-k)) var(--ch-font-sans);
     color: var(--ch-on-green-ink);
   }
   .ch-calm .ch-wks__d i span {
@@ -5652,9 +5686,12 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-root:has(.ch-toasts:not(.ch-toasts--in-dialog) > .ch-toast) .ch-calm-today[data-on] {
     margin-bottom: 68px;
   }
+  /* Over a message of three lines too: Done and Undo never share a place. */
+  .ch-root:has(.ch-toasts:not(.ch-toasts--in-dialog) > .ch-toast) .ch-tl__bar[data-on] {
+    margin-bottom: 84px;
+  }
   /* With the hours open the foot belongs to the event in hand (Cancel and Done, or the drop). */
   .ch-calm:has(.ch-calm-dayv.is-unfolded) .ch-calm-today[data-on] {
-    visibility: hidden;
     opacity: 0;
     pointer-events: none;
   }
