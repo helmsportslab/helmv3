@@ -547,7 +547,7 @@ function EarlierEvent({ event, children }: { event: ChTeamEvent; children: React
 function QuietEmpty({ action, ...state }: { code: string; kind: 'first-run' | 'filtered'; icon: LucideIcon; title: string; body: string; action?: ReactElement }) {
   return (
     <div className="ch-tile ch-trl-none-yet">
-      {action ? <EmptyState {...state} action={action} /> : <EmptyState {...state} />}
+      <EmptyState {...state} action={action ?? null} />
     </div>
   );
 }
