@@ -7,11 +7,13 @@ import { Swap } from '../Swap';
 let height = 40;
 let resized: (() => void)[] = [];
 const glides: string[] = [];
+const composites: (string | undefined)[] = [];
 
 beforeEach(() => {
   height = 40;
   resized = [];
   glides.length = 0;
+  composites.length = 0;
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -26,8 +28,11 @@ beforeEach(() => {
     },
   );
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({ height, width: 100, top: 0, left: 0, right: 100, bottom: height, x: 0, y: 0, toJSON: () => ({}) }));
-  (Element.prototype as unknown as { animate: unknown }).animate = function (this: Element, frames: { transform?: string }[]) {
-    if (this.id === 'below') glides.push(frames[0]?.transform ?? '');
+  (Element.prototype as unknown as { animate: unknown }).animate = function (this: Element, frames: { transform?: string }[], options: KeyframeAnimationOptions) {
+    if (this.id === 'below') {
+      glides.push(frames[0]?.transform ?? '');
+      composites.push(options.composite);
+    }
     return { cancel: () => {}, finished: Promise.resolve(), onfinish: null } as unknown as Animation;
   };
 });
@@ -61,10 +66,13 @@ describe('Swap keeps its height current between swaps', () => {
   it('glides by the change the swap made, not by growth that happened earlier', () => {
     growThenSwap(false);
     expect(glides).toEqual(['translateY(-20px)']);
+    // Added to any other glide on the same neighbour, not in place of it.
+    expect(composites).toEqual(['add']);
   });
 
   it('leaves shot entry as it was', () => {
     growThenSwap(true);
     expect(glides).toEqual(['translateY(-80px)']);
+    expect(composites).toEqual(['replace']);
   });
 });

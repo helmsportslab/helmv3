@@ -55,7 +55,7 @@ export function Swap({
     if (Math.abs(dy) < 1) return;
     for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
       if (!(n instanceof HTMLElement) || typeof n.animate !== 'function') continue;
-      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
+      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], glideTiming());
     }
   }, [swapKey, inline, motion]);
   useCurrentHeight(frame, lastH, inline);
@@ -79,6 +79,11 @@ export function Swap({
       </AnimatePresence>
     </Frame>
   );
+}
+
+/** Two swaps in one tap can both move the same neighbour: their glides add up instead of the second replacing the first. Shot entry keeps today's. */
+function glideTiming(): KeyframeAnimationOptions {
+  return { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})`, composite: onShotEntryPage() ? 'replace' : 'add' };
 }
 
 /** The leaving copy keeps its pixels for the fade but drops out of the accessibility tree and focus order at once. */
@@ -113,7 +118,7 @@ function useGlideAfter(frame: { current: HTMLElement | null }, selector: string 
     if (Math.abs(dy) < 1) return;
     for (let n = el.parentElement?.closest(selector)?.nextElementSibling; n; n = n.nextElementSibling) {
       if (!(n instanceof HTMLElement) || typeof n.animate !== 'function') continue;
-      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
+      n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], glideTiming());
     }
   }, [frame, selector, swapKey, inline, motion]);
   useCurrentHeight(frame, lastH, inline || !selector);
