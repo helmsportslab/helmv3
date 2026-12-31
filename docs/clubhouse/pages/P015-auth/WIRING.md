@@ -51,6 +51,8 @@ Data: users, golf_coaches, golf_players, golf_team_coach_staff (the destination)
 ↓
 Destination: resolveSignInHref in src/lib/auth/golf-sign-in-logic.ts, shared with the current form
   safe returnTo for someone onboarded -> /golf/welcome?next=<returnTo>
+  a signed-out dashboard link brings its section, view or record along (src/lib/auth/golf-return-path.ts lists the keys);
+  the rest of its query is dropped
   no profile yet -> onboarding, an invite keeping its joinCode; an unsafe returnTo is dropped
   otherwise the server's redirectTo through the welcome
 ↓

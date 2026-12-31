@@ -20,6 +20,8 @@ Held items:     none
   Going back after joining a team stays back.
 - **Staff invitation.** Accepting it keeps its confirmation on screen. Signing in
   from one returns to it, and a used one offers the dashboard to someone signed in.
+- **Links into a section.** A dashboard link opened signed out comes back to the
+  section or record it names, not only to its page.
 - **Motion.** Forms glide to their new shape when an answer changes them. The
   setup hand-off finishes its fold before the page changes. Setup's controls use
   the app's shared times and curve.
@@ -29,6 +31,6 @@ Held items:     none
 
 ### Verification
 
-- `settle.test.tsx`, `auth-reset.test.tsx`, `auth-staff.test.tsx`,
+- `middleware-return-section.test.ts`, `settle.test.tsx`, `auth-reset.test.tsx`, `auth-staff.test.tsx`,
   `auth-join.test.tsx`, `auth-logic.test.ts`, `auth-demo-pending.test.tsx`,
   `onboard-coach.test.tsx`.
