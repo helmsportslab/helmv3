@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { StrictMode, type ReactNode } from 'react';
@@ -34,7 +34,7 @@ const edit = (readFailed = false): ChReviewTypeEdit => ({ viewer: 'player', curr
 /** The phone layout, until the function it returns is called. */
 const asPhone = () => {
   const was = window.matchMedia;
-  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as never;
+  window.matchMedia = ((q: string) => ({ matches: !q.includes('reduced-motion'), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as never;
   return () => {
     window.matchMedia = was;
   };
@@ -262,5 +262,128 @@ describe('what the page holds while the rest arrives, and when the total is miss
   it('a round with putts but no recorded total still shows them', () => {
     render(page(<RoundReview review={{ ...PREVIEW_REVIEW, holes: [], score: null, toPar: null, front: { score: null, toPar: null }, back: { score: null, toPar: null }, putts: 31 }} />));
     expect(within(screen.getByRole('region', { name: 'Totals' })).getByText('31')).toBeInTheDocument();
+  });
+
+  const total = { ...PREVIEW_REVIEW, holes: [], front: { score: null, toPar: null }, back: { score: null, toPar: null }, putts: null, fairways: null, greens: null } as ChRoundReview;
+
+  it('a round posted as a total shows the tees it has and no row of dashes', () => {
+    render(page(<RoundReview review={total} />));
+    const card = screen.getByRole('region', { name: 'Totals' });
+    expect(card).toHaveTextContent(PREVIEW_REVIEW.tee!);
+    expect(card.querySelector('dl')).toBeNull();
+    cleanup();
+    render(page(<RoundReview review={{ ...total, tee: null, teeFacts: null }} />));
+    expect(screen.queryByRole('region', { name: 'Totals' })).toBeNull();
+  });
+
+  it('its recap says who wrote it, not a count of holes it never had', () => {
+    render(page(<RoundReview review={{ ...total, recap: 'A steady day.' }} />));
+    expect(screen.getByRole('region', { name: 'Round recap' })).toHaveTextContent('Written by CoachHelm');
+    expect(screen.getByRole('region', { name: 'Round recap' })).not.toHaveTextContent('hole');
+  });
+});
+
+describe('a finger on the hole card', () => {
+  const finger = () => {
+    const back = asPhone();
+    render(page(<RoundReview review={PREVIEW_REVIEW} />));
+    const stage = document.querySelector<HTMLElement>('.ch-rv-stage')!;
+    const card = stage.querySelector<HTMLElement>('.ch-rv-stage__in')!;
+    Object.defineProperty(card, 'offsetWidth', { value: 360 });
+    const at = (type: 'down' | 'move' | 'up', x: number, t: number) => {
+      const e = new MouseEvent(`pointer${type}`, { bubbles: true, cancelable: true, clientX: x, clientY: 300 });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, isPrimary: { value: true }, timeStamp: { value: t } });
+      fireEvent(stage, e);
+    };
+    return { at, card, back };
+  };
+  const title = () => screen.getByRole('heading', { level: 2, name: /^Hole \d+$/ }).textContent;
+
+  it('a slow pull with a flick at its end turns the hole', () => {
+    const { at, back } = finger();
+    at('down', 300, 1);
+    at('move', 285, 500);
+    at('move', 280, 960);
+    at('move', 250, 1000);
+    at('up', 240, 1010);
+    back();
+    expect(title()).toBe('Hole 3');
+  });
+
+  it('a hole pushed back the way it came stays, however far it had gone', () => {
+    const { at, back } = finger();
+    at('down', 340, 1);
+    at('move', 200, 300);
+    at('move', 130, 600);
+    at('move', 160, 640);
+    at('up', 170, 650);
+    back();
+    expect(title()).toBe('Hole 2');
+  });
+
+  it('touching a hole on its way back stops it there, and letting go sends it on', () => {
+    const run = { playState: 'running', cancel: vi.fn() } as unknown as Animation;
+    const animate = vi.fn(() => run);
+    vi.stubGlobal('DOMMatrixReadOnly', class { m41: number; m42 = 0; constructor(t: string) { this.m41 = Number(/translateX\((-?[\d.]+)px/.exec(t)?.[1] ?? 0); } });
+    const { at, card, back } = finger();
+    card.animate = animate;
+    at('down', 300, 1);
+    at('move', 260, 400);
+    at('up', 260, 900);
+    expect(animate).toHaveBeenLastCalledWith([{ transform: 'translateX(-40px)' }, { transform: 'none' }], expect.anything());
+    card.style.transform = 'translateX(-18px)'; // where the spring has got to
+    at('down', 200, 950);
+    expect(run.cancel).toHaveBeenCalled();
+    expect(card.style.transform).toBe('translateX(-18px)');
+    at('up', 200, 1000);
+    expect(animate).toHaveBeenLastCalledWith([{ transform: 'translateX(-18px)' }, { transform: 'none' }], expect.anything());
+    back();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('an iPad turned on its side, or a window made narrower', () => {
+  /** A window whose width can change after the page is drawn. */
+  const turning = () => {
+    const was = window.matchMedia;
+    let phone = false;
+    const heard = new Set<() => void>();
+    window.matchMedia = ((q: string) => ({ get matches() { return phone; }, media: q, addEventListener: (_: string, f: () => void) => heard.add(f), removeEventListener: (_: string, f: () => void) => heard.delete(f) })) as never;
+    return {
+      turn: () => act(() => { phone = !phone; heard.forEach((f) => f()); }),
+      back: () => { window.matchMedia = was; },
+    };
+  };
+
+  it('keeps a coach’s half-written note, and keeps it when a correction is asked for meanwhile', async () => {
+    const { turn, back } = turning();
+    const user = userEvent.setup();
+    const { rerender } = render(page(<RoundReview review={PREVIEW_REVIEW_COACH} />));
+    await user.click(document.querySelector<HTMLElement>('[data-ctl="CTL-P011-236"], [data-ctl="CTL-P011-012"]')!);
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox');
+    await user.clear(box);
+    await user.type(box, 'Half a thought');
+    turn();
+    expect(document.querySelector('.ch-rv.is-phone')).not.toBeNull();
+    expect(screen.getByRole('textbox')).toBe(box);
+    turn();
+    rerender(page(<RoundReview review={{ ...PREVIEW_REVIEW_COACH, corrections: [{ id: 'c1', holeNumber: 7, status: 'waiting', scoreBefore: 5, scoreAfter: 6 }] as ChRoundReview['corrections'] }} />));
+    expect(screen.getByRole('textbox')).toBe(box);
+    expect(box.value).toBe('Half a thought');
+    back();
+  });
+
+  it('keeps the player’s hole card, and so the correction open from it', () => {
+    const { turn, back } = turning();
+    render(page(<RoundReview review={{ ...PREVIEW_REVIEW, correctable: true }} typeEdit={edit()} />));
+    const card = document.getElementById('ch-rz-card');
+    const correct = document.querySelector('[data-ctl="CTL-P011-209"]');
+    expect(correct).not.toBeNull();
+    turn();
+    expect(document.getElementById('ch-rz-card')).toBe(card);
+    expect(document.querySelector('[data-ctl="CTL-P011-209"]')).toBe(correct);
+    turn();
+    expect(document.getElementById('ch-rz-card')).toBe(card);
+    back();
   });
 });
