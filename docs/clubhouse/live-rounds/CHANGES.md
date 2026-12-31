@@ -140,3 +140,4 @@ Held items:     none
 - A read already on its way never undoes a newer broadcast: a score stays, and a round that was hidden does not come back.
 - The updates pill counts only what is held, and the phone has none (only its open sheet holds). A round that leaves the list lets go of the hold.
 - The scorecard is a named region the keyboard scrolls. A level round's trend line runs through the middle.
+- The "Live now" card (Home, Rounds, a qualifier, and teammates on Player Home) takes the live view's two-line row on a phone: marks under the words, "thru" under the figure. No line of it is cut, and nothing meets at the largest text.

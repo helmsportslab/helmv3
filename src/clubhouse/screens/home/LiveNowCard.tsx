@@ -106,6 +106,8 @@ export function LiveNowCard({
           : finished.length
             ? { title: LIVE_COPY.finishedTitle(finished.length), titleCode: 'CH-16602' }
             : { title: LIVE_COPY.bandTitle, titleCode: 'CH-16630' };
+  // "Live [now ·] 6 on the course": the word and its dot are one piece, so a title that wraps never starts a line with the dot.
+  const [, lead, word, rest] = /^(.* )(\S+ ·)( .*)$/.exec(title) ?? [];
   const selected = live.lanes.find((l) => l.roundId === open) ?? null;
   // How fresh the card is, in words that change once a minute (never a per-second ticker): the newest lane heard. Waits for
   // the clock, which is null on the server and the first paint (the reader's own time).
@@ -120,7 +122,15 @@ export function LiveNowCard({
         {/* A new key per new score restarts the pulse; .ch-pulse stops by itself and is still under Reduce Motion. */}
         {out.length > 0 && !problem && <span key={pulse} className={'ch-lv-dot' + (pulse > 0 ? ' ch-pulse' : '')} aria-hidden="true" />}
         <h2 id="ch-lv-home-title" data-ch-code={titleCode}>
-          {title}
+          {word ? (
+            <>
+              {lead}
+              <span className="ch-lv-card__lead">{word}</span>
+              {rest}
+            </>
+          ) : (
+            title
+          )}
         </h2>
         {fresh && !problem && <span className="ch-lv-sub ch-num">{fresh}</span>}
         {problem && (
