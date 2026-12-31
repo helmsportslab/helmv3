@@ -154,6 +154,25 @@ export function useHeldCancel(events: readonly ChCalEvent[], onSaved: () => void
   return { struck, overlay, cancel, restore };
 }
 
+/** The question closes on the first tap, so on a phone a double tap's second one would land on the event sheet's button beneath it and leave the page, Undo with it. */
+const SECOND_TAP_MS = 400;
+const SECOND_TAP_NEAR = 24;
+function swallowSecondTap(first: { clientX: number; clientY: number }) {
+  // A key's press has no place on the page, and no second one lands beneath it.
+  if (!first.clientX && !first.clientY) return;
+  const { clientX, clientY } = first;
+  const stop = (ev: MouseEvent) => {
+    if (Math.hypot(ev.clientX - clientX, ev.clientY - clientY) > SECOND_TAP_NEAR) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+  };
+  // From the next task: this tap's own click is still on its way up.
+  setTimeout(() => {
+    window.addEventListener('click', stop, true);
+    setTimeout(() => window.removeEventListener('click', stop, true), SECOND_TAP_MS);
+  }, 0);
+}
+
 /**
  * CH-6540 "Cancel R2 of Pinehurst Invitational?" and CH-6541 "Cancel Pinehurst Invitational?". One dialog: the round's
  * question, with "Cancel the whole tournament instead" to switch to the tournament's. An optional reason is kept on the
@@ -190,9 +209,10 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
           </Button>
           <Button data-ctl="CTL-P006-030"
             variant="primary"
-            onClick={() => {
+            onClick={(ev) => {
               // Article XX: a destructive confirm is felt as a warning, once; the held write lands silently.
               haptic('warning');
+              swallowSecondTap(ev);
               onConfirm(scope, reason.trim() || null);
             }}
           >

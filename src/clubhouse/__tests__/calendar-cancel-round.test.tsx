@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
@@ -100,6 +100,24 @@ describe('P-5 cancel and restore', () => {
     expect(t.cancel).not.toHaveBeenCalled();
     fireEvent.click(within(toast).getByRole('button', { name: 'Dismiss notification' }));
     await waitFor(() => expect(t.cancel).toHaveBeenCalledWith(TOUR, 'rd-2', true, 'Frost', 4));
+  });
+
+  it('a double tap’s second tap doesn’t reach what is under the question, and a tap elsewhere still works', async () => {
+    const dlg = await cancelFromInspector();
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel R2' }), { clientX: 200, clientY: 700 });
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    const under = vi.fn((ev: Event) => ev.preventDefault());
+    document.body.addEventListener('click', under);
+    try {
+      expect(fireEvent.click(document.body, { clientX: 204, clientY: 702 })).toBe(false);
+      expect(under).not.toHaveBeenCalled();
+      const toast = await waitFor(() => code('CH-6042') as HTMLElement);
+      fireEvent.click(within(toast).getByRole('button', { name: 'Undo' }), { clientX: 200, clientY: 90 });
+      await waitFor(() => expect(document.querySelector('.ch-ev[data-ev-id="rd-2"]')?.classList.contains('is-cancelled')).toBe(false));
+      expect(t.cancel).not.toHaveBeenCalled();
+    } finally {
+      document.body.removeEventListener('click', under);
+    }
   });
 
   it('Undo un-strikes the round and sends nothing', async () => {
