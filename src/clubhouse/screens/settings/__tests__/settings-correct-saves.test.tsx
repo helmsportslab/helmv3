@@ -457,7 +457,9 @@ describe('Settings saves · what the page shows after a Try again', () => {
         <ToastProvider>{children}</ToastProvider>
       </LazyMotion>
     );
-    const { result } = renderHook(() => useRouting({ prefs: {}, quiet: false }, writes), { wrapper });
+    // One read for the whole page, as the page holds it.
+    const read = { prefs: {}, quiet: false };
+    const { result } = renderHook(() => useRouting(read, writes), { wrapper });
     await act(() => result.current.setGroup('goals', ['goal_achieved'], 'push', false, 'Couldn’t change goals') as Promise<never>);
     await act(async () => result.current.setCell('goal_missed', 'email', false));
     await act(async () => result.current.setCell('goal_achieved', 'email', false));
@@ -502,7 +504,7 @@ describe('Settings saves · today’s iPhone screens that had no test', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Blocked people' }));
     await user.click(sheet.getByRole('button', { name: 'Unblock' }));
     expect(await screen.findByText('Avery is unblocked')).toBeTruthy();
-    expect(sheet.queryByText('Avery Lee')).toBeNull();
+    await waitFor(() => expect(sheet.queryByText('Avery Lee')).toBeNull());
     expect(sheet.getByText(/You haven’t blocked anyone/)).toBeTruthy();
   });
 

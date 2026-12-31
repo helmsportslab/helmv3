@@ -60,9 +60,9 @@ function PeopleList({ b }: { b: ReturnType<typeof useBlockedPeople> }) {
   // One line, as tall as the answer most people get (nobody blocked), so the cards below keep their place.
   if (b.load.state === 'loading') return <SkelLine line={24} bar={12} width="62%" />;
   if (b.load.state === 'failed') return <InlineNotice code="CH-8218" title="The people you blocked didn’t load" body="Try again." onRetry={b.refresh} />;
-  if (b.load.people.length === 0) return <p className="ch-set-blocked__none" data-ch-code="CH-8305">You haven’t blocked anyone. To block someone, hold one of their messages and choose Block.</p>;
   return (
     <ul className="ch-set-blocked" aria-label="Blocked people">
+      {/* The last person fades out as this line comes in. */}
       <ListPresence>
       {b.load.people.map((p) => (
         <PresenceRow as="li" key={p.userId} className="ch-set-blocked__row">
@@ -72,6 +72,11 @@ function PeopleList({ b }: { b: ReturnType<typeof useBlockedPeople> }) {
           </Button>
         </PresenceRow>
       ))}
+      {b.load.people.length === 0 && (
+        <PresenceRow as="li" key="none" className="ch-set-blocked__none" data-ch-code="CH-8305">
+          You haven’t blocked anyone. To block someone, hold one of their messages and choose Block.
+        </PresenceRow>
+      )}
       </ListPresence>
     </ul>
   );

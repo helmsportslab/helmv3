@@ -61,12 +61,15 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
           })}
         </Card>
       )}
-      {requestsFailed ? (
+      {requestsFailed && (
         <Card id="set-requests" title="Assistant coach requests">
           <InlineNotice code="CH-8213" title="Requests didn’t load." body="Nothing was changed. Try again." onRetry={staff.retry} />
         </Card>
-      ) : (
-        requests.length > 0 && (
+      )}
+      {/* The last request answered: its card fades out, then the rest close up. */}
+      <ListPresence>
+      {!requestsFailed && requests.length > 0 && (
+        <PresenceRow as="div" key="requests">
           <Card
             id="set-requests"
             title="Assistant coach requests"
@@ -87,8 +90,9 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
             ))}
             </ListPresence>
           </Card>
-        )
+        </PresenceRow>
       )}
+      </ListPresence>
       <Modal
         head="large"
         open={!!declining}

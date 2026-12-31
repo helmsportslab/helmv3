@@ -2,7 +2,7 @@
 
 import { LocateFixed, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useId, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { Button, useDoneFlash } from '../../ui/Button';
@@ -10,9 +10,9 @@ import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
-import { Card, ReadFailed, useSaveAction } from './parts';
+import { Card, ReadFailed, useReportDirty, useSaveAction } from './parts';
 import type { ChResult } from './model';
-import { ActionSheet } from './phone/sheets';
+import { ActionSheet, HeldSheetsContext } from './phone/sheets';
 import { Group } from './phone/ui';
 import { Input } from '../../ui/Input';
 import { COURSE_NOTE } from './skeleton-shape';
@@ -202,8 +202,14 @@ function useCourseLocation(teamId: string) {
   const inApp = isNativeApp();
   const point = draft ?? (saved ? { lat: saved.lat, lng: saved.lng } : null);
   const dirty = draft !== null || (saved !== null && label.trim() !== (saved.label ?? ''));
+  useReportDirty('course', dirty);
+  const discard = () => {
+    setDraft(null);
+    setLabel(saved?.label ?? '');
+    setProblem(null);
+  };
   const where = point ? whereText(point, draft ? null : (saved?.label ?? null)) : null;
-  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, clear, justSaved, inApp };
+  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, clear, justSaved, inApp, discard };
 }
 
 const SAVES = 'Saves where your home course is, so sunset times match it.';
@@ -307,6 +313,14 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
 export function CourseLocationPhone({ teamId }: { teamId: string }) {
   const c = useCourseLocation(teamId);
   const labelId = useId();
+  // Typed here in the page, not in a sheet: Back out of Team asks before it is lost, as a sheet's would (CH-8509).
+  const register = useContext(HeldSheetsContext);
+  const [leaving, setLeaving] = useState(false);
+  const held = useRef(false);
+  useEffect(() => {
+    held.current = c.dirty;
+  }, [c.dirty]);
+  useEffect(() => register?.({ held: () => held.current, requestClose: () => setLeaving(true) }), [register]);
   if (c.read?.status === 'failed') {
     return (
       <Group title="Course location" code="CH-8320">
@@ -355,6 +369,25 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
       )}
     </Group>
     <ActionSheet open={c.clear.open} onClose={c.clear.keep} title={CLEAR_WORDS.title} message={CLEAR_WORDS.body} actions={[{ label: CLEAR_WORDS.action, onClick: c.clear.run }]} />
+    <ActionSheet
+      open={leaving}
+      onClose={() => setLeaving(false)}
+      code="CH-8509"
+      title="Discard your changes?"
+      message="The course location hasn’t been saved."
+      cancelLabel="Keep editing"
+      actions={[
+        {
+          label: 'Discard changes',
+          onClick: () => {
+            setLeaving(false);
+            held.current = false;
+            c.discard();
+            window.history.back();
+          },
+        },
+      ]}
+    />
     </>
   );
 }

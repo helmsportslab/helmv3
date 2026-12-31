@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,13 @@ import { BlockedPeopleCard } from '../BlockedPeople';
 import { CourseLocationCard, CourseLocationPhone, CourseSourceContext, type ChCourseRead } from '../course-location';
 import { useHoldDuringClass } from '../hold-during-class';
 import { LiveRoundsCard, LiveRoundsGroup } from '../LiveRounds';
-import type { ChSettingsWrites } from '../model';
+import { useDelivery, useInvite, useRouting } from '../hooks';
+import type { ChDevice, ChSettingsWrites } from '../model';
+import { NotificationsSection } from '../Notifications';
+import { DirtyContext } from '../parts';
+import { NotificationsPhone } from '../phone/NotificationsPhone';
+import { HeldSheetsContext, type ChHeldSheet } from '../phone/sheets';
+import { refetchMyClassDay } from '../../../lib/use-class-day';
 import { RemindersPhone } from '../phone/TeamPhone';
 import { SchoolCalendarCard, SchoolCalendarContext, SchoolCalendarPhone, type ChSchoolCalendarRead } from '../school-calendar';
 
@@ -38,12 +44,14 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     <ToastProvider>{children}</ToastProvider>
   </LazyMotion>
 );
+const device = { push: { supported: false, subscribed: false, loading: false, permission: 'default', subscribe: vi.fn(), unsubscribe: vi.fn() } } as unknown as ChDevice;
 const realMatchMedia = window.matchMedia;
 beforeEach(() => {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as never;
 });
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   window.matchMedia = realMatchMedia;
 });
 /** The title of whatever is on its way. */
@@ -98,6 +106,32 @@ describe('a card that reads for itself holds its place', () => {
     expect(seen).toBeNull();
   });
 
+  it('During class: asking again later does not bring the waiting card back', () => {
+    let seen: unknown;
+    function Probe() {
+      seen = useHoldDuringClass({ ...playerData(true), playerId: 'p1', teamId: 't1' });
+      return null;
+    }
+    day.status = 'ready';
+    const { rerender } = render(<Probe />, { wrapper });
+    expect(seen).toBeNull();
+    day.status = 'loading';
+    rerender(<Probe />);
+    expect(seen).toBeNull();
+  });
+
+  it.each([
+    ['desktop', NotificationsSection],
+    ['iPhone', NotificationsPhone],
+  ])('During class, %s: a read that failed says so, and Try again asks once more', async (_, View) => {
+    day.status = 'error';
+    render(<View data={{ ...playerData(true), playerId: 'p1', teamId: 't1' }} writes={{ refresh: vi.fn() } as unknown as ChSettingsWrites} device={device} />, { wrapper });
+    const notice = document.querySelector<HTMLElement>('[data-ch-code="CH-8216"]')!;
+    expect(notice.textContent).toMatch(/Hold during class didn’t load/);
+    await userEvent.click(within(notice).getByRole('button', { name: 'Try again' }));
+    expect(refetchMyClassDay).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['desktop', SchoolCalendarCard, '.ch-set-row'],
     ['iPhone', SchoolCalendarPhone, '.ch-setm-row'],
@@ -116,6 +150,81 @@ describe('a card that reads for itself holds its place', () => {
   });
 });
 
+describe('a control follows what the page reads again', () => {
+  const quietWrites = {} as ChSettingsWrites;
+  it('email and push switches, and the weekly email', () => {
+    const { result, rerender } = renderHook(({ p, d }) => useDelivery(p, d, quietWrites), { wrapper, initialProps: { p: { email: true } as Record<string, boolean>, d: { error: false as const, value: true } } });
+    expect([result.current.p.email, result.current.dg]).toEqual([true, true]);
+    rerender({ p: { email: false }, d: { error: false, value: false } });
+    expect([result.current.p.email, result.current.dg]).toEqual([false, false]);
+  });
+
+  it('CoachHelm updates', () => {
+    const { result, rerender } = renderHook(({ i }) => useRouting(i, quietWrites), { wrapper, initialProps: { i: { prefs: {} as never, quiet: false } } });
+    rerender({ i: { prefs: {} as never, quiet: true } });
+    expect(result.current.quiet).toBe(true);
+  });
+
+  it('the team code another coach replaced', () => {
+    const { result, rerender } = renderHook(({ c }) => useInvite(c, quietWrites), { wrapper, initialProps: { c: 'OLD12345' } });
+    rerender({ c: 'NEW12345' });
+    expect(result.current.code).toBe('NEW12345');
+  });
+
+  it('a read that lands during a save is passed over: it may be from before it', async () => {
+    let land: (r: { success: true }) => void = () => {};
+    const writes = { setDelivery: () => new Promise((r) => (land = r)) } as unknown as ChSettingsWrites;
+    const { result, rerender } = renderHook(({ p }) => useDelivery(p, null, writes), { wrapper, initialProps: { p: { email: true } as Record<string, boolean> } });
+    act(() => result.current.flip('email', 'email')(false));
+    rerender({ p: { email: true } });
+    await act(async () => land({ success: true }));
+    expect(result.current.p.email).toBe(false);
+  });
+});
+
+describe('Course location typed in the page is guarded', () => {
+  const source = { read: async (): Promise<ChCourseRead> => ({ status: 'ok', value: { lat: 35.2, lng: -79.5, label: 'Home course' } }), save: vi.fn() };
+  const makeDirty = async () => fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'North course' } });
+  it.each([
+    ['desktop', CourseLocationCard],
+    ['iPhone', CourseLocationPhone],
+  ])('%s: the page hears of it', async (_, View) => {
+    const report = vi.fn();
+    render(
+      <DirtyContext.Provider value={report}>
+        <CourseSourceContext.Provider value={() => source}>
+          <View teamId="t1" />
+        </CourseSourceContext.Provider>
+      </DirtyContext.Provider>,
+      { wrapper },
+    );
+    await makeDirty();
+    expect(report).toHaveBeenLastCalledWith('course', true);
+  });
+
+  it('iPhone: Back asks first, and Discard goes back', async () => {
+    let sheet: ChHeldSheet | null = null;
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(
+      <HeldSheetsContext.Provider value={(s) => ((sheet = s), () => {})}>
+        <CourseSourceContext.Provider value={() => source}>
+          <CourseLocationPhone teamId="t1" />
+        </CourseSourceContext.Provider>
+      </HeldSheetsContext.Provider>,
+      { wrapper },
+    );
+    await screen.findByLabelText('Name');
+    expect(sheet!.held()).toBe(false);
+    await makeDirty();
+    expect(sheet!.held()).toBe(true);
+    act(() => sheet!.requestClose());
+    await userEvent.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(sheet!.held()).toBe(false);
+    expect(back).toHaveBeenCalledTimes(1);
+    back.mockRestore();
+  });
+});
+
 describe('rows leave in place', () => {
   it('Blocked people: an unblocked person fades out, then the list says nobody is blocked', async () => {
     blocked.list.mockResolvedValue({ success: true, available: true, people: [{ userId: 'a', name: 'Alex Example', blockedAt: '2026-12-01' }, { userId: 'b', name: 'Bo Example', blockedAt: '2026-12-01' }] });
@@ -126,6 +235,17 @@ describe('rows leave in place', () => {
     await waitFor(() => expect(row.hasAttribute('data-leaving')).toBe(true));
     await waitFor(() => expect(screen.queryByText('Alex Example')).toBeNull());
     expect(screen.getByText('Bo Example')).toBeTruthy();
+  });
+
+  it('Blocked people: the last person fades out too', async () => {
+    blocked.list.mockResolvedValue({ success: true, available: true, people: [{ userId: 'a', name: 'Alex Example', blockedAt: '2026-12-01' }] });
+    blocked.unblock.mockResolvedValue({ success: true });
+    render(<BlockedPeopleCard />, { wrapper });
+    const row = (await screen.findByText('Alex Example')).closest('li')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Unblock' }));
+    await waitFor(() => expect(row.hasAttribute('data-leaving')).toBe(true));
+    expect(screen.getByText(/You haven’t blocked anyone/)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('Alex Example')).toBeNull());
   });
 
   it('iPhone reminders: the two times fade out as Send reminders goes off', async () => {

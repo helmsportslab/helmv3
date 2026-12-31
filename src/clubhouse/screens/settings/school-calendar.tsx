@@ -126,7 +126,7 @@ export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; t
   if (c.read?.status === 'failed') return <ReadFailed what="The school calendar" code="CH-8219" onRetry={c.refresh} title="School calendar" description={NOTE} />;
   return (
     <Card id="set-school" code="CH-8321" title="School calendar" description={NOTE}>
-      {/* A term added or taken away comes and goes in place. The first read is a swap: a team with one term sees nothing move. */}
+      {/* A term added or taken away comes and goes in place. The rows under it slide. The first read is a swap: a team with one term sees nothing move. */}
       {!c.ready && (
         <Row label={<SkelLine line={20} bar={12} width={96} />} help={<SkelLine line={19} bar={11} width={120} />}>
           {null}
@@ -140,17 +140,17 @@ export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; t
           </Button>
         </Row>
       ))}
-      </ListPresence>
-      <Row label={!c.ready || c.shown.length > 0 ? 'Another term' : 'Term dates'} help={c.ready && c.shown.length === 0 ? 'Not set yet.' : undefined}>
+      <Row key="add" label={!c.ready || c.shown.length > 0 ? 'Another term' : 'Term dates'} help={c.ready && c.shown.length === 0 ? 'Not set yet.' : undefined}>
         <Button data-ctl="CTL-P008-113" variant="secondary" size="sm" disabled={!c.ready} onClick={() => c.openTerm(null)}>
           Add a term
         </Button>
       </Row>
-      <Row label="Days with no classes" help={c.ready ? c.breaks.map(breakLine).join(', ') || 'None marked.' : <SkelLine line={19} bar={11} width={84} />}>
+      <Row key="days" label="Days with no classes" help={c.ready ? c.breaks.map(breakLine).join(', ') || 'None marked.' : <SkelLine line={19} bar={11} width={84} />}>
         <Button data-ctl="CTL-P008-114" variant="secondary" size="sm" disabled={!c.ready} onClick={c.openBreaks}>
           {c.breaks.length > 0 ? 'Change days' : 'Mark days'}
         </Button>
       </Row>
+      </ListPresence>
       {c.sheets}
     </Card>
   );
@@ -181,15 +181,16 @@ export function SchoolCalendarPhone({ teamId, teamTimeZone }: { teamId: string; 
           {c.shown.map((t) => (
             <NavRow key={t.id} data-ctl="CTL-P008-115" label={t.label} value={termRange(t)} onClick={() => c.openTerm(t.id)} />
           ))}
-        </ListPresence>
-        <NavRow data-ctl="CTL-P008-116" label="Add a term" disabled={!c.ready} onClick={() => c.openTerm(null)} />
+        <NavRow key="add" data-ctl="CTL-P008-116" label="Add a term" disabled={!c.ready} onClick={() => c.openTerm(null)} />
         <NavRow
+          key="days"
           data-ctl="CTL-P008-117"
           label="Days with no classes"
           value={!c.ready ? undefined : !next ? 'None' : c.breaks.length > 1 ? `${c.breaks.length} breaks` : breakLine({ ...next, label: null })}
           disabled={!c.ready}
           onClick={c.openBreaks}
         />
+        </ListPresence>
       </Group>
       {c.sheets}
     </>

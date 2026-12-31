@@ -22,7 +22,7 @@ import {
   type ChTeamInfo,
 } from '../model';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
-import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
+import { SAVE_COPY, useFollowRead, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
 import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction, useWrongField } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
@@ -300,6 +300,7 @@ export function RemindersPhone({ reminders, writes }: { reminders: ChReminders; 
   const [field, setField] = useState<ReminderField | null>(null);
   const [refused, setRefused] = useState<ChProblem | null>(null);
   const save = useInstantSave('reminders');
+  useFollowRead(reminders, save.pending.size === 0, setR);
   const flip = (enabled: boolean) => {
     const next = { ...r, enabled };
     const problem = remindersProblem(next);

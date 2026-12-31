@@ -22,7 +22,7 @@ import { PickerSheet } from './sheets';
 export function Group({ title, note, code, saved, busy, children }: { title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
+    <PresenceRow as="section" className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
       {title && (
         <div className="ch-setm-ghead">
           <h2 id={id} className="ch-setm-gh">
@@ -33,7 +33,7 @@ export function Group({ title, note, code, saved, busy, children }: { title?: st
       )}
       <div className="ch-setm-card">{children}</div>
       {note && <p className="ch-setm-note">{note}</p>}
-    </section>
+    </PresenceRow>
   );
 }
 
