@@ -904,6 +904,19 @@
     inset: min(0px, calc(50% - 12px));
   }
 }
+/* A finger on a wide screen (an iPad) gets the phone's 44 x 44 hit area too, and nothing else of the phone's: the controls
+   are drawn as on a desk. After the 24 above, which has the same zero specificity. Shot entry stays as it is
+   ([data-ch-entry]). */
+@media (pointer: coarse) and (min-width: 821px) and (min-height: 501px) {
+  :where(.ch-root:not([data-ch-entry])) :where(.ch-btn, .ch-seg__b, .ch-pill, .ch-hm-link, .ch-msp-link, .ch-spm-head__msg, .ch-search__x, .ch-hs-ld__why, .ch-switch) {
+    position: relative;
+  }
+  :where(.ch-root:not([data-ch-entry])) :where(.ch-btn, .ch-seg__b, .ch-pill, .ch-hm-link, .ch-msp-link, .ch-spm-head__msg, .ch-search__x, .ch-hs-ld__why, .ch-switch)::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
 
 /* Person picker rows (Calendar people filter, Messages new message) */
 .ch-pp__row {

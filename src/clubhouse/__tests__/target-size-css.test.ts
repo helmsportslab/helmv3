@@ -51,6 +51,25 @@ describe('phone targets reach 44pt (F-0021)', () => {
   });
 });
 
+describe('an iPad’s finger gets the phone’s 44pt reach (31 Dec 2026)', () => {
+  const sheet = css('controls.css');
+  const LIST = /:where\(\.ch-root[^{]*?:where\((\.ch-btn, [^)]*)\)::after\s*\{[^}]*inset: min\(0px, calc\(50% - 22px\)\)/;
+  const at = sheet.indexOf('@media (pointer: coarse) and (min-width: 821px) and (min-height: 501px)');
+  const wide = sheet.slice(at, sheet.indexOf('\n}', at));
+  it('for the same controls, and changes nothing else about them', () => {
+    expect(at).toBeGreaterThan(-1);
+    expect(wide.match(LIST)![1]).toBe(blocks(sheet, 'max-width: 820px').match(LIST)![1]);
+    expect([...wide.matchAll(/([a-z-]+):\s[^;{]*;/g)].map((m) => m[1])).toEqual(['position', 'content', 'position', 'inset']);
+  });
+  it('after the desk’s 24px reach, which weighs the same', () => {
+    expect(at).toBeGreaterThan(sheet.indexOf('calc(50% - 12px)'));
+  });
+  it('never in shot entry, which keeps its own reach', () => {
+    const roots = [...wide.matchAll(/:where\((\.ch-root[^ ]*)\) /g)].map((m) => m[1]);
+    expect(roots).toEqual(['.ch-root:not([data-ch-entry])', '.ch-root:not([data-ch-entry])']);
+  });
+});
+
 describe('desktop pointer targets reach 24px (F-0022)', () => {
   const fine = blocks(css('ui.css'), 'pointer: fine');
   it.each(['.ch-hw-more', '.ch-tr__link', '.ch-tour-cmp-div'])('%s grows to 24 under a mouse', (sel) => {
