@@ -22,6 +22,7 @@ import { fmtMinutes } from './builder/builder-model';
 import { wholeFacts } from './facts';
 import { NewPlanSheet, type NewPlanStart } from './NewPlanSheet';
 import { OnNowCard } from './OnNowCard';
+import { useLastShown, useOpenKey } from './use-open-key';
 import { RainSwitch } from './RainSwitch';
 import { reviewHref, upNextKeys } from './up-next';
 
@@ -183,6 +184,10 @@ export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComing
   );
 }
 
+/** On the history step whose New plan link has been used. */
+const TAKEN = 'chNewPlanTaken';
+const linkTaken = () => typeof window !== 'undefined' && !!(window.history.state as Record<string, unknown> | null)?.[TAKEN];
+
 /** A phone's Up next lists the first blocks and says how many more; a desk has the room for the whole day. */
 const UP_NEXT_ROWS = 4;
 
@@ -193,7 +198,21 @@ const UP_NEXT_ROWS = 4;
  */
 export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, newCopy = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null }: { /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; /** Use for another practice, on a cancelled practice's plan: New plan opens on a copy of it. */ newCopy?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
   const phone = useChPhone();
-  const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart; copy?: string | null } | null>(openNew ? { event: newEvent, copy: newCopy } : null);
+  // A link that opens New plan opens it once: the address drops its instructions, so a reload or Back to Practice shows the page.
+  const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart; copy?: string | null; linked?: boolean } | null>(openNew && !linkTaken() ? { event: newEvent, copy: newCopy, linked: true } : null);
+  // The template the link named is that opening's alone, and it outlives the plain address (a refresh reads the page without it).
+  const [linkedTemplate] = useState(template);
+  useEffect(() => {
+    // A template that didn't load keeps its address, so a reload tries it again.
+    if (!openNew || templateFailed) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('new')) return;
+    for (const p of ['new', 'template', 'event', 'copy']) url.searchParams.delete(p);
+    window.history.replaceState({ [TAKEN]: true }, '', url.pathname + url.search + url.hash);
+  }, [openNew, templateFailed]);
+  // The sheet keeps what it opened on while it leaves, and starts fresh at the next opening.
+  const shown = useLastShown(sheet);
+  const sheetKey = useOpenKey(!!sheet);
   const [pastOpen, setPastOpen] = useState(false);
   const [pastShown, setPastShown] = useState(20);
   const newPlan = (start?: NewPlanStart) => setSheet({ event: null, start });
@@ -470,7 +489,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
           <Icon icon={ChevronRight} size={16} />
         </Link>
       )}
-      <NewPlanSheet key={`${sheet?.event ?? 'new'}:${sheet?.start ?? ''}:${sheet?.copy ?? ''}`} template={template} templateFailed={templateFailed} templates={templates} templatesFailed={templatesFailed} savedGroups={savedGroups} open={!!sheet} onClose={() => setSheet(null)} events={data.open} copies={data.copies} roster={data.roster} zone={data.zone} helper={data.helperOn ?? false} initialEvent={sheet?.event} initialStart={sheet?.start} initialCopy={sheet?.copy} preview={previewSheet} />
+      <NewPlanSheet key={sheetKey} template={shown?.linked ? linkedTemplate : null} templateFailed={!!shown?.linked && templateFailed} templates={templates} templatesFailed={templatesFailed} savedGroups={savedGroups} open={!!sheet} onClose={() => setSheet(null)} events={data.open} copies={data.copies} roster={data.roster} zone={data.zone} helper={data.helperOn ?? false} initialEvent={shown?.event} initialStart={shown?.start} initialCopy={shown?.copy} preview={previewSheet} />
     </main>
   );
 }

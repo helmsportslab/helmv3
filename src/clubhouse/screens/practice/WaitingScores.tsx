@@ -3,12 +3,14 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { isoDay, weekdayMonthDay } from '../../lib/dates';
+import { haptic } from '../../lib/haptics';
 import { dropKept, keptKey, restoreScore, sendStaleScore, useStaleScores, type StaleScore } from '../../lib/kept-scores';
 import { dropTick, restoreTick, sendStaleTick, tickKey, useKeptTicks, type KeptTick } from '../../lib/kept-ticks';
 import { scoreSender } from '../../lib/send-kept-scores';
 import { sendTick } from '../../lib/send-kept-ticks';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { useToast } from '../../ui/Toast';
 import { tickSays } from './KeptSender';
 import '../../styles/practice-followup.css';
@@ -81,6 +83,7 @@ export function WaitingScores({ userId, planId = null }: { userId: string; planI
     setBusy(null);
     if (r.status === 'sent') return router.refresh();
     const it = w.what === 'score' ? 'The score' : `“${w.says}”`;
+    haptic('error');
     toast({ tone: 'error', title: r.status === 'refused' ? `${it} wasn’t saved. ${r.error ?? ''}`.trim() : `${it} wasn’t sent. It’s still on this phone.` });
     // A refused mark means the page is behind: that line was marked since it was read.
     if (r.status === 'refused' && w.what === 'mark') router.refresh();
@@ -98,8 +101,10 @@ export function WaitingScores({ userId, planId = null }: { userId: string; planI
         {waiting.length === 1 ? 'It has been on this phone for more than a week, so it won’t send by itself. Send it or delete it.' : 'They have been on this phone for more than a week, so they won’t send by themselves. Send or delete each one.'}
       </p>
       <ul className="ch-prc-own__list">
+        {/* One sent or deleted leaves in place and the rest close up; Undo brings it back the same way. */}
+        <ListPresence>
         {waiting.map((w) => (
-          <li key={w.id} className="ch-prc-wait">
+          <PresenceRow as="li" key={w.id} className="ch-prc-wait">
             <span className="ch-prc-wait__what">
               <b className="ch-num">{w.says}</b>
               <span className="ch-prc-fu__m">
@@ -114,8 +119,9 @@ export function WaitingScores({ userId, planId = null }: { userId: string; planI
                 Send
               </Button>
             </span>
-          </li>
+          </PresenceRow>
         ))}
+        </ListPresence>
       </ul>
     </section>
   );

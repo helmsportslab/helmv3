@@ -50,6 +50,9 @@ interface Source {
 }
 
 function Option({ on, title, line, disabled, onPick, children }: { on: boolean; title: string; line?: string; disabled?: boolean; onPick: () => void; children?: ReactNode }) {
+  // What a choice opens fades in under it; the choice the sheet opened on is simply there.
+  const [late, setLate] = useState(!on);
+  if (!on && !late) setLate(true);
   return (
     <div className={'ch-prc-opt-w' + (on ? ' is-on' : '')}>
       <button data-ctl="CTL-P017-033" type="button" className={'ch-prc-opt' + (on ? ' is-on' : '')} role="radio" aria-checked={on} disabled={disabled} onPointerDown={prepareSelect} onClick={() => {
@@ -65,7 +68,7 @@ function Option({ on, title, line, disabled, onPick, children }: { on: boolean; 
           {on && <Icon icon={Check} size={14} />}
         </span>
       </button>
-      {on && children && <div className="ch-prc-opt__more">{children}</div>}
+      {on && children && <div className="ch-prc-opt__more" data-late={late || undefined}>{children}</div>}
     </div>
   );
 }
@@ -224,6 +227,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
     if (problem ?? late) return setError(problem ?? late);
     setBusy(true);
     setError(null);
+    let opening = false;
     try {
       const place = isNew ? practice.place.trim() : (event?.place ?? '');
       const made = await bodyFor(place);
@@ -245,12 +249,14 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
       if (res.extendError) toast({ tone: 'error', title: res.extendError });
       else if (res.invitationsError) toast({ title: res.invitationsError });
       if (start === 'ask') leaveAskPicks(res.planId, { minutes: length, areas });
+      // Busy until the builder takes the sheet's place: a second press here would make a second plan.
+      opening = true;
       router.push(`/golf/dashboard/practice/plan/${res.planId}/edit${start === 'ask' ? '?fill=1' : ''}`);
     } catch (err) {
       chReport(err, { surface: 'practice.new', action: 'practice.createPlan', severity: 'high' });
       setError('That didn’t go through. Nothing was made. Try again.');
     } finally {
-      setBusy(false);
+      if (!opening) setBusy(false);
     }
   };
 
@@ -289,7 +295,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
     </div>
   );
   return (
-    <PracticeSheet open={open} onClose={onClose} title="New plan" actionLabel={start === 'ask' ? 'Build plan' : 'Create plan'} full onAction={() => void create()} actionDisabled={disabled} busy={busy} code="CH-13395">
+    <PracticeSheet open={open} onClose={onClose} title="New plan" actionLabel={start === 'ask' ? 'Build plan' : 'Create plan'} full onAction={() => void create()} actionDisabled={disabled} busy={busy} dirty={timeSet || !!draft.place.trim() || areas.length > 0} code="CH-13395">
       <div className="ch-prc-new">
         {error && (
           <p className="ch-prc-new__err" role="alert">
@@ -309,7 +315,7 @@ export function NewPlanSheet({ open, onClose, events, copies, roster, zone, now,
               </button>
             </div>
             {changing && (
-              <div id={`${ids}-which`} className="ch-prc-pick__more">
+              <div id={`${ids}-which`} className="ch-prc-pick__more" data-late>
                 {events.length > 0 && (
                   <div className="ch-prc-grp" role="radiogroup" tabIndex={-1} aria-label="Which practice" ref={rovingOptions} onKeyDown={radioKeys(false, OPTION)}>
                     {events.map((e) => (

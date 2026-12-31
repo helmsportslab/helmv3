@@ -15,12 +15,13 @@ const NAME_MAX = 60;
 /**
  * Save as template (PRAC-C13), from the builder and the plan page. It keeps the plan's blocks, stations, drills and the names of its groups.
  * The server takes every person out (players, coaches, own work, tee times) with the rain plan, since those belong to the day, and works out
- * the minutes. `plan` answers with the body to save, or null when it couldn't be read. Mount it only while it is open, so each opening starts
- * from the plan's name.
+ * the minutes. `plan` answers with the body to save, or null when it couldn't be read. Key it by `useOpenKey(open)`, so each opening starts
+ * from the plan's name and its way out still plays.
  */
-export function SaveTemplateSheet({ onClose, teamId, name: planName, plan, preview = false }: { onClose: () => void; teamId: string; name: string; plan: () => PlanBodyV2 | Promise<PlanBodyV2 | null>; preview?: boolean }) {
+export function SaveTemplateSheet({ open = true, onClose, teamId, name: planName, plan, preview = false }: { open?: boolean; onClose: () => void; teamId: string; name: string; plan: () => PlanBodyV2 | Promise<PlanBodyV2 | null>; preview?: boolean }) {
   const toast = useToast();
-  const [name, setName] = useState(planName.trim().slice(0, NAME_MAX));
+  const [suggested] = useState(planName.trim().slice(0, NAME_MAX));
+  const [name, setName] = useState(suggested);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -47,7 +48,7 @@ export function SaveTemplateSheet({ onClose, teamId, name: planName, plan, previ
     }
   };
   return (
-    <PracticeSheet open onClose={onClose} title="Save as template" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} note={error ?? undefined}>
+    <PracticeSheet open={open} onClose={onClose} title="Save as template" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={name !== suggested} note={error ?? undefined}>
       <div className="ch-prc-fields">
         <div className="ch-field">
           <label className="ch-field__label" htmlFor="ch-prc-st-n">

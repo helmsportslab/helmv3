@@ -414,6 +414,11 @@ html[data-fw-theme='dark'] .ch-prb-page.is-desk {
 .ch-prb-pd__pagebar h2:focus {
   outline: none;
 }
+/* The panel turns to another block, Plan details or CoachHelm (Builder sets this at the first change, so first paint is still): the
+   new subject fades in, and Reduce Motion keeps the same fade. */
+.ch-prb-panel[data-swapped] > * {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
+}
 .ch-prb-pd__back,
 .ch-prb-panel__back {
   display: inline-flex;

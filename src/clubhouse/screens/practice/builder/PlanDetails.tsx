@@ -13,6 +13,7 @@ import { FormSheet } from '../../../ui/FormSheet';
 import { Icon } from '../../../ui/Icon';
 import { Input, Textarea } from '../../../ui/Input';
 import { PracticeSheet } from '../PracticeSheet';
+import { useOpenKey } from '../use-open-key';
 import { splitGroups } from './builder-model';
 import { clockWithMeridiem } from './call-sheet-model';
 import { GroupsPanel } from './GroupsPanel';
@@ -225,12 +226,16 @@ interface SheetsProps {
  * plan (which then autosaves); Cancel, or a drag down with changes, asks "Discard your changes?" (FormSheet's own ask).
  */
 export function HeaderSheets({ open, onClose, data, body, setBody, onAsk }: SheetsProps) {
+  const place = useOpenKey(open === 'place');
+  const focus = useOpenKey(open === 'focus');
+  const who = useOpenKey(open === 'who');
+  const helm = useOpenKey(open === 'helm');
   return (
     <>
-      <TextSheet key={`place:${open === 'place'}`} open={open === 'place'} onClose={onClose} title="Where" value={body.place} onDone={(place) => setBody((b) => ({ ...b, place }))} />
-      <TextSheet key={`focus:${open === 'focus'}`} open={open === 'focus'} onClose={onClose} title="Focus" value={body.focus} multiline onDone={(focus) => setBody((b) => ({ ...b, focus }))} />
-      <WhoSheet key={`who:${open === 'who'}`} open={open === 'who'} onClose={onClose} data={data} body={body} setBody={setBody} />
-      <AskSheet key={`helm:${open === 'helm'}`} open={open === 'helm'} onClose={onClose} onAsk={onAsk} />
+      <TextSheet key={`place:${place}`} open={open === 'place'} onClose={onClose} title="Where" value={body.place} onDone={(place) => setBody((b) => ({ ...b, place }))} />
+      <TextSheet key={`focus:${focus}`} open={open === 'focus'} onClose={onClose} title="Focus" value={body.focus} multiline onDone={(focus) => setBody((b) => ({ ...b, focus }))} />
+      <WhoSheet key={`who:${who}`} open={open === 'who'} onClose={onClose} data={data} body={body} setBody={setBody} />
+      <AskSheet key={`helm:${helm}`} open={open === 'helm'} onClose={onClose} onAsk={onAsk} />
     </>
   );
 }
@@ -288,7 +293,7 @@ function SplitSheet({ open, onClose, body, onSplit }: { open: boolean; onClose: 
 function AskSheet({ open, onClose, onAsk }: { open: boolean; onClose: () => void; onAsk: (words: string) => void }) {
   const [ask, setAsk] = useState('');
   return (
-    <PracticeSheet open={open} onClose={onClose} title="Change with CoachHelm" actionLabel="Send" actionDisabled={!ask.trim()} onAction={() => { onClose(); onAsk(ask); }}>
+    <PracticeSheet open={open} onClose={onClose} title="Change with CoachHelm" actionLabel="Send" actionDisabled={!ask.trim()} dirty={!!ask.trim()} onAction={() => { onClose(); onAsk(ask); }}>
       <div className="ch-prc-fields">
         <Input kind="text" enterKeyHint="send" className="ch-input" aria-label="What you want" maxLength={280} value={ask} placeholder="More pressure, finish on the course…" onChange={(e) => setAsk(e.target.value)} />
       </div>

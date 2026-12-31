@@ -16,6 +16,7 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { EmptyState } from '../../ui/States';
 import { stopsAt, type PlayerStop } from '../coachhelm/plan/player/PlayerPractice';
 import { PlanChangeWatch } from '../coachhelm/plan/player/PlanChangeWatch';
+import { Swap } from '../../ui/Swap';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { SeeDrill } from './DrillSheet';
 import { StopScore, type PlayerScoring } from './ScoreEntry';
@@ -45,8 +46,11 @@ export function NowStop({ stop, now, zone, nextTime, score = null }: { /** The d
         <span className="now">Now</span>
         {until ? `until ${until} · ${minLeft} min` : `${minLeft} min left`}
       </p>
-      <b className="ch-prc-plynow__big">{stop.drill?.name ?? stop.place}</b>
-      {(stop.drill ? stop.place : stop.line) && <p className="ch-prc-plynow__l">{stop.drill ? stop.place : wholeFacts(stop.line)}</p>}
+      {/* The next stop takes Now's place by itself: its name and where change hands together, as Run's do for the coach (MO-8). */}
+      <Swap swapKey={stop.startsAt} className="ch-prc-run__swap">
+        <b className="ch-prc-plynow__big">{stop.drill?.name ?? stop.place}</b>
+        {(stop.drill ? stop.place : stop.line) && <p className="ch-prc-plynow__l">{stop.drill ? stop.place : wholeFacts(stop.line)}</p>}
+      </Swap>
       {stop.drill && <SeeDrill drill={stop.drill} />}
       {score}
       <span className="ch-prc-run__bar" aria-hidden="true">

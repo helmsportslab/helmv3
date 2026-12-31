@@ -2,7 +2,7 @@
 
 import { BookmarkPlus, ChevronLeft, Clock, Ellipsis, Eye, Printer, Sparkles, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { copyPlanBody, deletePracticePlan } from '@/app/golf/actions/practice-plans';
 import type { BlockKind, PlanBlock, PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { driftLine, type DrillDrift } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
@@ -24,6 +24,7 @@ import { pdfFailedToast, printPlan } from '../../coachhelm/plan/PrintPlan';
 import { toSheetModel } from '../../coachhelm/plan/sheet/plan-sheet-model';
 import { PracticeSheet } from '../PracticeSheet';
 import { SaveTemplateSheet } from '../SaveTemplateSheet';
+import { useLastShown, useOpenKey } from '../use-open-key';
 import { PublishAtOption } from '../ScheduledPublish';
 import { addBlock, blocksOf, copyBody, fmtMinutes, keyOfDrill, makeBlock, moveBlockTo, patchBlock, removeBlock, splitGroups, syncStations, totalOf } from './builder-model';
 import { applyBlockDone, BlockSheet, type BlockDone, type BlockDraft } from './BlockSheet';
@@ -89,6 +90,9 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [newDrill, setNewDrill] = useState(false);
   const useDrill = useRef<((d: ChBankDrill) => void) | null>(null);
   const [editing, setEditing] = useState<BlockDraft | null>(null);
+  // The sheets below stay mounted as they close, so they leave the way they came; each opening starts one fresh.
+  const editShown = useLastShown(editing);
+  const editKey = useOpenKey(!!editing);
   const [tab, setTab] = useState<'inspector' | 'coachhelm'>('inspector');
   const [askFocus, setAskFocus] = useState(0);
   // Plan details' groups page (its Who's coming rows open it); here so it closes when a block is picked and opens from the header's row.
@@ -104,6 +108,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   const [changesOpen, setChangesOpen] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [askTemplate, setAskTemplate] = useState(false);
+  const templateKey = useOpenKey(askTemplate);
   const [deleting, setDeleting] = useState(false);
   const [askLeave, setAskLeave] = useState(false);
   const [lose, setLose] = useState<{ unsaved: boolean; ghosts: number }>({ unsaved: false, ghosts: 0 });
@@ -448,6 +453,17 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
   };
   const noticeEl = <BuilderNotice className="ch-prb-notice" notice={notice} onAction={onNotice} holdStartedAt={publish.hold?.startedAt} holdMs={PUBLISH_HOLD_MS} tell={tell} onTellChange={setTell} />;
   const active = blocks.find((b) => b.id === selected) ?? null;
+  // The desk's panel: another block, Plan details or CoachHelm starts at its top and fades in, so the change reads as a new subject.
+  const panel = useRef<HTMLElement | null>(null);
+  const panelShows = tab === 'coachhelm' && data.helperOn ? 'coachhelm' : (active?.id ?? 'details');
+  const panelShowed = useRef(panelShows);
+  useLayoutEffect(() => {
+    if (panelShowed.current === panelShows) return;
+    panelShowed.current = panelShows;
+    if (!panel.current) return;
+    panel.current.scrollTop = 0;
+    panel.current.dataset.swapped = '';
+  }, [panelShows]);
   const blockEditor = (b: PlanBlock, mode: 'sheet' | 'inspector', isNew = false) => ({
     clockRange: rangeOf(startOf(b, isNew), b.len),
     clock: (m: number) => clockAt(startOf(b, isNew) + m),
@@ -475,15 +491,16 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
 
   const sheets = (
     <>
-      {editing && (
+      {editShown && (
         <BlockSheet
-          key={editing.block.id}
-          draft={editing}
+          key={`${editKey}:${editShown.block.id}`}
+          open={!!editing}
+          draft={editShown}
           body={body}
-          {...blockEditor(editing.block, 'sheet', editing.isNew)}
+          {...blockEditor(editShown.block, 'sheet', editShown.isNew)}
           onCancel={() => setEditing(null)}
-          onDone={(done) => doneBlock(editing, done)}
-          onRemove={() => deleteBlock(editing.block.id)}
+          onDone={(done) => doneBlock(editShown, done)}
+          onRemove={() => deleteBlock(editShown.block.id)}
           onDuplicate={duplicate}
           renderGroups={({ body: b, setBody: set }) => <WhoPanel body={b} roster={data.roster} saved={data.savedGroups} setBody={(fn) => set(fn)} />}
         />
@@ -513,7 +530,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
         {lose.unsaved && <p className="ch-prc-note">Your latest changes haven’t saved. If you leave now, they’re lost.</p>}
         {lose.ghosts > 0 && <p className="ch-prc-note">{lose.ghosts === 1 ? 'CoachHelm’s suggestion isn’t in the plan. If you leave now, it’s gone.' : `CoachHelm’s ${plural(lose.ghosts, 'suggestion')} aren’t in the plan. If you leave now, they’re gone.`}</p>}
       </PracticeSheet>
-      {askTemplate && <SaveTemplateSheet onClose={() => setAskTemplate(false)} teamId={data.teamId} name={title} plan={() => body} preview={previewing} />}
+      <SaveTemplateSheet key={`template:${templateKey}`} open={askTemplate} onClose={() => setAskTemplate(false)} teamId={data.teamId} name={title} plan={() => body} preview={previewing} />
       <PracticeSheet open={askDelete} onClose={() => setAskDelete(false)} title="Delete this draft?" actionLabel="Delete" danger onAction={() => void doDelete()} busy={deleting} code="CH-13082">
         <p className="ch-prc-note">This can’t be undone. A plan with players’ scores is kept.</p>
       </PracticeSheet>
@@ -574,7 +591,7 @@ export function Builder({ data, autoFill = false, preview, drift = [], focusPubl
           {callSheet}
           {askLine}
         </div>
-        <aside className="ch-prb-panel" aria-label="Inspector">
+        <aside ref={panel} className="ch-prb-panel" aria-label="Inspector">
           {/* No Inspector | CoachHelm toggle (A_d_loaded): CoachHelm takes the inspector's place from "Ask CoachHelm to change it" under the
               plan (or a fill), with Back to what the inspector showed. */}
           {tab === 'coachhelm' && data.helperOn ? (

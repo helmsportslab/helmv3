@@ -415,7 +415,7 @@ export interface TimeSheetProps extends TimeDraftConfig {
 export function TimeSheet({ open, onClose, ...cfg }: TimeSheetProps) {
   const draft = useTimeDraft(cfg, open, onClose);
   return (
-    <PracticeSheet open={open} onClose={onClose} title="Day and time" actionLabel="Save" onAction={() => void draft.save()} actionDisabled={!draft.valid} busy={draft.busy}>
+    <PracticeSheet open={open} onClose={onClose} title="Day and time" actionLabel="Save" onAction={() => void draft.save()} actionDisabled={!draft.valid} busy={draft.busy} dirty={draft.edited || draft.arrive !== cfg.arrivalBufferMin}>
       <TimeDraftBody draft={draft} />
     </PracticeSheet>
   );

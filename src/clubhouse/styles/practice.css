@@ -645,6 +645,14 @@ span.ch-prc-tile__it {
   gap: var(--ch-space-2);
   padding: 0 var(--ch-space-4) var(--ch-space-4);
 }
+/* What a press opens under itself (New plan's Change and a start's choices, Past plans, Archived drills) fades in on the quick
+   beat, so it reads as coming from the key pressed. Nothing travels, and what was open from the start is still. */
+.ch-prc-pick__more[data-late],
+.ch-prc-opt__more[data-late],
+.ch-prc-open[aria-expanded='true'] ~ *,
+.ch-prc-fold[open] > :not(summary) {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
+}
 .ch-prc-opt__more .ch-prc-ask {
   background: none;
 }
@@ -3277,6 +3285,9 @@ button.ch-prc-row {
 
 /* PRAC-6 (owner pick A, 3 Dec 2026): a player's card during practice leads with the stop on now, read at arm's length: Now and until
    when, the drill (else the place) in the title role, a quiet bar of what is left of it. */
+.ch-prc-plynow > .ch-prc-run__swap > .ch-swap__item > .ch-swap__body {
+  gap: var(--ch-space-2);
+}
 .ch-prc-plynow {
   display: grid;
   gap: var(--ch-space-2);

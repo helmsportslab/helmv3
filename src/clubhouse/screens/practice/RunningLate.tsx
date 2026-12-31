@@ -96,7 +96,14 @@ export function RunningLate({
       chReport(err, { surface: 'practice.run', action: 'practice.republish', severity: 'high' });
       return { success: false as const, error: 'Saved, but players still see the old times.' };
     });
-    if (!published.success) return failed({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+    if (!published.success) {
+      failed({ tone: 'error', title: published.error ?? 'Saved, but players still see the old times.' });
+      // The plan moved on by the save, so this sheet's version and times are old: a second press would be refused as another
+      // coach's edit. It closes, and the page re-reads and says the edits aren't published.
+      onClose();
+      router.refresh();
+      return;
+    }
     haptic('success');
     onClose();
     router.refresh();

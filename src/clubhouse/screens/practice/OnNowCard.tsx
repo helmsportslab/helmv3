@@ -6,6 +6,7 @@ import { formatClock } from '../../lib/dates';
 import { useChClock } from '../../lib/use-clock';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { Swap } from '../../ui/Swap';
 import { currentBlockIndex, groupSentence, runLength, runPhase, runRows } from './PlanRun';
 import { RainSwitch } from './RainSwitch';
 import { runHref } from './up-next';
@@ -86,10 +87,13 @@ export function OnNowCard({ up, fallback }: { up: ChPracticeUpNext & { run: NonN
       ) : (
         <div className="ch-prc-run__now" data-ch="on-now-live">
           <div className="ch-prc-run__what">
-            <b className="ch-prc-run__big">{block?.title}</b>
-            <p className="ch-num">
-              {clock(new Date(startsAt))} to {clock(new Date(blockEnd))}
-            </p>
+            {/* The next block takes Now's place by itself: the name and times change hands together, as they do in Run (MO-8). */}
+            <Swap swapKey={block?.id ?? 'none'} className="ch-prc-run__swap">
+              <b className="ch-prc-run__big">{block?.title}</b>
+              <p className="ch-num">
+                {clock(new Date(startsAt))} to {clock(new Date(blockEnd))}
+              </p>
+            </Swap>
           </div>
           {inMin !== null && (
             <p className="ch-prc-run__clock">

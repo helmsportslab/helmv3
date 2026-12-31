@@ -18,6 +18,7 @@ import { chReport } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { RainSwitch } from './RainSwitch';
 import { SaveTemplateSheet } from './SaveTemplateSheet';
+import { useOpenKey } from './use-open-key';
 import { ScheduledLine } from './ScheduledPublish';
 
 export interface ChPlanStatus {
@@ -53,6 +54,7 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
   const [busy, setBusy] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const templateKey = useOpenKey(templateOpen);
   const base = `/golf/dashboard/practice/plan/${status.planId}`;
   // A called-off practice's plan is with nobody, so nothing here publishes, shares or counts who saw it.
   const cancelled = !!status.cancelled;
@@ -211,8 +213,10 @@ export function CoachPlanBar({ status, after = null, beside = null }: { status: 
       </section>
       {after}
       {phone && keys}
-      {templateOpen && status.teamId && (
+      {status.teamId && (
         <SaveTemplateSheet
+          key={`template:${templateKey}`}
+          open={templateOpen}
           onClose={() => setTemplateOpen(false)}
           teamId={status.teamId}
           name={status.title}

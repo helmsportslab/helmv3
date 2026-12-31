@@ -20,6 +20,7 @@ import { Badge } from '../../ui/Badge';
 import { DrillFacts, hasFacts } from './DrillFacts';
 import { Button, IconButton } from '../../ui/Button';
 import { PracticeSheet } from './PracticeSheet';
+import { useLastShown } from './use-open-key';
 import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { Menu } from '../../ui/Menu';
@@ -319,6 +320,9 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
   );
 }
 
+type DrillFields = { name: string; area: string; kind: DrillKind; minutes: number; setup: string; goal: string };
+const drillFields = (d: ChDrillDetail): DrillFields => ({ name: d.name, area: d.area ?? 'putting', kind: d.kind ?? 'skill', minutes: d.minutes ?? 20, setup: d.setup, goal: d.goal });
+
 /** One drill, every field. A team drill can be edited and archived; a library drill can only be copied. */
 export function DrillPage({ teamId, drill, preview = false, scoring = null }: { teamId: string; drill: ChDrillDetail; preview?: boolean; /** Practice F5: a team drill's Scoring (format and recent results). */ scoring?: ReactNode }) {
   const phone = useChPhone();
@@ -328,12 +332,17 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState(drill.name);
-  const [area, setArea] = useState<string>(drill.area ?? 'putting');
-  const [kind, setKind] = useState<DrillKind>(drill.kind ?? 'skill');
-  const [minutes, setMinutes] = useState(drill.minutes ?? 20);
-  const [setup, setSetup] = useState(drill.setup);
-  const [goal, setGoal] = useState(drill.goal);
+  // Each opening starts from the drill as saved; closing with a change asks first.
+  const [form, setForm] = useState(() => drillFields(drill));
+  const [from, setFrom] = useState(form);
+  const { name, area, kind, minutes, setup, goal } = form;
+  const put = (patch: Partial<DrillFields>) => setForm((f) => ({ ...f, ...patch }));
+  const edit = () => {
+    const now = drillFields(drill);
+    setForm(now);
+    setFrom(now);
+    setEditing(true);
+  };
   const team = drill.source === 'team';
   const archived = team && drill.archived;
   const { restore, restoring } = useRestoreDrill(preview);
@@ -398,7 +407,7 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
           ) : team ? (
             <>
               <Button data-ctl="CTL-P017-016" onClick={() => setArchiving(true)}>Archive</Button>
-              <Button data-ctl="CTL-P017-017" variant="primary" onClick={() => setEditing(true)}>
+              <Button data-ctl="CTL-P017-017" variant="primary" onClick={edit}>
                 Edit
               </Button>
             </>
@@ -417,41 +426,41 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       )}
       <DrillFacts drill={drill} />
       {team && scoring}
-      <PracticeSheet open={editing} onClose={() => setEditing(false)} title="Edit drill" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy}>
+      <PracticeSheet open={editing} onClose={() => setEditing(false)} title="Edit drill" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={JSON.stringify(form) !== JSON.stringify(from)}>
         <div className="ch-prc-fields">
           <div className="ch-field">
             <label className="ch-field__label" htmlFor="ch-prc-d-n">
               Name
             </label>
-            <Input kind="text" id="ch-prc-d-n" className="ch-input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            <Input kind="text" id="ch-prc-d-n" className="ch-input" maxLength={80} value={name} onChange={(e) => put({ name: e.target.value })} />
           </div>
           <div className="ch-prc-fields__two">
             <div className="ch-field">
               <span className="ch-field__label">Area</span>
-              <Select label="Area" value={area} options={AREAS.map(([value, label]) => ({ value, label }))} onChange={setArea} />
+              <Select label="Area" value={area} options={AREAS.map(([value, label]) => ({ value, label }))} onChange={(v) => put({ area: v })} />
             </div>
             <div className="ch-field">
               <span className="ch-field__label">Kind</span>
-              <Select<DrillKind> label="Kind" value={kind} options={[{ value: 'skill', label: 'Skill' }, { value: 'random', label: 'Random' }, { value: 'pressure', label: 'Pressure' }]} onChange={setKind} />
+              <Select<DrillKind> label="Kind" value={kind} options={[{ value: 'skill', label: 'Skill' }, { value: 'random', label: 'Random' }, { value: 'pressure', label: 'Pressure' }]} onChange={(v) => put({ kind: v })} />
             </div>
           </div>
           <div className="ch-field">
             <label className="ch-field__label" htmlFor="ch-prc-d-m">
               Minutes
             </label>
-            <Input kind="numeric" id="ch-prc-d-m" className="ch-input" maxLength={3} value={minutes} onChange={(e) => setMinutes(Number(e.target.value.replace(/\D/g, '')))} />
+            <Input kind="numeric" id="ch-prc-d-m" className="ch-input" maxLength={3} value={minutes} onChange={(e) => put({ minutes: Number(e.target.value.replace(/\D/g, '')) })} />
           </div>
           <div className="ch-field">
             <label className="ch-field__label" htmlFor="ch-prc-d-s">
               Set-up
             </label>
-            <Textarea kind="notes" id="ch-prc-d-s" className="ch-textarea" rows={3} maxLength={1000} value={setup} onChange={(e) => setSetup(e.target.value)} />
+            <Textarea kind="notes" id="ch-prc-d-s" className="ch-textarea" rows={3} maxLength={1000} value={setup} onChange={(e) => put({ setup: e.target.value })} />
           </div>
           <div className="ch-field">
             <label className="ch-field__label" htmlFor="ch-prc-d-g">
               Goal
             </label>
-            <Input kind="text" id="ch-prc-d-g" className="ch-input" maxLength={200} value={goal} onChange={(e) => setGoal(e.target.value)} />
+            <Input kind="text" id="ch-prc-d-g" className="ch-input" maxLength={200} value={goal} onChange={(e) => put({ goal: e.target.value })} />
           </div>
         </div>
       </PracticeSheet>
@@ -502,6 +511,9 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
   /** The saved group that has the name just typed, so the message can open it (PRAC-C37). */
   const [other, setOther] = useState<ChPracticeGroup | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const shown = useLastShown(editing);
+  const was = shown && shown !== 'new' ? shown : { name: '', playerIds: [] as string[] };
+  const dirty = name !== was.name || [...picked].sort().join() !== [...was.playerIds].sort().join();
   const open = (g: ChPracticeGroup | 'new') => {
     setEditing(g);
     setName(g === 'new' ? '' : g.name);
@@ -585,7 +597,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
         </ul>
         </SectionBoundary>
       )}
-      <PracticeSheet open={!!editing} onClose={() => setEditing(null)} title={editing === 'new' ? 'New group' : 'Edit group'} onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} full>
+      <PracticeSheet open={!!editing} onClose={() => setEditing(null)} title={shown === 'new' ? 'New group' : 'Edit group'} onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={dirty} full>
         <div className="ch-prc-fields">
           {problem && (
             <p className="ch-field__help is-error" role="alert">
@@ -674,24 +686,36 @@ function BodyGlance({ body }: { body: PlanBodyV2 }) {
   );
 }
 
+type TemplateKind = ChPracticeTemplate['kind'];
+const TEMPLATE_KINDS: Array<{ value: TemplateKind; label: string }> = [{ value: 'session', label: 'Session' }, { value: 'block', label: 'Block' }, { value: 'week', label: 'Week' }];
+/** "Pressure day copy", within the 60 letters a template's name holds, so a long name's copy is never refused as the same name. */
+const copyName = (name: string) => `${name.slice(0, 55).trimEnd()} copy`;
+
 /** Templates (N-00 4.16): GolfHelm's six first, then the team's, by kind. Use opens New plan with this start. */
 export function TemplatesPage({ teamId, templates, preview = false }: { teamId: string; templates: ChPracticeTemplate[]; preview?: boolean }) {
   const phone = useChPhone();
   const router = useRouter();
   const toast = useToast();
   const { refresh } = useRefresh();
-  const [kind, setKind] = useState<'session' | 'block' | 'week'>('session');
+  const [wanted, setKind] = useState<TemplateKind>('session');
+  // Only the kinds the team has are offered; when the last of one goes, the list falls back to one that is there.
+  const kinds = TEMPLATE_KINDS.filter((k) => templates.some((t) => t.kind === k.value));
+  const kind = kinds.some((k) => k.value === wanted) ? wanted : (kinds[0]?.value ?? 'session');
   const [renaming, setRenaming] = useState<ChPracticeTemplate | null>(null);
   const [name, setName] = useState('');
   const [deleting, setDeleting] = useState<ChPracticeTemplate | null>(null);
   const [busy, setBusy] = useState(false);
+  /** A copy is being made: a second press while it saves makes no second copy. */
+  const copying = useRef(false);
   const startFrom = (ref: string) => router.push(`/golf/dashboard/practice?new=1&template=${encodeURIComponent(ref)}`);
   const duplicate = async (t: { name: string; body: PlanBodyV2; kind: 'session' | 'block' }) => {
-    if (preview) return;
+    if (preview || copying.current) return;
+    copying.current = true;
     const r = await savePracticeTemplate({ teamId, name: t.name, kind: t.kind, body: t.body }).catch((err: unknown) => {
       chReport(err, { surface: 'practice.templates', action: 'practice.saveTemplate', severity: 'high' });
       return { success: false as const, error: 'Couldn’t save the template.' };
     });
+    copying.current = false;
     if (!r.success) return failed(toast, r.error ?? 'Couldn’t save the template.');
     haptic('success');
     toast({ title: 'Added to your templates' });
@@ -731,39 +755,39 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
   return (
     <main className={'ch-page ch-prc' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       <LibraryHead tab="templates" title="Templates" />
-      {kind === 'session' && (
-        <section className="ch-prc-sec" aria-label="From GolfHelm">
-          <h2>From GolfHelm</h2>
-          <SectionBoundary surface="practice.templates.starters" label="From GolfHelm" code="CH-13204">
-          <ul className="ch-prc-cards">
-            {PLAN_STARTERS.map((s) => (
-              <li key={s.id} className="ch-prc-card ch-prc-tmpl">
-                <button data-ctl="CTL-P017-027" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(s.id)}>
-                  <b>{s.name}</b>
-                  <span className="ch-num">Session · {fmtMinutes(s.minutes)}</span>
-                  <small>{s.line}</small>
-                  <BodyGlance body={s.body} />
-                </button>
-                <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, body: s.body, kind: 'session' }) }]} />
-              </li>
-            ))}
-          </ul>
-          </SectionBoundary>
-        </section>
-      )}
+      <section className="ch-prc-sec" aria-label="From GolfHelm">
+        <h2>From GolfHelm</h2>
+        <SectionBoundary surface="practice.templates.starters" label="From GolfHelm" code="CH-13204">
+        <ul className="ch-prc-cards">
+          {PLAN_STARTERS.map((s) => (
+            <li key={s.id} className="ch-prc-card ch-prc-tmpl">
+              <button data-ctl="CTL-P017-027" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(s.id)}>
+                <b>{s.name}</b>
+                <span className="ch-num">Session · {fmtMinutes(s.minutes)}</span>
+                <small>{s.line}</small>
+                <BodyGlance body={s.body} />
+              </button>
+              <Menu label={`${s.name}: more`} align="end" trigger={(p) => <IconButton data-ctl="CTL-P017-028" icon={Ellipsis} size="sm" label={`${s.name}: more`} menu={p} />} items={[{ label: 'Use', onSelect: () => startFrom(s.id) }, { label: 'Duplicate to your templates', onSelect: () => void duplicate({ name: s.name, body: s.body, kind: 'session' }) }]} />
+            </li>
+          ))}
+        </ul>
+        </SectionBoundary>
+      </section>
       <section className="ch-prc-sec" aria-label="Your templates">
         <div className="ch-prc-sec__h">
           <h2>Your templates</h2>
-          {/* L-002: nothing to filter until there is a template of some kind. */}
-          {templates.length > 0 && <Segmented size="sm" label="Kind" value={kind} onChange={setKind} options={[{ value: 'session', label: 'Session' }, { value: 'block', label: 'Block' }, { value: 'week', label: 'Week' }]} />}
+          {/* L-002: nothing to filter until there are templates of two kinds. */}
+          {kinds.length > 1 && <Segmented size="sm" label="Kind" value={kind} onChange={setKind} options={kinds} />}
         </div>
         <SectionBoundary surface="practice.templates.team" label="Your templates" code="CH-13204">
         {mine.length === 0 ? (
-          <p className="ch-prc-none">{templates.length > 0 ? `No ${kind} templates yet. Save a plan as one from the builder’s menu.` : 'Save a plan as a template from the builder’s menu, and it shows up here.'}</p>
+          <p className="ch-prc-none">Save a plan as a template from the builder’s menu, and it shows up here.</p>
         ) : (
           <ul className="ch-prc-cards">
+            {/* A copy rises in and a deleted one closes up, as saved groups do; another kind is another list, so it cuts. */}
+            <ListPresence view={kind}>
             {mine.map(({ body, ...t }) => (
-              <li key={t.id} className="ch-prc-card ch-prc-tmpl">
+              <PresenceRow as="li" key={t.id} className="ch-prc-card ch-prc-tmpl">
                 {body ? (
                   <button data-ctl="CTL-P017-029" type="button" className="ch-prc-tmpl__go" onClick={() => startFrom(t.id)}>
                     <b>{t.name}</b>
@@ -784,7 +808,8 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
                     ...(body
                       ? [
                           { label: 'Use', onSelect: () => startFrom(t.id) },
-                          { label: 'Duplicate', onSelect: () => void duplicate({ name: `${t.name} copy`, body, kind: t.kind === 'block' ? 'block' : 'session' }) },
+                          // A week has no copy: the server keeps sessions and blocks only.
+                          ...(t.kind === 'week' ? [] : [{ label: 'Duplicate', onSelect: () => void duplicate({ name: copyName(t.name), body, kind: t.kind === 'block' ? 'block' : 'session' }) }]),
                         ]
                       : []),
                     {
@@ -797,13 +822,14 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
                     { label: 'Delete', danger: true, onSelect: () => setDeleting({ ...t, body }) },
                   ]}
                 />
-              </li>
+              </PresenceRow>
             ))}
+            </ListPresence>
           </ul>
         )}
         </SectionBoundary>
       </section>
-      <PracticeSheet open={!!renaming} onClose={() => setRenaming(null)} title="Rename template" onAction={() => void rename()} actionDisabled={!name.trim()} busy={busy}>
+      <PracticeSheet open={!!renaming} onClose={() => setRenaming(null)} title="Rename template" onAction={() => void rename()} actionDisabled={!name.trim()} busy={busy} dirty={!!renaming && name !== renaming.name}>
         <div className="ch-prc-fields">
           <div className="ch-field">
             <label className="ch-field__label" htmlFor="ch-prc-t-n">

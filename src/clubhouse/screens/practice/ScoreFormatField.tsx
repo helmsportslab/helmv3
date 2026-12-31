@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { setDrillScoreFormat } from '@/app/golf/actions/practice-scores';
 import { BEST_MAX, MAX_ATTEMPTS, checkScoreFormat, formatWords, type ScoreFormat, type ScoreFormatType } from '@/lib/golf/practice-scores';
 import type { ChDrillScoring } from '../../data/practice-scores';
+import { haptic } from '../../lib/haptics';
 import { useRefresh } from '../../lib/use-refresh';
 import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
@@ -89,7 +90,12 @@ export function DrillScoring({ teamId, drillId, scoring, preview = false }: { te
       return { success: false as const, error: 'Couldn’t save the scoring.' };
     });
     setBusy(false);
-    if (!r.success) return toast({ tone: 'error', title: r.error ?? 'Couldn’t save the scoring.' });
+    if (!r.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: r.error ?? 'Couldn’t save the scoring.' });
+    }
+    haptic('success');
+    toast({ title: 'Scoring saved' });
     setOpen(false);
     refresh();
   };
@@ -121,7 +127,7 @@ export function DrillScoring({ teamId, drillId, scoring, preview = false }: { te
       ) : (
         f && <p className="ch-prc-none">No results yet.</p>
       )}
-      <PracticeSheet open={open} onClose={() => setOpen(false)} title="Scoring" onAction={() => void save()} actionDisabled={'error' in checked} busy={busy}>
+      <PracticeSheet open={open} onClose={() => setOpen(false)} title="Scoring" onAction={() => void save()} actionDisabled={'error' in checked} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(draftOf(scoring.format))}>
         <ScoreFormatField value={draft} onChange={setDraft} />
       </PracticeSheet>
     </section>

@@ -168,7 +168,10 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
   const [who, setWho] = useState<string>(() => players.find((p) => !scoreOf(p.id))?.id ?? players[0]!.id);
   const [text, setText] = useState(() => fieldFor(who));
   const [busy, setBusy] = useState(false);
+  // Who is picked now, for a save or a clear that lands after the coach has moved on to someone else.
+  const picked = useRef(who);
   const pick = (id: string) => {
+    picked.current = id;
     setWho(id);
     setText(fieldFor(id));
   };
@@ -185,7 +188,10 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
     if (!r.ok) {
       // PRAC-5: no signal keeps the score on this phone (a champagne dot on the chip) and moves on, as a save does; no haptic,
       // because nothing is saved yet. Anything else, or nowhere to keep it, is the error it always was.
-      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText({ value, ...scoring }), player: whoChip }, format: { type: scoring.format, attempts: scoring.attempts } })) return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
+      if (!('offline' in r && r.offline) || !keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText({ value, ...scoring }), player: whoChip }, format: { type: scoring.format, attempts: scoring.attempts } })) {
+        haptic('error');
+        return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
+      }
     } else {
       dropKept(keptKey, entry);
       clearRefused(keptKey, entry);
@@ -193,9 +199,12 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
       next = new Map(saved).set(key(drill.blockId, drill.drillId, who), { id: r.id, planId, blockId: drill.blockId, drillId: drill.drillId, playerId: who, format: drill.format.type, value, attempts: drill.format.type === 'makes' ? drill.format.attempts : null, enteredAt: new Date().toISOString() });
       setSaved(next);
     }
+    // Someone else was picked while it saved: they stay picked, with what was typed for them.
+    if (picked.current !== who) return;
     const has = (id: string) => next.has(key(drill.blockId, drill.drillId, id)) || (id === who && !r.ok) || !!keptOf(id);
     const after = players.find((p) => p.id !== who && !has(p.id));
     if (after) {
+      picked.current = after.id;
       setWho(after.id);
       setText('');
     }
@@ -218,13 +227,16 @@ function RunDrill({ planId, drill, results, players, userId, preview, endsAt, ke
       return { success: false as const, error: 'Couldn’t clear the score.' };
     });
     setBusy(false);
-    if (!res.success) return toast({ tone: 'error', title: res.error ?? 'Couldn’t clear the score.' });
+    if (!res.success) {
+      haptic('error');
+      return toast({ tone: 'error', title: res.error ?? 'Couldn’t clear the score.' });
+    }
     const next = new Map(saved);
     next.delete(key(drill.blockId, drill.drillId, who));
     setSaved(next);
     dropKept(keptKey, entry);
     clearRefused(keptKey, entry);
-    setText('');
+    if (picked.current === who) setText('');
   };
   const done = players.filter((p) => scoreOf(p.id) || keptOf(p.id)).length;
   const chips = chipNames(players.map((p) => p.name));
@@ -392,6 +404,7 @@ function PlayerDrill({ planId, playerId, drill, today, earlier, early, userId, k
     if (!r.ok) {
       // No haptic: nothing is saved yet, and the line under the score says where it is.
       if (r.offline && keepScore(keptKey, { ...entry, value, label: { drill: drill.name, score: scoreText(scoreNow(value)) }, format: { type: scoring.format, attempts: scoring.attempts } })) return setText(null);
+      haptic('error');
       return toast({ tone: 'error', title: r.offline ? 'No signal. The score wasn’t saved.' : r.error });
     }
     dropKept(keptKey, entry);

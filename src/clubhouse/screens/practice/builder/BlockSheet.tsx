@@ -33,6 +33,8 @@ export interface BlockDone {
  * (no Drill row, no Coach choices, the groups row opens nothing); see BlockEditor for each one.
  */
 export interface BlockSheetProps extends Pick<BlockEditorProps, 'clockRange' | 'clock' | 'coaches' | 'drills' | 'bankNote' | 'onNewDrill' | 'problems' | 'playerNames'> {
+  /** False while it leaves: the caller keeps it mounted, so its way out plays. */
+  open?: boolean;
   draft: BlockDraft;
   /** The plan as it is now; the sheet draws against it with the sheet's own changes applied. */
   body: PlanBodyV2;
@@ -54,7 +56,7 @@ const applyAll = (body: PlanBodyV2, edits: readonly BodyEdit[]) => edits.reduce(
  * FormSheet's "Discard your changes?"). A new block is in the plan only after Done; its name is required, so a Team block can't be added as nothing.
  * What the coach does to the groups from inside it (a split, the Who's coming page) is part of the draft too: it is applied to the plan with Done.
  */
-export function BlockSheet({ draft: start, body, onCancel, onDone, onRemove, onDuplicate, renderGroups, ...editor }: BlockSheetProps) {
+export function BlockSheet({ open = true, draft: start, body, onCancel, onDone, onRemove, onDuplicate, renderGroups, ...editor }: BlockSheetProps) {
   const [block, setBlock] = useState<PlanBlock>(start.block);
   const [edits, setEdits] = useState<readonly BodyEdit[]>([]);
   const [split, setSplit] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export function BlockSheet({ draft: start, body, onCancel, onDone, onRemove, onD
   const edit = (next: PlanBodyV2 | BodyEdit) => setEdits((list) => [...list, typeof next === 'function' ? next : () => next]);
   return (
     <PracticeSheet
-      open
+      open={open}
       onClose={onCancel}
       title={title}
       actionLabel={start.isNew ? 'Add' : 'Done'}

@@ -89,6 +89,19 @@ export function NewDrillSheet({ open, onClose, teamId, onSaved, taken, preview =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existing, setExisting] = useState<string | null>(null);
+  // Each opening is a new drill: a name discarded last time doesn't come back.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setName('');
+      setArea('putting');
+      setKind('skill');
+      setMinutes(20);
+      setError(null);
+      setExisting(null);
+    }
+  }
   const save = async () => {
     if (preview) return onClose();
     setBusy(true);
