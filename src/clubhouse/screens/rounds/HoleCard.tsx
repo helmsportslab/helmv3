@@ -80,7 +80,7 @@ const paneVariants = (mode: ChMotionMode): Variants =>
     ? {
         enter: (dir: number) => ({ opacity: 0, x: 28 * dir }),
         here: { opacity: 1, x: 0, transition: { duration: CH_DUR.base, ease: CH_EASE_OUT } },
-        gone: (dir: number) => ({ opacity: 0, x: -14 * dir, transition: { duration: 0.1, ease: CH_EASE_OUT } }),
+        gone: (dir: number) => ({ opacity: 0, x: -14 * dir, transition: { duration: CH_DUR.quick, ease: CH_EASE_OUT } }),
       }
     : { enter: { opacity: 0 }, here: { opacity: 1, transition: chFade(mode) }, gone: { opacity: 0, transition: chFade(mode) } };
 

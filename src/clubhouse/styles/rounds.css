@@ -277,7 +277,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
 }
 .ch-rv .ch-rzhit > div {
   display: grid;
-  grid-template-columns: repeat(var(--ch-rz-n, 18), minmax(0, 1fr));
+  grid-template-columns: repeat(18, minmax(0, 1fr));
   gap: var(--ch-space-1_5) 0;
 }
 @container chrh (max-width: 460px) {
@@ -4495,7 +4495,8 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   column-gap: var(--ch-space-3);
   padding: var(--ch-tile-inset) 0 0;
 }
-.ch-ch-card > :is(.ch-tile__head, .ch-tile__body) {
+.ch-ch-card > .ch-tile__head,
+.ch-ch-card > .ch-tile__body {
   display: contents;
 }
 [data-ui='clubhouse'] main .ch-ch-card.ch-tile .ch-tile__title {
@@ -5648,7 +5649,7 @@ button.ch-hip__row {
   border-radius: 50%;
   translate: -50% -50%;
 }
-.ch-rzh__pen {
+.ch-rzh__penalty {
   padding: 0 var(--ch-space-1);
   border-radius: var(--ch-radius-sm);
   background: var(--ch-danger-100);
@@ -5725,7 +5726,7 @@ button.ch-hip__row {
 :where(html[data-fw-theme='dark']) .ch-rzh.is-card .ch-rzh__gr {
   background: var(--ch-green-fill-500);
 }
-.ch-rzh.is-card .ch-rzh__pen {
+.ch-rzh.is-card .ch-rzh__penalty {
   bottom: calc(100% - 8px);
   left: var(--ch-rz-at);
   transform: translateX(-50%);
@@ -6236,7 +6237,7 @@ button.ch-hip__row {
   background: var(--ch-feature-solid);
   translate: -50% 50%;
 }
-.ch-rzh.is-green .ch-rzh__pen {
+.ch-rzh.is-green .ch-rzh__penalty {
   bottom: var(--ch-rz-at);
   left: var(--ch-space-3);
   transform: translateY(50%);
@@ -6313,7 +6314,7 @@ button.ch-hip__row {
     left: var(--ch-rz-at);
     translate: -50% -50%;
   }
-  .ch-rzh.is-green .ch-rzh__pen {
+  .ch-rzh.is-green .ch-rzh__penalty {
     bottom: calc(100% - 6px);
     left: var(--ch-rz-at);
     transform: translateX(-50%);
@@ -6477,7 +6478,7 @@ button.ch-hip__row {
   .ch-rv .ch-rzhit__c:is(.is-hit, .is-na) i,
   .ch-rv .ch-rzkey:not(.is-miss),
   .ch-rv .ch-rzpt__c i:is(i, .is-one, .is-three),
-  .ch-rzh.is-card :is(.ch-rzh__tee, .ch-rzh__pen) {
+  .ch-rzh.is-card :is(.ch-rzh__tee, .ch-rzh__penalty) {
     background: CanvasText;
   }
   .ch-rzl .ch-rzl__svg path,

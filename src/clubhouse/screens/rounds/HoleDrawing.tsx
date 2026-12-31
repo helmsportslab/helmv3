@@ -40,7 +40,7 @@ export function HoleDrawing({ shots, look, fairway, label }: { shots: readonly D
           <span key={s.key} className="ch-rzh__at" style={at(s.to)} />
         ))}
         {shots.map((s) => s.penalty && (
-          <span key={s.key} className="ch-rzh__pen ch-num" style={at(s.to)}>
+          <span key={s.key} className="ch-rzh__penalty ch-num" style={at(s.to)}>
             +1
           </span>
         ))}
