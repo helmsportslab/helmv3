@@ -137,3 +137,6 @@ Held items:     none
 - Choosing a sort slides the players to their new places (`useFlipRows`, as Roster and Team stats); Reduce Motion fades the list. A new score still never slides a row.
 - Rows, hole strip and scorecard stop growing at XXL text (NA-9), so nine holes and Out fit the phone. The panel's change of view keeps its fade under Reduce Motion.
 - Rows start right under a card's title (`Tile list`); a coach with no team gets the page's own side margins.
+- A read already on its way never undoes a newer broadcast: a score stays, and a round that was hidden does not come back.
+- The updates pill counts only what is held, and the phone has none (only its open sheet holds). A round that leaves the list lets go of the hold.
+- The scorecard is a named region the keyboard scrolls. A level round's trend line runs through the middle.

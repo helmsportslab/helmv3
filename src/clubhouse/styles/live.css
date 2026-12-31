@@ -532,7 +532,7 @@ section.ch-lv-card {
   /* With large text too, eighteen marks close up before they meet the words beside them; each keeps its shape. */
   .ch-lv-lane[data-density='full'] .ch-lv-beads:has(.has-gap) {
     justify-content: space-between;
-    gap: 1px;
+    gap: var(--ch-space-px);
     width: 100%;
     min-width: 0;
     max-width: 148px;
