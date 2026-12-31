@@ -508,14 +508,18 @@
   min-height: calc(100dvh - 140px);
   padding: 56px 24px;
 }
-/* A screen's own empty is the card that would have held its data, not a block floating on the page. A dead end (not
-   found, not rebuilt) and the route error keep the whole canvas. */
-.ch-empty-page:not(.ch-empty-page--danger, .ch-notyet *) {
+/* A screen's own empty, and a screen whose one read failed, is the card that would have held its data: the page's width, right
+   under its head, for a coach and a player alike, so nothing jumps when it loads. The same card as .ch-es--page (ui.css). A dead
+   end (not found, not rebuilt) and the route error keep the whole canvas; inside a card or a sheet it adds no second one.
+   Practice and Ask centre their failed page on the bare canvas (practice.css, coachhelm-ask.css). */
+.ch-empty-page:not(.ch-notyet *, main[data-ch='practice'] > .ch-empty-page--danger, .ch-ask-state *) {
   min-height: 0;
   padding: 40px 24px;
-  border-radius: var(--ch-radius-lg);
+}
+.ch-empty-page:not(.ch-notyet *, .ch-surface *, .ch-sheet *, .ch-tile *, .ch-modal *, main[data-ch='practice'] *, .ch-ask-state *) {
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card);
 }
 .ch-empty-page__in {
   display: flex;
@@ -643,6 +647,12 @@
 .ch-notyet > .ch-empty-page {
   min-height: 0;
   padding: 0;
+}
+@media (forced-colors: active) {
+  .ch-empty-page:not(.ch-notyet *, .ch-surface *, .ch-sheet *, .ch-tile *, .ch-modal *, main[data-ch='practice'] *, .ch-ask-state *) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* In the Ledger a page empty sits under the framed head with its own measured air, not a viewport's height, so the

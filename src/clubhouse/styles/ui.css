@@ -2888,7 +2888,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 /* Page titles and section labels sit on the canvas for every role (GolfHelm handoff, 29 Dec 2026: no card or pill
    around a heading). Content surfaces still own their boundaries. */
 :is([data-ui='clubhouse'], #ch-look) :is(.ch-qfm-facts, .ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qfs-steps, .ch-qf-note, .ch-rsu-qual, .ch-rsu-note, .ch-ch-sec, .ch-qv2-board > .ch-notice),
-:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) :is(.ch-rd-grp, .ch-prc-planbar, .ch-hd-hero, .ch-hl-cx, .ch-empty-page__in, main > .ch-calm-dayv > .ch-wks, .ch-rd-sk-season) {
+:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) :is(.ch-rd-grp, .ch-prc-planbar, .ch-hd-hero, .ch-hl-cx, .ch-rd-sk-season) {
   box-sizing: border-box;
   padding: var(--ch-space-4);
   border: 0;
@@ -2927,7 +2927,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
 }
 @media (forced-colors: active) {
   :is([data-ui='clubhouse'], #ch-look) :is(.ch-qfm-facts, .ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qfs-steps, .ch-qf-note, .ch-rsu-qual, .ch-rsu-note, .ch-ch-sec, .ch-qv2-board > .ch-notice),
-  :is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) :is(.ch-rd-grp, .ch-prc-planbar, .ch-hd-hero, .ch-hl-cx, .ch-empty-page__in, main > .ch-calm-dayv > .ch-wks, .ch-rd-sk-season) {
+  :is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) :is(.ch-rd-grp, .ch-prc-planbar, .ch-hd-hero, .ch-hl-cx, .ch-rd-sk-season) {
     outline: 1px solid CanvasText;
   }
 }
