@@ -54,6 +54,23 @@ function subFor(lane: LiveLane, f: LaneFreshness, hours: '12' | '24', at: number
   return { code: s.code, text: ago ? (s.text ? `${s.text} · ${ago}` : ago[0]!.toUpperCase() + ago.slice(1)) : s.text, tone: 'info' };
 }
 
+/**
+ * The line's facts, each kept whole where the line wraps ("updated 2 min ago" never breaks after the 2). A dot leads its
+ * fact and hangs outside the line's start, so a wrapped line neither starts nor ends in one.
+ */
+function Facts({ text }: { text: string }) {
+  return (
+    <span className="ch-lv-sub__facts">
+      {text.split(' · ').map((fact, i) => (
+        <span key={i} className="ch-lv-sub__fact">
+          {i > 0 && <span className="ch-lv-sub__dot"> · </span>}
+          {fact}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function PlayerLane({ lane, density, now, hours, change, reduced, selected = false, onOpen, actions = false, rowAttr = true }: PlayerLaneProps) {
   // A quiet lane names a time of day in the reader's own time zone, which the server cannot know, so a lane given a
   // `now` on the server (the preview's frozen clock) waits for hydration before it says how fresh it is (dsx-09).
@@ -81,7 +98,7 @@ export function PlayerLane({ lane, density, now, hours, change, reduced, selecte
       <span className="ch-lv-id">
         <span className="ch-lv-name">{lane.name || 'Player'}</span>
         <span className="ch-lv-sub" data-tone={sub.tone} data-ch-code={sub.code} aria-hidden={onOpen ? true : undefined}>
-          {sub.text}
+          {density === 'full' ? <Facts text={sub.text} /> : sub.text}
         </span>
       </span>
       <HoleBeads lane={lane} density={density} change={change} reduced={reduced} />
