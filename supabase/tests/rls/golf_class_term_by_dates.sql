@@ -5,7 +5,7 @@
 -- One team's terms cannot overlap (a trigger refuses it), so two can only share
 -- a season one after the other.
 --
--- Plan arithmetic: 1 grant + 4 name + 7 dates + 2 blank + 2 coach read = 16.
+-- Plan arithmetic: 1 grant + 4 name + 9 dates + 2 blank + 2 coach read = 18.
 
 BEGIN;
 \ir _helpers.sql

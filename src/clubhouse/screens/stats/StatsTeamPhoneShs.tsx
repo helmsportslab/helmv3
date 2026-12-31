@@ -127,7 +127,7 @@ export function StatsTeamPhoneShs({
   const firstRun = noRounds && !filtered && (data.window === 'season' || (data.window !== 'qualifiers' && data.filterOptions.total === 0)) && !nineOnly;
   const bare = firstRun && data.filterOptions.total === 0;
   const failed = teamFailedParts(data, ledger);
-  const covered = failed.length > 1;
+  const covered = (failed?.length ?? 0) > 1;
   const ctlRef = useRef<HTMLDivElement | null>(null);
   useSegFade(ctlRef);
   const below = useArrivalPainted();
@@ -178,7 +178,7 @@ export function StatsTeamPhoneShs({
   const sheet = (
     <>
             {data.roundsError && <TeamFailedCard seen={data} />}
-            <PageRefreshNotice parts={failed} />
+            {failed && <PageRefreshNotice parts={failed} />}
             <SectionGroupNotice />
             {filtered && data.roundCount > 0 && data.roundsEffective < 3 && <EarlyRead code="CH-4314" count={data.roundCount} whole={data.roundsEffective} />}
             {noRounds && !filtered && <NineHint code="CH-4319" filter={data.filter} options={data.filterOptions} who="This team has" />}

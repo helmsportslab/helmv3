@@ -37,17 +37,17 @@
 -- VERIFY:   'execute');
 SET LOCAL lock_timeout = '5s';
 
-create or replace function public.golf_import_player_classes(
+CREATE OR REPLACE FUNCTION public.golf_import_player_classes(
     p_player_id uuid,
     p_team_id uuid,
     p_term text,
     p_rows jsonb
 )
-returns jsonb
-language plpgsql
-security invoker
-set search_path = public, pg_temp
-as $$
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = public, pg_temp
+AS $$
 declare
     v_result jsonb;
 begin
@@ -187,9 +187,9 @@ begin
 end;
 $$;
 
-revoke all on function
+REVOKE ALL ON FUNCTION
 public.golf_import_player_classes(uuid, uuid, text, jsonb)
-from public, anon;
-grant execute on function
+FROM public, anon;
+GRANT EXECUTE ON FUNCTION
 public.golf_import_player_classes(uuid, uuid, text, jsonb)
-to authenticated;
+TO authenticated;

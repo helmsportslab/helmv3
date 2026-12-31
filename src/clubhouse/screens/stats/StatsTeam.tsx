@@ -53,7 +53,7 @@ export function StatsTeam({
   const firstRun = noRounds && !filtered && (data.window === 'season' || (data.window !== 'qualifiers' && data.filterOptions.total === 0)) && !nineOnly;
   // Two or more parts that didn't load are told once, under the head, with one Try again; each keeps its title (CH-1209).
   const failed = teamFailedParts(data, ledger && layout === 'bento');
-  const covered = failed.length > 1;
+  const covered = (failed?.length ?? 0) > 1;
 
   return (
     // One group per rendered tree (the phone view groups its own): sections that crash together are told once (CH-1210).
@@ -150,7 +150,7 @@ export function StatsTeam({
             body="Nothing you saved is lost. Try again."
           />
         )}
-        <PageRefreshNotice parts={failed} />
+        {failed && <PageRefreshNotice parts={failed} />}
         <SectionGroupNotice />
 
         {filtered && data.roundCount > 0 && data.roundsEffective < 3 && <EarlyRead code="CH-4314" count={data.roundCount} whole={data.roundsEffective} />}
