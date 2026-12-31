@@ -723,6 +723,11 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
 .ch-hs-about[open] summary svg {
   rotate: 180deg;
 }
+/* Opened, the note settles in from its summary (as .ch-values does); Reduce Motion makes it instant. */
+.ch-hs-about[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
 .ch-hs-about summary:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;

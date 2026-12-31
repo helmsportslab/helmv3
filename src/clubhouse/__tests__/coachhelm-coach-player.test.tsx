@@ -325,6 +325,45 @@ describe('the action row on a coach’s Deep dive', () => {
     expect(within(dossier()).getByRole('button', { name: 'Assign as focus' })).toBeTruthy();
   });
 
+  it('CH-13901 the dismissal re-reads the page: the read the new list leaves out stays, marked Dismissed, with its Undo', async () => {
+    const u = user();
+    const w = okWrites();
+    const page = (data: ChDeepDive) => wrap(<DeepDive load={{ status: 'ready', data }} voice={voice} initialId="in-brk" writes={w} />);
+    const without: ChDeepDive = { ...PREVIEW_COACH_DIVE, list: PREVIEW_COACH_DIVE.list.filter((i) => i.base.id !== 'in-brk') };
+    const rows = () => [...document.querySelectorAll('.ch-hd-it')].map((b) => b.querySelector('b')!.textContent);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    const before = rows();
+    await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+    rerender(page(without));
+    expect(code('CH-13901')).not.toBeNull();
+    expect(code('CH-13910')).toBeNull();
+    expect(rows()).toEqual(before);
+    // Undone, it stays while the page's own list catches up, then is the list's again.
+    await u.click(within(code('CH-13901') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(within(dossier()).queryByRole('button', { name: 'Dismiss' })).not.toBeNull());
+    expect(rows()).toEqual(before);
+    rerender(page(PREVIEW_COACH_DIVE));
+    expect(rows()).toEqual(before);
+    // A read that leaves the page any other way is not kept.
+    rerender(page(without));
+    expect(rows()).toHaveLength(before.length - 1);
+  });
+
+  it('CH-13901 the new list can land before the save answers: the read is kept while it is being dismissed', async () => {
+    const u = user();
+    const w = okWrites();
+    let answer!: (r: { success: boolean }) => void;
+    vi.mocked(w.dismiss).mockImplementationOnce(() => new Promise((ok) => (answer = ok)));
+    const page = (data: ChDeepDive) => wrap(<DeepDive load={{ status: 'ready', data }} voice={voice} initialId="in-brk" writes={w} />);
+    const { rerender } = render(page(PREVIEW_COACH_DIVE));
+    await u.click(within(dossier()).getByRole('button', { name: 'Dismiss' }));
+    rerender(page({ ...PREVIEW_COACH_DIVE, list: PREVIEW_COACH_DIVE.list.filter((i) => i.base.id !== 'in-brk') }));
+    expect(code('CH-13910')).toBeNull();
+    answer({ success: true });
+    await waitFor(() => expect(code('CH-13901')).not.toBeNull());
+  });
+
   it('Message Jonah is a quiet link to the coach’s messages with the player', () => {
     showDive(okWrites(), 'in-pen');
     expect(within(dossier()).getByRole('link', { name: 'Message Jonah' }).getAttribute('href')).toBe('/golf/dashboard/messages?player=pl-jonah');

@@ -1,0 +1,34 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/link', () => ({ default: ({ children, ...a }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => <a data-soft="" {...a}>{children}</a> }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/golf/dashboard/coachhelm' }));
+
+import { PREVIEW_STANDING } from '../../../../preview/fixtures-coachhelm-views';
+import { ToastProvider } from '../../../../ui/Toast';
+import { Figures, trueMinus } from '../Figures';
+import { Standing } from '../Standing';
+
+describe('Figures', () => {
+  it('a loss takes the true minus; a hyphen inside a word, a range and a date stay', () => {
+    expect(trueMinus('-0.20 per shot')).toBe('−0.20 per shot');
+    expect(trueMinus('per par-3 tee shot: -0.20 per shot')).toBe('per par-3 tee shot: −0.20 per shot');
+    expect(trueMinus('3-putts, 2026-10-05, 5-10 ft')).toBe('3-putts, 2026-10-05, 5-10 ft');
+  });
+  it('a range keeps its unit on its line, and the words read the same', () => {
+    const { container } = render(<Figures text="125–175 yd approaches finish 43 ft away" />);
+    expect(container.textContent).toBe('125–175 yd approaches finish 43 ft away');
+    expect(container.querySelector('.ch-hv-fig')?.textContent).toBe('125–175 yd');
+  });
+});
+
+it('CTL-P013-295 a read behind a strokes row opens inside the app, not with a whole page load', () => {
+  render(
+    <ToastProvider>
+      <Standing load={{ status: 'ready', data: PREVIEW_STANDING }} />
+    </ToastProvider>,
+  );
+  const links = [...document.querySelectorAll('[data-ctl="CTL-P013-295"]')];
+  expect(links.length).toBeGreaterThan(0);
+  expect(links.every((a) => a.hasAttribute('data-soft'))).toBe(true);
+});

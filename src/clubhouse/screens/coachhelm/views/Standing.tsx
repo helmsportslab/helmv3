@@ -16,6 +16,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
 import { Tile } from '../../../ui/Tile';
 import { coachHelmLinks } from '../links';
+import { Figures } from './Figures';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { HowYouPlay } from './HowYouPlay';
 import { KeepReading } from './KeepReading';
@@ -103,7 +104,9 @@ function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voic
   return (
     <li className={'ch-hs-r is-' + sense}>
       <div className="ch-hs-r__h">
-        <h3>{r.label}</h3>
+        <h3>
+          <Figures text={r.label} />
+        </h3>
         <p>
           {r.vsTour && <span className={'ch-hs-vs is-' + r.vsTour.sense}>{r.vsTour.text}</span>}
           {r.percentile && <span className="ch-hs-pct">{r.percentile}</span>}
@@ -246,7 +249,9 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
   return (
     <li className={'ch-hs-ld__r' + (r.sense ? ' is-' + r.sense : ' is-none')}>
       <div className="ch-hs-ld__h">
-        <h3>{r.label}</h3>
+        <h3>
+          <Figures text={r.label} />
+        </h3>
         <span className="ch-hs-ld__v ch-num">{r.strokes ?? '—'}</span>
       </div>
       {r.strokes != null ? (
@@ -275,8 +280,14 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
             <ul>
               {r.causes.map((c) => (
                 <li key={c.id}>
-                  <a data-ctl="CTL-P013-295" className="ch-num" href={diveReadHref(c.id, voice)}>{c.title}</a>
-                  {c.line && <p>{c.line}</p>}
+                  <Link data-ctl="CTL-P013-295" className="ch-num" href={diveReadHref(c.id, voice)}>
+                    <Figures text={c.title} />
+                  </Link>
+                  {c.line && (
+                    <p>
+                      <Figures text={c.line} />
+                    </p>
+                  )}
                   {c.firmness && <em>{c.firmness}</em>}
                 </li>
               ))}
