@@ -2220,9 +2220,21 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   line-height: var(--ch-lead-caption);
   color: var(--ch-on-green-ink-meta);
 }
-/* A day and its hours never part over two lines. */
+/* The place, then when. A day and its hours never part over two lines, and the dot between shows only on one line: it
+   hangs in the gap, so where the second part starts a line of its own the clip takes it. */
+.ch-in__nb:has(> .ch-in__nw) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75em;
+  clip-path: inset(0);
+}
 .ch-in__nw {
+  position: relative;
   white-space: nowrap;
+}
+.ch-in__sep {
+  position: absolute;
+  left: -0.5em;
 }
 .ch-in__next > svg {
   color: #9fe0b6;
@@ -5085,7 +5097,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal-head .ch-cal-step .ch-btn {
     color: var(--ch-on-green-ink);
   }
-  .ch-cal-head :is(.ch-cal-tools .ch-iconbtn, .ch-cal-date-nav > .ch-btn, .ch-pp > .ch-btn) {
+  .ch-cal-head :is(.ch-cal-tools .ch-iconbtn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn) {
     background: var(--ch-on-green-wash-10);
     box-shadow: none;
     color: var(--ch-on-green-ink);
@@ -5093,6 +5105,31 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal-head :is(.ch-cal-tools .ch-btn--primary, .ch-cal-attn) {
     background: var(--ch-band-accent);
     color: var(--ch-on-brass-ink);
+  }
+  /* On the green, under a pointer or pressed: the shared keys' washes are a light page's, pale under cream words. A clear
+     key deepens its own wash; a brass key keeps its fill under the key's ink layer (ui.css, .ch-btn__layer). */
+  @media (hover: hover) {
+    [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):hover:not(:disabled):not([aria-disabled='true']) {
+      background: var(--ch-on-green-wash-16);
+      box-shadow: none;
+      color: var(--ch-on-green-ink);
+    }
+  }
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):is([data-ch-pressed], :active, [aria-expanded='true']):not(:disabled):not([aria-disabled='true']) {
+    background: var(--ch-on-green-wash-16);
+    box-shadow: none;
+    color: var(--ch-on-green-ink);
+  }
+  [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn):is(:hover, [data-ch-pressed], :active):not(:disabled):not([aria-disabled='true']) {
+    background: var(--ch-band-accent);
+    box-shadow: none;
+    color: var(--ch-on-brass-ink);
+  }
+  .ch-cal-head .ch-cal-attn > .ch-btn__layer {
+    display: block;
+  }
+  .ch-cal-head :is(.ch-cal-title, .ch-pp__trigger, .ch-seg__b:not(.is-on)):is([data-ch-pressed], :active) {
+    background: var(--ch-on-green-wash-16);
   }
   .ch-cal-head .ch-btn__kbd {
     background: color-mix(in srgb, var(--ch-on-brass-ink) 14%, transparent);
@@ -5105,12 +5142,15 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-radius: var(--ch-radius-full);
     font: 600 calc(15 * var(--ch-type-k)) / 1 var(--ch-font-sans);
   }
-  .ch-cal-head :is(.ch-cal-step .ch-btn, .ch-cal-date-nav > .ch-btn, .ch-cal-tools .ch-btn, .ch-pp > .ch-btn, .ch-cal-attn):focus-visible {
+  .ch-cal-head :is(.ch-cal-step .ch-btn, .ch-cal-now > .ch-btn, .ch-cal-tools .ch-btn, .ch-pp > .ch-btn, .ch-cal-attn):focus-visible {
     outline-color: var(--ch-border-focus-on-dark);
   }
 
-  /* The masthead and the week's day row paint one light, sized to the two together (use-band.ts measures them). */
+  /* The masthead and the week's day row paint one light, sized to the two together (use-band.ts measures them). Raised:
+     the dark card's edge would show as a line across the green, between the masthead and the day names. Over the open
+     event (12) too, or the date and people panels that hang from the masthead would open behind it. */
   .ch-cal[data-view='week'] .ch-cal-head {
+    z-index: calc(var(--ch-z-raised) + 3);
     background-repeat: no-repeat;
     background-size: 100% var(--ch-cal-band-h, 226px);
   }
@@ -5962,17 +6002,15 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background: linear-gradient(transparent var(--ch-cal-foot-h, 76px), var(--ch-card-bg) 0);
     box-shadow: none;
   }
-  /* The dark card's edge would show as a line across the green, between the masthead and the day names. Over the open
-     event (12) too, or the date and people panels that hang from the masthead would open behind it. */
-  .ch-cal[data-view='week'] .ch-cal-head {
-    z-index: calc(var(--ch-z-raised) + 3);
-  }
   .ch-cal .ch-cal-bar {
     flex-wrap: wrap;
   }
   .ch-cal-key {
     display: inline-flex;
     margin-block: -2px;
+  }
+  .ch-cal-now {
+    display: inline-flex;
   }
   /* On the green itself: the panels that hang from the masthead are paper, and the view switch brings its own ring. */
   :is(.ch-cal-head, .ch-cal .ch-wk__head, .ch-in__today) :focus-visible:not(.ch-cal-jump *, .ch-pp__pop *, .ch-seg__b) {

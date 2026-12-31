@@ -437,9 +437,10 @@ function JumpPanel({ anchor, today, view, trigger, onPick, onClose }: { anchor: 
   const close = useRef(onClose);
   close.current = onClose;
   const range = view === 'week' ? new Set(weekDates(anchor)) : new Set([anchor]);
+  const shownDay = useRef<HTMLButtonElement | null>(null);
   // Opening puts focus on the day on show: once, not again each time the page behind it renders.
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('.is-range, .ch-cal-jump__d')?.focus();
+    (shownDay.current ?? ref.current?.querySelector<HTMLElement>('.ch-cal-jump__d'))?.focus();
   }, []);
   useEffect(() => {
     if (!present) return;
@@ -478,6 +479,7 @@ function JumpPanel({ anchor, today, view, trigger, onPick, onClose }: { anchor: 
         {monthCells(month).map(({ date, out }) => (
           <button data-ctl="CTL-P006-004"
             key={date}
+            ref={date === anchor ? shownDay : undefined}
             type="button"
             className={'ch-cal-jump__d' + (out ? ' is-out' : '') + (date === today ? ' is-today' : '') + (range.has(date) ? ' is-range' : '')}
             aria-label={`${monthName(date)} ${dayNum(date)}${date === today ? ', today' : ''}`}
@@ -638,6 +640,26 @@ const buildUrl = (view: ChCalView, date: string, today: string, event?: string, 
   return `/golf/dashboard/calendar${s ? `?${s}` : ''}`;
 };
 
+/** A key that comes and goes in the masthead (Today, what needs attention): it fades where it stands. */
+const keyFade = (mode: ReturnType<typeof useChMotionMode>) => ({
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: chFade(mode) },
+  exit: { opacity: 0, transition: { duration: mode === 'off' ? 0 : LEAVE / 1000 } },
+});
+
+/** Whether the address bar carries this link (`?event=`, `?new=1`) now, whatever the payload was asked with. */
+const addressHas = (key: string, value?: string): boolean => {
+  const at = new URL(window.location.href).searchParams.get(key);
+  return value === undefined ? at !== null : at === value;
+};
+/** An answered link leaves the address, so a reload doesn't answer it again. */
+const dropFromAddress = (...keys: string[]) => {
+  const url = new URL(window.location.href);
+  if (!keys.some((k) => url.searchParams.has(k))) return;
+  for (const k of keys) url.searchParams.delete(k);
+  window.history.replaceState(null, '', url.pathname + url.search);
+};
+
 /** `frozen` pins the clock to the loaded "now" (the dev preview renders a fixed day). */
 function CalendarBody({
   data,
@@ -677,37 +699,75 @@ function CalendarBody({
   const deviceTz = useDeviceZone();
   const zoneGap = zoneGapWords(zoneGapMin(Date.parse(`${anchor}T17:00:00Z`), data.timezone, deviceTz));
   // The player filter comes back with the page; view and date already live in the URL (PAGE_PERFORMANCE.md rule 1).
-  const [sel, setSel] = useChSessionState<string[]>('players', []);
+  const [picked, setSel] = useChSessionState<string[]>('players', []);
   const [insp, setInsp] = useState<ChInsp>(() => {
     const e = initialEvent ? data.events.find((x) => x.id === initialEvent) : undefined;
     return e ? { kind: 'event', id: e.id, date: e.date } : null;
   });
   // `?new=1` (Home's New event) opens the editor once; `&with=<playerId>` (Roster's Plan 1:1) makes it a
   // meeting with only that player invited. The params are dropped so a reload doesn't reopen it.
-  const [editor, setEditor] = useState<EditorSeed | null>(() => {
-    const setUpEvent = initialSetUp && coach && data.tournamentsEnabled && initialEvent ? data.events.find((x) => x.id === initialEvent && x.type === 'tournament' && !x.round) : undefined;
-    if (setUpEvent) return { event: setUpEvent, track: true };
+  const newSeed = (): EditorSeed => {
     // `?new=1&date=…`: the editor opens on the day being viewed, as the desktop's New on a day does; on the phone it opened on
     // today (calendar audit F24). With no date the anchor is today.
     const date = data.anchor;
-    return initialNew && coach ? (initialWith ? { event: null, type: 'meeting', invite: [initialWith], date } : { event: null, type: initialType, date }) : null;
+    return initialWith ? { event: null, type: 'meeting', invite: [initialWith], date } : { event: null, type: initialType, date };
+  };
+  const [editor, setEditor] = useState<EditorSeed | null>(() => {
+    const setUpEvent = initialSetUp && coach && data.tournamentsEnabled && initialEvent ? data.events.find((x) => x.id === initialEvent && x.type === 'tournament' && !x.round) : undefined;
+    if (setUpEvent) return { event: setUpEvent, track: true };
+    return initialNew && coach ? newSeed() : null;
   });
+  // Which hour the page opens at is asked for by a count: Today adds one, and so does a link followed with the page open
+  // (`linkTick` says that one was the link's).
+  const [focusTick, setFocusTick] = useState(1);
+  const linkTick = useRef(1);
   // `?event=<id>` for an event this viewer can't open says so, once, on arrival (calendar audit F25).
   const notify = useToast();
   const unavailableSaid = useRef(false);
   useEffect(() => {
-    if (!data.eventUnavailable || unavailableSaid.current || frozen) return;
+    if (!data.eventUnavailable || frozen || (unavailableSaid.current && !addressHas('event'))) return;
     unavailableSaid.current = true;
     notify({ title: 'This event isn’t available', body: 'It may have been removed, or it may not include you.' });
-  }, [data.eventUnavailable, frozen, notify]);
+    dropFromAddress('event');
+  }, [data, frozen, notify]);
+  // The page is already open when a link to it is followed (a notification, the search's New event, CoachHelm's answer): it
+  // stays mounted, so the link is read again from each fresh payload. `linked` is the event link already answered.
+  const linked = useRef(initialEvent);
+  const arrived = useRef(false);
   useEffect(() => {
-    if (!initialNew || frozen) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete('new');
-    url.searchParams.delete('with');
-    url.searchParams.delete('type');
-    window.history.replaceState(null, '', url.pathname + url.search);
-  }, [initialNew, frozen]);
+    if (frozen) return;
+    const again = arrived.current;
+    arrived.current = true;
+    if (initialNew && (!again || addressHas('new'))) {
+      // A form already open keeps what is typed in it.
+      if (again && coach) setEditor((cur) => cur ?? newSeed());
+      dropFromAddress('new', 'with', 'type');
+    }
+    // Set up from calendar has opened its form: a reload shows the event, not the form again.
+    if (initialSetUp && !again) dropFromAddress('setup');
+    if (!again || !initialEvent || !addressHas('event', initialEvent) || linked.current === initialEvent) return;
+    const e = data.events.find((x) => x.id === initialEvent);
+    if (!e) return;
+    linked.current = initialEvent;
+    setInsp({ kind: 'event', id: e.id, date: e.date });
+    setLinkedHour(focusHour([e.date], [e], { date: '', hour: 0 }));
+    setFocusTick((t) => {
+      linkTick.current = t + 1;
+      return t + 1;
+    });
+    // Each payload is one arrival; the rest is read from it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+  // Closed, or another opened: the address lets the linked event go, so a reload doesn't bring it back.
+  const openId = insp && 'id' in insp ? insp.id : null;
+  const wasOpen = useRef(openId);
+  useEffect(() => {
+    const was = wasOpen.current;
+    wasOpen.current = openId;
+    if (frozen || !was || was === openId) return;
+    if (addressHas('event', was)) dropFromAddress('event');
+    if (linked.current === was) linked.current = undefined;
+  }, [openId, frozen]);
   const [cancelling, setCancelling] = useState<ChCalEvent | null>(null);
   const [deleting, setDeleting] = useState<ChCalEvent | null>(null);
   const [subs, setSubs] = useState(false);
@@ -744,6 +804,8 @@ function CalendarBody({
   }, [data.view, data.anchor]);
 
   const people = useMemo(() => new Map(data.people.map((p) => [p.id, p])), [data.people]);
+  // A kept choice can outlive its player (off the team since): the picker can't show it or clear it, so it filters nothing.
+  const sel = useMemo(() => picked.filter((id) => people.has(id)), [picked, people]);
   // P-5 4.2: a tournament just made shows its rounds at once, keyed by their real event ids, until the page's re-read
   // brings the same rows (with their refs) and the overlay steps aside: same ids, so nothing flickers.
   const [made, setMade] = useState<ChCalEvent[]>([]);
@@ -897,7 +959,6 @@ function CalendarBody({
     },
     [view, anchor, go],
   );
-  const [focusTick, setFocusTick] = useState(1);
   const goToday = useCallback(() => {
     // A tick only when Today moves the calendar; on today already it only refocuses.
     if ((target.current ?? anchor) !== now.date) haptic('select');
@@ -1058,7 +1119,7 @@ function CalendarBody({
   // A part of the page that didn't load is said above the grid, so the page starts at its top then too.
   const partFailed = !!(data.settingsError || data.membersError || data.busyError || data.classesError || data.rsvpError || data.tripsError);
   const bare = view === 'month' ? !events.some((e) => monthKey(e.date) === monthKey(anchor)) : view !== 'agenda' && !events.some((e) => dates.includes(e.date));
-  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
+  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === linkTick.current ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   // Another view comes from the side it stands on in the switch.
@@ -1178,6 +1239,8 @@ function CalendarBody({
     onRestoreTournament: (e) => heldCancel.restore(e, 'tournament'),
     refresh,
   };
+
+  const summaryCtx = data.rsvpError ? { ...ctx, covered: true } : ctx;
 
   // Where the summary (Today, what needs attention) is not beside the view, the masthead says how much is waiting and goes
   // to it: the list's own heading and its count, and nothing when the count is 0. calendar.css hides the button where
@@ -1523,7 +1586,13 @@ function CalendarBody({
         {orderSaid}
       </span>
       {moveAsk}
-      <div className="ch-cal-notes">{notices}</div>
+      <div className="ch-cal-notes">
+        {notices}
+        {/* The list these replies belong to is under the week's grid, so it is said here, and there without a second key. */}
+        {data.rsvpError && !covered && (
+          <InlineNotice code="CH-6204" title="Replies didn’t load." body="Events are complete, but who accepted isn’t shown. Try again." onRetry={refresh} />
+        )}
+      </div>
       {/* The green masthead: the date and its arrows, then the views. The grid hangs from it with no gap. */}
       <div className="ch-cal-head">
       <header className="ch-cal-mast" data-canopy-head="tight">
@@ -1568,11 +1637,15 @@ function CalendarBody({
             <IconButton data-ctl="CTL-P006-014" icon={ChevronLeft} label={`Previous ${view === 'agenda' ? 'month' : view}`} onClick={() => step(-1)} />
             <IconButton data-ctl="CTL-P006-015" icon={ChevronRight} label={`Next ${view === 'agenda' ? 'month' : view}`} onClick={() => step(1)} />
           </span>
-          {away && (
-            <Button data-ctl="CTL-P006-011" size="sm" leftIcon={CalendarCheck} onClick={goToday}>
-              Today
-            </Button>
-          )}
+          <AnimatePresence initial={false}>
+            {away && (
+              <m.span key="today" className="ch-cal-now" {...keyFade(motion)}>
+                <Button data-ctl="CTL-P006-011" size="sm" leftIcon={CalendarCheck} onClick={goToday}>
+                  Today
+                </Button>
+              </m.span>
+            )}
+          </AnimatePresence>
         </div>
         <div className="ch-cal-tools">
           <Menu
@@ -1607,7 +1680,7 @@ function CalendarBody({
         {coach && data.people.length > 0 && <PeoplePicker people={data.people} sel={sel} setSel={setSel} />}
         <AnimatePresence initial={false}>
           {!data.eventsError && attention.count > 0 && (
-            <m.span key="attention" className="ch-cal-key" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: chFade(motion) }} exit={{ opacity: 0, transition: { duration: motion === 'off' ? 0 : LEAVE / 1000 } }}>
+            <m.span key="attention" className="ch-cal-key" {...keyFade(motion)}>
               <Button data-ctl="CTL-P006-016" variant="ghost" className="ch-cal-attn ch-num" onClick={toAttention}>
                 {attention.heading} · <DigitRoll value={attention.count} />
               </Button>
@@ -1679,7 +1752,7 @@ function CalendarBody({
             <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">
               <div key={view === 'week' && !pane ? 'none' : 'pane'} aria-hidden={closing || undefined}>
                 <Swap swapKey={paneKey} className="ch-cal-pane">
-                  {!pane && view !== 'week' && <Summary ctx={ctx} />}
+                  {!pane && view !== 'week' && <Summary ctx={summaryCtx} />}
                   {pane?.kind === 'event' && <EventDetail ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'attendance' && <Attendance ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'overlap' && <Overlap ctx={ctx} id={pane.id} from={pane.from} />}
@@ -1691,7 +1764,7 @@ function CalendarBody({
           {view === 'week' && (
             <aside ref={under} className="ch-in-wrap ch-cal-surface" data-under="" aria-label="This week">
               <SectionBoundary surface="calendar.panel" label="The summary" code="CH-6211">
-                <Summary ctx={ctx} />
+                <Summary ctx={summaryCtx} />
               </SectionBoundary>
             </aside>
           )}
