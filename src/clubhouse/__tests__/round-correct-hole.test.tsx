@@ -20,7 +20,7 @@ import { readWaitingCorrections, toWaitingCorrections, type ChWaitingCorrection 
 import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH } from '../preview/fixtures-round-review';
 import { previewTeamRounds } from '../preview/fixtures-team-rounds';
 import { RoundReview } from '../screens/rounds/RoundReview';
-import { shownCorrections } from '../screens/rounds/RoundCorrections';
+import { RoundCorrections, shownCorrections } from '../screens/rounds/RoundCorrections';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 import { CrumbProvider } from '../shell/crumbs';
 import { PhoneChromeProvider } from '../shell/phone-chrome';
@@ -227,8 +227,38 @@ describe('the mark on the round', () => {
     fireEvent.click(button('Change to 6 on hole 7'));
     await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: true }));
     await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+  });
+
+  it('sends the coach’s no', async () => {
+    show({ corrections: [change()] }, 'coach');
     fireEvent.click(button('Keep 5 on hole 7'));
-    await waitFor(() => expect(act.decide).toHaveBeenLastCalledWith({ correctionId: 'c1', approve: false }));
+    await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: false }));
+  });
+
+  it('takes one answer: once it is in, neither key sends another', async () => {
+    show({ corrections: [change()] }, 'coach');
+    fireEvent.click(button('Change to 6 on hole 7'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    fireEvent.click(button('Keep 5 on hole 7'));
+    fireEvent.click(button('Change to 6 on hole 7'));
+    expect(act.decide).toHaveBeenCalledTimes(1);
+  });
+
+  // W37: a former player's round. Nobody here can answer, so the card says so and offers nothing.
+  it('says a request waits, with no keys, to a viewer who can’t answer', () => {
+    render(<RoundCorrections corrections={[change()]} viewer={null} />);
+    const card = document.querySelector<HTMLElement>('[data-ch-code="CH-11945"]')!;
+    expect(card.textContent).toContain('Waiting for a coach’s answer');
+    expect(within(card).queryByRole('button')).toBeNull();
+  });
+
+  it('asks for each waiting change on its own card, newest first, over one card of answered ones', () => {
+    show({ corrections: [change({ id: 'a', holeNumber: 2, status: 'applied' }), change({ id: 'b', holeNumber: 9 }), change({ id: 'c' })] }, 'coach');
+    const cards = [...document.querySelectorAll('[data-ch-code="CH-11945"]')].map((c) => c.textContent!);
+    expect(cards).toHaveLength(3);
+    expect(cards[0]).toContain('Hole 7, 5 to 6?');
+    expect(cards[1]).toContain('Hole 9, 5 to 6?');
+    expect(cards[2]).toContain('Corrected after posting');
   });
 
   it('lets the player take a waiting one back, never approve it', async () => {
