@@ -106,9 +106,11 @@ export function BoardPartial({ missing, what, focus = true }: { missing: ChBoard
 /** `asideLevel="title"`: the aside sits on the title's line (the coach board's keys), not at the foot of the header's lines. */
 /** `tight`: the shell's tight page head (no double rule over the title), which a player's own CoachHelm takes with the page's canvas,
  *  as their other pages do; the coach's pages keep the full head on the bright sheet. */
-export function Head({ who, title = 'CoachHelm', children, aside, asideLevel, below, phone = false, tight = false }: { who?: ReactNode; title?: ReactNode; children?: ReactNode; aside?: ReactNode; asideLevel?: 'title'; below?: ReactNode; phone?: boolean; tight?: boolean }) {
+/** `look="home"`: drawn as coach Home's head (its 34 title in the open face, no rule under it; styles/header.css), for a view
+ *  whose cards have moved to the new look. The main landmark takes `data-canopy` on a desk, as for every head. */
+export function Head({ who, title = 'CoachHelm', children, aside, asideLevel, below, phone = false, tight = false, look = 'canopy' }: { who?: ReactNode; title?: ReactNode; children?: ReactNode; aside?: ReactNode; asideLevel?: 'title'; below?: ReactNode; phone?: boolean; tight?: boolean; look?: 'canopy' | 'home' }) {
   return (
-    <header className={'ch-hl-h' + (aside ? ' has-aside' : '') + (aside && asideLevel === 'title' ? ' is-aside-title' : '')} data-canopy-head={tight ? 'tight' : ''}>
+    <header className={'ch-hl-h' + (look === 'home' ? ' ch-head--home' : '') + (aside ? ' has-aside' : '') + (aside && asideLevel === 'title' ? ' is-aside-title' : '')} data-canopy-head={tight ? 'tight' : ''}>
       {who && <span className="ch-hl-role">{who}</span>}
       {/* The phone's one large title (owner decision 4: the same 34 semibold sans as every section root, not the desktop's serif). */}
       {phone ? (

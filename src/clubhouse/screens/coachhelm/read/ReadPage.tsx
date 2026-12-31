@@ -6,9 +6,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { ChReadView } from '../../../data/coachhelm-read-view-shape';
-import { BRIEF_FROM, COACH_MONDAY_BRIEF_HREF, coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../data/coachhelm-views-shape';
+import { BRIEF_FROM, coachBoardFor, PLAYER_HELM_HREF, readHref, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../data/coachhelm-views-shape';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { usePageKeys, type ChPageKey } from '../../../shell/command/page-keys';
 import { usePageCrumbs } from '../../../shell/crumbs';
@@ -17,6 +18,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Button, IconButton } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Menu, type MenuItem } from '../../../ui/Menu';
+import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { Segmented } from '../../../ui/Segmented';
 import { EmptyState } from '../../../ui/States';
 import { Swap } from '../../../ui/Swap';
@@ -26,6 +28,7 @@ import { messageCoachHref } from '../../home/player-links';
 import { Head, useFocusActions } from '../parts';
 import { HelmOff } from '../views/Frame';
 import { LIVE_COACHHELM_WRITES, LIVE_PLAYER_WRITES, type ChCoachHelmWrites, type ChPlayerWrites } from '../writes';
+import { readBack } from './read-back';
 import { CoachActions, LIVE_READ_WRITES, PlayerActions, READ_HOLD_MS, type ChReadWrites, type ReadHeld } from './actions';
 import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Sure, Week, Where } from './parts';
 
@@ -90,7 +93,8 @@ export function ReadPage({
   const boardHref = coach ? coachBoardFor(coach.playerId) : PLAYER_HELM_HREF.board;
   // The brief is a coach's page, so a player's read never goes back to it.
   const origin = coach && from === BRIEF_FROM ? BRIEF_FROM : undefined;
-  const back = origin ? { label: 'Monday brief', href: COACH_MONDAY_BRIEF_HREF } : { label: 'CoachHelm', href: boardHref };
+  const back = readBack(coach?.playerId ?? null, from);
+  const goBack = useBackTo(back.href);
   const fa = useFocusActions(writes);
   const data = load.status === 'ready' ? load.data : null;
   const read = data?.read ?? null;
@@ -140,7 +144,7 @@ export function ReadPage({
   ];
   const bar = phone && (
     <PhoneTop
-      back={{ label: back.label, onBack: () => router.push(back.href) }}
+      back={{ label: back.label, onBack: goBack }}
       title={readBarTitle(coach ? coach.name : null, read?.insight.category ?? null)}
       titleId="ch-hr-bar-t"
       action={
@@ -160,20 +164,33 @@ export function ReadPage({
     />
   );
   const frame = (body: ReactNode, state: string) => (
-    <main className={'ch-hl ch-hv ch-hr ch-hr-page ' + (phone ? 'is-phone' : 'is-desk')} data-ch-screen="coachhelm-read" data-ch-read-state={state} data-ch-read-viewer={voice.role} aria-labelledby={phone ? 'ch-hr-bar-t' : undefined} aria-label={phone ? undefined : 'CoachHelm read'}>
+    <main className={'ch-hl ch-hv ch-hr ch-hr-page ' + (phone ? 'is-phone' : 'is-desk')} data-ch-screen="coachhelm-read" data-ch-read-state={state} data-ch-read-viewer={voice.role} aria-labelledby={phone ? 'ch-hr-bar-t' : undefined} aria-label={phone ? undefined : 'CoachHelm read'} data-canopy={phone ? undefined : ''}>
       {bar}
       {body}
     </main>
   );
 
-  if (load.status === 'off') return frame(<HelmOff reason={load.reason} voice={voice} />, 'off');
+  const board = (
+    <Link data-ctl="CTL-P013-223" className="ch-hv-role-link" href={back.href}>
+      {back.label}
+    </Link>
+  );
+  // A desk page with no read to draw keeps its head, so its title and its way back stand in every state; the phone's bar holds both.
+  const titled = (body: ReactNode) => (
+    <>
+      {!phone && <Head who={board} title={coach ? coach.name : 'Your reads'} tight look="home" />}
+      {body}
+    </>
+  );
+
+  if (load.status === 'off') return frame(titled(<HelmOff reason={load.reason} voice={voice} />), 'off');
   if (load.status !== 'ready' || !data) {
     // CH-13866: the page's one read failed. The centred danger page, with Try again first (it re-runs the server render).
-    return frame(<EmptyState size="page" tone="danger" code="CH-13866" title="This read didn’t load" body={FAILURE_COPY.page} />, 'failed');
+    return frame(titled(<EmptyState size="page" tone="danger" code="CH-13866" title="This read didn’t load" body={FAILURE_COPY.page} />), 'failed');
   }
   if (!read) {
     return frame(
-      <EmptyState
+      titled(<EmptyState
         size="page"
         code="CH-13861"
         icon={Archive}
@@ -184,7 +201,7 @@ export function ReadPage({
             {coach ? `Open ${coach.first}’s reads` : 'Open your reads'}
           </Button>
         }
-      />,
+      />),
       'gone',
     );
   }
@@ -210,24 +227,39 @@ export function ReadPage({
   const cause = <Cause d={read} voice={voice} pictures={pictures} />;
   // S8: the reads beside the rounds (the trend's round-by-round cache, each hole's score) that did not load (`failed.extras`).
   const extrasFailed = data.failed.extras ?? [];
+  // On a phone each tab stands alone, so the notice goes on the tab whose part is missing: the trend's chart is on Measured.
+  const noteWithMeasured = phone && extrasFailed.includes('cache');
+  // Two reads or more that failed are one page notice with the one Try again (ui/RefreshNotice); each card keeps its title.
+  // Rounds that failed empty a counted cause's holes too: two cards of this read.
+  const whereLost = data.failed.rounds && read.cause?.state === 'counted' && read.cause.holes.length === 0;
+  const lost = [data.failed.rounds && 'The rounds', whereLost && 'Where it happened', data.failed.plans && 'The plan', extrasFailed.includes('cache') && 'The trend', extrasFailed.includes('holes') && 'The hole scores'].filter((x): x is string => !!x);
+  const covered = [data.failed.rounds, whereLost, data.failed.plans, extrasFailed.length > 0].filter(Boolean).length > 1;
+  const lostNote = covered && (
+    <div className="ch-hr-lost">
+      <PageRefreshNotice parts={lost} />
+    </div>
+  );
   const extrasNote =
     extrasFailed.length > 0 ? (
-      <p className="ch-hr-p" role="status" data-ch-code="CH-13949">
-        {[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.
-      </p>
+      <RefreshNotice
+        code="CH-13949"
+        title="Part of this read didn’t load"
+        body={`${[extrasFailed.includes('cache') && 'The round-by-round trend didn’t load, so the chart is left out.', extrasFailed.includes('holes') && 'Each hole’s score didn’t load, so the holes are listed without it.'].filter(Boolean).join(' ')} Try again.`}
+        covered={covered}
+      />
     ) : null;
   const where = (
     <>
-      {extrasNote}
-      <Where d={read} failed={data.failed.rounds} />
+      {(!noteWithMeasured || extrasFailed.includes('holes')) && extrasNote}
+      <Where d={read} failed={data.failed.rounds} covered={covered} />
     </>
   );
-  const rounds = <Rounds d={read} failed={data.failed.rounds} voice={voice} />;
+  const rounds = <Rounds d={read} failed={data.failed.rounds} covered={covered} voice={voice} />;
   const tail = (
     <>
       <Sure d={read} voice={voice} pictures={pictures} />
       <Week d={read} />
-      <Plan d={read} voice={voice} failed={data.failed.plans} proposed={!!coach && mine === 'proposed' && !read.insight.assigned} removed={held === 'remove'} />
+      <Plan d={read} voice={voice} failed={data.failed.plans} covered={covered} proposed={!!coach && mine === 'proposed' && !read.insight.assigned} removed={held === 'remove'} />
       <Corrections d={read} />
     </>
   );
@@ -239,6 +271,7 @@ export function ReadPage({
     const open: Tab = tabs.some((t) => t.value === shownTab) ? shownTab : 'measured';
     return frame(
       <>
+        {lostNote}
         {dossier}
         <div className="ch-hr-tabs">
           <Segmented block label="Parts of this read" value={open} options={tabs} onChange={(v) => setTab({ id, tab: v })} hook="read-tab" />
@@ -248,6 +281,7 @@ export function ReadPage({
             {open === 'measured' && (
               <>
                 {measured}
+                {noteWithMeasured && extrasNote}
                 {moved}
               </>
             )}
@@ -267,11 +301,6 @@ export function ReadPage({
     );
   }
 
-  const board = (
-    <Link data-ctl="CTL-P013-223" className="ch-hv-role-link" href={back.href}>
-      {back.label}
-    </Link>
-  );
   const stepper = at >= 0 && (
     <div className="ch-hr-step">
       <span className="ch-num">
@@ -283,9 +312,10 @@ export function ReadPage({
   );
   return frame(
     <>
-      <Head who={board} title={coach ? coach.name : 'Your reads'} aside={stepper || undefined}>
+      <Head who={board} title={coach ? coach.name : 'Your reads'} aside={stepper || undefined} tight look="home">
         <span className="ch-num">{coach ? coach.line : `${plural(data.counts.insights, 'read')} on your game`}</span>
       </Head>
+      {lostNote}
       <div className="ch-hd">
         <ReadsRail view={data} current={id} voice={voice} hrefOf={to} said={(rid) => (fa.dismissed[rid] ? 'Dismissed' : fa.assigned[rid] || (rid === id && held === 'assign') ? 'Assigned' : null)} />
         <div className="ch-hd-main">

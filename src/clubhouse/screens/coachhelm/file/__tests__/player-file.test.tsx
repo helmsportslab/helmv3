@@ -51,12 +51,25 @@ afterEach(() => {
 });
 
 describe('the coach file and the lens', () => {
+  it('dismissed reads that failed beside another part share the one notice and its one Try again', () => {
+    const data = previewPlayerFile('default');
+    const failed = { ...data.failed, dismissed: true as const };
+    const { unmount } = render(<PlayerFile load={{ status: 'ready', data: { ...data, failed: { ...failed, plan: true } } }} roster={[]} />, { wrapper: Wrap });
+    expect(document.querySelector('[data-ch-code="CH-1209"]')?.textContent).toMatch(/plan.*dismissed reads/i);
+    expect(document.querySelector('[data-ch-code="CH-13948"]')).not.toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    unmount();
+    render(<PlayerFile load={{ status: 'ready', data: { ...data, failed } }} roster={[]} />, { wrapper: Wrap });
+    expect(document.querySelector('[data-ch-code="CH-1209"]')).toBeNull();
+    expect(within(document.querySelector('[data-ch-code="CH-13948"]') as HTMLElement).getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
   it('the read card is not a button wrapped around its actions: the title is the button', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
     const card = document.querySelector('[data-ch="file-feature"]') as HTMLElement;
     expect(card.getAttribute('role')).toBeNull();
     expect(card.getAttribute('tabindex')).toBeNull();
-    expect(within(card).getByRole('button', { name: /^Open the read:/ }).closest('h3')).not.toBeNull();
+    expect(within(card).getByRole('button', { name: /^Open the read:/ }).closest('h2')).not.toBeNull();
   });
 
   it('the lens has no plan, track record, dismissed read or coach control in the DOM (S-FILE.lens 4)', () => {
@@ -90,6 +103,16 @@ describe('the coach file and the lens', () => {
     expect(document.body.textContent).not.toContain('Not set yet');
   });
 
+  it('a player list that did not load says so where the list goes, with a Try again that reads the page again', async () => {
+    router.refresh.mockClear();
+    render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
+    const rail = screen.getByRole('complementary', { name: 'By player' });
+    expect(rail.textContent).toContain('The player list didn’t load');
+    expect(within(rail).queryAllByRole('link')).toHaveLength(0);
+    await userEvent.click(within(rail).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('no row at all reads Not set yet, never a made-up default (S-FILE 29)', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('nointent') }} roster={null} />, { wrapper: Wrap });
     expect(document.body.textContent).toContain('Not set yet');
@@ -110,7 +133,7 @@ describe('every figure on the file names the window it reads (one number, one so
     expect(href.searchParams.get('view')).toBe('standing');
     expect(href.searchParams.get('from')).toBe(FILE_BYPASS);
     // A separator never starts a line, and the link keeps the space before it (it sat two pixels over it).
-    expect(card.querySelector('.card__n')!.textContent).toContain('the last 10 rounds. Full standing, rounds on file');
+    expect(card.querySelector('.ch-hf-n')!.textContent).toContain('the last 10 rounds. Full standing, rounds on file');
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm-file.css'), 'utf8');
     expect(css).toMatch(/\.ch-hf p \.lnk \{ position: relative; margin: 0; \}/);
   });
@@ -206,7 +229,7 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     // (SwitchFrame, N13P-18, production audit 2026-11-15 P1-19), so the head has no aside and the page draws no switch of its own.
     expect(head.querySelector('.ch-hl-h__aside')).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'CoachHelm view' })).toBeNull();
-    expect(main.querySelector('.dhead, .aseg')).toBeNull();
+    expect(main.querySelector('.ch-hf-head, .ch-seg')).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
