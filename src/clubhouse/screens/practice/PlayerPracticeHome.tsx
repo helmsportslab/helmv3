@@ -86,6 +86,8 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
           {(waiting || next) && <p className="ch-prc-h__line">{waiting ? waiting.day : next!.context}</p>}
         </div>
       </header>
+      {/* One column on a desk: the next practice, then what sits under it. Apart, they shared a grid cell and printed over one another. */}
+      <div className="ch-prc-ply__lead">
       {/* Each section fails on its own (GAP-S-10): the rest of Practice keeps working. */}
       {(next || waiting) && (
         <SectionBoundary surface="practice.today" label="Your next practice" code="CH-13204">
@@ -164,6 +166,7 @@ export function PlayerPracticeHome({ data, below = null, ownWork = null, scoring
         </SectionBoundary>
       )}
       {below}
+      </div>
       {none ? (
         // L-081: the empty box was a dead end with no date and no way on; the calendar is where the team's practices are.
         <EmptyState

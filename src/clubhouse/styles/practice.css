@@ -3192,6 +3192,9 @@ button.ch-prc-row {
   flex-wrap: wrap;
   gap: var(--ch-space-2);
 }
+.ch-prc-ply__lead {
+  display: contents;
+}
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* Up next on a desk: the day and its keys on the left, every block of it on the right, so a wide card is never a phone
      column stretched (audit screenshot 30). The card's own width decides, so it holds beside the plans and alone. */
@@ -3268,6 +3271,13 @@ button.ch-prc-row {
   .ch-prc--ply.has-next > .ch-prc-ply__lists {
     grid-row: 3;
     grid-column: 2;
+  }
+  .ch-prc--ply.has-next > .ch-prc-ply__lead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ch-space-4);
+    align-self: start;
+    min-width: 0;
   }
 }
 @media (hover: hover) {
