@@ -210,7 +210,7 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [], onHeld }:
         description={noCancel ?? `All ${entries} ${entries === 1 ? 'round is' : 'rounds are'} struck through for players. Nothing is deleted, so you can restore it.`}
         footer={
           noCancel ? (
-            <Button data-ctl="CTL-P016-135" variant="primary" onClick={() => setAsk(null)}>
+            <Button data-ctl="CTL-P016-179" variant="primary" onClick={() => setAsk(null)}>
               Close
             </Button>
           ) : (

@@ -5,6 +5,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }), usePathname: () => '/golf/dashboard/tournaments' }));
 
 import { PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
+import { TourLoading } from '../parts';
 import { TourNotice } from '../TourNotice';
 
 afterEach(cleanup);
@@ -39,5 +40,27 @@ describe('a Tournaments page that didn’t load', () => {
   it('on a desk keeps the way back over the head', () => {
     draw('Lineup', false);
     expect(screen.getByRole('link', { name: 'Tournaments' })).toHaveAttribute('href', '/golf/dashboard/tournaments');
+  });
+});
+
+/** The bar changed as the page landed: it showed the season's own bar, with no way back, while an event's page was read. */
+describe('a Tournaments page still loading on a phone', () => {
+  const load = (view: 'live' | 'links' | 'home', title: string) =>
+    render(
+      <PhoneChromeProvider>
+        <Bar />
+        <TourLoading view={view} phone title={title}>
+          <i />
+        </TourLoading>
+      </PhoneChromeProvider>,
+    );
+
+  it('has Back in its bar already, and Events has none', () => {
+    load('links', 'Link rounds');
+    fireEvent.click(screen.getByRole('button', { name: /Tournaments/ }));
+    expect(push).toHaveBeenCalledWith('/golf/dashboard/tournaments');
+    cleanup();
+    load('home', 'Tournaments');
+    expect(screen.queryByRole('button', { name: /Back|^Tournaments$/ })).toBeNull();
   });
 });
