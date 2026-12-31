@@ -263,6 +263,26 @@ describe('WhatsNew', () => {
     unmount();
   });
 
+  it('CH-13330 CH-13385 promises only what can arrive: nothing in Clubhouse validates a pattern', () => {
+    for (const data of [PREVIEW_WHATS_NEW_EMPTY, PREVIEW_WHATS_NEW_NO_TEAM]) {
+      const { container, unmount } = render(<WhatsNew data={data} />);
+      expect(container.textContent).toMatch(/insights and focus areas/i);
+      expect(container.textContent).not.toMatch(/pattern/i);
+      unmount();
+    }
+  });
+
+  it('the list settles in on a picked filter (ui/Swap), and never on a refresh', async () => {
+    const shown = () => container.querySelector('.ch-swap__body:not([aria-hidden])')?.parentElement;
+    const { container, rerender } = render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
+    const first = shown();
+    expect(first).toBeTruthy();
+    rerender(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
+    expect(shown()).toBe(first);
+    await userEvent.click(screen.getByRole('radio', { name: /^Insights/ }));
+    expect(shown()).not.toBe(first);
+  });
+
   it('CH-13430 loads as a skeleton in the page’s shape, busy and named', () => {
     const { container } = render(<WhatsNewSkeleton />);
     const main = container.querySelector('main')!;
