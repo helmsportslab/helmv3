@@ -105,8 +105,8 @@ const CODE_PAUSE_MS = 800;
 /** A choice advances after its tick has been seen (design: 260 to 280ms). */
 export const CHOICE_MS = 270;
 
-/** What moves when an answer changes the question on show: its parts, and theirs (a tile's or a field's insides stay put). */
-const Q_PARTS = ':scope > *, :scope > .ch-ox-body > *, :scope > .ch-ox-body > .ch-ox-fields > *';
+/** What moves when an answer changes the question on show: its parts, theirs, and a field's own (a refusal under a box moves what follows it). */
+const Q_PARTS = ':scope > *, :scope > .ch-ox-body > *, :scope > .ch-ox-body > .ch-ox-fields > *, :scope > .ch-ox-body > .ch-ox-fields > * > *';
 
 export function Q({
   eyebrow,
@@ -382,22 +382,22 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
         </label>
         <div className="ch-ox-code__foot" id="ch-ox-code-foot" aria-live="polite">
           {st === 'checking' ? (
-            <span className="ch-ox-check">
+            <span key="checking" className="ch-ox-check ch-ox-in">
               <Spinner size="sm" />
               Checking your code…
             </span>
           ) : st === 'ok' ? (
-            <span className="ch-ox-check" data-tone="ok">
+            <span key="ok" className="ch-ox-check ch-ox-in" data-tone="ok">
               <Icon icon={CircleCheck} size={15} />
               Code matched
             </span>
           ) : st === 'error' ? (
-            <span className="ch-ox-check" data-tone="error">
+            <span key="error" className="ch-ox-check ch-ox-in" data-tone="error">
               <Icon icon={CircleAlert} size={15} />
               That code didn’t match a team
             </span>
           ) : st === 'net' ? (
-            <span className="ch-ox-check" data-tone="warn">
+            <span key="warn" className="ch-ox-check ch-ox-in" data-tone="warn">
               <Icon icon={WifiOff} size={15} />
               We couldn’t check your code
             </span>

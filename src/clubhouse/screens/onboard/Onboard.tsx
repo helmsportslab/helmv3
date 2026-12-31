@@ -23,9 +23,12 @@ import '../../styles/onboard.css';
 import { HelmMark } from '../../ui/HelmMark';
 
 
-/** The hand-off's beats (design: lift 0 to 800ms, fold from 700ms; the route changes as the fold lands). */
-const LIFT_MS = 700;
-const NAVIGATE_MS = 1000;
+/**
+ * The hand-off's beats: the question lifts away, the course folds from 200ms while it goes (900ms), the paper is in at
+ * 1150ms, and only then does the route change. Leaving sooner cut to the dashboard's paper a third of the way into the fold.
+ */
+const LIFT_MS = 200;
+const NAVIGATE_MS = 1150;
 const REDUCED_NAVIGATE_MS = 240;
 
 type Phase = 'lift' | 'fold' | null;

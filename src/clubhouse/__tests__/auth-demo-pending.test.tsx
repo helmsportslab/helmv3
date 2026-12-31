@@ -228,6 +228,19 @@ describe('waiting for approval', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('a player who landed here is signed out first: signed in, the sign-up page only sends them back', async () => {
+    const user = userEvent.setup();
+    const signUp = vi.fn(async () => undefined);
+    render(<CoachPending programName="Pine Needles University" signUp={signUp} />);
+    await user.click(screen.getByRole('link', { name: 'Sign up with your team code' }));
+    expect(signUp).toHaveBeenCalledTimes(1);
+    cleanup();
+    signUp.mockRejectedValueOnce(new Error('down'));
+    render(<CoachPending programName="Pine Needles University" signUp={signUp} />);
+    await user.click(screen.getByRole('link', { name: 'Sign up with your team code' }));
+    expect(await screen.findByText('We couldn’t sign you out. Try again.')).toBeInTheDocument();
+  });
+
   it('CH-15292 a read that failed says it couldn’t check, with Try again, and never the waiting copy', async () => {
     const user = userEvent.setup();
     const refresh = vi.fn();

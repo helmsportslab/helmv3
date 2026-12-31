@@ -87,4 +87,27 @@ describe('a form settling after an answer', () => {
     await settled();
     expect(animate).not.toHaveBeenCalled();
   });
+
+  it('CH-15615 the sheet riding over the keyboard is not a move of the form: nothing drops and slides back', async () => {
+    let sheet = 0;
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.part === 'sheet' ? sheet : 0;
+    });
+    const Sheet = () => {
+      const panel = useRef<HTMLDivElement>(null);
+      const stage = useRef<HTMLDivElement>(null);
+      useSettle(stage, false, ':scope > *', '', true, panel);
+      return (
+        <div ref={panel} data-part="sheet">
+          <div ref={stage} data-part="stage">
+            <Inner />
+          </div>
+        </div>
+      );
+    };
+    render(<Sheet />);
+    sheet = -220;
+    await act(async () => refuse(true));
+    expect(animate).not.toHaveBeenCalled();
+  });
 });

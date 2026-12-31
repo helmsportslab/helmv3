@@ -34,7 +34,7 @@
   --ch-ox-paper-delay: 250ms;
   --ch-ox-t-fold-cam: 1600ms;
   --ch-ox-t-home: 500ms;
-  --ch-ox-home-delay: 900ms;
+  --ch-ox-home-delay: 1200ms;
   --ch-ox-slot-step: 40ms;
   --ch-ox-seal-delay: 200ms;
   /* October 7 finish (CH-15620 to CH-15624): the next question starts this beat after the leaving one; the rail's

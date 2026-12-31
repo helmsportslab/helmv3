@@ -65,6 +65,18 @@ describe('the invitation', () => {
     expect(screen.getByText(/jordan@university.edu/)).toBeInTheDocument();
   });
 
+  it('once accepted, the invitation being used up never turns "You’re on the staff" into "not valid"', async () => {
+    const user = userEvent.setup();
+    const w = gate({ signedIn: vi.fn(async () => ({ email: 'jordan@university.edu' })) });
+    const { rerender } = render(<StaffInvite token="tok-1" preview={VALID} writes={w} />);
+    await user.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    await screen.findByRole('heading', { name: 'You’re on the staff' });
+    // The refresh after the save reads the same page again, and the token is spent by then.
+    rerender(<StaffInvite token="tok-1" preview={{ valid: false, error: 'That invitation has already been used.' }} writes={w} />);
+    expect(screen.getByRole('heading', { name: 'You’re on the staff' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('CH-15941 CH-15946 Accept redeems the token and goes on to the dashboard', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

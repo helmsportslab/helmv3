@@ -77,7 +77,7 @@ export function useGlide(reduced: boolean, gliders: readonly Glider[]) {
 
 type Spots = Map<HTMLElement, { top: number; parent: HTMLElement | null }>;
 
-function spotsOf(root: HTMLElement, parts: string): Spots {
+function spotsOf(root: HTMLElement, parts: string, within: HTMLElement | null): Spots {
   const spots: Spots = new Map();
   // Document order, so a part's own tracked parent is always read before it.
   for (const el of [root, ...Array.from(root.querySelectorAll<HTMLElement>(parts))]) {
@@ -85,7 +85,7 @@ function spotsOf(root: HTMLElement, parts: string): Spots {
     if (!(el instanceof HTMLElement) || !el.offsetParent || el.closest('[inert]')) continue;
     let parent = el === root ? null : el.parentElement;
     while (parent && !spots.has(parent)) parent = parent === root ? null : parent.parentElement;
-    spots.set(el, { top: layoutTop(el) - (parent ? layoutTop(parent) : 0), parent });
+    spots.set(el, { top: layoutTop(el) - (parent ? layoutTop(parent) : within ? layoutTop(within) : 0), parent });
   }
   return spots;
 }
@@ -96,8 +96,9 @@ function spotsOf(root: HTMLElement, parts: string): Spots {
  * jumping. What arrives brings its own fade. A change of `view` is the frame's to animate (`useGateView`, a question's
  * turn), and a move nobody asked for (the window, a font) is taken as it comes. The page's own parts are watched, not this
  * component's renders: a form keeps its refusal in its own state. The watcher answers before the change is painted.
+ * `within`: the sheet the form stands in. It rides over the keyboard on its own, and that ride is no move of the form.
  */
-export function useSettle(root: RefObject<HTMLElement | null>, reduced: boolean, parts: string, view: string = '', on = true) {
+export function useSettle(root: RefObject<HTMLElement | null>, reduced: boolean, parts: string, view: string = '', on = true, within?: RefObject<HTMLElement | null>) {
   const seen = useRef<{ spots: Spots; view: string } | null>(null);
   const shown = useRef(view);
   useLayoutEffect(() => {
@@ -107,7 +108,7 @@ export function useSettle(root: RefObject<HTMLElement | null>, reduced: boolean,
     const el = root.current;
     if (!el || !on || reduced || typeof el.animate !== 'function') return;
     const look = () => {
-      seen.current = { spots: spotsOf(el, parts), view: shown.current };
+      seen.current = { spots: spotsOf(el, parts, within?.current ?? null), view: shown.current };
     };
     const settle = () => {
       if (el.closest('[inert]')) return;
@@ -132,5 +133,5 @@ export function useSettle(root: RefObject<HTMLElement | null>, reduced: boolean,
       window.removeEventListener('resize', look);
       seen.current = null;
     };
-  }, [root, parts, reduced, on]);
+  }, [root, parts, reduced, on, within]);
 }

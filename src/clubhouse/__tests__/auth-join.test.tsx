@@ -182,6 +182,19 @@ describe('/golf/join/[code]', () => {
     expect(router.push).toHaveBeenCalledTimes(1);
   });
 
+  it('going back to the code page after joining is not undone by the walk to the dashboard', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const navigate = vi.fn();
+    const { unmount } = render(<JoinTeam data={DATA} playerId="p1" navigate={navigate} writes={gate({ join: vi.fn(async () => ({ success: true })) })} />);
+    await user.click(screen.getByRole('button', { name: /^Join / }));
+    await screen.findByRole('heading', { name: /You’re on/ });
+    unmount();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(navigate).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   it('CH-15936 being on the team already is a success, not a failure', async () => {
     const user = userEvent.setup();
     render(<JoinTeam data={DATA} playerId="p1" writes={gate({ join: vi.fn(async () => ({ success: true, alreadyMember: true })) })} />);

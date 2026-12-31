@@ -37,9 +37,11 @@ export interface StaffPreview {
  * sign up is a player's gate) and then redeem. The token, not the page, is the authority: it names the program, the team
  * and the role, and cannot be traded up. An invitation that is not valid says so and offers sign in.
  */
-export function StaffInvite({ token, preview, writes = gateWrites, initial, navigate }: { token: string; preview: PreviewStaffInviteResult; writes?: GateWrites; initial?: StaffPreview; navigate?: (href: string) => void }) {
+export function StaffInvite({ token, preview: arrived, writes = gateWrites, initial, navigate }: { token: string; preview: PreviewStaffInviteResult; writes?: GateWrites; initial?: StaffPreview; navigate?: (href: string) => void }) {
   const router = useRouter();
   const reduced = useChReducedMotion();
+  // The invitation as it was when they opened it: accepting spends it, and the refresh after that reads it as used up.
+  const [preview] = useState(arrived);
   const first: Stage = preview.valid ? (initial?.stage ?? 'checking') : 'accept';
   const { view, dir, moved, go, stageRef } = useGateView<Stage>(first);
   const [signedIn, setSignedIn] = useState<string | null>(initial?.email ?? null);

@@ -1946,6 +1946,10 @@
     max-width: 100%;
     aspect-ratio: auto;
   }
+  /* The card is as tall as its lines here, so the name's auto margin has no room to share: the same step as the row below. */
+  .ch-ox-mc__who {
+    margin-top: 16px;
+  }
   .ch-ox-mc__f b {
     font-size: calc(13 * var(--ch-type-k));
   }
