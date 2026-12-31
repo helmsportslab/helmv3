@@ -33,7 +33,7 @@
 .ch-cp-sheet .pp-g {background:var(--ch-pl-gt);border-radius: var(--ch-radius-sm);padding:8px 8px 8px;display:grid;gap:6px;align-content:start;}
 .ch-cp-sheet .pp-g .gh {display:flex;align-items:center;gap:6px;font: var(--ch-type-detail);font-weight: var(--ch-fw-600); }
 .ch-cp-sheet .pp-g ul {list-style:none;margin:0;padding:0;display:grid;gap:2px;font: var(--ch-type-detail);font-weight: var(--ch-fw-400); }
-.ch-cp-sheet .gd {width:max(19px, 1.15em);height:max(19px, 1.15em);border-radius: var(--ch-radius-sm);font: var(--ch-type-caption);line-height:1;font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-12); }
+.ch-cp-sheet .gd {width:max(19px, 1.15em);height:max(19px, 1.15em);border-radius: var(--ch-radius-sm);font: var(--ch-type-caption);line-height: var(--ch-lead-tight);font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-12); }
 .ch-cp-sheet .sched {display:grid;}
 .ch-cp-sheet .drow {display:grid;grid-template-columns:calc(46 * var(--ch-type-k)) minmax(0,1fr);gap:8px;padding:8px 0;border-top:var(--ch-hairline-w) solid var(--ch-pl-rule);}
 .ch-cp-sheet .drow:first-child {border-top:var(--ch-hairline-w) solid var(--ch-pl-ink-3);}
