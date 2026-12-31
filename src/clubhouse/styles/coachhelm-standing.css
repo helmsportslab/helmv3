@@ -686,7 +686,8 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
   z-index: 2;
   width: 18px;
   height: 18px;
-  margin: -9px 0 0 -9px;
+  margin: 0;
+  translate: -50% -50%;
   background: var(--ch-hs-tone);
   box-shadow:
     0 0 0 3px var(--ch-ivory-25),
