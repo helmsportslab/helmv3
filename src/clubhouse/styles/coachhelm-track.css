@@ -2,14 +2,25 @@
    docs/clubhouse/pages/P013-coachhelm/CONTRACT.md and supercharge 02 §9, 03 §7.3. Words and counts; the bar is the same count drawn,
    with the target as a thin line. */
 
-.ch-htr-body,
-.ch-htr-col {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
+/* The head and the cards under it: the cards' own gap (ui/Tile), so the page reads as one stack. */
+.ch-hl.ch-htr,
+.ch-hl.ch-htr.is-phone {
+  gap: var(--ch-space-3);
+}
+/* In waiting the head is already whole, so it stands at its own height (coachhelm.css holds a taller one for heads of bars). */
+.ch-hl.ch-htr[aria-busy='true'][data-canopy] > .ch-htr-h {
+  min-height: 0;
 }
 .ch-htr-col {
   align-content: start;
+}
+.ch-htr .ch-htr-lead {
+  max-width: 80ch;
+  margin: 0 0 var(--ch-space-1);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
 }
 /* Desktop: the season and its levels on the left, the families and the staff's corrections on the right, so the page is
    not the phone's column stretched across the sheet (fix wave 2026-11-11). */
@@ -85,7 +96,7 @@
 }
 .ch-htr-rung {
   display: grid;
-  grid-template-columns: minmax(0, 11rem) minmax(0, 8rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 11rem) minmax(0, 9.5rem) minmax(0, 1fr);
   grid-template-areas:
     'w l bar'
     'w s s';
@@ -214,9 +225,6 @@
 
 /* Phone: the strip stacks (word and line, then the bar, then the basis). */
 @container chhl (max-width: 640px) {
-  .ch-htr-body {
-    gap: 12px;
-  }
   .ch-htr-prog {
     font-size: calc(16 * var(--ch-type-k));
   }

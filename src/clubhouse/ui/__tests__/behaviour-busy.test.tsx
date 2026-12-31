@@ -162,6 +162,24 @@ describe('ExportButton (B6-B7)', () => {
     expect(csv.save).toHaveBeenCalledTimes(1);
   });
 
+  it('B7c a double tap saves one file when the first is out before the second lands, and a later press saves again', async () => {
+    csv.save.mockResolvedValue('downloaded');
+    render(
+      <ToastProvider>
+        <ExportButton file={file} done={() => 'Exported'} failed="Couldn’t export" code="CH-0001" surface="test" />
+      </ToastProvider>,
+    );
+    const key = screen.getByRole('button', { name: 'Export' });
+    await act(async () => key.click());
+    expect(csv.save).toHaveBeenCalledTimes(1);
+    await act(async () => void vi.advanceTimersByTime(150));
+    await act(async () => key.click());
+    expect(csv.save).toHaveBeenCalledTimes(1);
+    await act(async () => void vi.advanceTimersByTime(1000));
+    await act(async () => key.click());
+    expect(csv.save).toHaveBeenCalledTimes(2);
+  });
+
   it('B7b the icon key (a phone toolbar) is busy the same way: focusable, aria-busy, one run', async () => {
     let finish!: (v: 'downloaded') => void;
     csv.save.mockImplementation(() => new Promise((r) => (finish = r)));

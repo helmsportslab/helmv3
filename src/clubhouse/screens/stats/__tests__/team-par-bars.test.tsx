@@ -61,8 +61,8 @@ describe('the team card’s bars from par', () => {
   // A team within half a stroke of par must not fill the drawing: +0.2 and +0.4 would read as a big change beside "No clear change".
   it('keeps a team close to par short: the depth spans at least 3 strokes', () => {
     const { len } = draw([day('Sep 1', 0.2), day('Sep 8', 0.4), day('Sep 15', 0.3)]);
-    // 160 tall, less 8 above par for its word and 27 for the date row: 125 for 3 strokes.
-    expect(Math.max(...len)).toBeCloseTo((125 * 0.4) / 3, 1);
+    // 160 tall, less 10 above par, so its word stays inside the drawing, and 27 for the date row: 123 for 3 strokes.
+    expect(Math.max(...len)).toBeCloseTo((123 * 0.4) / 3, 1);
   });
 
   it('puts par at the top when every day is over it, and at the bottom when every day is under it', () => {

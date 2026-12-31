@@ -17,24 +17,16 @@ describe('event desk hole grid columns', () => {
   });
 });
 
-describe('event desk tabs on a phone', () => {
-  it('a tab’s body stands 12 under its heading’s rule, and nothing leaves a band of page across the card', () => {
-    // The section is the card on a phone and its blocks draw the card's colour: a margin between two blocks is outside
-    // both, so the page showed through. Room is padding.
-    const tools = rule('.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-tools');
-    expect(tools).toMatch(/margin-bottom:\s*0/);
-    expect(tools).toMatch(/padding-block:\s*12px/);
-    expect(rule('.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-hg')).toMatch(/padding-top:\s*12px/);
-    expect(rule('.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-line')).toMatch(/padding-block:\s*12px/);
-  });
-});
-
-describe('event desk round pills on a phone', () => {
-  it('a short pill ("R1", 38px) reaches 44 across through a layer in the gap, drawn no wider (F-0021)', () => {
-    expect(rule('.ch-tour-desk.is-phone .ch-tour-desk-pill')).toMatch(/position:\s*relative/);
-    const reach = rule('.ch-tour-desk.is-phone .ch-tour-desk-pill::after');
-    expect(reach).toMatch(/inset:\s*0 min\(0px, calc\(50% - 22px\)\)/);
-    expect(reach).toMatch(/content:\s*''/);
+describe('event desk round switch', () => {
+  it('scrolls inside its own line when the rounds run past a phone, and never squeezes a key', () => {
+    // Approved look (coach Home, docs/clubhouse/SCREEN-RECIPE.md): the one Segmented replaces the page's own pills, so its
+    // keys keep the shared 44 reach. The scroller leaves 4 round it, or the focus ring is cut.
+    const box = rule('.ch-tour-desk-rounds');
+    expect(box).toMatch(/overflow-x:\s*auto/);
+    expect(box).toMatch(/margin:\s*-4px/);
+    expect(box).toMatch(/padding:\s*4px/);
+    expect(rule('.ch-tour-desk-rounds > .ch-seg')).toMatch(/flex:\s*none/);
+    expect(css).not.toMatch(/ch-tour-desk-pill/);
   });
 });
 

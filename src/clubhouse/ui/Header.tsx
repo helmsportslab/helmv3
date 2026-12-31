@@ -130,7 +130,14 @@ export function PageHeader({
   slots,
   tight = false,
   large = true,
-}: HeadProps & { tight?: boolean | 'always'; large?: boolean; slots?: HeadSlots }) {
+  look = 'canopy',
+}: HeadProps & {
+  tight?: boolean | 'always';
+  large?: boolean;
+  slots?: HeadSlots;
+  /** `home`: drawn as coach Home's head (30 Dec 2026): its 34 title in the open face, no rule under it. */
+  look?: 'canopy' | 'home';
+}) {
   const heading = large ? (
     <LargeTitle id={titleId} className="ch-head__title">
       {label ? (
@@ -150,7 +157,7 @@ export function PageHeader({
   return (
     <Shell
       level="page"
-      className={className}
+      className={cx(look === 'home' && 'ch-head--home', className)}
       slots={slots}
       code={code}
       canopy={tight ? 'tight' : ''}

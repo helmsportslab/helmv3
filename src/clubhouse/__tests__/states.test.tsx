@@ -460,8 +460,8 @@ describe('CH-1609 skeletons draw bars and rules, not filled cards', () => {
       </>,
     );
     const line = container.querySelector<HTMLElement>('.ch-skel-ln')!;
-    expect(line.style.height).toBe('47.5px');
-    expect(line.querySelector<HTMLElement>('.ch-skel')!.style.height).toBe('36px');
+    expect(line.style.height).toBe('calc(47.5 * var(--ch-type-k, 1px))');
+    expect(line.querySelector<HTMLElement>('.ch-skel')!.style.height).toBe('calc(36 * var(--ch-type-k, 1px))');
     const rows = container.querySelectorAll('.ch-skel-rows > .ch-skel-rows__r');
     expect(rows).toHaveLength(3);
     expect(rows[0]!.querySelectorAll('.ch-skel')).toHaveLength(4);

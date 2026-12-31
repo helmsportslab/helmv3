@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -110,5 +110,134 @@ describe('the month grid', () => {
     expect(a.onDragOver({ active, over: { id: '2026-10-16' } } as never)).toBe('Over Friday, October 16.');
     expect(a.onDragEnd({ active, over: { id: '2026-10-16' } } as never)).toBe('Fall qualifier R2 moved to Friday, October 16 at 8:42 AM.');
     expect(a.onDragCancel({ active, over: null } as never)).toBe('Move cancelled. Fall qualifier R2 stays on Thursday, October 15.');
+  });
+
+  it('today is said on its own day', () => {
+    const { container } = month();
+    expect(container.querySelector('[data-date="2026-10-14"] .ch-mo__n')!.getAttribute('aria-label')).toBe('Wed, October 14, today: no events');
+    expect(container.querySelector('[data-date="2026-10-15"] .ch-mo__n')!.getAttribute('aria-label')).not.toContain('today');
+  });
+
+  // The card in hand was drawn about 216 too far right and 203 too low: the view's own slide is a transform, and a fixed
+  // box inside one is placed from it, not from the window. S2-17.
+  it('the card in hand is drawn in the page root, outside anything that moves', async () => {
+    const { container } = render(
+      <div className="ch-root">
+        <div data-moves="" style={{ transform: 'translateX(12px)' }}>
+          <DndMonth anchor="2026-10-14" events={[Q]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} onMove={vi.fn()} coach />
+        </div>
+      </div>,
+    );
+    const chip = container.querySelector('.ch-mo__ev.is-qualifier')!;
+    await act(async () => {
+      fireEvent.pointerDown(chip, { clientX: 10, clientY: 10, button: 0, isPrimary: true });
+      fireEvent.pointerMove(document, { clientX: 40, clientY: 10, isPrimary: true });
+    });
+    const card = container.querySelector('.ch-mo__lift')!;
+    expect(card).not.toBeNull();
+    expect(card.closest('[data-moves]')).toBeNull();
+    expect(card.closest('.ch-root')).not.toBeNull();
+    fireEvent.pointerUp(document);
+  });
+
+  // S2-18.
+  describe('focus follows an event moved from the keyboard', () => {
+    const at = (date: string) => <DndMonth anchor="2026-10-14" events={[{ ...Q, date }]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} onMove={vi.fn()} coach />;
+    const chip = (c: HTMLElement) => c.querySelector<HTMLElement>('.ch-mo__ev.is-qualifier')!;
+    const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+
+    it('to its new day', async () => {
+      const { container, rerender } = render(at('2026-10-15'));
+      chip(container).focus();
+      fireEvent.keyDown(chip(container), { key: 'ArrowRight', altKey: true });
+      rerender(at('2026-10-16'));
+      await wait(200);
+      expect(document.activeElement).toBe(chip(container));
+      expect(chip(container).closest('[data-date]')!.getAttribute('data-date')).toBe('2026-10-16');
+      expect(container.querySelector<HTMLElement>('[data-date="2026-10-16"] .ch-mo__n')!.tabIndex).toBe(0);
+    });
+
+    it('and is left where the person took it meanwhile', async () => {
+      const { container, rerender } = render(at('2026-10-15'));
+      chip(container).focus();
+      fireEvent.keyDown(chip(container), { key: 'ArrowRight', altKey: true });
+      rerender(at('2026-10-16'));
+      const other = container.querySelector<HTMLElement>('[data-date="2026-10-20"] .ch-mo__n')!;
+      other.focus();
+      await wait(200);
+      expect(document.activeElement).toBe(other);
+    });
+  });
+
+  // Found in review: a run carried by keyboard went by the day under its middle, so Space, Space moved a trip a day.
+  describe('from the keyboard', () => {
+    /** Each day 100 by 100, a run as wide as its days: what dnd-kit measures. */
+    const measure = () =>
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        // The card in hand is one day wide, and dnd-kit goes by it once it is drawn.
+        if (this.classList.contains('ch-mo__lift') || this.querySelector(':scope > .ch-mo__lift')) return new DOMRect(200, 200, 100, 20);
+        const cells = [...document.querySelectorAll('.ch-mo__gc')];
+        const cell = this.closest('.ch-mo__gc');
+        const i = cell ? cells.indexOf(cell) : -1;
+        const span = Number((this as HTMLElement).style?.getPropertyValue('--ch-mo-span') || 1);
+        return i < 0 ? new DOMRect(0, 0, 0, 0) : new DOMRect((i % 7) * 100, Math.floor(i / 7) * 100, 100 * span, this === cell ? 100 : 20);
+      });
+    const RUN = ['2026-10-13', '2026-10-14', '2026-10-15'].map((d) => ev({ id: 'trip', title: 'Pinehurst trip', type: 'travel', date: d, allDay: true, start: null, end: null, span: { from: '2026-10-13', to: '2026-10-15' } }));
+    const wait = () => act(() => new Promise((r) => setTimeout(r, 60)));
+    const press = async (el: Element, ...codes: string[]) => {
+      for (const code of codes) {
+        fireEvent.keyDown(el, { code, key: code === 'Space' ? ' ' : code });
+        await wait();
+      }
+    };
+    const draw = () => {
+      const onBarMove = vi.fn();
+      const { container } = render(<DndMonth anchor="2026-10-14" events={[Q, ...RUN]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} onMove={vi.fn()} onBarMove={onBarMove} coach />);
+      return { onBarMove, container, run: container.querySelector<HTMLElement>('.ch-mo__ribbon')! };
+    };
+
+    it('a run dropped where it was picked up stays, and one day right is one day', async () => {
+      const m = measure();
+      const a = draw();
+      a.run.focus();
+      await press(a.run, 'Space', 'Space');
+      expect(a.onBarMove).not.toHaveBeenCalled();
+      // A press on its last day that carried nothing leaves no mark on the next move.
+      fireEvent.pointerDown(a.run, { clientX: 450, clientY: 5, button: 0, isPrimary: true });
+      fireEvent.pointerUp(document);
+      await press(a.run, 'Space', 'ArrowRight', 'Space');
+      expect(a.onBarMove).toHaveBeenCalledTimes(1);
+      expect(a.onBarMove.mock.calls[0]![1]).toMatchObject({ from: '2026-10-14', to: '2026-10-16' });
+      m.mockRestore();
+    });
+
+    it('Enter opens an event and never picks it up', async () => {
+      const { container, run } = draw();
+      for (const el of [run, container.querySelector('.ch-mo__ev.is-qualifier')!]) {
+        await press(el, 'Enter');
+        expect(document.querySelector('.ch-mo__lift')).toBeNull();
+      }
+    });
+
+    it('a run carries its id, so the focus and the question find it', () => {
+      expect(draw().run.dataset.evId).toBe('trip');
+    });
+
+    it('the focus is on the moved event as soon as it is drawn: a held key never reaches the page', () => {
+      const at = (date: string) => <DndMonth anchor="2026-10-14" events={[{ ...Q, date }]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} onMove={vi.fn()} coach />;
+      const { container, rerender } = render(at('2026-10-15'));
+      const chip = () => container.querySelector<HTMLElement>('.ch-mo__ev.is-qualifier')!;
+      chip().focus();
+      fireEvent.keyDown(chip(), { key: 'ArrowRight', altKey: true });
+      rerender(at('2026-10-16'));
+      expect(document.activeElement).toBe(chip());
+    });
+  });
+
+  it('a prospect’s date has no card, so its whole name is in its tooltip', () => {
+    const p = ev({ id: 'pr', title: 'Jordan Whitfield · Official visit', type: 'busy', prospect: { id: 'x' } as never, start: 9, end: 10 });
+    const { container } = render(<DndMonth anchor="2026-10-14" events={[p, Q]} now={{ date: '2026-10-14' }} selDate="2026-10-14" onPick={() => {}} coach />);
+    expect(container.querySelector('[data-ev-id="pr"]')!.getAttribute('title')).toBe('Jordan Whitfield · Official visit');
+    expect(container.querySelector('.is-qualifier')!.getAttribute('title')).toBeNull();
   });
 });

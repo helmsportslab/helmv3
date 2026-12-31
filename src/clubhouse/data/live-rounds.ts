@@ -1,10 +1,11 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
-import { dayInZone, fetchLiveSnapshot } from '../live/live-queries';
+import { dayInZone, fetchLiveSnapshot, readRoster } from '../live/live-queries';
 import { laneMatchesScope, type LiveScope } from '../live/scope';
 import { EMPTY_SNAPSHOT, type LiveLane, type LiveSnapshot } from '../live/model';
 import { loadTeamZone } from './season';
+import { eventDaySpan } from '@/lib/calendar/timezone';
 import { calculateStatsFromShots, type HoleInfo, type RawShot, type RoundInfo } from '@/lib/utils/golf-stats-calculator-shots';
 
 export type { LiveScope } from '../live/scope';
@@ -40,17 +41,51 @@ export async function loadLiveRounds(input: LiveLoadInput): Promise<LiveSnapshot
   }
 }
 
-/** The calendar event behind `?event=`: its day (in the team's zone) and course, which narrow the lanes. */
-export async function loadEventScope(input: { teamId: string; eventId: string }): Promise<LiveScope | null> {
+/** A calendar day as the lanes write theirs. */
+const isoDate = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * The calendar event behind `?event=`: its day (in the team's zone) and course, which narrow the lanes. An all-day event is
+ * the day the team wrote, and one that lasts days is today while it is being played (`eventDaySpan`, the calendar's own rule).
+ */
+export async function loadEventScope(input: { teamId: string; eventId: string; now?: Date }): Promise<LiveScope | null> {
   const supabase = await createClient();
   const [zone, ev] = await Promise.all([
     loadTeamZone(supabase, input.teamId, 'live'),
-    supabase.from('golf_events').select('start_time, course_id').eq('id', input.eventId).eq('team_id', input.teamId).maybeSingle(),
+    supabase.from('golf_events').select('title, start_time, end_time, all_day, course_id').eq('id', input.eventId).eq('team_id', input.teamId).maybeSingle(),
   ]);
   if (ev.error) chLogServer('live', 'event', ev.error);
-  const row = ev.data as { start_time: string; course_id: string | null } | null;
+  const row = ev.data as { title: string | null; start_time: string; end_time: string | null; all_day: boolean | null; course_id: string | null } | null;
   if (!row) return null;
-  return { eventId: input.eventId, date: dayInZone(new Date(row.start_time), zone), courseId: row.course_id };
+  const label = row.title?.trim();
+  const span = eventDaySpan(row, zone);
+  const today = dayInZone(input.now ?? new Date(), zone);
+  const first = span ? isoDate(span.first) : null;
+  const date = span && first! <= today && today <= isoDate(span.last) ? today : first;
+  return { eventId: input.eventId, date, courseId: row.course_id, ...(label ? { label } : {}) };
+}
+
+/**
+ * The name of the player or the qualifier a link narrows Live to, so the page can say what it shows. Null when it can't be
+ * read: the page then says "one player" or "one qualifier" and never goes quiet about being narrowed.
+ */
+export async function loadScopeName(input: { teamId: string; scope: LiveScope }): Promise<string | null> {
+  const { playerId, qualifierId } = input.scope;
+  if (!playerId && !qualifierId) return null;
+  const supabase = await createClient();
+  try {
+    if (playerId) {
+      const { roster, error } = await readRoster(supabase, [playerId]);
+      if (error) chLogServer('live', 'scopeName', new Error('the name of a linked player failed to load'));
+      return roster[playerId] || null;
+    }
+    const q = await supabase.from('golf_qualifiers').select('name').eq('id', qualifierId!).eq('team_id', input.teamId).maybeSingle();
+    if (q.error) chLogServer('live', 'scopeName', q.error);
+    return (q.data as { name: string | null } | null)?.name?.trim() || null;
+  } catch (error) {
+    chLogServer('live', 'scopeName', error);
+    return null;
+  }
 }
 
 /** The viewer's own lane (any round type), for the own card and the Dock. Null when they have no round in progress. */

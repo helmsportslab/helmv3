@@ -1,7 +1,6 @@
 /* P016 Tournaments, results import and the whole-round hole grid (ImportResults, HoleEntry; launch readiness F-01).
    Every class here starts .ch-tour-imp. Tokens only: cards, chips, the toggle and the controls are the kit's
    (Modal, Segmented, Select, Checkbox, TourChip); this file lays them out. */
-
 .ch-tour-imp {
   display: flex;
   flex-direction: column;
@@ -258,9 +257,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
   overflow: hidden;
 }
 .ch-tour-imp-p {
@@ -309,7 +308,7 @@
   padding: 0;
   list-style: none;
 }
-.ch-tour-imp-p__r .ch-tour-chip {
+.ch-tour-imp-p__r .ch-badge {
   gap: 4px;
 }
 .ch-tour-imp-p.is-off .ch-tour-imp-p__n b,
@@ -456,7 +455,7 @@
   overflow-x: auto;
   border-radius: var(--ch-radius-md);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
   overscroll-behavior-x: contain;
 }
 .ch-tour-imp-peek:focus-visible {
@@ -564,9 +563,9 @@
 .ch-tour-imp-g-wrap {
   max-width: 100%;
   overflow-x: auto;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
   overscroll-behavior-x: contain;
 }
 .ch-tour-imp-g {

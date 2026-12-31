@@ -163,6 +163,60 @@ describe('two rounds on one day in Link rounds', () => {
   });
 });
 
+describe('the rounds a coach set aside in Link rounds', () => {
+  const gone = (id: string, at: string) => ({ team_id: 'team', round_id: id, dismissed_at: at });
+  const saved = (id: string) => ({ id, player_id: 'p1', round_date: '2026-10-05', course_name: 'Pine Valley East', total_score: 81, score_to_par: 9, holes_played: 18 });
+
+  it('come back with who, where and what, the newest set aside first', async () => {
+    const load = await loadTournamentLinks(ctx({ ...base(18), golf_tournament_link_dismissals: ok([gone('a', '2026-10-05T12:00:00Z'), gone('b', '2026-10-06T12:00:00Z')]), golf_rounds: ok([saved('a'), saved('b')]) }));
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    expect(load.data.dismissed).toBe(2);
+    expect(load.data.aside?.map((r) => r.roundId)).toEqual(['b', 'a']);
+    expect(load.data.aside?.[0]).toMatchObject({ playerId: 'p1', date: '2026-10-05', courseName: 'Pine Valley East', score: 81, toPar: 9 });
+  });
+
+  it('that can’t be read say so, and the rounds to link still show', async () => {
+    const load = await loadTournamentLinks(ctx({ ...base(18), golf_tournament_link_dismissals: ok([gone('a', '2026-10-05T12:00:00Z')]), golf_rounds: { data: null, error: { code: '57014', message: 'canceling statement' } } }));
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    expect(load.data.errors).toEqual({ aside: true });
+    expect(load.data.dismissed).toBe(1);
+  });
+});
+
+describe('a player’s own card for the round in play', () => {
+  const HOLES = Array.from({ length: 18 }, (_, i) => ({ course_id: 'c1', hole_number: i + 1, par: 4, yardage: 400, handicap_index: i + 1 }));
+  const MY_LINEUP = { published_at: '2026-10-04T12:00:00Z', locked_at: null, role: 'lineup', slot: 1, rounds: [{ round_event_id: 'r1', round_number: 1, my_role: 'lineup', my_slot: 1, players: [{ player_id: 'p1', slot: 1 }] }] };
+  /** `card`: the answer to the card's own read, which comes after the event's (that one failing takes the page). */
+  const read = async (card: Result) => {
+    let reads = 0;
+    const tables = {
+      ...base(18, 1, 'live'),
+      golf_course_holes: ok(HOLES),
+      get golf_holes() {
+        reads += 1;
+        return reads === 1 ? ok([]) : card;
+      },
+      golf_tournament_player_rounds: ok([{ round_event_id: 'r1', team_id: 'team', player_id: 'p1', round_id: 'g1', entered_total: null, entered_front: null, entered_back: null, status: 'ok', wd_after_hole: null, link_source: null, note: null, updated_at: '' }]),
+      'rpc:golf_tournament_my_lineup': ok(MY_LINEUP),
+    };
+    const load = await loadPlayerTournaments({ ...ctx(tables), role: 'player', playerId: 'p1' }, 't1');
+    if (load.kind !== 'ready') throw new Error(load.kind);
+    return load.data;
+  };
+
+  it('has the holes they scored', async () => {
+    const d = await read(ok([{ hole_number: 1, score: 4 }]));
+    expect(d.event?.card?.holes[0]).toMatchObject({ n: 1, strokes: 4 });
+    expect(d.errors.card).toBeUndefined();
+  });
+
+  it('that can’t be read is reported, never an empty card to score over', async () => {
+    const d = await read({ data: null, error: { code: '57014', message: 'canceling statement' } });
+    expect(d.event?.card).toBeNull();
+    expect(d.errors.card).toBe(true);
+  });
+});
+
 describe('a player’s own list', () => {
   const own = (n: number, total: number, status = 'ok') => ({ round_event_id: `r${n}`, team_id: 'team', player_id: 'p1', round_id: null, entered_total: total, entered_front: null, entered_back: null, status, wd_after_hole: null, link_source: null, note: null, updated_at: '' });
 

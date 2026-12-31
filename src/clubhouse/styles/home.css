@@ -4708,6 +4708,10 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
 .ch-h-board.is-phone > :is([data-slot='upnext'], [data-tile='plan'], [data-tile='scoring'], [data-tile='rounds']) {
   grid-column: 1 / -1;
 }
+/* An empty or failed tile speaks in sentences, which half a phone is too narrow for: it takes the whole row. */
+.ch-h-board.is-phone > .ch-h-tile:is(.is-empty, .is-failed) {
+  grid-column: 1 / -1;
+}
 .ch-h-board > * {
   min-width: 0;
 }
@@ -4822,6 +4826,10 @@ button.ch-h-tile__go {
   font: var(--ch-type-17);
   letter-spacing: var(--ch-track-17);
   color: var(--ch-on-green-2);
+}
+/* The struck old value takes the green card's own quiet ink: the shared page ink cannot be read on forest. */
+.ch-h-up__was .ch-was {
+  color: inherit;
 }
 .ch-h-up__f {
   display: flex;
@@ -4965,7 +4973,8 @@ button.ch-h-tile__go {
   position: relative;
   flex: 1;
   min-height: 132px;
-  margin-inline: var(--ch-space-10) var(--ch-space-8);
+  /* The latest score sits just past the line's end, so the end keeps room for it and the number stays clear of the card's edge. */
+  margin-inline: var(--ch-space-10) var(--ch-space-12);
 }
 /* A par line at the top of the domain still needs room for its label above the dots. */
 .ch-h-line__plot:has(.ch-h-line__parlabel) {
@@ -5038,7 +5047,7 @@ button.ch-h-tile__go {
 .ch-h-line__axis {
   display: flex;
   justify-content: space-between;
-  margin-inline: var(--ch-space-10) var(--ch-space-8);
+  margin-inline: var(--ch-space-10) var(--ch-space-12);
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
@@ -5435,7 +5444,6 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   }
   .ch-h-board .ch-span .ch-seg__b { min-height: 44px; }
   .ch-h-board .ch-h-wk { grid-template-columns: repeat(auto-fit, minmax(28px, 1fr)); row-gap: var(--ch-space-3); }
-  .ch-h-board :is(.ch-h-line__plot, .ch-h-line__axis) { margin-inline-end: var(--ch-space-12); }
   .ch-h-board .ch-h-line__axis { flex-wrap: wrap; gap: var(--ch-space-1); }
   .ch-h-board .ch-h-tile__head { flex-wrap: nowrap; }
   .ch-h-board .ch-h-tile__go { margin-inline-end: 0; }

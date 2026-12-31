@@ -123,9 +123,11 @@ export function planRecurringPractice(
   }
 
   const invitedIds =
-    input.invited_player_ids && input.invited_player_ids.length > 0
+    input.invited_player_ids
       ? input.invited_player_ids.filter((id) => ctx.roster.some((p) => p.id === id))
       : ctx.roster.map((p) => p.id);
+  // Left out is the whole roster. A choice of nobody (none given, or all of them gone from the roster) is never everybody.
+  if (input.invited_player_ids && invitedIds.length === 0) throw new PracticePlanError('Who is the practice for? Choose at least one player.');
   const invitedNames = invitedIds
     .map((id) => ctx.roster.find((p) => p.id === id)?.name)
     .filter((n): n is string => Boolean(n));

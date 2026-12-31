@@ -508,14 +508,18 @@
   min-height: calc(100dvh - 140px);
   padding: 56px 24px;
 }
-/* A screen's own empty is the card that would have held its data, not a block floating on the page. A dead end (not
-   found, not rebuilt) and the route error keep the whole canvas. */
-.ch-empty-page:not(.ch-empty-page--danger, .ch-notyet *) {
+/* A screen's own empty, and a screen whose one read failed, is the card that would have held its data: the page's width, right
+   under its head, for a coach and a player alike, so nothing jumps when it loads. The same card as .ch-es--page (ui.css). A dead
+   end (not found, not rebuilt) and the route error keep the whole canvas; inside a card or a sheet it adds no second one.
+   Practice and Ask centre their failed page on the bare canvas (practice.css, coachhelm-ask.css). */
+.ch-empty-page:not(.ch-notyet *, main[data-ch='practice'] > .ch-empty-page--danger, .ch-ask-state *) {
   min-height: 0;
   padding: 40px 24px;
-  border-radius: var(--ch-radius-lg);
+}
+.ch-empty-page:not(.ch-notyet *, .ch-surface *, .ch-sheet *, .ch-tile *, .ch-modal *, main[data-ch='practice'] *, .ch-ask-state *) {
+  border-radius: var(--ch-radius-card);
   background: var(--ch-card-bg);
-  box-shadow: var(--ch-card-shadow);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-empty-page__in {
   display: flex;
@@ -643,6 +647,12 @@
 .ch-notyet > .ch-empty-page {
   min-height: 0;
   padding: 0;
+}
+@media (forced-colors: active) {
+  .ch-empty-page:not(.ch-notyet *, .ch-surface *, .ch-sheet *, .ch-tile *, .ch-modal *, main[data-ch='practice'] *, .ch-ask-state *) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   /* In the Ledger a page empty sits under the framed head with its own measured air, not a viewport's height, so the
@@ -912,6 +922,9 @@
 .ch-skel-ln {
   display: flex;
   align-items: center;
+}
+.ch-skel-ln > .ch-skel {
+  max-width: 100%;
 }
 .ch-skel-rule {
   display: block;
@@ -1397,7 +1410,8 @@ button.ch-more__row[disabled] {
     height: 44px;
     margin: 0;
     overflow: hidden;
-    transform: translateX(-50%);
+    /* Off centre only when large text leaves no room there (ui/PhoneBar.tsx measures it). */
+    transform: translateX(calc(-50% + var(--ch-pbar-title-shift, 0px)));
     /* The bar title, pushed or at a tab's root: 17/600, as iOS draws both (B1; it was 16 pushed). Its own tracking, not
        the app's global h1 rule: the shell's stand-in draws the title as plain text (CH-1402), and the two must match to
        the pixel. */
@@ -1414,6 +1428,8 @@ button.ch-more__row[disabled] {
   /* A title in plain words (ui/PhoneBar.tsx): a long name ends in an ellipsis inside the title's 52%, never cut. */
   .ch-pbar__tt {
     min-width: 0;
+    /* Room for a g's tail, which the hidden overflow cut on the title's tight line; the bar keeps its own height. */
+    line-height: var(--ch-lead-label);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -1422,6 +1438,13 @@ button.ch-more__row[disabled] {
     flex: 1;
     max-width: none;
     transform: none;
+  }
+  /* On a narrow phone the menu, the mark and up to three keys leave the name about 82px, so there it keeps the bar's own size
+     at large text, as iOS bar titles do: "Calen…" named nothing (Calendar's join, 31 Dec 2026). */
+  @media (max-width: 379px) {
+    .ch-pbar__title.is-start {
+      font-size: var(--ch-type-bar-narrow-size);
+    }
   }
   /* The shell's bar with the CoachHelm key in it (quick-chat.css): the key and the action's slot, 44px each and 4px
      apart, stand 8px in from the edge, and the title ends 8px before them. This holds from the first paint and for the
@@ -1943,6 +1966,29 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-secondary);
+  }
+}
+
+/* Coach Home's head on any page (PageHeader look="home"; the class alone does it for a page that keeps its own head
+   markup). Home's title is the open face at 34, not the frame's narrow one, and its head has no rule under it: the cards
+   open the page. Here and not in header.css, which only comes with PageHeader: a page with its own head never had it, and
+   its title stayed narrow beside the others (join, 31 Dec 2026). The weights only match the frame's own rule above. */
+[data-ui='clubhouse'] main .ch-head--home :is(h1, [data-ch-large-title]) {
+  font: var(--ch-type-large-title);
+  letter-spacing: var(--ch-track-34);
+  font-variation-settings: normal;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ui='clubhouse'][data-ch-role] main[data-canopy] .ch-head--home[data-canopy-head] {
+    row-gap: var(--ch-space-1);
+    padding-block: var(--ch-space-4) var(--ch-space-2);
+    box-shadow: none;
+  }
+  [data-ui='clubhouse'] main .ch-head--home.ch-head--home h1 {
+    font: var(--ch-type-display-xl);
+    letter-spacing: var(--ch-track-34);
+    font-variation-settings: normal;
   }
 }
 
@@ -4055,6 +4101,21 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   }
   .ch-offline__at {
     display: inline;
+  }
+  /* Beside a bar of three keys the line starts under the name, which takes back its gap there (top-bar.css), and shows
+     "Offline · 2:41 PM", so it ends before the keys at 320 to 402 wide. "as of" stays in the words read out. */
+  .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline {
+    left: calc(var(--ch-space-2) - var(--ch-space-1));
+  }
+  .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline__asof {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  /* A narrow bar can hold the page's own key too (Tournaments' New event): the word stands without its mark. */
+  @media (max-width: 389px) {
+    .ch-topbar:is([data-phone='root'], [data-phone='start']):has(.ch-topbar__searchkey) .ch-offline > svg {
+      display: none;
+    }
   }
   /* The whole height of the row answers a tap: the title above it is plain text. */
   .ch-offline::before {

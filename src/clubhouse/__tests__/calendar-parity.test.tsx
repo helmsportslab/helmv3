@@ -291,12 +291,14 @@ describe('Calendar parity · a timed event over several days is on every day it 
 
 describe('Calendar parity · a player’s Accept locks when the server locks it (lib/calendar/rsvp.ts)', () => {
   const player = { role: 'player' as const, viewerPlayerId: 'sofia' };
-  const reply = () => screen.queryByRole('button', { name: 'Accept' });
+  // The event's own panel: a player's next event has a card with its name and Accept too (Calendar approved design A, 30 Dec 2026).
+  const panel = () => within(screen.getByRole('complementary', { name: 'Details' }));
+  const reply = () => panel().queryByRole('button', { name: 'Accept' });
 
   it('an all-day event stays open to replies through its day (the server takes them until midnight in the team’s zone)', async () => {
     freezeClock();
     wrap(cal([ev({ id: 'ad', title: 'Media day', allDay: true, start: null, end: null, startIso: '2026-10-14T00:00:00+00:00', people: ['sofia'] })], player), 'ad');
-    await screen.findByRole('heading', { name: 'Media day' });
+    await panel().findByRole('heading', { name: 'Media day' });
     expect(reply()).not.toBeNull();
   });
 
@@ -305,12 +307,12 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
     const days = { id: 'ad', title: 'Media days', allDay: true, start: null, end: null, startIso: '2026-10-13T00:00:00+00:00', span: { from: '2026-10-13', to: '2026-10-14' }, date: '2026-10-14', people: ['sofia'] };
     vi.setSystemTime(new Date('2026-10-15T03:00:00Z'));
     wrap(cal([ev(days)], player), 'ad');
-    await screen.findByRole('heading', { name: 'Media days' });
+    await panel().findByRole('heading', { name: 'Media days' });
     expect(reply()).not.toBeNull();
     cleanup();
     vi.setSystemTime(new Date('2026-10-15T04:01:00Z'));
     wrap(cal([ev(days)], { ...player, today: '2026-10-15' }), 'ad');
-    await screen.findByRole('heading', { name: 'Media days' });
+    await panel().findByRole('heading', { name: 'Media days' });
     expect(reply()).toBeNull();
   });
 
@@ -318,7 +320,7 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-10-17T14:00:00Z'));
     wrap(cal([{ ...TOUR[2]!, people: ['sofia'] }], { ...player, today: '2026-10-17', anchor: '2026-10-17' }), 'inv');
-    await screen.findByRole('heading', { name: 'Fall Invitational' });
+    await panel().findByRole('heading', { name: 'Fall Invitational' });
     expect(reply()).toBeNull();
     // Owner, 2026-12-03: plainly not accepted, with no line about when replies closed.
     expect(document.querySelector('.ch-in__reply')!.textContent).toBe('Not accepted');
@@ -327,7 +329,7 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
   it('past the reply deadline a coach set (in Fairway), Accept is closed and it says Not accepted', async () => {
     freezeClock();
     wrap(cal([ev({ id: 'dl', title: 'Team dinner', date: '2026-10-16', startIso: '2026-10-16T23:00:00Z', people: ['sofia'], rsvpDeadline: '2026-10-14T16:00:00Z' })], player), 'dl');
-    await screen.findByRole('heading', { name: 'Team dinner' });
+    await panel().findByRole('heading', { name: 'Team dinner' });
     expect(reply()).toBeNull();
     expect(document.querySelector('.ch-in__reply')!.textContent).toBe('Not accepted');
   });
@@ -339,11 +341,12 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
     wrap(cal([open, late], player));
     // The two overlap for her (wave 7: a player is shown her own clash), so the section is her attention, not only
     // replies; the clash row ("Team dinner · Overlaps Film session …") is not a reply row.
-    const sec = (await screen.findByText('Needs your attention')).closest('.ch-in__sec') as HTMLElement;
+    const sec = await screen.findByRole('region', { name: 'Needs your attention' });
     const rows = within(sec).getAllByRole('button').map((b) => b.textContent ?? '');
-    // Beside a clash the reply row says its ask in words, as the coach's does, then the event, its day and its start.
+    // A reply row is the event, its day and its start, then its own Accept.
     const replies = rows.filter((t) => !t.includes('Overlaps'));
-    expect(replies).toEqual([expect.stringMatching(/^To acceptTeam dinner · Fri 16 · \d{1,2}:\d{2} [AP]M$/)]);
+    expect(replies).toEqual([expect.stringMatching(/^Team dinner.*16, \d{1,2}:\d{2} [AP]M$/), 'Accept']);
+    expect(within(sec).getByRole('button', { name: 'Accept Team dinner' })).toBeTruthy();
     expect(replies.some((t) => t.includes('Film session'))).toBe(false);
     expect(rows.some((t) => t.startsWith('Film session'))).toBe(false);
   });
@@ -351,7 +354,7 @@ describe('Calendar parity · a player’s Accept locks when the server locks it 
   it('before the deadline the reply is open', async () => {
     freezeClock();
     wrap(cal([ev({ id: 'dl', title: 'Team dinner', date: '2026-10-16', startIso: '2026-10-16T23:00:00Z', people: ['sofia'], rsvpDeadline: '2026-10-15T16:00:00Z' })], player), 'dl');
-    await screen.findByRole('heading', { name: 'Team dinner' });
+    await panel().findByRole('heading', { name: 'Team dinner' });
     expect(reply()).not.toBeNull();
   });
 
@@ -453,22 +456,21 @@ describe('Calendar parity · an event that asks for replies and invites no one i
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     a.respondToEvent.mockResolvedValue({ success: true });
     const view = wrap(cal([open()], player));
-    const sec = (await screen.findByText('To accept')).closest('.ch-in__sec') as HTMLElement;
-    expect(within(sec).getByText(/Team dinner/)).toBeTruthy();
-    // The heading has said the ask: the row is the event and its time, not "To accept" again.
-    expect(within(sec).getByRole('button').textContent).toMatch(/^Team dinnerFri 16 · /);
+    const sec = await screen.findByRole('region', { name: 'To accept' });
+    // The heading has said the ask: the row is the event and its time, not "To accept" again, and its Accept.
+    expect(within(sec).getAllByRole('button').map((b) => b.textContent)).toEqual([expect.stringMatching(/^Team dinner.*16, /), 'Accept']);
     expect(within(sec).getAllByText('To accept')).toHaveLength(1);
     view.unmount();
     wrap(cal([open()], player), 'tm');
     expect(await screen.findByText('Open to the whole team')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Accept' }));
+    await user.click(within(screen.getByRole('complementary', { name: 'Details' })).getByRole('button', { name: 'Accept' }));
     await waitFor(() => expect(a.respondToEvent).toHaveBeenCalledWith('tm', 'accepted'));
   });
 
   it('an event with an invite list stays theirs: a player not on it gets no reply', async () => {
     freezeClock();
     wrap(cal([open({ openReply: false, people: [] })], player), 'tm');
-    await screen.findByRole('heading', { name: 'Team dinner' });
+    await within(screen.getByRole('complementary', { name: 'Details' })).findByRole('heading', { name: 'Team dinner' });
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
   });
 
@@ -559,23 +561,24 @@ describe('Calendar parity · a player is told which events they are not on (CAL-
     freezeClock();
     wrap(cal([at('x', 'Short game group', 16, { notInvited: true }), at('y', 'Team practice', 18)], player));
     const plate = (await waitFor(() => {
-      const el = document.querySelector('.ch-in__today');
+      const el = document.querySelector('.ch-mynext');
       if (!el) throw new Error('no plate');
       return el;
     })) as HTMLElement;
-    expect(plate.querySelector('.ch-in__next')!.textContent).toMatch(/Team practice/);
-    expect(plate.textContent).toMatch(/1 team event today/);
+    // The plate is their next event; the count is on the masthead (Calendar approved design A, 30 Dec 2026).
+    expect(plate.querySelector('.ch-mynext__open')!.textContent).toMatch(/Team practice/);
+    expect(document.querySelector('.ch-cal-sub')!.textContent).toMatch(/^1 team event\b/);
     expect(plate.textContent).not.toMatch(/Short game group/);
   });
 
   it('the event itself says "Not on your list", and one they are on doesn’t', async () => {
     freezeClock();
     const view = wrap(cal([at('x', 'Short game group', 16, { notInvited: true })], player), 'x');
-    await screen.findByRole('heading', { name: 'Short game group' });
+    await within(screen.getByRole('complementary', { name: 'Details' })).findByRole('heading', { name: 'Short game group' });
     expect(document.querySelector('.ch-in__facts')!.textContent).toMatch(/Not on your list/);
     view.unmount();
     wrap(cal([at('y', 'Team practice', 18)], player), 'y');
-    await screen.findByRole('heading', { name: 'Team practice' });
+    await within(screen.getByRole('complementary', { name: 'Details' })).findByRole('heading', { name: 'Team practice' });
     expect(document.querySelector('.ch-in__facts')!.textContent).not.toMatch(/Not on your list/);
   });
 });

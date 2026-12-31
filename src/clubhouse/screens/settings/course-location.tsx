@@ -7,11 +7,12 @@ import { createClient } from '@/lib/supabase/client';
 import { isNativeApp } from '@/lib/utils/capacitor';
 import { Button, useDoneFlash } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { Modal } from '../../ui/Modal';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
-import { useAction } from '../../lib/use-action';
-import { Card, ReadFailed, refineSaveFailure } from './parts';
+import { Card, ReadFailed, useSaveAction } from './parts';
 import type { ChResult } from './model';
+import { ActionSheet } from './phone/sheets';
 import { Group } from './phone/ui';
 import { Input } from '../../ui/Input';
 
@@ -160,23 +161,30 @@ function useCourseLocation(teamId: string) {
   const saved = read?.status === 'ok' ? read.value : null;
   // W1: a saved location shows on the key (a check and "Saved" for a moment), not as a toast; a clear still says so.
   const [justSaved, flashSaved] = useDoneFlash();
-  const save = useAction(
+  const save = useSaveAction(
     'settings.saveCourseLocation',
-    async (value: ChCourseLocation | null) => {
-      const r = await source.save(value);
-      if (r.success) {
-        setRead({ status: 'ok', value: value ? { lat: roundCoord(value.lat), lng: roundCoord(value.lng), label: value.label?.trim() || null } : null });
-        setDraft(null);
-        if (!value) setLabel('');
-        else flashSaved();
-        // The shell reads the place with the page: a fresh read moves the sun.
-        router.refresh();
-      }
-      return r;
-    },
+    (value: ChCourseLocation | null) => source.save(value),
     (value: ChCourseLocation | null) => (value ? { done: '', failed: 'Couldn’t save the course location' } : { done: 'Course location cleared', failed: 'Couldn’t clear the course location' }),
-    refineSaveFailure,
+    (_r, value) => {
+      setRead({ status: 'ok', value: value ? { lat: roundCoord(value.lat), lng: roundCoord(value.lng), label: value.label?.trim() || null } : null });
+      setDraft(null);
+      if (!value) setLabel('');
+      else flashSaved();
+      // The shell reads the place with the page: a fresh read moves the sun.
+      router.refresh();
+    },
   );
+  // Clearing takes the location away for the whole team, and only someone at the course can set it again: it asks first.
+  const [clearing, setClearing] = useState(false);
+  const clear = {
+    open: clearing,
+    ask: () => setClearing(true),
+    keep: () => setClearing(false),
+    run: () => {
+      setClearing(false);
+      void save.run(null);
+    },
+  };
 
   const locate = useCallback(async () => {
     haptic('press');
@@ -193,11 +201,12 @@ function useCourseLocation(teamId: string) {
   const point = draft ?? (saved ? { lat: saved.lat, lng: saved.lng } : null);
   const dirty = draft !== null || (saved !== null && label.trim() !== (saved.label ?? ''));
   const where = point ? whereText(point, draft ? null : (saved?.label ?? null)) : null;
-  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, justSaved, inApp };
+  return { read, retry, saved, point, where, label, setLabel, problem, locating, locate, dirty, save, clear, justSaved, inApp };
 }
 
 const SAVES = 'Saves where your home course is, so sunset times match it.';
 const UNTIL = 'Your team sees it, to about a kilometre. Until it’s set, sunset times follow your team’s time zone.';
+const CLEAR_WORDS = { title: 'Clear the course location?', body: 'Sunset times go back to your team’s time zone. To set it again, someone has to be at the course.', action: 'Clear location' };
 const NOTE = `${SAVES} Set it while you’re at the course. ${UNTIL}`;
 const NOTE_IN_APP = `${SAVES} ${SET_ON_THE_WEB} ${UNTIL}`;
 
@@ -221,7 +230,7 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
           <span className="ch-set-course__state">{c.saved ? `Set${c.saved.label ? `: ${c.saved.label}` : ''}` : 'Not set'}</span>
           <span className="ch-set-course__acts">
             {c.saved && (
-              <Button data-ctl="CTL-P008-043" variant="ghost" size="sm" onClick={() => void c.save.run(null)} disabled={c.save.pending}>
+              <Button data-ctl="CTL-P008-043" variant="ghost" size="sm" onClick={c.clear.ask} disabled={c.save.pending}>
                 Clear
               </Button>
             )}
@@ -270,6 +279,24 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
           </div>
         )}
       </div>
+      <Modal
+        head="large"
+        open={c.clear.open}
+        onClose={c.clear.keep}
+        icon={MapPin}
+        title={CLEAR_WORDS.title}
+        description={CLEAR_WORDS.body}
+        footer={
+          <>
+            <Button data-ctl="CTL-P008-132" variant="secondary" onClick={c.clear.keep}>
+              Keep it
+            </Button>
+            <Button data-ctl="CTL-P008-133" variant="danger" feel="warning" onClick={c.clear.run}>
+              {CLEAR_WORDS.action}
+            </Button>
+          </>
+        }
+      />
     </Card>
   );
 }
@@ -290,6 +317,7 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
   // In the app a name with no point could never be saved.
   const nameable = !c.inApp || c.point !== null;
   return (
+    <>
     <Group title="Course location" note={c.inApp ? NOTE_IN_APP : NOTE} code="CH-8320">
       <div className="ch-setm-row ch-set-course__prow">
         <span className="ch-setm-row__l">Location</span>
@@ -318,10 +346,12 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
         </button>
       )}
       {c.saved && !c.dirty && (
-        <button data-ctl="CTL-P008-048" type="button" className="ch-setm-row is-plain" onClick={() => void c.save.run(null)} disabled={c.save.pending}>
+        <button data-ctl="CTL-P008-048" type="button" className="ch-setm-row is-plain" onClick={c.clear.ask} disabled={c.save.pending}>
           <span className="ch-setm-row__l">Clear</span>
         </button>
       )}
     </Group>
+    <ActionSheet open={c.clear.open} onClose={c.clear.keep} title={CLEAR_WORDS.title} message={CLEAR_WORDS.body} actions={[{ label: CLEAR_WORDS.action, onClick: c.clear.run }]} />
+    </>
   );
 }

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { SIGNAL_CONTROL_RANGES, STATS_BENCHMARK_WINDOWS, confidenceFloorForSensitivity } from '@/lib/coachhelm/constants';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { Slider } from '../../ui/Slider';
@@ -15,7 +14,7 @@ import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, isOffline } from '../../lib/use-action';
 import type { ChCoachHelmSettings, ChSettingsData, ChSettingsWrites } from './model';
 import { useCoachHelmPower } from './hooks';
-import { Card, ReadFailed, Row, saveFailureBody, SavedMark, SettingSwitch, useSavedKeys } from './parts';
+import { Card, instantFailureBody, ReadFailed, Row, SavedMark, SettingSwitch, useSavedKeys } from './parts';
 import { plural } from '../../lib/plural';
 
 export type Phil = CoachPhilosophy & { id: string | null };
@@ -106,7 +105,7 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
       setStatus('failed');
       haptic('error');
       if (error) chReport(new Error(error), { surface: 'settings.coachhelm', action: 'savePhilosophy', severity: 'low' });
-      toast({ tone: 'error', title: "Couldn’t save that CoachHelm setting", body: `It’s back where it was. ${saveFailureBody(error)}`, code: 'CH-8022' });
+      toast({ tone: 'error', title: "Couldn’t save that CoachHelm setting", body: instantFailureBody(error), code: 'CH-8022' });
     });
   };
 
@@ -236,7 +235,7 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
   const { coach, team, pending, saved, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
   const [confirmOff, setConfirmOff] = useState(false);
   return (
-    <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards." aside={<Icon icon={Sparkles} size={17} />}>
+    <Card id="set-power" title="CoachHelm" description="The AI coaching assistant on your dashboards.">
       {/* CH-8217: the team switch's check or read failed. It says so in its place, never disappears or reads as an assistant's. */}
       {initial.teamFailed && <ReadFailed bare what="Team settings" code="CH-8217" onRetry={writes.refresh} />}
       {team && !initial.teamFailed && (
@@ -266,6 +265,7 @@ function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: 
         />
       </Row>
       <Modal
+        head="large"
         open={confirmOff}
         code="CH-8505"
         onClose={() => setConfirmOff(false)}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { chNavHeld } from './nav-once';
+import { chMoveOver, chMoveUnderWay, chNavHeld } from './nav-once';
 
 /**
  * Back closes the pop up on top (calendar-21): each open Modal or sheet is one same-address step in the browser's
@@ -62,7 +62,7 @@ function sync() {
     // The state under it goes along (Next's own, a pushed phone screen's, a deep link's), so each still reads its step.
     for (let n = at + 1; n <= live.length; n++) window.history.pushState({ ...(window.history.state as object | null), chSheet: n }, '');
   } else if (at > live.length) {
-    if (chNavHeld()) queue(NAV_RETRY_MS);
+    if (chNavHeld() || chMoveUnderWay()) queue(NAV_RETRY_MS);
     else step(live.length - at);
   }
 }
@@ -97,6 +97,7 @@ export function useSheetBack(open: boolean, onBack: () => void): void {
     if (!open) return;
     const mine = { back: () => latest.current() };
     live.push(mine);
+    chMoveOver();
     queue();
     return () => {
       live.splice(live.indexOf(mine), 1);

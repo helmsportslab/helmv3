@@ -66,12 +66,13 @@ describe('a qualifier past its last day', () => {
     expect(missingRounds([{ name: 'Ava Lind', rounds: [] }], 3)).toEqual([]);
   });
 
-  it('on the list, an upcoming qualifier past its last day reads Past last day and asks the coach to close it', () => {
+  it('on the list, an upcoming qualifier past its last day reads Needs closing and asks the coach to close it', () => {
     const list = previewList('coach');
     const upcoming = list.items.find((i) => i.status === 'upcoming')!;
     const today = [upcoming.endDate, ...list.items.map((i) => i.endDate)].filter(Boolean).sort().at(-1)!;
     wrap(<QualifiersList data={{ ...list, today: dayAfter(today) }} />);
     const card = screen.getAllByText(upcoming.name).map((el) => el.closest('a')).find(Boolean) as HTMLElement;
+    expect(card.querySelector('.ch-qf-status .ch-badge')!.textContent).toBe('Needs closing');
     expect(card.textContent).toContain('Past last day');
     expect(card.textContent).not.toContain('Upcoming');
     expect(card.textContent).toContain('Review and close');

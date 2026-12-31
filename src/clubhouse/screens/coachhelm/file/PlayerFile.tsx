@@ -4,29 +4,31 @@ import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/States';
 import { formatWith } from '../../../lib/dates';
 
-import { useRefresh } from '../../../lib/use-refresh';
 import { Check, Eye, MessageSquare, Ellipsis, Users } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { readsStartLine, type ChFileCards, type ChFileIntent, type ChFilePlan, type ChFileRosterRow, type ChPlayerFile } from '../../../data/coachhelm-file-shape';
 import { FILE_BYPASS, PLAYER_HELM_HREF, coachPlayerHref, playerFileHref, type ChViewLoad, type PlayerFileCard } from '../../../data/coachhelm-views-shape';
+import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
 import { usePageCrumbs } from '../../../shell/crumbs';
 import { rebuiltHref } from '../../../shell/nav';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
+import { EntityHeader } from '../../../ui/Header';
 import { Modal } from '../../../ui/Modal';
-import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
+import { FAILURE_COPY } from '../../../ui/Notices';
 import { PhoneIconAction } from '../../../ui/PhoneBar';
 import { Segmented } from '../../../ui/Segmented';
+import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
+import { Tile } from '../../../ui/Tile';
 import { GonePanel, ReadPanel } from '../team/panels';
 import { Head, useFocusActions } from '../parts';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
-import {  CoachActions, EarlyFeature, FeatureCard, FieldCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
+import { CoachActions, EarlyFeature, FeatureCard, FieldCard, FileCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
 import { Avatar } from '../../../ui/Avatar';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 
@@ -42,19 +44,8 @@ const FILE_PART: Record<string, string> = {
   track: 'The track record',
 };
 import { IntentSheet, LIVE_SAVE_INTENT } from './IntentSheet';
+import { useWide } from './use-wide';
 import { backInPlace, leaveFrom, useCardGlide, type CardGlide } from './use-card-glide';
-
-const WIDE = '(min-width: 1180px)';
-const useWide = () =>
-  useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(WIDE);
-      m.addEventListener('change', cb);
-      return () => m.removeEventListener('change', cb);
-    },
-    () => window.matchMedia(WIDE).matches,
-    () => false,
-  );
 
 /**
  * A card only one view holds. It takes its place at once and rises into it (use-card-glide.ts moves it and the cards below
@@ -100,6 +91,7 @@ export interface FileHostProps {
   load: ChViewLoad<ChPlayerFile>;
   at?: PlayerFileCard;
   insight?: string;
+  /** The team beside the file, or null when it did not load. */
   roster: ChFileRosterRow[] | null;
   writes?: ChCoachHelmWrites;
   saveIntent?: typeof LIVE_SAVE_INTENT;
@@ -107,30 +99,25 @@ export interface FileHostProps {
   initialLens?: FileLens;
 }
 
-/** The failed file: one card, no lens control, Try again (06 §13). */
-export function FileFailed({ who, onRetry }: { who: string; onRetry: () => void }) {
-  return (
-    <section className="card">
-      <InlineNotice title={`${who.charAt(0).toUpperCase()}${who.slice(1)} didn’t load`} body={FAILURE_COPY.page} onRetry={onRetry} />
-    </section>
-  );
+/** The failed file: the whole page's one failure, with its Try again; no lens control (06 §13). */
+export function FileFailed({ who }: { who: string }) {
+  return <EmptyState size="page" tone="danger" title={`${who.charAt(0).toUpperCase()}${who.slice(1)} didn’t load`} body={FAILURE_COPY.page} />;
 }
 
 /** A coach's file on one player (S-FILE). */
 export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_WRITES, saveIntent = LIVE_SAVE_INTENT, initialLens = 'coach' }: FileHostProps) {
-  const router = useRouter();
-  const { refresh } = useRefresh();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const phone = useChPhone();
   if (load.status !== 'ready') {
     return (
       // On a desk the card takes the page's own gutters and a reading width (it sat edge to edge, under the top bar).
-      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')}>
-        {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }} title="CoachHelm" />}
+      <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk is-failed')} data-canopy={phone ? undefined : ''} aria-label="Player file">
+        {phone && <PhoneTop back={{ label: 'CoachHelm', onBack: goBack }} title="CoachHelm" />}
         <div className={phone ? undefined : 'dfile'}>
           {/* CH-C42: the page keeps a name of its own when the player's can't be read. */}
-          {!phone && <Head title="Player file" tight />}
+          {!phone && <Head title="Player file" tight look="home" />}
           <div className="ch-hf-flow">
-            <FileFailed who="this player’s file" onRetry={() => refresh()} />
+            <FileFailed who="this player’s file" />
           </div>
         </div>
       </main>
@@ -143,7 +130,7 @@ export function PlayerFile({ load, at, insight, roster, writes = LIVE_COACHHELM_
 function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: { data: ChPlayerFile; at?: PlayerFileCard; insight?: string; roster: ChFileRosterRow[] | null; writes: ChCoachHelmWrites; saveIntent: typeof LIVE_SAVE_INTENT; initialLens: FileLens }) {
   const { head } = data;
   const first = head.first;
-  const router = useRouter();
+  const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const phone = useChPhone();
   const wide = useWide();
   const fa = useFocusActions(writes);
@@ -235,11 +222,21 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
 
   const none = !shown.feat && shown.reads.length === 0;
   const isEmpty = none && data.rounds === 0;
-  const isEarly = none && !isEmpty;
+
+  // The parts of this view that did not load, by their cards' names: two or more are said once, over the cards.
+  const lost = [
+    data.failed.plan && !isEmpty && `${first}’s plan`,
+    data.failed.field && 'Last round in context',
+    data.failed.sg && !isEmpty && 'Where the strokes go',
+    lens === 'coach' && data.failed.dismissed && !isEmpty && 'Dismissed reads',
+    lens === 'coach' && data.failed.intent && `Your plan for ${first}`,
+    lens === 'coach' && data.failed.track && `${first}’s track record`,
+  ].filter((x): x is string => !!x);
+  const covered = lost.length > 1;
 
   const drawn: Record<string, ReactNode> = {
     feat: isEmpty ? (
-      <section className="card">
+      <section className="ch-hf-plain">
         <EmptyState
           code="CH-13386"
           kind="first-run"
@@ -263,23 +260,22 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
-    plan: isEmpty ? null : data.failed.plan ? <PartFailed title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
-    field: data.failed.field ? <PartFailed title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
-    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} /></Swap>,
-    sg: isEmpty ? null : data.failed.sg ? <PartFailed title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
+    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
+    field: data.failed.field ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
+    reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} /></Swap>,
+    sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
     working: (
       <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
         <WorkingCard list={data.lens?.working ?? []} onOpen={setOpenRead} />
       </Fold>
     ),
-    intent: <Fold glide={glide} show={lens === 'coach'}>{data.failed.intent ? <PartFailed title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
-    track: <Fold glide={glide} show={lens === 'coach'}>{data.failed.track ? <PartFailed title={`${first}’s track record`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
+    intent: <Fold glide={glide} show={lens === 'coach'}>{data.failed.intent ? <PartFailed covered={covered} anchor="intent" title={`Your plan for ${first}`} /> : <IntentCard intent={intent} first={first} onEdit={() => setIntentOpen(true)} />}</Fold>,
+    track: <Fold glide={glide} show={lens === 'coach'}>{data.failed.track ? <PartFailed covered={covered} anchor="track" title={`${first}’s track record`} /> : data.cards.track ? <TrackCard track={data.cards.track} first={first} /> : null}</Fold>,
   };
   // GAP-S-10: each card draws on its own, so a crash in one says so in its place (CH-13204) and the rest of the file stays.
   const card: Record<string, ReactNode> = Object.fromEntries(
     Object.entries(drawn).map(([k, node]) => [k, node ? <SectionBoundary key={k} surface={`coachhelm.file.${k}`} label={FILE_PART[k] ?? 'This part'} code="CH-13204">{node}</SectionBoundary> : node]),
   );
-  void isEarly;
 
   const pill = (
     <Fold glide={glide} show={lens === 'player'}>
@@ -338,22 +334,19 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   const penalties = deepOpen && /penalt/i.test(`${deepOpen.base.metric} ${deepOpen.base.title}`) ? data.penalties : null;
 
   return (
-    <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-label={`${head.name}’s file`} data-ch="player-file">
+    <main className={'ch-hf' + (phone ? ' is-phone' : ' is-desk')} aria-label={`${head.name}’s file`} data-ch="player-file" data-canopy={phone ? undefined : ''}>
       {phone && (
         <PhoneTop
-          back={{ label: 'CoachHelm', onBack: () => (window.history.length > 1 ? router.back() : router.push(PLAYER_HELM_HREF.board)) }}
+          back={{ label: 'CoachHelm', onBack: goBack }}
           title={head.name}
           action={more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => <PhoneIconAction data-ctl="CTL-P013-153" icon={Ellipsis} label={`More for ${first}`} onClick={p.onClick} />) as never)}
         />
       )}
       <div className="dmain">
-        {roster && (
-          <aside className="ch-hf-rail" aria-label="By player">
-            <section className="card">
-              <div className="card__h">
-                <h4>By player</h4>
-                <small className="ch-num">{roster.length}</small>
-              </div>
+        <aside className="ch-hf-rail" aria-label="By player">
+          {/* A list that did not load keeps its place and says so: gone without a word, the page read as a team of one. */}
+          <Tile title="By player" meta={roster ? roster.length : undefined} flush>
+            {roster ? (
               <div className="rows">
                 {roster.map((r) => (
                   <Link data-ctl="CTL-P013-154" key={r.id} replace prefetch={false} href={playerFileHref(r.id)} className={'r' + (r.id === head.playerId ? ' is-sel' : '')} aria-current={r.id === head.playerId ? 'page' : undefined} data-ch-hf-open="">
@@ -366,34 +359,46 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
                   </Link>
                 ))}
               </div>
-            </section>
-          </aside>
-        )}
+            ) : (
+              <div className="ch-hf-failed">
+                <RefreshNotice code="CH-13761" title="The player list didn’t load" body={`${first}’s file is fine. Try again.`} />
+              </div>
+            )}
+          </Tile>
+        </aside>
         <div ref={file} className="dfile">
           {!phone && (
-            <div className="dhead">
-              <Avatar name={head.name} size="xl" />
-              <div>
-                <h1 className="lt">{head.name}</h1>
-                <p>{head.line}</p>
-              </div>
-              <div className="aseg">{lensBar}</div>
-              {more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => (
-                <button data-ctl="CTL-P013-155" type="button" ref={p.ref} className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} onClick={p.onClick}>
-                  <Icon icon={Ellipsis} size={19} />
-                </button>
-              )) as never)}
-            </div>
+            <EntityHeader
+              className="ch-head--home ch-hf-head"
+              lead={<Avatar name={head.name} size="xl" />}
+              title={head.name}
+              meta={head.line}
+              toolbar={
+                <>
+                  {lensBar}
+                  {more(((p: { ref: (el: HTMLButtonElement | null) => void; onClick: () => void }) => (
+                    <button data-ctl="CTL-P013-155" type="button" ref={p.ref} className="ib" data-ch-hf-more="" aria-label={`More for ${first}`} onClick={p.onClick}>
+                      <Icon icon={Ellipsis} size={19} />
+                    </button>
+                  )) as never)}
+                </>
+              }
+            />
           )}
           {phone && lensBar && <div className="sticky-seg">{lensBar}</div>}
           {pill}
+          {covered && (
+            <div className="ch-hf-lost">
+              <PageRefreshNotice parts={lost} />
+            </div>
+          )}
           <div ref={flow} className="ch-hf-flow">
             {columns}
           </div>
         </div>
       </div>
 
-      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} initialFocus=".xb">
+      <Modal open={!!openRead} onClose={() => setOpenRead(null)} title={deepOpen?.base.title ?? 'This read'} className="ch-htb-sheet ch-htb ch-hf ch-hf-sheet" width={480} bare initialFocus=".xb">
         <div className="ins">
           {openRead &&
             (deepOpen ? (
@@ -408,19 +413,16 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   );
 }
 
-export function PartFailed({ title }: { title: string }) {
-  const { refresh, refreshing } = useRefresh();
+/**
+ * One part of the file that did not load: its card keeps its title and place, and says so with Try again (CH-13761).
+ * `covered`: two or more parts failed, so the page's notice has the one Try again and the card only marks the gap.
+ */
+export function PartFailed({ title, anchor, covered = false }: { title: string; anchor?: PlayerFileCard; covered?: boolean }) {
   return (
-    <section className="card">
-      <div className="card__h">
-        <h4>{title}</h4>
+    <FileCard title={title} anchor={anchor}>
+      <div className="ch-hf-failed">
+        <RefreshNotice code="CH-13761" title="This part didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       </div>
-      <p className="card__n ch-hf-partfail" data-ch-code="CH-13761">
-        This part didn’t load
-        <button data-ctl="CTL-P013-156" type="button" disabled={refreshing} onClick={refresh}>
-          Try again
-        </button>
-      </p>
-    </section>
+    </FileCard>
   );
 }

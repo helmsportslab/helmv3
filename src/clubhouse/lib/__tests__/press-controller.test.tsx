@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * never sets it, and it runs with motion off as well, since it is a state, not a movement.
  */
 
-import { PRESS_TAP_SHOW_MS, PRESS_TOUCH_DELAY_MS, useChPress } from '../press';
+import { PRESS_FADE_SHOW_MS, PRESS_TAP_SHOW_MS, PRESS_TOUCH_DELAY_MS, useChPress } from '../press';
 
 function Harness({ motion = true }: { motion?: boolean }) {
   useChPress(motion);
@@ -52,6 +52,19 @@ describe('the pressed look (B6)', () => {
     act(() => void row.dispatchEvent(pointer('pointerup', 'touch')));
     expect(pressed('A row')).toBe(true);
     act(() => vi.advanceTimersByTime(PRESS_TAP_SHOW_MS - 1));
+    expect(pressed('A row')).toBe(true);
+    act(() => vi.advanceTimersByTime(1));
+    expect(pressed('A row')).toBe(false);
+  });
+
+  it('under Reduce Motion a tap keeps it past the 180ms fade, so the fade back starts from the full look', () => {
+    render(<Harness motion={false} />);
+    const row = screen.getByText('A row');
+    act(() => void row.dispatchEvent(pointer('pointerdown', 'mouse')));
+    act(() => vi.advanceTimersByTime(20));
+    act(() => void row.dispatchEvent(pointer('pointerup', 'mouse')));
+    act(() => vi.advanceTimersByTime(PRESS_FADE_SHOW_MS - 20 - 1));
+    expect(PRESS_FADE_SHOW_MS).toBeGreaterThan(180 + 2 * 16);
     expect(pressed('A row')).toBe(true);
     act(() => vi.advanceTimersByTime(1));
     expect(pressed('A row')).toBe(false);

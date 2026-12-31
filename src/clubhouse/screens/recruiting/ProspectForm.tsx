@@ -296,7 +296,7 @@ export function ProspectForm({
         <Problem id={`${uid}-notes-e`} problem={problems.find((p) => p.field === 'notes')} />
       </div>
       {phone && !adding && form?.prospect && (
-        <button data-ctl="CTL-P014-013" type="button" className="ch-rec-danger is-block" onClick={() => onDelete(form.prospect!)}>
+        <button data-ctl="CTL-P014-013" type="button" className="ch-rec-danger" onClick={() => onDelete(form.prospect!)}>
           Delete prospect
         </button>
       )}
@@ -334,6 +334,7 @@ export function ProspectForm({
       onClose={guard.requestClose}
       busy={saving}
       width={600}
+      head="large"
       icon={adding ? UserPlus : UserRoundPen}
       title={adding ? 'New prospect' : 'Edit prospect'}
       description={adding ? 'Only a first name is required. Everything else can wait.' : form?.prospect ? `Update what you know about ${form.prospect.firstName}.` : undefined}

@@ -69,6 +69,8 @@ export interface UnifiedNotificationItem {
   preview?: NotificationPreviewData;
   /** Set when this one line stands for several message rows of the same chat (`joinMessagesByChat`). */
   joined?: JoinedMessages;
+  /** A tagged CoachHelm row: like a calendar row, it stops counting as unread after CALENDAR_UNREAD_MAX_AGE_DAYS (SET-C7, lib/golf/bell-count.ts). */
+  lapses?: true;
 }
 
 /** The message rows one line stands for: all of them, the unread ones, and who wrote the newest. */
@@ -240,6 +242,7 @@ export function normalizeNotificationRow(row: RawNotificationRow): UnifiedNotifi
     action_url: notificationActionUrl(row),
     created_at: row.created_at ?? EPOCH,
     read_at: row.read_at,
+    ...(readJsonObject(row.data).coachhelm_category != null ? { lapses: true as const } : {}),
     ...(() => {
       const preview = notificationPreviewData(row.data);
       return preview ? { preview } : {};

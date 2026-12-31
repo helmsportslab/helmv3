@@ -17,6 +17,7 @@ vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSessi
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
   useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(),
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
   },
@@ -288,7 +289,7 @@ describe('Calendar · drag to reschedule (P006-B3)', () => {
   it('a class and a player’s view never drag; a series does (P-4 6.4: the drop asks which events)', () => {
     const { unmount } = wrap(cal());
     expect(block(/^Short-game block/).classList.contains('is-draggable')).toBe(true);
-    expect(block(/^Priya · STAT 201/).classList.contains('is-draggable')).toBe(false);
+    expect(block(/^Priya\s· STAT 201/).classList.contains('is-draggable')).toBe(false);
     unmount();
     wrap(cal({ role: 'player', viewerPlayerId: 'jonah' }));
     expect(document.querySelector('.ch-ev.is-draggable')).toBeNull();
@@ -462,11 +463,10 @@ describe('Calendar · saves that fail', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
     await user.click(screen.getByRole('button', { name: 'Add event' }));
     await expectCode('CH-6001', /Couldn’t add Short game/);
-    // Pressing Publish again, then the toast's Retry: the same event, so the same id.
+    // Pressing Add event again, twice: the same event, so the same id. The strip has no button of its own (approved design, 30 Dec 2026).
     await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(2));
-    const retries = await screen.findAllByRole('button', { name: 'Try again' });
-    await user.click(retries[retries.length - 1]!);
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(3));
     const ids = () => a.createGolfEvent.mock.calls.map((c) => (c[0] as { requestId?: string }).requestId);
     expect(ids()[0]).toMatch(UUID);
@@ -668,12 +668,12 @@ describe('Calendar · saves that fail', () => {
     await eventMenu(user, 'Cancel event');
     await expectCode('CH-6501', /Cancel Short-game block\?/);
     const asked = () => code('CH-6501')!.textContent ?? '';
-    expect(asked()).toMatch(/Replies and attendance are kept, and the event stays on the calendar marked cancelled/);
+    expect(asked()).toMatch(/It stays on the calendar marked cancelled, with its replies and attendance, and everyone invited is notified/);
     await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
-    expect(asked()).toMatch(/Dates still to come are removed from the calendar, and their replies with them/);
+    expect(asked()).toMatch(/Upcoming dates leave the calendar with their replies, and everyone invited is notified/);
     expect(asked()).toMatch(/Dates already played stay, with their attendance/);
-    expect(asked()).not.toMatch(/are kept/);
-    await user.click(screen.getByRole('button', { name: 'Cancel event' }));
+    expect(asked()).not.toMatch(/It stays on the calendar/);
+    await user.click(screen.getByRole('button', { name: 'Cancel events' }));
     await waitFor(() => expect(a.deleteRecurringEvent).toHaveBeenCalledWith('e4', '2026-10-14T12:00:00Z', 'all'));
     expect(a.deleteGolfEvent).not.toHaveBeenCalled();
   });
@@ -735,7 +735,7 @@ describe('Calendar · saves that fail', () => {
     wrap(cal(), { initialEvent: 'b1' });
     await user.click(await screen.findByRole('button', { name: 'Remove busy time' }));
     await expectCode('CH-6502', /Remove Recruiting call\?/);
-    const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove' });
+    const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove busy time' });
     await user.click(confirm[confirm.length - 1]!);
     await expectCode('CH-6005', /Couldn’t remove Recruiting call/);
   });
@@ -774,14 +774,15 @@ describe('Calendar · saves that fail', () => {
     await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
     await expectCode('CH-6006', /Couldn’t add your busy time/);
-    const retries = await screen.findAllByRole('button', { name: 'Try again' });
-    await user.click(retries[retries.length - 1]!);
+    await user.click(await d.findByRole('button', { name: 'Add busy time' }));
     await waitFor(() => expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(2));
     const ids = () => a.addCoachBlockedTime.mock.calls.map((c) => (c[0] as { requestId?: string }).requestId);
     expect(ids()[0]).toMatch(UUID);
     expect(ids()[1]).toBe(ids()[0]);
     // Closing and opening the sheet again, then adding the same block: still the same block, so the same id.
     await user.click(d.getByRole('button', { name: 'Cancel' }));
+    // With a change in it the sheet asks first now (CH-8509).
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
     d = await open();
     await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
@@ -886,10 +887,12 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     a.respondToEvent.mockImplementation(fail);
     wrap(PREVIEW_CALENDAR_PLAYER, { initialEvent: 'e13' });
-    await user.click(await screen.findByRole('button', { name: 'Accept' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'Details' }));
+    await user.click(await panel.findByRole('button', { name: 'Accept' }));
     await expectCode('CH-6010', /Couldn’t accept Round review/);
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
-    expect(screen.queryByText('Accepted')).toBeNull();
+    expect(panel.getByRole('button', { name: 'Accept' })).toBeTruthy();
+    // His next event, on the card above, is one he has accepted: only this one must not say so.
+    expect(within(document.querySelector<HTMLElement>('.ch-in__reply')!).queryByText('Accepted')).toBeNull();
   });
 
   it('CH-6010 an accept lost on the network (the send throws) goes back too, never left showing as sent', async () => {
@@ -898,10 +901,12 @@ describe('Calendar · saves that fail', () => {
     const user = userEvent.setup();
     a.respondToEvent.mockRejectedValueOnce(new Error('Failed to fetch'));
     wrap(PREVIEW_CALENDAR_PLAYER, { initialEvent: 'e13' });
-    await user.click(await screen.findByRole('button', { name: 'Accept' }));
+    const panel = within(await screen.findByRole('complementary', { name: 'Details' }));
+    await user.click(await panel.findByRole('button', { name: 'Accept' }));
     await expectCode('CH-6010', /Couldn’t accept Round review/);
-    expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
-    expect(screen.queryByText('Accepted')).toBeNull();
+    expect(panel.getByRole('button', { name: 'Accept' })).toBeTruthy();
+    // His next event, on the card above, is one he has accepted: only this one must not say so.
+    expect(within(document.querySelector<HTMLElement>('.ch-in__reply')!).queryByText('Accepted')).toBeNull();
   });
 
   it('CH-6011 CH-6209 CH-6405 attendance: loading, failing to load, failing to save', async () => {
@@ -1073,7 +1078,7 @@ describe('Calendar · reads that fail', () => {
 describe('Calendar · empty and loading', () => {
   it('CH-6301 nothing in the agenda range', () => {
     wrap(cal({ events: [], view: 'agenda' }));
-    expect(code('CH-6301')!.textContent).toMatch(/No events in this range/);
+    expect(code('CH-6301')!.textContent).toMatch(/No events coming up/);
   });
 
   it('CH-6309 a team that has never scheduled anything: the page is the first-run empty; its one New event opens the editor', async () => {
@@ -1101,8 +1106,10 @@ describe('Calendar · empty and loading', () => {
     wrap(cal({ events: [] }), { frozen: true });
     expect(code('CH-6302')!.textContent).toBe('Nothing scheduled');
     expect(code('CH-6306')!.textContent).toMatch(/No overlaps, and nothing waiting to be accepted/);
-    const panel = document.querySelector('.ch-in') as HTMLElement;
-    await user.click(within(panel).getByRole('button', { name: 'New event' }));
+    // The masthead's New event, and the empty week's own over the grid (Calendar approved design, 30 Dec 2026); the panel has none.
+    const all = screen.getAllByRole('button', { name: /New event/ });
+    expect(all.map((b) => b.closest('.ch-cal-mast, .ch-cal-gridempty, .ch-in-wrap')!.className)).toEqual(['ch-cal-mast', 'ch-cal-gridempty']);
+    await user.click(all[1]!);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
@@ -1200,7 +1207,8 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
   it('61901 Day: the week strip and the chosen day’s agenda, classes in their place', async () => {
     const user = userEvent.setup();
     wrap(cal());
-    expect(screen.getByRole('heading', { level: 2, name: 'October' })).toBeTruthy();
+    // The masthead names the day (Calendar approved design A, 30 Dec 2026); it named the month.
+    expect(screen.getByRole('heading', { level: 2, name: 'Wed, Oct 14' })).toBeTruthy();
     const strip = screen.getByRole('list', { name: 'This week' });
     expect(within(strip).getAllByRole('button')).toHaveLength(7);
     // F-0011: each day's name opens with its face, the weekday's letter and the date.
@@ -1208,7 +1216,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     expect(screen.getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ })).toBeTruthy();
     // Coaches see a class in its slot, with its owner.
-    expect(screen.getByRole('button', { name: /^Priya · STAT 201/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Priya\s· STAT 201/ })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
     expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
@@ -1219,7 +1227,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(hapticSpy).not.toHaveBeenCalled();
   });
 
-  it('row 81: the coach’s More on the phone opens desktop’s items without Print, and Add busy time opens its sheet; a player’s holds only their practice hours (F-03)', async () => {
+  it('row 81: the coach’s More on the phone opens desktop’s items without Print, and Add busy time opens its sheet; a player’s holds their practice hours and Subscribe, which opens its sheet (Calendar’s approved design)', async () => {
     const user = userEvent.setup();
     wrap(cal());
     await user.click(screen.getByRole('button', { name: 'More' }));
@@ -1235,7 +1243,9 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     wrap(cal({ role: 'player', viewerPlayerId: 'jonah' }));
     await user.click(screen.getByRole('button', { name: 'More' }));
     const mine = await screen.findByRole('menu', { name: 'More' });
-    expect(within(mine).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Your practice hours']);
+    expect(within(mine).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Your practice hours', 'Subscribe in your calendar app']);
+    await user.click(within(mine).getByRole('menuitem', { name: 'Subscribe in your calendar app' }));
+    expect(await screen.findByRole('dialog', { name: /Subscribe/ })).toBeTruthy();
   });
 
   it('B10.4 away from today, a Today key brings the phone back; on today it is not there', async () => {
@@ -1528,7 +1538,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
   it('61901 60802 a player sees their team events and only their own class', () => {
     wrap(PREVIEW_CALENDAR_PLAYER);
     expect(screen.getByRole('button', { name: /^Short-game block/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Priya · STAT 201/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Priya\s· STAT 201/ })).toBeNull();
   });
 });
 
@@ -1583,6 +1593,8 @@ describe('Calendar · the failure toast’s Retry', () => {
     failed: RegExp;
     done: string;
     drive: (user: User) => Promise<void>;
+    /** A pop-up says its own failure and stays open, so its own button sends again (approved design, 30 Dec 2026). None: the toast’s Try again. */
+    again?: string;
     /** After the refused write: nothing that follows a landed write has happened. */
     notYet: () => void;
     /** After Retry lands: everything the button would have done has happened. */
@@ -1599,6 +1611,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       failed: /Couldn’t add Short game/,
       // RSVP is off by default, and an event without it notifies nobody (owner, 2026-10-08).
       done: 'Added · Short game',
+      again: 'Add event',
       drive: async (user) => {
         wrap(cal(), { initialNew: true });
         await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
@@ -1619,6 +1632,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.deleteGolfEvent,
       failed: /Couldn’t cancel Travel briefing/,
       done: 'Cancelled · Travel briefing · attendees notified',
+      again: 'Cancel event',
       drive: async (user) => {
         wrap(cal(), { initialEvent: 'e9' });
         await eventMenu(user, 'Cancel event');
@@ -1661,11 +1675,12 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.deleteCoachBlockedTime,
       failed: /Couldn’t remove Recruiting call/,
       done: 'Removed · Recruiting call',
+      again: 'Remove busy time',
       drive: async (user) => {
         wrap(cal(), { initialEvent: 'b1' });
         await user.click(await screen.findByRole('button', { name: 'Remove busy time' }));
         await expectCode('CH-6502', /Remove Recruiting call\?/);
-        const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove' });
+        const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove busy time' });
         await user.click(confirm[confirm.length - 1]!);
       },
       notYet: () => {
@@ -1685,6 +1700,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.addCoachBlockedTime,
       failed: /Couldn’t add your busy time/,
       done: 'Busy time added · Film',
+      again: 'Add busy time',
       drive: async (user) => {
         wrap(cal());
         await openMore(user, /Add busy time/);
@@ -1707,6 +1723,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.attachDocumentToEvent,
       failed: /Couldn’t attach the file/,
       done: 'Attached · Pairings',
+      again: 'Attach',
       drive: async (user) => {
         a.getDocuments.mockResolvedValue({ success: true, data: [{ id: 'd9', title: 'Pairings', file_size: 1000, category: 'Tournament' }] });
         wrap(cal(), { initialEvent: 'e9' });
@@ -1746,7 +1763,7 @@ describe('Calendar · the failure toast’s Retry', () => {
   ];
 
   for (const sc of scenarios) {
-    it(`61401 60901 ${sc.name}: the toast’s Retry sends the same write again, and everything a landed write does follows this time too`, async () => {
+    it(`61401 60901 ${sc.name}: trying again sends the same write again, and everything a landed write does follows this time too`, async () => {
       const user = userEvent.setup();
       const write = sc.write();
       write.mockResolvedValueOnce({ success: false, error: 'nope' }).mockResolvedValue({ success: true });
@@ -1755,7 +1772,13 @@ describe('Calendar · the failure toast’s Retry', () => {
       expect(write).toHaveBeenCalledTimes(1);
       sc.notYet();
       hapticSpy.mockClear();
-      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      if (sc.again) {
+        // The strip is in the pop-up, says so aloud, has no button, and no toast covers it.
+        expect(code(sc.code)!.closest('dialog')).not.toBeNull();
+        expect(code(sc.code)!.getAttribute('role')).toBe('alert');
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+        await user.click(within(code(sc.code)!.closest('dialog') as HTMLElement).getByRole('button', { name: sc.again }));
+      } else await user.click(screen.getByRole('button', { name: 'Try again' }));
       await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
       expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
       await screen.findByText(sc.done);
@@ -1765,7 +1788,7 @@ describe('Calendar · the failure toast’s Retry', () => {
     });
   }
 
-  it('10703 offline, none of these writes is sent: the shell’s toast names what did not happen, the warning haptic fires, and nothing moves on', async () => {
+  it('10703 offline, none of these writes is sent: the pop-up, or the shell’s toast, names what did not happen, the warning haptic fires, and nothing moves on', async () => {
     const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       for (const sc of scenarios) {
@@ -1785,6 +1808,234 @@ describe('Calendar · the failure toast’s Retry', () => {
     }
     // Every write scenario renders and fails in turn: about 1.7s locally, past 5s on CI runners.
   }, 20_000);
+});
+
+// Calendar’s approved design, 30 Dec 2026 (stage 2, part 8).
+describe('Calendar · pop-ups, questions and failed saves', () => {
+  const busySheet = async (user: User) => {
+    await openMore(user, /Add busy time/);
+    return (await screen.findByRole('heading', { name: 'Add busy time' })).closest('dialog') as HTMLDialogElement;
+  };
+  const asking = () => code('CH-8509') as HTMLElement | null;
+
+  it.each([
+    ['Cancel', (dlg: HTMLElement) => fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }))],
+    ['Close', (dlg: HTMLElement) => fireEvent.click(within(dlg).getByRole('button', { name: 'Close' }))],
+    ['Escape', (dlg: HTMLElement) => fireEvent(dlg, new Event('cancel', { cancelable: true }))],
+  ])('CH-8509 busy time with a change asks before %s closes it, and Keep editing keeps what was typed', async (_how, leave) => {
+    const user = userEvent.setup();
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    leave(dlg);
+    await waitFor(() => expect(asking()).not.toBeNull());
+    await user.click(within(asking()!).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(asking()).toBeNull());
+    expect((screen.getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Film');
+    leave(dlg);
+    await waitFor(() => expect(asking()).not.toBeNull());
+    await user.click(within(asking()!).getByRole('button', { name: 'Discard' }));
+    await waitFor(noDialogOpen);
+    expect(a.addCoachBlockedTime).not.toHaveBeenCalled();
+  });
+
+  it('busy time with nothing changed closes at once', async () => {
+    const user = userEvent.setup();
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.click(within(dlg).getByRole('button', { name: 'Cancel' }));
+    await waitFor(noDialogOpen);
+    expect(asking()).toBeNull();
+  });
+
+  it('red is for what is lost for good: Cancel event can be undone, Delete permanently and the rest of a series can’t', async () => {
+    const user = userEvent.setup();
+    const view = wrap(cal(), { initialEvent: 'e4' });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Cancel event' });
+    expect(item.className).not.toMatch(/is-danger/);
+    await user.click(item);
+    const ask = within(code('CH-6501') as HTMLElement);
+    expect(ask.getByRole('button', { name: 'Cancel event' }).className).toMatch(/ch-btn--primary/);
+    expect(ask.getByRole('button', { name: 'Keep it' })).toBeTruthy();
+    await user.click(ask.getByRole('radio', { name: 'This and following' }));
+    expect(ask.getByRole('button', { name: 'Cancel events' }).className).toMatch(/ch-btn--danger/);
+    view.unmount();
+    wrap(cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e9' ? { ...e, cancelled: true } : e)) }), { initialEvent: 'e9' });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect((await screen.findByRole('menuitem', { name: 'Delete permanently' })).className).toMatch(/is-danger/);
+    expect((await screen.findByRole('menuitem', { name: 'Restore event' })).className).not.toMatch(/is-danger/);
+  });
+
+  it('offline, a pop-up says so over its own buttons and keeps what was typed', async () => {
+    const user = userEvent.setup();
+    const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      wrap(cal());
+      const dlg = await busySheet(user);
+      await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+      await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+      expect((await within(dlg).findByRole('alert')).textContent).toBe('Couldn’t add your busy time: you’re offlineNothing was changed. Reconnect, then try again.');
+      expect((within(dlg).getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Film');
+      expect(a.addCoachBlockedTime).not.toHaveBeenCalled();
+    } finally {
+      line.mockRestore();
+    }
+  });
+
+  it('the strip goes when the button is pressed again, and a sheet opened again has none', async () => {
+    const user = userEvent.setup();
+    a.addCoachBlockedTime.mockImplementationOnce(fail).mockImplementationOnce(never);
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await within(dlg).findByRole('alert');
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await waitFor(() => expect(within(dlg).queryByRole('alert')).toBeNull());
+    // Still on its way: a second press sends nothing more.
+    fireEvent.click(within(dlg).getAllByRole('button').at(-1)!);
+    expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(2);
+  });
+
+  it('a cancel that fails after its question closed is a toast of its own, never a strip in the next question', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await eventMenu(user, 'Cancel event');
+    await act(async () => answer({ success: false, error: 'Only coaches can cancel this event' }));
+    await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
+    expect(document.querySelector('.ch-ed-fail')).toBeNull();
+    // The server's reason is kept, as it was before the strip.
+    expect(code('CH-6002')!.textContent).toMatch(/Only coaches can cancel this event/);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(a.deleteGolfEvent).toHaveBeenCalledTimes(2));
+    expect(a.deleteGolfEvent.mock.calls[1]).toEqual(a.deleteGolfEvent.mock.calls[0]);
+  });
+
+  it('a cancel that lands late closes its own question, never the one now asked of another event', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await user.click(screen.getAllByRole('button', { name: /^Range and wedges/ })[0]!);
+    await waitFor(() => expect([...document.querySelectorAll('.ch-in__title')].some((t) => t.textContent!.includes('Range and wedges'))).toBe(true));
+    await eventMenu(user, 'Cancel event');
+    expect(code('CH-6501')!.textContent).toMatch(/Cancel Range and wedges/);
+    await act(async () => answer({ success: true }));
+    await screen.findByText(/^Cancelled · Travel briefing/);
+    expect(document.querySelector('dialog[open]')!.textContent).toMatch(/Cancel Range and wedges/);
+  });
+
+  describe('an answer that comes after the next form has opened', () => {
+    const twoForms = async (user: ReturnType<typeof userEvent.setup>) => {
+      let answer: (v: unknown) => void = () => {};
+      a.createGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+      wrap(cal(), { initialNew: true });
+      await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
+      await user.click(screen.getByRole('button', { name: 'Add event' }));
+      await waitFor(noDialogOpen);
+      await user.click(screen.getAllByRole('button', { name: /New event/ })[0]!);
+      const title = (await screen.findByRole('textbox', { name: 'Event title' })) as HTMLInputElement;
+      await user.clear(title);
+      await user.type(title, 'Film');
+      return async (v: unknown) => act(async () => answer(v));
+    };
+    const typed = () => (screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value;
+
+    it('saved: the second form stays, with what is typed in it', async () => {
+      const user = userEvent.setup();
+      const answer = await twoForms(user);
+      await answer({ success: true, data: { id: 'x1' } });
+      await screen.findByText(/^Added · Short game/);
+      expect(typed()).toBe('Film');
+      expect(document.querySelector('dialog[open]')).not.toBeNull();
+    });
+
+    it('failed: the second form is not written over, and Try again sends the first as it was typed', async () => {
+      const user = userEvent.setup();
+      const answer = await twoForms(user);
+      await answer({ success: false, error: 'nope' });
+      await expectCode('CH-6001', /Couldn’t add Short game/);
+      expect(document.querySelector('.ch-ed-fail')).toBeNull();
+      expect(typed()).toBe('Film');
+      a.createGolfEvent.mockResolvedValue({ success: true, data: { id: 'x1' } });
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(2));
+      expect((a.createGolfEvent.mock.calls[1]![0] as { title: string }).title).toBe('Short game');
+      await screen.findByText(/^Added · Short game/);
+      expect(typed()).toBe('Film');
+    });
+  });
+
+  it('an edit that fails after the editor closed gives the server’s reason, and never says the changes are still in it', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.updateGolfEvent.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    wrap(cal(), { initialEvent: 'e9' });
+    await user.click(screen.getByRole('button', { name: /^Edit/ }));
+    const title = (await screen.findByLabelText('Event title')) as HTMLInputElement;
+    await user.type(title, ' two');
+    const dlg = title.closest('dialog') as HTMLElement;
+    await user.click(within(dlg).getByRole('button', { name: 'Save changes' }));
+    await user.click(within(dlg).getByRole('button', { name: 'Cancel' }));
+    await waitFor(noDialogOpen);
+    await act(async () => answer({ success: false, error: 'Only coaches can edit this event' }));
+    await expectCode('CH-6001', /Couldn’t save Travel briefing two/);
+    expect(code('CH-6001')!.textContent).toMatch(/Only coaches can edit this event/);
+    expect(code('CH-6001')!.textContent).not.toMatch(/still in the editor/);
+  });
+
+  it('a save that was never answered is reported once, not twice', async () => {
+    const user = userEvent.setup();
+    a.addCoachBlockedTime.mockRejectedValueOnce(new Error('dropped'));
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    vi.mocked(chReport).mockClear();
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await within(dlg).findByRole('alert');
+    expect(vi.mocked(chReport)).toHaveBeenCalledTimes(1);
+  });
+
+  it('a removal whose block left the page meanwhile still says it failed', async () => {
+    const user = userEvent.setup();
+    let answer: (v: unknown) => void = () => {};
+    a.deleteCoachBlockedTime.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    const data = cal();
+    const busy = { ...PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!, id: 'bz', type: 'busy' as const, title: 'Dentist', busy: { from: PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!.date, to: PREVIEW_CALENDAR.events.find((e) => e.id === 'e9')!.date, rule: null } };
+    const view = wrap(cal({ events: [...data.events, busy] }), { initialEvent: 'bz' });
+    await user.click(await screen.findByRole('button', { name: /^Remove/ }));
+    const ask = await screen.findByRole('heading', { name: /Remove Dentist/ });
+    await user.click(within(ask.closest('dialog') as HTMLElement).getByRole('button', { name: 'Remove busy time' }));
+    await user.click(within(ask.closest('dialog') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await user.click(screen.getAllByRole('button', { name: 'Today' })[0]!);
+    await act(async () => answer({ success: false, error: 'x' }));
+    await waitFor(() => expect(screen.getByText(/Couldn’t remove/)).toBeTruthy());
+    view.unmount();
+  });
+
+  it('a question that failed keeps the event on the calendar, says so, and is clean the next time it is asked', async () => {
+    const user = userEvent.setup();
+    a.deleteGolfEvent.mockImplementationOnce(fail);
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Couldn’t cancel Travel briefing.*It’s still on the calendar\. Try again\.$/);
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await eventMenu(user, 'Cancel event');
+    expect(code('CH-6002')).toBeNull();
+  });
 });
 
 /* ───────── the server side: the loader, the route and the page ───────── */
@@ -1964,7 +2215,7 @@ describe('Calendar · the loader', () => {
     // The screen still finds the reply this player owes, from that trimmed data.
     const p3 = await load(asPlayer('p3'));
     wrap(p3);
-    expect(document.querySelector('.ch-in__need')!.textContent).toMatch(/Event e1/);
+    expect(document.querySelector('.ch-mt')!.textContent).toMatch(/Event e1/);
   });
 
   it('RSVP off by default: a row with requires_rsvp false or null loads as not asking for replies, and a class never does (owner, 2026-10-08)', async () => {
@@ -2125,7 +2376,8 @@ const tree = (data: ChCalendarData, props: { initialEvent?: string; initialNew?:
     </ToastProvider>
   </LazyMotion>
 );
-const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+// The words on show: the ones before slide out beside them, hidden from assistive tech (motion row 8).
+const title = () => [...screen.getByRole('heading', { level: 1 }).querySelectorAll('.ch-swap__body:not([aria-hidden])')].map((w) => w.textContent).join('');
 const menuItems = () => screen.getAllByRole('menuitem').map((el) => el.textContent);
 const jonahsFiles = { document: { id: 'd1', title: 'Local rules', file_url: '#', file_size: 1000 }, note: null };
 
@@ -2147,12 +2399,12 @@ describe('Calendar · what each role is given', () => {
     // Not the coach's Parent call, which invites no one (D2-8; Decision B: a player sees only meetings they're on).
     expect(document.querySelector('.ch-cal-sub')!.textContent).toBe('13 team events this week · Eastern time');
     // Jonah's 1:1 overlaps the short-game block, so his panel names his attention, not only his replies (wave 7).
-    expect(screen.getByText('Needs your attention')).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Needs your attention' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /New event/ })).toBeNull();
   });
 
   // Owner, 2026-11-11: the desktop week takes the full width and the panel lies under it, so the toolbar says what waits there.
-  it('the week’s toolbar says how much needs attention, in the list’s own words, and goes to the list; other views and a quiet week have no such button', async () => {
+  it('the week’s toolbar says how much needs attention, in the list’s own words, and goes to the list; the other views show it only where their summary is not beside them, and a quiet week has none', async () => {
     const user = userEvent.setup();
     const canvas = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ch-canvas' }));
     const scrollTo = vi.fn();
@@ -2167,7 +2419,7 @@ describe('Calendar · what each role is given', () => {
       expect(waiting).toBeGreaterThan(0);
       const btn = screen.getByRole('button', { name: `Needs attention · ${waiting}` });
       expect(btn.className).toContain('ch-btn--ghost');
-      expect(btn.parentElement!.className).toBe('ch-cal-bar');
+      expect(btn.closest('.ch-cal-bar')).not.toBeNull();
       // Pressed, the list's heading comes to rest 16px under the top bar (56px where the shell has not said).
       sec.getBoundingClientRect = () => ({ top: 1475, bottom: 1849, left: 0, right: 0, width: 0, height: 374, x: 0, y: 1475, toJSON: () => ({}) });
       await user.click(btn);
@@ -2177,16 +2429,19 @@ describe('Calendar · what each role is given', () => {
       btn.focus();
       await user.keyboard('{Enter}');
       await waitFor(() => expect(document.activeElement).toBe(sec.querySelector('.ch-in__need')));
-      // Day, Month and List keep the panel beside them, so they have no button.
-      for (const other of ['Day', 'Month', 'List']) {
-        await user.click(screen.getByRole('radio', { name: other }));
-        expect(screen.queryByRole('button', { name: /^Needs attention · / })).toBeNull();
-      }
+      // Day, Month and List keep the panel beside them on a wide canvas, so calendar.css hides it there and shows it where
+      // the summary is not beside the view (approved design, 30 Dec 2026).
+      const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+      expect(css).toMatch(/\.ch-cal:not\(\[data-view='week'\]\) \.ch-cal-key \{\s*display: none;/);
+      expect(css).toMatch(/@container \(max-width: 999\.98px\) \{\s*\.ch-cal\[data-view='month'\] \.ch-cal-key \{\s*display: inline-flex;/);
+      expect(css).toMatch(/@container \(max-width: 719\.98px\) \{\s*\.ch-cal\.ch-cal \.ch-cal-key \{\s*display: inline-flex;/);
       coach.unmount();
       // A player's reads as their list does.
       const player = wrap(PREVIEW_CALENDAR_PLAYER);
       const theirs = document.querySelector<HTMLElement>('[data-ch-attention]')!;
-      expect(screen.getByRole('button', { name: `Needs your attention · ${theirs.querySelectorAll('.ch-in__need').length}` })).toBeTruthy();
+      const all = theirs.querySelectorAll('.ch-mt__li').length + Number(/Show (\d+) more/.exec(theirs.textContent ?? '')?.[1] ?? 0);
+      expect(all).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: `Needs your attention · ${all}` })).toBeTruthy();
       player.unmount();
       // Nothing waiting: no button.
       wrap(cal({ events: [] }));
@@ -2227,8 +2482,10 @@ describe('Calendar · what each role is given', () => {
       await user.click(block('e2'));
       expect(within(details()).getByRole('heading', { name: 'Strength' })).toBeTruthy();
       await user.keyboard('{Escape}');
-      expect(body().hasAttribute('data-open')).toBe(false);
-      expect(details().textContent).toBe('');
+      // It keeps what it said while it leaves, out of reach, and is empty once it has gone.
+      expect(details().hasAttribute('inert')).toBe(true);
+      await waitFor(() => expect(body().hasAttribute('data-open')).toBe(false));
+      await waitFor(() => expect(within(details()).queryByRole('heading')).toBeNull());
     });
 
     it('a row of the summary opens beside the grid too, and the list stays where it is', async () => {
@@ -2273,14 +2530,14 @@ describe('Calendar · what each role is given', () => {
   });
 
   // Owner, 2026-11-11: with the week's button the toolbar wrapped its legend onto a second row.
-  it('the week’s legend is in the week’s pinned head and names Travel and Busy; Day, Month and List keep theirs in the toolbar', () => {
+  // Under the grid since the approved Calendar (design A, 30 Dec 2026): it was in the week's pinned head and the toolbar.
+  it('the legend is under the Day, Week and Month grids and names what they draw, Travel on the week and month and Busy on the week; List has none', () => {
     const legend = () => document.querySelector<HTMLElement>('.ch-cal-legend')!;
     const items = () => [...legend().querySelectorAll('span')].map((x) => x.textContent);
     const dots = () => [...legend().querySelectorAll('i')].map((x) => x.className);
     const coach = wrap(cal());
     expect(document.querySelectorAll('.ch-cal-legend')).toHaveLength(1);
-    expect(legend().parentElement!.className).toBe('ch-wk__top');
-    expect(legend().nextElementSibling!.className).toBe('ch-wk__head');
+    expect(legend().parentElement!.className).toBe('ch-cal-foot');
     expect(legend().getAttribute('aria-hidden')).toBe('true');
     expect(items()).toEqual(['Practice', 'Competition', 'Meeting', 'Classes', 'Travel', 'Busy']);
     expect(dots()).toEqual(['ch-dot-practice', 'ch-dot-qualifier', 'ch-dot-meeting', 'ch-dot-class', 'ch-dot-travel', 'ch-dot-busy']);
@@ -2292,17 +2549,17 @@ describe('Calendar · what each role is given', () => {
     player.unmount();
     for (const [view, names] of [
       ['day', ['Practice', 'Competition', 'Meeting', 'Classes']],
-      ['month', ['Practice', 'Competition', 'Meeting']],
-      ['agenda', ['Practice', 'Competition', 'Meeting', 'Classes']],
+      ['month', ['Practice', 'Competition', 'Meeting', 'Travel']],
     ] as const) {
       const page = wrap(cal({ view }));
       expect(document.querySelectorAll('.ch-cal-legend')).toHaveLength(1);
-      expect(legend().parentElement!.className).toBe('ch-cal-bar');
+      expect(legend().parentElement!.className).toBe('ch-cal-foot');
       expect(items()).toEqual(names);
       page.unmount();
     }
-    const css = readFileSync(join(__dirname, '..', 'styles', 'calendar.css'), 'utf8');
-    expect(css).toMatch(/\n\.ch-wk__top > \.ch-cal-legend \{\s*flex-wrap: wrap;\s*justify-content: flex-end;\s*margin: 0 0 var\(--ch-space-2\);\s*\}/);
+    // List writes each event's type on its row.
+    wrap(cal({ view: 'agenda' }));
+    expect(document.querySelector('.ch-cal-legend')).toBeNull();
   });
 
   it('60801 a player has no planning tools: no New event or N key, no editor from ?new=1, no busy time, people filter, overlap panel, responses, attendance, edit or cancel; a coach has them', async () => {
@@ -2704,7 +2961,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     a.deleteGolfEventPermanently.mockImplementationOnce(fail);
     wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /Delete Travel briefing permanently\?.*Every reply and attendance record for it is erased\. This can’t be undone\./);
+    await expectCode('CH-6506', /Delete Travel briefing permanently\?.*Every reply and attendance record for it is erased, and this can’t be undone\./);
     expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
@@ -2725,12 +2982,12 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     a.getItineraryForEvent.mockResolvedValue({ success: true, data: { id: 't1', event_name: 'Seahawk', destination: 'Wilmington' } });
     const view = wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /is erased\. The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\. This can’t be undone\./);
+    await expectCode('CH-6506', /is erased, and this can’t be undone\.The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\./);
     view.unmount();
     a.getItineraryForEvent.mockResolvedValue({ success: false, error: 'timeout' });
     wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /is erased\. This can’t be undone\./);
+    await expectCode('CH-6506', /is erased, and this can’t be undone\.(?!The trip)/);
   });
 
   describe('a practice: what its plan and scores mean for the delete (PRAC-C11)', () => {
@@ -2747,9 +3004,9 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       a.readPracticeOnEvent.mockReturnValue(new Promise((r) => (answer = r)));
       await ask(user);
       expect((question().getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(true);
-      expect((question().getByRole('button', { name: 'Keep event' }) as HTMLButtonElement).disabled).toBe(false);
+      expect((question().getByRole('button', { name: 'Keep it' }) as HTMLButtonElement).disabled).toBe(false);
       await act(async () => answer({ success: true, plans: 1, scores: 0 }));
-      await expectCode('CH-6506', /This also deletes its practice plan\. Every reply and attendance record for it is erased\. This can’t be undone\./);
+      await expectCode('CH-6506', /Every reply and attendance record for it, and its practice plan, is erased, and this can’t be undone\./);
       expect(a.readPracticeOnEvent).toHaveBeenCalledWith('e10');
       expect((question().getByRole('button', { name: 'Delete permanently' }) as HTMLButtonElement).disabled).toBe(false);
     });
@@ -2760,7 +3017,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       await ask(user);
       await expectCode('CH-6506', /Keep Course prep · 9 holes\?.*Its plan has 12 drill scores from players, so this practice can’t be deleted\. It stays cancelled on the calendar\./);
       expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
-      expect(question().getByRole('button', { name: 'Keep event' })).toBeTruthy();
+      expect(question().getByRole('button', { name: 'Keep it' })).toBeTruthy();
       expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
     });
 
@@ -2773,7 +3030,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
       await user.click(question().getByRole('button', { name: 'Try again' }));
       await question().findByRole('button', { name: 'Delete permanently' });
-      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased, and this can’t be undone\./);
       expect(a.readPracticeOnEvent).toHaveBeenCalledTimes(2);
     });
 
@@ -2862,19 +3119,19 @@ describe('Calendar · a player’s own week (wave 7)', () => {
   it('item 15: the player’s own class is titled without their own name; a coach still sees whose it is', () => {
     const player = wrap(PREVIEW_CALENDAR_PLAYER);
     expect(screen.getAllByText('ECON 101').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Jonah · ECON 101/)).toBeNull();
+    expect(screen.queryByText(/Jonah\s· ECON 101/)).toBeNull();
     player.unmount();
     wrap(cal());
-    expect(screen.getAllByText(/Jonah · ECON 101/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Jonah\s· ECON 101/).length).toBeGreaterThan(0);
   });
 
   it('item 4: a player is told their own clash, with Message coach, and is never offered the coach’s move or keep', async () => {
     const user = userEvent.setup();
     wrap(PREVIEW_CALENDAR_PLAYER);
     // The day's panel lists it under their attention, and opens the event, not an Overlap panel.
-    const sec = screen.getByText('Needs your attention').closest('.ch-in__sec') as HTMLElement;
-    // One line in the panel: what it overlaps and the day. The hours are in the event it opens (below).
-    const row = within(sec).getByRole('button', { name: /^1:1 with Jonah\s*Overlaps Short-game block · Wed$/ });
+    const sec = screen.getByRole('region', { name: 'Needs your attention' });
+    // What it overlaps, and when the two begin to. The hours are in the event it opens (below).
+    const row = within(sec).getByRole('button', { name: /^1:1 with Jonah\s*Overlaps Short-game block, Wed 4:45 PM$/ });
     await user.click(row);
     await screen.findByRole('heading', { name: '1:1 with Jonah' });
     const warn = document.querySelector('.ch-cal-warn') as HTMLElement | null;

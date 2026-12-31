@@ -55,7 +55,7 @@ describe('GAP-S-10 Your week: one card that cannot draw is that card, not the pa
     expect(document.querySelectorAll('[data-ch-code="CH-13204"]')).toHaveLength(1);
     // The page is still the week: its title and the other cards drew.
     expect(screen.getAllByText('Your reads').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.grid2 .col .card').length).toBeGreaterThan(1);
+    expect(document.querySelectorAll('.grid2 .col .ch-tile').length).toBeGreaterThan(1);
     errors.mockRestore();
   });
 });

@@ -304,7 +304,11 @@ export function ComposeSheet({
   const phone = useChPhone();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [aud, setAud] = useState<'all' | 'pick' | 'travel'>('all');
+  const [aud, setAud] = useState<'all' | 'pick' | 'travel' | null>('all');
+  // The draft outlives the trip it was for: once that trip is gone, or another is next, nobody is chosen until the coach
+  // says who. The other trip's travelers are never put in its place.
+  const [travelFor, setTravelFor] = useState<string | null>(null);
+  if (aud === 'travel' && travel?.label !== travelFor) setAud(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [ack, setAck] = useState(true);
@@ -327,7 +331,10 @@ export function ComposeSheet({
   const titleErr = tried && title.trim().length < 3 ? 'Give it a headline, at least three characters.' : null;
   // The server refuses an announcement without a message (announcements.ts, body.min(1)), so it is required here too.
   const bodyErr = tried && !body.trim() ? 'Add a message.' : null;
-  const pickErr = tried && aud === 'pick' && picked.length === 0 ? 'Choose at least one player, or send it to the whole team.' : null;
+  // Who gets it: null is the whole team, a list is exactly those players, undefined is nobody chosen yet (never posted).
+  const chosen = aud === 'travel' ? travel?.ids : aud === 'pick' ? picked : undefined;
+  const playerIds = aud === 'all' ? null : chosen?.length ? chosen : undefined;
+  const pickErr = !tried || playerIds !== undefined ? null : aud === 'pick' ? 'Choose at least one player, or send it to the whole team.' : 'Choose who it’s for.';
   // A file deleted from Documents while the sheet was open is not sent, nor one that has become coach-only, nor a plan row.
   const attached = docs.filter((d) => documents.folders.some((f) => f.files.some((x) => x.id === d && x.isPublic && isAttachable(x))));
   const toast = useToast();
@@ -391,18 +398,19 @@ export function ComposeSheet({
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     setTried(true);
-    if (title.trim().length < 3 || !body.trim() || (!edit && aud === 'pick' && picked.length === 0)) {
+    if (title.trim().length < 3 || !body.trim() || (!edit && playerIds === undefined)) {
       // A refused save says why beside the field (role=alert) and moves focus to the first one, as Add a class does.
       if (title.trim().length < 3) document.getElementById(`${id}-t`)?.focus();
       else if (!body.trim()) document.getElementById(`${id}-b`)?.focus();
-      else document.getElementById(`${id}-picks`)?.querySelector('button')?.focus();
+      else document.getElementById(aud === 'pick' ? `${id}-picks` : `${id}-aud`)?.querySelector('button')?.focus();
       return;
     }
     if (edit) {
       if (target) void save.run(target.id, { title, body, urgency: target.urgency, requiresAck: ack, ...(canAskAgain && again === 'ask' ? { askAgain: true } : {}) });
       return;
     }
-    void create.run({ title, body, requiresAck: ack, playerIds: aud === 'all' ? null : aud === 'travel' && travel ? travel.ids : picked, documentIds: attached });
+    if (playerIds === undefined) return;
+    void create.run({ title, body, requiresAck: ack, playerIds, documentIds: attached });
   };
   // An edit is dropped on close (the next opening starts from the post), so it asks first. A new post's draft is kept.
   const dirty = !!edit && !!target && (title !== target.title || body !== target.body || ack !== target.needAck || (canAskAgain && again === 'ask'));
@@ -456,7 +464,7 @@ export function ComposeSheet({
           />
         </Field>
         {!edit && (
-          <div className="ch-field">
+          <div className="ch-field" id={`${id}-aud`}>
             <span className="ch-field__label">Send to</span>
             {/* The one toggle (#2918). The trip's name would run the travelers' key past a phone's row, so the key says
                 Travelers and VoiceOver reads the trip's name with it. */}
@@ -464,7 +472,10 @@ export function ComposeSheet({
               label="Send to"
               block
               value={aud}
-              onChange={setAud}
+              onChange={(k) => {
+                setAud(k);
+                setTravelFor(k === 'travel' ? (travel?.label ?? null) : null);
+              }}
               options={[
                 { value: 'all' as const, label: playersError ? 'Whole team' : `Whole team · ${players.length}` },
                 ...(travel ? [{ value: 'travel' as const, label: `Travelers · ${travel.ids.length}`, aria: `${travel.label} · ${travel.ids.length}` }] : []),
@@ -472,7 +483,7 @@ export function ComposeSheet({
               ]}
             />
             {aud === 'pick' && <PlayerPicks players={players} error={playersError} picked={picked} onChange={setPicked} label="Players who get it" id={`${id}-picks`} />}
-            {pickErr && players.length > 0 && (
+            {pickErr && (aud !== 'pick' || players.length > 0) && (
               <span className="ch-field__help is-error" role="alert" data-ch-code="CH-10102">
                 {pickErr}
               </span>

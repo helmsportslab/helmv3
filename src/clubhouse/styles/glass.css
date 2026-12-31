@@ -207,10 +207,7 @@
 .ch-gl-tile__i {
   display: flex;
   margin-bottom: var(--ch-space-2);
-  color: var(--ch-gl-green);
-}
-html[data-fw-theme='dark'] .ch-gl-tile__i {
-  color: var(--ch-brass-glyph);
+  color: var(--ch-accent-ink);
 }
 .ch-gl-tile > b {
   font: var(--ch-type-figure);
@@ -266,10 +263,10 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   min-width: 140px;
   height: 32px;
   padding: 0 var(--ch-space-1_5) 0 var(--ch-space-3);
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-gl-fill-2);
-  box-shadow: var(--ch-gl-edge);
-  color: var(--ch-gl-ink);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-btn-secondary-bg);
+  box-shadow: var(--ch-btn-secondary-shadow);
+  color: var(--ch-btn-secondary-ink);
   font: var(--ch-type-callout);
 }
 /* Drawn 32 tall, reached at 44: 6px above and below (the card itself is the row Enter takes). */
@@ -282,14 +279,14 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   content: '';
 }
 .ch-gl-act--pri {
-  background: var(--ch-gl-green);
+  background: var(--ch-primary-bg);
   box-shadow: none;
-  color: var(--ch-gl-on-green);
+  color: var(--ch-action-ink);
 }
 .ch-gl-act--pri .ch-gl-kbd {
   background: var(--ch-gl-kbd-on-green);
   box-shadow: none;
-  color: var(--ch-gl-on-green);
+  color: var(--ch-action-ink);
 }
 
 /* Nothing found: said plainly, never an empty panel; asking CoachHelm is the row Enter takes. */
@@ -312,10 +309,10 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   width: 48px;
   height: 48px;
   margin-bottom: var(--ch-space-3);
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-gl-fill-2);
-  box-shadow: var(--ch-gl-edge);
-  color: var(--ch-gl-ink-2);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-medallion-bg, var(--ch-green-800));
+  box-shadow: var(--ch-medallion-shadow);
+  color: var(--ch-medallion-ink, var(--ch-on-green-plate));
 }
 .ch-gl-empty > b {
   font: var(--ch-type-headline);
@@ -389,11 +386,8 @@ html[data-fw-theme='dark'] .ch-gl-tile__i {
   padding: 0 var(--ch-space-2);
   border: 0;
   background: transparent;
-  color: var(--ch-gl-green);
+  color: var(--ch-accent-ink);
   font: var(--ch-type-callout);
-}
-html[data-fw-theme='dark'] .ch-gl-cancel {
-  color: var(--ch-gl-ink);
 }
 .ch-gl-cmd[data-unlit] :is(.ch-gl-row, .ch-gl-hit)[data-selected='true'] {
   background: transparent;
@@ -421,6 +415,7 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
     --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
     height: var(--ch-modal-max-h);
+    background: var(--ch-page-paint);
     color: var(--ch-gl-ink);
   }
   body.keyboard-open .ch-root .ch-modal.ch-gl-sheet > .ch-modal__panel {
@@ -440,6 +435,15 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   }
   .ch-gl-sheet .ch-gl-tiles [cmdk-group-items] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ch-space-3);
+  }
+  /* On the sheet's solid ground a tile is the page's own card, not a pane of glass. */
+  .ch-gl-sheet .ch-gl-tile,
+  .ch-gl-sheet .ch-gl-cmd[data-unlit] .ch-gl-tile[data-selected='true'] {
+    padding: var(--ch-space-4);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   /* The best match and its two ways on: the name on its own line, the buttons side by side under it. */
   .ch-gl-sheet .ch-gl-hit {
@@ -529,6 +533,10 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
+  /* One height and place in every view, so the switch never moves under the pointer. */
+  min-height: 44px;
+  margin-top: var(--ch-space-1);
+  padding: 0;
 }
 .ch-gl-bhead > h2 {
   margin: 0;
@@ -551,13 +559,6 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   align-items: center;
   gap: var(--ch-space-1);
 }
-/* The view switch: a light thumb on the glass well, as the frames draw it (the house switch's green thumb would be the
-   panel's loudest thing). */
-.ch-gl-bswitch {
-  --ch-seg-on-bg: var(--ch-bell-card);
-  --ch-seg-on-ink: var(--ch-bell-ink);
-  --ch-seg-on-shadow: var(--ch-bell-pill-shadow);
-}
 /* The panel is as tall as what it holds, up to its cap: the phone sheet's fill-the-screen column gives way, and Up next
    always shows (on the phone it waits for a tall screen). Past the cap the middle scrolls, so a long queue's last rows
    are reachable and Keep until tomorrow stays in view below it. */
@@ -571,6 +572,26 @@ html[data-fw-theme='dark'] .ch-gl-cancel {
   display: block;
   flex: none;
   margin-top: var(--ch-space-3);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* The card's full view: the glass panel is its own backdrop, so a blur behind the view shows the rows sharp through it.
+   The rows themselves are blurred instead. */
+.ch-gl-bell .ch-bf:has(> .ch-bf-x[data-phase='open']) > :not(.ch-bf-x) {
+  filter: blur(var(--ch-gl-page-blur));
+}
+html:not([data-reduce-transparency]) .ch-gl-bell .ch-bs .ch-bf-x__scrim {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* A headline takes one line at this width. */
+.ch-gl-bell .ch-bs .ch-bf-skel__hl {
+  height: 56px;
+}
+/* The phone's room for the grab and the home indicator, given back: the panel ends just under what it holds. */
+.ch-gl-bell .ch-bs .ch-bf,
+.ch-gl-bell .ch-bs .ch-bb {
+  padding-bottom: var(--ch-space-4);
 }
 /* The card's actions sit at its right, More then Open, 44px tall. */
 .ch-gl-bell .ch-bs .ch-bf-card__acts {

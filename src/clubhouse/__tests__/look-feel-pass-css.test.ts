@@ -212,18 +212,21 @@ describe('type roles (B1)', () => {
 const RAW_FONT: Record<string, number> = {
   'styles/auth.css': 32,
   'styles/base.css': 1,
-  'styles/calendar.css': 8,
-  'styles/classes.css': 5,
-  'styles/coachhelm-ask.css': 1,
+  // 43 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player’s card, 12 and 13 for the smallest lines, and the hours sheets.
+  // Calendar approved design A, stage 2 part 6 (31 Dec 2026): +5, the month's names and the iPhone List's two lines, on the grid's own capped text size.
+  // Stage 2 parts 5 and 8: +4, the empty weeks' and the forms' lines beside them.
+  'styles/calendar.css': 52,
+  'styles/classes.css': 3,
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
   'styles/home.css': 10,
+  'styles/hours.css': 4,
   'styles/hub.css': 7,
   'styles/messages.css': 1,
   'styles/onboard.css': 12,
   'styles/qualifiers.css': 16,
-  'styles/recruiting.css': 9,
+  'styles/recruiting.css': 7,
   'styles/roster.css': 6,
   'styles/rounds-setup.css': 4,
   'styles/rounds-track.css': 20,
@@ -236,6 +239,7 @@ const RAW_FONT: Record<string, number> = {
 
 /** Raw `line-height` values per stylesheet after the leading pass (2026-10-24, row 27): fixed-row px leadings and legacy ratios. Only falls. */
 const RAW_LEAD: Record<string, number> = {
+  'styles/calendar.css': 5, // Calendar approved design A, stage 2 part 6 (31 Dec 2026): a block's lines follow the grid's capped text size, as an hour is a fixed height
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-thread.css': 1,
   'styles/coachhelm.css': 1,
@@ -243,7 +247,6 @@ const RAW_LEAD: Record<string, number> = {
   'styles/home.css': 1,
   'styles/hub.css': 7,
   'styles/messages.css': 2,
-  'styles/onboard.css': 1,
   'styles/qualifiers.css': 4,
   'styles/recruiting.css': 2,
   'styles/roster.css': 1,
@@ -260,25 +263,25 @@ const RAW_LEAD: Record<string, number> = {
 const RAW_LONGHAND: Record<string, number> = {
   'styles/auth.css': 20,
   'styles/base.css': 1,
-  'styles/calendar.css': 19,
-  'styles/classes.css': 7,
+  'styles/calendar.css': 34, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead; stage 2 part 6: +12, the grids' text, capped at 135%
+  'styles/classes.css': 6,
   'styles/coachhelm-ask.css': 7,
   'styles/coachhelm-brief.css': 2,
-  'styles/coachhelm-dive.css': 9,
+  'styles/coachhelm-dive.css': 8,
   'styles/coachhelm-profile.css': 1,
-  'styles/coachhelm-standing.css': 15,
+  'styles/coachhelm-standing.css': 13,
   'styles/coachhelm-thread.css': 15,
   'styles/coachhelm-track.css': 2,
   'styles/coachhelm.css': 9,
   'styles/command.css': 1,
-  'styles/controls.css': 17,
+  'styles/controls.css': 16,
   'styles/hero-tones.css': 2,
   'styles/home.css': 29,
   'styles/hub.css': 36,
   'styles/messages.css': 10,
-  'styles/onboard.css': 22,
+  'styles/onboard.css': 21,
   'styles/qualifiers.css': 50,
-  'styles/recruiting.css': 18,
+  'styles/recruiting.css': 5,
   'styles/roster.css': 5,
   'styles/rounds-recover.css': 2,
   'styles/rounds-setup.css': 12,
@@ -287,20 +290,22 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/settings.css': 5,
   'styles/shell.css': 16,
   'styles/stats.css': 55,
-  'styles/ui.css': 19,
+  'styles/ui.css': 18,
 };
 
 /** Off-role `letter-spacing` left after the tracking pass (2026-10-23): positive tracking on codes, initials and badges, large figures off the steps, and the sign-in pages. Only falls. */
 const OFF_TRACK: Record<string, number> = {
   'styles/auth.css': 7,
   'styles/base.css': 2,
+  'styles/calendar.css': 3, // Calendar approved design A (30 Dec 2026): the phone's day heading and the forms' headings
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hero-tones.css': 1,
   'styles/home.css': 9,
+  'styles/hours.css': 1, // Calendar approved design A (30 Dec 2026): the weekly limit
   'styles/hub.css': 7,
   'styles/messages-details.css': 1,
-  'styles/onboard.css': 3,
+  'styles/onboard.css': 2,
   'styles/qualifiers.css': 2,
   'styles/roster.css': 1,
   'styles/rounds-track.css': 4,

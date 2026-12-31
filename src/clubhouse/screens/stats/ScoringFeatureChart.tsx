@@ -382,7 +382,8 @@ function TeamParBars({ days }: { days: ReadonlyArray<TeamDay & { score: number }
   const fs = 13 * k;
   // Par's word in the footnote role, in a gutter at the line's left end, so no bar ever runs through it.
   const G = Math.ceil(3 * fs * 0.62) + 8;
-  const T = Math.ceil(fs * 0.6);
+  // Room for par's own word when the line is at the top, so it stays inside the drawing.
+  const T = Math.ceil(fs * 0.75);
   const B = Math.ceil(fs * 1.4) + 8;
   const plot = H - T - B;
   const up = Math.max(0, -Math.min(...v));

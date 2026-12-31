@@ -27,6 +27,42 @@ separate acceptance checks. Earlier verification status and gap sections below
 are historical observations; use the current audit for release scope.
 <!-- clubhouse:release-audit:end -->
 
+## Approved design, main screens — 2026-12-30
+
+Signed in to a production build on a local database with made-up people, in
+Chromium. Every save was read back after a reload.
+
+- Head coach and assistant, 1440 wide: create (double tap sends once), a title
+  left out, a dropped and an offline save, a six second save, edit, a move by
+  keyboard with Undo, cancel, restore, remove for good, busy time and Practice
+  hours limits. Coach on iPhone size: open and create.
+- Player, 1440 wide and iPhone size: no New event, Accept from a row and in the
+  event with double tap, slow, offline and dropped saves, an old declined reply,
+  a passed deadline, own Practice hours, Subscribe in More.
+- No control on the page declines an event. The page only accepts.
+
+Layout: sample data in WebKitGTK 2.52 on Linux at 1440 and 390, light and dark,
+and at 320 and 360 with the largest text.
+
+Not done: a real iPhone, VoiceOver, and a live drag with a finger.
+
+## Approved design, forms and states — 2026-12-31
+
+The same signed-in setup, on the joined code.
+
+- Head coach and assistant, desktop and iPhone size: every form and question,
+  each way out of it, a dropped, refused, slow and offline save, double
+  presses, drags in Week and Month with Undo, and the drag question. Every
+  save was read back after a reload.
+- Player, desktop and iPhone size: Accept from a row and in the event, empty,
+  failed and far months, own Practice hours. Each coach-only save, sent as a
+  player, was refused and changed nothing.
+- Sample data in WebKitGTK 2.52 on Linux: each view beside its approved
+  picture, 21 forms and questions, loading, empty and failed pages, light and
+  dark, from 320 to 1920 wide, and the largest text at 260, 320 and 390.
+
+Not done: a real iPhone, Safari and VoiceOver.
+
 Only what was observed. Gates are in `docs/clubhouse/PROGRESS.md`; the per-gate
 checklist is `docs/clubhouse/screens/calendar.md`.
 

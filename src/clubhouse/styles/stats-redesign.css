@@ -2607,12 +2607,12 @@ p.ch-shs-mini-cap {
 .ch-shs-dhead__id h1 {
   margin: 0;
 }
-/* L-052: the eyebrow over the title, in the tertiary ink Roster's team line uses. */
+/* The eyebrow over the title, in the ink every page's line over its title wears (ui/Header.tsx). */
 .ch-shs-dhead__k {
   display: block;
   margin-bottom: 4px;
   font: var(--ch-type-footnote);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-ledger-eyebrow);
 }
 .ch-shs-dhead__id p {
   margin: 4px 0 0;
@@ -3149,6 +3149,12 @@ p.ch-shs-mini-cap {
   gap: var(--ch-space-2);
 }
 .ch-shs-player .ch-shs-index .ch-shs-sech { margin: 0 auto 0 0; padding: 0; }
+.ch-shs-player .ch-shs-index button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  white-space: nowrap;
+}
 .ch-shs-player .ch-shs-index button,
 .ch-shs-separate a,
 .ch-shs-trend > summary {
@@ -3817,6 +3823,8 @@ p.ch-shs-mini-cap {
   }
   & .ch-shs-bands summary::marker { color:var(--ch-player-brass); }
   & .ch-shs-bands dl { margin:0; }
+  /* A closed list is not drawn at all: left in layout it sits past its card's edge. */
+  & .ch-shs-bands details:not([open]) > dl { display:none; }
   & .ch-shs-bands details[open] > dl { --ch-arrive-t:translateY(calc(var(--ch-space-1) * -1)); animation:ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards; }
   & .ch-shs-bands dl div { display:flex; justify-content:space-between; gap:var(--ch-space-2); flex-wrap:wrap; padding-block:var(--ch-space-2); border-top:1px solid var(--ch-player-edge); }
   & .ch-shs-bands dt { font-weight:var(--ch-fw-600); }

@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -732,8 +732,11 @@ const MARKS: Array<[number, string]> = [
 
 export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
   const [stErr, setStErr] = useState<string | null>(null);
-  const none = d.hcp == null;
-  const n = none ? 8 : d.hcp!;
+  // "I have one" opens the scale with its thumb at 8 and nothing chosen: only the player's own number is ever kept.
+  const [open, setOpen] = useState(false);
+  const unset = d.hcp == null;
+  const none = unset && !open;
+  const n = d.hcp ?? 8;
   const pct = ((n - HCP_MIN) / (HCP_MAX - HCP_MIN)) * 100;
   const set = (v: number) => up({ hcp: clampHcp(v) });
   // A stepper's change is a selection tick (MOTION-AND-VISUAL 3.10, D-70); a press at the end of the scale changes nothing and stays silent.
@@ -758,16 +761,20 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
             <span className="ch-ox-hcp__k" id="ch-ox-hcp-k">
               Handicap index
             </span>
-            <button data-ctl="CTL-P015-074" type="button" className="ch-ox-link" onClick={() => up({ hcp: none ? 8 : null })}>
+            <button data-ctl="CTL-P015-074" type="button" className="ch-ox-link" onClick={() => {
+                setOpen(none);
+                if (!unset) up({ hcp: null });
+              }}
+            >
               {none ? 'I have one' : 'I don’t have one yet'}
             </button>
           </div>
           <div className="ch-ox-hcp__row">
-            <span className="ch-ox-hcp__val" data-none={none ? '' : undefined} data-plus={!none && n < 0 ? '' : undefined} aria-live="polite">
+            <span className="ch-ox-hcp__val" data-none={unset ? '' : undefined} data-plus={!unset && n < 0 ? '' : undefined} aria-live="polite">
               {/* No handicap: the dash is seen, "No handicap yet" is heard, so the live region never reads a dash (G3 finding 9). */}
-              {none ? <NoData label="No handicap yet" /> : formatHcp(n)}
+              {unset ? <NoData label={none ? 'No handicap yet' : 'Not set yet'} /> : formatHcp(n)}
             </span>
-            <span className="ch-ox-hcp__desc">{hcpWords(none ? null : n)}</span>
+            <span className="ch-ox-hcp__desc">{unset && open ? 'Set your number below.' : hcpWords(d.hcp)}</span>
             {!none && (
               <span className="ch-ox-steps">
                 <Tooltip>
@@ -786,6 +793,7 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
           {!none && (
             <>
               <input
+                data-ctl="CTL-P015-108"
                 className="ch-ox-range"
                 type="range"
                 min={HCP_MIN}
@@ -794,8 +802,10 @@ export function Game({ d, up, next, path, back, dir, phone }: StepProps) {
                 value={n}
                 style={{ ['--ch-ox-p' as string]: `${pct}%` }}
                 onChange={(e) => set(Number(e.target.value))}
+                // Pressing the thumb where it stands changes nothing, so the number it stands on is taken here.
+                onClick={(e) => unset && set(Number(e.currentTarget.value))}
                 aria-labelledby="ch-ox-hcp-k"
-                aria-valuetext={formatHcp(n)}
+                aria-valuetext={unset ? 'Not set yet' : formatHcp(n)}
               />
               <div className="ch-ox-scale" aria-hidden="true">
                 {MARKS.map(([v, l]) => (
@@ -863,8 +873,12 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
   const inFlight = useRef(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // Bumped when they go on without the photo, so one that lands late is not added behind them.
+  const pick = useRef(0);
+
   const take = async (f: File | undefined) => {
-    if (!f || uploading) return;
+    // Not while the profile is saving: the card would show a photo the profile does not have.
+    if (!f || uploading || inFlight.current) return;
     const p = photoProblem(f);
     if (p) {
       setErr(p);
@@ -873,7 +887,9 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     }
     setErr(null);
     setUploading(true);
+    const mine = ++pick.current;
     const r = await uploadPhoto(f);
+    if (mine !== pick.current) return;
     setUploading(false);
     if (!r.ok) {
       setErr(r.error);
@@ -884,8 +900,15 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
     haptic('success');
   };
 
-  const finish = async () => {
-    if (busy || inFlight.current || uploading) return;
+  /** Goes on without the photo that is uploading: the one they had stays, or none. */
+  const drop = () => {
+    pick.current++;
+    setUploading(false);
+  };
+
+  const finish = async (skip = false) => {
+    if (busy || inFlight.current || (uploading && !skip)) return;
+    if (skip) drop();
     // A name is the one answer the profile cannot be saved without: ask for it here rather than fail at the end.
     if (!d.first.trim() || !d.last.trim()) {
       next({}, 'name');
@@ -909,7 +932,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
   const name = `${d.first} ${d.last}`.trim() || 'You';
   const meta = [d.grad ? classOf(d.grad, now) : null, d.hcp != null ? `${formatHcp(d.hcp)} index` : null, [d.city.trim(), d.state].filter(Boolean).join(', ') || null].filter(Boolean).join(' · ') || 'Player';
   return (
-    <Q dir={dir} back={back} hold={busy} eyebrow={<Who d={d} path={path} />} title="Put a face to the name." sub="Teammates see this on the roster and in messages." onSubmit={() => void finish()}>
+    <Q dir={dir} back={back} hold={busy || uploading} eyebrow={<Who d={d} path={path} />} title="Put a face to the name." sub="Teammates see this on the roster and in messages." onSubmit={() => void finish()}>
       <div className="ch-ox-body">
         <div className="ch-ox-photo">
           <button data-ctl="CTL-P015-077"
@@ -931,11 +954,12 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
             // label-content-name-mismatch, WebKit, 2026-11-29); a chosen photo shows no words, so it is named.
             aria-label={d.photoUrl ? 'Replace photo' : undefined}
             aria-busy={uploading || undefined}
+            disabled={busy}
           >
             <span className="ch-ox-drop__in">
               {d.photoUrl ? (
                 <img src={d.photoUrl} alt="" />
-              ) : (
+              ) : uploading ? null : (
                 <span className="ch-ox-drop__ph">
                   <Icon icon={ImagePlus} size={26} />
                   {over ? (
@@ -954,6 +978,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
               {uploading && (
                 <span className="ch-ox-drop__busy">
                   <Spinner size="sm" />
+                  {!d.photoUrl && <span aria-hidden="true">Uploading…</span>}
                   <span className="ch-au-sr">Uploading your photo</span>
                 </span>
               )}
@@ -962,7 +987,18 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
               <Icon icon={Camera} size={16} />
             </span>
           </button>
-          <input ref={file} type="file" accept="image/jpeg,image/png,image/gif,image/webp" hidden onChange={(e) => void take(e.target.files?.[0])} />
+          <input
+            ref={file}
+            type="file"
+            accept="image/jpeg,image/png,image/gif,image/webp"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              // Emptied, so the same photo can be chosen again after a failure or Remove.
+              e.target.value = '';
+              void take(f);
+            }}
+          />
           <div className="ch-ox-preview">
             <span className="ch-ox-preview__k">How you’ll look on the roster</span>
             <div className="ch-ox-prow">
@@ -988,9 +1024,9 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
         </div>
       )}
       <Act phone={phone} label="Finish setup" busy={busy} busyLabel="Finishing…" icon={Check} disabled={uploading}>
-        {!d.photoUrl && !busy && (
-          <button data-ctl="CTL-P015-078" type="submit" className="ch-ox-link">
-            Skip for now
+        {(!d.photoUrl || uploading) && !busy && (
+          <button data-ctl="CTL-P015-078" type="button" className="ch-ox-link" onClick={() => (d.photoUrl ? drop() : void finish(true))}>
+            {d.photoUrl ? 'Keep this photo' : 'Skip for now'}
           </button>
         )}
       </Act>
@@ -1007,6 +1043,8 @@ const NEXT_STEPS: NextStep[] = [
   [BookOpen, 'Add your class schedule', 'Flags travel conflicts early', '/golf/dashboard/classes'],
 ];
 const NOTIFY_STEP: NextStep = [Bell, 'Turn on notifications', 'Pairings, tee times and team messages', '/golf/dashboard/settings?section=notifications'];
+
+const neverChanges = () => () => {};
 
 /** The first next step in a browser: the app, which is where notifications come. A code for a computer, the store for an iPhone. */
 function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
@@ -1148,7 +1186,8 @@ export function Done({ d, finish, dir }: StepProps) {
   const ask = useAskToJoin();
   // Notifications are offered where they can come: the app, or a phone with no App Store whose browser has them.
   const place = useAppPlace();
-  const canNotify = place === 'app' || (place === 'other' && 'PushManager' in window);
+  const pushes = useSyncExternalStore(neverChanges, () => 'PushManager' in window, () => false);
+  const canNotify = place === 'app' || (place === 'other' && pushes);
   const steps = canNotify ? [...NEXT_STEPS, NOTIFY_STEP] : NEXT_STEPS;
   if (d.joinedTeam === false) {
     return (

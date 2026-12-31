@@ -8,7 +8,7 @@
       "token": "--fw-color-canvas (src/styles/design-tokens.css)"
     },
     "clubhouse": {
-      "light": "#C9C2B1",
+      "light": "#F4F3EC",
       "dark": "#101411",
       "token": "--ch-bg-page (src/clubhouse/styles/tokens.css), one value at every width"
     }

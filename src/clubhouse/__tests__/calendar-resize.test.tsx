@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const scrub = vi.hoisted(() => vi.fn());
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: scrub }));
 
-import type { ChCalEvent } from '../screens/calendar/model';
+import { CAL_HH, type ChCalEvent } from '../screens/calendar/model';
 import { TimeGrid } from '../screens/calendar/views';
 
 /**
  * P-4 4.3 with a mouse: a press and 5px picks the event up; the card snaps to the quarter it would land on; the grips
- * change one edge (Alt for 5 minutes); Escape cancels; a grip never opens the event. The grid is 52px an hour from
- * 6:00, a 52px rail and seven 100px days.
+ * change one edge (Alt for 5 minutes); Escape cancels; a grip never opens the event. The grid is 64px an hour (approved design,
+ * 2026-12-30) from 6:00, a 52px rail and seven 100px days.
  */
 
 const DAYS = ['2026-10-18', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22', '2026-10-23', '2026-10-24'];
@@ -39,7 +39,7 @@ const E: ChCalEvent = {
   startIso: '2026-10-20T13:00:00Z',
   span: null,
 };
-const y = (h: number) => (h - 6) * 52;
+const y = (h: number) => (h - 6) * CAL_HH;
 const x = (col: number) => 52 + col * 100 + 50;
 
 let rect: ReturnType<typeof vi.spyOn>;
@@ -70,6 +70,26 @@ const up = () =>
   });
 
 describe('P-4 mouse drag in the week', () => {
+  // The card under a rested pointer lost its own pointer-leave once the drag began, and stayed over the week.
+  it('the event’s own card goes when the pointer carries it off', async () => {
+    const media = vi.mocked(window.matchMedia).getMockImplementation()!;
+    vi.useFakeTimers();
+    vi.mocked(window.matchMedia).mockImplementation((q: string) => ({ matches: q.includes('hover: hover'), media: q, onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }) as never);
+    const { block } = grid();
+    fireEvent.pointerEnter(block.parentElement!, { pointerType: 'mouse', clientX: x(2), clientY: y(9) + 10 });
+    act(() => void vi.advanceTimersByTime(400));
+    vi.useRealTimers();
+    const card = () => document.querySelector('.ch-hovercard:not([inert])');
+    expect(card()).not.toBeNull();
+    down(block, x(2), y(9) + 10);
+    moveTo(x(3), y(10) + 10);
+    fireEvent.pointerLeave(block.parentElement!, { pointerType: 'mouse' });
+    await act(() => new Promise((r) => setTimeout(r, 500)));
+    expect(card()).toBeNull();
+    up();
+    vi.mocked(window.matchMedia).mockImplementation(media);
+  });
+
   it('moves by quarters and across days, with the card, the footprint and the pill; drops on release', () => {
     const { block, onMove, container } = grid();
     down(block, x(2), y(9) + 10);

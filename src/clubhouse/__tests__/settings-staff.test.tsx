@@ -106,8 +106,8 @@ beforeEach(() => {
 describe('Settings · Team · coaching staff (D1)', () => {
   it('shows the staff with their roles, the assistants waiting, and the invite card to a head coach', async () => {
     show();
+    await screen.findByText('Maya Reyes');
     const staff = await card('Coaching staff');
-    expect(within(staff).getByText('Maya Reyes')).toBeTruthy();
     expect(within(staff).getByText('Devon Park')).toBeTruthy();
     expect(within(staff).getByText('Head coach')).toBeTruthy();
     expect(within(staff).getByText('Assistant coach')).toBeTruthy();
@@ -327,7 +327,7 @@ describe('Settings · Team · CH-8213 what the server refuses or cannot read (D1
 
   it('CH-8215 a read that throws is reported and says so too', async () => {
     show(staffWrites({ list: vi.fn(() => Promise.reject(new Error('network'))) }));
-    expect((await card('Coaching staff')).querySelector('[data-ch-code="CH-8215"]')).not.toBeNull();
+    await waitFor(async () => expect((await card('Coaching staff')).querySelector('[data-ch-code="CH-8215"]')).not.toBeNull());
     expect(track.report).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ surface: 'settings.staff', action: 'list' }));
   });
 });

@@ -70,6 +70,11 @@ function body(link: string, appName: string): { text: string; html: string } {
   return { text, html };
 }
 
+/** Whether mail is set up at all: known before any address is looked at, so it may be said to whoever asks. */
+export function passwordResetMailReady(): boolean {
+  return !!process.env.RESEND_API_KEY?.trim();
+}
+
 export async function sendPasswordResetEmail(
   email: string,
   redirectTo: string,

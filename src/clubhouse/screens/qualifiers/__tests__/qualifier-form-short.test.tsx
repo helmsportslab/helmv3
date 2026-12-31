@@ -1,10 +1,11 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { previewCreateForm, previewEditForm } from '../../../preview/fixtures-qualifiers';
 import { ToastProvider } from '../../../ui/Toast';
+import { chAskToLeave } from '../../../lib/leave-guard';
 import { QualifierForm } from '../QualifierForm';
 import { ruleMoves, ruleMovesText, type ChQRuleField } from '../model';
 import type { ChQWrites } from '../writes';
@@ -135,5 +136,29 @@ describe('who a new rule moves (QUAL-C9)', () => {
     wrap(<QualifierForm data={data} writes={writes()} />);
     await userEvent.selectOptions(document.getElementById('qf-count')!, '1');
     expect(document.querySelector('.ch-qf-moves')!.textContent).toBe('The rounds didn’t load, so we can’t say who this moves.');
+  });
+});
+
+describe('a page opened from search, the bell or a link over the form (CH-09502)', () => {
+  const question = () => document.querySelector<HTMLElement>('dialog[open][data-ch-code="CH-09502"]');
+
+  it('opens with nothing typed; asks first with something typed; a landed save never asks', async () => {
+    const user = userEvent.setup();
+    const w = writes();
+    const go = vi.fn();
+    wrap(<QualifierForm data={previewEditForm()} writes={w} />);
+    act(() => chAskToLeave(go));
+    expect(go).toHaveBeenCalledTimes(1);
+
+    const name = document.getElementById('qf-name') as HTMLInputElement;
+    await user.type(name, ' two');
+    act(() => chAskToLeave(go));
+    expect(go).toHaveBeenCalledTimes(1);
+    await user.click(within(question()!).getByRole('button', { name: 'Keep editing' }));
+    expect(name.value).toMatch(/ two$/);
+
+    act(() => chAskToLeave(go));
+    await user.click(within(question()!).getByRole('button', { name: 'Discard' }));
+    expect(go).toHaveBeenCalledTimes(2);
   });
 });

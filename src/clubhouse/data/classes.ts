@@ -6,7 +6,8 @@ import { chLogServer } from '../lib/track-server';
 import { loadInvitedCounts, loadOwnRows } from './attendance-counts';
 import { playerSeesMeeting } from '../screens/calendar/model';
 import { homeClock } from './home';
-import { loadTeamTerms } from './class-day';
+import { loadTeamBreaks } from './class-day';
+import { readTeamTerms } from './class-day-read';
 import { addDays, classesOffCalendar, termOn, toChClasses, toTeamEvent, weekDates, type ChClassesPage, type ChClassRow, type ChEventRow, type ChTeamEvent, type ChTerm } from './classes-shape';
 import { isoDay } from '../lib/dates';
 
@@ -87,7 +88,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
     const first = await readClasses(`${CLASS_COLUMNS}, status_enabled`);
     return first.error?.code === '42703' ? readClasses(CLASS_COLUMNS) : first;
   };
-  const [classesRes, eventsRes, savedTerms] = await Promise.all([
+  const [classesRes, eventsRes, savedTerms, breaks] = await Promise.all([
     readClassesAware(),
     supabase
       .from('golf_events')
@@ -98,18 +99,21 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
       .lt('start_time', toIso)
       .order('start_time', { ascending: true })
       .limit(500),
-    loadTeamTerms(supabase, input.teamId),
+    readTeamTerms(supabase, input.teamId),
+    // From this week's Monday: a break that ended earlier in the week still explains its days.
+    loadTeamBreaks(supabase, input.teamId, dates[0]!),
   ]);
   if (classesRes.error) log('classes', classesRes.error);
   if (eventsRes.error) log('events', eventsRes.error);
+  if (savedTerms.kind === 'error') log('teamTerms', savedTerms.error);
 
   const rows = eventsRes.error ? [] : ((eventsRes.data ?? []) as ChEventRow[]);
   const hidden = await hiddenMeetings(supabase, rows, input.playerId);
   const events = rows.filter((r) => !hidden.has(r.id)).map((r) => toTeamEvent(r, clock.tz)).filter((e): e is ChTeamEvent => e != null);
 
   const list = classesRes.error ? [] : toChClasses((classesRes.data ?? []) as ChClassRow[]);
-  const teamTerms = (savedTerms ?? []).map((t) => ({ label: t.label, start: t.classesStart, end: t.classesEnd, timeZone: t.timeZone }));
-  const term = termOn(todayIso, list.map((c) => c.semester), teamTerms);
+  const teamTerms = (savedTerms.kind === 'ok' ? savedTerms.value : []).map((t) => ({ label: t.label, start: t.classesStart, end: t.classesEnd, timeZone: t.timeZone }));
+  const term = termOn(todayIso, list.map((c) => c.semester), teamTerms, breaks ?? []);
   if (!term) throw new Error('Clubhouse: no academic term for ' + todayIso);
 
   // Not asked when no class could be missing.
@@ -121,6 +125,7 @@ export async function loadClasses(input: { playerId: string; teamId: string }): 
     todayIso,
     term,
     teamTerms,
+    datesError: savedTerms.kind === 'error' || breaks == null,
     classes: { list, error: !!classesRes.error },
     ...(placed && { offCalendar: classesOffCalendar(list, placed, term, todayIso) }),
     week: { dates, events, error: !!eventsRes.error },

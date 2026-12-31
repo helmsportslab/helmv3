@@ -158,16 +158,19 @@ describe('the inline save bar', () => {
     expect(within(profile).getByText('Unsaved changes')).toBeTruthy();
   });
 
-  it('keeps Save off while the edit is not valid, and says why in the bar', async () => {
-    const { user } = setup('account');
+  it('says why in the bar while the edit is not valid; Save sends nothing and goes to the field', async () => {
+    const { user, writes } = setup('account');
     const name = screen.getByLabelText('Full name');
     await user.clear(name);
     const profile = card('Profile');
-    expect(within(profile).getByRole('button', { name: 'Save changes' })).toBeDisabled();
-    // The bar names the problem where it would say Unsaved changes.
+    await user.click(within(profile).getByRole('button', { name: 'Save changes' }));
+    expect(writes.saveProfile).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(name);
+    // The field says what is wrong; the bar points to it where it would say Unsaved changes, so it is read once.
+    expect(document.getElementById(name.getAttribute('aria-describedby')!)?.textContent).toMatch(/name/i);
     const bar = within(profile).getByRole('group', { name: 'Save changes' });
     expect(within(bar).queryByText('Unsaved changes')).toBeNull();
-    expect(bar.querySelector('.is-invalid')?.textContent).toMatch(/name/i);
+    expect(bar.querySelector('.is-invalid')?.textContent).toBe('Fix the marked field');
   });
 
   it('Cmd+S saves from a field in the card, Enter in a profile field does not', async () => {
@@ -203,8 +206,7 @@ describe('the inline save bar', () => {
 describe('the section footing', () => {
   it('puts Sign out in Session and Delete account alone in a Danger zone card at the end', () => {
     setup('account');
-    const regions = screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby') ?? '');
-    expect(regions.at(-1)).toBe('set-danger-t');
+    expect(screen.getAllByRole('region').at(-1)).toBe(card('Danger zone'));
     expect(within(card('Session')).getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(within(card('Danger zone')).getByRole('button', { name: 'Delete account' })).toBeTruthy();
     expect(within(card('Danger zone')).queryByRole('button', { name: 'Sign out' })).toBeNull();

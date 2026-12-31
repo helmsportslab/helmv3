@@ -3156,10 +3156,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-ms-poll {
   background: transparent;
   box-shadow: var(--ch-messages-x1);
 }
-[data-ch-ms-v2] .ch-ms-rail__title h1 {
-  font: var(--ch-type-28-strong);
-  letter-spacing: -0.038em;
-}
 [data-ch-ms-v2] .ch-ms-rail__ctx {
   margin: 0;
   font: var(--ch-type-footnote);

@@ -7,6 +7,7 @@ import { ChartColumn, Medal } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { sgBaseline, sgScale } from '../../lib/sg';
 import { useBigText } from './StatsPlayerPhoneShs';
+import { teamFailedParts } from './team-failed';
 import { useRefresh } from '../../lib/use-refresh';
 import { useSegFade } from './seg-fade';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -125,12 +126,8 @@ export function StatsTeamPhoneShs({
   const showFilter = !data.roundsError && (data.filterOptions.total > 0 || filtered);
   const firstRun = noRounds && !filtered && (data.window === 'season' || (data.window !== 'qualifiers' && data.filterOptions.total === 0)) && !nineOnly;
   const bare = firstRun && data.filterOptions.total === 0;
-  const failed: string[] = [];
-  if (!data.roundsError && !noRounds) {
-    if (data.cacheError) failed.push('some team figures');
-    if (data.puttsError) failed.push('team putting');
-  }
-  const covered = failed.length > 1;
+  const failed = teamFailedParts(data, ledger);
+  const covered = (failed?.length ?? 0) > 1;
   const ctlRef = useRef<HTMLDivElement | null>(null);
   useSegFade(ctlRef);
   const below = useArrivalPainted();
@@ -181,7 +178,7 @@ export function StatsTeamPhoneShs({
   const sheet = (
     <>
             {data.roundsError && <TeamFailedCard seen={data} />}
-            <PageRefreshNotice parts={failed} />
+            {failed && <PageRefreshNotice parts={failed} />}
             <SectionGroupNotice />
             {filtered && data.roundCount > 0 && data.roundsEffective < 3 && <EarlyRead code="CH-4314" count={data.roundCount} whole={data.roundsEffective} />}
             {noRounds && !filtered && <NineHint code="CH-4319" filter={data.filter} options={data.filterOptions} who="This team has" />}
@@ -208,13 +205,13 @@ export function StatsTeamPhoneShs({
                 <>
                   {few && (
                     <p className="ch-shs-few" role="note">
-                      <b>From {days.length} round days.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Comparisons appear once there are earlier rounds to compare with.
+                      <b>From {plural(days.length, 'round day')}.</b> Every figure shows, with its range, but nothing is coloured until a difference is clear. Comparisons appear once there are earlier rounds to compare with.
                     </p>
                   )}
                   {ledger ? (
                     <>
                       {data.cacheError && <RetryNotice code="CH-4202" title="Some team figures didn’t load" body="Scoring is correct; greens, putts and scrambling are missing." covered={covered} />}
-                      {desk ? <LedgerDesk data={data} onPillar={openPillar} /> : <LedgerPhone data={data} onPillar={openPillar} />}
+                      {desk ? <LedgerDesk data={data} onPillar={openPillar} covered={covered} /> : <LedgerPhone data={data} onPillar={openPillar} covered={covered} />}
                     </>
                   ) : (
                   <>

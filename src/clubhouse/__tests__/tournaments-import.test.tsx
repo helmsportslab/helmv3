@@ -309,11 +309,12 @@ describe('Enter holes', () => {
 
 describe('Event desk: where results come in', () => {
   const tab = { tab: 'overview' as const, round: 'all' as const, view: 'team' as const, holes: 'to-par' as const };
-  it('desktop: Import results in the head and in the empty Who counted, Enter holes on the Holes tab', async () => {
+  it('desktop: Import results in the head’s menu and in the empty Who counted, Enter holes on the Holes tab', async () => {
     const { EventDesk } = await import('../screens/tournaments/EventDesk');
     const c = render(<EventDesk data={desk()} search={tab} load="ready" phone={false} />).container;
     const head = c.querySelector('.ch-tour-head') as HTMLElement;
-    fireEvent.click(within(head).getByRole('button', { name: 'Import results' }));
+    fireEvent.click(within(head).getByRole('button', { name: 'Tournament actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import results' }));
     expect(within(dialog()).getByRole('heading', { name: 'Import results' })).toBeInTheDocument();
     cleanup();
     const holes = render(<EventDesk data={desk()} search={{ ...tab, tab: 'holes' }} load="ready" phone={false} />).container;

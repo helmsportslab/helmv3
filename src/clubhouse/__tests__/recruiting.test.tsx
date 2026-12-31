@@ -879,7 +879,7 @@ describe('Recruiting · desktop', () => {
     await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Committed'));
     expect(w.update).toHaveBeenCalledTimes(2);
-    expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' });
+    expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'committed' }, { status: 'offered' });
   });
 
   it('CH-14003 a retry that fails again puts the prospect back again, and a write that throws is undone too', async () => {
@@ -969,7 +969,7 @@ describe('Recruiting · desktop', () => {
     await expectCode('CH-14003', /Couldn’t move Mason Reilly to Watched/);
     expect(stageOf('Mason Reilly')).toBe('Recruiting');
     await user.click(within(code('CH-14003') as HTMLElement).getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }));
+    await waitFor(() => expect(w.update).toHaveBeenLastCalledWith('p-mason', { status: 'watched' }, { status: 'recruiting' }));
     await waitFor(() => expect(stageOf('Mason Reilly')).toBe('Watched'));
   });
 
@@ -1023,6 +1023,7 @@ describe('Recruiting · desktop', () => {
       await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Recruiting' }));
       await act(async () => vi.advanceTimersByTime(20_500));
       await user.click(within(code('CH-1990') as HTMLElement).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(codes('CH-1991').length).toBeGreaterThan(0));
       await user.click(within(panel('Mason Reilly')).getByRole('radio', { name: 'Watched' }));
       await waitFor(() => expect(codes('CH-1991').map((t) => t.textContent).join(' ')).toMatch(/Mason Reilly moves to Watched when it does/));
       expect(w.update).toHaveBeenCalledTimes(1);
@@ -1887,7 +1888,7 @@ describe('Recruiting · next step (C1)', () => {
     const masonRow = within(screen.getByRole('table')).getByRole('button', { name: /^Mason Reilly/ }).closest('tr')!;
     expect(within(masonRow).getByText('Official visit · Sep 30')).toBeTruthy();
     // Lila's decision is past, but she has committed: the head counts nothing for her. Jack's call is late.
-    expect(screen.getByText(/1 visit this month · 1 late$/)).toBeTruthy();
+    expect(screen.getByText(/1 visit this month · 1 overdue$/)).toBeTruthy();
     expect(screen.queryByText(/decisions? due/)).toBeNull();
     expect(within(panel('Mason Reilly')).getByRole('region', { name: 'Next step' }).textContent).toContain('Official visit · Sep 30');
     // Sorted by the soonest step: Lila (past), Jack (late), Mason, Caleb, then Owen (a step with no day), then everyone without a
@@ -1920,12 +1921,12 @@ describe('Recruiting · next step (C1)', () => {
     expect(isNextStepDue({ nextStepDate: '2026-10-10' }, now, 'UTC')).toBe(false);
     expect(isNextStepDue({ nextStepDate: null }, now, 'UTC')).toBe(false);
     // A committed prospect is never late: Lila's past decision is not counted; the same step on an offer is, with Jack's call.
-    expect(nextStepSummary(PREVIEW_RECRUITING_NEXT.prospects, now, 'UTC')).toBe('1 visit this month · 1 late');
+    expect(nextStepSummary(PREVIEW_RECRUITING_NEXT.prospects, now, 'UTC')).toBe('1 visit this month · 1 overdue');
     const lilaOffered = PREVIEW_RECRUITING_NEXT.prospects.map((x) => (x.id === 'p-lila' ? { ...x, stage: 'offered' as const } : x));
-    expect(nextStepSummary(lilaOffered, now, 'UTC')).toBe('1 visit this month · 2 late');
+    expect(nextStepSummary(lilaOffered, now, 'UTC')).toBe('1 visit this month · 2 overdue');
     // REC-C14: a visit that has been and gone is late, not one of this month's visits; a decision still to come is due.
     const step = (nextStepLabel: string, nextStepDate: string, stage: 'offered' | 'committed' = 'offered') => ({ ...PREVIEW_PROSPECTS[1]!, stage, nextStepLabel, nextStepDate });
-    expect(nextStepSummary([step('Official visit', '2026-09-02'), step('Decision due', '2026-08-30')], now, 'UTC')).toBe('2 late');
+    expect(nextStepSummary([step('Official visit', '2026-09-02'), step('Decision due', '2026-08-30')], now, 'UTC')).toBe('2 overdue');
     expect(nextStepSummary([step('Official visit', '2026-09-02', 'committed'), step('Decision due', '2026-08-30', 'committed')], now, 'UTC')).toBeNull();
     expect(nextStepSummary([step('Decision due', '2026-09-25')], now, 'UTC')).toBe('1 decision due');
     expect(isNextStepLate({ nextStepDate: '2026-09-20', stage: 'committed' }, now, 'UTC')).toBe(false);

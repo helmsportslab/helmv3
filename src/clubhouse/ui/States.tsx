@@ -269,22 +269,26 @@ export function Skeleton({
   shape,
 }: {
   width?: number | string;
-  height?: number;
+  height?: number | string;
   radius?: number;
   shape?: 'block' | 'solid' | 'feature';
 }) {
-  const block = shape === 'block' || (shape === undefined && height >= BLOCK_FROM && typeof width !== 'number');
+  const block = shape === 'block' || (shape === undefined && typeof height === 'number' && height >= BLOCK_FROM && typeof width !== 'number');
   return <span className={shape === 'feature' ? 'ch-skel ch-skel--feature' : block ? 'ch-skel ch-skel--block' : 'ch-skel'} style={{ width, height, borderRadius: radius }} aria-hidden="true" />;
 }
 
+/** A length at the default Text Size, grown by the reader's (tokens.css --ch-type-k). */
+const atTextSize = (px: number) => `calc(${px} * var(--ch-type-k, 1px))`;
+
 /**
  * One line of type in waiting: the line's own box at the text's line height, with its bar centred on it, so the line
- * does not move when the words land. `line` is the loaded line's height, `bar` the bar's (about the cap height).
+ * does not move when the words land. `line` is the loaded line's height, `bar` the bar's (about the cap height), both at
+ * the default Text Size: the box and its bar grow with it, as the words will.
  */
 export function SkelLine({ line, bar, width }: { line: number; bar: number; width: number | string }) {
   return (
-    <span className="ch-skel-ln" style={{ height: line }} aria-hidden="true">
-      <Skeleton width={width} height={bar} />
+    <span className="ch-skel-ln" style={{ height: atTextSize(line) }} aria-hidden="true">
+      <Skeleton width={typeof width === 'number' ? atTextSize(width) : width} height={atTextSize(bar)} />
     </span>
   );
 }

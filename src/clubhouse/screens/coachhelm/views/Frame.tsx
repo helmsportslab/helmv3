@@ -51,6 +51,7 @@ export function PlayerHelmFrame({ view, line, off = false, covered = false, afte
         {phone && tabs}
         {coach && board ? (
           <Head
+            look="home"
             phone={phone}
             // The phone's pushed screen already says CoachHelm in its back key, so the page opens on its one title: no eyebrow
             // and no double rule, as a player's own Standing and Deep dive do (G5/G12, "one title per screen").
@@ -68,7 +69,7 @@ export function PlayerHelmFrame({ view, line, off = false, covered = false, afte
             <span className="ch-num">{coach.line}</span>
           </Head>
         ) : (
-          <Head phone={phone} tight={!coach} aside={!phone ? tabs : undefined} title={PLAYER_HELM_TAB_LABEL[view]}>
+          <Head look="home" phone={phone} tight={!coach} aside={!phone ? tabs : undefined} title={PLAYER_HELM_TAB_LABEL[view]}>
             {line}
           </Head>
         )}

@@ -1,14 +1,14 @@
 'use client';
 
 import { plural } from '../../lib/plural';
-import { CopyPlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyGolfEventsToNextWeek, type CopyWeekResult } from '@/app/golf/actions/calendar-events';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { Modal } from '../../ui/Modal';
 import { Switch } from '../../ui/Switch';
-import { useAction } from '../../lib/use-action';
+import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
+import { SaveFailed, usePopupSave } from './save-failed';
 import { useChClock } from '../../lib/use-clock';
 import { addDays, dayNum, dowOf, rangeLabel, type ChCalEvent, type ChCalPerson } from './model';
 import { copyClashes, copyRows, copyWeeksLine } from './copy-week-model';
@@ -45,9 +45,13 @@ export function CopyWeekSheet({
   const rows = useMemo(() => copyRows(events, weekStart), [events, weekStart]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [notify, setNotify] = useState(false);
+  // The ticks as the sheet opened: a teammate's change to the week behind it is not a change made here.
+  const [seeded, setSeeded] = useState<Set<string>>(picked);
   useEffect(() => {
     if (!open) return;
-    setPicked(new Set(rows.filter((r) => r.on).map((r) => r.e.id)));
+    const start = new Set(rows.filter((r) => r.on).map((r) => r.e.id));
+    setPicked(start);
+    setSeeded(start);
     setNotify(false);
     // Only when the sheet opens: a refresh behind it must not undo the coach's ticks.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,8 +75,9 @@ export function CopyWeekSheet({
     onClose();
     if (week) onDone(week);
   };
+  const dirty = notify || picked.size !== seeded.size || [...seeded].some((id) => !picked.has(id));
 
-  const publish = useAction(
+  const publish = usePopupSave(
     'calendar.copyWeek',
     async (ids: string[], tell: boolean): Promise<CopyWeekResult> => {
       const res = await copyGolfEventsToNextWeek({ fromWeek: weekStart, sourceIds: ids, notify: tell });
@@ -89,7 +94,7 @@ export function CopyWeekSheet({
       return res;
     },
     (ids: string[]) => ({ done: `${noun(ids.length)} published`, failed: 'Couldn’t copy the week', hint: 'Nothing was published. Try again.', code: 'CH-6025' }),
-    (result, copy) => {
+    { open, refine: (result, copy) => {
       const items = (result.data as { items?: Array<{ status: string }> } | undefined)?.items ?? [];
       const made = items.filter((i) => i.status === 'published').length;
       const skipped = items.filter((i) => i.status === 'skipped').length;
@@ -97,19 +102,26 @@ export function CopyWeekSheet({
       // Some published: say which didn't, and that Retry sends only what's missing.
       if (made) return { ...copy, failed: `${noun(made)} published`, hint: `${result.error ?? 'Some didn’t publish.'} Try again for the rest.` };
       return copy;
-    },
+    } },
   );
 
+  // Ticks changed and not published are asked about first; a copy on its way, or partly made, closes as it always has.
+  const guard = useDiscardGuard({ open, dirty: dirty && !publish.pending && landed.current === null, onClose: close });
+
   return (
+    <>
     <Modal
-      open={open}
-      onClose={close}
-      icon={CopyPlus}
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      width={800}
+      head="large"
+      className="ch-ed-form ch-ed-form--copy"
       title="Copy a week"
       description={copyWeeksLine(weekStart)}
       footer={
         <>
-          <Button data-ctl="CTL-P006-176" variant="ghost" onClick={close}>
+          <SaveFailed failure={publish.failure} />
+          <Button data-ctl="CTL-P006-176" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P006-177"
@@ -176,5 +188,7 @@ export function CopyWeekSheet({
         </div>
       </div>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
 }

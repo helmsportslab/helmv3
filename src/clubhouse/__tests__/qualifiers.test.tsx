@@ -468,7 +468,7 @@ describe('Qualifiers · the loader', () => {
     return { data: ids.flatMap((id) => [{ round_id: id, hole_number: 1, par: 4, score: 4 }]) };
   };
 
-  it('CH-09201 a failed list read is a notice, never "no qualifiers"', async () => {
+  it('CH-09201 a failed list read is the page’s failed state, never "no qualifiers"', async () => {
     tables.current = { golf_qualifiers: { error: { message: 'boom' } } };
     const data = await loadQualifierList({ role: 'coach', teamId: 't1', playerId: null });
     expect(data.listError).toBe(true);
@@ -783,7 +783,7 @@ describe('Qualifiers · a failed read is never an empty (owner rule 1, 2026-10-0
       view.unmount();
     };
     // The fixture is live (22 Sep to 1 Oct): read on a day inside it, so the qualifier is the player's hero. Past its last day it files
-    // under Concluded for a player (N13P-51) and there is no hero to check.
+    // under Past for a player (N13P-51) and there is no hero to check.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-25T15:00:00Z'));
     try {
@@ -867,7 +867,7 @@ describe('Qualifiers · list', () => {
     expect(document.activeElement).toBe(rows.at(-1));
   });
 
-  it('90101 the list opens on the live qualifier as the hero, then Active and Concluded, with the counts in the head', () => {
+  it('90101 the list opens on the live qualifier as the hero, then Active and Finished, with the counts in the head', () => {
     const data = list();
     wrap(<QualifiersList data={data} />);
     // W34: one name for the page, as the sidebar and breadcrumb say it.
@@ -876,9 +876,9 @@ describe('Qualifiers · list', () => {
     expect(document.querySelector('.ch-qf-eyebrow')).toBeNull();
     expect(screen.getByRole('radiogroup', { name: 'Filter qualifiers by status' })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /^Active\s*2$/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /^Concluded\s*3$/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Finished\s*3$/ })).toBeTruthy();
     expect(screen.getByText('Rank players over counted rounds and pick who travels.')).toBeTruthy();
-    expect(within(screen.getByRole('radiogroup', { name: 'Filter qualifiers by status' })).getAllByRole('radio').map((b) => b.textContent)).toEqual(['All5', 'Active2', 'Concluded3']);
+    expect(within(screen.getByRole('radiogroup', { name: 'Filter qualifiers by status' })).getAllByRole('radio').map((b) => b.textContent)).toEqual(['All5', 'Active2', 'Finished3']);
     expect(screen.getByRole('link', { name: 'New qualifier' }).getAttribute('href')).toBe('/golf/dashboard/qualifiers/new');
     // The live one leads, with its leaders; the other active one is a card under Active.
     const hero = document.querySelector('.ch-qf-hero') as HTMLAnchorElement;
@@ -889,7 +889,7 @@ describe('Qualifiers · list', () => {
       [...(screen.getByRole('heading', { level: 2, name: heading }).closest('section') as HTMLElement).querySelectorAll('h3')].map((h) => h.textContent);
     // W34: the rest under the hero are all upcoming, so the section says so.
     expect(titles('Upcoming')).toEqual(['Conference qualifier']);
-    expect(titles('Concluded')).toEqual(['Fall invitational qualifier', 'Preseason qualifier', 'Spring conference qualifier']);
+    expect(titles('Finished')).toEqual(['Fall invitational qualifier', 'Preseason qualifier', 'Spring conference qualifier']);
   });
 
   it('CH-09301 a team with no qualifiers: the coach can create one, a player is told who does', () => {
@@ -905,11 +905,11 @@ describe('Qualifiers · list', () => {
     expect(screen.queryByRole('link', { name: 'New qualifier' })).toBeNull();
   });
 
-  it('CH-09302 CH-09303 CH-09701 filters: no match offers Clear, a search with nothing concluded says so, pills tap', async () => {
+  it('CH-09302 CH-09303 CH-09701 filters: no match offers Clear, a search with nothing finished says so, pills tap', async () => {
     const user = userEvent.setup();
     wrap(<QualifiersList data={list()} />);
     await user.type(screen.getByLabelText('Search qualifiers'), 'Pinehurst');
-    expect(code('CH-09303')!.textContent).toMatch(/No concluded qualifiers yet/);
+    expect(code('CH-09303')!.textContent).toMatch(/No finished qualifiers yet/);
     await user.type(screen.getByLabelText('Search qualifiers'), 'zzz');
     await expectCode('CH-09302', /No qualifiers match your filters/);
     // Filters that hide every qualifier are a filtered empty (2026-10-23, filtered empties).
@@ -917,7 +917,7 @@ describe('Qualifiers · list', () => {
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(code('CH-09302')).toBeNull();
     hapticSpy.mockClear();
-    await user.click(screen.getByRole('radio', { name: /Concluded/ }));
+    await user.click(screen.getByRole('radio', { name: /Finished/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
     expect(hapticSpy).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Pinehurst qualifier')).toBeNull();
@@ -1578,13 +1578,13 @@ describe('Qualifiers · the list comes back as it was left, and Back is a real B
   it('CH-09904 the filter and the search come back when the list is opened again in the same tab and team, and nowhere else', async () => {
     const user = userEvent.setup();
     const first = wrap(scoped(TEAM_LIST, <QualifiersList data={list()} />));
-    await user.click(screen.getByRole('radio', { name: /^Concluded/ }));
+    await user.click(screen.getByRole('radio', { name: /^Finished/ }));
     await user.type(searchBox(), 'spring');
     first.unmount();
 
     // Back from a qualifier, the sidebar, a tab: the same page and team.
     const again = wrap(scoped(TEAM_LIST, <QualifiersList data={list()} />));
-    expect(pill(/^Concluded/)).toBe('true');
+    expect(pill(/^Finished/)).toBe('true');
     expect(searchBox().value).toBe('spring');
     again.unmount();
 
@@ -2327,6 +2327,17 @@ describe('Qualifiers · create and edit', () => {
     expect(screen.getByText('Blue · Par 72')).toBeTruthy();
   });
 
+  it('the course picker says its list is cut short at 50 courses, and not when the whole library is there', async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 50 }, (_, i) => ({ id: `c-${i}`, name: `Course ${i}`, place: null, par: 72 }));
+    const writes = fakeWrites({ courses: vi.fn(async (q: string) => (q ? many.slice(0, 3) : many)) });
+    wrap(<QualifierForm data={form()} writes={writes} />);
+    await user.click(screen.getByRole('button', { name: /Choose course for round 1/ }));
+    expect(await screen.findByText('Not every course may be listed. Search by name to find yours.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Search courses'), 'Co');
+    await waitFor(() => expect(screen.queryByText(/Not every course/)).toBeNull());
+  });
+
   it('CH-09209 CH-09210 the picker says when courses or tees do not load', async () => {
     const user = userEvent.setup();
     const writes = fakeWrites({ courses: vi.fn(async () => Promise.reject(new Error('x'))) });
@@ -2535,6 +2546,15 @@ describe('Qualifiers · races and pending scope (owner rules 2 and 4, 2026-10-01
 });
 
 describe('Qualifiers · loading', () => {
+  it('CH-09403 a new qualifier’s loading page says its title, an edit waits for the name', () => {
+    const { unmount } = render(<QualifierFormSkeleton creating />);
+    expect(document.querySelector('[data-ch-large-title]')!.innerHTML).toBe('New qualifier');
+    unmount();
+    render(<QualifierFormSkeleton />);
+    expect(document.querySelector('[data-ch-large-title] > .ch-skel')).toBeTruthy();
+    expect(document.querySelector('.ch-qf-eyebrow')!.textContent).toBe('Edit qualifier');
+  });
+
   it('CH-09401 CH-09402 CH-09403 each address has a skeleton in the page’s shape', () => {
     render(
       <>
@@ -2550,6 +2570,10 @@ describe('Qualifiers · loading', () => {
     const detailSk = code('CH-09402') as HTMLElement;
     expect(detailSk.querySelector('.ch-qf-head .ch-qf-head__act')!.children).toHaveLength(3);
     for (const f of detailSk.querySelectorAll('.ch-qf-facts > div')) expect(f.children).toHaveLength(4);
+    // Known words are said, unknown ones are never read out (SCREEN-RECIPE.md, Loading).
+    const said = [...document.querySelectorAll('main h2')].filter((h) => !h.querySelector('.ch-skel')).map((h) => h.textContent);
+    for (const word of ['Active', 'Finished', 'Leaderboard', 'Selections', 'Course per round', 'Basics', 'Players', 'Travel squad']) expect(said).toContain(word);
+    for (const w of document.querySelectorAll('main .ch-qf-words')) expect(w.closest('[aria-hidden="true"]')).not.toBeNull();
     // The phone's two figures (Rounds in, Spots) in their two columns: a third wrapped to a second row, 62px (2026-10-18).
     expect(detailSk.querySelector('.ch-qfm-skel .ch-qfm-facts')!.children).toHaveLength(2);
   });
@@ -2565,9 +2589,9 @@ describe('Qualifiers · Manage selections loads in its own shape (2026-10-01)', 
     expect(sk.querySelectorAll('.ch-qfs-steps > li')).toHaveLength(3);
     expect(sk.querySelector('.ch-qf-note')).not.toBeNull();
     expect(sk.querySelectorAll(':scope > .ch-qf-body .ch-qf-panel')).toHaveLength(2);
-    // The phone's own shape (hidden on desktop): the two lists at four rows each, the picks, and the foot's one key.
-    const phone = sk.querySelector('.ch-qf-skel-phone') as HTMLElement;
-    expect([phone.querySelectorAll('.ch-qf-body .ch-qf-panel').length, phone.querySelectorAll('.ch-qf-list > li').length, phone.querySelectorAll('.ch-qf-side').length, phone.querySelectorAll('.ch-qfs-foot').length]).toEqual([2, 8, 1, 1]);
+    // One shape for both widths, as the loaded page has: the two lists at four rows each, the corrections and the picks, and
+    // the phone's foot with its one key.
+    expect([sk.querySelectorAll('.ch-qf-list > li').length, sk.querySelectorAll('.ch-qf-side').length, sk.querySelectorAll('.ch-qfs-foot').length]).toEqual([8, 2, 1]);
     expect(sk.querySelector('.ch-qf-facts')).toBeNull();
     // The route's loading file draws it, not the qualifier's skeleton.
     const loading = readFileSync(join(process.cwd(), 'src/app/golf/(dashboard)/dashboard/qualifiers/[id]/selection/loading.tsx'), 'utf8');
@@ -3002,7 +3026,9 @@ describe('Qualifiers · phone (docs/clubhouse/phone/qualifiers.md)', () => {
     // The live qualifier ends on 1 Oct; a week later it is still open, waiting on rounds.
     const late = detail('live', 'coach', { today: '2026-10-08' });
     inPhone(<QualifierDetail data={late} writes={w} live={false} />);
-    expect(document.querySelector('.ch-qfm-head .ch-qf-status')!.textContent).toMatch(/^Waiting on \d+ rounds$/);
+    // The shared state word, then what it waits on (SCREEN-RECIPE.md, "Words for an event").
+    expect(document.querySelector('.ch-qfm-head .ch-qf-status .ch-badge')!.textContent).toBe('Needs closing');
+    expect(document.querySelector('.ch-qfm-head .ch-qf-status__d')!.textContent).toMatch(/^Waiting on \d+ rounds$/);
     const row = document.querySelector('.ch-qfm-acts') as HTMLElement;
     expect([...row.querySelectorAll('.ch-btn')].map((b) => b.textContent?.trim())).toEqual(['Manage selections', 'Close qualifier']);
     // The desk head's key: the quiet variant, never a second primary.
@@ -3467,7 +3493,7 @@ describe('Qualifiers · every write', () => {
       goes: null,
       reads: true,
       landed: () => {
-        expect(document.querySelector('.ch-qf-status')!.textContent).toBe('Concluded');
+        expect(document.querySelector('.ch-qf-status')!.textContent).toBe('Finished');
         expect(screen.queryByText('Close this qualifier?')).toBeNull();
       },
     },

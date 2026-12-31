@@ -60,15 +60,15 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
     </div>
   );
   return (
-    <Modal open={open} onClose={softClose} title={`Your plan for ${first}`} className="ch-hf ch-hf-sheet" width={480} footer={footer} description={
+    <Modal head="large" open={open} onClose={softClose} title={`Your plan for ${first}`} className="ch-hf ch-hf-sheet" width={480} footer={footer} description={
       <span className="vis">
         <Icon icon={Lock} size={14} />
         Only you
       </span>
     }>
       <div className="sheet__b">
-        <section className="well">
-          <h5>Aim this season</h5>
+        <section className="ask">
+          <h3>Aim this season</h3>
           <div className="picks">
             {FILE_AIMS.map((a) => (
               <button data-ctl="CTL-P013-146" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={aim === a.id} onPointerDown={prepareSelect} onClick={() => {
@@ -80,8 +80,8 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
             ))}
           </div>
         </section>
-        <section className="well">
-          <h5>How often CoachHelm flags {first}</h5>
+        <section className="ask">
+          <h3>How often CoachHelm flags {first}</h3>
           <div className="picks">
             {FILE_ALERTS.map((a) => (
               <button data-ctl="CTL-P013-147" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={alerts === a.id} onPointerDown={prepareSelect} onClick={() => {
@@ -92,10 +92,10 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
               </button>
             ))}
           </div>
-          <p className="well__m">Aggressive shows more reads, Silent shows none.</p>
+          <p className="ask__m">Aggressive shows more reads, Silent shows none.</p>
         </section>
-        <section className="well">
-          <h5>Watching</h5>
+        <section className="ask">
+          <h3>Watching</h3>
           <div className="picks">
             {FILE_AREAS.map((a) => {
               const on = watching.includes(a.id);
@@ -107,8 +107,8 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
             })}
           </div>
         </section>
-        <section className="well">
-          <h5>Note</h5>
+        <section className="ask">
+          <h3>Note</h3>
           <Textarea kind="notes" className="note" aria-label="Note" maxLength={NOTE_MAX} placeholder="Only you see this" value={note} onChange={(e) => setNote(e.target.value)} />
         </section>
       </div>

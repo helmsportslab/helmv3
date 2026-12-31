@@ -88,6 +88,23 @@ describe('Q7: confirm with rounds still owed', () => {
 });
 
 describe('a confirmed squad', () => {
+  it('on an iPhone, where the header’s buttons are hidden, offers Reopen squad at the foot of the page', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...real(q), matches: q === '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' })) as typeof window.matchMedia;
+    try {
+      const user = userEvent.setup();
+      const w = writes();
+      const { container } = draw(data({ status: 'completed', selectionState: 'selected' }), w);
+      const foot = container.querySelector<HTMLElement>('.ch-qfs-foot');
+      expect(foot).not.toBeNull();
+      await user.click(within(foot!).getByRole('button', { name: 'Reopen squad' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Reopen the squad?' });
+      await user.click(within(dialog).getByRole('button', { name: 'Reopen squad' }));
+      await waitFor(() => expect(w.reopen).toHaveBeenCalledWith('q1'));
+    } finally {
+      window.matchMedia = real;
+    }
+  });
   it('offers Reopen squad, which asks first and then reopens', async () => {
     const user = userEvent.setup();
     const w = writes();

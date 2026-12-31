@@ -134,12 +134,12 @@ describe('the desk week with a full roster of classes (TimeGrid classesUnder)', 
     const from = Number(container.querySelector('.ch-wk__grid')!.getAttribute('data-from'));
     expect(group.style.top).toBe(`${(10 - from) * CAL_HH}px`);
     expect(group.style.height).toBe(`${1.75 * CAL_HH - 2}px`);
-    // Half an hour (26px) under the meeting, then its own 6px of padding; its names count the rows that show.
+    // Half an hour (32px) under the meeting, then its own 6px of padding; its names count the rows that show.
     expect(group.style.paddingTop).toBe(`${0.5 * CAL_HH + 6}px`);
     expect(group.querySelectorAll('.ch-ev__who').length).toBe(2);
-    // Too little shows for two lines (45 minutes, 37px): one row, centred in what shows.
+    // Too little shows for two lines (35 minutes, 37px at 64px an hour): one row, centred in what shows.
     cleanup();
-    const shortCls = [0, 1].map((i) => ev({ type: 'class', start: 10, end: 11.25, owner: `p${i}` }));
+    const shortCls = [0, 1].map((i) => ev({ type: 'class', start: 10, end: 10.5 + 35 / 60, owner: `p${i}` }));
     const brief = week([...shortCls, meeting], [MON]).container.querySelector<HTMLElement>('.ch-ev--group')!;
     expect(brief.className).toContain('ch-ev--short');
     expect(brief.style.paddingTop).toBe(`${0.5 * CAL_HH}px`);

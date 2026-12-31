@@ -41,6 +41,11 @@ export const PRESS_TOUCH_DELAY_MS = 50;
 /** Every press shows for at least this long (3.8): a tap that lifts before the delay still flashes, as on iOS. The press beat. */
 export const PRESS_TAP_SHOW_MS = CH_DUR_MS.press;
 /**
+ * Under Reduce Motion the pressed look is a fade in and a fade out of one length. A tap that let go as the first one ended cut it a few
+ * milliseconds short, and the browser then ran the way back short too; two frames more let each fade finish.
+ */
+export const PRESS_FADE_SHOW_MS = CH_DUR_MS.fade + 40;
+/**
  * A touch that moves further than this is a scroll or a drag, not a press: before the delay it never presses, and after
  * it the press lets go at once (dsx-08), as UIKit's highlight does when a scroll view takes the touch.
  */
@@ -222,6 +227,7 @@ export function useChPress(motion: boolean): void {
   useEffect(() => {
     if (typeof Element === 'undefined') return;
     const scales = motion && !!Element.prototype.animate;
+    const shows = motion ? PRESS_TAP_SHOW_MS : PRESS_FADE_SHOW_MS;
     type Press = { target: HTMLElement | null; el: HTMLElement | null; scale: number };
     /** Where the pointer went down, so a move past the slop can end a press that is already showing (dsx-08). */
     type Origin = { x: number; y: number; id: number; touch: boolean };
@@ -401,7 +407,7 @@ export function useChPress(motion: boolean): void {
         const p = pending;
         drop();
         press(p, p);
-        tapTimer = window.setTimeout(release, PRESS_TAP_SHOW_MS);
+        tapTimer = window.setTimeout(release, shows);
         return;
       }
       release();
@@ -427,7 +433,7 @@ export function useChPress(motion: boolean): void {
       const { target, el, scale, anim, at } = held;
       held = null;
       if (target) {
-        const left = now ? 0 : PRESS_TAP_SHOW_MS - (Date.now() - at);
+        const left = now ? 0 : shows - (Date.now() - at);
         if (left > 0) lingering = { target, washes: !el, timer: window.setTimeout(unmark, left) };
         else mark(target, false, !el);
       }

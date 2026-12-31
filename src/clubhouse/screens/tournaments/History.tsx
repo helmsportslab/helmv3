@@ -8,21 +8,20 @@ import { useState, type CSSProperties } from 'react';
 import { Button } from '../../ui/Button';
 import { InlineNotice } from '../../ui/Notices';
 import { SectionBoundary } from '../../ui/SectionBoundary';
-import { Section } from '../../ui/Section';
 import { Segmented } from '../../ui/Segmented';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { NoData } from '../../ui/NoData';
 import { formatSigned, plural, tourDay } from './format';
 import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, trendScale, trendX, trendY, type TrendPoint } from './history-model';
-import { TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, TourCard, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { TourBars } from './TourBars';
 import { SeasonLedger } from './SeasonLedger';
 import type { ChTourHistoryData, ChTourHistorySearch, HistoryProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-hist-title';
-const LINE = 'What happened at each event, who counted, and how it compares with qualifying, practice and last season.';
 /** The chart's drawing units; the plot is stretched to its box, so the stroke stays one width (non-scaling). */
 const W = 1000;
 const H = 220;
@@ -39,9 +38,7 @@ export function History({ data, search, load, phone: forced }: HistoryProps) {
   return tourGate(load, {
     loading: () => (
       <TourLoading view="history" phone={phone} title="Tournaments" className="ch-tour-rev-hist">
-        <Skeleton width="100%" height={phone ? 44 : 40} radius={12} />
-        <Skeleton width="100%" height={phone ? 230 : 300} radius={16} shape="solid" />
-        {!phone && <SkelRows rows={5} trail />}
+        <TourBars view="history" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="history" phone={phone} id={TITLE_ID} eyebrow={data.seasons[0] ? [data.teamName, data.seasons[0].label].filter(Boolean).join(' · ') : 'Tournaments'} title="Tournaments" className="ch-tour-rev-hist" />,
@@ -97,7 +94,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
         phone={phone}
         eyebrow={data.seasons[0] ? [data.teamName, data.seasons[0].label].filter(Boolean).join(' · ') : 'Tournaments'}
         title="Tournaments"
-        line={phone ? undefined : LINE}
+        line={phone ? undefined : HEAD_LINE.season}
         actions={
           <>
             <TourViewSwitch current="history" phone={phone} />
@@ -128,22 +125,23 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
         <>
           {/* The roster or the season profiles failed (GAP-S-08): the results still show, the names and seasons may be short. */}
           {data.errors.profiles && <InlineNotice code="CH-16295" title="Player names didn’t load" body="The results below are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
-          <Section
+          <TourCard
             id="ch-tour-hist-across"
             title="Across seasons"
             actions={
-              <div className="ch-tour-rev-tools">
-                {phone ? (
-                  <Segmented size="sm" block label="What the trend shows" value={lensOf(state)} onChange={(v) => move(LENSES[v])} options={[{ value: 'rating', label: 'Rating' }, { value: 'returning', label: 'Returning' }, { value: 'field', label: 'The field' }]} />
-                ) : (
-                  <>
-                    <Segmented size="sm" label="Lineup mode" value={state.adjust === 'field' ? 'actual' : state.mode} onChange={(v) => move({ mode: v })} options={[{ value: 'actual', label: 'Actual lineups' }, { value: 'matched', label: 'Returning players', disabled: state.adjust === 'field' }]} />
-                    <Segmented size="sm" label="Measured against" value={state.adjust} onChange={(v) => move({ adjust: v })} options={[{ value: 'raw', label: 'Course rating' }, { value: 'field', label: 'The field' }]} />
-                  </>
-                )}
-              </div>
+              !phone && (
+                <div className="ch-tour-rev-tools">
+                  <Segmented size="sm" label="Lineup mode" value={state.adjust === 'field' ? 'actual' : state.mode} onChange={(v) => move({ mode: v })} options={[{ value: 'actual', label: 'Actual lineups' }, { value: 'matched', label: 'Returning players', disabled: state.adjust === 'field' }]} />
+                  <Segmented size="sm" label="Measured against" value={state.adjust} onChange={(v) => move({ adjust: v })} options={[{ value: 'raw', label: 'Course rating' }, { value: 'field', label: 'The field' }]} />
+                </div>
+              )
             }
           >
+            {phone && (
+              <div className="ch-tour-rev-tools">
+                <Segmented size="sm" block label="What the trend shows" value={lensOf(state)} onChange={(v) => move(LENSES[v])} options={[{ value: 'rating', label: 'Rating' }, { value: 'returning', label: 'Returning' }, { value: 'field', label: 'The field' }]} />
+              </div>
+            )}
             {data.errors.trend ? (
               <InlineNotice code="CH-16236" title="The trend didn’t load" body="The events below are unaffected. Try again." onRetry={refresh} retrying={refreshing} />
             ) : (
@@ -152,13 +150,13 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
                 {phone ? <TrendBars points={points} data={data} state={state} note={note} /> : <Trend points={points} state={state} note={note} />}
               </SectionBoundary>
             )}
-          </Section>
+          </TourCard>
           {!phone && (
-            <Section id="ch-tour-hist-every" title="Every event" meta="Graduated players stay with the events they played">
+            <TourCard id="ch-tour-hist-every" title="Every event" note="Graduated players stay with the events they played">
               <SectionBoundary surface="tournaments.history.ledger" label="Every event" code="CH-16294">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={current} phone={false} />
               </SectionBoundary>
-            </Section>
+            </TourCard>
           )}
         </>
       )}

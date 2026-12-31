@@ -26,7 +26,7 @@ function writes(over: Partial<ResetWrites> = {}): ResetWrites {
   return {
     verifyLink: vi.fn(async () => ({ ok: true as const, email: 'maya@university.edu', previous: null })),
     savePassword: vi.fn(async () => ({ ok: true as const })),
-    revokeOthers: vi.fn(async () => undefined),
+    revokeOthers: vi.fn(async () => true),
     requestReset: vi.fn(async () => SENT),
     ...over,
   };
@@ -53,6 +53,10 @@ describe('the link is checked', () => {
     const w = writes();
     render(<ResetPassword writes={w} />);
     expect(screen.getByRole('status')).toHaveTextContent('Checking your link');
+    // The wait is the form's own shape, and says so in words: no spinner.
+    expect(document.querySelectorAll('.ch-au-ghost .ch-au-input')).toHaveLength(2);
+    for (const part of ['rules', 'key', 'alt']) expect(document.querySelector(`.ch-au-ghost__${part}`), part).not.toBeNull();
+    expect(document.querySelector('.ch-spinner')).toBeNull();
     await heading('Choose a new password');
     expect(w.verifyLink).toHaveBeenCalledTimes(1);
     expect(w.verifyLink).toHaveBeenCalledWith('abc123');
@@ -130,7 +134,7 @@ describe('choosing a password', () => {
     const order: string[] = [];
     const w = writes({
       savePassword: vi.fn(async () => (order.push('save'), { ok: true as const })),
-      revokeOthers: vi.fn(async () => void order.push('revoke')),
+      revokeOthers: vi.fn(async () => (order.push('revoke'), true)),
     });
     render(<ResetPassword writes={w} initial={{ stage: 'form', email: 'maya@university.edu' }} />);
     await user.type(newPw(), GOOD);
@@ -231,7 +235,7 @@ describe('the words and the calls are today’s', () => {
 
   it('the page calls the same three Supabase auth methods the old page did, in its order', () => {
     const mine = readFileSync('src/clubhouse/screens/auth/reset-writes.ts', 'utf8');
-    for (const call of ['verifyOtp(', "type: 'recovery'", 'updateUser({ password })', "scope: 'others'"]) expect(mine).toContain(call);
+    for (const call of ['verifyOtp(', "type: 'recovery'", 'updateUser({ password })', "admin.signOut(token, 'others')"]) expect(mine).toContain(call);
     expect(sameAccount(' Maya@x.edu', 'maya@x.edu')).toBe(true);
   });
 });

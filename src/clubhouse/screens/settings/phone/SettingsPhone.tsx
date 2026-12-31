@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { Bell, ChevronRight, Flag, SlidersVertical, Sparkle, UserRound, Users, type LucideIcon } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { Icon } from '../../../ui/Icon';
 import { InlineNotice } from '../../../ui/Notices';
@@ -12,6 +12,7 @@ import { initials } from '../../../lib/format';
 import { chTrail } from '../../../lib/track';
 import { CH_POP_TWEEN, CH_PUSH_TWEEN, CH_UNDERLAY_SHIFT, PhoneTop, usePhoneStackHistory } from '../../../shell/phone-chrome';
 import { SECTIONS, shownHandicapIndex, type ChDevice, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from '../model';
+import { SECTION_ICON, SECTION_SUMMARY } from '../section-look';
 import { useAppVersion, useReportProblem, useSignOut } from '../hooks';
 import { AccountPhone, EmailSheet, PasswordSheet, ProfileSheet } from './AccountPhone';
 import { CoachHelmPhone } from './CoachHelmPhone';
@@ -24,15 +25,6 @@ import { ActionRow, Group, InfoRow, LinkRow, NavRow } from './ui';
 import { canvasScrollNow } from '../../../lib/smooth-scroll';
 import { poppedByUA } from '../../../lib/ua-pop';
 import { LargeTitle } from '../../../ui/LargeTitle';
-
-const ICON: Record<ChSettingsSection, LucideIcon> = {
-  account: UserRound,
-  notifications: Bell,
-  team: Users,
-  golf: Flag,
-  coachhelm: Sparkle,
-  preferences: SlidersVertical,
-};
 
 /**
  * The push (CH-8609; MO-12, owner pick 2026-12-03): a section rides the shell's own drill-in, as a route push does. It
@@ -105,12 +97,6 @@ function PushPage({ ref, sub, onLanded, children }: { ref?: Ref<HTMLDivElement>;
     </m.div>
   );
 }
-
-/** What each row on the list says about its section (the design's short summaries). */
-const SUMMARY: Record<'coach' | 'player', Partial<Record<ChSettingsSection, string>>> = {
-  coach: { account: 'Profile, email', notifications: 'Email, push', team: 'Tees, invites', coachhelm: 'On or off, confidence', preferences: 'Motion, units' },
-  player: { account: 'Profile, email', golf: 'Handicap, team', notifications: 'Push, CoachHelm', preferences: 'Motion, units' },
-};
 
 /**
  * The phone Settings (owner design, docs/clubhouse/phone/settings.md): a grouped list that pushes to each section, like
@@ -267,9 +253,11 @@ export function SettingsPhone({
         <WayContext.Provider value={way}>
           <AnimatePresence mode="popLayout" initial={false} custom={way}>
             <PushPage key={section ?? 'root'} sub={!!section} onLanded={landed}>
-              <LargeTitle as="p" hidden className="ch-setm-title">
-                {current?.label ?? 'Settings'}
-              </LargeTitle>
+              <div className="ch-setm-title ch-head--home">
+                <LargeTitle as="p" hidden>
+                  {current?.label ?? 'Settings'}
+                </LargeTitle>
+              </div>
               {section == null ? (
                 <Root data={data} writes={writes} onOpen={open} onProfile={() => setProfileOpen(true)} />
               ) : (
@@ -351,7 +339,7 @@ function Root({ data, writes, onOpen, onProfile }: { data: ChSettingsData; write
       <nav className="ch-setm-group" aria-label="Settings sections">
         <div className="ch-setm-card">
           {SECTIONS[data.role].map((s) => (
-            <NavRow data-ctl="CTL-P008-073" key={s.id} label={s.label} value={SUMMARY[data.role][s.id]} icon={ICON[s.id]} onClick={() => onOpen(s.id)} />
+            <NavRow data-ctl="CTL-P008-073" key={s.id} label={s.label} value={SECTION_SUMMARY[data.role][s.id]} icon={SECTION_ICON[s.id]} onClick={() => onOpen(s.id)} />
           ))}
         </div>
       </nav>

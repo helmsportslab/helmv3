@@ -309,6 +309,8 @@ export async function removeTeamSeed(ids: SeededTeam): Promise<void> {
       }
     }
     await db.query('delete from public.users where id = any($1::uuid[])', [ids.userIds]);
+    // Deleting a user leaves a note to forget them in the logs too (users_forget_in_logs); these people were never in any.
+    await db.query('delete from public.account_deletion_requests where user_id = any($1::uuid[])', [ids.userIds]);
 
     // Nothing may refer to the seed any more, in any table.
     const left: string[] = [];

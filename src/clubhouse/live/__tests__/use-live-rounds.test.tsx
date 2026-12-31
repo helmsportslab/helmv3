@@ -8,6 +8,7 @@ import { fakeServer, type ChFakeTables } from '../../__tests__/supabase-fake';
 import type { LiveClient } from '../live-queries';
 import { laneFromPollRow, type PollRoundRow } from '../live-rounds-adapter';
 import { EMPTY_SNAPSHOT, type LiveSnapshot } from '../model';
+import type { LiveScope } from '../scope';
 import { BACKOFF_MS, HIDDEN_LEAVE_MS, POLL_MS, QUEUE_MS, SNAPSHOT_MS, useLiveRounds, type LiveChannel, type LiveRealtime } from '../use-live-rounds';
 
 const absent = { error: { code: '42P01', message: 'relation does not exist' } };
@@ -270,6 +271,20 @@ describe('useLiveRounds: the broadcast channel', () => {
     expect(result.current.lanes).toHaveLength(0);
   });
 
+  it('a message after a first read that failed waits for the read, so the page never reads as nobody out', async () => {
+    const { rt, live } = fakeRealtime();
+    set([], { ...names, golf_round_live: { error: { code: '500', message: 'down' } } });
+    const sb = (await fakeServer(tables).createClient()) as unknown as LiveClient;
+    const initial = { ...EMPTY_SNAPSHOT('t1'), error: true };
+    const { result } = renderHook(() => useLiveRounds({ initial, role: 'coach', client: () => sb, realtime: () => rt }));
+    await flush(10);
+    await act(async () => live()[0]!.status('SUBSCRIBED'));
+    await act(async () => live()[0]!.handlers.lane!({ payload: lane({ seq: 7, full: true, h: [hole(1, 4), hole(2, 4), hole(3, 3)] }) }));
+    await flush(QUEUE_MS + 10);
+    expect(result.current.snapshot.error).toBe(true);
+    expect(result.current.updatedAt).toBeNull();
+  });
+
   it('rejoins a dropped channel with a growing backoff, and reports it', async () => {
     const { rt, channels, live } = fakeRealtime();
     await rig([round([4, 4])], { realtime: rt });
@@ -331,5 +346,54 @@ describe('useLiveRounds: the broadcast channel', () => {
     await rig([round([4, 4])], { frozen: true, realtime: rt });
     await flush(10);
     expect(channels).toHaveLength(0);
+  });
+});
+
+describe('useLiveRounds: what a failed read leaves behind', () => {
+  const failing = { golf_round_live: { error: { code: '500', message: 'down' } } };
+
+  it('keeps the time of the last good read', async () => {
+    const { result } = await rig([round([4, 4])]);
+    expect(result.current.updatedAt).toBe(NOW.getTime());
+    await flush(POLL_MS + 10);
+    const good = result.current.updatedAt;
+    expect(good).toBeGreaterThan(NOW.getTime());
+    set([round([4, 4])], { ...names, ...failing });
+    await flush(POLL_MS + 10);
+    expect(result.current.feed).toBe('paused');
+    expect(result.current.updatedAt).toBe(good);
+  });
+
+  it('a first read that failed has no time, and a later one that finds nobody out clears the failure', async () => {
+    set([]);
+    const sb = (await fakeServer(tables).createClient()) as unknown as LiveClient;
+    const initial = { ...EMPTY_SNAPSHOT('t1'), error: true };
+    const { result } = renderHook(() => useLiveRounds({ initial, role: 'coach', client: () => sb, realtime: () => fakeRealtime().rt }));
+    expect(result.current.updatedAt).toBeNull();
+    expect(result.current.snapshot.error).toBe(true);
+    await flush(POLL_MS + 10);
+    await flush(QUEUE_MS + 10);
+    expect(result.current.feed).toBe('live');
+    expect(result.current.snapshot.error).toBe(false);
+  });
+
+  it('a failed read for another link drops the last link’s players and says it failed', async () => {
+    set([round([4, 4])]);
+    const sb = (await fakeServer(tables).createClient()) as unknown as LiveClient;
+    const first: { initial: LiveSnapshot; scope: LiveScope } = { initial: snapshot([round([4, 4])]), scope: {} };
+    const { result, rerender } = renderHook((props: typeof first) => useLiveRounds({ ...props, role: 'coach', client: () => sb, realtime: () => fakeRealtime().rt }), { initialProps: first });
+    rerender({ initial: { ...EMPTY_SNAPSHOT('t1'), error: true }, scope: { playerId: 'p9' } });
+    expect(result.current.snapshot.error).toBe(true);
+    expect(result.current.lanes).toHaveLength(0);
+    expect(result.current.updatedAt).toBeNull();
+    expect(result.current.feed).toBe('paused');
+  });
+
+  it('a held update can still be read, for the round that is open over the list', async () => {
+    const { result } = await rig([round([4, 4])], { hold: true });
+    set([round([4, 4, 3])]);
+    await flush(POLL_MS + QUEUE_MS + 20);
+    expect(result.current.lanes[0]!.thru).toBe(2);
+    expect(result.current.waiting!.lanes[0]!.thru).toBe(3);
   });
 });

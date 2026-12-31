@@ -126,9 +126,10 @@ View loaders (player):   coachhelm-profile.ts loadPlayerGame (Standing's How
                          labels, the Development link). A failed read is
                          `failed`, never an empty page; each part beside the
                          main read has its own flag.
-Screens:                 src/clubhouse/screens/coachhelm/PlayerBoard.tsx (->
-                         Proposals.tsx) and CoachBoard.tsx -> parts.tsx (the
-                         cards); the player's views in screens/coachhelm/views/:
+Screens:                 src/clubhouse/screens/coachhelm/file/ (the coach's player
+                         file, the player's Your reads) and read/ (the read
+                         page) -> parts.tsx and Proposals.tsx; the coach's
+                         board in team/; the player's views in views/:
                          Frame (page, sub-navigation, off page), PlayerHelmTabs,
                          Standing (with HowYouPlay), DeepDive, KeepReading,
                          Skeletons

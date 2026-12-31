@@ -11,19 +11,18 @@ import type { ChTourSetupGroup } from './setup-groups';
 import { Button } from '../../ui/Button';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { EMPTY_COPY, FAILURE_COPY, InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { openEvents } from './event-order';
 import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, plural, playLabel, roundToStart, startLabel, tourDay, tourRange } from './format';
 import { SeasonLedger } from './SeasonLedger';
-import { TourChip, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, rememberTourLinks, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, rememberTourLinks, TourCard, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, TourViewSwitch, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
+import { TourBars } from './TourBars';
 import type { ChTourEvent, ChTourHomeData, ChTourNextUp, TournamentsHomeProps } from './types';
 import '../../styles/tournaments-home.css';
 
 const TITLE_ID = 'ch-tour-home-title';
-const LINE = 'What happened at each event, who counted, and how it compares with qualifying, practice and last season.';
 
 /** The hero's one primary action by state (5.1.1): where it goes and what it says. */
 const ACTION: Record<ChTourNextUp['action'], { label: string; icon: LucideIcon; to: 'lineup' | 'desk' | 'live' | 'review' }> = {
@@ -55,20 +54,7 @@ export function TournamentsHome({ data, load, phone: forced, live = false }: Tou
 function HomeLoading({ phone }: { phone: boolean }) {
   return (
     <TourLoading view="home" phone={phone} title="Tournaments" className="ch-tour-home">
-      {phone ? (
-        <>
-          <Skeleton width="100%" height={132} radius={16} shape="solid" />
-          <SkelRows rows={4} trail />
-        </>
-      ) : (
-        <>
-          <div className="ch-tour-home__up">
-            <Skeleton width="100%" height={196} radius={16} shape="solid" />
-            <SkelRows rows={3} lead trail />
-          </div>
-          <SkelRows rows={5} trail />
-        </>
-      )}
+      <TourBars view="home" phone={phone} />
     </TourLoading>
   );
 }
@@ -102,9 +88,9 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
     <SetUpFromCalendar groups={untracked} failed={!!data.errors.untracked} onRetry={refresh} retrying={refreshing} />
   );
   const closeOut = closing.length > 0 && (
-    <Section id="ch-tour-home-close" title={`${plural(closing.length, 'event')} to close out`}>
+    <TourCard id="ch-tour-home-close" title={`${plural(closing.length, 'event')} to close out`}>
       <OtherEvents label="Events to close out" events={closing} data={data} madeToday={madeToday} arrived={arrived} phone={phone} />
-    </Section>
+    </TourCard>
   );
   // One primary per screen: with no events at all the page's empty state carries Add event, so the head leaves it out.
   // On a phone it is the bar's plus (TourPhoneTop), so the next event starts under the switch.
@@ -116,7 +102,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
 
   // Rounds waiting to be linked: a key in the desk's head, a row under the card on a phone.
   const linkRow = phone && showsLinks && (
-    <LedgerList label="Rounds to link">
+    <LedgerList label="Rounds to link" className="ch-tour-home-link ch-tour-marked">
       <LedgerRow data-ctl="CTL-P016-172" href={paths.links()} lead={<Icon icon={Link2} size={18} />} title="Link rounds" meta={data.links ? (data.links.candidates > 0 ? `${plural(data.links.candidates, 'round')} waiting` : 'Nothing waiting') : 'Match GolfHelm rounds to events'} />
     </LedgerList>
   );
@@ -129,7 +115,7 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
         phone={phone}
         eyebrow={data.team.label}
         title="Tournaments"
-        line={phone ? undefined : LINE}
+        line={phone ? undefined : HEAD_LINE.season}
         actions={
           <>
             <TourViewSwitch current="home" phone={phone} />
@@ -160,36 +146,48 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
             // The phone board (MEvents): the card, then the ledger's own season headings. Other events on the calendar
             // are not on the board; they follow the card so none is unreachable.
             <>
-              {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />}
+              {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : (
+                <TourCard id="ch-tour-home-up" title="Up next">
+                  <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
+                </TourCard>
+              )}
               {linkRow}
               {others.length > 0 && (
-                <Section id="ch-tour-home-more" title="Coming up">
+                <TourCard id="ch-tour-home-more" title="Coming up" count={plural(others.length, 'event')}>
                   <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} phone />
-                </Section>
+                </TourCard>
               )}
               {closeOut}
               {setUp}
               <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone />
-              <NextSeason events={later} data={data} madeToday={madeToday} arrived={arrived} phone />
+              {later.length > 0 && (
+                <div className="ch-tour-home-link">
+                  <NextSeason events={later} data={data} madeToday={madeToday} arrived={arrived} phone />
+                </div>
+              )}
             </>
           ) : (
             <>
-              <Section id="ch-tour-home-up" title="Up next" meta={coming.length ? `${plural(coming.length, 'event')} on the calendar` : undefined}>
-                {hero ? (
-                  <div className="ch-tour-home__up">
-                    <NextCard event={hero} data={data} phone={false} today={madeToday(hero)} arrived={arrived.has(hero.id)} />
-                    {others.length > 0 && <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} />}
-                  </div>
-                ) : (
+              {hero ? (
+                <div className={'ch-tour-home__up' + (others.length > 0 ? ' is-two' : '')}>
+                  <NextCard event={hero} data={data} phone={false} today={madeToday(hero)} arrived={arrived.has(hero.id)} />
+                  {others.length > 0 && (
+                    <TourCard id="ch-tour-home-more" title="Coming up" count={plural(others.length, 'event')}>
+                      <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} />
+                    </TourCard>
+                  )}
+                </div>
+              ) : (
+                <TourCard id="ch-tour-home-up" title="Up next">
                   <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
-                )}
-              </Section>
+                </TourCard>
+              )}
               {closeOut}
               {setUp}
-              <Section id="ch-tour-home-led" title="Season ledger" meta="Official finish and counting totals · open an event for rounds and players">
+              <TourCard id="ch-tour-home-led" title="Season ledger" note="Official finish and counting totals · open an event for rounds and players">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone={false} />
                 <NextSeason events={later} data={data} madeToday={madeToday} arrived={arrived} />
-              </Section>
+              </TourCard>
             </>
           )}
         </>
@@ -285,17 +283,7 @@ function OtherEvents({ events, data, madeToday, arrived, phone = false, label = 
           trail={
             <span className="ch-tour-home__trail">
               {madeToday(e) && <span className="ch-tour-home__today">Set up today</span>}
-              {e.show === 'needs_closing' ? (
-                <TourChip tone="warn" dot>
-                  Needs closing
-                </TourChip>
-              ) : e.show === 'live' ? (
-                <TourChip tone="live">Live</TourChip>
-              ) : e.show === 'today' ? (
-                <TourChip tone="live">Today</TourChip>
-              ) : (
-                !phone && <TourChip>Upcoming</TourChip>
-              )}
+              {(!phone || e.show !== 'upcoming') && <TourState show={e.show} />}
             </span>
           }
           meta={[data.courses[e.courseIds[0] ?? '']?.name, holesLabel(e), e.note].filter(Boolean).join(' · ')}
@@ -375,7 +363,7 @@ export function setUpLine(g: ChTourSetupGroup): string {
  */
 function SetUpFromCalendar({ groups, failed, onRetry, retrying }: { groups: ChTourSetupGroup[]; failed: boolean; onRetry: () => void; retrying: boolean }) {
   return (
-    <Section id="ch-tour-home-setup" title="Set up from calendar" meta={failed ? undefined : `${plural(groups.length, 'tournament')} not tracked yet`}>
+    <TourCard id="ch-tour-home-setup" title="Set up from calendar" count={failed ? undefined : `${plural(groups.length, 'tournament')} not tracked yet`}>
       {failed ? (
         <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} retrying={retrying} />
       ) : (
@@ -396,7 +384,7 @@ function SetUpFromCalendar({ groups, failed, onRetry, retrying }: { groups: ChTo
           ))}
         </LedgerList>
       )}
-    </Section>
+    </TourCard>
   );
 }
 

@@ -28,7 +28,7 @@ afterEach(cleanup);
  */
 const desk = tourFixture('ready').desks.e32!;
 const search = (tab: ChTourDeskSearch['tab']): ChTourDeskSearch => ({ tab, round: 'all', view: 'team', holes: 'to-par' });
-const chips = (el: Element) => el.querySelectorAll('.ch-tour-chip, .ch-trust').length;
+const chips = (el: Element) => el.querySelectorAll('.ch-badge, .ch-trust').length;
 
 describe('the event desk head (#2928)', () => {
   for (const phone of [false, true]) {

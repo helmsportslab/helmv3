@@ -913,6 +913,9 @@ features:
         - supabase/migrations/*admin_event*.sql
         - supabase/migrations/*team_event_reminder*.sql
         - supabase/migrations/*class_event*.sql
+        # A schedule import keeps a course's two sections; a class counts in the term its saved dates name.
+        - supabase/migrations/20261230230000_golf_import_keeps_sections.sql
+        - supabase/migrations/20261230230500_golf_class_term_by_dates.sql
         - supabase/migrations/*calendar_events*.sql
         - supabase/migrations/*error_events*.sql
         - supabase/migrations/*attendance*.sql

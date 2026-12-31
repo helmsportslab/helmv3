@@ -127,13 +127,14 @@ The page paint, once for every page, pushed screen and page copy: `var(--ch-ligh
 | `--ch-radius-xl` | `20px` |
 | `--ch-radius-full` | `999px` |
 | `--ch-radius-card` | `16px` |
+| `--ch-radius-seg` | `calc(19 * var(--ch-type-k) + var(--ch-seg-inset))` |
 | `--ch-radius-xs` | `4px` |
 | `--ch-radius-bubble` | `18px` |
 | `--ch-radius-tail` | `6px` |
 | `--ch-radius-sample` | `2px` |
 | `--ch-radius-composer` | `26px` |
 | `--ch-radius-panel` | `22px` |
-| `--ch-radius-sheet` | `30px` |
+| `--ch-radius-sheet` | `20px` |
 
 #### Type roles
 

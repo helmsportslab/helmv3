@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -8,14 +8,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const reportSpy = vi.hoisted(() => vi.fn());
+const refreshSpy = vi.hoisted(() => vi.fn());
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: reportSpy, chTrail: vi.fn(), chTagSession: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: refreshSpy, replace: vi.fn() }), useSearchParams: () => new URLSearchParams(), usePathname: () => '/golf/dashboard/stats' }));
 vi.mock('@/app/golf/actions/development', () => ({ createFocusArea: vi.fn() }));
 // The motion mode the ledger reads: Animations off by default (the final frame), set per test below.
 // Both readers, or today's page still counts its hero figure up, and a slow run compares one page mid-count with one that has ended.
-const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off' }));
-vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.mode, chMotionModeNow: () => motion.mode }));
+const motion = vi.hoisted(() => ({ mode: 'off' as 'full' | 'fade' | 'off', asHydrating: null as 'full' | null }));
+vi.mock('../lib/reduced-motion', async (orig) => ({ ...(await orig<typeof import('../lib/reduced-motion')>()), useChMotionMode: () => motion.asHydrating ?? motion.mode, chMotionModeNow: () => motion.mode }));
 
 import type { ChTeamStats } from '../data/stats-team';
 import { formatFixed, formatSigned } from '../lib/format';
@@ -37,7 +38,9 @@ const stable = (html: string) => html.replace(/_r_[a-z0-9]+_/gi, '_r_');
 beforeEach(() => {
   resetAddress();
   resetLedgerMotion();
+  refreshSpy.mockClear();
   motion.mode = 'off';
+  motion.asHydrating = null;
 });
 afterEach(() => {
   cleanup();
@@ -59,6 +62,17 @@ describe('flag off: today’s page, exactly', () => {
     await painted('tplayers');
     expect(stable(off.container.innerHTML)).toBe(before);
     expect(document.querySelector('[data-ch-ledger]')).toBeNull();
+  });
+});
+
+describe('the phone’s note on a thin window', () => {
+  it.each([
+    [1, 'From 1 round day.'],
+    [2, 'From 2 round days.'],
+  ])('%i with a score: %s', (n, says) => {
+    asPhone();
+    show({ ...LEDGER, days: LEDGER.days!.filter((d) => d.score != null).slice(-n) }, true);
+    expect(text()).toContain(says);
   });
 });
 
@@ -157,8 +171,83 @@ describe('the ledger’s states (SCREENS.md)', () => {
   it('10: tournaments that didn’t load: no pins, the quiet Up next line, the footnote says so', () => {
     show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
     expect(document.querySelector('[data-ch-ledger-pin]')).toBeNull();
-    expect(text()).toContain('Next event didn’t load. Try again.');
+    expect(text()).toContain('Next event didn’t load');
     expect(text()).toContain('Tournaments didn’t load, so the chart has no event dots.');
+  });
+
+  it.each([
+    ['desktop', asDesktop],
+    ['phone', asPhone],
+  ])('10, %s: Up next that didn’t load can be tried again, and trying asks for the page again', (_name, as) => {
+    as();
+    show({ ...LEDGER, events: [], nextEvent: null, eventsError: true }, true);
+    const tile = screen.getByText('Next event didn’t load').closest<HTMLElement>('.ch-stl-tile')!;
+    fireEvent.click(within(tile).getByRole('button', { name: /Try again/ }));
+    expect(refreshSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('a heat row opens its player wherever it is clicked, as its arrow says; the name’s own link is not opened twice', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const link = row.querySelector('a')!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    link.addEventListener('click', opened);
+    fireEvent.click(row.cells[row.cells.length - 1]!);
+    expect(opened).toHaveBeenCalledTimes(1);
+    fireEvent.click(link);
+    expect(opened).toHaveBeenCalledTimes(2);
+    // The team's row opens nothing, so it never says it does.
+    expect(document.querySelector('.ch-stl-heat__t tr.is-team')!.hasAttribute('data-ch-ledger-open')).toBe(false);
+  });
+
+  it('a row’s click reaches its link as it was made: where it landed (lib/nav-once.ts tells a double tap by that) and with its keys', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const seen: MouseEvent[] = [];
+    row.querySelector('a')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      seen.push(e as MouseEvent);
+    });
+    fireEvent.click(row.cells[5]!, { clientX: 640, clientY: 480, detail: 1, metaKey: true, altKey: true });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ clientX: 640, clientY: 480, detail: 1, metaKey: true, altKey: true, ctrlKey: false, shiftKey: false });
+  });
+
+  it('dragging across a row to copy its figures opens nothing', () => {
+    show(LEDGER, true);
+    const row = document.querySelector<HTMLTableRowElement>('.ch-stl-heat__t tr[data-ch-ledger-open]')!;
+    const opened = vi.fn((e: Event) => e.preventDefault());
+    row.querySelector('a')!.addEventListener('click', opened);
+    window.getSelection()!.selectAllChildren(row.cells[5]!);
+    fireEvent.click(row.cells[5]!);
+    window.getSelection()!.removeAllRanges();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  // Each failed part says so; two or more share the page's one Try again, and one alone has its own. Never none.
+  it.each([
+    ['desktop', asDesktop, { puttsError: true, longestError: true }],
+    ['desktop', asDesktop, { longestError: true }],
+    ['desktop', asDesktop, { eventsError: true, nextEvent: null, events: [], puttsError: true }],
+    ['desktop', asDesktop, { eventsError: true, nextEvent: null, events: [], cacheError: true, puttsError: true, longestError: true }],
+    ['phone', asPhone, { eventsError: true, nextEvent: null, events: [], cacheError: true }],
+    ['phone', asPhone, { eventsError: true, nextEvent: null, events: [] }],
+    ['phone', asPhone, { cacheError: true }],
+  ])('%s: one Try again for what failed (%#)', async (_name, as, bad) => {
+    as();
+    show({ ...LEDGER, ...bad }, true);
+    if (as === asDesktop) await screen.findByText('Season bests');
+    expect(screen.getAllByRole('button', { name: /Try again/ })).toHaveLength(1);
+  });
+
+  // --ch-focus-halo is a colour: `box-shadow: var(--ch-focus-halo)` is not a shadow, so it is dropped and the focus is not drawn at all.
+  it('keyboard focus is always drawn: no rule takes the outline away, or sets a bare colour as a shadow', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/stats-ledger.css'), 'utf8');
+    expect(css).not.toMatch(/outline:\s*(none|0)\b/);
+    expect(css).not.toMatch(/box-shadow:\s*var\(--ch-focus-halo\)/);
+    for (const part of ['pillar', 'tile', 'mrow', 'prow', 'plist__row']) expect(css, part).toMatch(new RegExp(`\\.ch-stl-${part}[^{}]*:focus-visible[^{}]*\\{[^}]*outline: 2px solid var\\(--ch-border-focus\\)`));
   });
 
   it('11 and 12: no next event hides Up next; no player measured hides Biggest movers', () => {
@@ -278,6 +367,8 @@ describe('loading: the ledger’s own shape, only with the flag on', () => {
     expect(main.getAttribute('aria-label')).toMatch(/^Loading /);
     expect(document.querySelector(`[data-ch-ledger-skel="${kind}"]`)).not.toBeNull();
     expect(text()).toContain('Team strokes gained a round');
+    // The loaded tile's own title, so the word doesn't change as the page lands.
+    expect(text()).toContain('Biggest movers');
     expect(document.querySelectorAll('[data-ch-ledger-skel] .ch-skel').length).toBeGreaterThan(3);
     // Nothing to press while it loads.
     expect(document.querySelector('[data-ch-ledger-skel] a, [data-ch-ledger-skel] button')).toBeNull();
@@ -338,6 +429,19 @@ describe('the first view’s motion (owner’s choice 2026-12-13, signed off 202
     expect(calls[0]!.el.getAttribute('data-ch-ledger')).toBe('desk');
     expect(calls[0]!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     expect(calls[0]!.opts.duration).toBe(CH_STATS_LEDGER.fadeMs);
+    expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
+  });
+
+  // A page opened directly hydrates with the server's answer (full) before React reads the device's; the view that plays is decided then.
+  it.each([
+    ['fade', 1],
+    ['off', 0],
+  ] as const)('opened directly with the device on %s: the device’s setting decides, not the server’s', (mode, runs) => {
+    motion.mode = mode;
+    motion.asHydrating = 'full';
+    show(LEDGER, true);
+    expect(calls).toHaveLength(runs);
+    expect(calls.every((c) => c.el.hasAttribute('data-ch-ledger'))).toBe(true);
     expect(hero().textContent).toBe(formatSigned(LEDGER.team.sgMean));
   });
 

@@ -211,16 +211,18 @@ describe('Export results', () => {
     });
     // No scores yet: nothing to export.
     const empty = render(shell(<EventDesk data={desk()} search={tab} load="ready" phone={false} />)).container;
-    expect(within(empty.querySelector('[aria-labelledby="ch-tour-desk-who-t"]') as HTMLElement).queryByRole('button', { name: 'Export' })).toBeNull();
+    expect(within(empty.querySelector('#ch-tour-desk-who-t')!.closest('section') as HTMLElement).queryByRole('button', { name: 'Export' })).toBeNull();
     cleanup();
     const scored = event({ playerRounds: [pr({ playerId: 'ava', roundNumber: 1, total: 70, toPar: -2, count: 'counted' })] });
     const c = render(shell(<EventDesk data={desk(scored)} search={tab} load="ready" phone={false} />)).container;
-    const who = c.querySelector('[aria-labelledby="ch-tour-desk-who-t"]') as HTMLElement;
+    const who = c.querySelector('#ch-tour-desk-who-t')!.closest('section') as HTMLElement;
     fireEvent.click(within(who).getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(saved[0]!.name).toMatch(/^fall-invitational-results-/);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Results exported · 6 players' }));
     save.mockRejectedValueOnce(new Error('blocked'));
+    // A second export, not a double tap: the key rests 600ms after a save (ui/ExportButton).
+    await new Promise((r) => setTimeout(r, 650));
     fireEvent.click(within(who).getByRole('button', { name: 'Export' }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error', title: 'Couldn’t export Fall Inv.’s results', code: 'CH-16082' })),

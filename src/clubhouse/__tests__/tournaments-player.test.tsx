@@ -24,7 +24,7 @@ afterEach(cleanup);
 /**
  * The player’s Tournaments (P016, 5.11). Catalog: CH-16201 and CH-16401 (page states), CH-16290 (the events didn’t load),
  * CH-16291 (the coach’s notes didn’t load), CH-16292 (the reflection didn’t load), CH-16390 (no tournaments yet), CH-16391
- * (no rounds set yet), CH-16392 (nothing shared yet), CH-16092 (the reflection fails to save). CH-16393 (the team’s result
+ * (no rounds set yet), CH-16296 (the trip didn’t load), CH-16297 (the card didn’t load), CH-16092 (the reflection fails to save). CH-16393 (the team’s result
  * promised here) is retired: the page has no Team results section. The fixture is Jonah: the list, and Oakmont (played, a
  * shared note, a saved reflection).
  */
@@ -49,7 +49,7 @@ describe('PlayerEvent, the list', () => {
   it.each([true, false])('shows one season under Played, the newest first, and the picker opens last season’s (phone %s)', (phone) => {
     const old = { ...played[0]!, eventId: 'old', name: 'Spring Classic', startDate: '2025-10-04', endDate: '2025-10-05' };
     const c = draw({ ...fx.list, list: [...fx.list.list, old] }, { phone });
-    const sec = within(c.querySelector<HTMLElement>('[aria-labelledby="ch-tour-pl-played-t"]')!);
+    const sec = within(c.querySelector('#ch-tour-pl-played-t')!.closest('section')!);
     const pick = sec.getByRole('combobox', { name: 'Season' });
     expect([...pick.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['2026–27', '2025–26']);
     expect(sec.queryByText('Spring Classic')).toBeNull();
@@ -135,7 +135,7 @@ describe('PlayerEvent, the list', () => {
     expect(c.querySelector('.ch-feat')).toBeNull();
   });
 
-  it('an event past its last day that nobody closed waits under Played with its scores pending (TRN-C36)', () => {
+  it('an event past its last day that nobody closed waits under Played as not final yet (TRN-C36)', () => {
     const next = coming[0]!;
     const old = { ...next, eventId: 'old', name: 'September Shootout', startDate: '2026-09-20', endDate: '2026-09-21', status: 'live' as const, show: 'needs_closing' as const, mine: null };
     for (const phone of [false, true]) {
@@ -143,7 +143,7 @@ describe('PlayerEvent, the list', () => {
       expect(c.querySelector('.ch-tour-pl-next')?.textContent).toContain(next.name);
       const group = within(c).getByRole('region', { name: 'Played' });
       expect(within(group).getByRole('link', { name: /September Shootout/ })).toHaveAttribute('href', '/golf/dashboard/tournaments/old');
-      expect(group.textContent).toContain('Scores pending');
+      expect(group.textContent).toContain('Not final yet');
       cleanup();
     }
   });
@@ -271,13 +271,19 @@ describe('PlayerEvent, an event', () => {
     expect(c.textContent).not.toMatch(/Sofia|Ava Okafor|counted|dropped/);
   });
 
-  it('says nothing was shared (CH-16392), and that the notes did not load (CH-16291) when that is why', () => {
+  it('leaves the coach’s notes out when there are none, and says when they did not load (CH-16291)', () => {
     const none = draw({ ...oakmont, event: { ...oakmont.event!, sharedNotes: [] } });
-    expect(none.querySelector('[data-ch-code="CH-16392"]')?.textContent).toContain('Nothing shared yet');
+    expect(none.textContent).not.toContain('From your coach');
     cleanup();
     const failed = draw({ ...oakmont, event: { ...oakmont.event!, sharedNotes: [] }, errors: { notes: true } });
     expect(failed.querySelector('[data-ch-code="CH-16291"]')).not.toBeNull();
-    expect(failed.querySelector('[data-ch-code="CH-16392"]')).toBeNull();
+    cleanup();
+    expect(draw(oakmont).textContent).toContain('From your coach');
+  });
+
+  it('CH-16296: says the trip did not load, never that there is none', () => {
+    const c = draw({ ...oakmont, event: { ...oakmont.event!, trip: null }, errors: { trip: true } });
+    expect(c.querySelector('[data-ch-code="CH-16296"]')?.textContent).toContain('Your trip didn’t load');
   });
 
   it('says no rounds are set (CH-16391)', () => {
@@ -296,6 +302,19 @@ describe('PlayerEvent, their own card (hole by hole)', () => {
     expect(screen.getByRole('button', { name: 'Continue your card' })).toBeInTheDocument();
     cleanup();
     expect(draw(withCard(null)).querySelector('[data-ch-card]')).toBeNull();
+  });
+
+  it('CH-16297: a card that did not load says so, and offers no scoring over holes it can’t see', () => {
+    const c = draw({ ...withCard(null), errors: { card: true } });
+    expect(c.querySelector('[data-ch-code="CH-16297"]')?.textContent).toContain('Your card didn’t load');
+    expect(c.textContent).not.toContain('Nothing scored yet');
+    expect(screen.queryByRole('button', { name: 'Score your round' })).toBeNull();
+  });
+
+  it('puts the card straight after their spot on a phone, before the days', () => {
+    const c = draw(withCard(card), { phone: true });
+    const order = [...c.querySelectorAll('[data-ch-reveal], [data-ch-card], [data-ch-round="1"]')].map((x) => Object.keys((x as HTMLElement).dataset)[0]);
+    expect(order).toEqual(['chReveal', 'chCard', 'chRound']);
   });
 
   it('opens the hole sheet and saves their own hole for themselves (CH-16072 when it fails)', async () => {

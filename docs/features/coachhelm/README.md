@@ -161,6 +161,9 @@ Older plans and audits stay where they are; link them here when they matter.
   cooldown because it is the first release with the Sonnet 5.6 types. The eval
   scores judgement questions on the new shape. Details and what was not adopted:
   `src/lib/coachhelm/v3/chat/engine/CONTRACT_NOTES.md`, 2026-12-21.
+- 2026-12-30: A team update, a task or a repeating practice needs at least one
+  player. Unticking everyone on the card asks for one; only leaving the choice
+  out means the whole team (`src/lib/coachhelm/v3/chat/tasks.ts`).
 - 2026-12-21: Ask can create, change, cancel and restore a tournament
   (`src/lib/coachhelm/v3/chat/tasks/tournament-tasks.ts`,
   `tournament-edit-tasks.ts`), each on a card the coach confirms, through the

@@ -98,6 +98,13 @@ describe('the player’s class status writes', () => {
     expect(last().calls.filter(([k]) => k === 'eq').map(([, a]) => a)).toEqual([['player_id', 'p1'], ['team_id', 't1']]);
   });
 
+  it('an exam sent again after a lost answer is the one already saved', async () => {
+    client.answer = () => ({ data: null, error: { code: '23505', message: 'duplicate key' } });
+    const v = { on: '2026-12-14', start: '09:00', end: '11:00', label: 'STAT 201 exam' };
+    expect(await w().addExam({ id: 'x1', ...v })).toEqual({ success: true, data: { id: 'x1' } });
+    expect(await w().addExam(v)).toMatchObject({ success: false });
+  });
+
   it('an exam is an extra row with no class, one day, and its times and label', async () => {
     client.answer = () => ({ data: [{ id: 'e1' }], error: null });
     expect(await w().addExam({ on: '2026-12-14', start: '09:00', end: '11:00', label: 'STAT 201 exam' })).toEqual({ success: true, data: { id: 'e1' } });

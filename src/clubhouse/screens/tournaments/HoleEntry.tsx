@@ -189,6 +189,7 @@ export function HoleEntry({ open, onClose, data, round: initial }: { open: boole
   return (
     <>
       <Modal
+        head="large"
         open={open && !leaving}
         onClose={tryClose}
         title="Enter holes"
@@ -252,6 +253,7 @@ export function HoleEntry({ open, onClose, data, round: initial }: { open: boole
         </div>
       </Modal>
       <Modal
+        head="large"
         open={open && leaving}
         onClose={() => setLeaving(false)}
         icon={TriangleAlert}

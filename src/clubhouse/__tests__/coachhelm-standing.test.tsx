@@ -741,6 +741,12 @@ describe('the Standing screen', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
+  it('CH-13271 and CH-13260 on an empty page: the one notice names only what that page draws, never the Tour', () => {
+    render(wrap(<Standing load={standingLoad({ ...PREVIEW_STANDING_EMPTY, baselineFailed: true, cohortFailed: true })} game={{ status: 'failed' }} />));
+    expect(code('CH-1209')!.textContent).toMatch(/Your scoring average and how you play didn’t load/);
+    expect(code('CH-1209')!.textContent).not.toMatch(/Tour/);
+  });
+
   it('CH-13370 nothing on file yet: the first-run page with one action, never a table of zeros', () => {
     show(standingLoad(PREVIEW_STANDING_EMPTY));
     expect(code('CH-13370')!.textContent).toMatch(/Standing starts with a few rounds.*You have posted 2 rounds\./);
@@ -769,6 +775,16 @@ describe('the Standing screen', () => {
     expect(code('CH-13470')).not.toBeNull();
     expect(main.querySelector('.ch-hv-sk-tabs')).toBeNull();
     expect(main.querySelectorAll('.ch-hs-sk__g').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('CH-13470 a coach’s loading page on the phone holds the real switch, inert, and has one title', () => {
+    phoneState.on = true;
+    render(wrap(<StandingSkeleton coach={{ first: 'Jonah' }} />));
+    const main = screen.getByRole('main', { name: 'Loading Jonah’s standing' });
+    const held = main.querySelector('.ch-hv-sk-tabs [data-ch-strip]') as HTMLElement;
+    expect(held.hasAttribute('inert')).toBe(true);
+    expect(held.getAttribute('aria-hidden')).toBe('true');
+    expect(document.querySelectorAll('h1').length).toBeLessThanOrEqual(1);
   });
 
   // Audit 2026-12-02 broader pass: the ladder's bars are the yardage-book bars, hollow while the page stands on under 5 rounds.
@@ -821,15 +837,45 @@ describe('the Standing screen', () => {
     cleanup();
     show(standingLoad(PREVIEW_STANDING_READSFAILED));
     const ladder = screen.getByRole('region', { name: 'Where strokes go' });
-    expect(code('CH-13273')!.textContent).toBe('The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.');
+    // It said "Try again." with nothing to press (screen refresh, 30 Dec 2026): the notice carries the control.
+    expect(code('CH-13273')!.textContent).toContain('The reads behind these didn’t load');
+    expect(code('CH-13273')!.textContent).toContain('The strokes are not affected');
+    expect(within(code('CH-13273') as HTMLElement).getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(within(ladder).queryByRole('button', { name: /Because/ })).toBeNull();
     expect(within(ladder).queryByText('No open read here.')).toBeNull();
+  });
+
+  it('with the ladder’s reads and another part failed, the page says both once with one Try again', () => {
+    render(wrap(<Standing load={standingLoad({ ...PREVIEW_STANDING_READSFAILED, cohortFailed: true })} game={{ status: 'failed' }} />));
+    const page = code('CH-1209') as HTMLElement;
+    expect(page.textContent).toContain('the reads behind your strokes');
+    expect(page.textContent).toContain('how you play');
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(1);
+    expect(code('CH-13273')).not.toBeNull();
+    expect(code('CH-13260')).not.toBeNull();
+  });
+
+  it('the cards’ "ahead" counts add up to the board’s: a row ahead only of the team is not counted as ahead of the Tour', () => {
+    const teamOnly = PREVIEW_STANDING.groups.flatMap((g) => g.rows).filter((r) => !r.vsTour && r.vsTeam?.sense === 'ahead');
+    expect(teamOnly.length).toBeGreaterThan(0);
+    const sum = (sel: string) => [...document.querySelectorAll(sel)].reduce((n, e) => n + parseInt(e.textContent!, 10), 0);
+    show();
+    const { tour } = PREVIEW_STANDING.counts;
+    expect(document.querySelector('.ch-hs-hero')!.textContent).toContain(`Ahead of the Tour on ${tour.ahead} of ${tour.of} stats`);
+    expect(sum('.ch-hs-tally .is-ahead')).toBe(tour.ahead);
+    cleanup();
+    // With no Tour value on any row the board counts the team, and so do the cards.
+    const groups = PREVIEW_STANDING.groups.map((g) => ({ ...g, rows: g.rows.map((r) => ({ ...r, tour: null, vsTour: null })) }));
+    const team = groups.flatMap((g) => g.rows).filter((r) => r.vsTeam?.sense === 'ahead').length;
+    show(standingLoad({ ...PREVIEW_STANDING, groups, counts: { ...PREVIEW_STANDING.counts, tour: { of: 0, ahead: 0 } } }));
+    expect(team).toBeGreaterThan(0);
+    expect(sum('.ch-hs-tally .is-ahead')).toBe(team);
   });
 
   it('the player has no control over anyone else’s numbers: the page is links and a retry, nothing that writes', () => {
     show();
     expect(screen.queryByRole('button', { name: /Assign|Dismiss|Accept|Decline|Save/ })).toBeNull();
-    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('aside') as HTMLElement;
+    const next = screen.getByRole('heading', { name: 'Keep reading' }).closest('section') as HTMLElement;
     // How you play is on this page now (Game profile folded in), so the one way on is the Deep dive.
     expect(within(next).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/golf/dashboard/coachhelm?view=deep-dive']);
   });

@@ -245,8 +245,9 @@ describe('who may see it (today’s checks, in today’s order)', () => {
     const d = deps({ getUser: vi.fn(async () => ({ user: null, failed: false })) });
     expect(await resolveCoachEntry(d)).toEqual({ kind: 'go', to: '/golf/login' });
     expect(d.getUser).toHaveBeenCalledTimes(5);
-    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => 'timeout' as const) }))).toEqual({ kind: 'go', to: '/golf/login' });
-    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => ({ user: null, failed: true })) }))).toEqual({ kind: 'go', to: '/golf/login' });
+    // A check that got no answer says nothing about who is here (CH-15290).
+    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => 'timeout' as const) }))).toEqual({ kind: 'failed' });
+    expect(await resolveCoachEntry(deps({ getUser: vi.fn(async () => ({ user: null, failed: true })) }))).toEqual({ kind: 'failed' });
   });
 
   it('CH-15952 an assistant (pending or approved) goes where the entry says, never to make a second program', async () => {
@@ -257,6 +258,25 @@ describe('who may see it (today’s checks, in today’s order)', () => {
     expect(await resolveCoachEntry(deps({ hasPlayerRow: vi.fn(async () => true) }))).toEqual({ kind: 'go', to: '/golf/dashboard' });
     // A coach who is also a player row is still a coach.
     expect((await resolveCoachEntry(deps({ hasCoachRow: vi.fn(async () => true), hasPlayerRow: vi.fn(async () => true) }))).kind).toBe('ready');
+  });
+
+  it.each([
+    ['the entry has no answer', { entry: vi.fn(async () => null) }],
+    ['the coach row could not be read', { hasCoachRow: vi.fn(async () => 'unread' as const) }],
+    ['the player row could not be read', { hasPlayerRow: vi.fn(async () => 'unread' as const) }],
+  ])('CH-15290 a read that failed is said, with Try again, and never opens the form: %s', async (_name, over) => {
+    expect(await resolveCoachEntry(deps(over))).toEqual({ kind: 'failed' });
+  });
+
+  it.each(['entry', 'hasCoachRow', 'hasPlayerRow'] as const)('CH-15290 a check that never answers stops waiting: %s', async (name) => {
+    vi.useFakeTimers();
+    try {
+      const r = resolveCoachEntry(deps({ [name]: vi.fn(() => new Promise<never>(() => {})) }));
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await Promise.race([r, Promise.resolve('waiting')])).toEqual({ kind: 'failed' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('CH-15953 the room holds its place until it is known, then redirects or draws the questions', async () => {

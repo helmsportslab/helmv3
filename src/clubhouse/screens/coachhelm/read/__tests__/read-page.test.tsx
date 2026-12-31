@@ -424,6 +424,18 @@ describe('every state looks its own', () => {
     expect(main().querySelector('article.ch-hd-dos')).toBeNull();
   });
 
+  it('a desk page keeps its title and its way back with no read to draw: failed, gone and off', () => {
+    for (const opts of [{ load: { status: 'failed' } }, { state: 'gone' }, { load: { status: 'off', reason: null } }] as const) {
+      show('penalties', 'coach', opts);
+      expect(screen.getByRole('heading', { level: 1, name: 'Eli Brandt' })).toBeTruthy();
+      expect(document.querySelector('[data-ctl="CTL-P013-223"]')?.getAttribute('href')).toContain('player=pl-eli');
+      cleanup();
+      show('penalties', 'player', opts);
+      expect(screen.getByRole('heading', { level: 1, name: 'Your reads' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('off is the CoachHelm off page with the reason (CH-13313)', () => {
     show('penalties', 'coach', { load: { status: 'off', reason: 'Exam week' } });
     expect(document.querySelector('[data-ch-code="CH-13313"]')?.textContent).toContain('Exam week');
@@ -439,13 +451,25 @@ describe('every state looks its own', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('the holes behind a counted cause that did not load say so in their own card, with Try again; the count above stays', async () => {
+  it('the holes behind a counted cause that did not load say so in their own card, under the one notice with Try again; the count above stays', async () => {
     show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true }, read: v.read && { ...v.read, cause: v.read.cause?.state === 'counted' ? { ...v.read.cause, holes: [] } : v.read.cause } }) });
     const card = sec('where') as HTMLElement;
     expect(card.textContent).toContain('Where it happened didn’t load');
     expect(card.querySelector('ol.ch-hr-holes')).toBeNull();
     expect((sec('cause') as HTMLElement).textContent).toContain('went this way');
-    await userEvent.click(within(card).getByRole('button', { name: 'Try again' }));
+    // The rounds card fails with it: two cards, one notice that names both, one way to try again.
+    expect(document.querySelector('[data-ch-code="CH-1209"]')?.textContent).toMatch(/rounds.*where it happened/i);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('two reads that failed are one page notice that names the parts and holds the one Try again; each card keeps its title', () => {
+    show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, rounds: true, plans: true } }) });
+    expect(document.querySelector('[data-ch-code="CH-1209"]')?.textContent).toMatch(/rounds.*plan/i);
+    expect(sec('rounds')?.textContent).toContain('The rounds didn’t load');
+    expect(sec('plan')?.textContent).toContain('The plan didn’t load');
+    router.refresh.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -490,9 +514,9 @@ describe('every state looks its own', () => {
       expect(el.getAttribute('aria-busy')).toBe('true');
       expect(el.getAttribute('aria-label')).toMatch(/^Loading/);
       expect(el.getAttribute('data-ch-arrive')).toBe('crossfade');
-      expect(el.querySelectorAll('article.ch-hd-dos header.ch-hd-dos__h .ch-skel-rows__r').length).toBe(4);
+      expect(el.querySelectorAll('article.ch-hd-dos header.ch-hd-dos__h dl.ch-hd-read > div').length).toBe(4);
       expect(el.querySelectorAll('article.ch-hd-dos .ch-hl-cact .ch-skel').length).toBe(2);
-      expect(el.querySelectorAll('.ch-hr-sec .ch-surface').length).toBe(1);
+      expect(el.querySelectorAll('.ch-hr-sec .ch-tile').length).toBe(1);
       expect(!!el.querySelector('.ch-hd-rail')).toBe(!phone);
       cleanup();
     }
@@ -582,7 +606,11 @@ describe('S8 the read’s extras that did not load', () => {
     const note = main().querySelector('[data-ch-code="CH-13949"]');
     expect(note?.textContent).toContain('The round-by-round trend didn’t load, so the chart is left out.');
     expect(note?.textContent).toContain('Each hole’s score didn’t load, so the holes are listed without it.');
-    expect(note?.getAttribute('role')).toBe('status');
+    // The shared failed-part notice: announced, with its way to recover in it (it said "Try again." with nothing to press).
+    expect(note?.getAttribute('role')).toBe('alert');
+    router.refresh.mockClear();
+    fireEvent.click(within(note as HTMLElement).getByRole('button', { name: 'Try again' }));
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     cleanup();
     show('penalties', 'coach');
     expect(main().querySelector('[data-ch-code="CH-13949"]')).toBeNull();
@@ -593,6 +621,12 @@ describe('S8 the read’s extras that did not load', () => {
     const note = main().querySelector('[data-ch-code="CH-13949"]');
     expect(note?.textContent).toContain('Each hole’s score didn’t load');
     expect(note?.textContent).not.toContain('trend');
+  });
+
+  it('on a phone a trend that did not load is said on the tab the chart is missing from', () => {
+    device.phone = true;
+    show('penalties', 'coach', { over: (v) => ({ ...v, failed: { ...v.failed, extras: ['cache'] } }) });
+    expect(main().querySelector('[data-ch-read-panel="measured"] [data-ch-code="CH-13949"]')?.textContent).toContain('trend didn’t load');
   });
 });
 
@@ -611,7 +645,7 @@ describe('CH-C23 a read opened from the Monday brief goes back to it', () => {
     show('penalties', 'coach', { from: 'monday-brief' });
     expect(phoneBar.back?.label).toBe('Monday brief');
     phoneBar.back?.onBack();
-    expect(router.push).toHaveBeenCalledWith(COACH_MONDAY_BRIEF_HREF);
+    expect(router.replace).toHaveBeenCalledWith(COACH_MONDAY_BRIEF_HREF);
   });
 
   it('a read that is gone still opens that player’s reads, and a player is never sent to the brief', () => {

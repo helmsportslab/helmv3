@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { notificationPreviewData, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
-import { headlineFor, hueFor, initialsOf, metaLine, previewFor, senderFor, sparkPath } from '../bell-preview';
+import { headlineFor, metaLine, previewFor, senderFor, sparkPath } from '../bell-preview';
 
 const item = (category: UnifiedNotificationItem['category'], preview?: UnifiedNotificationItem['preview']): Pick<UnifiedNotificationItem, 'category' | 'preview' | 'title' | 'body'> => ({ category, preview, title: 'T', body: 'B' });
 
@@ -41,13 +41,11 @@ describe('previewFor', () => {
 });
 
 describe('sender and avatar', () => {
-  it('is a person with initials and a stable hue, or the kind as a system sender', () => {
+  it('is a person known by their id, or the kind as a system sender', () => {
     const s = senderFor(item('messages', { sender_id: 'u-1', sender_name: 'Ava Lindqvist' }), 'Messages');
-    expect(s).toEqual({ kind: 'person', name: 'Ava Lindqvist', initials: 'AL', hue: hueFor('u-1') });
+    expect(s).toEqual({ kind: 'person', id: 'u-1', name: 'Ava Lindqvist' });
     expect(senderFor(item('coachhelm'), 'CoachHelm AI')).toEqual({ kind: 'system', name: 'CoachHelm AI' });
     expect(senderFor(item('tasks', { source_label: 'Travel forms' }), 'Tasks')).toEqual({ kind: 'system', name: 'Travel forms' });
-    expect(initialsOf('  coach  bennett smith')).toBe('CB');
-    expect(hueFor('u-1')).toBe(hueFor('u-1'));
   });
   it('leads a message card with its excerpt', () => {
     expect(headlineFor({ title: 'Ava in Varsity', body: null }, { t: 'message', quote: 'Hi', context: 'V' })).toBe('Hi');

@@ -156,7 +156,7 @@ export interface ChCalOverlap {
 
 export const CAL_START = 6;
 export const CAL_END = 21;
-export const CAL_HH = 52;
+export const CAL_HH = 64;
 /** P1-13: how far a team event steps in over a player's class in the desk week, so the class's edge shows beside it. */
 export const CAL_PEEK = 8;
 

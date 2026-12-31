@@ -155,6 +155,35 @@ describe('P-5 round mode', () => {
     expect(hapticSpy).toHaveBeenCalledWith('error');
   });
 
+  it('a save that fails is said over the round’s own buttons: what didn’t save, that nothing is lost, and the same button sends it again once (approved design, 30 Dec 2026)', async () => {
+    t.update.mockResolvedValueOnce({ success: false, code: 'failed', error: 'x' }).mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
+    const dlg = await openRound();
+    setTime(dlg, 'First tee', '09:30');
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Save changes' }));
+    const said = await within(dlg).findByRole('alert');
+    // It was "Couldn’t set up the tournament", which is not what this button does.
+    expect(said.textContent).toBe('Couldn’t save R2Your changes are still here. Try again.');
+    const again = within(dlg).getByRole('button', { name: 'Save changes' });
+    fireEvent.click(again);
+    fireEvent.click(again);
+    await waitFor(() => expect(code('CH-6041')).not.toBeNull());
+    expect(t.update).toHaveBeenCalledTimes(2);
+    expect(t.update.mock.calls[1]).toEqual(t.update.mock.calls[0]);
+  });
+
+  it('CH-1903: offline, a round’s save sends nothing and says so in the form', async () => {
+    const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      const dlg = await openRound();
+      setTime(dlg, 'First tee', '09:30');
+      fireEvent.click(within(dlg).getByRole('button', { name: 'Save changes' }));
+      expect((await within(dlg).findByRole('alert')).textContent).toBe('Couldn’t save R2: you’re offlineNothing was changed. Reconnect, then try again.');
+      expect(t.update).not.toHaveBeenCalled();
+    } finally {
+      line.mockRestore();
+    }
+  });
+
   it('a notes-only change is the calendar’s Saved, with no move', async () => {
     t.update.mockResolvedValue({ success: true, data: { version: 5, teeTimesShifted: 0 } });
     const dlg = await openRound();

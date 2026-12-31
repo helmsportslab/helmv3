@@ -134,7 +134,7 @@ Server calls (writes.ts, today's actions, unchanged):
                          Account     signupAction(email, pw, 'player' | 'coach', first, last)
                                                                      the team comes from the gate cookie, never the form;
                                                                      staff access only when the server says /golf/dashboard
-                         Photo       Storage avatars/<uid>/avatar-<ts>.<ext> (JPEG, PNG, GIF, WebP, 2 MB)
+                         Photo       shrinkPhoto (any size, made to fit) -> Storage avatars/<uid>/avatar-<ts>.<ext>
                          Finish      completePlayerOnboarding({first, last, gradYear, handicap, hometown, state, avatarUrl},
                                                                joinCode from ?joinCode=) -> joinedTeam drives Done
                          Request     submitDemoRequest(email, {name, school, message, source:'signup', interestType})

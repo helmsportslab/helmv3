@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tourFixture } from '../preview/fixtures-tournaments';
-import { FieldSheet, OfficialKey, SwapSheet } from '../screens/tournaments/round-actions';
+import { FieldSheet, SwapSheet, useOfficial } from '../screens/tournaments/round-actions';
 import './dialog-polyfill';
 
 const refresh = vi.fn();
@@ -28,6 +28,19 @@ const fx = tourFixture('ready');
 const done = fx.home.events.find((e) => e.status === 'complete')!;
 const [p1, p2] = fx.home.players;
 
+/** The act as the desk's head draws it: a key (or a menu row) that runs it, and the reason sheet beside it. */
+function OfficialKey({ event }: { event: Parameters<typeof useOfficial>[0] }) {
+  const act = useOfficial(event);
+  return act && (
+    <>
+      <button type="button" disabled={act.busy} onClick={act.run}>
+        {act.official ? 'Reopen results' : 'Mark official'}
+      </button>
+      {act.sheet}
+    </>
+  );
+}
+
 describe('tournament round actions · refusals', () => {
   it('a refused field save keeps the sheet open with what was typed (CH-16024)', async () => {
     saveField.mockResolvedValueOnce({ success: false, error: 'The results are official. Reopen them first.' });
@@ -53,7 +66,7 @@ describe('tournament round actions · refusals', () => {
 
   it('a refused Mark official changes nothing (CH-16074)', async () => {
     mark.mockResolvedValueOnce({ success: false, error: 'Round 2 isn’t final yet.' });
-    render(<OfficialKey event={{ ...done, trust: 'final' }} phone={false} />);
+    render(<OfficialKey event={{ ...done, trust: 'final' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mark official' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ code: 'CH-16074', title: 'Couldn’t mark the results official', body: 'Round 2 isn’t final yet.' })));
     expect(mark).toHaveBeenCalledWith(done.id, 'official', null);
@@ -61,7 +74,7 @@ describe('tournament round actions · refusals', () => {
   });
 
   it('CH-8509 I-79 closing the reason sheet with a reason written asks first; an empty one just closes', async () => {
-    render(<OfficialKey event={{ ...done, trust: 'official' }} phone={false} />);
+    render(<OfficialKey event={{ ...done, trust: 'official' }} />);
     const openIt = async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reopen results' }));
       return within(await screen.findByRole('dialog', { name: 'Reopen the results' }));
@@ -85,7 +98,7 @@ describe('tournament round actions · refusals', () => {
 
   it('a refused reopen keeps the reason sheet open (CH-16074)', async () => {
     mark.mockResolvedValueOnce({ success: false, error: 'Say why the results are reopened.' });
-    render(<OfficialKey event={{ ...done, trust: 'official' }} phone={false} />);
+    render(<OfficialKey event={{ ...done, trust: 'official' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Reopen results' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'A score was keyed wrong' } });

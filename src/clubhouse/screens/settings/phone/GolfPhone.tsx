@@ -4,13 +4,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
-import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
+import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
-import { ReadFailed, ReadsFailed, useSaveAction } from '../parts';
+import { ReadFailed, ReadsFailed, useSaveAction, useWrongField } from '../parts';
 import { golfReadsFailed } from '../Golf';
 import { LiveRoundsGroup } from '../LiveRounds';
-import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
-import { FieldRow, Group, NavRow, Problem } from './ui';
+import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
+import { FieldRow, Group, NavRow } from './ui';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 
 /** Golf profile on the phone (player): golf details in an edit sheet, and the team: leave it, or ask to join one. */
@@ -65,10 +65,12 @@ function DetailsPhone({ details, writes }: { details: ChGolfDetails; writes: ChS
 
 /** Golf details in a full-height sheet: Save stays off until something changes (CH-8016, CH-8113 to CH-8115). */
 function GolfSheet({ open, onClose, details, writes }: { open: boolean; onClose: () => void; details: ChGolfDetails; writes: ChSettingsWrites }) {
-  const { draft, setDraft, dirty } = useSheetDraft(golfDetailsShown(details), open);
-  const save = useSaveAction('settings.saveGolf', (d: ChGolfDetails) => writes.saveGolf(golfDetailsToSave(d, details)), SAVE_COPY.golf, () => onClose());
+  const opened = useOpened(details, open);
+  const shown = golfDetailsShown(opened);
+  const { draft, setDraft, dirty } = useSheetDraft(shown, open);
+  const save = useSaveAction('settings.saveGolf', (d: ChGolfDetails) => writes.saveGolf(golfDetailsToSave(d, opened), opened), SAVE_COPY.golf, () => onClose());
   const set = (k: keyof ChGolfDetails) => (e: React.ChangeEvent<HTMLInputElement>) => { const value = e.target.value; setDraft((d) => ({ ...d, [k]: value })); };
-  const invalid = golfDetailsProblem(draft);
+  const wrong = useWrongField(golfDetailsProblem(draft, shown), dirty);
   return (
     <FormSheet
       open={open}
@@ -78,19 +80,18 @@ function GolfSheet({ open, onClose, details, writes }: { open: boolean; onClose:
       actionLabel={save.pending ? 'Saving…' : 'Save'}
       busy={save.pending}
       dirty={dirty}
-      actionDisabled={!dirty || !!invalid}
-      onAction={() => void save.run(draft)}
+      actionDisabled={!dirty}
+      onAction={() => wrong.refuse() || void save.run(golfDetailsReady(draft, shown))}
       note="Your coaches and teammates see your handicap and class on the roster."
     >
       <div className="ch-setm-card">
         {/* The full keyboard, not the decimal pad: iOS has no plus on that pad, so a plus handicap (+1.2) couldn't be typed. */}
-        <FieldRow id="set-hcp-i" kind="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} label="Handicap index" inline placeholder="e.g. 4.8" value={draft.handicapIndex} onChange={set('handicapIndex')} />
-        <FieldRow id="set-grad" kind="numeric" label="Graduation year" inline placeholder="e.g. 2028" value={draft.graduationYear} onChange={set('graduationYear')} />
+        <FieldRow id="set-hcp-i" kind="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} label="Handicap index" inline placeholder="e.g. 4.8" error={wrong.errorAt('set-hcp-i')} onBlur={wrong.onBlur} value={draft.handicapIndex} onChange={set('handicapIndex')} />
+        <FieldRow id="set-grad" kind="numeric" label="Graduation year" inline placeholder="e.g. 2028" error={wrong.errorAt('set-grad')} onBlur={wrong.onBlur} value={draft.graduationYear} onChange={set('graduationYear')} />
         <FieldRow id="set-phone" kind="tel" label="Phone" inline value={draft.phone} onChange={set('phone')} />
         <FieldRow id="set-home" kind="text" label="Hometown" inline autoComplete="address-level2" value={draft.hometown} onChange={set('hometown')} />
-        <FieldRow id="set-state" kind="text" label="State" inline maxLength={2} placeholder="e.g. NC" value={draft.state} onChange={(e) => { const value = e.target.value.toUpperCase(); setDraft((d) => ({ ...d, state: value })); }} />
+        <FieldRow id="set-state" kind="text" label="State" inline placeholder="e.g. NC" error={wrong.errorAt('set-state')} onBlur={wrong.onBlur} value={draft.state} onChange={(e) => { const value = e.target.value.toUpperCase(); setDraft((d) => ({ ...d, state: value })); }} />
       </div>
-      {invalid && dirty && <Problem problem={invalid} />}
     </FormSheet>
   );
 }

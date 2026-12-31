@@ -40,6 +40,21 @@ async function signIn(page: Page, email: string, password: string) {
   }).toPass({ timeout: 480_000 });
 }
 
+/** The day's first row that can move, once the page has settled: rows shift while the page hydrates and its top measures itself. */
+async function movableRow(page: Page) {
+  await expect(page.locator('.ch-calm-page:not(.is-side) .ch-calm-ev').first()).toBeVisible({ timeout: 20_000 });
+  const row = page.locator('.ch-calm-page:not(.is-side) .ch-calm-ev.is-movable').first();
+  test.skip((await row.count()) === 0, 'The seeded day has no movable team event');
+  let was = '';
+  await expect(async () => {
+    const now = JSON.stringify(await row.boundingBox());
+    const same = now === was;
+    was = now;
+    expect(same).toBe(true);
+  }).toPass({ intervals: [600], timeout: 20_000 });
+  return { row, box: (await row.boundingBox())! };
+}
+
 /** One finger, as WebKit reports it: a touch and a pointer event for each phase, on the element under the point. */
 async function touch(page: Page, phase: 'start' | 'move' | 'end', x: number, y: number) {
   await page.evaluate(
@@ -59,9 +74,7 @@ async function touch(page: Page, phase: 'start' | 'move' | 'end', x: number, y: 
 test('a coach holds practice, slides it a quarter later, and it folds back with an Undo', async ({ page }) => {
   await signIn(page, team.coach.email, team.coach.password);
   await page.goto('/golf/dashboard/calendar?view=day');
-  const row = page.locator('.ch-calm-page:not(.is-side) .ch-calm-ev.is-movable').first();
-  test.skip((await row.count()) === 0, 'The seeded day has no movable team event');
-  const box = (await row.boundingBox())!;
+  const { row, box } = await movableRow(page);
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
 
@@ -85,9 +98,7 @@ test('a coach holds practice, slides it a quarter later, and it folds back with 
 test('a hold on the screen’s edge is the edge swipe’s, and pull to refresh stays off under a lifted row', async ({ page }) => {
   await signIn(page, team.coach.email, team.coach.password);
   await page.goto('/golf/dashboard/calendar?view=day');
-  const row = page.locator('.ch-calm-page:not(.is-side) .ch-calm-ev.is-movable').first();
-  test.skip((await row.count()) === 0, 'The seeded day has no movable team event');
-  const box = (await row.boundingBox())!;
+  const { row, box } = await movableRow(page);
   await touch(page, 'start', 10, box.y + box.height / 2);
   await page.waitForTimeout(470);
   await expect(row).not.toHaveClass(/is-lifted/);

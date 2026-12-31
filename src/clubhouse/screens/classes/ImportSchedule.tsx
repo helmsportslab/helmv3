@@ -13,6 +13,7 @@ import {
   groupConflicts,
   inTerm,
   joinList,
+  meetsOn,
   reviewOrder,
   rowAsClass,
   rowsTerm,
@@ -94,6 +95,7 @@ export function ImportSchedule({
   onEdit,
   importing,
   imported,
+  classes,
   syncState,
   todayIso,
   term,
@@ -109,6 +111,8 @@ export function ImportSchedule({
   importing: boolean;
   /** Set once the import has saved: the classes now on the schedule, and the ones skipped as already there. */
   imported: { classes: ChClass[]; skipped: string[] } | null;
+  /** What is already on the schedule, so the review says which classes won't be added again. */
+  classes: readonly ChClass[];
   /** Whether the imported classes have reached the calendar. */
   syncState: 'syncing' | 'failed' | 'ok';
   /** Today in the team's zone, so a schedule read into a term that is over says so. */
@@ -217,7 +221,7 @@ export function ImportSchedule({
     if (!result.ok && result.kind === 'consent') consent?.forget();
     if (result.ok) {
       // A schedule that names no term is for the one a new class is, and the review says which before anything is saved.
-      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew }))));
+      setRows(reviewOrder(result.rows.map((r) => ({ ...r, semester: r.semester || term.forNew })), classes, term.label));
       setTouched(false);
       setFound(result.rows.length);
       setWarnings(result.warnings);
@@ -249,9 +253,10 @@ export function ImportSchedule({
   const done = imported != null;
   const title = done ? (imported.classes.length ? 'Schedule imported' : 'Nothing new to import') : step === 'review' ? 'Review your schedule' : 'Import schedule';
   const description = done ? 'Saved to your schedule' : step === 'review' ? 'Check each class before it goes on your calendar' : 'Screenshot, upload or paste your class schedule';
-  const credits = rows.reduce((a, r) => a + (r.credits ?? 0), 0);
+  // No total unless every class has its credits, as the page's own figure: a credit that wasn't read is not a zero.
+  const credits = rows.every((r) => r.credits != null) ? rows.reduce((a, r) => a + (r.credits ?? 0), 0) : '—';
   const dayCount = new Set(rows.flatMap((r) => r.days)).size;
-  const checks = useMemo(() => checkRows(rows, hours), [rows, hours]);
+  const checks = useMemo(() => checkRows(rows, hours, classes, term.label), [rows, hours, classes, term.label]);
   const holding = rows.filter((r) => checks.get(r.key)?.holds).length;
   const semester = rowsTerm(rows);
   const terms = [...new Set(rows.map((r) => r.semester))];
@@ -275,6 +280,7 @@ export function ImportSchedule({
     <>
       {/* The sheet steps aside while Start over is asked or a row is open in the class form (one dialog at a time), and comes back as it was. */}
       <Modal
+        head="large"
         open={guard.formOpen && !restarting && !editing}
         onClose={guard.requestClose}
         title={title}
@@ -555,6 +561,7 @@ export function ImportSchedule({
         </div>
       </Modal>
       <Modal
+        head="large"
         open={open && restarting}
         onClose={() => setRestarting(false)}
         icon={TriangleAlert}
@@ -628,7 +635,7 @@ function ImportedView({
   }
   // This week's overlaps are for the classes in this term: one in next term doesn't meet over practice this week.
   const thisTerm = imported.classes.filter((c) => inTerm(c, term));
-  const overlaps = week.error ? [] : groupConflicts(conflictsOf(thisTerm, week.events, week.dates), thisTerm);
+  const overlaps = week.error ? [] : groupConflicts(conflictsOf(thisTerm, week.events, week.dates, (c, day) => meetsOn(c, day, term, teamTerms)), thisTerm);
   const off = imported.classes.filter((c) => calendarGap(c) != null);
   const onCalendar = imported.classes.filter((c) => calendarGap(c) == null);
   const on = onCalendar.length;

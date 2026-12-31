@@ -86,7 +86,7 @@ export function AccountSheet({
   useEffect(() => setMoreOpen(false), [pathname]);
 
   return (
-    <Modal open={moreOpen} onClose={closeMore} title="Account" code="CH-1802" id={SHEET_ID} className="ch-acct" fallbackFocus={sectionTitle}>
+    <Modal open={moreOpen} onClose={closeMore} title="Account" head="large" code="CH-1802" id={SHEET_ID} className="ch-acct" fallbackFocus={sectionTitle}>
       {user && (
         <Link data-ctl="CTL-P001-002" href="/golf/dashboard/settings" className="ch-more__me" onClick={leaveForPage}>
           <Avatar name={user.name} size={44} />

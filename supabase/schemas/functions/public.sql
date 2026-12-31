@@ -13862,17 +13862,44 @@ begin
         select
             i.*,
             row_number() over (
-                partition by i.class_name, i.term order by i.n
+                partition by
+                    i.class_name, i.term_key, i.day_key, i.start_key, i.end_key
+                order by i.n
             ) as rn
-        from incoming as i
+        from (
+            select
+                r.*,
+                lower(regexp_replace(btrim(r.term), '\s+', ' ', 'g'))
+                    as term_key,
+                array(
+                    select distinct d
+                    from unnest(r.days) as d
+                    order by d
+                ) as day_key,
+                coalesce(to_char(r.start_time, 'HH24:MI'), '') as start_key,
+                coalesce(to_char(r.end_time, 'HH24:MI'), '') as end_key
+            from incoming as r
+        ) as i
     ),
 
     stored as (
         select
-            c.*,
-            coalesce(nullif(btrim(c.semester), ''), p_term) as term
-        from public.golf_player_classes as c
-        where c.player_id = p_player_id
+            r.*,
+            lower(regexp_replace(btrim(r.term), '\s+', ' ', 'g')) as term_key,
+            array(
+                select distinct d
+                from unnest(r.days) as d
+                order by d
+            ) as day_key,
+            coalesce(to_char(r.start_time, 'HH24:MI'), '') as start_key,
+            coalesce(to_char(r.end_time, 'HH24:MI'), '') as end_key
+        from (
+            select
+                c.*,
+                coalesce(nullif(btrim(c.semester), ''), p_term) as term
+            from public.golf_player_classes as c
+            where c.player_id = p_player_id
+        ) as r
     ),
 
     fresh as (
@@ -13882,7 +13909,12 @@ begin
             k.rn = 1
             and not exists (
                 select 1 from stored as s
-                where s.class_name = k.class_name and s.term = k.term
+                where
+                    s.class_name = k.class_name
+                    and s.term_key = k.term_key
+                    and s.day_key = k.day_key
+                    and s.start_key = k.start_key
+                    and s.end_key = k.end_key
             )
     ),
 
@@ -13908,11 +13940,18 @@ begin
             where not exists (select 1 from fresh as f where f.n = k.n)
         ), '[]'::jsonb),
         'known', coalesce((
-            select jsonb_agg(to_jsonb(s) - 'term' order by s.created_at, s.id)
+            select jsonb_agg(to_jsonb(s)
+                - array['term', 'term_key', 'day_key', 'start_key', 'end_key']
+                order by s.created_at, s.id)
             from stored as s
             where exists (
                 select 1 from keyed as k
-                where k.class_name = s.class_name and k.term = s.term
+                where
+                    s.class_name = k.class_name
+                    and s.term_key = k.term_key
+                    and s.day_key = k.day_key
+                    and s.start_key = k.start_key
+                    and s.end_key = k.end_key
             )
         ), '[]'::jsonb)
     )
@@ -14067,9 +14106,47 @@ set search_path = public, pg_temp
 as $$
   select case
     when p_term.id is null then false
-    when nullif(btrim(p_semester), '') is not null
-      then lower(btrim(p_semester)) = lower(btrim(p_term.label))
-    else p_created_at >= ((p_term.classes_start - 45)::timestamp at time zone p_term.time_zone)
+    when nullif(btrim(p_semester), '') is null
+      then p_created_at >= (
+        (p_term.classes_start - 45)::timestamp at time zone p_term.time_zone)
+    when lower(regexp_replace(btrim(p_semester), '\s+', ' ', 'g'))
+       = lower(regexp_replace(btrim(p_term.label), '\s+', ' ', 'g')) then true
+    -- Another of the team's terms has this name, so the class is in that one.
+    when exists (
+      select 1 from public.golf_team_terms t
+      where t.team_id = p_term.team_id
+        and lower(regexp_replace(btrim(t.label), '\s+', ' ', 'g'))
+          = lower(regexp_replace(btrim(p_semester), '\s+', ' ', 'g'))
+    ) then false
+    -- No term has this name: the one "Fall 2026" mostly covers, or none.
+    else coalesce((
+      select best.id = p_term.id
+      from (
+        select t.id, t.classes_start, t.classes_end - t.classes_start as days,
+               least(t.classes_end, w.ends) - greatest(t.classes_start, w.starts)
+                 as shared
+        from (
+          select make_date(m.y, s.sm, s.sd) as starts,
+                 make_date(m.y + s.ey, s.em, s.ed) as ends
+          from (
+            select lower(r[1]) as season, r[2]::int as y
+            from regexp_match(
+              p_semester, '(Fall|Spring|Summer|Winter)\s+([0-9]{4})', 'i') as r
+          ) m
+          join (values
+            ('spring', 1, 15, 0, 5, 15),
+            ('summer', 6, 1, 0, 8, 15),
+            ('fall', 8, 20, 0, 12, 15),
+            ('winter', 12, 15, 1, 1, 15)
+          ) as s (season, sm, sd, ey, em, ed) on s.season = m.season
+          where m.y between 2000 and 2100
+        ) w
+        join public.golf_team_terms t on t.team_id = p_term.team_id
+      ) best
+      where best.shared > 0 and best.shared * 2 >= best.days
+      order by best.shared desc, best.classes_start desc, best.id
+      limit 1
+    ), false)
   end
 $$;
 

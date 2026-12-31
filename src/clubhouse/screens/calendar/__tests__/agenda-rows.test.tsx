@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
+
+import { AgendaView } from '../agenda';
+import type { ChCalEvent } from '../model';
+
+/** Calendar stage 2, Part 6 (approved design, 30 Dec 2026): what a List row says. */
+const ev = (over: Partial<ChCalEvent> & { id: string }): ChCalEvent =>
+  ({ title: over.id, type: 'practice', date: '2026-10-14', start: 15.5, end: 17, allDay: false, location: 'Practice green', notes: null, recurring: null, people: [], rsvp: {}, rsvpRequired: false, owner: null, busyOnly: false, instructor: null, pattern: null, canEdit: true, cancelled: false, seriesId: null, startIso: '2026-10-14T19:30:00Z', span: null, ...over }) as ChCalEvent;
+const two = [ev({ id: 'Short-game block' }), ev({ id: '1:1 with Jonah', type: 'meeting', start: 16.75, end: 17.5 })];
+const flagged = new Set(two.map((e) => e.id));
+const list = (props: Partial<Parameters<typeof AgendaView>[0]> = {}) =>
+  render(<AgendaView events={two} people={new Map()} now={{ date: '2026-10-14', hour: 12 }} selId={null} flagged={flagged} onSelect={() => {}} {...props} />).container;
+const rows = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.ch-ag__row')];
+afterEach(cleanup);
+
+describe('an overlap in the List', () => {
+  it('has its own line that names the other event, and no tag beside it', () => {
+    const c = list({ clashOf: new Map([['Short-game block', 'Overlaps 1:1 with Jonah'], ['1:1 with Jonah', 'Overlaps Short-game block']]) });
+    expect(rows(c).map((r) => r.querySelector('.ch-ag__clash')!.textContent)).toEqual(['Overlaps 1:1 with Jonah', 'Overlaps Short-game block']);
+    expect(rows(c)[0]!.querySelector('.ch-ag__clash svg')!.getAttribute('width')).toBe('13');
+    expect(c.querySelector('.ch-badge')).toBeNull();
+  });
+
+  it('says another event when the other one isn’t known', () => {
+    expect(list({ clashOf: new Map() }).querySelector('.ch-ag__clash')!.textContent).toBe('Overlaps another event');
+  });
+
+  it('keeps today’s tag where the page doesn’t say what overlaps', () => {
+    const c = list();
+    expect(c.querySelector('.ch-ag__clash')).toBeNull();
+    expect(rows(c)[0]!.querySelector('.ch-badge')!.textContent).toBe('Overlap');
+  });
+
+  it('leaves the tag’s place to a cancelled event', () => {
+    const c = list({ events: [ev({ id: 'Short-game block', cancelled: true })], clashOf: new Map() });
+    expect(c.querySelector('.ch-badge')!.textContent).toBe('Cancelled');
+  });
+});
+
+describe('a List row’s words', () => {
+  it('the dot between two facts never starts a line', () => {
+    const c = list({ events: [ev({ id: 'Course prep · 9 holes' })], flagged: new Set() });
+    expect(c.querySelector('.ch-ag__a')!.textContent).toBe('Course prep\u00a0· 9 holes');
+    expect(c.querySelector('.ch-ag__b')!.textContent).toBe('Practice\u00a0· Practice green');
+  });
+
+  it('with its earlier days folded and nothing ahead, says no events are coming up', () => {
+    const c = list({ events: [ev({ id: 'gone', date: '2026-10-10' }), ev({ id: 'gone2', date: '2026-10-11' })], flagged: new Set() });
+    fireEvent.click(c.querySelector('.ch-ag__earlier button')!);
+    expect(c.textContent).toContain('No events coming up');
+    expect(c.textContent).toContain('New events show here as they’re scheduled.');
+  });
+});
+
+describe('the Now tag', () => {
+  it('opening a day on the iPhone, stands clear of the date at any text size', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    expect(css).toMatch(/\.ch-calm \.ch-ag__now:first-child \{ margin-top: calc\(var\(--ch-space-1_5\) \+ 7 \* var\(--ch-type-k\)\); \}/);
+  });
+});

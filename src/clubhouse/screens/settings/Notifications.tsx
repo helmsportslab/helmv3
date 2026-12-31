@@ -242,10 +242,11 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
       }
       aside={
         <div className="ch-set-bulk">
-          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(mutedPrefs(prefs, all, 'push'), "Couldn’t mute push")}>
+          <SavedMark show={saved.has('bulk')} />
+          <Button data-ctl="CTL-P008-020" size="sm" variant="ghost" leftIcon={BellOff} disabled={bulkBusy || cellBusy} onClick={() => void bulk(mutedPrefs(prefs, all, 'push'), "Couldn’t mute push", 'push')}>
             Mute push
           </Button>
-          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(mutedPrefs(prefs, all, 'email'), "Couldn’t mute email")}>
+          <Button data-ctl="CTL-P008-021" size="sm" variant="ghost" disabled={bulkBusy || cellBusy || emailPaused} onClick={() => void bulk(mutedPrefs(prefs, all, 'email'), "Couldn’t mute email", 'email')}>
             Mute email
           </Button>
           <Button data-ctl="CTL-P008-022" size="sm" variant="ghost" leftIcon={RotateCcw} disabled={bulkBusy || cellBusy} onClick={() => setConfirmReset(true)}>
@@ -309,6 +310,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         ))}
       </div>
       <Modal
+        head="large"
         open={confirmReset}
         code="CH-8504"
         onClose={() => setConfirmReset(false)}

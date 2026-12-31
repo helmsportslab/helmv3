@@ -6,7 +6,7 @@ import { CH_STAGES, isNextStepLate, nextStepLine, rowLineOf, stageMeta, subtitle
 import { Button, IconButton } from '../../ui/Button';
 import { PageHeader } from '../../ui/Header';
 import { Menu } from '../../ui/Menu';
-import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
+import { FAILURE_COPY } from '../../ui/Notices';
 import { SearchField } from '../../ui/SearchField';
 import { Segmented } from '../../ui/Segmented';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -17,7 +17,7 @@ import { useRovingRows } from '../../lib/roving';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import type { RecCtx } from './ctx';
 import { Documents } from './Documents';
-import { CalendarLine, CommitRule, ContactSection, MetaLine, NextStepPlate, NextStepSection, NextStepSrPrefix, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
+import { CalendarLine, CommitRule, ContactSection, MetaLine, NextStepPlate, NextStepSection, LatePrefix, NotesSection, ProspectAvatar, StageChip, isStrong } from './parts';
 import { Pipeline } from './Pipeline';
 
 /**
@@ -30,6 +30,7 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
   return (
     <main className="ch-rec" data-canopy="" aria-labelledby="ch-rec-title" data-ch-code="CH-14904">
       <PageHeader
+        look="home"
         slots={{ root: 'ch-rec-head' }}
         tight="always"
         large={false}
@@ -38,9 +39,9 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
         meta="Prospects you’re following, from first look to commitment."
         detail={!c.error && !nothing ? <CalendarLine c={c} /> : undefined}
         toolbar={
-          /* One primary per screen: first run carries Add your first prospect in the page below. */
+          /* One primary per screen: first run carries Add your first prospect in the page below, a failed read its Try again. */
           (!nothing || c.error) && (
-            <Button data-ctl="CTL-P014-017" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
+            <Button data-ctl="CTL-P014-017" variant={c.error ? 'secondary' : 'primary'} leftIcon={Plus} onClick={c.startAdd}>
               New prospect
             </Button>
           )
@@ -48,12 +49,7 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
       />
 
       {c.error ? (
-        <InlineNotice
-          code="CH-14201"
-          title="Your prospects didn’t load"
-          body={FAILURE_COPY.page}
-          onRetry={c.tryAgain}
-        />
+        <LoadFailed />
       ) : (
         <>
           {/* With nobody yet, four empty stages say nothing the page empty doesn't: it stands alone under the head, with
@@ -104,6 +100,11 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
   );
 }
 
+/** The list did not load (CH-14201): the page failure, with its own Try again and its offline line (CH-1905). */
+export function LoadFailed() {
+  return <EmptyState tone="danger" size="page" code="CH-14201" title="Your prospects didn’t load" body={FAILURE_COPY.page} />;
+}
+
 /** Search or a stage that matches nothing (CH-14302), with the way back: clear the search, or look across every stage. */
 export function NoMatch({ query, stage, onClear, onAll, phone = false }: { query: string; stage: ChStage | null; onClear: () => void; onAll: () => void; phone?: boolean }) {
   const q = query.trim();
@@ -113,14 +114,16 @@ export function NoMatch({ query, stage, onClear, onAll, phone = false }: { query
     ? phone
       ? `Try another word${stage ? ', or look across every stage' : ''}.`
       : `Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word${stage ? ', or look across every stage' : ''}.`
-    : 'Nothing has reached this stage yet. Move a prospect here from their panel, or look across every stage.';
+    : `Nothing has reached this stage yet. ${phone ? 'Open a prospect to move them here' : 'Move a prospect here from their panel'}, or look across every stage.`;
   const all = stage ? (
     <Button data-ctl="CTL-P014-019" variant={phone || !q ? 'primary' : 'secondary'} onClick={onAll}>
       {q ? 'Search all stages' : 'Show all stages'}
     </Button>
   ) : undefined;
   const clear = q ? <Button data-ctl="CTL-P014-020" onClick={onClear}>Clear search</Button> : undefined;
-  return <EmptyState kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={phone ? all : clear} secondaryAction={phone ? clear : all} />;
+  // The phone's whole list is this state, so it takes the page's own card; on the desk it sits inside the sheet.
+  if (phone) return <EmptyState size="page" kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={all ?? clear} secondaryAction={all && clear} />;
+  return <EmptyState kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={clear} secondaryAction={all} />;
 }
 
 const ROW_KEYS: readonly ChPageKey[] = [{ label: 'Move between prospects', keys: ['Up', 'Down'] }];
@@ -190,13 +193,13 @@ function ProspectTable({ c }: { c: RecCtx }) {
   );
 }
 
-/** The Next step column: the step, or a dash; a step whose day has passed is late (warning ink, "Overdue:" for VoiceOver). */
+/** The Next step column: the step, or a dash; a step whose day has passed is late ("Overdue:" first, in warning ink). */
 function NextCell({ p, c }: { p: ChProspect; c: RecCtx }) {
   const line = nextStepLine(p, c.now, c.tz);
   const late = !!line && isNextStepLate(p, c.now, c.tz);
   return (
     <td className={'is-next ch-num' + (late ? ' is-late' : '')}>
-      {late && <NextStepSrPrefix late />}
+      {late && <LatePrefix />}
       {line ?? '—'}
     </td>
   );

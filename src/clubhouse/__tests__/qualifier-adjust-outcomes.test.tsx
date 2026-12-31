@@ -106,7 +106,7 @@ describe('outcomes a coach sees (Bridge contracts for reopenSquad and adjustPlay
     const w = writes();
     w.setEntryStatus.mockImplementation(async () => ({ success: false, error: 'nope' }));
     await withdrawIt(w);
-    await screen.findByText('Couldn’t save the change');
+    await screen.findByText('Couldn’t save Ana Ortiz’s change');
   });
   it('CH-09014 a change whose player was not told says so', async () => {
     const w = writes();

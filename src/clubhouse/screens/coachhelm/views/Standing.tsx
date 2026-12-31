@@ -14,6 +14,7 @@ import { Icon } from '../../../ui/Icon';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
+import { Tile } from '../../../ui/Tile';
 import { coachHelmLinks } from '../links';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { HowYouPlay } from './HowYouPlay';
@@ -80,10 +81,13 @@ function Count({ ahead, of }: { ahead: number; of: number }) {
   );
 }
 
-/** A section's tally against the Tour: how many of its stats are ahead and how many behind, so the group reads at a glance. */
-function Tally({ rows }: { rows: ChStandRow[] }) {
-  const ahead = rows.filter((r) => senseOf(r) === 'ahead').length;
-  const behind = rows.filter((r) => senseOf(r) === 'behind').length;
+/**
+ * A section's tally: how many of its stats are ahead and how many behind, so the group reads at a glance. `by` is what the board above
+ * counts against (the Tour, or the team when no stat has a Tour value), so the sections always add up to its "ahead on 4 of 22".
+ */
+function Tally({ rows, by }: { rows: ChStandRow[]; by: 'vsTour' | 'vsTeam' }) {
+  const ahead = rows.filter((r) => r[by]?.sense === 'ahead').length;
+  const behind = rows.filter((r) => r[by]?.sense === 'behind').length;
   if (!ahead && !behind) return null;
   return (
     <span className="ch-hs-tally ch-num">
@@ -188,7 +192,7 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
   const phone = useChPhone();
   const figs = !phone && s.ladder.rows.some((r) => r.strokes != null);
   return (
-    // On the team board's green (owner, 2026-10-16: "same with standing"): one sentence, then the ladder under it.
+    // On the team board's green (Nick, 2026-10-16: "same with standing"): one sentence, then the ladder under it.
     <section className={'ch-hs-hero ch-scoreboard' + (figs ? ' has-figs' : ' is-solo')} aria-labelledby="ch-hs-hero-t">
       <div className="ch-hs-hero__main">
         <div className="ch-hs-hero__k">
@@ -292,47 +296,33 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
  * the strokes a round it gains or loses against the Tour, with a true minus, a bar either side of zero (losses amber to the left, gains green to the right) and "Because"
  * opening the open reads behind it. One row opens at a time. It replaces "Most to gain".
  */
-function Ladder({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice }) {
+function Ladder({ s, voice = PLAYER_VOICE, covered = false }: { s: ChStanding; voice?: ChViewVoice; covered?: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   const thin = s.rounds != null && s.rounds < THIN_ROUNDS;
   return (
-    // Drawn as a group of the page (its head over the rule, flush rows), so it reads as the first section, not another card.
-    <section className="ch-hs-g ch-hs-ld" aria-labelledby="ch-hs-ld-t">
-      <div className="ch-hs-g__h">
-        <div className="ch-hs-g__t">
-          <h2 id="ch-hs-ld-t">Where strokes go</h2>
-        </div>
-        <p>
-          Strokes a round against {tourName}, from {voice.role === 'coach' ? `${voice.first}’s` : 'your'} strokes gained.
-          {thin && ` Hollow bars stand on fewer than ${THIN_ROUNDS} rounds, so read them as a first look.`}
-        </p>
-      </div>
+    <Tile title="Where strokes go" className="ch-hs-g ch-hs-ld">
+      <p className="ch-hs-g__p">
+        Strokes a round against {tourName}, from {voice.role === 'coach' ? `${voice.first}’s` : 'your'} strokes gained.
+        {thin && ` Hollow bars stand on fewer than ${THIN_ROUNDS} rounds, so read them as a first look.`}
+      </p>
       <ol className="ch-hs-rows">
         {s.ladder.rows.map((r) => (
           <LadderRow key={r.id} r={r} open={open === r.id} readsFailed={s.ladder.readsFailed} voice={voice} thin={thin} onToggle={() => setOpen((v) => (v === r.id ? null : r.id))} />
         ))}
       </ol>
       {s.ladder.readsFailed && (
-        <p className="ch-hs-ld__fail" data-ch-code="CH-13273">
-          The reads behind these didn’t load, so nothing opens under them. The strokes are not affected. Try again.
-        </p>
+        <RefreshNotice code="CH-13273" title="The reads behind these didn’t load" body="The strokes are not affected; only what is behind them is missing. Try again." covered={covered} />
       )}
-    </section>
+    </Tile>
   );
 }
 
 /** A group of stats: a card, its name and tally, then its rows. `about`: the note on how the figures are made, behind a disclosure at the card's foot (#2902). */
-function Group({ g, voice, readHref, about }: { g: ChStanding['groups'][number]; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
+function Group({ g, by, voice, readHref, about }: { g: ChStanding['groups'][number]; by: 'vsTour' | 'vsTeam'; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
   return (
-    <section className="ch-hs-g" aria-labelledby={`ch-hs-g-${g.id}`}>
-      <div className="ch-hs-g__h">
-        <div className="ch-hs-g__t">
-          <h2 id={`ch-hs-g-${g.id}`}>{g.label}</h2>
-          <Tally rows={g.rows} />
-        </div>
-        <p>{g.description}</p>
-      </div>
+    <Tile title={g.label} meta={<Tally rows={g.rows} by={by} />} className="ch-hs-g">
+      <p className="ch-hs-g__p">{g.description}</p>
       <ol className="ch-hs-rows">
         {g.rows.map((r) => (
           <Row key={r.id} r={r} voice={voice} readHref={readHref(r.id)} />
@@ -347,7 +337,7 @@ function Group({ g, voice, readHref, about }: { g: ChStanding['groups'][number];
           <p>{about}</p>
         </details>
       )}
-    </section>
+    </Tile>
   );
 }
 
@@ -363,7 +353,6 @@ function Group({ g, voice, readHref, about }: { g: ChStanding['groups'][number];
  * the section is not drawn. `at`: `game` when the address was Game profile's (`?view=profile`), which opens the page there.
  */
 export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChViewLoad<ChStanding>; voice?: ChViewVoice; game?: ChGameLoad; at?: 'game' }) {
-  const phone = useChPhone();
   useLandOnGame(at);
   const coach = voice.role === 'coach' ? voice : null;
   const startHref = coach ? null : coachHelmLinks.startRound();
@@ -381,11 +370,13 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
   if (load.status === 'failed') {
     return (
       <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
-        {f ? (
-          <RefreshNotice code="CH-13270" title={`${f}’s standing didn’t load`} body="Nothing is lost. The stats are still saved; try again." />
-        ) : (
-          <RefreshNotice code="CH-13270" title="Your standing didn’t load" body="Nothing is lost. Your stats are still saved; try again." />
-        )}
+        <EmptyState
+          tone="danger"
+          size="page"
+          code="CH-13270"
+          title={f ? `${f}’s standing didn’t load` : 'Your standing didn’t load'}
+          body={f ? 'Nothing is lost. The stats are still saved.' : 'Nothing is lost. Your stats are still saved.'}
+        />
       </PlayerHelmFrame>
     );
   }
@@ -394,16 +385,27 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
   const readHref = readHrefFor(s, voice);
   // An early read counts the rounds the projections wait on: this season's behind the scoring average when the read names them.
   const early = s.scoringRounds ?? s.rounds ?? 0;
+  // The parts whose own read failed. Two or more are said once at the top with the page's one Try again, and each keeps its title.
+  const failed = [
+    s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'),
+    s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour'),
+    s.ladder?.readsFailed && (f ? `the reads behind ${f}’s strokes` : 'the reads behind your strokes'),
+    game?.status === 'failed' && (f ? `how ${f} plays` : 'how you play'),
+  ].filter((x): x is string => !!x);
+  const covered = failed.length > 1;
+  // What the board's own count is against; every section counts the same.
+  const by = s.counts.tour.of > 0 ? 'vsTour' : 'vsTeam';
   return (
     <PlayerHelmFrame view="standing" line={LINE} voice={voice}>
       {s.state === 'empty' ? (
         <>
-          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." />}
-          {/* The whole view is empty: on the phone it is the page's empty state, centred on the parchment like the Board's first run
-              (the Mobile clubhouse pass, 2026-10-08); desktop keeps the line on the Ledger. */}
+          {/* Only what this page draws: the empty page has no Tour marks and no strokes to be behind. */}
+          <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? (f ? [`${f}’s scoring average`, `how ${f} plays`] : ['your scoring average', 'how you play']) : []} />
+          {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." covered={game?.status === 'failed'} />}
+          {/* The whole view is empty, so it is the page's empty state. A coach has nothing to press: the player's rounds fill it. */}
           <EmptyState
             code="CH-13370"
-            size={phone ? 'page' : 'section'}
+            size="page"
             shape="rows"
             title="Standing starts with a few rounds"
             body={
@@ -411,34 +413,36 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
                 ? `Standing puts ${f}’s stats next to the Tour and the team, and refreshes overnight.${s.rounds ? ` ${f} has posted ${plural(s.rounds, 'round')} so far.` : ''} It fills in once ${f}’s first rounds are in.`
                 : `Standing puts your stats next to the Tour and your team. It fills in once your first rounds are in, and refreshes overnight.${s.rounds ? ` You have posted ${plural(s.rounds, 'round')}.` : ''}`
             }
-            action={
-              startHref ? (
-                <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
-                  {startHref.label}
-                </Button>
-              ) : undefined
-            }
+            {...(startHref
+              ? {
+                  action: (
+                    <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
+                      {startHref.label}
+                    </Button>
+                  ),
+                }
+              : { next: 'none' as const })}
           />
           {/* With no stats yet the page is its empty state; how they play is drawn under it once a measure has a read, or when its
               read failed, so a failed read is said (CH-13260) and never shown as nothing to read. */}
-          {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} />}
+          {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} covered={s.baselineFailed} />}
         </>
       ) : (
         <SectionBoundary surface="coachhelm.standing" label={w.label} code="CH-13204">
-          {/* Both reads beside the rows failed: said once, with one Try again (CH-1209), and each keeps its title (states audit, 2026-10-08). */}
-          <PageRefreshNotice parts={[s.baselineFailed && (f ? `${f}’s scoring average` : 'your scoring average'), s.cohortFailed && (f ? 'the team’s Tour' : 'your team’s Tour')].filter((x): x is string => !!x)} />
+          {/* Reads beside the rows failed in more than one part: said once, with one Try again (CH-1209), and each keeps its title (states audit, 2026-10-08). */}
+          <PageRefreshNotice parts={failed} />
           {s.baselineFailed &&
             (f ? (
-              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title={`${f}’s projections didn’t load`} body={FAILURE_COPY.shown} covered={covered} />
             ) : (
-              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={s.cohortFailed} />
+              <RefreshNotice code="CH-13271" title="Your projections didn’t load" body={FAILURE_COPY.shown} covered={covered} />
             ))}
           {/* CH-13272: the Tour the rows are against is the men's default because the cohort lookup failed; it is not stated as theirs. */}
           {s.cohortFailed &&
             (f ? (
-              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="The team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for this team. The stats are not affected. Try again." covered={covered} />
             ) : (
-              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={s.baselineFailed} />
+              <RefreshNotice code="CH-13272" title="Your team’s Tour couldn’t be confirmed" body="The rows below are against the men’s Tour, the default, which may not be the one for your team. Your stats and your team’s are not affected. Try again." covered={covered} />
             ))}
           {s.state === 'early' && (
             <p className="ch-hs-early" role="note" data-ch-code="CH-13371">
@@ -452,24 +456,23 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
               sits beside it (`.ch-hs-pair`). On the phone the wrapper draws nothing and the two stack as before. */}
           {s.groups[0]?.id === 'sg' ? (
             <div className="ch-hs-pair">
-              <Ladder s={s} voice={voice} />
-              <Group g={s.groups[0]} voice={voice} readHref={readHref} about={about} />
+              <Ladder s={s} voice={voice} covered={covered} />
+              <Group g={s.groups[0]} by={by} voice={voice} readHref={readHref} about={about} />
             </div>
           ) : (
-            <Ladder s={s} voice={voice} />
+            <Ladder s={s} voice={voice} covered={covered} />
           )}
           {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g, i) => (
-            <Group key={g.id} g={g} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
+            <Group key={g.id} g={g} by={by} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
           ))}
-          {game && <HowYouPlay load={game} voice={voice} />}
+          {game && <HowYouPlay load={game} voice={voice} covered={covered} />}
           {f ? (
             <KeepReading
-              id="ch-hs-next-t"
               title={`Also for ${f}`}
               items={[{ href: helmViewHref('deep-dive', voice), title: 'Deep dive', note: `What is behind ${f}’s biggest gaps` }]}
             />
           ) : (
-            <KeepReading id="ch-hs-next-t" items={[{ href: PLAYER_HELM_HREF['deep-dive'], title: 'Deep dive', note: 'What is behind your biggest gaps' }]} />
+            <KeepReading items={[{ href: PLAYER_HELM_HREF['deep-dive'], title: 'Deep dive', note: 'What is behind your biggest gaps' }]} />
           )}
         </SectionBoundary>
       )}

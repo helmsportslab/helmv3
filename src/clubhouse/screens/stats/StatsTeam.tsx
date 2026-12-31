@@ -18,6 +18,7 @@ import { StatsTeamPhoneShs } from './StatsTeamPhoneShs';
 import { RetryNotice, ShowSeason, StatsTeamFrame, TeamCharts, TeamFilter, TeamFilterEmpty, TeamHeadActions } from './StatsTeamIslands';
 import { pluralWord } from '../../lib/plural';
 import { SeasonBests } from './SeasonBests';
+import { teamFailedParts } from './team-failed';
 import { TeamInsight } from './StatsInsight';
 
 /**
@@ -51,13 +52,8 @@ export function StatsTeam({
   // The first-run page (CH-4310): no round of either length in the season, or none at all in the default window.
   const firstRun = noRounds && !filtered && (data.window === 'season' || (data.window !== 'qualifiers' && data.filterOptions.total === 0)) && !nineOnly;
   // Two or more parts that didn't load are told once, under the head, with one Try again; each keeps its title (CH-1209).
-  const failed: string[] = [];
-  if (!data.roundsError && !noRounds) {
-    if (data.cacheError) failed.push('some team figures');
-    if (data.puttsError) failed.push('team putting');
-    if (data.longestError) failed.push('the longest putt');
-  }
-  const covered = failed.length > 1;
+  const failed = teamFailedParts(data, ledger && layout === 'bento');
+  const covered = (failed?.length ?? 0) > 1;
 
   return (
     // One group per rendered tree (the phone view groups its own): sections that crash together are told once (CH-1210).
@@ -67,7 +63,7 @@ export function StatsTeam({
       desk={
         layout === 'bento' ? (
           <>
-            <header className="ch-shs-dhead" data-canopy-head="tight">
+            <header className="ch-shs-dhead ch-head--home" data-canopy-head="tight">
               <div className="ch-shs-dhead__row">
                 <div className="ch-shs-dhead__id">
                   {/* L-052 (owner, 18 Nov 2026): the team and season over the title, as Roster and Tournaments set them; the line
@@ -154,7 +150,7 @@ export function StatsTeam({
             body="Nothing you saved is lost. Try again."
           />
         )}
-        <PageRefreshNotice parts={failed} />
+        {failed && <PageRefreshNotice parts={failed} />}
         <SectionGroupNotice />
 
         {filtered && data.roundCount > 0 && data.roundsEffective < 3 && <EarlyRead code="CH-4314" count={data.roundCount} whole={data.roundsEffective} />}

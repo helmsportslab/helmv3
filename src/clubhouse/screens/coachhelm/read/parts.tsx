@@ -8,19 +8,19 @@ import type { ChReadDetail, ChReadView, ChReadsRailRow } from '../../../data/coa
 import { PLAYER_HELM_DEVELOPMENT_HREF, type ChViewVoice } from '../../../data/coachhelm-views-shape';
 import { formatFixed } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
-import { useRefresh } from '../../../lib/use-refresh';
 import { rebuiltHref } from '../../../shell/nav';
 import { Icon } from '../../../ui/Icon';
 import { Line } from '../../../ui/charts/Line';
 import { Segmented } from '../../../ui/Segmented';
-import { InlineNotice, FAILURE_COPY } from '../../../ui/Notices';
+import { FAILURE_COPY } from '../../../ui/Notices';
+import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SerifText } from '../../../ui/SerifText';
-import { Surface } from '../../../ui/Surface';
+import { Tile } from '../../../ui/Tile';
 import { CorrectionChips, ReadLater } from '../Corrections';
 
 /**
  * The read's parts (7 Nov design, "Component map"). Every part is one of Clubhouse's own: the Deep dive's four lines, measure, rows and
- * plan rows, the board's bars and evidence well, the design system's Surface for each section. A part with no data draws nothing.
+ * plan rows, the board's bars, the shared card (ui/Tile) for each section. A part with no data draws nothing.
  */
 
 const whose = (voice: ChViewVoice) => (voice.role === 'coach' ? `${voice.first}’s` : 'your');
@@ -28,14 +28,13 @@ const pct = (a: number, b: number) => (b > 0 ? Math.max(0, Math.min(100, (a / b)
 /** A sentence without its stop, so a list of them can be joined with one. */
 const bare = (t: string) => t.trim().replace(/[.!?…]+$/, '');
 
-/** One section of the read: a Surface with its title, and a quiet figure at the right of its head. */
+/** One section of the read: the shared card with its title, and a quiet figure at the right of its head. */
 function Card({ sec, title, aside, control, children }: { sec: string; title: string; aside?: ReactNode; /** A control in the head's actions (the trend's window switch), in place of the quiet figure. */ control?: ReactNode; children: ReactNode }) {
   return (
     <div className="ch-hr-sec" data-ch-read-sec={sec}>
-      {/* The Surface is the design system's, untouched: the section's own stack sits inside its body. */}
-      <Surface id={`ch-hr-${sec}`} title={title} actions={control ?? (aside ? <span className="ch-hr-aside ch-num">{aside}</span> : undefined)}>
+      <Tile title={title} meta={control ? undefined : aside || undefined} action={control}>
         <div className="ch-hr-body">{children}</div>
-      </Surface>
+      </Tile>
     </div>
   );
 }
@@ -418,15 +417,14 @@ export function Cause({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVo
 }
 
 /** Where it happened: the holes a counted path was recorded on (the Deep dive's rows), newest first. Only with a counted cause. */
-export function Where({ d, failed = false }: { d: ChReadDetail; /** The rounds the holes are on did not load. */ failed?: boolean }) {
-  const { refresh, refreshing } = useRefresh();
+export function Where({ d, failed = false, covered }: { d: ChReadDetail; /** The rounds the holes are on did not load. */ failed?: boolean; covered?: boolean }) {
   const c = d.cause;
   if (!c || c.state !== 'counted') return null;
   // Only this part failed: the cause above is current, and the way to recover is in the card it belongs to.
   if (c.holes.length === 0 && failed) {
     return (
       <Card sec="where" title="Where it happened">
-        <InlineNotice code="CH-13281" title="Where it happened didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
+        <RefreshNotice code="CH-13281" title="Where it happened didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       </Card>
     );
   }
@@ -496,15 +494,14 @@ function RoundRow({ r, note }: { r: ChDiveRound; note?: string | null }) {
 }
 
 /** The rounds behind it (the Deep dive's rows). A read of the rounds that failed says so in the card, with the way to recover. */
-export function Rounds({ d, failed, voice }: { d: ChReadDetail; failed: boolean; voice: ChViewVoice }) {
-  const { refresh, refreshing } = useRefresh();
+export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed: boolean; voice: ChViewVoice; /** The page's own notice carries the one Try again. */ covered?: boolean }) {
   const { total, list } = d.rounds;
   const aside = total > 0 ? (list.length > 0 && total > list.length ? `Newest ${list.length} of ${total}` : plural(total, 'round')) : undefined;
   const coach = voice.role === 'coach';
   return (
     <Card sec="rounds" title="The rounds behind it" aside={failed ? undefined : aside}>
       {failed ? (
-        <InlineNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
+        <RefreshNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : list.length > 0 ? (
         <ol className="ch-hd-rounds">
           {list.map((r) => (
@@ -525,7 +522,7 @@ export function Rounds({ d, failed, voice }: { d: ChReadDetail; failed: boolean;
 // ── How sure, This week, Where this goes, Is this read right ─────────────────
 
 /**
- * How sure: the Surface is the disclosure (`ch-hl-why`). Sample, recency and the shot record for both viewers; what CoachHelm checked
+ * How sure: the card is the disclosure (`ch-hl-why`). Sample, recency and the shot record for both viewers; what CoachHelm checked
  * and the rung are the coach's, and are not on a player's copy to draw.
  */
 export function Sure({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoice; pictures: boolean }) {
@@ -537,8 +534,7 @@ export function Sure({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoi
   const coachLine = coach ? [s.checked.length > 0 ? `Checked: ${s.checked.join(' · ')}` : null, s.rung ? `Rung: ${s.rung.word}${s.rung.range ? ` (${bare(s.rung.range)})` : ''}` : null].filter(Boolean).join('. ') : '';
   return (
     <div className="ch-hr-sec" data-ch-read-sec="sure">
-      <Surface padded={false}>
-        <div className="ch-hr-surecard">
+      <div className="ch-hr-plain">
           <button data-ctl="CTL-P013-237" type="button" className="ch-hl-why ch-hr-surekey" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
             <span>How sure is this{s.word ? ` · ${s.word}` : ''}</span>
             <Icon icon={ChevronDown} size={15} />
@@ -561,8 +557,7 @@ export function Sure({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoi
               </p>
             )}
           </div>
-        </div>
-      </Surface>
+      </div>
     </div>
   );
 }
@@ -589,8 +584,7 @@ export function Week({ d }: { d: ChReadDetail }) {
  * Where this goes: the focus area or goal made from the read (the Deep dive's plan rows), or one line that it is in none. `proposed`:
  * a coach assigned it on this visit, so it is waiting on the player, before the page has read the new focus area back.
  */
-export function Plan({ d, voice, failed, proposed, removed = false }: { d: ChReadDetail; voice: ChViewVoice; failed: boolean; proposed: boolean; /** The coach took the focus back on this visit (held behind Undo). */ removed?: boolean }) {
-  const { refresh, refreshing } = useRefresh();
+export function Plan({ d, voice, failed, covered, proposed, removed = false }: { d: ChReadDetail; voice: ChViewVoice; failed: boolean; covered?: boolean; proposed: boolean; /** The coach took the focus back on this visit (held behind Undo). */ removed?: boolean }) {
   const coach = voice.role === 'coach';
   const goal = d.todo.plan.goal;
   const focus = removed && d.todo.plan.focus?.fromThis ? null : d.todo.plan.focus;
@@ -618,7 +612,7 @@ export function Plan({ d, voice, failed, proposed, removed = false }: { d: ChRea
   return (
     <Card sec="plan" title="Where this goes">
       {failed ? (
-        <InlineNotice code="CH-13282" title="The plan didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
+        <RefreshNotice code="CH-13282" title="The plan didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : focus || goal || proposed ? (
         <ul className="ch-hd-plan">
           {focus && row('focus', Flag, focusLabel, focus.title, focus.word, now, focus.live && b.assigned !== 'proposed')}
@@ -654,16 +648,13 @@ const flat = (view: ChReadView): ChReadsRailRow[] => view.rail.flatMap((g) => g.
 /** The reads in the order the list shows them, for the stepper and J and K. */
 export const readOrder = (view: ChReadView): string[] => flat(view).map((r) => r.id);
 
-/** More on this player (phone): the board's rows in one Surface, each opening that read. */
+/** More on this player (phone): the board's rows in one card, each opening that read. */
 export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; current: string; voice: ChViewVoice; hrefOf: (id: string) => string }) {
   const rows = flat(view).filter((r) => r.id !== current);
   if (rows.length === 0) return null;
   return (
-    <section className="ch-hr-next" aria-labelledby="ch-hr-next-h">
-      <h2 id="ch-hr-next-h" className="ch-hr-next__h">
-        {voice.role === 'coach' ? `More on ${voice.first}` : 'Your other reads'}
-      </h2>
-      <Surface padded={false}>
+    <div className="ch-hr-next">
+      <Tile title={voice.role === 'coach' ? `More on ${voice.first}` : 'Your other reads'} flush>
         <div className="ch-hr-list">
           {rows.map((r) => (
             <Link data-ctl="CTL-P013-239" key={r.id} className="ch-hl-row" href={hrefOf(r.id)}>
@@ -686,8 +677,8 @@ export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; 
             </Link>
           ))}
         </div>
-      </Surface>
-    </section>
+      </Tile>
+    </div>
   );
 }
 

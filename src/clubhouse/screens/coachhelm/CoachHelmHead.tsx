@@ -13,9 +13,9 @@ import { PageHeader } from '../../ui/Header';
  */
 export function CoachHelmHead({ title, context, scope, tabs }: { title: ReactNode; context?: ReactNode; scope?: ReactNode; tabs?: ReactNode }) {
   const phone = useChPhone();
-  if (!phone) return <PageHeader tight title="CoachHelm" meta={scope ?? context} toolbar={tabs} className="ch-chd is-desk" />;
+  if (!phone) return <PageHeader look="home" tight title="CoachHelm" meta={scope ?? context} toolbar={tabs} className="ch-chd is-desk" />;
   return (
-    <header className="ch-chd is-phone">
+    <header className="ch-chd is-phone ch-head--home">
       <div className="ch-chd__t">
         <LargeTitle>{title}</LargeTitle>
         {context && <LargeTitleContext>{context}</LargeTitleContext>}

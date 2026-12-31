@@ -313,7 +313,9 @@ describe('contrast (SPEC 6)', () => {
     expect(ratio(first('--ch-gl-ink'), '#d5dad1')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('the view switch’s chosen key: bell ink on the card-white thumb', () => {
-    expect(ratio(first('--ch-bell-ink'), first('--ch-bell-card'))).toBeGreaterThanOrEqual(4.5);
+  // Nick, 15 Nov 2026: one toggle everywhere, so the switch draws the shared green thumb and overrides none of it.
+  it('the view switch’s chosen key: the shared toggle’s ink on its green thumb', () => {
+    expect(ratio(first('--ch-action-ink'), first('--ch-action'))).toBeGreaterThanOrEqual(4.5);
+    expect(readFileSync(join(process.cwd(), 'src/clubhouse/styles/glass.css'), 'utf8')).not.toMatch(/--ch-seg-on-/);
   });
 });
