@@ -5,10 +5,9 @@ import { SHARE_COPY, SHARE_LABEL } from '../../live/copy';
 import type { LiveShare } from '../../live/model';
 import { SHARE_LEVELS } from '../../live/share';
 import { browserSharePorts, type LiveSharePorts } from '../../live/share-ports';
-import { useAction } from '../../lib/use-action';
 import { InlineNotice } from '../../ui/Notices';
 import { Select } from '../../ui/Select';
-import { Card, Row } from './parts';
+import { Card, Row, useInstantSave } from './parts';
 import { ActionRow, Group, InfoRow, PickerRow } from './phone/ui';
 import '../../styles/live.css';
 
@@ -20,7 +19,6 @@ import '../../styles/live.css';
  */
 
 const OPTIONS = SHARE_LEVELS.map((value) => ({ value, label: SHARE_LABEL[value] }));
-const COPY = { done: '', failed: SHARE_COPY.error, code: 'CH-16664' } as const;
 
 export function useLivePrefs(ports: LiveSharePorts = browserSharePorts) {
   const [practiceShare, setPracticeShare] = useState<LiveShare | null>(null);
@@ -40,19 +38,25 @@ export function useLivePrefs(ports: LiveSharePorts = browserSharePorts) {
       alive = false;
     };
   }, [ports, reads]);
-  const save = useAction('settings.livePrefs', (share: LiveShare) => ports.setPrefs(share), COPY);
-  const set = async (share: LiveShare) => {
+  // The same save as every other choice here: the new level shows at once, goes back when the database refuses, says Saved by
+  // its row, and Try again moves the menu too.
+  const save = useInstantSave('livePrefs');
+  const set = (share: LiveShare) => {
     const before = practiceShare;
-    setPracticeShare(share);
-    const result = await save.run(share);
-    // The control goes back to the level it had when the database refused.
-    if (!result.success) setPracticeShare(before);
+    void save.run({
+      key: 'practice_share',
+      apply: () => setPracticeShare(share),
+      rollback: () => setPracticeShare(before),
+      write: () => ports.setPrefs(share),
+      failed: 'Couldn’t change who can follow',
+      code: 'CH-16664',
+    });
   };
-  return { practiceShare, failed, retry: () => setReads((n) => n + 1), pending: save.pending, set };
+  return { practiceShare, failed, retry: () => setReads((n) => n + 1), pending: save.pending.has('practice_share'), saved: save.saved.has('practice_share'), set };
 }
 
 export function LiveRoundsCard({ ports }: { ports?: LiveSharePorts }) {
-  const { practiceShare, failed, retry, pending, set } = useLivePrefs(ports);
+  const { practiceShare, failed, retry, pending, saved, set } = useLivePrefs(ports);
   if (practiceShare === null && failed) {
     return (
       <Card id="set-live" title="Live rounds" description="Who can follow a round while you play it.">
@@ -63,8 +67,8 @@ export function LiveRoundsCard({ ports }: { ports?: LiveSharePorts }) {
   if (practiceShare === null) return null;
   return (
     <Card id="set-live" title="Live rounds" description="Who can follow a round while you play it. They see your score and the hole you’re on, not your location.">
-      <Row label="Practice rounds" htmlFor="set-live-practice" code="CH-16661">
-        <Select<LiveShare> id="set-live-practice" value={practiceShare} options={OPTIONS} disabled={pending} onChange={(v) => void set(v)} />
+      <Row label="Practice rounds" htmlFor="set-live-practice" saved={saved} code="CH-16661">
+        <Select<LiveShare> id="set-live-practice" value={practiceShare} options={OPTIONS} disabled={pending} onChange={set} />
       </Row>
       <Row label="Qualifier rounds" help={SHARE_COPY.qualifierCaption} code="CH-16662">
         <span className="ch-set-value">{SHARE_LABEL.coaches}</span>
@@ -74,7 +78,7 @@ export function LiveRoundsCard({ ports }: { ports?: LiveSharePorts }) {
 }
 
 export function LiveRoundsGroup({ ports }: { ports?: LiveSharePorts }) {
-  const { practiceShare, failed, retry, pending, set } = useLivePrefs(ports);
+  const { practiceShare, failed, retry, pending, saved, set } = useLivePrefs(ports);
   if (practiceShare === null && failed) {
     return (
       <Group title="Live rounds" code="CH-8220" note="Your choice didn’t load. Nothing was changed.">
@@ -86,7 +90,7 @@ export function LiveRoundsGroup({ ports }: { ports?: LiveSharePorts }) {
   return (
     // L-039: one group footer says both things; the Qualifier rounds row is a plain row like its sibling.
     <Group title="Live rounds" note={`${SHARE_COPY.helper} ${SHARE_COPY.qualifierCaption}`}>
-      <PickerRow<LiveShare> label="Practice rounds" value={practiceShare} options={OPTIONS} disabled={pending} onPick={(v) => void set(v)} />
+      <PickerRow<LiveShare> label="Practice rounds" value={practiceShare} options={OPTIONS} disabled={pending} saved={saved} onPick={set} />
       <InfoRow label="Qualifier rounds" value={SHARE_LABEL.coaches} />
     </Group>
   );

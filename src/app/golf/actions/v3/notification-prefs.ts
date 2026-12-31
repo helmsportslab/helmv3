@@ -70,18 +70,21 @@ async function loadMyNotificationPrefsImpl(): Promise<PrefsActionResult> {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return { ok: false, error: 'Unauthorized' };
 
-    const { data: player } = await sb
+    const { data: player, error: playerError } = await sb
       .from('golf_players')
       .select('id')
       .eq('user_id', user.id)
       .maybeSingle();
+    if (playerError) throw playerError;
     if (!player) return { ok: false, error: 'Not a player' };
 
-    const { data: row } = await sb
+    const { data: row, error: rowError } = await sb
       .from('golf_player_notification_state')
       .select('prefs, quiet_mode')
       .eq('player_id', player.id)
       .maybeSingle();
+    // A read that failed is not "no choices saved": a caller that saves on top of that answer would wipe every one.
+    if (rowError) throw rowError;
 
     return {
       ok: true,
@@ -249,11 +252,12 @@ async function setAllChannelsImpl(
       .maybeSingle();
     if (!player) return { ok: false, error: 'Not a player' };
 
-    const { data: row } = await sb
+    const { data: row, error: rowError } = await sb
       .from('golf_player_notification_state')
       .select('quiet_mode')
       .eq('player_id', player.id)
       .maybeSingle();
+    if (rowError) throw rowError;
 
     if (!row) {
       const startError = await startNotificationState(sb, player.id);

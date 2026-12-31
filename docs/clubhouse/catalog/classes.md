@@ -35,7 +35,8 @@ Where things live:
 - Route: `src/clubhouse/routes/classes.tsx`; page:
   `src/app/golf/(dashboard)/dashboard/classes/page.tsx` (`LegacyClassesPage.tsx`
   is the current page, kept for everyone else)
-- Tests: `src/clubhouse/__tests__/classes.test.tsx`
+- Tests: `src/clubhouse/__tests__/classes.test.tsx`, `classes-kept.test.tsx`,
+  `classes-dates.test.tsx` and `classes-faults.test.tsx`
 - Preview: `/clubhouse-preview/classes`
 (`?state=clear|empty|failed|partial|mixed|noteam|loading|failwrites|failsync|failpartial|read-notschedule|read-fault|read-none|read-warn`;
   the default is the board's Fall 2026 with the Pinehurst trip). Pasted text is
@@ -110,7 +111,7 @@ while the calendar is told.
 | CH-12106 | Credits that are not a whole number from 0 to 12 | "Credits is a whole number from 0 to 12." | `checkDraft`, `parseCredits` | classes.test › CH-12106 |
 | CH-12107 | A class at exactly another class's days and times | "STAT 201 already meets at exactly this time. Change the days or times, or edit that class." under Days; nothing is sent. Editing a class never counts against itself, and only a class in the term the form is set to counts (a class with no term is in the current term) | `checkDraft`, `overlapsAmong` | classes.test › CH-12107 |
 | CH-12108 | A class that overlaps another class without being the same | A note in the sheet, "Overlaps another class: STAT 201 on Tue, Thu." It doesn't block the save (amber, never red). Only classes in the term the form is set to count | `ClassForm`, `overlapsAmong` | classes.test › CH-12107 CH-12108 |
-| CH-12109 | A class overlaps a team event this week (in the form, or among the imported classes) | "Overlaps the team: Practice on Mon, …. This week. Your coach can see your classes." Imported: "3 overlaps with the team this week." and the first two. It doesn't block. The events are this week's, so only a class in this term can overlap them: a form set to another term, or an imported class in next term, shows none | `conflictsOf` over the team's events for Monday to Sunday | classes.test › CH-12001, CH-12109 |
+| CH-12109 | A class overlaps a team event this week (in the form, or among the imported classes) | "Overlaps the team: Practice on Mon, …. Only this week was checked. Your coach can see your classes." Imported: "3 overlaps with the team this week." and the first two. It doesn't block. The events are this week's, so only a class in this term can overlap them: a form set to another term, or an imported class in next term, shows none | `conflictsOf` over the team's events for Monday to Sunday | classes.test › CH-12001, CH-12109 |
 | CH-12110 | Read schedule with nothing pasted | "Paste your schedule text first." under the box | `ImportSchedule` | classes.test › CH-12110 |
 | CH-12111 | A file over 12 MB | "That file is too large" + "Use a file under 12 MB. A screenshot of the schedule page is usually under 2 MB." + Choose another file / Paste text instead. Refused before anything is sent | `screenFile` | classes.test › CH-12111 CH-12112 |
 | CH-12112 | A file that is not an image, PDF or TXT | "We can’t read that file type" + "Use a PNG, JPG or WebP screenshot, a PDF or a TXT file, or paste the text." | `screenFile` | classes.test › CH-12111 CH-12112 |
@@ -121,15 +122,21 @@ while the calendar is told.
 | CH-12170 | An exam ends at or before it starts | "The exam must end after it starts." under the form | `validateExam` (`exam-form.ts`) | class-awareness-player.test › CH-12170 |
 | CH-12171 | An exam is longer than 4 hours | "Exams can be up to 4 hours." | `validateExam` | class-awareness-player.test › CH-12171 |
 | CH-12172 | An exam's date is outside the confirmed term (classes start to exams end) | "Pick a date in Fall 2026." | `validateExam` | class-awareness-player.test › CH-12172 |
+| CH-12173 | An exam's date is in the past | "Pick today or a later day." | `validateExam` | classes-faults.test › CH-12173 |
 
 ## 122xx Didn't load
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-12201 | The player's classes don't load | "Your classes didn’t load" + "Nothing is lost. Your classes are still saved; try again in a moment." + Try again (asks the server again). It never reads as "no classes"; the head keeps Import schedule and Add class (a failed read keeps the head and its primary action, owner decision 2026-10-08), and Delete all classes is not offered beside a schedule the page can't show | `InlineNotice`; `loadClasses` logs `chLogServer('classes', 'classes', …)` | classes.test › CH-12201 |
-| CH-12202 | The team's events don't load | In the side column: "The team’s events didn’t load" + "Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again in a moment." + Try again. The classes still show; the overview draws no overlap count, no card is flagged, and the sheets claim no overlap | `OverlapsCard`; `chLogServer('classes', 'events', …)` | classes.test › CH-12202 |
+| CH-12201 | The player's classes don't load | A page card: "Classes didn’t load" + "Nothing you saved is lost. Try again." + Try again (asks the server again, and says so while it runs). It never reads as "no classes"; the head keeps Import schedule and Add class (owner decision 2026-10-08), and Delete all classes is not offered beside a schedule the page can't show | `EmptyState tone="danger"`; `loadClasses` logs `chLogServer('classes', 'classes', …)` | classes.test › CH-12201 |
+| CH-12202 | The team's events don't load | On the Overlaps card: "The team’s events didn’t load" + "Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." + Try again. The classes still show; the overview draws no overlap count, no card is flagged, and the sheets claim no overlap | `OverlapsCard`; `chLogServer('classes', 'events', …)` | classes.test › CH-12202 |
 | CH-12203 | A section crashes while drawing | "The term overview couldn’t be shown." (or "Your classes", "This week’s overlaps") + "The rest of the page is fine. Try again." + Try again | `SectionBoundary classes.term`, `classes.deck`, `classes.side` | classes.test › CH-12203 |
 | CH-12204 | The reader fails or throws | "Reading the schedule didn’t finish" + "Your schedule can still be added with Paste text." + Paste text instead | `ImportSchedule` | classes.test › CH-12204 |
+| CH-12207 | The team's events don't load and the day card is on the page | On This week: "Practice and travel didn’t load" + "Your classes are right. The team’s events for these days are missing. Try again." + Try again | `RefreshNotice` in `ClassesCrh` | classes-dates.test › CH-12207 |
+| CH-12208 | The team's saved term dates and breaks don't load | "Your team’s term dates didn’t load" + "The days here use the usual dates, so a break or the last day of classes may be missing. Try again." + Try again | `RefreshNotice` in `ClassesView`; `data.datesError` | classes-faults.test › CH-12208 |
+| CH-12209 | The team's events and the term dates both fail | One notice under the head names both, with one Try again; each card marks its gap without a button | `PageRefreshNotice` | classes-faults.test › CH-12209 |
+| CH-12210 | A class's exams don't load | In the class's sheet: "Your exams didn’t load" + "Nothing you saved is lost. Try again." + Try again, which reads the exams alone. It never reads as "no exams" | `InlineNotice` in `ClassStatusDetail`, `exams.tsx` | classes-faults.test › CH-12210 |
+| CH-12211 | The days already marked don't load in the coach's No classes sheet | "The days already marked didn’t load" + "Nothing you saved is lost. Try again." + Try again. The form still works | `InlineNotice` in `TeamBreakSheet` | class-awareness.test › CH-12211 |
 | CH-12205 | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) | "Not read" + "Not read. CoachHelm needs your permission before it shares a file with Anthropic." + Try again (asks again) / Paste text instead. Nothing is sent; a PDF, a TXT file and pasted text never ask | `ImportSchedule`, `useCoachHelmConsent` | classes.test › CH-12205 |
 | CH-12270 | The player's class day didn't load | In the Class status panel: "Class status didn’t load." + Try again. The rest of Classes is untouched | `ClassStatusPanel` | class-awareness-player.test › CH-12270 |
 | CH-12271 | The player's Pushes during class row | "Pushes during class" with "Held · Change" (or "Not held", "Off while sharing is off"); Change opens Settings > Notifications. With pushes waiting it counts them ("3 updates waiting") and offers Deliver now (44 px, the dark-safe green), which sends them, ticks, and reads "Delivered" for 2 seconds | `ClassStatusPanel` | class-awareness-player.test › CH-12271 |
@@ -138,7 +145,7 @@ while the calendar is told.
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-12301 | No classes yet | "Add your class schedule" + "Import a screenshot of your schedule and we’ll add every class. Your coach can see when you’re busy, so practice and travel get planned around class." + Import schedule / Add a class. The term bar, the header actions and Delete all classes are not drawn | `EmptyState size="page"` | classes.test › CH-12301 |
+| CH-12301 | No classes yet | "No classes yet" + "Add your schedule so practice and travel are planned around it. Your coach sees when you’re in class. Your teammates don’t." + Import schedule. The head has Add class alone (the phone's plus has both), and the term card and Delete all classes are not drawn | `EmptyState size="page"` | classes.test › CH-12301 |
 | CH-12302 | (retired 2026-11-07, the overlaps card has no empty line in the redesign) No class meets a team event this week | Retired: the overlaps card has no empty line in the redesign | (none) | (none) |
 | CH-12303 | A class with no fixed meeting (online or arranged) | On its card: "Online or arranged. No fixed meeting." The week strip isn't drawn. A class with days but no start and end time is not this one: its card says "Add the time this class meets." and flags "No meeting time, not on your calendar", its sheet says "No time set" and "Not on your calendar: no time set", and it is taken off the calendar rather than synced (the server would put it there from 08:00 to 09:00) | `ClassCard`, `ClassDetail`, `writes.sync` | classes.test › CH-12303 CH-12304 |
 | CH-12304 | A class with times but no days | "Add the days this class meets." and a flag "No meeting days, not on your calendar" (a class with no days has no meetings to put on the calendar) | `ClassCard` | classes.test › CH-12303 CH-12304 |
@@ -151,7 +158,7 @@ while the calendar is told.
 
 | # | When | They see | How | Test |
 | --- | --- | --- | --- | --- |
-| CH-12401 | The page is on its way | The header, the term overview, four class cards and the two side cards, in place | `ClassesSkeleton` via `classes/loading.tsx`, for a player in the Clubhouse shell (`useClubhouseRole`); a coach there, who has the current Fairway page, and anyone outside the shell get the Fairway skeleton | classes.test › CH-12401 |
+| CH-12401 | The page is on its way | The head, the term card, the day's classes and the class list as cards the shape of the loaded ones, on the phone and on desktop. Overlaps isn't drawn, because a week often has none | `ClassesSkeleton` on `PageLoading` and `TileLoading`, via `classes/loading.tsx` | classes.test › CH-12401 |
 | CH-12402 | A schedule is being read | "Reading your schedule…" + "Finding course codes, days, times and rooms" over a page with a scan line. It says what it is doing; the board's timed "Image received, Finding classes, Matching times" steps aren't drawn because they aren't progress | `ImportSchedule` (reading) | classes.test › CH-12110 CH-12402 CH-12705 |
 | CH-12403 | Classes are being put on the calendar | In the header: "Adding to your calendar…" (`role="status"`) until they land | `SyncStatus` | classes.test › CH-12403 |
 
@@ -192,7 +199,7 @@ while the calendar is told.
 | CH-12804 | A save is refused | Each message is next to its field with `role="alert"` and the field is `aria-invalid` and described by it; focus moves to the first one | `ClassForm` | classes.test › CH-12804 |
 | CH-12805 | The import's drop zone | A real button, so the keyboard opens the file picker too; a file dropped on it is read | `ImportSchedule` | classes.test › CH-12805 |
 | CH-12870 | The Class status panel | A region named by its heading; "Coaches see" is one group read as "Coaches see Jonah Okafor: In class until 11:25 AM"; the sharing switch is a switch named "Share class status with coaches"; the book glyph is decoration | `ClassStatusPanel`, `ClassStatusRow` | class-awareness-player.test › CH-12870 |
-| CH-12873 | Class status before the coach has set the term | One quiet line under the page, not a panel; the panel is drawn once a term is set | `ClassStatusPanel` | class-awareness-player.test › CH-12873 |
+| CH-12873 | Class status before the coach has set the term | One quiet line and the sharing switch, so a player can turn sharing off before anything is shared. The panel is drawn once a term is set | `ClassStatusPanel` | class-awareness-player.test › CH-12873 |
 
 ## 129xx Network and UX
 

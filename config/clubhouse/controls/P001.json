@@ -83,7 +83,8 @@
   {"id":"CTL-P001-099","page":"P001","file":"src/clubhouse/shell/command/SearchPill.tsx","element":"button","label":"Search Clubhouse","description":"\"Search Clubhouse\" button: runs press","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
   {"id":"CTL-P001-100","page":"P001","file":"src/clubhouse/shell/UnsentWork.tsx","element":"Button","label":"Stay signed in","description":"\"Stay signed in\" button: runs settle","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7036","via":"button, onClick"},
   {"id":"CTL-P001-101","page":"P001","file":"src/clubhouse/shell/UnsentWork.tsx","element":"Button","label":null,"labelTemplate":"Sign out and lose {it}","description":"\"Sign out and lose {it}\" button: runs settle","role":"both","viewport":"all","actions":[],"verdict":null,"code":"CH-7036","via":"button, onClick"},
-  {"id":"CTL-P001-102","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button: runs onClose","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
+  {"id":"CTL-P001-102","page":"P001","file":"src/clubhouse/shell/SectionMenu.tsx","element":"button","label":null,"labelTemplate":"{label}","description":"\"{label}\" button: runs onClose","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"},
+  {"id":"CTL-P001-103","page":"P001","file":"src/clubhouse/shell/BellBriefing.tsx","element":"button","label":null,"labelTemplate":"{Loading…|{Show it|Show them}}","description":"\"{Loading…|{Show it|Show them}}\" button: runs onShowOlder","role":"both","viewport":"all","actions":[],"verdict":null,"via":"button, onClick"}
  ],
  "tombstones": [
   {"id":"CTL-P001-006","file":"src/clubhouse/shell/Bell.tsx","label":"Show {all|label}","removedAt":"2026-12-14"},

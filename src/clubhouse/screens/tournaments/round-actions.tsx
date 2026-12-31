@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { markTournament, saveTournamentField, substituteTournamentPlayer } from '@/app/golf/actions/tournaments';
 import { useAction } from '../../lib/use-action';
 import { Button } from '../../ui/Button';
+import { Checkbox } from '../../ui/Checkbox';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
@@ -48,6 +49,7 @@ export function ReasonSheet({
   return (
     <>
     <Modal
+      head="large"
       open={guard.formOpen}
       onClose={guard.requestClose}
       busy={busy}
@@ -125,6 +127,7 @@ export function SwapSheet({
   );
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={460}
@@ -202,6 +205,8 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
   const [ourPlace, setOurPlace] = useState(ours.place);
   const [ourTied, setOurTied] = useState(ours.tied);
   const [touched, setTouched] = useState(false);
+  const now = JSON.stringify([rows.map(({ key: _key, ...r }) => r), ourPlace, ourTied]);
+  const [opened] = useState(now);
   const invalid = badPlace(ourPlace) || rows.some((r) => r.name.trim() === '' || badPlace(r.place) || r.rounds.some(badTotal));
   const patch = (i: number, p: Partial<FieldRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
 
@@ -223,17 +228,21 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
     () => ({ done: 'The field is saved', failed: 'Couldn’t save the field', hint: 'Nothing was changed. Try again.', code: 'CH-16024' }),
     (result, c) => (result.success ? c : result.error === 'busy' ? { ...c, quiet: true } : { ...c, hint: result.error ?? c.hint }),
   );
+  const guard = useDiscardGuard({ open, dirty: now !== opened, busy: save.pending, onClose });
 
   return (
+    <>
     <Modal
-      open={open}
-      onClose={onClose}
+      head="large"
+      open={guard.formOpen}
+      onClose={guard.requestClose}
+      busy={save.pending}
       width={620}
       title="The field"
       description="The other teams’ round totals and the host’s places. Our totals come from our own scores."
       footer={
         <>
-          <Button data-ctl="CTL-P016-148" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P016-148" variant="ghost" onClick={guard.requestClose}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P016-149" variant="primary" busy={save.pending} onClick={() => void save.run()}>
@@ -258,16 +267,16 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
             </span>
             <Input kind="numeric" enterKeyHint="done" className="ch-input" value={ourPlace} placeholder={ours.calculated || undefined} aria-invalid={touched && badPlace(ourPlace)} onChange={(ev) => setOurPlace(ev.target.value)} />
           </label>
-          <label className="ch-check">
-            <input data-ctl="CTL-P016-150" type="checkbox" checked={ourTied} onChange={(ev) => setOurTied(ev.target.checked)} /> Tied
-          </label>
+          <Checkbox checked={ourTied} onChange={setOurTied}>
+              Tied
+            </Checkbox>
         </fieldset>
         {/* F3 / L1: a team removed leaves in place and the rows close up; one added rises in. */}
         <ListPresence>
         {rows.map((r, i) => (
           <PresenceRow as="fieldset" key={r.key} className="ch-tour-field-sheet__row">
             <legend className="ch-field__label">Team {i + 1}</legend>
-            <label className="ch-field">
+            <label className="ch-field ch-tour-field-sheet__name">
               <span className="ch-field__label">Team name</span>
               <Input kind="text" enterKeyHint="done" className="ch-input" maxLength={80} value={r.name} aria-invalid={touched && r.name.trim() === ''} onChange={(ev) => patch(i, { name: ev.target.value })} />
             </label>
@@ -281,9 +290,9 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
               <span className="ch-field__label">Place</span>
               <Input kind="numeric" enterKeyHint="done" className="ch-input" value={r.place} placeholder={r.calculated || undefined} aria-invalid={touched && badPlace(r.place)} onChange={(ev) => patch(i, { place: ev.target.value })} />
             </label>
-            <label className="ch-check">
-              <input data-ctl="CTL-P016-151" type="checkbox" checked={r.tied} onChange={(ev) => patch(i, { tied: ev.target.checked })} /> Tied
-            </label>
+            <Checkbox checked={r.tied} onChange={(tied) => patch(i, { tied })}>
+              Tied
+            </Checkbox>
             <Button data-ctl="CTL-P016-152" variant="ghost" size="sm" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
               Remove
             </Button>
@@ -298,14 +307,24 @@ export function FieldSheet({ open, onClose, event }: { open: boolean; onClose: (
         <button data-ctl="CTL-P016-154" type="submit" aria-label="Save the field" hidden />
       </form>
     </Modal>
+    <DiscardAsk guard={guard} />
+    </>
   );
+}
+
+/** Marking the results official or reopening them: which it is now, the act, and the reason sheet reopening asks through. */
+export interface OfficialAct {
+  official: boolean;
+  busy: boolean;
+  run: () => void;
+  sheet: ReactNode;
 }
 
 /**
  * Mark results official (T5) once every round that counts is final, and Reopen results (with a reason) after. Official
  * freezes every score write until a round or the results are reopened; both are recorded with who did it.
  */
-export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boolean }) {
+export function useOfficial(event: ChTourEvent): OfficialAct | null {
   const router = useRouter();
   const official = event.trust === 'official';
   const [reopening, setReopening] = useState(false);
@@ -336,17 +355,11 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   if (!official && event.status !== 'complete') return null;
-  return (
-    <>
-      {official ? (
-        <Button data-ctl="CTL-P016-155" variant={phone ? 'ghost' : 'secondary'} disabled={mark.pending} onClick={() => setReopening(true)}>
-          Reopen results
-        </Button>
-      ) : (
-        <Button data-ctl="CTL-P016-156" variant={phone ? 'ghost' : 'secondary'} busy={mark.pending} onClick={() => void mark.run('official')}>
-          Mark official
-        </Button>
-      )}
+  return {
+    official,
+    busy: mark.pending,
+    run: () => (official ? setReopening(true) : void mark.run('official')),
+    sheet: (
       <ReasonSheet
         key={reopening ? 'open' : 'shut'}
         open={reopening}
@@ -357,6 +370,6 @@ export function OfficialKey({ event, phone }: { event: ChTourEvent; phone: boole
         confirm="Reopen results"
         onConfirm={(why) => void mark.run('reopened', why)}
       />
-    </>
-  );
+    ),
+  };
 }

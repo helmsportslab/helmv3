@@ -28,7 +28,7 @@
 .ch-lv-card {
   background: var(--ch-bg-surface);
   border-radius: var(--ch-radius-card);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
   overflow: hidden;
 }
 section.ch-lv-card {
@@ -111,9 +111,58 @@ section.ch-lv-card {
   background: var(--ch-sel);
 }
 @media (hover: hover) {
+  .ch-lv-eventrow:hover {
+    background: var(--ch-bg-subtle);
+  }
   .ch-lv-eventrow:active {
     background: var(--ch-sel);
   }
+}
+
+.ch-lv-events {
+  margin: 0 0 var(--ch-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* What a link narrowed the page to (CH-16607), and the way back to everyone. */
+.ch-lv-only {
+  margin-bottom: var(--ch-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  min-height: 44px;
+  padding: 0 var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-bg-surface);
+  box-shadow: var(--ch-elevation-card-banded);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-detail);
+}
+.ch-lv-only__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ch-green-600);
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-600);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .ch-lv-only__all:hover {
+    text-decoration: underline;
+  }
+}
+.ch-lv-only__all[data-ch-pressed] {
+  opacity: 0.7;
+}
+.ch-lv-only__all:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
 }
 
 /* ---- The lane ---- */
@@ -126,6 +175,8 @@ section.ch-lv-card {
 }
 .ch-lv-lane {
   position: relative;
+  /* The portrait grows with the reader's text, up to a step that still leaves the line its room. */
+  --ch-lv-disc: min(calc(32 * var(--ch-type-k)), 44px);
   --ch-lv-bead: 8px;
   --ch-lv-gap: var(--ch-space-0_5);
 }
@@ -271,20 +322,31 @@ section.ch-lv-card {
   background: var(--ch-ink-500);
   content: '';
 }
+/* Square corners: the smallest corner step rounds an 8 px mark into a circle, and a bogey then reads as a hole not yet
+   played. */
 .ch-lv-bead[data-kind='bogey'] {
   --ch-lv-ink: var(--ch-ink-700);
   border: 1.5px solid var(--ch-ink-700);
-  border-radius: var(--ch-radius-xs);
 }
 .ch-lv-bead[data-kind='double'] {
   --ch-lv-ink: var(--ch-score-double);
-  border-radius: var(--ch-radius-xs);
   background: var(--ch-score-double);
 }
 .ch-lv-bead[data-kind='unplayed'] {
   --ch-lv-ink: var(--ch-ink-400);
   border: 1px solid var(--ch-ink-400);
   border-radius: 50%;
+}
+/* On the open round's tint, and for a reader who asks for more contrast, the ring takes the darker ink (3:1). */
+.ch-lv-lane.is-selected .ch-lv-bead[data-kind='unplayed']:not([data-current]) {
+  --ch-lv-ink: var(--ch-ink-500);
+  border-color: var(--ch-ink-500);
+}
+@media (prefers-contrast: more) {
+  .ch-lv-bead[data-kind='unplayed']:not([data-current]) {
+    --ch-lv-ink: var(--ch-ink-500);
+    border-color: var(--ch-ink-500);
+  }
 }
 /* The hole being played: a hollow green ring, 3:1 on surface in light and dark (--ch-green-600, not the fill). */
 .ch-lv-bead[data-current] {
@@ -403,29 +465,72 @@ section.ch-lv-card {
 
 /* Full lane, phone and any narrow container: two lines. Name and to-par, then the marks and thru. */
 .ch-lv-lane[data-density='full'] .ch-lv-hit {
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-columns: var(--ch-lv-disc) minmax(0, 1fr) auto;
   grid-template-areas:
     'disc id par'
     'disc beads thru';
   min-height: 64px;
+  padding-block: var(--ch-space-2);
+  padding-inline: var(--ch-tile-inset, var(--ch-space-3));
   row-gap: var(--ch-space-0_5);
 }
+.ch-lv-lane[data-density='full'] + .ch-lv-lane::before {
+  right: var(--ch-tile-inset, var(--ch-space-4));
+  left: calc(var(--ch-tile-inset, var(--ch-space-3)) + var(--ch-lv-disc) + var(--ch-space-2));
+}
+/* The whole line is read here, never cut: how long ago is the last thing it says. */
+.ch-lv-lane[data-density='full'] :is(.ch-lv-name, .ch-lv-sub) {
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+  white-space: normal;
+}
+.ch-lv-sub__facts {
+  display: block;
+  margin-inline-start: calc(-1 * var(--ch-space-3));
+}
+.ch-lv-sub__fact {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding-inline-start: var(--ch-space-3);
+}
+.ch-lv-sub__dot {
+  position: absolute;
+  inset-inline-start: 0;
+  width: var(--ch-space-3);
+  text-align: center;
+}
+/* On the narrowest phone the eighteen marks would run under "thru 11". */
+@container chlv (max-width: 319px) {
+  .ch-lv-lane[data-density='full'] {
+    --ch-lv-bead: 6px;
+  }
+}
+/* Very large text on a small phone: the portrait gives its room to the name. */
+@container chlv (max-width: 15rem) {
+  .ch-lv-lane[data-density='full'] {
+    --ch-lv-disc: 0px;
+  }
+  .ch-lv-lane[data-density='full'] .ch-lv-disc {
+    visibility: hidden;
+  }
+}
 .ch-lv-lane[data-density='full'] .ch-lv-disc {
-  width: 32px;
-  height: 32px;
+  width: var(--ch-lv-disc);
+  height: var(--ch-lv-disc);
 }
 
-/* Wide container: one line (56 px): disc, name, eighteen marks, the momentum line, to-par, thru. The line needs 668 px:
-   604 px of columns, five 8 px gaps and 12 px of padding each side. */
+/* Wide container: one line: disc, name, eighteen marks, the momentum line, to-par, thru. The line needs 668 px: 588 px of
+   columns, five 8 px gaps and the card's 20 px each side. */
 @container chlv (min-width: 668px) {
   .ch-lv-lane[data-density='full'] {
     --ch-lv-bead: 6px;
     --ch-lv-gap: var(--ch-space-1);
   }
   .ch-lv-lane[data-density='full'] .ch-lv-hit {
-    grid-template-columns: 32px minmax(160px, 1.2fr) minmax(220px, 2fr) 56px 64px 72px;
+    grid-template-columns: var(--ch-lv-disc) minmax(180px, 2fr) minmax(192px, 1fr) 56px 56px 72px;
     grid-template-areas: 'disc id beads momentum par thru';
-    min-height: 56px;
+    min-height: 60px;
   }
   .ch-lv-lane[data-density='full'] .ch-lv-momentum {
     display: block;
@@ -437,13 +542,18 @@ section.ch-lv-card {
   display: inline-flex;
   align-items: center;
   gap: var(--ch-space-1_5);
+  max-width: 100%;
   min-height: 24px;
   padding: 0 var(--ch-space-2);
-  border-radius: var(--ch-radius-full);
+  /* Round ends on one line; at large text it wraps, and the corners stay those of a card. */
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-subtle);
   color: var(--ch-ink-600);
   font: var(--ch-type-caption);
-  white-space: nowrap;
+}
+/* Try again drops to its own line when the words need the first. */
+.ch-lv-chip[data-feed='paused'] {
+  flex-wrap: wrap;
 }
 .ch-lv-chip__retry {
   position: relative;
@@ -457,6 +567,7 @@ section.ch-lv-card {
   color: var(--ch-green-600);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -484,45 +595,40 @@ section.ch-lv-card {
 .ch-lv {
   display: block;
 }
-/* L-073: the feed line sat about 23 px under the sheet's top edge; the sibling pages start their content lower. */
 .ch-lv--phone {
-  padding: var(--ch-page-top-no-eyebrow) var(--ch-page-x-phone) var(--ch-space-8);
+  padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
 }
 /* The phone's feed line, the first thing under the bar (LiveViewPhone.tsx). */
 .ch-lv-feed {
   display: flex;
-  margin-bottom: var(--ch-space-2);
+  margin-bottom: var(--ch-space-3);
+}
+.ch-lv--desk .ch-lv-feed {
+  display: none;
 }
 /* The desk is the same frame as every Ledger page: the gutter and the head top come from tokens.css. */
 .ch-lv--desk {
   max-width: var(--ch-measure-page);
   margin: 0 auto;
-  padding: var(--ch-page-head-top) var(--ch-page-gutter) var(--ch-space-10);
+  padding: var(--ch-page-head-top) var(--ch-page-gutter) var(--ch-page-bottom);
 }
 .ch-lv--denied {
   padding: var(--ch-space-10) var(--ch-space-4);
   text-align: center;
-}
-.ch-lv-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--ch-space-4);
-  margin-bottom: var(--ch-space-4);
-}
-/* The eyebrow's 18px line and 6px under it, as every page head's: the title lands on the one title line (tokens.css). */
-.ch-lv-eyebrow {
-  display: block;
-  margin-bottom: 6px;
-  font: var(--ch-type-footnote);
-  color: var(--ch-ink-500);
 }
 .ch-lv-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ch-space-2) var(--ch-space-3);
-  margin-bottom: var(--ch-space-2);
+  margin-bottom: var(--ch-space-4);
+}
+/* Alone in the row, the sort's words stand on the page's edge. */
+.ch-lv--desk .ch-lv-tools > :is([data-ch-code='CH-16615'], .ch-lv-sort):first-child {
+  margin-inline-start: calc(-1 * var(--ch-space-2));
+}
+.ch-lv-tools:empty {
+  display: none;
 }
 .ch-lv-tools > [data-ch-code='CH-16611'] {
   flex: 1 1 240px;
@@ -535,7 +641,7 @@ section.ch-lv-card {
   min-height: 44px;
   padding: 0 var(--ch-space-2);
   border: 0;
-  border-radius: var(--ch-radius-md);
+  border-radius: var(--ch-radius-full);
   background: transparent;
   color: var(--ch-ink-600);
   font: var(--ch-type-footnote);
@@ -582,22 +688,6 @@ section.ch-lv-card {
   display: grid;
   gap: var(--ch-space-4);
 }
-.ch-lv-group__label {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  margin: 0;
-  padding: 0 var(--ch-space-1);
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-ink-600);
-}
-.ch-lv-empty__title {
-  margin: 0;
-  font: var(--ch-type-subhead);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-ink-500);
-}
 /* Wide: the lanes, and a panel beside them (a sheet below 1080 px, or when the desk is under 944 px; drawn by the
    component). */
 .ch-lv-split {
@@ -609,41 +699,91 @@ section.ch-lv-card {
 .ch-lv-split[data-panel='sheet'] {
   grid-template-columns: minmax(0, 1fr);
 }
+.ch-lv-main {
+  min-width: 0;
+}
 .ch-lv-panel {
   position: sticky;
   top: var(--ch-space-4);
+  min-width: 0;
+}
+/* A long round scrolls inside its card, so the card's shadow and corners stay whole. */
+.ch-lv-panel > .ch-tile {
   max-height: calc(100dvh - var(--ch-space-8));
-  padding: var(--ch-space-4);
   overflow: auto;
   overscroll-behavior: contain;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
 }
-.ch-lv-panel__title {
-  margin: 0 0 var(--ch-space-3);
-  font: var(--ch-type-subhead);
-  font-weight: var(--ch-fw-600);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
+/* Changing who the panel shows is a change of view: the new card fades in (300; 180 under Reduce Motion, tokens.css). */
+.ch-lv-panel__round {
+  animation: ch-in var(--ch-motion-page) both;
 }
-.ch-lv-panel__head {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  margin-bottom: var(--ch-space-3);
-}
-.ch-lv-panel__head h2 {
-  margin: 0;
-  font: var(--ch-type-title);
-  letter-spacing: var(--ch-track-20);
-  color: var(--ch-text-primary);
-}
-.ch-lv-panel__head p {
-  margin: 0;
+.ch-lv-panel__line {
+  margin: 0 0 var(--ch-space-4);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
+}
+
+/* The page on its way (live/loading.tsx): the desk's boxes; a phone's title is in its bar, and a narrow desk has no panel. */
+.ch-lv--load {
+  container-type: inline-size;
+  container-name: chlvload;
+}
+@container chlvload (max-width: 943px) {
+  .ch-lv--load .ch-lv-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-lv--load .ch-lv-panel {
+    display: none;
+  }
+}
+/* The strip and the tournament row start where the group's names do. */
+.ch-lv--desk :is(.ch-lv-only, .ch-lv-events .ch-lv-eventrow) {
+  padding-inline: var(--ch-space-5);
+}
+@media (max-width: 1079px) {
+  .ch-lv--load .ch-lv-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-lv--load .ch-lv-panel {
+    display: none;
+  }
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-lv--load {
+    padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
+  }
+  .ch-lv--load .ch-lv-head {
+    display: none;
+  }
+  .ch-lv--load .ch-lv-feed {
+    display: flex;
+  }
+  .ch-lv--load.ch-lv--desk .ch-lv-tools > .ch-lv-sort:first-child {
+    margin-inline-start: 0;
+  }
+  .ch-lv-groups {
+    gap: var(--ch-space-3);
+  }
+  .ch-lv-tools {
+    margin-bottom: var(--ch-space-3);
+  }
+  /* Nothing on a phone's page stands as bare text: the sort sits on its own chip, as the feed does. */
+  .ch-lv-sort {
+    position: relative;
+    isolation: isolate;
+  }
+  .ch-lv-sort::before {
+    position: absolute;
+    inset: var(--ch-space-1_5) 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ch-bg-subtle);
+    content: '';
+  }
+  .ch-lv-events {
+    margin-bottom: var(--ch-space-3);
+  }
 }
 
 /* ---- A player's round: the sheet and the panel ---- */
@@ -724,23 +864,31 @@ section.ch-lv-card {
 .ch-lv-ribbon__token {
   display: inline-grid;
   place-items: center;
-  min-width: 22px;
-  height: 22px;
+  min-width: 26px;
+  height: calc(22 * var(--ch-type-k));
   border-radius: var(--ch-radius-full);
-  background: var(--ch-selected-strong);
-  color: var(--ch-text-on-accent);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
   letter-spacing: var(--ch-track-11);
 }
+/* "+3": the rest of a full hole, in the quiet ink so it doesn't read as a player. */
+.ch-lv-ribbon__token[data-more] {
+  background: var(--ch-bg-surface);
+  color: var(--ch-ink-900);
+}
 
 /* The scorecard: one 11-column grid per nine (a row label, nine holes, Out or In). */
+/* At a very large text size the card keeps its columns apart and scrolls sideways inside itself. */
 .ch-lv-scgrid {
+  overflow-x: auto;
   display: grid;
   gap: var(--ch-space-3);
 }
 .ch-lv-sc {
   width: 100%;
+  min-width: calc(272 * var(--ch-type-k));
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -754,9 +902,12 @@ section.ch-lv-card {
   color: var(--ch-ink-500);
 }
 .ch-lv-sc th[scope='row'] {
-  overflow: hidden;
   text-align: left;
   white-space: nowrap;
+}
+/* The row's name keeps its whole word; the nine holes share what is left. */
+.ch-lv-sc thead th[scope='row'] {
+  width: calc(38 * var(--ch-type-k));
 }
 .ch-lv-sc tbody th,
 .ch-lv-sc td {
@@ -803,7 +954,18 @@ section.ch-lv-card {
   min-height: 44px;
   display: flex;
   align-items: center;
+  gap: var(--ch-space-1);
+  list-style: none;
   cursor: pointer;
+}
+.ch-lv-read summary::-webkit-details-marker {
+  display: none;
+}
+.ch-lv-read summary svg {
+  transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-lv-read[open] summary svg {
+  rotate: 180deg;
 }
 .ch-lv-read p {
   margin: 0 0 var(--ch-space-2);
@@ -844,9 +1006,9 @@ section.ch-lv-card {
   display: grid;
   gap: var(--ch-space-3);
   padding: var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-lv-own__title {
   margin: 0;
@@ -1041,9 +1203,17 @@ button.ch-lv-card__more {
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-lv-card,
-  .ch-lv-panel,
+  .ch-lv-only,
   .ch-lv-own {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+  /* The marks are colour and shape: keep them, and say which round is open with a line. */
+  .ch-lv-bead {
+    forced-color-adjust: none;
+  }
+  .ch-lv-lane.is-selected .ch-lv-hit {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }

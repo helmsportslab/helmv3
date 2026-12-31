@@ -15,6 +15,7 @@ import {
   inputFromDraft,
   inTerm,
   inTermLabel,
+  meetsOn,
   overlapsAmong,
   shortDay,
   sortDays,
@@ -63,6 +64,7 @@ export function ClassForm({
   saving,
   saveLabel = 'Save changes',
   asksFrom = false,
+  returnTo,
   onSave,
   onClose,
 }: {
@@ -77,6 +79,8 @@ export function ClassForm({
   saveLabel?: string;
   /** The class's term is under way and it is on the calendar: new days or times ask whether they start today or change the whole term (CAL-C77). */
   asksFrom?: boolean;
+  /** Where focus goes when what opened the form is gone. */
+  returnTo?: () => HTMLElement | null;
   onSave: (input: ChClassInput, editing: ChClass | null, wholeTerm: boolean) => unknown;
   onClose: () => void;
 }) {
@@ -84,8 +88,10 @@ export function ClassForm({
   const hours = useChClock();
   const id = (f: string) => `${uid}-${f}`;
   const phone = useChPhone();
+  // A new class goes in the term new ones do. One saved with no term is in this one, as the page and the calendar read it (RD-024 I-15).
+  const termFor = editing ? term.label : term.forNew;
   const [was, setWas] = useState(false);
-  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, term.forNew));
+  const [v, setV] = useState<ChClassDraft>(() => draftOf(editing, termFor));
   const [attempted, setAttempted] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [from, setFrom] = useState<'today' | 'term'>('today');
@@ -93,13 +99,13 @@ export function ClassForm({
   if (open !== was) {
     setWas(open);
     if (open) {
-      setV(draftOf(editing, term.forNew));
+      setV(draftOf(editing, termFor));
       setAttempted(false);
       setDiscarding(false);
       setFrom('today');
     }
   }
-  const initial = useMemo(() => draftOf(editing, term.forNew), [editing, term.forNew]);
+  const initial = useMemo(() => draftOf(editing, termFor), [editing, termFor]);
   const dirty = JSON.stringify({ ...v, days: sortDays(v.days) }) !== JSON.stringify({ ...initial, days: sortDays(initial.days) });
   const set = <K extends keyof ChClassDraft>(k: K, value: ChClassDraft[K]) => setV((x) => ({ ...x, [k]: value }));
 
@@ -119,7 +125,8 @@ export function ClassForm({
     others.filter((o) => inTermLabel(o, v.semester, term.label)),
   ).filter((x) => !x.exact);
   // This week's events meet only a class in this term.
-  const team = week.error || !inTerm({ semester: v.semester }, term) ? [] : conflictsOf([meeting], week.events, week.dates);
+  const thisTerm = inTerm({ semester: v.semester }, term);
+  const team = week.error || !thisTerm ? [] : conflictsOf([{ ...meeting, semester: v.semester }], week.events, week.dates, (c, day) => meetsOn(c, day, term, teamTerms));
 
   // The lengths most classes run, so the end takes one tap once the start is in.
   const lengths = USUAL_MINUTES.flatMap((minutes) => {
@@ -160,7 +167,9 @@ export function ClassForm({
     <>
       {/* The form steps aside while the discard question is up (one dialog at a time), and comes back with what was typed. */}
       <Modal
+        head="large"
         open={open && !discarding}
+        fallbackFocus={returnTo}
         onClose={requestClose}
         title={editing ? 'Edit class' : 'Add a class'}
         // A new class starts on its course code, so it can be typed at once. An edit keeps the heading first, and the phone
@@ -251,7 +260,7 @@ export function ClassForm({
             <span className="ch-field__label" id={id('days-l')}>
               Days
             </span>
-            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1} style={{ ['--ch-cl-pick' as string]: CH_DAYS.length }}>
+            <div className="ch-cl-daypick" role="group" aria-labelledby={id('days-l')} id={id('days')} tabIndex={-1}>
               {CH_DAYS.map((d) => (
                 <button data-ctl="CTL-P012-009"
                   key={d}
@@ -327,10 +336,11 @@ export function ClassForm({
                   .slice(0, 2)
                   .map((x) => `${eventLabel(x.event)} on ${DAY_SHORT[dayToken(x.date)]}, ${eventWhen(x.event, x.date, hours)}`)
                   .join('; ')}
-                {team.length > 2 ? ` and ${team.length - 2} more` : ''}. This week. Your coach can see your classes.
+                {team.length > 2 ? ` and ${team.length - 2} more` : ''}. Only this week was checked. Your coach can see your classes.
               </span>
             </div>
           )}
+          {week.error && thisTerm && v.days.length > 0 && !!v.start && !!v.end && <span className="ch-field__help">The team’s events didn’t load, so overlaps with practice and travel can’t be checked. You can still save.</span>}
           <div className="ch-cl-2">
             <div className="ch-field">
               <label htmlFor={id('building')} className="ch-field__label">
@@ -361,6 +371,7 @@ export function ClassForm({
         </form>
       </Modal>
       <Modal
+        head="large"
         open={discarding}
         onClose={() => setDiscarding(false)}
         icon={TriangleAlert}

@@ -211,11 +211,11 @@ describe('Export results', () => {
     });
     // No scores yet: nothing to export.
     const empty = render(shell(<EventDesk data={desk()} search={tab} load="ready" phone={false} />)).container;
-    expect(within(empty.querySelector('[aria-labelledby="ch-tour-desk-who-t"]') as HTMLElement).queryByRole('button', { name: 'Export' })).toBeNull();
+    expect(within(empty.querySelector('#ch-tour-desk-who-t')!.closest('section') as HTMLElement).queryByRole('button', { name: 'Export' })).toBeNull();
     cleanup();
     const scored = event({ playerRounds: [pr({ playerId: 'ava', roundNumber: 1, total: 70, toPar: -2, count: 'counted' })] });
     const c = render(shell(<EventDesk data={desk(scored)} search={tab} load="ready" phone={false} />)).container;
-    const who = c.querySelector('[aria-labelledby="ch-tour-desk-who-t"]') as HTMLElement;
+    const who = c.querySelector('#ch-tour-desk-who-t')!.closest('section') as HTMLElement;
     fireEvent.click(within(who).getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     expect(saved[0]!.name).toMatch(/^fall-invitational-results-/);

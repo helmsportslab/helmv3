@@ -28,7 +28,7 @@ re-invented.
 | Head | always | "Notifications" (title). Right side: **Mark all read** button, only when unread > 0 (as today, Bell.tsx:681). |
 | Held row (players) | player, not a preview, `day.held.count > 0` (as today, BellHeldRow.tsx) | "2 updates held until 11:50 AM" + **Deliver now**. Unchanged component, moved above the briefing. |
 | Briefing card | unread not kept > 0 | Kicker: "Newest 9 min ago" (stays this way until a last-seen time is stored; see OPEN-DECISIONS). Title: "5 unread" (excludes items kept until tomorrow). Line: the kind list (§4). Button inside the card: **Go through 5** (the whole card is also the button). |
-| Older-unread note | `badge unread > listed unread` (as today, CH-1307) | "3 older unread aren't listed here. Mark all read clears them." Under the briefing, quiet ink. |
+| Older-unread note | `badge unread > listed unread` (as today, CH-1307) | "3 older unread aren't listed here. Mark all read clears them." Under the briefing, quiet ink, with Show them (Show it for one): reads the feed further back, adds them to New in time order and moves focus to the first. Once some are shown, what is left is offered at the end of New. If that read fails: "Older notifications didn’t load", Try again. The end of the cards says "3 older unread are still waiting. The list can show them.", never "All clear". |
 | New list | unread > 0 | Section label "New". One row per unread item, newest first, no grouping by kind (the briefing line already counts kinds). |
 | Caught-up block | unread = 0 and read items exist | Check in a pale green well, "You're all caught up", "Earlier items are below." |
 | Earlier list | read items exist | Section label "Earlier". Read rows, newest first, compact. |

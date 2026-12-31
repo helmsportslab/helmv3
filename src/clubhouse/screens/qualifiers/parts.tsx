@@ -3,32 +3,39 @@ import { Badge } from '../../ui/Badge';
 import { Icon } from '../../ui/Icon';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
 import { InlineNotice } from '../../ui/Notices';
+import { eventStateTone, eventStateWord, type ChEventViewer } from '../../lib/event-state';
 import { formatToPar } from '../../lib/format';
 import type { ChPlayerPeek } from '../../ui/PlayerPeek';
-import { endedLabel, findViewer, lineGapText, otherCourseText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, STATE_LABEL, STATUS_LABEL, type ChQBoard, type ChQMixedRound, type ChQOtherCourse, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
+import { endedLabel, findViewer, lineGapText, otherCourseText, positionLabel, rangeLabel, shortRange, viewerOutcomeText, viewerVsLines, yearOf, stateOf, STATE_LABEL, type ChQBoard, type ChQMixedRound, type ChQOtherCourse, type ChQRow, type ChQRowState, type ChQStatus, type ChQViewerSelection } from './model';
 import { firstName } from '../../lib/names';
 import { plural, pluralWord } from '../../lib/plural';
 import { DigitRoll } from '../../ui/DigitRoll';
 
 /**
- * Live, Upcoming or Concluded (the list's own word for a finished one). Live is a static dot: no pulse (D-33). A live
- * qualifier past its last day is "Waiting on n rounds" (or "Past last day"), never Live (P009-D3, F-0068): no dot, since nothing about it is
- * live. A player reads "Past last day · awaiting coach’s final" there instead (N13P-51).
+ * The qualifier's state in the words every screen shares (lib/event-state), as it reads to this viewer. Live is a static dot: no
+ * pulse (D-33). One past its last day and still open is never Live (P009-D3, F-0068): it needs this coach to close it, and a
+ * player reads that it isn't final yet; what it waits on stands beside the word, not in its place (N13P-51).
  */
-export function StatusPill({ status, ended = null, viewer }: { status: ChQStatus; ended?: { outstanding: number | null } | null; viewer: 'coach' | 'player' }) {
-  if (ended) {
-    return (
-      <span className="ch-qf-status">
-        <Badge tone="neutral">{endedLabel(ended, viewer)}</Badge>
-      </span>
-    );
-  }
-  const s = STATUS_LABEL[status];
+export function StatusPill({
+  status,
+  startDate,
+  today,
+  ended = null,
+  viewer,
+}: {
+  status: ChQStatus;
+  startDate?: string | null;
+  today?: string | null;
+  ended?: { outstanding: number | null } | null;
+  viewer: ChEventViewer;
+}) {
+  const state = stateOf({ status, startDate, today, ended: !!ended });
   return (
     <span className="ch-qf-status">
-      <Badge tone={s.tone} dot>
-        {s.label}
+      <Badge tone={eventStateTone(state, viewer)} dot={state === 'live'}>
+        {eventStateWord(state, viewer)}
       </Badge>
+      {ended && <span className="ch-qf-status__d ch-num">{endedLabel(ended, viewer)}</span>}
     </span>
   );
 }

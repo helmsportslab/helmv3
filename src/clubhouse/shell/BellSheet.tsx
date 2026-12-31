@@ -1,14 +1,15 @@
 'use client';
 
 import { m } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isUnread, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { haptic } from '../lib/haptics';
 import { CH_DUR, CH_EASE_IOS, chFade } from '../lib/motion';
 import { useChMotionMode } from '../lib/reduced-motion';
+import { InlineNotice } from '../ui/Notices';
 import { useToast } from '../ui/Toast';
 import { useVScroll } from '../ui/use-hscroll';
-import { BellBriefing } from './BellBriefing';
+import { BellBriefing, type OlderShown } from './BellBriefing';
 import { BellFocus } from './BellFocus';
 import { KEPT_STORAGE_KEY, keepUntilTomorrow, liveKept, parseKept, pruneKept, type KeptMap } from './bell-briefing';
 import { notificationKey } from './notification-stacks';
@@ -44,7 +45,13 @@ export function BellSheet({
   open,
   items,
   failed,
+  stale = false,
+  retrying = false,
+  expect = 0,
+  behind = false,
   olderUnread,
+  olderShown,
+  onShowOlder,
   activeTeamId,
   markAllPending,
   onRetry,
@@ -56,7 +63,17 @@ export function BellSheet({
   open: boolean;
   items: UnifiedNotificationItem[] | null;
   failed: boolean;
+  /** The last refresh failed and this is the older feed: said above either view, with Try again. */
+  stale?: boolean;
+  /** Try again is reading. */
+  retrying?: boolean;
+  /** How many the badges say are waiting, for the loading shape. */
+  expect?: number;
+  /** The badge counts more than this older list shows, and nothing newer has loaded yet. */
+  behind?: boolean;
   olderUnread: number;
+  olderShown?: OlderShown;
+  onShowOlder?: () => void;
   activeTeamId: string | null;
   markAllPending: boolean;
   onRetry: () => void;
@@ -68,8 +85,9 @@ export function BellSheet({
 }) {
   const toast = useToast();
   const mode = useChMotionMode();
-  const [keptMap, setKeptMap] = useState<KeptMap>({});
-  useEffect(() => setKeptMap(readKept()), []);
+  // Read before the first draw (this part only ever mounts in the browser): a frame without it counted kept items as
+  // waiting, and a feed with nothing but kept items opened on the end of a run nobody made ("All clear").
+  const [keptMap, setKeptMap] = useState<KeptMap>(readKept);
   // An opened or read item, or one whose 6:00 AM has come, is no longer kept.
   useEffect(() => {
     if (!items) return;
@@ -119,6 +137,27 @@ export function BellSheet({
     setChosen(next);
   };
 
+  // Asked for from the list, they land in the list: with nothing else waiting, the sheet would turn to the cards.
+  const showOlder = () => {
+    setChosen('list');
+    onShowOlder?.();
+  };
+
+  // Try again takes its strip with it as the feed lands: focus goes on to the card, or the panel, so the keys still work.
+  const root = useRef<HTMLDivElement>(null);
+  const asked = useRef(false);
+  const retry = () => {
+    asked.current = true;
+    onRetry();
+  };
+  useEffect(() => {
+    if (stale || failed || !asked.current) return;
+    asked.current = false;
+    const at = document.activeElement;
+    if (at && at !== document.body) return;
+    (root.current?.querySelector<HTMLElement>('.ch-bf-card__hl') ?? root.current?.closest<HTMLElement>('[role="dialog"]'))?.focus({ preventScroll: true });
+  }, [stale, failed]);
+
   const foot = useVScroll<HTMLDivElement>();
   // List and Focus swap in one step: the one going fades, the one coming rises 8px and fades in over the base beat
   // (MOTION: List to Focus). The first view of an open arrives with the sheet, so it stands still.
@@ -126,21 +165,31 @@ export function BellSheet({
   const shown = { opacity: 1, transform: 'translateY(0px)', transition: mode === 'full' ? { duration: CH_DUR.base, ease: [...CH_EASE_IOS] as [number, number, number, number] } : chFade(mode) };
 
   return (
-    <div className="ch-bs" data-view={view} data-glass={glass || undefined}>
+    <div ref={root} className="ch-bs" data-view={view} data-glass={glass || undefined}>
+      {stale && (
+        <div className="ch-bs__stale">
+          <InlineNotice code="CH-1201" title="The latest didn’t load" body="These are from earlier." onRetry={retry} retrying={retrying} />
+        </div>
+      )}
       {view === 'focus' && items ? (
         <m.div key={`focus-${run}`} className="ch-bs__view" initial={enter} animate={shown}>
-          <BellFocus items={items} kept={kept} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
+          <BellFocus items={items} kept={kept} olderUnread={olderUnread} activeTeamId={activeTeamId} onBack={() => go('list')} onOpen={onOpen} onRead={read} onKeep={keep} glass={glass} open={open} />
         </m.div>
       ) : (
         <m.div key="list" ref={foot} className="ch-bs__view ch-bs__view--scroll" initial={enter} animate={shown}>
           <BellBriefing
             items={items}
             failed={failed}
+            retrying={retrying}
+            expect={expect}
+            behind={behind}
             kept={kept}
             olderUnread={olderUnread}
+            olderShown={olderShown}
+            onShowOlder={onShowOlder && showOlder}
             activeTeamId={activeTeamId}
             markAllPending={markAllPending}
-            onRetry={onRetry}
+            onRetry={retry}
             onMarkAll={onMarkAll}
             onGoThrough={() => go('focus')}
             onOpen={onOpen}

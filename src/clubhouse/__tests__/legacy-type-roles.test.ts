@@ -50,9 +50,9 @@ const STEP_READS: Record<string, number> = {
   'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
   'styles/hours.css': 11, // Calendar approved design A (30 Dec 2026): the page title and the lines under it; stage 2 part 6: +8, the two sheets' fields and keys
   'styles/hub.css': 91,
-  'styles/messages-inbox.css': 12,
+  'styles/messages-inbox.css': 11,
   'styles/messages-overlays.css': 9,
-  'styles/messages.css': 109,
+  'styles/messages.css': 108,
   'styles/onboard.css': 36,
   'styles/practice.css': 116,
   'styles/qualifiers.css': 66,

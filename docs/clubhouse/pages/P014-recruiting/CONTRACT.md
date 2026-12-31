@@ -48,7 +48,7 @@ P014 finding #4), the list by recently updated, and the first prospect's panel
 adds a Next step column, the panel a Next step part (CH-14307), the phone rows a
 dated plate for a due step (every step while sorted by Next step due, and under
 the name on a desktop list too narrow for the column; a step whose day has
-passed reads "Overdue"), the sort "Next step due" (a step with no day after the
+passed says "Overdue:" in words), the sort "Next step due" (a step with no day after the
 dated ones), and the pipeline head "n visits this month · n decisions due" (a
 committed prospect's decision is not counted); until then all of it is hidden
 and nothing names the columns in a read or a write. On a phone at 820px and
@@ -67,8 +67,9 @@ From the shell (P001): 10101 CH-1904, 10102 SHELL_READY,
 
 Status: DEFINED
 
-The route skeleton (140201, CH-14401) draws the header, the pipeline, the table
-and the panel in their final slots, and on a phone the search, the timeline and
+The route skeleton (140201, CH-14401) draws the page's own title, the line under
+it, the stage names, the table heads and the panel's section headings in their
+final slots, at the finished page's heights, and on a phone the search, the timeline and
 seven rows; it is `recruiting/loading.tsx`, through `ClubhouseSwitch`, so it
 shows only inside the Clubhouse (since 2026-11-14 the loading file draws it
 directly; `ClubhouseSwitch` was deleted with Fairway). A prospect's documents
@@ -175,8 +176,8 @@ reason and a Retry: adding a prospect (140601, CH-14001), saving changes
 CH-14004), uploading a document (140605, CH-14005), removing one (140606,
 CH-14006) and opening one (140607, CH-14007). A refused or thrown write is a
 sentence in the coach's words, never a status code. The list that does not load,
-or whose team could not be looked up, is a notice with Try again (140608,
-CH-14201), never the empty state or the no-team page; a
+or whose team could not be looked up, is the shared failed page with Try again
+(140608, CH-14201), never the empty state or the no-team page; a
 prospect's documents that do not load are a notice inside the Documents section,
 and the rest of the prospect still works (140609, CH-14202). A section that
 crashes while drawing is contained and reported with its own Try again (140610,
@@ -206,7 +207,7 @@ From the shell (P001): 10601 CH-1001, 10602 CH-1201, 10603 CH-1202,
 Status: DEFINED
 
 Offline, no write is sent: the shell's toast names what did not happen
-("Couldn't move Mason Reilly to Committed: you're offline"), the error haptic
+("Couldn't move Mason Reilly to Committed: you're offline"), the warning haptic
 fires, and the page stays as it was, so a stage that was not sent has nothing to
 put back (140701, CH-14901, with the shell's 10703). The banner says the device
 is offline (10701), a save over 5 seconds says it is still saving (10702), and
@@ -286,8 +287,8 @@ Reilly?" with "This removes them from your list, with their notes and documents.
 This can't be undone." On desktop Delete prospect is in the panel's overflow
 menu beside Edit (P014 finding #3, 2026-10-08) and asks in a dialog with Keep
 them and Delete prospect; on the phone it is an action sheet with Delete
-prospect in red and Cancel apart below it (141101, CH-14501). A warning haptic
-precedes it (141702, CH-14702). Typing the name is not asked. Removing a
+prospect in red and Cancel apart below it (141101, CH-14501). The question
+opens silently and the warning haptic lands with the delete (141702, CH-14702). Typing the name is not asked. Removing a
 document asks too (141102, CH-14502). Nothing is deleted optimistically: the
 question stays open, and the prospect stays, until the server has answered.
 
@@ -321,7 +322,11 @@ before the server has answered: the row's chip, the panel's control, the
 pipeline's counts and shares (141301, CH-14909). If the save does not land, the
 prospect goes back to the stage it was in, the toast says so with a Retry
 (140603, CH-14003), and Retry moves them again and, if that fails too, puts them
-back again. The move and its undo are both inside the action, so a thrown error
+back again. Each prospect's stage saves by itself, so a second prospect can be
+moved while the first is saving. A Retry never puts its stage over a newer one,
+picked here or by another coach: it says which stage the prospect is in now.
+When a refresh brought a newer stage during a save that then failed, the prospect
+goes to that one and no Retry is offered. The move and its undo are both inside the action, so a thrown error
 is undone as well. Nothing else on the page is optimistic: an add, an edit, a
 delete and every document write wait for the server.
 
@@ -336,7 +341,8 @@ Status: DEFINED
 Retry on a failure toast runs the same action again with the same arguments,
 with everything that follows a write (the move, the undo, the list read, the
 closing of the dialog) inside it, so a retry finishes the whole job (141401,
-CH-14911). Try again on the list's notice and on the Documents notice read them
+CH-14911). A stage's Retry first checks that no newer stage was picked, and sends
+nothing over one. Try again on the list's notice and on the Documents notice read them
 again (140608, 140609). The shell's Retry and Try again apply (11401, 11402).
 
 | Bridge ID | Code | Name | Meaning |
@@ -366,8 +372,9 @@ belongs to one coach's team and changes when they change it.
 
 Status: DEFINED
 
-A stage in the pipeline lifts its ring 1px on hover and takes a second ring
-while it is the filter, in the quick duration (141601, CH-14601), and picking or
+A stage in the pipeline lifts its ring 1px on hover, and while it is the
+filter its column is tinted and ringed and its count is brass (on the phone the
+ring is the coin's), in the quick duration (141601, CH-14601), and picking or
 letting go of a stage settles the list in, never when the kept stage returns or
 as a search is typed (141603, CH-14603). A prospect opens on the phone by
 sliding in over the list and back out on pop, in the base duration, and settles

@@ -16,7 +16,7 @@ addresses are
 | 7 | Early read (team) | Filtered, fewer than 3 effective rounds | Today's early read over the ledger | CH-4314 | — |
 | 8 | Early read (player) | A player under 3 SG rounds | Last row, one line, no cells | — | in `desk-*.png` (Luca Ferri) |
 | 9 | One section failed | Any one read fails | That section's retry card; the rest render | CH-4220…4224 (proposed), CH-1209 | — |
-| 10 | Tournaments read failed | `eventsError` | Chart without pins; Up next tile quiet line "Next event didn't load. Try again." | — | — |
+| 10 | Tournaments read failed | `eventsError` | Chart without pins; Up next tile says "Next event didn't load" with a Try again button that asks for the page again | — | — |
 | 11 | No next event | No upcoming tournament | Up next tile hidden; the column holds two tiles | — | — |
 | 12 | No movers | No player has both halves: tile hidden. Nobody past their normal swing: tile says so | Movers tile | — | — |
 | 13 | Team above the Tour in a leg | `legTotals[i] > 0` | Bar grows right in gain fill; figure in gain ink with + | — | in `desk-*.png` (none in sample at team level; players show it) |

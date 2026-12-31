@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  */
 vi.mock('../../lib/haptics', () => ({ haptic: vi.fn() }));
 
-import { chNavOnceReset, chNavStarted } from '../../lib/nav-once';
+import { chMoveStarted, chNavOnceReset, chNavStarted } from '../../lib/nav-once';
 import { FormSheet } from '../FormSheet';
 import { Modal } from '../Modal';
 
@@ -190,6 +190,34 @@ describe('Back with a pop up open', () => {
     expect(location.pathname).toBe(PAGE);
     await back();
     expect(location.pathname).toBe(LIST);
+  });
+
+  it('a page that takes seconds to come is still not undone (the search, a menu, a card that opens a page)', async () => {
+    render(<Two />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await settle();
+    chMoveStarted('/golf/dashboard/travel');
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
+    await settle(1600);
+    // The step stays: taking it off is a Back, and the router drops the page it is fetching when it hears one.
+    expect(window.history.state?.chSheet).toBe(1);
+    window.history.pushState(null, '', '/golf/dashboard/travel');
+    await settle(300);
+    expect(location.pathname).toBe('/golf/dashboard/travel');
+    await back();
+    expect(location.pathname).toBe(PAGE);
+    await back();
+    expect(location.pathname).toBe(LIST);
+  });
+
+  it('a link that opened a pop up on this page is not a page on its way', async () => {
+    chMoveStarted('/golf/dashboard/travel');
+    render(<Two />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
+    await settle();
+    expect(window.history.state?.chSheet).toBeUndefined();
   });
 
   it('closes the first pop up opened after a reload that left another one’s step behind', async () => {

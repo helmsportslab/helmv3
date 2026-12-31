@@ -11,24 +11,27 @@ export type AuthRoom = Parameters<typeof GateLoading>[0];
  */
 export const AUTH_ROOMS = {
   '/golf/login': { label: 'Sign in', title: 'Sign in', line: 'Opening…' },
-  '/golf/signup': { label: 'Join GolfHelm', title: 'Join GolfHelm', line: 'Opening…' },
-  '/golf/forgot-password': { label: 'Reset your password', title: 'Reset password', line: 'Opening…' },
+  '/golf/signup': { label: 'Join GolfHelm', title: 'Join GolfHelm', line: 'Opening…', rows: 0 },
+  '/golf/forgot-password': { label: 'Reset your password', title: 'Reset password', line: 'Opening…', rows: 1 },
   '/golf/reset-password': {
     label: 'Choose a new password',
     title: 'Choose a new password',
     line: 'Opening…',
+    newPassword: true,
     say: { title: 'Back on the course in a minute.', line: 'A new password, and you’re in' },
   },
   '/golf/confirm-email': {
     label: 'Your new email',
     title: 'Your new email',
     line: 'Opening…',
+    rows: 0,
     say: { title: 'Same account, new address.', line: 'Your rounds and your team stay put' },
   },
   '/golf/demo': {
     label: 'Try the live demo',
     title: 'Try the live demo',
     line: 'Opening…',
+    rows: 3,
     say: { title: 'Step inside a live team.', line: 'A full roster, real strokes-gained stats and CoachHelm' },
   },
 } as const satisfies Record<string, AuthRoom>;

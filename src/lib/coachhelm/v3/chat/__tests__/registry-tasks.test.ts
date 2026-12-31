@@ -739,6 +739,72 @@ describe('a card the coach can edit', () => {
     expect(world.actionCalls).toEqual([]);
   });
 
+  it('an update to nobody is refused, never planned again as the whole team', async () => {
+    const update = tool('create_team_announcement');
+    const some = await card('create_team_announcement', { ...(SAMPLES.create_team_announcement as object), recipient_player_ids: [P1] }, two);
+    const everyone = await card('create_team_announcement', SAMPLES.create_team_announcement, two);
+    for (const from of [some, everyone]) {
+      await expect(update.revise(ctx(two), from, { recipient_player_ids: [] })).rejects.toThrow('To: choose at least one player.');
+      // A cleared field says the same thing as an empty list: the card listed people, and now it lists none.
+      for (const cleared of [null, '']) await expect(update.revise(ctx(two), from, { recipient_player_ids: cleared })).rejects.toThrow('To: choose at least one player.');
+      expect(field(from, 'recipient_player_ids')).toMatchObject({ type: 'people', min_items: 1 });
+    }
+    // The model cannot ask for it either; leaving the field out is still the whole team.
+    expect(update.input.safeParse({ ...(SAMPLES.create_team_announcement as object), recipient_player_ids: [] }).success).toBe(false);
+    expect(factOf(everyone, 'To')).toBe('Everyone on Rini University (2)');
+    // Changing the words of an update keeps the people it lists, and a choice of one stays one.
+    expect((await update.revise(ctx(two), some, { title: 'Bus moved' })).input).toMatchObject({ title: 'Bus moved', recipient_ids: [P1] });
+    expect((await update.revise(ctx(two), everyone, { recipient_player_ids: [P2] })).input).toMatchObject({ recipient_ids: [P2] });
+  });
+
+  it.each([
+    ['create_task', 'assign_to_player_ids', 'Assigned to', (p: TaskProposal) => (p.input as { assignee_ids: string[] }).assignee_ids],
+    ['create_recurring_practice', 'invited_player_ids', 'Invites', (p: TaskProposal) => (p.input as { invited_player_ids: string[] }).invited_player_ids],
+  ] as const)('%s for nobody is refused, never planned again as the whole roster', async (name, key, label, idsOf) => {
+    const some = await card(name, { ...(SAMPLES[name] as object), [key]: [P1] }, two);
+    const everyone = await card(name, SAMPLES[name], two);
+    expect(idsOf(some)).toEqual([P1]);
+    // Left out is still the whole roster.
+    expect(idsOf(everyone)).toEqual([P1, P2]);
+    for (const from of [some, everyone]) {
+      await expect(tool(name).revise(ctx(two), from, { [key]: [] })).rejects.toThrow(`${label}: choose at least one player.`);
+      await expect(tool(name).revise(ctx(two), from, { [key]: null })).rejects.toThrow(`${label}: choose at least one player.`);
+      expect(field(from, key)).toMatchObject({ type: 'people', min_items: 1 });
+    }
+    expect(tool(name).input.safeParse({ ...(SAMPLES[name] as object), [key]: [] }).success).toBe(false);
+    // Changing the words keeps the people: one stays one, everyone stays everyone.
+    expect(idsOf(await tool(name).revise(ctx(two), some, { title: 'New words' }))).toEqual([P1]);
+    expect(idsOf(await tool(name).revise(ctx(two), everyone, { title: 'New words' }))).toEqual([P1, P2]);
+    // A team with no players yet can still have the words changed.
+    const none: CoachChatContext = { ...coach, roster: [] };
+    expect((await tool(name).revise(ctx(none), await card(name, SAMPLES[name], none), { title: 'New words' })).input).toMatchObject({ title: 'New words' });
+  });
+
+  it.each(['create_team_announcement', 'create_task', 'create_recurring_practice'])('%s for the whole team still goes to everyone when it is confirmed', async (name) => {
+    const planners = await import('../action-planners');
+    const practice = await import('../practice-planner');
+    const run = vi.mocked(name === 'create_team_announcement' ? planners.executeAnnouncement : name === 'create_task' ? planners.executeTask : practice.executeRecurringPractice) as unknown as ReturnType<typeof vi.fn>;
+    run.mockClear();
+    world.tables.golf_players = [{ id: P1, user_id: 'u-p1' }, { id: P2, user_id: 'u-p2' }];
+    const receipt = await tool(name).commit(ctx(two), { ...(await card(name, SAMPLES[name], two)), idempotency_key: `everyone-${name}` });
+    expect(receipt.status).toBe('completed');
+    const sent = run.mock.calls[0]!.find((x: unknown) => !!x && typeof x === 'object' && 'title' in x) as Record<string, unknown>;
+    if (name === 'create_team_announcement') expect(sent.recipient_ids).toBeNull();
+    else expect(sent[name === 'create_task' ? 'assignee_ids' : 'invited_player_ids']).toEqual([P1, P2]);
+  });
+
+  it('a practice whose chosen players have all left the roster is refused, never planned for nobody or everybody', async () => {
+    const practice = tool('create_recurring_practice');
+    const from = await card('create_recurring_practice', { ...(SAMPLES.create_recurring_practice as object), invited_player_ids: [P2] }, two);
+    await expect(practice.revise(ctx(), from, { title: 'New words' })).rejects.toThrow('Who is the practice for? Choose at least one player.');
+  });
+
+  it('a whole-team update on a team with no players yet can still have its words changed', async () => {
+    const none: CoachChatContext = { ...coach, roster: [] };
+    const from = await card('create_team_announcement', SAMPLES.create_team_announcement, none);
+    expect((await tool('create_team_announcement').revise(ctx(none), from, { title: 'Bus moved' })).input).toMatchObject({ title: 'Bus moved', recipient_ids: null });
+  });
+
   it('a revised card commits like any other, and what it writes is what it shows', async () => {
     const { createGolfEvent } = await import('@/app/golf/actions/calendar-events');
     vi.mocked(createGolfEvent).mockClear();

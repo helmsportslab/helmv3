@@ -59,6 +59,7 @@ export function useDiscardGuard({
 export function DiscardAsk({ guard }: { guard: ChDiscardGuard }) {
   return (
     <Modal
+      head="large"
       open={guard.asking}
       onClose={guard.keep}
       icon={TriangleAlert}

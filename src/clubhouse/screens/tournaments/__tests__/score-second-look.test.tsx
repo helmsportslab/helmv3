@@ -11,7 +11,7 @@ vi.mock('../../../ui/Toast', async (orig) => ({ ...(await orig<typeof import('..
 import { tourFixture } from '../../../preview/fixtures-tournaments';
 import { HoleSheet } from '../HoleSheet';
 import { LiveRound } from '../LiveRound';
-import { OfficialKey } from '../round-actions';
+import { useOfficial } from '../round-actions';
 import { unusualTotal } from '../score-entry';
 import type { ChTourScoreSheet } from '../types';
 
@@ -37,6 +37,19 @@ const undo = async () => {
   await act(async () => said.action.run());
   return said;
 };
+
+/** The act as the desk's head draws it: a key (or a menu row) that runs it, and the reason sheet beside it. */
+function OfficialKey({ event }: { event: Parameters<typeof useOfficial>[0] }) {
+  const act = useOfficial(event);
+  return act && (
+    <>
+      <button type="button" disabled={act.busy} onClick={act.run}>
+        {act.official ? 'Reopen results' : 'Mark official'}
+      </button>
+      {act.sheet}
+    </>
+  );
+}
 
 describe('an unusual total', () => {
   it('is under 55 or over 130 on eighteen holes, about half that on nine, and never a withdrawal', () => {
@@ -87,7 +100,7 @@ describe('Undo', () => {
 
   it('takes official results back to final', async () => {
     const event = { ...tourFixture('ready').home.events.find((e) => e.status === 'complete')!, trust: 'final' as const };
-    render(<OfficialKey event={event} phone={false} />);
+    render(<OfficialKey event={event} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mark official' }));
     await undo();
     await waitFor(() => expect(m.mark).toHaveBeenLastCalledWith(event.id, 'reopened', expect.stringMatching(/\S/)));

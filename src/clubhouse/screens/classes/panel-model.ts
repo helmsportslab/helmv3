@@ -1,3 +1,5 @@
+import { parseSemesterDates } from '@/lib/golf/semester';
+import { seasonOf } from '../../data/classes-shape';
 import type { ChClassDayPlayer, ChMyClassDay } from '@/lib/golf/class-day-shape';
 import { classLabel, classStatusFor, classStatusText, minutesOfDay, type ChClassStatus, type ChStatusTextOptions } from '../../data/class-status';
 import { clockFromMinutes } from '../../lib/clock-format';
@@ -69,8 +71,19 @@ export type PanelNotice =
   | { kind: 'times' | 'days'; classId: string; text: string; action: string }
   | { kind: 'calendar_mismatch'; classId: string; text: string; action: string };
 
+/**
+ * The term name classes are tagged with: the coach's own when the calendar can read it, else the season its dates cover, else the page's ("Fall 2026").
+ * Never the page's first: in exam weeks the page is already on the next term. A name with no season and year would keep the class off the calendar.
+ */
+export function tagTerm(coach: { label: string; classesStart: string; classesEnd: string } | null | undefined, pageLabel: string | undefined): string {
+  if (!coach) return pageLabel ?? '';
+  if (parseSemesterDates(coach.label)) return coach.label;
+  const saved = { label: coach.label, start: coach.classesStart, end: coach.classesEnd, timeZone: null };
+  return seasonOf(saved, [saved]) ?? pageLabel ?? coach.label;
+}
+
 /** The panel's quiet notices: classes ignored until tagged, classes that cannot be used, calendar times that disagree. */
-export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: string; code: string; name: string }>): PanelNotice[] {
+export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: string; code: string; name: string }>, tagAs = day.term?.label ?? ''): PanelNotice[] {
   const out: PanelNotice[] = [];
   const nameOf = (id: string) => {
     const c = classes.find((x) => x.id === id);
@@ -78,7 +91,7 @@ export function panelNotices(day: ChMyClassDay, classes: ReadonlyArray<{ id: str
   };
   if (day.untaggedClasses > 0 && day.term) {
     const n = day.untaggedClasses;
-    out.push({ kind: 'untagged', count: n, text: `${n} ${n === 1 ? 'class isn’t' : 'classes aren’t'} tagged with a term`, action: `Tag as ${day.term.label}` });
+    out.push({ kind: 'untagged', count: n, text: `${n} ${n === 1 ? 'class isn’t' : 'classes aren’t'} tagged with a term`, action: `Tag as ${tagAs}` });
   }
   for (const u of day.unusableClasses) {
     if (u.reason === 'calendar_mismatch') out.push({ kind: 'calendar_mismatch', classId: u.classId, text: `${nameOf(u.classId)}’s calendar times don’t match`, action: 'Re-sync' });

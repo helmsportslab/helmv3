@@ -41,6 +41,20 @@ vi.mock('@/lib/supabase/server', () => ({
           state.calls.push(`${t} ${JSON.stringify(row)}`);
           return updated;
         },
+        delete: () => {
+          const where: Record<string, unknown> = {};
+          const removal: Record<string, unknown> = {
+            eq: (column: string, value: unknown) => {
+              where[column] = value;
+              return removal;
+            },
+            then: (ok: (v: unknown) => void) => {
+              state.calls.push(`${t} delete ${JSON.stringify(where)}`);
+              ok(state.upsert);
+            },
+          };
+          return removal;
+        },
         insert: async (row: unknown) => {
           state.calls.push(`${t} ${JSON.stringify(row)}`);
           return state.upsert;
@@ -55,7 +69,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 import { OBJECTIONABLE_LANGUAGE_MESSAGE } from '@/lib/moderation/word-filter';
-import { saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, markTournament, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
+import { dismissTournamentLink, restoreTournamentLink, saveTournamentReview, createTournament, deleteTournament, enterTournamentScore, markTournament, setTournamentRoundStatus, substituteTournamentPlayer, updateTournament } from '../tournaments';
 
 const ID = '00000000-0000-0000-0000-000000000001';
 const ID2 = '00000000-0000-0000-0000-000000000002';
@@ -170,5 +184,31 @@ describe('tournament actions: the words are checked (messages-06)', () => {
   it('an ordinary reason still goes through', async () => {
     expect(await markTournament(ID, 'reopened', 'A score was keyed wrong')).toMatchObject({ success: true });
     expect(state.calls).toEqual([expect.stringContaining('A score was keyed wrong')]);
+  });
+});
+
+describe('restoreTournamentLink: the way back from "Not a tournament round"', () => {
+  it('removes this team’s own dismissal of that round and nothing else', async () => {
+    await expect(restoreTournamentLink(ID)).resolves.toEqual({ success: true, data: null });
+    expect(state.calls).toEqual([`golf_tournament_link_dismissals delete ${JSON.stringify({ team_id: 'team-1', round_id: ID })}`]);
+  });
+
+  it('is refused for a player and for a round id that isn’t one, before anything is sent', async () => {
+    state.role = 'player';
+    await expect(restoreTournamentLink(ID)).resolves.toMatchObject({ success: false, code: 'not_coach' });
+    state.role = 'coach';
+    await expect(restoreTournamentLink('not-an-id')).resolves.toMatchObject({ success: false, code: 'invalid' });
+    expect(state.calls).toEqual([]);
+  });
+
+  it('says so when the database refuses', async () => {
+    state.upsert = { error: { code: '42501', message: 'permission denied' } };
+    await expect(restoreTournamentLink(ID)).resolves.toMatchObject({ success: false });
+  });
+
+  it('leaves the dismissal write as it was', async () => {
+    await dismissTournamentLink(ID);
+    expect(state.calls[0]).toContain('golf_tournament_link_dismissals');
+    expect(state.calls[0]).toContain('"dismissed_by":"u1"');
   });
 });

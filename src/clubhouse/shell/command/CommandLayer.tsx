@@ -126,12 +126,16 @@ export function CommandLayer({
   // once per scope when the palette opens; one that didn't come is asked for at the next opening.
   const [events, setEvents] = useState<{ scope: string; list: readonly ChPaletteEvent[] }>({ scope: '', list: [] });
   const eventsFor = useRef<string | null>(null);
+  const [eventsState, setEventsState] = useState<ChPeopleState>('idle');
   const seedEventsOnOpen = useCallback(() => {
     if (role !== 'coach' || eventsFor.current === peopleScope) return;
     eventsFor.current = peopleScope;
     const forScope = peopleScope;
+    setEventsState('loading');
     const failed = () => {
-      if (eventsFor.current === forScope) eventsFor.current = null;
+      if (eventsFor.current !== forScope) return;
+      eventsFor.current = null;
+      setEventsState('failed');
     };
     void Promise.resolve()
       .then(loadEvents)
@@ -139,6 +143,7 @@ export function CommandLayer({
         if (eventsFor.current !== forScope) return;
         if (!list) return failed();
         setEvents({ scope: forScope, list });
+        setEventsState('ready');
       })
       .catch(failed);
   }, [role, peopleScope, loadEvents]);
@@ -292,6 +297,12 @@ export function CommandLayer({
           pathname={pathname}
           people={people}
           peopleState={peopleState}
+          eventsState={eventsState}
+          // Each asks only for what isn't here: a list that came is kept.
+          onRetry={() => {
+            seedOnOpen();
+            seedEventsOnOpen();
+          }}
           events={teamEvents}
           recent={recent}
           recentPlayers={players}

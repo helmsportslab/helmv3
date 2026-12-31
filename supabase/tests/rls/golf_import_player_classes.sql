@@ -1,9 +1,10 @@
--- pgTAP contract for 20261021110000_golf_import_player_classes.sql
+-- pgTAP contract for 20261021110000_golf_import_player_classes.sql and
+-- 20261230230000_golf_import_keeps_sections.sql (days and times are part of what makes a class the same one)
 -- (Clubhouse P012, audit doc-61: two class imports in flight at once).
 --
 -- The function is SECURITY INVOKER, so the suite acts as real users through
 -- request.jwt.claims. It pins: the grant (authenticated only), the import's
--- skip rules (same class and term; a blank or missing term reads as p_term; a
+-- skip rules (same class, term, days and times; a blank or missing term reads as p_term; a
 -- schedule listing a class twice saves it once; the same class in another term
 -- is another class), that a second call for the same player inserts nothing
 -- (what the advisory lock makes true for two calls that overlap in time), that
@@ -14,12 +15,13 @@
 -- single pg_advisory_xact_lock call at the top of the function body, pinned
 -- here by reading the function definition.
 --
--- Plan arithmetic: 3 structural + 5 import + 1 repeat + 1 refused + 1 manual = 11.
+-- Plan arithmetic: 3 structural + 5 import + 1 repeat + 1 refused + 1 manual
+-- + 6 sections = 17.
 
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(11);
+SELECT plan(17);
 
 DO $$
 BEGIN
@@ -126,6 +128,64 @@ SELECT is(
      )->'inserted')),
   0,
   'importing the same classes again saves nothing'
+);
+
+-- Sections: one name and term, told apart by when they meet.
+CREATE TEMP TABLE sections ON COMMIT DROP AS
+SELECT public.golf_import_player_classes(
+  '00000000-0000-0000-0000-000021102401', NULL, 'Fall 2026',
+  '[
+    {"class_name": "CHEM 101 - Chemistry", "semester": "Fall 2026", "days": ["M", "W"], "start_time": "09:00", "end_time": "09:50"},
+    {"class_name": "CHEM 101 - Chemistry", "semester": "Fall 2026", "days": ["Th"], "start_time": "14:00", "end_time": "16:50"},
+    {"class_name": "CHEM 101 - Chemistry", "semester": "fall  2026", "days": ["W", "M", "M"], "start_time": "09:00:00", "end_time": "09:50"}
+  ]'::jsonb
+) AS r;
+
+SELECT is(
+  (SELECT jsonb_array_length(r->'inserted') FROM sections),
+  2,
+  'a lecture and its lab with one name are both saved'
+);
+
+SELECT is(
+  (SELECT r->'skipped' FROM sections),
+  '["CHEM 101 - Chemistry"]'::jsonb,
+  'the lecture listed again, its days in another order and its term in another case, is skipped'
+);
+
+CREATE TEMP TABLE again ON COMMIT DROP AS
+SELECT public.golf_import_player_classes(
+  '00000000-0000-0000-0000-000021102401', NULL, 'Fall 2026',
+  '[
+    {"class_name": "CHEM 101 - Chemistry", "semester": "Fall 2026", "days": ["Th"], "start_time": "14:00", "end_time": "16:50"},
+    {"class_name": "CHEM 101 - Chemistry", "semester": "Fall 2026", "days": ["M", "W"], "start_time": "09:00", "end_time": "09:55"}
+  ]'::jsonb
+) AS r;
+
+SELECT is(
+  (SELECT array_agg(x->>'end_time') FROM again, jsonb_array_elements(r->'inserted') AS x),
+  ARRAY['09:55:00'],
+  'the lab is there already, and the lecture at a new time is another class'
+);
+
+SELECT is(
+  (SELECT array_agg(x->>'start_time') FROM again, jsonb_array_elements(r->'known') AS x),
+  ARRAY['14:00:00'],
+  'only the section that matched comes back as known, not every class of its name'
+);
+
+SELECT ok(
+  (SELECT NOT (r->'known'->0 ?| ARRAY['term', 'term_key', 'day_key', 'start_key', 'end_key']) FROM again),
+  'a known row carries the table''s columns and none of the compared keys'
+);
+
+SELECT is(
+  (SELECT jsonb_array_length(public.golf_import_player_classes(
+     '00000000-0000-0000-0000-000021102401', NULL, 'Fall 2026',
+     '[{"class_name": "MATH 232 - Linear Algebra", "semester": "Fall 2026", "days": ["T"], "start_time": "10:00", "end_time": "10:50"}]'::jsonb
+   )->'inserted')),
+  1,
+  'a class saved with no days or times does not swallow the one that has them'
 );
 
 -- Another player's schedule is not writable.

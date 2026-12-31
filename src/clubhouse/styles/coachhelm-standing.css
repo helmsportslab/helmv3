@@ -5,14 +5,9 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 32px 32px;
+  gap: 16px 32px;
   align-items: stretch;
-  padding: 32px 32px;
-  border-radius: var(--ch-radius-xl);
-  overflow: hidden;
-  color: var(--ch-text-primary);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-elevation-card);
+  min-width: 0;
 }
 .ch-hs-hero.is-solo {
   grid-template-columns: minmax(0, 1fr);
@@ -41,7 +36,6 @@
   max-width: 30ch;
   font: var(--ch-type-title);
   letter-spacing: var(--ch-track-title);
-  color: var(--ch-forest-800); /* visual pass: field-green is 1.36:1 on the dark page; forest-800 flips to #cfe6d7 */
   text-wrap: balance;
 }
 .ch-hs-count {
@@ -62,8 +56,8 @@
 }
 /* Early read */
 .ch-hs-early {
-  padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
+  padding: var(--ch-space-3) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
   background: var(--ch-champagne-100);
   box-shadow: inset 0 0 0 1px var(--ch-champagne-ring);
   font: var(--ch-type-detail);
@@ -75,33 +69,18 @@
   color: var(--ch-chart-loss-on-tint);
 }
 
-/* A group of stats */
-.ch-hs-g {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 24px 32px 8px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-hs-g__h {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  padding-bottom: 12px;
-}
-.ch-hs-g h2 {
-  font: var(--ch-type-title);
-  letter-spacing: -0.02em;
-}
-.ch-hs-g__h p {
-  max-width: 58ch;
-  font: var(--ch-type-footnote);
+/* A group of stats: the shared card (ui/Tile), its note as the first line, then its rows. */
+.ch-hs-g .ch-hs-g__p {
+  max-width: 72ch;
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-text-tertiary);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+/* The last row ends on the card's own inset. */
+.ch-hs-g .ch-hs-rows > li:last-child {
+  padding-bottom: 0;
 }
 .ch-hs-rows {
   list-style: none;
@@ -118,6 +97,9 @@
   align-items: center;
   padding: 16px 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-hs-r:first-child {
+  border-top-color: transparent;
 }
 .ch-hs-r.is-ahead {
   --ch-hs-tone: var(--ch-green-600);
@@ -183,7 +165,7 @@
   bottom: -3px;
   width: 3px;
   margin-left: -1.5px;
-  background: var(--ch-champagne-500);
+  background: var(--ch-champagne-ink);
 }
 .ch-hs-tr__you {
   position: absolute;
@@ -203,13 +185,16 @@
   gap: 6px 24px;
   margin: 0;
 }
+/* The keys stand on one line and the figures on another, whatever size each is drawn at. */
 .ch-hs-r__f > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: baseline;
   min-width: 0;
 }
 .ch-hs-r__f dt {
+  align-self: start;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -232,7 +217,7 @@
   background: var(--ch-hs-tone);
 }
 .ch-hs-r__f .is-team dt::before {
-  background: var(--ch-champagne-500);
+  background: var(--ch-champagne-ink);
 }
 .ch-hs-r__f dd {
   margin: 0;
@@ -272,6 +257,7 @@
   margin: 0;
 }
 .ch-hs-open {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -281,6 +267,13 @@
   color: var(--ch-green-700);
   text-decoration: none;
   border-radius: var(--ch-radius-sm);
+}
+@media (pointer: coarse) {
+  .ch-hs-open::after {
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) 0;
+    content: '';
+  }
 }
 @media (hover: hover) {
   .ch-hs-open:hover {
@@ -293,44 +286,54 @@
   outline-offset: 2px;
 }
 
-/* Route skeleton: the page's own shape and height */
-.ch-hs-sk__hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 32px 32px;
-  min-height: 233px;
-  padding: 32px 32px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-ivory-25);
-  box-shadow: var(--ch-elevation-card);
+/* Route skeleton: the page's own green board and cards, bars where the words land (Skeletons.tsx). */
+span.ch-hs-g__p {
+  display: block;
 }
-.ch-hs-sk__col {
+.ch-hs-sk__c {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
-}
-.ch-hs-sk__g {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 24px 32px 8px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card);
+  gap: var(--ch-space-2);
+  min-width: 0;
 }
 .ch-hs-sk__r {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) 220px;
-  gap: 32px;
-  align-items: center;
-  height: 78px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+  box-sizing: border-box;
+  padding: var(--ch-space-4) 0;
+}
+.ch-hs-sk__r > .ch-hs-sk__c {
+  flex: none;
+}
+.ch-hs-sk__r + .ch-hs-sk__r {
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-hs-sk__r.is-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) 236px;
+  column-gap: var(--ch-space-8);
+  align-items: center;
+}
+/* The board at its loaded height: 226 on a desk, 207 on the phone. */
+.ch-hs-sk__hero {
+  align-content: start;
+  min-height: 226px;
+}
+.ch-hl.is-phone .ch-hs-sk__hero {
+  min-height: 207px;
+}
+.ch-hs-sk__l {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 /* Narrow canvases: each row stacks its name, its track and its figures */
 @container chhl (max-width: 900px) {
-  .ch-hs-hero,
-  .ch-hs-sk__hero {
+  .ch-hs-hero {
     grid-template-columns: minmax(0, 1fr);
   }
   .ch-hs-r {
@@ -341,67 +344,22 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px 16px;
   }
-  .ch-hs-sk__r {
-    grid-template-columns: minmax(0, 1fr);
-    height: 118px;
-    align-content: center;
-    gap: 12px;
-  }
 }
-
-/* Phone */
 @container chhl (max-width: 640px) {
-  .ch-hs-hero {
-    gap: 16px;
-    padding: 20px;
-    border-radius: var(--ch-radius-xl);
-  }
-  .ch-hs-hero h2 {
-    font-size: calc(22 * var(--ch-type-k));
-  }
-  .ch-hs-sk__hero {
-    padding: 20px;
-    min-height: 330px;
-    border-radius: var(--ch-radius-xl);
-  }
-  .ch-hs-g,
-  .ch-hs-sk__g {
-    padding: 16px 16px 4px;
-    border-radius: var(--ch-radius-lg);
-  }
-  .ch-hs-g h2 {
-    font-size: calc(17 * var(--ch-type-k));
-  }
-  .ch-hs-r {
-    padding: 16px 0;
-  }
   .ch-hs-r__f .is-you dd {
     font-size: calc(20 * var(--ch-type-k));
   }
 }
 
-/* Desktop. Where you stand is the green board (below): its label and window head it over the board's rule, and the headline
-   sits beside the four parts of the round. Every group of stats is a card, its head and note inside it, its rows on soft
-   hairlines (#2898: the Oct 2026 Ledger that set the groups on the canvas is retired, DESIGN_LANGUAGE law 1). The loading
-   shapes are the same cards. */
+/* Desktop: the board's label and window head it over the board's rule, and the headline sits beside the four parts of the
+   round. */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] :is(.ch-hs-hero, .ch-hs-sk__hero) {
-    padding: 0;
-    overflow: visible;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  main[data-canopy] .ch-hs-hero {
-    gap: 16px 32px;
-  }
   main[data-canopy] .ch-hs-hero__main {
     display: contents;
   }
   main[data-canopy] .ch-hs-hero__k {
     grid-column: 1 / -1;
     padding-bottom: 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
   }
   main[data-canopy] .ch-hs-hero__sub {
     margin-top: 0;
@@ -416,134 +374,30 @@
       align-self: start;
     }
   }
-  main[data-canopy] :is(.ch-hs-ld__r, .ch-hs-r, .ch-hs-sk__r) {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-  /* A group: its heading and note, then its rows, the first with no seam over it. */
-  main[data-canopy] :is(.ch-hs-g, .ch-hs-sk__g) {
-    gap: 0;
-  }
-  main[data-canopy] .ch-hs-g h2 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-20);
-  }
-  main[data-canopy] :is(.ch-hs-r:first-child, .ch-hs-sk__g > :nth-child(2)) {
-    border-top-color: transparent;
-  }
-  /* Loading holds the loaded section (Chromium 1440, 2026-10-21: 233px) and draws the head's rule where the page draws it. */
-  main[data-canopy] .ch-hs-sk__hero {
-    min-height: 233px;
-    background: linear-gradient(var(--ch-ledger-rule), var(--ch-ledger-rule)) 0 25px / 100% 1px no-repeat;
-  }
-  main[data-canopy] .ch-hs-sk__col > .ch-skel:first-child {
-    margin: 2px 0 12px;
-  }
-  main[data-canopy] .ch-hs-sk__hero > .ch-skel {
-    margin-top: 48px;
-  }
 }
 
-/* The Mobile clubhouse pass (owner, 2026-10-08: "phone too cardy"; the Coach Home board, round 3: "fewer containers,
-   one feature card"). On the phone where you stand is the view's one green feature card, with what is most to gain
-   as rows on the green in champagne; every group of stats is a card under it, its head inside, its stats rows between
-   soft seams (#2898: no group on the parchment, no engraved double rule). */
+/* The phone's board: the same green, one sentence and its note. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hs-hero {
-    gap: 16px;
-    padding: 16px;
-    border-radius: var(--ch-radius-lg);
-    color: var(--ch-on-green-ink);
-    background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card);
-  }
   .ch-hs-hero__main {
     gap: 12px;
   }
   .ch-hs-hero__k {
     font: var(--ch-type-footnote);
-    color: var(--ch-hero-mint);
-  }
-  .ch-hs-hero__k span:last-child {
-    color: var(--ch-on-green-ink-muted);
   }
   .ch-hs-hero h2 {
     font: var(--ch-type-title);
     line-height: var(--ch-lead-tight);
     letter-spacing: -0.03em;
-    color: var(--ch-on-green-ink);
   }
   .ch-hs-count {
     font-size: 1em;
     font-weight: 600;
-    color: var(--ch-hero-mint);
   }
   .ch-hs-hero__sub {
     font-size: calc(13 * var(--ch-type-k));
-    color: var(--ch-on-green-ink-muted);
   }
-  /* An early read: one line led by a gilt dot, not a box and not a rule at its edge (no side rails, 2026-10-19). */
   .ch-hs-early {
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-hs-early::before {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-right: 8px;
-    border-radius: 50%;
-    background: var(--ch-champagne-500);
-    vertical-align: 0.12em;
-  }
-
-  /* A group: a card, its heading and note at its top, its stats as rows. */
-  .ch-hs-g {
-    gap: 0;
-  }
-  .ch-hs-g__h {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 0 0 4px;
-  }
-  .ch-hs-g h2 {
-    font: var(--ch-type-title);
-    letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
-  }
-  .ch-hs-r {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-  .ch-hs-r:first-child {
-    border-top-color: transparent;
-  }
-
-  /* Loading (CH-13470) in the same shapes: the feature card's place, then each group's head and rows. */
-  .ch-hs-sk__hero {
-    min-height: 0;
-    padding: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  /* The card's place follows the loaded card as the phone widens (Chromium, 2026-10-21, after Where strokes go took
-     "Most to gain" off the card): 256.3px from a 329px to a 351px column (369 to 391px phones), 240.1px from 388px
-     (428), so nothing moves when the read lands. */
-  @container chhl (min-width: 388px) {
-    :is(.ch-hv.is-phone) .ch-hs-sk__hero > .ch-skel {
-      height: 240.1px !important;
-    }
-  }
-  .ch-hs-sk__g {
-    gap: 0;
-  }
-  .ch-hs-sk__r {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
-  .ch-hs-sk__g > :nth-child(2) {
-    border-top-color: transparent;
+    padding: var(--ch-space-3) var(--ch-space-4);
   }
 }
 
@@ -562,7 +416,7 @@
   border-top-color: transparent;
 }
 .ch-hs-ld__r.is-loss {
-  --ch-hs-tone: var(--ch-chart-loss);
+  --ch-hs-tone: var(--ch-chart-loss-fill);
 }
 .ch-hs-ld__r.is-gain {
   --ch-hs-tone: var(--ch-chart-gain-fill);
@@ -622,16 +476,12 @@
   background: none;
 }
 .ch-hs-ld__miss,
-.ch-hs-ld__none,
-.ch-hs-ld__fail {
+.ch-hs-ld__none {
   margin: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-tertiary);
   text-wrap: pretty;
-}
-.ch-hs-ld__fail {
-  padding: 4px 0 16px;
 }
 .ch-hs-ld__why {
   all: unset;
@@ -641,7 +491,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: 44px;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
   line-height: var(--ch-lead-tight);
@@ -723,9 +573,6 @@
   color: var(--ch-text-tertiary);
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-hs-ld__r {
-    border-top-color: var(--ch-ledger-rule-soft);
-  }
   .ch-hs-ld__why[data-ch-pressed] {
     background: var(--ch-sel);
   }
@@ -734,9 +581,6 @@
       background: var(--ch-sel);
     }
   }
-}
-:where(html[data-fw-theme='dark']) .ch-hs-ld__r {
-  border-top-color: var(--ch-border-hairline);
 }
 
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
@@ -748,26 +592,25 @@
   }
 }
 
-/* Dark (Clubhouse at night): ink hairlines and the comparison track turn to ivory ink at the same weight. */
-:where(html[data-fw-theme='dark']) .ch-hs-r,
-:where(html[data-fw-theme='dark']) .ch-hs-sk__r {
-  border-top-color: var(--ch-border-hairline);
-}
-
-/* Greener and organized (owner, 2026-10-16: "same with standing"). Where you stand is the green board: the headline
-   and what is most to gain on the green, the gains panel a lighter well on it. Each group's head carries its tally
-   against the Tour, and a stat that is ahead of the Tour sits on a faint green wash. */
-main[data-canopy] .ch-hs-hero.ch-scoreboard,
+/* Greener and organized (Nick, 2026-10-16: "same with standing"). Where you stand is the page's one green board, at the
+   cards' corner, inset and shadow. Each group's head carries its tally against the Tour, and a stat that is ahead sits on a
+   faint green wash. */
 .ch-hs-hero.ch-scoreboard {
-  padding: 32px 32px 32px;
-  border-radius: var(--ch-radius-xl);
-  background: var(--ch-board-bg);
-  box-shadow: var(--ch-board-shadow);
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-elevation-card-feature);
 }
-main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k,
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-hs-hero.ch-scoreboard {
+    padding: var(--ch-space-4);
+  }
+}
 .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
-  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-stage-rule);
   color: var(--ch-hero-mint);
+}
+main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k {
+  box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-stage-rule);
 }
 .ch-hs-hero.ch-scoreboard .ch-hs-hero__k span:last-child,
 .ch-hs-hero.ch-scoreboard .ch-hs-hero__sub {
@@ -778,16 +621,6 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k,
 }
 .ch-hs-hero.ch-scoreboard .ch-hs-count {
   color: var(--ch-hero-mint);
-}
-/* A group's head: its name in the field green with the tally beside it. */
-.ch-hs-g__t {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-[data-ui='clubhouse'] .ch-hs-g h2 {
-  color: var(--ch-green-700);
 }
 .ch-hs-tally {
   display: inline-flex;
@@ -809,12 +642,14 @@ main[data-canopy] .ch-hs-hero.ch-scoreboard .ch-hs-hero__k,
   color: var(--ch-warning-600);
 }
 /* A stat ahead of the Tour sits on a faint green wash, so the strengths stand out of the list. */
-main[data-canopy] .ch-hs-r.is-ahead,
 .ch-hs-r.is-ahead {
   margin-inline: -12px;
   padding-inline: 12px;
-  border-radius: var(--ch-radius-lg);
+  border-radius: var(--ch-radius-md);
   background: color-mix(in srgb, var(--ch-green-fill-600) 7%, transparent);
+}
+.ch-hs-g .ch-hs-rows > .ch-hs-r.is-ahead {
+  padding-bottom: 16px;
 }
 
 /* Bars you can see (owner, 2026-10-16: "make the bars like green, you can't even see anything"): the one bar (coachhelm.css,
@@ -856,12 +691,13 @@ main[data-canopy] .ch-hs-r.is-ahead,
     var(--ch-elevation-raised);
 }
 .ch-hs-r.is-ahead {
-  --ch-hs-tone: var(--ch-green-fill-600);
+  --ch-hs-tone: var(--ch-green-600);
 }
 
 /* How ranks and the Tour mark are made (#2902): a disclosure at the foot of the first stats card, not a note on the page. */
 .ch-hs-about {
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+  margin: var(--ch-space-4) 0 calc(-1 * var(--ch-space-3));
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
 .ch-hs-about summary {
   all: unset;
@@ -903,6 +739,9 @@ main[data-canopy] .ch-hs-r.is-ahead,
 
 /* The You / Tour / Team key is drawn once per group, on its first row, so it reads as the columns' heads; every later row
    keeps the words for a screen reader and draws only the numbers under them (2026-10-19: the key repeated on all 19 rows). */
+main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f > div {
+  grid-row: span 1;
+}
 main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   position: absolute;
   width: 1px;
@@ -910,61 +749,6 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Loading, desktop (WebKit 1280 and 1440, 2026-10-29). Where you stand loads on the green board it lands as (237px: 32px in, the
-   window's line over the board's own rule, the two-line headline and its note), with the bars in the board's light ink
-   (.ch-sk-on-green), never a flat block that turns green when it lands. Where strokes go loads as its ladder rows: the stat and its
-   figure, the bar under them and the "Because" line, 105px each. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  main[data-canopy] .ch-hs-sk__hero.is-board {
-    /* 244 with the four figures beside the sentence (their column is a line taller than the sentence's; WebKit 1440, 2026-11-11). */
-    min-height: 244px;
-    padding: 32px;
-    box-sizing: border-box;
-    border-radius: var(--ch-radius-xl);
-    background: var(--ch-board-bg);
-    box-shadow: var(--ch-board-shadow);
-  }
-  main[data-canopy] .ch-hs-sk__hero.is-board .ch-hs-sk__col {
-    gap: 0;
-  }
-  .ch-hs-sk__k {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 28px;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    box-sizing: border-box;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-stage-rule);
-  }
-  .ch-hs-sk__sub {
-    display: flex;
-    flex-direction: column;
-    margin-top: 16px;
-  }
-  main[data-canopy] .ch-hs-sk__r.is-ld {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    height: 105px;
-    padding: 16px 0 12px;
-    box-sizing: border-box;
-  }
-  .ch-hs-sk__r.is-ld > .ch-skel {
-    margin: 8px 0;
-  }
-  .ch-hs-sk__ldh {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 20px;
-  }
-  .ch-hs-sk__ldh.is-why {
-    height: 36px;
-  }
 }
 
 /* Desktop (fix wave 2026-11-11): the page was the phone's column at 1110px. The four parts of the round sit as figures in
@@ -1025,27 +809,17 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
     main[data-canopy] .ch-hs-hero__figs {
       grid-column: 2;
       grid-row: 2 / -1;
-      padding-left: 32px;
+      padding-left: var(--ch-space-8);
       box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-board-rule);
     }
     main[data-canopy] .ch-hs-hero__figs dl {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    /* Loading holds the ladder at the width it lands at. */
-    main[data-canopy] .ch-hs-sk__g:has(> .is-ld) {
-      max-width: 560px;
-    }
     main[data-canopy] .ch-hs-pair {
       display: grid;
-      grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
-      column-gap: 48px;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      column-gap: var(--ch-space-4);
       align-items: start;
-    }
-    /* Both heads set their note under the name, so the two rules sit on one line across the pair. */
-    main[data-canopy] .ch-hs-pair .ch-hs-g__h {
-      flex-direction: column;
-      align-items: flex-start;
-      flex-wrap: nowrap;
     }
     /* In the narrower column a stat stacks its name, its track and its figures, as it does on a narrow canvas. */
     main[data-canopy] .ch-hs-pair .ch-hs-r {
@@ -1062,8 +836,6 @@ main[data-canopy] .ch-hs-r:not(:first-child) .ch-hs-r__f dt {
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-hs-hero,
-  .ch-hs-sk__hero,
-  .ch-hs-sk__g,
   .ch-hs-tr__you {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

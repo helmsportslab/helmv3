@@ -9944,7 +9944,7 @@
     "item": 10,
     "name": "SCHOOL_STATE_ISNT_TWO_LETTERS",
     "chCode": "CH-8110",
-    "meaning": "School state isn't two letters",
+    "meaning": "School state is neither a state's name nor its two-letter code. A name typed in full saves as its code (Nevada, NV)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -9966,7 +9966,7 @@
     "item": 12,
     "name": "HANDICAP_OUTSIDE_10_TO_54",
     "chCode": "CH-8112",
-    "meaning": "Handicap outside −10 to 54",
+    "meaning": "Handicap outside −10 to 54, when it is not the one already saved",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -9999,7 +9999,7 @@
     "item": 15,
     "name": "PLAYER_STATE_ISNT_TWO_LETTERS",
     "chCode": "CH-8115",
-    "meaning": "Player state isn't two letters",
+    "meaning": "Player state is neither a state's name nor its two-letter code. A name typed in full saves as its code",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10021,7 +10021,7 @@
     "item": 2,
     "name": "A_PHOTO_CANT_BE_UPLOADED_WRONG_TYPE",
     "chCode": "CH-8002",
-    "meaning": "A photo can't be uploaded: wrong type, over 2 MB, or the upload fails",
+    "meaning": "A photo can't be uploaded: wrong type, over 2 MB after it was made smaller on the device, or the upload fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -11445,7 +11445,7 @@
     "category": 1,
     "item": 1,
     "name": "LIST_READY",
-    "meaning": "The list opens with the count of active and concluded qualifiers, the All, Active and Concluded pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the concluded ones under Concluded; a coach also gets New qualifier.",
+    "meaning": "The list opens with the count of active and concluded qualifiers, the All, Active and Finished pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the finished ones under Finished (Past for a player); a coach also gets New qualifier.",
     "status": "implemented",
     "where": "src/clubhouse/screens/qualifiers/QualifiersList.tsx#QualifiersList",
     "tests": [
@@ -13795,7 +13795,7 @@
     "item": 2,
     "name": "POSTING_TO_CHOSEN_PLAYERS_WITH_NONE_CHOSEN",
     "chCode": "CH-10102",
-    "meaning": "Posting to chosen players with none chosen",
+    "meaning": "Posting to chosen players with none chosen, or with nobody chosen because the trip whose travelers were picked is gone",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/hub.md"
   },
@@ -18034,6 +18034,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120522,
+    "page": "P012",
+    "category": 5,
+    "item": 22,
+    "name": "AN_EXAMS_DATE_IS_IN_THE_PAST",
+    "chCode": "CH-12173",
+    "meaning": "An exam's date is in the past",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120601,
     "page": "P012",
     "category": 6,
@@ -18287,6 +18298,61 @@
     "name": "A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO",
     "chCode": "CH-12205",
     "meaning": "A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120624,
+    "page": "P012",
+    "category": 6,
+    "item": 24,
+    "name": "THE_TEAMS_EVENTS_DONT_LOAD_AND_THE",
+    "chCode": "CH-12207",
+    "meaning": "The team's events don't load and the day card is on the page",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120625,
+    "page": "P012",
+    "category": 6,
+    "item": 25,
+    "name": "THE_TEAMS_SAVED_TERM_DATES_AND_BREAKS",
+    "chCode": "CH-12208",
+    "meaning": "The team's saved term dates and breaks don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120626,
+    "page": "P012",
+    "category": 6,
+    "item": 26,
+    "name": "THE_TEAMS_EVENTS_AND_THE_TERM_DATES",
+    "chCode": "CH-12209",
+    "meaning": "The team's events and the term dates both fail",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120627,
+    "page": "P012",
+    "category": 6,
+    "item": 27,
+    "name": "A_CLASSS_EXAMS_DONT_LOAD",
+    "chCode": "CH-12210",
+    "meaning": "A class's exams don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120628,
+    "page": "P012",
+    "category": 6,
+    "item": 28,
+    "name": "THE_DAYS_ALREADY_MARKED_DONT_LOAD_IN",
+    "chCode": "CH-12211",
+    "meaning": "The days already marked don't load in the coach's No classes sheet",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
@@ -22680,7 +22746,7 @@
     "item": 7,
     "name": "SIGN_UP_THE_TEAM_CODE_CANNOT_BE",
     "chCode": "CH-15010",
-    "meaning": "Sign up: the team code cannot be checked (the request never reached the server)",
+    "meaning": "Sign up: the team code cannot be checked (the request never reached the server, the lookup failed, or no answer came in time)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -22861,13 +22927,24 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150624,
+    "page": "P015",
+    "category": 6,
+    "item": 24,
+    "name": "THE_RESET_LINK_COULD_NOT_BE_CHECKED",
+    "chCode": "CH-15293",
+    "meaning": "The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150690,
     "page": "P015",
     "category": 6,
     "item": 90,
     "name": "A_NEW_PLAYERS_QUESTIONS_THE_READ_OF",
     "chCode": "CH-15290",
-    "meaning": "A new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04)",
+    "meaning": "A new coach's questions (/golf/coach): the check of who is here got no answer (slow, offline, a server fault), and a new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -22889,7 +22966,7 @@
     "item": 5,
     "name": "THE_RESET_LINK_IS_SPENT_EXPIRED_OR",
     "chCode": "CH-15930",
-    "meaning": "The reset link is spent, expired or has no token (or the session ran out between the check and Save)",
+    "meaning": "The reset link is one the server refused (spent, expired, tampered with), or there is no token and no live session from an accepted link in this tab (or the session ran out, or this device signed in again, between the check and Save)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
@@ -24416,8 +24493,8 @@
     "item": 25,
     "name": "PLAYER_EVENT_THE_COACH_HAS_SHARED_NOTHING",
     "chCode": "CH-16392",
-    "meaning": "Player event: the coach has shared nothing",
-    "status": "implemented",
+    "meaning": "Retired 2026-12-30: nothing in the app writes a shared note yet, so the empty section promised something that can’t arrive. Player event: the coach has shared nothing",
+    "status": "deprecated",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
@@ -24971,6 +25048,61 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 160640,
+    "page": "P016",
+    "category": 6,
+    "item": 40,
+    "name": "LINK_ROUNDS_PUTTING_BACK_A_ROUND_SET",
+    "chCode": "CH-16041",
+    "meaning": "Link rounds: putting back a round set aside as not a tournament round fails",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160641,
+    "page": "P016",
+    "category": 6,
+    "item": 41,
+    "name": "EVENT_DESK_OVERVIEW_THE_TRIP_READ_FAILS",
+    "chCode": "CH-16223",
+    "meaning": "Event desk, Overview: the trip read fails (`errors.travel`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160642,
+    "page": "P016",
+    "category": 6,
+    "item": 42,
+    "name": "LINK_ROUNDS_THE_ROUNDS_SET_ASIDE_FAIL",
+    "chCode": "CH-16239",
+    "meaning": "Link rounds: the rounds set aside fail to load (`errors.aside`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160643,
+    "page": "P016",
+    "category": 6,
+    "item": 43,
+    "name": "PLAYER_EVENT_THE_TRIP_READ_FAILS",
+    "chCode": "CH-16296",
+    "meaning": "Player event: the trip read fails (`errors.trip`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 160644,
+    "page": "P016",
+    "category": 6,
+    "item": 44,
+    "name": "PLAYER_EVENT_THE_PLAYERS_OWN_CARD_FAILS",
+    "chCode": "CH-16297",
+    "meaning": "Player event: the player’s own card fails to load (`errors.card`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 160680,
     "page": "P016",
     "category": 6,
@@ -25334,6 +25466,28 @@
     "name": "A_ROUND_OPENED_FROM_SETUP_AND_THE",
     "chCode": "CH-16689",
     "meaning": "A round opened from setup, and the level setup showed couldn't be set on it (refused, dropped, or no answer in 8 seconds)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161609,
+    "page": "P016",
+    "category": 16,
+    "item": 9,
+    "name": "A_LINK_NARROWED_THE_LIVE_VIEW",
+    "chCode": "CH-16607",
+    "meaning": "A link narrowed the live view (`?player=`, `?qualifier=`, `?event=`, `?type=`)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161610,
+    "page": "P016",
+    "category": 16,
+    "item": 10,
+    "name": "A_NARROWED_LIVE_VIEW_WITH_NOBODY_ON",
+    "chCode": "CH-16608",
+    "meaning": "A narrowed live view with nobody on it",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },

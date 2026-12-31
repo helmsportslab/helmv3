@@ -6,7 +6,7 @@ Route: `/golf/reset-password`. Component `ResetPassword` in the sign-in room (`G
 
 ## Layout
 
-1. Sheet, top to bottom: heading, one line ("For <address>"), the fields, the key, "Remembered it? Sign in". No lockup on the phone (the course carries the mark).
+1. Sheet, top to bottom: heading, one line ("For <address>"), the fields, the key, "Remembered it? Go to your dashboard". No lockup on the phone (the course carries the mark).
 2. New password and Confirm new password are the sign-in field anatomy (52px boxes, 16px text, labels kept). One eye shows both. Under the first box: four bars and the four rules, which tick off as it is typed (the server's own rules).
 3. The key is always lit: pressing it with something missing says what and rings the box (CH-15130 to CH-15133), the same refusal anatomy as sign in.
 

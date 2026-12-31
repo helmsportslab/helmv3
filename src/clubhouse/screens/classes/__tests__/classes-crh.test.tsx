@@ -85,7 +85,7 @@ describe('CAL-C73 the day bar and the overlap rows say what is there', () => {
   it('an overlap wears its event’s own icon: a practice is a flag, travel is a bus', () => {
     const ev = (id: string, type: string): ChTeamEvent => ({ id, title: type, type, startDate: '2026-11-02', startMin: 540, endDate: '2026-11-02', endMin: 600, allDay: false, where: null });
     const classes = [cls('a')];
-    const { container } = render(<OverlapsCardCrh groups={groupConflicts(conflictsOf(classes, [ev('p', 'practice'), ev('t', 'travel')], WEEK.dates), classes)} error={false} onRetry={() => {}} />);
+    const { container } = render(<OverlapsCardCrh groups={groupConflicts(conflictsOf(classes, [ev('p', 'practice'), ev('t', 'travel')], WEEK.dates), classes)} error={false} />);
     expect([...container.querySelectorAll('.ch-cl-ov__ic svg')].map((x) => x.getAttribute('class'))).toEqual([expect.stringContaining('lucide-flag'), expect.stringContaining('lucide-bus')]);
   });
 });

@@ -25,30 +25,26 @@
   --ch-hf-c-neutral: var(--ch-text-tertiary);
   --ch-hf-c-track: var(--ch-chart-track);
   --ch-hf-c-zero: var(--ch-chart-zero);
-  --ch-hf-seg-a: var(--ch-green-fill-500);
-  --ch-hf-seg-b: var(--ch-green-600);
-  --ch-hf-seg-ink: var(--ch-on-green-ink);
   color: var(--ch-hf-a-ink);
   font-family: var(--ch-font-sans);
 }
 .ch-hf { background: var(--ch-hf-a-page); padding-bottom: 48px; }
-.ch-hf .ch-hf-flow { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.ch-hf .ch-hf-flow { display: flex; flex-direction: column; gap: var(--ch-space-4); min-width: 0; }
+.ch-hf.is-phone .ch-hf-flow { gap: var(--ch-space-3); }
 .ch-hf.is-phone { padding: 0 var(--ch-page-x-phone) calc(48px + env(safe-area-inset-bottom)); }
-.ch-hf .lt { margin: 0; font: var(--ch-type-display-xl);  font-stretch: 88%; letter-spacing: -0.038em; }
-.ch-hf .sticky-seg { position: sticky; top: calc(var(--ch-phone-topbar-h, 0px) + env(safe-area-inset-top)); z-index: 5; margin: 0 0 24px; }
+.ch-hf .sticky-seg { position: sticky; top: calc(var(--ch-phone-topbar-h, 0px) + env(safe-area-inset-top)); z-index: 5; margin: 0 0 16px; }
 .ch-hf .pv-wrap { display: flex; justify-content: center; padding-bottom: 16px; }
 .ch-hf .ch-hf-rail { display: none; }
 .ch-hf.is-desk .dmain { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ch-hf.is-desk .dfile { padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom); min-width: 0; }
 .ch-hf.is-desk .ch-hf-flow { max-width: var(--ch-measure-reading); }
-.ch-hf.is-desk .dhead { margin-bottom: 20px; }
 @media (min-width: 1024px) {
   .ch-hf.is-desk .dmain { grid-template-columns: 300px minmax(0, 1fr); }
   .ch-hf.is-desk .ch-hf-rail { display: block; padding: 16px 12px; border-right: var(--ch-hairline-w) solid var(--ch-hf-a-sep); max-height: calc(100dvh - 72px); overflow-y: auto; position: sticky; top: 0; }
 }
 @media (min-width: 1180px) { .ch-hf.is-desk .ch-hf-flow { max-width: none; } }
-/* The failed file is one card: it keeps the reading width at any desk size, where the ready file's two columns take the page. */
-.ch-hf.is-desk.is-failed .ch-hf-flow { max-width: var(--ch-measure-reading); }
+/* The failed file is one page notice, centred over the page's whole width as every failed page is. */
+.ch-hf.is-desk.is-failed .ch-hf-flow { max-width: none; }
 /* A switch of view from Your week (P1-56; use-view-switch.ts), the same rule as every CoachHelm view root (coachhelm.css): the
    strip has already moved and stays crisp, the cards stop answering taps from the tap on, and dim only once the switch has taken
    the busy delay, held at least the busy hold (data-ch-busy, lib/use-busy.ts; MOTION-AND-VISUAL 3.9). The view that lands
@@ -60,7 +56,6 @@
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-hf[data-ch-enter]:not(.is-phone) .ch-hf-flow { --ch-arrive-o: var(--ch-enter-from, 0.55); animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards; }
 }
-.ch-hf .dhead.is-week { margin-bottom: 24px; }
 /* Your week on a desk (fix wave 2026-11-11): the page's own measure and gutters, and the player's CoachHelm head over the
    cards (parts.tsx Head: the page title, the line, the views inside the gutter). It was a 15px title 24px in, with the views
    run to the page's edge. The page is the head's container, so the views drop under the line on a narrow desk as the board's. */
@@ -68,12 +63,20 @@
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .dfile { max-width: var(--ch-measure-page); margin: 0 auto; padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom); }
 /* The board's own head rows (coachhelm.css, .ch-hl[data-canopy] > .ch-hl-h), so the line sits as close under the title here. */
 .ch-hf.is-desk:is([data-ch='your-week'], [data-ch-wait='your-week']) .ch-hl-h { row-gap: 4px; margin-bottom: var(--ch-gap-section); }
-.ch-hf.is-phone .dhead.is-week { margin-top: 20px; display: block; }
-.ch-hf.is-phone .dhead.is-week p { margin-top: 4px; }
+/* The coach's file on a desk: the page head keeps the gutter's top, and the view switch its width. */
+.ch-hf .ch-hf-head { margin-bottom: 16px; }
+.ch-hf .ch-hf-head .ch-seg { max-width: 300px; }
+/* The player's title on a phone, over the cards. */
+.ch-hf .ch-hf-title { margin: 20px 0 24px; }
+/* The class is spelled out so the title drawn while the page waits (a p, not the h1) keeps the title's own face. */
+.ch-hf .ch-hf-title > :not(.ch-large-title) { margin-top: 4px; }
+.ch-hf .ch-hf-title p:not(.ch-large-title) { margin: 4px 0 0; font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 /* What CoachHelm is, under the head of the player's reads (CH-C6). No pull-up: the head is a card, and a negative margin hid the line under it. */
 .ch-hf .ch-hf-ai { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
-.ch-hf .feat { color: var(--ch-hf-a-feat-1); }
-.ch-hf .ch-hf-coachline { margin: 0 -16px; }
+/* --ch-section-ink: shell.css gives every h2 on the page the near-black, and the plate's title is an h2 on green. */
+.ch-hf .feat { color: var(--ch-hf-a-feat-1); --ch-section-ink: var(--ch-on-green-plate); --ch-skel-base: var(--ch-on-green-rule); }
+.ch-hf .ch-hf-coachline { margin-inline: calc(-1 * var(--ch-tile-inset)); }
+.ch-hf .ch-hf-coachline .r__t b { white-space: normal; }
 .ch-hf .goal svg .gl { stroke: var(--ch-hf-c-gain); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .ch-hf .goal svg .pl { fill: none; stroke: var(--ch-hf-c-neutral); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ch-hf .goal svg .pt { fill: var(--ch-hf-c-neutral); stroke: var(--ch-hf-a-card); stroke-width: 1.5; }
@@ -83,16 +86,20 @@
 .ch-hf .kv dd.is-note { font-weight:var(--ch-fw-400); }
 .ch-hf .ch-hf-44 { min-height: 44px; }
 .ch-hf .ch-hf-none { border-top: 0; }
-.ch-hf .ch-hf-trackrows { margin: 0 -16px -16px; }
+.ch-hf .ch-hf-trackrows { margin: 0 calc(-1 * var(--ch-tile-inset)) calc(-1 * var(--ch-tile-inset)); border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
 .ch-hf .feat__acts .ch-hf-prop { list-style: none; margin: 0; padding: 0; }
 .ch-hf .ch-hf-prop .ch-hl-prop__t { display: none; }
 .ch-hf .ch-hf-prop .ch-hl-prop__a { display: flex; gap: 8px; flex-wrap: wrap; }
-.ch-hf.ch-hf-sheet .sheet__b { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 16px; }
+/* A pop-up reaches the phone's bottom edge: the page's own foot is not its. On a desk it stands free, so all four corners are round. */
+.ch-hf.ch-hf-sheet { padding-bottom: 0; }
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) { .ch-hf-sheet.ch-htb-sheet .ch-modal__panel { border-radius: var(--ch-radius-xl); } }
+.ch-hf.ch-hf-sheet .sheet__b { padding: 4px 0 16px; display: flex; flex-direction: column; gap: 16px; }
 .ch-hf.ch-hf-sheet .sheet__f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ch-hf.ch-hf-sheet .sheet__f > button { flex: 1; min-height: 44px; }
 .ch-hf.ch-hf-sheet .sheet__f.is-discard p { flex-basis: 100%; margin: 0; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf.ch-hf-sheet .picks button { position: relative; }
 .ch-hf.ch-hf-sheet .picks button::after { content: ''; position: absolute; inset: -4px 0; }
+:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) .ch-hf-cx > .ch-hl-cx.ch-hl-cx.ch-hl-cx { padding: 0; border: 0; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button { position: relative; }
 .ch-hf.ch-hf-sheet .ch-hl-cx button::after { content: ''; position: absolute; inset: -4px 0; }
 .ch-hf .ch-hf-strip { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
@@ -110,52 +117,69 @@
 .ch-hf .ch-hf-whym { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
 .ch-hf .ch-hf-cx { padding: 12px; }
 .ch-hf .hs__s .fill { transition: transform var(--ch-dur-base) var(--ch-ease-out); }
-/* The app's global .card draws a border; the shared card recipe's ring is this card's only edge. */
-.ch-hf .card { position: relative; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-1); overflow: hidden; }
-.ch-hf .card__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; }
-.ch-hf .card__h h4 { margin: 0; font: var(--ch-type-headline); letter-spacing: 0; display: flex; align-items: center; gap: 6px; }
-.ch-hf .card__h h4 svg { width: 16px; height: 16px; color: var(--ch-hf-a-ink-2); }
-.ch-hf .card__h small { font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); text-align: right; letter-spacing: var(--ch-track-15); }
-.ch-hf .card__b { padding: 4px 16px 16px; }
-.ch-hf .ch-hf-partfail { display: flex; align-items: center; justify-content: space-between; gap: 12px; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); }
-.ch-hf .ch-hf-partfail button { position: relative; flex: none; padding: 0; border: 0; background: none; font: var(--ch-type-detail); font-weight: var(--ch-fw-600); color: var(--ch-green-600); cursor: pointer; }
-.ch-hf .ch-hf-partfail button::before { content: ""; position: absolute; inset: -12px -8px; }
-.ch-hf .ch-hf-partfail button:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; border-radius: var(--ch-radius-sm); }
-.ch-hf .card__n { margin: 0; padding: 12px 16px 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
-.ch-hf .card.tap { cursor: pointer; transition: box-shadow 0s; }
-.ch-hf .card.tap[data-ch-pressed] { box-shadow: var(--ch-file-shadow-2); }
+/* The cards are the shared Tile (ui/Tile). What sits in one takes its inset, so a row, a note and the title share one edge. */
+.ch-hf :is(.ch-hf-b, .ch-hf-n, .ch-hf-failed) { padding-inline: var(--ch-tile-inset); }
+.ch-hf .ch-hf-b { padding-bottom: var(--ch-tile-inset); }
+.ch-hf .ch-hf-failed { padding-bottom: var(--ch-tile-inset); }
+.ch-hf .ch-hf-n { margin: 0; padding-block: 12px 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
+/* A foot that is one 44px key needs no more air than the key brings. */
+.ch-hf .ch-hf-n:has(> .ch-hf-44) { padding-block: 4px; }
+/* A head whose meta wraps under its title (320px, large text) keeps air over the first line. */
+.ch-hf .ch-tile__head { padding-block: 8px; }
+/* A row brings its own 12px of air, so the title over a list drops the head's own margin. */
+.ch-hf .ch-tile__head:has(+ .rows) { margin-bottom: 0; }
+.ch-hf .ch-hf-lock { display: inline-flex; align-items: center; gap: 8px; }
+.ch-hf .ch-hf-lock svg { flex: none; color: var(--ch-hf-a-ink-2); }
+.ch-hf .ch-hf-lost { margin-bottom: var(--ch-space-4); }
+/* A card with no title of its own: a new player's empty page, and the reads that are still only learning. */
+.ch-hf .ch-hf-plain { --ch-tile-inset: 20px; overflow: hidden; border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
+.ch-hf.is-phone .ch-hf-plain { --ch-tile-inset: 16px; }
+/* The read's own cards inside the pop-up (team/panels.tsx draws them there and on the team board). */
+.ch-hf-sheet .card { position: relative; border: 0; border-radius: var(--ch-radius-card); background: var(--ch-hf-a-card); box-shadow: var(--ch-hf-a-shadow); overflow: hidden; }
+/* The host's own evidence sits inside its card's edge, as the panel's other cards do. */
+.ch-hf-sheet .card > :is(.ch-hf-strip, .ch-hf-holes, .ch-hf-why, .ch-hf-whym) { margin-inline: 16px; }
+.ch-hf-sheet .card > :is(.ch-hf-strip, .ch-hf-holes, .ch-hf-why):last-child, .ch-hf-sheet .card > .ch-hf-whym { margin-bottom: 16px; }
 .ch-hf .wrap-collapse { display: grid; grid-template-rows: 1fr; }
 .ch-hf .wrap-collapse > * { min-height: 0; }
 .ch-hf .feat { border-radius: var(--ch-radius-card); padding: 20px; background: var(--ch-hf-a-feat); color: var(--ch-hf-a-feat-1); box-shadow: var(--ch-elevation-card-feature); display: flex; flex-direction: column; gap: 12px; }
 .ch-hf .feat__who { display: flex; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
+.ch-hf .feat__who > .ch-avatar { flex: none; }
 .ch-hf .feat__who b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
 .ch-hf .feat__k { font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
-.ch-hf :is(.feat__t, .feat__open) { margin: 0; color: var(--ch-on-green-plate); font: var(--ch-type-display);  font-stretch: 88%; letter-spacing: -0.03em; text-wrap: balance; }
+/* Brass is for what waits on this person: a focus their coach suggested, until they answer. */
+.ch-hf .feat__k.is-asking { color: var(--ch-brass-glyph); }
+.ch-hf :is(.feat__t, .feat__open) { margin: 0; color: var(--ch-on-green-plate); font: var(--ch-type-display); letter-spacing: var(--ch-track-28); text-wrap: balance; }
 /* On a phone the read is a title, not a display line: a whole sentence at 28 ran to four lines and pushed its evidence down (EAR-C42). */
-.ch-hf.is-phone :is(.feat__t, .feat__open) { font: var(--ch-type-title); font-stretch: 88%; letter-spacing: -0.02em; }
+.ch-hf.is-phone :is(.feat__t, .feat__open) { font: var(--ch-type-title); letter-spacing: var(--ch-track-title); }
 .ch-hf .feat__open { position: relative; display: block; padding: 0; border: 0; background: none; text-align: start; cursor: pointer; }
 .ch-hf .feat__open::after { position: absolute; inset: -8px 0; content: ''; }
+/* On green the focus ring is the champagne one, as on every green surface (base.css). */
+.ch-hf .feat { --ch-border-focus: var(--ch-border-focus-on-dark); }
 .ch-hf .feat__open:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; border-radius: var(--ch-radius-sm); }
-.ch-hf .feat__cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.ch-hf .feat__cmp div { padding: 8px 12px; border-radius: var(--ch-radius-md); background: color-mix(in srgb, var(--ch-feature-ink) 7%, transparent); }
-.ch-hf .feat__cmp b { display: block; font: var(--ch-type-title); font-weight: var(--ch-fw-500);  font-stretch: 88%; letter-spacing: 0;  }
+.ch-hf .feat__cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 4px; border-block: var(--ch-hairline-w) solid var(--ch-on-green-rule); }
+/* Three figures on the card's own green, a hairline between them: no box inside the card. */
+.ch-hf .feat__cmp > div { padding: 12px; }
+.ch-hf .feat__cmp > div:first-child { padding-left: 0; }
+.ch-hf .feat__cmp > div + div { border-left: var(--ch-hairline-w) solid var(--ch-on-green-rule); }
+.ch-hf .feat__cmp b { display: block; font: var(--ch-type-title); font-weight: var(--ch-fw-600); letter-spacing: 0;  }
 .ch-hf .feat__cmp b.loss { color: var(--ch-hf-a-feat-loss); }
 /* The window a team figure reads ("all time", "this season"): its own line under "Team", so the label never breaks mid-phrase. */
 .ch-hf .feat__cmp span small { display: block; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); }
 .ch-hf .feat__cmp span { display: block; margin-top: 4px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-feat-2); }
 .ch-hf .feat__p { margin: 0; font: var(--ch-type-subhead);  color: var(--ch-hf-a-feat-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .feat__p b { color: var(--ch-hf-a-feat-1); font-weight:var(--ch-fw-600); }
-.ch-hf .feat__ev { display: flex; flex-wrap: wrap; gap: 6px; }
-.ch-hf .feat__ev span { padding: 4px 8px; border-radius: var(--ch-radius-sm); background: color-mix(in srgb, var(--ch-feature-ink) 10%, transparent); font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-feat-1); }
+.ch-hf .feat__ev { display: flex; flex-wrap: wrap; gap: 4px 0; }
+.ch-hf .feat__ev span { font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-feat-1); }
+.ch-hf .feat__ev span:not(:last-child)::after { content: '·' / ''; margin-inline: 6px; color: var(--ch-hf-a-feat-2); }
 .ch-hf .feat__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 /* What already happened is a status line (a tick and the words) on its own row over the keys, never a filled box beside "Message":
    at a key's height, padding and radius it read as a second button (fix wave 2026-11-11). */
 .ch-hf .stat-done { display: flex; flex: 1 0 100%; align-items: center; gap: 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-feat-gain); }
  /* 8%, not 11%: 4.99:1 light (11% gave 4.78) */
 .ch-hf .rows { display: flex; flex-direction: column; }
-.ch-hf .ch-hf-from { margin: 0; padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-1); font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-ink-2); }
-.ch-hf .r { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 8px 16px; border: 0; background: none; text-align: left; width: 100%; cursor: pointer; color: var(--ch-hf-a-ink); }
-.ch-hf .r + .r::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: var(--ch-hairline-w); background: var(--ch-hf-a-sep); }
+.ch-hf .ch-hf-from { margin: 0; padding: 0 var(--ch-tile-inset) var(--ch-space-1); font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-hf-a-ink-2); }
+.ch-hf .r { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 8px var(--ch-tile-inset, 16px); border: 0; background: none; text-align: left; width: 100%; cursor: pointer; color: var(--ch-hf-a-ink); }
+.ch-hf .r + .r::before { content: ""; position: absolute; top: 0; left: var(--ch-tile-inset, 16px); right: var(--ch-tile-inset, 16px); height: var(--ch-hairline-w); background: var(--ch-hf-a-sep); }
 .ch-hf .r { transition: background-color 0s; }
 .ch-hf .r[data-ch-pressed] { background: var(--ch-sel); }
 .ch-hf .r.is-sel { background: var(--ch-hf-a-press); }
@@ -163,6 +187,8 @@
 .ch-hf .r__t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ch-hf .r__t b { font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .r__t small { font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
+/* The rows run to the card's edge, which would cut a ring drawn outside them. */
+.ch-hf :is(button, a).r:focus-visible { outline-offset: -2px; }
 .ch-hf .r__e { display: flex; align-items: center; gap: 6px; color: var(--ch-hf-a-ink-3); }
 .ch-hf .r__e svg { width: 14px; height: 14px; }
 .ch-hf .r__ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-well); color: var(--ch-hf-a-ink-2); box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring); }
@@ -171,8 +197,8 @@
 .ch-hf .r.static[data-ch-pressed] { background: none; }
 .ch-hf .r.undo b { color: var(--ch-hf-a-ink-2); font-weight:var(--ch-fw-400); }
 .ch-hf .r.undo .lnk { color: var(--ch-hf-a-accent); font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
-.ch-hf .hs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 4px 0 2px; }
-.ch-hf .hs__s { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 20px; padding-right: 8px; }
+.ch-hf .hs { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 4px 0 2px; }
+.ch-hf .hs__s { position: relative; flex: 1 1 0; min-width: min-content; display: flex; flex-direction: column; gap: 4px; padding-top: 20px; padding-right: 8px; }
 .ch-hf .hs__s::before { content: ""; position: absolute; top: 6px; left: 0; right: 0; height: 2px; background: var(--ch-hf-c-track); }
 .ch-hf .hs__s:first-child::before { left: 7px; }
 .ch-hf .hs__s:last-child::before { right: auto; width: 7px; }
@@ -182,7 +208,7 @@
 .ch-hf .hs__s i { position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ch-hf-a-card); box-shadow: inset 0 0 0 2px var(--ch-hf-c-track); display: grid; place-items: center; }
 .ch-hf .hs__s.on i { background: var(--ch-hf-c-gain); box-shadow: none; }
 .ch-hf .hs__s i { transition: background-color var(--ch-dur-quick) var(--ch-ease-out), box-shadow var(--ch-dur-quick) var(--ch-ease-out); }
-.ch-hf .hs__s i svg { width: 9px; height: 9px; stroke: var(--ch-text-on-accent); stroke-width: 3.2; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset var(--ch-dur-base) var(--ch-dur-press) var(--ch-ease-out); }
+.ch-hf .hs__s i svg { width: 9px; height: 9px; stroke: var(--ch-hf-a-card); stroke-width: 3.2; stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset var(--ch-dur-base) var(--ch-dur-press) var(--ch-ease-out); }
 .ch-hf .hs__s.on i svg { stroke-dashoffset: 0; }
 .ch-hf .hs__s b { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .hs__s small { font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-3);  }
@@ -195,8 +221,8 @@
 .ch-hf .goal__k { display: inline-flex; align-items: center; gap: var(--ch-space-2); font: var(--ch-type-caption); color: var(--ch-hf-a-ink-2); }
 .ch-hf .goal__k i { width: 16px; border-top: 1.5px dashed var(--ch-hf-c-gain); }
 .ch-hf .goal__d { display: flex; justify-content: space-between; gap: var(--ch-space-3); font: var(--ch-type-caption); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-2); }
-.ch-hf .drill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 12px; padding: 12px; border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); }
-.ch-hf .drill .r__ic { background: var(--ch-hf-a-card); }
+/* The plan card's drill; the pop-up's own is the board's (coachhelm-team.css). */
+.ch-hf .ch-hf-b > .drill { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 16px; padding-top: 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
 .ch-hf .drill b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .drill small { display: block; font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 .ch-hf .sg { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -213,12 +239,12 @@
 .ch-hf .sg__bar.loss { background: var(--ch-hf-c-loss); right: 50%; --ch-hf-o: 100%; }
 .ch-hf .sg__bar.gain { background: var(--ch-hf-c-gain); left: 50%; --ch-hf-o: 0%; }
 .ch-hf .sg__axis { display: grid; grid-template-columns: minmax(max-content, 40%) minmax(0, 1fr) minmax(48px, auto); gap: 8px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-3); }
-.ch-hf .sg__axis div { display: flex; justify-content: space-between; }
+.ch-hf .sg__axis div { display: flex; justify-content: space-between; gap: 4px; }
 .ch-hf .sg__team { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: var(--ch-radius-full); background: var(--ch-hf-a-ink); box-shadow: 0 0 0 1.5px var(--ch-hf-a-card); }
 .ch-hf .sg__key { position: relative; display: flex; align-items: center; gap: 8px; padding-left: 48px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-2); }
 .ch-hf .sg__key .sg__team { position: relative; top: auto; bottom: auto; display: inline-block; height: 14px; margin: 0; }
 .ch-hf .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
-.ch-hf .field__fig { font: var(--ch-type-figure-hero);  font-stretch: 88%; letter-spacing: -0.038em;  color: var(--ch-hf-a-gain); }
+.ch-hf .field__fig { font: var(--ch-type-figure-hero); letter-spacing: -0.03em;  color: var(--ch-hf-a-gain); }
 .ch-hf .field__fig small { display: block; margin-top: 6px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  letter-spacing: 0; color: var(--ch-hf-a-ink-3); }
 .ch-hf .field__t b { display: block; font: var(--ch-type-headline); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-16); }
 .ch-hf .field__t small { display: block; margin-top: 2px; font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
@@ -227,50 +253,27 @@
 .ch-hf .dots i { position: absolute; top: 13px; width: 14px; height: 14px; transform: translateX(-50%); border-radius: 50%; background: var(--ch-hf-c-neutral); box-shadow: 0 0 0 2px var(--ch-hf-a-card); }
 .ch-hf .dots i.me { top: 10px; width: 20px; height: 20px; background: var(--ch-hf-c-gain); }
 .ch-hf .dots i.mean { top: 8px; width: 2px; height: 24px; margin-left: -1px; border-radius: var(--ch-radius-full); background: var(--ch-hf-c-zero); box-shadow: none; }
-.ch-hf .dots__lab { display: flex; justify-content: space-between; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-3); }
+.ch-hf .dots__lab { display: flex; justify-content: space-between; gap: 8px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-3); }
 .ch-hf .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 .ch-hf .kv dt { color: var(--ch-hf-a-ink-2); }
 .ch-hf .kv dd { margin: 0; font-weight:var(--ch-fw-500); }
 .ch-hf .vis { display: inline-flex; align-items: center; gap: 6px; font: var(--ch-type-footnote);  color: var(--ch-hf-a-ink-2); }
 .ch-hf .vis svg { width: 14px; height: 14px; }
-.ch-hf .tr3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.ch-hf.is-phone .tr3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ch-hf .tr3 div { padding: 12px; border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); }
-.ch-hf .tr3 b { display: block; font: var(--ch-type-display); font-weight: var(--ch-fw-500);  font-stretch: 88%; letter-spacing: -0.03em;  }
+.ch-hf .tr3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.ch-hf .tr3 > div { padding-inline: 12px; }
+.ch-hf .tr3 > div:first-child { padding-left: 0; }
+.ch-hf .tr3 > div + div { border-left: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+/* A phone sets the four figures two and two, a rule between the rows. */
+.ch-hf.is-phone .tr3 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+.ch-hf.is-phone .tr3 > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+.ch-hf .tr3 b { display: block; font: var(--ch-type-display); letter-spacing: var(--ch-track-28); }
 .ch-hf .tr3 b.gain { color: var(--ch-hf-a-gain); }
-.ch-hf .tr3 span { display: block; margin-top: 6px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400);  color: var(--ch-hf-a-ink-2); }
+.ch-hf .tr3 span { display: block; margin-top: 4px; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-hf-a-ink-2); }
 .ch-hf .pv { position: sticky; top: calc(env(safe-area-inset-top) + var(--ch-phone-topbar-h) + 8px); z-index: var(--ch-z-raised); align-self: center; display: inline-flex; align-items: center; gap: 8px; margin: -12px 0 -8px; padding: 8px 12px 8px 8px; border-radius: var(--ch-radius-full); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-4); font: var(--ch-type-detail);  }
 .ch-hf .pv svg { width: 16px; height: 16px; color: var(--ch-hf-a-accent); }
 .ch-hf.is-desk .pv { top: 12px; }
-.ch-hf .well { border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); padding: 12px; }
-.ch-hf .well h5 { margin: 0 0 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
-.ch-hf .gauge { display: flex; flex-direction: column; gap: 8px; }
-.ch-hf .gauge div { display: grid; grid-template-columns: 56px minmax(0, 1fr) 36px; gap: 8px; align-items: center; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-15); }
-.ch-hf .gauge i { display: block; height: 10px; border-radius: var(--ch-radius-sm); background: var(--ch-hf-c-neutral); transform-origin: 0 50%; }
-.ch-hf .gauge i.me { background: var(--ch-hf-c-loss); }
-.ch-hf .gauge b { text-align: right;  }
-.ch-hf .strip { display: flex; align-items: flex-end; gap: 6px; height: 64px; }
-.ch-hf .strip i { flex: 1; border-radius: var(--ch-radius-sm) var(--ch-radius-sm) 0 0; background: var(--ch-hf-c-neutral); transform-origin: 50% 100%; min-height: 3px; }
-.ch-hf .strip i.hi { background: var(--ch-hf-c-loss); }
-.ch-hf .holes { display: flex; flex-direction: column; gap: 8px; }
-.ch-hf .holes div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
-.ch-hf .holes span { font: var(--ch-type-footnote); font-weight: var(--ch-fw-600);  color: var(--ch-hf-a-ink-2); white-space: nowrap;  }
-.ch-hf .cx { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); } /* today's CorrectionChips, .ch-hl-cx */
-.ch-hf .cx__k { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600);  color: var(--ch-hf-a-ink-2); }
-.ch-hf .corr, .ch-hf .cx__why { display: flex; flex-wrap: wrap; gap: 8px; }
-.ch-hf .cx__why { padding: 8px; border-radius: var(--ch-radius-md); background: var(--ch-hf-a-well); }
-.ch-hf .corr button, .ch-hf .cx__why button { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border: var(--ch-hairline-w) solid var(--ch-hf-a-sep); border-radius: var(--ch-radius-full); background: var(--ch-card-bg); font: var(--ch-type-footnote); font-weight: var(--ch-fw-600);  color: var(--ch-hf-a-ink); cursor: pointer; transition: background-color var(--ch-dur-quick) var(--ch-ease-out), border-color var(--ch-dur-quick) var(--ch-ease-out); }
-.ch-hf .corr button.is-on { border-color: var(--ch-hf-a-accent); background: var(--ch-selected-tint); }
-.ch-hf .corr button[data-ch-pressed], .ch-hf .cx__why button[data-ch-pressed] { background: var(--ch-hf-a-press); }
-.ch-hf .cx.is-done { flex-direction: row; align-items: center; justify-content: space-between; }
-.ch-hf .sk { display: flex; flex-direction: column; gap: 8px; padding: 4px 20px 20px; }
-/* Static blocks that wait the busy delay, as .ch-skel does (MOTION-AND-VISUAL 3.9; shell.css ch-busy-wait). */
-.ch-hf .sk i { position: relative; overflow: hidden; display: block; height: calc(12 * var(--ch-type-k, 1px)); border-radius: var(--ch-radius-tail); background: var(--ch-hf-a-skel); animation: ch-busy-wait 0s var(--ch-dur-busy-delay) backwards; }
-.ch-hf .sk i.t { height: calc(22 * var(--ch-type-k, 1px)); width: 70%; }
-.ch-hf .feat .sk { padding: 0; }
-.ch-hf .feat .sk i { background: color-mix(in srgb, var(--ch-feature-ink) 10%, transparent); }
-/* The week's skeleton after the route's own in the same place (YourWeekSkeleton chained): its lines are up already. */
-.ch-hf[data-skel='chained'] .sk i { animation: none; }
+.ch-hf .ask + .ask { padding-top: 16px; border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
+.ch-hf .ask h3 { margin: 0 0 8px; font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); letter-spacing: var(--ch-track-15); }
 .ch-hf .prog { display: flex; align-items: center; gap: 6px; }
 .ch-hf .prog i { width: 28px; height: 6px; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 38%, transparent); }
 .ch-hf .prog i.on { background: var(--ch-hf-a-feat-gain); }
@@ -289,15 +292,12 @@
 .ch-hf p .lnk::after { position: absolute; inset: -12px -8px; content: ''; }
 .ch-hf .feat.tap { cursor: pointer; transition: box-shadow 0s; }
 .ch-hf .feat.tap[data-ch-pressed]:not(:has(button[data-ch-pressed])) { box-shadow: var(--ch-file-shadow-5); }
-.ch-hf .well__m { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
-.ch-hf .stat-done-p { background: color-mix(in srgb, var(--ch-hf-a-gain) 12%, transparent); color: var(--ch-hf-a-gain); }
+.ch-hf .ask__m { margin: 8px 0 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-hf-a-ink-2); }
 .ch-hf .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .ch-hf .picks button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-hf-a-card); box-shadow: var(--ch-file-shadow-6); font: var(--ch-type-detail);  color: var(--ch-hf-a-ink); cursor: pointer; }
-.ch-hf .picks button[aria-pressed="true"] { background: linear-gradient(180deg, var(--ch-hf-seg-a), var(--ch-hf-seg-b)); color: var(--ch-hf-seg-ink); box-shadow: var(--ch-file-shadow-7); font-weight:var(--ch-fw-600); }
+.ch-hf .picks button[aria-pressed="true"] { background: var(--ch-primary-bg); color: var(--ch-action-ink); box-shadow: var(--ch-primary-shadow); font-weight:var(--ch-fw-600); }
 .ch-hf .note { display: block; width: 100%; min-height: 76px; resize: none; padding: 8px 12px; border: 0; border-radius: var(--ch-radius-sm); background: var(--ch-input-bg); box-shadow: var(--ch-input-ring); font: var(--ch-type-subhead);  color: var(--ch-hf-a-ink); letter-spacing: var(--ch-track-15); }
 .ch-hf .note::placeholder { color: var(--ch-text-placeholder); }
-.ch-hf .card__h h4 { flex: none; max-width: 70%; }
-.ch-hf .card__h small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A row's second line wraps: it ends on how firm the read is, the one word a cut would lose (CH-C40). */
 .ch-hf .r__t small { overflow-wrap: anywhere; }
 .ch-hf .r__t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -313,40 +313,24 @@
 .ch-hf .r.r--chip > .r__e { grid-column: 3; grid-row: 1 / span 2; }
 /* The reads still learning: one closed line at the card's foot, the same disclosure as Standing's "About these numbers". */
 .ch-hf-learn { border-top: var(--ch-hairline-w) solid var(--ch-hf-a-sep); }
-.card > .ch-hf-learn:first-child { border-top: 0; }
-.ch-hf-learn > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ch-space-3); min-height: 52px; padding: var(--ch-space-2) var(--ch-space-4); cursor: pointer; list-style: none; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-ink-2); }
+.ch-hf-plain > .ch-hf-learn:first-child { border-top: 0; }
+.ch-hf-learn > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--ch-space-3); min-height: 52px; padding: var(--ch-space-2) var(--ch-tile-inset); cursor: pointer; list-style: none; font: var(--ch-type-subhead); font-weight: var(--ch-fw-500); letter-spacing: var(--ch-track-15); color: var(--ch-hf-a-ink-2); }
 .ch-hf-learn > summary::-webkit-details-marker { display: none; }
 .ch-hf-learn > summary svg { color: var(--ch-hf-a-ink-3); transition: rotate var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-hf-learn[open] > summary svg { rotate: 180deg; }
 .ch-hf-learn > summary:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: -2px; border-radius: var(--ch-radius-sm); }
 .ch-hf .r.r--learn { grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
 .ch-hf .r.r--learn b { color: var(--ch-hf-a-ink-2); }
-.ch-hf .dhead > div { min-width: 0; }
-.ch-hf .dhead .lt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-hf .grid2.one { grid-template-columns: minmax(0, 640px); }
-.ch-hf .dhead .ib { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: var(--ch-radius-sm); background: none; color: var(--ch-hf-a-ink-2); cursor: pointer; }
-.ch-hf .dhead .ib svg { width: 19px; height: 19px; }
 .ch-hf .dmain { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-.ch-hf .grid2 { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.ch-hf .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.ch-hf .dhead { display: flex; align-items: center; gap: 12px; }
-.ch-hf .dhead .lt { font: var(--ch-type-display); letter-spacing: var(--ch-track-28); }
-.ch-hf .dhead p { margin: 2px 0 0; font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
-.ch-hf .dhead .aseg { margin-left: auto; width: min(300px, 100%); min-width: 0; }
-.ch-hf .dhead .aseg .ch-seg__b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ch-hf .grid2 { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: var(--ch-space-4); align-items: start; }
+.ch-hf .col { display: flex; flex-direction: column; gap: var(--ch-space-4); min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .ch-hf .hs__s .fill, .ch-hf .hs__s i, .ch-hf .hs__s i svg { transition: none; } }
 .ch-hf {
-  --ch-file-shadow-1: var(--ch-hf-a-shadow);
-  --ch-file-shadow-2: var(--ch-hf-a-shadow), inset 0 0 0 999px var(--ch-hf-a-press);
-  --ch-file-shadow-3: var(--ch-elevation-card);
   --ch-file-shadow-4: 0 0 0 var(--ch-hairline-w) var(--ch-hf-a-ring);
   --ch-file-shadow-5: inset 0 0 0 999px color-mix(in srgb, var(--ch-ivory-0) 5%, transparent), var(--ch-elevation-card);
   --ch-file-shadow-6: var(--ch-crh-btn-shadow);
-  --ch-file-shadow-7: none;
 }
 .ch-hf.is-phone .dmain { display: block; }
-/* The failed file (FileFailed): the shared notice (ui/Notices, issue 2908), inset as the card's own rows are. */
-.ch-hf .card > .ch-notice { padding: 20px; }
 .ch-hf .feat .ch-btn--ghost {
   color: var(--ch-on-green-ink);
   background: color-mix(in srgb, var(--ch-feature-ink) 10%, transparent);
@@ -361,30 +345,6 @@
 /* CVP-15: three figures on a phone are flat, in the card's own ground, and their labels may wrap. */
 .ch-hf.is-phone .tr3 > *, .ch-hf.is-phone .feat__cmp > * { min-width: 0; overflow-wrap: anywhere; }
 /* CVP-14: the phone's tap target. */
-.ch-hf .ib { position: relative; }
+.ch-hf .ib { position: relative; display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: var(--ch-radius-sm); background: none; color: var(--ch-hf-a-ink-2); cursor: pointer; }
+.ch-hf .ib svg { width: 19px; height: 19px; }
 .ch-hf .ib::before { content: ''; position: absolute; inset: -4px; }
-
-/*
- * look-09, option F on the player file (Nick approved the card rollout for phone and desktop, 21 Nov 2026): every card's head
- * is the deep green title bar the Stats cards carry, its title, icon and count in the feature inks, with a little room under it.
- * The file's green feature card stays its one green card. Quiet text inside a card is darker, so no label reads pale.
- */
-.ch-hf .card {
-  --ch-hf-a-ink-2: color-mix(in oklab, var(--ch-hf-a-ink, var(--ch-text-primary)) 80%, var(--ch-hf-a-card));
-}
-.ch-hf .card > .card__h {
-  align-items: center;
-  margin-bottom: 8px;
-  padding: 12px 16px;
-  background: var(--ch-feature-bg);
-  color: var(--ch-feature-ink);
-}
-.ch-hf .card > .card__h h4 {
-  color: var(--ch-feature-ink);
-}
-/* .vis too: it sets its own ink, the card's dark one, so the small around it can't recolour it (1.23:1 on the bar). */
-.ch-hf .card > .card__h :is(h4 svg, small),
-.ch-hf .card > .card__h .vis,
-.ch-hf .card > .card__h > :not(h4) {
-  color: var(--ch-feature-ink-2);
-}

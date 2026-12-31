@@ -85,7 +85,7 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | Action | Control | Handler | Service | Data | Contracts |
 | --- | --- | --- | --- | --- | --- |
 | ACT-P008-OPEN-SECTION | Section rail | `show` (via `go` when dirty) | none | none | address 80102 · role 80801 · unsaved confirm 81202 |
-| ACT-P008-SAVE-PROFILE | Profile › Save changes | `save.run` (`settings.saveProfile`) | `writes.saveProfile` (direct, by user id; zero rows is a failure) | golf_coaches, golf_players | name 80501, 80502 · lands 80901 · fails 80601 · read fails 80625 · refresh 81501 · keeps edits 81205 · refused 80808 · Retry 81402 |
+| ACT-P008-SAVE-PROFILE | Profile › Save changes | `save.run` (`settings.saveProfile`) | `writes.saveProfile` (direct, by user id, only the changed columns; zero rows is a failure) | golf_coaches, golf_players | name 80501, 80502 · lands 80901 · fails 80601 · read fails 80625 · refresh 81501 · keeps edits 81205 · refused 80808 · Retry 81402 |
 | ACT-P008-UPLOAD-PHOTO | Profile › Add or Replace photo | `upload` | `writes.uploadAvatar` (avatars bucket, `<userId>/avatar-<time>.<ext>`) | storage avatars | refused or fails 80602 · uploading 80302 (tested in the preview only) · no photo 80404 |
 | ACT-P008-CHANGE-EMAIL | Email › Send confirmation, Enter | `send.run` (`settings.changeEmail`) | `writes.changeEmail` (`auth.updateUser`) | Supabase Auth | not an address 80503, same email 80504 · lands 80901 · fails 80603 · Enter 82001 |
 | ACT-P008-CHANGE-PASSWORD | Password › Update password | `change.run` (`settings.changePassword`) | `writes.changePassword` (signs in with the current password, then `auth.updateUser`) | Supabase Auth | problems 80505 to 80507 · lands 80901 · fails 80604 · needs the current one 80807 |
@@ -100,7 +100,7 @@ push on this device, sign out, copy and Report a problem check nothing first.
 | ACT-P008-REGENERATE-CODE | Invite players › Make a new code | `regen.run` (`settings.regenerateCode`) | `regenerateJoinCode` | golf_teams | confirm 81103 · lands 80901 · fails 80612 · read fails 80630 · Retry 81402 · own team 80806 |
 | ACT-P008-SAVE-SCORING | Team defaults › Default tees; Team details › Team timezone | `scoring.pick` (`useInstantSave`) | `writes.saveScoring` (upsert by team, only the changed column) | golf_team_settings | timezone confirm 81110 · fails 80614 · rolls back 81302 · read fails 80631 |
 | ACT-P008-SAVE-REMINDERS | Event reminders › Save changes | `save.run` (`settings.saveReminders`) | `writes.saveReminders` (upsert by team, only the changed columns) | golf_team_settings | 80511 · lands 80901 · fails 80615 · read fails 80632 |
-| ACT-P008-SAVE-GOLF | Golf details › Save changes (player) | `save.run` (`settings.saveGolf`) | `writes.saveGolf` (by player id; zero rows is a failure) | golf_players | 80512 to 80515 · lands 80901 · fails 80616 · read fails 80633 · refused 80808 |
+| ACT-P008-SAVE-GOLF | Golf details › Save changes (player) | `save.run` (`settings.saveGolf`) | `writes.saveGolf` (by player id, only the changed columns; zero rows is a failure) | golf_players | 80512 to 80515 · lands 80901 · fails 80616 · read fails 80633 · refused 80808 |
 | ACT-P008-LEAVE-TEAM | Team › Leave team (player) | `leave.run` (`settings.leaveTeam`) | `writes.leaveTeam` → `leaveGolfTeam` (server: an open round is refused with its id, CH-8514; removes the player's own row; one bell line to each coach of the team; zero rows is a failure). A lost answer → `haveILeftGolfTeam` (server: only no place at all, inactive ones included, is having left) | golf_team_members, golf_rounds, golf_team_coach_staff, notifications | confirm 81102 · lands 80901 · fails 80617 · read fails 80634 · refresh 81501 |
 | ACT-P008-REQUEST-JOIN | Join a team › Ask to join, Enter (player) | `join.run` (`settings.requestJoin`) | `createTeamJoinRequest` | golf_team_join_requests | no team 80402 · lands 80901 · fails 80618 · refresh 81501 · Enter 82001 |
 | ACT-P008-CANCEL-JOIN-REQUEST | Join a team › Cancel (player) | `cancel.run` (`settings.cancelRequest`) | `cancelJoinRequest` | golf_team_join_requests | waiting 80403 · lands 80901 · fails 80619 · kept 81204 |
@@ -141,6 +141,15 @@ anything new.
 | CoachHelm switches | Switch rows; turning dashboards off asks in an action sheet (CH-8505) | `useCoachHelmPower` |
 | CoachHelm sliders, segments | Slider rows and picker rows | `usePhilosophy`, the same ordered queue |
 | Delete account › typed confirm | Action sheet (CH-8501), then the typed sheet (CH-8510) | |
+
+### Saves and other devices (30 Dec 2026)
+
+A form sends only the columns changed on it, so a change made on another device
+stays. An old Try again never undoes a newer choice (`NEWER_KEPT`). A save with
+no answer says it may have saved. A grouped CoachHelm update reads the stored
+choices first and changes only its own; if that read fails nothing is written
+(`setRoutingAll`). An assistant is known from the page's own read, so the staff
+invite never shows for one.
 
 ## Components
 

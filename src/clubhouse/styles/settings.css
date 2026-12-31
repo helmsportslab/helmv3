@@ -46,19 +46,16 @@
      reads at a measure: the reading column (760, --ch-measure-reading) ends at the page's edge and the rail starts at it. */
   max-width: var(--ch-measure-page);
   margin: 0 auto;
-  /* No eyebrow line over the title: its 24px is added to the head's top (tokens.css). */
-  padding: var(--ch-page-top-no-eyebrow) var(--ch-page-gutter) var(--ch-page-bottom-tall);
+  padding: var(--ch-page-head-top) var(--ch-page-gutter) var(--ch-page-bottom-tall);
 }
+/* The head is the shared page head in coach Home's look (ui/Header, styles/header.css). */
 .ch-set-head {
-  margin-bottom: 32px;
+  margin-bottom: var(--ch-space-4);
 }
-/* The head is the shared page head (ui/Header, styles/header.css; dsx-08): its title and meta line come from there and
-   the framed desk head (shell.css), not from here. The line above the title keeps Roster's face, the team and season
-   in the body ink (owner, 24 Nov 2026: the head read bare). */
 .ch-set-layout {
   display: grid;
   grid-template-columns: minmax(208px, 1fr) minmax(0, var(--ch-measure-reading));
-  gap: 48px;
+  gap: var(--ch-space-6);
   align-items: start;
 }
 
@@ -149,21 +146,35 @@
 .ch-set-stack {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--ch-space-4);
   max-width: var(--ch-measure-reading);
 }
 
-/* Cards are the design system's Surface (ui.css .ch-surface). */
+/* A section's cards are coach Home's card (ui/Tile), with a line under the title and, for a form, a foot. */
+.ch-set-card__sub {
+  /* Up under the title, by as much as the head leaves empty: at large text the head is full and the line stays below it. */
+  margin: min(0px, calc(22 * (var(--ch-type-k) - 1px) - var(--ch-space-5))) 0 var(--ch-space-4);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-set-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
 .ch-set-stackbody {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.ch-set-failed {
-  padding: 16px;
-}
-.ch-surface__foot .ch-set-status {
-  margin-right: auto;
 }
 
 /* The inline save bar (parts.tsx SaveBar): in the card's flow under the fields while there is something to save, and at
@@ -213,20 +224,15 @@
   line-height: var(--ch-lead-tight);
   color: var(--ch-green-700);
   /* The word a save brings crossfades in over the quick beat (motion.css ch-in). */
-  animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-set-matrix__what > .ch-set-row__top {
   font: inherit;
   color: inherit;
 }
-/* In a card's head the mark sits with the card's own actions. */
-.ch-surface__actions > .ch-set-saved {
-  order: -1;
-}
 
 /* Delete account, Leave team: the card that says what can't be undone. Red is for this (D-42). */
-.ch-set .ch-surface.is-danger .ch-surface__title,
-.ch-set[data-canopy] .ch-surface.is-danger .ch-surface__title {
+[data-ui='clubhouse'] main.ch-set .ch-set-card.is-danger .ch-tile__title {
   color: var(--ch-danger-600);
 }
 
@@ -495,7 +501,7 @@
 .ch-set-matrix {
   display: flex;
   flex-direction: column;
-  margin: 2px -20px 0;
+  margin: 2px calc(-1 * var(--ch-tile-inset)) 0;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
@@ -559,8 +565,8 @@
 .ch-set-matrix__row.is-dim .ch-set-matrix__what b {
   color: var(--ch-text-secondary);
 }
-.ch-surface__body > .ch-set-matrix:last-child {
-  margin-bottom: -20px;
+.ch-set-stackbody > .ch-set-matrix:last-child {
+  margin-bottom: calc(-1 * var(--ch-tile-inset));
   border-bottom: 0;
 }
 /* The table closes on its own rule, so the row after it draws none: two hairlines 16px apart read as a mistake. */
@@ -651,21 +657,38 @@
   gap: 12px;
 }
 
-/* Loading */
-.ch-set-skel-rail {
+/* Loading (SettingsSkeleton): the loaded cards with bars in their words' places. */
+.ch-set-skel-lines {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+.ch-set-skel-stack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: space-evenly;
+}
+.ch-set-skel-field {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: var(--ch-space-1);
+  box-sizing: border-box;
+}
+.ch-set-skel-field > i {
+  height: 38px;
+  border-radius: var(--ch-radius-md);
+  box-sizing: border-box;
+  border: var(--ch-hairline-w) solid var(--ch-border-subtle);
 }
 
 /* Narrow canvas: the rail becomes a scrolling strip above the section. */
 @container (max-width: 860px) {
   /* The side gutter stays the page's own on a narrow canvas too (it was a flat 16px, 12px inside every other page). */
   .ch-set {
-    padding: 32px var(--ch-page-gutter) 64px;
-  }
-  .ch-set-head {
-    margin-bottom: 20px;
+    padding: var(--ch-page-head-top) var(--ch-page-gutter) 64px;
   }
   .ch-set-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -716,10 +739,6 @@
   .ch-set-matrix.is-3 .ch-set-matrix__row {
     grid-template-columns: minmax(0, 1fr) 48px 48px;
     padding: 8px 16px;
-  }
-  .ch-set-matrix {
-    margin-left: -20px;
-    margin-right: -20px;
   }
   .ch-set-matrix.is-3 .ch-set-matrix__row {
     grid-template-columns: minmax(0, 1fr) 48px 48px 48px;
@@ -773,12 +792,12 @@
     padding: var(--ch-page-top-phone) var(--ch-page-x-phone) var(--ch-page-bottom-phone);
     font-variant-numeric: tabular-nums;
   }
-  /* The page (the Mobile clubhouse pass, owner 2026-10-08): the board's 36px between sections. */
+  /* Coach Home's 12 between cards on the phone. */
   .ch-setm-page {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: var(--ch-space-3);
   }
   /* A section is in front of the list while either moves (CH-8609), on the sheet's parchment, so the list fades out of
      sight under it. */
@@ -815,16 +834,14 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* The large title (.ch-large-title, shell.css) opens the page, as the board's page intro does (ui.css .ch-intro): 8px
-     in, with no rule above it (owner, 11 Nov 2026: the double rule there only drew a line under the bar). The top bar
-     carries only the back link, and the page's heading for VoiceOver. */
+  /* The large title opens the page in coach Home's face (.ch-head--home). The top bar carries only the back link, and the
+     page's heading for VoiceOver. */
   .ch-setm-title {
-    padding-top: 8px;
+    padding: var(--ch-space-2) 0 var(--ch-space-1);
   }
-  /* The intro's brief, 10px under the title (ui.css .ch-intro__brief); written against the page so it outranks the
-     root's paragraph reset. */
+  /* The one line under the title; written against the page so it outranks the root's paragraph reset. */
   .ch-setm-page > .ch-setm-lead {
-    margin: -24px 0 0;
+    margin: calc(-1 * var(--ch-space-3)) 0 var(--ch-space-1);
     font: var(--ch-type-15);
     letter-spacing: var(--ch-track-15);
     font-variant-numeric: tabular-nums;
@@ -842,12 +859,12 @@
     gap: 16px;
     box-sizing: border-box;
     width: 100%;
-    margin: -8px 0 0;
+    margin: 0;
     padding: var(--ch-space-3) var(--ch-space-4);
     border: 0;
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
     color: inherit;
     font: inherit;
     text-align: left;
@@ -857,11 +874,11 @@
   }
   /* The press tints the card's face, so the paper stays under it. */
   .ch-setm-id[data-ch-pressed] {
-    box-shadow: var(--ch-elevation-card), inset 0 0 0 100vmax var(--ch-sel);
+    box-shadow: var(--ch-elevation-card-banded), inset 0 0 0 100vmax var(--ch-sel);
   }
   @media (hover: hover) {
     .ch-setm-id:active {
-      box-shadow: var(--ch-elevation-card), inset 0 0 0 100vmax var(--ch-sel);
+      box-shadow: var(--ch-elevation-card-banded), inset 0 0 0 100vmax var(--ch-sel);
     }
   }
   .ch-setm-id:focus-visible {
@@ -935,7 +952,14 @@
     flex-direction: column;
     min-width: 0;
   }
+  .ch-setm-ghead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ch-space-2);
+  }
   .ch-setm-gh {
+    min-width: 0;
     margin: 0;
     padding: 0 16px 6px;
     font: var(--ch-type-footnote);
@@ -947,7 +971,10 @@
     overflow: hidden;
     border-radius: var(--ch-radius-lg);
     background: var(--ch-bg-surface);
-    box-shadow: var(--ch-elevation-card);
+  }
+  /* A sheet taller than the screen scrolls; its cards never squeeze and cut their last row. */
+  .ch-fsheet__body > :is(.ch-setm-card, .ch-setm-group) {
+    flex-shrink: 0;
   }
   /* The question reads as the sheet's own text, not as a footnote under a card. */
   .ch-fsheet .ch-set-sole,
@@ -1024,19 +1051,44 @@
     min-width: min-content;
     overflow-wrap: break-word;
   }
+  /* At large text a value wraps between its words, never inside one; an address or a long name may break (`is-long`). */
   .ch-setm-row__v {
-    min-width: 0;
+    min-width: min-content;
     max-width: 55%;
     padding-block: var(--ch-space-2);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     text-align: end;
     font: var(--ch-type-14);
     font-variant-numeric: tabular-nums;
     color: var(--ch-text-secondary);
   }
+  .ch-setm-row__l.is-long,
+  .ch-setm-row__v.is-long {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .ch-setm-row__v.is-link {
     font-weight: 500;
     color: var(--ch-green-600);
+  }
+  /* Saved sits beside the row's name; it is after the value in the page, so the row still reads "Default tees Gold". */
+  .ch-setm-row > .ch-set-saved ~ .ch-setm-chev,
+  .ch-setm-row:has(> .ch-set-saved) > .ch-setm-row__v {
+    order: 1;
+  }
+  .ch-setm-row.is-sw > .ch-set-saved {
+    position: absolute;
+    top: 0;
+    right: 76px;
+    height: var(--ch-setm-sw-h, 52px);
+    pointer-events: none;
+  }
+  /* The name makes room for it, so a long name wraps instead of running under the word. */
+  .ch-setm-row.is-sw:has(> .ch-set-saved > .ch-set-saved__w) .ch-switch__l {
+    padding-inline-end: calc(60 * var(--ch-type-k));
+  }
+  .ch-setm-page > .ch-setm-group > .ch-setm-card > .ch-setm-row.is-sw {
+    --ch-setm-sw-h: 58px;
   }
   /* Row chevrons in ink-500: 3:1 and more as an icon on the phone page and the grouped plate (ink-400 was 2.8:1). */
   .ch-setm-chev {
@@ -1068,6 +1120,10 @@
     flex-wrap: wrap;
     padding: 4px 8px 8px 16px;
     row-gap: 0;
+  }
+  /* A value that wraps under its name at large text still sits at the end, as beside it. */
+  .ch-setm-row.is-info.has-help > .ch-setm-row__v {
+    margin-inline-start: auto;
   }
   .ch-setm-row.is-info .ch-setm-help {
     flex: none;
@@ -1203,10 +1259,12 @@
   }
   .ch-setm-row.is-field.is-inline {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 0 12px;
     min-height: 52px;
-    padding: 0 16px;
+    padding: 4px 16px;
   }
   .ch-setm-row.is-field:focus-within {
     background: var(--ch-green-25);
@@ -1216,8 +1274,10 @@
     font: var(--ch-type-footnote);
     color: var(--ch-text-tertiary);
   }
+  /* Beside its field while both fit; at large text the field goes under it. */
   .is-inline .ch-setm-field__l {
-    width: 96px;
+    flex: 0 1 auto;
+    min-width: min(100%, calc(118 * var(--ch-type-k)));
     font: var(--ch-type-16);
     letter-spacing: var(--ch-track-16);
     color: var(--ch-text-secondary);
@@ -1225,7 +1285,7 @@
   .ch-setm-field__i {
     flex: 1;
     min-width: 0;
-    height: 44px;
+    height: max(44px, calc(34 * var(--ch-type-k)));
     padding: 0 var(--ch-space-3);
     border: 0;
     outline: 0;
@@ -1237,6 +1297,14 @@
     color: var(--ch-text-primary);
     border-radius: var(--ch-radius-md);
     box-shadow: var(--ch-input-ring);
+  }
+  .is-inline .ch-setm-field__i {
+    flex: 1 1 calc(120 * var(--ch-type-k));
+  }
+  .ch-setm-field__i[aria-invalid='true'] {
+    /* Save scrolls to the field: its line of help comes into view with it. */
+    scroll-margin-bottom: calc(72 * var(--ch-type-k));
+    box-shadow: var(--ch-input-ring-invalid);
   }
   .ch-setm-field__i::placeholder {
     color: var(--ch-text-placeholder);
@@ -1366,24 +1434,27 @@
     outline-offset: -2px;
   }
 
-  /* The page's groups (owner, 9 Dec 2026, readable first: text lives on a surface; was the Ledger's flush sections of
-     2026-10-08, every heading, row and footnote on the canvas). Each group is one inset card: its heading is the card's
-     top in the 19px bold sans, its rows sit on soft seams under it with the label in the bold sans, and its footnote
-     closes the card. A group with no heading (the sections list, Sign out) is a card of rows. Only the page's own groups
-     (children of the page) change: the sheets' inset forms keep their cards. */
+  /* The page's groups are coach Home's card (ui/Tile; the approved one style of 30 Dec 2026): a white 52px head with the
+     title, the rows on soft seams under it, 16 inside, and the footnote closing the card. A group with no heading (the
+     sections list, Sign out) is a card of rows. Only the page's own groups change: a sheet's inset forms keep theirs. */
   .ch-setm-page > .ch-setm-group {
     padding: var(--ch-space-1) var(--ch-space-4);
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
-  .ch-setm-page > .ch-setm-group > .ch-setm-gh {
-    margin: 0;
-    padding: var(--ch-space-3) 0 var(--ch-space-1);
-    font: var(--ch-type-20-strong);
-    line-height: var(--ch-lead-tight);
+  .ch-setm-page > .ch-setm-group:has(> .ch-setm-ghead) {
+    padding-top: 0;
+  }
+  .ch-setm-page > .ch-setm-group > .ch-setm-ghead {
+    min-height: 52px;
+    padding-block: var(--ch-space-2);
+  }
+  .ch-setm-page > .ch-setm-group > .ch-setm-ghead > .ch-setm-gh {
+    padding: 0;
+    overflow-wrap: anywhere;
+    font: var(--ch-type-band-title);
     letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
   .ch-setm-page > .ch-setm-group > .ch-setm-card {
@@ -1401,6 +1472,16 @@
   /* A section that didn't load: its notice stands where its first row would. */
   .ch-setm-page > .ch-setm-group > .ch-setm-card > [role='alert'] {
     margin-top: 8px;
+  }
+  .ch-setm-page > .ch-setm-group > .ch-setm-card > .ch-notice:last-child {
+    margin-bottom: var(--ch-space-4);
+  }
+  /* A notice the opened section holds directly is its own card (the pushed page's paper would pass for one: ui/Notices). */
+  .ch-setm-page > .ch-notice {
+    padding: 16px;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
   }
   .ch-setm-page > .ch-setm-group > .ch-setm-card > .ch-setm-row {
     width: calc(100% + 24px);
@@ -1479,7 +1560,8 @@
 
   /* Team's one feature card: the invite code, on the kit's FeatureCard (ui.css .ch-feat). The code is its title, Share
      stands where the card's chip would, and New code is the quiet way to replace it, in the foot. */
-  .ch-setm-code .ch-feat__k {
+  /* Share's own padding goes past the corner, so its face lines up; a plain label has none. */
+  .ch-setm-code .ch-feat__k:has(.ch-setm-pill) {
     margin: -6px -6px 0 0;
   }
   .ch-setm-code .ch-feat__foot {
@@ -1512,10 +1594,6 @@
     outline-color: var(--ch-border-focus-on-dark);
   }
 
-  /* In a sheet, grouped form rows are inset content, not floating cards. */
-  .ch-fsheet .ch-setm-card {
-    box-shadow: none;
-  }
   .ch-setm-photo {
     display: flex;
     flex: none;
@@ -1530,32 +1608,14 @@
   }
 }
 
-/* Loading in the framed page head (desktop): the settings head holds the loaded head's measured height (WebKit 1440 and 1100,
-   2026-10-07: 144px), so nothing under it moves on load. */
+/* A press deepens a link row's tint over the press beat (the shell's CH-1606: a row never scales). */
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-set[aria-busy='true'][data-canopy] .ch-set-head {
-    box-sizing: border-box;
-    min-height: 144px;
-  }
-}
-
-/* Desktop sections are cards (design review, 10 Nov 2026). An earlier pass drew each one flush on the canvas, with no
-   padding, radius or depth; the refreshed Surface then put the card's face back under it, which left square white bands
-   whose titles, fields, avatar and rows sat on their edges and touched their bottoms. A section is the shared Surface
-   again (ui.css .ch-surface: the card radius, the one card depth, the 16/20 body), and only what the page head's rules
-   would otherwise restyle is said here. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  /* A card's title is the card title in ink; the page's green heading ink is for headings on the canvas. */
-  .ch-set[data-canopy] .ch-surface__title {
-    color: var(--ch-text-primary);
-  }
-  /* A press deepens a link row's tint over the press beat (the shell's CH-1606: a row never scales). */
-  .ch-set[data-canopy] .ch-surface .ch-set-link[data-ch-pressed] {
+  .ch-set .ch-set-link[data-ch-pressed] {
     background: var(--ch-sel);
     transition-duration: var(--ch-dur-press);
   }
   @media (hover: hover) {
-    .ch-set[data-canopy] .ch-surface .ch-set-link:active {
+    .ch-set .ch-set-link:active {
       background: var(--ch-sel);
       transition-duration: var(--ch-dur-press);
     }
@@ -1631,7 +1691,7 @@ html[data-fw-theme='dark'] .ch-set-code {
     padding: var(--ch-space-2);
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
+    box-shadow: var(--ch-elevation-card-banded);
   }
 }
 

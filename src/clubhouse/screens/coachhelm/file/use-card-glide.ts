@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
-import { CH_DUR, CH_EASE_IOS_CSS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
+import { CH_DUR, CH_EASE_OUT_CSS, CH_EASE_OUT, CH_FADE_MS } from '../../../lib/motion';
 import { useChMotionMode, type ChMotionMode } from '../../../lib/reduced-motion';
 
 /** Where a card stood when the view was switched: on screen (what it glides from) and in its own box (where it is held while it leaves). */
@@ -60,7 +60,7 @@ export function useCardGlide(file: RefObject<HTMLElement | null>, view: string):
     for (const el of cards) stopMoving(el);
     // Every place is read before the first card moves, so the page is measured once.
     const to = cards.map((el) => el.getBoundingClientRect().top);
-    const timing = { duration: CH_DUR.base * 1000, easing: CH_EASE_IOS_CSS };
+    const timing = { duration: CH_DUR.base * 1000, easing: CH_EASE_OUT_CSS };
     cards.forEach((el, i) => {
       const was = from.get(el);
       if (!was) {

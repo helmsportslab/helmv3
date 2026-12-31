@@ -170,15 +170,16 @@ describe('Class status panel', () => {
     expect((p.getByRole('switch', { name: 'Share class status with coaches' }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it('CAL-C72 before the coach sets the term it is one quiet line under the classes, not the full panel', () => {
+  it('CAL-C72 before the coach sets the term it is one quiet line under the classes and the sharing switch, not the full panel', () => {
     live.day = myDay({ term: null, player: me({ tracked: false, blocks: [] }), blocks: [] });
     show();
-    expect(panel()).toBeNull();
     const line = screen.getByText('Class status starts when your coach sets this term’s dates.');
     expect(line.getAttribute('data-ch-code')).toBe('CH-12873');
     expect(document.querySelector('.ch-cl-deck')!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByText('Coaches see')).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'Share class status with coaches' })).toBeNull();
+    // Sharing is the player's to turn off before the season starts (RD-024 I-21); nothing that needs a term is offered.
+    expect(screen.getAllByRole('switch').map((x) => x.getAttribute('aria-label') ?? x.id)).toHaveLength(1);
+    expect(screen.getByRole('switch', { name: 'Share class status with coaches' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /No class today/ })).toBeNull();
   });
 
@@ -186,7 +187,7 @@ describe('Class status panel', () => {
     live.day = null;
     live.status = 'error';
     show();
-    await expectCode('CH-12270', /Class status didn’t load\./);
+    await expectCode('CH-12270', /Class status didn’t load/);
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(live.refetch).toHaveBeenCalled();
   });
@@ -400,7 +401,7 @@ describe('Classes · a class\u2019s sheet with class status on: what a refusal a
     await user.click(within(exam).getByRole('button', { name: 'Add exam' }));
     await expectCode('CH-12075', /Couldn’t add the exam/);
     expect(code('CH-12075')!.textContent).toMatch(/Nothing was changed\. Try again\./);
-    expect(status.addExam).toHaveBeenCalledWith({ on: '2026-12-14', start: '09:00', end: '11:00', label: 'ECON 310 exam' });
+    expect(status.addExam).toHaveBeenCalledWith({ id: expect.any(String), on: '2026-12-14', start: '09:00', end: '11:00', label: 'ECON 310 exam' });
     expect(exam.hasAttribute('open')).toBe(true);
     expect((within(exam).getByLabelText('Exam date') as HTMLInputElement).value).toBe('2026-12-14');
     expect((within(exam).getByLabelText('Exam end') as HTMLInputElement).value).toBe('11:00');
@@ -421,6 +422,6 @@ describe('Classes · a class\u2019s sheet with class status on: what a refusal a
     fireEvent.change(within(exam).getByLabelText('Exam end'), { target: { value: '13:00' } });
     await waitFor(() => expect(code('CH-12171')).toBeNull());
     await user.click(within(exam).getByRole('button', { name: 'Add exam' }));
-    await waitFor(() => expect(status.addExam).toHaveBeenCalledWith({ on: '2026-12-14', start: '09:00', end: '13:00', label: 'ECON 310 exam' }));
+    await waitFor(() => expect(status.addExam).toHaveBeenCalledWith({ id: expect.any(String), on: '2026-12-14', start: '09:00', end: '13:00', label: 'ECON 310 exam' }));
   });
 });

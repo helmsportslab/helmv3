@@ -2,4 +2,5 @@
 
 ## 2026-12-24 — Phone header contrast
 
-- The tabbed phone header keeps its green background behind the Practice title and Insights link.
+- The tabbed phone header keeps its green background behind the Practice title
+  and Insights link.

@@ -15,7 +15,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
  * The Strokes ledger on the phone (SPEC 2): its own layout, not the desk stretched. Hero, the tiles as a carousel, the five
  * pillars as one list, Where the strokes go, the players as one list, and the footnote.
  */
-export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void }) {
+export function LedgerPhone({ data, onPillar, covered = false }: { data: ChTeamStats; onPillar: (p: LedgerPillar) => void; /** The page's notice carries the one Try again. */ covered?: boolean }) {
   const notes = footnotes(data);
   const { ref, playing } = useLedgerMotion<HTMLDivElement>();
   return (
@@ -25,7 +25,7 @@ export function LedgerPhone({ data, onPillar }: { data: ChTeamStats; onPillar: (
         <LedgerHero data={data} phone />
       </SectionBoundary>
       <SectionBoundary surface="stats.team.ledger.tiles" label="Mover, best round and up next" code="CH-4224">
-        <LedgerTiles data={data} phone />
+        <LedgerTiles data={data} phone covered={covered} />
       </SectionBoundary>
       <h2 className="ch-shs-sech">Five pillars</h2>
       <SectionBoundary surface="stats.team.ledger.pillars" label="Five pillars" code="CH-4222">

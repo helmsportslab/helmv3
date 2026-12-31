@@ -47,7 +47,7 @@ describe('Home, Classes and Roster lane', () => {
     expect(classes.match(/^\.ch-cl-deck \{/gm)).toHaveLength(1);
     const binder = rule(classes, '\n.ch-cl-card');
     expect(binder).toContain('background: var(--ch-card-bg)');
-    expect(binder).toContain('box-shadow: var(--ch-elevation-card)');
+    expect(binder).toContain('box-shadow: var(--ch-elevation-card-banded)');
     expect(rule(classes, '\n.ch-cl-deck')).toContain('gap: 12px');
     // Pressed, it scales and keeps its fill: nothing repaints it.
     const pressed = rule(classes, '.ch-cl-card[data-ch-pressed]');

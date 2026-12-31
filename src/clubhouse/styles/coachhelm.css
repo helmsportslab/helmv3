@@ -1367,6 +1367,14 @@
   padding-top: 12px;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
+/* A player's stays flat in the card it sits in: the shared sheet (ui.css, "Content surfaces") made it a card of its own. */
+:is([data-ui='clubhouse'], #ch-look):where(:not([data-ch-role='coach'])) .ch-hl-cx.ch-hl-cx.ch-hl-cx {
+  padding: var(--ch-space-3) 0 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
 .ch-hl-cx__k {
   margin: 0;
   font: var(--ch-type-footnote);

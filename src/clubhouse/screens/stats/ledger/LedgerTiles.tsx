@@ -6,9 +6,12 @@ import { ArrowDown, ArrowUp, CalendarDays, Medal, Users } from 'lucide-react';
 import type { ChLedgerMover } from '../../../data/stats-ledger';
 import type { ChTeamStats } from '../../../data/stats-team';
 import { formatFixed, formatSigned } from '../../../lib/format';
+import { haptic } from '../../../lib/haptics';
 import { pluralWord } from '../../../lib/plural';
+import { useRefresh } from '../../../lib/use-refresh';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
+import { InlineNotice } from '../../../ui/Notices';
 import { LinkPending } from '../../../shell/LinkPending';
 import { legDetailHref, teamPlayerHref } from '../links';
 import { LEGS_LIST } from '../legs';
@@ -20,11 +23,11 @@ import { daysUntil, focusLine, sgTone, shortDay } from './ledger-model';
  * with nothing true to say is left out (SCREENS 11 and 12) rather than drawn empty. A failed tournaments read keeps Up next with
  * its quiet line (SCREENS 10).
  */
-export function LedgerTiles({ data, phone = false }: { data: ChTeamStats; phone?: boolean }) {
+export function LedgerTiles({ data, phone = false, covered = false }: { data: ChTeamStats; phone?: boolean; covered?: boolean }) {
   const tiles = [
     hasMovers(data) && <MoversTile key="movers" data={data} />,
     hasBest(data) && <BestTile key="best" data={data} />,
-    hasNext(data) && <NextTile key="next" data={data} />,
+    hasNext(data) && <NextTile key="next" data={data} covered={covered} />,
   ].filter((t): t is ReactElement => !!t);
   if (!tiles.length) return null;
   return (
@@ -39,10 +42,10 @@ const lowRound = (d: ChTeamStats) => d.bests.find((b) => b.label === 'Low round'
 const hasBest = (d: ChTeamStats) => !!lowRound(d);
 const hasNext = (d: ChTeamStats) => d.eventsError === true || !!d.nextEvent;
 
-function TileHead({ icon, title, tone }: { icon: typeof Medal; title: string; tone: 'green' | 'brass' | 'quiet' }) {
+function TileHead({ icon, title }: { icon: typeof Medal; title: string }) {
   return (
     <span className="ch-stl-tile__head">
-      <span className={`ch-stl-tile__ic is-${tone}`} aria-hidden="true">
+      <span className="ch-stl-tile__ic" aria-hidden="true">
         <Icon icon={icon} size={16} />
       </span>
       <b>{title}</b>
@@ -55,7 +58,7 @@ function MoversTile({ data }: { data: ChTeamStats }) {
   const movers = data.movers!;
   return (
     <section className="ch-stl-card ch-stl-tile ch-stl-tile--movers" data-ch-ledger-card="" aria-label="Biggest movers">
-      <TileHead icon={Users} title="Biggest movers" tone="quiet" />
+      <TileHead icon={Users} title="Biggest movers" />
       {movers.length === 0 ? (
         <p className="ch-stl-sub">No one has moved past their normal swing.</p>
       ) : (
@@ -100,8 +103,8 @@ function BestTile({ data }: { data: ChTeamStats }) {
   const b = lowRound(data)!;
   const [score, toPar] = [b.value.replace(/\s*\(.*\)$/, ''), /\(([^)]+)\)/.exec(b.value)?.[1]];
   return (
-    <Link data-ctl="CTL-P004-035" href={b.roundId ? `/golf/dashboard/rounds/${b.roundId}` : teamPlayerHref(b.playerId, data.filter)} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Best round this season: ${b.name}, ${b.value}, ${b.meta}. ${b.roundId ? 'Open the round' : 'Open their stats'}`}>
-      <TileHead icon={Medal} title="Best round this season" tone="brass" />
+    <Link data-ctl="CTL-P004-035" href={b.roundId ? `/golf/dashboard/rounds/${b.roundId}` : teamPlayerHref(b.playerId, data.filter)} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" data-ch-press-scale=".98" aria-label={`Best round this season: ${b.name}, ${b.value}, ${b.meta}. ${b.roundId ? 'Open the round' : 'Open their stats'}`}>
+      <TileHead icon={Medal} title="Best round this season" />
       <span className="ch-stl-tile__who" aria-hidden="true">
         <Avatar name={b.name} id={b.playerId} size="sm" />
         <span>
@@ -118,20 +121,33 @@ function BestTile({ data }: { data: ChTeamStats }) {
   );
 }
 
-function NextTile({ data }: { data: ChTeamStats }) {
+/** The tournaments read failed: the tile says so and asks for the page again, which keeps what is on screen until it lands. `covered`: the page's notice has the button. */
+function NextFailed({ covered }: { covered: boolean }) {
+  const { refresh, refreshing } = useRefresh();
+  return (
+    <section className="ch-stl-card ch-stl-tile" aria-label="Up next">
+      <TileHead icon={CalendarDays} title="Up next" />
+      <InlineNotice
+        title="Next event didn’t load"
+        retrying={refreshing}
+        covered={covered}
+        onRetry={() => {
+          haptic('press');
+          refresh();
+        }}
+      />
+    </section>
+  );
+}
+
+function NextTile({ data, covered }: { data: ChTeamStats; covered: boolean }) {
   const e = data.nextEvent;
   const focus = focusLine(data.biggestGap);
-  if (data.eventsError || !e)
-    return (
-      <div className="ch-stl-card ch-stl-tile">
-        <TileHead icon={CalendarDays} title="Up next" tone="green" />
-        <p className="ch-stl-sub">Next event didn’t load. Try again.</p>
-      </div>
-    );
+  if (data.eventsError || !e) return <NextFailed covered={covered} />;
   const days = data.ledgerToday ? daysUntil(data.ledgerToday, e.startDate) : null;
   return (
-    <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
-      <TileHead icon={CalendarDays} title="Up next" tone="green" />
+    <Link data-ctl="CTL-P004-036" href={e.source === 'calendar' ? `/golf/dashboard/calendar?date=${e.startDate}&event=${e.id}` : `/golf/dashboard/tournaments/${e.id}`} className="ch-stl-card ch-stl-tile" data-ch-ledger-card="" data-ch-press-scale=".98" aria-label={`Up next: ${e.name}, ${shortDay(e.startDate)}${days != null ? `, in ${days} ${pluralWord(days, 'day')}` : ''}. Open the event`}>
+      <TileHead icon={CalendarDays} title="Up next" />
       {days != null && (
         <span className="ch-stl-tile__count" aria-hidden="true">
           <span className="ch-num">{days}</span> {pluralWord(days, 'day')}

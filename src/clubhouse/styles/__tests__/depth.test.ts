@@ -103,7 +103,8 @@ describe('the one card', () => {
           const feature = rule.selector.includes('.ch-surface--feature') && d.value === 'var(--ch-elevation-card-feature)';
           const sunk = rule.selector.includes('[data-ch-pressed]') && d.value === 'var(--ch-elevation-card-pressed)';
           // A card with a green title band keeps the same card depth, with a dark green lip (Nick, 24 Dec 2026).
-          const banded = rule.selector.includes(':has(') && d.value === 'var(--ch-elevation-card-banded)';
+          // An empty page is a card beside those (approved refresh look, Nick, 30 Dec 2026), so it casts the same.
+          const banded = (rule.selector.includes(':has(') || rule.selector.startsWith('.ch-empty-page:not(')) && d.value === 'var(--ch-elevation-card-banded)';
           const ok = banded || feature || sunk || d.value === 'var(--ch-elevation-card)' || d.value === 'var(--ch-card-shadow)' || (rule.selector.includes('.ch-surface--flat') && /^0 0 0 1px var\(--ch-border-subtle\)$/.test(d.value));
           expect(ok, `${file}: ${rule.selector} { box-shadow: ${d.value} }`).toBe(true);
         });

@@ -28,7 +28,7 @@ export function previewResetWrites(sim?: string): ResetWrites {
       if (sim === 'saveexpired') return after(500, { ok: false as const, failure: describeResetFailure({ code: 'session_not_found' }) });
       return after(600, { ok: true as const });
     },
-    revokeOthers: () => after(100, undefined),
+    revokeOthers: () => after(100, true),
     requestReset: () => after(700, { success: true, message: 'If an account exists with this email, a password reset link will be sent.' }),
   };
 }

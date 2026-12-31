@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
@@ -28,6 +28,16 @@ function arrowRows(e: KeyboardEvent<HTMLElement>) {
   if (!next) return;
   e.preventDefault();
   next.focus();
+}
+
+/** A click anywhere on a player's row follows the row's own link, so its arrow keeps its word; the link stays the one tab stop. */
+function openRow(e: MouseEvent<HTMLTableRowElement>) {
+  if ((e.target as Element).closest('a')) return;
+  // Dragging across the row to copy its figures is not a click on it.
+  if (window.getSelection()?.toString()) return;
+  // Where it landed and its keys go with it: lib/nav-once.ts tells a double tap by the place.
+  const link = e.currentTarget.querySelector<HTMLAnchorElement>('a[data-ch-ledger-player]');
+  link?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, clientX: e.clientX, clientY: e.clientY, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey }));
 }
 
 function Cell({ v, max }: { v: number | null; max: number }) {
@@ -121,7 +131,8 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                 );
               const chip = r.change == null ? null : changeChip({ delta: r.change, se: r.changeSe ?? null, lowerIsBetter: false, digits: 1, context: 'vs their earlier rounds' });
               return (
-                <tr key={r.id}>
+                // The row’s own link is the control, for keys and screen readers; this only widens where a mouse can press it
+                <tr data-ctl="CTL-P004-042" key={r.id} data-ch-ledger-open="" onClick={openRow}>
                   <th scope="row">
                     <Link data-ctl="CTL-P004-040" href={href} className="ch-stl-heat__who" data-ch-ledger-player="" onKeyDown={arrowRows} aria-label={`${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}>
                       <Avatar name={r.name} id={r.id} size="sm" />

@@ -92,6 +92,11 @@ describe('the styles that carry them', () => {
     for (const r of rules) expect(r).toMatch(/\.ch-modal\.ch-modal--large[ :]/);
   });
 
+  it('Close is the action green, and a bare title on iPhone stands 24 clear (Calendar design A, 30 Dec 2026)', () => {
+    expect(css).toMatch(/\.ch-modal--large \.ch-modal__head \.ch-btn\.ch-iconbtn\.ch-modal__close \{[^}]*color: var\(--ch-action-line\)/);
+    expect(css).toMatch(/\n {2}\.ch-modal\.ch-modal--large:not\(:has\(\.ch-modal__desc\)\) \.ch-modal__head \{\s*padding-bottom: var\(--ch-space-6\)/);
+  });
+
   it('a pressed option on green keeps its word: the shared press colour is an on-green tint there', () => {
     expect(css.match(/\.ch-seg\.ch-seg--green \{[^}]*\}/)?.[0]).toContain('--ch-sel: var(--ch-on-green-rule)');
   });

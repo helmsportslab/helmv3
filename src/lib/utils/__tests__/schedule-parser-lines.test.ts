@@ -47,6 +47,20 @@ describe('a class on one line', () => {
   });
 });
 
+describe('one course code, more than one meeting', () => {
+  const at = (text: string) => parseScheduleText(text).map((c) => `${c.course_code} ${c.days.join('')} ${c.start_time}`);
+
+  it('two sections, or a lecture and its lab, are both kept', () => {
+    expect(at('BIO 101 Biology MWF 9:00 AM - 9:50 AM Rm 12\nBIO 101 Biology TTh 2:00 PM - 3:15 PM Rm 14')).toEqual(['BIO 101 MWF 09:00', 'BIO 101 TTh 14:00']);
+    expect(at('CHEM 110 | Chemistry | MWF | 9:00-9:50 | Hall 3\nCHEM 110 | Chemistry Lab | T | 14:00-16:50 | Hall 9')).toHaveLength(2);
+  });
+
+  it('the same meeting written twice is still one class', () => {
+    expect(at('BIO 101 Biology MWF 9:00 AM - 9:50 AM\nBIO 101 Biology MWF 9:00 AM - 9:50 AM Winston 12')).toEqual(['BIO 101 MWF 09:00']);
+    expect(parseScheduleText('BIO 101 Biology MWF 9:00 AM - 9:50 AM\nBIO 101 Biology MWF 9:00 AM - 9:50 AM Winston 12')[0]).toMatchObject({ building: 'Winston', room: '12' });
+  });
+});
+
 describe('a class over several lines', () => {
   it.each([
     ['its room on a line of its own', 'ACCT 201\nFinancial Accounting\nMWF 10:00-10:50\nDuke 208'],

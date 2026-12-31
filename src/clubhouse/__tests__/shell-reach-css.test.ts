@@ -139,8 +139,10 @@ describe('the phone canvas runs to the bottom edge (section-strip.md: no tab bar
     expect(rules(shell, '  .ch-bst__scroll::before')[0]).toMatch(/height: calc\(100% \+ 1px\);/);
     // A page intro's title and its view switch wrap rather than push the switch off a phone under larger page text.
     expect(rules(ui, '.ch-intro__row')[0]).toMatch(/flex-wrap: wrap;/);
-    // A phone settings row keeps its label's words whole; its summary ellipsizes first.
+    // A phone settings row keeps its label's words whole, and (Settings' approved refresh, 30 Dec 2026) its value's too: it wraps between
+    // words, and only an address or a long name (`is-long`) may shrink past one.
     expect(rules(settings, '  .ch-setm-row__l')[0]).toMatch(/min-width: min-content;/);
-    expect(rules(settings, '  .ch-setm-row__v')[0]).toMatch(/min-width: 0;/);
+    expect(rules(settings, '  .ch-setm-row__v')[0]).toMatch(/min-width: min-content;/);
+    expect(settings).toMatch(/\.ch-setm-row__v\.is-long \{\s*min-width: 0;/);
   });
 });

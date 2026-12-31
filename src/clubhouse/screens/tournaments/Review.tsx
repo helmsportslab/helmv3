@@ -2,18 +2,17 @@
 
 import { Avatar } from '../../ui/Avatar';
 import { InlineNotice } from '../../ui/Notices';
-import { Section } from '../../ui/Section';
-import { EmptyState, SkelRows, Skeleton } from '../../ui/States';
+import { EmptyState } from '../../ui/States';
 import { pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
 import { andList, tourRange } from './format';
-import { TourCrumb, TourFailed, TourHead, TourLoading, TourMain, TourPhoneTop, tourGate, useTourPhone } from './parts';
+import { HEAD_LINE, TourCard, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import type { ChTourReviewData, ReviewProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-rev-title';
-const LINE = 'What the rounds show, what each rests on, and what might explain it.';
 const KIND = { coach: 'Coach note', reflection: 'Player reflection' } as const;
 
 /**
@@ -30,8 +29,8 @@ export function Review({ data, load, phone: forced, embedded = false }: ReviewPr
       <div className={'ch-tour-rev' + (phone ? ' is-phone' : '')} data-ch-tour-view="review">
         {tourGate(load, {
           loading: () => (
-            <div role="status" aria-busy="true" aria-label="Loading the review" data-ch-code="CH-16401">
-              <Skeleton width="100%" height={160} radius={16} shape="solid" />
+            <div className="ch-tour-rev-body" role="status" aria-busy="true" aria-label="Loading the review" data-ch-code="CH-16401">
+              <TourBars view="review" phone={phone} />
             </div>
           ),
           failed: () => <EmptyState size="page" tone="danger" code="CH-16201" title="Tournaments didn’t load" body="Nothing is lost. Your events and scores are still saved; try again." />,
@@ -43,8 +42,7 @@ export function Review({ data, load, phone: forced, embedded = false }: ReviewPr
   return tourGate(load, {
     loading: () => (
       <TourLoading view="review" phone={phone} title="Review" className="ch-tour-rev">
-        <Skeleton width="100%" height={phone ? 160 : 180} radius={16} shape="solid" />
-        <SkelRows rows={3} lead />
+        <TourBars view="review" phone={phone} />
       </TourLoading>
     ),
     failed: () => <TourFailed view="review" phone={phone} id={TITLE_ID} eyebrow={e.name} title="Review" className="ch-tour-rev" />,
@@ -58,7 +56,7 @@ function ReviewPage({ data, phone }: { data: ChTourReviewData; phone: boolean })
   return (
     <TourMain view="review" phone={phone} labelledBy={TITLE_ID} className={'ch-tour-rev'}>
       <TourPhoneTop phone={phone} title="Review" back={{ label: e.short, href: paths.desk(e.id) }} />
-      <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-103" href={paths.desk(e.id)}>{e.name}</TourCrumb>} eyebrow={`${tourRange(e.startDate, e.endDate)} · ${e.name}`} title="Review" line={LINE} />
+      <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-103" href={paths.desk(e.id)}>{e.name}</TourCrumb>} eyebrow={`${tourRange(e.startDate, e.endDate)} · ${e.name}`} title="Review" line={HEAD_LINE.review} />
       <ReviewBody data={data} phone={phone} />
     </TourMain>
   );
@@ -76,7 +74,7 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
   const names = andList(missing);
   return (
     <div className="ch-tour-rev-body">
-      <Section id="ch-tour-rev-layers" title="What the rounds show" meta="Observation, evidence, then a possible explanation">
+      <TourCard id="ch-tour-rev-layers" title="What the rounds show" note="Observation, evidence, then a possible explanation">
         <div className="ch-tour-rev-layers">
           {r.layers.map((l) => (
             <article key={l.id} className="ch-tour-rev-layer">
@@ -97,8 +95,8 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
             </article>
           ))}
         </div>
-      </Section>
-      <Section id="ch-tour-rev-notes" title="Notes and reflections" meta="Private to coaches until you share">
+      </TourCard>
+      <TourCard id="ch-tour-rev-notes" title="Notes and reflections" note="Private to coaches until you share">
         {r.notes.length === 0 ? (
           <EmptyState compact kind="first-run" code="CH-16337" title="No notes or reflections yet" body="A coach’s note or a player’s reflection shows here once it is written." />
         ) : (
@@ -118,7 +116,7 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
           </ul>
         )}
         {missing.length > 0 && <p className="ch-tour-rev-missing">{names} {missing.length === 1 ? 'hasn’t' : 'haven’t'} added {pluralWord(missing.length, 'a reflection', 'reflections')}.</p>}
-      </Section>
+      </TourCard>
     </div>
   );
 }

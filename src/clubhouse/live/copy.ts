@@ -1,4 +1,5 @@
 import { TERMS } from '../lib/glossary';
+import type { LiveNarrowing } from './scope';
 import { clockText, type LiveRoundType, type LiveShare, type LiveSort } from './model';
 import { LIVE_SHARE_FAILURE_COPY } from '@/lib/golf/live-share-copy';
 
@@ -32,7 +33,7 @@ export const LIVE_COPY = {
   /** CH-16614 */
   notHeard: (n: number) => `Not heard from · ${n}`,
   /** CH-16615 */
-  sort: { to_par: 'To par', thru: 'Thru', name: 'Name', tee: 'Tee time' } as Record<LiveSort, string>,
+  sort: { to_par: 'To par', thru: 'Thru', name: 'Name', tee: 'Start time' } as Record<LiveSort, string>,
   sortLabel: (by: LiveSort) => `Sort: ${LIVE_COPY.sort[by]}`,
   /** CH-16616: the hole a player plays next. Yards are left out when unknown. */
   nextHole: (hole: number, par: number | null, yds: number | null) => [`${hole}`, par != null ? `Par ${par}` : null, yds != null ? `${yds} yds` : null].filter(Boolean).join(' · '),
@@ -40,7 +41,15 @@ export const LIVE_COPY = {
   everyone: 'Where everyone is',
   /** CH-16619 */
   emptyTitle: 'No one is on the course right now.',
-  emptyBody: 'Qualifier and tournament rounds show up here as soon as a player starts one.',
+  emptyBody: 'Qualifier and tournament rounds show here as soon as a player starts one, and practice rounds a player shares with coaches.',
+  emptyAction: 'See finished rounds',
+  /** CH-16607: a link narrowed the page. `name` is what it was narrowed to, null when it can't be named. */
+  narrowed: (what: LiveNarrowing, name: string | null) => (what === 'type' ? `Showing ${name} rounds only` : `Showing ${name ?? `one ${what}`} only`),
+  /** CH-16608: a narrowed page with nobody on it. */
+  narrowedEmpty: (what: LiveNarrowing, name: string | null) =>
+    what === 'player' ? `${name ?? 'This player'} isn’t on the course right now` : what === 'type' ? `No one is playing a ${name} round right now` : `No one from ${name ?? `this ${what}`} is on the course right now`,
+  narrowedEmptyBody: 'This page is showing one part of the team. Others may be out.',
+  showEveryone: 'Show everyone',
   /** CH-16620 */
   qualifierSection: (n: number) => `On the course · ${n}`,
   /** CH-16621 */

@@ -990,10 +990,10 @@ describe('the states that stand in for the thread', () => {
     expect(code('CH-13320')).toBeNull();
   });
 
-  it('CH-13320 on the phone the alert points at History instead of "on the left"', () => {
+  it('CH-13320 on the phone the alert points at Chats instead of "on the left"', () => {
     phoneState.on = true;
     show(ready({ notFound: true }));
-    expect(code('CH-13320')!.textContent).toMatch(/Your other chats are under History\./);
+    expect(code('CH-13320')!.textContent).toMatch(/Your other chats are under Chats, at the top\./);
   });
 
   it('CH-13224 a conversation whose messages did not read is a notice with Try again, and no composer to write into it', async () => {
@@ -1002,6 +1002,14 @@ describe('the states that stand in for the thread', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     await userEvent.click(within(code('CH-13224') as HTMLElement).getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it.each([[false], [true]])('CH-13224 "Start a new chat" leaves the failed page for an empty chat (phone: %s)', async (phone) => {
+    phoneState.on = phone;
+    show(ready({ threadFailed: true }));
+    await userEvent.click(within(code('CH-13224') as HTMLElement).getByRole('button', { name: 'Start a new chat' }));
+    expect(code('CH-13224')).toBeNull();
+    expect(screen.getByRole('textbox', { name: /ask/i })).toBeInTheDocument();
   });
 
   it('CH-13420 the skeleton is aria-busy and draws the sub-tab strip, the chats and the greeting in place, with no script', () => {
@@ -1304,6 +1312,36 @@ describe('Back with a draft open on a phone', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Eli, October' })).toBeNull());
     expect(screen.getByTestId('thread')).toBeTruthy();
     expect(window.location.href).toBe(before);
+  });
+
+  it.each([
+    ['an answer is still on its way', true, true],
+    ['the phone is offline', false, false],
+  ])('Publish that cannot go out (%s) leaves the draft open, not closed with nothing sent', async (_why, busy, online) => {
+    phoneState.on = true;
+    setOnline(online);
+    try {
+      const chat = fakeChat({ messages: ASK_MSGS_ANSWER, busy });
+      render(tree(ready({ thread: { id: 'c-1', title: 'Eli', messages: ASK_MSGS_ANSWER } as never }), chat));
+      await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+      const publish = await screen.findByRole('button', { name: 'Publish…' });
+      expect((publish as HTMLButtonElement).disabled).toBe(busy);
+      await userEvent.click(publish);
+      expect(chat.calls.send).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'Eli, October' })).toBeTruthy();
+    } finally {
+      setOnline(true);
+    }
+  });
+
+  it('Publish that goes out sends once and closes the draft', async () => {
+    phoneState.on = true;
+    const chat = fakeChat({ messages: ASK_MSGS_ANSWER });
+    render(tree(ready({ thread: { id: 'c-1', title: 'Eli', messages: ASK_MSGS_ANSWER } as never }), chat));
+    await userEvent.click(screen.getByRole('button', { name: 'stub draft' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Publish…' }));
+    expect(chat.calls.send).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Eli, October' })).toBeNull());
   });
 
   it('closing it from its own button takes the step back off, so the next Back leaves Ask as before', async () => {

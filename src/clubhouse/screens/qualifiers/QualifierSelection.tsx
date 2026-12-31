@@ -20,7 +20,7 @@ import { chTrail } from '../../lib/track';
 import { useChPhone } from '../../lib/use-phone';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { ClosingMoves } from './ClosingMoves';
-import { formText, placesSplit, plural, stageNoteText, STATE_LABEL } from './model';
+import { STAGES, formText, placesSplit, plural, stageNoteText, STATE_LABEL } from './model';
 import { ToPar } from './parts';
 import { useStepBack } from './return-state';
 import { LIVE_SELECTION_WRITES, startSelecting, type ChQSelectionWrites } from './writes';
@@ -34,7 +34,6 @@ const LIST = '/golf/dashboard/qualifiers';
 
 /** Where the selection stands, as the coach reads it. */
 const STAGE: Record<ChQSelectionData['selectionState'], 0 | 1 | 2> = { open: 0, scoring: 0, closed: 1, selected: 2 };
-const STAGES = ['Standings', 'Coach’s picks', 'Squad confirmed'] as const;
 
 /**
  * Manage selections (the v2 detail's "Manage selections", coach only): who
@@ -254,6 +253,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
   const canAdjust = stage < 2 && !!writes.correct && !!writes.setEntryStatus && data.adjustable !== false;
 
   const next = stage === 0 ? 'start' : stage === 1 ? 'confirm' : null;
+  // The page's one action: in the head on a desktop, at the foot on a phone, where the head's own are hidden.
   const primary =
     next === 'start' ? (
       <Button data-ctl="CTL-P009-039" variant="primary" leftIcon={ListChecks} onClick={() => ask('start')}>
@@ -262,6 +262,10 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
     ) : next === 'confirm' ? (
       <Button data-ctl="CTL-P009-040" variant="primary" leftIcon={Check} disabled={!canConfirm} onClick={() => ask('confirm')}>
         Confirm squad
+      </Button>
+    ) : stage === 2 && writes.reopen ? (
+      <Button data-ctl="CTL-P009-069" variant="secondary" leftIcon={RotateCcw} onClick={() => setReopening(true)}>
+        Reopen squad
       </Button>
     ) : null;
 
@@ -276,7 +280,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
       <div className="ch-qf-back" onClickCapture={back.onClickCapture}>
         <BackLink data-ctl="CTL-P009-041" href={detailHref}>Qualifier</BackLink>
       </div>
-      <header className="ch-qf-head" data-canopy-head="tight">
+      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
         <div>
           <span className="ch-qf-eyebrow">Manage selections</span>
           <LargeTitle>{data.name}</LargeTitle>
@@ -285,13 +289,6 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
           </p>
         </div>
         {primary && <div className="ch-qf-head__act">{primary}</div>}
-        {stage === 2 && writes.reopen && (
-          <div className="ch-qf-head__act">
-            <Button data-ctl="CTL-P009-069" variant="secondary" leftIcon={RotateCcw} onClick={() => setReopening(true)}>
-              Reopen squad
-            </Button>
-          </div>
-        )}
       </header>
 
       <ol className="ch-qfs-steps" aria-label="Selection steps">
@@ -498,10 +495,11 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         </div>
       </SectionBoundary>
 
-      {/* The phone keeps the one primary at the foot of the page, where the thumb is. */}
+      {/* The phone keeps the page's one action at the foot of the page, where the thumb is. */}
       {phone && primary && <div className="ch-qfs-foot">{primary}</div>}
 
       <Modal
+        head="large"
         code="CH-09503"
         open={asking === 'start'}
         onClose={() => setAsking(null)}
@@ -528,6 +526,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         <ClosingMoves moves={data.atClose} />
       </Modal>
       <Modal
+        head="large"
         code="CH-09505"
         open={asking === 'confirm'}
         onClose={() => setAsking(null)}
@@ -552,6 +551,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         }
       />
       <Modal
+        head="large"
         code="CH-09504"
         open={!!removing}
         onClose={() => setRemoving(null)}
@@ -579,6 +579,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         }
       />
       <Modal
+        head="large"
         open={reopening}
         onClose={() => setReopening(false)}
         width={460}
@@ -607,10 +608,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
           initial={adjusting || null}
           writes={writes}
           onClose={() => setAdjusting(null)}
-          onDone={() => {
-            setAdjusting(null);
-            router.refresh();
-          }}
+          onDone={() => router.refresh()}
         />
       )}
       <PickDialog
@@ -696,6 +694,7 @@ function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: 
   );
   return (
     <Modal
+      head="large"
       code="CH-09507"
       open={open}
       onClose={onClose}
@@ -826,6 +825,7 @@ function PickDialog({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={onClose}
       width={520}

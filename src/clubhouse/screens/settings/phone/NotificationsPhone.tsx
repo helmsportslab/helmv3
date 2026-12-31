@@ -63,7 +63,7 @@ function DeliveryPhone({
   emailPaused: boolean;
   data: ChSettingsData;
 }) {
-  const { p, dg, quiet, pending, flip, flipDigest } = useDelivery(prefs, digest, writes);
+  const { p, dg, quiet, pending, saved, flip, flipDigest } = useDelivery(prefs, digest, writes);
   const hold = useHoldDuringClass(data);
   const push = device.push;
   const togglePush = usePushToggle(push);
@@ -93,12 +93,12 @@ function DeliveryPhone({
     <>
       {/* P008 #2: Quiet mode first, as on desktop: it decides what every row below can do. */}
       <Group note="Pauses everything except messages from your team.">
-        <SwitchRow label="Quiet mode" checked={quiet} busy={pending.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
+        <SwitchRow label="Quiet mode" checked={quiet} busy={pending.has('quiet_mode')} saved={saved.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Group>
       {/* P-10 (CH-8216): a player's one quiet row, in its own group away from Quiet mode, only with class status on. */}
       {hold && (
         <Group title="During class" note={hold.help} code="CH-8216">
-          <SwitchRow label="Hold during class" checked={hold.checked} disabled={hold.disabled} busy={hold.busy} onChange={hold.onChange} />
+          <SwitchRow label="Hold during class" checked={hold.checked} disabled={hold.disabled} busy={hold.busy} saved={hold.saved} onChange={hold.onChange} />
         </Group>
       )}
 
@@ -137,7 +137,7 @@ function DeliveryPhone({
               onChange={() => {}}
             />
           ) : (
-            <SwitchRow label="Weekly team email" help={emailPaused ? 'Email is paused for everyone right now.' : undefined} checked={dg} disabled={emailPaused} busy={pending.has('digest')} onChange={flipDigest} />
+            <SwitchRow label="Weekly team email" help={emailPaused ? 'Email is paused for everyone right now.' : undefined} checked={dg} disabled={emailPaused} busy={pending.has('digest')} saved={saved.has('digest')} onChange={flipDigest} />
           )}
         </Group>
       )}
@@ -169,6 +169,7 @@ function DeliveryPhone({
                 checked={!!p[open.emailKey]}
                 disabled={silenced(open.quietExempt) || emailPaused}
                 busy={pending.has(open.emailKey)}
+                saved={saved.has(open.emailKey)}
                 onChange={flip(open.emailKey, `${open.label.toLowerCase()} email`)}
               />
             )}
@@ -178,6 +179,7 @@ function DeliveryPhone({
                 checked={!!p[open.pushKey]}
                 disabled={silenced(open.quietExempt)}
                 busy={pending.has(open.pushKey)}
+                saved={saved.has(open.pushKey)}
                 onChange={flip(open.pushKey, `${open.label.toLowerCase()} push`)}
               />
             )}
@@ -263,12 +265,12 @@ function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: Pref
         {ROUTING_GROUPS.map((g) => (
           <NavRow data-ctl="CTL-P008-067" key={g.label} label={g.label} value={summary(g.categories)} onClick={() => setKind(g.label)} />
         ))}
-        <SwitchRow label="Quiet mode for CoachHelm" checked={r.quiet} busy={r.pending.has('quiet')} onChange={r.flipQuiet} />
+        <SwitchRow label="Quiet mode for CoachHelm" checked={r.quiet} busy={r.pending.has('quiet')} saved={r.saved.has('quiet')} onChange={r.flipQuiet} />
       </Group>
       {/* The desktop card's three, over every kind at once (settings-61). */}
-      <Group title="All CoachHelm updates">
-        <ActionRow data-ctl="CTL-P008-118" label="Mute push" disabled={r.bulkBusy || r.groupBusy} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'push'), 'Couldn’t mute push')} />
-        <ActionRow data-ctl="CTL-P008-119" label="Mute email" disabled={r.bulkBusy || r.groupBusy || emailPaused} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'email'), 'Couldn’t mute email')} />
+      <Group title="All CoachHelm updates" saved={r.saved.has('bulk')}>
+        <ActionRow data-ctl="CTL-P008-118" label="Mute push" disabled={r.bulkBusy || r.groupBusy} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'push'), 'Couldn’t mute push', 'push')} />
+        <ActionRow data-ctl="CTL-P008-119" label="Mute email" disabled={r.bulkBusy || r.groupBusy || emailPaused} onClick={() => void r.bulk(mutedPrefs(r.prefs, r.all, 'email'), 'Couldn’t mute email', 'email')} />
         <ActionRow data-ctl="CTL-P008-120" label="Reset" disabled={r.bulkBusy || r.groupBusy} onClick={() => setResetting(true)} />
       </Group>
       <ActionSheet
@@ -322,6 +324,7 @@ function RoutingPhone({ initial, writes, emailPaused }: { initial: { prefs: Pref
                   checked={state === 'all'}
                   disabled={silenced(open.categories) || r.bulkBusy || (r.groupBusy && !r.pending.has(key)) || (emailPaused && c.key === 'email')}
                   busy={r.pending.has(key)}
+                  saved={r.saved.has(key)}
                   onChange={(v) => void r.setGroup(open.label, open.categories, c.key, v, `Couldn’t change ${open.label.toLowerCase()} ${c.label.toLowerCase()}`)}
                 />
               );

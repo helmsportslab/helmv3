@@ -406,6 +406,10 @@
      Sizes up to AX3 (--ch-type-scale-read, lib/type-scale.ts readScaleFor). Figures, bars, the dock, the top bar and
      charts stay on --ch-type-k, capped at XXL, so a scorecard still fits 390 px. Upward only, like --ch-type-k. */
   --ch-type-k-read: calc(var(--ch-type-scale-read, var(--ch-type-scale, 1)) * 1rem / 16);
+  /* A field's words: Text Size from a 16px floor, under which iOS zooms the page in. */
+  --ch-type-field-size: max(16px, calc(16 * var(--ch-type-k)));
+  /* A page's name in the top bar of a narrow phone: the bar's own size at most, as iOS bar titles keep. */
+  --ch-type-bar-narrow-size: min(17px, calc(17 * var(--ch-type-k)));
   --ch-fw-400: 400;
   --ch-fw-500: 500;
   --ch-fw-600: 600;
@@ -703,7 +707,8 @@
   --ch-on-green-glyph: #cfc7b2;
   --ch-on-green-plate: #f4f1e8;
   --ch-on-green-label: #e9e4d6;
-  --ch-press-well: #ece8de;
+  /* A pressed card or row: a little of the theme's ink over its paper, so night presses lighter than its card and not to light paper. */
+  --ch-press-well: color-mix(in srgb, var(--ch-text-primary) 8%, var(--ch-card-bg));
   --ch-skel-base: #b7ad94;
   --ch-skel-sheen: #d3cbb6;
   /* Radius: five steps (MOTION-AND-VISUAL 4.5). sm 8: menu items, small chips, keycaps, chart pins. md 12: buttons,
@@ -753,6 +758,8 @@
   /* A field's own rings, drawn inside or around it: at rest and focused (the tournament import grid). Its invalid ring is
      red, so it is named where it is used, in the error state (tournaments-import.css). */
   --ch-ring-field: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  /* A focused row whose card clips it: the halo drawn inside. */
+  --ch-ring-row-focus: inset 0 0 0 4px var(--ch-focus-halo);
   --ch-ring-field-focus: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
   /* Rings named once, for the places that drew them raw (the CSS ratchet, 19 Nov 2026): an ink ring (Calendar's chosen day),
      a gain ring (Tournaments' compare), a hairline ring on the green (Rounds), a raised key with its hairline (the shot
@@ -1683,7 +1690,8 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-bg-page: #101411;
   --ch-page-top: var(--ch-bg-page);
   --ch-page-mid: var(--ch-bg-page);
-  --ch-fsheet-bg: #101411;
+  /* A form sheet is lifted as every other pop-up is (B4): near-black, it read as a hole beside a dialog. */
+  --ch-fsheet-bg: var(--ch-bg-surface);
   --ch-chart-knockout: #101411;
   --ch-page-loss-ink: #f5c982;
   --ch-danger-text: #ef8576;
@@ -1835,8 +1843,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-scrim: rgb(2 6 4 / 0.58);
   --ch-scrim-deep: rgb(2 6 4 / 0.66);
   --ch-scrim-over: rgb(2 6 4 / 0.3);
-  --ch-skel-base: #2f382f;
-  --ch-skel-sheen: #3c463d;
+  /* The ink at 16 and 24 percent over the card (#2f3530): the old bar was one tone off it, so a card in waiting looked empty. */
+  --ch-skel-base: #4e524c;
+  --ch-skel-sheen: #5e615a;
   /* Section menu, dark. */
   --ch-menu-scrim: rgb(20 24 21);
   --ch-menu-card-ring: rgb(237 231 216 / 0.08);

@@ -87,7 +87,7 @@ export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }:
   return (
     <main className="ch-st ch-st--shs" aria-busy="true" aria-label="Loading stats" data-ch-code="CH-4401" data-canopy="">
       <div className="ch-st-desk">
-        <header className="ch-shs-dhead" data-canopy-head="tight">
+        <header className="ch-shs-dhead ch-head--home" data-canopy-head="tight">
           <div className="ch-shs-dhead__row">
             <div className="ch-shs-dhead__id">
               {/* The team and season over the title, and what the figures count under it. */}
@@ -109,7 +109,7 @@ export function StatsTeamBentoSkeleton({ filter = filterFor(), ledger = false }:
           {ledger ? (
             <div className="ch-stl-keep">
               <LedgerDeskSkeleton />
-              <Card title="Team putting" height={369} />
+              <Card title="Team putting" height={354} />
               <BestsSkeleton />
             </div>
           ) : (

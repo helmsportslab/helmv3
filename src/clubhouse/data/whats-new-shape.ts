@@ -33,7 +33,12 @@ export interface ChWhatsNewItem {
   title: string;
   /** The insight's or focus area's own words, trimmed to a short passage; null when there are none. */
   detail: string | null;
+  /** The player is no longer on this coach's team: their pages would only say so, so the row links nowhere. */
+  offTeam?: true;
 }
+
+/** Each finding's open read today: its own id, or the card it was joined into. One with no open read is not here. */
+export type ChWhatsNewReads = Record<string, string>;
 
 export interface ChWhatsNewDay {
   /** yyyy-mm-dd in the team's zone. */
@@ -111,8 +116,8 @@ export function passage(text: string | null | undefined): string | null {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), DETAIL_MAX - 30)).trimEnd()}…`;
 }
 
-/** The feed as the page draws it: newest first, grouped by the team's calendar day. `nowMs` is the server's clock. */
-export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number; zone?: string | null; truncated?: boolean; failed?: readonly ChWhatsNewPart[] }): ChWhatsNew {
+/** The feed as the page draws it: newest first, grouped by the team's calendar day. `nowMs` is the server's clock; `team` the players on the coach's team now, left out when it didn't read. */
+export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number; zone?: string | null; truncated?: boolean; failed?: readonly ChWhatsNewPart[]; team?: ReadonlySet<string> | null }): ChWhatsNew {
   const zone = validZone(opts.zone);
   const today = dayKey(opts.nowMs, zone);
   const time = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' });
@@ -126,7 +131,7 @@ export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number
     const key = `${it.type}:${about}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good, at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description) });
+    rows.push({ key, kind: meta.kind, what: meta.what, good: meta.good, at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description), ...(opts.team && !opts.team.has(it.playerId) ? { offTeam: true as const } : {}) });
   }
   rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.key.localeCompare(b.key)));
   const days: ChWhatsNewDay[] = [];

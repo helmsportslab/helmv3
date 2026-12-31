@@ -4,18 +4,6 @@
  * go green; a new failure is a bug to fix.
  */
 export const KNOWN: Record<string, string> = {
-  'file-long|1440|dark|card-escape': 'CVP-9',
-  'file-long|1440|light|card-escape': 'CVP-9',
-  'file-long|390|dark|card-escape': 'CVP-9',
-  'file-long|390|light|card-escape': 'CVP-9',
-  'file-player|1440|dark|card-escape': 'CVP-9',
-  'file-player|1440|light|card-escape': 'CVP-9',
-  'file-player|390|dark|card-escape': 'CVP-9',
-  'file-player|390|light|card-escape': 'CVP-9',
-  'file|1440|dark|card-escape': 'CVP-9',
-  'file|1440|light|card-escape': 'CVP-9',
-  'file|390|dark|card-escape': 'CVP-9',
-  'file|390|light|card-escape': 'CVP-9',
   'messages-stress|390|dark|card-escape': 'MSG-2',
   'messages-stress|390|dark|page-edge': 'MOB-MSG-13',
   'messages-stress|390|dark|row-inset': 'MOB-MSG-13',

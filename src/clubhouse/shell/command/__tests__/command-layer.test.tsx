@@ -4,6 +4,7 @@ import { LazyMotion, domAnimation } from 'motion/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../__tests__/dialog-polyfill';
 import { CommandLayer, glassSearch, shortcutsSheet } from '../CommandLayer';
+import type { ChPaletteEvent } from '../commands';
 import { CH_ONE_KEY_STORAGE_KEY, readOneKey, resetOneKey, setOneKey } from '../one-key';
 import { clearPeople, publishPeople, usePeople } from '../people';
 import { resetRecent } from '../recent';
@@ -58,12 +59,12 @@ const loaderOf = (list: { id: string; name: string }[] | null) => vi.fn(async ()
 /** Lets the palette's People load settle after it opens. */
 const settle = () => act(async () => {});
 
-function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null, loadPeople = loaderOf([])) {
+function mount(role: 'coach' | 'player' = 'coach', extra: React.ReactNode = null, loadPeople = loaderOf([]), loadEvents: () => Promise<ChPaletteEvent[] | null> = async () => []) {
   return render(
     <LazyMotion features={domAnimation}>
       <div className="ch-root" data-ui="clubhouse">
         <main id="ch-canvas">{extra}</main>
-        <CommandLayer role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={loadPeople} />
+        <CommandLayer role={role} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={loadPeople} loadEvents={loadEvents} />
       </div>
     </LazyMotion>,
   );
@@ -188,7 +189,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
     key('k', { metaKey: true });
     await settle();
     search('mae');
-    expect(within(palette()).getByRole('status').textContent).toMatch(/Your players didn’t load\. Close this and open it again to try again\./);
+    expect(within(palette()).getByRole('status').textContent).toMatch(/Your players didn’t load/);
     key('k', { metaKey: true });
     key('k', { metaKey: true });
     await settle();
@@ -198,6 +199,31 @@ describe('the palette (Cmd or Ctrl K)', () => {
     expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
   });
 
+  it('players that didn\'t load can be asked for again without closing the search', async () => {
+    const load = vi.fn<() => Promise<{ id: string; name: string }[] | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce([{ id: 'p1', name: 'Mae Lindqvist' }]);
+    mount('coach', null, load);
+    key('k', { metaKey: true });
+    await settle();
+    search('mae');
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your players again/ }));
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(options()).toContain('Mae Lindqvist');
+    expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('players that fail again leave their row lit, so Enter asks once more', async () => {
+    const load = vi.fn(async () => null);
+    mount('coach', null, load);
+    key('k', { metaKey: true });
+    await settle();
+    search('ros');
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your players again/ }));
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(within(palette()).getByRole('option', { name: /Load your players again/ }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('a failed read says nothing once the Roster has published players to search', async () => {
     publishPeople([{ id: 'r1', name: 'Mae Lindqvist', detail: 'Junior' }]);
     mount('coach', null, vi.fn(async () => null));
@@ -205,6 +231,20 @@ describe('the palette (Cmd or Ctrl K)', () => {
     await settle();
     search('mae');
     expect(options()).toContain('Mae Lindqvist');
+    expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
+  });
+
+  it('tournaments and qualifiers that didn’t load say so, and can be asked for again', async () => {
+    const loadEvents = vi.fn<() => Promise<ChPaletteEvent[] | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce([{ id: 'aaaaaaaa-1111-4111-8111-111111111111', name: 'Fall Invitational', kind: 'tournament', date: '2026-10-02' }]);
+    mount('coach', null, loaderOf([{ id: 'p1', name: 'Mae Lindqvist' }]), loadEvents);
+    key('k', { metaKey: true });
+    await settle();
+    search('fall inv');
+    expect(within(palette()).getByRole('status').textContent).toMatch(/Your tournaments and qualifiers didn’t load/);
+    fireEvent.click(within(palette()).getByRole('option', { name: /Load your tournaments and qualifiers again/ }));
+    await settle();
+    expect(loadEvents).toHaveBeenCalledTimes(2);
+    expect(within(palette()).getByRole('option', { name: /Fall Invitational/ })).toBeTruthy();
     expect(within(palette()).queryByText(/didn’t load/)).toBeNull();
   });
 

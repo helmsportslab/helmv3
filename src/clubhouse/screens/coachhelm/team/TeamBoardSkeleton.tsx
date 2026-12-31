@@ -131,7 +131,7 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
       <main className="ch-htb is-phone" {...mark}>
         <PhoneTop start title="CoachHelm" />
         <div className="sheet" aria-hidden="true">
-          <header className="ch-chd is-phone">
+          <header className="ch-chd is-phone ch-head--home">
             <div className="ch-chd__t">
               <LargeTitleSkeleton />
               <span className="skl" style={{ width: '72%', height: 16, margin: '2px 0' }} />
@@ -160,7 +160,7 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
     <main className="ch-htb is-desk" {...mark}>
       <div className="ch-htb-desk" aria-hidden="true">
         {/* The desk head in waiting (#2860): the title is known, only the scope line waits. */}
-        <PageHeader tight title="CoachHelm" meta={<span className="ch-skel" style={{ display: 'inline-block', width: 300, height: 12 }} />} className="ch-chd is-desk" />
+        <PageHeader look="home" tight title="CoachHelm" meta={<span className="ch-skel" style={{ display: 'inline-block', width: 300, height: 12 }} />} className="ch-chd is-desk" />
         <div className="dgrid">
           <div className="dcol">
             <HoleWait />

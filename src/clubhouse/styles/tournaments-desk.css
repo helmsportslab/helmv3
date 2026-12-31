@@ -1,15 +1,29 @@
 /* P016 Tournaments, event desk (EventDesk, WhoCounted, HoleGrid, FindingCard, EvidenceDrawer).
    Owned by the desk area (src/clubhouse/screens/tournaments/README.md). Every class here starts .ch-tour-desk; shared
    pieces (the view root .ch-tour, the changed-wash) live in tournaments.css. Tokens only. */
-
 .ch-tour-desk-panel {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--ch-space-4);
   min-width: 0;
 }
+
+/* A tab's cards fade in as they arrive: opacity only, so nothing below them moves. */
+.ch-tour-desk-panel > * {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
+}
+
+[data-motion='off'] .ch-tour-desk-panel > * {
+  animation: none;
+}
+/* Under Reduce Motion the cards still fade: nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .ch-tour-desk-panel > * {
+    --ch-rm-animation: var(--ch-dur-quick);
+  }
+}
 .ch-tour-desk.is-phone .ch-tour-desk-panel {
-  gap: 20px;
+  gap: var(--ch-space-3);
 }
 
 /* The head: one meta line of facts under the title with the one state chip at its end (#2928), and on the right the
@@ -100,12 +114,10 @@
   color: var(--ch-green-700);
   vertical-align: 1px;
 }
-.ch-tour-desk-line {
+.ch-tour-desk .ch-tour-desk-line {
   margin: 0 0 12px;
   max-width: 60ch;
-  font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-400);
-  letter-spacing: var(--ch-track-16);
+  font: var(--ch-type-body);
   color: var(--ch-text-secondary);
 }
 .ch-tour-desk-links {
@@ -122,73 +134,48 @@
   color: var(--ch-text-secondary);
 }
 
-/* Round and view pills over Who counted (the Qualifiers pill idiom). */
+/* Which round, and the team or each player, over Who counted. The rounds scroll sideways when they run past a phone. */
 .ch-tour-desk-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
   margin-bottom: 12px;
-}
-.ch-tour-desk-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ch-tour-desk-pill {
-  display: inline-flex;
   align-items: center;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-bg-subtle);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-  cursor: pointer;
+  justify-content: space-between;
 }
-.ch-tour-desk-pill[aria-pressed='true'] {
-  background: var(--ch-bg-selected);
-  box-shadow: var(--ch-ring-accent-inset);
-  color: var(--ch-green-700);
+.ch-tour-desk-rounds {
+  max-width: calc(100% + 8px);
+  margin: -4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.ch-tour-desk-pill:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
+/* On the phone the strip clips what it scrolls, so it keeps the room a finger's 44 needs around the switch. */
+.ch-tour-desk.is-phone .ch-tour-desk-rounds {
+  max-width: calc(100% + 12px);
+  margin: -6px;
+  padding: 6px;
 }
-.ch-tour-desk.is-phone .ch-tour-desk-pill {
-  position: relative;
-  height: 44px;
+.ch-tour-desk.is-phone .ch-tour-desk-tools,
+.ch-tour-desk.is-phone .ch-tour-desk-hg__tools {
+  row-gap: 12px;
 }
-/* "R1" is 38px wide: it reaches 44 across through a layer inside the 6px gap, as the desk's short tab does (F-0021). */
-.ch-tour-desk.is-phone .ch-tour-desk-pill::after {
-  position: absolute;
-  inset: 0 min(0px, calc(50% - 22px));
-  content: '';
+.ch-tour-desk-rounds::-webkit-scrollbar {
+  display: none;
 }
-/* On a phone the section is the card, and its body starts on the heading's rule (ui.css). The pills, the hole grid's
-   switches and the comparison's line bring no room of their own and sat against that rule: they take 12, as the
-   player's event sections do (tournaments-player.css). The room under the pills and under the line is padding too: a
-   margin there is outside the block, so the page showed through the card as a 12px band over the table, and the
-   line's own margin is zeroed by `.ch-root p`, which left its button 1px under the words. */
-.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-tools {
-  margin-bottom: 0;
-  padding-block: 12px;
-}
-.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-hg {
-  padding-top: 12px;
-}
-.ch-tour-desk.is-phone .ch-sec__head ~ .ch-tour-desk-line {
-  padding-block: 12px;
+.ch-tour-desk-rounds > .ch-seg {
+  flex: none;
+  width: max-content;
 }
 
-/* Who counted (board .tr-ct; phone .tm-ct): players by rounds, the team under the lineup. Flush on the canvas on desktop. */
+/* Who counted (board .tr-ct; phone .tm-ct): players by rounds, the team under the lineup. The rows' wash reaches 8 past the
+   card's inset, so their words stand on the title's edge. */
 .ch-tour-desk-ct__scroll {
   --ch-tour-desk-n: 3;
   display: flex;
   flex-direction: column;
   min-width: 0;
+  margin-inline: calc(-1 * var(--ch-space-2));
 }
 .ch-tour-desk-ct__row {
   display: grid;
@@ -197,7 +184,6 @@
   align-items: center;
   min-width: 640px;
   padding: 8px 8px;
-  border-radius: var(--ch-radius-md);
 }
 .ch-tour-desk-ct__scroll.is-single .ch-tour-desk-ct__row {
   grid-template-columns: minmax(200px, 1fr) 78px minmax(200px, 1.2fr);
@@ -213,6 +199,7 @@
 }
 .ch-tour-desk-ct__row.is-team {
   margin-top: 4px;
+  border-radius: var(--ch-radius-md);
   background: var(--ch-bg-subtle);
   box-shadow: none;
 }
@@ -284,7 +271,7 @@
   justify-content: flex-end;
   gap: 4px;
   min-width: 64px;
-  height: 34px;
+  min-height: 34px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -342,7 +329,7 @@ button.ch-tour-desk-sc:focus-visible {
 /* Alternates who played none of the rounds shown: one line under the table, not a row of No data each (coach audit, 13 Nov 2026). */
 .ch-tour-desk-ct__alts {
   margin: 0;
-  padding: 8px 8px 0;
+  padding: 8px 0 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-13);
@@ -353,7 +340,7 @@ button.ch-tour-desk-sc:focus-visible {
   flex-wrap: wrap;
   gap: 8px 16px;
   margin: 0;
-  padding: 8px 8px 0;
+  padding: 8px 0 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
@@ -365,19 +352,13 @@ button.ch-tour-desk-sc:focus-visible {
 }
 .ch-tour-desk-key .ch-tour-desk-sc {
   min-width: 0;
-  height: 22px;
+  min-height: 22px;
   padding: 0 6px;
   font: var(--ch-type-caption);
   line-height: var(--ch-lead-tight);
 }
 
-/* The phone's Who counted (board .tm-ct): a card, first names, three narrow columns. */
-.ch-tour-desk-ct.is-phone .ch-tour-desk-ct__scroll {
-  padding: 4px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-}
+/* The phone's Who counted (board .tm-ct): first names, three narrow columns. */
 .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__row {
   grid-template-columns: minmax(0, 1fr) repeat(var(--ch-tour-desk-n), 48px) 44px;
   gap: 4px;
@@ -389,16 +370,23 @@ button.ch-tour-desk-sc:focus-visible {
   grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1.2fr);
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-sc {
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
   min-width: 44px;
-  height: 44px;
+  min-height: 44px;
   padding: 0 6px;
 }
-.ch-tour-desk-ct.is-phone .ch-tour-desk-sc .ch-tour-desk-dot {
-  display: none;
+/* The mark goes under its number, so a column stays 48 wide. */
+.ch-tour-desk-ct.is-phone .ch-tour-desk-ct__c .ch-tour-desk-sc {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px 4px;
+}
+.ch-tour-desk-ct.is-phone .ch-tour-desk-ct__c .ch-tour-desk-sc em {
+  flex: 0 0 100%;
+  text-align: right;
+}
+.ch-tour-desk-ct.is-phone .ch-tour-desk-key .ch-tour-desk-sc {
+  min-width: 0;
+  min-height: 22px;
 }
 .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__n {
   font: var(--ch-type-detail);
@@ -427,9 +415,8 @@ button.ch-tour-desk-sc:focus-visible {
   align-items: flex-start;
   gap: 8px;
   padding: 16px 16px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
 }
 .ch-tour-desk-fc h3 {
   margin: 0;
@@ -497,12 +484,7 @@ button.ch-tour-desk-sc:focus-visible {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.ch-tour-desk-hg.is-phone .ch-tour-desk-hg__scroll {
-  padding: 6px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  margin-inline: calc(-1 * var(--ch-space-2));
 }
 .ch-tour-desk-hg__row {
   display: grid;
@@ -512,8 +494,8 @@ button.ch-tour-desk-sc:focus-visible {
   padding: 4px 8px;
 }
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row {
-  min-width: 720px;
-  padding: 0 6px;
+  min-width: max-content;
+  padding: 0 8px;
 }
 /* A nine is only a group for the reader: its holes are the row's own columns. Named through the row, so the row's
    `> span` cell rule below (one class and an element) cannot make the group a cell and stack its nine holes in it. */
@@ -524,7 +506,7 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-hg__nine > span {
   display: grid;
   place-items: center;
-  height: 32px;
+  min-height: 32px;
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
 }
@@ -537,19 +519,20 @@ button.ch-tour-desk-sc:focus-visible {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-primary);
 }
+.ch-tour-desk-hg__row > :first-child {
+  place-items: center start;
+}
 .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row > :first-child {
   position: sticky;
   left: 0;
   z-index: 1;
-  justify-items: start;
-  place-items: center start;
-  background: var(--ch-bg-surface);
+  background: var(--ch-card-bg);
 }
 .ch-tour-desk-hg__row.is-head > span,
 .ch-tour-desk-hg__row.is-head .ch-tour-desk-hg__nine > span,
 .ch-tour-desk-hg__row.is-par > span,
 .ch-tour-desk-hg__row.is-par .ch-tour-desk-hg__nine > span {
-  height: 22px;
+  min-height: 22px;
   font: var(--ch-type-caption);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-secondary);
@@ -571,8 +554,9 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-hg__cell {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 32px;
+  width: 100%;
+  min-width: 34px;
+  min-height: 32px;
   padding: 0;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -605,8 +589,8 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-heat {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 22px;
+  min-width: 30px;
+  min-height: 22px;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
@@ -627,7 +611,7 @@ button.ch-tour-desk-sc:focus-visible {
   color: var(--ch-chart-loss-on-tint);
 }
 .ch-tour-desk-heat.is-worst {
-  background: color-mix(in oklab, var(--ch-warning-600) 26%, var(--ch-warning-100));
+  background: color-mix(in oklab, var(--ch-warning-600) 16%, var(--ch-warning-100));
   color: var(--ch-chart-loss-on-tint);
 }
 /* Under par is the gain (MOTION-AND-VISUAL 4.7): the score-under family, which reads the gain family. */
@@ -678,9 +662,9 @@ button.ch-tour-desk-sc:focus-visible {
   margin: 0;
   padding: 4px;
   list-style: none;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-desk-ev__list li {
   display: grid;
@@ -748,11 +732,11 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-ev__nine {
   display: grid;
   gap: 0;
-  min-width: 360px;
+  min-width: calc(272px * var(--ch-type-scale-read, 1));
 }
 .ch-tour-desk-ev__nine > [role='row'] {
   display: grid;
-  grid-template-columns: 40px repeat(9, minmax(22px, 1fr)) 34px;
+  grid-template-columns: calc(40px * var(--ch-type-scale-read, 1)) repeat(9, minmax(calc(22px * var(--ch-type-scale-read, 1)), 1fr)) calc(34px * var(--ch-type-scale-read, 1));
   align-items: center;
   justify-items: center;
   font: var(--ch-type-caption);
@@ -762,7 +746,7 @@ button.ch-tour-desk-sc:focus-visible {
 .ch-tour-desk-ev__nine > [role='row'] > span {
   display: grid;
   place-items: center;
-  height: 26px;
+  min-height: 26px;
 }
 .ch-tour-desk-ev__nine > [role='row'] > span:first-child {
   justify-self: start;
@@ -776,11 +760,44 @@ button.ch-tour-desk-sc:focus-visible {
   color: var(--ch-text-primary);
 }
 
+/* The head's second line: when the scores were last read, and the host's own results page. */
+.ch-tour-desk-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ch-space-4);
+}
+
+.ch-tour-desk.is-phone .ch-tour-desk-under {
+  margin-block: calc(-1 * var(--ch-space-2));
+}
+/* On the phone the keys share one row, the event's one action the widest, so the scores start higher up the screen. */
+.ch-tour-desk.is-phone .ch-tour-desk-side .ch-tour-head__a {
+  flex-flow: row wrap;
+}
+
+.ch-tour-desk.is-phone .ch-tour-desk-side .ch-tour-head__a .ch-btn:not(:where(.ch-modal *, .ch-iconbtn)) {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.ch-tour-desk.is-phone .ch-tour-desk-side .ch-tour-head__a .ch-iconbtn {
+  flex: none;
+  width: 44px;
+}
+
+/* A finger's size for every hole on the phone; the grid already scrolls sideways. */
+.ch-tour-desk-hg.is-phone .ch-tour-desk-hg__cell {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row:not(.is-head, .is-par, .is-cost) .ch-tour-desk-hg__nine > span,
+.ch-tour-desk-hg.is-phone .ch-tour-desk-hg__row:not(.is-head, .is-par, .is-cost) > span {
+  min-height: 44px;
+}
+
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
-  .ch-tour-desk-ct.is-phone .ch-tour-desk-ct__scroll,
-  .ch-tour-desk-fc,
-  .ch-tour-desk-hg.is-phone .ch-tour-desk-hg__scroll,
   .ch-tour-desk-ev__list {
     outline: 1px solid CanvasText;
     outline-offset: -1px;

@@ -548,17 +548,17 @@ async function readTrips(ctx: TourCtx, today: string): Promise<ChHomeTripRow[]> 
 }
 
 /** The team's last event before this one on one of its courses. Names, days and courses only: no other event's scores. */
-async function readPrevious(ctx: TourCtx, event: ChTourEvent): Promise<ChTourDeskData['previous']> {
+async function readPrevious(ctx: TourCtx, event: ChTourEvent, today: string): Promise<ChTourDeskData['previous']> {
   if (!event.courseIds.length) return null;
-  const earlier = await all<{ id: string; name: string; course_id: string | null }>('previousEvents', (from, to) =>
-    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
+  const earlier = await all<{ id: string; name: string; course_id: string | null; start_date: string }>('previousEvents', (from, to) =>
+    tourTable(ctx.supabase, 'golf_tournaments').select('id, name, course_id, start_date').eq('team_id', ctx.teamId).lt('start_date', event.startDate).order('start_date', { ascending: false }).order('id', { ascending: true }).range(from, to),
   );
   const rounds = await allIn<{ tournament_id: string; course_id: string | null }>('previousRounds', earlier.map((t) => t.id), (chunk, from, to) =>
     tourTable(ctx.supabase, 'golf_tournament_rounds').select('tournament_id, course_id').in('tournament_id', chunk).order('round_event_id', { ascending: true }).range(from, to),
   );
   // A round with no course of its own is on the event's (`shapeEvent`).
   const found = earlier.find((t) => rounds.some((r) => r.tournament_id === t.id && event.courseIds.includes(r.course_id ?? t.course_id ?? '')));
-  return found ? { eventId: found.id, name: found.name } : null;
+  return found ? { eventId: found.id, name: found.name, ...(found.start_date < poolStart(today) ? { beforePool: true as const } : {}) } : null;
 }
 
 export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise<TourLoad<ChTourDeskData>> {
@@ -601,7 +601,7 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
       return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
-    const previous = await section('desk', 'previous', () => readPrevious(ctx, event));
+    const previous = await section('desk', 'previous', () => readPrevious(ctx, event, info.today));
     return {
       kind: 'ready',
       data: {
@@ -839,9 +839,12 @@ export function poolRoundPar(own: readonly Pick<PoolHole, 'par'>[], holesPlayed:
   return savedPar ?? (holesPlayed === 9 ? 36 : 72);
 }
 
+/** Compare reads this season's rounds and last season's. */
+const poolStart = (today: string) => `${Number(seasonIdOf(today).slice(0, 4)) - 1}-08-01`;
+
 /** Every round a comparison can draw on: the team's completed GolfHelm rounds this season and last, and entered tournament scores. */
 async function readPool(ctx: TourCtx, read: EventsRead, playerIds: readonly string[], today: string): Promise<ChTourCompareRound[]> {
-  const since = `${Number(seasonIdOf(today).slice(0, 4)) - 1}-08-01`;
+  const since = poolStart(today);
   const rounds = await allIn<PoolRound>('poolRounds', playerIds, (chunk, from, to) =>
     ctx.supabase
       .from('golf_rounds')
@@ -1036,6 +1039,13 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
     const starts = await section('links', 'starts', () =>
       allIn<{ id: string; created_at: string | null }>('linkStarts', rows.map((r) => r.round_id), (chunk, from, to) => ctx.supabase.from('golf_rounds').select('id, created_at').in('id', chunk).order('id').range(from, to)),
     );
+    const order = [...dismissed].sort((a, b) => b.dismissed_at.localeCompare(a.dismissed_at)).map((d) => d.round_id);
+    const aside = await section('links', 'aside', () =>
+      allIn<{ id: string; player_id: string; round_date: string; course_name: string | null; total_score: number | null; score_to_par: number | null }>('linkAside', order, (chunk, from, to) =>
+        ctx.supabase.from('golf_rounds').select('id, player_id, round_date, course_name, total_score, score_to_par').in('id', chunk).order('id').range(from, to),
+      ),
+    );
+    const asideRow = new Map((aside.ok ? aside.value : []).map((r) => [r.id, r]));
     const startOf = new Map((starts.ok ? starts.value : []).map((r) => [r.id, r.created_at]));
     const startedAt = (r: TourLinkCandidateRow) => {
       const at = startOf.get(r.round_id);
@@ -1074,7 +1084,11 @@ export async function loadTournamentLinks(ctx: TourCtx): Promise<TourLoad<ChTour
             ),
         ),
         dismissed: dismissed.length,
-        errors: cands.ok ? {} : { candidates: true },
+        aside: order.flatMap((id) => {
+          const r = asideRow.get(id);
+          return r ? [{ roundId: r.id, playerId: r.player_id, date: r.round_date, courseName: r.course_name, score: r.total_score ?? 0, toPar: r.score_to_par }] : [];
+        }),
+        errors: { ...(cands.ok ? {} : { candidates: true as const }), ...(aside.ok ? {} : { aside: true as const }) },
       },
     };
   });
@@ -1454,6 +1468,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
     const reveal = open && myLineup?.ok ? revealOf(myLineup.value, { playerId: ctx.playerId!, format: open.format, rounds: open.rounds, players, scoresByRound, scoresUnread }) : null;
     // Their own card for the round in play (hole-by-hole scoring): the course's holes and what their linked round has.
     let card: ChTourPlayerEvent['card'] = null;
+    let cardUnread = false;
     const playing = open?.rounds.find((r) => r.status === 'live');
     if (open && playing && myLineup?.ok) {
       const ownRow = read.raws.find((r) => r.t.id === open.id)?.playerRounds.find((p) => p.round_event_id === playing.roundEventId);
@@ -1462,9 +1477,13 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         const holes = await section('player', 'cardHoles', () =>
           all<{ hole_number: number; score: number | null }>('cardHoles', (from, to) => ctx.supabase.from('golf_holes').select('hole_number, score').eq('round_id', ownRow.round_id!).order('hole_number').range(from, to)),
         );
-        for (const h of holes.ok ? holes.value : []) strokes.set(h.hole_number, h.score);
+        if (holes.ok) for (const h of holes.value) strokes.set(h.hole_number, h.score);
+        else cardUnread = true;
       }
       card = cardOf(playing, myLineup.value?.rounds.find((x) => x.round_event_id === playing.roundEventId), read.courses[playing.courseId]?.holes ?? [], open.format.holes, strokes, ownRow?.entered_total != null);
+      // Holes that can't be read are not an empty card: scoring over it would start at the first hole again.
+      cardUnread &&= card != null;
+      if (cardUnread) card = null;
     }
     const shared = notes?.ok
       ? notes.value.flatMap((n) =>
@@ -1501,7 +1520,7 @@ export async function loadPlayerTournaments(ctx: TourCtx, eventId: string | null
         window: { in: false, until: null, day: null },
         // The player's season line (counted, per 18) is held file 4's: zeros here are never drawn.
         season: { counted: 0, of: 0, rounds: 0, roundsTarget: null, perEighteen: { event: null, qualifier: null, practice: null }, n: { event: 0, qualifier: 0, practice: 0 }, early: true },
-        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}) },
+        errors: { ...(calendar && !calendar.ok ? { calendar: true as const } : {}), ...(open && reflection && !reflection.ok ? { reflection: true as const } : {}), ...(open && notes && !notes.ok ? { notes: true as const } : {}), ...(open && myLineup && !myLineup.ok ? { reveal: true as const } : {}), ...(scoresUnread ? { finals: true as const } : {}), ...(trips && !trips.ok ? { trip: true as const } : {}), ...(cardUnread ? { card: true as const } : {}) },
       },
     };
   });

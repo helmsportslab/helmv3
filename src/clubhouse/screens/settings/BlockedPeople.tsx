@@ -1,18 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Ban } from 'lucide-react';
 import { listBlockedGolfUsers, unblockGolfUser } from '@/app/golf/actions/message-safety';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { firstName } from '../../lib/names';
 import { useToast } from '../../ui/Toast';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { SkelRows } from '../../ui/States';
 import { ListSheet } from '../../ui/FormSheet';
-import { Card } from './parts';
+import { Card, saveFailureBody } from './parts';
 import { Group, NavRow } from './phone/ui';
 
 /**
@@ -49,7 +47,7 @@ function useBlockedPeople() {
     } catch (err) {
       chReport(err, { surface: 'settings.blocked', action: 'unblockGolfUser', severity: 'low' });
       haptic('error');
-      toast({ tone: 'error', title: `Couldn’t unblock ${firstName(p.name)}`, body: err instanceof Error && err.message ? err.message : 'Try again.', code: 'CH-8031' });
+      toast({ tone: 'error', title: `Couldn’t unblock ${firstName(p.name)}`, body: saveFailureBody(err instanceof Error ? err.message : undefined), code: 'CH-8031' });
     } finally {
       setBusy(null);
     }
@@ -80,7 +78,7 @@ export function BlockedPeopleCard() {
   const b = useBlockedPeople();
   if (b.load.state === 'ready' && !b.load.available) return null;
   return (
-    <Card id="set-blocked" title="Blocked people" description="You don’t see their messages, and they can’t start a new conversation with you. They aren’t told." aside={<Icon icon={Ban} size={16} />}>
+    <Card id="set-blocked" title="Blocked people" description="You don’t see their messages, and they can’t start a new conversation with you. They aren’t told.">
       <PeopleList b={b} />
     </Card>
   );

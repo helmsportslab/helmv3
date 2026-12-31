@@ -1,70 +1,149 @@
-import { Skeleton, SkelLine } from '../../ui/States';
-import { LargeTitle } from '../../ui/LargeTitle';
 import '../../styles/classes.css';
-import { CrhSkelCard } from '../../ui/CrhSkelCard';
+import { LargeTitle } from '../../ui/LargeTitle';
+import { PageLoading } from '../../ui/PageLoading';
+import { Skeleton, SkelLine, SkelRows } from '../../ui/States';
+import { TileLoading } from '../../ui/Tile';
+
+/** A bar on the green term card: `line` is the height of the line it stands for. */
+function GreenBar({ line, bar, width }: { line: number; bar: number; width: number | string }) {
+  return (
+    <span className="ch-skel-ln" style={{ height: line }}>
+      <i className="ch-cl-sk__bar" style={{ width, height: bar }} />
+    </span>
+  );
+}
+
+/** The term card, green while it waits, with ivory bars where its words land. */
+function TermWaiting({ desk }: { desk: boolean }) {
+  return (
+    <div className={'ch-cl-term' + (desk ? ' is-desk' : '')}>
+      <div className="ch-cl-term__top">
+        <span className="ch-cl-term__wk" />
+        <span className="ch-cl-term__h">
+          <GreenBar line={28} bar={20} width={desk ? 220 : 90} />
+          <GreenBar line={desk ? 20 : 40} bar={12} width={desk ? 240 : 150} />
+        </span>
+      </div>
+      <div className="ch-cl-term__credits">
+        {!desk && <GreenBar line={18} bar={12} width="100%" />}
+        <span className="ch-cl-term__bar">
+          <i className="ch-cl-sk__bar" style={{ flexGrow: 1 }} />
+        </span>
+      </div>
+      <span className="ch-cl-term__line" />
+      <dl className="ch-cl-term__soon">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i}>
+            <GreenBar line={18} bar={11} width={48} />
+            <GreenBar line={24} bar={12} width={i % 2 ? 110 : 76} />
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+/** One class card in waiting: its number, name, instructor, week and room. */
+function CardWaiting() {
+  return (
+    <div className="ch-cl-card ch-cl-t-stone">
+      <span className="ch-cl-card__top">
+        <SkelLine line={34} bar={22} width={112} />
+        <Skeleton width={40} height={26} />
+      </span>
+      <span className="ch-cl-card__n">
+        <SkelLine line={22} bar={14} width="72%" />
+        <SkelLine line={20} bar={11} width="38%" />
+      </span>
+      <span className="ch-cl-card__week">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} />
+        ))}
+      </span>
+      <span className="ch-cl-card__f">
+        <SkelLine line={20} bar={11} width={120} />
+      </span>
+    </div>
+  );
+}
+
+const Deck = ({ cards }: { cards: number }) => (
+  <section className="ch-cl-yours">
+    <div className="ch-cl-yours__h">
+      <h2>Your classes</h2>
+    </div>
+    <div className="ch-cl-deck">
+      {Array.from({ length: cards }, (_, i) => (
+        <CardWaiting key={i} />
+      ))}
+    </div>
+  </section>
+);
 
 /**
- * Route loading for Classes (06 §4.8), in the loaded page's shape so nothing moves when the classes land. Two shapes,
- * and classes.css shows the one for the width, so the server needs no width to draw it. Both keep what is already
- * known: the title is real, the term card is its green plate with ivory bars, and Today and Your classes are named.
+ * Route loading for Classes (06 §4.8): the finished page with only its words missing. The title and the cards every player has are
+ * named; Overlaps is not, because it is only there in a week that has one. Two shapes, and classes.css shows the one for the width.
  */
 export function ClassesSkeleton() {
   return (
-    <main className="ch-cl" aria-busy="true" aria-label="Loading your classes" data-ch-code="CH-12401">
-      {/* Desktop: the head and its two actions, the term card, three binders to a row beside the overlaps. */}
-      <div className="ch-cl-sk-dcrh" aria-hidden="true">
-        <header className="ch-cl-h ch-cl-sk-dcrh__h">
-          <div className="ch-cl-sk-dcrh__stack">
-            <Skeleton width={190} height={13} />
-            <p className="ch-cl-sk-dcrh__title" data-ch-page-title="">Classes</p>
+    <PageLoading
+      name="your classes"
+      code="CH-12401"
+      className="ch-cl"
+      head={
+        <>
+          <div className="ch-cl-sk is-desk" aria-hidden="true">
+            <header className="ch-cl-h ch-head--home" data-canopy-head="">
+              <div>
+                <span className="ch-cl-k">
+                  <SkelLine line={18} bar={12} width={150} />
+                </span>
+                <h1>Classes</h1>
+              </div>
+              <div className="ch-cl-h__a">
+                <Skeleton width={166} height={36} radius={18} />
+                <Skeleton width={118} height={36} radius={18} />
+              </div>
+            </header>
           </div>
-          <div className="ch-cl-sk-dcrh__acts">
-            <Skeleton width={150} height={36} radius={10} />
-            <Skeleton width={120} height={36} radius={10} />
+          <div className="ch-cl-sk is-phone" data-ch-crh="on" aria-hidden="true">
+            <header className="ch-cl-h ch-head--home">
+              <div>
+                <LargeTitle as="p" hidden className="ch-cl-title">
+                  Classes
+                </LargeTitle>
+                <span className="ch-large-title__context">
+                  <SkelLine line={23} bar={12} width={190} />
+                </span>
+              </div>
+            </header>
           </div>
-        </header>
-        <span className="ch-cl-sk-crh__term is-desk">
-          {['24%', '46%', '100%', '32%'].map((w, i) => (
-            <i key={i} style={{ width: w, height: [16, 28, 12, 14][i] }} />
-          ))}
-        </span>
-        <div className="ch-cl-sk-dcrh__grid">
-          <section>
-            <div className="ch-cl-yours__h">
-              <b className="ch-cl-sk-dcrh__label">Your classes</b>
-            </div>
-            <div className="ch-cl-sk-dcrh__deck">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} width="100%" height={i < 3 ? 299 : 277} radius={14} shape="solid" />
-              ))}
-            </div>
-          </section>
-          <div className="ch-cl-sk-dcrh__stack">
-            <CrhSkelCard title="Overlaps" rows={2} />
-            <CrhSkelCard title="What your coach sees" rows={0} />
+        </>
+      }
+    >
+      <div className="ch-cl-sk is-desk" data-ch-crh="on" aria-hidden="true">
+        <TermWaiting desk />
+        <div className="ch-cl-dgrid">
+          <Deck cards={5} />
+          <div className="ch-cl-dgrid__side">
+            <TileLoading title="What your coach sees" rows={3} flush className="ch-cl-status" />
           </div>
         </div>
       </div>
-      {/* Phone: the large title, the term line, the term card, then Today, Overlaps and Your classes as named cards. */}
-      <div className="ch-cl-sk-crh" aria-hidden="true">
-        <div className="ch-cl-h">
-          <div>
-            <LargeTitle as="p" hidden className="ch-cl-title">Classes</LargeTitle>
-            <span className="ch-large-title__context">
-              <SkelLine line={23} bar={14} width={190} />
-            </span>
+      <div className="ch-cl-sk is-phone" data-ch-crh="on" aria-hidden="true">
+        <TermWaiting desk={false} />
+        <TileLoading title="Today" flush className="ch-cl-today">
+          <div className="ch-cl-today2">
+            <SkelLine line={18} bar={12} width={160} />
+            <div className="ch-cl-ribbon-wrap">
+              <div className="ch-cl-ribbon" />
+              <span className="ch-cl-ribbon__axis" />
+            </div>
           </div>
-          <div className="ch-cl-h__a" />
-        </div>
-        <span className="ch-cl-sk-crh__term">
-          {['38%', '62%', '100%', '54%'].map((w, i) => (
-            <i key={i} style={{ width: w, height: [14, 26, 10, 12][i] }} />
-          ))}
-        </span>
-        {['Today', 'Overlaps', 'Your classes'].map((t) => (
-          <CrhSkelCard key={t} title={t} />
-        ))}
+          <SkelRows rows={3} lead />
+        </TileLoading>
+        <Deck cards={3} />
       </div>
-    </main>
+    </PageLoading>
   );
 }

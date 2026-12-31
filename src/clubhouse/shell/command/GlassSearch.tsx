@@ -1,7 +1,7 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { ArrowRight, ArrowDown, ArrowUp, CalendarDays, Command as CommandKey, CornerDownLeft, Search } from 'lucide-react';
+import { ArrowRight, ArrowDown, ArrowUp, CalendarDays, Command as CommandKey, CornerDownLeft, RotateCw, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useContext, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
@@ -20,7 +20,7 @@ import type { MenuUpNext } from '../menu-data';
 import { useGlassBlur } from '../glass-blur';
 
 
-/** Where a coach's players are: not asked for yet, on their way, here, or failed. */
+/** Where a coach's players (or their tournaments and qualifiers) are: not asked for yet, on their way, here, or failed. */
 export type ChPeopleState = 'idle' | 'loading' | 'ready' | 'failed';
 
 /**
@@ -42,6 +42,7 @@ const TILES = ['roster', 'calendar', 'stats', 'messages'] as const;
 const SEARCHING: readonly ChCmdGroup[] = ['people', 'goto', 'events', 'actions'];
 const ASK = '__ask';
 const NEAREST = '__nearest';
+const AGAIN = '__again';
 
 export function GlassSearch({
   open,
@@ -50,6 +51,8 @@ export function GlassSearch({
   pathname,
   people,
   peopleState = 'idle',
+  eventsState = 'idle',
+  onRetry,
   events = [],
   recent,
   recentPlayers = [],
@@ -64,6 +67,9 @@ export function GlassSearch({
   pathname: string;
   people: readonly ChPerson[];
   peopleState?: ChPeopleState;
+  eventsState?: ChPeopleState;
+  /** Reads again what didn't come: the coach's players, their tournaments and qualifiers, or both. */
+  onRetry?: () => void;
   events?: readonly ChPaletteEvent[];
   recent: readonly ChRecent[];
   /** The ids of the players a coach opened last (recent.ts); each is named from `people`. */
@@ -75,7 +81,7 @@ export function GlassSearch({
   useGlassBlur(open && !sheet);
   return (
     <Modal open={open} onClose={onClose} title="Search Clubhouse" width={640} initialFocus=".ch-gl-input" pop={sheet ? undefined : 'palette'} className={sheet ? 'ch-cmd-dialog ch-gl-sheet' : 'ch-cmd-dialog ch-gl-dialog'} fallbackFocus={menuButton} panelClassName="ch-cmd-panel ch-gl-panel ch-gl-search">
-      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
+      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} eventsState={eventsState} onRetry={onRetry} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
     </Modal>
   );
 }
@@ -105,6 +111,8 @@ function GlassBody({
   pathname,
   people,
   peopleState,
+  eventsState,
+  onRetry,
   events,
   recent,
   recentPlayers,
@@ -116,6 +124,8 @@ function GlassBody({
   pathname: string;
   people: readonly ChPerson[];
   peopleState: ChPeopleState;
+  eventsState: ChPeopleState;
+  onRetry?: () => void;
   events: readonly ChPaletteEvent[];
   recent: readonly ChRecent[];
   recentPlayers: readonly string[];
@@ -144,18 +154,26 @@ function GlassBody({
   const noMatches = searching && groups.length === 0 && !waiting;
   // A coach's players didn't come and the Roster published none: a search says so, once, quietly (the palette's line).
   const peopleFailed = role === 'coach' && searching && peopleState === 'failed' && people.length === 0;
-  const PEOPLE_FAILED = 'Your players didn’t load. Close this and open it again to try again.';
+  // The same for the team's tournaments and qualifiers, which were left out without a word (screens join, 30 Dec 2026).
+  const eventsFailed = role === 'coach' && searching && eventsState === 'failed' && events.length === 0;
+  const missing = peopleFailed && eventsFailed ? 'players, tournaments and qualifiers' : peopleFailed ? 'players' : eventsFailed ? 'tournaments and qualifiers' : null;
   const near = noMatches && !askTo ? nearestSection(query, role) : null;
   // The top hit is the best match when it is a person (SPEC 3, Results).
   const first = groups[0]?.rows[0];
   const hit = first?.group === 'people' ? first : null;
   const asking = !!askTo && searching;
-  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
+  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : missing ? AGAIN : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
   const [lit, setLit] = useState(top);
   const [litFor, setLitFor] = useState(top);
   if (litFor !== top) {
     setLitFor(top);
     setLit(top);
+  }
+  // The row that asks again goes while it asks. If the answer still doesn't come it returns lit, so Enter asks again.
+  const [asked, setAsked] = useState(false);
+  if (asked && missing && peopleState !== 'loading' && eventsState !== 'loading') {
+    setAsked(false);
+    setLit(AGAIN);
   }
   // Nothing is lit on a touch screen until something is typed or an arrow key is used, and Return opens only what is lit.
   const [arrowed, setArrowed] = useState(false);
@@ -285,13 +303,30 @@ function GlassBody({
               <Icon icon={Search} size={20} />
             </span>
             <b>No matches for “{query}”</b>
-            <small>{peopleFailed ? PEOPLE_FAILED : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
+            <small>{missing ? `Your ${missing} didn’t load, so none are in this search.` : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
           </div>
         )}
-        {peopleFailed && !noMatches && (
+        {missing && !noMatches && (
           <p className="ch-gl-note" role="status">
-            {PEOPLE_FAILED}
+            Your {missing} didn’t load.
           </p>
+        )}
+        {missing && onRetry && (
+          <Command.Item value={AGAIN} className="ch-gl-row"
+            // The search stays open, so a click leaves the cursor in the field.
+            onMouseDown={(e) => e.preventDefault()}
+            onSelect={() => {
+              onRetry();
+              setAsked(true);
+            }}
+          >
+            <span className="ch-gl-lead">
+              <Icon icon={RotateCw} size={16} />
+            </span>
+            <span className="ch-gl-tx">
+              <b>Load your {missing} again</b>
+            </span>
+          </Command.Item>
         )}
         {near && (
           <Command.Item value={NEAREST} className="ch-gl-row" onSelect={() => go({ id: `goto:${near.id}`, group: 'goto', label: near.label, href: near.href, icon: near.icon, keywords: [] })}>
@@ -370,7 +405,7 @@ function GlassKeys({ keys }: { keys: readonly string[] }) {
 function Row({ c, query, keys = false, onGo }: { c: ChCommand; query: string; keys?: boolean; onGo: (c: ChCommand) => void }) {
   return (
     <Command.Item value={c.id} className="ch-gl-row" onSelect={() => onGo(c)}>
-      <span className={c.avatarName ? 'ch-gl-lead ch-gl-lead--av' : 'ch-gl-lead'}>{c.avatarName ? <Avatar name={c.avatarName} size="md" /> : <Icon icon={c.icon} size={16} />}</span>
+      <span className={c.avatarName ? 'ch-gl-lead ch-gl-lead--av' : 'ch-gl-lead'}>{c.avatarName ? <Avatar name={c.avatarName} id={c.avatarId} size="md" /> : <Icon icon={c.icon} size={16} />}</span>
       <span className="ch-gl-tx">
         <b>{markMatch(c.label, query)}</b>
         {c.detail && <small>{c.detail}</small>}
@@ -407,7 +442,7 @@ function WaitingRows() {
 function TopHit({ c, query, keys, onOpen, onMessage }: { c: ChCommand; query: string; keys: boolean; onOpen: () => void; onMessage: (() => void) | null }) {
   return (
     <Command.Item value={c.id} className="ch-gl-hit" onSelect={onOpen}>
-      <Avatar name={c.avatarName ?? c.label} size="xl" />
+      <Avatar name={c.avatarName ?? c.label} id={c.avatarId} size="xl" />
       <span className="ch-gl-hit__m">
         <b>{markMatch(c.label, query)}</b>
         {c.detail && <small>{c.detail}</small>}

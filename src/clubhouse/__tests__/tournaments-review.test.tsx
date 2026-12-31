@@ -48,7 +48,7 @@ describe('Review', () => {
       ['Theo Marchetti', 'Player reflection', 'Putter felt good. Left a few short on fast greens in R2.'],
     ]);
     expect(plain(c.querySelector('.ch-tour-rev-missing'))).toBe('Sofia and Eli haven’t added reflections.');
-    expect(plain(c.querySelector('#ch-tour-rev-notes-t')?.parentElement)).toContain('Private to coaches until you share');
+    expect(plain(c.querySelector('#ch-tour-rev-notes-t')?.closest('section') ?? null)).toContain('Private to coaches until you share');
   });
 
   it('says it right for one missing reflection', () => {

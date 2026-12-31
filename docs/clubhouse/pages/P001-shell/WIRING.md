@@ -111,7 +111,7 @@ the whole list is in `docs/clubhouse/generated/CLUBHOUSE_ACTION_MAP.md`.
 | `shell/SectionStrip.tsx`, `shell/section-switch.tsx` | The phone's section strip, which replaced the tab bar on 2026-10-13 (`phone/section-strip.md`): every section as a pill under the top bar, then the account pill | 11808, 11602, 11901, 11701, 11704 |
 | `shell/AccountSheet.tsx` | The phone's account sheet (was the More sheet): who you are, the team switch for a head coach on two or more teams, Help, Sign out; scrolls on a short screen | 11802, 11814 |
 | `shell/Dock.tsx` | The phone's dock (`PhoneDock`, `ThumbDock`), and the Resume round accessory with its discard (CH-1823, CH-1824) | — |
-| `shell/command/` | The command palette and the top bar's search pill (`CommandLayer`, `Palette`, `SearchPill`), and keyboard shortcuts | — |
+| `shell/command/` | Search and the top bar's search pill (`CommandLayer`, `GlassSearch`, `SearchPill`), and keyboard shortcuts | — |
 | `shell/quick-chat/` | Quick chat: a coach's CoachHelm Ask popover from the bar | — |
 | `shell/PushAsk.tsx`, `shell/OfflineSync.tsx` | The push-permission ask; the service worker's Background Sync pass (taken over from Fairway, 2026-11-14), and its update check (a new worker announces a new version) | — |
 | `shell/NewVersionPrompt.tsx`, `lib/new-version.ts` | "A new version of GolfHelm is ready" with Reload, once a page: from a new service worker, or from the boot coordinator's `helm:new-version` when it would not reload (`lib/recovery/boot-recovery-source.ts`) | — |

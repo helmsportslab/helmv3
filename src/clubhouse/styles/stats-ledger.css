@@ -1,6 +1,6 @@
 /*
  * Team stats "Strokes ledger" (docs/clubhouse/team-stats-ledger SPEC), behind clubhouse_team_stats_ledger. Its own classes
- * (.ch-stl-*). Cards on the card surface, text on surfaces, leg colours only on marks (--ch-leg-*), 44pt targets, no left-border
+ * (.ch-stl-*). Cards are coach Home's paper (docs/clubhouse/SCREEN-RECIPE.md, 30 Dec 2026), text on surfaces, leg colours only on marks (--ch-leg-*), 44pt targets, no left-border
  * accent cards, no gloss. The desk is a 12-column grid; the phone is its own single column (SPEC 2), never the desk stretched.
  */
 
@@ -16,40 +16,41 @@
   flex-direction: column;
   gap: var(--ch-space-2);
   min-width: 0;
-  padding: var(--ch-space-4) var(--ch-space-5);
+  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
   border: 0;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-elevation-card);
-  color: var(--ch-ink-900);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+  color: var(--ch-text-primary);
   text-align: left;
   text-decoration: none;
 }
 
 .ch-stl-title {
   margin: 0;
-  font: var(--ch-type-headline);
-  letter-spacing: var(--ch-track-17);
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-sub {
   margin: 0;
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-empty {
   margin: 0;
   font: var(--ch-type-subhead);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-foot {
   margin: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl .is-gain {
@@ -113,6 +114,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ch-stl-heat .ch-stl-heat__t :is(th, td) {
+    padding-inline: var(--ch-space-1);
+  }
+
   .ch-stl-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -133,15 +138,13 @@
 
 .ch-stl-hero__v {
   font: var(--ch-type-figure-hero);
-  font-weight: var(--ch-fw-700);
-  font-variation-settings: 'wdth' 96;
   letter-spacing: var(--ch-track-figure-hero);
 }
 
 .ch-stl-hero__v small {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-chips {
@@ -160,7 +163,12 @@
   font-weight: var(--ch-fw-600);
   white-space: nowrap;
   background: var(--ch-bg-subtle);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
+}
+
+.ch-stl-chip svg,
+.ch-stl-pillar__chev {
+  flex: none;
 }
 
 .ch-stl-chip.is-neutral {
@@ -181,7 +189,7 @@
   margin: 0;
   max-width: 60ch;
   font: var(--ch-type-subhead);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 /* The trend (SPEC 3, Hero). */
@@ -190,7 +198,35 @@
   margin: 0;
 }
 
+/* The chart is drawn to scale, so its words shrink with it. These steps keep them at 11 or more on a narrow card, and a cap keeps
+   them on the chart at the largest text sizes: Strokes gained by week under it holds the same figures as text that grows. */
+.ch-stl-trend {
+  --ch-stl-chart-type: 12;
+
+  container-type: inline-size;
+}
+
+@container (max-width: 590px) {
+  .ch-stl-trend__svg {
+    --ch-stl-chart-type: 14;
+  }
+}
+
+@container (max-width: 400px) {
+  .ch-stl-hero.is-phone .ch-stl-trend__svg {
+    --ch-stl-chart-type: 12;
+  }
+}
+
+@container (max-width: 305px) {
+  .ch-stl-hero.is-phone .ch-stl-trend__svg {
+    --ch-stl-chart-type: 14.5;
+  }
+}
+
 .ch-stl-trend__svg {
+  --ch-type-stl-chart: calc(var(--ch-stl-chart-type) * min(var(--ch-type-k), 1.25px));
+
   display: block;
   width: 100%;
   height: auto;
@@ -211,7 +247,8 @@
 .ch-stl-trend__pin text,
 .ch-stl-trend__pinname {
   font: var(--ch-type-caption);
-  fill: var(--ch-ink-500);
+  font-size: var(--ch-type-stl-chart);
+  fill: var(--ch-text-secondary);
 }
 
 .ch-stl-trend__line {
@@ -232,7 +269,7 @@
 }
 
 .ch-stl-trend__pin circle {
-  fill: var(--ch-ink-500);
+  fill: var(--ch-text-secondary);
 }
 
 .ch-stl-trend__usual {
@@ -274,10 +311,10 @@
 /* Where the strokes go (SPEC 3, Ledger). */
 .ch-stl-legs__axis {
   display: grid;
-  grid-template-columns: 10px 132px 1fr 44px;
+  grid-template-columns: 10px 132px minmax(0, 1fr) calc(44 * var(--ch-type-k));
   gap: var(--ch-space-2);
   font: var(--ch-type-caption);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-legs__axis span {
@@ -294,14 +331,14 @@
 
 .ch-stl-legs__row {
   display: grid;
-  grid-template-columns: 10px 132px 1fr 44px;
+  grid-template-columns: 10px 132px minmax(0, 1fr) calc(44 * var(--ch-type-k));
   align-items: center;
   gap: var(--ch-space-2);
   min-height: 44px;
 }
 
 .ch-stl-legs__row.is-team {
-  border-top: var(--ch-hairline-w) solid var(--ch-ink-rule);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   font-weight: var(--ch-fw-600);
 }
 
@@ -340,7 +377,7 @@
 
 .ch-stl-legs__bar.is-team {
   border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
-  background: var(--ch-ink-500);
+  background: var(--ch-text-secondary);
 }
 
 .ch-stl-legs__v {
@@ -372,9 +409,7 @@
 
 /* Pillar widget (SPEC 3). */
 .ch-stl-pillar {
-  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
   cursor: pointer;
-  transition: transform var(--ch-dur-quick) var(--ch-ease-ios), box-shadow var(--ch-dur-quick) var(--ch-ease-ios);
 }
 
 .ch-stl-pillar.is-weakest {
@@ -382,27 +417,38 @@
   outline-offset: 0;
 }
 
+/* A card that opens something answers as Home's does: its edge under a mouse, a scale (data-ch-press-scale) and a well when pressed. */
 @media (hover: hover) and (pointer: fine) {
-  .ch-stl-pillar:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--ch-elevation-raised);
+  :is(.ch-stl-pillar, a.ch-stl-tile):hover {
+    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card-banded);
+  }
+
+  .ch-stl-heat__t tr[data-ch-ledger-open]:hover > :is(th, td:not(.ch-stl-heat__c)),
+  .ch-stl-heat__t tr.is-early:hover,
+  :is(.ch-stl-mrow, .ch-stl-prow, .ch-stl-plist__row):hover {
+    background: var(--ch-press-wash);
   }
 }
 
-.ch-stl-pillar[data-ch-pressed] {
-  transform: scale(0.985);
-}
-@media (hover: hover) {
-  .ch-stl-pillar:active {
-    transform: scale(0.985);
-  }
+:is(.ch-stl-pillar, a.ch-stl-tile)[data-ch-pressed] {
+  background: color-mix(in srgb, var(--ch-text-primary) 8%, var(--ch-card-bg));
 }
 
-.ch-stl-pillar:focus-visible,
-.ch-stl-tile:focus-visible,
-.ch-stl-prow:focus-visible {
-  outline: none;
-  box-shadow: var(--ch-focus-halo);
+:is(.ch-stl-mrow, .ch-stl-prow, .ch-stl-plist__row)[data-ch-pressed] {
+  background: var(--ch-press-wash);
+}
+
+/* The weakest pillar's ring is an outline too, so the focus one names both. */
+.ch-stl :is(.ch-stl-pillar, .ch-stl-pillar.is-weakest, .ch-stl-tile, .ch-stl-mrow):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* A row runs to its card's sides, so its ring stands inside them. */
+.ch-stl :is(.ch-stl-prow, .ch-stl-plist__row):focus-visible {
+  border-radius: var(--ch-radius-card);
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
 }
 
 .ch-stl-pillar__head {
@@ -415,12 +461,13 @@
 
 .ch-stl-pillar__chev {
   margin-left: auto;
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 /* A card this narrow wraps its chip rather than running past its edge. */
 .ch-stl-pillar .ch-stl-chip {
   max-width: 100%;
+  border-radius: var(--ch-radius-md);
   white-space: normal;
 }
 
@@ -437,14 +484,12 @@
 
 .ch-stl-pillar__v {
   font: var(--ch-type-display-xl);
-  font-weight: var(--ch-fw-700);
-  font-variation-settings: 'wdth' 96;
 }
 
 .ch-stl-pillar__sub {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-pillar .ch-stl-spark {
@@ -458,16 +503,16 @@
   gap: var(--ch-space-1) var(--ch-space-2);
   margin-top: auto;
   padding-top: var(--ch-space-2);
-  border-top: var(--ch-hairline-w) solid var(--ch-ink-rule);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-pillar__key b {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
   white-space: nowrap;
 }
 
@@ -487,7 +532,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-ink-500);
+  background: var(--ch-text-secondary);
 }
 
 .ch-stl-meter__tour {
@@ -533,7 +578,7 @@
   gap: var(--ch-space-2);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-legend span {
@@ -564,7 +609,7 @@
 .ch-stl-heat__t td {
   height: 50px;
   padding: 0 var(--ch-space-2);
-  border-bottom: var(--ch-hairline-w) solid var(--ch-ink-rule);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
   text-align: right;
   white-space: nowrap;
 }
@@ -572,7 +617,7 @@
 .ch-stl-heat__t thead th {
   height: 36px;
   font: var(--ch-type-footnote);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-heat__t thead th.is-loss {
@@ -588,17 +633,17 @@
 }
 
 .ch-stl-heat__c {
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-heat__c.is-heat-loss {
   background: color-mix(in srgb, var(--ch-chart-loss-fill) var(--ch-stl-mix), var(--ch-bg-surface));
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-heat__c.is-heat-gain {
   background: color-mix(in srgb, var(--ch-chart-gain-fill) var(--ch-stl-mix), var(--ch-bg-surface));
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-loss {
@@ -607,6 +652,14 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-loss {
 
 html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   background: color-mix(in srgb, var(--ch-chart-gain-fill) var(--ch-stl-mix-dark), var(--ch-bg-surface));
+}
+
+.ch-stl-heat__t tr[data-ch-ledger-open] {
+  cursor: pointer;
+}
+
+.ch-stl-heat__t tbody tr:last-child > :is(th, td) {
+  border-bottom: 0;
 }
 
 .ch-stl-heat__tot {
@@ -632,17 +685,18 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   font-weight: var(--ch-fw-600);
 }
 
-.ch-stl-heat__who span span {
+.ch-stl-heat__who span span,
+.ch-stl-heat__t tr.is-team .ch-stl-heat__who > span {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-heat__early {
   display: flex;
   align-items: center;
   min-height: 44px;
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
   text-decoration: none;
 }
 
@@ -658,7 +712,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 
 .ch-stl-tile {
   gap: var(--ch-space-3);
-  padding: var(--ch-space-4) var(--ch-space-5);
   min-height: 44px;
 }
 
@@ -666,31 +719,19 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
-  font: var(--ch-type-callout);
+  font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
 }
 
+/* One quiet plate for all three: amber means a loss, so a best round never wears it. */
 .ch-stl-tile__ic {
   display: inline-grid;
   place-items: center;
   width: 28px;
   height: 28px;
   border-radius: var(--ch-radius-sm);
-}
-
-.ch-stl-tile__ic.is-green {
-  background: color-mix(in srgb, var(--ch-chart-gain-fill) 14%, var(--ch-bg-surface));
-  color: var(--ch-chart-gain);
-}
-
-.ch-stl-tile__ic.is-brass {
-  background: var(--ch-chart-loss-tint);
-  color: var(--ch-chart-loss-on-tint);
-}
-
-.ch-stl-tile__ic.is-quiet {
   background: var(--ch-bg-subtle);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 /* The movers: one row a player, each its own link. */
@@ -705,37 +746,32 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-mrow {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--ch-space-2);
+  gap: var(--ch-space-1) var(--ch-space-2);
   min-height: 44px;
   border-radius: var(--ch-radius-sm);
   color: inherit;
   text-decoration: none;
 }
 
-.ch-stl-mrow:focus-visible {
-  outline: none;
-  box-shadow: var(--ch-focus-halo);
-}
-
+/* The words keep room for a name at any text size; the change steps under them when there isn't. */
 .ch-stl-mrow__who {
   display: grid;
-  flex: 1;
+  flex: 1 1 min(calc(112 * var(--ch-type-k)), calc(100% - var(--ch-space-12)));
   min-width: 0;
   font: var(--ch-type-footnote);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-mrow__who b {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-mrow__who > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ch-stl-mrow__v {
@@ -743,8 +779,8 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   align-items: center;
   gap: var(--ch-space-1);
   flex: none;
+  margin-inline-start: auto;
   font: var(--ch-type-headline);
-  font-weight: var(--ch-fw-700);
 }
 
 .ch-stl-tile__who {
@@ -765,60 +801,68 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-tile__who span span {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-tile__v {
   font: var(--ch-type-display-xl);
-  font-weight: var(--ch-fw-700);
-  font-variation-settings: 'wdth' 96;
 }
 
 .ch-stl-tile__v small {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-500);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-tile__count {
   font: var(--ch-type-subhead);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-tile__count .ch-num {
   font: var(--ch-type-large-title);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 .ch-stl-tile__ev {
   display: grid;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
 }
 
 .ch-stl-tile__ev b {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
 }
 
 /* Phone (SPEC 2). */
 /* The phone's names are shorter than the desk card's, so the bars get the width. */
 .ch-stl--phone .ch-stl-legs__axis,
 .ch-stl--phone .ch-stl-legs__row {
-  grid-template-columns: 10px 104px minmax(0, 1fr) 44px;
+  grid-template-columns: 10px 104px minmax(0, 1fr) calc(44 * var(--ch-type-k));
 }
 
 .ch-stl--phone {
   gap: var(--ch-space-3);
 }
 
+.ch-stl--phone .ch-stl-card:not(.ch-stl-plist) {
+  padding: var(--ch-space-4);
+}
+
+/* The section names in the open face Home's titles use, not the frame's narrow one. */
+.ch-stl--phone .ch-shs-sech {
+  font-variation-settings: normal;
+}
+
 .ch-stl-tiles.is-phone {
   display: flex;
   gap: var(--ch-space-3);
-  margin: 0 calc(-1 * var(--ch-space-4));
-  padding: 0 var(--ch-space-4) var(--ch-space-1);
+  /* Room inside the scroller for a tile's shadow and its focus ring, taken back outside it. */
+  margin: calc(-1 * var(--ch-space-1)) calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-space-3));
+  padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-4);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--ch-space-4);
@@ -838,20 +882,10 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-tiles.is-phone .ch-stl-tile {
   height: 100%;
   gap: var(--ch-space-2);
-  padding: var(--ch-space-4);
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__head {
   min-width: 0;
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-ink-500);
-}
-
-.ch-stl-tiles.is-phone .ch-stl-tile__head b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__ic {
@@ -869,7 +903,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-tiles.is-phone .ch-stl-tile__v,
 .ch-stl-tiles.is-phone .ch-stl-tile__count .ch-num {
   font: var(--ch-type-display);
-  font-weight: var(--ch-fw-700);
 }
 
 .ch-stl-tiles.is-phone .ch-stl-tile__who,
@@ -899,8 +932,10 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   white-space: nowrap;
 }
 
+/* Its rows run to the sides, so the card's corners cut their pressed wash. */
 .ch-stl-plist {
   gap: 0;
+  overflow: hidden;
   padding: 0;
 }
 
@@ -919,9 +954,9 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
   min-height: 64px;
   padding: var(--ch-space-2) var(--ch-space-4);
   border: 0;
-  border-bottom: var(--ch-hairline-w) solid var(--ch-ink-rule);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-border-hairline);
   background: none;
-  color: var(--ch-ink-900);
+  color: var(--ch-text-primary);
   text-align: left;
   text-decoration: none;
 }
@@ -950,17 +985,18 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 
 .ch-stl-prow__id span,
 .ch-stl-plist__id span {
-  overflow: hidden;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-ink-500);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--ch-text-secondary);
+}
+
+.ch-stl-prow__id > *,
+.ch-stl-plist__id > * {
+  overflow-wrap: anywhere;
 }
 
 .ch-stl-prow__id .ch-stl-badge {
   justify-self: start;
-  overflow: visible;
   color: var(--ch-chart-loss-on-tint);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
@@ -976,7 +1012,6 @@ html[data-fw-theme='dark'] .ch-stl-heat__c.is-heat-gain {
 .ch-stl-prow__v,
 .ch-stl-plist__v {
   font: var(--ch-type-title);
-  font-weight: var(--ch-fw-700);
 }
 
 .ch-stl-plist__sw {
@@ -1020,11 +1055,48 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 }
 
 .ch-stl-plist__row.is-early .ch-stl-plist__id b {
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
+}
+
+/* At the large text sizes (.is-big, the phone page's own mark) the name takes the row and its figures stand under it. */
+.is-big .ch-stl :is(.ch-stl-prow, .ch-stl-plist__row) {
+  flex-wrap: wrap;
+}
+
+.is-big .ch-stl :is(.ch-stl-prow__id, .ch-stl-plist__id) {
+  flex-basis: calc(100% - var(--ch-space-12));
+}
+
+.is-big .ch-stl :is(.ch-stl-prow__fig, .ch-stl-plist__v) {
+  margin-inline-start: auto;
+}
+
+/* On the narrowest phones the four swatches would leave a name about 60 wide, so they step under it. */
+.ch-stl-plist {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .ch-stl-plist__row {
+    flex-wrap: wrap;
+  }
+
+  .ch-stl-plist__id {
+    flex-basis: calc(100% - var(--ch-space-12));
+  }
+
+  .ch-stl-plist__sw {
+    margin-inline-start: calc(var(--ch-space-12) - var(--ch-space-2));
+  }
+
+  .ch-stl-plist__v {
+    margin-inline-start: auto;
+  }
 }
 
 .ch-stl-sech {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--ch-space-2);
@@ -1032,25 +1104,92 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 
 .ch-stl-key {
   font: var(--ch-type-caption);
-  color: var(--ch-ink-500);
+  color: var(--ch-text-secondary);
+}
+
+/* What the page keeps under the ledger (Team putting, Season bests), and both in waiting, on the same paper. Their own sheet
+   (stats.css) is shared with a player's page, so the look is set here, inside the ledger only. */
+.ch-stl-keep :is(.ch-yb, .ch-st-card, .ch-shs-card) {
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+
+.ch-stl-keep .ch-yb {
+  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-5);
+}
+
+.ch-stl-keep .ch-yb__head {
+  flex-wrap: wrap;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.ch-stl-keep :is(.ch-yb__head, .ch-st-card__head) h2 {
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+
+.ch-stl-keep .ch-yb__meta,
+.ch-stl-keep .ch-st-card__head span,
+.ch-stl-keep .ch-yb .ch-yb__note {
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+
+.ch-stl-keep .ch-st-card {
+  padding: 0 0 var(--ch-space-2);
+}
+
+/* The shared card head (ui.css) pulls out over the older card's padding, with an id's weight; here the card has none to cover. */
+.ch-stl-keep:is(.ch-stl-keep, #ch-look) .ch-st-card > .ch-st-card__head {
+  min-height: 0;
+  margin: 0;
+  padding: var(--ch-space-4) var(--ch-space-5) var(--ch-space-3);
+}
+
+.ch-stl-keep .ch-best__r {
+  grid-template-columns: calc(110 * var(--ch-type-k)) minmax(0, 1fr) auto;
+  padding-inline: var(--ch-space-5);
+}
+
+/* A best that didn't load says so in line with the rows above it. */
+.ch-stl-keep .ch-st-card > .ch-notice {
+  margin-inline: var(--ch-space-5);
+}
+
+.ch-stl-keep .ch-best__k {
+  color: var(--ch-text-secondary);
 }
 
 /* Loading (LedgerSkeleton): the ledger's cards in their slots, titles drawn, the shared static bars (.ch-skel) inside. */
 .ch-stl-skel {
-  gap: var(--ch-space-3);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
-.ch-stl-skel__t {
-  margin: 0;
+.ch-stl-skel.is-small .ch-stl-title {
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-ink-900);
+}
+
+/* A card that is all rows shares its height between them, as the loaded lists do. */
+.ch-stl-skel.is-rows .ch-stl-skel__row {
+  flex: 1;
+}
+
+.ch-stl-skel__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
 }
 
 .ch-stl-skel__row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 44px;

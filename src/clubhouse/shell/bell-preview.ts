@@ -8,10 +8,7 @@ import { formatFixed } from '../lib/format';
  * the card shows its title and body, so the contract can ship kind by kind. Pure.
  */
 
-export type BellSender = { kind: 'person'; name: string; initials: string; hue: number } | { kind: 'system'; name: string };
-
-/** Five dark avatar hues; ivory initials on each are at least 7:1 (`--ch-bell-av-<n>`). */
-export const AVATAR_HUE_COUNT = 5;
+export type BellSender = { kind: 'person'; id: string; name: string } | { kind: 'system'; name: string };
 
 export type BellPreview =
   | { t: 'message'; context: string; quote: string }
@@ -34,26 +31,10 @@ const num = (d: Data, k: keyof NotificationPreviewData): number | undefined => {
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 };
 
-export function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('');
-}
-
-/** A stable hue per sender, so a person keeps one colour everywhere. */
-export function hueFor(senderId: string): number {
-  let h = 0;
-  for (const c of senderId) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return h % AVATAR_HUE_COUNT;
-}
-
 export function senderFor(item: Pick<UnifiedNotificationItem, 'preview'>, kindLabel: string): BellSender {
   const name = str(item.preview, 'sender_name');
   const id = str(item.preview, 'sender_id');
-  if (name && id) return { kind: 'person', name, initials: initialsOf(name), hue: hueFor(id) };
+  if (name && id) return { kind: 'person', id, name };
   return { kind: 'system', name: str(item.preview, 'source_label') ?? kindLabel };
 }
 

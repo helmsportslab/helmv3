@@ -105,7 +105,7 @@ export function QualifierDetailPhone({
   const closed = closedNote(coach, data.selectionState);
   // The squad is the coach's to manage until it is confirmed.
   const manage = data.selectionState !== 'selected';
-  // Past its last day and still open (the pill reads "Waiting on n rounds" or "Past last day"): closing it is now a job
+  // Past its last day and still open (the pill reads "Needs closing"): closing it is now a job
   // of the day, so its key stands on the page as it does in the desk's head. Before that it is only in the sheet. In
   // production every qualifier left "in progress" was one of these, more than a month past its end (11 Nov 2026).
   // Past its last day and still open, live or never started (coach audit, 13 Nov 2026), closing it is the job.
@@ -286,9 +286,9 @@ export function QualifierDetailPhone({
       {boardV2 ? (
         <BoardV2Head data={data} status={status} ended={!!feed.ended} offline={offline} onReopen={onReopen} reopenPending={reopenPending} />
       ) : (
-        <header className="ch-qfm-head">
+        <header className="ch-qfm-head ch-head--home">
           <span className="ch-qfm-head__k">
-            <StatusPill status={status} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
+            <StatusPill status={status} startDate={data.startDate} today={data.today} ended={feed.ended} viewer={coach ? 'coach' : 'player'} />
             <span className="ch-num">{shortRange(data.startDate, data.endDate)}</span>
           </span>
           <h1>
@@ -306,6 +306,7 @@ export function QualifierDetailPhone({
       {boardV2 ? <div className="ch-qv2-sheet">{below}</div> : below}
 
       <Modal
+        head="large"
         open={actions}
         onClose={() => setActions(false)}
         title={data.name}
@@ -453,7 +454,7 @@ function Board({
   );
   if (data.entriesError || data.roundsError || !b) {
     return (
-      <section className={'ch-qf-panel' + (v2 ? ' ch-qv2-board' : '')} aria-labelledby="ch-qfm-lb">
+      <section className={'ch-qf-panel' + (v2 ? ' ch-qf-board ch-qv2-board' : '')} aria-labelledby="ch-qfm-lb">
         {head}
         {data.entriesError ? (
           <InlineNotice code="CH-09203" title="The field didn’t load" body="Standings wait until the entrants load, so nobody reads a wrong order." onRetry={refresh} retrying={refreshing} />
@@ -466,7 +467,7 @@ function Board({
   if (v2 && !b.rows.some((r) => r.played > 0)) {
     // STATES.md, empty: the card, then every entrant under Entered.
     return (
-      <section className="ch-qf-panel ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state="empty">
+      <section className="ch-qf-panel ch-qf-board ch-qv2-board" aria-labelledby="ch-qfm-lb" data-board-state="empty">
         {head}
         {offline && <BoardV2OfflineBanner at={readAt} />}
         {stale && <StaleStandings />}
@@ -705,6 +706,7 @@ function PlayerRounds({ data, row, onClose }: { data: ChQDetailCore; row: ChQRow
 
   return (
     <Modal
+      head="large"
       open={!!row}
       onClose={onClose}
       title={row?.name ?? ''}

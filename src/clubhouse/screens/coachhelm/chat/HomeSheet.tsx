@@ -7,6 +7,7 @@ import type { ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape
 import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
+import { PulseRetry } from './PulseRetry';
 import { focusBoxOnceClosed } from './AskSheets';
 import { AskDigestCard, fillAsk } from './DigestCard';
 import { findingFigure, findingTone, setupRows, stepsLeft, worthLabel, type ChAskHomeLine } from './home-a';
@@ -47,7 +48,7 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
             : 'Tournament digest';
 
   return (
-    <Modal open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {clockText(asOf)}</small> : undefined}>
+    <Modal head="large" open={open} onClose={onClose} title={title} width={SHEET_WIDTH} className="ch-ak-line" action={asOf ? <small className="ch-ak-line__asof">as of {clockText(asOf)}</small> : undefined}>
       {(opens === 'findings' || opens === 'digest') && (
         <>
           {data.digest && (
@@ -68,9 +69,9 @@ export function HomeSheet({ open, onClose, data, opens, onAsk, outCard }: { open
                   <Finding key={f.id} finding={f} onAsk={ask} />
                 ))}
               </ul>
-              <Gaps data={data} />
             </div>
           )}
+          <Gaps data={data} />
           {!data.noRounds && data.pulse?.coverage && <p className="ch-aka-home__cover">{data.pulse.coverage}</p>}
         </>
       )}
@@ -163,5 +164,11 @@ function Finding({ finding: f, onAsk }: { finding: ChAskFinding; onAsk: (text: s
 /** Part of the pulse did not read: said under what was found, so a short list never reads as the whole of it. */
 function Gaps({ data }: { data: ChAskData }) {
   const missing = data.pulse?.missing;
-  return missing?.length ? <p className="ch-aka-cards__gap">{pulseGapsLabel(missing)} didn’t load, so there may be more.</p> : null;
+  const words = !data.pulse ? 'I couldn’t check what’s new just now.' : missing?.length ? `${pulseGapsLabel(missing)} didn’t load, so there may be more.` : null;
+  return words ? (
+    <div className="ch-aka-gap">
+      <p className="ch-aka-cards__gap">{words}</p>
+      <PulseRetry />
+    </div>
+  ) : null;
 }
