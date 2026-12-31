@@ -19,6 +19,7 @@ import { coachData, playerData, PREVIEW_STAFF } from '../../../preview/fixtures-
 import { PhoneChromeProvider, usePhoneChromeState } from '../../../shell/phone-chrome';
 import { ToastProvider } from '../../../ui/Toast';
 import { SECTIONS, type ChDevice, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from '../model';
+import { CourseSourceContext } from '../course-location';
 import { SettingsSkeleton } from '../SettingsSkeleton';
 import { SettingsView } from '../SettingsView';
 
@@ -27,6 +28,7 @@ const writes = {
   staff: { list: async () => ({ success: true, data: PREVIEW_STAFF }), pending: async () => ({ success: true, data: [] }) },
   comingEvents: async () => ({ success: true, data: { count: 0, next: null } }),
 } as unknown as ChSettingsWrites;
+const course = { read: async () => ({ status: 'ok' as const, value: null }), save: async () => ({ success: true }) };
 const device: ChDevice = { native: false, push: { status: 'unsubscribed', pending: false, subscribe: async () => ({ ok: true }), unsubscribe: async () => ({ ok: true }) } };
 const SOMETIMES = ['Assistant coach requests', 'Staff invitations', 'Add an assistant coach or a program admin. They sign up with the code or the link.'];
 
@@ -53,7 +55,9 @@ const show = (data: ChSettingsData, section: ChSettingsSection, w = writes) =>
       <ToastProvider>
         <PhoneChromeProvider>
           <SlotHost />
-          <SettingsView data={data} writes={w} device={device} initialSection={section} opened onDeleted={() => {}} />
+          <CourseSourceContext.Provider value={() => course}>
+            <SettingsView data={data} writes={w} device={device} initialSection={section} opened onDeleted={() => {}} />
+          </CourseSourceContext.Provider>
         </PhoneChromeProvider>
       </ToastProvider>
     </LazyMotion>,

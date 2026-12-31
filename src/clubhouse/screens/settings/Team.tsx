@@ -32,6 +32,7 @@ import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, ty
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, SettingSwitch, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 import { DIVISIONS } from '../onboard/logic';
 import { StaffCards } from './Staff';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { NoTeam } from '../../ui/NoTeam';
 
 /** Team's reads that failed, for its one section notice (shared with TeamPhone). */
@@ -305,8 +306,9 @@ function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: 
         <SettingSwitch label="Send reminders" hideLabel checked={f.draft.enabled} onChange={(v) => f.setDraft((d) => ({ ...d, enabled: v }))} />
       </Row>
       {/* Out of order with reminders off, the two times stay on screen so the problem can be fixed. */}
+      <ListPresence>
       {(f.draft.enabled || !!invalid) && (
-        <div className="ch-set-sliders">
+        <PresenceRow as="div" key="times" className="ch-set-sliders">
           <Slider
             label="First reminder"
             value={f.draft.earlyHours}
@@ -321,8 +323,9 @@ function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: 
             format={minutesLabel}
             onChange={(v) => f.setDraft((d) => ({ ...d, lateMinutes: v }))}
           />
-        </div>
+        </PresenceRow>
       )}
+      </ListPresence>
     </Card>
   );
 }

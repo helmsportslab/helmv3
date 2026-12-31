@@ -176,8 +176,8 @@ function MembershipPhone({ m, writes }: { m: ChMembership; writes: ChSettingsWri
             <span className="ch-setm-help">Sent {new Date(r.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
           </PresenceRow>
         ))}
+        {requests.length === 0 && !m.inactiveOn && <NavRow key="code" data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
         </ListPresence>
-        {requests.length === 0 && !m.inactiveOn && <NavRow data-ctl="CTL-P008-063" label="Team code" value="Enter" onClick={() => setJoining(true)} />}
       </Group>
       <FormSheet
         open={joining}

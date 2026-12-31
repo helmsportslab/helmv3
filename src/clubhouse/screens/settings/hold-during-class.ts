@@ -27,13 +27,19 @@ export type ChHoldRow = {
   onChange: (on: boolean) => void;
 };
 
-export function useHoldDuringClass(data: Pick<ChSettingsData, 'role' | 'playerId' | 'teamId'>): ChHoldRow | null {
+export function useHoldDuringClass(data: Pick<ChSettingsData, 'role' | 'playerId' | 'teamId'>): ChHoldRow | 'loading' | 'failed' | null {
   const enabled = data.role === 'player' && !!data.playerId && !!data.teamId;
-  const { day } = useMyClassDay({ enabled });
+  const { day, status } = useMyClassDay({ enabled });
   const writes = useMemo(() => (enabled ? createLiveClassStatusWrites({ playerId: data.playerId!, teamId: data.teamId! }) : null), [enabled, data.playerId, data.teamId]);
   const save = useInstantSave('class hold');
   const [override, setOverride] = useState<boolean | null>(null);
-  if (!enabled || !writes || !day) return null;
+  // Until the first answer its place is held, so the updates below don't move when it lands. The store goes back to
+  // "loading" each time it asks again (on focus, every five minutes), so with no day the last answer stands meanwhile.
+  const [answer, setAnswer] = useState<'loading' | 'failed' | null>('loading');
+  const now = status === 'error' ? 'failed' : status === 'ready' ? null : answer;
+  if (now !== answer) setAnswer(now);
+  if (!enabled || !writes) return null;
+  if (!day) return answer;
 
   const sharing = day.settings.shareStatus;
   const onChange = (on: boolean) =>

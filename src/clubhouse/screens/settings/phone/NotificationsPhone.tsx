@@ -6,6 +6,9 @@ import type { ChannelPref, NotificationCategory, PrefsByCategory } from '@/lib/c
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_QUIET_EXEMPT, type ChDevice, type ChNativePush, type ChSettingsData, type ChSettingsWrites } from '../model';
 import { nativePushOff, nativePushWords, useDelivery, usePushToggle, useRouting, useTestPush } from '../hooks';
 import { useHoldDuringClass } from '../hold-during-class';
+import { refetchMyClassDay } from '../../../lib/use-class-day';
+import { InlineNotice } from '../../../ui/Notices';
+import { LateGroup } from '../waiting';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
 import { ActionSheet, ListSheet } from './sheets';
@@ -96,7 +99,13 @@ function DeliveryPhone({
         <SwitchRow label="Quiet mode" checked={quiet} busy={pending.has('quiet_mode')} saved={saved.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Group>
       {/* P-10 (CH-8216): a player's one quiet row, in its own group away from Quiet mode, only with class status on. */}
-      {hold && (
+      {hold === 'loading' && <LateGroup of="hold" />}
+      {hold === 'failed' && (
+        <Group title="During class">
+          <ReadFailed bare what="Hold during class" code="CH-8216" onRetry={() => void refetchMyClassDay()} />
+        </Group>
+      )}
+      {hold && typeof hold === 'object' && (
         <Group title="During class" note={hold.help} code="CH-8216">
           <SwitchRow label="Hold during class" checked={hold.checked} disabled={hold.disabled} busy={hold.busy} saved={hold.saved} onChange={hold.onChange} />
         </Group>
@@ -129,13 +138,7 @@ function DeliveryPhone({
       {digest && (
         <Group title="Email">
           {digest.error ? (
-            <SwitchRow
-              label="Weekly team email"
-              help={<span role="alert" data-ch-code="CH-8204">This setting didn’t load. Reload to change it.</span>}
-              checked={false}
-              disabled
-              onChange={() => {}}
-            />
+            <InlineNotice code="CH-8204" title="Your weekly team email setting didn’t load" body="Nothing was changed. Try again." onRetry={writes.refresh} />
           ) : (
             <SwitchRow label="Weekly team email" help={emailPaused ? 'Email is paused for everyone right now.' : undefined} checked={dg} disabled={emailPaused} busy={pending.has('digest')} saved={saved.has('digest')} onChange={flipDigest} />
           )}

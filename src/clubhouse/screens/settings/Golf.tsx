@@ -157,8 +157,10 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           <span className="ch-set-value">Inactive</span>
         </Row>
       )}
+      {/* The last request cancelled fades out as the form comes in. */}
+      <ListPresence>
       {requests.length > 0 && (
-        <div className="ch-set-requests">
+        <PresenceRow as="div" key="requests" className="ch-set-requests">
           {/* F3 / L1: a cancelled request leaves in place. */}
           <ListPresence>
           {requests.map((r) => (
@@ -179,14 +181,15 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
             </PresenceRow>
           ))}
           </ListPresence>
-        </div>
+        </PresenceRow>
       )}
       {requests.length === 0 && !m.inactiveOn && (
-        <div className="ch-set-grid">
+        <PresenceRow as="div" key="form" className="ch-set-grid">
           <Field id="set-join-code" kind="code" label="Team code" maxLength={12} placeholder="K7M2Q9XA" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
           <Field id="set-join-note" kind="text" label="Note to the coaches" help="Optional." maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
+        </PresenceRow>
       )}
+      </ListPresence>
     </Card>
   );
 }

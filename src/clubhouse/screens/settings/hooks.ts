@@ -68,11 +68,26 @@ export const SAVE_COPY = {
   delete: { done: 'Your account was deleted', failed: "Couldn’t delete your account", code: 'CH-8023', destructive: true },
 } as const;
 
+/**
+ * A control that keeps its own copy of a value follows what the page reads again (a pull to refresh, a Try again). A read
+ * that lands while one of its own saves is on its way is passed over: it may be from before that save.
+ */
+export function useFollowRead<T>(read: T, idle: boolean, adopt: (value: T) => void) {
+  const [seen, setSeen] = useState(read);
+  if (read !== seen) {
+    setSeen(read);
+    if (idle) adopt(read);
+  }
+}
+
 /** Email and push switches, quiet mode and the weekly team email: each flips at once and goes back if the save fails (CH-8005, CH-8006). */
 export function useDelivery(prefs: Record<string, boolean>, digest: ChSettingsData['digest'], writes: ChSettingsWrites) {
   const [p, setP] = useState(prefs);
   const [dg, setDg] = useState(digest && !digest.error ? digest.value : false);
   const save = useInstantSave('notifications');
+  const idle = save.pending.size === 0;
+  useFollowRead(prefs, idle, setP);
+  useFollowRead(digest, idle, (d) => setDg(d && !d.error ? d.value : false));
   const flip = (key: string, label: string) => (v: boolean) =>
     void save.run({
       key,
@@ -154,6 +169,10 @@ export function useRouting(initial: { prefs: PrefsByCategory; quiet: boolean }, 
   const [prefs, setPrefs] = useState(initial.prefs);
   const [quiet, setQuiet] = useState(initial.quiet);
   const save = useInstantSave('routing');
+  useFollowRead(initial, save.pending.size === 0, (r) => {
+    setPrefs(r.prefs);
+    setQuiet(r.quiet);
+  });
   const bulkBusy = save.pending.has('bulk');
   const cellBusy = [...save.pending].some((k) => k.startsWith('cell:'));
   const groupBusy = [...save.pending].some((k) => k.startsWith('group:'));
@@ -294,6 +313,7 @@ export function useInvite(initial: string, writes: ChSettingsWrites) {
   const regen = useSaveAction('settings.regenerateCode', writes.regenerateCode, SAVE_COPY.regenerate, (r) => {
     if (r.data?.joinCode) setCode(r.data.joinCode);
   });
+  useFollowRead(initial, !regen.pending, setCode);
   const link = typeof window === 'undefined' ? `/golf/join/${code}` : `${window.location.origin}/golf/join/${code}`;
   const copy = async (what: 'code' | 'link') => {
     chTrail(`settings copy invite ${what}`);
@@ -454,14 +474,19 @@ export function useStaffInvite(staff: ChStaffWrites) {
   // Read after mount: the server has no navigator, and a mismatch would break hydration.
   const canShare = useCanShare();
   const toast = useToast();
-  // The one on screen goes first, so a refusal never leaves a code for another role showing.
+  // The one on screen stays until the answer, so the new code takes its place and nothing jumps; a refusal clears it, so
+  // it never leaves a code for another role showing.
   const create = useAction(
     'settings.createStaffInvite',
     async (r: ChStaffRole) => {
-      setMade(null);
-      const res = await staff.invite(r);
-      if (landed(res) && res.data) setMade({ ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` });
-      return res;
+      let next: typeof made = null;
+      try {
+        const res = await staff.invite(r);
+        if (landed(res) && res.data) next = { ...res.data, link: `${window.location.origin}/golf/staff/join/${res.data.token}` };
+        return res;
+      } finally {
+        setMade(next);
+      }
     },
     (r: ChStaffRole) => ({ done: '', failed: `Couldn’t make the ${r === 'admin' ? 'program admin' : 'assistant coach'} invite`, code: 'CH-8028' }),
   );
@@ -719,11 +744,7 @@ export function useScoring(initial: ChScoring | null, writes: ChSettingsWrites) 
   latest.current = s;
   const save = useInstantSave('scoring');
   // What the page reads again (a Try again that worked) replaces this copy, once nothing is on its way.
-  const [seen, setSeen] = useState(initial);
-  if (initial !== seen && save.pending.size === 0) {
-    setSeen(initial);
-    setS(initial);
-  }
+  useFollowRead(initial, save.pending.size === 0, setS);
   const pick = <K extends keyof ChScoring>(key: K, v: ChScoring[K]) => {
     const now = latest.current;
     if (!now) return;

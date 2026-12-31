@@ -2133,11 +2133,13 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(screen.queryByRole('dialog', { name: 'Profile' })).toBeNull();
   });
 
-  it('81901 CH-8204 the weekly team email that did not load is disabled with its reason; push on this device keeps its blocked reason', async () => {
-    const { user } = phone({ data: { ...coachData(), digest: failedRead }, device: makeDevice({ status: 'denied' }) });
+  it('81901 CH-8204 the weekly team email that did not load has no switch, says so and offers Try again; push on this device keeps its blocked reason', async () => {
+    const { user, writes } = phone({ data: { ...coachData(), digest: failedRead }, device: makeDevice({ status: 'denied' }) });
     await openRow(user, /^Notifications/);
     await expectCode('CH-8204', /didn’t load/);
-    expect(screen.getByRole('switch', { name: 'Weekly team email' })).toBeDisabled();
+    expect(screen.queryByRole('switch', { name: 'Weekly team email' })).toBeNull();
+    await user.click(within(code('CH-8204') as HTMLElement).getByRole('button', { name: 'Try again' }));
+    expect(writes.refresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('switch', { name: 'Push on this device' })).toBeDisabled();
     expect(screen.getByText(/blocked for GolfHelm/)).toBeTruthy();
   });

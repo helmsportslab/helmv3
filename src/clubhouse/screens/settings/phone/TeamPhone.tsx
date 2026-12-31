@@ -22,10 +22,11 @@ import {
   type ChTeamInfo,
 } from '../model';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
-import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
+import { SAVE_COPY, useFollowRead, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
 import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction, useWrongField } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
+import { ListPresence } from '../../../ui/ListPresence';
 import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
 import { DIVISIONS } from '../../onboard/logic';
 import { StaffPhone } from './StaffPhone';
@@ -294,11 +295,12 @@ type ReminderField = 'earlyHours' | 'lateMinutes';
  * Event reminders: Send reminders saves as it flips; the two times open a sheet with a slider each. The first reminder
  * has to come before the final one (CH-8111), so a schedule that isn't valid is never sent.
  */
-function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes: ChSettingsWrites }) {
+export function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes: ChSettingsWrites }) {
   const [r, setR] = useState(reminders);
   const [field, setField] = useState<ReminderField | null>(null);
   const [refused, setRefused] = useState<ChProblem | null>(null);
   const save = useInstantSave('reminders');
+  useFollowRead(reminders, save.pending.size === 0, setR);
   const flip = (enabled: boolean) => {
     const next = { ...r, enabled };
     const problem = remindersProblem(next);
@@ -317,12 +319,12 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
     <>
       <Group title="Event reminders" note="Players who haven’t replied get a nudge before each event.">
         <SwitchRow label="Send reminders" checked={r.enabled} busy={save.pending.has('enabled')} saved={save.saved.has('enabled')} onChange={flip} />
-        {r.enabled && (
-          <>
-            <NavRow data-ctl="CTL-P008-091" label="First reminder" value={hoursLabel(r.earlyHours)} onClick={() => setField('earlyHours')} />
-            <NavRow data-ctl="CTL-P008-092" label="Final reminder" value={minutesLabel(r.lateMinutes)} onClick={() => setField('lateMinutes')} />
-          </>
-        )}
+        <ListPresence>
+          {r.enabled && [
+            <NavRow key="first" data-ctl="CTL-P008-091" label="First reminder" value={hoursLabel(r.earlyHours)} onClick={() => setField('earlyHours')} />,
+            <NavRow key="final" data-ctl="CTL-P008-092" label="Final reminder" value={minutesLabel(r.lateMinutes)} onClick={() => setField('lateMinutes')} />,
+          ]}
+        </ListPresence>
       </Group>
       {refused && <Problem problem={refused} />}
       <ReminderSheet
