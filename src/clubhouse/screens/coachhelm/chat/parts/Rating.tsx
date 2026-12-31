@@ -6,6 +6,7 @@ import { REASON_LABEL, REASONS_FOR, type AnswerRatingValue, type FeedbackRating,
 import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
 import { useToast } from '../../../../ui/Toast';
+import { leaveThen } from '../leave';
 
 /**
  * The two thumbs at the foot of an answer, beside Copy. A thumb is saved on the tap; the reasons for it follow as rows under the
@@ -45,11 +46,10 @@ export function useAnswerRating({ messageId, initial, rate }: { messageId: strin
   const because = (reason: FeedbackReason) => {
     if (!value) return;
     haptic('select');
-    setAsking(false);
     save({ rating: value.rating, reason }, value);
   };
 
-  return { value, asking, thumb, because };
+  return { value, asking, thumb, because, fold: () => setAsking(false) };
 }
 
 export function RatingKeys({ value, onThumb }: { value: AnswerRatingValue | null; onThumb: (rating: FeedbackRating) => void }) {
@@ -65,13 +65,16 @@ export function RatingKeys({ value, onThumb }: { value: AnswerRatingValue | null
   );
 }
 
-/** The reasons for the thumb just pressed: ruled rows, as the follow-ups are. One tap saves it; nothing here is required. */
-export function RatingReasons({ rating, onReason }: { rating: FeedbackRating; onReason: (reason: FeedbackReason) => void }) {
+/** The reasons for the thumb just pressed: ruled rows, as the follow-ups are. One tap saves it at once, and the rows fade out; nothing here is required. */
+export function RatingReasons({ rating, onReason, onGone }: { rating: FeedbackRating; onReason: (reason: FeedbackReason) => void; onGone: () => void }) {
   return (
     <ul className="chips ch-ak-rate__why" aria-label={rating === 'up' ? 'What was good' : 'What was wrong'}>
       {REASONS_FOR[rating].map((reason) => (
         <li key={reason}>
-          <button data-ctl="CTL-P013-314" type="button" className="chip" data-ch-press="" onClick={() => onReason(reason)}>
+          <button data-ctl="CTL-P013-314" type="button" className="chip" data-ch-press="" onClick={(e) => {
+              onReason(reason);
+              leaveThen(e.currentTarget.closest('ul'), onGone);
+            }}>
             {REASON_LABEL[reason]}
           </button>
         </li>

@@ -14,10 +14,10 @@ import { Modal } from '../../../ui/Modal';
 import { useSafariKeyboardFit } from '../../../shell/PhoneScreen';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { stillBeingAnswered, useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
-import { CHAT_ERROR_DID_NOT_FINISH, describeChatError } from '../../../data/coachhelm-chat-error';
+import { CHAT_ERROR_DID_NOT_FINISH, describeChatError, failedEarlier } from '../../../data/coachhelm-chat-error';
 import { titleFromQuestion, type ChAskConversation, type ChAskData, type ChAskLoad } from '../../../data/coachhelm-chat-shape';
 import { EarlierMessages } from './EarlierMessages';
-import { answerNeverCame, pendingApproval, type EvidenceFocus } from '../../../data/coachhelm-chat-thread';
+import { answerNeverCame, failedTurnNote, pendingApproval, type EvidenceFocus } from '../../../data/coachhelm-chat-thread';
 import { useChPhone } from '../../../lib/use-phone';
 import { useOnline } from '../../../lib/use-online';
 import { noteSendSource } from './send-source';
@@ -173,6 +173,13 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   const openEvidence = (focus: EvidenceFocus | null) => {
     setChatsAside(!phone && focus !== null && narrowDesktop());
     setEvidence(focus);
+    if (focus !== null && !phone) setArtifact(null);
+  };
+  /** A draft takes the same place beside the conversation as the evidence, so a desk shows one of them at a time. */
+  const openDraft = (draft: AskArtifact) => {
+    setChatsAside(!phone && narrowDesktop());
+    if (!phone) setEvidence(null);
+    setArtifact(draft);
   };
   // Left before its first question's chat had a name: the name is still to come, with the answer.
   const unnamed = opened.id === null ? stillBeingAnswered(opened.messages) : null;
@@ -252,7 +259,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   // A thread that ends on a question nobody is answering (a crash, a timeout) is not an idle thread: it says the answer didn't finish and
   // offers Try again, which asks the same question again. A turn the coach stopped says so itself (the thread reads it off the turn).
   const noAnswer = !chat.busy && !chat.error && !showHome && !gone && !threadFailed && !out && answerNeverCame(chat.messages);
-  const notice = chat.error ? describeChatError(chat.error) : noAnswer ? CHAT_ERROR_DID_NOT_FINISH : null;
+  const notice = chat.error ? describeChatError(chat.error) : noAnswer ? CHAT_ERROR_DID_NOT_FINISH : chat.busy || out ? null : failedEarlier(failedTurnNote(chat.messages));
   // A thread covers the page, so the phone tab bar steps aside; the new-chat home keeps it.
   usePhoneTabsHidden(phone && !showHome);
   /** False when it wasn't sent, so a card that sends through this can stay open. `chip`: a follow-up chip, by its position. */
@@ -523,7 +530,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
         timezone={data.timezone}
         viewer={data.role === 'player' ? 'player' : 'coach'}
         team={data.teamName}
-        onArtifact={setArtifact}
+        onArtifact={openDraft}
         messages={chat.messages}
         busy={chat.busy}
         rejoining={chat.phase === 'rejoining'}
@@ -555,20 +562,24 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   // The big box sits inside the new-chat page on desktop; everywhere else it docks at the foot.
   const docked = !(showHome && !phone) && !threadFailed;
   const evidenceOpen = evidence !== null && !showHome;
-  const chatsShown = panelOpen && !(chatsAside && evidenceOpen);
+  const draftOpen = artifact !== null && !phone && !showHome;
+  const chatsShown = panelOpen && !(chatsAside && (evidenceOpen || draftOpen));
   const showChats = () => {
     setPanelOpen(true);
     setChatsAside(false);
-    if (evidenceOpen && narrowDesktop()) setEvidence(null);
+    if (!narrowDesktop()) return;
+    if (evidenceOpen) setEvidence(null);
+    if (draftOpen) setArtifact(null);
   };
   // ASK-2, ASK-P-01: on Safari the keyboard covers the page without moving it, and --keyboard-height is the app's. The shell's
   // bar and the box follow what's visible together, so the heading stays under the bar and the dock sits on the keys.
   useAskPageAtRest(askRoot);
   const dock = useDockHeight();
   useAskMenuBack();
-  const artifactView = artifact && <ArtifactView key={artifact.id} artifact={artifact} phone={phone} body={(b) => <ArtifactBody body={b} />} publishWaits={chat.busy} onPublish={(title) => { if (ask(`Publish “${title}” for the team.`) && phone) setArtifact(null); }} onClose={() => setArtifact(null)} />;
+  const draftView = (draft: AskArtifact) => <ArtifactView key={draft.id} artifact={draft} phone={phone} body={(b) => <ArtifactBody body={b} />} publishWaits={chat.busy} onPublish={(title) => { if (ask(`Publish “${title}” for the team.`) && phone) setArtifact(null); }} onClose={() => setArtifact(null)} />;
   // A desk's panel, kept until it has slid out (CH-C14).
   const { ref: evPane, shown: paneEvidence, leaving: evLeaving } = usePaneExit(!phone && evidenceOpen ? evidence : null);
+  const { ref: draftPane, shown: paneDraft, leaving: draftLeaving } = usePaneExit(draftOpen ? artifact : null);
   // The phone sheet's subject, kept after it closes so its exit still has the content it showed.
   const [sheetEvidence, setSheetEvidence] = useState<EvidenceFocus | null>(null);
   if (phone && evidenceOpen && evidence !== sheetEvidence) setSheetEvidence(evidence);
@@ -613,7 +624,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
       )}
       {/* A player's Ask keeps no chats list (HM3), so on a desk its body has no chats column (`is-solo`). The coach's first
           column, with nothing in it, held a player's whole conversation in 280px (owner's preview, 11 Nov 2026). */}
-      <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && evidenceOpen ? ' has-evidence' : '') + (evLeaving ? ' is-ev-leaving' : '')}>
+      <div className={'ch-ask-body' + (!phone && player ? ' is-solo' : '') + (!phone && !player && chatsShown ? ' has-panel' : '') + (!phone && (evidenceOpen || draftOpen) ? ' has-evidence' : '') + (draftOpen ? ' has-draft' : '') + (evLeaving || draftLeaving ? ' is-ev-leaving' : '')}>
         {!phone && !player && (
           <SectionBoundary surface="coachhelm.ask.history" label="Your chats" code="CH-13225">
             <HistoryPanel {...histProps} heading="Chats" open={chatsShown} onHide={() => setPanelOpen(false)} />
@@ -667,7 +678,11 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
             </div>
           )}
         </section>
-        {artifact && !phone && artifactView}
+        {!phone && paneDraft && (
+          <div ref={draftPane} className="ch-ask-ev is-draft" inert={draftLeaving}>
+            {draftView(paneDraft)}
+          </div>
+        )}
         {!phone && paneEvidence && (
           <div ref={evPane} className="ch-ask-ev" inert={evLeaving}>
             <AskEvidencePanel open={!evLeaving} focus={paneEvidence} messages={chat.messages} phone={false} onClose={() => setEvidence(null)} />
@@ -675,7 +690,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
         )}
       </div>
       {/* Only keeps the pane mounted for its exit: ArtifactView honours prefers-reduced-motion itself. */}
-      <AnimatePresence>{artifact && phone && artifactView}</AnimatePresence>
+      <AnimatePresence>{artifact && phone && draftView(artifact)}</AnimatePresence>
       {phone && (
         <>
           {!player && <HistoryDrawer {...histProps} open={drawer} onClose={() => setDrawer(false)} />}

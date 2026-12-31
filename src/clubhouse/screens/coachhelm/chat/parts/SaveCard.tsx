@@ -9,6 +9,7 @@ import { chReport } from '../../../../lib/track';
 import { Button } from '../../../../ui/Button';
 import { Icon } from '../../../../ui/Icon';
 import { useUndoWindow } from '../../plan/useUndoWindow';
+import { leaveThen } from '../leave';
 import { flyPageToFolder, squashFolder } from '../ask-flight';
 import { Input } from '../../../../ui/Input';
 
@@ -41,6 +42,8 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
   const [problem, setProblem] = useState<string | null>(null);
   /** The page's flight into the folder. The folder's mark stays on the saved card until it lands. */
   const [flying, setFlying] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  const close = () => leaveThen(card.current, onClose);
   const page = useRef<HTMLSpanElement>(null);
   const icon = useRef<HTMLSpanElement>(null);
 
@@ -132,7 +135,7 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
   const busy = phase.k === 'saving';
   const done = phase.k === 'saved' || phase.k === 'undone';
   return (
-    <section className="ch-ak-sv" aria-label="Save draft">
+    <section ref={card} className="ch-ak-sv" aria-label="Save draft">
       <div className="hd">
         <span ref={page} className="pg" aria-hidden="true">
           <Icon icon={FileText} size={18} />
@@ -205,6 +208,8 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') {
+                        // The name is given up, not the draft or the panel the card is in.
+                        e.preventDefault();
                         e.stopPropagation();
                         setNaming(false);
                         setName('');
@@ -233,7 +238,7 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
             On save: only you can see it, in <b>Documents{folder ? ` · ${folder}` : ''}</b>. Players are told when you publish.
           </p>
           <div className="btns">
-            <Button data-ctl="CTL-P013-100" variant="ghost" onClick={onClose} disabled={busy}>
+            <Button data-ctl="CTL-P013-100" variant="ghost" onClick={close} disabled={busy}>
               Cancel
             </Button>
             {busy ? (
@@ -281,7 +286,7 @@ export function SaveCard({ title, body, onClose }: { title: string; body: string
       {phase.k === 'undone' && <p className="cxl">Removed. Nothing was saved.</p>}
       {done && (
         <div className="btns">
-          <Button data-ctl="CTL-P013-104" variant="primary" onClick={onClose}>
+          <Button data-ctl="CTL-P013-104" variant="primary" onClick={close}>
             Done
           </Button>
         </div>

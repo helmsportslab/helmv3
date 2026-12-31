@@ -59,6 +59,9 @@ const NETWORK_FAILURE = /failed to fetch|load failed|networkerror|network reques
 export const CHAT_ERROR_LOST = 'The answer stopped before it finished.';
 export const CHAT_ERROR_CARD_RETRY = 'That didn’t reach us. Your draft is still here.';
 
+/** A turn that failed on an earlier visit: the server's words for it then, with the way on. Whatever was wrong may be over by now. */
+export const failedEarlier = (note: string | null): ChatErrorNotice | null => (note === null ? null : { message: note, recovery: 'retry' });
+
 export function describeChatError(error: unknown): ChatErrorNotice {
   const { statusCode, kind, action } = (error ?? {}) as { statusCode?: unknown; kind?: unknown; action?: unknown };
   // A refused request is the server's own mapper's to word (lib/coachhelm/v3/chat/error-message.ts): it knows the 409 for a

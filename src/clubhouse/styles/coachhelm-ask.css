@@ -788,6 +788,9 @@
 .ch-ask-pick__row {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  /* A command is a button, which hugs its words: the row it lights up is the whole row, as a player's is. */
+  width: 100%;
   gap: 8px;
   min-height: 44px;
   padding: 0 8px;

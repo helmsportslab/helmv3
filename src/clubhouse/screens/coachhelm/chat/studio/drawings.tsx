@@ -234,6 +234,23 @@ export function roundAt(px: number, left: number, right: number, n: number): num
 }
 
 /**
+ * Where the newest round's figure goes: left of its point, on the side its line does not come from. Where the line before it runs
+ * through that place (rounds a few pixels apart), clear over the highest of it, or under the lowest where the paper has no room.
+ * `y` is each round's height on the paper, `at` its place across, `wide` the figure's own width.
+ */
+export function lastFigure({ x, y, at, wide, above }: { x: number; y: readonly number[]; at: (i: number) => number; wide: number; above: boolean }): { x: number; y: number } {
+  const last = y.length - 1;
+  const base = above ? y[last]! - 3 : y[last]! + 14;
+  const from = x - 14 - wide;
+  // The rounds behind the figure, and the one before them: the line between those two crosses its left edge.
+  const behind = y.filter((_, i) => i < last && at(i + 1) > from && (i + 1 < last || at(i) > from));
+  const hit = behind.some((v) => v > base - 24 && v < base + 8);
+  if (!hit) return { x: x - 10, y: base };
+  const top = Math.min(y[last]!, ...behind) - 14;
+  return { x: x + 10, y: top >= 18 ? top : Math.max(y[last]!, ...behind) + 28 };
+}
+
+/**
  * One measure round by round, ink on ruled paper, drawn at the column's real width so every label prints at its type size
  * (useChartWidth). The reference the head names (the average, or a benchmark the read carried) is the one dashed rule, with
  * no words on it (DESIGN_LANGUAGE S2.2: the mean is an unlabelled dashed line named in the legend, here the head).
@@ -297,6 +314,8 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
   // The first figure goes under its point unless the line leaves downward; the last goes left of its point, on the side the line does not come from.
   const firstBelow = y(values[1]!) <= y(values[0]!);
   const lastAbove = y(values[last - 1]!) >= y(values[last]!);
+  // Where rounds stand close together the points before the last run under that place: its figure then goes clear over them, or under where the paper has no room.
+  const lastSpot = lastFigure({ x: x(last), y: values.map(y), at: x, wide: fmt(values[last]!).length * 13 + (block.points[last]!.few ? 40 : 0), above: lastAbove });
   // The dates between the first and the last: every round's where each has the room, else the middle one's on wide paper.
   const between = n > 2 && (right - LEFT) / last >= 84 ? values.map((_, i) => i).slice(1, -1) : W >= 440 && n >= 5 ? [Math.round(last / 2)] : [];
   const point = (clientX: number, el: Element, pointerType: string) => {
@@ -350,13 +369,14 @@ export function RuledTrend({ block, drawIn = false }: { block: TrendBlock; drawI
                 </text>
               ),
             )}
-          <text className="ch-num ch-aks-ruled__first" x={x(0)} y={firstBelow ? y(values[0]!) + 18 : y(values[0]!) - 9} textAnchor="middle">
+          {/* With its count beside it the figure starts at its point: centred, the two ran back over the rules' own names. */}
+          <text className="ch-num ch-aks-ruled__first" x={isThin(0) ? x(0) - 6 : x(0)} y={firstBelow ? y(values[0]!) + 18 : y(values[0]!) - 9} textAnchor={isThin(0) ? 'start' : 'middle'}>
             {fmt(values[0]!)}
-            {isThin(0) && <tspan className="ch-aks-ruled__n">{` ${countOf(0)}`}</tspan>}
+            {isThin(0) && <tspan className="ch-aks-ruled__n" dx="5">{countOf(0)}</tspan>}
           </text>
-          <text className="ch-num ch-aks-ruled__last" x={x(last) - 10} y={lastAbove ? y(values[last]!) - 3 : y(values[last]!) + 14} textAnchor="end">
-            {isThin(last) && <tspan className="ch-aks-ruled__n">{`${countOf(last)} `}</tspan>}
-            {fmt(values[last]!)}
+          <text className="ch-num ch-aks-ruled__last" x={lastSpot.x} y={lastSpot.y} textAnchor="end">
+            {isThin(last) && <tspan className="ch-aks-ruled__n">{countOf(last)}</tspan>}
+            {isThin(last) ? <tspan dx="5">{fmt(values[last]!)}</tspan> : fmt(values[last]!)}
           </text>
           <text className="ch-num ch-aks-ruled__axis" x={x(0)} y={H - 4} textAnchor="middle">
             {block.points[0]!.label}

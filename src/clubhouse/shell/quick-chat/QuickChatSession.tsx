@@ -41,15 +41,18 @@ function layoutBottom(node: HTMLElement): number {
 
 /**
  * "Inert others": every sibling of each kept element's ancestors, up to the body, stops taking pointer, key and
- * VoiceOver focus. The page behind stays drawn and alive; only the chat and its key can be reached.
+ * VoiceOver focus. The page behind stays drawn and alive; only the chat and its key can be reached. A pop-up is left alone: it
+ * opens over the chat and has to take a tap (the permission question a first message asks sat here with a dead Allow), and
+ * a closed one can't be reached anyway. So are the toasts, which show over the chat and are read aloud from there.
  */
+const overTheChat = (el: Element) => el.tagName === 'DIALOG' || el.classList.contains('ch-toasts');
 export function inertOthers(keep: readonly Element[]): () => void {
   const changed: HTMLElement[] = [];
   const kept = (el: Element) => keep.some((k) => el === k || el.contains(k));
   for (const k of keep) {
     for (let node: Element | null = k; node && node !== document.body && node.parentElement; node = node.parentElement) {
       for (const sib of node.parentElement.children) {
-        if (sib === node || kept(sib) || !(sib instanceof HTMLElement) || sib.inert || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
+        if (sib === node || kept(sib) || !(sib instanceof HTMLElement) || sib.inert || overTheChat(sib) || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
         sib.inert = true;
         changed.push(sib);
       }
@@ -259,6 +262,12 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const t = e.target as HTMLElement | null;
       if (t?.tagName === 'INPUT' || t?.closest('[role="menu"], .ch-modal')) return;
+      // On a touch screen the open menu leaves the focus in the text box, so its Escape arrives here: it closes the menu, not the chat.
+      const menuKey = panel.current?.querySelector<HTMLElement>('[aria-haspopup="menu"][aria-expanded="true"]');
+      if (menuKey) {
+        menuKey.click();
+        return;
+      }
       // First Escape leaves a field that has words in it; the next closes (QC-20).
       if (t?.tagName === 'TEXTAREA' && (t as HTMLTextAreaElement).value) {
         panel.current?.focus({ preventScroll: true });

@@ -108,7 +108,7 @@ function Field({ field, value, disabled, onChange }: { field: EditableField; val
         <div className="ch-field">
           {label}
           {options.length <= 4 ? (
-            <Segmented label={field.label} size="sm" value={text} options={options.map((o) => ({ value: o.value, label: o.label, disabled }))} onChange={(v) => onChange(v)} />
+            <Segmented label={field.label} size="sm" block value={text} options={options.map((o) => ({ value: o.value, label: o.label, disabled }))} onChange={(v) => onChange(v)} />
           ) : (
             <Select id={id} label={field.label} value={text} options={options} disabled={disabled} onChange={(v) => onChange(v)} />
           )}
