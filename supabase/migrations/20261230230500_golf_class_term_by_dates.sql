@@ -15,7 +15,11 @@
 --
 -- Risk: LOW to read, and it is meant to change what a coach sees: on a team
 -- whose term was renamed, players who share now show as in class. Sharing, the
--- per-class switch and every "not in class" rule still apply. No table, policy
+-- per-class switch and every "not in class" rule still apply. Their pushes can
+-- wait until class ends too, as they do on a team whose term has the usual
+-- name (golf_class_hold_until, unless the team turned that off). The year is
+-- read as 0 to 9 only: "\d" also takes other scripts' digits, which don't cast,
+-- and one such class would fail the read for the whole team. No table, policy
 -- or row changes, and the grants stay as they are.
 --
 -- Order against the app: before the release that carries the new Classes
@@ -66,7 +70,7 @@ as $$
           from (
             select lower(r[1]) as season, r[2]::int as y
             from regexp_match(
-              p_semester, '(Fall|Spring|Summer|Winter)\s+(\d{4})', 'i') as r
+              p_semester, '(Fall|Spring|Summer|Winter)\s+([0-9]{4})', 'i') as r
           ) m
           join (values
             ('spring', 1, 15, 0, 5, 15),

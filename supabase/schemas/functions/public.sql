@@ -14131,7 +14131,7 @@ as $$
           from (
             select lower(r[1]) as season, r[2]::int as y
             from regexp_match(
-              p_semester, '(Fall|Spring|Summer|Winter)\s+(\d{4})', 'i') as r
+              p_semester, '(Fall|Spring|Summer|Winter)\s+([0-9]{4})', 'i') as r
           ) m
           join (values
             ('spring', 1, 15, 0, 5, 15),

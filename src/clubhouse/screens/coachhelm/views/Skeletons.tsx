@@ -165,7 +165,7 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
 /** One area of the reads in waiting. Which areas have a read is not known yet, so the title is a bar on the card's head line. */
 function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly number[]; phone: boolean }) {
   return (
-    <div className="ch-tile ch-tile--flush ch-hd-area">
+    <div className="ch-tile ch-tile--flush ch-tile--list ch-hd-area">
       <span className="ch-tile__head">
         <Skeleton width={title} height={16} radius={6} />
       </span>

@@ -36,9 +36,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.ch-hd-area > .ch-tile__head {
-  margin-bottom: 0;
-}
 /* A row's hover and its selected ring sit 8 inside the card, with its words on the card's own inset. */
 .ch-hd-area ul {
   list-style: none;

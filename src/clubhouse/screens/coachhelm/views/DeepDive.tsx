@@ -599,7 +599,7 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
   return (
     <>
       {areas.map((a) => (
-        <Tile key={a.id} title={a.label} meta={a.reads.length > 0 ? a.reads.length : undefined} level={3} flush className="ch-hd-area">
+        <Tile key={a.id} title={a.label} meta={a.reads.length > 0 ? a.reads.length : undefined} level={3} flush list className="ch-hd-area">
           <ul>
             {a.reads.map((i) => (
               <Item key={i.base.id} i={i} on={i.base.id === pickedId} onPick={() => onPick(i.base.id)} dismissed={!!dismissed?.[i.base.id]} />

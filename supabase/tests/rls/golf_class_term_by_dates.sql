@@ -10,7 +10,7 @@
 BEGIN;
 \ir _helpers.sql
 
-SELECT plan(16);
+SELECT plan(18);
 
 CREATE FUNCTION public.tbd_id(k text) RETURNS uuid LANGUAGE sql IMMUTABLE AS
 $$ SELECT md5('term-by-dates:' || k)::uuid $$;
@@ -56,6 +56,10 @@ SELECT ok(NOT public.tbd_in('Fall 2025', 'autumn'), 'nor the same season of anot
 SELECT ok(NOT public.tbd_in('Trimester A', 'autumn'), 'a name with no season in it is in no term');
 SELECT ok(public.tbd_in('Fall 2026', 'second half'), 'of two terms in one season, the one sharing the most days');
 SELECT ok(NOT public.tbd_in('Fall 2026', 'first half'), 'and only that one');
+
+-- A player writes their own term, so no text in it may fail the team's read.
+SELECT ok(NOT public.tbd_in('Fall ٢٠٢٦', 'autumn'), 'a year in other digits is in no term, and is no error');
+SELECT ok(NOT public.tbd_in('Fall 0000', 'autumn'), 'nor is a year no calendar has');
 
 -- A class with no term keeps its own rule -------------------------------------
 SELECT ok(public.tbd_in(NULL, 'autumn', '2026-08-14'), 'no term, added near the start: in it');

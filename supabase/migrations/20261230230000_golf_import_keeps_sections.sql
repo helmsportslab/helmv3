@@ -16,8 +16,10 @@
 -- schedule imported again after a class's time changed now adds the class at
 -- its new time, and the screen's review says so before the player saves.
 --
--- Order against the app: either. The new screen already warns about a class
--- saved at another time; the function decides what is skipped.
+-- Order against the app: with or after the release that carries the new Classes
+-- screen. That screen warns about a class saved at another time. The one before
+-- it doesn't, so on it an import after a time change would add a second class
+-- with no word. Until this runs, a second section is skipped and reported so.
 --
 -- pgTAP: supabase/tests/rls/golf_import_player_classes.sql
 -- ROLLBACK: the file of the same name, suffix .rollback.sql, in rollbacks/.
