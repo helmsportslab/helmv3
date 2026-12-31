@@ -141,7 +141,9 @@
 .ch-gl-tile[data-selected='true'],
 .ch-gl-hit[data-selected='true'] {
   background: var(--ch-gl-sel);
-  box-shadow: inset 0 0 0 2px var(--ch-border-focus);
+  box-shadow: var(--ch-gl-sel-edge);
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
 }
 .ch-gl-lead {
   display: grid;
