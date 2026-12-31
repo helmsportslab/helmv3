@@ -285,7 +285,7 @@ describe('60807 Calendar · RSVP off unless the coach turns it on (owner, 2026-1
     wrap(cal([off()]), 'np');
     await user.click(await screen.findByRole('button', { name: 'More actions' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Cancel event' }));
-    await screen.findByText(/No one is notified, since this event doesn’t ask players to accept/);
+    await screen.findByText(/marked cancelled, with its attendance, and no one is notified\./);
     await user.click(screen.getByRole('button', { name: 'Cancel event' }));
     await screen.findByText(/^Cancelled · Range work$/);
   });

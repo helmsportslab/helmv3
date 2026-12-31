@@ -117,7 +117,7 @@ describe('P-5 cancel and restore', () => {
     fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel the whole tournament instead' }));
     const t2 = await screen.findByRole('dialog', { name: 'Cancel Pinehurst Invitational?' });
     expect(code('CH-6541')).not.toBeNull();
-    expect(t2.textContent).toMatch(/All 3 rounds are struck through for players\. Nothing is deleted, so you can restore it\./);
+    expect(t2.textContent).toMatch(/Players see all 3 rounds struck through, and nothing is deleted so you can restore it\./);
     fireEvent.click(within(t2).getByRole('button', { name: 'Cancel tournament' }));
     await waitFor(() => expect(['rd-1', 'rd-2', 'rd-3'].every((id) => document.querySelector(`.ch-ev[data-ev-id="${id}"]`)?.classList.contains('is-cancelled'))).toBe(true));
     const toast = await waitFor(() => code('CH-6043') as HTMLElement);

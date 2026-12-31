@@ -1,6 +1,5 @@
 'use client';
 
-import { CircleX } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { setTournamentCancelled } from '@/app/golf/actions/tournaments-calendar';
 import { Button } from '../../ui/Button';
@@ -176,20 +175,21 @@ export function CancelRoundDialog({ event, onClose, onConfirm }: { event: ChCalE
       open
       onClose={onClose}
       width={420}
-      icon={CircleX}
+      head="large"
+      className="ch-ed-form ch-ed-ask"
       title={round ? `Cancel R${r.roundNo} of ${r.name}?` : `Cancel ${r.name}?`}
       description={
         round
-          ? 'Players see it struck through on the calendar. Its lineup and tee times stay, so you can restore it.'
-          : `All ${r.roundsCount} rounds are struck through for players. Nothing is deleted, so you can restore it.`
+          ? 'Players see it struck through, and its lineup and tee times stay so you can restore it.'
+          : `Players see all ${r.roundsCount} rounds struck through, and nothing is deleted so you can restore it.`
       }
       footer={
         <>
           <Button data-ctl="CTL-P006-029" variant="ghost" onClick={onClose}>
-            {round ? 'Keep round' : 'Keep tournament'}
+            Keep it
           </Button>
           <Button data-ctl="CTL-P006-030"
-            variant="danger"
+            variant="primary"
             onClick={() => {
               // Article XX: a destructive confirm is felt as a warning, once; the held write lands silently.
               haptic('warning');

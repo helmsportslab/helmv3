@@ -462,11 +462,10 @@ describe('Calendar · saves that fail', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
     await user.click(screen.getByRole('button', { name: 'Add event' }));
     await expectCode('CH-6001', /Couldn’t add Short game/);
-    // Pressing Publish again, then the toast's Retry: the same event, so the same id.
+    // Pressing Add event again, twice: the same event, so the same id. The strip has no button of its own (approved design, 30 Dec 2026).
     await user.click(screen.getByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(2));
-    const retries = await screen.findAllByRole('button', { name: 'Try again' });
-    await user.click(retries[retries.length - 1]!);
+    await user.click(await screen.findByRole('button', { name: 'Add event' }));
     await waitFor(() => expect(a.createGolfEvent).toHaveBeenCalledTimes(3));
     const ids = () => a.createGolfEvent.mock.calls.map((c) => (c[0] as { requestId?: string }).requestId);
     expect(ids()[0]).toMatch(UUID);
@@ -668,12 +667,12 @@ describe('Calendar · saves that fail', () => {
     await eventMenu(user, 'Cancel event');
     await expectCode('CH-6501', /Cancel Short-game block\?/);
     const asked = () => code('CH-6501')!.textContent ?? '';
-    expect(asked()).toMatch(/Replies and attendance are kept, and the event stays on the calendar marked cancelled/);
+    expect(asked()).toMatch(/It stays on the calendar marked cancelled, with its replies and attendance, and everyone invited is notified/);
     await user.click(screen.getByRole('radio', { name: 'All upcoming' }));
-    expect(asked()).toMatch(/Dates still to come are removed from the calendar, and their replies with them/);
+    expect(asked()).toMatch(/Upcoming dates leave the calendar with their replies, and everyone invited is notified/);
     expect(asked()).toMatch(/Dates already played stay, with their attendance/);
-    expect(asked()).not.toMatch(/are kept/);
-    await user.click(screen.getByRole('button', { name: 'Cancel event' }));
+    expect(asked()).not.toMatch(/It stays on the calendar/);
+    await user.click(screen.getByRole('button', { name: 'Cancel events' }));
     await waitFor(() => expect(a.deleteRecurringEvent).toHaveBeenCalledWith('e4', '2026-10-14T12:00:00Z', 'all'));
     expect(a.deleteGolfEvent).not.toHaveBeenCalled();
   });
@@ -735,7 +734,7 @@ describe('Calendar · saves that fail', () => {
     wrap(cal(), { initialEvent: 'b1' });
     await user.click(await screen.findByRole('button', { name: 'Remove busy time' }));
     await expectCode('CH-6502', /Remove Recruiting call\?/);
-    const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove' });
+    const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove busy time' });
     await user.click(confirm[confirm.length - 1]!);
     await expectCode('CH-6005', /Couldn’t remove Recruiting call/);
   });
@@ -774,14 +773,15 @@ describe('Calendar · saves that fail', () => {
     await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
     await expectCode('CH-6006', /Couldn’t add your busy time/);
-    const retries = await screen.findAllByRole('button', { name: 'Try again' });
-    await user.click(retries[retries.length - 1]!);
+    await user.click(await d.findByRole('button', { name: 'Add busy time' }));
     await waitFor(() => expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(2));
     const ids = () => a.addCoachBlockedTime.mock.calls.map((c) => (c[0] as { requestId?: string }).requestId);
     expect(ids()[0]).toMatch(UUID);
     expect(ids()[1]).toBe(ids()[0]);
     // Closing and opening the sheet again, then adding the same block: still the same block, so the same id.
     await user.click(d.getByRole('button', { name: 'Cancel' }));
+    // With a change in it the sheet asks first now (CH-8509).
+    await user.click(await screen.findByRole('button', { name: 'Discard' }));
     d = await open();
     await user.type(d.getByPlaceholderText('Recruiting call'), 'Film');
     await user.click(d.getByRole('button', { name: 'Add busy time' }));
@@ -1590,6 +1590,8 @@ describe('Calendar · the failure toast’s Retry', () => {
     failed: RegExp;
     done: string;
     drive: (user: User) => Promise<void>;
+    /** A pop-up says its own failure and stays open, so its own button sends again (approved design, 30 Dec 2026). None: the toast’s Try again. */
+    again?: string;
     /** After the refused write: nothing that follows a landed write has happened. */
     notYet: () => void;
     /** After Retry lands: everything the button would have done has happened. */
@@ -1606,6 +1608,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       failed: /Couldn’t add Short game/,
       // RSVP is off by default, and an event without it notifies nobody (owner, 2026-10-08).
       done: 'Added · Short game',
+      again: 'Add event',
       drive: async (user) => {
         wrap(cal(), { initialNew: true });
         await user.type(await screen.findByRole('textbox', { name: 'Event title' }), 'Short game');
@@ -1626,6 +1629,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.deleteGolfEvent,
       failed: /Couldn’t cancel Travel briefing/,
       done: 'Cancelled · Travel briefing · attendees notified',
+      again: 'Cancel event',
       drive: async (user) => {
         wrap(cal(), { initialEvent: 'e9' });
         await eventMenu(user, 'Cancel event');
@@ -1668,11 +1672,12 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.deleteCoachBlockedTime,
       failed: /Couldn’t remove Recruiting call/,
       done: 'Removed · Recruiting call',
+      again: 'Remove busy time',
       drive: async (user) => {
         wrap(cal(), { initialEvent: 'b1' });
         await user.click(await screen.findByRole('button', { name: 'Remove busy time' }));
         await expectCode('CH-6502', /Remove Recruiting call\?/);
-        const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove' });
+        const confirm = within(code('CH-6502') as HTMLElement).getAllByRole('button', { name: 'Remove busy time' });
         await user.click(confirm[confirm.length - 1]!);
       },
       notYet: () => {
@@ -1692,6 +1697,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.addCoachBlockedTime,
       failed: /Couldn’t add your busy time/,
       done: 'Busy time added · Film',
+      again: 'Add busy time',
       drive: async (user) => {
         wrap(cal());
         await openMore(user, /Add busy time/);
@@ -1714,6 +1720,7 @@ describe('Calendar · the failure toast’s Retry', () => {
       write: () => a.attachDocumentToEvent,
       failed: /Couldn’t attach the file/,
       done: 'Attached · Pairings',
+      again: 'Attach',
       drive: async (user) => {
         a.getDocuments.mockResolvedValue({ success: true, data: [{ id: 'd9', title: 'Pairings', file_size: 1000, category: 'Tournament' }] });
         wrap(cal(), { initialEvent: 'e9' });
@@ -1753,7 +1760,7 @@ describe('Calendar · the failure toast’s Retry', () => {
   ];
 
   for (const sc of scenarios) {
-    it(`61401 60901 ${sc.name}: the toast’s Retry sends the same write again, and everything a landed write does follows this time too`, async () => {
+    it(`61401 60901 ${sc.name}: trying again sends the same write again, and everything a landed write does follows this time too`, async () => {
       const user = userEvent.setup();
       const write = sc.write();
       write.mockResolvedValueOnce({ success: false, error: 'nope' }).mockResolvedValue({ success: true });
@@ -1762,7 +1769,13 @@ describe('Calendar · the failure toast’s Retry', () => {
       expect(write).toHaveBeenCalledTimes(1);
       sc.notYet();
       hapticSpy.mockClear();
-      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      if (sc.again) {
+        // The strip is in the pop-up, says so aloud, has no button, and no toast covers it.
+        expect(code(sc.code)!.closest('dialog')).not.toBeNull();
+        expect(code(sc.code)!.getAttribute('role')).toBe('alert');
+        expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+        await user.click(within(code(sc.code)!.closest('dialog') as HTMLElement).getByRole('button', { name: sc.again }));
+      } else await user.click(screen.getByRole('button', { name: 'Try again' }));
       await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
       expect(write.mock.calls[1]).toEqual(write.mock.calls[0]);
       await screen.findByText(sc.done);
@@ -1772,7 +1785,7 @@ describe('Calendar · the failure toast’s Retry', () => {
     });
   }
 
-  it('10703 offline, none of these writes is sent: the shell’s toast names what did not happen, the warning haptic fires, and nothing moves on', async () => {
+  it('10703 offline, none of these writes is sent: the pop-up, or the shell’s toast, names what did not happen, the warning haptic fires, and nothing moves on', async () => {
     const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       for (const sc of scenarios) {
@@ -1792,6 +1805,108 @@ describe('Calendar · the failure toast’s Retry', () => {
     }
     // Every write scenario renders and fails in turn: about 1.7s locally, past 5s on CI runners.
   }, 20_000);
+});
+
+// Calendar’s approved design, 30 Dec 2026 (stage 2, part 8).
+describe('Calendar · pop-ups, questions and failed saves', () => {
+  const busySheet = async (user: User) => {
+    await openMore(user, /Add busy time/);
+    return (await screen.findByRole('heading', { name: 'Add busy time' })).closest('dialog') as HTMLDialogElement;
+  };
+  const asking = () => code('CH-8509') as HTMLElement | null;
+
+  it.each([
+    ['Cancel', (dlg: HTMLElement) => fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }))],
+    ['Close', (dlg: HTMLElement) => fireEvent.click(within(dlg).getByRole('button', { name: 'Close' }))],
+    ['Escape', (dlg: HTMLElement) => fireEvent(dlg, new Event('cancel', { cancelable: true }))],
+  ])('CH-8509 busy time with a change asks before %s closes it, and Keep editing keeps what was typed', async (_how, leave) => {
+    const user = userEvent.setup();
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    leave(dlg);
+    await waitFor(() => expect(asking()).not.toBeNull());
+    await user.click(within(asking()!).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(asking()).toBeNull());
+    expect((screen.getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Film');
+    leave(dlg);
+    await waitFor(() => expect(asking()).not.toBeNull());
+    await user.click(within(asking()!).getByRole('button', { name: 'Discard' }));
+    await waitFor(noDialogOpen);
+    expect(a.addCoachBlockedTime).not.toHaveBeenCalled();
+  });
+
+  it('busy time with nothing changed closes at once', async () => {
+    const user = userEvent.setup();
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.click(within(dlg).getByRole('button', { name: 'Cancel' }));
+    await waitFor(noDialogOpen);
+    expect(asking()).toBeNull();
+  });
+
+  it('red is for what is lost for good: Cancel event can be undone, Delete permanently and the rest of a series can’t', async () => {
+    const user = userEvent.setup();
+    const view = wrap(cal(), { initialEvent: 'e4' });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: 'Cancel event' });
+    expect(item.className).not.toMatch(/is-danger/);
+    await user.click(item);
+    const ask = within(code('CH-6501') as HTMLElement);
+    expect(ask.getByRole('button', { name: 'Cancel event' }).className).toMatch(/ch-btn--primary/);
+    expect(ask.getByRole('button', { name: 'Keep it' })).toBeTruthy();
+    await user.click(ask.getByRole('radio', { name: 'This and following' }));
+    expect(ask.getByRole('button', { name: 'Cancel events' }).className).toMatch(/ch-btn--danger/);
+    view.unmount();
+    wrap(cal({ events: PREVIEW_CALENDAR.events.map((e) => (e.id === 'e9' ? { ...e, cancelled: true } : e)) }), { initialEvent: 'e9' });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect((await screen.findByRole('menuitem', { name: 'Delete permanently' })).className).toMatch(/is-danger/);
+    expect((await screen.findByRole('menuitem', { name: 'Restore event' })).className).not.toMatch(/is-danger/);
+  });
+
+  it('offline, a pop-up says so over its own buttons and keeps what was typed', async () => {
+    const user = userEvent.setup();
+    const line = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      wrap(cal());
+      const dlg = await busySheet(user);
+      await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+      await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+      expect((await within(dlg).findByRole('alert')).textContent).toBe('Couldn’t add your busy time: you’re offlineNothing was changed. Reconnect, then try again.');
+      expect((within(dlg).getByPlaceholderText('Recruiting call') as HTMLInputElement).value).toBe('Film');
+      expect(a.addCoachBlockedTime).not.toHaveBeenCalled();
+    } finally {
+      line.mockRestore();
+    }
+  });
+
+  it('the strip goes when the button is pressed again, and a sheet opened again has none', async () => {
+    const user = userEvent.setup();
+    a.addCoachBlockedTime.mockImplementationOnce(fail).mockImplementationOnce(never);
+    wrap(cal());
+    const dlg = await busySheet(user);
+    await user.type(within(dlg).getByPlaceholderText('Recruiting call'), 'Film');
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await within(dlg).findByRole('alert');
+    await user.click(within(dlg).getByRole('button', { name: 'Add busy time' }));
+    await waitFor(() => expect(within(dlg).queryByRole('alert')).toBeNull());
+    // Still on its way: a second press sends nothing more.
+    fireEvent.click(within(dlg).getAllByRole('button').at(-1)!);
+    expect(a.addCoachBlockedTime).toHaveBeenCalledTimes(2);
+  });
+
+  it('a question that failed keeps the event on the calendar, says so, and is clean the next time it is asked', async () => {
+    const user = userEvent.setup();
+    a.deleteGolfEvent.mockImplementationOnce(fail);
+    wrap(cal(), { initialEvent: 'e9' });
+    await eventMenu(user, 'Cancel event');
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Cancel event' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Couldn’t cancel Travel briefing.*It’s still on the calendar\. Try again\.$/);
+    await user.click(within(code('CH-6501') as HTMLElement).getByRole('button', { name: 'Keep it' }));
+    await waitFor(noDialogOpen);
+    await eventMenu(user, 'Cancel event');
+    expect(code('CH-6002')).toBeNull();
+  });
 });
 
 /* ───────── the server side: the loader, the route and the page ───────── */
@@ -2713,7 +2828,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     a.deleteGolfEventPermanently.mockImplementationOnce(fail);
     wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /Delete Travel briefing permanently\?.*Every reply and attendance record for it is erased\. This can’t be undone\./);
+    await expectCode('CH-6506', /Delete Travel briefing permanently\?.*Every reply and attendance record for it is erased, and this can’t be undone\./);
     expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
@@ -2734,12 +2849,12 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
     a.getItineraryForEvent.mockResolvedValue({ success: true, data: { id: 't1', event_name: 'Seahawk', destination: 'Wilmington' } });
     const view = wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /is erased\. The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\. This can’t be undone\./);
+    await expectCode('CH-6506', /is erased, and this can’t be undone\.The trip “Seahawk” stays on Travel without its calendar event\. Check who’s on it\./);
     view.unmount();
     a.getItineraryForEvent.mockResolvedValue({ success: false, error: 'timeout' });
     wrap(cancelled(), { initialEvent: 'e9' });
     await eventMenu(user, 'Delete permanently');
-    await expectCode('CH-6506', /is erased\. This can’t be undone\./);
+    await expectCode('CH-6506', /is erased, and this can’t be undone\.(?!The trip)/);
   });
 
   describe('a practice: what its plan and scores mean for the delete (PRAC-C11)', () => {
@@ -2756,9 +2871,9 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       a.readPracticeOnEvent.mockReturnValue(new Promise((r) => (answer = r)));
       await ask(user);
       expect((question().getByRole('button', { name: 'Checking…' }) as HTMLButtonElement).disabled).toBe(true);
-      expect((question().getByRole('button', { name: 'Keep event' }) as HTMLButtonElement).disabled).toBe(false);
+      expect((question().getByRole('button', { name: 'Keep it' }) as HTMLButtonElement).disabled).toBe(false);
       await act(async () => answer({ success: true, plans: 1, scores: 0 }));
-      await expectCode('CH-6506', /This also deletes its practice plan\. Every reply and attendance record for it is erased\. This can’t be undone\./);
+      await expectCode('CH-6506', /Every reply and attendance record for it, and its practice plan, is erased, and this can’t be undone\./);
       expect(a.readPracticeOnEvent).toHaveBeenCalledWith('e10');
       expect((question().getByRole('button', { name: 'Delete permanently' }) as HTMLButtonElement).disabled).toBe(false);
     });
@@ -2769,7 +2884,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       await ask(user);
       await expectCode('CH-6506', /Keep Course prep · 9 holes\?.*Its plan has 12 drill scores from players, so this practice can’t be deleted\. It stays cancelled on the calendar\./);
       expect(question().queryByRole('button', { name: 'Delete permanently' })).toBeNull();
-      expect(question().getByRole('button', { name: 'Keep event' })).toBeTruthy();
+      expect(question().getByRole('button', { name: 'Keep it' })).toBeTruthy();
       expect(a.deleteGolfEventPermanently).not.toHaveBeenCalled();
     });
 
@@ -2782,7 +2897,7 @@ describe('Calendar · a cancelled event can be restored or deleted, as in produc
       a.readPracticeOnEvent.mockResolvedValue({ success: true, plans: 0, scores: 0 });
       await user.click(question().getByRole('button', { name: 'Try again' }));
       await question().findByRole('button', { name: 'Delete permanently' });
-      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased\. This can’t be undone\./);
+      expect(code('CH-6506')!.textContent).toMatch(/permanently\?Every reply and attendance record for it is erased, and this can’t be undone\./);
       expect(a.readPracticeOnEvent).toHaveBeenCalledTimes(2);
     });
 

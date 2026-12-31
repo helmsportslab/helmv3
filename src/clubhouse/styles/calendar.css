@@ -2061,10 +2061,6 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-root .ch-in__reply > .ch-btn--primary,
 .ch-in__resp dd {
-  font: var(--ch-type-17-strong);
-  letter-spacing: var(--ch-track-17);
-}
-.ch-in__resp dd {
   margin: 0;
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
@@ -2080,15 +2076,21 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   padding: 8px 0;
 }
 /* Injured or away, beside a name on the coach's lists: plain tertiary ink, never the red of a state. */
-.ch-in__out {
+.ch-in__out,
+.ch-in__file-open span {
   font: var(--ch-type-13);
+}
+.ch-in__out {
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);
+}
+.ch-in__person > span:nth-child(2),
+.ch-in__file b {
+  font: var(--ch-type-14-medium);
 }
 .ch-in__person > span:nth-child(2) {
   flex: 1;
   min-width: 0;
-  font: var(--ch-type-14-medium);
   color: var(--ch-text-primary);
 }
 .ch-in__foot {
@@ -2398,8 +2400,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   padding: 8px 12px;
   border-radius: var(--ch-radius-lg);
   background: var(--ch-info-100);
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
   color: var(--ch-info-600);
 }
 .ch-in__note > svg {
@@ -2614,109 +2614,19 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   outline-offset: 2px;
 }
 
-/* Editor, on the phone (owner, 6 Dec 2026, iPhone screenshot): the sheet takes the whole page (every other sheet keeps the 92dvh
-   cap), the footer's two keys are full-size under their own note, and what the form says is read at the phone's roles
-   (labels callout, fields and keys body; the toggles are Segmented's `lg` size, set in editor.tsx) instead of 13px. `.ch-root` in front lifts these over the lane's
-   `main[data-ch-crh] .ch-modal` rules, so the sheet's own size wins. The keyboard rules still shrink it (they set the same
-   --ch-modal-max-h with a higher specificity). */
+/* Editor, on the phone (owner, 6 Dec 2026): the sheet takes the whole page, every other sheet keeps the 92dvh cap. It stops 8
+   under the status bar (approved design, 30 Dec 2026); how its fields and keys look is every form's ("Stage 2, Part 8").
+   `.ch-root` in front lifts these over the lane's `main[data-ch-crh] .ch-modal` rules, so the sheet's own size wins. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-root .ch-modal.ch-ed-sheet {
-    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
+    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px) - var(--ch-space-2));
   }
   .ch-root .ch-modal.ch-ed-sheet > .ch-modal__panel {
-    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px));
+    --ch-modal-max-h: calc(100dvh - env(safe-area-inset-top, 0px) - var(--ch-space-2));
     height: var(--ch-modal-max-h);
   }
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__titles h2 {
-    font: var(--ch-type-title);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__titles p {
-    font: var(--ch-type-callout);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__body {
-    padding: var(--ch-space-2) var(--ch-page-x-phone) var(--ch-space-8);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__col {
-    gap: var(--ch-space-5);
-  }
-  .ch-root .ch-modal.ch-ed-sheet :is(.ch-ed__lbl, .ch-field__label) {
-    margin-bottom: var(--ch-space-2);
-    font: var(--ch-type-callout);
-    color: var(--ch-text-secondary);
-  }
-  .ch-root .ch-modal.ch-ed-sheet :is(.ch-input, .ch-textarea) {
-    min-height: calc(50 * var(--ch-type-k));
-    font: var(--ch-type-body);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__title {
-    min-height: calc(52 * var(--ch-type-k));
-  }
-  .ch-root .ch-modal.ch-ed-sheet :is(.ch-field__help, .ch-verify) {
-    font: var(--ch-type-callout);
-  }
-  /* The six types are a 3 x 2 grid of full keys, not a pill of 26px chips wrapping onto a second line. The chosen one is
-     still the shared thumb (Segmented's plate reads each key's own box, so it travels across both rows). */
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__types .ch-seg {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--ch-space-1);
-    border-radius: var(--ch-radius-xl);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__types .ch-seg__b {
-    height: calc(48 * var(--ch-type-k));
-    padding: 0 var(--ch-space-2);
-    border-radius: var(--ch-radius-lg);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__types .ch-seg__l {
-    flex-direction: column;
-    gap: var(--ch-space-1);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-switch {
-    min-height: 44px;
-    font: var(--ch-type-body);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__inv {
-    max-height: none;
-    padding: var(--ch-space-1) var(--ch-space-3);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__inv label {
-    grid-template-columns: 24px 32px minmax(0, 1fr);
-    gap: var(--ch-space-3);
-    min-height: 52px;
-    padding: var(--ch-space-2) 0;
-    font: var(--ch-type-body);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__inv label small {
-    font: var(--ch-type-callout);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-ed__inv input {
-    width: 22px;
-    height: 22px;
-  }
-  /* The footer: the note on its own line, then Cancel and Publish at the full width of the page. */
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: var(--ch-space-3);
-    padding: var(--ch-space-3) var(--ch-page-x-phone);
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot .ch-ed__note {
-    grid-column: 1 / -1;
-    margin: 0;
-    text-align: center;
-    font: var(--ch-type-callout);
-  }
-  /* Save and tell (CAL-C44), its own row, so Cancel and Save stay a pair. */
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot .ch-ed__tell {
-    grid-column: 1 / -1;
-  }
-  .ch-root .ch-modal.ch-ed-sheet .ch-modal__foot .ch-btn {
-    min-height: calc(52 * var(--ch-type-k));
-    font: var(--ch-type-body);
-    font-weight: var(--ch-fw-600);
-  }
-  /* Above the keys, as every sheet: this sheet's height reads the same variable the keyboard rules set, and these two
-     out-rank the rule above, as `body.keyboard-open .ch-modal__panel` does the shared one (controls.css). */
+  /* Above the keys, as every sheet: this sheet's height reads the same variable the keyboard rules set, and this one
+     out-ranks the rule above, as `body.keyboard-open .ch-modal__panel` does the shared one (controls.css). */
   body.keyboard-open .ch-root .ch-modal.ch-ed-sheet > .ch-modal__panel {
     --ch-modal-max-h: calc(100dvh - var(--keyboard-height, 0px) - env(safe-area-inset-top, 0px) - var(--ch-space-2));
   }
@@ -2835,14 +2745,11 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   gap: 8px;
   align-items: center;
   padding: 8px 0;
-  font: var(--ch-type-14-medium);
   color: var(--ch-text-primary);
   cursor: pointer;
 }
 .ch-ed__inv label small {
   display: block;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
   color: var(--ch-warning-600);
 }
 .ch-ed__inv input {
@@ -2896,8 +2803,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   box-shadow: var(--ch-inset-edge);
 }
 .ch-rcpt dt {
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);
 }
 .ch-rcpt dd {
@@ -2924,12 +2829,9 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-feed b {
   display: block;
-  font: var(--ch-type-14-strong);
   color: var(--ch-text-primary);
 }
 .ch-feed__t span {
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);
 }
 .ch-feed code {
@@ -2959,8 +2861,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-feed__ask p {
   margin: 0;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
   color: var(--ch-text-secondary);
 }
 .ch-feed__ask .ch-feed__acts {
@@ -3076,8 +2976,8 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 
 /* Inline warning (overlap) */
 .ch-cal-warn {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: start;
   padding: 12px 16px;
@@ -3086,14 +2986,28 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   box-shadow: inset 0 0 0 1px rgb(148 96 14 / 0.18);
   color: var(--ch-warning-600);
 }
+.ch-cal-warn > svg {
+  flex: none;
+}
+/* The words keep a readable width; the action takes the next line before it covers them. */
+.ch-cal-warn > div {
+  flex: 1 1 calc(150 * var(--ch-type-k));
+  min-width: 0;
+}
+.ch-cal-warn > .ch-btn {
+  flex: none;
+  margin-left: auto;
+}
 .ch-cal-warn b {
   display: block;
-  font: 600 calc(14 * var(--ch-type-k-read)) / calc(19 * var(--ch-type-k-read)) var(--ch-font-sans);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-cal-warn p {
   margin: 2px 0 0;
-  font: var(--ch-type-callout);
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
 }
 
@@ -3151,7 +3065,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-in__file b {
   display: block;
   overflow: hidden;
-  font: var(--ch-type-14-medium);
   color: var(--ch-text-primary);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -3163,7 +3076,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 }
 .ch-in__file span span,
 .ch-in__file-open span {
-  font: var(--ch-type-13);
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);
 }
@@ -4548,12 +4460,19 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   color: var(--ch-text-primary);
   overflow-wrap: anywhere;
 }
-.ch-change-note__by {
+.ch-change-note__by,
+.ch-change-note__reach,
+.ch-change-note__hidden {
   font: var(--ch-type-13);
+}
+.ch-change-note__by {
   color: var(--ch-ink-600);
 }
-.ch-change-note__why {
+.ch-change-note__why,
+.ch-change-note__rows dd {
   font: var(--ch-type-14);
+}
+.ch-change-note__why {
   color: var(--ch-text-primary);
 }
 .ch-change-note__rows {
@@ -4574,7 +4493,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 }
 .ch-change-note__rows dd {
   margin: 0;
-  font: var(--ch-type-14);
   color: var(--ch-text-primary);
 }
 .ch-change-note__a {
@@ -4585,7 +4503,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-change-note__reach {
   display: block;
   margin-top: var(--ch-space-1);
-  font: var(--ch-type-13);
   color: var(--ch-ink-600);
 }
 /* The hit area reaches 44px though the key is 32px tall. */
@@ -4607,7 +4524,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   align-items: center;
   gap: var(--ch-space-2);
   margin: 0;
-  font: var(--ch-type-13);
   color: var(--ch-ink-600);
   animation: ch-in var(--ch-dur-quick) var(--ch-ease-out) both;
 }
@@ -4833,14 +4749,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font: var(--ch-type-14-medium);
-  letter-spacing: var(--ch-track-14);
   color: var(--ch-text-primary);
 }
 .ch-red__l2 {
   margin: 0;
-  font: var(--ch-type-13);
-  letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
 }
 .ch-red__fields {
@@ -6018,8 +5930,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-in__reply .ch-in__said { display: inline-flex; align-items: center; gap: var(--ch-space-2); color: var(--ch-green-700); }
 
 /* A player's overlap reads across the card, with its one action under it. */
-[data-ch-role='player'] .ch-cal-warn { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--ch-space-1); }
-[data-ch-role='player'] .ch-cal-warn > :nth-child(3) { grid-column: 2; justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--ch-space-3)); }
+[data-ch-role='player'] .ch-cal-warn { row-gap: var(--ch-space-1); }
+[data-ch-role='player'] .ch-cal-warn > div { flex-basis: calc(100% - 32px); }
+[data-ch-role='player'] .ch-cal-warn > :nth-child(3) { flex: none; min-height: 44px; margin-left: var(--ch-space-3); }
 
 /* iPhone: the open event's small keys take a finger. */
 .ch-calm-sheet:is([data-kind='event'], [data-kind='attention']) .ch-btn--sm:not(.ch-iconbtn) { min-height: 44px; }
@@ -6070,3 +5983,285 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 /* Stage 2, Part 7 */
 
 /* Stage 2, Part 8 */
+
+/* Every pop-up of the Calendar's own: one head, one body, one foot (approved design, 30 Dec 2026). The rules stop at the
+   dialog's own panel, so a date or time picker opened from inside keeps its own shape. */
+/* The design's own steps, between the shared ones: a field's side, the space between two keys, a sheet's own edge. */
+.ch-ed-form, .ch-calm-sheet, .ch-in, .ch-in-wrap, .ch-cal-ftb { --ch-ed-side-in: 14px; --ch-ed-near: 10px; --ch-ed-edge: 18px; }
+.ch-ed-form {
+  --ch-ed-side: var(--ch-space-5);
+  --ch-ed-key: calc(44 * var(--ch-type-k));
+  --ch-input-edge: color-mix(in srgb, var(--ch-text-tertiary) 74%, transparent);
+  --ch-input-ring: inset 0 0 0 1px var(--ch-input-edge);
+}
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel { background: var(--ch-card-bg); }
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { align-items: flex-start; padding: var(--ch-space-4) var(--ch-ed-side) var(--ch-space-1); }
+.ch-root .ch-modal.ch-modal--large.ch-ed-form:not(:has(.ch-modal__desc)) > .ch-modal__panel > .ch-modal__head { padding-bottom: var(--ch-space-3); }
+.ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__head h2 { text-wrap: balance; }
+.ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__head h2:focus-visible { outline: none; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__body { padding: 0 var(--ch-ed-side) var(--ch-space-6); scroll-padding-block: 16px 28px; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { gap: var(--ch-ed-near); padding: var(--ch-space-3) var(--ch-ed-side); background: var(--ch-card-bg); }
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { height: auto; min-height: calc(40 * var(--ch-type-k)); padding-inline: var(--ch-ed-edge); }
+.ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+
+/* A save that failed: what didn't happen, what is safe, and to try again. */
+.ch-ed-fail { display: flex; flex: 1 0 100%; gap: var(--ch-ed-near); box-sizing: border-box; padding: var(--ch-space-3) var(--ch-ed-side-in); margin-bottom: 2px; border-radius: var(--ch-radius-md); background: var(--ch-bg-subtle); --ch-arrive-t: translateY(8px); animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out); }
+.ch-ed-fail > svg { flex: none; margin-top: 1px; color: var(--ch-danger-600); }
+.ch-ed-fail > div { min-width: 0; overflow-wrap: anywhere; }
+.ch-ed-fail b { display: block; color: var(--ch-text-primary); }
+.ch-ed-fail p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+@media (prefers-reduced-motion: reduce) { .ch-ed-fail { --ch-arrive-t: none; } }
+[data-ui='clubhouse'][data-motion='off'] .ch-ed-fail { animation: none; }
+
+/* One question: the safe answer, Escape and a press outside all close it, so there is no Close. */
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__head { padding-bottom: 6px; }
+.ch-root .ch-ed-ask > .ch-modal__panel > .ch-modal__head .ch-modal__close { display: none; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__body { display: grid; grid-auto-rows: max-content; gap: var(--ch-space-3); padding-bottom: var(--ch-ed-edge); }
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__body > .ch-modal__desc { margin: 0; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot { padding-block: 0 var(--ch-ed-edge); border-top: 0; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: fit-content; min-height: calc(42 * var(--ch-type-k)); box-shadow: none; }
+.ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn--ghost { background: var(--ch-bg-inset); color: var(--ch-text-primary); }
+.ch-ed-askmore { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost { justify-self: start; min-height: 44px; margin-left: calc(-1 * var(--ch-space-3)); }
+
+/* Labels, help and fields. */
+.ch-root .ch-ed-form .ch-field { gap: 0; }
+.ch-root .ch-ed-form :is(.ch-ed__lbl, .ch-field__label) { display: block; margin: 0 0 var(--ch-space-2); color: var(--ch-text-primary); }
+.ch-root .ch-ed-form .ch-field__help { display: block; margin: var(--ch-space-2) 0 0; color: var(--ch-text-secondary); }
+.ch-root .ch-ed-form .ch-field__help.is-error { color: var(--ch-danger-text); }
+.ch-root .ch-ed-form :is(.ch-input, .ch-textarea, .ch-ed__title, .ch-df__btn) { border-radius: var(--ch-radius-md); }
+.ch-root .ch-ed-form :is(.ch-input, .ch-df__btn) { height: auto; min-height: var(--ch-ed-key); padding-inline: var(--ch-ed-side-in); }
+.ch-root .ch-ed-form .ch-textarea { padding: var(--ch-space-3) var(--ch-ed-side-in); }
+.ch-root .ch-ed-form .ch-ed__title { min-height: calc(38 * var(--ch-type-k)); padding: var(--ch-space-2) var(--ch-ed-side-in); }
+
+/* A group: one edge, hairlines inside, the label left and the control right. */
+.ch-ed-grp { display: flex; flex-wrap: wrap; border-radius: var(--ch-radius-md); background: var(--ch-field-bg); box-shadow: var(--ch-input-ring); }
+.ch-ed-grp > * { flex: 1 1 100%; min-width: 0; margin: 0; }
+.ch-ed-grp:not(.ch-ed-grp--ask) + div { margin-top: var(--ch-space-6); }
+.ch-root .ch-ed-form .ch-ed__row { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(40%, calc(130 * var(--ch-type-k)))), 1fr)); }
+.ch-root .ch-ed-form .ch-ed-grp .ch-ed__row { gap: 0; overflow: clip; border-radius: var(--ch-radius-md); }
+/* Each field draws the line on its left and over it; the row clips the ones at its own edge, so they hold when the fields stack. */
+.ch-root .ch-ed-grp .ch-ed__row > .ch-df { box-shadow: -1px 0 0 var(--ch-separator), 0 -1px 0 var(--ch-separator); }
+.ch-root .ch-ed-grp :is(.ch-input, .ch-df__btn):not(:focus, :focus-visible, [aria-invalid='true']) { box-shadow: none; background: none; }
+.ch-root .ch-ed-grp .ch-verify { flex: 1 1 62%; min-width: 0; margin: 0; padding: 0 var(--ch-ed-side-in) var(--ch-space-3); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+.ch-root .ch-ed-grp .ch-ed__row + .ch-verify { padding-top: var(--ch-space-3); border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-ed-grp .ch-verify__ic { width: 24px; height: 24px; }
+.ch-root .ch-ed-form .ch-ed-grp > .ch-field__help { flex: 1 1 100%; margin: 0; padding: 0 var(--ch-ed-side-in) var(--ch-space-3); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+.ch-root .ch-ed-form .ch-ed-grp > .ch-ed__row + .ch-verify + .ch-field__help:not(.is-error, .ch-ed-grp__hint) { flex: 0 1 auto; margin-left: auto; padding: var(--ch-ed-side-in) var(--ch-ed-side-in) var(--ch-space-3) 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-root .ch-ed-form .ch-ed-grp > .ch-ed__row + .ch-field__help.is-error { padding-top: var(--ch-space-3); border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-root .ch-ed-grp .ch-ed__opts { display: block; margin: 0; }
+.ch-root .ch-ed-grp :is(.ch-ed__opts > *, .ch-ed__ends) { border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-root .ch-ed-grp .ch-switch { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; width: 100%; min-height: var(--ch-ed-key); box-sizing: border-box; padding: 0 var(--ch-ed-side-in); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); }
+.ch-root .ch-ed-grp .ch-ed__opts > .ch-seg { display: flex; width: calc(100% - 28px); max-width: none; margin: 2px var(--ch-ed-side-in) var(--ch-space-3); border-top: 0; }
+.ch-root .ch-ed-grp .ch-ed__opts > .ch-seg .ch-seg__b { flex: 1 1 auto; }
+.ch-root .ch-ed-form .ch-ed-grp :is(.ch-ed__opts > .ch-field, .ch-ed__ends) { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; padding-left: var(--ch-ed-side-in); }
+.ch-root .ch-ed-form .ch-ed-grp :is(.ch-ed__opts > .ch-field, .ch-ed__ends) > .ch-field__label { margin: 0; font: var(--ch-type-subhead); }
+.ch-root .ch-ed-grp :is(.ch-ed__opts > .ch-field, .ch-ed__ends) > .ch-df { flex: 0 1 62%; min-width: min(100%, calc(150 * var(--ch-type-k))); }
+.ch-root .ch-ed-grp .ch-ed__days { grid-template-columns: repeat(auto-fit, minmax(calc(38 * var(--ch-type-k)), 1fr)); gap: var(--ch-space-1); box-sizing: border-box; width: 100%; max-width: none; padding: var(--ch-ed-near) var(--ch-ed-side-in) var(--ch-space-3); }
+.ch-root .ch-ed-grp .ch-ed__days .ch-pill { justify-content: center; min-width: 0; height: auto; min-height: 44px; padding: 0; border-radius: var(--ch-radius-md); }
+.ch-root .ch-ed-grp .ch-ed__opts > span.ch-field__help { margin: 0; padding: var(--ch-space-3) var(--ch-ed-side-in); }
+.ch-ed-grp--ask { box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator); }
+
+/* A tournament's own part of the form is one more group. */
+.ch-root .ch-ed-form .ch-tfx { margin: 0; padding: var(--ch-space-1) var(--ch-ed-side-in) var(--ch-ed-side-in); border: 0; border-radius: var(--ch-radius-md); background: var(--ch-field-bg); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator); }
+.ch-root .ch-ed-form :is(.ch-tfx__hint, .ch-tfx__track .ch-switch) { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-root .ch-ed-form .ch-tfx__hint { margin-bottom: 0; }
+.ch-root .ch-ed-form .ch-tfx__hint + * { margin-top: var(--ch-space-3); }
+.ch-root .ch-ed-form .ch-tfx__hint.is-error { color: var(--ch-danger-text); }
+
+/* Who, and what is about to be saved. */
+.ch-ed-form .ch-in__sechead { align-items: center; min-height: 32px; margin-bottom: var(--ch-space-2); }
+.ch-root .ch-ed-form .ch-in__sechead > .ch-ed__lbl { margin: 0; }
+.ch-ed-form .ch-in__sechead > span:not(.ch-ed__lbl) { color: var(--ch-text-secondary); }
+.ch-root .ch-ed-form .ch-in__sechead .ch-btn { margin-right: calc(-1 * var(--ch-ed-near)); }
+.ch-ed-form .ch-ed__inv { max-height: none; padding: 0 var(--ch-ed-side-in); border-radius: var(--ch-radius-md); background: var(--ch-field-bg); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator); }
+.ch-ed-form .ch-ed__inv label { box-sizing: border-box; min-height: 46px; padding: 6px 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); overflow-wrap: anywhere; }
+.ch-ed-form .ch-ed__inv label:first-child { border-top: 0; }
+.ch-ed-form .ch-ed__inv label small { color: var(--ch-text-secondary); }
+.ch-ed-form .ch-rcpt { padding: var(--ch-ed-side-in); border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); box-shadow: none; }
+.ch-ed-form .ch-rcpt dt { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-ed-form .ch-rcpt dd { min-width: 0; overflow-wrap: anywhere; }
+.ch-ed-form .ch-rcpt__was { font: var(--ch-type-subhead); color: var(--ch-text-secondary); }
+
+/* The six types: a key each. The chosen one is still the switch's own thumb. */
+.ch-root .ch-ed-form .ch-ed__types .ch-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ch-space-2); width: 100%; height: auto; padding: 0; border-radius: var(--ch-radius-md); background: none; box-shadow: none; }
+.ch-root .ch-ed-form .ch-ed__types .ch-seg__b { justify-content: center; height: auto; min-height: var(--ch-ed-key); padding: 0 var(--ch-space-1); border-radius: var(--ch-radius-md); }
+.ch-root .ch-ed-form .ch-ed__types .ch-seg__b:not(.is-on) { background: var(--ch-field-bg); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator); color: var(--ch-text-primary); }
+.ch-root .ch-ed-form .ch-ed__types .ch-seg__b:not(.is-on) svg { color: var(--ch-green-700); }
+
+/* An event, opened. */
+.ch-in__up.is-close { position: relative; }
+.ch-in__resp dt { color: var(--ch-text-secondary); }
+.ch-in__quiet { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-in__note { padding: var(--ch-space-3) var(--ch-ed-side-in); border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-primary); }
+.ch-in__foot { flex-wrap: wrap; }
+
+/* Documents to attach, calendar links, a week to copy. */
+.ch-root .ch-ed-form .ch-cal-pick { margin: 0 calc(-1 * var(--ch-ed-near)); }
+.ch-root .ch-ed-form .ch-cal-pick .ch-pp__row { width: 100%; min-height: 58px; height: auto; padding: 6px var(--ch-ed-near); border-radius: var(--ch-radius-md); }
+.ch-ed-form .ch-cal-pick .ch-pp__name b { white-space: normal; overflow-wrap: anywhere; }
+.ch-ed-form .ch-cal-pick .ch-pp__name span { color: var(--ch-text-secondary); }
+.ch-cal-pick__ok { display: grid; place-items: center; width: 24px; color: var(--ch-text-primary); }
+.ch-ed-form .ch-feed { padding: var(--ch-space-4) 0; border-top-color: var(--ch-separator); }
+.ch-ed-form .ch-feed__t span { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-root .ch-ed-form .ch-feed .ch-btn { min-height: 44px; }
+.ch-ed-form .ch-feed > .ch-feed__acts { margin-left: calc(-1 * var(--ch-space-3)); }
+.ch-ed-form .ch-feed__ask { border: 0; background: var(--ch-bg-inset); }
+.ch-ed-form .ch-feed__ask p { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+.ch-ed-form :is(.ch-copy__when, .ch-copy__note, .ch-copy__foot, .ch-copy__empty) { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-ed-form .ch-copy__note.is-clash { color: var(--ch-warning-600); }
+.ch-ed-form .ch-copy__row .ch-check { gap: var(--ch-space-3); padding-block: var(--ch-space-3); }
+.ch-ed-form .ch-copy__what { gap: 2px; }
+.ch-ed-form .ch-copy__row:has(input:disabled) .ch-copy__title { color: var(--ch-text-secondary); }
+
+/* A round: Cancel round can be undone, so it is not red. */
+.ch-btn.ch-red__danger { color: var(--ch-text-primary); }
+.ch-ed-form .ch-red__banner { border: 0; border-radius: var(--ch-radius-md); background: var(--ch-bg-inset); }
+.ch-ed-form .ch-red__l2 { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); text-wrap: pretty; }
+.ch-ed-form--round .ch-ed__opts > .ch-btn { margin-left: calc(-1 * var(--ch-space-3)); }
+
+/* Find a time: a block too narrow for its word shows its shape alone, never one cut letter (I-10); its name and hours stay in
+   the tooltip and for VoiceOver. So the shape reads by itself, on the measured field edge. */
+.ch-cal-ft .ch-lane__b:not(.is-prop) { container-type: inline-size; padding-inline: 6px; }
+.ch-cal-ft .ch-lane__t { display: flex; flex: 1 1 auto; align-items: center; align-self: stretch; min-width: 0; }
+@container (max-width: 33px) { .ch-cal-ft .ch-lane__t > [aria-hidden] { display: none; } }
+.ch-cal-ft .ch-lane__b:not(.is-prop, .is-clash) { box-shadow: var(--ch-input-ring); }
+html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--ch-card-bg); box-shadow: var(--ch-input-ring); }
+
+/* Focus inside a group draws inward, so no neighbour covers it. */
+.ch-root .ch-ed-form :is(.ch-ed-grp .ch-df__btn, .ch-pp__row, .ch-ed__types .ch-seg__b):focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: -2px; }
+/* On the green plate the ring is the light one: in the dark theme the green one was lost there. */
+.ch-in__plate :is(a, button):focus-visible, .ch-in__plate .ch-in__trip:focus-visible { outline: 2px solid var(--ch-border-focus-on-dark); outline-offset: 2px; }
+
+/* Type, by size. */
+.ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn,
+.ch-ed-fail b,
+.ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost,
+.ch-root .ch-ed-form :is(.ch-ed__lbl, .ch-field__label),
+.ch-root .ch-ed-form .ch-tfx__title,
+.ch-root .ch-ed-form .ch-in__sechead .ch-btn,
+.ch-ed-form .ch-rcpt dd,
+.ch-root .ch-ed-form .ch-ed__types .ch-seg__b,
+.ch-in__when .ch-in__fact > div::first-line,
+.ch-calm-sheet .ch-in :is(.ch-in__sechead, .ch-in__grphead, .ch-cal-warn) > .ch-btn, .ch-root .ch-ed-form .ch-red__banner .ch-btn,
+.ch-ed-form .ch-cal-pick .ch-pp__name b,
+.ch-root .ch-ed-form .ch-feed .ch-btn,
+.ch-ed-form .ch-red__l1 { font: var(--ch-type-15-strong); letter-spacing: var(--ch-track-15); }
+.ch-root .ch-ed-form .ch-field__help,
+.ch-ed-form .ch-in__sechead > span:not(.ch-ed__lbl),
+.ch-ed-form .ch-ed__inv label small,
+.ch-ed-form .ch-cal-pick .ch-pp__name span { font: var(--ch-type-13); letter-spacing: var(--ch-track-13); }
+.ch-root .ch-ed-form :is(.ch-input, .ch-textarea, .ch-ed__title, .ch-df__btn) { font: var(--ch-type-16); letter-spacing: var(--ch-track-16); }
+.ch-root .ch-ed-form .ch-ed__title,
+.ch-in__sechead > b,
+.ch-ed-form .ch-feed b,
+.ch-ed-form .ch-copy__title { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
+.ch-root .ch-ed-form .ch-ed-grp > .ch-ed__row + .ch-verify + .ch-field__help:not(.is-error, .ch-ed-grp__hint) { font: var(--ch-type-15-medium); letter-spacing: var(--ch-track-15); }
+.ch-root .ch-ed-grp .ch-ed__days .ch-pill,
+.ch-in__resp dt { font: var(--ch-type-13-medium); letter-spacing: var(--ch-track-13); }
+.ch-in__resp dd { font: var(--ch-type-28-strong); letter-spacing: var(--ch-track-28); }
+.ch-ed-form .ch-copy__row:has(input:disabled) .ch-copy__title { font: var(--ch-type-17); letter-spacing: var(--ch-track-17); }
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { padding-top: var(--ch-ed-edge); }
+  .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { flex: 1 1 0; min-width: 0; }
+  .ch-ed-form .ch-ed__col { gap: var(--ch-ed-edge); }
+  .ch-root .ch-ed-form .ch-ed__types .ch-seg__l { flex-direction: row; }
+  .ch-ed-form .ch-ed__inv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ch-space-5); }
+  .ch-ed-form .ch-ed__inv label:nth-child(2) { border-top: 0; }
+  .ch-ed-form--copy .ch-copy__list { display: block; columns: 2; column-gap: calc(2 * var(--ch-ed-edge)); }
+  /* The line under each row, not over it, so a second column starts level with the first. */
+  .ch-ed-form--copy .ch-copy__row { break-inside: avoid; border-top: 0; border-bottom: var(--ch-hairline-w) solid var(--ch-separator); }
+  .ch-ed-form--copy .ch-copy__row:last-child { border-bottom: 0; }
+  .ch-ed-form--round .ch-ed { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
+  .ch-ed-form--round .ch-ed__col { align-content: start; }
+  .ch-ed-form--round .ch-ed__inv { column-gap: var(--ch-ed-side-in); }
+  /* Attendance beside the grid: the name has its own line, the three marks the next. */
+  .ch-cal .ch-in__att { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: var(--ch-ed-near) 0; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
+  .ch-cal .ch-in__att:first-child { border-top: 0; }
+  .ch-cal .ch-in__att .ch-seg { display: flex; width: 100%; max-width: none; height: 36px; }
+  .ch-cal .ch-in__att .ch-seg__b { flex: 1 1 0; min-width: 0; height: 32px; }
+  .ch-cal__side .ch-in__foot > .ch-btn--ghost { padding-inline: var(--ch-ed-near); }
+
+  .ch-cal .ch-in__att .ch-seg__b { font: var(--ch-type-15-medium); letter-spacing: var(--ch-track-15); }
+}
+
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-ed-form { --ch-ed-side: var(--ch-page-x-phone); --ch-ed-key: calc(50 * var(--ch-type-k)); }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { padding-top: var(--ch-space-2); }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { padding-bottom: var(--ch-space-4); }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 auto; min-width: 0; max-width: 100%; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-space-4); white-space: normal; }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn--primary { flex-grow: 2; }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: fit-content; }
+  .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { flex: 1 0 100%; order: -1; margin: 0; text-align: center; }
+  .ch-ed-form--round > .ch-modal__panel > .ch-modal__foot > span { display: none; }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form--round > .ch-modal__panel > .ch-modal__foot > :is(.ch-red__danger, .ch-red__back) { flex: 1 0 100%; min-height: 44px; }
+  /* The keyboard: the sheet already stands on it (--keyboard-height); the note steps out so the field and both keys stay in view. */
+  body.keyboard-open .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { padding-block: var(--ch-space-2); }
+  body.keyboard-open .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { display: none; }
+
+  .ch-root .ch-ed-form .ch-ed__title { min-height: calc(52 * var(--ch-type-k)); }
+  .ch-root .ch-ed-form .ch-field__help { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+  .ch-ed-form .ch-ed__col { gap: var(--ch-space-6); }
+  .ch-ed-form .ch-ed__col + .ch-ed__col { padding-top: var(--ch-space-6); box-shadow: none; }
+  .ch-ed-form .ch-ed__inv label { grid-template-columns: 24px 32px minmax(0, 1fr); gap: var(--ch-space-3); min-height: 54px; }
+  .ch-ed-form .ch-in__sechead { flex-wrap: wrap; gap: 0 var(--ch-space-3); }
+  .ch-root .ch-ed-form .ch-tfx__head { row-gap: 0; padding-top: var(--ch-space-2); }
+  .ch-root .ch-ed-form .ch-tfx__track { flex: 1 0 100%; margin: 0; }
+  .ch-root .ch-ed-form .ch-tfx__track .ch-switch { display: flex; flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: var(--ch-ed-key); color: var(--ch-text-primary); }
+  .ch-ed-form .ch-ed__inv input { width: 22px; height: 22px; }
+  .ch-root .ch-ed-form .ch-in__sechead > .ch-ed__lbl { flex: none; max-width: 100%; }
+  .ch-root .ch-ed-form .ch-ed__types .ch-seg { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(102 * var(--ch-type-k))), 1fr)); }
+  .ch-root .ch-ed-form .ch-ed__types .ch-seg__b { min-height: calc(72 * var(--ch-type-k)); padding: var(--ch-ed-near) var(--ch-space-1); }
+  .ch-root .ch-ed-form .ch-ed__types .ch-seg__l { flex-direction: column; gap: var(--ch-space-2); }
+  .ch-root .ch-ed-form .ch-ed__types svg { width: 22px; height: 22px; }
+  /* A switch of three words wraps onto a second line before it cuts one. */
+  .ch-root .ch-ed-form .ch-seg:not(.ch-ed__types .ch-seg) { display: flex; flex-wrap: wrap; box-sizing: border-box; width: 100%; max-width: 100%; height: auto; min-height: 44px; border-radius: var(--ch-radius-seg); }
+  .ch-root .ch-ed-form .ch-ed-grp .ch-ed__opts > .ch-seg { width: calc(100% - 28px); }
+  .ch-root .ch-ed-form .ch-seg:not(.ch-ed__types .ch-seg) .ch-seg__b { flex: 1 1 auto; min-width: 44px; max-width: 100%; height: auto; min-height: calc(38 * var(--ch-type-k)); padding-inline: var(--ch-space-1_5); white-space: normal; }
+  .ch-ed-form .ch-feed__ask .ch-feed__acts { gap: var(--ch-space-2); }
+  .ch-root .ch-ed-form .ch-feed__ask .ch-btn { flex: 1 1 auto; justify-content: center; }
+
+  /* An event sheet. Its own actions stand at its foot, where every sheet has its main key. */
+  .ch-calm-sheet .ch-in__plate { gap: var(--ch-space-3); padding: var(--ch-ed-side-in) var(--ch-space-4) var(--ch-ed-edge); }
+  .ch-calm-sheet .ch-in__facts { gap: var(--ch-space-3); margin: 0; }
+  .ch-calm-sheet .ch-in__facts .ch-in__fact { color: var(--ch-text-primary); }
+  .ch-calm-sheet .ch-in__sechead { flex-wrap: wrap; row-gap: 2px; }
+  .ch-calm-sheet .ch-in__sechead > span { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
+  .ch-calm-sheet :is(.ch-in__sechead, .ch-in__grphead) > .ch-btn--ghost { margin-right: calc(-1 * var(--ch-space-3)); }
+  .ch-calm-sheet .ch-in__person { gap: var(--ch-space-3); min-height: 48px; padding: var(--ch-space-1) 0; }
+  .ch-calm-sheet .ch-in__file { min-height: 56px; }
+  .ch-calm-sheet .ch-in__file b { white-space: normal; overflow-wrap: anywhere; }
+  .ch-calm-sheet:has(.ch-in__foot) { margin-bottom: calc(-1 * var(--ch-space-4)); }
+  .ch-calm-sheet .ch-in__foot { position: sticky; z-index: 4; bottom: calc(-1 * var(--ch-space-4)); display: flex; gap: var(--ch-ed-near); margin: 0 calc(-1 * var(--ch-page-x-phone)); padding: var(--ch-space-3) var(--ch-page-x-phone) var(--ch-space-4); border-top: var(--ch-hairline-w) solid var(--ch-separator); background: var(--ch-card-bg); box-shadow: none; }
+  .ch-calm-sheet .ch-in__foot > .ch-btn { flex: 1 1 auto; min-width: 0; max-width: 100%; height: auto; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-ed-side-in); white-space: normal; }
+  .ch-calm-sheet .ch-in__foot > .ch-btn--primary { flex-grow: 2; }
+  /* Attendance: the name and its marks share a row, or the marks take the next. Each mark is 44 to the finger, none over the next. */
+  .ch-calm-sheet .ch-in__att { display: flex; flex-wrap: wrap; gap: 6px var(--ch-space-2); }
+  .ch-calm-sheet .ch-in__att > .ch-in__who { flex: 1 1 calc(104 * var(--ch-type-k)); min-width: 0; }
+  .ch-root .ch-calm-sheet .ch-in__att .ch-seg { flex: 1 0 auto; width: auto; max-width: 100%; height: auto; min-height: 46px; }
+  .ch-root .ch-calm-sheet .ch-in__att .ch-seg__b { flex: 1 1 auto; height: auto; min-height: 44px; }
+  .ch-root .ch-calm-sheet .ch-in__att .ch-seg__b::after { inset: 0; }
+
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn,
+  .ch-root .ch-ed-form .ch-ed__title,
+  .ch-root .ch-ed-form .ch-tfx__title,
+  .ch-calm-sheet .ch-in__when .ch-in__fact > div::first-line,
+  .ch-calm-sheet .ch-in__foot > .ch-btn { font: var(--ch-type-17-strong); letter-spacing: var(--ch-track-17); }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form--round > .ch-modal__panel > .ch-modal__foot > :is(.ch-red__danger, .ch-red__back),
+  .ch-root .ch-ed-form .ch-seg:not(.ch-ed__types .ch-seg) .ch-seg__b { font: var(--ch-type-15-strong); letter-spacing: var(--ch-track-15); }
+  .ch-root .ch-ed-form :is(.ch-input, .ch-textarea, .ch-df__btn),
+  .ch-root .ch-ed-grp .ch-switch, .ch-root .ch-ed-form .ch-ed-grp :is(.ch-ed__opts > .ch-field, .ch-ed__ends) > .ch-field__label,
+  .ch-ed-form .ch-ed__inv label,
+  .ch-root .ch-ed-form .ch-tfx__track .ch-switch,
+  .ch-calm-sheet .ch-in__facts .ch-in__fact,
+  .ch-calm-sheet .ch-in__person > span:nth-child(2),
+  .ch-calm-sheet .ch-in__file b { font: var(--ch-type-17); letter-spacing: var(--ch-track-17); }
+  .ch-calm-sheet .ch-in__when .ch-in__fact,
+  .ch-calm-sheet .ch-in__att > .ch-in__who { font: var(--ch-type-15-medium); letter-spacing: var(--ch-track-15); }
+  .ch-root .ch-calm-sheet .ch-in__att .ch-seg__b { font: var(--ch-type-14-medium); letter-spacing: var(--ch-track-14); }
+}
+
+@media (forced-colors: active) {
+  .ch-ed-grp, .ch-ed-fail, .ch-ed-form .ch-ed__inv, .ch-root .ch-ed-form .ch-ed__types .ch-seg__b { outline: 1px solid CanvasText; outline-offset: -1px; }
+}

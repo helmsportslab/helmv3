@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, CircleX, Pencil, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, CircleX, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateGolfEvent } from '@/app/golf/actions/calendar-events';
@@ -13,12 +13,15 @@ import { TimeField } from '../../ui/TimeField';
 import { Modal } from '../../ui/Modal';
 import { Segmented } from '../../ui/Segmented';
 import { useToast } from '../../ui/Toast';
+import { isOffline } from '../../lib/use-action';
 import { chReport, chTrail } from '../../lib/track';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import { fmtHour, listedCount, type ChCalEvent, type ChCalPerson } from './model';
 import { roundLabel } from './round-label';
 import { TournamentSaveNotice } from './editor-tournament';
+import { SaveFailed, type ChSaveFailure } from './save-failed';
+import { useChPhone } from '../../lib/use-phone';
 import { roundStartAt, shortDay, teeMinutes, type ChTourStartType } from '../tournaments/fields/rounds-model';
 import { START_TYPE_LABEL } from '../tournaments/fields/RoundRow';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
@@ -97,7 +100,10 @@ export function RoundEditor({
   const [baseline, setBaseline] = useState('');
   const [shift, setShift] = useState(true);
   const [pending, setPending] = useState(false);
+  // `stale` has a place to go (Reload), so it is a notice in the form; every other refusal is the strip above the buttons.
   const [note, setNote] = useState<{ code: string; text: string; refusal: TournamentRefusal } | null>(null);
+  const [failure, setFailure] = useState<ChSaveFailure | null>(null);
+  const phone = useChPhone();
   const [discard, setDiscard] = useState<null | (() => void)>(null);
   const [said, setSaid] = useState('');
 
@@ -109,6 +115,7 @@ export function RoundEditor({
     setBaseline(sig(next));
     setShift(true);
     setNote(null);
+    setFailure(null);
     setDiscard(null);
     setSaid('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,13 +171,33 @@ export function RoundEditor({
         : `${rn} is under way, so it can’t be edited.`
     : 'Day, times, notes and who’s invited are edited here. Course, format and lineup can’t be changed yet.';
 
+  /** What the save came back with. Someone else's change is read again from its notice; the rest is said over the buttons. */
+  const refused = (refusal: TournamentRefusal) => {
+    const notice = refusalNotice(refusal, { save: 'round', round: n, before: n && n > 1 ? n - 1 : null, name: round?.name });
+    if (refusal === 'stale') {
+      setNote({ ...notice, refusal });
+      requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
+      return;
+    }
+    setFailure({ title: `Couldn’t save ${n ? rn : 'this round'}`, body: refusal === 'failed' ? 'Your changes are still here. Try again.' : notice.text, code: notice.code });
+  };
+
   const save = async () => {
     if (!dirty) {
       onClose();
       return;
     }
+    if (pending) return;
+    // The same rule as every save (CH-1903): offline, nothing is sent and nothing changes.
+    if (isOffline()) {
+      haptic('warning');
+      setNote(null);
+      setFailure({ title: `Couldn’t save ${n ? rn : 'this round'}: you’re offline`, body: 'Nothing was changed. Reconnect, then try again.', code: 'CH-1903' });
+      return;
+    }
     setPending(true);
     setNote(null);
+    setFailure(null);
     chTrail(`calendar round save ${refFailed ? 'plain' : 'tournament'}`);
     try {
       if (refFailed) {
@@ -184,8 +211,7 @@ export function RoundEditor({
         } as never);
         if (!res.success) {
           haptic('error');
-          setNote({ ...refusalNotice('failed', { save: 'round', round: n }), refusal: 'failed' });
-          requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
+          refused('failed');
           return;
         }
         haptic('success');
@@ -209,8 +235,7 @@ export function RoundEditor({
       if (!res.success) {
         const refusal = (res.code ?? 'failed') as TournamentRefusal;
         haptic('error');
-        setNote({ ...refusalNotice(refusal, { save: 'round', round: n, before: n && n > 1 ? n - 1 : null, name: round!.name }), refusal });
-        requestAnimationFrame(() => document.getElementById('ch-tfx-save-error')?.focus());
+        refused(refusal);
         return;
       }
       haptic('success');
@@ -219,7 +244,7 @@ export function RoundEditor({
     } catch (err) {
       chReport(err, { surface: 'calendar.round', severity: 'medium' });
       haptic('error');
-      setNote({ ...refusalNotice('failed', { save: 'round', round: n }), refusal: 'failed' });
+      refused('failed');
     } finally {
       setPending(false);
     }
@@ -234,8 +259,9 @@ export function RoundEditor({
       <Modal
         open={open}
         onClose={requestClose}
-        width={720}
-        icon={Pencil}
+        width={860}
+        head="large"
+        className="ch-ed-form ch-ed-form--round"
         title={readOnly ? 'Round' : 'Edit round'}
         description={readOnly ? undefined : d.rsvp ? 'Changes notify everyone invited.' : 'Invited players see it on their calendar.'}
         footer={
@@ -245,13 +271,14 @@ export function RoundEditor({
             </Button>
           ) : (
             <>
+              <SaveFailed failure={failure} />
               {canCancel && (
                 <Button data-ctl="CTL-P006-050" variant="ghost" className="ch-red__danger" leftIcon={CircleX} onClick={() => onCancelRound!(event)} disabled={pending}>
                   Cancel round
                 </Button>
               )}
               {canRestore && (
-                <Button data-ctl="CTL-P006-051" variant="ghost" leftIcon={RotateCcw} onClick={() => onRestoreRound!(event)} disabled={pending}>
+                <Button data-ctl="CTL-P006-051" variant="ghost" className="ch-red__back" leftIcon={RotateCcw} onClick={() => onRestoreRound!(event)} disabled={pending}>
                   Restore round
                 </Button>
               )}
@@ -304,7 +331,7 @@ export function RoundEditor({
                     <div className="ch-ed__row">
                       <div>
                         <span className="ch-ed__lbl">First tee</span>
-                        <TimeField label="First tee" stepMinutes={1} value={d.tee} onChange={(v) => v && set({ tee: v, end: d.end && d.tee ? shiftHHMM(d.end, teeMinutes(v) - teeMinutes(d.tee)) : d.end })} />
+                        <TimeField label="First tee" stepMinutes={phone ? 1 : 5} value={d.tee} onChange={(v) => v && set({ tee: v, end: d.end && d.tee ? shiftHHMM(d.end, teeMinutes(v) - teeMinutes(d.tee)) : d.end })} />
                       </div>
                       <div>
                         <span className="ch-ed__lbl">Ends</span>
@@ -402,9 +429,10 @@ export function RoundEditor({
         open={open && !!discard}
         onClose={() => setDiscard(null)}
         width={420}
-        icon={CircleX}
+        head="large"
+        className="ch-ed-form ch-ed-ask"
         title="Discard your changes?"
-        description="Your edits to this round are lost. The round stays as it was."
+        description="Your edits are lost, and the round stays as it was."
         footer={
           <>
             <Button data-ctl="CTL-P006-062" variant="ghost" onClick={() => setDiscard(null)}>

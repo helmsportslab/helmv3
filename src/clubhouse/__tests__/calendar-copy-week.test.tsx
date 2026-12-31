@@ -141,6 +141,10 @@ describe('CAL-3 More › Copy a week (60185)', () => {
     await user.click(d.getByRole('button', { name: 'Publish 2 events' }));
     expect(await screen.findByText('1 event published')).toBeTruthy();
     expect(screen.getByText('Team meeting didn’t publish. The rest did. Try again for the rest.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    // Said in the sheet, whose own button sends what is missing (approved design, 30 Dec 2026).
+    expect(screen.getByRole('alert').closest('dialog')).not.toBeNull();
+    await user.click(d.getByRole('button', { name: 'Publish 2 events' }));
+    expect(copy).toHaveBeenCalledTimes(2);
+    expect(copy.mock.calls[1]).toEqual(copy.mock.calls[0]);
   });
 });
