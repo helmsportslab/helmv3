@@ -342,10 +342,10 @@ describe('focus after a sheet that has gone', () => {
       const [asked, setAsked] = useState(true);
       return (
         <>
-          <section ref={gone.ref} onFocus={gone.onFocus}>
+          <div role="group" ref={gone.ref} onFocus={gone.onFocus}>
             <h2 tabIndex={-1}>Class status</h2>
             {asked && <button type="button" onClick={() => setAsked(false)}>Tag</button>}
-          </section>
+          </div>
         </>
       );
     }

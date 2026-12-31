@@ -1759,12 +1759,12 @@ html[data-fw-theme='dark'] .ch-cl {
   .ch-cl-card__f {
     align-self: start;
   }
-  /* A start of five figures ("10:00") keeps clear of its tile's edges. */
+  /* A start of five figures ("10:00") keeps clear of its tile's edges: a little less between the tiles, and the narrow cut of the face. */
   .ch-cl-card__week {
     gap: var(--ch-space-0_5);
   }
   .ch-cl-card__week b {
-    font: var(--ch-type-11-strong);
+    font-variation-settings: var(--ch-wdth-dense);
   }
   /* Three to a row needs room for five day tiles with their times: under that two, and one beside the side cards on a small laptop. */
   @container chcl (max-width: 1095px) {
