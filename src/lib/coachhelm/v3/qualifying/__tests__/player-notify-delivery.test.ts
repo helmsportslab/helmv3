@@ -24,6 +24,10 @@ vi.mock('@/lib/notifications/in-app', () => ({
     if (channel.bell === 'threw') throw new Error('bell down');
     return channel.bell === 'written';
   }),
+  recordInAppNotificationOnce: vi.fn(async () => {
+    if (channel.bell === 'threw') throw new Error('bell down');
+    return channel.bell;
+  }),
 }));
 vi.mock('@/lib/notifications/push', () => ({
   sendPushNotification: vi.fn(async (_type: string, userId: string) => {
@@ -36,7 +40,7 @@ vi.mock('@/lib/notifications/push', () => ({
 const { notifyScoreCorrected, notifySquadReopened } = await import('../player-notify');
 
 const players = (rows: Array<{ id: string; user_id: string | null }>) => createFakeSupabase({ tables: { golf_players: rows } }) as unknown as Sb;
-const corrected = (sb: Sb) => notifyScoreCorrected(sb, { qualifierId: 'q1', qualifierName: 'Fall Qualifier', playerId: 'p1', roundNumber: 2, total: 74 });
+const corrected = (sb: Sb) => notifyScoreCorrected(sb, { qualifierId: 'q1', qualifierName: 'Fall Qualifier', playerId: 'p1', roundNumber: 2, total: 74, once: { key: ['c1'], repeat: false } });
 const reopened = (sb: Sb, playerIds: string[]) => notifySquadReopened(sb, { qualifierId: 'q1', qualifierName: 'Fall Qualifier', playerIds });
 
 beforeEach(() => {

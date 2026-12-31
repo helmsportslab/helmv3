@@ -39,7 +39,11 @@ const FAILED: Answer = { success: false };
 function draw() {
   const user = userEvent.setup();
   const answers: Array<(a: Answer) => void> = [];
-  const correct = vi.fn((_id: string, _entry: { playerId: string; total: number }) => new Promise<Answer>((resolve) => answers.push(resolve)));
+  const losses: Array<(e: Error) => void> = [];
+  const correct = vi.fn((_id: string, _entry: { playerId: string; total: number }) => new Promise<Answer>((resolve, reject) => {
+    answers.push(resolve);
+    losses.push(reject);
+  }));
   const writes = { correct, setEntryStatus: vi.fn() } as unknown as ChQSelectionWrites;
   // The notices belong to the shell, so they outlive the page.
   const shell = (here: boolean) => (
@@ -79,6 +83,8 @@ function draw() {
     },
     /** The nth save answers. */
     answer: (n: number, a: Answer) => act(async () => answers[n]!(a)),
+    /** The nth save’s answer is lost on the way back. */
+    lose: (n: number) => act(async () => losses[n]!(new TypeError('Failed to fetch'))),
     tryAgain: async () => user.click(await screen.findByRole('button', { name: 'Try again' })),
     sent: () => correct.mock.calls.map(([, e]) => [e.playerId, e.total]),
     closed: () => waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adjust a player' })).toBeNull()),
@@ -210,6 +216,26 @@ describe('Try again after a failed save', () => {
     await d.answer(0, { success: false, error: 'The squad is confirmed. Reopen the squad to change it.' });
     expect(await screen.findByText('Couldn’t save Bea Lund’s change')).toBeTruthy();
     expect(await screen.findByText('The squad is confirmed. Reopen the squad to change it.')).toBeTruthy();
+  });
+
+  it('never says “check it, then save” once the coach has switched to another kind of change', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.user.click(screen.getByRole('radio', { name: 'Withdrew' }));
+    await d.tryAgain();
+    expect(await screen.findByText('That was an earlier save. Make this change again if it’s still needed.')).toBeTruthy();
+    expect(d.sent()).toEqual([['bea', 75]]);
+  });
+
+  it('doesn’t claim nothing changed when the answer never came', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.lose(0);
+    expect(await screen.findByText('No answer came back, so it may have saved. Try again to be sure.')).toBeTruthy();
+    expect(screen.queryByText(/Nothing changed/)).toBeNull();
+    await d.tryAgain();
+    expect(d.sent()).toEqual([['bea', 75], ['bea', 75]]);
   });
 
   it('still sends the correction when the sheet was only closed', async () => {

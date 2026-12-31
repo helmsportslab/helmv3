@@ -24,7 +24,7 @@ import {
   SQUAD_FROZEN,
 } from '@/lib/coachhelm/v3/qualifying/service';
 import { notifyScoreCorrected } from '@/lib/coachhelm/v3/qualifying/player-notify';
-import { adjustmentStore, correctionKey, isAdjustmentStoreMissing, latestCorrections, type ScoreCorrection } from '@/lib/golf/qualifier-adjustments';
+import { adjustmentStore, isAdjustmentStoreMissing, placeCorrection, type StoredCorrection } from '@/lib/golf/qualifier-adjustments';
 import type { QualifierSelectionState } from '@/lib/coachhelm/v3/qualifying/types';
 import { describeError } from '@/lib/utils/describe-error';
 
@@ -391,6 +391,9 @@ const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 
  * golf_qualifier_score_corrections (who and when are the row's); the round itself is never edited (a completed round is
  * locked, and the player's stats stay as played). Refused while the squad is confirmed: reopen it first. The player is
  * told their score was corrected; `notified` false when that failed.
+ *
+ * The answer can be lost after the correction was stored, and the coach sends it again: a repeat of the round's latest
+ * correction (same coach, numbers and note) is not stored again, and the player is told only if they weren't.
  */
 async function correctQualifierScoreImpl(input: QualifierScoreCorrectionInput): Promise<QualifyingActionResult> {
   try {
@@ -408,7 +411,6 @@ async function correctQualifierScoreImpl(input: QualifierScoreCorrectionInput): 
     if (qErr || eErr) return { ok: false, error: 'Couldn’t read the qualifier just now. Please try again.' };
     if (!q) return { ok: false, error: 'Qualifier not found' };
     if (!entry) return { ok: false, error: 'player is not entered in this qualifier' };
-    if (q.selection_state === 'selected') return { ok: false, error: SQUAD_FROZEN };
     if (!isInt(input.round_number, 1, Math.max(1, q.num_rounds))) return { ok: false, error: `Round must be 1 to ${q.num_rounds}` };
 
     // What the board showed for that round before: the latest correction, else the first scored round in the slot.
@@ -416,7 +418,7 @@ async function correctQualifierScoreImpl(input: QualifierScoreCorrectionInput): 
     const [{ data: prior, error: priorErr }, { data: played, error: playedErr }] = await Promise.all([
       store
         .from('golf_qualifier_score_corrections')
-        .select('qualifier_id, player_id, round_number, total_score, score_to_par, corrected_at')
+        .select('id, qualifier_id, player_id, round_number, total_score, score_to_par, note, corrected_by, corrected_at')
         .eq('qualifier_id', input.qualifier_id)
         .eq('player_id', input.player_id)
         .eq('round_number', input.round_number),
@@ -437,20 +439,22 @@ async function correctQualifierScoreImpl(input: QualifierScoreCorrectionInput): 
       return isAdjustmentStoreMissing(code) ? { ok: false, error: NOT_YET } : { ok: false, error: 'Couldn’t read the round just now. Please try again.' };
     }
     if (playedErr) return { ok: false, error: 'Couldn’t read the round just now. Please try again.' };
-    const latest = latestCorrections((prior ?? []) as ScoreCorrection[]).get(correctionKey(input.qualifier_id, input.player_id, input.round_number));
+    const sent = { total_score: input.total_score, score_to_par: input.score_to_par, note, corrected_by: ctx.user.id };
+    const { latest, repeat, after } = placeCorrection((prior ?? []) as StoredCorrection[], sent);
+    // Only a new correction is refused: a repeat is already on the board the squad was confirmed from.
+    if (!repeat && q.selection_state === 'selected') return { ok: false, error: SQUAD_FROZEN };
     const previous_total = latest ? latest.total_score : (played?.[0]?.total_score ?? null);
 
-    const { error: insErr } = await store.from('golf_qualifier_score_corrections').insert({
-      qualifier_id: input.qualifier_id,
-      team_id: ctx.team_id,
-      player_id: input.player_id,
-      round_number: input.round_number,
-      previous_total,
-      total_score: input.total_score,
-      score_to_par: input.score_to_par,
-      note,
-      corrected_by: ctx.user.id,
-    });
+    const { error: insErr } = repeat
+      ? { error: null }
+      : await store.from('golf_qualifier_score_corrections').insert({
+          qualifier_id: input.qualifier_id,
+          team_id: ctx.team_id,
+          player_id: input.player_id,
+          round_number: input.round_number,
+          previous_total,
+          ...sent,
+        });
     if (insErr) {
       const code = (insErr as { code?: string }).code ?? null;
       if (isAdjustmentStoreMissing(code)) return { ok: false, error: NOT_YET };
@@ -467,6 +471,7 @@ async function correctQualifierScoreImpl(input: QualifierScoreCorrectionInput): 
         playerId: input.player_id,
         roundNumber: input.round_number,
         total: input.total_score,
+        once: { key: [input.qualifier_id, input.player_id, input.round_number, sent.total_score, sent.score_to_par, note, sent.corrected_by, after], repeat },
       });
       if (!notified) await logServerError('correctQualifierScore notice reached neither the bell nor a device', { action: 'v3.qualifying.correctScore.notify', featureArea: 'qualifiers' });
     } catch (err) {

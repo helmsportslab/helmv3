@@ -22,6 +22,7 @@ interface PressedForm {
   opening: number;
   playerId: string;
   round: string;
+  mode: Mode;
   entries: string;
 }
 /** One press of Save, numbered in order. Its Try again carries the same number. */
@@ -159,7 +160,7 @@ export function AdjustSheet({
   const valid = !!who && !errors.total && !errors.toPar && !errors.note;
 
   // What a save was pressed on, against what the form holds now: a retry or a late answer runs in the render it began in.
-  const form: PressedForm = { opening: openings, playerId, round, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
+  const form: PressedForm = { opening: openings, playerId, round, mode, entries: JSON.stringify([playerId, mode, round, total, toPar, manual, mode === 'correct' ? par : null, why]) };
   const now = useRef({ ...form, open });
   useEffect(() => {
     now.current = { ...form, open };
@@ -180,12 +181,12 @@ export function AdjustSheet({
   const save = useAction(
     'qualifiers.adjustPlayer',
     async (pressed: Press) => {
-      if (!who) return { success: false };
+      if (!who) return { success: false, error: 'Choose a player' };
       const superseded = pressed.press < lastSent.current;
       if (superseded || !unchanged(pressed)) {
         const on = now.current;
-        // Only over the same player and round: "then save" must never point at someone else's correction.
-        const here = !superseded && !gone.current && on.open && on.opening === pressed.opening && on.playerId === pressed.playerId && on.round === pressed.round;
+        // Only over the same player, round and kind of change: "then save" must never point at someone else's correction.
+        const here = !superseded && !gone.current && on.open && on.opening === pressed.opening && on.playerId === pressed.playerId && on.round === pressed.round && on.mode === pressed.mode;
         toast({
           title: `${who.name}’s change wasn’t sent`,
           tone: 'error',
@@ -216,8 +217,14 @@ export function AdjustSheet({
       hint: 'Nothing changed. Try again.',
       code: 'CH-09013',
     }),
-    // The notice above has said it; any other failure gives the server's reason.
-    (result, c) => (result.success ? c : result.error === MOVED_ON ? { ...c, quiet: true } : { ...c, hint: friendlyReason(result.error) ?? c.hint }),
+    // The notice above has said it; any other failure gives the server's reason. The server always gives one, so a failure
+    // without it is an answer that never came: the change may be saved, and sending the same one again is safe.
+    (result, c) => {
+      if (result.success) return c;
+      if (result.error === MOVED_ON) return { ...c, quiet: true };
+      if (!result.error) return { ...c, hint: 'No answer came back, so it may have saved. Try again to be sure.' };
+      return { ...c, hint: friendlyReason(result.error) ?? c.hint };
+    },
   );
 
   const options: Array<{ value: Mode; label: string }> = isOut(picked)

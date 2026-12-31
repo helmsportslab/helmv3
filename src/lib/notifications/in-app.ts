@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logServerError } from '@/lib/server-error-logger';
 import { describeError } from '@/lib/utils/describe-error';
@@ -81,5 +82,47 @@ export async function recordInAppNotification(input: {
       'warning',
     );
     return false;
+  }
+}
+
+/** The same parts always give the same uuid (version 8, from a SHA-256), so a notice sent again finds its own row. */
+function noticeId(parts: ReadonlyArray<string | number | null>): string {
+  const h = createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+/**
+ * One bell row for one person that is written once however often it is sent: `key` names the event, and a second send of
+ * it leaves the row as it is and answers `already`. Same rules as `recordInAppNotification`; never throws.
+ */
+export async function recordInAppNotificationOnce(
+  input: Omit<Parameters<typeof recordInAppNotification>[0], 'userIds'> & { userId: string; key: ReadonlyArray<string | number | null> },
+): Promise<'written' | 'already' | 'failed'> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('notifications')
+      .upsert(
+        {
+          id: noticeId([input.context, input.userId, ...input.key]),
+          user_id: input.userId,
+          type: input.type,
+          title: input.title,
+          body: input.body,
+          action_url: input.actionUrl,
+          data: (input.data ?? null) as Json,
+          read: false,
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
+      .select('id');
+    if (error) throw error;
+    return data?.length ? 'written' : 'already';
+  } catch (err) {
+    await logServerError(
+      `${input.context}: in-app notification insert failed: ${describeError(err)}`,
+      { action: input.context, featureArea: 'notifications' },
+      'warning',
+    );
+    return 'failed';
   }
 }
