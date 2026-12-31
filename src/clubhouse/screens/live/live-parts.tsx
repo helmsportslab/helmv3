@@ -30,7 +30,7 @@ export function LiveGroupsList({ v, onOpen, density }: { v: LiveViewState; onOpe
         const lanes = v.groups[g.key];
         if (!lanes.length) return null;
         return (
-          <Tile key={g.key} title={g.title(lanes.length)} flush code={g.code} className="ch-lv-group">
+          <Tile key={g.key} title={g.title(lanes.length)} flush list code={g.code} className="ch-lv-group">
             <ul className="ch-lv-list" aria-label={g.title(lanes.length)}>
               {lanes.map((l) => (
                 <PlayerLane

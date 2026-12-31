@@ -31,7 +31,7 @@ export default function Loading() {
       </div>
       <div className="ch-lv-split" inert aria-hidden="true">
         <div className="ch-lv-groups">
-          <Tile title={<SkelLine line={26} bar={16} width={168} />} flush className="ch-lv-group">
+          <Tile title={<SkelLine line={26} bar={16} width={168} />} flush list className="ch-lv-group">
             <ul className="ch-lv-list">
               {[104, 88, 120, 96].map((name, i) => (
                 <li key={i} className="ch-lv-lane" data-density="full">

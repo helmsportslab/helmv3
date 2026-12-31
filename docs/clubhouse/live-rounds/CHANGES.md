@@ -128,3 +128,12 @@ Held items:     none
 - The feed's time is the last good read. A failed first read clears on the next
   good one.
 - Bogey and double marks are square on every live surface.
+
+## 2026-12-31: full check of Live (branch claude/full-check-live)
+
+- "Finished today" holds only rounds that ended today by the team's clock. The live table's read had let last night's in.
+- A stopped round is on no hole: not in its row's marks, its panel, or what VoiceOver says. The panel says "Stopped thru 6" (CH-16674).
+- CH-16608 speaks of live rounds, not of the player ("No live round to show for Ana Diaz"), so it stays true when a practice round isn't shared.
+- Choosing a sort slides the players to their new places (`useFlipRows`, as Roster and Team stats); Reduce Motion fades the list. A new score still never slides a row.
+- Rows, hole strip and scorecard stop growing at XXL text (NA-9), so nine holes and Out fit the phone. The panel's change of view keeps its fade under Reduce Motion.
+- Rows start right under a card's title (`Tile list`); a coach with no team gets the page's own side margins.

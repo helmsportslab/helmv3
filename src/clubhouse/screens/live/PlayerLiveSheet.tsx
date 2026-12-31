@@ -179,7 +179,13 @@ export function PlayerLiveBody({
           {toParText(lane.toPar)}
         </span>
         <span className="ch-lv-figure__side">
-          <span className="ch-num">{thruText(lane)}</span>
+          {f.kind === 'stopped' ? (
+            <span className="ch-num" data-ch-code="CH-16674">
+              {LIVE_COPY.stopped(f.thru)}
+            </span>
+          ) : (
+            <span className="ch-num">{thruText(lane)}</span>
+          )}
           {next && (
             <span className="ch-lv-figure__next" data-ch-code="CH-16616">
               {LIVE_COPY.nextHole(next.hole, next.par, next.yds)}

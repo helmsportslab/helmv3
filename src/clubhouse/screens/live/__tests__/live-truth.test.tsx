@@ -76,6 +76,8 @@ describe('a round that is over has no place on the course', () => {
     expect(panel.querySelector('.ch-lv-sc')).not.toBeNull();
     expect(panel.querySelector('[data-ch-code="CH-16616"]')).toBeNull();
     expect(panel.querySelector('.ch-lv-ribbon')).toBeNull();
+    // The round says it was stopped, as its row does; a posted one just reads F.
+    expect(panel.querySelector('.ch-lv-figure__side')!.textContent).toBe(phase === 'stopped' ? `Stopped thru ${SOFIA.thru}` : 'F');
   });
 });
 
