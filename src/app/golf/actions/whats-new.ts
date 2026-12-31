@@ -49,6 +49,8 @@ export interface WhatsNewItem {
   insightId?: string;
   patternId?: string;
   focusAreaId?: string;
+  /** What a coach recorded for a finished focus area: improved, no_change or worsened. */
+  outcome?: string;
 }
 
 interface PlayerNameRow {
@@ -278,7 +280,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
       // 4) Focus areas created
       supabase
         .from('golf_player_focus_areas')
-        .select('id, player_id, title, description, created_at')
+        .select('id, player_id, title, description, created_at, status')
         .eq('team_id', teamId)
         .gte('created_at', sinceIso)
         .order('created_at', { ascending: false })
@@ -287,7 +289,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
       // 5) Focus areas completed
       supabase
         .from('golf_player_focus_areas')
-        .select('id, player_id, title, description, completed_at')
+        .select('id, player_id, title, description, completed_at, outcome_status')
         .eq('team_id', teamId)
         .gte('completed_at', sinceIso)
         .order('completed_at', { ascending: false })
@@ -462,7 +464,8 @@ async function getWhatsNewForCoachImpl(): Promise<{
 
     // 4) Focus area created
     for (const row of focusCreatedRows) {
-      if (!row.player_id || !row.created_at) continue;
+      // One the player declined never became work.
+      if (!row.player_id || !row.created_at || row.status === 'declined') continue;
       items.push({
         type: 'focus_area_created',
         occurredAt: row.created_at,
@@ -485,6 +488,7 @@ async function getWhatsNewForCoachImpl(): Promise<{
         title: row.title,
         description: row.description ?? undefined,
         focusAreaId: row.id,
+        outcome: row.outcome_status ?? undefined,
       });
     }
 

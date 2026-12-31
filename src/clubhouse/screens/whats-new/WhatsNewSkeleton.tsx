@@ -49,7 +49,7 @@ export function WhatsNewSkeleton() {
         <Skeleton width="100%" radius={22} shape="solid" />
       </div>
       {DAYS.map((rows, i) => (
-        <TileLoading key={i} title={<Line width={i ? 92 : 58} bar={16} />} meta={<Line width={60} />}>
+        <TileLoading key={i} list title={<Line width={i ? 92 : 58} bar={16} />} meta={<Line width={60} />}>
           <LedgerList>
             {rows.map((lines, r) => (
               <LedgerRow

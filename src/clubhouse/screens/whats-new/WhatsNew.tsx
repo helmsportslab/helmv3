@@ -18,6 +18,7 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { NoTeam } from '../../ui/NoTeam';
+import { Swap } from '../../ui/Swap';
 import { Tile } from '../../ui/Tile';
 import '../../styles/whats-new.css';
 import { plural } from '../../lib/plural';
@@ -115,11 +116,11 @@ function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem;
       title={it.title}
       meta={
         <span className="ch-wn-meta">
-          <span className="ch-wn-who">
+          <span className={repeat && !phone ? 'ch-sr-only' : 'ch-wn-who'}>
             {phone && <span className="ch-num">{time}</span>}
             {/* L-065: the same player and kind as the row above is said once, on the first of the run. */}
             {/* VoiceOver still hears them on every row: someone moving row by row has no row above to read. */}
-            <span className={repeat ? 'ch-sr-only' : undefined}>
+            <span className={repeat && phone ? 'ch-sr-only' : undefined}>
               {phone && DOT}
               {it.player}{DOT}<span className={it.good ? 'ch-wn-what is-gain' : 'ch-wn-what'}>{it.what}</span>
             </span>
@@ -138,7 +139,7 @@ function Days({ days, reads, phone }: { days: ChWhatsNewDay[]; reads: ChWhatsNew
   return (
     <>
       {days.map((d) => (
-        <Tile key={d.key} title={d.label} meta={plural(d.items.length, 'update')}>
+        <Tile key={d.key} list title={d.label} meta={plural(d.items.length, 'update')}>
           <LedgerList label={`${d.label}, ${plural(d.items.length, 'update')}`}>
             {d.items.map((it, i) => (
               <WhatsNewRow key={it.key} it={it} reads={reads} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
@@ -163,6 +164,12 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
   // A refresh that fails keeps the week the coach was reading and says it may be out of date; a first load that fails is the error as it came.
   const { value: data, stale } = useLastGood('whats-new', fresh, landed);
   const [filter, setFilter] = useChSessionState<Filter>('filter', 'all');
+  // The list settles in on the coach's own pick. A refresh, or a kept filter coming back with the page, never moves it.
+  const [picks, setPicks] = useState(0);
+  const pick = (next: Filter) => {
+    setFilter(next);
+    setPicks((n) => n + 1);
+  };
 
   const days = useMemo(
     () => (filter === 'all' ? data.days : data.days.map((d) => ({ ...d, items: d.items.filter((i) => i.kind === filter) })).filter((d) => d.items.length > 0)),
@@ -172,6 +179,8 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
   // An empty week is claimed only when every kind answered (GAP-S-02): with a kind that failed, the notice says so and
   // the rest of the week draws below it.
   const nothing = !data.error && !data.noTeam && data.total === 0 && data.failed.length === 0;
+  /** Some kinds loaded and some didn't: a notice over the week. */
+  const partial = !data.error && !data.noTeam && data.failed.length > 0;
   const missing = data.failed.filter((k): k is ChWhatsNewKind => k !== 'names').map((k) => KIND_NAME[k]);
   const countOf = (k: ChWhatsNewKind) =>
     data.failed.includes(k) ? (
@@ -198,36 +207,39 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
         }
       />
 
-      {stale && <InlineNotice code="CH-13230" title="This week may be out of date" body="We couldn’t refresh it just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
+      {/* One frame for what the page has to say about its week. When a Try again works the notice fades and the list glides up. */}
+      <Swap className="ch-wn-notes" swapKey={`${stale}:${partial}`}>
+        {stale && <InlineNotice code="CH-13230" title="This week may be out of date" body="We couldn’t refresh it just now. This is what loaded last time." onRetry={refresh} retrying={refreshing} />}
+        {partial && (
+          <InlineNotice
+            code="CH-13285"
+            title="Some updates didn’t load"
+            body={
+              missing.length > 0
+                ? `${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`
+                : 'Player names couldn’t be read just now, so these updates say “A player”. Try again.'
+            }
+            onRetry={refresh}
+            retrying={refreshing}
+          />
+        )}
+      </Swap>
 
       {data.noTeam ? (
-        <NoTeam code="CH-13385" coach body="Your team’s new insights, validated patterns and focus areas show up here once your team is set up." />
+        <NoTeam code="CH-13385" coach body="Your team’s new insights and focus areas show up here once your team is set up." />
       ) : data.error ? (
         <EmptyState size="page" tone="danger" code="CH-13231" title="What’s new didn’t load" body={FAILURE_COPY.page} />
       ) : nothing ? (
-        <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights, validated patterns and focus areas for your team show up here as they happen." />
+        <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights and focus areas for your team show up here as they happen." />
       ) : (
         <SectionBoundary surface="whatsnew.feed" label="What’s new" code="CH-13232">
-          {data.failed.length > 0 && (
-            <InlineNotice
-              code="CH-13285"
-              title="Some updates didn’t load"
-              body={
-                missing.length > 0
-                  ? `${listOf(missing)} couldn’t be read just now, so this week may be missing some. Try again.`
-                  : 'Player names couldn’t be read just now, so these updates say “A player”. Try again.'
-              }
-              onRetry={refresh}
-              retrying={refreshing}
-            />
-          )}
           <div className="ch-wn-tools">
             <Segmented
               redraws
               label="Show"
               block={phone}
               value={filter}
-              onChange={setFilter}
+              onChange={pick}
               options={[
                 { value: 'all', label: <span>All {c.all}</span> },
                 // A kind that didn't load has no count (— is no data), never a 0 that reads as "none this week".
@@ -239,15 +251,17 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
               ]}
             />
           </div>
-          {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? (
-            <EmptyState code="CH-13331" kind="filtered" compact title={`${KIND_NAME[filter]} didn’t load`} body="Pick All to see the rest of the week." />
-          ) : days.length === 0 && filter === 'all' ? (
-            <EmptyState code="CH-13331" kind="filtered" compact title="Nothing else this week" body="The updates that loaded had nothing in the past seven days." />
-          ) : days.length === 0 ? (
-            <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />
-          ) : (
-            <Days days={days} reads={open} phone={phone} />
-          )}
+          <Swap swapKey={picks}>
+            {days.length === 0 && filter !== 'all' && data.failed.includes(filter) ? (
+              <EmptyState code="CH-13331" kind="filtered" compact title={`${KIND_NAME[filter]} didn’t load`} body="Pick All to see the rest of the week." />
+            ) : days.length === 0 && filter === 'all' ? (
+              <EmptyState code="CH-13331" kind="filtered" compact title="Nothing else this week" body="The updates that loaded had nothing in the past seven days." />
+            ) : days.length === 0 ? (
+              <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />
+            ) : (
+              <Days days={days} reads={open} phone={phone} />
+            )}
+          </Swap>
           {data.truncated && (
             <p className="ch-wn-more" data-ch-code="CH-13332">
               Older updates from earlier in the week may be missing.
