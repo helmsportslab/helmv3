@@ -1078,7 +1078,7 @@ describe('Calendar · reads that fail', () => {
 describe('Calendar · empty and loading', () => {
   it('CH-6301 nothing in the agenda range', () => {
     wrap(cal({ events: [], view: 'agenda' }));
-    expect(code('CH-6301')!.textContent).toMatch(/No events in this range/);
+    expect(code('CH-6301')!.textContent).toMatch(/No events coming up/);
   });
 
   it('CH-6309 a team that has never scheduled anything: the page is the first-run empty; its one New event opens the editor', async () => {
@@ -1106,8 +1106,10 @@ describe('Calendar · empty and loading', () => {
     wrap(cal({ events: [] }), { frozen: true });
     expect(code('CH-6302')!.textContent).toBe('Nothing scheduled');
     expect(code('CH-6306')!.textContent).toMatch(/No overlaps, and nothing waiting to be accepted/);
-    // One New event on the page, in the green masthead (Calendar approved design A, 30 Dec 2026): the panel had a second.
-    await user.click(screen.getByRole('button', { name: /New event/ }));
+    // The masthead's New event, and the empty week's own over the grid (Calendar approved design, 30 Dec 2026); the panel has none.
+    const all = screen.getAllByRole('button', { name: /New event/ });
+    expect(all.map((b) => b.closest('.ch-cal-mast, .ch-cal-gridempty, .ch-in-wrap')!.className)).toEqual(['ch-cal-mast', 'ch-cal-gridempty']);
+    await user.click(all[1]!);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
@@ -2315,7 +2317,8 @@ const tree = (data: ChCalendarData, props: { initialEvent?: string; initialNew?:
     </ToastProvider>
   </LazyMotion>
 );
-const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+// The words on show: the ones before slide out beside them, hidden from assistive tech (motion row 8).
+const title = () => [...screen.getByRole('heading', { level: 1 }).querySelectorAll('.ch-swap__body:not([aria-hidden])')].map((w) => w.textContent).join('');
 const menuItems = () => screen.getAllByRole('menuitem').map((el) => el.textContent);
 const jonahsFiles = { document: { id: 'd1', title: 'Local rules', file_url: '#', file_size: 1000 }, note: null };
 
@@ -2342,7 +2345,7 @@ describe('Calendar · what each role is given', () => {
   });
 
   // Owner, 2026-11-11: the desktop week takes the full width and the panel lies under it, so the toolbar says what waits there.
-  it('the week’s toolbar says how much needs attention, in the list’s own words, and goes to the list; other views and a quiet week have no such button', async () => {
+  it('the week’s toolbar says how much needs attention, in the list’s own words, and goes to the list; the other views show it only where their summary is not beside them, and a quiet week has none', async () => {
     const user = userEvent.setup();
     const canvas = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ch-canvas' }));
     const scrollTo = vi.fn();
@@ -2357,7 +2360,7 @@ describe('Calendar · what each role is given', () => {
       expect(waiting).toBeGreaterThan(0);
       const btn = screen.getByRole('button', { name: `Needs attention · ${waiting}` });
       expect(btn.className).toContain('ch-btn--ghost');
-      expect(btn.parentElement!.className).toBe('ch-cal-bar');
+      expect(btn.closest('.ch-cal-bar')).not.toBeNull();
       // Pressed, the list's heading comes to rest 16px under the top bar (56px where the shell has not said).
       sec.getBoundingClientRect = () => ({ top: 1475, bottom: 1849, left: 0, right: 0, width: 0, height: 374, x: 0, y: 1475, toJSON: () => ({}) });
       await user.click(btn);
@@ -2367,11 +2370,12 @@ describe('Calendar · what each role is given', () => {
       btn.focus();
       await user.keyboard('{Enter}');
       await waitFor(() => expect(document.activeElement).toBe(sec.querySelector('.ch-in__need')));
-      // Day, Month and List keep the panel beside them, so they have no button.
-      for (const other of ['Day', 'Month', 'List']) {
-        await user.click(screen.getByRole('radio', { name: other }));
-        expect(screen.queryByRole('button', { name: /^Needs attention · / })).toBeNull();
-      }
+      // Day, Month and List keep the panel beside them on a wide canvas, so calendar.css hides it there and shows it where
+      // the summary is not beside the view (approved design, 30 Dec 2026).
+      const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+      expect(css).toMatch(/\.ch-cal:not\(\[data-view='week'\]\) \.ch-cal-key \{\s*display: none;/);
+      expect(css).toMatch(/@container \(max-width: 999\.98px\) \{\s*\.ch-cal\[data-view='month'\] \.ch-cal-key \{\s*display: inline-flex;/);
+      expect(css).toMatch(/@container \(max-width: 719\.98px\) \{\s*\.ch-cal\.ch-cal \.ch-cal-key \{\s*display: inline-flex;/);
       coach.unmount();
       // A player's reads as their list does.
       const player = wrap(PREVIEW_CALENDAR_PLAYER);
@@ -2419,8 +2423,10 @@ describe('Calendar · what each role is given', () => {
       await user.click(block('e2'));
       expect(within(details()).getByRole('heading', { name: 'Strength' })).toBeTruthy();
       await user.keyboard('{Escape}');
-      expect(body().hasAttribute('data-open')).toBe(false);
-      expect(details().textContent).toBe('');
+      // It keeps what it said while it leaves, out of reach, and is empty once it has gone.
+      expect(details().hasAttribute('inert')).toBe(true);
+      await waitFor(() => expect(body().hasAttribute('data-open')).toBe(false));
+      await waitFor(() => expect(within(details()).queryByRole('heading')).toBeNull());
     });
 
     it('a row of the summary opens beside the grid too, and the list stays where it is', async () => {

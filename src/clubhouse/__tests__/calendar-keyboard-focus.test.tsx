@@ -56,7 +56,8 @@ function wrap(data: ChCalendarData, props: { initialEvent?: string; initialNew?:
     </LazyMotion>,
   );
 }
-const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+// The words on show: the ones before slide out beside them, hidden from assistive tech (motion row 8).
+const title = () => [...screen.getByRole('heading', { level: 1 }).querySelectorAll('.ch-swap__body:not([aria-hidden])')].map((w) => w.textContent).join('');
 const block = (name: RegExp) => screen.getAllByRole('button', { name }).find((b) => b.classList.contains('ch-ev'))!;
 const roles = [
   ['coach', PREVIEW_CALENDAR],

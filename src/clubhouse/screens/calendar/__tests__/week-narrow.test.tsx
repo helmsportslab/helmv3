@@ -342,38 +342,32 @@ describe('a 38px block takes two title lines in a narrow column', () => {
 
 /** Owner, 2026-11-11: the desktop week takes the page's full width; its summary lies under it, as a narrow canvas stacks it. */
 describe('the desktop week takes the full width', () => {
-  it('with nothing open the week’s body is one column at any width, with the summary in the page’s flow under it', () => {
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
+  it('the week’s body is one column at any width, with the summary in the page’s flow under it', () => {
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
     expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-under\] \{\s*grid-column: 1;\s*position: static;\s*max-height: none;\s*\}/);
   });
 
   it('on a desk it is the narrow canvas’s stack: the summary is its own card under the week (G1b, owner 19 Nov 2026)', () => {
-    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
+    expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\] \{\s*grid-template-columns: minmax\(0, 1fr\);\s*\}/);
     expect(css).not.toMatch(/\.ch-cal-body::before/);
     expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-surface \{\s*border-radius: var\(--ch-radius-card\);\s*background: var\(--ch-card-bg\);\s*box-shadow: var\(--ch-elevation-card-banded\);/);
     expect(css).toMatch(/\.ch-cal\[data-canopy\] \.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\.ch-cal-surface\[data-under\] \{\s*padding: 4px 20px;\s*\}/);
   });
 
-  it('Day, Month and List keep the panel beside them: no rule names their view', () => {
-    expect(css.match(/\.ch-cal-body\[data-view='(?!week')/)).toBeNull();
-  });
-
   // The detail of an event opened in the full-width week lay under the grid, off the screen, and the page jumped 170px.
-  it('with something open the panel is beside the grid, down both rows, and the summary keeps the grid’s column', () => {
-    // Open, no week rule sets the columns: the body is the side-by-side layout every view has.
-    expect(css.match(/\.ch-cal-body\[data-view='week'\](?:\[data-open\])? \{/)).toBeNull();
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*grid-column: 2;\s*grid-row: 1 \/ span 2;[\s\S]*?max-height: calc\(100dvh - 144px\);\s*\}/);
-    // A narrow canvas stacks the three.
-    expect(css).toMatch(/@container \(max-width: 1060px\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*grid-column: auto;\s*grid-row: auto;\s*max-height: none;\s*\}\s*\}/);
+  // Since the approved Calendar (30 Dec 2026) it lies over the grid, so the week keeps its width too.
+  it('what is open lies over the grid, on the side its own day is not on, and sticks on screen', () => {
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap:not\(\[data-under\]\) \{\s*position: sticky;[^}]*grid-area: 1 \/ 1;\s*justify-self: end;\s*width: 356px;/);
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-side='start'\]:not\(\[data-under\]\) \{\s*justify-self: start;/);
   });
 
-  it('closed, the panel has no place in the grid; opened after the page is drawn it crossfades in, and not with motion off', () => {
+  it('closed, the panel has no place in the grid; opened after the page is drawn it fades in, and not with motion off', () => {
     expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\]:not\(\[data-open\]\) > \.ch-in-wrap:not\(\[data-under\]\) \{\s*position: absolute;\s*width: 0;\s*height: 0;/);
-    // The shared crossfade, motion.css ch-in, on the quick beat (MOTION-AND-VISUAL 3.5, 3.12).
-    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: ch-in var\(--ch-dur-quick\) var\(--ch-ease-out\) both;\s*\}/);
+    // The shared crossfade, motion.css ch-in, on the desktop's base beat (MOTION-AND-VISUAL 3.12).
+    expect(css).toMatch(/\n\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: ch-in var\(--ch-dur-base\) var\(--ch-ease-out\) both;\s*\}/);
     expect(css).not.toMatch(/@keyframes/);
     expect(css).toMatch(/\[data-ui='clubhouse'\]\[data-motion='off'\] \.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: none;/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-enter\] \{\s*animation: none;/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.ch-cal-body\[data-view='week'\] > \.ch-in-wrap\[data-leaving\] \{\s*transform: none;/);
   });
 });
 
