@@ -6428,7 +6428,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   [data-ui='clubhouse'] main.ch-cal--page .ch-cal-head .ch-cal-mast[data-canopy-head='tight'] {
     padding: 20px;
   }
-  .ch-cal--page .ch-cal-head h1 {
+  [data-ui='clubhouse'] main.ch-cal--page .ch-cal-head .ch-cal-mast__l h1 {
     margin: 0;
     color: var(--ch-on-green-ink);
     font: var(--ch-type-34-strong);
