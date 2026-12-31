@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toCourseHistory, type ChCourseListRow } from '../../../data/course-page-shape';
+import { CourseLoadFailed } from '../CourseLoadFailed';
 import { CoursePage } from '../CoursePage';
 import { labelMismatches } from '../../../__tests__/label-in-name';
 import { PREVIEW_COURSE_HISTORY } from '../../../preview/fixtures-course-history';
 
-afterEach(cleanup);
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', async (real) => ({ ...(await real<object>()), useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }) }));
+
+afterEach(() => {
+  cleanup();
+  refresh.mockClear();
+});
 
 const row = (id: string, total: number, date: string, over: Partial<ChCourseListRow> = {}): ChCourseListRow => ({
   id, course_id: '0b3c6a1e-1111-4222-8333-944455556666', course_name: 'Finley GC', course_city: null, course_state: null, tee_id: null, tees_played: 'Blue', round_date: date, round_type: null,
@@ -55,5 +62,29 @@ describe('CoursePage (P-7 4.2)', () => {
       expect(labelMismatches(container).filter((m) => m.startsWith('link'))).toEqual([]);
       unmount();
     }
+  });
+
+  // I-20 (W53): the notice said "Try again." with nothing to press.
+  it('holes that did not load say so with a Try again that reads the page again', () => {
+    const { getByRole, container } = render(<CoursePage history={{ ...PREVIEW_COURSE_HISTORY, holesError: true, holes: [] }} playerName={null} playerId={null} initialHole={null} />);
+    expect(container.querySelector('[data-ch-code="CH-11333"]')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  // I-19 (W47): the failed page had neither a title nor a way back on a desktop.
+  it('a failed page keeps its title and its way back, and Try again reads it again', () => {
+    const { getByRole, getAllByRole, container } = render(<CourseLoadFailed />);
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Course history');
+    expect(getAllByRole('link', { name: /Rounds$/ })[0]!.getAttribute('href')).toBe('/golf/dashboard/rounds');
+    expect(container.querySelector('[data-ch-code="CH-11421"]')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Try again' }));
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('a hole the course does not have opens its first hole instead', () => {
+    const { getByRole } = render(<CoursePage history={{ ...PREVIEW_COURSE_HISTORY, holes: PREVIEW_COURSE_HISTORY.holes.slice(0, 9) }} playerName={null} playerId={null} initialHole={14} />);
+    expect(getByRole('heading', { name: 'Hole 1' })).toBeTruthy();
+    expect(getByRole('radio', { name: /^Hole 1,/ }).getAttribute('aria-checked')).toBe('true');
   });
 });
