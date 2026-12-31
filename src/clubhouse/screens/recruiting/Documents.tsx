@@ -131,7 +131,8 @@ export function Documents({ prospect, writes, initialUpload, level }: { prospect
       setProgress(null);
     }
     if (normalise(res).success) {
-      setStaged(null);
+      // A late answer (the coach stopped waiting) never closes the dialog on another file.
+      setStaged((s) => (s?.file === file ? null : s));
       toast({ title: `${meta.title} added`, code: 'CH-14908' });
       await refresh();
     } else if (res.refused) {
@@ -422,7 +423,7 @@ function UploadDialog({
             </label>
             <Input kind="text" enterKeyHint="done" id={`${titleId}-t`} className="ch-input" value={staged.title} maxLength={200} disabled={busy} onChange={(e) => onChange({ ...staged, title: e.target.value })} />
           </div>
-          <div className="ch-field">
+          <div className="ch-field" inert={busy}>
             <span className="ch-field__label">Category</span>
             <PillGroup<ChDocCategory>
               label="Category"

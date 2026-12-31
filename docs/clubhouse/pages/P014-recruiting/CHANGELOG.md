@@ -12,10 +12,12 @@ Held items:     none
 ```
 
 - A half typed note is kept for the visit, so leaving the page no longer loses
-  it. One that was saved as the coach left is not offered again.
+  it. It is kept for the coach who typed it, and let go once the notes hold it.
+  Try again on a failed note leaves what was typed since.
 - An empty file chosen with Upload is refused in the dialog.
 - The upload dialog says how much has been sent; the busy button hid it. It
-  keeps its height when the bar appears, and Close is off during the transfer.
+  keeps its height when the bar appears, and Close and the category are off
+  during the transfer. A late answer never closes the dialog on another file.
 - The search field keeps its width when nothing matches.
 - With a next step column, the prospect's name gets the room first.
 - A prospect who commits no longer pushes the panel down by 9px.

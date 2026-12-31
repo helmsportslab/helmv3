@@ -563,15 +563,6 @@ export function notedLine(text: string, by: string | null | undefined, now: Date
 /** The notes with a new one on top; everything already written stays exactly as it was. */
 export const withNote = (notes: string | null | undefined, line: string): string => (notes?.trim() ? `${line}\n\n${notes}` : line);
 
-/** Whether these words are the newest dated note already: a note that was saved as the coach left the page. */
-export function isNoted(notes: string | null | undefined, text: string): boolean {
-  const said = text.trim();
-  const newest = /^[A-Z][a-z]{2} \d{1,2}, \d{4}[^:\n]*: /.exec(notes ?? '');
-  if (!said || !newest) return false;
-  const rest = notes!.slice(newest[0].length);
-  return rest === said || rest.startsWith(`${said}\n\n`);
-}
-
 /** "Oct 12", or "Oct 12, 2027" in another year, for a yyyy-mm-dd day. */
 export function dayLabelOf(day: string, now: Date, tz?: string): string {
   if (!isDay(day)) return '—';
@@ -579,10 +570,10 @@ export function dayLabelOf(day: string, now: Date, tz?: string): string {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) }).format(new Date(`${day}T12:00:00Z`));
 }
 
-/** "Official visit · Oct 12", "Official visit", "Oct 12", or null when there is no next step. */
+/** "Official visit · Oct 12" (the dot never starts a line), "Official visit", "Oct 12", or null when there is no next step. */
 export function nextStepLine(p: Pick<ChProspect, 'nextStepLabel' | 'nextStepDate'>, now: Date, tz?: string): string | null {
   const parts = [p.nextStepLabel?.trim() || null, p.nextStepDate ? dayLabelOf(p.nextStepDate, now, tz) : null].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
+  return parts.length ? parts.join('\u00a0· ') : null;
 }
 
 /** Whether the form holds something different from what it opened with. */

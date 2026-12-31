@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => phone.on }));
 
 import '../../../__tests__/dialog-polyfill';
-import { isNoted, notedLine, screenFile, withNote, type ChRecruiting } from '../../../data/recruiting-shape';
+import { notedLine, screenFile, withNote, type ChRecruiting } from '../../../data/recruiting-shape';
 import { RouteScope, markAppRunning } from '../../../lib/session-state';
 import { PREVIEW_RECRUITING } from '../../../preview/fixtures-recruiting';
 import { ClubhouseMarker } from '../../../shell/context';
@@ -24,21 +24,23 @@ import type { ChRecruitingWrites } from '../writes';
 
 /** Faults found walking the signed-in app (31 Dec 2026). */
 const writesOf = () => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn(), documents: { list: () => Promise.resolve({ success: true, data: [] }), upload: vi.fn(() => new Promise(() => {})) } });
-const page = (data: ChRecruiting = PREVIEW_RECRUITING, writes = writesOf()) =>
-  render(
+const tree = (data: ChRecruiting = PREVIEW_RECRUITING, writes = writesOf(), userId = 'coach-1') => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <PhoneChromeProvider>
           {/* eslint-disable-next-line jsx-a11y/aria-role -- role is a component prop, not an ARIA role */}
-          <ClubhouseMarker role="coach">
+          <ClubhouseMarker role="coach" userId={userId}>
             <RouteScope.Provider value="recruiting:team-1">
               <RecruitingView data={data} writes={writes as unknown as ChRecruitingWrites} initial={{}} />
             </RouteScope.Provider>
           </ClubhouseMarker>
         </PhoneChromeProvider>
       </ToastProvider>
-    </LazyMotion>,
-  );
+    </LazyMotion>
+);
+const page = (...a: Parameters<typeof tree>) => render(tree(...a));
+const withNoted = (line: string): ChRecruiting => ({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => (p.name === 'Mason Reilly' ? { ...p, notes: withNote(p.notes, line) } : p)) });
+const saveNote = () => panel().getByRole('button', { name: 'Save note' });
 const panel = () => within(screen.getByRole('complementary', { name: 'Mason Reilly' }));
 const box = () => panel().queryByRole('textbox', { name: 'New note on Mason Reilly' }) as HTMLTextAreaElement | null;
 const addNote = () => panel().getByRole('button', { name: /^Add (a )?note$/ });
@@ -62,25 +64,66 @@ describe('Recruiting · a note half typed', () => {
     expect(document.activeElement).not.toBe(box());
   });
 
-  it('is not offered again when it was saved as the coach left', async () => {
+  it('is let go once the notes hold it, even when the save lands after the coach left and came back', async () => {
     const user = userEvent.setup();
-    const first = page();
+    const w = writesOf();
+    w.update.mockImplementation(() => new Promise(() => {}));
+    const first = page(PREVIEW_RECRUITING, w);
     await user.click(addNote());
     await user.type(box()!, 'Called his coach');
+    await user.click(saveNote());
+    const sent = (w.update.mock.calls[0]![1] as { notes: string }).notes;
     first.unmount();
-    const line = notedLine('Called his coach', 'Casey Tester', new Date('2026-12-31T15:00:00Z'));
-    page({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => (p.name === 'Mason Reilly' ? { ...p, notes: withNote(p.notes, line) } : p)) });
+    // Back before the answer: the notes don't have it yet, so the words are still offered.
+    const again = page();
+    expect(box()?.value).toBe('Called his coach');
+    again.rerender(tree({ ...PREVIEW_RECRUITING, prospects: PREVIEW_RECRUITING.prospects.map((p) => (p.name === 'Mason Reilly' ? { ...p, notes: sent } : p)) }));
     await waitFor(() => expect(box()).toBeNull());
   });
 
-  it('isNoted reads the newest dated note only, and the whole of it', () => {
-    const notes = 'Dec 31, 2026 · Casey Tester: Called\n\nDec 30, 2026 · Casey Tester: Watched him';
-    expect(isNoted(notes, ' Called ')).toBe(true);
-    expect(isNoted(notes, 'Call')).toBe(false);
-    expect(isNoted(notes, 'Watched him')).toBe(false);
-    expect(isNoted('Called', 'Called')).toBe(false);
-    expect(isNoted(notes, '')).toBe(false);
-    expect(isNoted(null, 'Called')).toBe(false);
+  it('is kept when it was never saved, though the newest note says the same words', async () => {
+    const user = userEvent.setup();
+    const data = withNoted(notedLine('Left a voicemail', 'Casey Tester', new Date('2026-12-30T15:00:00Z')));
+    const first = page(data);
+    await user.click(addNote());
+    await user.type(box()!, 'Left a voicemail');
+    first.unmount();
+    page(data);
+    expect(box()?.value).toBe('Left a voicemail');
+  });
+
+  it('is never shown to the next coach to sign in here', async () => {
+    const user = userEvent.setup();
+    const first = page();
+    await user.click(addNote());
+    await user.type(box()!, 'For my eyes');
+    first.unmount();
+    page(PREVIEW_RECRUITING, writesOf(), 'coach-2');
+    expect(box()).toBeNull();
+  });
+
+  it('a box opened and left empty is not brought back', async () => {
+    const user = userEvent.setup();
+    const first = page();
+    await user.click(addNote());
+    first.unmount();
+    page();
+    await waitFor(() => expect(box()).toBeNull());
+  });
+
+  it('Try again saves what was sent and leaves what was added since', async () => {
+    const user = userEvent.setup();
+    const w = writesOf();
+    w.update.mockResolvedValueOnce({ success: false, error: 'boom' }).mockImplementation(async () => ({ success: true, data: {} }));
+    page(PREVIEW_RECRUITING, w);
+    await user.click(addNote());
+    await user.type(box()!, 'Called');
+    await user.click(saveNote());
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    await user.type(box()!, ' and wrote to him');
+    await user.click(retry);
+    await waitFor(() => expect(box()?.value).toBe('and wrote to him'));
+    expect(w.update).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -118,8 +161,8 @@ describe('Recruiting · nothing moves under the coach’s hands', () => {
     expect(sort.className).toContain('is-idle');
   });
 
-  it('the Committed rule takes no height of its own', () => {
+  it('the Committed rule takes no height of its own and lies on the panel’s hairline', () => {
     const css = readFileSync('src/clubhouse/styles/recruiting.css', 'utf8');
-    expect(css).toMatch(/\.ch-rec-commit \{[^}]*height: 1px;[^}]*margin: 8px 0 -9px;/);
+    expect(css).toMatch(/\.ch-rec-commit \{[^}]*height: 1px;[^}]*margin: 15px 0 -16px;/);
   });
 });

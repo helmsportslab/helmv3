@@ -6,7 +6,6 @@ import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '..
 import {
   countByStage,
   fullName,
-  isNoted,
   isSort,
   nextStepSummary,
   notedLine,
@@ -39,14 +38,13 @@ import { ProspectForm, type RecFormState } from './ProspectForm';
 import { RecruitingDesktop } from './RecruitingDesktop';
 import { RecruitingPhone } from './RecruitingPhone';
 import { RecActionSheet } from './RecSheet';
+import { useNoteDrafts } from './note-drafts';
 import { useStageMoves } from './StageMoves';
 import type { ChRecruitingWrites } from './writes';
 
 const SORT_KEY = 'ch-recruiting-sort';
 /** The coach's own pick of division for the recruiting calendar, on this device, when the team's organization doesn't say. */
 const DIVISION_KEY = 'ch-recruiting-division';
-
-const NO_DRAFTS: Record<string, string> = {};
 
 /** Where the page starts, for the preview and the tests. A live page starts from the browser's last sort and stage. */
 export interface RecInitial {
@@ -309,22 +307,12 @@ export function RecruitingView({
   // ── Add a note (REC-C4) ────────────────────────────────────────────────────
   // A note goes on top of the notes under its day and the coach's name. Another coach's note saved in between is kept: the
   // refusal carries the notes as they are now, and this one goes on top of those.
-  // What was typed is kept for this visit, as the search is, so leaving the page half way through a note doesn't lose it.
-  const [noteDrafts, setNoteDrafts] = useChSessionState<Record<string, string>>('notes', NO_DRAFTS);
-  // A note saved as the coach left the page is on the prospect already: its kept words are not offered a second time.
-  useEffect(() => {
-    setNoteDrafts((d) => {
-      const left = Object.entries(d).filter(([id, text]) => !isNoted(data.prospects.find((p) => p.id === id)?.notes, text));
-      return left.length === Object.keys(d).length ? d : Object.fromEntries(left);
-    });
-    // Once, over what the page came back with.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const drafts = useNoteDrafts(prospects, !data.error);
   const [reached, setReached] = useState<{ id: string; how: 'call' | 'email' } | null>(null);
-  const dropDraft = (id: string) => setNoteDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
   const noteAction = async (p: ChProspect, text: string) => {
     const at = new Date();
     const line = notedLine(text, data.coachName, frozen ? now : at, tz);
+    drafts.sending(p.id, text, line);
     const put = (was: string | null) => writes.update(p.id, { notes: withNote(was, line) }, { notes: was });
     let was = prospects.find((x) => x.id === p.id)?.notes ?? null;
     let res = await put(was);
@@ -338,7 +326,7 @@ export function RecruitingView({
     if (r.success) {
       const next = r.data?.recruit ? toProspect(r.data.recruit) : withChanges(prospects.find((x) => x.id === p.id) ?? p, { notes: withNote(was, line) }, at.toISOString());
       setProspects((prev) => prev.map((x) => (x.id === p.id ? moves.keepOne(next) : x)));
-      dropDraft(p.id);
+      drafts.landed(p.id, text);
       setReached((x) => (x?.id === p.id ? null : x));
       toast({ title: 'Note added', code: 'CH-14906' });
     }
@@ -361,7 +349,7 @@ export function RecruitingView({
     const res = await writes.remove(p.id);
     if (normalise(res).success) {
       moves.drop(p.id);
-      dropDraft(p.id);
+      drafts.drop(p.id);
       setProspects((prev) => prev.filter((x) => x.id !== p.id));
       setSelectedId((id) => (id === p.id ? null : id));
       setDetailId((id) => (id === p.id ? null : id));
@@ -424,11 +412,13 @@ export function RecruitingView({
     // CH-14702: the question opens silent; the confirmed delete plays the warning as it lands (Article XX).
     askDelete: (p) => setAsking(p),
     note: {
-      draft: (p) => noteDrafts[p.id] ?? null,
-      type: (p, text) => setNoteDrafts((d) => ({ ...d, [p.id]: text })),
-      cancel: (p) => dropDraft(p.id),
+      draft: (p) => drafts.text(p.id),
+      open: (p, text = '') => drafts.open(p.id, text),
+      takeFocus: (p) => drafts.takeFocus(p.id),
+      type: (p, text) => drafts.type(p.id, text),
+      cancel: (p) => drafts.drop(p.id),
       save: (p) => {
-        const text = noteDrafts[p.id]?.trim();
+        const text = drafts.text(p.id)?.trim();
         if (text) void addNote.run(p, text);
       },
       saving: addNote.pending,

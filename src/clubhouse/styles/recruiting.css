@@ -379,6 +379,9 @@
   }
 }
 @container ch-rec-list (max-width: 31.25rem) {
+  .ch-rec-tb:has(th.is-next) th[scope='col']:first-child {
+    width: auto;
+  }
   .ch-rec-tb .is-when,
   .ch-rec-tb .is-next {
     display: none;
@@ -563,8 +566,8 @@
 .ch-rec-commit {
   display: block;
   height: 1px;
-  /* It lies in the gap under the control, so a prospect who commits doesn't push the panel down. */
-  margin: 8px 0 -9px;
+  /* It takes the place of the panel's hairline under the control, so a prospect who commits doesn't push the panel down. */
+  margin: 15px 0 -16px;
   background: var(--ch-champagne-500);
 }
 .ch-rec-commit.is-waiting {
@@ -831,9 +834,14 @@
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--ch-green-fill-500);
+  background: var(--ch-green-500);
   transform: translateX(-100%);
   transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-rec-up__bar > span {
+    transition: none;
+  }
 }
 /* A part with nothing in it yet: its glyph, what is missing, and the one way to add it. */
 .ch-rec-empty {
@@ -1357,7 +1365,7 @@
     padding: 16px;
   }
   /* A tappable row's own room is most of the card's bottom space already. */
-  .ch-recm-det > .ch-rec-sec > .ch-rec-row:last-child {
+  .ch-recm-det > .ch-rec-sec > .ch-rec-rows:last-child {
     margin-bottom: -10px;
   }
   /* Stage, then Email and Call: full-width rows on seams, tinting under the finger. Each way to reach them shows the whole
