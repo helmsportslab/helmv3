@@ -12,7 +12,7 @@ import { useHydrated } from '../../lib/use-hydrated';
 const EASE = `cubic-bezier(${CH_CURVE.join(',')})`;
 /** Calendar's approved motion (design A, 30 Dec 2026): a row or card glides for --ch-dur-base (tokens.css), and what leaves is gone in 100. */
 const GLIDE = 240;
-const LEAVE = 100;
+export const LEAVE = 100;
 const live = (root: HTMLElement, css: string) => [...root.querySelectorAll<HTMLElement>(css)].find((n) => !n.closest('[inert]') && n.offsetHeight > 0) ?? null;
 
 /** 100 after the page has it; after the editor is out of the way when that is still closing over it. */

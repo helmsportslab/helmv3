@@ -14,7 +14,7 @@ import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { CH_DUR_MS } from '../../lib/motion';
-import { RowFlow } from './flight';
+import { LEAVE, RowFlow } from './flight';
 import { ACCEPT_LOCKED, playerOverlapWith } from './inspector';
 import type { ChNow } from './views';
 import { addDays, dayNum, dowOf, fmtHour, isPastEvent, monthName, playerReplyNeeded, rangeLabel, runDay, type ChCalEvent, type ChCalOverlap } from './model';
@@ -303,7 +303,7 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
                 setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } }));
                 onRefresh();
               };
-              const out = (leaving.current = last && !quiet && motion !== 'off' ? card.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear', fill: 'forwards' }) ?? null : null);
+              const out = (leaving.current = last && !quiet && motion !== 'off' ? card.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE, easing: 'linear', fill: 'forwards' }) ?? null : null);
               if (out) out.onfinish = end;
               else end();
             }}

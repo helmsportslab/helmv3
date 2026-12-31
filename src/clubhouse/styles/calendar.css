@@ -6871,7 +6871,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 /* Every pop-up of the Calendar's own: one head, one body, one foot (approved design, 30 Dec 2026). The rules stop at the
    dialog's own panel, so a date or time picker opened from inside keeps its own shape. */
 /* The design's own steps, between the shared ones: a field's side, the space between two keys, a sheet's own edge. */
-.ch-ed-form, .ch-hrs-sheet, .ch-calm-sheet, .ch-in, .ch-in-wrap, .ch-cal-ftb { --ch-ed-side-in: 14px; --ch-ed-near: 10px; --ch-ed-edge: 18px; }
+.ch-ed-form, .ch-calm-sheet, .ch-in, .ch-in-wrap, .ch-cal-ftb { --ch-ed-side-in: 14px; --ch-ed-near: 10px; --ch-ed-edge: 18px; }
 .ch-ed-form {
   --ch-ed-side: var(--ch-space-5);
   --ch-ed-key: calc(44 * var(--ch-type-k));
@@ -6951,7 +6951,8 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 
 /* A tournament's own part of the form is one more group. */
 .ch-root .ch-ed-form .ch-tfx { margin: 0; padding: var(--ch-space-1) var(--ch-ed-side-in) var(--ch-ed-side-in); border: 0; border-radius: var(--ch-radius-md); background: var(--ch-field-bg); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator); }
-.ch-root .ch-ed-form :is(.ch-tfx__hint, .ch-tfx__track .ch-switch) { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
+.ch-root .ch-ed-form .ch-tfx__hint,
+.ch-root .ch-ed-form .ch-tfx__track .ch-switch { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
 .ch-root .ch-ed-form .ch-tfx__hint { margin-bottom: 0; }
 .ch-root .ch-ed-form .ch-tfx__hint + * { margin-top: var(--ch-space-3); }
 .ch-root .ch-ed-form .ch-tfx__hint.is-error { color: var(--ch-danger-text); }
@@ -7027,7 +7028,9 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 .ch-ed-fail b,
 .ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost,
 .ch-root .ch-ed-form :is(.ch-ed__lbl, .ch-field__label),
-.ch-root .ch-ed-form :is(.ch-tfx__title, .ch-tfx__lbl, .ch-red__fields .ch-ed__opts > .ch-btn),
+.ch-root .ch-ed-form .ch-tfx__title,
+.ch-root .ch-ed-form .ch-tfx__lbl,
+.ch-root .ch-ed-form .ch-red__fields .ch-ed__opts > .ch-btn,
 .ch-root .ch-ed-form .ch-in__sechead .ch-btn,
 .ch-ed-form .ch-rcpt dd,
 .ch-root .ch-ed-form .ch-ed__types .ch-seg__b,
