@@ -751,7 +751,7 @@
   align-items: center;
   /* As tall as Clear's tap area from the start, so the question holds still while its answers come and go. */
   min-height: 44px;
-  margin-block: -15px -7px;
+  margin-block: calc(-1 * var(--ch-space-4)) calc(-1 * var(--ch-space-2));
 }
 .ch-ox-hint {
   font: var(--ch-type-13);
