@@ -3223,6 +3223,15 @@ html[data-fw-theme='dark'] .ch-rd-lib {
     border: 1.5px solid CanvasText;
     background: Canvas;
   }
+  .ch-rd-grp__spark i.is-out:not(.is-even) {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+  /* The halo would take the text's own color here and blot the score out: the page stands behind it instead. */
+  .is-cut > .ch-rd-par__n {
+    -webkit-text-stroke: 0;
+    background: Canvas;
+  }
 }
 
 /* ---------- Round detail ---------- */
