@@ -170,6 +170,10 @@ export function useLiveView(initial: LiveSnapshot, scope?: LiveScope, frozen = f
   // The list holds still under an open sheet; the round in the sheet doesn't. It reads the update that is waiting, and says
   // the news in it, so following a player never freezes.
   const listed = useMemo(() => scoped.find((l) => l.roundId === selectedId) ?? null, [scoped, selectedId]);
+  // A round that has left the list is not open any more; kept, it would go on holding the list's updates back.
+  useEffect(() => {
+    if (selectedId && !listed) setSelectedId(null);
+  }, [selectedId, listed]);
   const waiting = live.waiting;
   const selected = useMemo(() => (listed && waiting?.lanes.find((l) => l.roundId === listed.roundId)) || listed, [listed, waiting]);
   const moments = useMemo(() => {

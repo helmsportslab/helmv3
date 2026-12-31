@@ -8,10 +8,13 @@ vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTa
 vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => true }));
 vi.mock('../../../shell/phone-chrome', () => ({ PhoneTop: ({ title }: { title: React.ReactNode }) => <header>{title}</header> }));
 // The feed runs as it does; `waiting` is what a held update leaves behind while the sheet is open.
-const held = vi.hoisted(() => ({ waiting: null as unknown }));
+const held = vi.hoisted(() => ({ waiting: null as unknown, holding: false as boolean | undefined }));
 vi.mock('../../../live/use-live-rounds', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../live/use-live-rounds')>();
-  return { ...real, useLiveRounds: (opts: Parameters<typeof real.useLiveRounds>[0]) => ({ ...real.useLiveRounds(opts), waiting: held.waiting }) };
+  return { ...real, useLiveRounds: (opts: Parameters<typeof real.useLiveRounds>[0]) => {
+    held.holding = opts.hold;
+    return { ...real.useLiveRounds(opts), waiting: held.waiting };
+  } };
 });
 
 import '../../../__tests__/dialog-polyfill';
@@ -45,5 +48,13 @@ describe('a round that is open', () => {
     // The new score is in the round's own news too.
     expect(within(sheet).getByRole('region', { name: 'Moments' }).textContent).toMatch(/birdie/i);
     expect(container.querySelector(`[data-round="${SOFIA.roundId}"] .ch-lv-thru`)!.textContent).toMatch(new RegExp(`${SOFIA.thru}$`));
+  });
+
+  it('lets go of the list when the open round leaves it', () => {
+    const { container, rerender } = render(<LiveView initial={PREVIEW_LIVE} frozen now={PREVIEW_LIVE_NOW} />);
+    fireEvent.click(container.querySelector<HTMLElement>(`[data-round="${SOFIA.roundId}"] .ch-lv-hit`)!);
+    expect(held.holding).toBe(true);
+    rerender(<LiveView initial={{ ...PREVIEW_LIVE, lanes: PREVIEW_LIVE.lanes.slice(1) }} frozen now={PREVIEW_LIVE_NOW} />);
+    expect(held.holding).toBe(false);
   });
 });

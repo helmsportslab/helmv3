@@ -177,7 +177,7 @@ function LanePeekCard({ lane }: { lane: LiveLane }) {
     <div className="ch-lv-peek">
       <b>{lane.name}</b>
       <span className="ch-num">
-        {toParText(lane.toPar)} · {thruText(lane)}
+        {toParText(lane.toPar)} · {lane.phase === 'stopped' ? LIVE_COPY.stopped(lane.thru) : thruText(lane)}
       </span>
       {next && <span>{LIVE_COPY.nextHole(next.hole, next.par, next.yds)}</span>}
     </div>

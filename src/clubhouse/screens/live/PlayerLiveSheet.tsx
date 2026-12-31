@@ -12,6 +12,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
+import { ScrollRegion } from '../../ui/ScrollRegion';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
@@ -56,7 +57,7 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
   const partial = nines.filter((n) => n.partial > 0);
   return (
     <>
-    <div className="ch-lv-scgrid">
+    <ScrollRegion label="Scorecard" className="ch-lv-scgrid">
       {nines.map((nine) => (
         <table key={nine.label} className="ch-lv-sc">
           <caption className="ch-sr-only">{nine.label}</caption>
@@ -93,7 +94,7 @@ export function LiveScorecard({ lane }: { lane: LiveLane }) {
           </tbody>
         </table>
       ))}
-    </div>
+    </ScrollRegion>
     {partial.length > 0 && <p className="ch-lv-note">{partial.map((n) => `${n.cap} adds up the ${plural(n.partial, 'hole')} played so far.`).join(' ')}</p>}
     </>
   );

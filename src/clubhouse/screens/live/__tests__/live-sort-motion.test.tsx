@@ -39,11 +39,13 @@ describe('sorting the list', () => {
     const names = () => [...document.querySelectorAll('.ch-lv-name')].map((n) => n.textContent);
     const before = names();
     fireEvent.click(screen.getByRole('button', { name: /Sort: To par/ }));
-    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Name' }).catch(() => screen.getByRole('menuitemradio', { name: 'Name' })));
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Thru' }).catch(() => screen.getByRole('menuitemradio', { name: 'Thru' })));
     expect(names()).not.toEqual(before);
     expect(moved.length).toBeGreaterThan(0);
     moved.length = 0;
-    rerender(view(PREVIEW_LIVE.lanes.map((l, i) => ({ ...l, toPar: -i }))));
+    const sorted = names();
+    rerender(view(PREVIEW_LIVE.lanes.map((l, i) => ({ ...l, thru: i }))));
+    expect(names()).not.toEqual(sorted);
     expect(moved).toEqual([]);
   });
 });

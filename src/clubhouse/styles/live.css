@@ -172,6 +172,12 @@ section.ch-lv-card {
 :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools) {
   --ch-type-footnote: var(--ch-type-13-medium);
   --ch-type-caption: var(--ch-type-12-medium);
+  --ch-type-headline: var(--ch-type-16-strong);
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  :is(.ch-lv-lane, .ch-lv-ribbon, .ch-lv-scgrid, .ch-lv-figure, .ch-lv-chip, .ch-lv-tools) {
+    --ch-type-headline: var(--ch-type-17-strong);
+  }
 }
 
 /* ---- The lane ---- */
@@ -235,6 +241,15 @@ section.ch-lv-card {
   }
   .ch-lv-hit:hover:not(.is-static) {
     background: var(--ch-bg-subtle);
+  }
+}
+/* The portrait keeps its disc on a pressed or pointed-at row, which takes the disc's own tint. */
+.ch-lv-hit[data-ch-pressed] .ch-lv-disc {
+  background: var(--ch-bg-surface);
+}
+@media (hover: hover) {
+  .ch-lv-hit:is(:active, :hover):not(.is-static) .ch-lv-disc {
+    background: var(--ch-bg-surface);
   }
 }
 .ch-lv-hit:focus-visible {
@@ -514,14 +529,13 @@ section.ch-lv-card {
   .ch-lv-lane[data-density='full'] {
     --ch-lv-bead: 6px;
   }
-  /* With large text too, the marks give up a pixel before they meet the words beside them. */
-  .ch-lv-lane[data-density='full'] .ch-lv-beads {
+  /* With large text too, eighteen marks close up before they meet the words beside them; each keeps its shape. */
+  .ch-lv-lane[data-density='full'] .ch-lv-beads:has(.has-gap) {
+    justify-content: space-between;
+    gap: 1px;
+    width: 100%;
     min-width: 0;
-  }
-  .ch-lv-lane[data-density='full'] .ch-lv-bead {
-    flex: 0 1 var(--ch-lv-bead);
-    height: auto;
-    aspect-ratio: 1;
+    max-width: 148px;
   }
 }
 /* Very large text on a small phone: the portrait gives its room to the name. */
@@ -538,9 +552,17 @@ section.ch-lv-card {
   height: var(--ch-lv-disc);
 }
 
+/* The figure ends where "thru" and the hairline do; its own padding is the wash's. */
+.ch-lv-lane[data-density='full'] .ch-lv-par {
+  margin-inline-end: calc(-1 * var(--ch-space-1));
+}
+
 /* Wide container: one line: disc, name, eighteen marks, the momentum line, to-par, thru. The line needs 668 px: 588 px of
    columns, five 8 px gaps and the card's 20 px each side. */
 @container chlv (min-width: 668px) {
+  .ch-lv-lane[data-density='full'] .ch-lv-par {
+    margin-inline-end: 0;
+  }
   .ch-lv-lane[data-density='full'] {
     --ch-lv-bead: 6px;
     --ch-lv-gap: var(--ch-space-1);
@@ -745,7 +767,7 @@ section.ch-lv-card {
   /* Opacity only, so Reduce Motion keeps it as the 180 fade (base.css). */
   --ch-rm-animation: var(--ch-dur-crossfade-rm);
 }
-.ch-lv-panel__line {
+.ch-lv-panel .ch-lv-panel__line {
   margin: 0 0 var(--ch-space-4);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
@@ -888,6 +910,10 @@ section.ch-lv-card {
 .ch-lv-ribbon__hole[data-here] {
   background: var(--ch-bg-selected);
   color: var(--ch-ink-900);
+}
+/* On a dark sheet the tint is the sheet's own colour, so the hole takes the ring. */
+:where(html[data-fw-theme='dark']) .ch-lv-ribbon__hole[data-here] {
+  box-shadow: var(--ch-ring-accent-inset);
 }
 .ch-lv-ribbon__token {
   display: inline-grid;
