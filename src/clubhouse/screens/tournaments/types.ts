@@ -572,6 +572,8 @@ export interface ChTourTrack {
   official: boolean;
   /** The first round with a score entered, or null: a scored tournament stays tracked. */
   scoredRound: number | null;
+  /** The first round that has started, or null: a started event can't be cancelled whole, only its rounds. Optional in fixtures. */
+  startedRound?: number | null;
   /** How many calendar entries (rounds) it has. */
   entries: number;
 }

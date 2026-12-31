@@ -296,4 +296,12 @@ describe('Set up from calendar with an entry for each day', () => {
     expect(tourStateFromDays(setupDays(entries, 'x'))).toBeNull();
     expect(setupDays(entries, 'gone')).toEqual([]);
   });
+
+  it('keep their start times, an entry over two days is two rounds, and a seventh day is refused, not dropped', () => {
+    const s = tourStateFromDays([{ id: 'a', date: '2027-01-10', end: '2027-01-11', tee: '08:30' }, { id: 'b', date: '2027-01-12', tee: '09:15' }])!;
+    expect(s.rounds.map((x) => [x.date, x.tee, x.eventId])).toEqual([['2027-01-10', '08:30', 'a'], ['2027-01-11', '08:30', undefined], ['2027-01-12', '09:15', 'b']]);
+    const seven = tourStateFromDays(Array.from({ length: 7 }, (_, i) => ({ id: `d${i}`, date: `2027-01-1${i}` })))!;
+    expect(seven.rounds).toHaveLength(7);
+    expect(validate({ ...seven, name: 'Fall Classic' }).rounds ?? validate({ ...seven, name: 'Fall Classic' }).days).toBeTruthy();
+  });
 });

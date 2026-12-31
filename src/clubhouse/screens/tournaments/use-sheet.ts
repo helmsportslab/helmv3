@@ -18,12 +18,13 @@ export interface ChTourSheet<T> {
   /** New for every opening. */
   key: number;
   show: (value: T) => void;
+  /** Closes the opening it was made for: a slow save's answer never closes the sheet opened after it. */
   hide: () => void;
 }
 
 export function useSheet<T>(): ChTourSheet<T> {
   const [s, set] = useState<{ value: T | null; open: boolean; key: number }>({ value: null, open: false, key: 0 });
   const show = useCallback((value: T) => set((x) => ({ value, open: true, key: x.key + 1 })), []);
-  const hide = useCallback(() => set((x) => (x.open ? { ...x, open: false } : x)), []);
+  const hide = useCallback(() => set((x) => (x.open && x.key === s.key ? { ...x, open: false } : x)), [s.key]);
   return { ...s, show, hide };
 }

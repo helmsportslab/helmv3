@@ -101,6 +101,9 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const tabs: ChTourDeskTab[] = ['overview', ...(live ? (['live'] as const) : []), 'counted', 'holes', 'compare', 'review'];
   // Live opens the live page itself, so it is never the section on show: an old link to it lands on Overview.
   const tab = tabs.includes(state.tab) && state.tab !== 'live' ? state.tab : 'overview';
+  // A tab's cards fade in when a tab is picked, never as the page lands: its loading cards stood in the same place.
+  const [panel, setPanel] = useState({ tab, swapped: false });
+  if (panel.tab !== tab) setPanel({ tab, swapped: true });
   const move = (next: Partial<typeof state>) => {
     const s = { ...state, ...next };
     setState(s);
@@ -295,7 +298,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
 
       <DeskTabs tabs={tabs} tab={tab} onPick={pickTab} reviewCount={data.review?.layers.length ?? 0} />
 
-      <div role="tabpanel" id={`ch-tour-desk-panel-${tab}`} aria-labelledby={`ch-tour-desk-tab-${tab}`} className="ch-tour-desk-panel">
+      <div role="tabpanel" id={`ch-tour-desk-panel-${tab}`} aria-labelledby={`ch-tour-desk-tab-${tab}`} className="ch-tour-desk-panel" data-swapped={panel.swapped || undefined}>
         {tab === 'overview' && (
           <>
             <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>

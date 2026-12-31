@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronDown } from 'lucide-react';
+import { useSheet } from './use-sheet';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
 import { dismissTournamentLink, enterTournamentScore, linkTournamentRound, restoreTournamentLink, type TourScoreNow } from '@/app/golf/actions/tournaments';
@@ -286,20 +287,20 @@ function LinkRow({
 
   const wrongDay = dayMismatch(c, pickedRound, (d) => tourDay(d));
   // What the player already has for the picked round: the link never takes its place until the coach says so.
-  const [taken, setTaken] = useState<TourScoreNow | null>(null);
+  const taken = useSheet<TourScoreNow>();
 
   const link = useAction<[boolean], null>(
     'tournaments.link',
     async (replace) => {
       const res = await linkTournamentRound(roundEventId, c.playerId, c.roundId, replace);
       if (res.success) {
-        setTaken(null);
+        taken.hide();
         onDone();
         router.refresh();
       } else if ('now' in res) {
-        setTaken(res.now);
+        taken.show(res.now);
         return { success: false as const, error: 'ask' };
-      } else setTaken(null);
+      } else taken.hide();
       return res;
     },
     () => ({ done: `Linked ${name}’s round to ${eventName(eventId)}`, failed: `Couldn’t link ${name}’s round`, hint: 'Nothing was changed. Try again.', code: 'CH-16038' }),
@@ -407,10 +408,10 @@ function LinkRow({
         )}
       </div>
       <ConfirmAction
-        open={!!taken}
-        onClose={() => setTaken(null)}
+        open={taken.open}
+        onClose={taken.hide}
         title={`Replace ${name}’s score?`}
-        body={`${name} already has ${taken?.total != null ? taken.total : 'a round'}${taken?.roundId ? ' from another logged round' : ''} for ${pickedRound ? `round ${pickedRound.number}` : 'that round'}. Linking puts ${c.score} in its place.`}
+        body={`${name} already has ${taken.value?.total != null ? taken.value.total : 'a round'}${taken.value?.roundId ? ' from another logged round' : ''} for ${pickedRound ? `round ${pickedRound.number}` : 'that round'}. Linking puts ${c.score} in its place.`}
         confirm={`Use ${c.score}`}
         destructive={false}
         busy={link.pending}

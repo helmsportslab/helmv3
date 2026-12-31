@@ -134,11 +134,17 @@ export function initialTourState(first: string, last = first, over: Partial<ChTo
 
 /**
  * Set up from calendar with a day per entry ("Fall Classic · R1" to "R3"): one round for each, on its own day, keeping its
- * calendar entry (`eventId`) and so its replies and files. One entry alone is not a group: its own days are the rounds.
+ * calendar entry (`eventId`) and its start time (`tee`), and so its replies and files. An entry that spans days (`end`) is
+ * a round on each of them, the first keeping the entry. One entry alone is not a group: its own days are the rounds.
  */
-export function tourStateFromDays(days: ReadonlyArray<{ id: string; date: string }>): ChTourState | null {
+export function tourStateFromDays(days: ReadonlyArray<{ id: string; date: string; end?: string; tee?: string | null }>): ChTourState | null {
   if (days.length < 2) return null;
-  const rounds = days.slice(0, MAX_ROUNDS).reduce<ChRoundDraft[]>((out, d) => [...out, { id: nextRoundId(out), date: d.date, tee: null, startType: 'tee_times', eventId: d.id }], []);
+  const rounds: ChRoundDraft[] = [];
+  for (const d of days) {
+    const span = d.end && d.end > d.date ? daysBetween(d.date, d.end) : 0;
+    // More days than an event can have are all drawn, so validate says so instead of one going missing.
+    for (let i = 0; i <= span && rounds.length <= MAX_ROUNDS; i += 1) rounds.push({ id: nextRoundId(rounds), date: addDays(d.date, i), tee: d.tee ?? null, startType: 'tee_times', ...(i === 0 ? { eventId: d.id } : {}) });
+  }
   const first = rounds[0]!.date;
   const daily = rounds.every((r, i) => r.date === addDays(first, i));
   return initialTourState(first, rounds[rounds.length - 1]!.date, { mode: daily ? 'daily' : 'custom', rounds });

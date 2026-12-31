@@ -118,11 +118,11 @@
     width: calc(100% - 32px - var(--ch-space-3));
   }
 }
-.ch-tour-lu-form .ch-tfx__lock {
+.ch-tour-lu-form .ch-tfx .ch-tfx__lock {
   align-items: flex-start;
   margin-block: var(--ch-space-2) 0;
 }
-.ch-tour-lu-form .ch-tfx__lock > svg {
+.ch-tour-lu-form .ch-tfx .ch-tfx__lock > svg {
   flex: none;
   margin-top: 2px;
 }

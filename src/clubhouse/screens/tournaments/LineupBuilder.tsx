@@ -30,6 +30,7 @@ import {
   place,
   placedIds,
   publishBlock,
+  roundSwaps,
   shortHanded,
   sameDraft,
   setCount,
@@ -165,6 +166,12 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
     setSaved(draftOf(data));
     setClash(null);
   }, [clash, data]);
+  // The read came back without it (KeepGood kept this page): ask again, so neither key is left waiting.
+  const wasRefreshing = useRef(false);
+  useEffect(() => {
+    if (wasRefreshing.current && !refreshing && clash === 'reading' && data === readFrom.current) setClash('ask');
+    wasRefreshing.current = refreshing;
+  }, [refreshing, clash, data]);
   const readNewer = () => {
     readFrom.current = data;
     setClash('reading');
@@ -235,7 +242,9 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const bSet = bCount(draft);
   const published = data.lineup.status === 'published' || data.lineup.status === 'scheduled';
   // Locked before it was ever published: players see no lineup, so the page still offers the publish.
-  const lockedUnsent = !editable && e.status !== 'complete' && !data.lineup.publishedAt && !data.lineup.publishAt && set > 0;
+  const lockedUnsent = !editable && !e.cancelled && e.status !== 'complete' && !data.lineup.publishedAt && !data.lineup.publishAt && set > 0;
+  // The spots below are the lineup as it was locked; a swap changes one round.
+  const swaps = editable ? [] : roundSwaps(e);
   // Saved since the last publish (or changed on screen): players still see the published lineup until this goes out.
   const pending = dirty || !!data.lineup.unpublished;
 
@@ -372,31 +381,37 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
           </Button>
         </section>
       )}
+      {swaps.length > 0 && (
+        <p className="ch-tour-lu-hint" data-ch-lineup-swaps="">
+          {`Swapped since it was locked: ${andList(swaps.map((x) => `${player(x.in)?.first ?? 'a player'} for ${player(x.out)?.first ?? 'a player'} in ${pluralWord(x.rounds.length, 'round')} ${andList(x.rounds.map(String))}`))}.`}
+        </p>
+      )}
       {editable && data.errors.qualifier && (
         <InlineNotice code="CH-16385" title="The qualifier’s team didn’t load" body="You can still set the lineup by hand." onRetry={refresh} retrying={refreshing} />
       )}
       <ListPresence>
         {editable && block && (individual ? set === bHeld : set < of) && roster.length > 0 ? (
-          <PresenceRow as="div" key="block">
+          <PresenceRow as="div" key="hint">
             <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
               {block}
               {individual && bHeld > 0 && ' An individual event doesn’t count the B team.'}
             </p>
           </PresenceRow>
         ) : editable && short && !block ? (
-          <PresenceRow as="div" key="short">
+          <PresenceRow as="div" key="hint">
             <p className="ch-tour-lu-hint">{short}</p>
           </PresenceRow>
         ) : null}
-      </ListPresence>
       {data.errors.roster || roster.length === 0 ? (
-        data.errors.roster ? (
+        <PresenceRow as="div" key="none">
+        {data.errors.roster ? (
           <InlineNotice code="CH-16262" title="The roster didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
         ) : (
           <EmptyState size="page" kind="first-run" code="CH-16362" title="No players on the roster" body="Add players to your roster, then build the lineup from them." action={<Button data-ctl="CTL-P016-060" href="/golf/dashboard/roster">Open the roster</Button>} />
-        )
+        )}
+        </PresenceRow>
       ) : (
-        <div className="ch-tour-lu-body">
+        <PresenceRow as="div" key="body" className="ch-tour-lu-body">
           {/* A warning that comes with a pick rises in, and one the next pick settles fades. */}
           <ListPresence>
           {notes.length > 0 && (
@@ -412,8 +427,8 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               </ul>
             </PresenceRow>
           )}
-          </ListPresence>
           {offerB && (
+            <PresenceRow as="div" key="team">
             <Segmented<'A' | 'B'>
               label="Team"
               value={squad}
@@ -423,8 +438,9 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                 { value: 'B', label: 'B team' },
               ]}
             />
+            </PresenceRow>
           )}
-          <div className="ch-tour-lu-cols">
+          <PresenceRow as="div" key="cols" className="ch-tour-lu-cols">
             <div className="ch-tour-lu-col">
               {showB && draft.b ? (
                 <BTeam
@@ -551,9 +567,11 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                 </SectionBoundary>
               </TourCard>
             </div>
-          </div>
-        </div>
+          </PresenceRow>
+          </ListPresence>
+        </PresenceRow>
       )}
+      </ListPresence>
       {phone && bar}
       <Modal
         head="large"

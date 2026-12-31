@@ -29,7 +29,7 @@ vi.mock('../../../ui/Menu', () => ({
   ),
 }));
 
-import { DeskTrackMenu } from '../track-actions';
+import { cancelBlock, DeskTrackMenu } from '../track-actions';
 import type { ChTourTrack } from '../types';
 
 const track = (cancelled: boolean) => ({ cancelled, version: 1, official: false, scoredRound: null }) as unknown as ChTourTrack;
@@ -64,5 +64,31 @@ describe('the desk menu after a cancel and a restore', () => {
     expect(screen.getByRole('button', { name: 'Cancel tournament' })).toBeTruthy();
     cleanup();
     expect(action.setCancelled).not.toHaveBeenCalled();
+  });
+
+  it('a started or scored event says why it can’t be cancelled, before anything reads Cancelled', async () => {
+    for (const [over, why] of [[{ startedRound: 1 }, 1], [{ scoredRound: 2 }, 2]] as const) {
+      action.setCancelled.mockClear();
+      const onHeld = vi.fn();
+      render(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={{ ...track(false), ...over }} onHeld={onHeld} />);
+      expect(cancelBlock({ startedRound: null, scoredRound: null, ...over })).toContain(String(why));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel tournament' }));
+      // Only the menu's own item is left with that name: the question has no way to go on.
+      expect(screen.getAllByRole('button', { name: 'Cancel tournament' })).toHaveLength(1);
+      await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Close' })));
+      expect(onHeld).not.toHaveBeenCalled();
+      expect(action.setCancelled).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it('lets go of the wait once the page itself says cancelled, so another coach’s restore shows', async () => {
+    const onHeld = vi.fn();
+    const { rerender } = render(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={track(false)} onHeld={onHeld} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel tournament' }));
+    await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'Cancel tournament' }).at(-1)!));
+    expect(onHeld).toHaveBeenLastCalledWith(true);
+    rerender(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={track(true)} onHeld={onHeld} />);
+    expect(onHeld).toHaveBeenLastCalledWith(false);
   });
 });

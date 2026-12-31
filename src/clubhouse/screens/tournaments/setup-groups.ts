@@ -73,7 +73,7 @@ export function setupGroups(events: readonly ChTourCalendarEvent[], today: strin
 }
 
 /** The entries of the group `id` is in, in day order: what the calendar's editor sets up together. Empty when it isn't among them. */
-export function setupDays(events: readonly ChTourCalendarEvent[], id: string): ChTourCalendarEvent[] {
+export function setupDays<T extends ChTourCalendarEvent>(events: readonly T[], id: string): T[] {
   const group = setupGroups(events, '').find((g) => g.eventIds.includes(id));
   return group ? group.eventIds.map((x) => events.find((e) => e.id === x)!) : [];
 }

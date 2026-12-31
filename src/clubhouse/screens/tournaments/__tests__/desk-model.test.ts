@@ -105,4 +105,13 @@ describe('desk model', () => {
     const pr = deskRows(oak.event, oak.players)[0]!.cells[0]!;
     expect(countWords({ ...pr, total: null, toPar: null, wrongHoles: 9 })).toBe('9 holes, not counted');
   });
+
+  it('a player swapped into a round that hasn’t started has a row, as that round’s sub', () => {
+    const last = oak.event.rounds.at(-1)!;
+    const lineup = oak.event.entries.filter((e) => e.playerId !== 'eli').concat({ ...oak.event.entries.find((e) => e.playerId === 'eli')!, playerId: 'new' });
+    const event = { ...oak.event, rounds: oak.event.rounds.map((r) => (r === last ? { ...r, lineup } : r)), playerRounds: oak.event.playerRounds.filter((p) => p.roundNumber !== last.number) };
+    const rows = deskRows(event, oak.players);
+    expect(rows.find((r) => r.entry.playerId === 'new')).toMatchObject({ sub: `Round ${last.number} sub`, total: null });
+    expect(rows.find((r) => r.entry.playerId === 'theo')!.sub).toBeNull();
+  });
 });

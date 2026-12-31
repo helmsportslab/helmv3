@@ -56,9 +56,10 @@ export async function ClubhouseTournamentsRoute({ view, id, search = {} }: { vie
   if ((view === 'desk' || view === 'edit' || view === 'lineup' || view === 'live') && (!id || !isUuid(id))) return <TourNotice kind="not_found" coach={coach} />;
   const ctx = await tourContext(team);
 
-  // A re-read that fails keeps what is on screen (KeepGood); another page, event or round never does.
+  // A re-read that fails keeps what is on screen (KeepGood); another team, page or event never does, nor another round of
+  // the live page (the event page's round only picks from what it has already read).
   const kept = (load: { kind: string }, page: ReactNode) => (
-    <KeepGood id={[view, coach, id, one(search.round), one(search.event), one(search.from)].join('|')} failed={load.kind === 'failed'}>
+    <KeepGood id={[ctx.teamId, ctx.playerId, view, coach, id, view === 'live' ? one(search.round) : null, one(search.event), one(search.from)].join('|')} failed={load.kind === 'failed'}>
       {page}
     </KeepGood>
   );

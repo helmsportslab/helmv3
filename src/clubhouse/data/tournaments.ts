@@ -608,7 +608,8 @@ export async function loadTournamentDesk(ctx: TourCtx, eventId: string): Promise
         ? await allIn<{ id: string; status: string | null }>('roundStatus', ids, (chunk, from, to) => ctx.supabase.from('golf_events').select('id, status').in('id', chunk).order('id').range(from, to))
         : [];
       const scored = event.playerRounds.filter((p) => p.total != null).map((p) => p.roundNumber).sort((a, b) => a - b)[0] ?? null;
-      return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, entries: event.rounds.length };
+      const started = raw.rounds.filter((r) => r.status !== 'upcoming').map((r) => r.round_number).sort((a, b) => a - b)[0] ?? null;
+      return { version: raw.t.version, cancelled: rows.length > 0 && rows.every((r) => r.status === 'cancelled'), official: raw.t.official_at != null, scoredRound: scored, startedRound: started, entries: event.rounds.length };
     });
     const links = await section('desk', 'links', () => linkTeaser(ctx, [event]));
     const previous = await section('desk', 'previous', () => readPrevious(ctx, event, info.today));

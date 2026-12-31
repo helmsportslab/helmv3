@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, ChevronLeft, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { chSwitchTo } from '../../lib/nav-motion';
 import { usePushOnce } from '../../lib/nav-once';
@@ -230,6 +230,8 @@ export function TourLoading({ view, phone, title, className, children }: { view:
   // Beside it, where the loaded head puts Add event (its quiet key on all three views), so the switch stands where it will: the head's
   // actions sit at its right edge on a desk, and the switch slides left when a button arrives beside it. Link rounds, which Events
   // shows only when there is something to link, is held when this device last saw it there (rememberTourLinks).
+  const paths = useTourPaths();
+  const path = usePathname();
   const links = useSyncExternalStore(noSubscribe, readTourLinks, () => false);
   const held = SWITCHED.has(view) ? (
     <>
@@ -241,6 +243,9 @@ export function TourLoading({ view, phone, title, className, children }: { view:
   const known = knownTitle(view, title);
   const line = waitingLine(view, title, phone);
   const event = view === 'player' && title !== 'Tournaments';
+  // The way back stands in the bar while the page is read, as it will once it lands: an event's own pages go to the event.
+  const eventId = /\/tournaments\/([0-9a-f-]{36})\/[a-z]+/i.exec(path ?? '')?.[1];
+  const back = eventId ? { label: 'Event', href: paths.desk(eventId) } : { label: 'Tournaments', href: paths.home() };
   const rows = (event ? (phone ? [24, 24] : [41]) : (HEAD_ROWS[view]?.[phone ? 'phone' : 'desk'] ?? [])).map((h, i) => (
     <Skeleton key={i} width={h === 44 || h === 48 ? '100%' : h > 50 ? '80%' : 240} height={h} radius={12} />
   ));
@@ -249,6 +254,7 @@ export function TourLoading({ view, phone, title, className, children }: { view:
       {phone ? (
         <>
           {/* The bar keeps Add event's plus through a switch, still, where the loaded views draw it. */}
+          {(DETAIL_VIEWS.has(view) || event) && <TourPhoneTop phone title={title} back={back} />}
           {SWITCHED.has(view) && (
             <PhoneTop
               heading={false}

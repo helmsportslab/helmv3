@@ -297,3 +297,24 @@ export function candidateStats(
   const chance = chanceOf(rate, judged.length);
   return { form, countRate: rate, countRounds: judged.length, chance, chancePct: chance && rate != null ? Math.round(rate * 100) : null, eligibleRounds: rows.length, course: { rounds: here.length, avgToPar: avg } };
 }
+
+/** Who came in for whom, and for which rounds, since the lineup locked (a swap keeps the spot, else they pair in order). Pure. */
+export function roundSwaps(event: Pick<ChTourEvent, 'entries' | 'rounds'>): Array<{ in: string; out: string; rounds: number[] }> {
+  const base = event.entries.filter((e) => e.role === 'lineup');
+  const swaps: Array<{ in: string; out: string; rounds: number[] }> = [];
+  for (const r of event.rounds) {
+    const now = r.lineup?.filter((e) => e.role === 'lineup');
+    if (!now?.length) continue;
+    const out = base.filter((e) => !now.some((x) => x.playerId === e.playerId));
+    const came = now.filter((e) => !base.some((x) => x.playerId === e.playerId));
+    for (const c of came) {
+      const same = out.findIndex((o) => o.slot != null && o.slot === c.slot);
+      const o = out.splice(same < 0 ? 0 : same, 1)[0];
+      if (!o) continue;
+      const had = swaps.find((x) => x.in === c.playerId && x.out === o.playerId);
+      if (had) had.rounds.push(r.number);
+      else swaps.push({ in: c.playerId, out: o.playerId, rounds: [r.number] });
+    }
+  }
+  return swaps;
+}

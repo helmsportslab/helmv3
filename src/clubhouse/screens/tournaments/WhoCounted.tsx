@@ -2,7 +2,7 @@
 
 import { Avatar } from '../../ui/Avatar';
 import { SideScroll } from '../../ui/SideScroll';
-import { byTotal, notCounted, scoreWords, type DeskRow } from './desk-model';
+import { byTotal, inLineup, notCounted, scoreWords, type DeskRow } from './desk-model';
 import { NoData } from '../../ui/NoData';
 import { pluralWord } from '../../lib/plural';
 import { formatToPar, plural, teamFigure } from './format';
@@ -63,7 +63,7 @@ export function WhoCounted({
   // An alternate who played none of the rounds shown folds into one line under the table (coach audit, 13 Nov 2026: each had a
   // row of four "No data").
   // A substitute is listed only for the rounds they were in.
-  const idle = rows.filter((x) => (x.alternate || x.sub) && shown.every(({ i }) => !x.cells[i]));
+  const idle = rows.filter((x) => (x.alternate || x.sub) && shown.every(({ r, i }) => !x.cells[i] && !inLineup(r, x.entry.playerId)));
   const alternates = idle.filter((x) => x.entry.role === 'alternate');
   // The team's rounds leave out a cancelled or not started one, so they are found by round number, never by place.
   const teamAt = (n: number | undefined) => event.team.rounds.find((t) => t.roundNumber === n);

@@ -2,7 +2,7 @@
 
 import { ChevronRight, CloudRain, Flag, Pause, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, useTransition } from 'react';
 import { enterTournamentScore, linkTournamentRound, publishTournamentLineup, setTournamentRoundStatus, type TourScoreNow } from '@/app/golf/actions/tournaments';
 import { formatClock } from '../../lib/dates';
 import { useLocalDraft } from '../../lib/use-local-draft';
@@ -56,6 +56,9 @@ const STATE_OF: Record<ChTourRoundStatus, TrustState> = { upcoming: 'upcoming', 
  */
 export function LiveRound({ data, load, phone: forced }: LiveRoundProps) {
   const phone = useTourPhone(forced);
+  // A round picked in the switch fades in as it takes the last one's place; the first one is still.
+  const [shown, setShown] = useState({ round: data.round.roundEventId, turned: false });
+  if (shown.round !== data.round.roundEventId) setShown({ round: data.round.roundEventId, turned: true });
   return tourGate(load, {
     loading: () => (
       <TourLoading view="live" phone={phone} title={`Round ${data.round.number}`} className="ch-tour-live">
@@ -64,11 +67,11 @@ export function LiveRound({ data, load, phone: forced }: LiveRoundProps) {
     ),
     failed: () => <TourFailed view="live" phone={phone} id={TITLE_ID} eyebrow={data.event.name} title={`Round ${data.round.number}`} className="ch-tour-live" />,
     // Keyed on the round: R1 to R2 is navigation, a new page, so no lane or count washes as if a score had moved it (MO-14).
-    ready: () => <LivePage key={data.round.roundEventId} data={data} phone={phone} />,
+    ready: () => <LivePage key={data.round.roundEventId} data={data} phone={phone} turned={shown.turned} />,
   });
 }
 
-function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean }) {
+function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: boolean; turned: boolean }) {
   const paths = useTourPaths();
   const router = useRouter();
   const { refresh, refreshing } = useRefresh();
@@ -82,6 +85,8 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
     setSeenRound(r.number);
     setPickedRound(r.number);
   }
+  // Until the picked round lands, what is on screen is the last one: it dims and takes no press, so nothing is saved to it.
+  const [turning, startTurn] = useTransition();
   const playing = r.status === 'live' || r.status === 'suspended';
   const behind = useLiveRefresh(playing, data.now);
   const score = useSheet<ChTourLivePlayer>();
@@ -205,7 +210,11 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
       {primary}
     </>
   );
-  const actions = phone ? <div className="ch-tour-live-acts">{keys}</div> : keys;
+  const actions = (
+    <div className={phone ? 'ch-tour-live-acts' : 'ch-tour-live-keys'} inert={turning}>
+      {keys}
+    </div>
+  );
 
   return (
     <TourMain view="live" phone={phone} labelledBy={TITLE_ID} className="ch-tour-live">
@@ -236,7 +245,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
             value={String(pickedRound)}
             onChange={(v) => {
               setPickedRound(Number(v));
-              router.push(paths.live(e.id, Number(v)));
+              startTurn(() => router.push(paths.live(e.id, Number(v))));
             }}
             options={e.rounds.map((x) => ({ value: String(x.number), label: `R${x.number}` }))}
           />
@@ -252,7 +261,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
       {nobody ? (
         <EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} />
       ) : (
-        <div className="ch-tour-live-body">
+        <div className="ch-tour-live-body" data-turned={turned || undefined} aria-busy={turning || undefined} inert={turning}>
           {!solo && (
             <TourCard id="ch-tour-live-lineup" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
               <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
