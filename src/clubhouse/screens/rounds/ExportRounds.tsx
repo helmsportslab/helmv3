@@ -22,6 +22,7 @@ export function ExportRounds({
   name,
   read = LIVE_READ_ROUND_HOLES,
   icon = false,
+  look = 'quiet',
 }: {
   rounds: ReadonlyArray<ChLibraryRound & { player?: string }>;
   team: boolean;
@@ -30,6 +31,8 @@ export function ExportRounds({
   read?: ChReadRoundHoles;
   /** The phone's tools row: an icon key. */
   icon?: boolean;
+  /** `key`: the player's list, where Export is a key of its own beside the switch. */
+  look?: 'quiet' | 'key';
 }) {
   const file = async () => {
     const ids = rounds.map((r) => r.id);
@@ -54,8 +57,8 @@ export function ExportRounds({
       busyCode="CH-11480"
       surface={team ? 'rounds.team.export' : 'rounds.export'}
       icon={icon ? 'Export rounds' : undefined}
-      variant="ghost"
-      size="sm"
+      variant={look === 'key' && !icon ? 'secondary' : 'ghost'}
+      size={look === 'key' ? undefined : 'sm'}
     />
   );
 }

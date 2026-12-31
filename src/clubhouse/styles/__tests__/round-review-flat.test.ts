@@ -135,13 +135,11 @@ function unreadable(all: Rule[], theme: Theme): string[] {
 }
 
 describe('score text reads on what is behind it, in light and dark', () => {
-  // The drawn layers: the review's nines, and the Rounds rows with the text they take from the base row. The base row's own
-  // fills are outranked by the drawn layer.
+  // The drawn layers: the review's nines, and the player's Rounds (approved design A, 31 Dec 2026): a row, its month's band and the
+  // fills they take under a mouse, a press or a selection; then the plates a score to par stands on, each its own pair.
   const review = rules('rounds.css', /^\.ch-rv(?:\.is-phone)? \.ch-rv-nine\b/);
-  const rows: Rule[] = [
-    ...rules('rounds.css', /^\.ch-rd(?:\[data-canopy\]|\.is-phone) (?:a\.ch-rd-sc(?::hover)? )?\.ch-rd-sc__/),
-    ...rules('rounds.css', /^\.ch-rd-sc__/).map((r) => ({ ...r, bg: undefined })),
-  ];
+  const list = rules('rounds.css', /^(?:a?\.ch-rd-sc(?:__(?:date|k)|:hover|\[data-ch-pressed\])?|\.ch-rd-grp__(?:band|h|sum)|\.ch-root \.ch-rd-sc \.ch-rd-sc__k > \.ch-badge\.ch-badge--neutral)$/);
+  const plates = rules('rounds-frame.css', /^\.ch-rf-plate(?:\.is-[a-z0-9-]+)?$/);
   const marks = (['birdie', 'eagle', 'bogey', 'double'] as const).map((m) => ({ m, set: rules('ui.css', new RegExp(`^\\.ch-score--${m}$`)) }));
 
   for (const theme of ['light', 'dark'] as const) {
@@ -150,8 +148,12 @@ describe('score text reads on what is behind it, in light and dark', () => {
       expect(unreadable(review, theme)).toEqual([]);
     });
     it(`the Rounds rows, ${theme}`, () => {
-      expect(rows.filter((r) => r.color).length).toBeGreaterThan(3);
-      expect(unreadable(rows, theme)).toEqual([]);
+      expect(list.filter((r) => r.color).length).toBeGreaterThan(3);
+      expect(list.filter((r) => r.bg).length).toBeGreaterThan(3);
+      expect(unreadable(list, theme)).toEqual([]);
+      // The plates' ink, and the four filled ones (even is an outline).
+      expect([plates.filter((r) => r.color).length, plates.filter((r) => r.bg).length]).toEqual([2, 4]);
+      expect(unreadable(plates, theme)).toEqual([]);
     });
     it(`the marks around a score, ${theme}`, () => {
       for (const { m, set } of marks) {

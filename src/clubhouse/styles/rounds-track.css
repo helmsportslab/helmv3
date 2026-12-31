@@ -2494,7 +2494,7 @@ path.ch-rt-map__shot {
   .ch-rt {
     min-height: 100dvh;
     padding: calc(env(safe-area-inset-top) + 8px) 12px 0;
-    background: var(--ch-light-bar) no-repeat top / 100% 320px, var(--ch-green-900);
+    background: var(--ch-light-bar) no-repeat top / 100% 320px, var(--ch-green-800);
     color: var(--ch-on-green-ink);
   }
   .ch-rt-top {
@@ -2773,9 +2773,9 @@ path.ch-rt-map__shot {
     margin-left: 4px;
     padding: 0 6px 0 12px;
     border-left: var(--ch-hairline-w) solid var(--ch-stage-rule);
-    background: var(--ch-green-900);
+    background: var(--ch-green-800);
     /* Covers the strip's own 8px right padding too, where a chip would otherwise show past it. */
-    box-shadow: 8px 0 0 var(--ch-green-900);
+    box-shadow: 8px 0 0 var(--ch-green-800);
     white-space: nowrap;
   }
   .ch-rt-strip__tot::before {
@@ -2785,7 +2785,7 @@ path.ch-rt-map__shot {
     bottom: 0;
     right: calc(100% + 1px);
     width: 20px;
-    background: linear-gradient(90deg, rgb(8 43 28 / 0), var(--ch-green-900));
+    background: linear-gradient(90deg, transparent, var(--ch-green-800));
     pointer-events: none;
   }
   .ch-rt-strip__tot em {
@@ -2821,7 +2821,7 @@ path.ch-rt-map__shot {
     margin: 0 -12px;
     padding: 0;
     border-radius: 0;
-    background: var(--ch-green-900);
+    background: var(--ch-green-800);
     box-shadow: none;
   }
   .ch-rt-hero__stage {
@@ -2849,7 +2849,7 @@ path.ch-rt-map__shot {
     position: absolute;
     inset: 0;
     /* Dissolve the drawing's top and bottom into the field green, so the centred hole has no visible edge. */
-    background: linear-gradient(180deg, var(--ch-green-900), transparent 26%, transparent 66%, var(--ch-green-900));
+    background: linear-gradient(180deg, var(--ch-green-800), transparent 26%, transparent 66%, var(--ch-green-800));
     pointer-events: none;
     content: '';
   }
@@ -3457,7 +3457,7 @@ path.ch-rt-map__shot {
     margin: auto -12px 0;
     padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
     border-radius: 0;
-    background: linear-gradient(180deg, rgb(8 43 28 / 0), var(--ch-green-900) 22px);
+    background: linear-gradient(180deg, transparent, var(--ch-green-800) 22px);
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

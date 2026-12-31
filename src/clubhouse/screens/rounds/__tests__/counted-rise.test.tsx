@@ -97,15 +97,16 @@ describe('Rounds: the new counted round rises into its month', () => {
 
   it('the season figures roll their changed digits once the round has risen', () => {
     seen(COUNTED.slice(1));
-    window.localStorage.setItem('ch-seen:rounds-season:p1:avg', JSON.stringify('71.6'));
+    window.localStorage.setItem('ch-seen:rounds-season:p1:to-par', JSON.stringify('+2.4'));
     show();
     const cols = played.filter((p) => p.el.classList.contains('ch-digitroll__col'));
     expect(cols.length).toBeGreaterThan(0);
     for (const c of cols) expect(c.options).toMatchObject({ duration: 300, easing: IOS, delay: COUNTED_ROLL_DELAY_MS, fill: 'backwards' });
     expect(COUNTED_ROLL_DELAY_MS).toBe(300);
-    // The final figure is always the accessible text, and the point keeps its room (.ch-num__pt).
-    expect(document.querySelector('.ch-rd-season__big b .ch-sr-only')!.textContent).toMatch(/^\d+\.\d$/);
-    expect(document.querySelector('.ch-rd-season__big b .ch-digitroll__face .ch-num__pt')!.textContent).toBe('.');
+    expect(document.querySelector('.ch-rf__n')!.textContent).toContain('72.8');
+    // The final figure is always the accessible text. The average itself stands still
+    // under them: the masthead's number counts or is there (approved design A, 31 Dec 2026).
+    expect(document.querySelector('.ch-rf__line .ch-sr-only')!.textContent).toBe('+1.3');
   });
 
   it('a first view on this device, and a long absence, only record', () => {
