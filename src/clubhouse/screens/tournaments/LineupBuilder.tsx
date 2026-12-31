@@ -234,6 +234,8 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const overdue = editable && !!data.lineup.locksAt && Date.parse(data.now) > Date.parse(data.lineup.locksAt);
   const bSet = bCount(draft);
   const published = data.lineup.status === 'published' || data.lineup.status === 'scheduled';
+  // Locked before it was ever published: players see no lineup, so the page still offers the publish.
+  const lockedUnsent = !editable && e.status !== 'complete' && !data.lineup.publishedAt && !data.lineup.publishAt && set > 0;
   // Saved since the last publish (or changed on screen): players still see the published lineup until this goes out.
   const pending = dirty || !!data.lineup.unpublished;
 
@@ -250,6 +252,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       {data.lineup.locksAt && data.lineup.status !== 'locked' && <TourChip tone={overdue ? 'warn' : undefined}>Lock by {tourDayTime(data.lineup.locksAt, data.timezone)}</TourChip>}
       {editable && short && <TourChip tone="warn">{short}</TourChip>}
       {editable && published && data.lineup.unpublished && !dirty && <TourChip tone="warn">Saved changes aren’t published yet</TourChip>}
+      {lockedUnsent && <TourChip tone="warn">Players can’t see it yet</TourChip>}
       {bSet && bSet.set > 0 && (
         <TourWash on={`${bSet.set}/${bSet.of}`} className="ch-tour-wash--chip">
           <TourChip>
@@ -273,7 +276,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   );
 
   const publishKey = (size?: 'lg') => (
-    <Button data-ctl="CTL-P016-054" variant="primary" size={size} busy={publish.pending} disabled={!!block || (busy && !publish.pending) || (published && !pending)} onClick={() => void publish.run()}>
+    <Button data-ctl="CTL-P016-054" variant="primary" size={size} busy={publish.pending} disabled={(editable && !!block) || (busy && !publish.pending) || (published && !pending)} onClick={() => void publish.run()}>
       {published && !pending ? 'Published' : published ? 'Publish changes' : 'Publish lineup'}
     </Button>
   );
@@ -289,7 +292,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       </Button>
       {publishKey()}
     </>
-  ) : undefined;
+  ) : lockedUnsent ? publishKey() : undefined;
   // The phone's keys are one bar at the foot, in reach of a thumb: where the lineup stands (or Save draft once it has
   // changed), Lock beside it, and Publish at the end.
   const bar = editable ? (
@@ -306,6 +309,11 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       <Button data-ctl="CTL-P016-058" variant="secondary" size="lg" leftIcon={Lock} disabled={busy || set === 0} onClick={() => setAsking(true)} aria={{ label: 'Lock lineup' }}>
         Lock
       </Button>
+      {publishKey('lg')}
+    </div>
+  ) : lockedUnsent ? (
+    <div className="ch-tour-lu-bar" role="group" aria-label="Lineup actions" data-ch-lineup-bar="">
+      <span className="ch-tour-lu-bar__s">{setWords}</span>
       {publishKey('lg')}
     </div>
   ) : null;

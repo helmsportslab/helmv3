@@ -50,6 +50,21 @@ describe('LineupBuilder', () => {
     expect(bare.querySelector('[data-ch-lineup-hint]')?.textContent).toBe('Add at least one player to publish.');
   });
 
+  it('a lineup locked before it was published says so and can still be published, short-handed or not', async () => {
+    publish.mockResolvedValue({ success: true, data: { told: 'team' } });
+    const lineup = { ...fx.lineup, status: 'locked' as const, publishedAt: null, publishAt: null };
+    for (const phone of [false, true]) {
+      const c = draw({ ...fx, lineup, slots: fx.slots.map((x, i) => (i ? { ...x, playerId: null } : x)) }, { phone });
+      expect(c.textContent).toContain('Players can’t see it yet');
+      fireEvent.click(screen.getByRole('button', { name: 'Publish lineup' }));
+      await waitFor(() => expect(publish).toHaveBeenCalledTimes(phone ? 2 : 1));
+      expect(screen.queryByRole('button', { name: /^Lock/ })).toBeNull();
+      cleanup();
+    }
+    draw({ ...fx, lineup: { ...lineup, publishedAt: '2026-10-10T12:00:00.000Z' } });
+    expect(screen.queryByRole('button', { name: 'Publish lineup' })).toBeNull();
+  });
+
   it('offers no B team on an individual event, and one an older save filled still shows and counts', () => {
     const solo: ChTourLineupData = { ...fx, qualifier: null, event: { ...fx.event, format: { ...fx.event.format, kind: 'individual' } }, slots: fx.slots.map((x) => ({ ...x, playerId: null })), alternate: null, individuals: [free.id], bTeam: { slots: [], alternate: null } };
     draw(solo);
@@ -283,7 +298,7 @@ describe('LineupBuilder', () => {
   });
 
   it('is read-only once locked: no keys, no editing, and it says how a change is made', () => {
-    const c = draw({ ...fx, lineup: { ...fx.lineup, status: 'locked' } });
+    const c = draw({ ...fx, lineup: { ...fx.lineup, status: 'locked', publishedAt: '2026-10-10T12:00:00.000Z' } });
     expect(spot(1)).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Publish lineup' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Lock lineup' })).toBeNull();
