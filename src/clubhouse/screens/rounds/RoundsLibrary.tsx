@@ -32,7 +32,7 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { Swap } from '../../ui/Swap';
 import { Tooltip } from '../../ui/Tooltip';
-import { inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
+import { groupSeen, inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
 import { noteOpenedFromLibrary, takeOpenedRound } from './return-state';
 import { COUNTED_ROLL_DELAY_MS, useCountedRise, useNewCounted } from './counted-rise';
 import { DigitRoll } from '../../ui/DigitRoll';
@@ -69,12 +69,16 @@ export const roundsLinks = {
  */
 export function groupRounds(list: ChLibraryRound[], by: Group, q: string): Array<{ key: string; rounds: ChLibraryRound[]; href?: string | null }> {
   const needle = q.trim().toLowerCase();
-  // A round filed under a library course is found by that course's name too, the name its "By course" group reads under.
-  const shown = needle ? list.filter((r) => [r.course, r.courseLibrary].some((n) => n?.toLowerCase().includes(needle))) : list;
+  const of = new Map<string, string>();
+  const courses =
+    needle || by === 'course'
+      ? groupCourseRounds(list.map((r) => ({ id: r.id, course_id: r.courseId ?? null, course_name: r.courseRaw === undefined ? r.course : r.courseRaw, course_library_name: r.courseLibrary ?? null, r })))
+      : new Map<string, never>();
+  for (const [k, g] of courses) for (const x of g.rounds) of.set(x.id, k);
+  // A round is found by the name it was logged under, its library course's, or the one its "By course" group reads under, so a
+  // search for a course finds all of its rounds, however each was typed.
+  const shown = needle ? list.filter((r) => [r.course, r.courseLibrary, courses.get(of.get(r.id) ?? '')?.name].some((n) => n?.toLowerCase().includes(needle))) : list;
   if (by === 'course') {
-    const courses = groupCourseRounds(shown.map((r) => ({ id: r.id, course_id: r.courseId ?? null, course_name: r.courseRaw === undefined ? r.course : r.courseRaw, course_library_name: r.courseLibrary ?? null, r })));
-    const of = new Map<string, string>();
-    for (const [k, g] of courses) for (const x of g.rounds) of.set(x.id, k);
     const out = new Map<string, { key: string; rounds: ChLibraryRound[]; href?: string | null }>();
     for (const r of shown) {
       const k = of.get(r.id);
@@ -205,7 +209,7 @@ function useBackMark(root: { current: HTMLElement | null }) {
  */
 function useLastRoundLeaves(root: { current: HTMLElement | null }) {
   const [left, setLeft] = useState<ChUnfinishedRound | null>(null);
-  const was = useRef<Array<{ el: HTMLElement; at: DOMRect }> | null>(null);
+  const was = useRef<{ foot: number; moves: Array<{ el: HTMLElement; at: DOMRect }> } | null>(null);
   const go = useCallback((r: ChUnfinishedRound) => {
     if (chMotionModeNow() !== 'off') setLeft(r);
   }, []);
@@ -217,7 +221,8 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
       panel?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: CH_DUR_MS.fade, easing: CH_EASE_IOS_CSS, fill: 'forwards' });
       const timer = window.setTimeout(() => {
         const moves = el.querySelectorAll<HTMLElement>('.ch-rf__lead, .ch-rf__figs, .ch-rf__chart, .ch-rf ~ *');
-        was.current = Array.from(moves, (m) => ({ el: m, at: m.getBoundingClientRect() }));
+        const foot = el.querySelector('.ch-rf')?.getBoundingClientRect().bottom ?? 0;
+        was.current = { foot, moves: Array.from(moves, (m) => ({ el: m, at: m.getBoundingClientRect() })) };
         setLeft(null);
       }, CH_DUR_MS.fade);
       return () => window.clearTimeout(timer);
@@ -225,13 +230,22 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
     const before = was.current;
     was.current = null;
     if (!before || chMotionModeNow() !== 'full') return undefined;
-    for (const { el: m, at } of before) {
-      if (!m.isConnected || typeof m.animate !== 'function') continue;
-      const now = m.getBoundingClientRect();
-      const x = at.left - now.left;
-      const y = at.top - now.top;
-      if (x || y) m.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
+    const slide = (m: Element, x: number, y: number) => {
+      if ((x || y) && typeof m.animate === 'function') m.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS });
+    };
+    // On the phone the masthead's green runs on above it, so the green itself slides up with the list and its foot never leaves the
+    // figures bare; what stands in it is carried back by the same way, so the title holds still.
+    const head = el.querySelector<HTMLElement>('.ch-rf');
+    const drop = head && el.classList.contains('is-phone') ? before.foot - head.getBoundingClientRect().bottom : 0;
+    const places = before.moves.map(({ el: m, at }) => ({ m, at, now: m.getBoundingClientRect() }));
+    if (head && drop) {
+      slide(head, 0, drop);
+      const top = head.querySelector('.ch-rf__top');
+      if (top) slide(top, 0, -drop);
     }
+    // On desktop the chart comes in from where the panel had pushed it, wider now: what would pass the card's edge is cut there.
+    else head?.animate?.([{ overflow: 'clip' }, { overflow: 'clip' }], { duration: CH_DUR_MS.base });
+    for (const { m, at, now } of places) if (m.isConnected) slide(m, at.left - now.left, at.top - now.top - (head?.contains(m) ? drop : 0));
     return undefined;
   }, [left, root]);
   return { left, go };
@@ -377,13 +391,15 @@ export function RoundsLibrary({
   const nothing = !data.rounds.error && list.length === 0 && unscored === 0 && unfinished.length === 0 && !data.unfinished.error;
   const [current, ...more] = unfinished;
   // The share line (CH-16631) reads the round's level in the browser after the page is up, so it adds nothing to the page's reads.
-  const sharing = useRoundSharing(current && current.type !== 'tournament' ? { roundId: current.id, type: current.type ?? 'practice', ports: sharePorts } : undefined);
-
+  // A round on its way out keeps its sharing line until its panel has faded, so nothing under it jumps.
   const open = current ?? left;
+  const sharing = useRoundSharing(open && open.type !== 'tournament' ? { roundId: open.id, type: open.type ?? 'practice', ports: sharePorts } : undefined);
+
   const hasPanel = !!current || data.unfinished.error;
   useEffect(() => {
     openRoundSeen.current = hasPanel;
-  }, [hasPanel]);
+    groupSeen.current = group;
+  }, [hasPanel, group]);
   const idle = !current && !data.unfinished.error;
   const listed = season.listed ?? season.rounds;
   const roll = (what: string, value: string | number) => <DigitRoll value={value} persistKey={`${seenKey}:${what}`} delay={rollDelay} />;

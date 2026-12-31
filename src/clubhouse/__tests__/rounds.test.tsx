@@ -652,6 +652,19 @@ describe('Discarding an unfinished round', () => {
     expect(hapticSpy).toHaveBeenCalledWith('warning');
   });
 
+  it('the last round keeps its keys while its panel fades, so nothing under it jumps, and they lead nowhere', async () => {
+    const user = userEvent.setup();
+    show(PREVIEW_ROUNDS);
+    const keys = () => Array.from(document.querySelectorAll('.ch-rd-unf[inert] .ch-rd-unf__f > *'), (k) => k.textContent);
+    const before = Array.from(document.querySelectorAll('.ch-rd-unf .ch-rd-unf__f > *'), (k) => k.textContent);
+    expect(before.length).toBeGreaterThan(0);
+    await askDiscard(user);
+    await user.click(screen.getByRole('button', { name: 'Discard round' }));
+    await waitFor(() => expect(keys()).toEqual(before));
+    expect(document.querySelector('.ch-rd-unf[inert] a[href]')).toBeNull();
+    await waitFor(() => expect(document.querySelector('.ch-rd-unf')).toBeNull());
+  });
+
   it('with another round open, the focus goes to that round’s More and not to the panel on its way out', async () => {
     const user = userEvent.setup();
     show(PREVIEW_ROUNDS_MANY);
@@ -866,6 +879,17 @@ describe('Rounds loader', () => {
     expect(groupRounds(list, 'course', '').map((g) => g.key)).toEqual(['Finley GC', 'Hope Valley CC', 'Old Chatham GC', 'Carolina GC']);
     expect(groupRounds(list, 'month', 'CHATHAM').map((g) => [g.key, g.rounds.length])).toEqual([['August 2026', 1]]);
   });
+
+  it('a search by a course’s name finds every round its group holds, however each was typed', () => {
+    const [one, two] = PREVIEW_ROUNDS_IDLE.rounds.list;
+    const list = [
+      { ...one!, course: 'Finley', courseRaw: 'Finley', courseId: 'c-1', courseLibrary: 'UNC Finley GC' },
+      { ...two!, course: 'Finley', courseRaw: 'Finley', courseId: null, courseLibrary: null },
+    ];
+    expect(groupRounds(list, 'course', '').map((g) => [g.key, g.rounds.length])).toEqual([['UNC Finley GC', 2]]);
+    expect(groupRounds(list, 'course', 'unc').map((g) => g.rounds.length)).toEqual([2]);
+    expect(groupRounds(list, 'month', 'unc').flatMap((g) => g.rounds)).toHaveLength(2);
+  });
 });
 
 describe('Rounds route', () => {
@@ -915,6 +939,20 @@ describe('Rounds route', () => {
     expect(page.querySelector('.ch-rd-grp > .ch-rd-grp__band + .ch-rd-book')).not.toBeNull();
     // Nothing in the list can be used before it is there.
     expect(page.querySelector('.ch-rd-list')!.hasAttribute('inert')).toBe(true);
+  });
+
+  it('CH-11401 the skeleton stands by course when the list last did', () => {
+    window.sessionStorage.clear();
+    show(PREVIEW_ROUNDS);
+    fireEvent.click(screen.getByRole('radio', { name: 'By course' }));
+    cleanup();
+    render(<RoundsSkeleton />);
+    expect(document.querySelector<HTMLElement>('.ch-rd-tools [aria-checked="true"]')!.textContent).toBe('By course');
+    cleanup();
+    show(PREVIEW_ROUNDS);
+    cleanup();
+    render(<RoundsSkeleton />);
+    expect(document.querySelector<HTMLElement>('.ch-rd-tools [aria-checked="true"]')!.textContent).toBe('By month');
   });
 
   it('CH-11401 the skeleton leaves room for a round in progress only when it is told to', () => {

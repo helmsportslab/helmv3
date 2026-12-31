@@ -2546,6 +2546,11 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   letter-spacing: var(--ch-track-15);
 }
 
+/* The green above the masthead overlaps it by a pixel, so no line shows between them while the two slide up together. */
+.ch-rd-lib.is-phone > .ch-rf::before {
+  margin-bottom: calc(-1 * var(--ch-space-px));
+}
+
 /* ----- The card with the rounds ----- */
 .ch-rd-list {
   overflow: clip;
@@ -2690,6 +2695,8 @@ span.ch-rd-more__k {
 }
 /* The switch and Export stay together; when the text is too large for one row they take the next. */
 .ch-rd-tools__r {
+  /* The grouping's plate measures from here, so it slides across and never down when the rounds above open or close. */
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -2856,7 +2863,10 @@ html[data-fw-theme='dark'] .ch-rd-lib:not(.is-phone) {
   background: var(--ch-text-secondary);
 }
 .ch-rd-grp__spark i.is-out:not(.is-even) {
-  background: var(--ch-ivory-400);
+  /* Hollow, as on the masthead's chart: a pale fill was under 3:1 on the band. */
+  box-sizing: border-box;
+  border: var(--ch-space-px) solid var(--ch-text-secondary);
+  background: none;
 }
 
 /* One round. */
