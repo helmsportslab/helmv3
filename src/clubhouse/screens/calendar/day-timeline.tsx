@@ -15,6 +15,7 @@
  * scrolls (the canvas is `overflow: visible` there), so unfold, auto-scroll and growth all move the window.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { haptic, hapticScrub } from '../../lib/haptics';
 import { chSpringCurve, CH_DUR, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chSupportsLinear } from '../../lib/sheet-drag';
@@ -119,6 +120,31 @@ export interface ChPhoneDrag {
   clashes: Set<string>;
 }
 
+/**
+ * A hold let go opens the peek under the finger, and the click that letting go makes would press whichever action has
+ * come up there. It is taken here; the next press, a new touch, is a real one.
+ */
+const LET_GO_MS = 400;
+function swallowLetGo() {
+  const take = (ev: Event) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    done();
+  };
+  const done = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('click', take, true);
+    window.removeEventListener('pointerdown', done, true);
+  };
+  const timer = window.setTimeout(done, LET_GO_MS);
+  window.addEventListener('click', take, true);
+  window.addEventListener('pointerdown', done, true);
+}
+
+/** Adjust time keeps this clear above the event (its pill and top grip) and below it (Cancel and Done). */
+const ADJUST_HEAD_PX = 52;
+const ADJUST_FOOT_PX = 108;
+
 /** The timeline's hours for a day: TimeGrid's rule, the earlier of 6 AM or an hour before the first event to the later of 9 PM or an hour after the last. */
 export function dayBounds(events: ChCalEvent[], date: string, extra: { before: number; after: number } = { before: 0, after: 0 }): { from: number; to: number } {
   const timed = events.filter((e) => e.date === date && !e.allDay && e.start != null && e.end != null);
@@ -148,6 +174,7 @@ export function usePhoneDayDrag(opts: {
   const [over, setOver] = useState<string | null>(null);
   const [extra, setExtra] = useState({ before: 0, after: 0 });
   const [rail, setRail] = useState(92);
+  const [foot, setFoot] = useState<Element | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
   /** The gesture in refs: where the finger is, where it took the row, and the timers riding on it. */
@@ -174,9 +201,13 @@ export function usePhoneDayDrag(opts: {
   /** The finger that landed first (`Touch.identifier`): the only one that moves the card or drops it (CAL-C24). */
   const finger = useRef<number | undefined>(undefined);
   const fold = useRef(0);
+  /** Adjust time, waiting for its peek to leave. */
+  const waiting = useRef(0);
   /** Block rects taken just before the fold (M11), for the list rows to spring from; and the FLIPs in flight. */
   const foldFrom = useRef<Map<string, DOMRect> | null>(null);
   const flips = useRef<Animation[]>([]);
+  /** Adjust time on its way in: where the event's row and the day's other rows stood in the list. */
+  const opening = useRef<{ e: ChCalEvent; rowTop: number; rows: Map<string, DOMRect> | null } | null>(null);
   const stopFlips = () => {
     for (const a of flips.current) a.cancel();
     flips.current = [];
@@ -216,6 +247,7 @@ export function usePhoneDayDrag(opts: {
     () => () => {
       stopTimers();
       window.clearTimeout(fold.current);
+      cancelAnimationFrame(waiting.current);
     },
     [],
   );
@@ -431,6 +463,32 @@ export function usePhoneDayDrag(opts: {
     flips.current = flipFrom(el.querySelectorAll<HTMLElement>('.ch-tl__col [data-ev-id]'), rows, true);
   });
 
+  // Adjust time opens with the event where its row stood, or as near as the strip above and the bar below allow, and the
+  // rest of the day springs from the list as under a drag. Closing puts the page back where it was.
+  const adjusting = drag?.mode === 'adjust';
+  useLayoutEffect(() => {
+    if (!adjusting) return;
+    const y0 = window.scrollY;
+    const s = opening.current;
+    const el = grid.current;
+    opening.current = null;
+    if (s && el) {
+      const { e, rowTop, rows } = s;
+      const slot = (e.start! - boundsRef.current.from) * PHONE_HH;
+      const strip = live.current.root.current?.querySelector('.ch-wks')?.getBoundingClientRect().bottom ?? 0;
+      const lowest = window.innerHeight - ADJUST_FOOT_PX - (e.end! - e.start!) * PHONE_HH;
+      window.scrollBy(0, el.getBoundingClientRect().top + slot - Math.max(strip + ADJUST_HEAD_PX, Math.min(rowTop, lowest)));
+      if (rows) {
+        stopFlips();
+        flips.current = flipFrom(el.querySelectorAll<HTMLElement>('.ch-tl__col [data-ev-id]'), rows, true);
+        const away = rowTop - (el.getBoundingClientRect().top + slot);
+        const curve = chSpringCurve('settle');
+        if (Math.abs(away) > 1) card.current?.animate?.([{ transform: `translate3d(0, ${slot + away}px, 0)` }, { transform: `translate3d(0, ${slot}px, 0)` }], { duration: curve.ms, easing: easingOf(curve) });
+      }
+    }
+    return () => window.scrollTo(0, y0);
+  }, [adjusting]);
+
   // M11: after the fold, the list's rows spring from the blocks they were; a new hold stops it.
   useLayoutEffect(() => {
     const from = foldFrom.current;
@@ -439,6 +497,19 @@ export function usePhoneDayDrag(opts: {
     stopFlips();
     flips.current = flipFrom(live.current.root.current?.querySelectorAll<HTMLElement>('.ch-calm-page:not(.is-side) li[data-ev-id]') ?? [], from, false);
   });
+
+  /** The timeline's title column starts where the list's does. */
+  const railFrom = (e: ChCalEvent) => {
+    const root = live.current.root.current;
+    const title = root?.querySelector(`[data-ev-id="${CSS.escape(e.id)}"] .ch-calm-ev__b`);
+    if (root && title) setRail(Math.round(title.getBoundingClientRect().left - root.getBoundingClientRect().left));
+  };
+  /** The list stays where it stood while it fades under the timeline (calendar.css `.is-unfolded`). */
+  const holdList = () => {
+    const root = live.current.root.current;
+    const pager = root?.querySelector<HTMLElement>(':scope > .ch-calm-pager');
+    if (root && pager) root.style.setProperty('--ch-tl-pager-top', `${pager.offsetTop}px`);
+  };
 
   const liftFor = useCallback(
     (e: ChCalEvent): PeekLift | undefined => {
@@ -450,11 +521,10 @@ export function usePhoneDayDrag(opts: {
           // The edge swipe's zone is the edge swipe's; offline, the peek opens as before (nothing could be written).
           if (!chLiftAllowed(at.x, window.innerWidth, isOffline())) return false;
           window.clearTimeout(fold.current);
+          cancelAnimationFrame(waiting.current);
           foldFrom.current = null;
           stopFlips();
-          const row = live.current.root.current?.querySelector(`[data-ev-id="${CSS.escape(e.id)}"] .ch-calm-ev__b`);
-          const rootLeft = live.current.root.current?.getBoundingClientRect().left ?? 0;
-          if (row) setRail(Math.round(row.getBoundingClientRect().left - rootLeft));
+          railFrom(e);
           // A row taller than the event's own hours (large text): the card is taken as far down as the row was, never
           // past its foot, so it stays under the finger and over the slot it will land in.
           const off = Math.max(0, at.y - rect.top);
@@ -473,10 +543,7 @@ export function usePhoneDayDrag(opts: {
           s.x = at.x;
           s.y = at.y;
           s.align = true;
-          // The list stays where it stood while it fades under the timeline (calendar.css `.is-unfolded`).
-          const root = live.current.root.current;
-          const pager = root?.querySelector<HTMLElement>(':scope > .ch-calm-pager');
-          if (root && pager) root.style.setProperty('--ch-tl-pager-top', `${pager.offsetTop}px`);
+          holdList();
           setDay(s.day);
           setDrag({ e, to: s.to, mode: 'drag', kind: 'move', clashes: clashesAt(e, s.to, live.current.events) });
           s.raf = requestAnimationFrame(loop);
@@ -485,6 +552,7 @@ export function usePhoneDayDrag(opts: {
           hapticScrub('end');
           g.current = null;
           setLifted(null);
+          swallowLetGo();
         },
         cancel: () => releaseTouch(),
       };
@@ -495,9 +563,25 @@ export function usePhoneDayDrag(opts: {
   /** "Adjust time": the timeline with the event selected, grips at both ends, Done and Cancel. */
   const adjust = useCallback((e: ChCalEvent) => {
     if (e.start == null || e.end == null) return;
+    const { start, end } = e;
+    cancelAnimationFrame(waiting.current);
+    // The peek this comes from holds the page still until it has gone (lib/overlay-scroll.ts): the hours wait for it, so
+    // the row is seen turning into its card, and the page can move to it.
+    if (document.body.style.position === 'fixed') {
+      waiting.current = requestAnimationFrame(() => adjust(e));
+      return;
+    }
     window.clearTimeout(fold.current);
+    foldFrom.current = null;
+    const row = live.current.root.current?.querySelector<HTMLElement>(`.ch-calm-page:not(.is-side) li[data-ev-id="${CSS.escape(e.id)}"]`);
+    const rows = live.current.reduced ? null : rectsOf(live.current.root.current, '.ch-calm-page:not(.is-side) li[data-ev-id]');
+    rows?.delete(e.id);
+    opening.current = { e, rowTop: row?.getBoundingClientRect().top ?? 0, rows };
+    railFrom(e);
+    holdList();
+    setFoot(live.current.root.current?.closest('.ch-calm') ?? null);
     setDay(e.date);
-    setDrag({ e, to: { date: e.date, start: e.start, end: e.end }, mode: 'adjust', kind: 'move', clashes: clashesAt(e, { date: e.date, start: e.start, end: e.end }, live.current.events) });
+    setDrag({ e, to: { date: e.date, start, end }, mode: 'adjust', kind: 'move', clashes: clashesAt(e, { date: e.date, start, end }, live.current.events) });
   }, []);
 
   /** A touch on an Adjust grip (`edge`) or on the body: it moves that edge, or the whole event, in quarters. */
@@ -546,6 +630,15 @@ export function usePhoneDayDrag(opts: {
     window.addEventListener('pointercancel', up);
   }, []);
 
+  /** Adjust time closes: the list's rows spring from their blocks, the event's from its card. */
+  const close = useCallback(() => {
+    const d = dragRef.current;
+    const from = live.current.reduced ? null : rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
+    if (d && from && card.current) from.set(d.e.id, card.current.getBoundingClientRect());
+    foldFrom.current = from;
+    reset();
+  }, [reset]);
+
   const done = useCallback(() => {
     const d = dragRef.current;
     if (!d) return;
@@ -554,10 +647,10 @@ export function usePhoneDayDrag(opts: {
       live.current.onDrop(e, to, to.end - to.start !== e.end! - e.start! ? 'resize' : 'move');
       live.current.onLanded?.();
     }
-    reset();
-  }, [reset]);
+    close();
+  }, [close]);
 
-  return { lifted, drag, day: shownDay, over, bounds, rail, grid, card, liftFor, adjust, adjustPointer, done, cancel: reset, unfolded: !!drag, reduced: opts.reduced };
+  return { lifted, drag, day: shownDay, over, bounds, rail, grid, card, liftFor, adjust, adjustPointer, done, cancel: close, foot, unfolded: !!drag, reduced: opts.reduced };
 }
 
 /**
@@ -654,16 +747,20 @@ export function DayTimeline({
           </div>
         </div>
       </div>
-      {adjusting && (
-        <div className="ch-tl__bar" role="group" aria-label={`Adjust ${e.title}`}>
-          <Button data-ctl="CTL-P006-042" variant="ghost" onClick={engine.cancel}>
-            Cancel
-          </Button>
-          <Button data-ctl="CTL-P006-043" variant="primary" onClick={engine.done}>
-            Done
-          </Button>
-        </div>
-      )}
+      {adjusting &&
+        engine.foot &&
+        // At the screen's foot, from the page itself: a view that has slid in keeps a transform, and would hold the bar at its own end.
+        createPortal(
+          <div className="ch-tl__bar" role="group" aria-label={`Adjust ${e.title}`}>
+            <Button data-ctl="CTL-P006-042" variant="ghost" onClick={engine.cancel}>
+              Cancel
+            </Button>
+            <Button data-ctl="CTL-P006-043" variant="primary" onClick={engine.done}>
+              Done
+            </Button>
+          </div>,
+          engine.foot,
+        )}
     </section>
   );
 }

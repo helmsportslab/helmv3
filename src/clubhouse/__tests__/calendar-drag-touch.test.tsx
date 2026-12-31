@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -390,7 +392,14 @@ describe('Adjust time and the hint', () => {
     // The finger is already up: the peek's keys answer the very next tap.
     const adjust = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
     expect(adjust).toBeTruthy();
+    // The click the letting go makes lands on whatever came up under the finger: it picks nothing (the next tap does).
     fireEvent.click(adjust);
+    act(() => void vi.advanceTimersByTime(600));
+    expect(container.querySelector('.ch-tl.is-adjust')).toBeNull();
+    fireEvent.pointerDown(adjust, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(adjust);
+    // The hours open once the peek has left and let the page go.
+    act(() => void vi.advanceTimersByTime(600));
     expect(container.querySelector('.ch-tl.is-adjust')).not.toBeNull();
     const b = dayBounds([PRACTICE, CLASS], '2026-10-14');
     const grip = container.querySelector<HTMLElement>('.ch-tl__grip.is-bottom')!;
@@ -401,6 +410,36 @@ describe('Adjust time and the hint', () => {
     });
     fireEvent.click([...container.querySelectorAll('button')].find((x) => x.textContent === 'Done')!);
     expect(onMove).toHaveBeenCalledWith(PRACTICE, { date: '2026-10-14', start: 15.5, end: 18 }, 'resize');
+  });
+
+  it('Adjust time brings the event into view, between the week and the bar, and Cancel puts the page back', () => {
+    const late = ev({ id: 'Practice', start: 18, end: 19.5 });
+    const { row, container, onMove } = phone({ events: [late, CLASS] });
+    const back = vi.fn();
+    window.scrollTo = back as unknown as typeof window.scrollTo;
+    down(row());
+    hold();
+    fireEvent.pointerUp(row(), { pointerType: 'touch', pointerId: 1 });
+    const pick = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((m) => m.textContent?.includes('Adjust time'))!;
+    fireEvent.pointerDown(pick, { pointerType: 'touch', pointerId: 3 });
+    fireEvent.click(pick);
+    act(() => void vi.advanceTimersByTime(600));
+    const slot = (18 - dayBounds([late, CLASS], '2026-10-14').from) * PHONE_HH;
+    const by = (window.scrollBy as Mock).mock.calls.reduce((n, c) => n + (c[1] as number), 0);
+    // Where the event stands once the page has scrolled, from the top of the screen.
+    expect(slot - by).toBeGreaterThanOrEqual(0);
+    expect(slot - by + 1.5 * PHONE_HH).toBeLessThan(window.innerHeight - 68);
+    back.mockClear();
+    fireEvent.click([...container.querySelectorAll('button')].find((x) => x.textContent === 'Cancel')!);
+    expect(container.querySelector('.ch-tl')).toBeNull();
+    expect(back).toHaveBeenCalledWith(0, window.scrollY);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('the two grips stand above the chosen event’s own block, so a finger on one takes it', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    const z = (rule: string) => Number(new RegExp(`\\n\\s*${rule.replace(/\./g, '\\.')} \\{[^}]*?z-index: (\\d+);`).exec(css)?.[1]);
+    expect(z('.ch-tl__grip')).toBeGreaterThan(z('.ch-ev.is-sel'));
   });
 
   it('“Hold an event to move it.” shows once for a coach with a movable event, and its close remembers', () => {
