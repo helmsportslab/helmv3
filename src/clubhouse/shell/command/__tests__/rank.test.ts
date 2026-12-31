@@ -34,6 +34,11 @@ describe('matchScore', () => {
     expect(matchScore({ label: 'John Smith', keywords: [] }, 'john john')).toBeLessThan(1);
   });
 
+  it('reads a straight apostrophe as the typeset one', () => {
+    expect(labels("what's new")[0]).toBe('What’s new');
+    expect(matchScore({ label: "Sean O'Neil", keywords: [] }, 'o’neil')).toBeGreaterThan(1);
+  });
+
   it('reads letters with and without their accents as the same (SET-C33)', () => {
     expect(matchScore({ label: 'José Ruiz', keywords: [] }, 'jose')).toBe(matchScore({ label: 'Jose Ruiz', keywords: [] }, 'jose'));
     expect(matchScore({ label: 'José Ruiz', keywords: [] }, 'ruiz jose')).toBeGreaterThan(1);

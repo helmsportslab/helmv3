@@ -39,9 +39,30 @@ describe('words per kind (SPEC 4)', () => {
     expect(KIND_WORDS.coachhelm.label).toBe('CoachHelm AI');
   });
   it('gives the button word only when the item opens somewhere', () => {
-    expect(buttonWordFor(item('a', 'messages', 1))).toBe('Reply');
-    expect(buttonWordFor(item('a', 'pipeline', 1))).toBe('Review');
+    expect(buttonWordFor(item('a', 'messages', 1, false, '/golf/dashboard/messages?conversation=c1'))).toBe('Reply');
+    expect(buttonWordFor(item('a', 'pipeline', 1, false, '/golf/dashboard/roster?tab=requests'))).toBe('Review');
     expect(buttonWordFor(item('a', 'messages', 1, false, null))).toBeNull();
+  });
+  it.each([
+    ['events', '/golf/dashboard/calendar?event=e1', 'Open event'],
+    ['events', '/golf/dashboard/calendar', 'Open calendar'],
+    ['events', '/golf/dashboard/team-hub?tab=travel&trip=t1', 'Open trip'],
+    ['events', '/golf/dashboard/team-hub?tab=travel', 'Open travel'],
+    ['events', '/golf/dashboard/tournaments/t1', 'See lineup'],
+    ['events', '/golf/dashboard/qualifiers/q1', 'Open qualifier'],
+    ['events', '/golf/dashboard/practice/plan/p1', 'Open plan'],
+    ['pipeline', '/golf/dashboard/settings#set-staff', 'Open settings'],
+    ['pipeline', '/golf/dashboard/settings', 'Open settings'],
+    ['pipeline', '/golf/dashboard/roster?newPlayer=p1', 'Review'],
+    ['pipeline', '/golf/dashboard/roster', 'Open roster'],
+    ['pipeline', '/golf/dashboard/messages', 'Open messages'],
+    ['pipeline', '/golf/dashboard', 'Go to Home'],
+    ['messages', '/golf/dashboard/messages?conversation=c1', 'Reply'],
+    ['announcements', '/golf/dashboard/team-hub?tab=ann&post=a1', 'Read it'],
+    ['tasks', '/golf/dashboard/tasks?task=t1', 'Open task'],
+    ['coachhelm', '/golf/dashboard/coachhelm?view=standing', 'Open'],
+  ] as const)('a %s row to %s says %s', (kind, url, word) => {
+    expect(buttonWordFor(item('a', kind, 1, false, url))).toBe(word);
   });
 });
 
