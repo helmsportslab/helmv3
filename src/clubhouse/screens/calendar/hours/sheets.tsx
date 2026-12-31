@@ -45,6 +45,17 @@ function Problem({ problem, field, id }: { problem: ChHoursProblem<string> | nul
   );
 }
 
+/** The first problem in a sheet. It goes with the figures it was about, so the sheet opens again without it. */
+function useProblem<F extends string>(open: boolean) {
+  const state = useState<ChHoursProblem<F> | null>(null);
+  const [was, setWas] = useState(open);
+  if (open !== was) {
+    setWas(open);
+    if (open) state[1](null);
+  }
+  return state;
+}
+
 /** A field: its label names the control alone; the help and any problem are read after it (aria-describedby). */
 function Field({
   id,
@@ -157,7 +168,7 @@ export function LimitsSheet({
 }) {
   const ids = useId();
   const { draft, setDraft, dirty } = useSheetDraft(draftOf(settings, untimedHours), open);
-  const [problem, setProblem] = useState<ChHoursProblem | null>(null);
+  const [problem, setProblem] = useProblem<ChHoursField>(open);
   const set = (patch: Partial<LimitsDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);
@@ -364,8 +375,10 @@ export function AdjustSheet({ line, onClose, teamId, onSaved }: { line: ChHoursL
     hours: l?.adjustment?.hours != null ? fmtHours(l.adjustment.hours) : l?.hours != null ? fmtHours(l.hours) : '',
     note: l?.adjustment?.note ?? '',
   };
-  const { draft, setDraft, dirty } = useSheetDraft(saved, open);
-  const [problem, setProblem] = useState<ChHoursProblem<'hours' | 'note'> | null>(null);
+  const { draft, setDraft, dirty: changed } = useSheetDraft(saved, open);
+  // As drafted keeps no hours and no note, so what was typed before it was picked is nothing to lose.
+  const dirty = changed && !(draft.mode === 'draft' && saved.mode === 'draft');
+  const [problem, setProblem] = useProblem<'hours' | 'note'>(open);
   const set = (patch: Partial<typeof saved>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setProblem(null);

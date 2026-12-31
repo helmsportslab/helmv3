@@ -135,4 +135,32 @@ describe('Practice hours on the iPhone', () => {
     page(data);
     expect(screen.getByRole('button', { name: 'Export' }).textContent).toBe('Export');
   });
+
+  it('Adjust put back to As drafted has nothing to lose, so it closes and has nothing to save', async () => {
+    const user = userEvent.setup();
+    page();
+    const d = await openAdjust(user);
+    await user.click(within(d).getByText('Set hours'));
+    const f = within(d).getByLabelText(/Hours for each player/);
+    await user.clear(f);
+    await user.type(f, '5');
+    await user.click(within(d).getByText('As drafted'));
+    expect(within(d).getByRole('button', { name: /^Save/ }).hasAttribute('disabled')).toBe(true);
+    await user.click(within(d).getByRole('button', { name: 'Cancel' }));
+    noAsk();
+  });
+
+  it('a problem goes with the figures that were discarded', async () => {
+    const user = userEvent.setup();
+    page();
+    let d = await openLimits(user);
+    await user.type(untimed(d), 'abc');
+    await user.click(within(d).getByRole('button', { name: /^Save/ }));
+    expect(within(d).getByText(/Write the hours as a number/)).toBeTruthy();
+    await user.click(within(d).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(await ask()).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: LIMITS })).toBeNull());
+    d = await openLimits(user);
+    expect(within(d).queryByText(/Write the hours as a number/)).toBeNull();
+  });
 });

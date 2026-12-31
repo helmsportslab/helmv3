@@ -424,14 +424,15 @@ export function TimeGrid({
   const dayRow = useBand();
   const refocus = useRef<string | null>(null);
   const reduced = useChReducedMotion();
-  const room = useRoom(grid, dates.length);
+  const rail = railPx(useChTypeK());
+  const room = useRoom(grid, dates.length, rail);
   const drawer = useDrawCreate({ hourPx: CAL_HH, bounds: { from, to }, onDraw });
   const engine = useTimeDrag({
     grid,
     dates,
     bounds: { from, to },
     hourPx: CAL_HH,
-    rail: RAIL_PX,
+    rail,
     events,
     coach: !!onMove,
     onDrop: (e, target, kind) => {
@@ -453,7 +454,7 @@ export function TimeGrid({
   const slot = slotEvent ? rowMark(slotEvent)?.change.fromSlot : undefined;
   const lane = useRef<HTMLDivElement | null>(null);
   const bars = laneBars(events, dates);
-  const barEngine = useBarDrag({ lane, dates, rail: RAIL_PX, coach: !!onBarMove, onDrop: (e, to) => onBarMove?.(e, to) });
+  const barEngine = useBarDrag({ lane, dates, rail, coach: !!onBarMove, onDrop: (e, to) => onBarMove?.(e, to) });
   const bd = barEngine.state;
   const rows = Math.max(1, ...bars.map((b) => b.row + 1));
   useEffect(() => {
@@ -706,25 +707,25 @@ const CROWD_PX = 120;
 
 /** How many events a day has room for side by side: measured on the grid, since the panel beside it takes its share. */
 type Room = 'pairs' | 'threes' | 'none';
-function useRoom(grid: RefObject<HTMLDivElement | null>, days: number): Room {
+function useRoom(grid: RefObject<HTMLDivElement | null>, days: number, rail: number): Room {
   const [room, setRoom] = useState<Room>('pairs');
   useLayoutEffect(() => {
     const el = grid.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const read = () => {
-      const day = (el.clientWidth - RAIL_PX) / days;
+      const day = (el.clientWidth - rail) / days;
       if (el.clientWidth > 0) setRoom(days === 1 || day >= ROOMY_PX ? 'pairs' : day >= CROWD_PX ? 'threes' : 'none');
     };
     read();
     const watch = new ResizeObserver(read);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [grid, days]);
+  }, [grid, days, rail]);
   return room;
 }
 
 /** The time grid's hour rail, left of the first column (calendar.css .ch-wk__grid's first track). */
-const RAIL_PX = 52;
+const railPx = (k: number) => Math.max(52, 38 * k);
 
 /**
  * P-4 4.2-4.3, the card in hand with a mouse: the event in full material, a touch larger and lifted, snapped to where it
@@ -736,6 +737,7 @@ function DragCard({ drag, dates, from, people, viewerId, events, grid }: { drag:
   const reduced = useChReducedMotion();
   const box = useRef<HTMLDivElement | null>(null);
   const [below, setBelow] = useState(false);
+  const rail = railPx(useChTypeK());
   const col = Math.max(0, dates.indexOf(drag.to.date));
   const { e, to } = drag;
   const top = (to.start - from) * CAL_HH;
@@ -752,7 +754,7 @@ function DragCard({ drag, dates, from, people, viewerId, events, grid }: { drag:
       ref={box}
       className="ch-dd-card"
       aria-hidden="true"
-      style={{ top, height: Math.max((to.end - to.start) * CAL_HH, 22), left: `calc(${RAIL_PX}px + (100% - ${RAIL_PX}px) * ${col} / ${dates.length})`, width: `calc((100% - ${RAIL_PX}px) / ${dates.length})` } as CSSProperties}
+      style={{ top, height: Math.max((to.end - to.start) * CAL_HH, 22), left: `calc(${rail}px + (100% - ${rail}px) * ${col} / ${dates.length})`, width: `calc((100% - ${rail}px) / ${dates.length})` } as CSSProperties}
     >
       <EventBlock e={{ ...e, date: to.date, start: to.start, end: to.end }} lane={0} lanes={1} sel={false} flagged={false} people={people} viewerId={viewerId} onSelect={() => {}} from={to.start} to={to.end} state="card" />
       <span className={'ch-dd-pill ch-num' + (below ? ' is-below' : '') + (clash ? ' is-clash' : '')}>

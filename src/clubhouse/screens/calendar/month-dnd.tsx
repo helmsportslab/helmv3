@@ -31,7 +31,7 @@ import {
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { haptic } from '../../lib/haptics';
 import { chSpringCurve, CH_DUR, CH_EASE } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
@@ -126,7 +126,7 @@ export function DndMonth({
   /** The day under the pointer when a ribbon was grabbed, so a drop moves it by the days the pointer went. */
   const grabDate = useRef<string | null>(null);
   const [root, setRoot] = useState<Element | null>(null);
-  const follow = useFollow(grid, setFocusDate);
+  const follow = useFollow(grid, setFocusDate, events);
   const canDrag = (e: ChCalEvent) => !!coach && !!draggable(e, true);
 
   // dnd-kit numbers its contexts as they mount (DndDescribedBy-0, -1…), and the server's count and the browser's differ,
@@ -135,7 +135,8 @@ export function DndMonth({
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 450, tolerance: 10 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: dayCoordinates }),
+    // Space alone picks up: Enter opens the event, as it does everywhere else.
+    useSensor(KeyboardSensor, { coordinateGetter: dayCoordinates, keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] } }),
   );
   const announcements = monthAnnouncements(clock);
   const drop: DropAnimation | null = reduced
@@ -145,13 +146,15 @@ export function DndMonth({
         return chSupportsLinear() ? { duration: c.ms, easing: c.linear } : { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` };
       })();
 
-  const start = ({ active: a }: DragStartEvent) => {
+  const start = ({ active: a, activatorEvent }: DragStartEvent) => {
     const d = a.data.current as { e: ChCalEvent; ribbon: boolean };
     // Picked up: `lift`. Each day crossed ticks (onDragOver); a drop on a new day snaps into it (`snap`).
     haptic('lift');
     setRoot(grid.current?.closest('.ch-root') ?? null);
     setActive(d);
-    if (!d.ribbon || !grabDate.current) grabDate.current = d.e.date;
+    // By keyboard a run is held by the day under its middle: the first day it is over (onDragOver).
+    if (activatorEvent.type === 'keydown') grabDate.current = null;
+    else if (!d.ribbon || !grabDate.current) grabDate.current = d.e.date;
   };
   const end = ({ active: a, over: o, activatorEvent }: DragEndEvent) => {
     setActive(null);
@@ -307,6 +310,7 @@ export function DndMonth({
       onDragStart={start}
       onDragOver={({ over: o }) => {
         const d = o ? String(o.id) : null;
+        grabDate.current ??= d;
         if (d && d !== over) haptic('select');
         setOver(d);
       }}
@@ -328,21 +332,27 @@ export function DndMonth({
  * the focus falls to the page; this waits for the event's new one (a question may stand between), and leaves the focus
  * alone wherever else the person has taken it. An event folded into "N more" gives it to the day.
  */
-function useFollow(grid: RefObject<HTMLDivElement | null>, setFocusDate: (d: string) => void) {
+function useFollow(grid: RefObject<HTMLDivElement | null>, setFocusDate: (d: string) => void, events: ChCalEvent[]) {
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const look = useRef<(() => void) | null>(null);
   useEffect(() => () => clearInterval(timer.current), []);
+  // As the moved event is drawn, before the next key: held down, an Alt and arrow on the bare page is the browser's Back.
+  useLayoutEffect(() => look.current?.(), [events]);
   return useCallback(
     (id: string, to: string) => {
       clearInterval(timer.current);
       let since = Date.now();
-      timer.current = setInterval(() => {
+      look.current = () => {
         const at = document.activeElement;
         if (document.querySelector('dialog[open]') || at?.closest('[role="menu"], [role="dialog"]')) {
           since = Date.now();
           return;
         }
         const waited = Date.now() - since;
-        if (waited > FOLLOW_MS) clearInterval(timer.current);
+        if (waited > FOLLOW_MS) {
+          clearInterval(timer.current);
+          look.current = null;
+        }
         if (at && at !== document.body) return;
         const ev = grid.current?.querySelector<HTMLElement>(`[data-ev-id="${CSS.escape(id)}"]`);
         const day = ev?.closest<HTMLElement>('[data-date]')?.dataset.date;
@@ -350,7 +360,8 @@ function useFollow(grid: RefObject<HTMLDivElement | null>, setFocusDate: (d: str
         if (!el) return;
         setFocusDate(day ?? to);
         el.focus({ preventScroll: true });
-      }, 60);
+      };
+      timer.current = setInterval(() => look.current?.(), 60);
     },
     [grid, setFocusDate],
   );
@@ -390,6 +401,9 @@ function useMaybeDraggable(id: string, data: object, on: boolean) {
   return on ? d : { ...d, attributes: {}, listeners: undefined };
 }
 
+/** A prospect's date has no peek card (EventPeek), so a name cut short is whole in its tooltip. */
+const noCard = (e: ChCalEvent) => (e.type === 'busy' ? e.title : undefined);
+
 function Chip({ e, tab, canDrag, onPick, lifted, onAltMove }: { e: ChCalEvent; tab: boolean; canDrag: boolean; onPick: () => void; lifted: boolean; onAltMove: (days: number) => void }) {
   const { setNodeRef, attributes, listeners } = useMaybeDraggable(`chip:${e.id}`, { e, ribbon: false }, canDrag);
   const mk = useRowMark()(e);
@@ -403,6 +417,7 @@ function Chip({ e, tab, canDrag, onPick, lifted, onAltMove }: { e: ChCalEvent; t
       {...attributes}
       {...listeners}
       data-ev-id={e.id}
+      title={noCard(e)}
       tabIndex={tab ? 0 : -1}
       aria-roledescription={canDrag ? 'draggable event' : undefined}
       className={'ch-mo__ev' + (isMajor(e.type) ? ` is-major is-${e.type}` : '') + (canDrag ? ' is-draggable' : '') + (lifted ? ' is-held' : '') + (e.cancelled ? ' is-cancelled' : '')}
@@ -441,6 +456,8 @@ function Ribbon({ r, tab, canDrag, onPick, onGrab, dates, lifted }: { r: ChLaneB
       data-print-visible
       {...attributes}
       {...listeners}
+      data-ev-id={e.id}
+      title={noCard(e)}
       tabIndex={tab ? 0 : -1}
       aria-roledescription={canDrag ? 'draggable event' : undefined}
       className={`ch-mo__ribbon ch-ev--${e.type}${isMajor(e.type) ? ' is-major' : ''}${r.clipStart ? ' is-clip-start' : ''}${r.clipEnd ? ' is-clip-end' : ''}${canDrag ? ' is-draggable' : ''}${lifted ? ' is-held' : ''}`}
