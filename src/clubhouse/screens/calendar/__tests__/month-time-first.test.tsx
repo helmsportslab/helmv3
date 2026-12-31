@@ -102,6 +102,13 @@ describe('the room in a day', () => {
     expect(day(c, '2026-10-15').querySelector<HTMLElement>('.ch-mo__cell')!.style.getPropertyValue('--ch-mo-lanes')).toBe('');
   });
 
+  // In the browser only the run's first day took a press: each day is a layer, and the next one lay over it.
+  it('an earlier day stands above the next, so a run can be pressed along its whole length', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    const z = [1, 2, 3, 4, 5, 6].map((n) => Number(css.match(new RegExp(`\\.ch-mo__gc:nth-child\\(${n}\\) \\{\\s*z-index: (\\d);`))?.[1]));
+    expect(z).toEqual([6, 5, 4, 3, 2, 1]);
+  });
+
   it('a day shows three rows less its own runs, then how many more', () => {
     const c = month([...RUN, ...three('2026-10-13'), ...three('2026-10-15'), ...three('2026-10-16'), ev({ id: 'd', date: '2026-10-16', start: 18, end: 19 })]);
     const rows = (d: string) => [day(c, d).querySelectorAll('.ch-mo__ev').length, day(c, d).querySelector('.ch-mo__more')?.firstChild?.textContent ?? ''];

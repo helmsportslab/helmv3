@@ -1500,6 +1500,26 @@ html[data-fw-theme='dark'] .ch-cg__head {
   display: flex;
   min-width: 0;
 }
+/* Each day is a layer of its own (its wash, below), so a later day lay over a run begun before it and took its presses: only a
+   run's first day opened it. An earlier day now stands above the next. */
+.ch-mo__gc:nth-child(1) {
+  z-index: 6;
+}
+.ch-mo__gc:nth-child(2) {
+  z-index: 5;
+}
+.ch-mo__gc:nth-child(3) {
+  z-index: 4;
+}
+.ch-mo__gc:nth-child(4) {
+  z-index: 3;
+}
+.ch-mo__gc:nth-child(5) {
+  z-index: 2;
+}
+.ch-mo__gc:nth-child(6) {
+  z-index: 1;
+}
 /* L6 (motion audit 2026-12-03): the day a save landed on is washed under its cell (Calendar.tsx, data-ch-saved), at once,
    then fades on the reveal beat. Opacity on a layer only. */
 .ch-mo__gc::after {
