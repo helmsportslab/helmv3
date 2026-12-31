@@ -13,6 +13,7 @@ import { GateChecking, GateKey, PasswordInput, PasswordRules } from './gate-fiel
 import { isPlainClick, ResetForm, ResetSent, type ResetWords } from './ForgotPassword';
 import { RESET_FORM_REPLACED, RESET_LINK_EXPIRED, resetFieldProblem, type ResetFieldProblem } from './reset-state';
 import { resetWrites, type ResetWrites } from './reset-writes';
+import { forgetRecovery } from './reset-recovery';
 import { Input } from '../../ui/Input';
 
 export type ResetStage = 'checking' | 'unchecked' | 'form' | 'expired' | 'sent' | 'saved';
@@ -108,6 +109,8 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
   const keepPassword = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isPlainClick(e)) return;
     e.preventDefault();
+    // They kept the old password, so the link's form is done with: coming back to this page asks for a new link.
+    forgetRecovery();
     to('/golf/dashboard');
   };
 
@@ -115,7 +118,7 @@ export function ResetPassword({ writes = resetWrites, initial, navigate }: { wri
     <GateFrame
       label="Choose a new password"
       say={{ title: 'Back on the course in a minute.', line: 'A new password, and you’re in' }}
-      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard' } : { href: '/golf/login', label: 'Sign in' }}
+      back={signedIn ? { href: '/golf/dashboard', label: 'Your dashboard', onClick: keepPassword } : { href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={view}
       dir={dir}

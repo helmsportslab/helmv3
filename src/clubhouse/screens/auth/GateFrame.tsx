@@ -2,7 +2,7 @@
 
 import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { Icon } from '../../ui/Icon';
 import { Swap } from '../../ui/Swap';
@@ -20,6 +20,8 @@ export interface GateBack {
   label: string;
   /** The App Store build has no marketing home to go back to, so a link to it is not drawn there. */
   hideInApp?: boolean;
+  /** What a screen has to do as someone leaves by it; the link itself still goes there. */
+  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 /**
@@ -100,7 +102,7 @@ export function GateFrame({
       >
         <div className="ch-au-top">
           {back && !(back.hideInApp && native) && (
-            <Link data-ctl="CTL-P015-012" data-ch-web-only={back.hideInApp ? '' : undefined} href={back.href} className="ch-au-back" aria-label={back.label === 'Home' ? 'Back to home' : `Back to ${back.label.toLowerCase()}`}>
+            <Link data-ctl="CTL-P015-012" data-ch-web-only={back.hideInApp ? '' : undefined} href={back.href} onClick={back.onClick} className="ch-au-back" aria-label={back.label === 'Home' ? 'Back to home' : `Back to ${back.label.toLowerCase()}`}>
               <Icon icon={ChevronLeft} size={16} />
               {back.label}
             </Link>

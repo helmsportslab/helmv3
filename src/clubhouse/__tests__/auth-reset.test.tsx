@@ -128,6 +128,15 @@ describe('choosing a password', () => {
     expect(screen.getByText('4 of 4 requirements met')).toBeInTheDocument();
   });
 
+  it.each(['Go to your dashboard', 'Back to your dashboard'])('leaving the form by "%s" closes it: this tab no longer keeps the link’s session', async (name) => {
+    window.sessionStorage.setItem('ch-reset-recovery', JSON.stringify({ id: 's1', at: Date.now() }));
+    render(<ResetPassword writes={writes()} />);
+    await heading('Choose a new password');
+    await userEvent.click(screen.getByRole('link', { name }));
+    expect(window.sessionStorage.getItem('ch-reset-recovery')).toBeNull();
+    expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
+  });
+
   it('CH-15431 CH-15932 saving: updateUser, then every other session signed out, then "Password updated"; Continue goes to the dashboard', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
