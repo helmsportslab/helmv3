@@ -1,7 +1,7 @@
 'use client';
 
 import { Component, createElement, useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
-import { CH_CURVE } from '../../lib/motion';
+import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
 import { useChMotionMode } from '../../lib/reduced-motion';
 
 /**
@@ -10,6 +10,9 @@ import { useChMotionMode } from '../../lib/reduced-motion';
  * which owns this file and hands in its own class names.
  */
 const EASE = `cubic-bezier(${CH_CURVE.join(',')})`;
+/** Calendar's approved motion (design A, 30 Dec 2026): a row or card glides for --ch-dur-base (tokens.css), and what leaves is gone in 100. */
+const GLIDE = 240;
+const LEAVE = 100;
 const live = (root: HTMLElement, css: string) => [...root.querySelectorAll<HTMLElement>(css)].find((n) => !n.closest('[inert]') && n.offsetHeight > 0) ?? null;
 
 /** 100 after the page has it; after the editor is out of the way when that is still closing over it. */
@@ -88,7 +91,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
     slab.current = ghost.current = null;
     const pane = r && part.side ? live(r, part.side) : null;
     // Reduce Motion: a panel that comes in only fades, with the page.
-    if (was && mode === 'fade' && !was.side) pane?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE });
+    if (was && mode === 'fade' && !was.side) pane?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: EASE });
     if (!r || !was || mode !== 'full') return;
     const b = bandOf(r);
     if (b?.seen) {
@@ -106,7 +109,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
       r.dataset.flight = '';
       slab.current = el;
       const at = (bottom: number) => `translateY(${bottom - b.top - h}px)`;
-      const go = el.animate([{ transform: at(was.bottom) }, { transform: at(b.bottom) }], { duration: 300, easing: EASE, fill: 'both' });
+      const go = el.animate([{ transform: at(was.bottom) }, { transform: at(b.bottom) }], { duration: CH_DUR_MS.quick, easing: EASE, fill: 'both' });
       go.onfinish = () => {
         if (slab.current !== el) return;
         box.remove();
@@ -114,7 +117,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
         delete r.dataset.flight;
       };
     } else delete r.dataset.flight;
-    if (!was.side) pane?.animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+    if (!was.side) pane?.animate([{ opacity: 0, transform: 'translateX(28px)' }, { opacity: 1, transform: 'none' }], { duration: CH_DUR_MS.quick, easing: EASE });
     // The new view has no panel: a still copy goes with the old page, out in 100, so it doesn't blink away.
     if (was.side && !pane) {
       const { node: g, at: s } = was.side;
@@ -123,7 +126,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
       g.dataset.leaving = '';
       Object.assign(g.style, { position: 'absolute', left: `${s.x}px`, top: `${s.y}px`, width: `${s.w}px`, height: `${s.h}px`, margin: '0', zIndex: '3', overflow: 'hidden', pointerEvents: 'none' });
       r.append(g);
-      const out = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(9px)' }], { duration: 100, easing: 'linear', fill: 'forwards' });
+      const out = g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(9px)' }], { duration: LEAVE, easing: 'linear', fill: 'forwards' });
       out.onfinish = out.oncancel = () => g.remove();
     }
     const to = part.line ? live(r, part.line) : null;
@@ -140,7 +143,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
       ghost.current = g;
       to.style.transition = 'none';
       to.style.opacity = '0';
-      const go = g.animate([{ transform: `translateY(${s.y - y}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
+      const go = g.animate([{ transform: `translateY(${s.y - y}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.quick, easing: EASE });
       go.onfinish = go.oncancel = () => {
         to.style.opacity = '';
         void to.offsetWidth;
@@ -184,7 +187,7 @@ export class Landing extends Component<{ root: RefObject<HTMLElement | null>; sc
       const a = was.get(el.dataset.evId!);
       if (!a) {
         if (here.has(this.props.keys.get(el.dataset.evId!) ?? '')) continue;
-        el.animate(this.props.reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: this.props.reduced ? 180 : 240, delay: landAfter(), easing: EASE, fill: 'backwards' });
+        el.animate(this.props.reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: this.props.reduced ? CH_DUR_MS.fade : GLIDE, delay: landAfter(), easing: EASE, fill: 'backwards' });
         continue;
       }
       if (this.props.reduced) continue;
@@ -194,7 +197,7 @@ export class Landing extends Component<{ root: RefObject<HTMLElement | null>; sc
       const far = Math.abs(dx) + Math.abs(dy);
       if (far < 1) continue;
       const lift = far > 24 ? { zIndex: 6 } : {};
-      el.animate([{ translate: `${dx}px ${dy}px`, ...lift }, { translate: '0 0', ...lift }], { id: 'glide', duration: 240, easing: EASE });
+      el.animate([{ translate: `${dx}px ${dy}px`, ...lift }, { translate: '0 0', ...lift }], { id: 'glide', duration: GLIDE, easing: EASE });
     }
   }
   override render() {
@@ -217,7 +220,7 @@ export function useFirstView(root: RefObject<HTMLElement | null>, of: string, no
       .map((x) => ({ x, r: x.getBoundingClientRect() }))
       .filter(({ x, r }) => r.width > 0 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0 && !x.parentElement?.closest(not))
       .sort((a, b) => (wide ? a.r.left - b.r.left : 0) || a.r.top - b.r.top);
-    seen.forEach(({ x }, i) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: Math.min(i * (wide ? 16 : 30), 240), easing: EASE, fill: 'backwards' }));
+    seen.forEach(({ x }, i) => x.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: GLIDE, delay: Math.min(i * (wide ? 16 : 30), 240), easing: EASE, fill: 'backwards' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the first view only, whatever changes after it
   }, []);
 }
@@ -270,16 +273,16 @@ export class RowFlow extends Component<{ of: string; reduced: boolean; /** The m
       Object.assign(ghost.style, { position: 'absolute', left: `${w.x}px`, top: `${w.y}px`, width: `${w.w}px`, height: `${w.h}px`, pointerEvents: 'none', margin: '0' });
       if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
       box.append(ghost);
-      const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear', fill: 'forwards' });
+      const out = ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LEAVE, easing: 'linear', fill: 'forwards' });
       out.onfinish = out.oncancel = () => ghost.remove();
     }
     const glide = (el: HTMLElement, dy: number) => {
-      if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
+      if (Math.abs(dy) >= 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: CH_DUR_MS.quick, easing: EASE });
     };
     for (const el of now) {
       const a = was.rows.find((w) => w.el === el) ?? was.rows.find((w) => w.text === el.textContent);
       if (a) glide(el, a.y - (el.getBoundingClientRect().top - o.top));
-      else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 60, easing: EASE, fill: 'backwards' });
+      else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: GLIDE, delay: 60, easing: EASE, fill: 'backwards' });
     }
     for (const u of was.under) if (u.el.isConnected) glide(u.el, u.y - u.el.getBoundingClientRect().top);
   }

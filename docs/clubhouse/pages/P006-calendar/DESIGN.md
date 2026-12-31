@@ -131,9 +131,9 @@ roles reach Calendar from the section strip, the tab bar and More are gone, and
 since 2026-10-24 the coach's More menu is on the phone too.)
 
 The look follows the owner's "Mobile clubhouse pass" board (2026-10-08, carried
-from Coach Home): no cards. (Replaced on
-2026-12-30 by the green head, the brass day and the cards of design A.) The month opens under the engraved double rule as
-the Ledger kit's intro (an engraved eyebrow with the year and the team's
+from Coach Home): no cards. (Replaced on 2026-12-30 by the green head, the brass
+day and the cards of design A.) The month opens under the engraved double rule
+as the Ledger kit's intro (an engraved eyebrow with the year and the team's
 timezone, the month in the 31px bold sans, an h2 because the bar holds the
 page's h1) with the Day, Month and List switch beside it. The week is flush on
 the parchment, with one green plate on the chosen day that glides to the day you
