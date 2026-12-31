@@ -5116,8 +5116,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   @media (hover: hover) {
     [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):hover:not(:disabled):not([aria-disabled='true']) {
       background: var(--ch-on-green-wash-16);
-      box-shadow: none;
       color: var(--ch-on-green-ink);
+    }
+    [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:hover:not(:focus-visible):not(:disabled):not([aria-disabled='true']) {
+      box-shadow: none;
     }
   }
   [data-ui='clubhouse'] main.ch-cal .ch-cal-head :is(.ch-cal-step > .ch-btn, .ch-cal-tools .ch-btn, .ch-cal-now > .ch-btn, .ch-pp > .ch-btn):is([data-ch-pressed], [aria-expanded='true']):not(:disabled):not([aria-disabled='true']) {
@@ -5138,7 +5140,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     }
     [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-btn:is(.ch-btn--primary, .ch-cal-attn):hover:not(:disabled):not([aria-disabled='true']) {
       background: var(--ch-band-accent);
-      box-shadow: none;
       color: var(--ch-on-brass-ink);
     }
   }

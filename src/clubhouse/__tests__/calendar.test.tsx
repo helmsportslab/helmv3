@@ -90,6 +90,7 @@ import { ClubhouseCalendarRoute } from '../routes/calendar';
 import { resolveClubhouseTeam } from '../routes/team';
 import { monthCells, type ChCalEvent, type ChCalType } from '../screens/calendar/model';
 import { Calendar, washTargets } from '../screens/calendar/Calendar';
+import { CalendarAtAddress } from '../screens/calendar/CalendarAtAddress';
 import { CalendarSkeleton } from '../screens/calendar/CalendarSkeleton';
 import { CalendarNoTeam } from '../screens/calendar/CalendarNoTeam';
 import { CH_TOAST_ACTION_MS, ToastProvider } from '../ui/Toast';
@@ -2322,7 +2323,7 @@ describe('Calendar · who may open it, and what the route reads for them', () =>
     signedInAs('coach');
     teamOf('coach');
     const coach = (await route())!;
-    expect([coach.type, coach.props.data.role, coach.props.data.viewerPlayerId, coach.props.data.teamId]).toEqual([Calendar, 'coach', null, 't1']);
+    expect([coach.type, coach.props.data.role, coach.props.data.viewerPlayerId, coach.props.data.teamId]).toEqual([CalendarAtAddress, 'coach', null, 't1']);
     expect(asCoach.asked.golf_coach_blocked_time![0]).toContainEqual(['eq', ['coach_id', 'c1']]);
     // A player is loaded as that player, with no coach id, and reads no busy time.
     const playerReads = serve(healthy());
