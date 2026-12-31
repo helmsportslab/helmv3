@@ -24,7 +24,7 @@ export function PhoneSheets({
   return (
     <>
       {/* CAL-1: the week's Needs attention, as the desk's Summary lists it; a row closes this and opens its event. */}
-      <Modal open={needs && !insp} onClose={() => onNeeds(false)} title={attentionOf(ctx).heading}>
+      <Modal open={needs && !insp} onClose={() => onNeeds(false)} title={attentionOf(ctx).heading} head="large">
         <div className="ch-calm-sheet" data-kind="attention">
           <SectionBoundary surface="calendar.attention" label="Needs attention" code="CH-6211">
             <div className="ch-in">
@@ -38,6 +38,7 @@ export function PhoneSheets({
         open={!!insp}
         onClose={() => onInsp(null)}
         title={title}
+        head="large"
         // Option C (owner pick, 2026-12-16): the tapped card's title flies into the sheet's as it rises.
         titleFrom={insp?.kind === 'event' ? insp.id : undefined}
       >

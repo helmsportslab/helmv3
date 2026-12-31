@@ -4935,7 +4935,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-zone-gap {
   color: var(--ch-champagne-ink);
 }
-.ch-calm-ev__b span.ch-calm-ev__yours,
+/* On a row it takes the row's own line, so it never outgrows the title at the largest text. */
+.ch-calm-ev__b span.ch-calm-ev__yours {
+  color: var(--ch-text-tertiary);
+}
 .ch-in__yours {
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-caption);
@@ -5408,6 +5411,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     padding: 0 0 14px;
   }
   .ch-calm-mast__row {
+    --ch-calm-more: 42px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -5451,6 +5455,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-calm-mast .ch-seg {
     flex: none;
+    /* The switch holds More's place (its 36 past the gutter and the row's 6), so at large text the two take the next line together. */
+    margin-inline-end: var(--ch-calm-more);
   }
   .ch-calm-mast .ch-seg .ch-seg__b {
     padding-inline: 10px;
@@ -5462,7 +5468,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-mast .ch-btn.ch-calm-more {
     width: 44px;
     height: 44px;
-    margin-inline: auto calc(-1 * var(--ch-space-2));
+    margin-inline: calc(-1 * var(--ch-calm-more)) calc(-1 * var(--ch-space-2));
     background: none;
     color: var(--ch-on-green-ink);
   }
@@ -6045,6 +6051,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     width: 100%;
     height: auto;
   }
+  .ch-root .ch-calm-mast__row { --ch-calm-more: 0px; }
   .ch-root main .ch-calm-mast .ch-seg__b { min-height: 44px; width: 100%; }
   .ch-root main .ch-calm-mast .ch-seg { border-radius: var(--ch-radius-md); }
 }
