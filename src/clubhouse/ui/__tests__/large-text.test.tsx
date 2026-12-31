@@ -118,3 +118,14 @@ describe('menu rows (31 Dec 2026)', () => {
     expect(rules('controls.css', ':where(.ch-root[data-ch-entry]) .ch-menu__item').map((r) => r.trim())).toEqual(['height: 34px;', 'height: 44px;']);
   });
 });
+
+describe('shot entry’s names, labels and row figures (31 Dec 2026)', () => {
+  it.each([['subhead', 15], ['detail', 14]])('--ch-type-%s stops at Text Size’s capped step wherever shot entry can read it', (role, px) => {
+    // Growing these further on other pages is a look change shot entry stays out of: scope it with .ch-root:not([data-ch-entry]).
+    const blocks = [...css('tokens.css').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => !m[1]!.includes(':not([data-ch-entry])'));
+    const values = blocks.flatMap((m) => [...m[2]!.matchAll(new RegExp(`--ch-type-${role}:\\s*([^;]+);`, 'g'))].map((v) => v[1]!));
+    // The base step, and the two heavier ones (a 1x screen, bold text).
+    expect(values).toHaveLength(3);
+    for (const value of values) expect(value).toMatch(new RegExp(`^\\d{3} calc\\(${px} \\* var\\(--ch-type-k\\)\\)/calc\\(20 \\* var\\(--ch-type-k\\)\\) `));
+  });
+});
