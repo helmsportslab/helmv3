@@ -94,6 +94,7 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
     slab.current?.parentElement?.remove();
     ghost.current?.remove();
     slab.current = ghost.current = null;
+    if (r) delete r.dataset.flight;
     const pane = r && part.side ? live(r, part.side) : null;
     // Reduce Motion: a panel that comes in only fades, with the page.
     if (was && mode === 'fade' && !was.side) pane?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: EASE });
@@ -158,6 +159,10 @@ export function useViewFlight(root: RefObject<HTMLElement | null>, key: string, 
       };
     }
   }, [key, mode, root, bandOf, part]);
+  // A step that stays in the same view flies nothing: its picture must not start the next change from the wrong place.
+  useLayoutEffect(() => {
+    snapped.current = null;
+  });
   return snap;
 }
 

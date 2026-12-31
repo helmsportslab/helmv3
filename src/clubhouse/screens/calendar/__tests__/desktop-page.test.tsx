@@ -262,6 +262,31 @@ describe('what is open, over the week', () => {
     expect(within(details()).queryByRole('heading')).toBeNull();
     await waitFor(() => expect(q('.ch-cal-body')!.hasAttribute('data-open')).toBe(false));
     expect(details().hasAttribute('inert')).toBe(false);
+    // Its words went with it: none fade out again in the empty panel.
+    expect(details().textContent).toBe('');
+  });
+
+  it('opened from the keyboard it takes focus, past the words it takes the place of: from the List, and from one event to another', async () => {
+    const user = userEvent.setup();
+    const titleHasFocus = (name: string) => {
+      const at = document.activeElement as HTMLElement;
+      expect(at.className).toContain('ch-in__title');
+      expect(at.textContent).toContain(name);
+      expect(at.closest('[inert]')).toBeNull();
+    };
+    const week = wrap(PREVIEW_CALENDAR);
+    block('e3').focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Range and wedges');
+    block('e2').focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Strength');
+    week.unmount();
+    wrap({ ...PREVIEW_CALENDAR, view: 'agenda' });
+    const row = [...document.querySelectorAll<HTMLElement>('.ch-ag__row')].find((r) => r.textContent!.includes('Short-game block'))!;
+    row.focus();
+    await user.keyboard('{Enter}');
+    titleHasFocus('Short-game block');
   });
 });
 
@@ -350,8 +375,11 @@ describe('nothing on', () => {
     await user.click([...document.querySelectorAll<HTMLElement>('.ch-pp__row')].find((r) => r.textContent!.includes(other.name))!);
     await user.keyboard('{Escape}');
     expect(card().textContent).toContain('No events this week for these players');
-    await user.click(within(card()).getByRole('button', { name: 'Show everyone' }));
+    // From the keyboard, focus goes to the choice it cleared; the button itself is gone.
+    within(card()).getByRole('button', { name: 'Show everyone' }).focus();
+    await user.keyboard('{Enter}');
     expect(card()).toBeNull();
+    expect(document.activeElement).toBe(q('.ch-pp__trigger'));
   });
 });
 

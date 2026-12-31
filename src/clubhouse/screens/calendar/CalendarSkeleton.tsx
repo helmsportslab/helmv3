@@ -28,7 +28,7 @@ export function CalendarRouteSkeleton() {
   const q = useSearchParams();
   const role = useClubhouseRole();
   const [view, date, event] = [q.get('view'), q.get('date'), q.get('event')];
-  return <CalendarSkeleton view={view || date || event || !role ? skeletonView(view) : homeView(role)} date={date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : event ? null : undefined} />;
+  return <CalendarSkeleton view={view || date || event || !role ? skeletonView(view) : homeView(role)} date={date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : event ? null : undefined} />;
 }
 
 /** The day this device is on, once there is one to ask: the server's own first paint can't know it, and says bars. */
@@ -220,7 +220,7 @@ function PanelSkeleton({ player, today }: { player: boolean; today: string | nul
             <SkelLine line={24} bar={12} width={122} />
             <SkelLine line={24} bar={12} width={104} />
             {/* The answer, after the gap the card gives it. */}
-            <SkelLine line={36} bar={12} width={86} />
+            <SkelLine line={47} bar={12} width={86} />
           </>
         ) : (
           <div className="ch-in__next" style={{ cursor: 'default' }}>

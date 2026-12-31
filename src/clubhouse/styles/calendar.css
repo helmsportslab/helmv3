@@ -2995,7 +2995,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
   position: sticky;
   top: calc(var(--ch-topbar-h) + 84px);
-  z-index: 12;
+  z-index: calc(var(--ch-z-raised) + 2);
   grid-area: 1 / 1;
   justify-self: end;
   width: 356px;
@@ -3220,6 +3220,11 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   /* The bar carries the title on the phone, so the framed head over a whole-page empty isn't drawn. */
   .ch-cal--page > .ch-cal-head {
     display: none;
+  }
+  /* The empty state is its own card here. */
+  .ch-cal--page > .ch-cal-page {
+    background: none;
+    box-shadow: none;
   }
   .ch-calm {
     display: flex;
@@ -5286,10 +5291,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     clip-path: inset(0 -60px -60px);
   }
   /* The calendar that didn't load says so in the same place, full width. */
-  .ch-cal:has(> .ch-cal-surface) .ch-cal-head.ch-cal-head {
+  .ch-cal:has(> :is(.ch-cal-fail, .ch-cal-page)) .ch-cal-head.ch-cal-head {
     border-bottom-right-radius: 0;
   }
-  .ch-cal[data-canopy] > .ch-cal-surface {
+  .ch-cal[data-canopy] > :is(.ch-cal-fail, .ch-cal-page) {
     padding: 48px;
     border-radius: 0 0 var(--ch-radius-card) var(--ch-radius-card);
     clip-path: inset(0 -60px -60px);
@@ -6118,9 +6123,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     background: linear-gradient(transparent var(--ch-cal-foot-h, 76px), var(--ch-card-bg) 0);
     box-shadow: none;
   }
-  /* The dark card's edge would show as a line across the green, between the masthead and the day names. */
+  /* The dark card's edge would show as a line across the green, between the masthead and the day names. Over the open
+     event (12) too, or the date and people panels that hang from the masthead would open behind it. */
   .ch-cal[data-view='week'] .ch-cal-head {
-    z-index: 1;
+    z-index: calc(var(--ch-z-raised) + 3);
   }
   .ch-cal .ch-cal-bar {
     flex-wrap: wrap;
@@ -6132,8 +6138,12 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   [data-fw-theme='dark'] .ch-cal-head :is(.ch-seg__b.is-on, .ch-seg__b.is-on .ch-seg__l) {
     color: var(--ch-action-ink);
   }
-  :is(.ch-cal-head, .ch-cal .ch-wk__head, .ch-in__today) :focus-visible {
-    outline-color: var(--ch-on-green-ink);
+  /* On the green itself: the panels that hang from the masthead are paper, and so is the light view switch. */
+  :is(.ch-cal-head, .ch-cal .ch-wk__head, .ch-in__today) :focus-visible:not(.ch-cal-jump *, .ch-pp__pop *, .ch-seg__b) {
+    outline-color: var(--ch-border-focus-on-dark);
+  }
+  [data-fw-theme='dark'] .ch-cal-head .ch-seg__b:focus-visible {
+    outline-color: var(--ch-border-focus-on-dark);
   }
 
   /* The button shows only where the summary is not beside the view: Week, a narrow Month, and anything under 720. */
@@ -6187,13 +6197,17 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
       width: 316px;
     }
+    /* Three days wide at most, so it stops short of the Wednesday it may have come from. */
+    .ch-cal-body[data-view='week'] > .ch-in-wrap[data-side='start']:not([data-under]) {
+      width: min(316px, calc((100% - 76px) * 3 / 7 - 8px));
+    }
     .ch-cal[data-panel] .ch-cal-body[data-view='month'] > div:first-child {
       grid-area: 1 / 1;
     }
     .ch-cal[data-canopy][data-panel] .ch-cal-body[data-view='month'] > .ch-in-wrap.ch-cal-surface {
       position: sticky;
       top: calc(var(--ch-topbar-h) + var(--ch-space-5));
-      z-index: 12;
+      z-index: calc(var(--ch-z-raised) + 2);
       grid-area: 1 / 1;
       justify-self: end;
       width: 316px;

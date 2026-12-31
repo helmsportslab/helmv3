@@ -138,7 +138,7 @@ const DESK_FLIGHT: ViewFlight = {
   footVar: '--ch-cal-foot-h',
 };
 const VIEW_ORDER: readonly ChCalView[] = ['day', 'week', 'month', 'agenda'];
-/** The week's panel leaves over 180 ms (calendar.css, ch-cal-over-out); its content stays a little longer, so it never empties on the way. */
+/** The week's panel leaves over 180 ms (calendar.css, transitions on the way out); its content stays a little longer, so it never empties on the way. */
 const PANE_KEPT_MS = 220;
 /** The desktop's --ch-dur-base, which its fade in runs on. */
 const PANE_IN_MS = 240;
@@ -848,7 +848,7 @@ function CalendarBody({
   // A player's own clashes too (wave 7): their payload holds only their classes and the events they're on, so these are
   // theirs alone. The coach's Overlap panel (move, keep) stays the coach's; a player is told, and can message the coach.
   // Read from the events as they stand on the grid: a moved event's mark clears at the drop, and is back if the save fails.
-  const overlaps = useMemo(() => findOverlaps(placed.filter((e) => !e.cancelled)), [placed]);
+  const overlaps = useMemo(() => findOverlaps(placed.filter((e) => !e.cancelled && !e.id.startsWith('provisional:'))), [placed]);
   const flagged = useMemo(() => flaggedEvents(overlaps, placed), [overlaps, placed]);
 
   const desk = useRef<HTMLElement | null>(null);
@@ -1003,7 +1003,7 @@ function CalendarBody({
   if (shown.open !== !!insp) setShown({ open: !!insp, late: true });
   // A-25: was the last press a key that activates a button (Enter or Space), not a pointer?
   const keyed = useRef(false);
-  const opener = useRef<HTMLElement | null>(null);
+  const opener = useRef<{ el: HTMLElement; keyed: boolean } | null>(null);
   const toPanel = useRef(false);
   // Which click of a run the one in hand is (the browser's count: 2 for a double click's second; 0 from the keyboard).
   const clicks = useRef(0);
@@ -1030,15 +1030,17 @@ function CalendarBody({
     if (insp) {
       if (!toPanel.current) return;
       toPanel.current = false;
-      panel.current?.querySelector<HTMLElement>('.ch-in__title')?.focus({ preventScroll: true });
+      // What it takes the place of is still fading out beside it.
+      [...(panel.current?.querySelectorAll<HTMLElement>('.ch-in__title') ?? [])].find((n) => !n.closest('[inert]'))?.focus({ preventScroll: true });
       return;
     }
     // Closed (Esc or Back): focus goes back to the event it was opened from, unless it has already moved on elsewhere.
-    const el = opener.current;
+    const { el, keyed: byKey } = opener.current ?? {};
     opener.current = null;
     if (!el?.isConnected || el.closest('[inert], [aria-hidden="true"]')) return;
     const at = document.activeElement;
-    if (at && at !== document.body && !panel.current?.contains(at)) return;
+    // Opened with a click, the event takes focus only from inside its panel, which is closing under it.
+    if (byKey ? at && at !== document.body && !panel.current?.contains(at) : !panel.current?.contains(at)) return;
     chFocusQuietly(el);
   }, [insp]);
   const [openedOn] = useState(view);
@@ -1058,12 +1060,14 @@ function CalendarBody({
   if (period.key !== periodKey) setPeriod({ key: periodKey, view, dir: (period.view === view ? periodKey > period.key : VIEW_ORDER.indexOf(view) > VIEW_ORDER.indexOf(period.view)) ? 1 : -1 });
   // Stepped or filtered to days with nothing on: to the top, where the page says so. Not when the last event is removed.
   const bareKey = `${periodKey}|${sel.join()}`;
-  const wasBareKey = useRef(bareKey);
+  // Today asked for now, so it stays there.
+  const wasBare = useRef({ key: bareKey, tick: focusTick });
   useLayoutEffect(() => {
-    if (wasBareKey.current === bareKey) return;
-    wasBareKey.current = bareKey;
+    const was = wasBare.current;
+    wasBare.current = { key: bareKey, tick: focusTick };
+    if (was.key === bareKey || was.tick !== focusTick) return;
     if (bare && hours && !data.eventsError) canvasScrollNow(0);
-  }, [bareKey, bare, hours, data.eventsError]);
+  }, [bareKey, focusTick, bare, hours, data.eventsError]);
   const title = viewTitle(view === 'agenda' ? 'month' : view, anchor);
   const away = view === 'day' ? anchor !== now.date : view === 'week' ? !weekDates(anchor).includes(now.date) : monthKey(anchor) !== monthKey(now.date);
   const inView = (d: string) => (view === 'day' || view === 'week' ? dates.includes(d) : monthKey(d) === monthKey(anchor));
@@ -1113,7 +1117,7 @@ function CalendarBody({
     // The week's panel comes in over the grid, so something else can lie under a pointer that has not moved: the second
     // click of a double click must not open that instead (F-0057: a double click runs nothing twice).
     if (view === 'week' && !phone && insp && clicks.current > 1 && !(insp.kind === 'event' && insp.id === e.id)) return;
-    opener.current = keyboard ? from : null;
+    opener.current = !phone && from instanceof HTMLElement && from.matches('.ch-ev, .ch-ev-bar, .ch-ag__row') ? { el: from, keyed: keyboard } : null;
     toPanel.current = keyboard;
     // The event already open stays the same state, so a double click runs nothing twice (F-0057).
     setInsp((cur) => (cur?.kind === 'event' && cur.id === e.id && cur.date === e.date ? cur : { kind: 'event', id: e.id, date: e.date }));
@@ -1198,7 +1202,11 @@ function CalendarBody({
       view={view}
       at={dates.includes(now.date) ? dates.indexOf(now.date) : 3}
       filtered={sel.length > 0}
-      onEveryone={() => setSel([])}
+      onEveryone={() => {
+        // The button goes with the message; the choice it cleared is the next thing to press.
+        if (keyed.current) document.querySelector<HTMLElement>('.ch-cal-head .ch-pp__trigger')?.focus({ preventScroll: true });
+        setSel([]);
+      }}
       onNew={coach ? () => setEditor({ event: null, date: view === 'day' || view === 'month' ? anchor : undefined }) : undefined}
     />
   );
@@ -1660,7 +1668,7 @@ function CalendarBody({
               panel stays on the page, empty and without a place, so it is the live region that says what opens (CH-6802). */}
           <aside ref={panel} className="ch-in-wrap ch-cal-surface" data-side={side} data-enter={shown.open && shown.late ? '' : undefined} data-leaving={closing ? '' : undefined} inert={closing} aria-label="Details" aria-live="polite" /* CH-6802 */>
             <SectionBoundary surface="calendar.panel" label="The detail panel" code="CH-6211">
-              <div aria-hidden={closing || undefined}>
+              <div key={view === 'week' && !pane ? 'none' : 'pane'} aria-hidden={closing || undefined}>
                 <Swap swapKey={paneKey} className="ch-cal-pane">
                   {!pane && view !== 'week' && <Summary ctx={ctx} />}
                   {pane?.kind === 'event' && <EventDetail ctx={ctx} id={pane.id} date={pane.date} />}
