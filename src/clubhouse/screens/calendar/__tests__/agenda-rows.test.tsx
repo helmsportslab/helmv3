@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,5 +55,12 @@ describe('a List row’s words', () => {
     fireEvent.click(c.querySelector('.ch-ag__earlier button')!);
     expect(c.textContent).toContain('No events coming up');
     expect(c.textContent).toContain('New events show here as they’re scheduled.');
+  });
+});
+
+describe('the Now tag', () => {
+  it('opening a day on the iPhone, stands clear of the date at any text size', () => {
+    const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+    expect(css).toMatch(/\.ch-calm \.ch-ag__now:first-child \{ margin-top: calc\(var\(--ch-space-1_5\) \+ 7 \* var\(--ch-type-k\)\); \}/);
   });
 });

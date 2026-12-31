@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -47,4 +49,9 @@ describe('a drop’s question', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
     expect(keep).toHaveBeenCalledTimes(2);
   });
+});
+
+it('its rows grow with the text, so a second line never lies on the next row', () => {
+  const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
+  expect([...css.matchAll(/^\.ch-dd-scope \.ch-menu__item \{([^}]*)\}/gm)].at(-1)![1]).toMatch(/height: auto; min-height: 44px;/);
 });

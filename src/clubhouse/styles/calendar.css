@@ -6273,6 +6273,9 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   .ch-calm .ch-ag__b { grid-area: 2 / 3 / auto / -1; font: 400 calc(14 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); }
   .ch-calm .ch-ag__clash { grid-area: 3 / 3 / auto / -1; margin-top: 0; }
   .ch-calm .ch-ag__row > .ch-ag__dot ~ :not(span:has(> .ch-ag__a)) { grid-area: 1 / 4; align-self: center; }
+  /* The Now tag stands half over its line: clear of the names at a large text size, and of the date where it opens the day. */
+  .ch-calm .ch-ag__now { margin-block: calc(4 * var(--ch-type-k)); }
+  .ch-calm .ch-ag__now:first-child { margin-top: calc(var(--ch-space-1_5) + 7 * var(--ch-type-k)); }
   @container ch-aglist (max-width: 20em) {
     .ch-calm .ch-ag__row,
     .ch-calm .ch-ag__row:first-child { grid-template-columns: calc(62 * var(--ch-type-k)) 8px minmax(0, 1fr); }
