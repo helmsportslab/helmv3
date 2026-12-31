@@ -6439,9 +6439,6 @@ button.ch-hip__row:focus-visible,
   inset: calc((100% - var(--ch-target-min)) / 2) 0;
   content: '';
 }
-.ch-trl-card a.ch-trl-name:focus-visible {
-  outline-offset: var(--ch-space-1);
-}
 .ch-trl-card ul,
 .ch-trl-card ol {
   margin: 0;
@@ -6573,7 +6570,7 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trl :is(.ch-trl-more, .ch-trl-name, .ch-trl-stats):focus-visible {
   outline: 2px solid var(--ch-border-focus);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 .ch-trl .ch-trl-stats:focus-visible {
   outline-color: var(--ch-border-focus-on-dark);
@@ -7528,8 +7525,8 @@ span.ch-trl-lane__thru {
 .ch-trd-open {
   min-width: 0;
   overflow-wrap: anywhere;
-  padding-block: var(--ch-space-1);
-  margin-block: calc(-1 * var(--ch-space-1));
+  padding-block: 4px;
+  margin-block: -4px;
   font: var(--ch-type-trl-15-strong);
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
