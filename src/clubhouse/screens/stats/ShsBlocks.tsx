@@ -137,14 +137,14 @@ const SPAN: Readonly<Record<string, number>> = { 'Scoring avg': 12, 'Greens in r
  * The pill's arrow says a clear change only (stats and charts audit 2026-11-15, CH-19): inside the change's noise it is neutral and
  * prints the signed figure with no arrow, as the score chip does. Each dumbbell puts better on the right (CH-14).
  */
-export function AgainstBefore({ compare, rows, how, previous }: { compare: ChCompare | null; rows: readonly string[]; how?: string; previous: boolean }) {
+export function AgainstBefore({ compare, rows, how, previous, why }: { compare: ChCompare | null; rows: readonly string[]; how?: string; previous: boolean; /** Why there is no earlier window (`noPreviousWords`). */ why?: string }) {
   const list = previous && compare ? compare.rows.filter((r) => rows.includes(r.label)) : [];
   return (
     <ShsCard anchor="against" title={previous && compare ? `Against the ${compare.previousRounds} before` : 'Against the window before'} meta={list.length ? 'From round totals' : undefined}>
       {!list.length ? (
         <div className="ch-shs-nothing">
           <b>Nothing to compare yet</b>
-          <span>Only Last 5 and Last 10 have earlier rounds to compare with. Pick one to see the change.</span>
+          <span>{why}</span>
         </div>
       ) : (
         list.map((r) => {

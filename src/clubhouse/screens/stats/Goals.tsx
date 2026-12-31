@@ -7,6 +7,7 @@ import { abandonGoal, acceptGoalSuggestion, dismissGoalSuggestion, pauseGoal, re
 import type { ChGoalSuggestion } from '../../data/stats-player';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { normalise, useAction } from '../../lib/use-action';
 import { devValue } from './dev-format';
@@ -52,7 +53,7 @@ function SuggestionRow({ s }: { s: ChGoalSuggestion }) {
   const pending = accept.pending || dismiss.pending;
   const days = s.days;
   return (
-    <li className="ch-gs__row">
+    <PresenceRow as="li" className="ch-gs__row">
       <div>
         <b>{label}</b>
         <span className="ch-num">{s.target == null ? `Over ${days} days` : `Aim for ${devValue(s.target, s.metric)} over ${days} days`}</span>
@@ -65,7 +66,7 @@ function SuggestionRow({ s }: { s: ChGoalSuggestion }) {
           {dismiss.pending ? <span data-ch-code="CH-5405">Dismissing…</span> : 'Dismiss'}
         </Button>
       </span>
-    </li>
+    </PresenceRow>
   );
 }
 
@@ -83,9 +84,11 @@ export function GoalSuggestions({ items, error }: { items: ChGoalSuggestion[] | 
         Suggested for you <span className="ch-num">{items.length}</span>
       </h3>
       <ul className="ch-gs__list">
-        {items.map((s) => (
-          <SuggestionRow key={s.id} s={s} />
-        ))}
+        <ListPresence>
+          {items.map((s) => (
+            <SuggestionRow key={s.id} s={s} />
+          ))}
+        </ListPresence>
       </ul>
     </section>
   );
@@ -108,8 +111,9 @@ function useChange(name: string, run: () => ReturnType<typeof pauseGoal>, done: 
 /**
  * Under a goal on the Development tab: what state it is in when that is not simply "in progress", and, for the coach,
  * Pause, Resume and Abandon (the Fairway goal card's controls). The player has none (Fairway shows them none either).
+ * `tellDone`: print "Achieved" for a reached goal, where nothing else beside it says so.
  */
-export function GoalStatus({ id, title, state, coach }: { id: string; title: string; state: string | null; coach: boolean }) {
+export function GoalStatus({ id, title, state, coach, tellDone = false }: { id: string; title: string; state: string | null; coach: boolean; tellDone?: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const words = goalStateWords(state);
   const done = state === 'achieved' || state === 'completed';
@@ -123,7 +127,7 @@ export function GoalStatus({ id, title, state, coach }: { id: string; title: str
 
   return (
     <>
-      {words ? <span className="ch-gl-st">{words}</span> : <span className="ch-sr-only">{done ? 'Achieved' : 'In progress'}</span>}
+      {words ? <span className="ch-gl-st">{words}</span> : done && tellDone ? <span className="ch-gl-st is-done">Achieved</span> : <span className="ch-sr-only">{done ? 'Achieved' : 'In progress'}</span>}
       {(canPause || canResume || canAbandon) && (
         <span className="ch-gl-ctl" role="group" aria-label={`Change ${title}`}>
           {canPause && (
@@ -145,6 +149,8 @@ export function GoalStatus({ id, title, state, coach }: { id: string; title: str
       )}
       {canAbandon && (
         <Modal
+          head="large"
+          busy={abandon.pending}
           open={confirming}
           onClose={() => setConfirming(false)}
           code="CH-5501"
@@ -152,7 +158,7 @@ export function GoalStatus({ id, title, state, coach }: { id: string; title: str
           description={`${title} stops tracking progress and stays in the list marked Abandoned.`}
           footer={
             <>
-              <Button data-ctl="CTL-P005-017" variant="ghost" onClick={() => setConfirming(false)}>
+              <Button data-ctl="CTL-P005-017" variant="ghost" disabled={abandon.pending} onClick={() => setConfirming(false)}>
                 Keep it
               </Button>
               <Button data-ctl="CTL-P005-018"

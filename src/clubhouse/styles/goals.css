@@ -66,6 +66,11 @@
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
+/* Reached: the one state that is good news, in the green. */
+.ch-gl-st.is-done {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-green-700);
+}
 .ch-gl-ctl {
   display: flex;
   flex-wrap: wrap;

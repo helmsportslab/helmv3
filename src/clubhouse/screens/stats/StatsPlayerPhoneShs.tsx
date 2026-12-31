@@ -7,7 +7,7 @@ import { roundSplit } from '../../lib/shares';
 import { ChevronRight, Flag, MessageSquare, Plus, Share } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import { basisWords, clearFilters, hasRange, isFiltered, rangeOf, type ChFilter, type ChRange } from '../../data/stats-filter';
 import { playerInsight } from '../../data/stats-insight';
@@ -30,7 +30,9 @@ import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { InlineNotice, FAILURE_COPY } from '../../ui/Notices';
 import { PhoneIconAction } from '../../ui/PhoneBar';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { SectionBoundary } from '../../ui/SectionBoundary';
+import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { FigureGauge, SgChangeChip } from './charts';
@@ -60,6 +62,7 @@ import {
   roundScope,
   glanceTiles,
   hasPrevious,
+  noPreviousWords,
   keyFigure,
   scoringChange,
   sgWait,
@@ -74,7 +77,7 @@ import {
   windowShort,
 } from './shs-figures';
 import { FilterEmpty, NineHint, StatsFilter } from './StatsFilter';
-import { DeskDetail, DeskOverview, useDeskReturn } from './DeskPane';
+import { DeskDetail, DeskOverview, scrollerOf, useDeskReturn } from './DeskPane';
 import { DetailHero, StatsDetailScreen } from './StatsDetailScreen';
 import { ShsCard, ShsChangeChip, ShsChevron, ShsIcon, ShsPill, SummaryCard, type ShsIconName } from './SummaryCard';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
@@ -130,7 +133,7 @@ export function StatsPlayerPhoneShs({
   windowShown,
   spanShown,
   onFilter,
-  onBackToTeam,
+  back,
   onAddFocus,
   onRetry,
   updating,
@@ -152,7 +155,8 @@ export function StatsPlayerPhoneShs({
   /** The span being loaded (This season, All time), from the tap, as `windowShown` is. */
   spanShown?: 'season' | 'all';
   onFilter: (next: ChFilter) => void;
-  onBackToTeam: () => void;
+  /** The phone bar's way back, named for the page it goes to. The desktop head has its own. */
+  back?: { label: string; onBack: () => void };
   onAddFocus: (() => void) | null;
   onRetry: () => void;
   /** The change-in-flight note, in the sticky controls. */
@@ -178,7 +182,7 @@ export function StatsPlayerPhoneShs({
   const showFilter = !failed && (data.filterOptions.total > 0 || filtered);
   const arrivalState: StatsArrivalState = failed ? 'failed' : noRounds ? 'empty' : 'ready';
 
-  const { detail, open, close, replace, saveScroll, detailScroll, restoreTo } = useStatsDetail({ screen: 'player', tab: initialTab, area: initialArea, state: arrivalState });
+  const { detail, open, close, replace, saveScroll, detailScroll, restoreTo } = useStatsDetail({ screen: 'player', tab: initialTab, area: initialArea, state: arrivalState, page: desk ? undefined : `${data.id}|${filterKey(data.filter)}` });
   const backLabel = coach ? 'Player stats' : 'My stats';
 
   const share = async () => {
@@ -206,6 +210,34 @@ export function StatsPlayerPhoneShs({
   // An address that named a drill opens it once; after Back the overview stays.
   const [seedGone, setSeedGone] = useState(false);
   const deskDetail: StatsPlayerDetailId | null = deskPick ?? (seedGone ? null : ((detail as StatsPlayerDetailId | null) ?? null));
+  // What the last tap did, for the drill's motion (stats-redesign.css): a drill that a tap opened rises in, the overview Back
+  // returned to fades in. A drill the address or a Back from a round put here is simply there.
+  const [deskMove, setDeskMove] = useState<'in' | 'back' | undefined>();
+  // Back from a page opened in a drill (a round) finds the drill, not the overview: the entry it left keeps which one and how far down.
+  const deskKept = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const kept = desk ? (window.history.state as { chStatsDesk?: { player: string; id: string; top: number } } | null)?.chStatsDesk : undefined;
+    if (!kept || kept.player !== data.id || !Object.hasOwn(DETAIL_TITLE, kept.id)) return;
+    deskKept.current = kept.top;
+    setDeskPick(kept.id as StatsPlayerDetailId);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- read once, as the page opens
+  useLayoutEffect(() => {
+    // After the drill's own effect, which opens it at its top.
+    if (deskKept.current == null || !deskPick || !root.current) return;
+    const scroller = scrollerOf(root.current);
+    if (scroller) scroller.scrollTop = deskKept.current;
+    else window.scrollTo(0, deskKept.current);
+    deskKept.current = null;
+  }, [deskPick]);
+  const keepDesk = (e: ReactMouseEvent) => {
+    if (!deskDetail || !(e.target as Element).closest('a[href]')) return;
+    const scroller = root.current && scrollerOf(root.current);
+    window.history.replaceState({ ...window.history.state, chStatsDesk: { player: data.id, id: deskDetail, top: scroller ? scroller.scrollTop : window.scrollY } }, '');
+  };
+  const forgetDesk = () => {
+    const { chStatsDesk, ...rest } = (window.history.state ?? {}) as Record<string, unknown>;
+    if (chStatsDesk) window.history.replaceState(rest, '');
+  };
   const origin = useRef<string | null>(null);
   const go = (id: StatsDetailId, landOn?: string) => {
     if (!(desk ? deskDetail : detail)) {
@@ -214,11 +246,14 @@ export function StatsPlayerPhoneShs({
     setAnchor(landOn ?? null);
     if (desk) {
       if (!deskDetail) deskReturn.remember(root.current, id);
+      setDeskMove('in');
       setDeskPick(id as StatsPlayerDetailId);
     } else open(id);
   };
   const deskBack = () => {
     deskReturn.returning();
+    forgetDesk();
+    setDeskMove('back');
     setAnchor(null);
     setDeskPick(null);
     setSeedGone(true);
@@ -369,12 +404,14 @@ export function StatsPlayerPhoneShs({
 
   if (desk)
     return (
-      <div ref={root} className="ch-shs ch-shs--desk ch-shs-player ch-num" data-ch-shs-open={deskDetail ?? undefined}>
+      <div ref={root} className="ch-shs ch-shs--desk ch-shs-player ch-num" data-ch-shs-open={deskDetail ?? undefined} data-desk-move={deskMove} onClickCapture={keepDesk}>
         {deskDetail ? (
+          <WindowCrossfade key={deskDetail} k={filterKey(data.filter)} off={false} reduced={reduced} className="ch-shs-drill">
           <DeskDetail detail={deskDetail} hash={hashOf(deskDetail)} title={DETAIL_TITLE[deskDetail]} back="Overview" anchor={anchor} onBack={deskBack} controls={controls}>
             {deskDetail !== 'goals' && <Sources data={data} />}
             <DetailBody id={deskDetail} data={data} reads={reads} onRetry={onRetry} coach={coach} onAddFocus={onAddFocus} onPart={(id) => go(id)} />
           </DeskDetail>
+          </WindowCrossfade>
         ) : (
           <>
             {controls}
@@ -398,7 +435,7 @@ export function StatsPlayerPhoneShs({
       }}
     >
       {coach ? (
-        <PhoneTop title={first || 'Player stats'} heading={false} back={{ label: 'Team', onBack: () => (window.history.length > 1 && document.referrer.startsWith(window.location.origin) ? window.history.back() : onBackToTeam()) }} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
+        <PhoneTop title={first || 'Player stats'} heading={false} back={back} action={<PhoneIconAction data-ctl="CTL-P005-044" icon={Share} label={`Share ${first}’s stats`} onClick={() => void share()} />} />
       ) : (
         <>
           <PhoneTop title="My stats" heading={false} start />
@@ -969,12 +1006,25 @@ function ringItems(data: ChPlayerProfile): RingItem[] {
 function GoalsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
   const items = ringItems(data);
   const three = items.slice(0, 3);
+  const coach = data.viewer === 'coach';
+  const waiting = data.focusAreas.filter((f) => f.status === 'proposed').length;
+  const count = [`${items.length} active`, waiting ? `${waiting} waiting on ${coach ? data.firstName : 'you'}` : null].filter(Boolean).join(' · ');
+  // Nothing active is not nothing at all: what waits for an answer, or has finished, is behind the card.
+  const none = waiting
+    ? coach
+      ? `${data.firstName} hasn’t answered ${waiting === 1 ? 'the focus area' : 'the focus areas'} you proposed.`
+      : `Your coach proposed ${waiting === 1 ? 'a focus area' : `${waiting} focus areas`}. Open this card to answer.`
+    : data.goals.length || data.focusAreas.length
+      ? 'Nothing is active. Open this card to see earlier goals and focus areas.'
+      : coach
+        ? `${data.firstName} has no goals or focus areas yet.`
+        : 'Goals you and your coach set show here.';
   return (
-    <SummaryCard go="goals" onOpen={onOpen} title="Goals and focus areas" meta={`${items.length} active`} ariaLabel={`Goals and focus areas: ${items.length} active. Open details`}>
+    <SummaryCard go="goals" onOpen={onOpen} title="Goals and focus areas" meta={count} ariaLabel={`Goals and focus areas: ${count}. Open details`}>
       {data.devError ? (
         <p className="ch-shs-goaltext">Some development items didn’t load. Open this card to try again.</p>
       ) : !three.length ? (
-        <p className="ch-shs-goaltext">{data.viewer === 'coach' ? `${data.firstName} has no goals or focus areas yet.` : 'Goals you and your coach set show here.'}</p>
+        <p className="ch-shs-goaltext">{none}</p>
       ) : (
         <div className="ch-shs-goalrows">
           {three.map((g) => (
@@ -1099,7 +1149,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
         <ShsCard title="What changed">
           <WhatChanged data={data} />
         </ShsCard>
-        <AgainstBefore compare={x.compare} rows={COMPARE_ROWS.all} previous={previous} how={SHS_HOW.scoring} />
+        <AgainstBefore compare={x.compare} rows={COMPARE_ROWS.all} previous={previous} why={noPreviousWords(data)} how={SHS_HOW.scoring} />
       </>
     );
   } else {
@@ -1142,7 +1192,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
           <p className="ch-shs-how-t is-open">{SHS_HOW.short}</p>
         </ShsCard>
       ) : (
-        <AgainstBefore compare={x.compare} rows={COMPARE_ROWS[id]} previous={previous} how={SHS_HOW[id]} />
+        <AgainstBefore compare={x.compare} rows={COMPARE_ROWS[id]} previous={previous} why={noPreviousWords(data)} how={SHS_HOW[id]} />
       );
   }
   if (!data.stats || data.stats.roundsPlayed === 0)
@@ -1346,15 +1396,16 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
       <ShsCard title="Every round" meta="Newest first" flush>
         {data.rounds.length > 0 && (
           <div className="ch-shs-history">
-            <label>Round type · list only
-              <select value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="all">All rounds ({data.rounds.length})</option>
-                {kinds.map((type) => (
-                  <option key={type ?? 'unknown'} value={type ?? 'unknown'}>
-                    {type ? ROUND_TYPE[type] : 'Unspecified'} ({data.rounds.filter((r) => r.type === type).length})
-                  </option>
-                ))}
-              </select>
+            <label htmlFor="st-round-type">Round type · list only
+              <Select
+                id="st-round-type"
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: 'all', label: `All rounds (${data.rounds.length})` },
+                  ...kinds.map((type) => ({ value: type ?? 'unknown', label: `${type ? ROUND_TYPE[type] : 'Unspecified'} (${data.rounds.filter((r) => r.type === type).length})` })),
+                ]}
+              />
             </label>
             <p role="status">{kind !== 'all' && `${plural(visible.length, 'round')} shown. `}Averages and charts use the full selection.</p>
           </div>
@@ -1415,7 +1466,7 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
         <p className="ch-shs-mini-cap">A dash means unavailable. {n > 1 ? 'Gross scores in strokes. For scores per 18, open Scoring.' : 'Score by round is on the Scoring page.'}</p>
       </ShsCard>
       {data.rounds.length > 0 && <RoundsExtra noCompare x={data.extra} filter={data.filter} phone share={{ viewer: data.viewer, name: data.name, coach: data.attestingCoach }} />}
-      {data.rounds.length > 0 && <AgainstBefore compare={data.extra.compare} rows={COMPARE_ROWS.all} previous={hasPrevious(data)} how={SHS_HOW.scoring} />}
+      {data.rounds.length > 0 && <AgainstBefore compare={data.extra.compare} rows={COMPARE_ROWS.all} previous={hasPrevious(data)} why={noPreviousWords(data)} how={SHS_HOW.scoring} />}
 
     </>
   );
@@ -1424,13 +1475,14 @@ function RoundsDetail({ data }: { data: ChPlayerProfile }) {
 function GoalsDetail({ data, coach, onAddFocus, onRetry }: { data: ChPlayerProfile; coach: boolean; onAddFocus: (() => void) | null; onRetry: () => void }) {
   const first = data.firstName;
   const active = data.focusAreas.filter((f) => f.status === 'active').length;
+  const lead = data.goals.find((g) => g.state === 'active') ?? data.goals[0];
   const proposed = data.focusAreas.filter((f) => f.status === 'proposed').length;
   return (
     <>
       {data.devError && <InlineNotice code="CH-5203" title="Some development items didn’t load." body="Try again." onRetry={onRetry} />}
-      {data.goals.length > 1 && data.goals[0] && (() => {
-        const lead = data.goals[0]!;
-        return <DetailHero figure={devValue(lead.current, devMetric(lead.title, lead.metric))} caption={[devTitle(lead.title), goalLine(lead)].filter(Boolean).join(' · ')} chips={<GoalStatus id={lead.id} title={devTitle(lead.title)} state={lead.state} coach={coach} />} />;
+      {data.goals.length > 1 && lead && (() => {
+        // The goal the page leads with, and its state in words: its controls are on its row below, once.
+        return <DetailHero figure={devValue(lead.current, devMetric(lead.title, lead.metric))} caption={[devTitle(lead.title), goalLine(lead)].filter(Boolean).join(' · ')} chips={<GoalStatus id={lead.id} title={devTitle(lead.title)} state={lead.state} coach={false} tellDone />} />;
       })()}
       <ShsCard title="Goals this season" meta={plural(data.goals.length, 'goal')}>
         {!coach && (
@@ -1443,43 +1495,49 @@ function GoalsDetail({ data, coach, onAddFocus, onRetry }: { data: ChPlayerProfi
           <EmptyState code="CH-5304" kind="first-run" compact title="No goals set." body={coach ? `${first} has no goals yet.` : 'Goals you and your coach set show here.'} />
         ) : (
           <div className="ch-shs-goals">
+            <ListPresence>
             {data.goals.map((g) => {
               const metric = devMetric(g.title, g.metric);
               const progress = progressOf(g.baseline, g.current, g.target);
               return (
-                <div className="ch-shs-goal1" key={g.id}>
+                <PresenceRow as="div" className="ch-shs-goal1" key={g.id}>
                   <div className="ch-shs-goalrows__h">
                     <b>{devTitle(g.title)}</b>
                     <span className="ch-num">{devValue(g.current, metric)}</span>
                   </div>
                   {progress != null ? <GoalBar id={g.id} progress={progress} start={devValue(g.baseline, metric)} target={devValue(g.target, metric)} /> : <span className="ch-num">{goalLine(g)}</span>}
-                  <GoalStatus id={g.id} title={devTitle(g.title)} state={g.state} coach={coach} />
-                </div>
+                  <GoalStatus id={g.id} title={devTitle(g.title)} state={g.state} coach={coach} tellDone />
+                </PresenceRow>
               );
             })}
+            </ListPresence>
           </div>
         )}
+        {data.goalsCapped && <p className="ch-shs-mini-cap">The newest goals. Older ones aren’t listed here.</p>}
       </ShsCard>
       <ShsCard title="Focus areas" meta={`${active} active${proposed ? ` · ${proposed} waiting on ${coach ? first : 'you'}` : ''}`} flush>
         {data.focusAreas.length === 0 ? (
-          <EmptyState code="CH-5303" kind="first-run" compact title="No focus areas yet." body={coach ? 'Add one with the button below.' : 'Your coach adds focus areas; they show here.'} />
+          <EmptyState code="CH-5303" kind="first-run" compact title="No focus areas yet." body={coach ? (onAddFocus ? 'Add one with the button below.' : `Focus areas for ${first} show here.`) : 'Your coach adds focus areas; they show here.'} />
         ) : (
           <div className="ch-shs-dev">
+            <ListPresence>
             {data.focusAreas.map((f) => {
               const progress = progressOf(f.baseline, f.current, f.target);
               const metric = devMetric(f.title, f.metric);
               return (
-                <div key={f.id}>
+                <PresenceRow as="div" key={f.id}>
                   <b>{devTitle(f.title)}</b>
                   <span className="ch-num">{f.status === 'proposed' ? 'Proposed, waiting to be accepted' : devProgress(f)}</span>
                   {progress != null && <GoalBar id={f.id} progress={progress} start={devValue(f.baseline, metric)} target={devValue(f.target, metric)} />}
                   {!coach && f.status === 'proposed' && <ProposalAnswer id={f.id} title={f.title} />}
                   <FocusLoop loop={f.loop} />
-                </div>
+                </PresenceRow>
               );
             })}
+            </ListPresence>
           </div>
         )}
+        {data.focusAreasCapped && <p className="ch-shs-mini-cap">The newest focus areas. Older ones aren’t listed here.</p>}
       </ShsCard>
       {onAddFocus && (
         <Button data-ctl="CTL-P005-051" size="sm" leftIcon={Plus} onClick={onAddFocus}>

@@ -159,3 +159,43 @@ describe('useStatsDetail', () => {
     expect(goals.result.current.detail).toBe('goals');
   });
 });
+
+describe('a window change and a refresh with a detail open', () => {
+  const paged = () => renderHook(({ page }: { page: string }) => useStatsDetail({ screen: 'player', page }), { initialProps: { page: 'last10' } });
+
+  it('one Back after a window change reaches the summary, with the new window', async () => {
+    const { result, rerender } = paged();
+    act(() => result.current.open('sg'));
+    // The router pushes the new window's address, with no hash and none of our state.
+    window.history.pushState(null, '', '/golf/dashboard/stats?window=season');
+    rerender({ page: 'season' });
+    expect(result.current.detail).toBe('sg');
+    expect(window.location.hash).toBe('#sd-sg');
+    expect(window.history.state).toMatchObject({ chPhone: 1 });
+    const pop = popped();
+    act(() => result.current.close());
+    await act(async () => pop);
+    expect(result.current.detail).toBeNull();
+    expect(window.location.search).toBe('?window=season');
+  });
+
+  it('a refresh that drops the entry’s mark gets it back, with no new entry', () => {
+    const { result, rerender } = paged();
+    act(() => result.current.open('goals'));
+    window.history.replaceState({ kept: true }, '', '/golf/dashboard/stats#sd-goals');
+    const push = vi.spyOn(window.history, 'pushState');
+    rerender({ page: 'last10' });
+    expect(window.history.state).toMatchObject({ chPhone: 1, kept: true });
+    expect(push).not.toHaveBeenCalled();
+    push.mockRestore();
+  });
+
+  it('a window change on the summary writes nothing', () => {
+    const { rerender } = paged();
+    const push = vi.spyOn(window.history, 'pushState');
+    rerender({ page: 'season' });
+    expect(push).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+    push.mockRestore();
+  });
+});

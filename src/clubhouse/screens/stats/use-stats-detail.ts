@@ -25,8 +25,11 @@ function readScroll(): { summary: number; detail: number } | null {
  *
  * An arrival with a target replaces the entry with the summary's address, then pushes the detail, so one Back reaches the summary. An
  * entry that already carries `{ chPhone: 1 }` is a Back onto a detail (from the round page) or a refresh: the detail opens with no new entry.
+ *
+ * `page` names what the page shows (its window and filter). A change of it with a detail open is the router's push of an address with no
+ * hash: the detail is pushed over it again, so one Back reaches the summary with the new window. Left out, the caller's address is its own.
  */
-export function useStatsDetail({ screen, tab, area, state = 'ready' }: { screen: StatsScreen; tab?: string; /** The address's production `?area=`, which names a detail the way `tab` and the hash do. */ area?: string; state?: StatsArrivalState }) {
+export function useStatsDetail({ screen, tab, area, state = 'ready', page }: { screen: StatsScreen; tab?: string; /** The address's production `?area=`, which names a detail the way `tab` and the hash do. */ area?: string; state?: StatsArrivalState; page?: string }) {
   const [detail, setDetail] = useState<StatsDetailId | null>(null);
   /** The opener's detail when focus should return to its card on the pop. */
   const lastOpen = useRef<StatsDetailId | null>(null);
@@ -76,6 +79,22 @@ export function useStatsDetail({ screen, tab, area, state = 'ready' }: { screen:
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [screen]);
+
+  const shownPage = useRef(page);
+  useLayoutEffect(() => {
+    if (page === undefined || shownPage.current === page) return;
+    shownPage.current = page;
+    if (!detail || closing.current || isDetailHash(window.location.hash)) return;
+    window.history.pushState({ chPhone: 1 }, '', `#${hashOf(detail)}`);
+  }, [page, detail]);
+
+  // A refresh (a goal paused, a proposal answered) rewrites the entry without our mark, which the section menu's retap and the way back
+  // from a round read: every render with a detail showing puts it back.
+  useLayoutEffect(() => {
+    if (page === undefined || !detail || closing.current || !isDetailHash(window.location.hash)) return;
+    const entry = window.history.state as { chPhone?: unknown } | null;
+    if (entry?.chPhone !== 1) window.history.replaceState({ ...entry, chPhone: 1 }, '');
+  });
 
   /** Push a detail. A second tap while one is open does nothing (the summary is inert by then, and this holds for a double tap inside one frame). */
   const open = useCallback(

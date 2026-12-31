@@ -3250,7 +3250,6 @@ p.ch-shs-mini-cap {
 .ch-shs-history label, .ch-shs-separate strong { font:var(--ch-type-body); font-weight:var(--ch-fw-600); }
 .ch-shs-history select {
   display:block;
-  appearance:auto;
   margin-block: var(--ch-space-2);
   background:var(--ch-card-bg);
   border:1px solid var(--ch-ink-600);
@@ -3258,7 +3257,7 @@ p.ch-shs-mini-cap {
   width:100%;
   font:var(--ch-type-body);
   color:var(--ch-ink-900);
-  padding-inline:var(--ch-space-2);
+  padding-inline:var(--ch-space-3) var(--ch-space-8);
   min-height:44px;
 }
 .ch-shs-separate { border-block-start:1px solid var(--ch-separator-strong); }
@@ -3941,4 +3940,39 @@ p.ch-shs-mini-cap {
     overflow-wrap:anywhere;
   }
   .ch-shs-player .ch-shs-screen .ch-pbar__right:has(.ch-shs-d-slot) { display:none; }
+}
+
+/* Motion on the player's desk, where a tap swaps the whole page (StatsPlayerPhoneShs sets data-desk-move on the tap, so a drill that the
+   address, or a Back from a round, put here is still). In: the drill rises 8px under its Back, a page that came from the card. Back:
+   the overview fades in where it was left, with no travel. A window's fading copy (.ch-shs-xfade-ghost) never plays them again. */
+.ch-shs--desk[data-desk-move='in'] .ch-shs-drill:not(.ch-shs-xfade-ghost) > .ch-shs-dfull > :is(.ch-shs-dfull__t, .ch-shs-dfull__body) {
+  --ch-arrive-t: translateY(8px);
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
+.ch-shs--desk[data-desk-move='back'] .ch-shs-desk:not(.ch-shs-xfade-ghost) > .ch-shs-desk__sum {
+  --ch-arrive-t: none;
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards;
+}
+/* The copy that fades on a window change is the figures: the Back, title and switch above them don't change, so they aren't in it. */
+.ch-shs-drill.ch-shs-xfade-ghost > .ch-shs-dfull > :not(.ch-shs-dfull__body) {
+  visibility: hidden;
+}
+/* An explanation opened under its question comes down out of it. */
+.ch-shs-player .ch-shs-sources[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  --ch-rm-animation: var(--ch-dur-quick);
+  animation: ch-arrive var(--ch-dur-quick) var(--ch-ease-out) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-shs--desk[data-desk-move='in'] .ch-shs-drill:not(.ch-shs-xfade-ghost) > .ch-shs-dfull > :is(.ch-shs-dfull__t, .ch-shs-dfull__body),
+  .ch-shs-player .ch-shs-sources[open] > :not(summary) {
+    --ch-arrive-t: none;
+  }
+}
+[data-motion='off'] .ch-shs--desk[data-desk-move] .ch-shs-drill:not(.ch-shs-xfade-ghost) > .ch-shs-dfull > :is(.ch-shs-dfull__t, .ch-shs-dfull__body),
+[data-motion='off'] .ch-shs--desk[data-desk-move] .ch-shs-desk:not(.ch-shs-xfade-ghost) > .ch-shs-desk__sum,
+[data-motion='off'] .ch-shs-player .ch-shs-sources[open] > :not(summary) {
+  animation: none;
 }

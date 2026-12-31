@@ -3,10 +3,10 @@ import { formatSigned, NO_DATA } from '../../lib/format';
 
 /**
  * Focus areas and goals as people read them (F-54): a metric goal titled by its id ("Goal — putts_made_3_5ft_pct")
- * reads by the metric's name, and values are formatted by the metric when it is known, otherwise rounded to two
+ * and "Goal: sg_putting", an accepted suggestion's) reads by the metric's name, and values are formatted by the metric when it is known, otherwise rounded to two
  * places, never a raw float ("15.285714285714286").
  */
-const GOAL_ID = /^(goal|focus)\s*[—–-]\s*([a-z0-9_]+)$/i;
+const GOAL_ID = /^(goal|focus)\s*[—–:-]\s*([a-z0-9_]+)$/i;
 
 export function devTitle(title: string): string {
   const m = GOAL_ID.exec(title.trim());

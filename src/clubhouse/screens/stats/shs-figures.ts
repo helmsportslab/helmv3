@@ -135,6 +135,14 @@ export function hasPrevious(data: Pick<ChPlayerProfile, 'filter' | 'extra'>): bo
   return data.filter.window === 'last10' && !isFiltered(data.filter) && (data.filter.last === 5 || data.filter.last === 10) && data.extra.compare != null;
 }
 
+/** Why "Against the N before" has nothing to show, and what would change that: the window, a filter on it, or too few earlier rounds. */
+export function noPreviousWords(data: Pick<ChPlayerProfile, 'filter'>): string {
+  const { window, last } = data.filter;
+  if (window !== 'last10' || (last !== 5 && last !== 10)) return 'Only Last 5 and Last 10 have earlier rounds to compare with. Pick one to see the change.';
+  if (isFiltered(data.filter)) return 'A filtered window has no earlier rounds to compare with. Clear the filter to see the change.';
+  return 'There aren’t enough earlier rounds yet. The change shows once more are posted.';
+}
+
 export interface ShsChange {
   /** The chip's figure ("4.3 lower"), or null with nothing to say. */
   chip: string | null;

@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
+import { newRequestId } from '../../data/recruiting-shape';
 import { useAction } from '../../lib/use-action';
 import { devValue } from './dev-format';
 import { goalMetricLabel } from './goal-words';
@@ -82,12 +83,15 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [edited, setEdited] = useState(false);
   const editedRef = useRef(false);
   const capWarned = useRef(false);
+  // One request per goal as entered: pressed again after a lost answer it is the same request, so the server makes one goal.
+  const request = useRef<{ key: string; id: string } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLook(null);
     setTarget('');
+    setTouched(false);
     editedRef.current = false;
     setEdited(false);
     suggestGoalTarget(metric).then(
@@ -133,6 +137,8 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
       return;
     }
     const n = Number(days);
+    const key = [metric, days, parsed, share].join('|');
+    if (request.current?.key !== key) request.current = { key, id: newRequestId() };
     const res = await save.run({
       metric_id: metric,
       title: `${goalMetricLabel(metric)}, ${n}-day goal`,
@@ -143,9 +149,10 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
       target_source: !editedRef.current && suggested != null && parsed === Number(inputValue(suggested, look?.s?.unit ?? 'count')) ? 'midpoint' : 'manual',
       baseline_value: look?.s?.baseline ?? null,
       shared_with_coach: share,
+      requestId: request.current.id,
     });
     if (res.success) {
-      setTouched(false);
+      request.current = null;
       onClose();
       router.refresh();
     }
@@ -156,6 +163,8 @@ export function GoalSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   return (
     <Modal
+      head="large"
+      busy={save.pending}
       open={open}
       onClose={onClose}
       icon={Target}

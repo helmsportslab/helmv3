@@ -5,6 +5,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Info, MessageSquare, Plus, Spa
 import Link from 'next/link';
 import { memo, useDeferredValue, useEffect, useRef, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useBackTo } from '../../lib/back-to';
 import { createFocusArea } from '@/app/golf/actions/development';
 import type { ChPlayerProfile } from '../../data/stats-player';
 import type { ChReadsSource } from './GameDetail';
@@ -175,13 +176,19 @@ export function StatsPlayer({
   const first = data.firstName;
   const baseline = sgBaseline(data.tour);
   const base = '/golf/dashboard/stats';
-  const href = (player: string | null, f: ChFilter) => statsHref(base, f, { player: player && coach ? player : null });
+  // Opened from Roster, the way back is Roster (§8 #7); otherwise Team stats. The address carries it (`from=roster`) from window to window
+  // and player to player, except under a date filter, whose first day is the same parameter.
+  const back = statsBackLink(useSearchParams()?.get('from') ?? null);
+  const plainHref = (player: string | null, f: ChFilter) => statsHref(base, f, { player: player && coach ? player : null });
+  const href = (player: string | null, f: ChFilter) => {
+    const to = plainHref(player, f);
+    return back && player && coach && !f.from ? `${to}${to.includes('?') ? '&' : '?'}from=roster` : to;
+  };
+  const backToList = useBackTo(back?.href ?? plainHref(null, data.filter));
   // A quick double tap on a segment pushes once (F-0026).
   const go = (player: string | null, f: ChFilter) => start(() => pushOnce(href(player, f), { scroll: false }));
   // Changing the window or the filter while offline requests nothing (CH-5901); one that is slow says so once (CH-5902).
   const here = href(data.id, data.filter);
-  // Opened from Roster, the way back is Roster (§8 #7); otherwise Team stats.
-  const back = statsBackLink(useSearchParams()?.get('from') ?? null);
   const [loading, setLoading] = useState<ChFilter | null>(null);
   useEffect(() => setLoading(null), [here]);
   // A choice back to what is already on screen (a quick Season, Qualifiers, Season) has nothing left to wait for: its slow notice ends with the tap.
@@ -244,7 +251,7 @@ export function StatsPlayer({
   const tabsRef = useRef<HTMLDivElement>(null);
   useSlidePlate(tabsRef, '[aria-selected="true"] > .ch-tab-t__bar', phone ? null : tab, { reduced, tween: 'base' });
 
-  const sheet = coach && coachId && <FocusAreaSheet open={focusOpen} onClose={() => setFocusOpen(false)} playerId={data.id} coachId={coachId} first={first} />;
+  const sheet = coach && coachId && <FocusAreaSheet key={data.id} open={focusOpen} onClose={() => setFocusOpen(false)} playerId={data.id} coachId={coachId} first={first} />;
 
   // CH-5903: the figures on screen are dimmed until the new ones land; this says which ones they are.
   const updating = <UpdatingNote from={data.filter} to={loading} code="CH-5903" />;
@@ -256,12 +263,12 @@ export function StatsPlayer({
           initialTab={initialTab}
           initialArea={initialArea}
           reads={reads}
-          playerHref={href(data.id, data.filter)}
+          playerHref={plainHref(data.id, data.filter)}
           messageHref={messageHref}
           windowShown={rangeOf(loading ?? data.filter)}
           spanShown={(loading ?? data.filter).span ?? 'season'}
           onFilter={changeFilter}
-          onBackToTeam={() => go(null, data.filter)}
+          back={{ label: back?.label ?? 'Team', onBack: backToList }}
           onAddFocus={coach && coachId ? () => setFocusOpen(true) : null}
           onRetry={() => router.refresh()}
           updating={updating}
@@ -328,12 +335,11 @@ export function StatsPlayer({
             initialTab={initialTab}
             initialArea={initialArea}
             reads={reads}
-            playerHref={href(data.id, data.filter)}
+            playerHref={plainHref(data.id, data.filter)}
             messageHref={messageHref}
             windowShown={rangeOf(loading ?? data.filter)}
             spanShown={(loading ?? data.filter).span ?? 'season'}
             onFilter={changeFilter}
-            onBackToTeam={() => go(null, data.filter)}
             onAddFocus={coach && coachId ? () => setFocusOpen(true) : null}
             onRetry={() => router.refresh()}
             updating={updating}
@@ -767,6 +773,10 @@ function FocusAreaSheet({ open, onClose, playerId, coachId, first }: { open: boo
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
+  // Opened again, the draft is still there and says nothing about a field nobody has left yet.
+  useEffect(() => {
+    if (open) setTouched(false);
+  }, [open]);
   const invalid = title.trim().length < 3;
   const save = useAction(
     'stats.addFocusArea',
@@ -809,6 +819,8 @@ function FocusAreaSheet({ open, onClose, playerId, coachId, first }: { open: boo
   // rises from the bottom edge (base) and drags down to close (CH-1611). Instant with reduced motion or Animations off.
   return (
     <Modal
+      head="large"
+      busy={save.pending}
       open={open}
       onClose={onClose}
       icon={Target}
@@ -816,7 +828,7 @@ function FocusAreaSheet({ open, onClose, playerId, coachId, first }: { open: boo
       description={`${first} sees it as proposed and accepts it to start the improvement window.`}
       footer={
         <>
-          <Button data-ctl="CTL-P005-041" variant="ghost" onClick={onClose}>
+          <Button data-ctl="CTL-P005-041" variant="ghost" onClick={onClose} disabled={save.pending}>
             Cancel
           </Button>
           <Button data-ctl="CTL-P005-042" variant="primary" busy={save.pending} feel={null} onClick={() => void submit()}>

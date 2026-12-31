@@ -27,3 +27,10 @@ describe('development formatting (F-54)', () => {
     expect(devProgress({ title: 'Lag putts', metric: null, current: 1, baseline: null, target: null })).toBe('No target set');
   });
 });
+
+describe('a goal accepted from a suggestion', () => {
+  it('reads by its metric, not the raw id the server titles it with', () => {
+    expect(devTitle('Goal: sg_putting')).not.toContain('sg_putting');
+    expect(devTitle('Goal: win the club championship')).toBe('Goal: win the club championship');
+  });
+});
