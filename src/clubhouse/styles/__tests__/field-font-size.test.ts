@@ -217,6 +217,16 @@ describe('phone field text is at least 16px (no iOS zoom on focus)', () => {
     expect(guard!.px).toBeGreaterThanOrEqual(16);
     expect(guard!.maxWidth).toBeGreaterThanOrEqual(PHONE_MAX);
     expect(coversTyping(guard!.selectors)).toEqual({ input: true, textarea: true, select: true, leftOutOnlyNonTyping: true });
+    // In the same cascade layer as the app guard: an !important rule outside every layer loses to one inside, so there the
+    // field stayed at 16px whatever the Text Size.
+    const layers: string[] = [];
+    postcss.parse(read(join(STYLES, 'controls.css'))).walkRules((r) => {
+      if (!r.selectors.some((s) => /^\.ch-root input:not/.test(s.trim()))) return;
+      for (let p = r.parent as postcss.Container | undefined; p; p = p.parent as postcss.Container | undefined) {
+        if (p.type === 'atrule' && (p as postcss.AtRule).name === 'layer') layers.push((p as postcss.AtRule).params);
+      }
+    });
+    expect(layers).toEqual(['base']);
     const raw = read(join(STYLES, 'controls.css'));
     expect(raw).toMatch(/font-size: max\(16px, calc\(16 \* var\(--ch-type-k\)\)\) !important;/);
   });

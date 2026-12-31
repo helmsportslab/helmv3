@@ -5,7 +5,7 @@ import { useCallback, useContext, useEffect, useMemo, type ReactNode } from 'rea
 import { haptic } from '../lib/haptics';
 import { pageHeld } from '../lib/held-page';
 import { chAskToLeave, chLeavesPage } from '../lib/leave-guard';
-import { chNavStarted } from '../lib/nav-once';
+import { chMoveStarted, chNavStarted } from '../lib/nav-once';
 import { noteRefusedMove } from '../lib/refused-move';
 import { isOffline } from '../lib/use-action';
 import { useToast } from '../ui/Toast';
@@ -84,6 +84,7 @@ export function OfflineNav({ children }: { children: ReactNode }) {
         if (wouldLoseThePage(to[0])) return refuse();
         return open(to[0], () => {
           chNavigate(to[0]);
+          chMoveStarted(to[0]);
           return router.push(...to);
         });
       },
@@ -91,6 +92,7 @@ export function OfflineNav({ children }: { children: ReactNode }) {
         if (wouldLoseThePage(to[0])) return refuse();
         return open(to[0], () => {
           chNavigate(to[0], { replaced: true });
+          chMoveStarted(to[0]);
           return router.replace(...to);
         });
       },

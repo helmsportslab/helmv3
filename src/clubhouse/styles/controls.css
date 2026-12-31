@@ -1727,12 +1727,16 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
 
 /* Dynamic Type for form fields (wave 4). The app's iOS zoom guard (globals.css) pins every field at 16px with
    !important up to 1023px; inside the Clubhouse a field keeps that 16px floor and grows with the iPhone's Text Size
-   above it. The :not() list matches the guard's, so this rule outranks it. */
-@media (max-width: 1023px) {
-  .ch-root input:not([type='checkbox']):not([type='radio']):not([type='color']),
-  .ch-root select,
-  .ch-root textarea {
-    font-size: max(16px, calc(16 * var(--ch-type-k))) !important;
+   above it. The guard sits in the base layer, and among !important rules a layered one beats one outside every layer, so
+   this one sits there too (outside it, no field ever grew: join, 31 Dec 2026). The :not() list matches the guard's, so
+   .ch-root outranks it. */
+@layer base {
+  @media (max-width: 1023px) {
+    .ch-root input:not([type='checkbox']):not([type='radio']):not([type='color']),
+    .ch-root select,
+    .ch-root textarea {
+      font-size: max(16px, calc(16 * var(--ch-type-k))) !important;
+    }
   }
 }
 

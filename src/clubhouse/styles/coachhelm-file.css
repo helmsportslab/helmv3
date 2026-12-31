@@ -73,7 +73,8 @@
 .ch-hf .ch-hf-title p:not(.ch-large-title) { margin: 4px 0 0; font: var(--ch-type-subhead); color: var(--ch-hf-a-ink-2); letter-spacing: var(--ch-track-15); }
 /* What CoachHelm is, under the head of the player's reads (CH-C6). No pull-up: the head is a card, and a negative margin hid the line under it. */
 .ch-hf .ch-hf-ai { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
-.ch-hf .feat { color: var(--ch-hf-a-feat-1); --ch-skel-base: var(--ch-on-green-rule); }
+/* --ch-section-ink: shell.css gives every h2 on the page the near-black, and the plate's title is an h2 on green. */
+.ch-hf .feat { color: var(--ch-hf-a-feat-1); --ch-section-ink: var(--ch-on-green-plate); --ch-skel-base: var(--ch-on-green-rule); }
 .ch-hf .ch-hf-coachline { margin-inline: calc(-1 * var(--ch-tile-inset)); }
 .ch-hf .ch-hf-coachline .r__t b { white-space: normal; }
 .ch-hf .goal svg .gl { stroke: var(--ch-hf-c-gain); stroke-width: 1.5; stroke-dasharray: 4 4; }

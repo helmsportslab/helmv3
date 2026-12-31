@@ -10,6 +10,7 @@ const { pageHeld } = vi.hoisted(() => ({ pageHeld: vi.fn((_href: string) => fals
 vi.mock('../../lib/held-page', () => ({ pageHeld }));
 
 import { refusedMoves } from '../../lib/refused-move';
+import { chMoveUnderWay, chNavCommitted } from '../../lib/nav-once';
 import { OfflineNav } from '../offline-nav';
 import { ToastProvider } from '../../ui/Toast';
 
@@ -117,6 +118,34 @@ describe('a tap on a link with no network (every-page-01, CH-1914)', () => {
     opens(screen.getByText('Row'));
     expect(open).toHaveBeenCalledTimes(1);
     expect(said()).toBe(false);
+  });
+});
+
+describe('a page move in code', () => {
+  it('is on its way until the page comes, so a pop up closing with it leaves the history alone', () => {
+    function Open() {
+      const r = useRouter();
+      return <button type="button" onClick={() => r.push('/golf/dashboard/roster')}>push</button>;
+    }
+    mount(<Open />);
+    expect(chMoveUnderWay()).toBe(false);
+    fireEvent.click(screen.getByText('push'));
+    expect(chMoveUnderWay()).toBe(true);
+    act(() => void vi.advanceTimersByTime(3000));
+    expect(chMoveUnderWay()).toBe(true);
+    chNavCommitted();
+    expect(chMoveUnderWay()).toBe(false);
+  });
+
+  it('refused with no network is not on its way', () => {
+    function Open() {
+      const r = useRouter();
+      return <button type="button" onClick={() => r.push('/golf/dashboard/roster')}>push</button>;
+    }
+    mount(<Open />);
+    online = false;
+    fireEvent.click(screen.getByText('push'));
+    expect(chMoveUnderWay()).toBe(false);
   });
 });
 

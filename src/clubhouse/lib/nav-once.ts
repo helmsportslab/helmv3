@@ -19,6 +19,14 @@ const ACTIVATES = 'a[href], button, [role="button"], [role="link"], [role="tab"]
 
 /** The navigation under way: its address and when it started. Null when none is. */
 let pending: { key: string; at: number } | null = null;
+/**
+ * The page on its way, for the history alone: from the click or the push until the address changes. The tap hold above
+ * lets go after a second, but a page can take longer than that to come, and a step taken off the history meanwhile (a
+ * closed pop up's, lib/sheet-back.ts) makes the router drop it: the search closed and the page it opened never came.
+ */
+let moving: { key: string; at: number } | null = null;
+/** After this long a page that hasn't come is no longer waited for. */
+const MOVE_MS = 15000;
 /** After the page commits, taps stay held until then (the rest of the double-tap window, or the push still sliding). */
 let quietUntil = 0;
 /** A link click seen at capture that will start a navigation unless something below swallows it. */
@@ -47,11 +55,29 @@ export function chNavHeld(now: number = performance.now()): boolean {
   return !!pending || now < quietUntil;
 }
 
+/** Whether a page is on its way, however long it takes (the history waits for it; taps don't). */
+export function chMoveUnderWay(now: number = performance.now()): boolean {
+  if (moving && (moving.key === here() || now - moving.at >= MOVE_MS)) moving = null;
+  return !!moving;
+}
+
+/** The app's router was asked for another page (shell/offline-nav.tsx, for every push and replace in code). */
+export function chMoveStarted(href: string, now: number = performance.now()): void {
+  const { key } = keyOf(href);
+  if (key !== here()) moving = { key, at: now };
+}
+
+/** What was tapped opened something on this page instead: no page is on its way. */
+export function chMoveOver(): void {
+  moving = null;
+}
+
 /** A navigation started (a link's click, or a push in code): the shared hold starts. Same address: nothing to hold. */
 export function chNavStarted(href: string, now: number = performance.now()): void {
   const { key } = keyOf(href);
   if (key === here()) return;
   pending = { key, at: now };
+  moving = { key, at: now };
   quietUntil = Math.max(quietUntil, now + DOUBLE_TAP_MS);
   heldAt = lastTap && now - lastTap.at < HOLD_MS ? { x: lastTap.x, y: lastTap.y } : null;
 }
@@ -61,6 +87,7 @@ export function chNavStarted(href: string, now: number = performance.now()): voi
  * window has passed, and on a phone not while the push still slides the new page in under the finger (lib/nav-motion.ts).
  */
 export function chNavCommitted(now: number = performance.now()): void {
+  moving = null;
   if (!pending) return;
   const push = chNavKind() === 'push' ? now + CH_PUSH_MS : 0;
   quietUntil = Math.max(quietUntil, pending.at + DOUBLE_TAP_MS, push);
@@ -70,6 +97,7 @@ export function chNavCommitted(now: number = performance.now()): void {
 /** Test seam: forget every hold. */
 export function chNavOnceReset(): void {
   pending = null;
+  moving = null;
   quietUntil = 0;
   candidate = null;
   heldAt = null;
@@ -113,6 +141,7 @@ function onClickBubble(e: MouseEvent) {
   candidate = null;
   if (!c || c.event !== e) return;
   pending = { key: c.key, at: c.at };
+  moving = { key: c.key, at: c.at };
   quietUntil = Math.max(quietUntil, c.at + DOUBLE_TAP_MS);
   heldAt = { x: c.x, y: c.y };
 }

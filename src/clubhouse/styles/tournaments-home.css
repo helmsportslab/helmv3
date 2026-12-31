@@ -163,6 +163,9 @@
   color: var(--ch-green-700);
   white-space: nowrap;
 }
+.ch-tour-home-feat .ch-tour-home__today {
+  color: var(--ch-on-green-ink);
+}
 
 /* P-5 4.11.3: Set up from calendar. A quiet plate and a text cue; the whole row is the link. */
 .ch-tour-home-setup__plate {
