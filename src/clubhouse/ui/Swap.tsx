@@ -1,8 +1,9 @@
 'use client';
 
 import { AnimatePresence, m, useIsPresent, type Variants } from 'motion/react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { CH_DUR, CH_EASE, CH_EASE_OUT, chSpring } from '../lib/motion';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useChMotionMode, type ChMotionMode } from '../lib/reduced-motion';
 
 /**
@@ -57,6 +58,7 @@ export function Swap({
       n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
     }
   }, [swapKey, inline, motion]);
+  useCurrentHeight(frame, lastH, inline);
   const Frame = inline ? 'span' : 'div';
   const Item = inline ? m.span : m.div;
   useGlideAfter(frame, glideAfter, swapKey, inline, motion);
@@ -114,6 +116,20 @@ function useGlideAfter(frame: { current: HTMLElement | null }, selector: string 
       n.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: CH_DUR.base * 1000, easing: `cubic-bezier(${CH_EASE.join(',')})` });
     }
   }, [frame, selector, swapKey, inline, motion]);
+  useCurrentHeight(frame, lastH, inline || !selector);
+}
+
+/** Keeps the last height current between swaps (a refresh, a turn of the phone), so the next one glides from where things are. */
+function useCurrentHeight(frame: { current: HTMLElement | null }, lastH: { current: number | null }, off: boolean) {
+  useEffect(() => {
+    const el = frame.current;
+    if (!el || off || typeof ResizeObserver === 'undefined' || onShotEntryPage()) return;
+    const watch = new ResizeObserver(() => {
+      lastH.current = el.getBoundingClientRect().height;
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [frame, lastH, off]);
 }
 
 const IN = { ...chSpring('settle'), opacity: { duration: CH_DUR.base, ease: CH_EASE } };

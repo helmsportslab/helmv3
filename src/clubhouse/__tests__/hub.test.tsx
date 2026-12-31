@@ -366,13 +366,14 @@ describe('Team Hub · player', () => {
     const retry = () => within(code('CH-10001')!).getByRole('button', { name: 'Try again' });
     await tab('Travel');
     await tab('Week');
+    const old = retry();
     await user.click(accept('Team dinner')!);
     hapticSpy.mockClear();
     track.chReport.mockClear();
-    await user.click(retry());
+    // Sending it again takes the old notice down (31 Dec 2026); a press caught as it leaves still sends nothing.
+    fireEvent.click(old);
     expect(reply).toHaveBeenCalledTimes(2);
-    expect(code('CH-10408')!.textContent).toContain('Accepting Team dinner');
-    // Retry dismisses its original toast, whose DOM stays until AnimatePresence finishes its exit.
+    // Its DOM stays until AnimatePresence finishes its exit.
     // Waiting for zero also rejects a replacement failure toast from the busy attempt.
     await waitFor(() => expect(document.querySelectorAll('[data-ch-code="CH-10001"]')).toHaveLength(0));
     expect(hapticSpy).not.toHaveBeenCalledWith('error');
@@ -389,14 +390,16 @@ describe('Team Hub · player', () => {
     await tab('Announcements');
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await expectCode('CH-10002');
-    const retry = () => within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
+    const old = within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1));
     await tab('Travel');
     await tab('Announcements');
-    await user.click(retry());
-    await waitFor(() => expect(acknowledge).toHaveBeenCalledTimes(3));
-    await waitFor(() => expect(code('CH-10409')).toBeNull());
+    // The acknowledgment that landed took the old failure's notice down with its Try again (31 Dec 2026).
+    await waitFor(() => expect(code('CH-10002')).toBeNull());
+    fireEvent.click(old);
+    expect(acknowledge).toHaveBeenCalledTimes(2);
+    expect(code('CH-10409')).toBeNull();
     expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
   });

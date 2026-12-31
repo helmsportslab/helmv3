@@ -169,6 +169,11 @@
   :where(.ch-head--entity > .ch-head__end) {
     justify-content: flex-start;
   }
+  /* The space goes on the rows that are there: a gap was kept for each empty one too, 36 of nothing under a title with no
+     toolbar, figures or line below. Shot entry's heads stay as they are. */
+  :where(.ch-root:not([data-ch-entry]) :is(.ch-head--page, .ch-head--entity)) {
+    row-gap: 0;
+  }
   :where(.ch-head--page > .ch-head__end:empty),
   :where(.ch-head--entity > .ch-head__end:empty) {
     display: none;
@@ -184,5 +189,8 @@
   }
   :where(.ch-head__below) {
     margin-top: 0;
+  }
+  :where(.ch-root:not([data-ch-entry]) :is(.ch-head--page, .ch-head--entity) > :is(.ch-head__end, .ch-head__figs, .ch-head__below)) {
+    margin-top: var(--ch-space-3);
   }
 }

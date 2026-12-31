@@ -1612,6 +1612,11 @@ button.ch-more__row[disabled] {
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-on-accent);
 }
+/* The badge grows with its number at large text. */
+.ch-root:not([data-ch-entry]) .ch-bell__count {
+  min-width: calc(16 * var(--ch-type-k));
+  height: calc(16 * var(--ch-type-k));
+}
 .ch-topbar__actions .ch-iconbtn.is-on {
   color: var(--ch-green-700);
   background: rgb(21 90 57 / 0.08);
@@ -4161,6 +4166,10 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
     translate: -50% 0;
   }
   .ch-root .ch-topbar:has(.ch-offline) :is(.ch-topbar__ptitle, .ch-topbar__pslot > .ch-pbar__title, .ch-topbar__pstand .ch-pbar__title) {
+    translate: 0 -8px;
+  }
+  /* A Back that names its page moves up with it: the line ran over the end of "Settings". */
+  .ch-root:not([data-ch-entry]) .ch-topbar[data-phone='page']:has(.ch-offline) .ch-pbar__back:not(.is-bare) {
     translate: 0 -8px;
   }
   /* A title that is itself a control keeps its taps: the line answers on its own height there. */

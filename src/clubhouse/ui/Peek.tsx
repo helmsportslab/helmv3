@@ -590,7 +590,8 @@ function PressPeek({
       onPointerDown={dim.onPointerDown}
       onClick={dim.onClick}
       onClickCapture={(e) => {
-        if (settled.current) return;
+        // A key or a screen reader's press (detail 0) is never the click of letting go.
+        if (settled.current || (up && e.detail === 0)) return;
         e.preventDefault();
         e.stopPropagation();
       }}

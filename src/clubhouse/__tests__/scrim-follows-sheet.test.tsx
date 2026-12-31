@@ -122,7 +122,7 @@ describe('pop-ups blur the page behind (Nick, 22 Dec 2026)', () => {
 
   it('shot entry keeps its tint: every rule of the clear tint leaves out a frame marked data-ch-entry', () => {
     const marked = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /--ch-scrim: (transparent|revert);\s*--ch-scrim-deep|--ch-elevation-popup/.test(m[2]!) && !m[1]!.includes('.ch-modal--over')).map((m) => m[1]!);
-    expect(marked).toHaveLength(3);
+    expect(marked).toHaveLength(4);
     for (const on of marked) expect(on).toContain('.ch-root:not([data-ch-entry])');
     for (const path of ['new', 'recover', 'continue/0b1c', 'continue/0b1c/']) expect(shotEntry(`/golf/dashboard/rounds/${path}`)).toBe(true);
     for (const path of ['/golf/dashboard/rounds', '/golf/dashboard/rounds/0b1c', '/golf/dashboard/rounds/course/new', '/golf/dashboard']) expect(shotEntry(path)).toBe(false);

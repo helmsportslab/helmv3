@@ -113,7 +113,8 @@ describe('press-and-hold peek (P003-C1 primitive)', () => {
     fireEvent.pointerUp(row(), { pointerType: 'touch', isPrimary: true });
     const dialog = document.querySelector('dialog.ch-peek')!;
     expect(dialog.hasAttribute('open')).toBe(true);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Message' }));
+    // The browser's own click after a touch counts one press; a key or a screen reader's counts none.
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Message' }), { detail: 1 });
     act(() => vi.advanceTimersByTime(100));
     expect(onMessage).not.toHaveBeenCalled();
     fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Message' }));
