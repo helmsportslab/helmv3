@@ -7,7 +7,7 @@ import { formatToPar, inDays, teamToday } from '../screens/tournaments/format';
 import type { ChTourLoad, ChTourPlayerData } from '../screens/tournaments/types';
 
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh: nav.refresh, push: nav.push, replace: vi.fn() }) }));
 const reflect = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments-player', () => ({ saveTournamentReflection: reflect }));
 const hole = vi.hoisted(() => vi.fn());

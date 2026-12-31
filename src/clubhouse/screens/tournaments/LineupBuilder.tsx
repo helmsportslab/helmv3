@@ -140,6 +140,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   const move = (playerId: string, to: LineupTarget) => {
     const next = place(draft, playerId, to);
     if (next === draft) return;
+    wantsNewer.current = false;
     setDraft(next);
     haptic('select');
     const p = player(playerId);
@@ -159,20 +160,24 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
   };
 
   // The newer lineup arrived: it takes the place of the picks the coach chose to leave.
+  const wantsNewer = useRef(false);
   useEffect(() => {
-    if (clash !== 'reading' || data === readFrom.current) return;
+    if (!wantsNewer.current || data === readFrom.current) return;
+    wantsNewer.current = false;
     version.current = data.version;
     setDraft(draftOf(data));
     setSaved(draftOf(data));
     setClash(null);
-  }, [clash, data]);
-  // The read came back without it (KeepGood kept this page): ask again, so neither key is left waiting.
+  }, [data]);
+  // The read came back without it (KeepGood kept this page): ask again, so neither key is left waiting. A later read that
+  // brings it is still taken, unless the coach has gone back to their own picks since.
   const wasRefreshing = useRef(false);
   useEffect(() => {
     if (wasRefreshing.current && !refreshing && clash === 'reading' && data === readFrom.current) setClash('ask');
     wasRefreshing.current = refreshing;
   }, [refreshing, clash, data]);
   const readNewer = () => {
+    wantsNewer.current = true;
     readFrom.current = data;
     setClash('reading');
     refresh();
@@ -180,6 +185,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
 
   /** `over`: save whatever the event's version is now, once the coach has said their picks win. */
   const saveDraft = async (over = false) => {
+    wantsNewer.current = false;
     if (version.current == null && !over) {
       setClash('ask');
       return STALE;

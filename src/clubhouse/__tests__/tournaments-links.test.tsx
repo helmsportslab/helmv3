@@ -6,7 +6,7 @@ import { LinkInbox } from '../screens/tournaments/LinkInbox';
 import type { ChTourLinksData, ChTourLoad } from '../screens/tournaments/types';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const link = vi.fn();
 const dismiss = vi.fn();
 const clear = vi.fn();

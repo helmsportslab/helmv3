@@ -6,7 +6,7 @@ import type { ChTourLineupData, ChTourLoad } from '../screens/tournaments/types'
 import './dialog-polyfill';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn() }) }));
 const setEntries = vi.hoisted(() => vi.fn());
 const publish = vi.hoisted(() => vi.fn());
 const lock = vi.hoisted(() => vi.fn());
@@ -251,6 +251,20 @@ describe('LineupBuilder', () => {
     await waitFor(() => expect(spot(1).value).toBe(''));
     expect(spot(5).value).toBe('');
     expect(screen.queryByRole('button', { name: 'Save my picks' })).toBeNull();
+  });
+
+  it('a read that brings nothing back asks again, and picks made after that are never replaced (CH-16383)', async () => {
+    setEntries.mockResolvedValueOnce({ success: false, error: 'This event changed since you opened it.', code: 'stale' });
+    const { rerender } = render(<LineupBuilder data={fx} load="ready" phone={false} />);
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open the newer lineup' }));
+    // The refresh ended with the same page on screen (it failed, and KeepGood kept it).
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save my picks' })).toBeEnabled());
+    fireEvent.change(spot(5), { target: { value: '' } });
+    fireEvent.change(spot(5), { target: { value: free.id } });
+    rerender(<LineupBuilder data={{ ...fx, version: 40, slots: fx.slots.map((x) => ({ ...x, playerId: null })) }} load="ready" phone={false} />);
+    expect(spot(5).value).toBe(free.id);
   });
 
   it('each failure says what failed, with the server’s words, under its own code (CH-16062, CH-16063, CH-16064)', async () => {

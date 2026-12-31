@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: nav.push, refresh: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ push: nav.push, refresh: vi.fn(), replace: vi.fn() }) }));
 const update = vi.hoisted(() => vi.fn());
 vi.mock('@/app/golf/actions/tournaments', () => ({ updateTournament: update }));
 const moveTrip = vi.hoisted(() => vi.fn());

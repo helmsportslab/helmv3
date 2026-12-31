@@ -14,7 +14,7 @@ import { Review } from '../screens/tournaments/Review';
 import { TournamentsHome } from '../screens/tournaments/TournamentsHome';
 import type { ChTourLoad } from '../screens/tournaments/types';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/golf/dashboard/tournaments', useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }) }));
 
 afterEach(cleanup);
 
