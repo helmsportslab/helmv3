@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useMemo, useRef, type HTMLAttributes, type TableHTMLAttributes, type ThHTMLAttributes } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type TableHTMLAttributes, type ThHTMLAttributes } from 'react';
 import { DayButton as RdpDayButton, DayPicker, type ClassNames, type CustomComponents, type DayButtonProps, type DayProps, type Formatters, type WeekProps } from 'react-day-picker';
 import { haptic } from '../../lib/haptics';
 import { addMonths, dayNum, dowOf, isMajor, monthKey, monthName, type ChCalEvent } from './model';
@@ -8,6 +8,7 @@ import type { ChNow } from './views';
 import { plural } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useTabSwipe } from '../../lib/tab-swipe';
+import { Swap } from '../../ui/Swap';
 
 /**
  * The phone's Month (board: Coach - Calendar - Mobile.html, m-cal.jsx) on react-day-picker: the library keeps the
@@ -38,6 +39,27 @@ const DOT_ORDER = ['tournament', 'practice', 'meeting', 'travel', 'busy'] as con
 type DotKind = (typeof DOT_ORDER)[number];
 const DOTS_MAX = 3;
 const dotOf = (t: ChCalEvent['type']): DotKind => (isMajor(t) ? 'tournament' : t === 'practice' || t === 'travel' || t === 'busy' ? t : 'meeting');
+/** The legend stays while the grid under it turns; a month pulled by the finger brings its own. */
+const LEGEND = (
+  <div className="ch-calm-month__lg" aria-hidden="true">
+    <span>
+      <i className="ch-dot-tournament is-major" />
+      Competition
+    </span>
+    <span>
+      <i className="ch-dot-practice" />
+      Practice
+    </span>
+    <span>
+      <i className="ch-dot-meeting" />
+      Meeting
+    </span>
+    <span>
+      <i className="ch-dot-travel" />
+      Travel
+    </span>
+  </div>
+);
 const Marks = createContext<Map<string, ChDayMarks>>(new Map());
 
 
@@ -160,10 +182,32 @@ export function MonthGrid({
     }
     return by;
   }, [events]);
+  const key = monthKey(anchor);
+  // Which month is drawn and the way it went. A swipe has already carried it into place, and a turn from inside the grid
+  // must keep the keyboard on its day, so both keep the slide's number and nothing slides twice.
+  const kept = useRef(false);
+  const [drawn, setDrawn] = useState<{ key: string; dir: 1 | -1; n: number }>({ key, dir: 1, n: 0 });
+  // The month the finger is pulling in, drawn beside this one.
+  const [beside, setBeside] = useState<1 | -1 | null>(null);
+  if (drawn.key !== key) {
+    setDrawn({ key, dir: key > drawn.key ? 1 : -1, n: kept.current ? drawn.n : drawn.n + 1 });
+    setBeside(null);
+  }
+  useLayoutEffect(() => {
+    kept.current = false;
+  }, [key]);
+  const step = (dir: 1 | -1, swiped?: boolean) => {
+    kept.current = true;
+    const landed = onStep(dir, swiped);
+    // Still loading: it comes later, and slides in as an arrow's does.
+    if (!landed) kept.current = false;
+    return landed;
+  };
   const turn = (date: string) => {
-    if (date === addMonths(anchor, 1)) return void onStep(1);
-    if (date === addMonths(anchor, -1)) return void onStep(-1);
+    if (date === addMonths(anchor, 1)) return void step(1);
+    if (date === addMonths(anchor, -1)) return void step(-1);
     haptic('select');
+    kept.current = true;
     onMonth(date);
   };
 
@@ -172,48 +216,71 @@ export function MonthGrid({
   // swipe ends on never opens a day. A month still loading: this one goes home, and the next shows when it lands.
   const area = useRef<HTMLElement>(null);
   const reduced = useChReducedMotion();
-  useTabSwipe(area, { pageKey: monthKey(anchor), canPrev: true, canNext: true, onTurn: (dir) => onStep(dir, true), reduced, enabled: true });
+  useTabSwipe(area, {
+    pageKey: key,
+    canPrev: true,
+    canNext: true,
+    follow: (dir, fraction) => fraction > 0 && setBeside(dir),
+    onTurn: (dir) => {
+      const el = area.current;
+      const still = reduced || !el ? null : leaveBehind(el, dir);
+      const landed = step(dir, true);
+      if (still && landed) el!.append(still);
+      return landed;
+    },
+    reduced,
+    enabled: true,
+  });
+  const grid = (at: string, live: boolean) => (
+    <DayPicker
+      mode="single"
+      required
+      selected={dateOfDay(at)}
+      onSelect={(_, picked) => {
+        if (!live) return;
+        haptic('select');
+        onPick(dayOfDate(picked));
+      }}
+      month={dateOfDay(at)}
+      onMonthChange={(m) => live && turn(dayOfDate(m))}
+      today={dateOfDay(now.date)}
+      weekStartsOn={0}
+      showOutsideDays
+      hideNavigation
+      classNames={CLASSES}
+      formatters={FORMATTERS}
+      components={COMPONENTS}
+    />
+  );
 
   return (
     <section ref={area} data-ctl="CTL-P006-150" className="ch-calm-month" aria-label={monthName(anchor)}>
       <Marks.Provider value={marks}>
-        <DayPicker
-          mode="single"
-          required
-          selected={dateOfDay(anchor)}
-          onSelect={(_, picked) => {
-            haptic('select');
-            onPick(dayOfDate(picked));
-          }}
-          month={dateOfDay(anchor)}
-          onMonthChange={(m) => turn(dayOfDate(m))}
-          today={dateOfDay(now.date)}
-          weekStartsOn={0}
-          showOutsideDays
-          hideNavigation
-          classNames={CLASSES}
-          formatters={FORMATTERS}
-          components={COMPONENTS}
-        />
+        <Swap swapKey={drawn.n} kind="slide" dir={drawn.dir}>
+          {grid(anchor, true)}
+        </Swap>
+        {LEGEND}
+        {beside && (
+          <div className="ch-calm-month__side" data-dir={beside} inert aria-hidden="true">
+            {grid(addMonths(anchor, beside), false)}
+            {LEGEND}
+          </div>
+        )}
       </Marks.Provider>
-      <div className="ch-calm-month__lg" aria-hidden="true">
-        <span>
-          <i className="ch-dot-tournament is-major" />
-          Competition
-        </span>
-        <span>
-          <i className="ch-dot-practice" />
-          Practice
-        </span>
-        <span>
-          <i className="ch-dot-meeting" />
-          Meeting
-        </span>
-        <span>
-          <i className="ch-dot-travel" />
-          Travel
-        </span>
-      </div>
     </section>
   );
 }
+
+/** A still copy of the month being left, one width behind the one coming in, so it rides out with it from where the finger let go. */
+function leaveBehind(area: HTMLElement, dir: 1 | -1): HTMLElement {
+  const copy = document.createElement('div');
+  copy.className = 'ch-calm-month__side';
+  copy.dataset.dir = String(-dir);
+  copy.inert = true;
+  copy.setAttribute('aria-hidden', 'true');
+  for (const part of area.children) if (!part.matches('.ch-calm-month__side')) copy.append(part.cloneNode(true));
+  window.setTimeout(() => copy.remove(), RIDE_MS);
+  return copy;
+}
+/** Longer than the slowest ride (lib/tab-swipe.ts `swipeFinish`). */
+const RIDE_MS = 700;

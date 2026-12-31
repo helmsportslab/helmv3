@@ -10,6 +10,7 @@ import { Segmented } from '../../ui/Segmented';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
+import { useChReducedMotion } from '../../lib/reduced-motion';
 import { dayNum, dowOf, monthKey, monthName, yearOf, type ChCalEvent } from './model';
 
 /** The phone's three views (board: Day, Month, List); the desktop's week is the phone's Day. */
@@ -65,34 +66,62 @@ export function BarTitle({ anchor, pv }: { anchor: string; pv: ChCalPhoneView })
   );
 }
 
-/** How far the big date fades over, and where the bar takes the date, in px of the page's scroll. */
+/** How far the big date fades over, in px of the page's scroll, and how far along it the bar takes the date. */
 const FADE_PX = 44;
-const UNDER_PX = 30;
+const UNDER = 0.4;
+/** Stopped part way for this long, the date goes on to the nearer end. */
+const REST_MS = 140;
 
 /** Writes how far the big date has gone (0 to 1) on the date itself, and marks the page once the bar should say it. */
 function useSettle(date: RefObject<HTMLElement | null>) {
+  const reduced = useChReducedMotion();
   useEffect(() => {
     let raf = 0;
+    let rest = 0;
+    let held = false;
     let last = '';
     const root = document.documentElement;
     const read = () => {
       raf = 0;
       const y = Math.max(0, window.scrollY);
-      const s = String(Math.min(1, y / FADE_PX));
-      if (s !== last) date.current?.style.setProperty('--ch-calm-s', (last = s));
-      root.toggleAttribute('data-ch-calm-under', y > UNDER_PX);
+      const s = Math.min(1, y / FADE_PX);
+      if (String(s) !== last) date.current?.style.setProperty('--ch-calm-s', (last = String(s)));
+      root.toggleAttribute('data-ch-calm-under', s > UNDER);
+    };
+    const settle = () => {
+      const y = window.scrollY;
+      if (held || y <= 0 || y >= FADE_PX) return;
+      window.scrollTo({ top: y < FADE_PX / 2 ? 0 : FADE_PX, behavior: reduced ? 'auto' : 'smooth' });
+    };
+    const wait = () => {
+      window.clearTimeout(rest);
+      rest = window.setTimeout(settle, REST_MS);
     };
     const on = () => {
       raf ||= requestAnimationFrame(read);
+      wait();
     };
-    window.addEventListener('scroll', on, { passive: true });
+    const down = () => void (held = true);
+    const up = (e: TouchEvent) => {
+      held = e.touches.length > 0;
+      wait();
+    };
+    const page = { passive: true } as const;
+    window.addEventListener('scroll', on, page);
+    window.addEventListener('touchstart', down, page);
+    window.addEventListener('touchend', up, page);
+    window.addEventListener('touchcancel', up, page);
     read();
     return () => {
       window.removeEventListener('scroll', on);
+      window.removeEventListener('touchstart', down);
+      window.removeEventListener('touchend', up);
+      window.removeEventListener('touchcancel', up);
+      window.clearTimeout(rest);
       cancelAnimationFrame(raf);
       root.removeAttribute('data-ch-calm-under');
     };
-  }, [date]);
+  }, [date, reduced]);
 }
 
 /** The date, its year and the team's zone, the view switch and More; under them on Month and List what comes first (`lead`). */
@@ -139,6 +168,7 @@ export function PhoneHead({
           </div>
           <Segmented<ChCalPhoneView>
             redraws
+            on="green"
             size="sm"
             label="View"
             value={pv}

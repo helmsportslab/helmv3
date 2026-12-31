@@ -13,6 +13,7 @@ import { normalise, useAction } from '../../lib/use-action';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import { useChMotionMode } from '../../lib/reduced-motion';
+import { CH_DUR_MS } from '../../lib/motion';
 import { RowFlow } from './flight';
 import { ACCEPT_LOCKED, playerOverlapWith } from './inspector';
 import type { ChNow } from './views';
@@ -197,7 +198,7 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   covered?: boolean;
   /** How far ahead to look. List looks at everything. */
   days?: number;
-  /** Words for the desktop panel when there is nothing. The iPhone shows no card then. */
+  /** Words for when there is nothing (the desktop's panel, the iPhone's List). Without them there is no card. */
   quiet?: string;
 }) {
   const clock = useChClock();
@@ -212,6 +213,14 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
     const owes = (id: string) => events.some((e) => e.id === id && playerReplyNeeded(e, viewerId, now));
     setDone((d) => Object.fromEntries(Object.entries(d).flatMap(([id, v]) => (v.at !== 'gone' ? [[id, v]] : v.read || !owes(id) ? [] : [[id, { ...v, read: true }]]))));
   }
+  // The last one accepted: its card leaves as a row does, and the quiet line comes in where it stood.
+  const card = useRef<HTMLElement>(null);
+  const emptied = useRef(false);
+  useLayoutEffect(() => {
+    if (!emptied.current) return;
+    emptied.current = false;
+    if (motion !== 'off') card.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: 'linear' });
+  });
   const until = days === Infinity ? '9999' : addDays(now.date, days);
   const ahead = (e: ChCalEvent) => e.date >= now.date && !isPastEvent(e, now);
   const seen = new Set<string>();
@@ -263,10 +272,10 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
       </>
     );
   }
-  if (!rows.length && !clash.length) return quiet ? <section className="ch-mt is-quiet"><p>{quiet}</p></section> : null;
+  if (!rows.length && !clash.length) return quiet ? <section ref={card} className="ch-mt is-quiet"><p><i aria-hidden="true"><Icon icon={Check} size={16} /></i>{quiet}</p></section> : null;
   const heading = clash.length ? 'Needs you' : 'To accept';
   return (
-    <section className="ch-mt" aria-label={clash.length ? 'Needs your attention' : 'To accept'}>
+    <section ref={card} className="ch-mt" aria-label={clash.length ? 'Needs your attention' : 'To accept'}>
       <div className="ch-mt__h">
         <h3>{heading}</h3>
         <span className="ch-num">{left ? (<><DigitRoll value={String(left)} /> to accept</>) : clash.length ? '' : allIn}</span>
@@ -281,8 +290,11 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
             step={done[e.id]?.at}
             onStep={(x, step) => setDone(({ [x.id]: _was, ...rest }) => (step ? { ...rest, [x.id]: { e: x, at: step } } : rest))}
             onLanded={() => {
-              setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } }));
-              onRefresh();
+              emptied.current = rows.length === 1 && !clash.length;
+              const end = () => (setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } })), onRefresh());
+              const out = emptied.current && !quiet && motion !== 'off' ? card.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear', fill: 'forwards' }) : null;
+              if (out) out.onfinish = out.oncancel = end;
+              else end();
             }}
           />
         ))}
