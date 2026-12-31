@@ -554,9 +554,10 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
     !coach && e.rsvpRequired && ctx.viewerPlayerId && (e.people.includes(ctx.viewerPlayerId) || e.openReply) ? (
       <PlayerReply e={e} playerId={ctx.viewerPlayerId} now={ctx.now} onDone={ctx.refresh} />
     ) : null;
+  // No day in the link: the page finds the event's own day, so a moved event still opens and one that is gone says so.
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/golf/dashboard/calendar?event=${e.id}&date=${e.date}`);
+      await navigator.clipboard.writeText(`${window.location.origin}/golf/dashboard/calendar?event=${e.id}`);
       toast({ title: 'Link copied' });
     } catch (err) {
       chReport(err, { surface: 'calendar.detail', severity: 'low' });

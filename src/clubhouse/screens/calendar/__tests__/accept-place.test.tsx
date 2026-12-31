@@ -1,5 +1,5 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const haptic = vi.hoisted(() => vi.fn());
@@ -139,5 +139,19 @@ describe('the reply keeps its place and follows the server', () => {
     expect(reply(container).textContent).toBe('Accepted');
     rerender(page(data(ev({ rsvp: { jonah: 'pending' } }))));
     expect(within(reply(container)).getByRole('button', { name: 'Accept' })).toBeTruthy();
+  });
+});
+
+describe('Copy link', () => {
+  // With the day in it, the page trusted the day: a moved event opened its old day, and one that was gone said nothing.
+  it('names the event and leaves its day to the page', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { container } = render(page(data(ev())));
+    const more = within(container.querySelector('.ch-in-wrap') as HTMLElement).getByRole('button', { name: 'More actions' });
+    fireEvent.pointerDown(more, { button: 0, pointerType: 'mouse' });
+    fireEvent.click(more);
+    await act(async () => void fireEvent.click(await screen.findByRole('menuitem', { name: /Copy link/ })));
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/golf\/dashboard\/calendar\?event=[^&]+$/));
   });
 });

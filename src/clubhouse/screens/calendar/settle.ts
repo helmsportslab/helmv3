@@ -1,3 +1,5 @@
+'use client';
+
 import { Component, createElement } from 'react';
 import { CH_DUR_MS, CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chMotionModeNow } from '../../lib/reduced-motion';
