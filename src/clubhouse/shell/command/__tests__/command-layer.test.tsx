@@ -236,7 +236,7 @@ describe('the palette (Cmd or Ctrl K)', () => {
 
   it('tournaments and qualifiers that didn’t load say so, and can be asked for again', async () => {
     const loadEvents = vi.fn<() => Promise<ChPaletteEvent[] | null>>().mockResolvedValueOnce(null).mockResolvedValueOnce([{ id: 'aaaaaaaa-1111-4111-8111-111111111111', name: 'Fall Invitational', kind: 'tournament', date: '2026-10-02' }]);
-    mount('coach', null, async () => [{ id: 'p1', name: 'Mae Lindqvist' }], loadEvents);
+    mount('coach', null, loaderOf([{ id: 'p1', name: 'Mae Lindqvist' }]), loadEvents);
     key('k', { metaKey: true });
     await settle();
     search('fall inv');
