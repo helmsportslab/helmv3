@@ -173,6 +173,21 @@ describe('the pop-up and the plan over a visit', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('dismiss puts the keyboard on Undo, and Undo puts it on the read it brought back', async () => {
+    const ok = () => vi.fn(async () => ({ success: true }));
+    render(file(previewPlayerFile('default'), { writes: { assign: ok(), dismiss: ok(), undo: ok() } }), { wrapper: Wrap });
+    const rows = () => document.querySelector('[data-ch-anchor="reads"] .ch-swap__body:not([inert])') as HTMLElement;
+    const row = rows().querySelector('[data-ch-hf-read]') as HTMLElement;
+    const id = row.getAttribute('data-ch-hf-read');
+    await userEvent.click(row);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const undo = await waitFor(() => rows().querySelector('[data-ch-hf-undo]') as HTMLElement);
+    await userEvent.click(undo);
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-ch-hf-read')).toBe(id));
+    expect(document.activeElement?.closest('[inert]')).toBeNull();
+  });
+
   it('a plan that failed to load is the coach’s own once Try again brings it, never Not set yet', () => {
     const { rerender } = render(file(previewPlayerFile('intentfailed')), { wrapper: Wrap });
     rerender(file(previewPlayerFile('default')));

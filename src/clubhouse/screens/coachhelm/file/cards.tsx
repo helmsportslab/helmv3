@@ -9,7 +9,7 @@ import { plural, pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
 import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
@@ -563,16 +563,17 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
   const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base, by: null as string | null | undefined })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
   const learning = mine ? open.filter((d) => d.base.learning) : (cards.learning ?? []);
   const firm = open.filter((d) => !d.base.learning);
-  // Undo takes its own button away: the keyboard goes to the read it brought back, once the list has it.
-  const list = useRef<HTMLDivElement>(null);
+  const rowsKey = `${firm.map((d) => d.base.id).join()}|${dismissed.map((x) => x.id).join()}`;
+  // Undo takes its own button away: the keyboard goes to the read it brought back, and stays on it when the page is read again,
+  // until the coach moves on. A key in a leaving copy (inert) is as good as gone, though the browser lets go of it a frame later.
   const [back, setBack] = useState<string | null>(null);
   const isBack = back !== null && open.some((d) => d.base.id === back);
   useEffect(() => {
     if (!isBack) return;
-    setBack(null);
-    if (document.activeElement && document.activeElement !== document.body) return;
-    list.current?.querySelector<HTMLElement>(`[data-ch-hf-read="${back}"]`)?.focus({ preventScroll: true });
-  }, [isBack, back]);
+    const at = document.activeElement;
+    if (at && at !== document.body && !at.closest('[inert]')) return setBack(null);
+    document.querySelector<HTMLElement>(`[data-ch-anchor="reads"] .ch-swap__body:not([inert]) [data-ch-hf-read="${back}"]`)?.focus({ preventScroll: true });
+  }, [isBack, back, rowsKey]);
   if (!mine && firm.length === 0)
     return learning.length === 0 ? null : (
       <section className="ch-hf-plain" aria-label={STILL_LEARNING_WORD} data-ch-anchor="reads">
@@ -584,8 +585,8 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       {open.length === 0 && dismissed.length === 0 && !(mine && dismissedFailed) ? (
         <p className="ch-hf-n ch-hf-none">No open reads</p>
       ) : firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
-        <Swap swapKey={`${firm.map((d) => d.base.id).join()}|${dismissed.map((x) => x.id).join()}`} glideAfter={CARD_BOX}>
-          <div className="rows" ref={list}>
+        <Swap swapKey={rowsKey} glideAfter={CARD_BOX}>
+          <div className="rows">
             {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
             {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
             {mine &&
