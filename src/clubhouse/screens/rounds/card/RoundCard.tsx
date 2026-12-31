@@ -108,6 +108,8 @@ function CardTables({ m, wide, sel, onPick }: { m: CardModel; wide: boolean; sel
     onPick(n);
   };
   const total = m.bands.length > 1;
+  // The arrow keys count along the holes the round has (`useDeskKeys`), which is not a hole's number when one is missing.
+  const nth = new Map(m.bands.flatMap((b) => b.holes).filter((h) => h.saved).map((h, i) => [h.n, i + 1]));
   const table = (bands: CardBand[], caption: string) => (
     <table key={caption} className={'ch-rv-nine ch-num' + (wide ? ' is-wide' : '')}>
       <caption className="ch-sr-only">{caption}</caption>
@@ -118,9 +120,13 @@ function CardTables({ m, wide, sel, onPick }: { m: CardModel; wide: boolean; sel
             <Fragment key={b.label}>
               {b.holes.map((h) => (
                 <th key={h.n} scope="col" data-n={h.n}>
-                  <button data-print-visible="" data-ctl="CTL-P011-033" data-rf-hole={h.n} type="button" className={h.n === sel ? 'is-sel' : undefined} aria-pressed={h.n === sel} aria-label={`Hole ${h.label}`} onClick={pick(h.n)}>
-                    {h.label}
-                  </button>
+                  {h.saved ? (
+                    <button data-print-visible="" data-ctl="CTL-P011-033" data-rf-hole={nth.get(h.n)} type="button" className={h.n === sel ? 'is-sel' : undefined} aria-pressed={h.n === sel} aria-label={`Hole ${h.label}`} onClick={pick(h.n)}>
+                      {h.label}
+                    </button>
+                  ) : (
+                    h.label
+                  )}
                 </th>
               ))}
               <th scope="col" className="is-sub">
@@ -142,7 +148,7 @@ function CardTables({ m, wide, sel, onPick }: { m: CardModel; wide: boolean; sel
             {bands.map((b) => (
               <Fragment key={b.label}>
                 {b.holes.map((h) =>
-                  k === 'score' ? (
+                  k === 'score' && h.saved ? (
                     // The score is the target too: a tap on it selects the hole. A real button filling the cell, out of the
                     // tab order, since the hole number above is the same choice for the keyboard, one stop per hole.
                     <td key={h.n} data-hole={h.n}>
@@ -232,7 +238,7 @@ export function PrintOnly({ m }: { m: CardModel }) {
 export function RoundCard({ review: r, model: m, phone, just, sel, onPick }: { review: ChRoundReview; model: CardModel; phone: boolean; just: boolean; sel: number; onPick: (n: number) => void }) {
   const story = useMemo(() => (just ? storyLine(r) : null), [just, r]);
   // Whatever the tee facts are: a missing one drops out with its mark.
-  const sub = [r.tee, r.teeFacts, m.partial ? holesLine(m) : null].filter(Boolean).join(', ');
+  const sub = [r.tee, r.teeFacts, m.partial ? holesLine(m).replace('Thru', 'thru') : null].filter(Boolean).join(', ');
   return (
     <div id="ch-rcard" className="ch-rcard-wrap ch-rprint-keep">
       <Tile title="Scorecard" code="CH-11920" className="ch-rcard ch-rv-tile">

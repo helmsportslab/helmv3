@@ -27,9 +27,11 @@ import { InlineNotice } from '../../ui/Notices';
 import { PageRefreshNotice } from '../../ui/RefreshNotice';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
+import { DigitRoll } from '../../ui/DigitRoll';
 import { EmptyState, SkelLine } from '../../ui/States';
 import { StatTerm } from '../../ui/StatTerm';
 import { Tile } from '../../ui/Tile';
+import { WaitingUnder } from './CarriedRoundHero';
 import { CoachNote } from './CoachNote';
 import { CourseLink, FirstHere } from './CourseLink';
 import { HoleCard } from './HoleCard';
@@ -107,7 +109,9 @@ function StrokesCard({ review: r, coach, over, onHole, onRetry, retrying }: { re
         sg && (
           <p className="ch-rv-sg__tot">
             <span className="ch-sr-only">Total </span>
-            <b className="ch-num">{formatSigned(sg.total)}</b>
+            <b key={r.id} className="ch-num">
+              <DigitRoll value={formatSigned(sg.total)} />
+            </b>
           </p>
         )
       }
@@ -555,20 +559,24 @@ export function RoundReview({
   };
   useDeskKeys({ root: main, holes: card ? r.holes.length : undefined, chosen: r.holes.findIndex((h) => h.n === hole?.n) + 1 || null, onHole: pickKey });
 
-  // What there is to keep: a picture or a print needs the score, and a card whose holes didn't load isn't the round's card.
-  const keeps = r.score != null && !r.holesError;
+  // What there is to keep: a picture or a print needs a score or the holes, and a card whose holes didn't load isn't the round's card.
+  const keeps = !r.holesError && (r.score != null || card);
   const actions = <RoundActions phone={phone} keeps={keeps} onShare={share} onPrint={inApp ? null : print} typeEdit={typeEdit} onMore={() => setMore(true)} onChangeType={() => setTyping(true)} />;
   const level = r.toPar === 0;
   const lead = {
     value: r.score == null ? NO_DATA : String(r.score),
     line: r.score == null ? 'Score not recorded' : r.toPar == null ? (r.holesPlayed === 9 ? '9 holes' : '') : r.holesPlayed === 9 ? `${level ? 'Level par' : formatToPar(r.toPar)}, 9 holes` : level ? 'Level par' : `${formatToPar(r.toPar)} to par`,
-    note: r.score == null ? undefined : !r.holesError && r.holes.length === 0 ? 'Posted as a total' : ((r.holesError ? null : insight) ?? ([r.tee, r.teeFacts].filter(Boolean).join(', ') || undefined)),
+    note: r.score == null && !card ? undefined : !r.holesError && r.holes.length === 0 ? 'Posted as a total' : ((r.holesError ? null : insight) ?? ([r.tee, r.teeFacts].filter(Boolean).join(', ') || undefined)),
   };
   const drawn = points.length >= 2;
+  // While the history is on its way the switch stands where the loading page drew it, off, so the page below doesn't move.
+  const waitsGhosts = !!historyIn && streamed?.from !== historyIn && !given.history && r.holesPlayed !== 9;
   const ghostSwitch = (size: 'desk' | 'phone' | 'bar') => (
     <Segmented on="green" block={size === 'phone'} label="Draw under this round" value={ghostChoice} onChange={chooseGhost} options={ghostOptions} />
   );
-  const under = drawn && ghostOptions.length > 1 && (
+  const under = drawn && waitsGhosts ? (
+    <WaitingUnder phone={phone} />
+  ) : drawn && ghostOptions.length > 1 && (
     <>
       {ghostLine?.legend && <span className="ch-rv-under is-legend ch-num">{ghostLine.legend}</span>}
       {!phone && (
@@ -676,7 +684,7 @@ export function RoundReview({
       ) : (
         <EmptyState code="CH-11305" size="page" next="none" icon={Flag} title="Posted as a total" body="This round was posted with its score only, so there’s no hole-by-hole card or shots to show." />
       )}
-      {r.score != null && <TotalFigures review={r} />}
+      {(r.score != null || r.tee || r.teeFacts || r.putts != null || r.fairways || r.greens || r.front.score != null || r.back.score != null) && <TotalFigures review={r} />}
     </>
   );
   const aside = (left: ReactNode, right: ReactNode) => (left && right ? <div className="ch-rv-pair">{[<div key="l">{left}</div>, <div key="r">{right}</div>]}</div> : left || right);
@@ -751,7 +759,7 @@ export function RoundReview({
           <PrintOnly m={model} />
         </div>
       )}
-      <DeskBar head={masthead} title={title} figure={lead.value} action={under ? ghostSwitch('bar') : undefined} />
+      <DeskBar head={masthead} title={title} figure={lead.value} action={under && !waitsGhosts ? ghostSwitch('bar') : undefined} />
       <ShareCard open={sharing} onClose={() => setSharing(false)} model={model} dateIso={r.date} />
       {typeEdit && <RoundMenuSheets roundId={r.id} title={r.course} line={[player, shortDate(r.date)].filter(Boolean).join(', ')} onShare={keeps ? share : null} typeEdit={typeEdit} more={more} typing={typing} onMore={setMore} onTyping={setTyping} />}
     </main>

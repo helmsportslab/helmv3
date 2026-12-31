@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { StrictMode, type ReactNode } from 'react';
@@ -10,6 +10,8 @@ vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../../../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('@/app/golf/actions/round-type', () => ({ updateRoundType: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn(), back: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
+const native = vi.hoisted(() => ({ app: false }));
+vi.mock('../../../lib/in-app-files', async (orig) => ({ ...(await orig<object>()), useChInApp: () => native.app }));
 vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => '/golf/dashboard/rounds/x', useSearchParams: () => new URLSearchParams() }));
 
 import type { ChReviewShot, ChReviewTypeEdit, ChRoundReview } from '../../../data/round-review-shape';
@@ -29,10 +31,19 @@ const page = (node: ReactNode) => (
   </LazyMotion>
 );
 const edit = (readFailed = false): ChReviewTypeEdit => ({ viewer: 'player', current: { type: 'practice', qualifierId: null, roundNumber: null }, options: { readFailed, qualifiers: [] } });
+/** The phone layout, until the function it returns is called. */
+const asPhone = () => {
+  const was = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as never;
+  return () => {
+    window.matchMedia = was;
+  };
+};
 const key = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  native.app = false;
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(cleanup);
@@ -56,6 +67,24 @@ describe('the masthead’s keys', () => {
     render(page(<RoundReview review={review} />));
     expect(key('Print').disabled).toBe(true);
     expect(key('Share card').disabled).toBe(true);
+  });
+
+  it('there is no Print in the iPhone app, and none on a phone', () => {
+    native.app = true;
+    const { unmount } = render(page(<RoundReview review={PREVIEW_REVIEW} />));
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
+    expect(key('Share card')).toBeInTheDocument();
+    unmount();
+    native.app = false;
+    const back = asPhone();
+    render(page(<RoundReview review={PREVIEW_REVIEW} />));
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull();
+    back();
+  });
+
+  it('holes without a recorded total can still be kept, as before', () => {
+    render(page(<RoundReview review={{ ...PREVIEW_REVIEW, score: null, toPar: null }} />));
+    expect(key('Share card').disabled).toBe(false);
   });
 
   it('a round posted as a total can still be kept', () => {
@@ -82,6 +111,14 @@ describe('W36: a qualifier list that failed to load', () => {
     expect(router.refresh).not.toHaveBeenCalled();
     await open(true);
     expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+  it('and once more each time the sheet is opened again after that failed too', async () => {
+    await open(true);
+    const user = userEvent.setup();
+    await user.click(document.querySelector<HTMLElement>('[data-ctl="CTL-P011-078"]')!);
+    await user.click(key('More'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Change round type' }));
+    expect(router.refresh).toHaveBeenCalledTimes(2);
   });
   it('one that loaded is not asked for again', async () => {
     await open(false);
@@ -149,4 +186,81 @@ describe('shotRows', () => {
   });
 
   it('a hole with no shots has no rows', () => expect(shotRows([])).toEqual([]));
+});
+
+describe('a round with holes nobody saved', () => {
+  const gap = { ...PREVIEW_REVIEW, holes: PREVIEW_REVIEW.holes.filter((h) => h.n !== 3 && h.n < 16), score: null, toPar: null };
+
+  it('draws them on the card but opens only the ones it has, so the card below never shows another hole', async () => {
+    const user = userEvent.setup();
+    render(page(<RoundReview review={gap} />));
+    expect(screen.getByRole('columnheader', { name: '16' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hole 16\b/ })).toBeNull();
+    await user.click(key('Hole 15'));
+    expect(screen.getByRole('heading', { level: 2, name: 'Hole 15' })).toBeInTheDocument();
+  });
+
+  it('the arrow key moves the focus to the hole it picks, past the one that is missing', async () => {
+    const user = userEvent.setup();
+    render(page(<RoundReview review={gap} />));
+    await user.click(key('Hole 2'));
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('heading', { level: 2, name: 'Hole 4' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(document.activeElement).toBe(key('Hole 4')));
+  });
+});
+
+describe('the swipe between holes on iPhone', () => {
+  const swipe = (moves: Array<[number, number]>, ms = 400) => {
+    const back = asPhone();
+    render(page(<RoundReview review={PREVIEW_REVIEW} />));
+    const stage = document.querySelector<HTMLElement>('.ch-rv-stage')!;
+    Object.defineProperty(stage.querySelector('.ch-rv-stage__in')!, 'offsetWidth', { value: 360 });
+    const at = (type: string, x: number, y: number) => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, isPrimary: { value: true }, timeStamp: { value: type === 'pointerdown' ? 0 : ms } });
+      fireEvent(stage, e);
+    };
+    at('pointerdown', 300, 300);
+    for (const [x, y] of moves) at('pointermove', 300 + x, 300 + y);
+    const [x, y] = moves.at(-1)!;
+    const during = document.querySelector<HTMLElement>('.ch-rv-stage__in')!.style.transform;
+    at('pointerup', 300 + x, 300 + y);
+    back();
+    return during;
+  };
+  const title = () => screen.getByRole('heading', { level: 2, name: /^Hole \d+$/ }).textContent;
+
+  it('a slanted start still follows the finger and changes the hole', () => {
+    swipe([[-22, 10], [-120, 14]], 200);
+    expect(title()).toBe('Hole 3');
+  });
+  it('a mostly downward start is the page’s scroll: the card never moves', () => {
+    expect(swipe([[-9, 12], [-120, 14]], 200)).toBe('');
+    expect(title()).toBe('Hole 2');
+  });
+  it('a twitch is no swipe', () => {
+    swipe([[-12, 0]], 20);
+    expect(title()).toBe('Hole 2');
+  });
+  it('never leaves the card out of its place', () => {
+    swipe([[-22, 10], [-30, 12]], 900);
+    expect(document.querySelector<HTMLElement>('.ch-rv-stage__in')!.style.transform).toBe('');
+  });
+});
+
+describe('what the page holds while the rest arrives, and when the total is missing', () => {
+  it('the switch under the line stands, off, until the other rounds here are known', async () => {
+    let arrive: (h: null) => void = () => {};
+    const history = new Promise<null>((ok) => (arrive = ok));
+    render(page(<RoundReview review={{ ...PREVIEW_REVIEW, history: undefined }} history={history as never} />));
+    expect(document.querySelector('.ch-rv-waitview')!.hasAttribute('inert')).toBe(true);
+    arrive(null);
+    await vi.waitFor(() => expect(document.querySelector('.ch-rv-waitview')).toBeNull());
+  });
+
+  it('a round with putts but no recorded total still shows them', () => {
+    render(page(<RoundReview review={{ ...PREVIEW_REVIEW, holes: [], score: null, toPar: null, front: { score: null, toPar: null }, back: { score: null, toPar: null }, putts: 31 }} />));
+    expect(within(screen.getByRole('region', { name: 'Totals' })).getByText('31')).toBeInTheDocument();
+  });
 });

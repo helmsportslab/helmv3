@@ -132,7 +132,7 @@ describe('112401 Round review, on screen', () => {
     const shots = [...document.querySelectorAll('.ch-rv-shots > li')].map((li) => li.textContent!.replaceAll('\u00a0', ' '));
     // Three shots to the green and the three putts that finish the hole, in one row.
     expect(shots).toHaveLength(4);
-    expect(shots[0]).toBe('1Rough, Tee from 518 ydsDriver, missed right238 yds left');
+    expect(shots[0]).toBe('1Rough, Tee from 518 yds Driver, missed right238 yds left');
     expect(shots[3]).toMatch(/^43 putts/);
     expect(shots[3]).toMatch(/3 ft, straight, level$/);
   });

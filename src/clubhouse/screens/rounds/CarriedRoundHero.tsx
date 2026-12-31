@@ -14,7 +14,7 @@ import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 const LIST = '/golf/dashboard/rounds';
 
 /** What the row wrote in one line ("Dylan Brooks · Sat Sep 26 · Qualifier"), as the masthead says it. */
-function carriedWords(r: ChCarriedRound): { player: string | null; day: string } {
+export function carriedWords(r: ChCarriedRound): { player: string | null; day: string } {
   const bits = r.kicker.split(' · ');
   const at = bits.findIndex((b) => /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d+$/.test(b));
   const player = at > 0 ? bits.slice(0, at).join(' · ') : null;
@@ -29,6 +29,22 @@ const UNDER = [
   { value: 'average', label: 'Average here' },
   { value: 'best', label: 'Best here' },
 ];
+
+/** "Draw under this round" before the other rounds here are known: in its place, and off. */
+export function WaitingUnder({ phone }: { phone: boolean }) {
+  return (
+    <>
+      {!phone && (
+        <span className="ch-rv-under" aria-hidden="true">
+          Draw under this round
+        </span>
+      )}
+      <div inert className="ch-rv-waitview">
+        <Segmented on="green" block={phone} label="Draw under this round" value="none" onChange={() => {}} options={UNDER} />
+      </div>
+    </>
+  );
+}
 
 /**
  * The round's masthead while it loads (E-1, audit 2026-11-19). Opened from a row it is drawn with what that row showed: the
@@ -89,12 +105,7 @@ export function CarriedRoundHero({ coach = false }: { coach?: boolean }) {
         }
         view={
           r?.nine ? undefined : (
-            <>
-              {!phone && <span aria-hidden="true">Draw under this round</span>}
-              <div inert className="ch-rv-waitview">
-                <Segmented on="green" block={phone} label="Draw under this round" value="none" onChange={() => {}} options={UNDER} />
-              </div>
-            </>
+            <WaitingUnder phone={phone} />
           )
         }
       />

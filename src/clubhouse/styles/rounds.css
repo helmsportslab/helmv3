@@ -6176,7 +6176,7 @@ div.ch-trb-r.is-link {
   .ch-rv .ch-rv-nine button:active {
     background: var(--ch-press-wash);
   }
-  .ch-rv .ch-rv-nine button:not([aria-pressed='true']):hover {
+  .ch-rv .ch-rv-nine button[aria-pressed='false']:hover {
     background: var(--ch-press-wash);
   }
 }
@@ -6291,6 +6291,39 @@ div.ch-trb-r.is-link {
   height: 38px;
 }
 
+/* The largest text in the narrowest phone: nine holes, a label and a sum share one width, so past these the table stops growing
+   and a mark never leaves its column. The hole's own card says the same figures at full size. */
+.ch-rv.is-phone .ch-rv-nine :is(th, td, button) {
+  font-size: min(calc(13 * var(--ch-type-k)), 4.6cqi);
+}
+.ch-rv.is-phone .ch-rv-nine .is-score b {
+  font-size: min(calc(17 * var(--ch-type-k)), 6cqi);
+}
+.ch-rv.is-phone .ch-rv-nine :is(th, td):first-child {
+  width: min(calc(54 * var(--ch-type-k)), 17cqi);
+}
+.ch-rv.is-phone .ch-rv-nine .is-sub {
+  width: min(calc(36 * var(--ch-type-k)), 10.5cqi);
+}
+.ch-rv.is-phone .is-score td .ch-score {
+  width: min(calc(22 * var(--ch-type-k)), calc(100% - 1px));
+  height: auto;
+  aspect-ratio: 1;
+  font-size: min(calc(12 * var(--ch-type-k)), 4cqi);
+}
+/* A key is as tall to a finger as 44, over the rows beside it that press nothing. */
+.ch-rv.is-phone .ch-rv-nine button {
+  position: relative;
+}
+.ch-rv.is-phone .ch-rv-nine button::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.ch-rv.is-phone .ch-rv-nine .is-score button::after {
+  inset: -3px 0;
+}
+
 /* The chosen hole. */
 .ch-rv-hole {
   display: flex;
@@ -6392,7 +6425,7 @@ div.ch-trb-r.is-link {
   min-width: 0;
 }
 .ch-rv-shots small {
-  margin-inline-start: var(--ch-space-2);
+  margin-inline-start: var(--ch-space-1);
   font: var(--ch-type-13);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
@@ -6454,6 +6487,12 @@ div.ch-trb-r.is-link {
 }
 
 /* Where the strokes went: the total, a bar a leg either side of zero, then how the holes were scored. */
+.ch-rv .ch-rv-sg.ch-rv-tile > .ch-tile__head {
+  padding-inline-end: calc(72 * var(--ch-type-k));
+}
+.ch-rv.is-phone .ch-rv-sg.ch-rv-tile > .ch-tile__head > .ch-tile__act {
+  inset-inline-end: var(--ch-tile-inset);
+}
 .ch-rv:not(.is-phone) .ch-rv-sg > .ch-tile__head > .ch-tile__act {
   inset: 20px var(--ch-tile-inset) auto auto;
 }
@@ -6513,10 +6552,10 @@ div.ch-trb-r.is-link {
   background: var(--ch-text-primary);
 }
 .ch-rv.is-phone .ch-rv-sg__r {
-  grid-template-columns: calc(127 * var(--ch-type-k)) minmax(0, 1fr);
+  grid-template-columns: min(calc(127 * var(--ch-type-k)), 40cqi) minmax(0, 1fr);
 }
 .ch-rv.is-phone .ch-rv-sg__r dd {
-  grid-template-columns: minmax(0, 1fr) calc(65 * var(--ch-type-k));
+  grid-template-columns: minmax(0, 1fr) min(calc(65 * var(--ch-type-k)), 20cqi);
 }
 .ch-rv-dist {
   margin-top: var(--ch-space-3);
@@ -6595,17 +6634,17 @@ div.ch-trb-r.is-link {
 .ch-rv-over ul {
   display: flex;
   flex-wrap: wrap;
-  margin: -4px -2px -4px auto;
+  margin: -4px -4px -4px auto;
   padding: 0;
   list-style: none;
 }
-/* 36 to the eye, 40 by 44 to a finger: the row keeps its height. */
+/* 36 to the eye, 44 by 44 to a finger: the row keeps its height. */
 .ch-rv-over button {
   display: grid;
   place-items: center;
-  min-width: 40px;
+  min-width: var(--ch-target-min);
   height: var(--ch-target-min);
-  padding: 0 2px;
+  padding: 0 var(--ch-space-0_5);
   border: 0;
   background: none;
   cursor: pointer;
@@ -6859,6 +6898,10 @@ div.ch-trb-r.is-link {
 }
 
 /* Loading (CH-11406): the page itself, with a bar where each number goes. */
+.ch-rv .ch-rv-notewait {
+  max-width: 196px;
+  margin: var(--ch-space-3) 0 var(--ch-space-1);
+}
 .ch-rv-w {
   display: inline-block;
   width: 100%;
@@ -6974,7 +7017,10 @@ html[data-fw-theme='dark'] .ch-rv-dist .is-par {
   background: color-mix(in srgb, var(--ch-text-primary) 45%, var(--ch-card-bg));
 }
 html[data-fw-theme='dark'] .ch-rv-dist .is-bogey {
-  background: color-mix(in srgb, var(--ch-chart-loss-fill) 60%, var(--ch-card-bg));
+  background: color-mix(in srgb, var(--ch-chart-loss-fill) 70%, var(--ch-text-primary));
+}
+html[data-fw-theme='dark'] .ch-rv-over button > span {
+  background: var(--ch-hm-over-2);
 }
 html[data-fw-theme='dark'] .ch-rv-yn {
   border-color: var(--ch-chart-gain);

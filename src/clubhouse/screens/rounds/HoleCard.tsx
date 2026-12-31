@@ -93,8 +93,8 @@ function Pane({ dir, mode, children }: { dir: number; mode: ChMotionMode; childr
   );
 }
 
-/** Past this much of the card's width, or this fast (px a ms), a swipe changes the hole. */
-const SWIPE = { slop: 8, edge: 24, commit: 0.42, speed: 0.35, soft: 0.25 } as const;
+/** Past this much of the card's width, or this fast (px a ms) over at least `flick`, a swipe changes the hole. */
+const SWIPE = { slop: 8, flick: 24, edge: 24, commit: 0.42, speed: 0.35, soft: 0.25 } as const;
 
 /** A thrown hole is gone in this long, and the next one arrives within the base beat. */
 const THROWN_MS = 110;
@@ -125,7 +125,7 @@ function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => b
     const el = box.current;
     const width = el?.offsetWidth ?? 1;
     const dir: -1 | 1 = d.dx < 0 ? 1 : -1;
-    const fast = Math.abs(d.dx) / Math.max(1, e.timeStamp - d.t) > SWIPE.speed;
+    const fast = Math.abs(d.dx) > SWIPE.flick && Math.abs(d.dx) / Math.max(1, e.timeStamp - d.t) > SWIPE.speed;
     if (kept && canStep(dir) && (Math.abs(d.dx) > width * SWIPE.commit || fast)) {
       if (!el || mode !== 'full' || typeof el.animate !== 'function') {
         rest(0);
@@ -154,8 +154,13 @@ function useHoleSwipe(on: boolean, mode: ChMotionMode, canStep: (d: -1 | 1) => b
         if (!d || d.id !== e.pointerId) return;
         const dx = e.clientX - d.x;
         if (!d.live) {
-          if (Math.abs(e.clientY - d.y) > SWIPE.slop) drag.current = null;
-          if (Math.abs(dx) <= SWIPE.slop || Math.abs(dx) <= Math.abs(e.clientY - d.y)) return;
+          const dy = Math.abs(e.clientY - d.y);
+          if (Math.max(Math.abs(dx), dy) <= SWIPE.slop) return;
+          // The first move past the slop settles whose it is: the page's, down, or the hole's, sideways.
+          if (Math.abs(dx) <= dy) {
+            drag.current = null;
+            return;
+          }
           d.live = true;
           e.currentTarget.setPointerCapture?.(e.pointerId);
         }
@@ -280,6 +285,7 @@ export function HoleCard({
                           <span className="ch-rv-shots__t">
                             {s.words}
                             {s.spoken && <span className="ch-sr-only">{`, ${s.spoken}`}</span>}
+                            {s.more && ' '}
                             {s.more && <small>{s.more}</small>}
                           </span>
                           {s.left && <b className="ch-num">{s.left}</b>}

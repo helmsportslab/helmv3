@@ -1,12 +1,14 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useGolfUserOptional } from '@/contexts/golf-user-context';
+import { useCarried } from '../../lib/carry';
 import { useChPhone } from '../../lib/use-phone';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
-import { CarriedRoundHero } from './CarriedRoundHero';
+import { CarriedRoundHero, carriedWords } from './CarriedRoundHero';
 
 /** A bar, or a dot, where a word or a number will be. */
 const W = ({ is }: { is: string }) => <i className={`ch-rv-w is-${is}`} aria-hidden="true" />;
@@ -86,6 +88,17 @@ const Card = ({ title, action, className, children }: { title: ReactNode; action
 export function RoundReviewSkeleton() {
   const phone = useChPhone();
   const coach = useGolfUserOptional()?.role === 'coach';
+  const r = useCarried(usePathname(), 'round');
+  const player = r ? (carriedWords(r).player?.split(' ')[0] ?? null) : null;
+  // A coach's own words always have a place on the page, so it is held; a correction is rare, so it isn't.
+  const note = coach && (
+    <Tile title="Coach note" className="ch-rv-tile">
+      <p className="ch-rv-sub">{player ? `${player} reads this on the round` : <W is="sub" />}</p>
+      <p className="ch-rv-notewait">
+        <W is="scores" />
+      </p>
+    </Tile>
+  );
   const scorecard = (
     <Card title="Scorecard" className="ch-rcard">
       <div className="ch-rv-cardw">
@@ -176,6 +189,7 @@ export function RoundReviewSkeleton() {
       <CarriedRoundHero coach={coach} />
       {phone ? (
         <>
+          {note}
           {coach && strokes}
           {scorecard}
           {hole}
@@ -183,6 +197,7 @@ export function RoundReviewSkeleton() {
         </>
       ) : (
         <>
+          {note}
           {scorecard}
           <div className="ch-rv-cols">
             <div>{coach ? strokes : hole}</div>

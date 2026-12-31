@@ -1,6 +1,12 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RoundReviewSkeleton } from '../RoundsSkeleton';
+
+const who = vi.hoisted(() => ({ role: null as null | 'coach' | 'player' }));
+vi.mock('@/contexts/golf-user-context', async (orig) => ({ ...(await orig<object>()), useGolfUserOptional: () => (who.role ? { role: who.role } : null) }));
+beforeEach(() => {
+  who.role = null;
+});
 
 /** F-0060 (audit 2026-10-29): the loading page's masthead is the loaded page's own green one, so it never flashes pale to green. */
 describe('Round review skeleton hero (F-0060)', () => {
@@ -19,5 +25,16 @@ describe('Round review skeleton hero (F-0060)', () => {
     render(<RoundReviewSkeleton />);
     for (const k of document.querySelectorAll('.ch-rf__acts button')) expect((k as HTMLButtonElement).disabled).toBe(true);
     expect(document.querySelectorAll('.ch-rf__acts button').length).toBeGreaterThan(1);
+  });
+
+  it('a coach’s own note has its place held; a player, who may have none, is not promised one', () => {
+    who.role = 'coach';
+    const { unmount, getByRole } = render(<RoundReviewSkeleton />);
+    const note = getByRole('heading', { level: 2, name: 'Coach note' });
+    expect(note.compareDocumentPosition(getByRole('heading', { level: 2, name: 'Scorecard' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    who.role = 'player';
+    const { queryByRole } = render(<RoundReviewSkeleton />);
+    expect(queryByRole('heading', { name: 'Coach note' })).toBeNull();
   });
 });

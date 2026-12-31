@@ -23,10 +23,11 @@ import { RoundTypeSheet } from './entry/RoundTypeSheet';
  */
 function ChangeRoundType({ roundId, edit, open, onClose }: { roundId: string; edit: ChReviewTypeEdit; open: boolean; onClose: () => void }) {
   const router = useRouter();
-  // The list of qualifiers can fail while the rest of the page loads. The sheet says so; opening it asks again, once.
+  // The list of qualifiers can fail while the rest of the page loads. The sheet says so; each opening asks again, once.
   const asked = useRef(false);
   const failed = edit.options.readFailed;
   useEffect(() => {
+    if (!open) asked.current = false;
     if (!open || !failed || asked.current) return;
     asked.current = true;
     router.refresh();

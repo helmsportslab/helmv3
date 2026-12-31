@@ -32,6 +32,8 @@ export function markOf(score: number | null, par: number | null): CardMark | nul
 export const MARK_NAME: Record<CardMark, string> = { eagle: 'Eagle or better', birdie: 'Birdie', bogey: 'Bogey', double: 'Double bogey or worse' };
 
 export interface CardHole {
+  /** The round has a row for this hole. Without one there is nothing to open, so the card draws it but it is no key. */
+  saved: boolean;
   /** The saved number: what a pick, a link and a lookup use. */
   n: number;
   /** The number to print and to say (`holeLabel`). */
@@ -113,7 +115,7 @@ function countOf(holes: CardHole[], k: 'fir' | 'gir'): CardCount | null {
 }
 
 function slot(n: number, h: ChReviewHole | undefined, nineStart: 1 | 10): CardHole {
-  return { n, label: holeLabel(n, nineStart), par: h?.par ?? null, score: h?.score ?? null, putts: h?.putts ?? null, fir: h?.fairway ?? null, gir: h?.gir ?? null, mark: markOf(h?.score ?? null, h?.par ?? null) };
+  return { n, saved: !!h, label: holeLabel(n, nineStart), par: h?.par ?? null, score: h?.score ?? null, putts: h?.putts ?? null, fir: h?.fairway ?? null, gir: h?.gir ?? null, mark: markOf(h?.score ?? null, h?.par ?? null) };
 }
 
 function band(label: 'Out' | 'In', holes: CardHole[]): CardBand {
