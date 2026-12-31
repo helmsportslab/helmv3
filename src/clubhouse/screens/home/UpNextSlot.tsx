@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import type { ChHomeEvent } from '../../data/home';
 import { Swap } from '../../ui/Swap';
 import { Countdown } from './Countdown';
@@ -8,6 +8,7 @@ import { HomeTile } from './HomeTile';
 import { UpNext } from './UpNext';
 import type { Fail } from './board-fail';
 import { TILE_FAILED } from './board-model';
+import { useArrive } from './use-arrive';
 import { countdownTo } from './event-links';
 import type { ChUpNextUnaccepted } from './UpNextUnaccepted';
 
@@ -50,6 +51,10 @@ export function UpNextSlot({
   /** A coach's New event on the empty card, phone only (the desk's header has it). */
   action?: ReactNode;
 }) {
+  const slot = useRef<HTMLDivElement | null>(null);
+  const mode = fail ? 'failed' : e ? 'ready' : 'empty';
+  // To or from the green card the whole card is new, so the whole card fades in; between the other two HomeTile fades its body.
+  useArrive(slot, mode, (el) => el.firstElementChild, (was, is) => was === 'ready' || is === 'ready');
   let body: ReactNode;
   if (fail) body = <HomeTile tile="upnext" title="Up next" mode="failed" what={TILE_FAILED.upnext.what} reassure={TILE_FAILED.upnext.reassure} quiet={fail === 'quiet'} />;
   else if (!e)
@@ -75,7 +80,7 @@ export function UpNextSlot({
     );
   }
   return (
-    <div className="ch-h-slot" data-slot="upnext" data-ch-mode={fail ? 'failed' : e ? 'ready' : 'empty'}>
+    <div ref={slot} className="ch-h-slot" data-slot="upnext" data-ch-mode={mode}>
       {body}
     </div>
   );

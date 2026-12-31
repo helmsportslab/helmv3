@@ -3,7 +3,7 @@
 import type { ChYearKey } from '../../lib/class-year';
 import { Flag, MessageSquare, Navigation, Sunset, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ChAgendaRow, ChHomeEvent, ChLatestRound } from '../../data/home';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
@@ -450,7 +450,8 @@ export function SinceYouLooked({
   const [chips, setChips] = useState<ChSinceChip[]>([]);
   const read = useMarkReader();
   const clock = useChClock();
-  useEffect(() => {
+  // Before paint: on a page reached inside the app the section is there from the first frame and never pushes Up next down.
+  useLayoutEffect(() => {
     if (prev.current === undefined) prev.current = visitSeen();
     setChips(sinceChips(prev.current, rounds, event, changes, (id) => read(id).got));
     const seen = nextSeen(prev.current, rounds, event, changes, { rounds: roundsError, changes: changesError });

@@ -61,7 +61,9 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
   const clock = useChClock();
   // P-14: a changed event wears a badge beside its time and its old value struck under the place, until Got it.
   const mark = useRowMark()(e);
-  const was = mark && !mark.change.partial ? markSub(e.location, mark.change, clock, false) : null;
+  // An all-day event whose last day moved is still "All day", and so was the old time: struck, it would contradict the line above it.
+  const change = mark && e.allDay && mark.change.was.time === 'All day' ? { ...mark.change, was: { ...mark.change.was, time: undefined } } : mark?.change;
+  const was = change && !change.partial ? markSub(e.location, change, clock, false) : null;
   const people = e.invitees ?? [];
   const coins = upNextCoins(e);
   const [answered, setAnswered] = useState(false);

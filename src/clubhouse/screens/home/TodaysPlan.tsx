@@ -197,7 +197,7 @@ export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: 
   }
   const detail = [view.place, view.minutes ? `${view.minutes} min` : ''].filter(Boolean).join(' · ');
   return (
-    <HomeTile data-ctl="CTL-P002-103" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan" ctl="CTL-P002-110">
+    <HomeTile data-ctl="CTL-P002-103" tile="plan" title="Today’s plan" chip={view.chip ?? undefined} href={view.href} linkLabel="Open today’s plan">
       <div className="ch-h-plan__head">
         <TimeFigure time={view.time} />
         <span className="ch-h-plan__what">

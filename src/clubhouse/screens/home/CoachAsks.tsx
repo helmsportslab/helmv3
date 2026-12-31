@@ -34,6 +34,7 @@ export function CoachAsks({
   upNext = null,
   today = null,
   writes,
+  sheet = false,
 }: {
   asks: ChPlayerAsks | null | undefined;
   error?: boolean;
@@ -44,14 +45,16 @@ export function CoachAsks({
   today?: string | null;
   /** Tests and preview pass their own writes; live, Team Hub's (respondToEvent, acknowledgeAnnouncement). */
   writes?: ChAskWrites;
+  /** Inside the From your coach sheet (QueueTile): the sheet has the title, and with nothing left the list says so instead of leaving a blank sheet. */
+  sheet?: boolean;
 }) {
   const parts = asksParts(asks);
   const hub = rebuiltHref('/golf/dashboard/team-hub', 'player');
   if (!hub) return null;
   if (error) return <RefreshNotice code="CH-2225" title="What your coach is waiting on didn’t load" body="Your events, posts and tasks are safe. Try again." covered={covered} />;
-  if (!parts.length) return null;
   // HOME-6: with the asks themselves loaded, the player answers them here.
-  if (asks?.items) return <AskList asks={asks} items={asks.items} hub={hub} upNext={upNext} today={today} writes={writes} />;
+  if (asks?.items && (parts.length || sheet)) return <AskList asks={asks} items={asks.items} hub={hub} upNext={upNext} today={today} writes={writes} sheet={sheet} />;
+  if (!parts.length) return sheet ? <AllAnswered /> : null;
   return (
     <Link data-ctl="CTL-P002-002" href={hub} className="ch-ph-asks">
       <span className="ch-ph-asks__k">From your coach</span>
@@ -72,6 +75,16 @@ export function CoachAsks({
       <Icon icon={ChevronRight} size={16} />
       <LinkPending />
     </Link>
+  );
+}
+
+/** The sheet once everything in it is answered: said, not left blank. */
+function AllAnswered() {
+  return (
+    <p className="ch-h-qsheet__done" role="status">
+      <b>Nothing left to answer</b>
+      <span>The next thing your coach asks lands here.</span>
+    </p>
   );
 }
 
@@ -129,7 +142,7 @@ const asEvent = (x: Extract<ChAskItem, { kind: 'event' }>): ChHomeEvent => ({
  * 10703). Rows leave through ListPresence. The event Up next already asks about is not listed twice. More than three:
  * "See all in Team Hub".
  */
-function AskList({ asks, items, hub, upNext, today, writes }: { asks: ChPlayerAsks; items: ChAskItem[]; hub: string; upNext: string | null; today: string | null; writes?: ChAskWrites }) {
+function AskList({ asks, items, hub, upNext, today, writes, sheet }: { asks: ChPlayerAsks; items: ChAskItem[]; hub: string; upNext: string | null; today: string | null; writes?: ChAskWrites; sheet: boolean }) {
   const router = useRouter();
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const finish = (k: string, on: boolean) =>
@@ -164,12 +177,15 @@ function AskList({ asks, items, hub, upNext, today, writes }: { asks: ChPlayerAs
   // the counts already leave them out and so do the items).
   const answered = items.filter((x) => done.has(keyOf(x))).length;
   const total = asks.rsvps + asks.acks + asks.tasksDue - (items.length !== listed.length ? 1 : 0) - answered;
-  if (!shown.length && total <= 0) return null;
+  const none = !shown.length && total <= 0;
+  if (none && !sheet) return null;
   return (
-    <section className="ch-ph-asklist" aria-labelledby="ch-ph-asklist-k">
-      <h2 id="ch-ph-asklist-k" className="ch-ph-asklist__k">
-        From your coach
-      </h2>
+    <section className={'ch-ph-asklist' + (sheet ? ' is-sheet' : '')} aria-labelledby={sheet ? undefined : 'ch-ph-asklist-k'}>
+      {!sheet && (
+        <h2 id="ch-ph-asklist-k" className="ch-ph-asklist__k">
+          From your coach
+        </h2>
+      )}
       <ul className="ch-ph-asklist__list">
         <ListPresence>
           {shown.map((x) => (
@@ -177,6 +193,7 @@ function AskList({ asks, items, hub, upNext, today, writes }: { asks: ChPlayerAs
           ))}
         </ListPresence>
       </ul>
+      {none && <AllAnswered />}
       {total > shown.length && (
         <Link data-ctl="CTL-P002-085" href={hub} className="ch-ph-asklist__all">
           See all in Team Hub

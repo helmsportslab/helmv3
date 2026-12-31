@@ -22,7 +22,7 @@ const OPTIONS: ChFormWindow[] = ['last10', 'season', 'all'];
  * 2026-11-15, HOME-P-10). Last 10 is each player's newest ten rounds across seasons (Q-122), as Stats names that window; Season is
  * from 1 August in the team's zone. The choice lives in the address (`?range=season`, `?range=all`), so it survives a reload and can
  * be shared; the page reads again on the server for the new basis. The pill moves with the tap and stays on the choice while the
- * page loads.
+ * page loads; until the new figures land the old ones dim (`data-pending`, home.css), so they never read as the window just picked.
  */
 export function HomeSpanSwitch({ value: shown }: { value: ChFormWindow }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function HomeSpanSwitch({ value: shown }: { value: ChFormWindow }) {
   const [chosen, setChosen] = useState<ChFormWindow | null>(null);
   const value = pending && chosen ? chosen : shown;
   return (
-    <div className="ch-span" data-ch-span={value}>
+    <div className="ch-span" data-ch-span={value} data-pending={pending ? '' : undefined}>
       <Segmented<ChFormWindow>
         size="sm"
         label="Rounds shown"

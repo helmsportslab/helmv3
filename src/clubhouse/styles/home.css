@@ -5334,6 +5334,41 @@ html[data-fw-theme='dark'] .ch-h-wk > li.is-today > span:first-child {
   font: var(--ch-type-13);
   color: var(--ch-text-secondary);
 }
+/* The sheet with nothing left in it: a line and a sentence, faded in as the last row leaves. */
+.ch-h-qsheet__done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding-block: var(--ch-space-5);
+  animation: ch-fade var(--ch-dur-quick) var(--ch-ease-out) backwards;
+}
+.ch-h-qsheet__done b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-h-qsheet__done span {
+  font: var(--ch-type-body);
+  color: var(--ch-text-secondary);
+}
+/* From your coach inside its sheet: the sheet is the surface, so the list drops its own well. */
+.ch-ph-asklist.is-sheet {
+  max-width: none;
+  margin-top: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* Another window is loading (HomeSpanSwitch): the old figures dim after the busy beat, so they don't read as the window just
+   picked, and come back full with the new ones. A quick answer never shows it. */
+.ch-h-tile[data-tile='scoring'] .ch-h-tile__body > :not(.ch-span, .ch-btn) {
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-h-tile[data-tile='scoring']:has(.ch-span[data-pending]) .ch-h-tile__body > :not(.ch-span, .ch-btn) {
+  opacity: 0.5;
+  transition-delay: var(--ch-dur-busy-delay);
+}
 
 /* Half tiles that stack at large text keep their own width; the phone player's head keys sit under the greeting. */
 .ch-ph-acts {

@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { ChevronRight, CircleAlert, RotateCw } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { useOfflineRetry, OFFLINE_LINE } from '../../ui/Retry';
 import { useRefresh } from '../../lib/use-refresh';
+import { useArrive } from './use-arrive';
 
 /**
  * RD-002: the one card shell every Home widget draws through (the Tile board). A title row 44 pt tall (title, an optional meta
@@ -18,6 +19,8 @@ import { useRefresh } from '../../lib/use-refresh';
  *            `quiet`: two or more cards failed, so the page's banner carries Try again and this card keeps its title and
  *            says "Didn't load" in tertiary text, with no icon and no button (call C-7)
  *   empty    this card has nothing yet: its own faint outline, a title line and one sentence, and for a coach one action (Empty states)
+ *
+ * When the card's answer changes in place (Try again worked, the last ask was answered) the new body fades in (use-arrive.ts).
  *
  * Only a ready card with an `href` is pressable (it lifts its edge on hover and scales to .98 on press). Loading, failed and empty
  * cards are not links and carry no chevron.
@@ -40,8 +43,8 @@ export type HomeTileProps = HomeTileBody & {
   onOpen?: () => void;
   /** The link's name when the title alone isn't enough ("Open today’s plan"). */
   linkLabel?: string;
-  /** The Bridge control id of the link. */
-  ctl?: string;
+  /** The Bridge control id of the link or the sheet's button: the ledger's id for this card, written on the element. */
+  'data-ctl'?: string;
   /** A hook for tests and the capture tool, `data-tile`. */
   tile: string;
   /** A modifier the board adds (desktop column span, half tile). */
@@ -69,13 +72,16 @@ function TileRetry() {
 }
 
 export function HomeTile(props: HomeTileProps) {
-  const { title, meta, chip, href, onOpen, linkLabel, ctl, tile, className, style } = props;
+  const { title, meta, chip, href, onOpen, linkLabel, 'data-ctl': ctl, tile, className, style } = props;
   const mode = props.mode ?? 'ready';
   const pressable = mode === 'ready' && (!!href || !!onOpen);
   const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', className].filter(Boolean).join(' ');
   const titleId = `ch-h-tile-${tile}`;
+  const card = useRef<HTMLElement | null>(null);
+  useArrive(card, mode, (el) => el.querySelector(':scope > .ch-h-tile__body, :scope > .ch-h-tile__quiet'));
   return (
     <section
+      ref={card}
       className={cls}
       style={style}
       data-tile={tile}
@@ -91,7 +97,7 @@ export function HomeTile(props: HomeTileProps) {
         {chip && <span className="ch-h-tile__chip">{chip}</span>}
         {meta != null && mode === 'ready' && <span className="ch-h-tile__meta ch-num">{meta}</span>}
         {pressable && onOpen && !href && (
-          <button type="button" className="ch-h-tile__go" data-ctl={ctl} aria-label={linkLabel ?? `Open ${title.toLowerCase()}`} onClick={onOpen}>
+          <button type="button" className="ch-h-tile__go" data-ctl={ctl ?? 'CTL-P002-107'} aria-label={linkLabel ?? `Open ${title.toLowerCase()}`} aria-haspopup="dialog" onClick={onOpen}>
             <Icon icon={ChevronRight} size={20} />
           </button>
         )}

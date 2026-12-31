@@ -133,7 +133,7 @@ export function RoundsTile({
   const players = [...new Map(rounds.map((r) => [r.playerId, r.playerName]))];
   const names = new Map(chipNames(players.map(([, full]) => full)).map((short, i) => [players[i]![0], short]));
   return (
-    <HomeTile data-ctl="CTL-P002-099" {...base} meta={m.dayTotal ?? undefined} href={rebuiltHref('/golf/dashboard/rounds', who)} linkLabel={who === 'coach' ? 'Open team rounds' : 'Open your rounds'} ctl="CTL-P002-080">
+    <HomeTile data-ctl="CTL-P002-099" {...base} meta={m.dayTotal ?? undefined} href={rebuiltHref('/golf/dashboard/rounds', who)} linkLabel={who === 'coach' ? 'Open team rounds' : 'Open your rounds'}>
       <Newest r={m.newest} who={who} years={years} holesError={holesError} />
       {m.compact.length > 0 && (
         <div className="ch-h-rd__list">

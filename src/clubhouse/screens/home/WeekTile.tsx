@@ -102,7 +102,7 @@ export function WeekTile({
   const listed = desk ? (agenda ?? []).slice(0, AGENDA_ROWS) : [];
   const calendar = rebuiltHref(CALENDAR, who);
   return (
-    <HomeTile data-ctl="CTL-P002-105" {...base} href={calendar} linkLabel="Open the calendar" ctl="CTL-P002-082">
+    <HomeTile data-ctl="CTL-P002-105" {...base} href={calendar} linkLabel="Open the calendar">
       <ol className="ch-h-wk">
         {dots.map((d) => (
           <li key={d.date} className={d.today ? 'is-today' : undefined} aria-current={d.today ? 'date' : undefined}>

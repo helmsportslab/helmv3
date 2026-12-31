@@ -84,11 +84,11 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
   const stamp = frozen !== undefined ? Date.parse(frozen) : undefined;
   const pills = (
     <div className={phone ? 'ch-ph-acts' : 'ch-h-head__actions'}>
-      <Button data-ctl={phone ? 'CTL-P002-063' : 'CTL-P002-058'} size={phone ? 'lg' : undefined} leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)}>
+      <Button data-ctl="CTL-P002-063" size={phone ? 'lg' : undefined} leftIcon={MessageSquare} href={messageCoachHref(data.coachUserId)}>
         Message coach
       </Button>
       {post && (
-        <Button data-ctl={phone ? 'CTL-P002-064' : 'CTL-P002-059'} size={phone ? 'lg' : undefined} variant="primary" leftIcon={Plus} href={post}>
+        <Button data-ctl="CTL-P002-064" size={phone ? 'lg' : undefined} variant="primary" leftIcon={Plus} href={post}>
           New round
         </Button>
       )}
@@ -99,7 +99,7 @@ function PlayerHomeBody({ data, now: frozen, live, playerId, practice, practiceA
       <SectionBoundary surface="home.live" label="Round in progress">
         <div className={phone ? 'ch-h-live' : 'ch-h-live ch-lv-deskwrap'}>
           <OwnLiveCard initial={live.snapshot} playerId={playerId} legs={live.legs} openRound={data.openRound} held={data.heldRounds} today={data.clock?.day} frozen={frozen !== undefined} now={stamp} />
-          <TeammatesLiveCard initial={live.snapshot} playerId={playerId} frozen={frozen !== undefined} now={stamp} />
+          <TeammatesLiveCard initial={live.snapshot} playerId={playerId} frozen={frozen !== undefined} now={stamp} serverNow={practiceAt} />
         </div>
       </SectionBoundary>
     ) : null;

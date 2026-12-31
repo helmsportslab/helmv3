@@ -1,17 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { LIVE_COPY, OWN_COPY } from '../../live/copy';
 import { feedProblem } from '../../live/FreshnessChip';
 import { isOnCourse, sortLanes, type LiveSnapshot } from '../../live/model';
 import { LiveAnnouncer } from '../../live/LiveAnnouncer';
 import { PlayerLane } from '../../live/PlayerLane';
 import { useLiveRounds } from '../../live/use-live-rounds';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 import { useChClock } from '../../lib/use-clock';
 import { useNow } from '../../lib/use-now';
 import { PlayerLiveSheet } from '../live/PlayerLiveSheet';
 import { liveReadFailed } from './model';
+import { arrive } from './use-arrive';
 import '../../styles/live.css';
 
 const LIMIT = 4;
@@ -26,14 +27,25 @@ const LIMIT = 4;
  * keep, the player's own card, drawn beside this one wherever it is, says "Live rounds didn’t load" (CH-2222) once for
  * both, so this one draws nothing rather than a second line.
  */
-export function TeammatesLiveCard({ initial, playerId, frozen = false, now: frozenNow }: { initial: LiveSnapshot; playerId: string; frozen?: boolean; now?: number }) {
+export function TeammatesLiveCard({ initial, playerId, frozen = false, now: frozenNow, serverNow }: { initial: LiveSnapshot; playerId: string; frozen?: boolean; now?: number; /** When the server built the page (ms), so the card is in its first paint. */ serverNow?: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const live = useLiveRounds({ initial, role: 'player', playerId, hold: open != null, frozen, listen: true });
   const ticking = useNow();
-  const now = frozenNow ?? ticking?.getTime() ?? null;
+  const now = frozenNow ?? ticking?.getTime() ?? serverNow ?? null;
   const hours = useChClock();
   const reduced = useChReducedMotion();
+  const motion = useChMotionMode();
+  const list = useRef<HTMLUListElement | null>(null);
+  // See all: the button leaves, so focus goes to the first lane it added, and the added lanes fade up into the list.
+  useLayoutEffect(() => {
+    if (!all || !list.current) return;
+    const added = [...list.current.children].slice(LIMIT);
+    added[0]?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    for (const lane of added) arrive(lane, motion, true);
+    // The tap alone runs it, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all]);
   if (now == null) return null;
 
   const own = live.lanes.some((l) => l.playerId === playerId && isOnCourse(l, now));
@@ -61,7 +73,7 @@ export function TeammatesLiveCard({ initial, playerId, frozen = false, now: froz
           </span>
         )}
       </header>
-      <ul className="ch-lv-list" aria-label={title}>
+      <ul ref={list} className="ch-lv-list" aria-label={title}>
         {shown.map((l) => (
           <PlayerLane key={l.roundId} lane={l} density="compact" now={now} hours={hours} change={live.changes.get(l.roundId)} reduced={reduced} onOpen={(x) => setOpen(x.roundId)} />
         ))}
