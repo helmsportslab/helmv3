@@ -22,7 +22,7 @@ export function CoachHelmPhone({ data, writes }: { data: ChSettingsData; writes:
 }
 
 function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
-  const { p, change, status } = usePhilosophy(initial.philosophy, writes);
+  const { p, change, status, saved, any } = usePhilosophy(initial.philosophy, writes);
   const floor = confidenceFloorForSensitivity(p.alertSensitivity);
   const statusText = status === 'saving' ? 'Saving…' : status === 'saved' ? 'All changes saved' : status === 'failed' ? "A change didn’t save" : 'Changes save as you make them';
   const days = p.statsBenchmarkWindowDays;
@@ -34,7 +34,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
       </p>
       <PowerGroup initial={initial} writes={writes} />
 
-      <Group title="How sure CoachHelm must be" note={`This sensitivity needs at least ${Math.round(floor * 100)}% confidence. Below that, or before a player has enough rounds, CoachHelm says nothing.`}>
+      <Group title="How sure CoachHelm must be" saved={any('minInsightConfidence', 'minRoundsForSignal')} note={`This sensitivity needs at least ${Math.round(floor * 100)}% confidence. Below that, or before a player has enough rounds, CoachHelm says nothing.`}>
         <PickerRow
           label="Alert sensitivity"
           value={p.alertSensitivity}
@@ -43,6 +43,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
             { value: 'balanced', label: 'Balanced' },
             { value: 'conservative', label: 'Fewer alerts' },
           ]}
+          saved={saved.has('alertSensitivity')}
           onPick={(v) => change({ alertSensitivity: v })}
         />
         <SliderRow
@@ -67,7 +68,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
         />
       </Group>
 
-      <Group title="Analysis windows" note={`How far back CoachHelm and Stats look. Stats compares the last ${days} days with the ${days} before them.`}>
+      <Group title="Analysis windows" saved={any('minHolePlaysForRanking', 'patternLookbackDays')} note={`How far back CoachHelm and Stats look. Stats compares the last ${days} days with the ${days} before them.`}>
         <SliderRow
           label="Hole ranking"
           description="Times a hole must be played before it can rank as toughest or easiest."
@@ -88,6 +89,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
           label="Stats comparison"
           value={String(days)}
           options={STATS_BENCHMARK_WINDOWS.map((d) => ({ value: String(d), label: `${d} days` }))}
+          saved={saved.has('statsBenchmarkWindowDays')}
           onPick={(v) => change({ statsBenchmarkWindowDays: Number(v) })}
         />
       </Group>
@@ -101,6 +103,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
             { value: 'brief', label: 'Brief' },
             { value: 'detailed', label: 'Detailed' },
           ]}
+          saved={saved.has('insightVerbosity')}
           onPick={(v) => change({ insightVerbosity: v })}
         />
       </Group>
@@ -113,7 +116,7 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
  * CoachHelm off asks in an action sheet first (CH-8505).
  */
 function PowerGroup({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
-  const { coach, team, pending, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
+  const { coach, team, pending, saved, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
   const [asking, setAsking] = useState(false);
   return (
     <>
@@ -128,6 +131,7 @@ function PowerGroup({ initial, writes }: { initial: ChCoachHelmSettings; writes:
             checked={team.enabled}
             disabled={!team.isHeadCoach}
             busy={pending.has('team')}
+            saved={saved.has('team')}
             onChange={setTeamOn}
           />
         )}
@@ -136,6 +140,7 @@ function PowerGroup({ initial, writes }: { initial: ChCoachHelmSettings; writes:
           help={coach.enabled ? 'CoachHelm’s notes and Ask are on your pages.' : 'Hidden on your pages. Your settings below are kept.'}
           checked={coach.enabled}
           busy={pending.has('enabled')}
+          saved={saved.has('enabled')}
           onChange={(v) => (v ? setCoachOn(true) : setAsking(true))}
         />
       </Group>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   HEAD_COACH_ONLY,
   hoursLabel,
@@ -12,19 +12,21 @@ import {
   remindersProblem,
   splitProgramCodes,
   teamProblem,
+  teamReady,
   type ChProblem,
   type ChProgramCode,
   type ChReminders,
+  type ChResult,
   type ChSettingsData,
   type ChSettingsWrites,
   type ChTeamInfo,
 } from '../model';
 import { zoneOptions } from '@/lib/golf/team-zone-options';
 import { SAVE_COPY, useInvite, useScoring, useTeamCodeActions, useZoneChange, type Scoring } from '../hooks';
-import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction } from '../parts';
+import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction, useWrongField } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
-import { ActionSheet, FormSheet, useSheetDraft } from './sheets';
+import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
 import { DIVISIONS } from '../../onboard/logic';
 import { StaffPhone } from './StaffPhone';
 import { CourseLocationPhone } from '../course-location';
@@ -68,7 +70,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
         </Group>
       )}
       {(team || scoring.s) && <DetailsPhone team={team} scoring={scoring} writes={writes} season={data.seasonLabel} readOnly={readOnly} />}
-      <StaffPhone coachId={data.coachId} writes={writes} />
+      <StaffPhone coachId={data.coachId} assistant={readOnly} writes={writes} />
       {data.scoring?.error ? (
         <Group title="Team defaults">
           <ReadFailed bare what="The team defaults" code="CH-8207" onRetry={writes.refresh} covered={covered} />
@@ -219,6 +221,7 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
             value={scoring.s.timezone}
             options={zoneOptions(scoring.s.timezone)}
             disabled={scoring.busy || zone.checking}
+            saved={scoring.saved.has('timezone')}
             onPick={(v) => void zone.start(scoring.s!.timezone, v, () => scoring.pick('timezone', v))}
           />
         )}
@@ -231,14 +234,15 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
 
 /** Team name and school, in a full-height sheet (CH-8011, CH-8108 to CH-8110). The season is computed (#2865). */
 function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: () => void; team: ChTeamInfo; writes: ChSettingsWrites }) {
-  const { draft, setDraft, dirty } = useSheetDraft(team, open);
-  const save = useSaveAction('settings.saveTeam', (t: ChTeamInfo) => writes.saveTeam(t, team), SAVE_COPY.team, () => {
+  const opened = useOpened(team, open);
+  const { draft, setDraft, dirty } = useSheetDraft(opened, open);
+  const save = useSaveAction('settings.saveTeam', (t: ChTeamInfo) => writes.saveTeam(t, opened), SAVE_COPY.team, () => {
     writes.refresh();
     onClose();
   });
   const org = draft.org;
   const setOrg = (k: keyof NonNullable<ChTeamInfo['org']>, v: string) => setDraft((d) => (d.org ? { ...d, org: { ...d.org, [k]: v } } : d));
-  const invalid = teamProblem(draft);
+  const wrong = useWrongField(teamProblem(draft, opened), dirty);
   return (
     <FormSheet
       open={open}
@@ -248,18 +252,18 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
       actionLabel={save.pending ? 'Saving…' : 'Save'}
       busy={save.pending}
       dirty={dirty}
-      actionDisabled={!dirty || !!invalid}
-      onAction={() => void save.run(draft)}
+      actionDisabled={!dirty}
+      onAction={() => wrong.refuse() || void save.run(teamReady(draft, opened))}
       note="Shown to your players, and on invites and exports."
     >
       <div className="ch-setm-card">
-        <FieldRow id="set-team-name" kind="text" label="Team name" inline value={draft.name} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, name: value })); }} />
+        <FieldRow id="set-team-name" kind="text" label="Team name" inline error={wrong.errorAt('set-team-name')} value={draft.name} onChange={(e) => { const value = e.target.value; setDraft((d) => ({ ...d, name: value })); }} />
       </div>
       {org && (
         <Group title="School">
-          <FieldRow id="set-org-name" kind="text" label="Name" inline value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
+          <FieldRow id="set-org-name" kind="text" label="Name" inline error={wrong.errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
           <FieldRow id="set-org-city" kind="text" label="City" inline value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
-          <FieldRow id="set-org-state" kind="text" label="State" inline maxLength={2} placeholder="e.g. NC" value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
+          <FieldRow id="set-org-state" kind="text" label="State" inline error={wrong.errorAt('set-org-state')} onBlur={wrong.onBlur} placeholder="e.g. NC" value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
           <FieldRow id="set-org-div" kind="text" label="Division" inline list="set-org-divs" placeholder="e.g. D1" value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
           <FieldRow id="set-org-conf" kind="text" label="Conference" inline placeholder="e.g. ACC" value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
           <datalist id="set-org-divs">
@@ -269,18 +273,17 @@ function TeamSheet({ open, onClose, team, writes }: { open: boolean; onClose: ()
           </datalist>
         </Group>
       )}
-      {invalid && dirty && <Problem problem={invalid} />}
     </FormSheet>
   );
 }
 
 /** Team defaults: the tees, saved as they are picked (CH-8014). */
 function ScoringPhone({ scoring }: { scoring: Scoring }) {
-  const { s, pick, busy } = scoring;
+  const { s, pick, busy, saved } = scoring;
   if (!s) return null;
   return (
     <Group title="Team defaults" note="Defaults for new rounds.">
-      <PickerRow label="Default tees" value={s.defaultTees} options={TEES} disabled={busy} onPick={(v) => pick('defaultTees', v)} />
+      <PickerRow label="Default tees" value={s.defaultTees} options={TEES} disabled={busy} saved={saved.has('defaultTees')} onPick={(v) => pick('defaultTees', v)} />
     </Group>
   );
 }
@@ -303,7 +306,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
     if (problem) return;
     void save.run({
       key: 'enabled',
-      apply: () => setR(next),
+      apply: () => setR((x) => ({ ...x, enabled })),
       rollback: () => setR((x) => ({ ...x, enabled: !enabled })),
       write: () => writes.saveReminders(next, r),
       failed: SAVE_COPY.reminders.failed,
@@ -313,7 +316,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
   return (
     <>
       <Group title="Event reminders" note="Players who haven’t replied get a nudge before each event.">
-        <SwitchRow label="Send reminders" checked={r.enabled} busy={save.pending.has('enabled')} onChange={flip} />
+        <SwitchRow label="Send reminders" checked={r.enabled} busy={save.pending.has('enabled')} saved={save.saved.has('enabled')} onChange={flip} />
         {r.enabled && (
           <>
             <NavRow data-ctl="CTL-P008-091" label="First reminder" value={hoursLabel(r.earlyHours)} onClick={() => setField('earlyHours')} />
@@ -327,8 +330,8 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
         reminders={r}
         writes={writes}
         onClose={() => setField(null)}
-        onSaved={(next) => {
-          setR(next);
+        onSaved={(f, value) => {
+          setR((x) => ({ ...x, [f]: value }));
           setRefused(null);
         }}
       />
@@ -337,7 +340,7 @@ function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes:
 }
 
 /** One reminder time on a slider, full width (CH-8015, CH-8111). */
-function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: ReminderField | null; reminders: ChReminders; writes: ChSettingsWrites; onClose: () => void; onSaved: (r: ChReminders) => void }) {
+function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: ReminderField | null; reminders: ChReminders; writes: ChSettingsWrites; onClose: () => void; onSaved: (f: ReminderField, value: number) => void }) {
   const open = field != null;
   // Keep the last field while the sheet closes, so it doesn't change shape on the way out.
   const [last, setLast] = useState<ReminderField>('earlyHours');
@@ -346,10 +349,24 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
   const { draft, setDraft, dirty } = useSheetDraft(reminders[f], open);
   const next: ChReminders = { ...reminders, [f]: draft };
   const invalid = remindersProblem(next);
-  const save = useSaveAction('settings.saveReminders', (x: ChReminders) => writes.saveReminders(x, reminders), SAVE_COPY.reminders, (_r, saved) => {
-    onSaved(saved);
-    onClose();
-  });
+  // Only this time is saved, on top of the reminders as they are now: a late Try again leaves the switch and the other time alone.
+  const latest = useRef(reminders);
+  latest.current = reminders;
+  const save = useSaveAction(
+    'settings.saveReminders',
+    async (key: ReminderField, value: number): Promise<ChResult> => {
+      const now = latest.current;
+      const x = { ...now, [key]: value };
+      const wrong = remindersProblem(x);
+      return wrong ? { success: false, error: wrong.text } : writes.saveReminders(x, now);
+    },
+    SAVE_COPY.reminders,
+    (_r, key, value) => {
+      onSaved(key, value);
+      onClose();
+    },
+    (key) => key,
+  );
   return (
     <FormSheet
       open={open}
@@ -359,7 +376,7 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
       busy={save.pending}
       dirty={dirty}
       actionDisabled={!dirty || !!invalid}
-      onAction={() => void save.run(next)}
+      onAction={() => void save.run(f, draft)}
       note={f === 'earlyHours' ? 'How long before an event players who haven’t replied get the first nudge.' : 'How long before an event the last nudge goes out.'}
     >
       <div className="ch-setm-card">

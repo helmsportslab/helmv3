@@ -6,13 +6,15 @@ import { useCoachingStaff, useStaffInvite } from '../hooks';
 import { ActionSheet } from './sheets';
 import { ActionRow, Group, PickerRow } from './ui';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
+import { InlineNotice } from '../../../ui/Notices';
+import { SkelLine } from '../../../ui/States';
 
 /**
  * The coaching staff on the phone's Team (coach): the staff, the assistants waiting to be approved, and invites, over
- * the same reads and writes as desktop (screens/settings/Staff.tsx). Each group appears only when it has something to
- * show; the server decides who may do what, so an assistant who tries is told no.
+ * the same reads and writes as desktop (screens/settings/Staff.tsx). The staff's group is there from the start, so
+ * nothing below it moves when they land; the requests' appears only when someone is waiting. The server decides who may do what, so an assistant who tries is told no.
  */
-export function StaffPhone({ coachId, writes }: { coachId: string | null; writes: ChSettingsWrites }) {
+export function StaffPhone({ coachId, assistant, writes }: { coachId: string | null; /** Known from the page's own read, before the staff's. */ assistant: boolean; writes: ChSettingsWrites }) {
   const staff = useCoachingStaff(writes.staff, coachId);
   const invite = useStaffInvite(writes.staff);
   const { members, membersFailed, requests, requestsFailed } = staff;
@@ -21,9 +23,20 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
   const [declining, setDeclining] = useState<ChPendingCoach | null>(null);
   return (
     <>
+      {!members && !membersFailed && (
+        <Group title="Coaching staff" busy note="Everyone with coaching access to this team.">
+          {[0, 1].map((i) => (
+            <div key={i} className="ch-setm-row is-info" aria-hidden>
+              <span className="ch-setm-row__l">
+                <SkelLine line={22} bar={13} width={i ? 140 : 110} />
+              </span>
+            </div>
+          ))}
+        </Group>
+      )}
       {!members && membersFailed && (
-        <Group title="Coaching staff" code="CH-8215" note="The coaching staff didn’t load. Nothing was changed.">
-          <ActionRow data-ctl="CTL-P008-126" label="Try again" onClick={staff.retry} />
+        <Group title="Coaching staff" code="CH-8215">
+          <InlineNotice title="The coaching staff didn’t load" body="Nothing was changed. Try again." onRetry={staff.retry} />
         </Group>
       )}
       {members && members.length > 0 && (
@@ -42,8 +55,8 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
         </Group>
       )}
       {requestsFailed ? (
-        <Group title="Assistant coach requests" code="CH-8213" note="Requests didn’t load. Nothing was changed.">
-          <ActionRow data-ctl="CTL-P008-078" label="Try again" onClick={staff.retry} />
+        <Group title="Assistant coach requests" code="CH-8213">
+          <InlineNotice title="Requests didn’t load" body="Nothing was changed. Try again." onRetry={staff.retry} />
         </Group>
       ) : (
         requests.length > 0 && (
@@ -84,7 +97,7 @@ export function StaffPhone({ coachId, writes }: { coachId: string | null; writes
           },
         ]}
       />
-      {!staff.isAssistant && (
+      {!assistant && !staff.isAssistant && (
         <Group title="Staff invitations" note={invite.made ? staffInviteNote(invite.made) : STAFF_ROLE_HELP[invite.role]}>
           <PickerRow label="Staff role" value={invite.role} options={STAFF_ROLE_OPTIONS} onPick={invite.setRole} />
           <ActionRow data-ctl="CTL-P008-081" label={invite.create.pending ? 'Making…' : 'Create invite'} disabled={invite.create.pending} onClick={() => void invite.create.run(invite.role)} />

@@ -1,3 +1,4 @@
+import { STATE_NAMES, stateCodeFrom } from '@/lib/golf/recruit-rules';
 import type { SoleCoachTeam } from '@/lib/golf/sole-coach';
 import type { CoachPhilosophy } from '@/lib/coachhelm/types';
 import { channelsFor, DEFAULT_CHANNELS, type ChannelPref, type NotificationCategory, type PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
@@ -194,6 +195,11 @@ export const ROUTING_QUIET_EXEMPT: ReadonlySet<NotificationCategory> = new Set([
 /** What each kind does until the player chooses: the sender's own table, so these switches show what is sent. */
 export { channelsFor, DEFAULT_CHANNELS };
 
+/** One channel of some updates set, everything else as it is in `prefs`. */
+export function withChannel(prefs: PrefsByCategory, cats: readonly NotificationCategory[], ch: keyof ChannelPref, on: (c: NotificationCategory) => boolean): PrefsByCategory {
+  return { ...prefs, ...Object.fromEntries(cats.map((c) => [c, { ...channelsFor(prefs, c), [ch]: on(c) }])) };
+}
+
 /** Every update with one channel off, the rest as they are (Mute push, Mute email). */
 export function mutedPrefs(prefs: PrefsByCategory, all: readonly NotificationCategory[], ch: 'push' | 'email'): PrefsByCategory {
   return Object.fromEntries(all.map((c) => [c, { ...channelsFor(prefs, c), [ch]: false }])) as PrefsByCategory;
@@ -253,8 +259,29 @@ export interface ChProblem {
   text: string;
   /** The id of the field it is about, so that field can say it too (aria-invalid and its help line). */
   field?: string;
+  /** What is typed so far could still become right ("Nev", "202", "+"): it is said once they leave the field or press Save. */
+  unfinished?: boolean;
 }
-const problem = (code: string, text: string, field?: string): ChProblem => (field ? { code, text, field } : { code, text });
+const problem = (code: string, text: string, field?: string, unfinished = false): ChProblem => ({ code, text, ...(field && { field }), ...(unfinished && { unfinished }) });
+
+/** A US state or Canadian province, or one of the three codes a military address abroad has. */
+const stateCode = (typed: string) => stateCodeFrom(typed) ?? (/^(AA|AE|AP)$/i.test(typed.trim()) ? typed.trim().toUpperCase() : null);
+const STATE_WORDS = 'Use a state’s name or its two-letter code, like NC.';
+/** A state this save would store that is no state. One the page loaded and nobody touched is left alone, whatever it is. */
+const wrongState = (state: string, was: string | undefined) => state.trim() !== '' && state !== was && stateCode(state) === null;
+const startsAState = (typed: string) => Object.values(STATE_NAMES).some((name) => name.toUpperCase().startsWith(typed.trim().toUpperCase()));
+/** A state typed as its name saves as its code (Nevada is NV); one nobody changed goes back exactly as it was. */
+const stateToSave = (state: string, was: string | undefined) => (state === was ? state : (stateCode(state) ?? state.trim()));
+
+/** Golf details as a save sends them: the state as its code. */
+export function golfDetailsReady(d: ChGolfDetails, was: ChGolfDetails): ChGolfDetails {
+  return { ...d, state: stateToSave(d.state, was.state) };
+}
+
+/** Team details as a save sends them: the school's state as its code. */
+export function teamReady(t: ChTeamInfo, was: ChTeamInfo): ChTeamInfo {
+  return t.org ? { ...t, org: { ...t.org, state: stateToSave(t.org.state, was.org?.state) } } : t;
+}
 
 export function profileProblem(role: 'coach' | 'player', p: { fullName: string; firstName: string; lastName: string }): ChProblem | null {
   if (role === 'coach') return p.fullName.trim() ? null : problem('CH-8101', 'Add your name.', 'set-fullname');
@@ -278,10 +305,11 @@ export function emailProblem(next: string, current: string | null): ChProblem | 
   return null;
 }
 
-export function teamProblem(t: ChTeamInfo): ChProblem | null {
+/** `was`: what the form opened with, so a stored state nobody touched never blocks another field's save. */
+export function teamProblem(t: ChTeamInfo, was?: ChTeamInfo): ChProblem | null {
   if (!t.name.trim()) return problem('CH-8108', 'The team needs a name.', 'set-team-name');
   if (t.org && !t.org.name.trim()) return problem('CH-8109', 'The school needs a name.', 'set-org-name');
-  if (t.org && t.org.state.trim() && !/^[A-Za-z]{2}$/.test(t.org.state.trim())) return problem('CH-8110', 'Use the two-letter state code.', 'set-org-state');
+  if (t.org && wrongState(t.org.state, was?.org?.state)) return problem('CH-8110', STATE_WORDS, 'set-org-state', startsAState(t.org.state));
   return null;
 }
 
@@ -335,15 +363,17 @@ export function golfDetailsToSave(draft: ChGolfDetails, loaded: ChGolfDetails): 
 }
 
 /** Numeric golf fields: blank is null, anything else must parse and sit in range. */
-export function golfDetailsProblem(d: ChGolfDetails): ChProblem | null {
+export function golfDetailsProblem(d: ChGolfDetails, was?: ChGolfDetails): ChProblem | null {
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
-  const h = parseHcp(d.handicap);
-  const hi = parseHcp(d.handicapIndex);
+  // Only what this save would change is checked: a saved handicap out of range must not stop its own correction.
+  const next = was ? golfDetailsToSave(d, was) : d;
+  const h = next.handicap === was?.handicap ? null : parseHcp(next.handicap);
+  const hi = next.handicapIndex === was?.handicapIndex ? null : parseHcp(next.handicapIndex);
   const y = num(d.graduationYear);
-  if (h != null && (!Number.isFinite(h) || h < -10 || h > 54)) return problem('CH-8112', 'Handicap must be between −10 and 54.');
-  if (hi != null && (!Number.isFinite(hi) || hi < -10 || hi > 54)) return problem('CH-8113', 'Handicap index must be between −10 and 54.');
-  if (y != null && (!Number.isInteger(y) || y < 2000 || y > 2100)) return problem('CH-8114', 'Graduation year looks wrong.');
-  if (d.state.trim() && !/^[A-Za-z]{2}$/.test(d.state.trim())) return problem('CH-8115', 'Use the two-letter state code.');
+  if (h != null && (!Number.isFinite(h) || h < -10 || h > 54)) return problem('CH-8112', 'Handicap must be between −10 and 54.', 'set-hcp-i', Number.isNaN(h));
+  if (hi != null && (!Number.isFinite(hi) || hi < -10 || hi > 54)) return problem('CH-8113', 'Handicap index must be between −10 and 54.', 'set-hcp-i', /^[+-]?\.?$/.test(d.handicapIndex.trim()));
+  if (y != null && (!Number.isInteger(y) || y < 2000 || y > 2100)) return problem('CH-8114', 'Use a four-digit year, like 2028.', 'set-grad', /^\d{1,3}$/.test(d.graduationYear.trim()));
+  if (wrongState(d.state, was?.state)) return problem('CH-8115', STATE_WORDS, 'set-state', startsAState(d.state));
   return null;
 }
 
@@ -472,15 +502,20 @@ export function zoneChangeWords(from: string, to: string, coming: ChComingEvents
   };
 }
 
+/** One channel turned on or off for these kinds of update. */
+export type ChRoutingChange = { categories: readonly NotificationCategory[]; channel: keyof ChannelPref; on: boolean };
+
 export interface ChSettingsWrites {
-  saveProfile: (p: ChProfileInput) => Promise<ChResult>;
+  /** `was` is what the page showed: only what differs is sent, so a change saved on another device is not put back (I-7). */
+  saveProfile: (p: ChProfileInput, was?: ChProfileInput) => Promise<ChResult>;
   uploadAvatar: (file: File) => Promise<ChResult<{ url: string }>>;
   changeEmail: (email: string) => Promise<ChResult>;
   changePassword: (current: string, next: string) => Promise<ChResult>;
   setDelivery: (key: string, value: boolean) => Promise<ChResult>;
   setDigest: (on: boolean) => Promise<ChResult>;
   setRoutingCell: (c: NotificationCategory, channel: keyof ChannelPref, on: boolean) => Promise<ChResult>;
-  setRoutingAll: (prefs: PrefsByCategory) => Promise<ChResult>;
+  /** The whole list (Reset); with `only`, that one channel for those kinds, on top of what is stored now. */
+  setRoutingAll: (prefs: PrefsByCategory, only?: ChRoutingChange) => Promise<ChResult>;
   setRoutingQuiet: (on: boolean) => Promise<ChResult>;
   /** `was` is what the page showed: only what differs is sent, so two people saving different settings both keep theirs (settings-44). */
   saveScoring: (s: ChScoring, was?: ChScoring) => Promise<ChResult>;
@@ -489,7 +524,7 @@ export interface ChSettingsWrites {
   saveReminders: (r: ChReminders, was?: ChReminders) => Promise<ChResult>;
   saveTeam: (t: ChTeamInfo, was?: ChTeamInfo) => Promise<ChResult>;
   regenerateCode: () => Promise<ChResult<{ joinCode: string }>>;
-  saveGolf: (d: ChGolfDetails) => Promise<ChResult>;
+  saveGolf: (d: ChGolfDetails, was?: ChGolfDetails) => Promise<ChResult>;
   /** Leaves the team, or is refused with the `openRoundId` that has to be finished first. */
   leaveTeam: () => Promise<ChResult & { openRoundId?: string }>;
   requestJoin: (code: string, message: string) => Promise<ChResult>;

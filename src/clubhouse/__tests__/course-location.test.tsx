@@ -21,6 +21,7 @@ vi.mock('@/lib/supabase/client', () => ({
   }),
 }));
 
+import './dialog-polyfill';
 import { ToastProvider } from '../ui/Toast';
 import {
   CourseLocationCard,
@@ -81,9 +82,25 @@ describe('the course location once its columns exist', () => {
     expect(screen.queryByText('35.19, -79.47')).toBeNull();
     expect(screen.getByText('Set: Pinehurst No. 2')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear location' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(null));
     await screen.findByText('Not set');
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['desktop', CourseLocationCard, 'Keep it'],
+    ['iPhone', CourseLocationPhone, 'Cancel'],
+  ] as const)('%s: Clear asks first, and saying no changes nothing', async (_size, View, no) => {
+    const save = vi.fn(async () => ({ success: true }));
+    render(<View teamId="team-1" />, { wrapper: wrap(fake({ status: 'ok', value: { lat: 35.19, lng: -79.47, label: 'Pinehurst No. 2' } }, save)) });
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+    const ask = await screen.findByText('Clear the course location?');
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: no }));
+    await waitFor(() => expect(ask.closest('dialog')?.hasAttribute('open') ?? false).toBe(false));
+    expect(save).not.toHaveBeenCalled();
+    expect(screen.getByText('Pinehurst No. 2')).toBeTruthy();
   });
 
   it('takes this device’s location, rounded to two decimals, with a name', async () => {

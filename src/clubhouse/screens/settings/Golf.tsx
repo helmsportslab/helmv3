@@ -1,16 +1,16 @@
 'use client';
 
 import { Clock, Flag, LogOut } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { golfDetailsProblem, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
+import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
 import { continueRoundHref, SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
-import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction } from './parts';
+import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 
 /** Golf profile's reads that failed, for its one section notice (shared with GolfPhone). */
@@ -36,23 +36,36 @@ export function GolfSection({ data, writes }: { data: ChSettingsData; writes: Ch
 function DetailsCard({ details, writes }: { details: ChGolfDetails; writes: ChSettingsWrites }) {
   // One handicap, "Handicap index", holding the number Home shows (model shownHandicapIndex).
   const f = useDraft(golfDetailsShown(details));
+  // The stored details this form is a change to: what it opened with, then what it last saved. The page's own copy may have
+  // been read again since, with another device's change in it, and comparing with that would send the old value back.
+  const stored = useRef(details);
   useReportDirty('golf', f.dirty);
-  const save = useSaveAction('settings.saveGolf', (d: ChGolfDetails) => writes.saveGolf(golfDetailsToSave(d, details)), SAVE_COPY.golf, (_r, saved) => f.commit(saved));
+  const save = useSaveAction('settings.saveGolf', (d: ChGolfDetails) => writes.saveGolf(golfDetailsToSave(d, stored.current), stored.current), SAVE_COPY.golf, (_r, saved) => {
+    stored.current = golfDetailsToSave(saved, stored.current);
+    f.commit(saved);
+  });
+  const wrong = useWrongField(golfDetailsProblem(f.draft, f.saved), f.dirty);
   const set = (k: keyof ChGolfDetails) => (e: React.ChangeEvent<HTMLInputElement>) => { const value = e.target.value; f.setDraft((d) => ({ ...d, [k]: value })); };
   return (
     <Card
       id="set-golf"
       title="Golf details"
       description="Your coaches and teammates see your handicap and class on the roster."
-      save={{ dirty: f.dirty, pending: save.pending, invalid: golfDetailsProblem(f.draft), savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
+      save={{ dirty: f.dirty, pending: save.pending, invalid: wrong.shown, savedAt: f.savedAt, onReset: f.reset, onSave: () => {
+        if (wrong.refuse()) return;
+        // A state typed as its name becomes its code on the way, where they can see it.
+        const ready = golfDetailsReady(f.draft, f.saved);
+        f.setDraft(ready);
+        void save.run(ready);
+      } }}
     >
       <div className="ch-set-grid">
         {/* The full keyboard, not the decimal pad: iOS has no plus on that pad, so a plus handicap (+1.2) couldn't be typed. */}
-        <Field id="set-hcp-i" kind="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} label="Handicap index" placeholder="e.g. 4.8" value={f.draft.handicapIndex} onChange={set('handicapIndex')} />
-        <Field id="set-grad" kind="numeric" label="Graduation year" placeholder="e.g. 2028" value={f.draft.graduationYear} onChange={set('graduationYear')} />
+        <Field id="set-hcp-i" kind="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} label="Handicap index" placeholder="e.g. 4.8" error={wrong.errorAt('set-hcp-i')} onBlur={wrong.onBlur} value={f.draft.handicapIndex} onChange={set('handicapIndex')} />
+        <Field id="set-grad" kind="numeric" label="Graduation year" placeholder="e.g. 2028" error={wrong.errorAt('set-grad')} onBlur={wrong.onBlur} value={f.draft.graduationYear} onChange={set('graduationYear')} />
         <Field id="set-phone" kind="tel" label="Phone" value={f.draft.phone} onChange={set('phone')} />
         <Field id="set-home" kind="text" label="Hometown" autoComplete="address-level2" value={f.draft.hometown} onChange={set('hometown')} />
-        <Field id="set-state" kind="text" label="State" maxLength={2} placeholder="e.g. NC" value={f.draft.state} onChange={(e) => { const value = e.target.value.toUpperCase(); f.setDraft((d) => ({ ...d, state: value })); }} />
+        <Field id="set-state" kind="text" label="State" placeholder="e.g. NC" error={wrong.errorAt('set-state')} onBlur={wrong.onBlur} value={f.draft.state} onChange={(e) => { const value = e.target.value.toUpperCase(); f.setDraft((d) => ({ ...d, state: value })); }} />
       </div>
     </Card>
   );
@@ -88,6 +101,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           </Row>
         </Card>
         <Modal
+          head="large"
           open={leaving}
           code="CH-8502"
           onClose={() => !leave.pending && setLeaving(false)}
@@ -106,6 +120,7 @@ function MembershipCard({ m, writes }: { m: ChMembership; writes: ChSettingsWrit
           }
         />
         <Modal
+          head="large"
           open={!!openRound}
           code="CH-8514"
           onClose={clearOpenRound}

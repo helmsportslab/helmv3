@@ -11,11 +11,15 @@ describe('coach desktop polish (owner, 2026-11-05: "it looks sloppy")', () => {
     const shell = css('shell.css');
     // D16 (owner, 19 Nov 2026): no desk head draws the double rule any more, tight or not.
     expect(shell).not.toMatch(/\[data-canopy-head\]::before/);
-    for (const file of ['calendar/Calendar', 'calendar/CalendarSkeleton', 'hub/TeamHub', 'hub/HubSkeleton', 'rounds/TeamRounds', 'rounds/TeamRoundsSkeleton', 'qualifiers/QualifiersList', 'qualifiers/QualifiersSkeleton', 'settings/SettingsView', 'settings/SettingsSkeleton', 'stats/StatsSkeleton', 'tournaments/parts', 'whats-new/WhatsNew', 'whats-new/WhatsNewSkeleton']) {
+    for (const file of ['calendar/Calendar', 'calendar/CalendarSkeleton', 'hub/TeamHub', 'hub/HubSkeleton', 'rounds/TeamRounds', 'rounds/TeamRoundsSkeleton', 'qualifiers/QualifiersList', 'qualifiers/QualifiersSkeleton', 'stats/StatsSkeleton', 'tournaments/parts', 'whats-new/WhatsNew', 'whats-new/WhatsNewSkeleton']) {
       const src = readFileSync(join(ROOT, 'screens', `${file}.tsx`), 'utf8');
       // A head drawn by the one header (dsx-08) asks for the tight canopy through its `tight` prop.
       expect(src, file).toMatch(/data-canopy-head=(?:"tight"|\{phone \? undefined : 'tight'\})|<PageHeader[^>]*\stight[\s=>]/);
       expect(src, file).not.toMatch(/data-canopy-head=(?:""|\{phone \? undefined : ''\})/);
+    }
+    // Settings takes coach Home's plain head, title 34 with no canopy (the approved screen refresh, 30 Dec 2026).
+    for (const file of ['settings/SettingsView', 'settings/SettingsSkeleton']) {
+      expect(readFileSync(join(ROOT, 'screens', `${file}.tsx`), 'utf8'), file).toMatch(/<PageHeader[^>]*\slook="home"/);
     }
     expect(readFileSync(join(ROOT, 'screens/stats/StatsTeam.tsx'), 'utf8')).toMatch(/<PageHero\s+tight/);
   });
