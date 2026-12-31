@@ -89,7 +89,7 @@ refuses it as well (60806).
 | ACT-P006-DELETE-EVENT* | Event actions › Delete permanently (a cancelled event) › Delete permanently | `remove` (`calendar.deleteEvent`) in `DeleteEvent` | `deleteGolfEventPermanently` (the server allows it only for a cancelled event or one with no attendance rows) | golf_events, golf_event_attendance (cascade) | confirm 61105 · fails 60630 · lands 60901 · retry 61401 |
 | ACT-P006-OPEN-TRIP | View itinerary, on an open event with a linked trip | effect on `LinkedTrip` (extras.tsx), then a link to `/golf/dashboard/team-hub?tab=travel&trip=<id>` (Team Hub's Travel scrolls to that trip; `/travel`'s Clubhouse redirect drops `?trip=`) | `getItineraryForEvent` | golf_travel_itineraries | when it leaves, when it is back and the hotel show above the link for those on the trip; nothing drawn while it reads, with no trip, or on a failed read (reported, `calendar.trip`) |
 | ACT-P006-LINK-TRIP | Link them, on an open trip with no event (coach; shown only when exactly one tournament is on its days and no other trip has it) | `TripFits` (inspector.tsx), `calendar.trip.link` | `updateGolfTravelItinerary` | golf_travel_itineraries.event_id | the trip and the tournament show as one event; nobody is messaged; a refusal is CH-6062 and changes nothing |
-| ACT-P006-REPLY | Your reply: Going, Maybe, Can't make it (player) | `pick` › `reply` (`calendar.rsvp`) | `respondToEvent` | golf_event_attendance | invited only 60807 · at once 61301 · fails or locked 60610 · retry 61401 |
+| ACT-P006-REPLY | Accept (player): on the open event, on a row of the player's card, and on the desktop's next event | `PlayerReply` (inspector.tsx) and `useAccept` (my-tasks.tsx), both `calendar.rsvp` | `respondToEvent` | golf_event_attendance | invited only 60807 · at once 61301 · fails or locked 60610 · retry 61401 |
 | ACT-P006-LOAD-ATTENDANCE* | Attendance | effect on `Attendance` | `getAttendanceReport` | golf_event_attendance | loading 60205 · fails 60621 |
 | ACT-P006-SAVE-ATTENDANCE* | Mark all present (and its Undo), a tap on a mark, Save attendance (only for marks that didn’t save) | `give` › `save` (`calendar.attendance`) | `markAttendance` for each changed mark | golf_event_attendance | fails 60611 · partial 61203 · lands 60901 |
 | ACT-P006-ADD-BUSY-TIME* | More › Add busy time › Add busy time | `save` (`calendar.addBusy`) | `addCoachBlockedTime` | golf_coach_blocked_time | name 60503 · time 60504 · fails 60606 · lands 60901 · kept 61202 · retry 61401 |
@@ -132,7 +132,11 @@ CH-6061).
 | --- | --- | --- |
 | `screens/calendar/Calendar.tsx` | The live container: view, day and panel state, the keys, the window logic, the failed-read notices, the dialogs | 60101, 60302, 60303, 62001, 60613 to 60615, 60622, 60623, 60624 |
 | `screens/calendar/views.tsx` | `TimeGrid`, `MonthView`, `AgendaView`, `eventTitle` | 60401, 61002 |
-| `screens/calendar/inspector.tsx` | `Summary`, `EventDetail`, `PlayerReply`, `ClassDetail`, `Attendance`, `Overlap`, `Lanes` | 60402, 60405, 60406, 60610, 60611, 60616, 60617, 60621, 60807 |
+| `screens/calendar/agenda.tsx`, `month.tsx`, `phone-head.tsx` | The List, the phone's Month and the phone's green head (split out on 2026-12-30) | — |
+| `screens/calendar/summary.tsx` | `Summary`: the side panel with no event open | 60402 |
+| `screens/calendar/my-tasks.tsx` | The player's own: `NextLine`, `MyTasks` (overlaps and what to accept), `MyNext` | 60402, 60610, 60807 |
+| `screens/calendar/flight.ts` | Motion helpers; `RowFlow` moves the rows up when one leaves | — |
+| `screens/calendar/inspector.tsx` | `EventDetail`, `PlayerReply`, `ClassDetail`, `Attendance`, `Overlap`, `Lanes` | 60402, 60405, 60406, 60610, 60611, 60616, 60617, 60621, 60807 |
 | `screens/calendar/editor.tsx` | `EventEditor` with `FindTime`, `CancelEvent`, `SubscribeSheet` | 605xx, 60601, 60602, 60603, 60604, 60618, 61001, 61101, 61201 |
 | `screens/calendar/extras.tsx` | `BusyDetail`, `BusySheet`, `EventFiles`, `FilePicker` | 60503, 60504, 60605 to 60609, 60619, 60620, 61102, 61302 |
 | `screens/calendar/CalendarPhone.tsx` | The phone: `DayView`, `MonthGrid`, the List | 61901, 60408 |
@@ -229,6 +233,17 @@ Write path: createCalendarFeed (the team link only for a coach)
 ## Held dependencies
 
 None. Data is existing and no held plan is listed.
+
+## Known faults for stage 2 — 2026-12-30
+
+Read from the code for the approved plan. None loses data.
+
+- iPhone: VoiceOver reads a hidden second pair of day arrows.
+- Month: an event being dragged is drawn away from the pointer.
+- A trip's focus ring is hard to see in dark.
+- Attendance marks overlap by about 6 points on iPhone.
+- Busy time and the two Practice hours sheets close without asking about
+  changes.
 
 ## Impact notes
 
