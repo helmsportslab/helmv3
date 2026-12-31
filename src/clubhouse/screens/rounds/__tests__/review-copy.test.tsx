@@ -31,9 +31,9 @@ describe('Round review copy (#2930)', () => {
     ['player', PREVIEW_REVIEW],
     ['coach', PREVIEW_REVIEW_COACH],
   ] as const) {
-    it(`${who}: every zone definition and chart note is at most one sentence and never says what is better`, () => {
+    it(`${who}: every line under a card’s title and chart note is at most one sentence and never says what is better`, () => {
       const { container } = show(review);
-      const texts = [...container.querySelectorAll('.ch-zn__def, .ch-znb > p')].map((e) => e.textContent ?? '');
+      const texts = [...container.querySelectorAll('.ch-rv-sub, .ch-znb > p')].map((e) => e.textContent ?? '');
       expect(texts.length).toBeGreaterThan(0);
       for (const t of texts) {
         expect(sentences(t), t).toBeLessThanOrEqual(1);
@@ -45,9 +45,9 @@ describe('Round review copy (#2930)', () => {
 
     it(`${who}: the strokes-gained baseline still shows, and greens in regulation is a term that opens its definition`, () => {
       const { container } = show(review);
-      const defs = [...container.querySelectorAll('.ch-zn__def')].map((e) => e.textContent);
+      const defs = [...container.querySelectorAll('.ch-rv-sg .ch-rv-sub')].map((e) => e.textContent);
       expect(defs.some((d) => /Tour baseline|the baseline/.test(d ?? ''))).toBe(true);
-      const term = [...container.querySelectorAll('button.ch-term')].find((b) => b.textContent === 'greens in regulation');
+      const term = [...container.querySelectorAll('button.ch-term')].find((b) => b.textContent === 'greens');
       expect(term).toBeTruthy();
     });
   }

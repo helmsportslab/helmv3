@@ -5,7 +5,25 @@ import { CARD_SCALE, CARD_W, cardHeight, drawRoundCard, renderCardCanvas, type C
 
 /** P011 round card: the Canvas 2D drawing. jsdom has no canvas, so the context is a recorder. */
 
-const palette: CardPalette = { paper: '#fff', ink: '#000', soft: '#333', faint: '#444', frame: '#b09560', rule: '#ccc', ruleSoft: '#ddd', under: '#b03a2e', gain: '#155a39', loss: '#865608', band: '#eee', brand: '#155a39', sans: 'sans-serif' };
+const palette: CardPalette = {
+  paper: '#fff',
+  ink: '#000',
+  soft: '#333',
+  rule: '#ccc',
+  under: '#0f5233',
+  gain: '#155a39',
+  loss: '#865608',
+  band: '#eee',
+  hit: '#1f6b45',
+  brand: '#155a39',
+  head: ['#0f4a2f', '#0b3a25'],
+  glow: '#d9b66e',
+  onHead: '#f4eedd',
+  onHeadSoft: '#d3e3d7',
+  headRule: '#567',
+  headGain: '#8fd3aa',
+  sans: 'sans-serif',
+};
 
 function recorder() {
   const texts: string[] = [];
@@ -38,7 +56,7 @@ describe('drawRoundCard', () => {
     expect(texts).toContain('+2');
     expect(texts.filter((t) => t === 'Hole')).toHaveLength(2);
     expect(texts).toEqual(expect.arrayContaining(['Out', 'In', '37', 'Strokes gained', '+0.6', 'Approach', '+1.3', '−0.9']));
-    expect(texts.some((t) => t.includes('Par 72') && t.includes('18 holes'))).toBe(true);
+    expect(texts).toContain('Blue tees, 6,984 yds, 73.1 / 133');
     for (const n of Array.from({ length: 18 }, (_, i) => String(i + 1))) expect(texts).toContain(n);
   });
 
@@ -46,7 +64,7 @@ describe('drawRoundCard', () => {
     const who = buildCard(PREVIEW_REVIEW, { name: 'Jonah Okafor', team: 'Varsity' });
     const { g, texts } = recorder();
     drawRoundCard(g, who, { sg: true, tally: true }, palette);
-    expect(texts).toContain('Jonah Okafor · Wed Oct 14 · Practice');
+    expect(texts).toContain('Jonah Okafor, Wed Oct 14, Practice');
     expect(texts).toContain('GolfHelm');
     expect(texts).toContain('Varsity');
     const bare = recorder();

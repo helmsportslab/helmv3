@@ -1105,9 +1105,10 @@ a.ch-rd-sc:focus-visible {
 .ch-rv {
   container-type: inline-size;
   container-name: chrv;
+  --ch-rf-gap: 16px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--ch-rf-gap);
   max-width: var(--ch-measure-page);
   margin: 0 auto;
   padding: var(--ch-page-top-eyebrow-low-2) var(--ch-page-gutter) 80px;
@@ -1115,111 +1116,6 @@ a.ch-rd-sc:focus-visible {
 }
 .ch-rv.is-phone {
   padding: 16px 16px 110px;
-  gap: 12px;
-}
-.ch-rv-back {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 12px 0 8px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-14-medium);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-primary);
-  text-decoration: none;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.12);
-}
-.ch-rv-back:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-/* No photography (Q-72a): the green band alone. */
-.ch-rv-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-  min-height: 180px;
-  padding: 24px 32px;
-  border-radius: var(--ch-radius-card);
-  box-sizing: border-box;
-  color: var(--ch-on-fill-100);
-  background: var(--ch-green-800);
-  box-shadow: var(--ch-elevation-card);
-}
-.ch-rv-hero__l {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.ch-rv-hero__k {
-  font: var(--ch-type-footnote);
-  color: var(--ch-hero-mint);
-}
-.ch-rv-hero h1,
-.ch-rv-hero h2 {
-  margin: 0;
-  color: var(--ch-on-green-ink);
-  font: 400 calc(48 * var(--ch-type-k))/1 var(--ch-font-serif);
-  letter-spacing: -0.01em;
-  text-shadow: var(--ch-on-green-text-shadow);
-}
-.ch-rv-hero__m {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-14);
-  color: rgb(244 241 232 / 0.78);
-}
-.ch-rv-hero__s {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.ch-rv-hero__s b {
-  font: 500 84px/0.85 var(--ch-font-sans);
-
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.06em;
-  font-variation-settings: 'wdth' 96;
-}
-.ch-rv-hero__s em {
-  font: var(--ch-type-17-strong);
-  letter-spacing: var(--ch-track-17);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: #e7b866;
-}
-.ch-rv-hero__s em.is-under {
-  color: var(--ch-stage-gain);
-}
-.ch-rv-hero__s span {
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-on-green-3);
-}
-.ch-rv-figs {
-  margin: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  padding: 16px 0;
-  border-radius: var(--ch-radius-lg);
-  background: linear-gradient(180deg, var(--ch-ivory-25), #f6f9f6);
-  box-shadow: 0 0 0 1px rgb(21 90 57 / 0.14);
-}
-/* CH-11522: Change round type, under the figures, on the page's own ground (the hero's colour changes by layout). */
-.ch-rv-type {
-  display: flex;
-  justify-content: flex-end;
 }
 /* RND-C18: correcting a hole of a posted round, and the mark the round keeps. */
 .ch-rv-fix {
@@ -1271,34 +1167,6 @@ a.ch-rd-sc:focus-visible {
   display: flex;
   gap: var(--ch-space-2);
 }
-.ch-rv-figs > div {
-  padding: 0 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ch-rv-figs > div + div {
-  border-left: 1px solid rgb(21 90 57 / 0.12);
-}
-.ch-rv-figs dt {
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-figs dd {
-  margin: 0;
-  font: var(--ch-type-28-medium);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-28);
-}
-.ch-rv-figs dd + dd {
-  letter-spacing: normal;
-  font: var(--ch-type-12);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-tertiary);
-}
 .ch-rv-card {
   border-radius: var(--ch-radius-lg);
   background: var(--ch-bg-surface);
@@ -1326,475 +1194,7 @@ a.ch-rd-sc:focus-visible {
   font-variant-numeric: tabular-nums;
   color: var(--ch-text-tertiary);
 }
-.ch-rv-nosg {
-  margin: 0;
-  padding: 0 4px;
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-/* Strokes gained: the total, then a bar per leg either side of zero. Gains green, losses amber. */
-.ch-rv-sg__tot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.ch-rv-sg__tot b {
-  font: var(--ch-type-34-medium);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ch-track-34);
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rv-sg__tot em {
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-caption);
-  font-style: normal;
-  color: var(--ch-text-tertiary);
-}
-.ch-rv-sg__legs {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0 20px 16px;
-}
-.ch-rv-sg__r {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-sg__r dt,
-.ch-rv-sg__r dd {
-  margin: 0;
-}
-.ch-rv-sg__r dd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 8px;
-}
-.ch-rv-sg__r b {
-  text-align: right;
-  font: var(--ch-type-13-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-primary);
-}
-.ch-rv-sg .is-gain {
-  color: var(--ch-chart-gain);
-}
-.ch-rv-sg .is-loss {
-  color: var(--ch-chart-loss);
-}
-.ch-rv-sg__bar {
-  position: relative;
-  height: 8px;
-  border-radius: var(--ch-radius-full);
-  background: var(--ch-bg-inset);
-}
-.ch-rv-sg__z {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  left: 50%;
-  width: 1px;
-  background: var(--ch-border-strong);
-}
-.ch-rv-sg__v {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: var(--ch-radius-full);
-}
-.ch-rv-sg__v.is-gain {
-  background: var(--ch-chart-gain);
-}
-.ch-rv-sg__v.is-loss {
-  background: var(--ch-chart-loss);
-}
-.ch-rv-cardw {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 20px 16px;
-  overflow-x: auto;
-}
-.ch-rv-nine {
-  min-width: 560px;
-  width: 100%;
-  border-collapse: collapse;
-  border-radius: var(--ch-radius-lg);
-  background: #fff;
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv-nine th,
-.ch-rv-nine td {
-  height: 34px;
-  padding: 0;
-  text-align: center;
-  font-weight: 500;
-}
-.ch-rv-nine tr + tr > * {
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
-}
-.ch-rv-nine th[scope='row'],
-.ch-rv-nine thead th:first-child {
-  width: 56px;
-  padding-left: 8px;
-  text-align: left;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-tertiary);
-}
-.ch-rv-nine thead th:first-child {
-  font-weight: 700;
-  color: var(--ch-ink-950);
-}
-.ch-rv-nine thead th:last-child,
-.ch-rv-nine td:last-child {
-  width: 44px;
-}
-.ch-rv-nine thead {
-  font-size: 12px;
-  color: var(--ch-text-tertiary);
-}
-.ch-rv-nine thead button {
-  width: 30px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--ch-radius-sm);
-  background: none;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  color: inherit;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .ch-rv-nine thead button:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-rv-nine thead button.is-sel {
-  background: var(--ch-green-800);
-  color: var(--ch-on-fill-100);
-}
-.ch-rv-nine thead button:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-.ch-rv-nine td.is-sel {
-  background: #e3eee6;
-}
-.ch-rv-nine td[data-hole] {
-  cursor: pointer;
-}
-/* The score's own button fills its cell, so the cell keeps its size and the whole of it is the target. */
-.ch-rv-nine__hit {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  /* The table's footnote role; the cell's weight, leading and tabular figures carry through. */
-  font: var(--ch-type-footnote);
-  font-weight: inherit;
-  line-height: inherit;
-  font-variant-numeric: inherit;
-  font-feature-settings: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-.ch-rv-nine__hit:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .ch-rv-nine td[data-hole]:not(.is-sel):hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-rv-nine .is-par {
-  color: var(--ch-text-secondary);
-}
-.ch-rv-nine b {
-  font: 700 15px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv-nine .is-warn {
-  color: var(--ch-warning-600);
-  font-weight: 700;
-}
-.ch-rv-yn {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.ch-rv-yn.is-y {
-  background: var(--ch-green-fill-600);
-}
-.ch-rv-yn.is-n {
-  box-shadow: inset 0 0 0 1.5px rgb(28 25 18 / 0.25);
-}
-.ch-rv-yn.is-na {
-  width: 8px;
-  height: 1.5px;
-  border-radius: var(--ch-radius-full);
-  background: rgb(28 25 18 / 0.25);
-}
-.ch-rv-side {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.ch-rv-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ch-rv-step button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--ch-text-primary);
-  box-shadow: 0 0 0 1px rgb(28 25 18 / 0.12);
-  cursor: pointer;
-}
-.ch-rv-step button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.ch-rv-step button:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-.ch-rv-hole .ch-notice,
-.ch-rv-none {
-  margin: 0 20px 16px;
-}
-.ch-rv-none {
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-shots {
-  list-style: none;
-  margin: 0;
-  padding: 0 20px 16px;
-  display: flex;
-  flex-direction: column;
-}
-.ch-rv-shots li {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 8px 0;
-}
-.ch-rv-shots li:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  left: 13px;
-  top: 38px;
-  bottom: -10px;
-  width: 2px;
-  background: rgb(21 90 57 / 0.18);
-}
-.ch-rv-shots__n {
-  position: relative;
-  z-index: 1;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  font: 700 12px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-  background: var(--ch-green-800);
-  color: var(--ch-on-fill-100);
-  box-shadow: 0 0 0 3px var(--ch-bg-surface);
-}
-/* The off-fairway shot disc, deep enough that its ivory number keeps 4.5:1 (#8e7b4e measured 3.68). */
-.ch-rv-shots__n.is-rough,
-.ch-rv-shots__n.is-sand,
-.ch-rv-shots__n.is-other,
-.ch-rv-shots__n.is-penalty {
-  background: #75653f;
-}
-.ch-rv-shots__n.is-hole {
-  background: var(--ch-green-fill-500);
-}
-.ch-rv-shots li > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 4px;
-  min-width: 0;
-}
-.ch-rv-shots b {
-  font: var(--ch-type-14-strong);
-}
-.ch-rv-shots li > div > span {
-  font: var(--ch-type-13);
-  color: var(--ch-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv-shots em {
-  font: var(--ch-type-12);
-  font-style: normal;
-  color: var(--ch-green-700);
-}
-.ch-rv-lie {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--ch-radius-full);
-  font: var(--ch-type-11-strong);
-  letter-spacing: var(--ch-track-11);
-  background: var(--ch-bg-inset);
-  color: var(--ch-text-secondary);
-  white-space: nowrap;
-}
-.ch-rv-lie.is-fairway,
-.ch-rv-lie.is-green,
-.ch-rv-lie.is-hole {
-  background: #e3eee6;
-  color: var(--ch-green-700);
-}
-.ch-rv-dist {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 20px 16px;
-}
-.ch-rv-dist__r {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) 22px;
-  gap: 8px;
-  align-items: center;
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-text-secondary);
-}
-.ch-rv-dist__r b {
-  text-align: right;
-  font: var(--ch-type-14-strong);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-ink-950);
-}
-.ch-rv-dist__t {
-  height: 12px;
-  border-radius: var(--ch-radius-full);
-  background: rgb(28 25 18 / 0.06);
-  overflow: hidden;
-}
-/* The bar is drawn at the track's full width and slid in from the left by its share (--ch-rv-p, 0 to 1), so a change
-   moves on transform, never on width (motion research A4, 2026-10-08). A slide rather than a scaleX keeps its rounded
-   end round; the track's clip draws the start. */
-.ch-rv-dist__t i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--ch-radius-sm);
-  background: #bfb59c;
-  transform: translateX(calc((var(--ch-rv-p, 0) - 1) * 100%));
-  transition: transform var(--ch-dur-base) var(--ch-ease-out);
-}
-.ch-rv-dist__r.is-birdie i,
-.ch-rv-dist__r.is-eagle i {
-  background: var(--ch-score-under);
-}
-.ch-rv-dist__r.is-par i {
-  background: var(--ch-green-fill-700);
-}
-.ch-rv-dist__r.is-double i {
-  background: var(--ch-ink-600);
-}
-.ch-rv-recap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 20px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-green-800);
-  color: var(--ch-on-fill-100);
-}
-.ch-rv-recap__k {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: var(--ch-type-13-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-hero-mint);
-}
-.ch-rv-recap p {
-  margin: 0;
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  text-wrap: pretty;
-}
 /* CoachHelm's 30-second debrief (chs-30): the recap's panel, its four lines as label and text. */
-.ch-rv-debrief__l {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-}
-.ch-rv-debrief__l > div {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  gap: 12px;
-  align-items: baseline;
-}
-.ch-rv-debrief__l dt {
-  font: var(--ch-type-12-strong);
-  color: var(--ch-hero-mint);
-}
-.ch-rv-debrief__l dd {
-  margin: 0;
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  text-wrap: pretty;
-}
-.ch-rv-debrief__l dd b {
-  font-weight: 600;
-}
-.ch-rv-debrief__why {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  font: var(--ch-type-14-strong);
-  line-height: var(--ch-lead-tight);
-  color: var(--ch-hero-mint);
-  text-decoration: none;
-}
-.ch-rv-debrief__why:focus-visible {
-  outline: 2px solid var(--ch-border-focus-on-dark);
-  outline-offset: 2px;
-  border-radius: var(--ch-radius-sm);
-}
 .ch-rv-notes p {
   margin: 0;
   padding: 0 20px 16px;
@@ -2163,59 +1563,14 @@ a.ch-trd-open:focus-visible {
     display: none;
   }
 }
-@container chrv (max-width: 640px) {
-  .ch-rv-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    min-height: 0;
-    padding: 16px;
-  }
-  .ch-rv-hero h1,
-.ch-rv-hero h2 {
-    font-size: calc(28 * var(--ch-type-k));
-  }
-  .ch-rv-hero__s {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-  }
-  .ch-rv-hero__s b {
-    font-size: calc(56 * var(--ch-type-k));
-  }
-  .ch-rv-figs {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 16px;
-    padding: 16px 0;
-  }
-  .ch-rv-figs > div {
-    padding: 0 12px;
-  }
-  .ch-rv-figs > div:nth-child(4) {
-    border-left: 0;
-  }
-  .ch-rv-figs dd {
-    font-size: calc(22 * var(--ch-type-k));
-  }
-  .ch-rv-cardw {
-    padding: 0 12px 16px;
-  }
-  .ch-rv-shots,
-.ch-rv-dist,
-.ch-rv-sg__legs {
-    padding: 0 16px 16px;
-  }
-}
 
 /* Phone: every control's touch area reaches 44 x 44 (Apple's minimum) without changing how it is drawn. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rv-step button,
 .ch-rd-unf__discard,
 .ch-rd-more__discard,
 .ch-rd-more__go {
     position: relative;
   }
-  .ch-rv-step button::after,
 .ch-rd-unf__discard::after,
 .ch-rd-more__discard::after,
 .ch-rd-more__go::after {
@@ -2226,28 +1581,11 @@ a.ch-trd-open:focus-visible {
 }
 
 /* Route loading draws a desktop and a phone shape (RoundsSkeleton.tsx); the width shows one, so the server needs none. */
-.ch-rd-sk-desk,
-.ch-rv-sk-desk {
+.ch-rd-sk-desk {
   display: contents;
 }
-.ch-rd-sk-phone,
-.ch-rv-sk-phone {
+.ch-rd-sk-phone {
   display: none;
-}
-/* The review's scorecard card in waiting with its actions under it, 12px apart as on the page (B9). */
-.ch-rv-sk-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ch-rv-sk-act {
-  display: flex;
-  gap: 8px;
-}
-/* The five figures' block on a desk, 6px up as the loaded figures are. */
-.ch-rv-sk-figsd {
-  display: block;
-  margin-top: -6px;
 }
 
 /* The Mobile clubhouse pass (owner, 2026-10-08: "phone too cardy, too vibe coded"; the Coach Home board, round 3:
@@ -2477,54 +1815,13 @@ a.ch-trd-open:focus-visible {
   }
 
   /* A round's review. */
-  .ch-rv.is-phone {
-    gap: var(--ch-gap-section-phone);
+  .ch-rv {
+    --ch-rf-gap: var(--ch-gap-group);
     padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
-  .ch-rv.is-phone .ch-rv-hero,
-.ch-rv-sk-phone > .ch-rv-hero {
-    gap: 16px;
-    padding: 16px;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-feature-bg);
-    box-shadow: var(--ch-elevation-card-feature);
-  }
-  .ch-rv.is-phone .ch-rv-hero h1,
-.ch-rv.is-phone .ch-rv-hero h2,
-.ch-rv-sk-phone > .ch-rv-hero h2 {
-    font: var(--ch-type-28-strong);
-    line-height: var(--ch-lead-tight);
-    letter-spacing: -0.03em;
-    font-variation-settings: 'wdth' 88;
-  }
-  .ch-rv.is-phone .ch-rv-hero__s b,
-.ch-rv-sk-phone > .ch-rv-hero .ch-rv-hero__s b {
-    font-weight: 600;
-  }
-  .ch-rv.is-phone .ch-rv-figs {
-    padding: 12px 0;
-    border-radius: 0;
-    background: none;
-    border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-    border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-    box-shadow: none;
-  }
-  .ch-rv.is-phone .ch-rv-figs > div:nth-child(3n + 1) {
-    padding-left: 0;
-  }
-  .ch-rv.is-phone .ch-rv-figs > div + div {
-    border-left-color: var(--ch-ledger-rule-soft);
-  }
-  .ch-rv.is-phone .ch-rv-figs dd {
-    font-size: calc(22 * var(--ch-type-k));
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-  .ch-rv.is-phone .ch-rv-figs dd + dd {
-    font: var(--ch-type-12);
-    line-height: var(--ch-lead-tight);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: normal;
+  .ch-rv.is-phone {
+    gap: var(--ch-gap-group);
+    padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
   .ch-rv.is-phone .ch-rv-card {
     border-radius: 0;
@@ -2543,93 +1840,20 @@ a.ch-trd-open:focus-visible {
     font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
-  .ch-rv.is-phone .ch-rv-sg__legs,
-.ch-rv.is-phone .ch-rv-cardw,
-.ch-rv.is-phone .ch-rv-shots,
-.ch-rv.is-phone .ch-rv-dist,
 .ch-rv.is-phone .ch-rv-notes p,
 .ch-rv.is-phone .ch-rv-cn__form {
     padding-inline: 0;
   }
-  .ch-rv.is-phone .ch-rv-cardw {
-    margin-inline: calc(-1 * var(--ch-page-x-phone));
-    padding-inline: var(--ch-page-x-phone);
-  }
-  .ch-rv.is-phone .ch-rv-hole .ch-notice,
-.ch-rv.is-phone .ch-rv-none {
-    margin-inline: 0;
-  }
-  .ch-rv.is-phone .ch-rv-shots__n {
-    box-shadow: 0 0 0 3px var(--ch-chart-knockout);
-  }
-  /* A hole on the scorecard answers the press with the row press tint (it selects, so it does not scale; the steps beside
-     the hole are keys and compress, data-ch-press). */
-  .ch-rv.is-phone .ch-rv-nine thead button:not(.is-sel)[data-ch-pressed],
-.ch-rv.is-phone .ch-rv-nine td[data-hole]:not(.is-sel) > .ch-rv-nine__hit[data-ch-pressed] {
-    background: var(--ch-sel);
-  }
-  @media (hover: hover) {
-    .ch-rv.is-phone .ch-rv-nine thead button:not(.is-sel):active,
-    .ch-rv.is-phone .ch-rv-nine td[data-hole]:not(.is-sel) > .ch-rv-nine__hit:active {
-      background: var(--ch-sel);
-    }
-  }
-  .ch-rv.is-phone .ch-rv-side {
-    gap: 32px;
-  }
-  /* The recap: one green surface per screen (the hero), so on the phone it is a passage under a rule, its kicker green. */
-  .ch-rv.is-phone .ch-rv-recap {
-    gap: 8px;
-    padding: 16px 0 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
-    color: var(--ch-text-primary);
-  }
-  .ch-rv.is-phone .ch-rv-recap__k {
-    color: var(--ch-green-600);
-  }
-  .ch-rv.is-phone .ch-rv-recap p {
-    color: var(--ch-text-secondary);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l dt {
-    color: var(--ch-text-tertiary);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l dd {
-    color: var(--ch-text-secondary);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l dd b {
-    color: var(--ch-text-primary);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l dd b.is-gain {
-    color: var(--ch-chart-gain);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__l dd b.is-loss {
-    color: var(--ch-chart-loss);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__why {
-    color: var(--ch-green-600);
-  }
-  .ch-rv.is-phone .ch-rv-debrief__why:focus-visible {
-    outline-color: var(--ch-border-focus);
-  }
 
   /* Loading (CH-11401, CH-11406) in the phone's shapes: the intro, the feature card, the sections under the double rule
      with their figures between hairlines and their rows between soft seams. */
-  .ch-rd-sk-desk,
-.ch-rv-sk-desk {
+  .ch-rd-sk-desk {
     display: none;
   }
-  .ch-rd-sk-phone,
-.ch-rv-sk-phone {
+  .ch-rd-sk-phone {
     display: contents;
   }
-  .ch-rd[data-ch-code='CH-11401'],
-.ch-rv[data-ch-code='CH-11406'] {
+  .ch-rd[data-ch-code='CH-11401'] {
     gap: var(--ch-gap-section-phone);
     padding: var(--ch-page-top-phone-docked) var(--ch-page-x-phone) var(--ch-page-bottom-phone-docked);
   }
@@ -2737,8 +1961,7 @@ a.ch-trd-open:focus-visible {
     padding-top: 12px;
     border-top: var(--ch-ledger-rule-double);
   }
-  .ch-rd-sk-figs,
-.ch-rv-sk-figs {
+  .ch-rd-sk-figs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 16px;
@@ -2746,42 +1969,17 @@ a.ch-trd-open:focus-visible {
     border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
     border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
   }
-  .ch-rd-sk-figs > span,
-.ch-rv-sk-figs > span {
+  .ch-rd-sk-figs > span {
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 0 12px;
   }
-  .ch-rd-sk-figs > span:first-child,
-.ch-rv-sk-figs > span:nth-child(3n + 1) {
+  .ch-rd-sk-figs > span:first-child {
     padding-left: 0;
   }
-  .ch-rd-sk-figs > span + span,
-.ch-rv-sk-figs > span + span {
+  .ch-rd-sk-figs > span + span {
     box-shadow: inset var(--ch-hairline-w) 0 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rv-sk-figs > span:nth-child(3n + 1) {
-    box-shadow: none;
-  }
-  /* The review at its loaded geometry (measured in WebKit at 390, 2026-11-11): the hero 207.4px, the scorecard card 580.2px
-     with Share card 12px under it, then the figures 166.1px in two rows, each figure its label, value and note 6px apart. */
-  .ch-rv-sk-phone > .ch-rv-sk-figs {
-    box-sizing: border-box;
-    height: 166.1px;
-    align-content: start;
-  }
-  .ch-rv-sk-phone > .ch-rv-sk-figs > span {
-    gap: 6px;
-  }
-  /* The card's tee line takes one line from a 372px card (a 414px phone), two below: the card is 18px shorter there. */
-  .ch-rv-sk-phone > .ch-rv-sk-card {
-    container: chrvsk / inline-size;
-  }
-  @container chrvsk (min-width: 372px) {
-    .ch-rv-sk-phone > .ch-rv-sk-card > .ch-skel:first-child {
-      height: 562.2px !important;
-    }
   }
   .ch-rd-sk-row {
     display: flex;
@@ -2804,10 +2002,7 @@ a.ch-trd-open:focus-visible {
    on-green ink, and the white wells, hairlines and lit tops written as literals above take their night values. */
 html[data-fw-theme='dark'] .ch-rd-unf,
 html[data-fw-theme='dark'] .ch-rd-unf__f b,
-html[data-fw-theme='dark'] .ch-rd-strip span.is-par,
-html[data-fw-theme='dark'] .ch-rv-hero,
-html[data-fw-theme='dark'] .ch-rv-shots__n,
-html[data-fw-theme='dark'] .ch-rv-recap {
+html[data-fw-theme='dark'] .ch-rd-strip span.is-par {
   color: var(--ch-on-green-ink);
 }
 @media (hover: hover) {
@@ -2820,8 +2015,7 @@ html[data-fw-theme='dark'] .ch-rd-rib__chip {
 }
 /* Over par a warm grey (4.4:1 on the card), qualifiers the gilt, so the three bar kinds stay apart. */
 html[data-fw-theme='dark'] .ch-rd-rib rect.is-over,
-html[data-fw-theme='dark'] .ch-rd-season__lg i.is-over,
-:where(html[data-fw-theme='dark']) .ch-rv-dist__t i {
+html[data-fw-theme='dark'] .ch-rd-season__lg i.is-over {
   fill: #8a8373;
   background: #8a8373;
 }
@@ -2847,8 +2041,7 @@ html[data-fw-theme='dark'] .ch-rd-sc__grid > span + span {
 html[data-fw-theme='dark'] .ch-rd-sc__grid .is-tot {
   background: var(--ch-ivory-150);
 }
-html[data-fw-theme='dark'] .ch-rd-meter__t,
-html[data-fw-theme='dark'] .ch-rv-dist__t {
+html[data-fw-theme='dark'] .ch-rd-meter__t {
   background: rgb(237 231 216 / 0.08);
 }
 html[data-fw-theme='dark'] .ch-rd-meter__t i {
@@ -2857,45 +2050,12 @@ html[data-fw-theme='dark'] .ch-rd-meter__t i {
 html[data-fw-theme='dark'] .ch-rd-sc__s {
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
 }
-html[data-fw-theme='dark'] .ch-rv-back,
-html[data-fw-theme='dark'] .ch-rv-step button {
-  background: var(--ch-ivory-50);
-  box-shadow: 0 0 0 1px var(--ch-border-control);
-}
-html[data-fw-theme='dark'] .ch-rv-hero {
-  box-shadow:
-    var(--ch-elevation-card-feature);
-}
-html[data-fw-theme='dark'] .ch-rv-figs {
-  background: linear-gradient(180deg, var(--ch-ivory-25), var(--ch-green-25));
-  box-shadow: 0 0 0 1px rgb(107 187 140 / 0.14);
-}
-html[data-fw-theme='dark'] .ch-rv-figs > div + div {
-  border-left-color: rgb(107 187 140 / 0.12);
-}
 html[data-fw-theme='dark'] .ch-rv-card {
   box-shadow: var(--ch-elevation-card);
-}
-html[data-fw-theme='dark'] .ch-rv-lie.is-fairway,
-html[data-fw-theme='dark'] .ch-rv-lie.is-green,
-html[data-fw-theme='dark'] .ch-rv-lie.is-hole {
-  background: var(--ch-bg-selected);
-}
-html[data-fw-theme='dark'] .ch-rv-shots li:not(:last-child)::before {
-  background: rgb(107 187 140 / 0.22);
 }
 
 html[data-fw-theme='dark'] .ch-rd-sc__date {
   color: var(--ch-green-700);
-}
-/* A holed shot's disc on the deep fill, so its ivory number keeps 4.5:1 (the 500 fill measured 4.4). */
-html[data-fw-theme='dark'] .ch-rv-shots__n.is-hole {
-  background: var(--ch-green-fill-600);
-}
-/* A fairway or green hit on the review's card: the deep fill measured 2.5:1 on the dark cell; the lighter green
-   keeps the dot at 3:1 or more on the cell, a hovered cell and the picked one. */
-html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
-  background: var(--ch-green-400);
 }
 
 /* Phone text floor (high-fidelity audit F09, PROGRESS Q-141): on a phone no text in this stylesheet is drawn
@@ -2909,302 +2069,8 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rd-season__lg,
   .ch-rd-sc__date em,
   .ch-rd-pill,
-  .ch-rd-meter,
-  .ch-rv-lie {
+  .ch-rd-meter {
     font-size: calc(12 * var(--ch-type-k));
-  }
-}
-
-/* The Ledger (owner, 2026-10-07: sub-screens take the page head; "flush, not so card heavy"). On desktop the round's
-   green slab becomes the framed page head: the date and kind as the eyebrow, the course in the heavy sans, the tee
-   line, and the score on the right in forest ink. The figures and the sections sit on the canvas; the scorecard's
-   own grid and the green recap keep their material. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rv[data-canopy] {
-    gap: 32px;
-  }
-  /* The way back and the head stand where every detail page's do (tokens.css, --ch-page-back-top): the link 2px under
-     the bar, the head 14.5px under it (the page's 32px gap taken back). */
-  .ch-rv[data-canopy] .ch-rv-back {
-    height: auto;
-    margin: calc(var(--ch-page-back-top) - var(--ch-page-top-eyebrow-low-2)) 0 calc(var(--ch-back-to-head) - 32px) -4px;
-    padding: 4px 8px 4px 4px;
-    border-radius: var(--ch-radius-md);
-    background: none;
-    box-shadow: none;
-    font: var(--ch-type-footnote);
-    color: var(--ch-green-700);
-    transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
-  }
-  @media (hover: hover) {
-    .ch-rv[data-canopy] .ch-rv-back:hover {
-      background: var(--ch-sel);
-      transition-duration: 0s;
-    }
-  }
-  .ch-rv[data-canopy] .ch-rv-hero[data-canopy-head] {
-    align-items: flex-end;
-    min-height: 0;
-    border-radius: var(--ch-radius-card);
-    color: var(--ch-text-primary);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card);
-    padding: var(--ch-space-6) var(--ch-space-8);
-    margin-top: var(--ch-space-3);
-    border-bottom: 0;
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__k {
-    font: var(--ch-type-11-medium);
-    letter-spacing: 0.01em;
-    color: var(--ch-ledger-eyebrow);
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__m {
-    font: var(--ch-type-15);
-    letter-spacing: var(--ch-track-15);
-    color: var(--ch-text-secondary);
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__s b {
-    font-size: calc(64 * var(--ch-type-k));
-    color: var(--ch-ledger-ink);
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__s em {
-    color: var(--ch-chart-loss);
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__s em.is-under {
-    color: var(--ch-score-under);
-  }
-  .ch-rv[data-canopy] .ch-rv-hero__s span {
-    color: var(--ch-text-tertiary);
-  }
-  .ch-rv[data-canopy] .ch-rv-figs {
-    margin-top: -6px;
-    padding: 0 0 24px;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
-  }
-  .ch-rv[data-canopy] .ch-rv-figs > div:first-child {
-    padding-left: 0;
-  }
-  .ch-rv[data-canopy] .ch-rv-figs > div + div {
-    border-left-color: var(--ch-ledger-rule-soft);
-  }
-  .ch-rv[data-canopy] .ch-rv-card {
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .ch-rv[data-canopy] .ch-rv-card__h {
-    margin-bottom: 16px;
-    padding: 0 0 12px;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule);
-  }
-  .ch-rv[data-canopy] .ch-rv-card__h h2,
-.ch-rv[data-canopy] .ch-rv-card__h h3 {
-    font: var(--ch-type-20-strong);
-    letter-spacing: var(--ch-track-20);
-    color: var(--ch-text-primary);
-  }
-  .ch-rv[data-canopy] .ch-rv-sg__legs,
-.ch-rv[data-canopy] .ch-rv-cardw,
-.ch-rv[data-canopy] .ch-rv-shots,
-.ch-rv[data-canopy] .ch-rv-dist,
-.ch-rv[data-canopy] .ch-rv-notes p,
-.ch-rv[data-canopy] .ch-rv-cn__form {
-    padding-inline: 0;
-  }
-  .ch-rv[data-canopy] .ch-rv-hole .ch-notice,
-.ch-rv[data-canopy] .ch-rv-none {
-    margin-inline: 0;
-  }
-  .ch-rv[data-canopy] .ch-rv-side {
-    gap: 32px;
-  }
-}
-
-/* P011-A2: the scorecard. Under the card's approved green title bar (look-09 option F), each nine is ivory paper: the figures
-   under Par sit in --ch-bg-subtle cells in the primary ink, the Score row's the largest numerals in the table (D8); Tot sits
-   past a 2px gutter on the inset fill. No green board and no gradient behind the scores (#2917; DESIGN_LANGUAGE law 5, §10).
-   Under par keeps its red circle, over par its square. The table semantics (CH-11804) are unchanged. On the phone the row
-   labels stay put and the right edge fades while there is more card to scroll (D10). */
-.ch-rv .ch-rv-cardw {
-  gap: 8px;
-}
-.ch-rv .ch-rv-nine {
-  border-collapse: separate;
-  border-spacing: 3px;
-  padding: 4px 0 6px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-nine tr + tr > * {
-  border-top: 0;
-}
-.ch-rv .ch-rv-nine th,
-.ch-rv .ch-rv-nine td {
-  height: 30px;
-}
-.ch-rv .ch-rv-nine th[scope='row'] {
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-rv-nine thead th:first-child {
-  color: var(--ch-text-tertiary);
-}
-.ch-rv .ch-rv-nine thead {
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-rv-nine thead button {
-  width: 100%;
-  min-width: 30px;
-  height: 34px;
-  font-weight: 600;
-  color: var(--ch-text-primary);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rv-nine thead button:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-rv .ch-rv-nine thead button.is-sel {
-  background: var(--ch-sel);
-  color: var(--ch-text-primary);
-  box-shadow: var(--ch-ring-accent-strong);
-}
-.ch-rv .ch-rv-nine .is-par td {
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-rv-nine tbody tr:not(.is-par) td:not(:empty) {
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-bg-subtle);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-nine th:last-child,
-.ch-rv .ch-rv-nine td:last-child {
-  border-left: 2px solid transparent;
-  background-clip: padding-box;
-}
-.ch-rv .ch-rv-nine tbody tr:not(.is-par) td:last-child:not(:empty) {
-  background-color: var(--ch-bg-inset);
-}
-.ch-rv .ch-rv-nine .is-score td {
-  height: 42px;
-}
-.ch-rv .ch-rv-nine .is-marks th,
-.ch-rv .ch-rv-nine .is-marks td {
-  height: 26px;
-}
-.ch-rv .ch-rv-nine .is-score .ch-score {
-  width: 30px;
-  height: 30px;
-  font: 600 17px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-variation-settings: 'wdth' 88;
-}
-.ch-rv .ch-rv-nine .is-score b {
-  font: 700 17px/1 var(--ch-font-sans);
-
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv .ch-rv-nine tbody tr:not(.is-par) td.is-sel:not(:empty) {
-  background: var(--ch-bg-surface);
-  box-shadow: var(--ch-ring-accent-strong);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rv-nine tbody tr:not(.is-par) td[data-hole]:not(.is-sel):hover {
-    background: var(--ch-bg-hover);
-  }
-}
-/* D12: Missed is an ink ring at 3:1 or more; not applicable is the dash. */
-.ch-rv .ch-rv-yn.is-n {
-  box-shadow: inset 0 0 0 1.5px var(--ch-ink-500);
-}
-.ch-rv .ch-rv-yn.is-na {
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
-  font: var(--ch-type-caption);
-  line-height: var(--ch-lead-tight);
-  font-style: normal;
-  color: var(--ch-ink-500);
-}
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rv.is-phone .ch-rv-cardw {
-    padding-right: 40px;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
-    mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
-  }
-  .ch-rv.is-phone .ch-rv-nine th[scope='row'],
-.ch-rv.is-phone .ch-rv-nine thead th:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--ch-ivory-25);
-    box-shadow: -6px 0 0 var(--ch-ivory-25);
-  }
-  .ch-rv.is-phone .ch-rv-nine thead button {
-    height: 44px;
-  }
-  .ch-rv.is-phone .ch-rv-nine .is-score td {
-    height: 46px;
-  }
-}
-
-/* The round recap (C2, D14): on every width a passage under a rule, not a second green card, its author named in words
-   under it. Only the figures it agrees with are shown (recap-check.ts). */
-.ch-rv .ch-rv-recap {
-  gap: 8px;
-  padding: 16px 0 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-recap__k {
-  margin: 0;
-  font: var(--ch-type-20-strong);
-  letter-spacing: var(--ch-track-20);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-recap p {
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-/* The recap sits on the page at every width, so the debrief's labels take the page's inks: --ch-hero-mint is a dark-hero
-   token and was nearly invisible here on desk (RC-4). */
-.ch-rv .ch-rv-debrief__l dt {
-  color: var(--ch-text-tertiary);
-}
-.ch-rv .ch-rv-debrief__l dd {
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-rv-debrief__l dd b {
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-debrief__why {
-  color: var(--ch-accent-ink);
-}
-.ch-rv .ch-rv-recap__by {
-  font: var(--ch-type-13);
-
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-tertiary);
-}
-
-/* The review's head on the desktop: the eyebrow set plain, not tracked (doctrine; P001-D5). */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-rv[data-canopy] .ch-rv-hero__k {
-    font: var(--ch-type-footnote);
-    /* The detail head's eyebrow line, so the course's name is on every detail page's title line. */
-    line-height: var(--ch-lead-detail-eyebrow);
-    letter-spacing: 0.01em;
-  }
-  /* Loading (CH-11406): the date line's placeholder is held at 18px, so it takes the line's other 4px around it. */
-  .ch-rv[aria-busy='true'][data-canopy] .ch-rv-hero__l > :first-child {
-    margin-block: 2px;
   }
 }
 
@@ -3581,30 +2447,13 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   box-shadow:
     var(--ch-elevation-card-feature);
 }
-/* The review's hero on the phone is the page's one green card, flat: no sky light and no lit rim, so the score reads in
-   solid ink on one surface (#2917; DESIGN_LANGUAGE law 5). */
-.ch-rv.is-phone .ch-rv-hero {
-  background: var(--ch-feature-bg);
-  box-shadow:
-    var(--ch-elevation-card-feature);
-}
 /* Solid ivory (premium plan M4, Round review): gradient-clipped type ran to banned near-white and lost legibility at night. */
-.ch-rv-hero__s b {
-  color: var(--ch-on-green-ink);
-}
 .ch-rd-unf.is-idle {
   background: var(--ch-light-sky), var(--ch-feature-bg);
 }
 
 /* P011: the review as zones (RoundZones). Each area of the round is a band under a gold rule: what it is and one reading on the
    left, the picture that fits it on the right. Prefix .ch-rz. */
-.ch-rv-hero__h {
-  margin: 4px 0 0;
-  max-width: 52ch;
-  font: var(--ch-type-15-medium);
-  letter-spacing: var(--ch-track-15);
-  color: rgb(244 241 232 / 0.86);
-}
 .ch-rv .ch-znbig.is-gain {
   color: var(--ch-chart-gain);
 }
@@ -3644,116 +2493,9 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
 .ch-rv .ch-zn .ch-rv-card__h {
   padding: 0 0 12px;
 }
-.ch-rv .ch-zn .ch-rv-sg__tot {
-  display: none;
-}
-.ch-rv .ch-zn .ch-rv-sg__legs,
-.ch-rv .ch-zn .ch-rv-dist,
-.ch-rv .ch-zn .ch-rv-shots {
-  padding-left: 0;
-  padding-right: 0;
-}
-.ch-rv .ch-zn .ch-rv-sg__r {
-  grid-template-columns: 132px minmax(0, 1fr);
-}
-.ch-rv .ch-zn .ch-rv-sg__bar {
-  height: 14px;
-}
-.ch-rv .ch-zn .ch-rv-sg__r dt {
-  font: var(--ch-type-14-strong);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-zn .ch-rv-sg__r b {
-  font-size: calc(16 * var(--ch-type-k));
-}
-.ch-rv .ch-zn .ch-rv-cardw {
-  padding-left: 0;
-  padding-right: 0;
-}
-.ch-rv .ch-zn .ch-rv-hole .ch-notice,
-.ch-rv .ch-zn .ch-rv-none {
-  margin-left: 0;
-  margin-right: 0;
-}
-.ch-rv .ch-zn .ch-rv-hole {
-  padding-top: 8px;
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
 .ch-rv .ch-zn .ch-rv-notes p {
   padding-left: 0;
   padding-right: 0;
-}
-
-/* where the strokes were lost */
-.ch-rv .ch-rzcost {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ch-rv .ch-rzcost__r + .ch-rzcost__r {
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
-.ch-rv .ch-rzcost button {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 40px 44px;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 12px 6px;
-  border: 0;
-  border-radius: var(--ch-radius-md);
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  color: var(--ch-text-primary);
-  cursor: pointer;
-}
-.ch-rv .ch-rzcost button:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .ch-rv .ch-rzcost button:hover {
-    background: var(--ch-bg-hover);
-  }
-}
-.ch-rv .ch-rzcost__n {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--ch-bg-inset);
-  font: 700 13px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv .ch-rzcost__t {
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
-
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv .ch-rzcost__t small {
-  display: block;
-  margin-top: 4px;
-  font: var(--ch-type-13);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-tertiary);
-}
-.ch-rv .ch-rzcost b {
-  text-align: right;
-  font: var(--ch-type-20-strong);
-  letter-spacing: var(--ch-track-20);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rv .ch-rzcost em {
-  text-align: right;
-  font: 700 16px/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-  font-style: normal;
-  color: var(--ch-warning-600);
 }
 
 /* fairways and greens: one mark a hole */
@@ -3989,27 +2731,12 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-rzrow {
     grid-template-columns: 96px minmax(0, 1fr) 60px;
   }
-  .ch-rv .ch-zn .ch-rv-sg__r {
-    grid-template-columns: 96px minmax(0, 1fr);
-  }
-}
-
-.ch-rv .ch-zn .ch-rv-sg .ch-rv-card__h {
-  display: none;
 }
 .ch-rv .ch-zn .ch-rv-card__h h2,
 .ch-rv .ch-zn .ch-rv-card__h h3 {
   font: var(--ch-type-15-strong);
   letter-spacing: 0;
   color: var(--ch-text-primary);
-}
-.ch-rv .ch-zn .ch-rv-recap__k,
-.ch-rv .ch-zn .ch-rv-recap__by {
-  font-family: var(--ch-font-sans);
-}
-.ch-rv .ch-zn .ch-rv-cardw {
-  min-width: 0;
-  max-width: 100%;
 }
 /* The pictures are drawn on a 720 unit canvas, so their words are sized by each picture's own width (its stage or plate is
    the `chrz` container, whose content box is the drawing's width), not the review's: two side by side on a desktop are
@@ -4215,33 +2942,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-rzpt__c:hover i {
     filter: brightness(1.1) saturate(1.1);
   }
-}
-.ch-rv .ch-rzcost button[data-ch-pressed] {
-  transform: scale(0.985);
-  transition-duration: var(--ch-dur-press);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rzcost button:active {
-    transform: scale(0.985);
-    transition-duration: var(--ch-dur-press);
-  }
-}
-.ch-rv .ch-rzcost button {
-  transition:
-    background-color var(--ch-dur-quick) var(--ch-ease-out),
-    transform var(--ch-dur-release) var(--ch-ease-out);
-}
-@media (hover: hover) {
-  .ch-rv .ch-rzcost button:hover .ch-rzcost__n {
-    background: var(--ch-green-800);
-    color: var(--ch-on-fill-50);
-    box-shadow: none;
-  }
-}
-.ch-rv .ch-rzcost__n {
-  transition:
-    background-color var(--ch-dur-quick) var(--ch-ease-out),
-    color var(--ch-dur-quick) var(--ch-ease-out);
 }
 
 /* ==========================================================================================================================
@@ -4867,383 +3567,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   align-items: center;
 }
 
-/* -- The round card (P011; docs/clubhouse/phone/round-card.md) --------------------------------------------------------
-   A scorecard on ledger paper: the thing a player keeps, shares as a picture and prints. Outline marks (a circle is a
-   birdie, a double circle an eagle or better, a square a bogey, a double square a double bogey or worse): the gain green
-   for under par, ink for squares. Gains are green and losses amber (MOTION-AND-VISUAL 4.7). Every figure is the review's own. */
-.ch-rcard-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.ch-rcard {
-  --ch-rcard-lab: 56px;
-  --ch-rcard-sub: 54px;
-  --ch-rcard-mk: 22px;
-  overflow: hidden;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-sheet-bg);
-  box-shadow: var(--ch-elevation-card);
-  color: var(--ch-text-primary);
-}
-.ch-rcard.is-phone {
-  --ch-rcard-lab: 40px;
-  --ch-rcard-sub: 38px;
-  --ch-rcard-mk: 20px;
-}
-.ch-rcard-h {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 24px 16px;
-  border-bottom: var(--ch-ledger-rule-double);
-}
-.ch-rcard-h__l {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
-}
-.ch-rcard-h h2 {
-  margin: 0;
-  font: var(--ch-type-headline);
-  letter-spacing: 0;
-  color: var(--ch-text-primary);
-}
-.ch-rcard-h__m {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: var(--ch-type-13);
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-nw {
-  white-space: nowrap;
-}
-/* The printed head: course, date and score at paper size. Hidden on the page, where the hero says the same. */
-.ch-rcard-pr {
-  display: none;
-}
-.ch-rcard-pr__l {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-}
-.ch-rcard-pr [data-t]::before {
-  content: attr(data-t);
-}
-.ch-rcard-pr__k,
-.ch-rcard-pr__m {
-  font: 400 12pt/1.3 var(--ch-font-sans);
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-pr__c {
-  font: 600 26pt/1.1 var(--ch-font-sans);
-  letter-spacing: -0.02em;
-  color: var(--ch-text-primary);
-}
-.ch-rcard-pr__s {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-.ch-rcard-pr__n {
-  font: 600 44pt/0.9 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-}
-.ch-rcard-pr__p {
-  font: 600 16pt/1 var(--ch-font-sans);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rcard-pr__p.is-under {
-  color: var(--ch-score-under);
-}
-.ch-rcard-pr__p.is-over {
-  color: var(--ch-chart-loss);
-}
-.ch-rcard-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px 24px 16px;
-}
-.ch-rcard-t {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font: var(--ch-type-13);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-t th,
-.ch-rcard-t td {
-  height: 28px;
-  padding: 0;
-  text-align: center;
-  font-weight: 400;
-}
-.ch-rcard-t th:first-child {
-  width: var(--ch-rcard-lab);
-  padding-left: 8px;
-  text-align: left;
-}
-.ch-rcard-t .is-sub,
-.ch-rcard-t .is-tot {
-  width: var(--ch-rcard-sub);
-}
-.ch-rcard-t thead tr {
-  background: var(--ch-ledger-row-hover);
-  border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
-.ch-rcard-t thead th {
-  font-weight: 500;
-}
-.ch-rcard-t thead th:first-child,
-.ch-rcard-t thead .is-sub,
-.ch-rcard-t thead .is-tot,
-.ch-rcard-t .is-score th {
-  font-weight: 600;
-  color: var(--ch-text-primary);
-}
-.ch-rcard-t tbody tr + tr {
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
-}
-.ch-rcard-t tbody tr:last-child {
-  border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
-.ch-rcard-t th[scope='row'] {
-  font-weight: 500;
-}
-.ch-rcard-t .is-score th,
-.ch-rcard-t .is-score td {
-  height: 40px;
-}
-.ch-rcard-t .is-sub,
-.ch-rcard-t .is-tot {
-  color: var(--ch-text-primary);
-  font-weight: 500;
-}
-.ch-rcard-t .is-sub b,
-.ch-rcard-t .is-tot b {
-  font-weight: 600;
-}
-.ch-rcard-t .is-tot {
-  border-left: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
-.ch-rcard-t .is-fir td,
-.ch-rcard-t .is-gir td {
-  height: 24px;
-}
-.ch-rcard-warn {
-  font-weight: 600;
-  color: var(--ch-chart-loss-on-tint);
-}
-.ch-rcard-mk {
-  display: inline-grid;
-  width: var(--ch-rcard-mk);
-  height: var(--ch-rcard-mk);
-  place-items: center;
-  font: var(--ch-type-footnote);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--ch-text-primary);
-}
-.ch-rcard-mk b {
-  font-weight: 600;
-}
-.ch-rcard-mk.is-none {
-  color: var(--ch-text-tertiary);
-}
-.ch-rcard-mk.is-birdie,
-.ch-rcard-mk.is-eagle {
-  border: 1.5px solid var(--ch-score-under);
-  border-radius: 50%;
-  color: var(--ch-score-under);
-}
-/* Borders and outlines, not shadows: a browser's print leaves box-shadows out, and the marks must reach the paper. */
-.ch-rcard-mk.is-eagle {
-  outline: 1.5px solid var(--ch-score-under);
-  outline-offset: 2.5px;
-}
-.ch-rcard-mk.is-bogey,
-.ch-rcard-mk.is-double {
-  border: 1.5px solid var(--ch-text-primary);
-  border-radius: var(--ch-radius-xs);
-}
-.ch-rcard-mk.is-double {
-  outline: 1.5px solid var(--ch-text-primary);
-  outline-offset: 2.5px;
-}
-.ch-rcard-yn {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  font-style: normal;
-  vertical-align: middle;
-}
-.ch-rcard-yn.is-y {
-  background: var(--ch-text-primary);
-}
-.ch-rcard-yn.is-n {
-  border: 1.5px solid var(--ch-text-secondary);
-}
-.ch-rcard-yn.is-na {
-  width: auto;
-  height: auto;
-  color: var(--ch-text-tertiary);
-  line-height: 1;
-}
-.ch-rcard-sg {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 16px 24px 16px;
-  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-  text-align: center;
-}
-.ch-rcard-sg dt {
-  font: var(--ch-type-caption);
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-sg .is-total dt {
-  font-weight: 600;
-  color: var(--ch-text-primary);
-}
-.ch-rcard-sg dd {
-  margin: 4px 0 0;
-  font: var(--ch-type-20-strong);
-  letter-spacing: var(--ch-track-20);
-  line-height: var(--ch-lead-tight);
-  font-variant-numeric: tabular-nums;
-}
-.ch-rcard-sg .is-total dd {
-  font-size: calc(22 * var(--ch-type-k));
-}
-/* The total is the sum of its four legs (visual pass 2026-10-28): it stands apart behind a seam, and a quiet bracket
-   spans the legs it adds up, so the strip reads "+0.6 = these four" rather than five equal columns. The bracket is a
-   grid item of its own (a pseudo-element of the grid), drawn over the four leg columns. */
-.ch-rcard-sg .is-total {
-  position: relative;
-}
-.ch-rcard-sg .is-total::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  right: -4px;
-  border-right: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-}
-.ch-rcard-sg {
-  row-gap: 4px;
-}
-.ch-rcard-sg > div {
-  grid-row: 2;
-}
-.ch-rcard-sg > .is-total {
-  grid-row: 1 / 3;
-  align-self: end;
-}
-.ch-rcard-sg::before {
-  content: '';
-  grid-column: 2 / -1;
-  grid-row: 1;
-  height: 4px;
-  margin: 0 12px;
-  border: var(--ch-hairline-w) solid var(--ch-ledger-rule);
-  border-bottom: 0;
-  border-radius: var(--ch-radius-full) var(--ch-radius-full) 0 0;
-  pointer-events: none;
-}
-.ch-rcard-sg dd.is-gain {
-  color: var(--ch-chart-gain);
-}
-.ch-rcard-sg dd.is-loss {
-  color: var(--ch-chart-loss);
-}
-.ch-rcard-story {
-  margin: 0;
-  font: var(--ch-type-14);
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-act {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.ch-rcard-share {
-  display: grid;
-  gap: 16px;
-}
-.ch-rcard-share__pic img,
-.ch-rcard-share__hold {
-  display: block;
-  width: 100%;
-  border-radius: var(--ch-radius-sm);
-  box-shadow: 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline), var(--ch-elevation-soft);
-}
-.ch-rcard-share__hold {
-  aspect-ratio: 600 / 440;
-  background: var(--ch-bg-subtle);
-}
-.ch-rcard-share__fail {
-  margin: 0;
-  font: var(--ch-type-14);
-  color: var(--ch-text-secondary);
-}
-.ch-rcard-share__opts {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-rcard-h {
-    padding: 16px 16px 12px;
-    gap: 8px;
-  }
-  .ch-rcard-h__m {
-    font-size: calc(12 * var(--ch-type-k));
-  }
-  .ch-rcard-body {
-    padding: 8px 12px 16px;
-  }
-  .ch-rcard-t {
-    font-size: calc(12 * var(--ch-type-k));
-  }
-  .ch-rcard-t th:first-child {
-    padding-left: 4px;
-  }
-  .ch-rcard-mk {
-    font-size: 12px;
-  }
-  /* A label that wraps to two lines keeps its value on the row's baseline: each cell sits on the bottom (A24). */
-  .ch-rcard-sg {
-    align-items: end;
-    padding: 12px 8px 16px;
-    gap: 4px;
-  }
-  .ch-rcard-sg dt {
-    font-size: calc(12 * var(--ch-type-k));
-  }
-  .ch-rcard-sg dd {
-    font-size: calc(16 * var(--ch-type-k));
-  }
-  .ch-rcard-sg .is-total dd {
-    font-size: calc(17 * var(--ch-type-k));
-  }
-  .ch-rcard-act .ch-btn {
-    flex: 1;
-    min-height: 44px;
-  }
-}
-
 /* Print: the page prints the card alone, on one page, ledger rules kept, in ink on white whatever the theme (the card's
    own tokens are re-pointed to plain colours, so a night page does not print a dark card). The shell hides its own chrome. */
 @media print {
@@ -5254,66 +3577,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
     display: block;
     max-width: none;
     padding: 0;
-  }
-  .ch-rprint-keep .ch-rcard-act,
-  .ch-rprint-keep .ch-rcard-story,
-  .ch-rprint-keep .ch-rcard-h {
-    display: none !important;
-  }
-  .ch-rprint-keep .ch-rcard-pr {
-    display: flex;
-    justify-content: space-between;
-    gap: 16pt;
-    padding: 16pt 18pt 12pt;
-    border-bottom: var(--ch-ledger-rule-double);
-  }
-  .ch-rprint-keep .ch-rcard {
-    --ch-sheet-bg: white;
-    --ch-text-primary: black;
-    --ch-text-secondary: dimgray;
-    --ch-text-tertiary: dimgray;
-    --ch-score-under: firebrick;
-    --ch-chart-gain: darkgreen;
-    --ch-chart-loss: sienna;
-    --ch-chart-loss-on-tint: sienna;
-    --ch-ledger-rule: gray;
-    --ch-ledger-rule-soft: silver;
-    --ch-ledger-row-hover: whitesmoke;
-    --ch-ledger-rule-double: 3px double gray;
-    border-radius: 0;
-    background: white;
-    box-shadow: none;
-    outline: 1px solid gray;
-    break-inside: avoid;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-    animation: none;
-  }
-}
-
-/* -- W4c tablet tier (821px to 1180px) ------------------------------------------------------------------------------
-   The round card's one wide table (18 holes, Out, In, Total, in 56px and 54px columns) was drawn for a card of 650px and
-   more. On an iPad portrait with the sidebar open the card is 518px, which leaves 17px a hole, under the 22px mark, so
-   the circled and squared scores overlapped their neighbours. On a canvas under 761px it takes the phone card's narrower
-   label, subtotal and mark sizes. The nine-hole tables on the review's cards drop their 560px minimum width at any
-   canvas in the tier so they fit instead of scrolling by a few pixels. The container is the canvas (shell.css); the
-   phone has its own card. */
-@media screen and (min-width: 821px) and (max-width: 1180px) and ((min-height: 501px) or (pointer: fine)) {
-  @container (max-width: 760px) {
-    .ch-rcard:not(.is-phone) {
-      --ch-rcard-lab: 40px;
-      --ch-rcard-sub: 38px;
-      --ch-rcard-mk: 18px;
-    }
-    .ch-rcard:not(.is-phone) .ch-rcard-t {
-      font-size: calc(12 * var(--ch-type-k));
-    }
-    .ch-rcard:not(.is-phone) .ch-rcard-mk {
-      font-size: calc(12 * var(--ch-type-k));
-    }
-  }
-  .ch-rv-nine {
-    min-width: 0;
   }
 }
 
@@ -5407,66 +3670,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   .ch-rv .ch-says__tile:first-child {
     border-left: 0;
   }
-}
-/* P-7 4.5.1: record chips under the course name. Plain text, not controls (no hover, no hit target); the glyph is the tier. */
-.ch-rv-rec {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-}
-/* The row held while the review's history streams (motion audit 2026-12-03, F3): one chip's height, so the hero's text
-   never drops when the records land. */
-.ch-rv-rec.is-held {
-  min-height: 28px;
-}
-.ch-rv-rec__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 12px;
-  border: var(--ch-hairline-w) solid var(--ch-stage-rule);
-  border-radius: var(--ch-radius-full);
-  background: rgb(244 238 221 / 0.1);
-  font: var(--ch-type-footnote);
-  color: var(--ch-stage-ink);
-}
-.ch-rv-rec__g {
-  position: relative;
-  flex: none;
-  width: 10px;
-  height: 10px;
-}
-.ch-rv-rec__g::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ch-stage-gold);
-}
-.ch-rv-rec__g.is-filled::before {
-  background: var(--ch-stage-gold);
-}
-.ch-rv-rec__g.is-half::before {
-  background: linear-gradient(90deg, var(--ch-stage-gold) 50%, transparent 50%);
-}
-/* On the ivory desktop canopy the chips take the page's ink. */
-.ch-rv[data-canopy] .ch-rv-rec__chip {
-  border-color: var(--ch-border-subtle);
-  background: var(--ch-bg-surface);
-  color: var(--ch-text-primary);
-}
-.ch-rv[data-canopy] .ch-rv-rec__g::before {
-  border-color: var(--ch-champagne-500);
-}
-.ch-rv[data-canopy] .ch-rv-rec__g.is-filled::before {
-  background: var(--ch-champagne-500);
-}
-.ch-rv[data-canopy] .ch-rv-rec__g.is-half::before {
-  background: linear-gradient(90deg, var(--ch-champagne-500) 50%, transparent 50%);
 }
 /* P-7 4.2 to 4.4: the course page. One green hero card, then flush sections under the double rule. The phone edge and
    rhythm are the shell's tokens (--ch-page-x-phone is 16, 20 from 414), 32 on desktop. No left borders. */
@@ -5674,47 +3877,6 @@ html[data-fw-theme='dark'] .ch-rv .ch-rv-yn.is-y {
   background: none;
   font: var(--ch-type-14-strong);
   color: var(--ch-text-primary);
-}
-
-/* P-7 E1/E2: the review hero's link to the course page; E3: a library course header as a link row. */
-.ch-rv-crs {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  margin: 12px 0 0;
-  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
-  font: var(--ch-type-14);
-  color: var(--ch-stage-ink);
-  text-decoration: none;
-}
-a.ch-rv-crs[data-ch-pressed] {
-  background: rgb(244 238 221 / 0.06);
-}
-@media (hover: hover) {
-  a.ch-rv-crs:active {
-    background: rgb(244 238 221 / 0.06);
-  }
-}
-a.ch-rv-crs:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-.ch-rv-crs.is-first {
-  color: var(--ch-stage-ink-soft);
-}
-.ch-rv-crs__go {
-  flex: none;
-  color: var(--ch-stage-ink-soft);
-}
-.ch-rv[data-canopy] .ch-rv-crs {
-  border-top-color: var(--ch-border-hairline);
-  color: var(--ch-text-primary);
-}
-.ch-rv[data-canopy] .ch-rv-crs.is-first,
-.ch-rv[data-canopy] .ch-rv-crs__go {
-  color: var(--ch-text-secondary);
 }
 a.ch-rd-grp__h.is-link {
   min-height: 52px;
@@ -6444,42 +4606,6 @@ button.ch-hip__row:focus-visible,
   background: var(--ch-hm-over-1);
 }
 
-/* P-7 4.5.4: "Here before" in the hole card; 4.5.2: the compare control under the arc. */
-.ch-rv .ch-rv-before {
-  margin: 8px 0 4px;
-}
-.ch-rv .ch-rv-before p {
-  margin: 0;
-  font: var(--ch-type-13);
-  color: var(--ch-ink-600);
-}
-.ch-rv .ch-rv-before__go {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: var(--ch-type-14-strong);
-  color: var(--ch-text-primary);
-}
-.ch-rv .ch-rv-before__go:focus-visible {
-  outline: 2px solid var(--ch-border-focus);
-  outline-offset: 2px;
-}
-.ch-rv .ch-rv-ghost {
-  margin: 12px 0 4px;
-}
-.ch-rv .ch-rv-ghost__l {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-  font: var(--ch-type-13);
-  color: var(--ch-text-secondary);
-}
-.ch-rv .ch-rv-ghost__l i {
-  width: 18px;
-  border-top: 1.5px dashed var(--ch-text-secondary);
-}
-
 /* Phone text floor, part two (visual pass 2026-10-28, H12): the floor's 12px pins for numerals in fixed cells, moved
    here from the floor block above because rules written after that block drew several at 11px on a phone (the hole
    numbers in the in-progress strip, the fairway and green cells, the putt cells, the hole map, the compare cells).
@@ -6491,9 +4617,6 @@ button.ch-hip__row:focus-visible,
   .ch-rd-rib__d,
   .ch-rd-sc__grid em,
   .ch-rd-sc__s em,
-  .ch-rv-nine th[scope='row'],
-  .ch-rv-nine thead th:first-child,
-  .ch-rv-nine thead,
   .ch-rd-strip span.is-played em,
   .ch-rv .ch-rzhit__c em,
   .ch-rv .ch-rzpt__c em,
@@ -6591,23 +4714,14 @@ button.ch-hip__row:focus-visible,
   .ch-rd-more,
   .ch-rd-sc,
   a.ch-rd-sc,
-  .ch-rv-hero,
   .ch-trd-tbl,
   .ch-rd.is-phone .ch-rd-unf,
-  .ch-rv.is-phone .ch-rv-hero,
-  .ch-rv-sk-phone > .ch-rv-hero,
   .ch-rv-card,
-  .ch-rv .ch-rv-nine,
   .ch-rv .ch-rzstage,
   .ch-rv .ch-rzplate,
   .ch-rv .ch-rzstage__tip,
-  .ch-rv .ch-zn .ch-rv-sg__v.is-gain,
-  .ch-rv .ch-zn .ch-rv-sg__v.is-loss,
-  .ch-rv .ch-zn .ch-rv-dist__t i,
   .ch-rv .ch-rzhit__c.is-hit i,
   .ch-rv .ch-rzpt__c i,
-  .ch-rv .ch-rzcost__n,
-  .ch-rv-figs,
   .ch-rd .ch-rd-range i.is-best,
   .ch-rd .ch-rd-putts i,
   .ch-rd .ch-rd-greens i.is-hit,
@@ -6615,9 +4729,6 @@ button.ch-hip__row:focus-visible,
   .ch-rd .ch-rd-rib__tip,
   .ch-rd.is-phone .ch-rd-rib__tip,
   .ch-rd[data-canopy] .ch-rd-strip,
-  .ch-rcard,
-  .ch-rcard-share__pic img,
-  .ch-rcard-share__hold,
   .ch-rd.ch-trd.is-phone .ch-fgr {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
@@ -7811,6 +5922,1185 @@ div.ch-trb-r.is-link {
 /* ---------- Player list ---------- */
 
 /* ---------- Round detail ---------- */
+/* Approved design A, 31 Dec 2026: the masthead (rounds-frame.css), then cards. A phone reads one column; a desk stands them
+   two abreast, and the last card of each column takes what is left, so both end on one line. */
+.ch-rv-cols,
+.ch-rv-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-4);
+}
+.ch-rv-cols > div,
+.ch-rv-pair > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-rv-cols > div > :last-child,
+.ch-rv-pair > div > :last-child {
+  flex: 1 0 auto;
+}
+@container chrv (max-width: 640px) {
+  .ch-rv:not(.is-phone) :is(.ch-rv-cols, .ch-rv-pair) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A card's head: the title, with the line that belongs to it right under it, and what the card adds up to at the end. */
+.ch-rv .ch-rv-tile > .ch-tile__head {
+  min-height: 0;
+  margin: 0;
+  padding: calc(var(--ch-space-4) + 1px) calc(108px * var(--ch-rv-act, 0)) 0 0;
+}
+.ch-rv .ch-rv-tile > .ch-tile__head > .ch-tile__title {
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+}
+.ch-rv .ch-rv-tile > .ch-tile__head > .ch-tile__act {
+  position: absolute;
+  inset: var(--ch-space-4) var(--ch-space-4) auto auto;
+}
+.ch-rv .ch-rv-sub {
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv.is-phone .ch-rv-tile > .ch-tile__head {
+  padding-top: calc(var(--ch-space-3) + 1px);
+}
+.ch-rv.is-phone .ch-rv-tile > .ch-tile__head > .ch-tile__act {
+  inset: var(--ch-space-3) var(--ch-space-3) auto auto;
+}
+
+/* The masthead's own words: the course as a way in, the day, the records. */
+.ch-rv .ch-rv-crs {
+  color: inherit;
+  text-decoration: none;
+}
+.ch-rv .ch-rv-crs.is-link {
+  position: relative;
+  border-radius: var(--ch-radius-xs);
+}
+.ch-rv .ch-rv-crs.is-link::after {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
+}
+.ch-rv .ch-rv-crs__go {
+  display: inline-block;
+  margin-inline-start: var(--ch-space-1_5);
+  vertical-align: middle;
+  opacity: 0.85;
+}
+.ch-rv .ch-rv-day .ch-rv-crs__go {
+  margin-inline: var(--ch-space-0_5) var(--ch-space-1);
+}
+.ch-rv .ch-rv-day > :not(.is-link):not(:last-child)::after {
+  content: ', ';
+}
+@media (hover: hover) {
+  .ch-rv .ch-rv-crs.is-link:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+}
+.ch-rv .ch-rv-rec {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: var(--ch-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* The keys stay level with the course, whatever stands under the day. */
+.ch-rv .ch-rf__titles:has(.ch-rv-rec, .ch-rv-first) + .ch-rf__acts {
+  align-self: flex-start;
+  margin-top: 10px;
+}
+.ch-rv.is-phone .ch-rf__titles:has(.ch-rv-rec, .ch-rv-first) + .ch-rf__acts {
+  margin-top: 0;
+}
+.ch-rv :is(.ch-rv-rec__chip, .ch-rv-first) {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-rv .ch-rv-rec__chip {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  color: var(--ch-on-green-ink);
+}
+.ch-rv-rec__g {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ch-band-accent);
+  border-radius: var(--ch-radius-full);
+}
+.ch-rv-rec__g.is-filled {
+  background: var(--ch-band-accent);
+}
+.ch-rv-rec__g.is-half {
+  background: linear-gradient(90deg, var(--ch-band-accent) 50%, transparent 50%);
+}
+.ch-rv .ch-rv-first {
+  display: block;
+  margin-top: var(--ch-space-2);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-rv.is-phone .ch-rv-rec {
+  flex-direction: column;
+  margin-top: var(--ch-space-2);
+}
+.ch-rv.is-phone .ch-rv-under {
+  flex: 1 0 100% !important;
+  order: 1;
+  font: var(--ch-type-13-medium);
+  color: var(--ch-on-green-ink-meta);
+}
+
+/* The scorecard. Real tables; the chosen hole stands on one brass plate that slides behind its column. */
+.ch-rv .ch-rcard {
+  padding-bottom: var(--ch-space-5);
+}
+.ch-rv .ch-rv-cardw {
+  margin-top: var(--ch-space-4);
+}
+.ch-rv-nines {
+  position: relative;
+  isolation: isolate;
+  min-width: min-content;
+}
+.ch-rv-nines__at {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in srgb, var(--ch-band-accent) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-band-accent) 60%, transparent);
+  transition: transform var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-rv-nines__at[hidden] {
+  display: none;
+}
+.ch-rv .ch-rv-nine {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+  text-align: center;
+}
+.ch-rv .ch-rv-nine :is(th, td) {
+  height: 32px;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  vertical-align: middle;
+}
+.ch-rv .ch-rv-nine tbody :is(th, td) {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-strong);
+}
+.ch-rv .ch-rv-nine :is(th, td):first-child {
+  width: calc(72 * var(--ch-type-k));
+  text-align: start;
+  color: var(--ch-text-tertiary);
+}
+.ch-rv .ch-rv-nine thead th {
+  height: 34px;
+}
+.ch-rv .ch-rv-nine .is-score :is(th, td) {
+  height: 46px;
+}
+.ch-rv .ch-rv-nine .is-tot {
+  width: calc(66 * var(--ch-type-k));
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-rv .ch-rv-nine .is-sub {
+  background: var(--ch-press-wash);
+  color: var(--ch-text-tertiary);
+}
+.ch-rv .ch-rv-nine .is-score :is(.is-sub, .is-tot) {
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-nine .is-score b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rv :is(.is-score, .ch-rv-result) .ch-score {
+  width: calc(28 * var(--ch-type-k));
+  height: calc(28 * var(--ch-type-k));
+  font-size: calc(15 * var(--ch-type-k));
+}
+.ch-rv.is-phone .is-score .ch-score {
+  width: calc(22 * var(--ch-type-k));
+  height: calc(22 * var(--ch-type-k));
+  font-size: calc(12 * var(--ch-type-k));
+}
+.ch-rv .ch-rv-nine .is-par td:not(.is-tot) {
+  color: var(--ch-text-tertiary);
+}
+.ch-rv .ch-rv-nine button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ch-rv .ch-rv-nine thead button {
+  height: 34px;
+}
+.ch-rv .ch-rv-nine .is-score button {
+  height: 45px;
+}
+.ch-rv .ch-rv-nine button[data-ch-pressed] {
+  background: var(--ch-press-wash);
+}
+@media (hover: hover) {
+  .ch-rv .ch-rv-nine button:active {
+    background: var(--ch-press-wash);
+  }
+  .ch-rv .ch-rv-nine button:not([aria-pressed='true']):hover {
+    background: var(--ch-press-wash);
+  }
+}
+.ch-rv-yn {
+  display: block;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin: 0 auto;
+  border: 1.5px solid var(--ch-action);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-action);
+}
+.ch-rv-yn.is-n {
+  border-color: var(--ch-text-tertiary);
+  background: none;
+}
+.ch-rcard-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.ch-rv .ch-rcard-story {
+  margin: var(--ch-space-4) 0 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rcard-pr,
+.ch-rcard-sg,
+.ch-rcard-wrap.is-paper {
+  display: none;
+}
+/* A narrow window: the sums and the marks give their room to the eighteen holes. */
+@container chrv (max-width: 860px) {
+  .ch-rv:not(.is-phone) .ch-rv-nine .is-sub {
+    width: calc(38 * var(--ch-type-k));
+  }
+  .ch-rv:not(.is-phone) .ch-rv-nine .is-tot {
+    width: calc(54 * var(--ch-type-k));
+  }
+  .ch-rv:not(.is-phone) .is-score .ch-score {
+    width: calc(24 * var(--ch-type-k));
+    height: calc(24 * var(--ch-type-k));
+  }
+}
+@container chrv (max-width: 640px) {
+  .ch-rv:not(.is-phone) .ch-rv-nine {
+    font: var(--ch-type-13-medium);
+  }
+  .ch-rv:not(.is-phone) .ch-rv-nine :is(th, td):first-child {
+    width: calc(54 * var(--ch-type-k));
+  }
+  .ch-rv:not(.is-phone) .ch-rv-nine :is(button, .is-tot) {
+    font: var(--ch-type-13-strong);
+  }
+  .ch-rv:not(.is-phone) .ch-rv-nine .is-sub {
+    width: calc(30 * var(--ch-type-k));
+  }
+  .ch-rv:not(.is-phone) .ch-rv-nine .is-tot {
+    width: calc(42 * var(--ch-type-k));
+  }
+  .ch-rv:not(.is-phone) .is-score .ch-score {
+    width: calc(20 * var(--ch-type-k));
+    height: calc(20 * var(--ch-type-k));
+    font-size: calc(12 * var(--ch-type-k));
+  }
+}
+/* The Frame sheet stacks these at 620, but its rule for a masthead with a way back outweighs it. In a narrow window the line of the round takes a row of its own, under the score. */
+@container chrf (max-width: 760px) {
+  .ch-rv:not(.is-phone) .ch-rf.ch-rf.is-side .ch-rf__body:has(> .ch-rf__draw) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phone: each nine is its own table, ruled once under its hole numbers. */
+.ch-rv.is-phone .ch-rcard {
+  padding-bottom: calc(var(--ch-space-3) + 1px);
+}
+.ch-rv.is-phone .ch-rv-cardw {
+  margin: var(--ch-space-2) -4px 0;
+}
+.ch-rv.is-phone .ch-rv-nine {
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+}
+.ch-rv.is-phone .ch-rv-nine + .ch-rv-nine {
+  margin-top: var(--ch-space-3);
+}
+.ch-rv.is-phone .ch-rv-nine :is(th, td) {
+  height: 28px;
+  background: none;
+}
+.ch-rv.is-phone .ch-rv-nine :is(th, td):first-child {
+  width: calc(54 * var(--ch-type-k));
+  color: var(--ch-text-secondary);
+}
+.ch-rv.is-phone .ch-rv-nine thead th {
+  height: 34px;
+}
+.ch-rv.is-phone .ch-rv-nine .is-score :is(th, td) {
+  height: 38px;
+}
+.ch-rv.is-phone .ch-rv-nine .is-sub {
+  width: calc(36 * var(--ch-type-k));
+}
+.ch-rv.is-phone .ch-rv-nine tbody tr + tr :is(th, td) {
+  border-top: 0;
+}
+.ch-rv.is-phone .ch-rv-nine button {
+  font: var(--ch-type-13-strong);
+}
+.ch-rv.is-phone .ch-rv-nine .is-score button {
+  height: 38px;
+}
+
+/* The chosen hole. */
+.ch-rv-hole {
+  display: flex;
+  flex-direction: column;
+}
+.ch-rv-hole > .ch-tile {
+  flex: 1;
+  padding-bottom: 0;
+}
+.ch-rv-hole .ch-rv-tile,
+.ch-rv-holewait {
+  --ch-rv-act: 1;
+}
+.ch-rv-hole .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+}
+.ch-rv-step {
+  display: flex;
+  gap: var(--ch-space-2);
+}
+.ch-rv-step > :is(button, span) {
+  display: grid;
+  place-items: center;
+  width: var(--ch-target-min);
+  height: var(--ch-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-btn-secondary-bg);
+  color: var(--ch-btn-secondary-ink);
+  cursor: pointer;
+}
+.ch-rv-step > button:disabled,
+.ch-rv-step.is-waiting > span {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (hover: hover) {
+  .ch-rv-step > button:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ch-btn-secondary-ink) 8%, var(--ch-btn-secondary-bg));
+  }
+}
+.ch-rv-stage {
+  flex: 1;
+  min-height: 312px;
+  margin-inline: calc(-1 * var(--ch-tile-inset));
+  padding: var(--ch-space-3) var(--ch-tile-inset) var(--ch-space-4);
+  overflow: clip;
+}
+.ch-rv-stage.is-bare {
+  min-height: 0;
+}
+.ch-rv.is-phone .ch-rv-stage {
+  touch-action: pan-y;
+}
+.ch-rv-stage__in {
+  position: relative;
+}
+.ch-rv-stage__in[data-thrown] > [aria-hidden='true'] {
+  visibility: hidden;
+}
+.ch-rv .ch-rv-result {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 28px;
+  margin: 0;
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-result b {
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rv-shots {
+  margin: var(--ch-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rv-shots li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-2) 0 calc(var(--ch-space-2) - 1px);
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-shots li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv-shots__n {
+  flex: none;
+  min-width: 12px;
+  color: var(--ch-text-secondary);
+}
+.ch-rv-shots__t {
+  flex: 1;
+  min-width: 0;
+}
+.ch-rv-shots small {
+  margin-inline-start: var(--ch-space-2);
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-shots b {
+  flex: none;
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-rv-shots .is-pen :is(.ch-rv-shots__n, .ch-rv-shots__t) {
+  color: var(--ch-chart-loss);
+}
+.ch-rv :is(.ch-rv-none, .ch-rv-nosg) {
+  margin: var(--ch-space-3) 0 0;
+  max-width: 56ch;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rv-before {
+  margin: var(--ch-space-2) 0 0;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  min-height: 48px;
+  margin-inline: calc(-1 * var(--ch-tile-inset));
+  padding: calc(var(--ch-space-1) + 1px) var(--ch-tile-inset);
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv-foot > :last-child:not(:first-child) {
+  margin: 0;
+}
+.ch-rv-foot__go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: 36px;
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-rv.is-phone .ch-rv-foot__go {
+  min-height: var(--ch-target-min);
+  margin-block: -4px;
+}
+@media (hover: hover) {
+  .ch-rv-foot__go:hover {
+    color: var(--ch-text-primary);
+  }
+}
+
+/* Where the strokes went: the total, a bar a leg either side of zero, then how the holes were scored. */
+.ch-rv:not(.is-phone) .ch-rv-sg > .ch-tile__head > .ch-tile__act {
+  inset: 20px var(--ch-tile-inset) auto auto;
+}
+.ch-rv .ch-rv-sg__tot {
+  margin: 0;
+}
+.ch-rv .ch-rv-sg__tot b {
+  font: var(--ch-type-28-strong);
+  letter-spacing: var(--ch-track-28);
+}
+.ch-rv .ch-rv-sg__legs {
+  margin: var(--ch-space-2) 0 0;
+}
+.ch-rv .ch-rv-sg__r {
+  display: grid;
+  grid-template-columns: calc(139 * var(--ch-type-k)) minmax(0, 1fr);
+  align-items: center;
+  min-height: 40px;
+}
+.ch-rv .ch-rv-sg__r dt {
+  font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-sg__r dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(78 * var(--ch-type-k));
+  align-items: center;
+  margin: 0;
+}
+.ch-rv .ch-rv-sg__r b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  text-align: end;
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-sg__track {
+  position: relative;
+  height: 32px;
+}
+.ch-rv .ch-rv-sg__track > .ch-rv-sg__v {
+  position: absolute;
+  top: 8px;
+  height: 16px;
+  background: var(--ch-action);
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+}
+.ch-rv .ch-rv-sg__track > .ch-rv-sg__v.is-loss {
+  background: var(--ch-chart-loss-fill);
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+}
+.ch-rv .ch-rv-sg__track > .ch-rv-sg__z {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1.5px;
+  margin-inline-start: -0.75px;
+  background: var(--ch-text-primary);
+}
+.ch-rv.is-phone .ch-rv-sg__r {
+  grid-template-columns: calc(127 * var(--ch-type-k)) minmax(0, 1fr);
+}
+.ch-rv.is-phone .ch-rv-sg__r dd {
+  grid-template-columns: minmax(0, 1fr) calc(65 * var(--ch-type-k));
+}
+.ch-rv-dist {
+  margin-top: var(--ch-space-3);
+  padding-top: 14px;
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv-dist__b {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+}
+.ch-rv-dist__b > i {
+  flex: var(--ch-rv-p) 0 0;
+  min-width: 4px;
+  border-radius: var(--ch-radius-sample);
+}
+.ch-rv-dist :is(.is-eagle, .is-birdie) {
+  background: var(--ch-action);
+}
+.ch-rv-dist .is-eagle {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-rv-dist .is-par {
+  background: var(--ch-chart-par);
+}
+.ch-rv-dist .is-bogey {
+  background: var(--ch-hm-over-2);
+}
+.ch-rv-dist .is-double {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-rv-dist__k {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-tertiary);
+}
+.ch-rv-dist__k li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-rv-dist__k i {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ch-radius-full);
+}
+.ch-rv-dist__k b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-over {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv .ch-rv-over h3 {
+  flex: none;
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-tertiary);
+}
+.ch-rv-over ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -4px -2px -4px auto;
+  padding: 0;
+  list-style: none;
+}
+/* 36 to the eye, 40 by 44 to a finger: the row keeps its height. */
+.ch-rv-over button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: var(--ch-target-min);
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ch-rv-over button > span {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  padding-inline: var(--ch-space-1);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-hm-over-1);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+@media (hover: hover) {
+  .ch-rv-over button:hover > span {
+    background: var(--ch-hm-over-2);
+  }
+}
+
+/* Tee to green and Putting: Part 4's drawings under the card's line, and the two facts that go with the first. */
+.ch-rv .ch-rv-pic .ch-tile__body > .ch-rv-sub + * {
+  margin-top: var(--ch-space-2);
+}
+.ch-rv-facts {
+  margin: var(--ch-space-4) 0 0;
+}
+.ch-rv-facts > div {
+  display: grid;
+  grid-template-columns: calc(112 * var(--ch-type-k)) minmax(0, 1fr);
+  gap: var(--ch-space-3);
+  padding: 10px 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv-facts > div:last-child {
+  padding-bottom: 0;
+}
+.ch-rv.is-phone .ch-rv-facts > div {
+  grid-template-columns: calc(110 * var(--ch-type-k)) minmax(0, 1fr);
+}
+.ch-rv :is(.ch-rv-facts, .ch-rv-debrief) dt {
+  padding-top: 1px;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-tertiary);
+}
+.ch-rv :is(.ch-rv-facts, .ch-rv-debrief) dd {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
+}
+.ch-rv-facts small {
+  display: block;
+  margin-inline-end: calc(-1 * var(--ch-space-2));
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+
+/* In words: what CoachHelm wrote, then what the player wrote. */
+.ch-rv .ch-rv-recap__t {
+  max-width: 62ch;
+  margin: var(--ch-space-3) 0 0;
+  font: var(--ch-type-17);
+  line-height: calc(25 * var(--ch-type-k));
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-own h3 {
+  margin: 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-own p {
+  max-width: 62ch;
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--ch-text-primary);
+}
+.ch-rv.is-phone .ch-rv-own p {
+  font: var(--ch-type-17);
+  letter-spacing: var(--ch-track-17);
+}
+.ch-rv .ch-rv-recap + .ch-rv-own {
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-rv .ch-rv-own:first-child,
+.ch-rv .ch-rv-debrief,
+.ch-rv .ch-rv-recap.is-waiting {
+  margin-top: var(--ch-space-2);
+}
+.ch-rv .ch-rv-debrief__l {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin: 0;
+}
+.ch-rv .ch-rv-debrief__l > div {
+  display: grid;
+  grid-template-columns: calc(80 * var(--ch-type-k)) minmax(0, 1fr);
+  gap: var(--ch-space-3);
+}
+.ch-rv .ch-rv-debrief dd b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-rv .ch-rv-debrief dd b.is-gain {
+  color: var(--ch-chart-gain);
+}
+.ch-rv .ch-rv-debrief dd b.is-loss {
+  color: var(--ch-chart-loss);
+}
+.ch-rv .ch-rv-debrief__why {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-height: 36px;
+  margin-top: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-accent-ink);
+  text-decoration: none;
+}
+.ch-rv.is-phone .ch-rv-debrief__why {
+  min-height: var(--ch-target-min);
+}
+
+/* A round posted as a total: its own five figures. */
+.ch-rv .ch-rv-figcard {
+  padding-top: var(--ch-space-4);
+}
+.ch-rv .ch-rv-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(92 * var(--ch-type-k)), 1fr));
+  gap: var(--ch-space-4) var(--ch-space-3);
+  margin: var(--ch-space-3) 0 0;
+}
+.ch-rv .ch-rv-figs dt,
+.ch-rv .ch-rv-figs dd + dd {
+  min-height: calc(18 * var(--ch-type-k));
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.ch-rv .ch-rv-figs dd {
+  margin: 0;
+  font: var(--ch-type-22-strong);
+  letter-spacing: var(--ch-track-22);
+  color: var(--ch-text-primary);
+}
+.ch-rv .ch-rv-lost {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: 14px;
+}
+.ch-rv .ch-rv-hole .ch-notice {
+  margin-top: var(--ch-space-2);
+  padding: var(--ch-space-3) 14px;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+}
+
+/* "More" on iPhone. */
+.ch-rv-more__l {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-rv-more__l button {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 50px;
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  font: var(--ch-type-17-medium);
+  letter-spacing: var(--ch-track-17);
+  text-align: start;
+  color: var(--ch-text-primary);
+}
+
+/* Share card: the picture as it will go, in a well, beside what can be left off it. */
+.ch-rcard-share {
+  display: grid;
+  grid-template-columns: 392px minmax(0, 1fr);
+  gap: var(--ch-space-5);
+  align-items: start;
+}
+.ch-rcard-share__pic {
+  display: grid;
+  justify-items: center;
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-subtle);
+}
+.ch-rcard-share__pic > * {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--ch-radius-md);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-rcard-share__hold {
+  aspect-ratio: 1200 / 1500;
+  background: linear-gradient(var(--ch-feature-solid) 46%, var(--ch-card-bg) 46%);
+}
+.ch-rcard-share__hold.is-nine {
+  aspect-ratio: 1200 / 1190;
+  background: linear-gradient(var(--ch-feature-solid) 58%, var(--ch-card-bg) 58%);
+}
+.ch-rcard-share__hold.is-total {
+  aspect-ratio: 1200 / 700;
+  background: linear-gradient(var(--ch-feature-solid) 70%, var(--ch-card-bg) 70%);
+}
+/* A setting reads name first, its switch at the end of the row. */
+.ch-rcard-share__opts > .ch-switch {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-rcard-share {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ch-space-3);
+  }
+  .ch-rcard-share__pic > * {
+    width: min(100%, 278px);
+  }
+  .ch-rcard-share__pic {
+    padding: var(--ch-space-3);
+  }
+  .ch-rcard-share__opts > .ch-switch + .ch-switch {
+    border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+  }
+}
+
+/* Loading (CH-11406): the page itself, with a bar where each number goes. */
+.ch-rv-w {
+  display: inline-block;
+  width: 100%;
+  max-width: calc(120 * var(--ch-type-k));
+  height: 10px;
+  border-radius: var(--ch-radius-full);
+  background: color-mix(in srgb, var(--ch-skel-base) 32%, transparent);
+  vertical-align: middle;
+}
+.ch-rv-w.is-sub {
+  max-width: 180px;
+}
+.ch-rv-w.is-scores {
+  display: block;
+  max-width: none;
+}
+.ch-rv .ch-rv-dist__k > .ch-rv-w {
+  width: 180px;
+  height: 10px;
+  margin-block: calc(6 * var(--ch-type-k));
+}
+.ch-rv-w.is-chips {
+  margin-inline-start: auto;
+  max-width: 116px;
+  height: 36px;
+}
+.ch-rv-w.is-dot {
+  width: 10px;
+}
+.ch-rv-w.is-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--ch-radius-tail);
+}
+.ch-rv-w.is-sum {
+  width: 22px;
+}
+.ch-rv-w.is-n {
+  width: 14px;
+  height: 16px;
+}
+.ch-rv-w.is-word {
+  max-width: 62px;
+  height: 12px;
+}
+.ch-rv-w.is-trail {
+  max-width: 88%;
+  height: 28px;
+  margin: var(--ch-space-6) 4% calc(var(--ch-space-12) - 2px);
+}
+.ch-rv-w.is-lie {
+  max-width: 88px;
+}
+.ch-rv-w.is-left {
+  max-width: 62px;
+}
+.ch-rv-w.is-total {
+  width: 46px;
+  height: 24px;
+}
+.ch-rv .ch-rv-w.is-leg {
+  position: absolute;
+  inset: 8px auto auto 50%;
+  width: 30%;
+  height: 16px;
+  border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
+}
+.ch-rv .ch-rv-w.is-leg.is-under {
+  inset: 8px 50% auto auto;
+  width: 20%;
+  border-radius: var(--ch-radius-xs) 0 0 var(--ch-radius-xs);
+}
+.ch-rv-waitline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: calc(136 * var(--ch-type-k));
+}
+.ch-rv-waitline > i {
+  position: absolute;
+  inset: 44% 2% auto;
+  height: 1.5px;
+  background: var(--ch-on-green-wash-16);
+}
+.ch-rv-waitline > span {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 2%;
+}
+.ch-rv-waitline b {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  font: var(--ch-type-12-medium);
+  /* Eighteen numbers in one phone's width stop growing before they touch. */
+  font-size: min(calc(12 * var(--ch-type-k)), 13px);
+  color: var(--ch-on-green-ink-meta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-rv-nines__at {
+    transition: none;
+  }
+}
+[data-ui='clubhouse'][data-motion='off'] .ch-rv-nines__at {
+  transition: none;
+}
+/* The shared par tone all but meets the dark card; par stands clear of it here. */
+html[data-fw-theme='dark'] .ch-rv-dist .is-par {
+  background: color-mix(in srgb, var(--ch-text-primary) 45%, var(--ch-card-bg));
+}
+html[data-fw-theme='dark'] .ch-rv-dist .is-bogey {
+  background: color-mix(in srgb, var(--ch-chart-loss-fill) 60%, var(--ch-card-bg));
+}
+html[data-fw-theme='dark'] .ch-rv-yn {
+  border-color: var(--ch-chart-gain);
+  background: var(--ch-chart-gain);
+}
+html[data-fw-theme='dark'] .ch-rv-yn.is-n {
+  border-color: var(--ch-text-tertiary);
+  background: none;
+}
+@media (forced-colors: active) {
+  .ch-rv-nines__at {
+    border: 2px solid Highlight;
+  }
+  .ch-rv-yn {
+    border-color: CanvasText;
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .ch-rv-yn.is-n {
+    background: Canvas;
+  }
+  .ch-rv-w,
+  .ch-rv-over button > span,
+  .ch-rv-dist :is(i, .ch-rv-dist__b),
+  .ch-rv .ch-rv-sg__track > * {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+/* On paper the card stands alone: its head, the table, and the strokes gained, in ink on white whatever the theme. Borders and
+   outlines carry it, since a browser's print leaves shadows out. */
+@media print {
+  .ch-rprint-keep.ch-rcard-wrap {
+    --ch-text-primary: black;
+    --ch-text-secondary: dimgray;
+    --ch-text-tertiary: dimgray;
+    --ch-action: darkgreen;
+    --ch-chart-loss: sienna;
+    --ch-ledger-rule: silver;
+    --ch-ledger-rule-strong: silver;
+    --ch-bg-subtle: whitesmoke;
+    display: flex;
+    margin: 0 !important;
+    border: 1px solid gray;
+    background: white;
+    color: black;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .ch-root:has(.ch-rprint-keep),
+  .ch-root:has(.ch-rprint-keep) .ch-canvas {
+    background: white;
+  }
+  .ch-rprint-keep.ch-rcard-wrap > .ch-rcard {
+    padding: 8pt 14pt 12pt;
+    border-radius: 0;
+    background: none;
+  }
+  .ch-rprint-keep .ch-score {
+    box-sizing: border-box;
+    border: 0 solid currentcolor;
+    background: none;
+  }
+  .ch-rprint-keep :is(.ch-score--birdie, .ch-score--bogey) {
+    border-width: 1px;
+  }
+  .ch-rprint-keep :is(.ch-score--eagle, .ch-score--double) {
+    border-width: 3px;
+    border-style: double;
+    color: black;
+  }
+  .ch-rprint-keep :is(.ch-tile__head, .ch-rv-sub, .ch-rcard-story, .ch-rv-nines__at) {
+    display: none !important;
+  }
+  .ch-rprint-keep .ch-rv-cardw {
+    margin: 0 !important;
+  }
+  .ch-rprint-keep .ch-rcard-pr {
+    display: flex;
+    justify-content: space-between;
+    gap: 16pt;
+    order: -1;
+    padding: 14pt 14pt 10pt;
+    border-bottom: 1px solid gray;
+  }
+  .ch-rprint-keep [data-t]::before {
+    content: attr(data-t);
+  }
+  .ch-rcard-pr :is(.ch-rcard-pr__l, .ch-rcard-pr__s) {
+    display: flex;
+    flex-direction: column;
+    gap: 2pt;
+  }
+  .ch-rcard-pr__s {
+    align-items: flex-end;
+  }
+  .ch-rcard-pr__c {
+    font: 600 18pt/22pt var(--ch-font-sans);
+  }
+  .ch-rcard-pr__n {
+    font: 700 28pt/30pt var(--ch-font-sans);
+  }
+  .ch-rcard-pr :is(.ch-rcard-pr__k, .ch-rcard-pr__m, .ch-rcard-pr__p) {
+    font: 500 10pt/14pt var(--ch-font-sans);
+  }
+  .ch-rprint-keep .ch-rcard-sg {
+    align-items: end;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8pt;
+    padding: 10pt 14pt;
+    border-top: 1px solid gray;
+  }
+  .ch-rcard-sg span {
+    display: flex;
+    flex-direction: column;
+    font: 500 9pt/12pt var(--ch-font-sans);
+  }
+  .ch-rcard-sg i {
+    font-style: normal;
+  }
+  .ch-rcard-sg b {
+    font: 700 13pt/17pt var(--ch-font-sans);
+  }
+}
 
 /* ---------- Course and card ---------- */
 

@@ -29,7 +29,7 @@ function serverBack(fromRounds: boolean): [string, string] {
       </ToastProvider>
     </LazyMotion>,
   );
-  const a = /<a[^>]*class="ch-rv-back"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? '';
+  const a = /<a[^>]*class="ch-rf__back"[^>]*>[\s\S]*?<\/a>/.exec(html)?.[0] ?? '';
   return [a.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim(), /href="([^"]*)"/.exec(a)?.[1]?.replace(/&amp;/g, '&') ?? ''];
 }
 
