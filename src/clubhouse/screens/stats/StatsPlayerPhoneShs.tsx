@@ -1012,8 +1012,8 @@ function GoalsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void
   // Nothing active is not nothing at all: what waits for an answer, or has finished, is behind the card.
   const none = waiting
     ? coach
-      ? `${data.firstName} hasn’t answered ${waiting === 1 ? 'the focus area' : 'the focus areas'} you proposed.`
-      : `Your coach proposed ${waiting === 1 ? 'a focus area' : `${waiting} focus areas`}. Open this card to answer.`
+      ? `${data.firstName} hasn’t answered the ${pluralWord(waiting, 'focus area')} you proposed.`
+      : `Your coach proposed ${waiting === 1 ? 'a focus area' : plural(waiting, 'focus area')}. Open this card to answer.`
     : data.goals.length || data.focusAreas.length
       ? 'Nothing is active. Open this card to see earlier goals and focus areas.'
       : coach
