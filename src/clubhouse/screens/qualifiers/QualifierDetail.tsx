@@ -25,7 +25,7 @@ import { boardCaption, closedNote, dayLabel, endedLive, missingRounds, plural, p
 import { ClosingMoves } from './ClosingMoves';
 import { Pos, qualifierPeek, StateBadge, StatusPill, ThruDots, ToPar, ToParPlate, ViewerLineCard, viewerStandingShare, MixedRounds, OtherCourses } from './parts';
 import { PlayerPeek } from '../../ui/PlayerPeek';
-import { useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
+import { PLAYER_REREAD_MS, useLiveStandings, type ChLiveFeed, type LiveFeedView } from './live';
 import { CrossWash, RankChip } from './RankChip';
 import { lineCrossing, useRankMovers, useRankSlide } from './rank-slide';
 import { RankSlot, useRankSlideArmed } from './RankSlot';
@@ -47,6 +47,7 @@ import '../../styles/qualifiers.css';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 
 const LIST = '/golf/dashboard/qualifiers';
+const PLAYER_REREAD = { everyMs: PLAYER_REREAD_MS } as const;
 
 /**
  * One qualifier. Coaches run it: edit, close and reopen, every scorecard and
@@ -103,7 +104,7 @@ export function QualifierDetail({
   const statusWashed = useChangedWash(status);
   // A player with a round of their own under way is held back (CH-16621): their board stays as it was until the round is posted.
   const heldBack = !!onCourse?.heldBack;
-  const liveFeed = useLiveStandings(data.id, live && status === 'in_progress' && !heldBack, fresh, coach && onCourse ? { teamId: onCourse.teamId } : undefined);
+  const liveFeed = useLiveStandings(data.id, live && status === 'in_progress' && !heldBack, fresh, coach && onCourse ? { teamId: onCourse.teamId } : undefined, coach ? undefined : PLAYER_REREAD);
   const feed: LiveFeedView = {
     feed: status !== 'in_progress' || heldBack ? 'off' : (forcedFeed?.feed ?? liveFeed.feed),
     version: fresh,

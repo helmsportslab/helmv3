@@ -312,7 +312,13 @@ export function QualifierDetailPhone({
         title={data.name}
         description={status === 'completed' ? 'Closed to new rounds' : status === 'in_progress' ? 'Players are entering rounds' : 'Not started yet'}
       >
-        <div className="ch-qfm-sheet">
+        <div className="ch-qfm-sheet" onClickCapture={onSelectionClick}>
+          {/* Once confirmed it opens the squad, where the coach can reopen it, as the desk head's View squad. */}
+          {!manage && (
+            <Button data-ctl="CTL-P009-088" leftIcon={Users} href={`${LIST}/${data.id}/selection`}>
+              View squad
+            </Button>
+          )}
           <Button data-ctl="CTL-P009-021" leftIcon={Pencil} href={`${LIST}/${data.id}/edit`}>
             Edit details
           </Button>

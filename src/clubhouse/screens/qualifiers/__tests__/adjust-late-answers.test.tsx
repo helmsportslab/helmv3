@@ -127,6 +127,28 @@ describe('Try again after a failed save', () => {
     expect(d.sent()).toEqual([['bea', 75], ['bea', 76]]);
   });
 
+  it('takes “wasn’t sent” down once that player’s correction has saved, and leaves it up when it was another player’s', async () => {
+    const d = draw();
+    await saveBea(d);
+    await d.answer(0, FAILED);
+    await d.strokes('76');
+    await d.tryAgain();
+    expect(await screen.findByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    await d.user.selectOptions(d.field('Player'), 'cal');
+    await d.strokes('80');
+    await d.save();
+    await d.answer(1, LANDED);
+    await d.closed();
+    expect(screen.getByText('Bea Lund’s change wasn’t sent')).toBeTruthy();
+    await d.open();
+    await d.strokes('76');
+    await d.user.type(d.field('Note'), 'Card misread');
+    await d.save();
+    await d.answer(2, LANDED);
+    await d.closed();
+    await waitFor(() => expect(screen.queryByText('Bea Lund’s change wasn’t sent')).toBeNull());
+  });
+
   it('sends nothing for the last player once another correction is open, and leaves it as it was', async () => {
     const d = draw();
     await saveBea(d);

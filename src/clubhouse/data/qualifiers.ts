@@ -20,6 +20,7 @@ import {
   type CorrectionRecord,
   type EntryOut,
 } from '@/lib/golf/qualifier-adjustments';
+import { tiePlaceReason } from '@/lib/coachhelm/v3/qualifying/tie-reason';
 import type { QualifyingWorkspace } from '@/lib/coachhelm/v3/qualifying/types';
 import { chLogServer } from '../lib/track-server';
 import { loadQualifierForms } from './qualifier-form';
@@ -1040,6 +1041,8 @@ export interface ChQCandidate {
   name: string;
   /** The server's rank in the one order (ranking.ts rankStandings); null with no score in. Candidates arrive in it. */
   rank: number | null;
+  /** The place as the leaderboard says it: level players share one (T2), where `rank` keeps their order. */
+  place?: string;
   toPar: number | null;
   total: number | null;
   rounds: number;
@@ -1158,6 +1161,7 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
         playerId: c.player_id,
         name: fullName({ first_name: c.player_first_name, last_name: c.player_last_name }),
         rank: c.leaderboard_rank,
+        ...(c.leaderboard_position != null ? { place: `${c.leaderboard_tied ? 'T' : ''}${c.leaderboard_position}` } : {}),
         toPar: c.total_to_par,
         total: c.total_score,
         rounds: c.rounds_completed,
@@ -1168,7 +1172,7 @@ export async function loadQualifierSelection(input: { teamId: string; qualifierI
         ...(c.out ? { out: c.out } : {}),
         ...(c.inactive ? { inactive: true } : {}),
         ...(exemptIds.has(c.player_id) ? { exempt: true as const } : {}),
-        ...(c.tied_at_cut && c.selection?.selection_type === 'top_score' && c.selection.coach_reasoning ? { tieReason: c.selection.coach_reasoning } : {}),
+        ...(tiePlaceReason(c, ws.candidates) ? { tieReason: tiePlaceReason(c, ws.candidates) } : {}),
         ...(forms?.forms.has(c.player_id) ? { form: forms.forms.get(c.player_id)! } : {}),
         slots: c.rounds_by_slot ?? [],
       })),

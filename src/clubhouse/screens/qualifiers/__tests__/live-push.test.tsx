@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase/client', () => ({
 }));
 
 import type { LiveChannel, LiveRealtime } from '../../../live/channel';
-import { useLiveStandings } from '../live';
+import { PLAYER_REREAD_MS, useLiveStandings } from '../live';
 
 function fakeRealtime() {
   const rec = { topic: '', private: false, handlers: {} as Record<string, (m: { payload?: unknown }) => void>, status: (_s: string) => {} };
@@ -118,5 +118,37 @@ describe('the qualifier page’s push path (held migration 20261025050100)', () 
     renderHook(() => useLiveStandings('q1', false, undefined, { teamId: 't1', realtime: () => none.rt }));
     await flush(10);
     expect(none.rec.topic).toBe('');
+  });
+});
+
+describe('a player’s live page', () => {
+  // The access rules send a player their own rounds only, so a teammate's round never reaches this page's feed.
+  const see = (state: 'visible' | 'hidden') =>
+    act(async () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  afterEach(() => void vi.restoreAllMocks());
+
+  it('reads the standings again every minute while it is on screen, not while hidden, and once on coming back', async () => {
+    renderHook(() => useLiveStandings('q1', true, undefined, undefined, { everyMs: PLAYER_REREAD_MS }));
+    await flush(PLAYER_REREAD_MS - 1);
+    expect(router.refresh).not.toHaveBeenCalled();
+    await flush(1_000);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    await see('hidden');
+    await flush(PLAYER_REREAD_MS * 3);
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+    await see('visible');
+    await flush(1_000);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops once the page is not live, and a coach’s page never does it', async () => {
+    const { rerender } = renderHook(({ on }) => useLiveStandings('q1', on, undefined, undefined, { everyMs: PLAYER_REREAD_MS }), { initialProps: { on: true } });
+    rerender({ on: false });
+    renderHook(() => useLiveStandings('q2', true));
+    await flush(PLAYER_REREAD_MS * 3);
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 });

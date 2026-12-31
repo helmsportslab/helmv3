@@ -43,6 +43,13 @@ describe('Adjust a player · keyboards', () => {
     expectKeyboard(within(sheet).getByLabelText('Note'), { inputMode: 'text', enterKeyHint: 'enter' });
   });
 
+  it('the note is drawn as a box of lines, not a one-line field', () => {
+    const { sheet } = draw();
+    const note = within(sheet).getByLabelText('Note');
+    expect(note.classList.contains('ch-textarea')).toBe(true);
+    expect(note.classList.contains('ch-input')).toBe(false);
+  });
+
   it('Next walks strokes → to par → note; Return in the note starts a new line and saves nothing', async () => {
     const u = user();
     const { sheet, writes } = draw();

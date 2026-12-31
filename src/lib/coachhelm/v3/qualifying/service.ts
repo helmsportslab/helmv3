@@ -18,6 +18,7 @@ import {
 } from './state-machine';
 import { loadQualifyingWorkspace } from './loader';
 import type { QualifierSelectionState } from './types';
+import { tiePlaceReason } from './tie-reason';
 import { composeTravelBrief } from './travel-brief';
 import { pushTravelBriefToChat } from './chat-push';
 import { notifyPlayersOfSelectionOutcome, notifySquadReopened } from './player-notify';
@@ -435,7 +436,7 @@ export async function confirmSelection(
       player_id: c.player_id,
       selection_type: 'top_score' as const,
       // Why a level player got the place (Q-114) stays with it; every other place on score has no reason.
-      coach_reasoning: c.tied_at_cut ? (c.selection?.coach_reasoning ?? null) : null,
+      coach_reasoning: tiePlaceReason(c, workspace.candidates),
       selected_by_user_id: args.user_id,
       selected_at: new Date().toISOString(),
     }));

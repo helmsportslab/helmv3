@@ -77,6 +77,11 @@ export interface LiveFeedView {
 /** The least time between two re-reads of the page while a qualifier is live (P-6, 8.14): five seconds. */
 export const REFRESH_GAP_MS = 5_000;
 const DEBOUNCE_MS = 800;
+/**
+ * How often a player's live page reads the standings again. The access rules send a player only their own rounds, so the
+ * feed never brings a teammate's: without this the page said Live over a board that stood still.
+ */
+export const PLAYER_REREAD_MS = 60_000;
 
 /**
  * How long to wait before the next re-read: the usual 800 ms debounce, stretched so two re-reads are never closer than
@@ -125,7 +130,7 @@ export interface ChLiveStandings {
  * label (P009-B2); it is still reported. `version` is the data on screen: when
  * it changes, a fresh read landed.
  */
-export function useLiveStandings(qualifierId: string, enabled: boolean, version?: unknown, push?: LivePush): ChLiveStandings {
+export function useLiveStandings(qualifierId: string, enabled: boolean, version?: unknown, push?: LivePush, reread?: { everyMs: number }): ChLiveStandings {
   const router = useRouter();
   // One refresh gate for both feeds (the 800 ms debounce and the 5 s gap), and whether the push channel is carrying the news.
   const gate = useRef<{ timer: number | undefined; last: number }>({ timer: undefined, last: 0 });
@@ -206,6 +211,31 @@ export function useLiveStandings(qualifierId: string, enabled: boolean, version?
     });
   }, [enabled, teamId, qualifierId, realtime, scheduleRefresh]);
   useEffect(() => () => void (pushUp.current = false), []);
+
+  const everyMs = reread?.everyMs ?? null;
+  useEffect(() => {
+    if (!enabled || everyMs === null) return;
+    // Counted from the last look at the clock, so a page brought back after a while reads at once and one glanced away from
+    // does not. Never while hidden, and never offline, where a refresh could only fail.
+    let since = Date.now();
+    let timer: number | undefined;
+    const tick = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState === 'hidden') return;
+      const left = since + everyMs - Date.now();
+      if (left <= 0) {
+        since = Date.now();
+        if (navigator.onLine !== false) scheduleRefresh();
+      }
+      timer = window.setTimeout(tick, left <= 0 ? everyMs : left);
+    };
+    tick();
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [enabled, everyMs, scheduleRefresh]);
 
   useEffect(() => {
     if (!enabled) return;

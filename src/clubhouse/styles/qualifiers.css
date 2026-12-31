@@ -136,7 +136,7 @@
   box-shadow: var(--ch-qf-lift);
   opacity: 0;
   pointer-events: none;
-  transition: opacity calc(var(--ch-dur-press) * 1.4) var(--ch-ease-out);
+  transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
 /* In a herobox the box lifts, not the link inside it. */
 .ch-qf-herobox > .ch-qf-hero::before {
@@ -917,7 +917,9 @@
   color: var(--ch-text-tertiary);
 }
 .ch-qf-list__n {
-  width: 16px;
+  /* Wide enough for a shared place (T12), so the names still start on one line. */
+  flex: none;
+  min-width: 24px;
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
@@ -1215,6 +1217,10 @@
 .ch-qf-more > .ch-qf-fs {
   margin-top: var(--ch-space-4);
 }
+/* Pressed open, the settings fade in at their place, as a scorecard row's do (.ch-qf-tray); closing takes them away at once. */
+.ch-qf-more[data-eased][open] > .ch-qf-fs {
+  animation: ch-in var(--ch-dur-quick) var(--ch-ease-ios);
+}
 @media (prefers-reduced-motion: reduce) {
   .ch-qf-more > .ch-qf-more__sum svg {
     transition: none;
@@ -1489,6 +1495,10 @@
   flex-wrap: wrap;
   padding: calc(var(--ch-space-3) / 2) 0;
 }
+/* The label is a legend, which the field's own gap doesn't reach. */
+#qf-exempt > .ch-field__label {
+  margin-bottom: var(--ch-space-2);
+}
 .ch-qfs-tiewhy {
   display: flex;
   flex-wrap: wrap;
@@ -1496,13 +1506,25 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ch-space-1) var(--ch-space-2);
-  padding-left: var(--ch-space-6);
+  /* Under the name's own row, from where its avatar starts. */
+  padding-left: var(--ch-space-8);
 }
 .ch-qfs-tiewhy .ch-qf-why {
   flex: 1 1 200px;
   min-width: 0;
   margin-top: 0;
   overflow-wrap: anywhere;
+}
+/* A level player's state, rounds and key, before and after the score as on every other row. */
+.ch-qfs-tie__more {
+  display: contents;
+}
+.ch-qfs-tie > .ch-qf-tp,
+.ch-qfs-tie__more > .ch-btn {
+  order: 1;
+}
+.ch-qfs-tie > .ch-qfs-tiewhy {
+  order: 2;
 }
 /* Who a step moves: closing the standings, or a new counting or tie rule on the rounds already in. */
 .ch-qf-moves {
@@ -1580,6 +1602,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-1);
+}
+/* The reason sits right under its line: the row's gap is the only space between them. */
+.ch-qfs-adjust__log li > .ch-qf-why {
+  margin-top: 0;
+  overflow-wrap: anywhere;
 }
 .ch-qfs-choose {
   display: flex;
@@ -4337,7 +4364,7 @@ button.ch-qf-prounds__r.is-open {
 }
 @container ch-lb (max-width: 780px) {
   .ch-qf-lbrow {
-    grid-template-columns: 44px minmax(150px, 1fr) 52px 44px 60px 84px 28px;
+    grid-template-columns: 44px minmax(150px, 1fr) 52px 44px 60px 104px 28px;
     gap: 8px;
   }
   .ch-qf-lbrow > :nth-child(4) {
@@ -4750,8 +4777,35 @@ button.ch-qf-prounds__r.is-open {
     flex-basis: calc(72 * var(--ch-type-k));
     white-space: normal;
   }
-  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li > .ch-btn {
+  /* At the largest text a row wraps: its score and its key stay on the right edge. */
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li > :is(.ch-btn, .ch-qf-tp) {
     margin-left: auto;
+  }
+  /* A level player at the cut: the name and the score on the first line, then the state, the rounds and the key that gives
+     the place, then the reason. The badge is as wide as its words, so on one line it broke the name and dropped the score. */
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li.ch-qfs-tie {
+    display: grid;
+    grid-template-columns: auto 26px minmax(0, 1fr) auto;
+    row-gap: var(--ch-space-1);
+    align-items: center;
+    padding: var(--ch-space-2) 0;
+  }
+  .ch-qf-list li.ch-qfs-tie > .ch-qf-tp {
+    order: 0;
+  }
+  .ch-qfs-tie > .ch-qfs-tie__more {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    align-items: center;
+    gap: var(--ch-space-1) var(--ch-space-2);
+  }
+  .ch-qfs-tie__more > .ch-btn {
+    margin-left: auto;
+  }
+  .ch-qfs-tie > .ch-qfs-tiewhy {
+    grid-column: 2 / -1;
+    padding-left: 0;
   }
   :is([data-ui='clubhouse'], #ch-look) .ch-qfm .ch-qfm-lb__n b {
     white-space: normal;

@@ -76,6 +76,8 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
   const [saveNote, setSaveNote] = useState<string | null>(null);
   // Name, dates, rounds and players come first; the rest waits under More settings. An edit opens it, since that is where most edits are.
   const [more, setMore] = useState(editing);
+  /** Pressed open by the coach: the settings fade in. Already open as the page loads, they are simply there. */
+  const [moreEased, setMoreEased] = useState(false);
 
   const problems = useMemo(() => (tried ? validateForm(v, { minRounds: data.minRounds }) : []), [tried, v, data.minRounds]);
   const problemOf = (f: ChQField): ChQProblem | undefined => problems.find((p) => p.field === f);
@@ -480,8 +482,8 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
               {fieldHelp('playerIds')}
             </fieldset>
 
-            <details className="ch-qf-more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
-              <summary data-ctl="CTL-P009-085" className="ch-qf-more__sum">
+            <details className="ch-qf-more" data-eased={moreEased || undefined} open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
+              <summary data-ctl="CTL-P009-085" className="ch-qf-more__sum" onClick={() => setMoreEased(true)}>
                 <span>
                   <b>More settings</b>
                   <small className="ch-num">{moreText(v, squad, picks)}</small>
