@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { chMoveOver, chMoveUnderWay, chNavHeld } from './nav-once';
+import { chOwnStep } from './pop-mark';
 
 /**
  * Back closes the pop up on top (calendar-21): each open Modal or sheet is one same-address step in the browser's
@@ -48,10 +49,8 @@ let onPage: (() => void) | null = null;
 let standing = 0;
 const held = () => level() || (live.length && window.location.pathname === base ? standing : 0);
 
-/** Whether the step under way is one this file takes itself: no Back of the person's, and no page is returned to. */
-export const chOwnStep = () => ownPop !== null;
-
 function step(by: number) {
+  chOwnStep(true);
   ownPop = window.setTimeout(() => landed(true), SETTLE_MS);
   window.history.go(by);
 }
@@ -60,6 +59,7 @@ function landed(late = false) {
   if (typeof window === 'undefined') return;
   if (ownPop !== null) window.clearTimeout(ownPop);
   ownPop = null;
+  chOwnStep(false);
   standing = level();
   if (onPage) {
     // Late: the page was busy and the step may still be on its way, so it is waited for once more before going anyway.

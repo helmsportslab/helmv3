@@ -207,7 +207,7 @@ describe('dismiss_signal', () => {
     expect(read('src/clubhouse/screens/coachhelm/writes.ts')).toContain("undo: (insightId, lifecycle) => reactivateInsight(insightId, lifecycle, 'dismiss'),");
     const board = read('src/clubhouse/screens/coachhelm/parts.tsx');
     // The board remembers what it dismissed in its own state, and its Undo takes the signal from there.
-    expect(board).toContain('if (normalise(res).success) setDismissed((d) => ({ ...d, [t.ins.id]: true }));');
+    expect(board).toMatch(/const res = await writes\.dismiss\(t\.ins\.id\);\s+if \(normalise\(res\)\.success\) \{[^}]*\}\)\);\s+setDismissed\(\(d\) => \(\{ \.\.\.d, \[t\.ins\.id\]: true \}\)\);/);
     expect(board).toContain('const res = await writes.undo(t.ins.id, t.ins.lifecycle);');
     // The Clubhouse data loaders never call the restore.
     expect(read('src/clubhouse/data/coachhelm.ts')).not.toContain('reactivateInsight(');
