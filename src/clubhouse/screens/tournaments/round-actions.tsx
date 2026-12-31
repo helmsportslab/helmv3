@@ -10,6 +10,7 @@ import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { Modal } from '../../ui/Modal';
 import { Select } from '../../ui/Select';
 import { useToast } from '../../ui/Toast';
+import { useSheet } from './use-sheet';
 import type { ChTourEvent, ChTourFieldTeam, ChTourPlayer } from './types';
 import { Input, Textarea } from '../../ui/Input';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
@@ -144,17 +145,19 @@ export function SwapSheet({
         </>
       }
     >
-      <div className="ch-field">
-        <label className="ch-field__label" htmlFor="ch-tour-swap-out">
-          Out
-        </label>
-        <Select id="ch-tour-swap-out" value={out} onChange={setOut} options={lineup.map((id) => ({ value: id, label: nameOf(id) }))} />
-      </div>
-      <div className="ch-field">
-        <label className="ch-field__label" htmlFor="ch-tour-swap-in">
-          In
-        </label>
-        <Select id="ch-tour-swap-in" value={inId} onChange={setIn} options={candidates.map((p) => ({ value: p.id, label: p.name }))} />
+      <div className="ch-tour-live-sheet">
+        <div className="ch-field">
+          <label className="ch-field__label" htmlFor="ch-tour-swap-out">
+            Out
+          </label>
+          <Select id="ch-tour-swap-out" value={out} onChange={setOut} options={lineup.map((id) => ({ value: id, label: nameOf(id) }))} />
+        </div>
+        <div className="ch-field">
+          <label className="ch-field__label" htmlFor="ch-tour-swap-in">
+            In
+          </label>
+          <Select id="ch-tour-swap-in" value={inId} onChange={setIn} options={candidates.map((p) => ({ value: p.id, label: p.name }))} />
+        </div>
       </div>
     </Modal>
   );
@@ -327,14 +330,14 @@ export interface OfficialAct {
 export function useOfficial(event: ChTourEvent): OfficialAct | null {
   const router = useRouter();
   const official = event.trust === 'official';
-  const [reopening, setReopening] = useState(false);
+  const reopening = useSheet<true>();
   const toast = useToast();
   const mark = useAction<['official' | 'reopened', string?], unknown>(
     'tournaments.official',
     async (state, why) => {
       const res = await markTournament(event.id, state, why ?? null);
       if (res.success) {
-        setReopening(false);
+        reopening.hide();
         router.refresh();
         // Marking official is one tap, so its message offers the way back; the record keeps both, with this as the reason.
         if (state === 'official')
@@ -358,12 +361,12 @@ export function useOfficial(event: ChTourEvent): OfficialAct | null {
   return {
     official,
     busy: mark.pending,
-    run: () => (official ? setReopening(true) : void mark.run('official')),
+    run: () => (official ? reopening.show(true) : void mark.run('official')),
     sheet: (
       <ReasonSheet
-        key={reopening ? 'open' : 'shut'}
-        open={reopening}
-        onClose={() => setReopening(false)}
+        key={`reopen-${reopening.key}`}
+        open={reopening.open}
+        onClose={reopening.hide}
         busy={mark.pending}
         title="Reopen the results"
         description="The results stop being official, so scores can change once a round is reopened. The reason is kept with the results."

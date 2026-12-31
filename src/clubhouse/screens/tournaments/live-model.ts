@@ -72,9 +72,13 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
   // An individual event has no team: a spot an older save filled is one more player, for themselves.
   const solo = event.format.kind === 'individual';
   const roleOf = (role: string) => (solo ? 'individual' : (role as 'lineup' | 'individual'));
-  const field = rows.length
-    ? rows.map((p) => ({ playerId: p.playerId, role: roleOf(p.role), slot: p.slot, row: p }))
-    : event.entries.filter((e) => e.role !== 'alternate').map((e) => ({ playerId: e.playerId, role: roleOf(e.role), slot: e.slot, row: null }));
+  // Everyone who plays the round, with a row or not: before it starts only the players already scoring have one, and a
+  // player swapped in is in the round's own lineup, not the event's.
+  const waiting = (round.lineup ?? event.entries).filter((e) => e.role !== 'alternate' && !rows.some((p) => p.playerId === e.playerId));
+  const field = [
+    ...rows.map((p) => ({ playerId: p.playerId, role: roleOf(p.role), slot: p.slot, row: p })),
+    ...waiting.map((e) => ({ playerId: e.playerId, role: roleOf(e.role), slot: e.slot, row: null })),
+  ];
 
   const progress = field.map((f) => {
     const p = f.row;
@@ -86,7 +90,8 @@ export function buildLive(event: ChTourEvent, round: ChTourRound, holes: Readonl
   });
 
   const scores: ChTourPlayerScore[] = progress.map(({ f, live }) => ({ playerId: f.playerId, role: f.role, slot: f.slot, total: f.row?.total ?? null, status: f.row?.status ?? 'ok', live }));
-  const result = scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par, round.status !== 'final' && round.status !== 'official') : null;
+  // A cancelled round counts for nothing: its scores stay on the lanes as a record.
+  const result = !round.cancelled && scores.some((s) => s.total != null || s.live) ? teamRound(scores, format, round.par, round.status !== 'final' && round.status !== 'official') : null;
 
   const lanes: ChTourLivePlayer[] = progress.map(({ f, prog, live }) => {
     const p = f.row;

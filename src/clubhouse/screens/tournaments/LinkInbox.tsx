@@ -9,6 +9,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { ConfirmAction } from '../../ui/ConfirmAction';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { InlineNotice } from '../../ui/Notices';
 import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
@@ -30,7 +31,7 @@ const NONE = '';
  * Coach only. Link writes `linkTournamentRound` (the same row the desk reads, so Fairway and Clubhouse agree) and "Not a
  * tournament round" writes `dismissTournamentLink`, undone by its toast or later from the set aside list
  * (`restoreTournamentLink`); none of them changes the player's round itself (D-82). A row leaves the
- * list the moment its write lands. "Link 8 sure matches" links every row with the same day and course and only one round it
+ * list the moment its write lands: it fades and the rows below close up (ui/ListPresence). "Link 8 sure matches" links every row with the same day and course and only one round it
  * can be, with an Undo (TRN-C67); it never replaces a saved score, and two close matches stay the coach's call.
  */
 export function LinkInbox({ data, load, phone: forced }: LinkInboxProps) {
@@ -67,6 +68,8 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
     setBack((b) => without(b, c.roundId));
   };
   const aside = (data.aside ?? []).filter((r) => !back.has(r.roundId));
+  // Still set aside, but the round itself no longer reads (its player has left the team): said, never dropped.
+  const unseen = data.aside ? Math.max(0, data.dismissed - data.aside.length) : 0;
   const player = (id: string) => data.players.find((p) => p.id === id);
   const eventName = (id: string) => data.events.find((e) => e.id === id)?.name ?? 'an event';
 
@@ -87,13 +90,19 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
         >
           {data.errors.candidates ? (
             <InlineNotice code="CH-16238" title="The rounds didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
-          ) : rows.length === 0 ? (
-            <EmptyState compact kind="first-run" code="CH-16338" title="No rounds to link" body="A GolfHelm round logged as a tournament round shows here with the event it probably belongs to." />
           ) : (
             <ul className="ch-tour-links-list">
+              <ListPresence>
+              {/* The line for an empty list takes the last row's place in the list, so that row fades like the others. */}
+              {rows.length === 0 && (
+                <PresenceRow key="none">
+                  <EmptyState compact kind="first-run" code="CH-16338" title="No rounds to link" body="A GolfHelm round logged as a tournament round shows here with the event it probably belongs to." />
+                </PresenceRow>
+              )}
               {rows.map((c) => (
                 <LinkRow key={c.roundId} candidate={c} player={player(c.playerId)} events={data.events} phone={phone} eventName={eventName} busyAll={all.pending} onChanged={() => setChanged((x) => new Set(x).add(c.roundId))} onDone={() => leave(c.roundId)} onAside={() => setAside(c)} onUndoAside={(name) => void putBack.run(c.roundId, name)} />
               ))}
+              </ListPresence>
             </ul>
           )}
         </TourCard>
@@ -116,7 +125,13 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
         {data.errors.aside ? (
           <InlineNotice code="CH-16239" title="The rounds you set aside didn’t load" body="They are still set aside. Try again." onRetry={refresh} retrying={refreshing} />
         ) : (
-          aside.length > 0 && <AsideRounds rounds={aside} player={player} busy={putBack.pending} onPutBack={(r, name) => void putBack.run(r.roundId, name)} />
+          <ListPresence>
+            {aside.length + unseen > 0 && (
+              <PresenceRow as="div" key="aside">
+                <AsideRounds rounds={aside} unseen={unseen} player={player} busy={putBack.pending} onPutBack={(r, name) => void putBack.run(r.roundId, name)} />
+              </PresenceRow>
+            )}
+          </ListPresence>
         )}
       </div>
     </TourMain>
@@ -144,15 +159,16 @@ function usePutBack(onBack: (roundId: string) => void) {
 }
 
 /** The rounds the coach set aside, closed until asked for: each says whose it is and can be put back. */
-function AsideRounds({ rounds, player, busy, onPutBack }: { rounds: readonly ChTourAsideRound[]; player: (id: string) => ChTourPlayer | undefined; busy: boolean; onPutBack: (r: ChTourAsideRound, name: string) => void }) {
+function AsideRounds({ rounds, unseen, player, busy, onPutBack }: { rounds: readonly ChTourAsideRound[]; unseen: number; player: (id: string) => ChTourPlayer | undefined; busy: boolean; onPutBack: (r: ChTourAsideRound, name: string) => void }) {
   return (
     <details className="ch-tour-links-aside">
-      <summary data-ctl="CTL-P016-175">{plural(rounds.length, 'round')} set aside as not a tournament round</summary>
+      <summary data-ctl="CTL-P016-175">{plural(rounds.length + unseen, 'round')} set aside as not a tournament round</summary>
       <ul className="ch-tour-links-miss">
+        <ListPresence>
         {rounds.map((r) => {
           const p = player(r.playerId);
           return (
-            <li key={r.roundId} className="ch-tour-links-miss__row">
+            <PresenceRow key={r.roundId} className="ch-tour-links-miss__row">
               <span>
                 {p?.name ?? 'A player'}{' '}
                 <span className="ch-tour-links-muted">
@@ -163,10 +179,16 @@ function AsideRounds({ rounds, player, busy, onPutBack }: { rounds: readonly ChT
               <Button data-ctl="CTL-P016-176" size="sm" disabled={busy} aria={{ label: `Put back ${p?.name ?? 'the player'}’s round of ${tourDay(r.date)}` }} onClick={() => onPutBack(r, p?.first ?? 'the player')}>
                 Put back
               </Button>
-            </li>
+            </PresenceRow>
           );
         })}
+        </ListPresence>
       </ul>
+      {unseen > 0 && (
+        <p className="ch-tour-links-muted ch-tour-links-aside__unseen">
+          {rounds.length ? `${unseen} more ${unseen === 1 ? 'is' : 'are'}` : unseen === 1 ? 'It is' : 'They are'} still set aside but can’t be shown, because you can no longer see {unseen === 1 ? 'that player’s' : 'those players’'} rounds.
+        </p>
+      )}
     </details>
   );
 }
@@ -328,7 +350,7 @@ function LinkRow({
   );
 
   return (
-    <li className={'ch-tour-links-row' + (phone ? ' is-phone' : '')} data-ch-link-round={c.roundId}>
+    <PresenceRow className={'ch-tour-links-row' + (phone ? ' is-phone' : '')} data-ch-link-round={c.roundId}>
       <div className="ch-tour-links-row__who">
         {!phone && <Avatar name={player?.name ?? 'Player'} size="sm" />}
         <div>
@@ -395,6 +417,6 @@ function LinkRow({
           Not a tournament round
         </Button>
       </div>
-    </li>
+    </PresenceRow>
   );
 }

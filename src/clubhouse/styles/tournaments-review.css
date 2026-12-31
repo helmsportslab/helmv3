@@ -406,6 +406,13 @@
 .ch-tour-links-row__more[open] > summary {
   margin-bottom: 8px;
 }
+/* The pickers and the set aside rounds settle in from their line, as a table of values does (ui.css .ch-values).
+   Reduce Motion and Animations off make it instant (base.css, tokens.css). */
+.ch-tour-links-row__more[open] > :not(summary),
+.ch-tour-links-aside[open] > :not(summary) {
+  --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
+}
 .ch-tour-links-row__more > .ch-tour-links-row__act {
   margin-top: 8px;
 }

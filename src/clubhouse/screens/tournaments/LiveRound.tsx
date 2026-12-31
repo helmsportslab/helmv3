@@ -30,6 +30,7 @@ import { hasTeamScore } from './scoring';
 import { changedScore, emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, unusualTotal, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
 import { ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
+import { useSheet } from './use-sheet';
 import { useTourPaths } from './paths';
 import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStatus, ChTourScoreSheet, LiveRoundProps } from './types';
 import { useChangedWash } from './use-changed-wash';
@@ -83,15 +84,15 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
   }
   const playing = r.status === 'live' || r.status === 'suspended';
   const behind = useLiveRefresh(playing, data.now);
-  const [entering, setEntering] = useState<ChTourLivePlayer | null>(null);
-  const [byHole, setByHole] = useState<ChTourLivePlayer | null>(null);
+  const score = useSheet<ChTourLivePlayer>();
+  const byHole = useSheet<ChTourLivePlayer>();
   // The course's holes for this round's length: hole-by-hole scoring needs each hole's par, so it is offered only with them.
   const courseHoles = data.course.holes.filter((h) => h.n <= e.format.holes);
   // A final or official round is closed: its scores change only after "Reopen round" (T4, T5).
   const open = r.status !== 'final' && r.status !== 'official';
   const canHole = courseHoles.length === e.format.holes && open;
-  const [reason, setReason] = useState<'reopen' | 'cancel' | null>(null);
-  const [swapping, setSwapping] = useState(false);
+  const reason = useSheet<'reopen' | 'cancel'>();
+  const swap = useSheet<true>();
   const sheetHoles = (l: ChTourLivePlayer): SheetHole[] => courseHoles.map((h) => ({ n: h.n, par: h.par, strokes: l.holes.find((x) => x.n === h.n)?.strokes ?? null }));
   const [finishing, setFinishing] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -115,7 +116,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
       }
       const res = await setTournamentRoundStatus(r.roundEventId, to, why ?? null);
       if (res.success) {
-        setReason(null);
+        reason.hide();
         setStarting(false);
         router.refresh();
       } else if (publish) {
@@ -172,7 +173,7 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
           items={[
             { label: 'Suspend for weather', icon: CloudRain, onSelect: () => void status.run('suspended_weather') },
             { label: 'Suspend, another reason', icon: Pause, onSelect: () => void status.run('suspended_other') },
-            { label: 'Cancel round (doesn’t count)', icon: XCircle, onSelect: () => setReason('cancel') },
+            { label: 'Cancel round (doesn’t count)', icon: XCircle, onSelect: () => reason.show('cancel') },
           ]}
           trigger={(p) => (
             <Button data-ctl="CTL-P016-076" variant={phone ? 'ghost' : 'secondary'} menu={p} disabled={status.pending}>
@@ -182,17 +183,17 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         />
       )}
       {r.status === 'suspended' && (
-        <Button data-ctl="CTL-P016-141" variant={phone ? 'ghost' : 'secondary'} disabled={status.pending} onClick={() => setReason('cancel')}>
+        <Button data-ctl="CTL-P016-141" variant={phone ? 'ghost' : 'secondary'} disabled={status.pending} onClick={() => reason.show('cancel')}>
           Cancel round
         </Button>
       )}
       {r.status === 'upcoming' && e.lineup.status === 'locked' && lineup.length > 0 && (
-        <Button data-ctl="CTL-P016-142" variant={phone ? 'ghost' : 'secondary'} onClick={() => setSwapping(true)}>
+        <Button data-ctl="CTL-P016-142" variant={phone ? 'ghost' : 'secondary'} onClick={() => swap.show(true)}>
           Swap player
         </Button>
       )}
       {!open && (
-        <Button data-ctl="CTL-P016-143" variant={phone ? 'ghost' : 'secondary'} disabled={status.pending} onClick={() => setReason('reopen')}>
+        <Button data-ctl="CTL-P016-143" variant={phone ? 'ghost' : 'secondary'} disabled={status.pending} onClick={() => reason.show('reopen')}>
           Reopen round
         </Button>
       )}
@@ -216,10 +217,11 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-078" href={paths.desk(e.id)}>{e.name}</TourCrumb>}
         eyebrow={e.name}
         title={`Round ${r.number}`}
-        line={[course, tourDay(r.date, { weekday: 'short', month: 'short', day: 'numeric' }), r.cancelled === 'washed_out' ? 'Cancelled, doesn’t count' : null].filter(Boolean).join(' · ')}
+        line={[course, tourDay(r.date, { weekday: 'short', month: 'short', day: 'numeric' }), r.cancelled ? 'Doesn’t count' : null].filter(Boolean).join(' · ')}
         meta={
           <div className="ch-tour-live-meta">
-            <TrustChip state={STATE_OF[r.status]} />
+            {/* A cancelled round is over, but it is no result: never "Final". */}
+            {r.cancelled ? <TourChip tone="warn">Cancelled</TourChip> : <TrustChip state={STATE_OF[r.status]} />}
             <LiveStamp readAt={data.now} timezone={data.timezone} playing={playing} behind={behind} />
           </div>
         }
@@ -254,14 +256,14 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
           {!solo && (
             <TourCard id="ch-tour-live-lineup" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
               <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
-                <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} holes={e.format.holes} />
+                <Lanes lanes={lineup} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={score.show} onHoles={canHole ? byHole.show : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
             </TourCard>
           )}
           {individuals.length > 0 && (
             <TourCard id="ch-tour-live-ind" title={solo ? 'Players' : 'Individuals'} note={solo ? 'Everyone plays for themselves; there is no team score' : 'Play for themselves; never count toward the team'}>
               <SectionBoundary surface="tournaments.live.individuals" label="The individuals" code="CH-16294">
-                <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={setEntering} onHoles={canHole ? setByHole : undefined} editable={open} holes={e.format.holes} />
+                <Lanes lanes={individuals} nameOf={(id) => player(id)?.name ?? 'Player'} phone={phone} onEnter={score.show} onHoles={canHole ? byHole.show : undefined} editable={open} holes={e.format.holes} />
               </SectionBoundary>
             </TourCard>
           )}
@@ -271,23 +273,24 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
         </div>
       )}
       <ReasonSheet
-        key={reason ?? 'none'}
-        open={reason != null}
-        onClose={() => setReason(null)}
+        key={`reason-${reason.key}`}
+        open={reason.open}
+        onClose={reason.hide}
         busy={status.pending}
-        title={reason === 'cancel' ? `Cancel round ${r.number}` : `Reopen round ${r.number}`}
+        title={reason.value === 'cancel' ? `Cancel round ${r.number}` : `Reopen round ${r.number}`}
         description={
-          reason === 'cancel'
+          reason.value === 'cancel'
             ? 'The round won’t count toward the team score or the event, and the results can be made official without it. Scores already entered stay as a record.'
             : 'Its scores can change again until you finish it. If the results were official, they stop being official. The reason is kept with the results.'
         }
-        confirm={reason === 'cancel' ? 'Cancel round' : 'Reopen round'}
-        onConfirm={(why) => void status.run(reason === 'cancel' ? 'cancelled' : 'live', why)}
+        confirm={reason.value === 'cancel' ? 'Cancel round' : 'Reopen round'}
+        onConfirm={(why) => void status.run(reason.value === 'cancel' ? 'cancelled' : 'live', why)}
       />
-      {swapping && (
+      {swap.value && (
         <SwapSheet
-          open
-          onClose={() => setSwapping(false)}
+          key={`swap-${swap.key}`}
+          open={swap.open}
+          onClose={swap.hide}
           roundEventId={r.roundEventId}
           roundNumber={r.number}
           lineup={lineup.map((l) => l.playerId)}
@@ -295,31 +298,32 @@ function LivePage({ data, phone }: { data: ChTourLiveSnapshot; phone: boolean })
           nameOf={(id) => player(id)?.name ?? 'Player'}
         />
       )}
-      {byHole && (
+      {byHole.value && (
         <HoleSheet
-          key={byHole.playerId}
-          open
-          onClose={() => setByHole(null)}
-          name={player(byHole.playerId)?.name ?? 'Player'}
+          key={`holes-${byHole.key}`}
+          open={byHole.open}
+          onClose={byHole.hide}
+          name={player(byHole.value.playerId)?.name ?? 'Player'}
           roundEventId={r.roundEventId}
-          playerId={byHole.playerId}
+          playerId={byHole.value.playerId}
           date={r.date}
-          holes={sheetHoles(byHole)}
+          holes={sheetHoles(byHole.value)}
           roundLabel={`round ${r.number}`}
         />
       )}
       <ScoreSheet
-        key={entering?.playerId ?? 'none'}
+        key={`score-${score.key}`}
         data={data}
-        lane={entering}
-        name={entering ? (player(entering.playerId)?.name ?? 'Player') : ''}
-        onClose={() => setEntering(null)}
+        open={score.open}
+        lane={score.value}
+        name={score.value ? (player(score.value.playerId)?.name ?? 'Player') : ''}
+        onClose={score.hide}
         // A phone's lane has one way in, its score; scoring by hole is offered from there (G16).
         onHoles={
-          phone && canHole && entering
+          phone && canHole && score.value
             ? () => {
-                setByHole(entering);
-                setEntering(null);
+                byHole.show(score.value!);
+                score.hide();
               }
             : undefined
         }
@@ -403,7 +407,8 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
       <div className="ch-tour-live-team__t">
         <b>{t.kind === 'complete' ? 'Team score' : live ? 'Team, so far' : 'Team'}</b>
         <span className="ch-tour-live-muted">
-          {t.kind === 'none' && 'No scores yet. The line fills in as scores are entered or a linked round starts.'}
+          {t.kind === 'none' && data.round.cancelled && 'The round is cancelled, so it has no team score. Scores already entered stay as a record.'}
+          {t.kind === 'none' && !data.round.cancelled && 'No scores yet. The line fills in as scores are entered or a linked round starts.'}
           {live && (
             <>
               <span className="ch-tour-wash" data-changed={countingWash ? '' : undefined} data-ch-live-counting="">
@@ -547,7 +552,7 @@ function Field({ data }: { data: ChTourLiveSnapshot }) {
 function swapCandidates(data: ChTourLiveSnapshot) {
   const inLineup = new Set(data.lanes.filter((l) => l.role === 'lineup').map((l) => l.playerId));
   const rank = (id: string) => {
-    const role = data.event.entries.find((x) => x.playerId === id)?.role;
+    const role = (data.round.lineup ?? data.event.entries).find((x) => x.playerId === id)?.role;
     return role === 'alternate' ? 0 : role === 'individual' ? 1 : 2;
   };
   return data.players.filter((p) => !inLineup.has(p.id)).sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
@@ -584,10 +589,10 @@ const sameForm = (a: ScoreForm, b: ScoreForm) => JSON.stringify(a) === JSON.stri
  * is kept on this device until the score saves, and offered back if the sheet opens again first; a draft typed over a
  * score that has changed since is set aside, and the sheet says so.
  */
-function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSnapshot; lane: ChTourLivePlayer | null; name: string; onClose: () => void; onHoles?: () => void }) {
+function ScoreSheet({ data, open, lane, name, onClose, onHoles }: { data: ChTourLiveSnapshot; open: boolean; lane: ChTourLivePlayer | null; name: string; onClose: () => void; onHoles?: () => void }) {
   const router = useRouter();
   const row = lane ? data.event.playerRounds.find((p) => p.roundNumber === data.round.number && p.playerId === lane.playerId) : null;
-  // The sheet is keyed by player, so what it opened with is fixed for its life.
+  // The sheet is keyed by its opening (useSheet), so what it opened with is fixed for its life.
   const [saved] = useState<ChTourScoreSheet | null>(() => (lane ? (data.scoreSheets[lane.playerId] ?? (row ? { total: row.total, front: null, back: null, status: row.status, wdAfterHole: null, note: null, roundId: row.roundId } : null)) : null));
   const [opening] = useState<ScoreForm>(() => formOf(saved));
   const linked = saved?.roundId != null;
@@ -605,7 +610,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
   const toPar = par != null && totalNow != null && totalNow >= 20 && totalNow <= 200 ? totalNow - par : null;
 
   const over: ScoreDraft['over'] = { total: row?.total ?? null, status: row?.status ?? 'ok', saved: opening };
-  const { found, keptAt, keep, clear: forget, dismiss } = useLocalDraft<ScoreDraft>('tournaments.score', lane ? `${data.round.roundEventId}:${lane.playerId}` : 'none', !!lane);
+  const { found, keptAt, keep, clear: forget, dismiss } = useLocalDraft<ScoreDraft>('tournaments.score', lane ? `${data.round.roundEventId}:${lane.playerId}` : 'none', open && !!lane);
   // A draft typed over a score that has changed since (another coach saved, a card came in) is never offered over it.
   const stale = !!found && (found.value.over.total !== over.total || found.value.over.status !== over.status || !sameForm(found.value.over.saved ?? emptyForm(), opening));
   const [setAside, setSetAside] = useState(false);
@@ -757,7 +762,7 @@ function ScoreSheet({ data, lane, name, onClose, onHoles }: { data: ChTourLiveSn
   return (
     <Modal
       head="large"
-      open={!!lane}
+      open={open && !!lane}
       onClose={onClose}
       width={460}
       title={lane ? `Score for ${name}` : 'Score'}

@@ -11,6 +11,7 @@ import { useRefresh } from '../../lib/use-refresh';
 import { Avatar } from '../../ui/Avatar';
 import { Button, IconButton } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { InlineNotice } from '../../ui/Notices';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
@@ -381,15 +382,22 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         )
       ) : (
         <div className="ch-tour-lu-body">
+          {/* A warning that comes with a pick rises in, and one the next pick settles fades. */}
+          <ListPresence>
           {notes.length > 0 && (
-            <ul className="ch-tour-lu-notes" aria-label="Lineup warnings">
-              {notes.map((n) => (
-                <li key={`${n.playerId}:${n.tone}`} className={'ch-tour-lu-note is-' + n.tone} data-ch-code="CH-16363">
-                  {n.text}
-                </li>
-              ))}
-            </ul>
+            <PresenceRow as="div" key="notes">
+              <ul className="ch-tour-lu-notes" aria-label="Lineup warnings">
+                <ListPresence>
+                  {notes.map((n) => (
+                    <PresenceRow key={`${n.playerId}:${n.tone}`} className={'ch-tour-lu-note is-' + n.tone} data-ch-code="CH-16363">
+                      {n.text}
+                    </PresenceRow>
+                  ))}
+                </ListPresence>
+              </ul>
+            </PresenceRow>
           )}
+          </ListPresence>
           {offerB && (
             <Segmented<'A' | 'B'>
               label="Team"
@@ -463,12 +471,15 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
                       <span className="ch-tour-lu-lbl">{individual ? 'Playing' : 'Individuals'}</span>
                       <div className="ch-tour-lu-extra__ind">
                         {draft.individuals.length === 0 && <span className="ch-tour-lu-muted">None</span>}
+                        {/* A player added or taken out arrives and leaves in place, and the names beside them close up. */}
+                        <ListPresence>
                         {draft.individuals.map((id) => (
-                          <span key={id} className="ch-tour-lu-pill">
+                          <PresenceRow as="div" key={id} className="ch-tour-lu-pill">
                             {player(id)?.name ?? 'Player'}
                             {editable && <IconButton data-ctl="CTL-P016-062" icon={X} label={`Take ${player(id)?.first ?? 'player'} out of the individuals`} onClick={() => move(id, { kind: 'bench' })} />}
-                          </span>
+                          </PresenceRow>
                         ))}
+                        </ListPresence>
                         {editable && (
                           <Select
                             label="Add an individual"

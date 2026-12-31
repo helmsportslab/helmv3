@@ -357,7 +357,12 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
   const format: TourFormat = formatOf(t.format, t.players_per_team, t.counting, t.holes_per_round);
   const official = t.official_at != null;
   const rounds = [...raw.rounds].sort((a, b) => a.round_number - b.round_number);
-  const viewRounds: ChTourRound[] = rounds.map((r) => ({
+  // The snapshot of who plays a round, taken at lock and moved by a swap.
+  const snapshotOf = (roundEventId: string): ChTourEntry[] =>
+    raw.roundLineups.filter((l) => l.round_event_id === roundEventId).map((l) => ({ playerId: l.player_id, role: l.role, slot: l.slot, squad: 'A' }));
+  const viewRounds: ChTourRound[] = rounds.map((r) => {
+    const lineup = snapshotOf(r.round_event_id);
+    return {
     roundEventId: r.round_event_id,
     eventId: t.id,
     number: r.round_number,
@@ -370,7 +375,9 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
     rating: r.rating ?? null,
     thirtySix: rounds.filter((x) => x.date === r.date).length > 1,
     ...(r.status === 'cancelled' ? { cancelled: 'washed_out' as const } : r.cancelled ? { cancelled: 'calendar' as const } : {}),
-  }));
+    ...(lineup.length ? { lineup } : {}),
+    };
+  });
 
   const entries: ChTourEntry[] = [...raw.entries]
     .sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99) || a.player_id.localeCompare(b.player_id))
@@ -382,8 +389,7 @@ export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.s
   for (const [i, r] of rounds.entries()) {
     const view = viewRounds[i]!;
     // Who played this round: the snapshot taken at lock (after any substitution), else the entries.
-    const snapshot = raw.roundLineups.filter((l) => l.round_event_id === r.round_event_id);
-    const field = snapshot.length ? snapshot.map((l) => ({ playerId: l.player_id, role: l.role, slot: l.slot })) : entries.map((e) => ({ playerId: e.playerId, role: e.role, slot: e.slot }));
+    const field = view.lineup ?? entries;
     const rows = new Map(raw.playerRounds.filter((p) => p.round_event_id === r.round_event_id).map((p) => [p.player_id, p]));
     const scores: ChTourPlayerScore[] = field
       .filter((f) => f.role !== 'alternate')

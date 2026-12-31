@@ -171,6 +171,8 @@ export interface ChTourRound {
   thirtySix: boolean;
   /** The round doesn't count: washed out after it started (the coach's "Cancel round", reopenable), or cancelled on the calendar. */
   cancelled?: 'washed_out' | 'calendar';
+  /** Who plays this round once the lineup is locked, after any swap; absent before that, when the event's entries play it. */
+  lineup?: ChTourEntry[];
 }
 
 export interface ChTourEntry {

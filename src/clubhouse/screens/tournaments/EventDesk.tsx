@@ -17,7 +17,7 @@ import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
-import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, teamFigure, tourDayTime, tourRange } from './format';
+import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, teamFigure, tourDayTime, tourRange, tourRangeYear } from './format';
 import { HoleEntry } from './HoleEntry';
 import { HoleGrid } from './HoleGrid';
 import { ImportResults } from './ImportResults';
@@ -28,6 +28,7 @@ import { TourBars } from './TourBars';
 import { useTourPaths, type ChTourPaths } from './paths';
 import { printScope } from './compare/scope';
 import { LiveStamp, useLiveRefresh } from './live-refresh';
+import { useSheet } from './use-sheet';
 import { TripSection } from './trip-row';
 import { WhoCounted } from './WhoCounted';
 import { DeskTrackMenu } from './track-actions';
@@ -120,11 +121,11 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   // results are official, nor for a calendar entry not set up as a tournament.
   const [importing, setImporting] = useState(false);
   const [entering, setEntering] = useState(false);
-  const [fielding, setFielding] = useState(false);
+  const field = useSheet<true>();
   // While a round is played the scores move under the page, so it re-reads itself as the live page does. It holds still while
   // a sheet is being filled in from what is on screen.
   const playing = e.show !== 'needs_closing' && e.rounds.some((r) => r.status === 'live' || r.status === 'suspended');
-  const following = playing && !importing && !entering && !fielding;
+  const following = playing && !importing && !entering && !field.open;
   const behind = useLiveRefresh(following, data.now);
   const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !e.cancelled && e.rounds.length > 0;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
@@ -186,7 +187,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       ? [
           { label: 'Import results', icon: Upload, onSelect: () => setImporting(true) },
           // T9: the other teams' totals and places by hand, when there is no results file.
-          { label: e.field ? 'Edit the field' : 'Add the field', icon: ListOrdered, onSelect: () => setFielding(true) },
+          { label: e.field ? 'Edit the field' : 'Add the field', icon: ListOrdered, onSelect: () => field.show(true) },
         ]
       : []),
     ...(settling && (phone || settling.official) ? [settling.official ? { label: 'Reopen results', icon: LockOpen, onSelect: settling.run, disabled: settling.busy } : { label: 'Mark official', icon: BadgeCheck, onSelect: settling.run, disabled: settling.busy }] : []),
@@ -269,7 +270,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
         phone={phone}
         // The phone bar carries Back (TourPhoneTop); a second crumb under it said the same thing twice.
         crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-016" href={paths.home()} />}
-        eyebrow={`${tourRange(e.startDate, e.endDate)}${phone ? '' : `, ${e.startDate.slice(0, 4)}`}${courses.map((c) => ` · ${c.name}`).join('')}${tees && !phone ? ` · ${tees}` : ''}`}
+        eyebrow={`${phone ? tourRange(e.startDate, e.endDate) : tourRangeYear(e.startDate, e.endDate)}${courses.map((c) => ` · ${c.name}`).join('')}${tees && !phone ? ` · ${tees}` : ''}`}
         title={e.name}
         line={meta}
         meta={
@@ -391,7 +392,7 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
 
       <EvidenceDrawer evidence={evidence} onClose={() => setEvidence(null)} />
       {canImport && <ImportResults open={importing} onClose={() => setImporting(false)} data={data} />}
-      {fielding && <FieldSheet open onClose={() => setFielding(false)} event={e} />}
+      {field.value && <FieldSheet key={`field-${field.key}`} open={field.open} onClose={field.hide} event={e} />}
       {canImport && !phone && <HoleEntry open={entering} onClose={() => setEntering(false)} data={data} round={holesRound} />}
     </TourMain>
   );

@@ -28,6 +28,7 @@ import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { useSheet } from './use-sheet';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { TripSection } from './trip-row';
 import type { ChTourPlayerData, ChTourPlayerEvent, ChTourReveal, PlayerEventProps } from './types';
@@ -524,7 +525,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
 
 /** The player's own card for the round in play: hole by hole, on the same rows Fairway's round tracker keeps. */
 function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<ChTourPlayerEvent['card']> }) {
-  const [open, setOpen] = useState(false);
+  const sheet = useSheet<true>();
   const line = cardLine(card.holes);
   return (
     <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
@@ -532,11 +533,11 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
         <span className="ch-tour-pl-muted">
           {line.thru === 0 ? 'Nothing scored yet.' : <>Through <span className="ch-num">{line.thru}</span> of <span className="ch-num">{card.holes.length}</span>{line.toPar != null && <> · <ToPar value={line.toPar} /></>}</>}
         </span>
-        <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => setOpen(true)}>
+        <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => sheet.show(true)}>
           {line.thru === 0 ? 'Score your round' : line.thru >= card.holes.length ? 'Check your card' : 'Continue your card'}
         </Button>
       </div>
-      {open && <HoleSheet key={card.roundEventId} open onClose={() => setOpen(false)} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
+      {sheet.value && <HoleSheet key={`${card.roundEventId}:${sheet.key}`} open={sheet.open} onClose={sheet.hide} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
     </TourCard>
   );
 }
