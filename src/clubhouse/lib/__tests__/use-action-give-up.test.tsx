@@ -56,6 +56,43 @@ function mount(save: (text: string) => Promise<{ success: boolean }>, onResult =
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
+describe('A failure notice leaves when the same thing is sent again (31 Dec 2026)', () => {
+  it('fails, is sent again from the form’s own button, and saves: only the good news is left', async () => {
+    const save = vi.fn(async () => ({ success: false }));
+    mount(save);
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+    save.mockResolvedValueOnce({ success: true });
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await screen.findByText('Note saved');
+    expect(code('CH-8001')).toBeNull();
+  });
+
+  it('another item’s failure keeps its notice and its Try again', async () => {
+    const save = vi.fn(async (who: string) => ({ success: who === 'Eli' }));
+    function Two() {
+      const a = useAction('test.remind', save, (who: string) => ({ done: `Reminder sent to ${who}`, failed: `Couldn’t remind ${who}`, code: 'CH-8001' }));
+      return ['Ava', 'Eli'].map((who) => (
+        <button key={who} type="button" onClick={() => void a.run(who)}>
+          {who}
+        </button>
+      ));
+    }
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <Two />
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+    await act(async () => screen.getByRole('button', { name: 'Eli' }).click());
+    await screen.findByText('Reminder sent to Eli');
+    expect(code('CH-8001')?.textContent).toMatch(/Couldn’t remind Ava/);
+  });
+});
+
 describe('Slow saves give up (GAP-S-31)', () => {
   it('CH-1990 after 20 seconds the save offers Cancel, and Cancel stops waiting without losing what was typed', async () => {
     let answer: (v: { success: boolean }) => void = () => {};

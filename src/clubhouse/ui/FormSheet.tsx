@@ -3,6 +3,7 @@
 import { useSheetKeyboardFit } from './sheet-keyboard';
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { haptic } from '../lib/haptics';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
 import { useSheetBack } from '../lib/sheet-back';
 import { useSheetDrag } from '../lib/sheet-drag';
@@ -258,6 +259,9 @@ export function ActionSheet({
       aria-describedby={message ? messageId : undefined}
       data-ch-code={code}
       onCancel={(e) => {
+        // React carries a dialog's cancel up its own tree: Escape in a pop-up opened from this one (or a file picker's own
+        // cancel) is not for this one. Shot entry keeps today's behavior.
+        if (e.target !== e.currentTarget && !onShotEntryPage()) return;
         e.preventDefault();
         close();
       }}

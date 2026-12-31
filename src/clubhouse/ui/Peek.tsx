@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { chDialogOrigin } from '../lib/dialog-origin';
 import { CH_PEEK_HOLD_MS } from '../lib/gesture-rules';
 import { chSafeAreaInsets } from '../lib/safe-area';
@@ -564,6 +565,9 @@ function PressPeek({
       aria-label={label}
       data-ch-code="CH-1830"
       onCancel={(e) => {
+        // React carries a dialog's cancel up its own tree: Escape in a pop-up opened from this one (or a file picker's own
+        // cancel) is not for this one. Shot entry keeps today's behavior.
+        if (e.target !== e.currentTarget && !onShotEntryPage()) return;
         e.preventDefault();
         onClose();
       }}

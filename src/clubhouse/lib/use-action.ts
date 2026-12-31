@@ -10,6 +10,7 @@ import { chReport, chTrail } from './track';
 import { chSignal, reportingSignal } from './signal';
 import { useDelayedToast, useToast } from '../ui/Toast';
 import { haptic } from './haptics';
+import { onShotEntryPage } from './shot-entry-page';
 
 /** Helm server actions return either shape; useAction normalises both. */
 export type ServerResult<T = unknown> = { success?: boolean; ok?: boolean; data?: T; error?: string };
@@ -62,6 +63,26 @@ const GIVE_UP_HOLD_MS = 10 * 60_000;
 /** The slow notices replace one another: never "Still saving…" beside "This is taking longer than usual". */
 const SLOW_SAVE_KEY = 'ch-slow-save';
 
+/**
+ * The failure (or offline) notice each action last put up, by what it said it couldn't do. The notice has no clock, so when the
+ * same thing is sent again it is taken down: never "Transcript added" beside "Couldn’t upload Transcript". Kept by its
+ * words, so one player's failure and its Try again outlive another player's save. Shot entry keeps today's behavior.
+ */
+const failureNotices = new Map<string, AbortController>();
+function takeDownFailure(name: string, failed: string): void {
+  if (onShotEntryPage()) return;
+  const key = `${name} ${failed}`;
+  failureNotices.get(key)?.abort();
+  failureNotices.delete(key);
+}
+function failureSignal(name: string, failed: string): AbortSignal | undefined {
+  if (onShotEntryPage()) return undefined;
+  takeDownFailure(name, failed);
+  const notice = new AbortController();
+  failureNotices.set(`${name} ${failed}`, notice);
+  return notice.signal;
+}
+
 /** A Postgres or PostgREST code in a failure's message (`PGRST116`, `code 42501`), for the Bridge's server-code column. */
 export function serverCodeIn(message: string | undefined): string | undefined {
   if (!message) return undefined;
@@ -109,12 +130,14 @@ export function useAction<A extends unknown[], T>(
         return { success: false, error: 'busy' };
       }
       let c = typeof copy === 'function' ? copy(...args) : copy;
+      const failed = c.failed;
+      takeDownFailure(name, failed);
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
         // CH-1903: nothing is sent while offline; say so instead of spinning. A refusal, not a failure: the warning.
         haptic('warning');
         chSignal({ kind: 'action', outcome: 'offline', code: 'CH-1903', act: name });
-        toast({ tone: 'error', title: `${c.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903', reported: true, action: { label: 'Try again', run: () => void run(...args) } });
+        toast({ tone: 'error', title: `${c.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903', reported: true, signal: failureSignal(name, failed), action: { label: 'Try again', run: () => void run(...args) } });
         return { success: false, error: 'offline' };
       }
       inFlight.current = true;
@@ -206,6 +229,7 @@ export function useAction<A extends unknown[], T>(
             action: c.retry === false ? undefined : { label: c.retry ?? 'Try again', run: () => void run(...args) },
             code: c.code,
             reported: true,
+            signal: failureSignal(name, failed),
           });
         }
         return result;
