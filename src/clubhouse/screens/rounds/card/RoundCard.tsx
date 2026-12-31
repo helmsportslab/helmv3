@@ -373,7 +373,6 @@ export function ShareCard({ open, onClose, model, dateIso }: { open: boolean; on
         ) : (
           <div className="ch-rcard-share__pic" aria-busy={!file || undefined}>
             {src ? (
-               
               <img src={src} alt={`Scorecard: ${model.course}, ${figure(model.total.score)}, ${formatToPar(model.total.toPar)}`} />
             ) : (
               <span className={'ch-rcard-share__hold' + (model.bands.length === 1 ? ' is-nine' : model.bands.length ? '' : ' is-total')} role="img" aria-label="Drawing the card" />
