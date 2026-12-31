@@ -37,7 +37,7 @@ function WeekHead({ phone, line }: { phone: boolean; line?: string }) {
       </Head>
     );
   return (
-    <div className="ch-hf-title">
+    <div className="ch-hf-title ch-head--home">
       <LargeTitle id="ch-hf-week">Your reads</LargeTitle>
       {line && <p className="ch-num">{line}</p>}
     </div>

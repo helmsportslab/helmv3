@@ -1837,8 +1837,9 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-scrim: rgb(2 6 4 / 0.58);
   --ch-scrim-deep: rgb(2 6 4 / 0.66);
   --ch-scrim-over: rgb(2 6 4 / 0.3);
-  --ch-skel-base: #2f382f;
-  --ch-skel-sheen: #3c463d;
+  /* The ink at 16 and 24 percent over the card (#2f3530): the old bar was one tone off it, so a card in waiting looked empty. */
+  --ch-skel-base: #4e524c;
+  --ch-skel-sheen: #5e615a;
   /* Section menu, dark. */
   --ch-menu-scrim: rgb(20 24 21);
   --ch-menu-card-ring: rgb(237 231 216 / 0.08);

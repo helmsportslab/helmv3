@@ -2509,3 +2509,15 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     background: linear-gradient(var(--ch-au-shade-88), var(--ch-au-shade-0));
   }
 }
+
+/* Fields grow with the iPhone's Text Size from a 16px floor, as every other Clubhouse field does. These pages load without
+   controls.css, which holds the rule for the rest; the base layer is why it wins (see there). */
+@layer base {
+  @media (max-width: 1023px) {
+    .ch-au input:not([type='checkbox']):not([type='radio']):not([type='color']),
+    .ch-au select,
+    .ch-au textarea {
+      font-size: max(16px, calc(16 * var(--ch-type-k))) !important;
+    }
+  }
+}

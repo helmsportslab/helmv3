@@ -4688,11 +4688,6 @@ button.ch-qf-prounds__r.is-open {
 :is([data-ui='clubhouse'], #ch-look) .ch-qf--form .ch-qf-more > .ch-qf-fs {
   margin-top: var(--ch-qf-gap);
 }
-/* The dark bar and the dark card are one tone apart, so a card in waiting looked empty (as the shared Tile corrects). */
-:where(html[data-fw-theme='dark'] [data-ui='clubhouse']) main.ch-qf[aria-busy='true'] {
-  --ch-skel-base: color-mix(in srgb, var(--ch-text-primary) 16%, var(--ch-card-bg));
-  --ch-skel-sheen: color-mix(in srgb, var(--ch-text-primary) 24%, var(--ch-card-bg));
-}
 /* The state word, and what it waits on beside it. */
 .ch-qf-status {
   flex-wrap: wrap;

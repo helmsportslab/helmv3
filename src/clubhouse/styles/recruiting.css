@@ -1256,7 +1256,7 @@
   }
   .ch-recm-row > .ch-recm-row__b {
     display: flex;
-    flex: 1 1 calc(150px * var(--ch-type-k-read));
+    flex: 1 1 calc(150 * var(--ch-type-k-read));
     flex-direction: column;
     gap: 2px;
     min-width: 0;

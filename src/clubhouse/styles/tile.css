@@ -26,11 +26,6 @@
   box-shadow: var(--ch-elevation-card-banded);
   color: var(--ch-text-primary);
 }
-/* The dark bar and the dark card are one tone apart (#2f382f on #2f3530), so a card in waiting looked empty. */
-:where(html[data-fw-theme='dark'] [data-ui='clubhouse']) .ch-tile {
-  --ch-skel-base: color-mix(in srgb, var(--ch-text-primary) 16%, var(--ch-card-bg));
-  --ch-skel-sheen: color-mix(in srgb, var(--ch-text-primary) 24%, var(--ch-card-bg));
-}
 .ch-tile__head {
   display: flex;
   flex-wrap: wrap;

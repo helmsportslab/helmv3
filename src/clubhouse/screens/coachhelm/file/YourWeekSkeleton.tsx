@@ -49,7 +49,7 @@ export function YourWeekSkeleton({ chained = false }: { chained?: boolean }) {
       <h1 className="ch-sr-only">Your reads</h1>
       <div className="dfile" aria-hidden="true" inert>
         {phone ? (
-          <div className="ch-hf-title">
+          <div className="ch-hf-title ch-head--home">
             <LargeTitle as="p">Your reads</LargeTitle>
             <SkelLine line={20} bar={11} width={170} />
           </div>
