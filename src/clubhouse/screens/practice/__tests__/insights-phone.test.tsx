@@ -58,3 +58,28 @@ describe('Practice insights on a phone (#2929)', () => {
     expect(hours.container.querySelectorAll('table.ch-pin-tbl').length).toBeGreaterThan(0);
   });
 });
+
+/** Insights counts a practice once it has started and Planned hours from the day it is published: the empty words must hold beside the other tab. */
+describe('Insights with nothing to count yet', () => {
+  const w = insightWindow(PI_DATA.today, 4);
+  const coming = PI_DATA.practices.filter((p) => p.upcoming && p.day >= w.from && p.day <= w.to);
+
+  it.each([true, false])('a published practice still to come is said, never denied (phone: %s)', (on) => {
+    phone.on = on;
+    expect(coming.length).toBeGreaterThan(0);
+    const { container, unmount } = render(<InsightsPage data={{ ...PI_DATA, practices: coming.slice(0, 1) }} />);
+    expect(container.textContent).not.toContain('No published practice in');
+    expect(container.textContent).toContain('No published practice has started in these weeks');
+    expect(container.textContent).toContain('1 published practice still to come.');
+    unmount();
+    const hours = render(<InsightsPage data={{ ...PI_DATA, practices: coming.slice(0, 1) }} view="hours" />);
+    expect(hours.container.textContent).toContain('still planned');
+  });
+
+  it('with no published practice in the weeks, says so; one after them does not count', () => {
+    phone.on = true;
+    const later = { ...coming[0]!, day: '2026-12-10' };
+    const { container } = render(<InsightsPage data={{ ...PI_DATA, practices: [later] }} />);
+    expect(container.textContent).toContain('No published practice in these weeks');
+  });
+});

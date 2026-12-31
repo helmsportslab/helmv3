@@ -9,6 +9,7 @@ import {
   hoursCsv,
   hoursWeeks,
   hoursWords,
+  inDays,
   insightWindow,
   INSIGHT_WEEKS,
   LEG_OF_AREA,
@@ -101,12 +102,19 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
   const mix = useMemo(() => areaMix(data.practices, w.from, w.to), [data.practices, w.from, w.to]);
   const read = data.sg[weeks].team;
   if (mix.practices === 0) {
+    // This tab counts a practice once it has started; Planned hours counts it from the day it is published. With only coming ones
+    // in the window, saying there is no published practice contradicted the tab beside it.
+    const coming = data.practices.filter((p) => p.upcoming && inDays(p, w.from, w.to)).length;
     return (
       <EmptyState
         size="page"
         shape="chart"
-        title="No published practice in these weeks"
-        body="Insights reads published plans. Publish a plan and its minutes show here, beside the team’s strokes gained."
+        title={coming ? 'No published practice has started in these weeks' : 'No published practice in these weeks'}
+        body={
+          coming
+            ? `${plural(coming, 'published practice')} still to come. Minutes show here once a practice starts, beside the team’s strokes gained. Planned hours counts them now.`
+            : 'Insights reads published plans. Publish a plan and its minutes show here once the practice starts, beside the team’s strokes gained.'
+        }
         action={<Button data-ctl="CTL-P017-145" href={HOME}>Go to Practice</Button>}
       />
     );

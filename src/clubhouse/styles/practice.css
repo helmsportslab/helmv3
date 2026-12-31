@@ -378,9 +378,12 @@ span.ch-prc-tile__it {
 }
 
 /* Plans, and every list of rows. */
+/* The column may be narrower than a row's longest line. Left to size itself it grew to that line (a name and its state, on
+   one line), and the card cut off what stood past its edge: the state and the chevron. */
 .ch-prc-rows,
 .ch-prc-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -404,6 +407,7 @@ span.ch-prc-tile__it {
 }
 .ch-prc-row__m {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   gap: 2px;
   min-width: 0;
@@ -420,6 +424,17 @@ span.ch-prc-tile__it {
   color: var(--ch-text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ch-prc-row__top > :not(b) {
+  flex: none;
+}
+/* A plan's name is never cut: a long one takes a second line, and its state stays whole beside the first. */
+.ch-prc-rows .ch-prc-row__top {
+  align-items: flex-start;
+}
+.ch-prc-rows .ch-prc-row__top b {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .ch-prc-row__w,
 .ch-prc-row__c,
@@ -2529,6 +2544,7 @@ main.ch-prc-planpage > .ch-backlink {
   }
   .ch-prc-list.is-drills li {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     border-radius: var(--ch-radius-lg);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card);
@@ -2695,6 +2711,10 @@ main.ch-prc-planpage > .ch-backlink {
 
 /* The player's next practice, drawn as their plan page draws it. The page already has its gutters, so the borrowed block brings none. */
 .ch-prc .ch-prc-today {
+  /* The plan page centres its column (coachhelm-plan.css). Here the column is the page's own: it starts on the week's edge and
+     fills its track, and beside a taller list of plans its cards keep their own height instead of sharing out the difference. */
+  align-content: start;
+  margin-inline: 0;
   padding: 0;
 }
 /* A player's plans on a desk read at a reading measure, as the coach's sit in their column: a row 1,112px wide put its name and

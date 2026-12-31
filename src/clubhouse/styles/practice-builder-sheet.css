@@ -95,6 +95,10 @@
 .ch-prb-card-ticks [data-edge='end'] {
   translate: -100% 0;
 }
+/* An hour with no room beside its neighbour (ticksThatFit). Hidden, not removed, so it can be measured again when the card widens. */
+.ch-prb-card-ticks [data-crowded] {
+  visibility: hidden;
+}
 /* Desktop: the name of each stretch wider than 80px, under the clock. */
 .ch-prb-card-names {
   position: relative;

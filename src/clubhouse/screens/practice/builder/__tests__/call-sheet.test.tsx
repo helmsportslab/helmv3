@@ -775,3 +775,26 @@ describe('the page and the card', () => {
     }
   });
 });
+
+describe('the clock under the bar', () => {
+  const sized = (track: number) =>
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('ch-prb-card-ticks')) return track;
+      return this.dataset.edge === 'end' ? 52 : 30;
+    });
+  const hidden = () => [...document.querySelectorAll('.ch-prb-card-ticks [data-crowded]')].map((t) => t.textContent);
+  const times = { eventStart: new Date('2026-11-05T19:30:00Z'), eventEnd: new Date('2026-11-05T22:30:00Z') };
+
+  it('on a phone hides the hour that would print over the end; the start and the end stand', () => {
+    const width = sized(337);
+    show(times);
+    expect(hidden()).toEqual(['5:00']);
+    width.mockRestore();
+  });
+  it('with the room for it, every hour stands', () => {
+    const width = sized(700);
+    show(times);
+    expect(hidden()).toEqual([]);
+    width.mockRestore();
+  });
+});

@@ -343,3 +343,29 @@ export function hourTicks(eventStart: Date, spanMin: number, zone: string): Hour
   ticks.push({ at: 1, label: clockNoBreak(start + spanMin * 60_000, zone), edge: 'end' });
   return ticks;
 }
+
+/** The least space between two clocks under the bar, in px. */
+const TICK_GAP = 8;
+
+/**
+ * Which hours have no room, by index. The start and the end always stand; an hour whose words would come within TICK_GAP of the
+ * clock before it, or of the end, is crowded. `widths` are the labels' drawn widths and `track` the bar's, in px. Nothing is
+ * crowded before there is a width to read.
+ */
+export function crowdedTicks(ticks: readonly HourTick[], widths: readonly number[], track: number): number[] {
+  if (!(track > 0)) return [];
+  const width = (i: number) => widths[i] ?? 0;
+  const last = ticks.findIndex((t) => t.edge === 'end');
+  const endsAt = last < 0 ? track : track - width(last);
+  const first = ticks.findIndex((t) => t.edge === 'start');
+  let taken = first < 0 ? -Infinity : width(first);
+  const crowded: number[] = [];
+  ticks.forEach((t, i) => {
+    if (t.edge !== 'mid') return;
+    const left = t.at * track - width(i) / 2;
+    const right = left + width(i);
+    if (left < taken + TICK_GAP || right > endsAt - TICK_GAP) crowded.push(i);
+    else taken = right;
+  });
+  return crowded;
+}

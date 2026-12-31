@@ -29,6 +29,7 @@ import {
   barState,
   blockTone,
   clockWithMeridiem,
+  crowdedTicks,
   hourTicks,
   lateLines,
   minutesWords,
@@ -93,6 +94,27 @@ function useAfter(on: boolean, ms: number): boolean {
     return () => window.clearTimeout(t);
   }, [on, ms]);
   return on && late;
+}
+
+/** The clocks under the bar that have no room (crowdedTicks), read from the labels as drawn: before paint, and again when the card or Text Size changes. */
+function useCrowdedTicks(ticks: ReturnType<typeof hourTicks>) {
+  const row = useRef<HTMLDivElement | null>(null);
+  const [crowded, setCrowded] = useState<readonly number[]>([]);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const labels = Array.from(el.children) as HTMLElement[];
+    const read = () => {
+      const next = crowdedTicks(ticks, labels.map((l) => l.offsetWidth), el.offsetWidth);
+      setCrowded((old) => (old.join() === next.join() ? old : next));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(read);
+    for (const box of [el, ...labels]) ro.observe(box);
+    return () => ro.disconnect();
+  }, [ticks]);
+  return { row, crowded };
 }
 
 /* ------------------------------------------------------------- session bar */
@@ -191,7 +213,8 @@ export function SessionBar({ bar, ticks, names, desktop, ax }: SessionBarProps) 
   const markAt = span != null && bar.windowMin != null ? (bar.windowMin / span) * 100 : null;
   const label = dayStripLabel(shown);
   const wide = desktop ? placed.filter((p) => p.width > 80 && names.has(p.id)) : [];
-  const edges = ax ? ticks.filter((t) => t.edge !== 'mid') : ticks;
+  const edges = useMemo(() => (ax ? ticks.filter((t) => t.edge !== 'mid') : ticks), [ax, ticks]);
+  const { row: ticksRow, crowded } = useCrowdedTicks(edges);
 
   return (
     <div className="ch-prb-card-bar" data-over={bar.tone === 'over' ? '' : undefined}>
@@ -219,9 +242,9 @@ export function SessionBar({ bar, ticks, names, desktop, ax }: SessionBarProps) 
         )}
       </div>
       {edges.length > 0 && (
-        <div className="ch-prb-card-ticks ch-num" aria-hidden="true">
-          {edges.map((t) => (
-            <span key={`${t.edge}:${t.at}`} data-edge={t.edge} style={{ left: `${t.at * 100}%` }}>
+        <div ref={ticksRow} className="ch-prb-card-ticks ch-num" aria-hidden="true">
+          {edges.map((t, i) => (
+            <span key={`${t.edge}:${t.at}`} data-edge={t.edge} data-crowded={crowded.includes(i) ? '' : undefined} style={{ left: `${t.at * 100}%` }}>
               {t.label}
             </span>
           ))}

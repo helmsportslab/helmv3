@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanBlock, PlanBodyV2, StationsBlock } from '@/lib/coachhelm/v3/practice-plan/model';
 import { addBlock, blocksOf, emptyBody, makeBlock, patchBlock, removeBlock, splitGroups, moveBlockTo, totalOf } from '../builder-model';
-import { barState, chipsForBlock, copyDryToRain, fixSummary, hourTicks, lateLines, layoutOf, lengthChipsFor, minutesWords, pickNotice, problemsByBlock, rowTimes, validateBoth, withLayout, type NoticeInput } from '../call-sheet-model';
+import { barState, chipsForBlock, copyDryToRain, crowdedTicks, fixSummary, hourTicks, lateLines, layoutOf, lengthChipsFor, minutesWords, pickNotice, problemsByBlock, rowTimes, validateBoth, withLayout, type NoticeInput } from '../call-sheet-model';
 
 const ZONE = 'America/New_York';
 // Thursday 5 Nov 2026, 2:00 PM Eastern (EST, UTC-5): 19:00 UTC.
@@ -401,5 +401,29 @@ describe('hourTicks', () => {
   it('writes every second hour on a long day, and nothing for no span', () => {
     expect(hourTicks(START, 600, ZONE).filter((t) => t.edge === 'mid')).toHaveLength(4);
     expect(hourTicks(START, 0, ZONE)).toEqual([]);
+  });
+});
+
+describe('crowdedTicks', () => {
+  const words = (ticks: ReturnType<typeof hourTicks>, crowded: number[]) => ticks.filter((_, i) => !crowded.includes(i)).map((t) => t.label.replace(/\u00a0/g, ' '));
+  // 2:30 to 5:30 PM on an iPhone: 5:00 stood 27px into "5:30 PM" (picture check, 31 Dec 2026).
+  const half = () => hourTicks(new Date('2026-11-05T19:30:00Z'), 180, ZONE);
+  const widths = [28, 30, 30, 30, 52];
+
+  it('drops the hour that would print over the end, and keeps the others', () => {
+    expect(words(half(), [])).toEqual(['2:30', '3:00', '4:00', '5:00', '5:30 PM']);
+    expect(words(half(), crowdedTicks(half(), widths, 337))).toEqual(['2:30', '3:00', '4:00', '5:30 PM']);
+  });
+  it('keeps every hour where the bar has the room', () => {
+    expect(crowdedTicks(half(), widths, 700)).toEqual([]);
+  });
+  it('drops an hour that would touch the start, or the hour kept before it', () => {
+    expect(words(half(), crowdedTicks(half(), widths, 240))).toEqual(['2:30', '4:00', '5:30 PM']);
+    const long = hourTicks(START, 480, ZONE);
+    const kept = long.filter((_, i) => !crowdedTicks(long, long.map(() => 40), 300).includes(i));
+    expect(kept.filter((t) => t.edge === 'mid').map((t) => t.at)).toEqual([0.25, 0.5, 0.75]);
+  });
+  it('leaves every hour alone before there is a width to read', () => {
+    expect(crowdedTicks(half(), [], 0)).toEqual([]);
   });
 });
