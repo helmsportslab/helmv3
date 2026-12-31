@@ -59,6 +59,7 @@ const STEP_READS: Record<string, number> = {
   'styles/roster.css': 66,
   'styles/rounds-setup.css': 48,
   'styles/rounds-track.css': 75,
+  'styles/rounds-frame.css': 17, // Rounds approved design A, Masthead (31 Dec 2026): a new sheet; its table of text sizes names these steps
   'styles/rounds.css': 152,
   'styles/settings.css': 42,
   'styles/shell.css': 37,

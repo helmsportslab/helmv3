@@ -106,6 +106,8 @@ export function ScoreFlow({
   ghost?: { cum: readonly number[]; spoken: string } | null;
   /** `via` is 'key' when the pick came from the keyboard, so the caller can keep focus where it is. */
   onPick?: (n: number, via: 'pointer' | 'key') => void;
+  /** Drawn on the green masthead. Part 4 gives it its colors; until then it changes nothing. */
+  on?: 'green';
 }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
