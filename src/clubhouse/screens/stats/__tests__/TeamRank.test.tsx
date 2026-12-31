@@ -71,6 +71,12 @@ describe('teamRankRows', () => {
     expect(rows[2]).toMatchObject({ value: null, rank: null, tag: 'Needs 3 rounds' });
   });
 
+  it('a player with rounds enough and no shots needs rounds with shots, not rounds', () => {
+    const rows = teamRankRows([row('noshots', null, 0, null, { rounds: 10 }), row('new', null, 0, null, { rounds: 2 })], 'sg');
+    expect(rows.find((r) => r.id === 'noshots')!.tag).toBe('Needs 3 rounds with shots');
+    expect(rows.find((r) => r.id === 'new')!.tag).toBe('Needs 3 rounds');
+  });
+
   it('around the green and putting have their own floor: five rounds to show, fifteen to be steady', () => {
     const rows = teamRankRows([row('four', 0.4, 4, 0.5), row('ten', 0.2, 10, 0.3)], 'putting');
     expect(rows.find((r) => r.id === 'four')).toMatchObject({ state: 'none', value: null, tag: 'Needs 5 rounds' });

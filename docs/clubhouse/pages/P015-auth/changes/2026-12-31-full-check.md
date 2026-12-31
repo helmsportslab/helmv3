@@ -18,8 +18,9 @@ Held items:     none
 - **Ways out.** Leaving the new-password form closes it for that tab, and waits
   while a save is on its way. The waiting page's sign-up link signs out first.
   Going back after joining a team stays back.
-- **Staff invitation.** Accepting it keeps its confirmation on screen. Signing in
-  from one returns to it, and a used one offers the dashboard to someone signed in.
+- **Staff invitation.** Accepting it keeps its confirmation on screen. Signing
+  in from one returns to it, and a used one offers the dashboard to someone
+  signed in.
 - **Links into a section.** A dashboard link opened signed out comes back to the
   section or record it names, not only to its page.
 - **Motion.** Forms glide to their new shape when an answer changes them. The
@@ -31,6 +32,6 @@ Held items:     none
 
 ### Verification
 
-- `middleware-return-section.test.ts`, `settle.test.tsx`, `auth-reset.test.tsx`, `auth-staff.test.tsx`,
-  `auth-join.test.tsx`, `auth-logic.test.ts`, `auth-demo-pending.test.tsx`,
-  `onboard-coach.test.tsx`.
+- `middleware-return-section.test.ts`, `settle.test.tsx`, `auth-reset.test.tsx`,
+  `auth-staff.test.tsx`, `auth-join.test.tsx`, `auth-logic.test.ts`,
+  `auth-demo-pending.test.tsx`, `onboard-coach.test.tsx`.

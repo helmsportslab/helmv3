@@ -170,6 +170,16 @@ describe('useTeamClassDay', () => {
     expect(result.current.day).toBeNull();
   });
 
+  it('a payload that aged out with no failed read says so: "ready" with no day would mean there is none', async () => {
+    rpc.mockResolvedValueOnce({ data: payload(), error: null });
+    rpc.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useTeamClassDay('team-1'));
+    await flush(10);
+    expect(result.current.status).toBe('ready');
+    await flush(CLASS_DAY_STALE_MS + CLASS_DAY_REFRESH_MS);
+    expect(result.current).toMatchObject({ day: null, status: 'error' });
+  });
+
   it('a new reader after the first gets the cached payload without another fetch', async () => {
     rpc.mockResolvedValue({ data: payload(), error: null });
     const first = renderHook(() => useTeamClassDay('team-1'));

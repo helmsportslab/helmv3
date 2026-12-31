@@ -1,6 +1,7 @@
 'use client';
 
 import { usePushOnce } from '../../lib/nav-once';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import { CalendarCheck, Check, CopyPlus, Lock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Ellipsis, Plus, Printer, CalendarSync, Timer, TriangleAlert, Users, X } from 'lucide-react';
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { useRouter } from 'next/navigation';
@@ -220,9 +221,10 @@ function useHeldMoves(timezone: string, events: ChCalEvent[], today: string, onS
   const waiting = useRef(new Set<() => void>());
   useEffect(() => {
     const queued = waiting.current;
-    const leave = () => {
+    const leave = (closing?: Event) => {
       // Offline, a move can't be written as the page goes: it is dropped, and the event shows its server time on return.
       if (isOffline()) held.current = null;
+      if (closing && held.current) deliverAfterLeaving();
       flush();
       // A move still waiting on the connection is dropped too, also on pagehide: a page the back-forward cache restores
       // must not write, on reconnecting, a move the toast said leaving dropped.
@@ -1828,7 +1830,7 @@ function CalendarBody({
                   {pane?.kind === 'event' && <EventDetail ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'attendance' && <Attendance ctx={ctx} id={pane.id} date={pane.date} />}
                   {pane?.kind === 'overlap' && <Overlap ctx={ctx} id={pane.id} from={pane.from} />}
-                  {pane?.kind === 'overlaps' && <OverlapList ctx={ctx} event={pane.event} />}
+                  {pane?.kind === 'overlaps' && <OverlapList ctx={ctx} event={pane.event} date={pane.date} />}
                 </Swap>
               </div>
             </SectionBoundary>

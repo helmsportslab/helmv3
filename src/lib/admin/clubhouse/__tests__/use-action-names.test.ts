@@ -77,7 +77,7 @@ const NOT_IN_A_CONTRACT = new Set([
 ]);
 
 /** The three wrappers that pass their caller's name through (each caller's literal is scanned at the call). */
-const PASS_THROUGH = ['src/clubhouse/screens/calendar/save-failed.tsx: name', 'src/clubhouse/screens/settings/parts.tsx: name', 'src/clubhouse/screens/stats/Goals.tsx: name'];
+const PASS_THROUGH = ['src/clubhouse/lib/use-popup-save.ts: name', 'src/clubhouse/screens/settings/parts.tsx: name', 'src/clubhouse/screens/stats/Goals.tsx: name'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) => {

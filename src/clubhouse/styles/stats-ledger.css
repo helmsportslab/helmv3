@@ -1383,7 +1383,7 @@ html[data-fw-theme='dark'] .ch-stl-plist__sw .is-heat-gain {
 }
 
 /* The desk's cards keep the main page's inset; the head's pull (ui.css, an id's weight) follows it. */
-@media (min-width: 821px) {
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-stl-page .ch-shs-dfull .ch-shs-card,
   .ch-stl-page .ch-shs-dfull .ch-stm-panel {
     padding-inline: var(--ch-space-5);

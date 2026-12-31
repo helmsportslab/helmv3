@@ -132,7 +132,7 @@ export function StatsTeamPhoneShs({
   useSegFade(ctlRef);
   const below = useArrivalPainted();
   const arrival: StatsArrivalState = data.roundsError ? 'failed' : noRounds ? 'empty' : 'ready';
-  const { detail, open, close } = useStatsDetail({ screen: 'team', area: initialArea, state: arrival });
+  const { detail, open, close } = useStatsDetail({ screen: 'team', area: initialArea, state: arrival, page: desk ? undefined : `${data.window}|${filterKey(data.filter)}` });
   const reduced = useChReducedMotion();
   const stuck = useStuck();
   const root = useRef<HTMLDivElement>(null);

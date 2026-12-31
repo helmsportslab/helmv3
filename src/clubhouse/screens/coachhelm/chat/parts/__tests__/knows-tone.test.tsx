@@ -70,6 +70,19 @@ describe('What CoachHelm knows, kept by the coach', () => {
     expect(actions.deleteCoachFact).not.toHaveBeenCalled();
   });
 
+  it('a delete still on its Undo as the page closes is sent by a request that outlives the page', async () => {
+    const plain = window.fetch;
+    let kept = false;
+    actions.deleteCoachFact.mockImplementationOnce(async () => ((kept = window.fetch !== plain), { success: true }));
+    render(<Panel knows={withFacts} conversationId={null} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove: Avery is hurt' }));
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    expect(actions.deleteCoachFact).toHaveBeenCalledTimes(1);
+    expect(kept).toBe(true);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it.each([
     ['an answer', () => Promise.resolve({ success: false })],
     ['a dropped connection', () => Promise.reject(new Error('offline'))],

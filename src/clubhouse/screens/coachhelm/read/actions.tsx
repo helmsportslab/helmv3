@@ -21,7 +21,7 @@ import { Swap } from '../../../ui/Swap';
 import { CH_TOAST_ACTION_MS, useToast } from '../../../ui/Toast';
 import { focusStatusSaid, type ChFocusActions } from '../parts';
 import { ProposalRow } from '../Proposals';
-import { deliverAfterLeaving } from '../leave-write';
+import { deliverAfterLeaving } from '../../../lib/leave-write';
 import type { ChPlayerWrites } from '../writes';
 
 /**

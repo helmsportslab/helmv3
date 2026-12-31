@@ -39,7 +39,8 @@ import { useLinkedTrip } from './extras';
 import { TYPE_ICON } from './views';
 import { tournamentSavedToast, TournamentSaveNotice, TournamentSection, type TrackBlock } from './editor-tournament';
 import { LIVE_WRITES, type ChQWrites } from '../qualifiers/writes';
-import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, validate, type ChTourErrors, type ChTourState } from '../tournaments/fields/rounds-model';
+import { setupDays, titleStem } from '../tournaments/setup-groups';
+import { initialTourState, receiptSentence, LOCK_NOT_SAVED, TIEBREAK_NOT_SAVED, toCreatePayload, tourStateFromDays, validate, type ChTourErrors, type ChTourState } from '../tournaments/fields/rounds-model';
 import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/refusals';
 import { Input, Textarea } from '../../ui/Input';
 import { SaveFailed, usePopupSave, type ChSaveFailure } from './save-failed';
@@ -439,6 +440,14 @@ export function EventEditor({
               rsvp: false,
             };
           })();
+    // A tournament entered as one entry a day ("Fall Classic · R1" to "R3") is set up whole: each day keeps its own entry.
+    // One save writes one set of notes, invites and reply rule to every day, so days that differ are never set up together.
+    const hhmm = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    const says = (x: ChCalEvent) => JSON.stringify([x.notes ?? '', x.rsvpRequired, [...x.people].sort()]);
+    const open = events.filter((x) => x.type === 'tournament' && !x.round && !x.seriesId && !x.cancelled);
+    const days = e?.type === 'tournament' && !e.round ? setupDays(open.map((x) => ({ id: x.id, title: x.title, date: x.span?.from ?? x.date, end: x.span?.to, tee: x.allDay || x.start == null ? null : hhmm(x.start), says: says(x) })), e.id) : [];
+    const group = days.every((d) => d.says === days[0]!.says) ? tourStateFromDays(days) : null;
+    if (group && seed.track) init.title = titleStem(init.title);
     setTitle(init.title);
     setType(init.type);
     setDate(init.date);
@@ -461,7 +470,7 @@ export function EventEditor({
     setTouched(false);
     setEndPicked(false);
     const first = run?.date ?? (e ?? c)?.span?.from ?? init.date;
-    const nextTour = initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
+    const nextTour = group ?? initialTourState(first, addDays(first, run?.extra ?? spanDays(e ?? c)));
     setTour(nextTour);
     setTourBaseline(JSON.stringify(nextTour));
     setTrackPref(seed.track ?? null);
@@ -518,7 +527,7 @@ export function EventEditor({
   const tracked = tourOn && !trackBlock && (trackPref ?? !legacyTour);
   const tourState: ChTourState = { ...tour, name: title };
   const tourErrors: ChTourErrors = tracked ? validate(tourState) : {};
-  const orphanRound = tracked && legacyTour ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
+  const orphanRound = tracked && legacyTour && tour.rounds.every((r) => !r.eventId) ? /\s·\sR(\d)$/.exec(base!.title)?.[1] : undefined;
   // Who this save takes off the event. Until 23 Dec 2026 they weren't told, and found out by turning up: the coach now
   // picks "Save and tell" or a plain "Save" (CAL-C44). An event that is over has no one to tell.
   const takenOff = base ? base.people.filter((p) => !invited.includes(p)) : [];

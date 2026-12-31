@@ -17,4 +17,15 @@ describe('a write sent as the page closes', () => {
     window.dispatchEvent(new Event('pageshow'));
     expect(window.fetch).toBe(plain);
   });
+
+  it('two holds on one page: the second call changes nothing, and one return puts plain requests back', async () => {
+    const plain = vi.fn(async () => new Response('ok'));
+    window.fetch = plain as never;
+    deliverAfterLeaving();
+    const once = window.fetch;
+    deliverAfterLeaving();
+    expect(window.fetch).toBe(once);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
 });

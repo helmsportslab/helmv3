@@ -40,7 +40,7 @@ import { DigitRoll } from '../../ui/DigitRoll';
 import { ShowEarlier, useRoundWindow } from './round-window';
 import { LIVE_ROUNDS_WRITES, type ChRoundsWrites } from './writes';
 import { plural, pluralWord } from '../../lib/plural';
-import { browserSharePorts, type LiveSharePorts } from '../../live/share-ports';
+import { roundsPageSharePorts, type LiveSharePorts } from '../../live/share-ports';
 import { useRoundSharing } from './track/LiveShareSheet';
 import { courseHref, groupCourseRounds } from '../../data/course-key';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
@@ -286,7 +286,7 @@ export function RoundsLibrary({
   data: fresh,
   playerId,
   writes = LIVE_ROUNDS_WRITES,
-  sharePorts = browserSharePorts,
+  sharePorts = roundsPageSharePorts,
   readHoles = LIVE_READ_ROUND_HOLES,
 }: {
   data: ChRoundsLibrary;

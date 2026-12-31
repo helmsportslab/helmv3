@@ -5290,7 +5290,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   /* Pressed, the wash reaches past the icon and the arrow, not flush against them. */
   .ch-in__sec .ch-in__need[data-ch-pressed] {
-    box-shadow: -8px 0 0 var(--ch-sel), 8px 0 0 var(--ch-sel);
+    width: calc(100% + var(--ch-space-4));
+    margin-inline: calc(-1 * var(--ch-space-2));
+    padding-inline: var(--ch-space-2);
   }
   .ch-in__need b {
     font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
@@ -7043,15 +7045,6 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { height: auto; min-height: calc(40 * var(--ch-type-k)); padding-inline: var(--ch-ed-edge); }
 .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); }
 
-/* A save that failed: what didn't happen, what is safe, and to try again. */
-.ch-ed-fail { display: flex; flex: 1 0 100%; gap: var(--ch-ed-near); box-sizing: border-box; padding: var(--ch-space-3) var(--ch-ed-side-in); margin-bottom: 2px; border-radius: var(--ch-radius-md); background: var(--ch-bg-subtle); --ch-arrive-t: translateY(8px); animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out); }
-.ch-ed-fail > svg { flex: none; margin-top: 1px; color: var(--ch-danger-600); }
-.ch-ed-fail > div { min-width: 0; overflow-wrap: anywhere; }
-.ch-ed-fail b { display: block; color: var(--ch-text-primary); }
-.ch-ed-fail p { margin: 0; font: var(--ch-type-subhead); letter-spacing: var(--ch-track-15); color: var(--ch-text-secondary); }
-@media (prefers-reduced-motion: reduce) { .ch-ed-fail { --ch-arrive-t: none; animation-duration: var(--ch-dur-fade); } }
-[data-ui='clubhouse'][data-motion='off'] .ch-ed-fail { animation: none; }
-
 /* One question: the safe answer, Escape and a press outside all close it, so there is no Close. */
 .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__head { padding-bottom: 6px; }
 .ch-root .ch-ed-ask > .ch-modal__panel > .ch-modal__head .ch-modal__close { display: none; }
@@ -7180,7 +7173,6 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 
 /* Type, by size. */
 .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn,
-.ch-ed-fail b,
 .ch-root .ch-ed-ask .ch-modal__body > .ch-btn--ghost,
 .ch-root .ch-ed-form :is(.ch-ed__lbl, .ch-field__label),
 .ch-root .ch-ed-form .ch-tfx__title,
@@ -7240,7 +7232,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { padding-top: var(--ch-space-2); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { padding-bottom: var(--ch-space-4); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: min-content; max-width: 100%; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-space-4); white-space: normal; }
-  .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot:has(.ch-ed-fail) > .ch-ed__note { display: none; }
+  .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot:has(.ch-savefail) > .ch-ed__note { display: none; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn--primary { flex-grow: 2; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: fit-content; }
   .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-ed__note { flex: 1 0 100%; order: -1; margin: 0; text-align: center; }
@@ -7315,5 +7307,5 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 }
 
 @media (forced-colors: active) {
-  .ch-ed-grp, .ch-ed-fail, .ch-ed-form .ch-ed__inv, .ch-root .ch-ed-form .ch-ed__types .ch-seg__b { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ch-ed-grp, .ch-ed-form .ch-ed__inv, .ch-root .ch-ed-form .ch-ed__types .ch-seg__b { outline: 1px solid CanvasText; outline-offset: -1px; }
 }

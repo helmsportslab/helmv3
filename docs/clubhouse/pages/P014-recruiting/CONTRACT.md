@@ -162,7 +162,7 @@ before anything is sent.
 | 140507 | CH-14107 | `STORAGE_TURNS_DOWN_A_FILES_TYPE_AFTER` | Storage turns down a file's type after the page let it through (the bucket not yet updated to take film, or a type it stopped taking) |
 | 140508 | CH-14108 | `STORAGE_TURNS_DOWN_A_FILES_SIZE_AFTER` | Storage turns down a file's size after the page let it through (the bucket's cap not yet raised, or a project-wide upload limit below it) |
 | 140509 | CH-14109 | `SEVERAL_FILES_ARE_DROPPED_AT_ONCE` | Several files are dropped at once |
-| 140510 | CH-14110 | `A_FOLDER_OR_A_FILE_WITH_NOTHING` | A folder, or a file with nothing in it, is dropped |
+| 140510 | CH-14110 | `A_FOLDER_OR_A_FILE_WITH_NOTHING` | A folder, or a file with nothing in it, is dropped or chosen |
 | 140511 | CH-14111 | `THE_NEXT_STEPS_DAY_IS_NOT_A` | The next step's day is not a real date |
 
 ## 06 — Server / system error

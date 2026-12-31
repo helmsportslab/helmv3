@@ -254,7 +254,9 @@ function useStore<T>(store: Store<T> | null, stale: (value: T) => number) {
   const now = date ? date.getTime() : null;
   const fresh = snap.value != null && now != null && now - stale(snap.value) <= CLASS_DAY_STALE_MS ? snap.value : null;
   const again = useCallback(() => (store ? refetch(store) : Promise.resolve()), [store]);
-  return { value: fresh, status: snap.status, now, refetch: again };
+  // A payload that aged out is not "no class day": say it isn't known, or a reader takes the row away without a word.
+  const status = snap.status === 'ready' && snap.value != null && now != null && fresh == null ? 'error' : snap.status;
+  return { value: fresh, status, now, refetch: again };
 }
 
 /**

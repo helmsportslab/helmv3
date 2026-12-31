@@ -614,54 +614,6 @@
   background: var(--ch-hm-over-2);
 }
 
-/* ---------- A save that failed in a pop-up ---------- */
-.ch-rf-fail {
-  --ch-arrive-t: translateY(var(--ch-space-2));
-  display: flex;
-  flex: 1 0 100%;
-  gap: calc(var(--ch-space-2) + var(--ch-space-0_5));
-  box-sizing: border-box;
-  min-width: 0;
-  /* 12 above the buttons: the footer's own gap is 8. */
-  margin-bottom: var(--ch-space-1);
-  padding: var(--ch-space-3) calc(var(--ch-space-3) + var(--ch-space-0_5));
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-bg-subtle);
-  text-align: start;
-  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out);
-}
-.ch-rf-fail > svg {
-  flex: none;
-  margin-top: var(--ch-space-px);
-  color: var(--ch-danger-600);
-}
-.ch-rf-fail > div {
-  min-width: 0;
-}
-.ch-rf-fail p {
-  margin: 0;
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
-}
-.ch-rf-fail .ch-rf-fail__t {
-  font: var(--ch-type-15-strong);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-primary);
-}
-.ch-rf-fail .ch-rf-fail__b {
-  margin-top: var(--ch-space-0_5);
-}
-@media (prefers-reduced-motion: reduce) {
-  .ch-rf-fail {
-    --ch-arrive-t: none;
-    animation-duration: var(--ch-dur-fade);
-  }
-}
-[data-ui='clubhouse'][data-motion='off'] .ch-rf-fail {
-  animation: none;
-}
-
 /* ---------- The desktop's short bar ---------- */
 .ch-rf-desk {
   position: absolute;
@@ -745,7 +697,6 @@
 @media (forced-colors: active) {
   .ch-rf,
   .ch-rf-desk,
-  .ch-rf-fail,
   .ch-rf-plate:not(.is-none) {
     border: 1px solid CanvasText;
   }

@@ -287,6 +287,8 @@ export function HistoryDrawer(props: AskHistoryProps & { open: boolean; onClose:
       aria-labelledby="ch-ask-drawer-title"
       data-ch-code="CH-13822"
       onCancel={(e) => {
+        // Escape in a pop-up opened from this one comes up React's tree and is not for this one (ui/Modal.tsx).
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
       }}

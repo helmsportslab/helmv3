@@ -7,6 +7,7 @@ import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
 import { Modal } from '../../../../ui/Modal';
 import { Segmented } from '../../../../ui/Segmented';
 import { haptic } from '../../../../lib/haptics';
+import { deliverAfterLeaving } from '../../../../lib/leave-write';
 import { isOffline } from '../../../../lib/use-action';
 import { Input } from '../../../../ui/Input';
 import { useToast } from '../../../../ui/Toast';
@@ -90,9 +91,13 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
   useEffect(() => {
     const waiting = held.current;
     const flush = () => waiting.forEach((r) => r.write());
-    window.addEventListener('pagehide', flush);
+    const leave = () => {
+      if (waiting.size) deliverAfterLeaving();
+      flush();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('pagehide', leave);
       // A line about this visit goes with it; a delete sent now that fails says so when the sheet is next opened.
       setError(null);
       flush();

@@ -9,7 +9,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { useToast } from '../../ui/Toast';
 import { messageCoachHref } from '../home/player-links';
-import { deliverAfterLeaving } from './leave-write';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import type { ChPlayerWrites } from './writes';
 
 /**

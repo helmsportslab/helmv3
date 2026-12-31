@@ -48,7 +48,7 @@ const BARE_NO_DATA: Record<string, number> = {
   'screens/roster/RosterPeek.tsx': 1,
   'screens/rounds/card/card-model.ts': 2,
   'screens/rounds/parts.tsx': 3,
-  'screens/rounds/RoundReview.tsx': 4,
+  'screens/rounds/RoundReview.tsx': 1,
   'screens/stats/charts.tsx': 1,
   'screens/stats/detail.tsx': 1,
   'screens/stats/dev-format.ts': 1,

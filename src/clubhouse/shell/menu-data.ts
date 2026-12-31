@@ -193,7 +193,9 @@ function timeRange(e: MenuNextEvent, timeZone?: string, clock?: ChClock): string
  * weekday, as the Calendar tile has it, keeps the line whole at 320. A week or more ahead it is the date ("Mon, Oct 19"),
  * as the weekday alone could be today's. A label that is a date already (a trip's) names its own day.
  */
-function onItsDay(when: string, e: MenuNextEvent, now: Date, timeZone?: string): string {
+function onItsDay(when: string, e: MenuNextEvent, now: Date | null, timeZone?: string): string {
+  // While the page hydrates the day is not known yet, so the time waits with the date line above it.
+  if (!now) return when;
   const today = dayKey(now, timeZone);
   const first = e.days?.first ?? dayKey(new Date(e.startsAt), timeZone);
   if (first <= today || (e.days && /\d/.test(e.days.label))) return when;

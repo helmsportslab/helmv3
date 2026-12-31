@@ -225,6 +225,20 @@ describe('Calendar · drag to reschedule (P006-B3)', () => {
     expect(a.updateGolfEvent).toHaveBeenCalledTimes(1);
   });
 
+  it('a move still on its Undo as the page closes asks the browser to deliver it; closing with nothing held changes no request', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const plain = window.fetch;
+    wrap(cal());
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(window.fetch).toBe(plain);
+    fireEvent.keyDown(block(/^Travel briefing/), { key: 'ArrowDown', altKey: true });
+    const at = a.updateGolfEvent.mockImplementation(async () => ({ success: window.fetch !== plain }));
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    await expect(at.mock.results[0]!.value).resolves.toEqual({ success: true });
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it('Undo after the hover outlasts the 10-second window still puts it back, and nothing is ever written', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const view = wrap(cal());
@@ -1947,7 +1961,7 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
     await eventMenu(user, 'Cancel event');
     await act(async () => answer({ success: false, error: 'Only coaches can cancel this event' }));
     await expectCode('CH-6002', /Couldn’t cancel Travel briefing/);
-    expect(document.querySelector('.ch-ed-fail')).toBeNull();
+    expect(document.querySelector('.ch-savefail')).toBeNull();
     // The server's reason is kept, as it was before the strip.
     expect(code('CH-6002')!.textContent).toMatch(/Only coaches can cancel this event/);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
@@ -2003,7 +2017,7 @@ describe('Calendar · pop-ups, questions and failed saves', () => {
       const answer = await twoForms(user);
       await answer({ success: false, error: 'nope' });
       await expectCode('CH-6001', /Couldn’t add Short game/);
-      expect(document.querySelector('.ch-ed-fail')).toBeNull();
+      expect(document.querySelector('.ch-savefail')).toBeNull();
       expect(typed()).toBe('Film');
       a.createGolfEvent.mockResolvedValue({ success: true, data: { id: 'x1' } });
       await user.click(screen.getByRole('button', { name: 'Try again' }));

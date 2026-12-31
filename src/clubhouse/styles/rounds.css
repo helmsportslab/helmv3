@@ -981,7 +981,7 @@ html[data-fw-theme='dark'] .ch-rv-card {
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
-.ch-trl-ask__in > .ch-rf-fail {
+.ch-trl-ask__in > .ch-savefail {
   order: 1;
   margin-bottom: 0;
 }
@@ -5944,7 +5944,7 @@ button.ch-hip__row {
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
 }
-.ch-rv-cn .ch-rf-fail {
+.ch-rv-cn .ch-savefail {
   margin-bottom: 0;
 }
 @container chcn (min-width: 860px) {
@@ -6000,7 +6000,7 @@ button.ch-hip__row {
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
 }
-.ch-rv-corr .ch-rf-fail {
+.ch-rv-corr .ch-savefail {
   margin: var(--ch-space-3) 0 0;
 }
 .ch-rv-corr__do {

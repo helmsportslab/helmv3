@@ -1,5 +1,6 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSheetBack } from '../../lib/sheet-back';
 import { useDeepLinkSheet } from '../use-deep-link-sheet';
 
 /**
@@ -73,6 +74,20 @@ describe('useDeepLinkSheet', () => {
     expect(result.current.open).toBe(false);
     expect(push).not.toHaveBeenCalled();
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing under a pop-up’s own step takes both off, so a reload shows the bare address', async () => {
+    arriveAt('?invite=1');
+    const { result } = renderHook(() => {
+      const link = useDeepLinkSheet('invite');
+      useSheetBack(link.open, link.close);
+      return link;
+    });
+    await waitFor(() => expect((window.history.state as { chSheet?: number }).chSheet).toBe(1));
+    act(() => result.current.close());
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(window.location.pathname).toBe(ROUTE);
+    expect(result.current.open).toBe(false);
   });
 
   it('Back to the bare address closes the sheet; a popstate that still holds the param leaves it open', () => {

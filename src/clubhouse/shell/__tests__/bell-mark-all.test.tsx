@@ -133,6 +133,24 @@ describe('Mark all read', () => {
     expect(api.markAll).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['any page', false, true],
+    ['a shot entry page, whose own requests stay as they are', true, false],
+  ])('sent as the page closes, on %s', async (_n, entry, want) => {
+    // An earlier test's close left its requests kept.
+    window.dispatchEvent(new Event('pageshow'));
+    const plain = window.fetch;
+    let kept: boolean | null = null;
+    mount({ markAll: vi.fn(async () => ((kept = window.fetch !== plain), { success: true })) });
+    if (entry) document.querySelector('.ch-root')!.setAttribute('data-ch-entry', '');
+    await openList();
+    markAll();
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(kept).toBe(want);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it('switching team saves it: the switch takes the toast away', async () => {
     const { api, rerender } = mount();
     await openList();

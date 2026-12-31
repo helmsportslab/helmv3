@@ -259,7 +259,7 @@ which folds into CH-1209 like the others: never a week without its trips.
 | 60613 | CH-6201 | `TEAM_EVENTS_DONT_LOAD` | Team events don't load |
 | 60614 | CH-6202 | `THE_COACHS_BUSY_TIME_DOESNT_LOAD` | The coach's busy time doesn't load |
 | 60615 | CH-6203 | `CLASS_SCHEDULES_DONT_LOAD` | Class schedules don't load |
-| 60616 | CH-6204 | `REPLIES_DONT_LOAD` | Replies don't load (summary) |
+| 60616 | CH-6204 | `REPLIES_DONT_LOAD` | Replies don't load (above the desktop page, and in the summary) |
 | 60617 | CH-6205 | `REPLIES_DONT_LOAD_2` | Replies don't load (an event) |
 | 60618 | CH-6206 | `CALENDAR_APP_LINKS_DONT_LOAD` | Calendar-app links don't load |
 | 60619 | CH-6207 | `AN_EVENTS_FILES_DONT_LOAD` | An event's files don't load |

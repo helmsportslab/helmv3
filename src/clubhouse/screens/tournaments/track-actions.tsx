@@ -9,6 +9,7 @@ import { Menu, type MenuItem } from '../../ui/Menu';
 import { Modal } from '../../ui/Modal';
 import { useToast } from '../../ui/Toast';
 import { chReport, chTrail } from '../../lib/track';
+import { deliverAfterLeaving } from '../../lib/leave-write';
 import { haptic } from '../../lib/haptics';
 import { isOffline } from '../../lib/use-action';
 import { refusalNotice, type TournamentRefusal } from './fields/refusals';
@@ -59,6 +60,7 @@ export function DeskTrackMenu({ tournamentId, name, track, extra = [], onHeld }:
   useEffect(() => {
     const leave = () => {
       if (isOffline()) write.current = null;
+      if (write.current) deliverAfterLeaving();
       flush();
     };
     window.addEventListener('pagehide', leave);

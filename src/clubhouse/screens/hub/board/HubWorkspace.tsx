@@ -345,6 +345,8 @@ export function HubWorkspace({
       aria-labelledby={titleId}
       data-slips-ws={shown}
       onCancel={(e) => {
+        // Escape in a pop-up opened from this one comes up React's tree and is not for this one (ui/Modal.tsx).
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         requestClose();
       }}

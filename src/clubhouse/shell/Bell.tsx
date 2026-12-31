@@ -1,6 +1,8 @@
 'use client';
 
 import { usePushOnce } from '../lib/nav-once';
+import { deliverAfterLeaving } from '../lib/leave-write';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { AnimatePresence, m } from 'motion/react';
 import { Bell as BellIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -551,9 +553,14 @@ export function Bell() {
   };
   // Leaving the page writes it, and so does a team switch, which takes the toast (and its Undo) away without a word.
   useEffect(() => {
-    window.addEventListener('pagehide', flushCleared);
+    const leave = () => {
+      // Shot entry's own requests on close are held as they are, and this would change them too.
+      if (clearing.current && !onShotEntryPage()) deliverAfterLeaving();
+      flushCleared();
+    };
+    window.addEventListener('pagehide', leave);
     return () => {
-      window.removeEventListener('pagehide', flushCleared);
+      window.removeEventListener('pagehide', leave);
       flushCleared();
     };
   }, [flushCleared, activeTeamId]);

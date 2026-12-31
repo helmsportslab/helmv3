@@ -66,6 +66,20 @@ describe('the desk menu after a cancel and a restore', () => {
     expect(action.setCancelled).not.toHaveBeenCalled();
   });
 
+  it('a cancel still waiting as the page closes is sent by a request that outlives the page', async () => {
+    const plain = window.fetch;
+    let kept = false;
+    action.setCancelled.mockClear().mockImplementationOnce(async () => ((kept = window.fetch !== plain), { success: true }));
+    render(<DeskTrackMenu tournamentId="t1" name="Pinehurst" track={track(false)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel tournament' }));
+    await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'Cancel tournament' }).at(-1)!));
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    expect(action.setCancelled).toHaveBeenCalledTimes(1);
+    expect(kept).toBe(true);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(window.fetch).toBe(plain);
+  });
+
   it('a started or scored event says why it can’t be cancelled, before anything reads Cancelled', async () => {
     for (const [over, why] of [[{ startedRound: 1 }, 1], [{ scoredRound: 2 }, 2]] as const) {
       action.setCancelled.mockClear();
