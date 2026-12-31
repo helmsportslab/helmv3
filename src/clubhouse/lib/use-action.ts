@@ -10,6 +10,7 @@ import { chReport, chTrail } from './track';
 import { chSignal, reportingSignal } from './signal';
 import { useDelayedToast, useToast } from '../ui/Toast';
 import { haptic } from './haptics';
+import { onShotEntryPage } from './shot-entry-page';
 
 /** Helm server actions return either shape; useAction normalises both. */
 export type ServerResult<T = unknown> = { success?: boolean; ok?: boolean; data?: T; error?: string };
@@ -62,6 +63,31 @@ const GIVE_UP_HOLD_MS = 10 * 60_000;
 /** The slow notices replace one another: never "Still saving…" beside "This is taking longer than usual". */
 const SLOW_SAVE_KEY = 'ch-slow-save';
 
+/**
+ * The failure (or offline) notice each action last put up, by what it said it couldn't do. The notice has no clock, so when the
+ * same thing is sent again it is taken down: never "Transcript added" beside "Couldn’t upload Transcript". Kept by its
+ * words and the item's id, so one player's failure and its Try again outlive another player's save. Shot entry keeps today's behavior.
+ */
+const failureNotices = new Map<string, AbortController>();
+/** Which thing a run was for: its words, and its id where the action is given one first (words alone can name no one). */
+function noticeKey(name: string, failed: string, args: unknown[]): string {
+  const first = args[0];
+  const id = typeof first === 'object' && first !== null && 'id' in first ? first.id : first;
+  return JSON.stringify([name, failed, typeof id === 'number' || (typeof id === 'string' && /^\S{1,64}$/.test(id)) ? id : null]);
+}
+function takeDownFailure(key: string): void {
+  if (onShotEntryPage()) return;
+  failureNotices.get(key)?.abort();
+  failureNotices.delete(key);
+}
+function failureSignal(key: string): AbortSignal | undefined {
+  if (onShotEntryPage()) return undefined;
+  takeDownFailure(key);
+  const notice = new AbortController();
+  failureNotices.set(key, notice);
+  return notice.signal;
+}
+
 /** A Postgres or PostgREST code in a failure's message (`PGRST116`, `code 42501`), for the Bridge's server-code column. */
 export function serverCodeIn(message: string | undefined): string | undefined {
   if (!message) return undefined;
@@ -104,17 +130,19 @@ export function useAction<A extends unknown[], T>(
         // E2 (Bridge plan §4.2): only the wait the coach is told about is counted; a double tap is not an outcome.
         if (stoppedOut.current) {
           chSignal({ kind: 'action', outcome: 'busy', code: 'CH-1991', act: name });
-          toast({ title: 'Your last save hasn’t answered yet', body: 'You’ll see here when it does. Then you can save again.', code: 'CH-1991', replace: SLOW_SAVE_KEY });
+          toast({ title: 'Your last save hasn’t answered yet', body: 'You’ll see here when it does. Then you can save again.', waiting: !onShotEntryPage(), code: 'CH-1991', replace: SLOW_SAVE_KEY });
         }
         return { success: false, error: 'busy' };
       }
       let c = typeof copy === 'function' ? copy(...args) : copy;
+      const notice = noticeKey(name, c.failed, args);
+      takeDownFailure(notice);
       chTrail(`action ${name}`);
       if ((c.offline ?? isOffline)()) {
         // CH-1903: nothing is sent while offline; say so instead of spinning. A refusal, not a failure: the warning.
         haptic('warning');
         chSignal({ kind: 'action', outcome: 'offline', code: 'CH-1903', act: name });
-        toast({ tone: 'error', title: `${c.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903', reported: true, action: { label: 'Try again', run: () => void run(...args) } });
+        toast({ tone: 'error', title: `${c.failed}: you’re offline`, body: 'Reconnect, then try again. Nothing was changed.', code: 'CH-1903', reported: true, signal: failureSignal(notice), action: { label: 'Try again', run: () => void run(...args) } });
         return { success: false, error: 'offline' };
       }
       inFlight.current = true;
@@ -122,7 +150,7 @@ export function useAction<A extends unknown[], T>(
       const startedAt = Date.now();
       const elapsed = () => Math.min(SIGNAL_DURATION_MAX, Math.max(0, Date.now() - startedAt));
       chSignal({ kind: 'action', outcome: 'start', act: name });
-      const stopSlow = delayedToast({ title: 'Still saving…', body: 'This is taking longer than usual. Keep this page open.', code: 'CH-1902', replace: SLOW_SAVE_KEY }, CH_SLOW_SAVE_AFTER);
+      const stopSlow = delayedToast({ title: 'Still saving…', body: 'This is taking longer than usual. Keep this page open.', waiting: !onShotEntryPage(), code: 'CH-1902', replace: SLOW_SAVE_KEY }, CH_SLOW_SAVE_AFTER);
       // CH-1990 (GAP-S-31): a save still out after 20 seconds offers Cancel. A server action can't be called back, so
       // Cancel stops waiting: the button is free again and what was typed stays (the caller sees a failure, so it keeps
       // its form). Closing the notice keeps waiting, and it offers again later.
@@ -136,6 +164,7 @@ export function useAction<A extends unknown[], T>(
             {
               title: 'This is taking longer than usual',
               body: 'You can keep waiting, or cancel. Your changes are kept.',
+              waiting: !onShotEntryPage(),
               code: 'CH-1990',
               replace: SLOW_SAVE_KEY,
               holdMs: GIVE_UP_HOLD_MS,
@@ -206,6 +235,7 @@ export function useAction<A extends unknown[], T>(
             action: c.retry === false ? undefined : { label: c.retry ?? 'Try again', run: () => void run(...args) },
             code: c.code,
             reported: true,
+            signal: failureSignal(notice),
           });
         }
         return result;
@@ -218,7 +248,7 @@ export function useAction<A extends unknown[], T>(
       if (first === 'stopped') {
         chTrail(`action ${name} stopped waiting`);
         chSignal({ kind: 'action', outcome: 'stopped-waiting', code: 'CH-1991', act: name, durationMs: elapsed() });
-        toast({ title: 'Stopped waiting', body: 'Your changes are kept. If it saves after all, you’ll see it here.', code: 'CH-1991', replace: SLOW_SAVE_KEY });
+        toast({ title: 'Stopped waiting', body: 'Your changes are kept. If it saves after all, you’ll see it here.', waiting: !onShotEntryPage(), code: 'CH-1991', replace: SLOW_SAVE_KEY });
         // Its answer still lands, and is told as any other: saved, or what failed with Try again.
         // The button is free again, but the gate stays shut until that answer lands, so nothing is sent twice.
         stoppedOut.current = true;

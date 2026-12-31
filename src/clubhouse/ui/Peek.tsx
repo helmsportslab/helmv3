@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropDismiss, useDialogLifetime } from '../lib/dialog-lifetime';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { chDialogOrigin } from '../lib/dialog-origin';
 import { CH_PEEK_HOLD_MS } from '../lib/gesture-rules';
 import { chSafeAreaInsets } from '../lib/safe-area';
@@ -411,6 +412,9 @@ function ActionKey({ a, onDone, className }: { a: PeekAction; onDone: () => void
   );
 }
 
+/** How long the click of the finger that opened the card may still take to arrive. */
+const LET_GO_MS = 400;
+
 /** The open dialog on top, if any: the last one opened is last in the top layer. */
 function topOpenDialog(): HTMLDialogElement | null {
   const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
@@ -494,7 +498,7 @@ function PressPeek({
   children,
 }: {
   open: boolean;
-  /** It opened as the finger came up (P-4: a lift let go): there is no lift still to come, its keys answer at once. */
+  /** It opened as the finger came up (P-4: a lift let go): its keys answer from the next touch, not to the click that letting go makes. */
   up?: boolean;
   rect: DOMRect | null;
   label: string;
@@ -515,9 +519,22 @@ function PressPeek({
   const settled = useRef(false);
   useEffect(() => {
     if (!open) return;
-    settled.current = up;
-    if (up) return;
+    settled.current = false;
     let tick = 0;
+    if (up) {
+      // Opened as the finger came up (a row that lifts on the hold): the click that letting go makes is still on its way, and
+      // would press whichever action came up under the finger. The next touch, or a moment, is the person's own.
+      const ready = () => {
+        window.clearTimeout(tick);
+        settled.current = true;
+      };
+      tick = window.setTimeout(ready, LET_GO_MS);
+      window.addEventListener('pointerdown', ready, { capture: true, once: true });
+      return () => {
+        window.clearTimeout(tick);
+        window.removeEventListener('pointerdown', ready, { capture: true });
+      };
+    }
     const settle = () => {
       tick = window.setTimeout(() => {
         settled.current = true;
@@ -564,13 +581,17 @@ function PressPeek({
       aria-label={label}
       data-ch-code="CH-1830"
       onCancel={(e) => {
+        // React carries a dialog's cancel up its own tree: Escape in a pop-up opened from this one (or a file picker's own
+        // cancel) is not for this one. Shot entry keeps today's behavior.
+        if (e.target !== e.currentTarget && !onShotEntryPage()) return;
         e.preventDefault();
         onClose();
       }}
       onPointerDown={dim.onPointerDown}
       onClick={dim.onClick}
       onClickCapture={(e) => {
-        if (settled.current) return;
+        // A key or a screen reader's press (detail 0) is never the click of letting go.
+        if (settled.current || (up && e.detail === 0)) return;
         e.preventDefault();
         e.stopPropagation();
       }}

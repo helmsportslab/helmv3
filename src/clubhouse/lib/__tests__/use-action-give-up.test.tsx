@@ -56,6 +56,67 @@ function mount(save: (text: string) => Promise<{ success: boolean }>, onResult =
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => vi.useRealTimers());
 
+describe('A failure notice leaves when the same thing is sent again (31 Dec 2026)', () => {
+  it('fails, is sent again from the form’s own button, and saves: only the good news is left', async () => {
+    const save = vi.fn(async () => ({ success: false }));
+    mount(save);
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+    save.mockResolvedValueOnce({ success: true });
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await screen.findByText('Note saved');
+    expect(code('CH-8001')).toBeNull();
+  });
+
+  it('another item’s failure keeps its notice and its Try again, even where the words name no one', async () => {
+    const save = vi.fn(async (who: string) => ({ success: who === 'Eli' }));
+    function Two() {
+      const a = useAction('test.remind', save, (who: string) => ({ done: `Reminder sent to ${who}`, failed: 'Couldn’t send the reminder', code: 'CH-8001' }));
+      return ['Ava', 'Eli'].map((who) => (
+        <button key={who} type="button" onClick={() => void a.run(who)}>
+          {who}
+        </button>
+      ));
+    }
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <Two />
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    await act(async () => screen.getByRole('button', { name: 'Ava' }).click());
+    await waitFor(() => expect(code('CH-8001')).not.toBeNull());
+    await act(async () => screen.getByRole('button', { name: 'Eli' }).click());
+    await screen.findByText('Reminder sent to Eli');
+    expect(code('CH-8001')?.textContent).toMatch(/Couldn’t send the reminder/);
+  });
+});
+
+describe('The page under a notice', () => {
+  it('has room to scroll its last buttons clear of it while it is up, and only where it already scrolls', async () => {
+    const scrolls = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    render(
+      <LazyMotion features={domAnimation}>
+        <div className="ch-root" data-ui="clubhouse">
+          <ToastProvider>
+            <div className="ch-canvas">
+              <Form save={async () => ({ success: false })} onResult={vi.fn()} />
+            </div>
+          </ToastProvider>
+        </div>
+      </LazyMotion>,
+    );
+    const room = () => document.querySelector('.ch-canvas > .ch-toast-room:last-child');
+    expect(room()).toBeNull();
+    await act(async () => screen.getByRole('button', { name: 'Save' }).click());
+    await waitFor(() => expect(room()).not.toBeNull());
+    await act(async () => (code('CH-8001')!.querySelector('[aria-label="Dismiss notification"]') as HTMLButtonElement).click());
+    await waitFor(() => expect(room()).toBeNull());
+    scrolls.mockRestore();
+  });
+});
+
 describe('Slow saves give up (GAP-S-31)', () => {
   it('CH-1990 after 20 seconds the save offers Cancel, and Cancel stops waiting without losing what was typed', async () => {
     let answer: (v: { success: boolean }) => void = () => {};
@@ -65,6 +126,8 @@ describe('Slow saves give up (GAP-S-31)', () => {
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_AFTER + 10));
     expect(code('CH-1902')?.textContent).toMatch(/Still saving/);
     expect(code('CH-1990')).toBeNull();
+    // Still out: a clock, never the tick of a finished save (31 Dec 2026).
+    expect(code('CH-1902')!.querySelector('.ch-toast__icon.is-waiting')).not.toBeNull();
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_GIVE_UP - CH_SLOW_SAVE_AFTER));
     const giveUp = code('CH-1990');
     expect(giveUp?.textContent).toMatch(/This is taking longer than usual/);

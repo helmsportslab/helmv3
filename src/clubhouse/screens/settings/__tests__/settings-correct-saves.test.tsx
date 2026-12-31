@@ -306,9 +306,8 @@ describe.each(SIZES)('Settings saves · %s', (size) => {
       await press(user, f);
       await waitFor(() => expect(saveGolf).toHaveBeenCalledTimes(2));
       await screen.findByText('Golf details saved');
-      // Found again: the notice moves out of the sheet when the sheet closes.
-      await user.click(within(await toast('CH-8016')).getByRole('button', { name: 'Try again' }));
-      expect(await screen.findByText(/changed this again/)).toBeTruthy();
+      // The newer save took the old failure's notice down (31 Dec 2026), so its Try again can't be pressed.
+      await waitFor(() => expect(code('CH-8016')).toBeNull());
       expect(saveGolf).toHaveBeenCalledTimes(2);
       f = await form(size, user, 'Golf details', /^State/);
       expect(f.box.getByLabelText('Hometown')).toHaveValue('Raleigh');

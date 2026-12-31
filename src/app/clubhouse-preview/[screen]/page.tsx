@@ -587,7 +587,7 @@ export default async function ClubhousePreview({
       path: '/golf/dashboard/calendar',
       node:
         state === 'loading' ? (
-          <CalendarSkeleton />
+          <CalendarSkeleton view={calView} />
         ) : state === 'noteam' ? (
           <CalendarNoTeam coach />
         ) : (
@@ -596,7 +596,7 @@ export default async function ClubhousePreview({
             initialEvent={event}
             initialNew={isNew === '1'}
             data={{
-              ...(state === 'empty' ? PREVIEW_CALENDAR_EMPTY : state === 'firstrun' ? PREVIEW_CALENDAR_FIRST : state === 'failed' ? PREVIEW_CALENDAR_FAILED : state === 'partial' ? PREVIEW_CALENDAR_PARTIAL : state === 'planfailed' ? PREVIEW_CALENDAR_PLAN_FAILED : state === 'dense' ? PREVIEW_CALENDAR_DENSE : PREVIEW_CALENDAR),
+              ...(state === 'empty' ? PREVIEW_CALENDAR_EMPTY : state === 'firstrun' ? PREVIEW_CALENDAR_FIRST : state === 'failed' ? PREVIEW_CALENDAR_FAILED : state === 'partial' ? PREVIEW_CALENDAR_PARTIAL : state === 'planfailed' ? PREVIEW_CALENDAR_PLAN_FAILED : state === 'dense' ? PREVIEW_CALENDAR_DENSE : PREVIEW_CALENDAR), range: { from: '2026-08-01', to: '2027-02-28' },
               view: calView,
               anchor: date ?? (state === 'dense' ? PREVIEW_CALENDAR_DENSE.anchor : PREVIEW_CALENDAR.anchor),
             }}
@@ -605,7 +605,7 @@ export default async function ClubhousePreview({
     },
     'calendar-player': {
       path: '/golf/dashboard/calendar',
-      node: state === 'noteam' ? <CalendarNoTeam coach={false} /> : <Calendar frozen initialEvent={event} data={{ ...PREVIEW_CALENDAR_PLAYER, view: calView, anchor: date ?? PREVIEW_CALENDAR.anchor }} />,
+      node: state === 'loading' ? <CalendarSkeleton view={calView} /> : state === 'noteam' ? <CalendarNoTeam coach={false} /> : <Calendar frozen initialEvent={event} data={{ ...PREVIEW_CALENDAR_PLAYER, range: { from: '2026-08-01', to: '2027-02-28' }, ...(state === 'empty' ? { events: [] } : state === 'failed' ? { events: [], eventsError: true } : state === 'partial' ? { rsvpError: true, classesError: true } : {}), view: calView, anchor: date ?? PREVIEW_CALENDAR.anchor }} />,
     },
     messages: {
       path: '/golf/dashboard/messages',

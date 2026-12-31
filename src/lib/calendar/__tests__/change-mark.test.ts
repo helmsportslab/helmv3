@@ -63,6 +63,28 @@ describe('single event copy', () => {
     expect(c.kind).toBe(kind);
   });
 
+  describe('an all-day run whose last day moved', () => {
+    const run = (end: string | null): Partial<ChangeSnapshot> => ({ all_day: true, start_time: '2026-04-15T00:00:00Z', end_time: end, title: 'Pinehurst Invitational' });
+    it('says the old last day, never "All day"', () => {
+      const c = copy(run('2026-04-18T00:00:00Z'), { before: run('2026-04-17T00:00:00Z') });
+      expect(c.kind).toBe('retime');
+      expect(c.title).toBe('Pinehurst Invitational now runs until Sat, April 18 (was Fri, April 17)');
+      expect(c.was.time).toBe('Until Fri');
+      expect(copy(run('2026-04-28T00:00:00Z'), { before: run('2026-04-17T00:00:00Z') }).was.time).toBe('Until Fri, April 17');
+    });
+    it('counts a run with no stored end as one day, both ways', () => {
+      const longer = copy(run('2026-04-17T00:00:00Z'), { before: run(null) });
+      expect(longer.was.time).toBe('Until Wed');
+      expect(longer.title).toBe('Pinehurst Invitational now runs until Fri, April 17 (was Wed, April 15)');
+      expect(copy(run(null), { before: run('2026-04-17T00:00:00Z') }).was.time).toBe('Until Fri');
+      expect(copy(run('2026-04-15T00:00:00Z'), { before: run(null) }).title).toBe('Pinehurst Invitational changed');
+    });
+    it('says it with a place change too', () => {
+      const c = copy({ ...run('2026-04-18T00:00:00Z'), location: 'Finley range' }, { before: run('2026-04-17T00:00:00Z') });
+      expect(c.body).toBe('Was until Fri at Lonnie Poole · Wed, April 15');
+    });
+  });
+
   it('restore', () => {
     const c = copy({ cancelled: false }, { before: { cancelled: true } });
     expect(c.title).toBe('Practice tomorrow at 3:00 PM is back on');

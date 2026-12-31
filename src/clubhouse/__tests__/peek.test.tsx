@@ -99,6 +99,30 @@ describe('press-and-hold peek (P003-C1 primitive)', () => {
     expect(onRow).toHaveBeenCalledTimes(1);
   });
 
+  it('a row that lifts opens its card as the finger comes up: the click of letting go presses nothing, the next tap does', () => {
+    const onMessage = vi.fn();
+    render(
+      <LazyMotion features={domAnimation}>
+        <PeekTarget label="Theo Marchetti" card={() => null} actions={[{ label: 'Message', onSelect: onMessage }]} lift={{ lift: () => true, drag: vi.fn(), settle: vi.fn() }}>
+          <button type="button">Theo Marchetti</button>
+        </PeekTarget>
+      </LazyMotion>,
+    );
+    fireEvent.pointerDown(row(), { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 });
+    act(() => vi.advanceTimersByTime(PEEK_HOLD_MS + 10));
+    fireEvent.pointerUp(row(), { pointerType: 'touch', isPrimary: true });
+    const dialog = document.querySelector('dialog.ch-peek')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    // The browser's own click after a touch counts one press; a key or a screen reader's counts none.
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Message' }), { detail: 1 });
+    act(() => vi.advanceTimersByTime(100));
+    expect(onMessage).not.toHaveBeenCalled();
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Message' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Message' }));
+    act(() => vi.advanceTimersByTime(500));
+    expect(onMessage).toHaveBeenCalledTimes(1);
+  });
+
   it('the card grows out of the row that was held, not out of its own middle (ALL-C17)', () => {
     const size = (name: 'offsetWidth' | 'offsetHeight' | 'offsetLeft', v: number) => vi.spyOn(HTMLElement.prototype, name, 'get').mockReturnValue(v);
     const spies = [size('offsetWidth', 360), size('offsetHeight', 300), size('offsetLeft', 16)];

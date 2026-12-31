@@ -366,13 +366,14 @@ describe('Team Hub · player', () => {
     const retry = () => within(code('CH-10001')!).getByRole('button', { name: 'Try again' });
     await tab('Travel');
     await tab('Week');
+    const old = retry();
     await user.click(accept('Team dinner')!);
     hapticSpy.mockClear();
     track.chReport.mockClear();
-    await user.click(retry());
+    // Sending it again takes the old notice down (31 Dec 2026); a press caught as it leaves still sends nothing.
+    fireEvent.click(old);
     expect(reply).toHaveBeenCalledTimes(2);
-    expect(code('CH-10408')!.textContent).toContain('Accepting Team dinner');
-    // Retry dismisses its original toast, whose DOM stays until AnimatePresence finishes its exit.
+    // Its DOM stays until AnimatePresence finishes its exit.
     // Waiting for zero also rejects a replacement failure toast from the busy attempt.
     await waitFor(() => expect(document.querySelectorAll('[data-ch-code="CH-10001"]')).toHaveLength(0));
     expect(hapticSpy).not.toHaveBeenCalledWith('error');
@@ -389,14 +390,16 @@ describe('Team Hub · player', () => {
     await tab('Announcements');
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await expectCode('CH-10002');
-    const retry = () => within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
+    const old = within(code('CH-10002')!).getByRole('button', { name: 'Try again' });
     await user.click(screen.getByRole('button', { name: 'Got it' }));
     await waitFor(() => expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1));
     await tab('Travel');
     await tab('Announcements');
-    await user.click(retry());
-    await waitFor(() => expect(acknowledge).toHaveBeenCalledTimes(3));
-    await waitFor(() => expect(code('CH-10409')).toBeNull());
+    // The acknowledgment that landed took the old failure's notice down with its Try again (31 Dec 2026).
+    await waitFor(() => expect(code('CH-10002')).toBeNull());
+    fireEvent.click(old);
+    expect(acknowledge).toHaveBeenCalledTimes(2);
+    expect(code('CH-10409')).toBeNull();
     expect(within(workspace()!).queryAllByText('Acknowledged')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Got it' })).toBeNull();
   });
@@ -1015,7 +1018,8 @@ describe('Team Hub · coach', () => {
     ['nobody ticked', false, false],
     ['players ticked earlier', true, false],
     ['another trip is next', false, true],
-  ])('CH-10102 Travelers chosen, then the trip is gone when the sheet opens again (%s): nothing is chosen, Post sends nothing and asks who it is for', async (_name, ticked, another) => {
+    ['the trip was deleted and made again under the same name', false, 'same name'],
+  ] as const)('CH-10102 Travelers chosen, then the trip is gone when the sheet opens again (%s): nothing is chosen, Post sends nothing and asks who it is for', async (_name, ticked, another) => {
     const user = userEvent.setup();
     const w = writes();
     const tree = (data: ChTeamHub) => (
@@ -1046,7 +1050,7 @@ describe('Team Hub · coach', () => {
     await user.click(d.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New announcement' })).toBeNull());
 
-    page.rerender(tree({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: another ? PREVIEW_HUB_COACH.trips.rows.map((t) => ({ ...t, name: 'Spring Opener' })) : [] } }));
+    page.rerender(tree({ ...PREVIEW_HUB_COACH, trips: { ...PREVIEW_HUB_COACH.trips, rows: another ? PREVIEW_HUB_COACH.trips.rows.map((t) => (another === 'same name' ? { ...t, id: `${t.id}-again` } : { ...t, name: 'Spring Opener' })) : [] } }));
     d = await open();
     expect(d.queryAllByRole('radio', { name: /travelers/ })).toHaveLength(another ? 1 : 0);
     expect(d.queryByRole('radio', { checked: true })).toBeNull();

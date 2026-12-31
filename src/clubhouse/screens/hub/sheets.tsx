@@ -288,7 +288,7 @@ export function ComposeSheet({
   playersError: boolean;
   documents: ChTeamHub['documents'];
   /** The next trip's travelers, as the board's "Pinehurst travelers" audience; absent when it has none known. */
-  travel?: { label: string; ids: string[] };
+  travel?: { tripId: string; label: string; ids: string[] };
   write: ChHubWrites['postAnnouncement'];
   /** After a post or an edit lands: the page reads again. */
   onDone: () => void;
@@ -306,9 +306,11 @@ export function ComposeSheet({
   const [body, setBody] = useState('');
   const [aud, setAud] = useState<'all' | 'pick' | 'travel' | null>('all');
   // The draft outlives the trip it was for: once that trip is gone, or another is next, nobody is chosen until the coach
-  // says who. The other trip's travelers are never put in its place.
+  // says who. The other trip's travelers are never put in its place, even when it has the same name (one deleted and made
+  // again), so the trip is known by its id and its name together.
   const [travelFor, setTravelFor] = useState<string | null>(null);
-  if (aud === 'travel' && travel?.label !== travelFor) setAud(null);
+  const travelKey = travel ? `${travel.tripId} ${travel.label}` : null;
+  if (aud === 'travel' && travelKey !== travelFor) setAud(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [docs, setDocs] = useState<string[]>([]);
   const [ack, setAck] = useState(true);
@@ -474,7 +476,7 @@ export function ComposeSheet({
               value={aud}
               onChange={(k) => {
                 setAud(k);
-                setTravelFor(k === 'travel' ? (travel?.label ?? null) : null);
+                setTravelFor(k === 'travel' ? travelKey : null);
               }}
               options={[
                 { value: 'all' as const, label: playersError ? 'Whole team' : `Whole team · ${players.length}` },

@@ -1,12 +1,13 @@
 'use client';
 
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { CircleAlert, CircleCheck, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { Tooltip } from './Tooltip';
 import { CH_DUR, CH_MS, chSpringCurve, chTween } from '../lib/motion';
+import { onShotEntryPage } from '../lib/shot-entry-page';
 import { useChReducedMotion } from '../lib/reduced-motion';
 import { chSupportsLinear, chThrownExit } from '../lib/sheet-drag';
 import { chSignal } from '../lib/signal';
@@ -21,6 +22,8 @@ interface ToastItem {
   action?: { label: string; run: () => void };
   /** Catalog number (docs/clubhouse/catalog), rendered as data-ch-code. */
   code?: string;
+  /** What it tells of is still out: a clock, not the tick of something finished. */
+  waiting?: boolean;
   /** CB-1: it holds a real Undo window (an action and a clock), so its key shows the time left (ToastRing). */
   ring?: boolean;
 }
@@ -31,6 +34,8 @@ export interface ToastInput {
   holdMs?: number;
   title: string;
   tone?: ToastItem['tone'];
+  /** The work it tells of hasn't answered yet, so it takes a clock, not the finished tick. */
+  waiting?: boolean;
   body?: string;
   action?: ToastItem['action'];
   code?: string;
@@ -188,6 +193,22 @@ function useToastHost(active: boolean): HTMLDialogElement | null {
 }
 
 /**
+ * The bottom of the sheet's head where the stack, in its usual place, would lie over it; null when it is clear of it. Read
+ * from layout, not from where a rising sheet is drawn at this moment.
+ */
+function headUnder(stack: HTMLElement, host: HTMLElement): number | null {
+  const head = host.querySelector<HTMLElement>('.ch-modal__head, .ch-fsheet-bar, .ch-fsheet-lbar');
+  if (!head) return null;
+  let top = host.getBoundingClientRect().top;
+  for (let n: HTMLElement | null = head; n && n !== host; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+  const bottom = top + head.offsetHeight;
+  const at = stack.getBoundingClientRect();
+  const across = head.getBoundingClientRect();
+  const apart = at.right <= across.left || at.left >= across.right;
+  return !apart && at.top < bottom && at.top + stack.offsetHeight > top ? bottom : null;
+}
+
+/**
  * Ink toasts bottom-right (above the tab bar on phones): confirmations at least 5 s, errors until they are closed.
  *
  * `scope` is whose work the toasts are about (the shell passes the team). When it changes, the stack clears: an old
@@ -243,7 +264,7 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
     dismiss(id);
   }, [expiries, dismiss]);
   const show = useCallback<ShowToast>(
-    ({ title, tone = 'done', body, action, code, reported, signal, replace, onExpire, holdMs }) => {
+    ({ title, tone = 'done', body, action, code, reported, signal, replace, onExpire, holdMs, waiting }) => {
       // Async feedback from a prior team never repopulates the new team's stack.
       if (scoped !== currentScope.current || signal?.aborted) return;
       // E1 (Bridge plan §4.2): every numbered toast is counted where it showed.
@@ -273,7 +294,7 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
         window.clearTimeout(clock.timer);
         signal?.removeEventListener('abort', abort);
       });
-      setToasts((t) => [...t.slice(-2), { id, title, tone, body, action, code, ring: !!action && life != null }]);
+      setToasts((t) => [...t.slice(-2), { id, title, tone, body, action, code, waiting, ring: !!action && life != null }]);
     },
     [dismiss, expire, scoped, lifetimes, clocks, expiries, keys],
   );
@@ -310,6 +331,41 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
   /** Where focus was before it came into the stack, for the last toast closed from the keyboard to hand it back to. */
   const returnTo = useRef<HTMLElement | null>(null);
   const live = toasts.length > 0;
+  // Room to scroll the page's last buttons clear of the notice (31 Dec 2026): it stood over them at the end of a page, with
+  // nothing left to scroll. Only a page that already scrolls gets it, and only while a notice is up over the page itself. A
+  // real element, last in the page, so the smooth scroller (lib/smooth-scroll.ts) reads the new end.
+  const room = useRef<HTMLElement | null>(null);
+  const over = live && !host && !pill;
+  useEffect(() => {
+    const page = over ? stackRef.current?.closest('.ch-root')?.querySelector<HTMLElement>('.ch-canvas') : null;
+    if (!page || onShotEntryPage()) return;
+    const doc = document.documentElement;
+    if (page.scrollHeight <= page.clientHeight + 1 && doc.scrollHeight <= doc.clientHeight + 1) return;
+    const spacer = document.createElement('div');
+    spacer.className = 'ch-toast-room';
+    spacer.setAttribute('aria-hidden', 'true');
+    page.append(spacer);
+    room.current = spacer;
+    return () => {
+      room.current = null;
+      spacer.remove();
+    };
+  }, [over]);
+  useEffect(() => {
+    // It only grows while notices are up, so a page scrolled into it doesn't move as one of them leaves.
+    const spacer = room.current;
+    const wants = (stackRef.current?.offsetHeight ?? 0) + 24;
+    if (spacer && wants > (parseFloat(spacer.style.getPropertyValue('--ch-toast-room')) || 0)) spacer.style.setProperty('--ch-toast-room', `${wants}px`);
+  }, [over, toasts]);
+  // In a sheet whose head reaches the top of the screen, the notices stand under that head, never over its title and close
+  // (31 Dec 2026). Shot entry's own sheets keep today's place.
+  useLayoutEffect(() => {
+    const el = stackRef.current;
+    if (!el || !host) return;
+    el.style.removeProperty('--ch-toast-top');
+    const clear = onShotEntryPage() ? null : headUnder(el, host);
+    if (clear != null) el.style.setProperty('--ch-toast-top', `${clear + 8}px`);
+  }, [host, toasts]);
   useEffect(() => {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {
@@ -395,13 +451,13 @@ function ToastCard({
    * Closed with focus inside it (Escape, its X from the keyboard), focus moves on to the next toast, as React Aria's does,
    * and from the last one back to where it was before it came into the stack, never to the page's body.
    */
-  const close = () => {
+  const close = (leave: (id: number) => void = onDismiss) => {
     const el = ref.current;
     const inside = !!el?.contains(document.activeElement);
     const cards = el?.parentElement ? Array.from(el.parentElement.querySelectorAll<HTMLElement>(':scope > .ch-toast:not([inert])')) : [];
     const at = el ? cards.indexOf(el) : -1;
     const next = at >= 0 ? (cards[at + 1] ?? cards[at - 1]) : undefined;
-    onDismiss(t.id);
+    leave(t.id);
     if (!inside) return;
     if (next) (next.querySelector<HTMLElement>('button') ?? next).focus();
     else onHandBack();
@@ -544,7 +600,7 @@ function ToastCard({
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) releaseFor('focus'); }}
       onKeyDown={onKeyDown}
     >
-      <Icon icon={t.tone === 'error' ? CircleAlert : CircleCheck} size={16} className="ch-toast__icon" />
+      <Icon icon={t.tone === 'error' ? CircleAlert : t.waiting ? Clock : CircleCheck} size={16} className={'ch-toast__icon' + (t.waiting ? ' is-waiting' : '')} />
       <span className="ch-toast__txt">
         <span>{t.title}</span>
         {t.body && <span className="ch-toast__body">{t.body}</span>}
@@ -557,7 +613,9 @@ function ToastCard({
             // E1: a Try again pressed on a numbered toast is a retry of what it reported.
             if (t.code && /try again/i.test(t.action?.label ?? '')) chSignal({ kind: 'toast', code: t.code, outcome: 'retry' });
             t.action?.run();
-            onAct(t.id);
+            // Its action (Undo) goes with it too, so focus is handed on the same way. Shot entry keeps today's behavior.
+            if (onShotEntryPage()) onAct(t.id);
+            else close(onAct);
           }}
         >
           {t.ring && <ToastRing id={t.id} clockOf={clockOf} reduced={reduced} />}
@@ -565,7 +623,7 @@ function ToastCard({
         </button>
       )}
       <Tooltip label="Dismiss notification">
-        <button data-ctl="CTL-P000-052" type="button" className="ch-toast__close" aria-label="Dismiss notification" onClick={close}>
+        <button data-ctl="CTL-P000-052" type="button" className="ch-toast__close" aria-label="Dismiss notification" onClick={() => close()}>
           <Icon icon={X} size={14} />
         </button>
       </Tooltip>
