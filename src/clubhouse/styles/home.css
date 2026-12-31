@@ -4827,6 +4827,10 @@ button.ch-h-tile__go {
   letter-spacing: var(--ch-track-17);
   color: var(--ch-on-green-2);
 }
+/* The struck old value takes the green card's own quiet ink: the shared page ink cannot be read on forest. */
+.ch-h-up__was .ch-was {
+  color: inherit;
+}
 .ch-h-up__f {
   display: flex;
   flex-wrap: wrap;
