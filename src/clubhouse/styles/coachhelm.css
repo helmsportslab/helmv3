@@ -1448,11 +1448,12 @@
   outline-offset: 2px;
 }
 .ch-hl-cx.is-done {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: center;
   justify-content: space-between;
 }
 .ch-hl-cx__done {
+  flex: 1 1 0;
   margin: 0;
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -1497,6 +1498,7 @@
   opacity: 0.55;
 }
 .ch-hl-cx__err {
+  flex: 0 0 100%;
   margin: 0;
   font: var(--ch-type-detail);
   color: var(--ch-warning-600);

@@ -123,11 +123,17 @@ export function CorrectionChips({ c, held = null, onHeld, onAnswer, code = 'CH-1
           onClick={() => {
             haptic('select');
             setChanging(true);
+            setError(null);
             setLive(true);
           }}
         >
           Change
         </button>
+        {error && (
+          <p className="ch-hl-cx__err" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

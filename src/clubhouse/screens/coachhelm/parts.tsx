@@ -13,7 +13,7 @@ import type { ChCoachHelmWrites } from './writes';
 import { LargeTitle } from '../../ui/LargeTitle';
 
 /** "Tour 0.3": a comparison that ends in its figure, split so the figure sits in the ledger's figure column like the read's own. */
-const LEDGER_FIGURE = /^(.+?)\s+([+\u2212]?\d[\d.,]*(?:%| yd| ft)?)$/;
+export const LEDGER_FIGURE = /^(.+?)\s+([+\u2212]?\d[\d.,]*(?:%|\s(?:yd|ft|pts))?)$/;
 
 /**
  * A comparison row of the ledger. A label and a figure line up as the first row does (visual pass 2026-10-28: "Tour 0.3" sat
