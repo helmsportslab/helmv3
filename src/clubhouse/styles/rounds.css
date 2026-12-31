@@ -6421,17 +6421,26 @@ button.ch-hip__row:focus-visible,
 }
 .ch-trl-card a.ch-trl-name svg {
   display: inline-block;
-  margin-inline-start: 6px;
+  margin-inline-start: 1px;
   vertical-align: -2px;
   color: var(--ch-text-tertiary);
 }
 .ch-trl-card a.ch-trl-name {
+  position: relative;
   display: inline-block;
   margin-block: calc(-1 * var(--ch-space-1));
   padding-block: var(--ch-space-1);
   border-radius: var(--ch-radius-sm);
   color: inherit;
   text-decoration: none;
+}
+.ch-trl-card a.ch-trl-name::after {
+  position: absolute;
+  inset: calc((100% - var(--ch-target-min)) / 2) 0;
+  content: '';
+}
+.ch-trl-card a.ch-trl-name:focus-visible {
+  outline-offset: var(--ch-space-1);
 }
 .ch-trl-card ul,
 .ch-trl-card ol {
@@ -6479,7 +6488,7 @@ button.ch-hip__row:focus-visible,
   min-width: min(100%, calc(150 * var(--ch-type-k)));
   margin: 0;
   padding-block: var(--ch-space-2);
-  font: var(--ch-type-trl-13);
+  font: var(--ch-type-trl-13-medium);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-tertiary);
   text-wrap: pretty;
@@ -6524,6 +6533,8 @@ button.ch-hip__row:focus-visible,
 .ch-trl-lanes > li,
 .ch-trl-rows > .ch-trl-day + .ch-trl-day,
 .ch-trl-board > .ch-trl-li,
+.ch-trl .ch-trl-board > .ch-trl-li.ch-trl-br,
+.ch-trl-rows > .ch-trl-wrow + .ch-trl-wrow,
 .ch-trl-rows > .ch-trl-ev + .ch-trl-ev {
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
@@ -6590,7 +6601,7 @@ button.ch-hip__row:focus-visible,
   letter-spacing: var(--ch-track-17);
 }
 .ch-trl-row__txt > small {
-  font: var(--ch-type-trl-13);
+  font: var(--ch-type-trl-13-medium);
   line-height: var(--ch-trl-l17);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
@@ -6765,7 +6776,7 @@ button.ch-hip__row:focus-visible,
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
 }
 .ch-trl-wrow.is-person {
-  grid-template-columns: auto minmax(0, 1fr) 88px 54px;
+  grid-template-columns: auto minmax(0, 1fr) 88px calc(54px * var(--ch-type-scale, 1));
 }
 .ch-trl-change {
   display: inline-flex;
@@ -6817,11 +6828,23 @@ button.ch-hip__row:focus-visible,
   flex-wrap: wrap;
   gap: var(--ch-space-2);
 }
+.ch-trl-ask.ch-tile--flush > .ch-tile__body {
+  overflow: visible;
+}
+/* Wide enough for one line, the keys stand in the middle of the card, not of the words under its title. */
+@container chtrlcard (min-width: 860px) {
+  .ch-trl-ask__acts {
+    margin-top: calc(-1 * (var(--ch-space-6) + var(--ch-space-0_5)));
+  }
+}
+.ch-trl-waits:empty {
+  display: none;
+}
 /* The card's shadow is drawn past the room it folds in. */
 .ch-trl-askbox > .ch-trl-opens__in {
   overflow: visible;
 }
-.ch-trl-askbox:not(.is-open) > .ch-trl-opens__in {
+.ch-trl-askbox[inert] > .ch-trl-opens__in {
   overflow: hidden;
 }
 .ch-trl-stale {
@@ -7016,12 +7039,12 @@ span.ch-trl-lane__thru {
 }
 .ch-trl .ch-trl-br.is-head {
   min-height: 24px;
-  font: var(--ch-type-trl-13);
+  font: var(--ch-type-trl-13-medium);
   color: var(--ch-text-tertiary);
 }
 .ch-trl-board th {
   padding: 0;
-  font: var(--ch-type-trl-13);
+  font: var(--ch-type-trl-13-medium);
   letter-spacing: var(--ch-track-13);
   text-align: start;
 }
@@ -7083,7 +7106,7 @@ span.ch-trl-lane__thru {
   text-align: end;
 }
 .ch-trl .is-head > .ch-trl-tot {
-  font: var(--ch-type-trl-13);
+  font: var(--ch-type-trl-13-medium);
   letter-spacing: var(--ch-track-13);
   text-align: end;
 }
@@ -7726,7 +7749,16 @@ a.ch-trd-open:focus-visible::after {
   box-shadow: none;
 }
 
-/* Loading */
+/* Loading: bars as pale as the plates they stand for, each where its figure will be. */
+html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
+  --ch-skel-base: color-mix(in srgb, var(--ch-well-bg) 62%, transparent);
+}
+.ch-trl.is-loading .ch-trl-cell > * {
+  margin-inline: auto;
+}
+.ch-trl.is-loading .ch-trl-tot > * {
+  margin-inline-start: auto;
+}
 .ch-trl-sk__line {
   display: flex;
   align-items: center;
@@ -7752,6 +7784,11 @@ a.ch-trd-open:focus-visible::after {
 }
 
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-trl-stale > .ch-btn {
+    min-width: 122px;
+  }
+}
+@media (min-width: 1100px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-trl-waits.is-two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7760,7 +7797,7 @@ a.ch-trd-open:focus-visible::after {
   }
 }
 /* Narrower desktops: smaller names in the tight cards, no faces in the day grid. */
-@container chtrl (min-width: 560px) and (max-width: 1100px) {
+@container chtrl (min-width: 460px) and (max-width: 1100px) {
   .ch-trl-practice .ch-trl-row__txt > b,
   .ch-trl-pday__c {
     font: var(--ch-type-trl-15-strong);
@@ -7896,8 +7933,12 @@ a.ch-trd-open:focus-visible::after {
   .ch-trl-ask__acts {
     width: 100%;
   }
-  .ch-trl-ask__acts > .ch-btn {
-    flex: 1 1 auto;
+  .ch-root .ch-trl .ch-trl-ask__acts .ch-btn {
+    min-height: var(--ch-target-min);
+  }
+  [data-ui='clubhouse'] main .ch-trl-ask.ch-tile .ch-tile__title {
+    font: var(--ch-type-trl-17-strong);
+    letter-spacing: var(--ch-track-17);
   }
   .ch-trl-stale {
     display: grid;
@@ -7909,6 +7950,14 @@ a.ch-trd-open:focus-visible::after {
     grid-column: 2;
     justify-self: start;
     min-width: 122px;
+  }
+}
+@container chtrlcard (max-width: 340px) {
+  .ch-trl-wrow.is-person {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .ch-trl-wrow > .ch-trl-done {
+    display: none;
   }
 }
 @container chtrlcard (max-width: 860px) {

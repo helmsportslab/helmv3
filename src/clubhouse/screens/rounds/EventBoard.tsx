@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
@@ -35,6 +35,9 @@ export function RoundPlate({ toPar, score, label, share = false, className }: { 
   return share ? <span data-ch-share="round-score">{plate}</span> : plate;
 }
 
+/** A plate inside a link that already says the score. */
+const BoardPlate = ({ e, r }: { e: ChEventEntry; r: ChEventRound }) => (walkedOff(e, r) ? <RoundPlate toPar={null} /> : <RoundPlate toPar={r.toPar} score={r.score} share />);
+
 /** What a round's own menu needs to know: which round, and the course its label names. */
 export interface RoundRef {
   id: string;
@@ -62,6 +65,12 @@ export function useRoundRow() {
   };
 }
 
+/** A click that opens in this tab: only that one leaves the note Back reads (I-24). */
+export const plainClick = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
+/** The round a player walked off: its holes stop part way, so the board draws a dash, not a score like the others'. */
+const walkedOff = (e: ChEventEntry, r: ChEventRound) => e.status === 'wd' && e.wdAfterHole != null && r === latestRound(e);
+
 /** The rounds a row stands for, so the row a coach comes back from can be found again (I-24). */
 export const roundIds = (ids: readonly string[]) => ({ 'data-ch-rounds': ids.join(' ').toLowerCase() });
 
@@ -88,7 +97,7 @@ function slide(box: HTMLElement, open: boolean, running: Animation[]): Animation
   return [
     box.animate([{ clipPath: `inset(0 0 ${cut * 100}% 0)` }, { clipPath: `inset(0 0 ${to * 100}% 0)` }], time),
     ...(words ? [words] : []),
-    ...under(box).map(([el, by]) => el.animate([{ transform: `translateY(${-by * cut}px)` }, { transform: `translateY(${-by * to}px)` }], time)),
+    ...under(box).map(([el, by]) => el.animate([{ transform: `translateY(${-by * cut}px)` }, { transform: `translateY(${-by * to}px)` }], { ...time, composite: 'add' })),
   ];
 }
 
@@ -100,12 +109,16 @@ const fade = (box: HTMLElement, open: boolean) => [box.animate([{ opacity: open 
  * way back. No height is animated, so no frame of it is laid out. A tap part way turns it round from where it stands. Closed,
  * it is gone from the page, or with `keep` out of reach but still mounted. Reduce Motion fades only; Animations off opens at once.
  */
-export function Opens({ open, id, keep = false, className, children }: { open: boolean; id: string; keep?: boolean; className?: string; children: ReactNode }) {
+export function Opens({ open, id, keep = false, className, onShut, children }: { open: boolean; id: string; keep?: boolean; className?: string; /** Called once it has closed. */ onShut?: () => void; children: ReactNode }) {
   const mode = useChMotionMode();
   const [here, setHere] = useState(open);
   const box = useRef<HTMLDivElement>(null);
   const moving = useRef<Animation[]>([]);
   const was = useRef(open);
+  const shut = useRef(onShut);
+  useLayoutEffect(() => {
+    shut.current = onShut;
+  });
   if (open && !here) setHere(true);
   useLayoutEffect(() => {
     if (was.current === open) return;
@@ -117,7 +130,10 @@ export function Opens({ open, id, keep = false, className, children }: { open: b
     };
     if (mode === 'off' || !el?.animate) {
       stop();
-      if (!open) setHere(false);
+      if (!open) {
+        setHere(false);
+        shut.current?.();
+      }
       return;
     }
     if (mode === 'fade') stop();
@@ -129,6 +145,7 @@ export function Opens({ open, id, keep = false, className, children }: { open: b
         if (moving.current !== run) return;
         if (!open) flushSync(() => setHere(false));
         stop();
+        if (!open) shut.current?.();
       })
       .catch(() => {}); // Turned round part way: the next run takes over.
   }, [open, mode]);
@@ -274,7 +291,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
   const columns = { '--ch-trl-n': n } as CSSProperties;
   const numbers = Array.from({ length: n }, (_, i) => i + 1);
 
-  const roundName = (r: ChEventRound, e: ChEventEntry) => `Round ${r.n}, ${e.player}, ${r.toPar == null ? (r.score ?? 'no score') : formatToPar(r.toPar)}${isNine(r) ? ', 9 holes' : ''}`;
+  const roundName = (r: ChEventRound, e: ChEventEntry) => `Round ${r.n}, ${e.player}, ${walkedOff(e, r) ? 'withdrew' : r.toPar == null ? (r.score ?? 'no score') : formatToPar(r.toPar)}${isNine(r) ? ', 9 holes' : ''}`;
   const facts = (e: ChEventEntry) => {
     const last = latestRound(e);
     return {
@@ -301,6 +318,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
   const plate = (e: ChEventEntry, i: number, said: boolean) => {
     const r = e.rounds.find((x) => x.n === i);
     if (!r) return e.status === 'ok' ? <RoundPlate toPar={null} label={said ? `No round ${i}` : undefined} /> : <span className="ch-trl-none">–{said && <span className="ch-sr-only"> no round {i}</span>}</span>;
+    if (walkedOff(e, r)) return <RoundPlate toPar={null} label={said ? `Round ${i}, withdrew` : undefined} />;
     return <RoundPlate toPar={r.toPar} score={r.score} label={said ? `Round ${i}, ${r.toPar == null ? (r.score ?? 'no score') : toParWords(r.toPar)}` : undefined} />;
   };
 
@@ -321,8 +339,8 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
           return (
             <td role="cell" key={i} className="ch-trl-cell">
               {r && to ? (
-                <Link data-ctl="CTL-P011-178" prefetch={false} href={to} className={'ch-trl-rl' + (r === last ? ' is-row' : '')} aria-label={roundName(r, e)} onClick={() => onOpen?.(r.roundId, to)} {...roundRow(to, { id: r.roundId, course: event.course ?? event.name })}>
-                  <RoundPlate toPar={r.toPar} score={r.score} share />
+                <Link data-ctl="CTL-P011-178" prefetch={false} href={to} className={'ch-trl-rl' + (r === last ? ' is-row' : '')} aria-label={roundName(r, e)} onClick={(e) => plainClick(e) && onOpen?.(r.roundId, to)} {...roundRow(to, { id: r.roundId, course: event.course ?? event.name })}>
+                  <BoardPlate e={e} r={r} />
                 </Link>
               ) : (
                 plate(e, i, true)
@@ -379,7 +397,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
             {body}
           </button>
         ) : href && last ? (
-          <Link data-ctl="CTL-P011-224" prefetch={false} href={href} className={rowClass(e, true)} data-ch-share="round-score" onClick={() => onOpen?.(last.roundId, href)} {...roundRow(href, { id: last.roundId, course: event.course ?? event.name })}>
+          <Link data-ctl="CTL-P011-224" prefetch={false} href={href} className={rowClass(e, true)} data-ch-share="round-score" onClick={(e) => plainClick(e) && onOpen?.(last.roundId, href)} {...roundRow(href, { id: last.roundId, course: event.course ?? event.name })}>
             {body}
           </Link>
         ) : (
@@ -393,13 +411,13 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
                 if (!to) return null;
                 return (
                   <li key={r.roundId}>
-                    <Link data-ctl="CTL-P011-223" prefetch={false} href={to} className="ch-trl-subr" aria-label={roundName(r, e)} onClick={() => onOpen?.(r.roundId, to)} {...roundRow(to, { id: r.roundId, course: event.course ?? event.name })}>
+                    <Link data-ctl="CTL-P011-223" prefetch={false} href={to} className="ch-trl-subr" aria-label={roundName(r, e)} onClick={(e) => plainClick(e) && onOpen?.(r.roundId, to)} {...roundRow(to, { id: r.roundId, course: event.course ?? event.name })}>
                       <span className="ch-trl-subr__n">
                         Round {r.n}
                         {isNine(r) && <small>9 holes</small>}
                       </span>
                       <b className="ch-num">{r.score}</b>
-                      <RoundPlate toPar={r.toPar} share />
+                      <BoardPlate e={e} r={r} />
                       <Icon icon={ChevronRight} size={16} />
                     </Link>
                   </li>
@@ -414,8 +432,8 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
 
   const cls = 'ch-trb-board ch-trl-board' + (desk ? ' is-desk' : '') + (folds ? ' is-fold' : '');
   const board = desk ? (
-    <table className={cls} style={columns} aria-label={label} data-n={n}>
-      <thead>
+    <table role="table" className={cls} style={columns} aria-label={label} data-n={n}>
+      <thead role="rowgroup">
         <tr role="row" className="ch-trl-br is-head">
           <th role="columnheader" scope="col">
             <span className="ch-sr-only">Position</span>
@@ -433,7 +451,7 @@ export function EventBoard({ event, picked = null, as = 'card', limit, folded, d
           </th>
         </tr>
       </thead>
-      <tbody className="ch-trb-rows" data-ch-code="CH-11809">
+      <tbody role="rowgroup" className="ch-trb-rows" data-ch-code="CH-11809">
         <ListPresence>
           {rows.flatMap((e, i) =>
             gap && i === rows.length - 1

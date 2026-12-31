@@ -62,9 +62,7 @@ describe('Team rounds · the season figures leave practice out', () => {
     expect(text).toContain('73.0');
     expect(text).toContain('team average');
     expect(text).toContain('Counted 18-hole rounds');
-    expect(document.querySelector('.ch-rf dl, .ch-rf ul, .ch-rf__figs')?.textContent ?? text).toMatch(/6.*Counted rounds|Counted rounds.*6/);
-    expect(text).toMatch(/0 ?Under par|Under par ?0/);
-    expect(text).toMatch(/70 ?Low, Priya|Low, Priya ?70/);
+    expect([...document.querySelectorAll('.ch-rf__fig')].map((f) => f.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['6Counted rounds', '0Under par', '70Low, Priya']);
     expect(text).toContain('5 current players, since August 1');
   });
 

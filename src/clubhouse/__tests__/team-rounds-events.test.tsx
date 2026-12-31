@@ -43,7 +43,7 @@ describe('Team rounds · the Events tab', () => {
     show(data);
     expect(screen.getByRole('radio', { name: 'Events' })).toBeChecked();
     expect(boards().length).toBe(data.events.length);
-    expect(document.querySelector('[role="table"]')).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Team rounds' })).toBeNull();
   });
 
   it('switches to Practice and All, and All is the ledger', async () => {

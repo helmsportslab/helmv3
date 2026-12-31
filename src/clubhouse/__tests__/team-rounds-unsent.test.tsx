@@ -21,8 +21,7 @@ import { PhoneChromeProvider } from '../shell/phone-chrome';
 import { ToastProvider } from '../ui/Toast';
 import { TeamRounds } from '../screens/rounds/TeamRounds';
 
-const show = (data: ChTeamRounds, initial?: Parameters<typeof TeamRounds>[0]['initial']) =>
-  render(
+const page = (data: ChTeamRounds, initial?: Parameters<typeof TeamRounds>[0]['initial']) => (
     <LazyMotion features={domAnimation}>
       <ToastProvider>
         <CrumbProvider>
@@ -33,8 +32,9 @@ const show = (data: ChTeamRounds, initial?: Parameters<typeof TeamRounds>[0]['in
           </PhoneChromeProvider>
         </CrumbProvider>
       </ToastProvider>
-    </LazyMotion>,
-  );
+    </LazyMotion>
+);
+const show = (data: ChTeamRounds, initial?: Parameters<typeof TeamRounds>[0]['initial']) => render(page(data, initial));
 
 const loaded = previewTeamRounds('loaded');
 const who = loaded.players[0]!;
@@ -102,6 +102,16 @@ describe('RND-C36: tournament rounds that belong to no event', () => {
     expect(screen.getByText('Tournament at Pines is set up')).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(ask)).toBeNull(), { timeout: 4000 });
     expect(make).toHaveBeenCalledExactlyOnceWith(suggestion.roundIds);
+  });
+
+  it('still says Made and folds away when the page comes back without the question', async () => {
+    make.mockResolvedValue({ success: true, data: { id: 't9', name: 'Tournament at Pines' } });
+    const { rerender } = show({ ...loaded, suggestion });
+    fireEvent.click(screen.getByRole('button', { name: 'Make the event' }));
+    rerender(page({ ...loaded, suggestion: null }));
+    await waitFor(() => expect(document.querySelector('[data-ctl="CTL-P011-199"]')!.textContent).toContain('Made'));
+    await waitFor(() => expect(screen.queryByText(ask)).toBeNull(), { timeout: 4000 });
+    expect(document.querySelector('.ch-trl-askbox')).toBeNull();
   });
 
   it('stays, and says so, when the event wasn’t made', async () => {

@@ -112,7 +112,14 @@ describe('Team rounds · the Events tab opens where it says (approved design A)'
 
   it('I-24: Back from a round marks its row once and puts the focus on it, and a later visit marks nothing', async () => {
     const round = latest.board[1]!.rounds[0]!;
+    // Opened, then the menu's Rounds: no Back, so nothing is marked.
     noteOpenedFromLibrary(round.roundId);
+    const menu = render(ui(data, 'events'));
+    await new Promise((r) => setTimeout(r, 80));
+    expect(document.querySelector('[data-ch-back]')).toBeNull();
+    menu.unmount();
+    noteOpenedFromLibrary(round.roundId);
+    window.dispatchEvent(new PopStateEvent('popstate'));
     const { unmount } = render(ui(data, 'events'));
     await waitFor(() => expect(document.querySelectorAll('[data-ch-back]')).toHaveLength(1));
     const row = document.querySelector<HTMLElement>('[data-ch-back]')!;

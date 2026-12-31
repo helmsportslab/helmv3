@@ -54,6 +54,14 @@ describe('A-18 · the events read fails', () => {
   });
 });
 
+describe('A-18 · with a search or a player, Events still says it failed', () => {
+  it.each([{ q: 'Fall Finale' }, { player: 'theo' }])('%o', (initial) => {
+    show(previewTeamRounds('eventserror'), initial);
+    expect(document.querySelector('[data-ch-code="CH-11221"]')).not.toBeNull();
+    expect(document.querySelector('[data-ch-code="CH-11321"]')).toBeNull();
+  });
+});
+
 describe('nomatch · a search that finds nothing', () => {
   it('Events says so in the design’s words with a Clear all filters', () => {
     show(previewTeamRounds('loaded'), { q: 'Brenden' });

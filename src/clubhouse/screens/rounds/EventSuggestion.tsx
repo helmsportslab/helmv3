@@ -28,7 +28,7 @@ export function namesLine(players: readonly string[]): string {
  * and links them, so they get a board. "Not one event" is remembered on this device and changes nothing, so the rounds can still be
  * linked one by one from Tournaments.
  */
-export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEventSuggestion; onMade: () => void }) {
+export function EventSuggestion({ suggestion: s, onAnswering, onMade }: { suggestion: ChEventSuggestion; /** The event is being made: keep the card until it has folded (null), though the page no longer asks. */ onAnswering: (s: ChEventSuggestion | null) => void; onMade: () => void }) {
   const router = useRouter();
   const toast = useToast();
   const paths = useTourPaths();
@@ -51,8 +51,9 @@ export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEvent
 
   if (hidden) return null;
   const create = async () => {
+    onAnswering(s);
     const res = await make.run(s.roundIds);
-    if (!res.success || !res.data) return;
+    if (!res.success || !res.data) return onAnswering(null);
     const { id: event, name } = res.data;
     setMade(true);
     timer.current = setTimeout(() => setClosing(true), SAID_MS);
@@ -68,7 +69,7 @@ export function EventSuggestion({ suggestion: s, onMade }: { suggestion: ChEvent
     }
   };
   return (
-    <Opens open={!closing} id={id} className="ch-trl-askbox">
+    <Opens open={!closing} id={id} className="ch-trl-askbox" onShut={() => onAnswering(null)}>
       <Tile
         flush
         list

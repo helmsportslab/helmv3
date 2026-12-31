@@ -158,7 +158,7 @@ export function TeamRoundsSkeleton() {
   const find = <FindRounds phone={phone} q="" onQ={noop} player={ALL_PLAYERS} players={[]} onPlayer={noop} />;
   const tab = <ViewSwitch view="events" onView={noop} block={phone} />;
   return (
-    <main className="ch-tiles-page ch-trl" aria-busy="true" aria-label="Loading team rounds" data-ch-code="CH-11413" data-canopy="">
+    <main className="ch-tiles-page ch-trl is-loading" aria-busy="true" aria-label="Loading team rounds" data-ch-code="CH-11413" data-canopy="">
       {phone && <PhoneTop start heading={false} title="Rounds" />}
       <RoundsHead
         loading

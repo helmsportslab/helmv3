@@ -40,7 +40,7 @@ import { LiveNowCard } from '../home/LiveNowCard';
 import { LiveEventCard, liveEventLanes, liveLaneScope } from './LiveEventCard';
 import type { LiveLane, LiveSnapshot } from '../../live/model';
 import { ExportRounds, LIVE_READ_ROUND_HOLES, type ChReadRoundHoles } from './ExportRounds';
-import { CardFoot, CardSub, EventBoard, eventWhen, Opens, RoundMenu, RoundPlate, roundIds, useRoundRow, type BoardFilter, type RoundRef } from './EventBoard';
+import { CardFoot, CardSub, EventBoard, eventWhen, Opens, plainClick, RoundMenu, RoundPlate, roundIds, useRoundRow, type BoardFilter, type RoundRef } from './EventBoard';
 import { EventSuggestion } from './EventSuggestion';
 import { NotSentIn } from './NotSentIn';
 import { WaitingCorrections } from './WaitingCorrections';
@@ -123,7 +123,7 @@ function useOpenRound(r: ChTeamRound) {
     onClick: href
       ? (e: MouseEvent<HTMLElement>) => {
           // Only a same-tab open leaves the note (a new-tab click would leave a stale one for a later deep link), as the player library does.
-          if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          if (plainClick(e)) {
             noteOpenedFromLibrary(r.id);
             // What the row shows goes ahead into the review's skeleton, so the push lands on the round (E-1).
             carryTo(href, carriedTeamRound(r));
@@ -581,7 +581,10 @@ const BACK_LOOK_MS = 1000;
 function useCameBack(page: RefObject<HTMLElement | null>) {
   const taken = useRef<string | null | undefined>(undefined);
   useEffect(() => {
-    if (taken.current === undefined) taken.current = takeOpenedRound();
+    if (taken.current === undefined) {
+      const opened = takeOpenedRound();
+      taken.current = chReturning() ? opened : null;
+    }
     const id = taken.current;
     if (!id) return;
     const from = performance.now();
@@ -694,6 +697,7 @@ export function TeamRounds({
   const [view, setView] = useChSessionState<TeamView>('view', initial?.view ?? 'events');
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
+  const [answering, setAnswering] = useState<NonNullable<typeof data.suggestion> | null>(null);
   const [otherAll, setOtherAll] = useChSessionState<boolean>('other', false);
   // The pick is kept in the address too (?player=<id>, replaced, never pushed) so a link opens on the same player.
   const router = useRouter();
@@ -773,8 +777,8 @@ export function TeamRounds({
     const kept = new Set(boards.map((b) => b.event.id));
     return season.filter((r) => r.event != null && kept.has(r.event.id));
   }, [boards, season]);
-  /** A picked player or a search: Events and All list the rounds it leaves. */
-  const listing = view === 'all' || (view === 'events' && (picked != null || needle !== ''));
+  /** A picked player or a search: Events and All list the rounds it leaves. Events that failed to load say so instead. */
+  const listing = view === 'all' || (view === 'events' && !data.eventsError && (picked != null || needle !== ''));
 
   const s = useMemo(() => (picked ? teamSeasonFrom(list.filter((r) => r.playerId === picked), data.seasonStart) : data.season), [picked, list, data.seasonStart, data.season]);
   const unscored = data.rounds.error ? 0 : (data.rounds.unscored ?? 0);
@@ -1197,7 +1201,8 @@ export function TeamRounds({
       <NotSentIn rounds={unsent} onRetry={refresh} retrying={refreshing} />
     </>
   );
-  const asks = view === 'events' && !needle && !picked ? data.suggestion : null;
+  // Making the event reads the page again, and the question is gone from it: the card stays until it has said so and folded.
+  const asks = answering ?? (view === 'events' && !needle && !picked ? data.suggestion : null);
   const waits = (corrections === null || corrections.length > 0 ? 1 : 0) + (unsent === null || unsent.length > 0 ? 1 : 0);
 
   return (
@@ -1277,7 +1282,7 @@ export function TeamRounds({
               {(waits > 0 || asks) && (
                 <div className={'ch-trl-waits' + (waits > 1 ? ' is-two' : '')}>
                   {waiting}
-                  {asks && <EventSuggestion key={asks.key} suggestion={asks} onMade={refresh} />}
+                  {asks && <EventSuggestion key={asks.key} suggestion={asks} onAnswering={setAnswering} onMade={refresh} />}
                 </div>
               )}
               {liveCards}
