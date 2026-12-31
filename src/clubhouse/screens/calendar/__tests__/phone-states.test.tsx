@@ -292,3 +292,22 @@ describe('the big date and the bar', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('an overlap opened from its event', () => {
+  it('goes back to the event, whose own X would close it all', async () => {
+    const event = PREVIEW_CALENDAR.events.find((e) => e.title === '1:1 with Jonah')!;
+    render(
+      <LazyMotion features={domAnimation}>
+        <ToastProvider>
+          <div className="ch-root" data-ui="clubhouse">
+            <Calendar frozen data={PREVIEW_CALENDAR} initialEvent={event.id} />
+          </div>
+        </ToastProvider>
+      </LazyMotion>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    expect(await screen.findByText('Open times')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '1:1 with Jonah' }));
+    expect(await screen.findByRole('button', { name: 'Review' })).toBeTruthy();
+  });
+});

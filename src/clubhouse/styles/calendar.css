@@ -2057,7 +2057,6 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-tertiary);
 }
-.ch-root .ch-in__reply > .ch-btn--primary,
 .ch-in__resp dd {
   margin: 0;
   line-height: var(--ch-lead-tight);
@@ -2356,7 +2355,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
   text-underline-offset: 3px;
 }
-.ch-in__facts:empty {
+/* The body fills its pop-up, so the buttons stay on its edge while it grows or shrinks (`Settle`). */
+.ch-modal:is(.ch-ed-form, :has(.ch-calm-sheet)) > .ch-modal__panel > .ch-modal__body { flex: 1 1 auto; }
+/* A hidden mark (`Settle`) is still nothing to show. */
+.ch-in__facts:not(:has(> :not([hidden]))) {
   display: none;
 }
 /* On the plate itself, in any container: a sheet is drawn outside the page's canopy, where the title fell back to the
