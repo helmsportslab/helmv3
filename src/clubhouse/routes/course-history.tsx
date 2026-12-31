@@ -58,7 +58,7 @@ export async function ClubhouseCourseHistoryRoute({ rawKey, player, hole, window
   }
   const result = viewer ? await loadCourseHistory(rawKey, viewer, { window }) : coach ? ({ kind: 'notOnTeam' } as const) : ({ kind: 'notFound' } as const);
   if (result.kind === 'redirect') redirect(courseHref(result.to, { player: coach && player ? player : undefined, window: window === 'season' ? 'season' : undefined }));
-  if (result.kind === 'error') return <CourseLoadFailed />;
+  if (result.kind === 'error') return <CourseLoadFailed coach={coach} playerId={viewer?.role === 'coach' ? viewer.playerId : null} playerName={result.playerName ?? null} courseName={result.courseName ?? null} />;
   if (result.kind === 'notFound' || result.kind === 'notOnTeam') {
     const off = result.kind === 'notOnTeam';
     return (

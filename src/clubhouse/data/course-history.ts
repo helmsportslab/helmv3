@@ -28,7 +28,8 @@ export type ChCourseHistoryResult =
   | { kind: 'redirect'; to: string }
   | { kind: 'notFound' }
   | { kind: 'notOnTeam' }
-  | { kind: 'error' };
+  /** The names are what is known without the rounds; none before the player is known to be on the team. */
+  | { kind: 'error'; playerName?: string | null; courseName?: string | null };
 
 const LIST_COLUMNS =
   'id, course_id, course_name, course_city, course_state, tee_id, tees_played, round_date, round_type, holes_played, total_score, score_to_par, front_nine, back_nine, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, notes';
@@ -86,9 +87,12 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     return { kind: 'error' };
   }
   if (!memberRes.data?.length) return { kind: 'notOnTeam' };
+  // The page's title is the whole name; everywhere else the first one does.
+  const first = playerRes.data?.first_name?.trim() || null;
+  const playerName = [first, playerRes.data?.last_name?.trim()].filter(Boolean).join(' ') || null;
   if (listRes.error) {
     log('list', listRes.error);
-    return { kind: 'error' };
+    return { kind: 'error', playerName, courseName: libraryRes.data?.name ?? null };
   }
   if (libraryRes.error) log('library', libraryRes.error);
   if (playerRes.error) log('player', playerRes.error);
@@ -151,9 +155,6 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
   const [holes, noteRes, teeCards] = await Promise.all([holesRead, supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(), cardsRead]);
   if (noteRes.error) log('coach-note', noteRes.error);
 
-  // The page's title is the whole name; everywhere else the first one does.
-  const first = playerRes.data?.first_name?.trim() || null;
-  const playerName = [first, playerRes.data?.last_name?.trim()].filter(Boolean).join(' ') || null;
   const shaped = toCourseHistory({
     rawKey,
     list,

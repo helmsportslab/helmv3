@@ -161,7 +161,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
       <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} />
     </SectionBoundary>
   ) : (
-    <NoHoles key="hole" failed={h.holesError} />
+    <NoHoles key="hole" failed={h.holesError} who={short} />
   );
   const arc = h.arc && (
     <SectionBoundary key="arc" surface="rounds.course.arc" label="The round here" code="CH-11291">
@@ -293,12 +293,12 @@ function Note({ label, text, quiet = false }: { label: string; text: string; qui
 }
 
 /** CH-11333 in its two kinds: the holes' own read failed, with its Try again (I-20), or no round here has them yet. */
-function NoHoles({ failed }: { failed: boolean }) {
+function NoHoles({ failed, who }: { failed: boolean; who: string | null }) {
   const { refresh, refreshing } = useRefresh();
   if (failed)
     return (
       <div className="ch-tile ch-ch-none">
-        <InlineNotice code="CH-11333" title="The holes didn’t load" body="The rest of your history here is still right. Try again." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11333" title="The holes didn’t load" body={`The rest of ${who ? `${who}’s` : 'your'} history here is still right. Try again.`} onRetry={refresh} retrying={refreshing} />
       </div>
     );
   return (

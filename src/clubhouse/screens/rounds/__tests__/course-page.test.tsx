@@ -105,6 +105,21 @@ describe('CoursePage (P-7 4.2)', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('a history that did not load names the coach’s player, never "your history"', () => {
+    const { getByRole, container } = render(<CourseLoadFailed coach playerId="p-1" playerName="Sam Example" courseName="Finley GC" />);
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Sam Example');
+    expect(container.textContent).toContain('Finley GC');
+    expect(container.textContent).toContain('Sam’s history here didn’t load');
+    expect(container.textContent).not.toMatch(/Your history/);
+    expect(getByRole('link', { name: 'Message Sam Example' }).getAttribute('href')).toMatch(/messages/);
+  });
+
+  it('holes that did not load are said of the coach’s player too', () => {
+    const history = { ...PREVIEW_COURSE_HISTORY, holes: [], holesError: true };
+    const { container } = render(<CoursePage history={history} playerName="Sam Example" playerId="p-1" initialHole={null} />);
+    expect(container.textContent).toContain('The rest of Sam’s history here is still right.');
+  });
+
   it('a hole the course does not have opens its first hole instead', () => {
     const { getByRole } = render(<CoursePage history={{ ...PREVIEW_COURSE_HISTORY, holes: PREVIEW_COURSE_HISTORY.holes.slice(0, 9) }} playerName={null} playerId={null} initialHole={14} />);
     expect(getByRole('heading', { name: 'Hole 1' })).toBeTruthy();
