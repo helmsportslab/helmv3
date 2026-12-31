@@ -502,28 +502,6 @@ html[data-fw-theme='dark'] .ch-rv-card {
   }
 }
 
-/* "Your rounds here" on the course page sits in the page, not in the Rounds library's container, so the library's container
-   queries never reach its cards: on a phone they kept the desktop grid and ran off the card. They take the phone row here: date,
-   course and tee, to par; the meters and the Out/In/Tot grid are the library's (R-1). */
-@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-ch .ch-rd-sc {
-    grid-template-columns: 56px minmax(0, 1fr) 56px;
-    gap: 12px;
-    padding: 8px;
-  }
-  .ch-ch .ch-rd-sc__m {
-    display: none;
-  }
-  .ch-ch .ch-rd-sc__date {
-    width: 56px;
-    height: 54px;
-  }
-  .ch-ch .ch-rd-sc__c > b {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
 /*
  * look-09, option F on the round review (Nick approved the card rollout for phone and desktop, 21 Nov 2026): every card's head
  * is the deep green title bar the Stats cards carry. Its title, count and the strokes-gained total read in the feature inks, the

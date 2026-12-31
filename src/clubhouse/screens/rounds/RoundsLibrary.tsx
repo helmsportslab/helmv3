@@ -453,7 +453,6 @@ export function RoundsLibrary({
         title="Rounds"
         titleId="ch-rd-title"
         code={idle && !nothing ? 'CH-11304' : undefined}
-        className={season.rounds === 0 ? 'ch-rd-nofig' : undefined}
         sub={
           <>
             Since August 1

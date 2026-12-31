@@ -366,10 +366,10 @@ describe('the CSS that hides and fades the bar title', () => {
       expect(old.test(readFileSync(join(dir, f), 'utf8')), f).toBe(false);
     }
     // Only page titles read the role: the phone's one large title and the desktop page heads (the shell's hero, Classes,
-    // Qualifiers and Rounds), never a card's heading (a card hero title is the title role).
-    const all = ['shell.css', 'roster.css', 'recruiting.css', 'settings.css', 'coachhelm.css', 'stats.css', 'hub.css', 'classes.css', 'messages.css', 'qualifiers.css', 'rounds.css'];
+    // Qualifiers and the Rounds masthead), never a card's heading (a card hero title is the title role).
+    const all = ['shell.css', 'roster.css', 'recruiting.css', 'settings.css', 'coachhelm.css', 'stats.css', 'hub.css', 'classes.css', 'messages.css', 'qualifiers.css', 'rounds-frame.css', 'rounds.css'];
     const users = all.filter((f) => readFileSync(join(dir, f), 'utf8').includes('var(--ch-type-large-title)'));
-    expect(users).toEqual(['shell.css', 'classes.css', 'qualifiers.css', 'rounds.css']);
+    expect(users).toEqual(['shell.css', 'classes.css', 'qualifiers.css', 'rounds-frame.css']);
   });
   it('fades on opacity and translate at the quick duration, and swaps at once with reduced motion or Animations off', () => {
     expect(block).toMatch(/transition:\s*opacity var\(--ch-dur-quick\) var\(--ch-ease\),\s*translate var\(--ch-dur-quick\) var\(--ch-ease\);/);
