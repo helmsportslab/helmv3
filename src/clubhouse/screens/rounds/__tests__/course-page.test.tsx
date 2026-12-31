@@ -32,8 +32,9 @@ describe('CoursePage (P-7 4.2)', () => {
   it('has the one h1, the figures linking to their rounds and the start button for the player', () => {
     const { getAllByRole, getByRole, container } = render(<CoursePage history={history()} playerName={null} playerId={null} initialHole={null} />);
     expect(getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Finley']);
-    expect(container.querySelector('.ch-ch-hero__k')!.textContent).toBe('Your history · 2 rounds');
-    expect(getByRole('link', { name: 'Best: 70, Mar 14 · −2. Open the round' }).getAttribute('href')).toBe('/golf/dashboard/rounds/b');
+    // The green masthead (design A, 31 Dec 2026): the kicker's count is the line under the name.
+    expect(container.querySelector('.ch-rf__sub')!.textContent).toBe('Chapel Hill, NC, 2 rounds');
+    expect(getByRole('link', { name: /^Best\D*70\D*Mar 14, −2/ }).getAttribute('href')).toBe('/golf/dashboard/rounds/b');
     expect(getByRole('link', { name: 'Start a round here' }).getAttribute('href')).toBe('/golf/dashboard/rounds/new?course=0b3c6a1e-1111-4222-8333-944455556666');
     expect(getByRole('heading', { name: 'Last time here' })).toBeTruthy();
     expect(container.textContent).toContain('Commit on the 7 tee');
@@ -48,7 +49,7 @@ describe('CoursePage (P-7 4.2)', () => {
   it('every link is spoken with the words it shows (axe label-content-name-mismatch)', () => {
     for (const who of [null, 'Lena']) {
       const { container, unmount } = render(<CoursePage history={PREVIEW_COURSE_HISTORY} playerName={who} playerId={who && 'p1'} initialHole={null} />);
-      expect(container.querySelectorAll('.ch-ch-fig__c.is-link').length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('a.ch-rf__fig').length).toBeGreaterThan(0);
       expect(container.querySelectorAll('.ch-hmap-d__pill').length).toBeGreaterThan(0);
       // The hole tiles are radios that show a figure for a value, which axe leaves to a person; no link may differ.
       expect(labelMismatches(container).filter((m) => m.startsWith('link'))).toEqual([]);

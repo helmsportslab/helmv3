@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { arcLevels, arcValueText, CourseArc } from '../CourseArc';
+import { arcValueText, CourseArc } from '../CourseArc';
 import { HowItPlays } from '../HowItPlays';
 import { toCourseHistory, type ChCourseListRow } from '../../../data/course-page-shape';
 import type { ChPlayHole } from '../../../data/stats-extra';
@@ -16,8 +16,9 @@ describe('the average arc (P-7 4.2.6)', () => {
     const { getByRole } = render(<CourseArc arc={{ mean, sd: null, rounds: 3 }} lines={{ best: { cum: mean.map(() => 0), score: 70 }, last: null }} selected={14} onSelect={onSelect} />);
     const s = getByRole('slider', { name: 'Average running score to par' });
     expect(s.getAttribute('aria-valuetext')).toBe('Hole 14, average plus 1.4 through 14');
-    fireEvent.click(getByRole('button', { name: 'Best · 70' }));
-    expect(getByRole('button', { name: 'Best · 70' }).getAttribute('aria-pressed')).toBe('true');
+    // Best and Last are one choice with Average now, never both at once (design A, 31 Dec 2026).
+    fireEvent.click(getByRole('radio', { name: 'Best, 70' }));
+    expect(getByRole('radio', { name: 'Best, 70' }).getAttribute('aria-checked')).toBe('true');
     expect(s.getAttribute('aria-valuetext')).toBe('Hole 14, average plus 1.4 through 14, best here level through 14');
     fireEvent.keyDown(s, { key: 'PageDown' });
     expect(onSelect).toHaveBeenCalledWith(11);
@@ -27,10 +28,10 @@ describe('the average arc (P-7 4.2.6)', () => {
   it('draws the spread only from five rounds and says so', () => {
     const { container, rerender } = render(<CourseArc arc={{ mean, sd: null, rounds: 3 }} lines={{ best: null, last: null }} selected={1} onSelect={() => {}} />);
     expect(container.querySelector('.ch-carc__band')).toBeNull();
-    expect(container.textContent).toContain('Average of 3 rounds · spread shows from 5 rounds');
+    expect(container.textContent).toContain('Spread shows from 5 rounds.');
     rerender(<CourseArc arc={{ mean, sd: mean.map(() => 1), rounds: 5 }} lines={{ best: null, last: null }} selected={1} onSelect={() => {}} />);
     expect(container.querySelector('.ch-carc__band')).not.toBeNull();
-    expect(container.querySelector('[role="group"]')).toBeNull();
+    expect(container.querySelector('[role="radiogroup"]')).toBeNull();
   });
 });
 
@@ -43,13 +44,10 @@ describe('the average arc tells the truth (stats and charts audit 2026-11-15)', 
     expect(d.match(/L/g)).toHaveLength(17);
   });
 
-  it('labels a level each side of E, on a round step for the range (CH-22)', () => {
-    expect(arcLevels(-2, 4)).toEqual([2]);
-    expect(arcLevels(-3, 9)).toEqual([5]);
-    expect(arcLevels(-11, 14)).toEqual([-10, 10]);
+  // The levels beside the chart gave way to Par and where the line ends (design A, 31 Dec 2026).
+  it('names par and where the average ends', () => {
     const { container } = render(<CourseArc arc={{ mean, sd: null, rounds: 3 }} lines={{ best: null, last: null }} selected={1} onSelect={() => {}} />);
-    // The mean runs 0.1 to 1.8: the range is −1 to 3, so +2 is labelled beside E, with a true minus for any level under par.
-    expect([...container.querySelectorAll('.ch-carc__level text')].map((t) => t.textContent)).toEqual(['+2']);
+    expect([...container.querySelectorAll('.ch-carc__lab')].map((t) => t.textContent)).toEqual(['Par', '+1.8']);
   });
 });
 
@@ -82,5 +80,10 @@ describe('how it plays (P-7 4.2.5)', () => {
     expect(getByRole('heading', { name: 'How it plays for Lena' })).toBeTruthy();
     fireEvent.click(getByRole('button', { name: /Most to gain/ }));
     expect(onHole).toHaveBeenCalledWith(13);
+  });
+
+  it('draws no card when nothing passes a floor (design A, 31 Dec 2026)', () => {
+    const { container } = render(<HowItPlays who={null} onHole={() => {}} data={{ sentence: 'Needs 3 rounds here to compare.', sample: null, rows: [] }} />);
+    expect(container.innerHTML).toBe('');
   });
 });

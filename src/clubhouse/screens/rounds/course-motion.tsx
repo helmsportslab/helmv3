@@ -1,9 +1,10 @@
 'use client';
 
-import { animate, m, useMotionValue, type MotionValue } from 'motion/react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { chTween } from '../../lib/motion';
-import { useChReducedMotion } from '../../lib/reduced-motion';
+import { AnimatePresence, animate, m, useMotionValue, type MotionValue } from 'motion/react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { CH_EASE_OUT, CH_PALETTE_MS, chFade, chTween } from '../../lib/motion';
+import { chReturning } from '../../lib/pop-mark';
+import { chMotionModeNow, useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 
 /**
  * P-7 section 5.1 (M2, M3, M6, M12): the course page's small fades; nothing on it animates a height. Never on first paint, and
@@ -61,5 +62,49 @@ export function SwapFade({ swap, className, children }: { swap: string | number 
     <m.div className={className} style={{ opacity: o }}>
       {children}
     </m.div>
+  );
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * Whether this page is being opened, not drawn by the server or come back to: the only time its charts may come in (design A,
+ * section 7). Read once. Never under Reduce Motion or with Animations off.
+ */
+export function useOpening(): boolean {
+  const hydrating = useSyncExternalStore(noSubscribe, () => false, () => true);
+  const [opening] = useState(() => !hydrating && !chReturning() && chMotionModeNow() === 'full');
+  return opening;
+}
+
+/** How far the next hole comes in from, and how far the one before goes (plan, section 7). */
+const TRAVEL = { in: 28, out: 14 } as const;
+
+/**
+ * What an arrow key moves on to: the new content comes in from the side it was asked for and the old leaves the other way.
+ * `trip` counts the arrow's presses and carries its direction; anything else that changes the content updates it in place.
+ */
+export function Travel({ trip, className, children }: { trip: { n: number; dir: 1 | -1 }; className?: string; children: ReactNode }) {
+  const mode = useChMotionMode();
+  const full = mode === 'full';
+  return (
+    <div className={`ch-ch-travel${className ? ` ${className}` : ''}`}>
+      <AnimatePresence mode="popLayout" initial={false} custom={trip.dir}>
+        <m.div
+          key={trip.n}
+          custom={trip.dir}
+          variants={{
+            enter: (dir: number) => ({ opacity: 0, x: full ? dir * TRAVEL.in : 0 }),
+            shown: { opacity: 1, x: 0, transition: full ? chTween('base') : chFade(mode) },
+            leave: (dir: number) => ({ opacity: 0, x: full ? -dir * TRAVEL.out : 0, transition: full ? { duration: CH_PALETTE_MS / 1000, ease: CH_EASE_OUT } : chFade(mode) }),
+          }}
+          initial="enter"
+          animate="shown"
+          exit="leave"
+        >
+          {children}
+        </m.div>
+      </AnimatePresence>
+    </div>
   );
 }
