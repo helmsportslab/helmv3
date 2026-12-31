@@ -9,11 +9,13 @@ import { Segmented } from '../../ui/Segmented';
 import { Skeleton, SkelLine } from '../../ui/States';
 import { WeekStrip } from '../../ui/WeekStrip';
 import { dayNum, dowOf, monthName, weekDates, yearOf, type ChCalView } from './model';
-import { dayOfDate, MonthGrid } from './month';
+import { dateOfDay, dayOfDate, MonthGrid } from './month';
 import type { ChCalPhoneView } from './phone-head';
 
 const none = () => () => {};
 const noop = () => {};
+const FIVE_WEEKS = '2026-10-01';
+const ELSEWHERE = '2026-01-01';
 /** This device's day. The server has no way to know it, so it is null there and in the page's first draw. */
 const useDeviceDay = () => useSyncExternalStore(none, () => dayOfDate(new Date()), () => null);
 
@@ -126,7 +128,8 @@ function View({ pv, day, player }: { pv: ChCalPhoneView; day: string | null; pla
             <Skeleton width={124} height={14} />
             <Arrows />
           </div>
-          {day ? <MonthGrid anchor={day} events={[]} now={{ date: day, hour: 0 }} onPick={noop} onStep={() => false} onMonth={noop} /> : <section className="ch-calm-month ch-calm-skel__month" />}
+          {/* Before the day is known, any five week month stands in with its numbers hidden. */}
+          <MonthGrid anchor={day ?? FIVE_WEEKS} events={[]} now={{ date: day ?? ELSEWHERE, hour: 0 }} onPick={noop} onStep={() => false} onMonth={noop} />
         </div>
         <div className="ch-calm-monthday">
           <div className="ch-calm-dayk">
@@ -167,12 +170,16 @@ function View({ pv, day, player }: { pv: ChCalPhoneView; day: string | null; pla
  * CSS, since this renders on the server. It is a picture: the page's `main` says "Loading the calendar".
  */
 export function PhoneSkeleton({ view }: { view: ChCalView }) {
-  const pv: ChCalPhoneView = view === 'month' ? 'month' : view === 'agenda' ? 'list' : 'day';
-  const today = useDeviceDay();
+  const q = useSearchParams();
+  const [asked, event] = [q?.get('date'), q?.get('event')];
   const player = useClubhouseRole() === 'player';
-  const asked = useSearchParams()?.get('date');
-  // The address may name another day; before the device's day is known nothing is drawn as chosen.
-  const day = today && (asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : today);
+  // A player with nothing in the address lands on List (`viewFromAddress`).
+  const home = player && !q?.get('view') && !asked && !event;
+  const pv: ChCalPhoneView = home ? 'list' : view === 'month' ? 'month' : view === 'agenda' ? 'list' : 'day';
+  const today = useDeviceDay();
+  // The address may name another day, or an event whose day isn't known yet; until it is, nothing is drawn as chosen.
+  const real = !!asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && dayOfDate(dateOfDay(asked)) === asked;
+  const day = today && (real ? asked : event ? null : today);
   return (
     <div className="ch-calm ch-calm-skel" aria-hidden="true" inert data-blank={day ? undefined : ''}>
       <div className="ch-calm-mast" data-pv={pv}>

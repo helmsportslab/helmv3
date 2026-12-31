@@ -199,8 +199,9 @@ export function MonthGrid({
   const step = (dir: 1 | -1, swiped?: boolean) => {
     kept.current = true;
     const landed = onStep(dir, swiped);
-    // Still loading: it comes later, and slides in as an arrow's does.
-    if (!landed) kept.current = false;
+    // Still loading: a swipe's month comes later and slides in as an arrow's does. The keyboard's keeps this grid, so the
+    // focus is not left behind in a copy on its way out.
+    if (!landed && swiped) kept.current = false;
     return landed;
   };
   const turn = (date: string) => {
@@ -278,6 +279,9 @@ function leaveBehind(area: HTMLElement, dir: 1 | -1): HTMLElement {
   copy.dataset.dir = String(-dir);
   copy.inert = true;
   copy.setAttribute('aria-hidden', 'true');
+  // A swipe right after another: the month before last goes now, not over this one.
+  area.querySelectorAll('[data-left]').forEach((n) => n.remove());
+  copy.dataset.left = '';
   for (const part of area.children) if (!part.matches('.ch-calm-month__side')) copy.append(part.cloneNode(true));
   window.setTimeout(() => copy.remove(), RIDE_MS);
   return copy;

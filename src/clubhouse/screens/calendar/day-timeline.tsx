@@ -355,7 +355,10 @@ export function usePhoneDayDrag(opts: {
       window.clearTimeout(fold.current);
       fold.current = window.setTimeout(() => {
         const date = to.date;
-        foldFrom.current = live.current.reduced ? null : rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
+        const from = live.current.reduced ? null : rectsOf(grid.current, '.ch-tl__col [data-ev-id]');
+        // The moved event's row springs from the card, not from the footprint it left.
+        if (from && card.current) from.set(e.id, card.current.getBoundingClientRect());
+        foldFrom.current = from;
         reset();
         if (date !== live.current.anchor) live.current.onDay(date);
       }, FOLD_MS);
@@ -413,13 +416,17 @@ export function usePhoneDayDrag(opts: {
     s.align = false;
     // MOT-19: the card in hand rides the finger on its own layer from the unfold until the drop.
     if (card.current) card.current.style.willChange = 'transform';
+    // The rows where the list stood, read before the page scrolls: after it they are a screen or more away, and the
+    // blocks would fly in from there.
+    const rows = live.current.reduced ? null : rectsOf(live.current.root.current, '.ch-calm-page:not(.is-side) li[data-ev-id]');
     const slot = el.getBoundingClientRect().top + (s.e.start! - boundsRef.current.from) * PHONE_HH;
     const want = s.y - s.grabPx;
     if (Math.abs(slot - want) > 0.5) window.scrollBy(0, slot - want);
     place();
-    // M6: the day's other rows spring from their list rects to their blocks, the list fading out beneath (CSS).
-    if (live.current.reduced) return;
-    const rows = rectsOf(live.current.root.current, '.ch-calm-page:not(.is-side) li[data-ev-id]');
+    // M6: the day's other rows spring from their list rects to their blocks, the list fading out beneath (CSS). The
+    // event in hand has its card, so its footprint stands where the event was from the first frame.
+    if (!rows) return;
+    rows.delete(s.e.id);
     stopFlips();
     flips.current = flipFrom(el.querySelectorAll<HTMLElement>('.ch-tl__col [data-ev-id]'), rows, true);
   });

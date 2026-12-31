@@ -3576,7 +3576,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     align-items: center;
     gap: 4px;
     width: 100%;
-    height: 52px;
+    height: clamp(52px, calc(40 * var(--ch-type-k)), 64px);
     padding: 4px 0 0;
     border: 0;
     border-radius: var(--ch-radius-md);
@@ -3601,10 +3601,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
   .ch-calm-month__c b {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: min(44px, calc(32 * var(--ch-type-k)));
+    height: min(44px, calc(32 * var(--ch-type-k)));
     border-radius: 50%;
-    font: 500 15px/1 var(--ch-font-sans);
+    font: 500 calc(15 * var(--ch-type-k))/1 var(--ch-font-sans);
     color: var(--ch-text-primary);
   }
   .ch-calm-month__c.is-out b {
@@ -4354,6 +4354,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
 
   .ch-tl {
+    /* Room for "12:00 PM" on one line, growing with the text. */
+    --ch-tl-gutter: calc(74 * var(--ch-type-k-read));
     position: relative;
     z-index: 1;
     display: flex;
@@ -4370,28 +4372,29 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-tl__h {
     position: absolute;
-    left: 0;
+    left: var(--ch-tl-gutter);
     right: 0;
     height: 0;
     border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
   }
   .ch-tl__h em {
     position: absolute;
-    left: 0;
-    width: 44px;
-    padding-right: 6px;
+    left: calc(-1 * var(--ch-tl-gutter));
+    width: var(--ch-tl-gutter);
+    padding-right: var(--ch-space-2);
     transform: translateY(-50%);
     text-align: right;
-    font: var(--ch-type-11-medium);
+    white-space: nowrap;
+    font: var(--ch-type-footnote);
     font-style: normal;
-    letter-spacing: var(--ch-track-11);
+    letter-spacing: 0;
     color: var(--ch-text-tertiary);
   }
   .ch-tl__col {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: var(--ch-tl-rail, 92px);
+    left: max(var(--ch-tl-rail, 92px), var(--ch-tl-gutter));
     right: 0;
   }
   .ch-tl__slot {
@@ -5347,6 +5350,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-calm-mast {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--ch-space-1);
     margin: 0 calc(-1 * var(--ch-page-x-phone));
     padding: 0 var(--ch-page-x-phone);
@@ -5546,7 +5550,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-needs__ok {
     flex: 1;
     padding-inline-start: var(--ch-space-4);
-    font: var(--ch-type-15-medium);
+    font: var(--ch-type-callout);
     letter-spacing: 0;
     color: var(--ch-on-green-ink-meta);
   }
@@ -5632,6 +5636,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   /* A coach's List that opens on the earlier days' key: only a card tucks up behind the green's lip. */
   .ch-calm .ch-swap__body > .ch-ag:first-child:not(:has(> .ch-ag__day:first-child)) {
     margin-top: calc(var(--ch-space-3) + var(--ch-space-6));
+  }
+  /* Under a strip that says what didn't load, the strip has cleared the lip already. */
+  .ch-calm > .ch-notice ~ .ch-swap > .ch-swap__item > .ch-swap__body > :is(.ch-ag, .ch-mt):first-child {
+    margin-top: 0;
   }
   /* A neighbouring day whose week hasn't loaded shows only its date. ui.css still draws this heading as a green band, with an
      id in its selector (the join takes those out). */
@@ -5752,8 +5760,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     grid-template-columns: minmax(0, auto);
     align-items: center;
     min-width: 0;
-    font: var(--ch-type-17-strong);
-    letter-spacing: var(--ch-track-17);
+    font: var(--ch-type-headline);
   }
   .ch-calm-bartitle > span {
     grid-area: 1 / 1;
@@ -6019,7 +6026,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-quiet {
     margin: 0;
     padding: var(--ch-space-1) 0 var(--ch-space-3);
-    font: var(--ch-type-15);
+    font: var(--ch-type-subhead);
     letter-spacing: var(--ch-track-15);
     color: var(--ch-text-secondary);
   }
@@ -6033,6 +6040,19 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-radius: var(--ch-radius-card);
     background: var(--ch-card-bg);
     box-shadow: var(--ch-elevation-card-banded);
+  }
+  .ch-calm .ch-empty__title {
+    font: var(--ch-type-20-strong);
+    letter-spacing: var(--ch-track-20);
+  }
+  .ch-calm .ch-empty__body {
+    font: var(--ch-type-subhead);
+    letter-spacing: var(--ch-track-15);
+  }
+  /* Under Month's date the line needs no more room than its own. */
+  .ch-calm .ch-calm-dayk + .ch-empty {
+    min-height: 0;
+    padding-block: var(--ch-space-3) var(--ch-space-6);
   }
   .ch-calm .ch-mt + .ch-empty {
     margin-top: var(--ch-space-6);
@@ -6082,7 +6102,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-calm-fail .ch-notice__body {
     margin-top: var(--ch-space-1_5);
-    font: var(--ch-type-15);
+    font: var(--ch-type-subhead);
     letter-spacing: var(--ch-track-15);
     color: var(--ch-text-secondary);
   }
@@ -6091,8 +6111,11 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     margin: var(--ch-space-5) 0 0;
     padding: 0;
   }
-  .ch-calm-fail .ch-btn {
+  .ch-calm :is(.ch-empty, .ch-calm-fail) .ch-btn {
     min-height: 44px;
+    padding-inline: var(--ch-space-5);
+    font: var(--ch-type-headline);
+    font-size: calc(16 * var(--ch-type-k-read));
   }
 
   /* As it loads: the loaded page's own boxes, with bars where the words go. */
@@ -6137,9 +6160,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     box-shadow: 0 0 0 3px var(--ch-card-bg);
   }
   /* Large text on a small phone: the bars give way, the page never widens. */
-  .ch-calm-skel .ch-calm-mast {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .ch-calm-skel .ch-calm-attn,
   .ch-calm-skel .ch-calm-attn > :last-child {
     min-width: 0;
@@ -6164,8 +6184,18 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-skel[data-blank] .ch-wks__d b {
     visibility: hidden;
   }
-  .ch-calm-skel__month {
-    height: 344px;
+  .ch-calm-skel[data-blank] .ch-calm-month__c b {
+    width: 18px;
+    height: 12px;
+    margin: 10px 0;
+    border-radius: var(--ch-radius-full);
+    background: var(--ch-skel-base);
+    box-shadow: none;
+    color: transparent;
+  }
+  /* Rows as tall as the loaded day's. */
+  .ch-calm-skel :is(.ch-calm-dayv, .ch-calm-monthday) .ch-calm-ev {
+    min-height: 66px;
   }
 
   /* Month: the days span the card, so the month beside them starts at its edge. The card clips both. */
@@ -6184,12 +6214,40 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-calm-month__side[data-dir='-1'] {
     left: -100%;
   }
-  /* The chosen day's list slides inside its card, clipped at the card's edges. */
-  .ch-calm-monthswap {
-    margin-inline: calc(-1 * var(--ch-space-4));
+  /* The chosen day's card rolls to its new height (CalendarPhone.tsx `useRolledCard`). */
+  .ch-calm-monthday {
+    position: relative;
+    isolation: isolate;
   }
-  .ch-calm-monthswap > .ch-swap__item {
-    padding-inline: var(--ch-space-4);
+  .ch-calm-monthday[data-rolling] {
+    background: none;
+    box-shadow: none;
+  }
+  .ch-calm-paper {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    pointer-events: none;
+  }
+  .ch-calm-paper::before,
+  .ch-calm-paper i {
+    display: block;
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
+  }
+  .ch-calm-paper::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    clip-path: inset(-24px -24px 0);
+  }
+  /* The sheet starts under the cap's corners and shows nothing above that. */
+  .ch-calm-paper > div {
+    position: absolute;
+    inset: 24px 0 auto;
+    clip-path: inset(0 -24px -48px);
   }
 
   /* Another view: the green is one slab behind the page whose lower edge rolls to the new view's, and the line on it moves
@@ -6233,6 +6291,11 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
 }
 @media (forced-colors: active) {
+  /* Forced colours drop the bars' fill: an edge keeps them there. */
+  .ch-calm-skel .ch-skel {
+    outline: 1px solid GrayText;
+    outline-offset: -1px;
+  }
   .ch-calm > .ch-calm-fail,
   .ch-calm :is(.ch-swap__body, .ch-ag) > .ch-empty:not(.ch-calm-dayk + *) {
     outline: 1px solid CanvasText;

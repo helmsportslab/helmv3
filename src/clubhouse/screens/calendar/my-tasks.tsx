@@ -216,9 +216,13 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   // The last one accepted: its card leaves as a row does, and the quiet line comes in where it stood.
   const card = useRef<HTMLElement>(null);
   const emptied = useRef(false);
+  const leaving = useRef<Animation | null>(null);
   useLayoutEffect(() => {
     if (!emptied.current) return;
     emptied.current = false;
+    // Another one was asked meanwhile, so the card stayed: it must not keep the fade's end.
+    leaving.current?.cancel();
+    leaving.current = null;
     if (motion !== 'off') card.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_DUR_MS.fade, easing: 'linear' });
   });
   const until = days === Infinity ? '9999' : addDays(now.date, days);
@@ -233,6 +237,8 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
   const clash = (overlaps ?? []).map((o) => ({ o, e: clashDay(o, events, now) })).filter((x): x is { o: ChCalOverlap; e: ChCalEvent } => !!x.e && x.e.date < addDays(now.date, 7));
   const room = Math.max(1, 3 - clash.length);
   const rows = [...owed.filter((e) => done[e.id]?.at !== 'gone'), ...Object.values(done).filter((v) => v.at !== 'gone' && !seen.has(v.e.id)).map((v) => v.e)].sort(byWhen);
+  const count = useRef(0);
+  useLayoutEffect(() => void (count.current = rows.length));
   const more = all ? 0 : Math.max(0, rows.length - room);
   const shown = more ? rows.slice(0, room) : rows;
   const left = owed.filter((e) => !done[e.id]).length;
@@ -290,10 +296,15 @@ export function MyTasks({ events, overlaps, now, viewerId, onOpen, onRefresh, fa
             step={done[e.id]?.at}
             onStep={(x, step) => setDone(({ [x.id]: _was, ...rest }) => (step ? { ...rest, [x.id]: { e: x, at: step } } : rest))}
             onLanded={() => {
-              emptied.current = rows.length === 1 && !clash.length;
-              const end = () => (setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } })), onRefresh());
-              const out = emptied.current && !quiet && motion !== 'off' ? card.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear', fill: 'forwards' }) : null;
-              if (out) out.onfinish = out.oncancel = end;
+              // Counted as it lands: the page may have read again since the tap.
+              const last = count.current === 1 && !clash.length;
+              const end = () => {
+                emptied.current = last;
+                setDone((d) => ({ ...d, [e.id]: { e, at: 'gone' } }));
+                onRefresh();
+              };
+              const out = (leaving.current = last && !quiet && motion !== 'off' ? card.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: 'linear', fill: 'forwards' }) ?? null : null);
+              if (out) out.onfinish = end;
               else end();
             }}
           />

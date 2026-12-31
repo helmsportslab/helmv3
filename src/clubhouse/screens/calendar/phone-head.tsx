@@ -8,7 +8,6 @@ import { IconButton } from '../../ui/Button';
 import { Menu, type MenuItem } from '../../ui/Menu';
 import { Segmented } from '../../ui/Segmented';
 import { DigitRoll } from '../../ui/DigitRoll';
-import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { dayNum, dowOf, monthKey, monthName, yearOf, type ChCalEvent } from './model';
@@ -225,8 +224,8 @@ export function DayTop({
         {said && <span className="ch-calm-needs__ok">{said}</span>}
         {/* P006 D5, B2, EAR-C46: the day before and after, the step a swipe gives, for VoiceOver and the keyboard. */}
         <span className="ch-calm-needs__n">
-          <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous day" size="sm" onClick={() => (haptic('select'), onStep(-1))} />
-          <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next day" size="sm" onClick={() => (haptic('select'), onStep(1))} />
+          <IconButton data-ctl="CTL-P006-024" icon={ChevronLeft} label="Previous day" size="sm" onClick={() => onStep(-1)} />
+          <IconButton data-ctl="CTL-P006-025" icon={ChevronRight} label="Next day" size="sm" onClick={() => onStep(1)} />
         </span>
       </div>
       {notices && <div className="ch-calm-notes">{notices}</div>}

@@ -150,7 +150,7 @@ describe('F13 · the coach’s blocked time counts', () => {
 describe('F22 · the phone List with only past events', () => {
   it('lists them instead of saying the range is empty', () => {
     asPhone();
-    wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }));
+    wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }), { frozen: true });
     expect(screen.queryByText('Nothing on the calendar in this range')).toBeNull();
     // #2854: a "No events coming up" card, then the past events already open (not one "Show N earlier days" button).
     expect(document.querySelector('.ch-ag')).toBeTruthy();
@@ -177,7 +177,7 @@ describe('F22 · the phone List with only past events', () => {
   });
   it('says no events are coming up under the folded earlier days, instead of a blank page', () => {
     asPhone();
-    wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }));
+    wrap(cal([ev({ id: 'old', title: 'Old qualifier', type: 'qualifier', date: '2026-10-12', startIso: '2026-10-12T19:00:00Z' })], { view: 'agenda' }), { frozen: true });
     expect(screen.getByText('No events coming up')).toBeTruthy();
   });
 });

@@ -1,5 +1,7 @@
+/* eslint-disable jsx-a11y/aria-role -- role is a component prop (ClubhouseMarker), not an ARIA role */
 import { LazyMotion, domAnimation } from 'motion/react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const query = vi.hoisted(() => ({ value: '' }));
@@ -97,12 +99,33 @@ describe.each(ROLES)('the iPhone page for a %s', (role, base) => {
     expect(screen.queryByText(/^No events|Nothing to accept|Nothing needs you|^0 /)).toBeNull();
   });
 
+  it('weeks that don’t reach today are only spoken of as themselves', () => {
+    const { container } = wrap({ ...base, view: 'agenda', events: base.events.map((e) => ({ ...e, date: e.date.replace('2026-10', '2027-03') })), anchor: '2027-03-14', range: { from: '2027-01-31', to: '2027-05-15' } });
+    expect(container.textContent).not.toMatch(/Nothing to accept|No events coming up/);
+    cleanup();
+    wrap({ ...base, view: 'agenda', events: [], anchor: '2027-03-14', range: { from: '2027-01-31', to: '2027-05-15' } });
+    expect(screen.getByText('No events in this range')).toBeTruthy();
+  });
+
   it('only the replies missing: the events stay, under a strip that says what is missing', () => {
     const { container } = wrap({ ...base, view: 'agenda', rsvpError: true });
     // The coach reads it on the green; the player's To accept card says it, with Try again.
     expect(container.querySelector(role === 'coach' ? '.ch-calm-attn' : '.ch-mt--note')!.textContent).toMatch(/[Rr]eplies didn’t load/);
     expect(container.querySelector('.ch-calm-fail')).toBeNull();
     expect(container.querySelectorAll('.ch-ag__day').length).toBeGreaterThan(0);
+  });
+});
+
+describe('a day’s arrows', () => {
+  it('step the day, from the week’s address too', () => {
+    const { container } = wrap({ ...PREVIEW_CALENDAR, view: 'week' });
+    const title = () => container.querySelector('.ch-calm-mast h2')!.textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    expect(title()).toBe('Thu, Oct 15');
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    expect(title()).toBe('Fri, Oct 16');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+    expect(title()).toBe('Thu, Oct 15');
   });
 });
 
@@ -130,8 +153,27 @@ describe('the page as it loads', () => {
     query.value = 'date=2027-02-05';
     expect(skeleton('day').querySelector('h2')!.textContent).toBe('Fri, Feb 5');
     cleanup();
-    query.value = 'date=2027-99-99';
-    expect(skeleton('day').querySelector('h2')!.textContent).toBe('Wed, Dec 30');
+    for (const no of ['2027-99-99', '2027-02-30']) {
+      query.value = `date=${no}`;
+      expect(skeleton('day').querySelector('h2')!.textContent).toBe('Wed, Dec 30');
+      cleanup();
+    }
+  });
+
+  it('names no day for an event whose day it doesn’t know', () => {
+    query.value = 'event=e1';
+    const c = skeleton('day');
+    expect(c.querySelector('h2')).toBeNull();
+    expect(c.querySelector('.ch-wks__d.is-on')).toBeNull();
+  });
+
+  it('draws List for a player with nothing in the address, where they land', () => {
+    expect(skeleton('week', 'player').querySelector('.ch-mt')).not.toBeNull();
+    cleanup();
+    expect(skeleton('week').querySelector('.ch-wks')).not.toBeNull();
+    cleanup();
+    query.value = 'date=2026-12-31';
+    expect(skeleton('week', 'player').querySelector('.ch-wks')).not.toBeNull();
   });
 
   it('draws the month’s own days with no marks, and no count', () => {
@@ -139,6 +181,16 @@ describe('the page as it loads', () => {
     expect(c.querySelectorAll('.ch-calm-month__c')).toHaveLength(35);
     expect(c.querySelector('.ch-calm-month__dots')).toBeNull();
     expect(c.textContent).not.toMatch(/event/i);
+  });
+
+  it.each(['day', 'month', 'agenda'] as const)('%s draws on the server, where no day is known, and names none', (view) => {
+    const html = renderToString(
+      <ClubhouseMarker role="coach">
+        <PhoneSkeleton view={view} />
+      </ClubhouseMarker>,
+    );
+    expect(html).toContain('data-blank');
+    expect(html).not.toMatch(/<h2|<h3|is-today/);
   });
 
   it('gives a player’s List its Needs you card, and a coach’s none', () => {
@@ -181,8 +233,23 @@ describe('the month under a finger', () => {
 
   it('turns once past the mark, and not short of it', () => {
     const step = vi.fn(() => true);
-    drag(grid(step).querySelector('.ch-calm-month')!, -260);
+    const month = grid(step).querySelector('.ch-calm-month')!;
+    drag(month, -260);
     expect(step.mock.calls).toEqual([[1, true]]);
+    // One still copy of the month left behind, however quickly the next swipe follows.
+    drag(month, -260);
+    expect(month.querySelectorAll('[data-left]')).toHaveLength(1);
+  });
+
+  it('a month the keyboard turned to keeps its grid when it lands late, so the focus stays in it', () => {
+    const at = (anchor: string) => <MonthGrid anchor={anchor} events={[]} now={now} onPick={vi.fn()} onStep={() => false} onMonth={vi.fn()} />;
+    const { container, rerender } = render(at('2026-10-14'));
+    const day = container.querySelector<HTMLElement>('[aria-label^="Wed, October 14"]')!;
+    act(() => day.focus());
+    fireEvent.keyDown(day, { key: 'PageDown' });
+    rerender(at('2026-11-14'));
+    expect(document.activeElement!.closest('.ch-swap__body')).not.toBeNull();
+    expect(document.activeElement!.closest('[inert]')).toBeNull();
   });
 });
 
