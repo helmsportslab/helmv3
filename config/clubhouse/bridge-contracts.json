@@ -18034,6 +18034,17 @@
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
+    "id": 120522,
+    "page": "P012",
+    "category": 5,
+    "item": 22,
+    "name": "AN_EXAMS_DATE_IS_IN_THE_PAST",
+    "chCode": "CH-12173",
+    "meaning": "An exam's date is in the past",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
     "id": 120601,
     "page": "P012",
     "category": 6,
@@ -18287,6 +18298,61 @@
     "name": "A_SCREENSHOT_IS_CHOSEN_BY_SOMEONE_WHO",
     "chCode": "CH-12205",
     "meaning": "A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120624,
+    "page": "P012",
+    "category": 6,
+    "item": 24,
+    "name": "THE_TEAMS_EVENTS_DONT_LOAD_AND_THE",
+    "chCode": "CH-12207",
+    "meaning": "The team's events don't load and the day card is on the page",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120625,
+    "page": "P012",
+    "category": 6,
+    "item": 25,
+    "name": "THE_TEAMS_SAVED_TERM_DATES_AND_BREAKS",
+    "chCode": "CH-12208",
+    "meaning": "The team's saved term dates and breaks don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120626,
+    "page": "P012",
+    "category": 6,
+    "item": 26,
+    "name": "THE_TEAMS_EVENTS_AND_THE_TERM_DATES",
+    "chCode": "CH-12209",
+    "meaning": "The team's events and the term dates both fail",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120627,
+    "page": "P012",
+    "category": 6,
+    "item": 27,
+    "name": "A_CLASSS_EXAMS_DONT_LOAD",
+    "chCode": "CH-12210",
+    "meaning": "A class's exams don't load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/classes.md"
+  },
+  {
+    "id": 120628,
+    "page": "P012",
+    "category": 6,
+    "item": 28,
+    "name": "THE_DAYS_ALREADY_MARKED_DONT_LOAD_IN",
+    "chCode": "CH-12211",
+    "meaning": "The days already marked don't load in the coach's No classes sheet",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },

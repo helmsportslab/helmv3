@@ -496,7 +496,9 @@ describe('Classes shaping', () => {
     expect(toImportRow({ ...PREVIEW_PARSED[0]!, building: '', room: '111', location: 'Hall 1 111' })).toMatchObject({ building: '', room: '111' });
     expect(importKey('STAT 201 - X', null)).toBe('STAT 201 - X|||');
     // The same class in another term is another class.
-    expect(importKey('STAT 201 - X', 'Fall 2026')).toBe('STAT 201 - X|||Fall 2026');
+    // A term is one term however it is typed, as `sameTerm` and the database function read it.
+    expect(importKey('STAT 201 - X', 'Fall 2026')).toBe('STAT 201 - X|||fall 2026');
+    expect(importKey('STAT 201 - X', ' fall  2026 ')).toBe(importKey('STAT 201 - X', 'Fall 2026'));
     expect(importKey('STAT 201 - X', 'Fall 2026')).not.toBe(importKey('STAT 201 - X', 'Spring 2027'));
   });
 });
@@ -686,15 +688,21 @@ describe('Classes route and page', () => {
     render(<ClassesSkeleton />);
     await expectCode('CH-12401');
     expect(screen.getByRole('main', { name: 'Loading your classes' }).getAttribute('aria-busy')).toBe('true');
-    // Two shapes, one per width, and nothing else: the phone's and the desktop's. Each keeps what is already known: the
-    // title is the real word, the term card is its plate with four bars, and Today and Your classes are named.
-    expect([...document.querySelectorAll('main > div')].map((d) => d.className)).toEqual(['ch-cl-sk-dcrh', 'ch-cl-sk-crh']);
-    expect(document.querySelector('.ch-cl-sk-crh .ch-large-title')?.textContent).toBe('Classes');
-    expect(document.querySelector('.ch-cl-sk-dcrh__title')?.textContent).toBe('Classes');
-    expect(document.querySelectorAll('.ch-cl-sk-crh .ch-cl-sk-crh__term > i')).toHaveLength(4);
-    expect([...document.querySelectorAll('.ch-cl-sk-crh .ch-crh-skcard > b')].map((b) => b.textContent)).toEqual(['Today', 'Overlaps', 'Your classes']);
-    // Five binders on the desktop, three to a row, beside the overlaps.
-    expect(document.querySelectorAll('.ch-cl-sk-dcrh__deck > .ch-skel')).toHaveLength(5);
+    // Two shapes, one per width: the desktop's and the phone's. Each keeps what is already known: the title is the real word,
+    // the term card is its green plate, and the cards every player has are named.
+    const desk = [...document.querySelectorAll('.ch-cl-sk.is-desk')];
+    const phone = [...document.querySelectorAll('.ch-cl-sk.is-phone')];
+    expect([desk.length, phone.length]).toEqual([2, 2]);
+    expect(desk[0]!.querySelector('h1')!.textContent).toBe('Classes');
+    expect(phone[0]!.querySelector('.ch-large-title')!.textContent).toBe('Classes');
+    const named = (d: Element) => [...d.querySelectorAll('h2')].map((h) => h.textContent);
+    // Overlaps is only there in a week that has one, so the wait doesn't promise it.
+    expect(named(desk[1]!)).toEqual(['Your classes', 'What your coach sees']);
+    expect(named(phone[1]!)).toEqual(['Today', 'Your classes']);
+    // The page's own cards wait: the term card, and the binders with their five days.
+    for (const d of [desk[1]!, phone[1]!]) expect(d.querySelectorAll('.ch-cl-term')).toHaveLength(1);
+    expect(desk[1]!.querySelectorAll('.ch-cl-card')).toHaveLength(5);
+    expect(phone[1]!.querySelectorAll('.ch-cl-card')).toHaveLength(3);
     // The shapes are drawing: a screen reader hears "Loading your classes" once, from the page.
     for (const d of document.querySelectorAll('main > div')) expect(d.getAttribute('aria-hidden')).toBe('true');
   });
@@ -994,7 +1002,7 @@ describe('Classes live writes', () => {
 
   it('120515 an import skips what is already on the schedule, reads before it writes, and stops when it cannot read', async () => {
     const rows = PREVIEW_PARSED.map(toImportRow);
-    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: 'Fall 2026' }] };
+    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: 'Fall 2026', days: ['T', 'Th'], start_time: '09:00:00', end_time: '10:15:00' }] };
     client.answers['golf_player_classes.insert'] = (rec: Call) => ({
       data: (rec.args[0] as Array<{ class_name: string }>).map((r, i) => rowFor(`n${i}`, { ...inputOfRow(r), code: r.class_name.split(' - ')[0]! })),
     });
@@ -1008,11 +1016,11 @@ describe('Classes live writes', () => {
     client.answers['golf_player_classes.select'] = { error: { message: 'read failed' } };
     expect(await w.importRows(rows)).toMatchObject({ success: false, error: expect.stringContaining('read failed') });
     expect(client.log.filter((c) => c.op === 'insert')).toHaveLength(0);
-    client.answers['golf_player_classes.select'] = { data: rows.map((r) => ({ class_name: classNameOf(r.code, r.name), semester: 'Fall 2026' })) };
+    client.answers['golf_player_classes.select'] = { data: rows.map((r) => ({ class_name: classNameOf(r.code, r.name), semester: 'Fall 2026', days: r.days, start_time: r.start || null, end_time: r.end || null })) };
     expect(await w.importRows(rows.map((r) => ({ ...r, semester: 'Fall 2026' })))).toMatchObject({ success: true, data: { rows: [], skipped: expect.any(Array) } });
     expect(client.log.filter((c) => c.op === 'insert')).toHaveLength(0);
     // The same class in another term is another class: it is imported.
-    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: 'Spring 2026' }] };
+    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: 'Spring 2026', days: ['T', 'Th'], start_time: '09:00:00', end_time: '10:15:00' }] };
     const other = await w.importRows(rows.filter((r) => r.code === 'STAT 201').map((r) => ({ ...r, semester: 'Fall 2026' })));
     expect(other).toMatchObject({ success: true, data: { skipped: [] } });
     expect(client.log.filter((c) => c.op === 'insert')).toHaveLength(1);
@@ -1020,7 +1028,7 @@ describe('Classes live writes', () => {
 
   it('CH-12307 an import skips a class already saved with no term: the page reads it as the current term, so it is the same class; in next term it is not', async () => {
     const stat = PREVIEW_PARSED.filter((p) => p.course_code === 'STAT 201').map(toImportRow);
-    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: null }] };
+    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: null, days: ['T', 'Th'], start_time: '09:00:00', end_time: '10:15:00' }] };
     const w = live();
     const res = await w.importRows(stat.map((r) => ({ ...r, semester: 'Fall 2026' })));
     expect(res).toMatchObject({ success: true, data: { rows: [], skipped: ['STAT 201 - Probability and Statistics'] } });
@@ -1028,7 +1036,7 @@ describe('Classes live writes', () => {
     expect((res as { data?: { known?: Array<{ class_name: string }> } }).data?.known?.map((r) => r.class_name)).toEqual(['STAT 201 - Probability and Statistics']);
     expect(client.log.filter((c) => c.op === 'insert')).toHaveLength(0);
     // A blank term is no term.
-    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: '  ' }] };
+    client.answers['golf_player_classes.select'] = { data: [{ class_name: 'STAT 201 - Probability and Statistics', semester: '  ', days: ['T', 'Th'], start_time: '09:00:00', end_time: '10:15:00' }] };
     expect(await w.importRows(stat.map((r) => ({ ...r, semester: 'Fall 2026' })))).toMatchObject({ data: { rows: [] } });
     expect(client.log.filter((c) => c.op === 'insert')).toHaveLength(0);
     // The current term is the page's, not next term's.
@@ -1625,7 +1633,7 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     expect(screen.queryByRole('button', { name: 'Add class' })).toBeNull();
     // No side column on a phone: the sections come one after another.
     expect(document.querySelector('.ch-cl-dgrid')).toBeNull();
-    const order = [...document.querySelectorAll('.ch-cl-term, .ch-surface, .ch-cl-yours')].map((n) => (n.classList.contains('ch-cl-term') ? 'term' : n.classList.contains('ch-cl-yours') ? 'yours' : (n.querySelector('.ch-surface__title')?.textContent ?? 'card')));
+    const order = [...document.querySelectorAll('.ch-cl-term, .ch-tile, .ch-cl-yours')].map((n) => (n.classList.contains('ch-cl-term') ? 'term' : n.classList.contains('ch-cl-yours') ? 'yours' : (n.querySelector('.ch-tile__title')?.textContent ?? 'card')));
     expect(order.indexOf('term')).toBe(0);
     expect(order.indexOf('Today')).toBeGreaterThan(0);
     expect(order.indexOf('yours')).toBeGreaterThan(order.indexOf('Today'));
@@ -1647,8 +1655,9 @@ describe('Classes, the phone page (121901) and a day with no class (CH-12308)', 
     const sat = PREVIEW_CLASSES.week.dates[PREVIEW_CLASSES.week.dates.length - 2] ?? PREVIEW_CLASSES.week.dates[5]!;
     show({ ...PREVIEW_CLASSES, todayIso: sat } as ChClassesPage);
     await expectCode('CH-12308', /No classes today/);
-    expect(code('CH-12308')!.textContent).toMatch(/Next: Monday/);
-    expect(within(code('CH-12308') as HTMLElement).getByRole('img', { name: 'Monday from 7 AM to 5 PM' })).toBeTruthy();
+    // The next class day has its own heading, so its classes never read as today's (RD-024 I-20).
+    expect(screen.getByRole('heading', { level: 3, name: /^Next: Monday/ })).toBeTruthy();
+    expect(within(document.querySelector('.ch-cl-next') as HTMLElement).getByRole('img', { name: 'Monday from 7 AM to 5 PM' })).toBeTruthy();
     const rows = [...document.querySelectorAll('[data-ch-class-row]')] as HTMLElement[];
     expect(rows.length).toBeGreaterThan(0);
     await user.click(rows[0]!);
@@ -2011,7 +2020,8 @@ describe('Classes, import', () => {
     const dialog = await reviewArrived();
     expect(dialog.querySelector('.ch-cl-rv__line')!.textContent).toBe('Read 5 classes · Fix 1 before you import');
     expect(dialog.querySelectorAll('.ch-cl-rv__r')).toHaveLength(5);
-    expect(dialog.querySelectorAll('.ch-cl-rv__r em')).toHaveLength(1);
+    // The one to fix, and STAT 201, which is on the schedule already.
+    expect([...dialog.querySelectorAll('.ch-cl-rv__r em')].map((e) => e.textContent)).toEqual(['No days or time found.', 'Already on your schedule. It won’t be added again.']);
   });
 
   it('CH-12110 CH-12402 CH-12705 pasted text: nothing to read is refused; then it says it is reading, and the rows come back for review', async () => {
@@ -2035,13 +2045,13 @@ describe('Classes, import', () => {
     expect(w.read).toHaveBeenCalledWith({ kind: 'text', text: PREVIEW_SCHEDULE_TEXT });
     await act(async () => answer.resolve({ ok: true, rows: PREVIEW_PARSED.map(toImportRow), warnings: ['One class had no room.'] }));
     expect(await reviewArrived()).toBeTruthy();
-    expect(reviewSummary()).toEqual({ Classes: '5', Credits: '15', 'Days a week': '5', 'Need a look': '1' });
+    expect(reviewSummary()).toEqual({ Classes: '5', Credits: '15', 'Days a week': '5', 'Need a look': '2' });
     expect(within(importSheet().querySelector('.ch-cl-clash') as HTMLElement).getByText('Worth a look')).toBeTruthy();
     const rows = [...importSheet().querySelectorAll('.ch-cl-rv__r')];
     // What holds the import comes first; the rest keep the schedule's order and carry no badge.
-    expect(rows.map((r) => r.querySelector('.ch-cl-rv__b > b')!.textContent)).toEqual(['Ethics', 'Global Environmental Change', 'Linear Algebra', 'Drawing', 'Probability and Statistics']);
-    expect(rows[1]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('Mon, Wed · 3:30–4:45 PM · Carroll Hall 111');
-    expect(rows[1]!.querySelector('em')).toBeNull();
+    expect(rows.map((r) => r.querySelector('.ch-cl-rv__b > b')!.textContent)).toEqual(['Ethics', 'Probability and Statistics', 'Global Environmental Change', 'Linear Algebra', 'Drawing']);
+    expect(rows[2]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('Mon, Wed · 3:30–4:45 PM · Carroll Hall 111');
+    expect(rows[2]!.querySelector('em')).toBeNull();
     expect(rows[0]!.querySelector('.ch-cl-rv__b > span')!.textContent).toBe('No days · No time');
     expect(rows[0]!.querySelector('em')!.textContent).toBe('No days or time found.');
     expect(rows[0]!.className).toContain('is-check');
@@ -2062,7 +2072,7 @@ describe('Classes, import', () => {
     expect(document.getElementById(go.getAttribute('aria-describedby')!)).toBe(code('CH-12115'));
     await user.click(inSheet().getByRole('button', { name: 'PHIL 150 is online or arranged' }));
     expect(code('CH-12115')).toBeNull();
-    expect(inSheet().getByText('Read 5 classes')).toBeTruthy();
+    expect(inSheet().getByText('Read 5 classes · 1 to check')).toBeTruthy();
     expect(inSheet().getByRole('button', { name: 'Edit PHIL 150, Online or arranged' })).toBeTruthy();
     expect((inSheet().getByRole('button', { name: 'Import 5 classes' }) as HTMLButtonElement).disabled).toBe(false);
     expect(w.importRows).not.toHaveBeenCalled();
@@ -2081,7 +2091,7 @@ describe('Classes, import', () => {
     const grow = () => [...document.querySelectorAll<HTMLElement>('.ch-cl-term__bar i')].map((i) => i.style.flexGrow);
     show({ ...d, classes: { ...d.classes, list: four.map((c) => ({ ...c, credits: null })) } });
     expect(document.querySelector('.ch-cl-term')!.textContent).not.toMatch(/credit/);
-    expect(document.querySelector('.ch-cl-term')!.getAttribute('aria-label')).not.toMatch(/credit/);
+    expect(screen.getByRole('region', { name: /^Fall 2026,\s*Week 8/ }).textContent).not.toMatch(/credit/);
     expect(grow()).toEqual(['1', '1', '1', '1']);
     cleanup();
     show({ ...d, classes: { ...d.classes, list: four.map((c, i) => ({ ...c, credits: i ? 3 : null })) } });

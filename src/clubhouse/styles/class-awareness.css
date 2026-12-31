@@ -615,18 +615,6 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
-[data-ch-crh='on'] .ch-surface--card .ch-ca-panel {
-  background: none;
-  box-shadow: none;
-}
-[data-ch-crh='on'] .ch-surface--card .ch-ca-panel > h2 {
-  position: absolute;
-  width: var(--ch-hairline-w);
-  height: var(--ch-hairline-w);
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-ca-pop {

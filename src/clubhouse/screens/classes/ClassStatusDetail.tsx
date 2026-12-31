@@ -1,12 +1,11 @@
 'use client';
 
 import { Icon } from '../../ui/Icon';
-import { Plus, Trash2 } from 'lucide-react';
-import { shortDay, timeRange } from '../../data/classes-shape';
-import { useChClock } from '../../lib/use-clock';
-import { IconButton } from '../../ui/Button';
+import { Plus } from 'lucide-react';
+import { InlineNotice } from '../../ui/Notices';
 import { Switch } from '../../ui/Switch';
 import type { ChExam } from './class-status-writes';
+import { ExamList } from './exams';
 import '../../styles/class-awareness.css';
 
 /**
@@ -18,6 +17,9 @@ export function ClassStatusDetail({
   enabled,
   busy,
   exams,
+  examsFailed,
+  examsLoading,
+  onRetryExams,
   onToggle,
   onAddExam,
   onRemoveExam,
@@ -25,11 +27,14 @@ export function ClassStatusDetail({
   enabled: boolean;
   busy: boolean;
   exams: readonly ChExam[];
+  /** The exams didn't load: said here, never read as "none added". */
+  examsFailed: boolean;
+  examsLoading: boolean;
+  onRetryExams: () => void;
   onToggle: (next: boolean) => void;
   onAddExam: () => void;
   onRemoveExam: (e: ChExam) => void;
 }) {
-  const clock = useChClock();
   return (
     <section className="ch-ca-detail" aria-label="Class status">
       <div className="ch-ca-panel__row">
@@ -43,18 +48,8 @@ export function ClassStatusDetail({
         <span>Add an exam</span>
         <Icon icon={Plus} size={14} />
       </button>
-      {exams.length > 0 && (
-        <ul className="ch-ca-breaks" aria-label="Exams">
-          {exams.map((e) => (
-            <li key={e.id}>
-              <span>
-                {e.label || 'Exam'} · {shortDay(e.on)} <span className="ch-num">{timeRange(e.start, e.end, clock)}</span>
-              </span>
-              <IconButton data-ctl="CTL-P012-013" icon={Trash2} label={`Remove ${e.label || 'exam'} on ${shortDay(e.on)}`} size="sm" onClick={() => onRemoveExam(e)} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {examsFailed && <InlineNotice code="CH-12210" title="Your exams didn’t load" body="Nothing you saved is lost. Try again." onRetry={onRetryExams} retrying={examsLoading} />}
+      <ExamList exams={exams} onRemove={onRemoveExam} />
     </section>
   );
 }

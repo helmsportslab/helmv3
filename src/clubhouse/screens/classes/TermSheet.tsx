@@ -101,6 +101,7 @@ export function TermSheet({
 
   return (
     <Modal
+      head="large"
       open={open}
       onClose={save.pending ? () => {} : onClose}
       width={460}

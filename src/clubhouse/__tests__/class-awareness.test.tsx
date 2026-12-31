@@ -30,7 +30,7 @@ vi.mock('../lib/use-class-day', () => ({
   useTeamClassDay: (_team: string | null, opts: { enabled?: boolean } = {}) => ({ day: opts.enabled === false ? null : live.day, status: live.status, now: live.now, refetch: live.refetch }),
   refetchTeamClassDay: live.refetchTeam,
 }));
-const data = vi.hoisted(() => ({ breaks: [] as Array<{ id: string; startsOn: string; endsOn: string; label: string | null }>, terms: [] as unknown[], coverage: null as unknown }));
+const data = vi.hoisted(() => ({ breaks: [] as Array<{ id: string; startsOn: string; endsOn: string; label: string | null }> | null, terms: [] as unknown[], coverage: null as unknown }));
 vi.mock('../data/class-day', async (orig) => ({
   ...(await orig<typeof import('../data/class-day')>()),
   loadTeamBreaks: async () => data.breaks,
@@ -218,7 +218,7 @@ describe('Team no-class days', () => {
     set('Last day', '2026-10-13');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Fall break' } });
     await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
-    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-10-12', endsOn: '2026-10-13', label: 'Fall break' }));
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-10-12', endsOn: '2026-10-13', label: 'Fall break', requestId: expect.any(String) }));
     expect(await screen.findByText('Fall break · Oct 12 to 13')).toBeTruthy();
     expect(live.refetchTeam).toHaveBeenCalledWith('team-1');
     expect(hapticSpy).toHaveBeenCalledWith('success');
@@ -229,7 +229,7 @@ describe('Team no-class days', () => {
     sheet();
     set('First day', '2026-11-26');
     await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
-    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-11-26', endsOn: '2026-11-26', label: undefined }));
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledWith({ teamId: 'team-1', startsOn: '2026-11-26', endsOn: '2026-11-26', label: undefined, requestId: expect.any(String) }));
   });
 
   it('CH-2176 and CH-2177 say what is wrong before anything is sent', async () => {
@@ -250,6 +250,66 @@ describe('Team no-class days', () => {
     set('First day', '2026-11-26');
     await userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
     await expectCode('CH-2073', /The break is saved, but class times on the calendar didn’t update/);
+    // Try again sends the same request, so the server brings the classes in line and never marks the days twice (RD-024 I-18).
+    actions.addBreak.mockResolvedValue({ success: true, data: { id: 'b' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledTimes(2));
+    expect(actions.addBreak.mock.calls[1]![0].requestId).toBe(actions.addBreak.mock.calls[0]![0].requestId);
+  });
+
+  it('CH-2073 a break removed without the classes coming back saves the term again to catch up, and removes nothing twice (RD-024 I-18)', async () => {
+    data.breaks = [{ id: 'b1', startsOn: '2026-11-26', endsOn: '2026-11-27', label: 'Thanksgiving' }];
+    data.terms = [{ id: 't1', label: 'Fall 2026', classesStart: '2026-08-24', classesEnd: '2026-12-11', examsEnd: '2026-12-18', timeZone: 'America/New_York' }];
+    actions.removeBreak.mockResolvedValue({ success: true, data: { id: 'b1', classesBehind: true } });
+    actions.saveTerm.mockResolvedValue({ success: true, data: { id: 't1' } });
+    sheet();
+    await userEvent.click(await screen.findByRole('button', { name: /^Remove Thanksgiving/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove break' }));
+    await expectCode('CH-2073', /The break is removed, but class times on the calendar didn’t update/);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(actions.saveTerm).toHaveBeenCalledTimes(1));
+    expect(actions.saveTerm.mock.calls[0]![0]).toMatchObject({ id: 't1', teamId: 'team-1', classesEnd: '2026-12-11' });
+    expect(actions.removeBreak).toHaveBeenCalledTimes(1);
+  });
+
+  it('the same days sent again after a lost answer keep one id, and other days take another', async () => {
+    actions.addBreak.mockResolvedValue({ success: false, error: 'lost' });
+    sheet();
+    set('First day', '2026-10-12');
+    const press = () => userEvent.click(screen.getByRole('button', { name: 'Mark no classes' }));
+    await press();
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledTimes(1));
+    await press();
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledTimes(2));
+    set('First day', '2026-10-13');
+    await press();
+    await waitFor(() => expect(actions.addBreak).toHaveBeenCalledTimes(3));
+    const [a, b, c] = actions.addBreak.mock.calls.map((x) => x[0].requestId);
+    expect(a).toBe(b);
+    expect(c).not.toBe(a);
+  });
+
+  it('CH-2073 with no term saved, catching up says to set the dates rather than that they didn’t load', async () => {
+    data.breaks = [{ id: 'b1', startsOn: '2026-11-26', endsOn: '2026-11-27', label: 'Thanksgiving' }];
+    data.terms = [];
+    actions.removeBreak.mockResolvedValue({ success: true, data: { id: 'b1', classesBehind: true } });
+    sheet();
+    await userEvent.click(await screen.findByRole('button', { name: /^Remove Thanksgiving/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove break' }));
+    await screen.findByText(/The break is removed, but/);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/Set your team’s term dates/)).toBeTruthy();
+    expect(actions.saveTerm).not.toHaveBeenCalled();
+  });
+
+  it('CH-12211 the days already marked didn’t load: it says so instead of listing none, and Try again fills it', async () => {
+    data.breaks = null;
+    sheet();
+    await expectCode('CH-12211', /The days already marked didn’t load/);
+    data.breaks = [{ id: 'b1', startsOn: '2026-11-26', endsOn: '2026-11-27', label: 'Thanksgiving' }];
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Remove Thanksgiving/ })).toBeTruthy();
+    expect(document.querySelector('[data-ch-code="CH-12211"]')).toBeNull();
   });
 
   it('CH-2071 a refused save says so and keeps the form', async () => {
