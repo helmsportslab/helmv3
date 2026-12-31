@@ -81,11 +81,11 @@ their phone placement follows the foundation.
 - Count line ("2 active · 3 concluded"), a 28px H1 ("Qualifiers"; was "Lineup decisions" until W34, 2026-11-12) and the
   subline.
 - A full-width large primary "Create qualifier". Coach only.
-- Pills (All, Active, Concluded, with counts), 36px high, not wrapping.
+- Pills (All, Active, Finished (Past for a player), with counts), 36px high, not wrapping.
 - Search.
 - Hero card: status, a 21px name, dates, course · spots, the top three leaders
   in a soft well with "N of M rounds in", and the call to action.
-- Active and Concluded sections of cards: name, status, dates, spots, call to
+- Active and Finished sections of cards: name, status, dates, spots, call to
   action.
 - The search is drawn but not wired in the prototype. It filters the loaded
   list, as on desktop.

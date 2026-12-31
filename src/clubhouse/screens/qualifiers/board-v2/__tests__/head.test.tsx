@@ -81,7 +81,7 @@ describe('the board v2 head', () => {
     const data = confirmed();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
     const head = document.querySelector<HTMLElement>('.ch-qv2-head')!;
-    expect(within(head).getByText('Final')).toBeTruthy();
+    expect(within(head).getByText('Finished')).toBeTruthy();
     expect(head.querySelector('.ch-qv2-winner b')!.textContent).toBe(data.board!.rows[0]!.name);
     expect(head.querySelector('.ch-qv2-made')!.textContent).toContain(`Made the team${data.board!.rows.filter((r) => r.state === 'selected').length} of ${data.squad}`);
     expect(head.querySelector('.ch-qv2-lock')!.textContent).toContain('Closed to new rounds.');
@@ -127,12 +127,20 @@ describe('the board v2 head', () => {
     expect(document.querySelector('.ch-qv2-head')).toBeNull();
   });
 
-  it('the pill: live, past last day, final, upcoming, offline', () => {
-    expect(pillOf('in_progress', false, false)).toEqual({ tone: 'live', label: 'Live' });
-    expect(pillOf('in_progress', false, true)).toEqual({ tone: 'live', label: 'Past last day' });
-    expect(pillOf('completed', false, false)).toEqual({ tone: 'final', label: 'Final' });
-    expect(pillOf('upcoming', false, false)).toEqual({ tone: 'upcoming', label: 'Upcoming' });
-    expect(pillOf('in_progress', true, false)).toEqual({ tone: 'offline', label: 'Offline' });
+  it('the pill says the shared state words as the coach reads them, and Offline while the feed is down', () => {
+    expect(pillOf('live', false)).toEqual({ tone: 'live', label: 'Live' });
+    expect(pillOf('past', false)).toEqual({ tone: 'past', label: 'Needs closing' });
+    expect(pillOf('finished', false)).toEqual({ tone: 'finished', label: 'Finished' });
+    expect(pillOf('upcoming', false)).toEqual({ tone: 'upcoming', label: 'Upcoming' });
+    expect(pillOf('today', false)).toEqual({ tone: 'today', label: 'Today' });
+    expect(pillOf('live', true)).toEqual({ tone: 'offline', label: 'Offline' });
+  });
+
+  it('one still marked upcoming after its last day needs closing, and has no live dot', () => {
+    const data = previewDetail(DETAIL_INDEX.upcoming!, 'coach');
+    wrap(<QualifierDetail data={{ ...data, today: '2099-01-01' }} writes={writes()} live={false} boardV2 />);
+    expect(document.querySelector('.ch-qv2-pill')!.textContent).toBe('Needs closing');
+    expect(document.querySelector('.ch-qv2-dot')).toBeNull();
   });
 });
 

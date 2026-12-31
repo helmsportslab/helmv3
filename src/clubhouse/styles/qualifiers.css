@@ -31,6 +31,7 @@
   gap: 8px;
   min-width: 0;
 }
+.ch-qf-head .ch-qf-skel-title,
 .ch-qf-head h1 {
   font: var(--ch-type-large-title);
   letter-spacing: var(--ch-track-large-title);
@@ -188,7 +189,7 @@
   grid-template-columns: 46px minmax(0, 1fr) 36px 44px;
   gap: 8px;
   align-items: center;
-  height: 32px;
+  min-height: 32px;
   padding: 0 2px;
   border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
 }
@@ -486,7 +487,6 @@
   font: var(--ch-type-22-medium);
   line-height: var(--ch-lead-tight);
   letter-spacing: -0.03em;
-  font-variation-settings: 'wdth' 88;
   color: var(--ch-text-primary);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -1014,11 +1014,11 @@
 }
 /* The form's cards, and the fold that stands in the same column, sit at the one depth. */
 .ch-qf-fs,
-.ch-qf-more > summary {
+.ch-qf-more > .ch-qf-more__sum {
   box-shadow: var(--ch-shadow-sm);
 }
 @media (forced-colors: active) {
-  .ch-qf-more > summary {
+  .ch-qf-more > .ch-qf-more__sum {
     border: 1px solid CanvasText;
   }
 }
@@ -1047,7 +1047,7 @@
 .ch-qf-2 {
   display: grid;
   /* Paired short fields (start and end, squad and picks) stay two-up on a phone, as Add a class does (wave-6 #12). */
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(140 * var(--ch-type-k-read))), 1fr));
   gap: 16px;
 }
 /* Two-up on a phone, "Wed, Jan 13, 2027" lost its last digits. A box that narrow drops the weekday, and the year stays whole. */
@@ -1168,7 +1168,7 @@
 .ch-qf-more {
   min-width: 0;
 }
-.ch-qf-more > summary {
+.ch-qf-more > .ch-qf-more__sum {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1180,29 +1180,29 @@
   cursor: pointer;
   list-style: none;
 }
-.ch-qf-more > summary::-webkit-details-marker {
+.ch-qf-more > .ch-qf-more__sum::-webkit-details-marker {
   display: none;
 }
-.ch-qf-more > summary b {
+.ch-qf-more > .ch-qf-more__sum b {
   display: block;
   font: var(--ch-type-headline);
   color: var(--ch-text-primary);
 }
-.ch-qf-more > summary small {
+.ch-qf-more > .ch-qf-more__sum small {
   display: block;
   margin-top: var(--ch-space-1);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
 }
-.ch-qf-more > summary svg {
+.ch-qf-more > .ch-qf-more__sum svg {
   flex: none;
   color: var(--ch-text-tertiary);
   transition: rotate var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-qf-more[open] > summary svg {
+.ch-qf-more[open] > .ch-qf-more__sum svg {
   rotate: 180deg;
 }
-.ch-qf-more > summary:focus-visible {
+.ch-qf-more > .ch-qf-more__sum:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
 }
@@ -1210,7 +1210,7 @@
   margin-top: var(--ch-space-4);
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch-qf-more > summary svg {
+  .ch-qf-more > .ch-qf-more__sum svg {
     transition: none;
   }
 }
@@ -1235,6 +1235,7 @@
 }
 .ch-qf-picker__row {
   display: grid;
+  width: 100%;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
@@ -1251,6 +1252,9 @@
   .ch-qf-picker__row:hover {
     background: var(--ch-bg-hover);
   }
+}
+.ch-qf-picker__row:has(> svg:first-child) {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 .ch-qf-picker__row b {
   display: block;
@@ -1281,22 +1285,50 @@
 .ch-qf-fs.ch-qf-skel {
   padding: 20px;
 }
-/* A line held at its loaded height, its placeholder inside (QualifiersSkeleton's Held). The framed head's heights are
-   in the Ledger block at the end. */
-.ch-qf-held {
-  display: flex;
+/* Words in waiting (SkeletonWords): a bar the size of the words that land there, in the line's own type, so each line is
+   as tall loading as loaded at any width and any text size. */
+.ch-qf-words {
+  display: inline;
+  border-radius: var(--ch-radius-sm);
+  /* The fill, not the color: the shared card heads set their words' color with more weight than a class. */
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  user-select: none;
+}
+.ch-qf-words.ch-qf-words--btn {
+  display: inline-flex;
   align-items: center;
-  max-width: 100%;
+  justify-content: center;
+  min-height: max(36px, 1lh + var(--ch-space-3));
+  padding-inline: var(--ch-space-4);
+  border-radius: var(--ch-radius-full);
+  font: var(--ch-type-detail);
 }
-.ch-qf-held--name {
-  height: 53px;
+.ch-qf-skel-seg,
+.ch-qf-skel-search {
+  min-height: 36px;
+  border-radius: var(--ch-radius-md);
 }
-.ch-qf-held--lede {
-  width: 72ch;
-  height: 25px;
+.ch-qf-skel-seg {
+  width: 260px;
 }
-.ch-qf-held--lede > .ch-skel + .ch-skel {
-  display: none;
+.ch-qf-note > .ch-skel {
+  flex: none;
+}
+.ch-qf-skel-prow {
+  cursor: default;
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  [data-ui='clubhouse'] main[data-canopy] .ch-qf-head .ch-qf-skel-title {
+    font: var(--ch-type-display-xl);
+    letter-spacing: var(--ch-track-34);
+  }
+}
+/* The green card's bars are the card's own ink at low strength. */
+:is(.ch-qf-skel-hero .ch-qf-lead, .ch-qf-skel-rounds) .ch-skel {
+  background: color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
 }
 
 @container (max-width: 844px) {
@@ -1419,7 +1451,7 @@
   gap: 8px;
 }
 /* The name block grows; the avatar and the Pick badge keep their size. */
-.ch-qfs-pick__who > span:not(.ch-qf-list__slot, .ch-avatar, .ch-badge) {
+.ch-qfs-pick__who > span:not(.ch-qf-list__slot, .ch-avatar, .ch-badge, .ch-skel) {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -1610,7 +1642,12 @@
   }
   /* Three labels and two rules do not fit 390px: only the step you are on keeps its name on the phone (the others are still named
      for a screen reader), so the strip stays one row of circles joined by rules. */
-  .ch-qfs-steps li:not(.is-now) .ch-qfs-steps__l {
+  .ch-qfs-steps li.is-wait .ch-qfs-steps__l {
+    border-radius: var(--ch-radius-sm);
+    background: var(--ch-skel-base);
+    color: transparent;
+  }
+  .ch-qfs-steps li:not(.is-now, .is-wait) .ch-qfs-steps__l {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1638,15 +1675,6 @@
 /* ── Phone (docs/clubhouse/phone/qualifiers.md; design/handoff/qual-mobile.jsx, qual-mobile.css) ── */
 .ch-qfm {
   display: none;
-}
-.ch-qf-skel-phone {
-  display: none;
-}
-.ch-qf-skel-words {
-  display: none;
-}
-.ch-qf-skel-desk {
-  display: contents;
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   /* The server renders the desktop detail; on a phone it stays hidden until the phone view takes over at hydration. */
@@ -1704,16 +1732,9 @@
     align-items: stretch;
     gap: 8px;
   }
-  /* The route skeleton: bars sized for a desktop never run past the screen, and the action is the full-width one. */
-  .ch-qf[aria-busy='true'] .ch-skel {
-    max-width: 100%;
-  }
-  .ch-qf--list[aria-busy='true'] .ch-qf-head > .ch-skel,
-  .ch-qf--list[aria-busy='true'] .ch-qf-tools > .ch-skel:last-child {
-    width: 100% !important;
-  }
-  .ch-qf--list[aria-busy='true'] .ch-qf-head > .ch-skel {
-    height: 44px !important;
+  .ch-qf-skel-seg {
+    width: 100%;
+    min-height: 44px;
   }
   /* The filter fills the phone's row, its three options sharing the width. */
   .ch-qf-tools > .ch-seg {
@@ -1923,7 +1944,6 @@
     border-top: var(--ch-ledger-rule-double);
     font: var(--ch-type-title);
     letter-spacing: var(--ch-track-title);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
   .ch-qf--list .ch-qf-grid.is-ledger {
@@ -1984,12 +2004,11 @@
     letter-spacing: normal;
     color: var(--ch-ledger-eyebrow);
   }
-  .ch-qfm .ch-qfm-head h1 {
+  .ch-qfm .ch-qfm-head :is(h1, [data-qf-title]) {
     margin: 2px 0 0;
     font: var(--ch-type-28-strong);
     line-height: var(--ch-lead-tight);
     letter-spacing: var(--ch-track-28);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-title-ink);
     overflow-wrap: anywhere;
   }
@@ -2089,7 +2108,6 @@
     margin: 0;
     font: var(--ch-type-20-strong);
     letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
   .ch-qfm .ch-qf-panel__head p {
@@ -2232,7 +2250,8 @@
   }
   /* The state on the name's second line, compact, so the row holds at 56pt. */
   .ch-qfm-lb__sub .ch-badge {
-    height: 18px;
+    height: auto;
+    min-height: 18px;
     padding: 0 6px;
     font-size: calc(12 * var(--ch-type-k));
   }
@@ -2303,7 +2322,7 @@
     position: relative;
     z-index: 0;
     flex: 1;
-    height: 34px;
+    min-height: 34px;
     border: 0;
     border-radius: var(--ch-radius-sm);
     background: none;
@@ -2414,7 +2433,7 @@
   .ch-qfs .ch-qf-col {
     gap: 32px;
   }
-  .ch-qf--form .ch-qf-more > summary {
+  .ch-qf--form .ch-qf-more > .ch-qf-more__sum {
     padding: calc(var(--ch-space-2) - var(--ch-hairline-w)) 0;
     border-radius: 0;
     background: none;
@@ -2440,7 +2459,6 @@
     margin: 0 0 4px;
     font: var(--ch-type-20-strong);
     letter-spacing: var(--ch-track-20);
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-text-primary);
   }
   /* A player's row tints under the finger over the press beat; a course row sits on a seam. */
@@ -2535,150 +2553,25 @@
     }
   }
 
-  /* Loading on the phone: each skeleton draws the phone page's own shape with every line at its loaded height
-     (WebKit 390, 2026-10-08), so nothing moves when the page lands. */
-  .ch-qf-skel-phone {
-    display: contents;
-  }
-  .ch-qf-skel-desk {
-    display: none;
-  }
-  /* The phone's list has no eyebrow (the bar names the page), so its skeleton draws none: the bar that stood here put
-     the title 26px low. */
-  .ch-qf--list[aria-busy='true'] .ch-qf-head > div > .ch-skel:nth-child(1) {
-    display: none;
-  }
-  /* The title is the shared large-title block (ui/LargeTitle.tsx); the desktop's bar is held in .ch-qf-skel-desk. */
-  .ch-qf--list[aria-busy='true'] .ch-qf-head > div > .ch-skel:nth-child(4) {
-    display: none;
-  }
-  /* A sentence in waiting (the list's lede, the form's, Manage selections' note) is the page's own sentence in its place,
-     its words clear on the shared shimmer with a bar under each line, so it wraps where the page's does at any width and
-     for any reader. */
-  .ch-qf-skel-words {
-    display: block;
-  }
-  .ch-qf-skel-words > .ch-skel {
-    display: inline;
-    border-radius: var(--ch-radius-sm);
-    color: transparent;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-  /* The filter's place at the phone Segmented's height (44: 38 and its well), so nothing moves when it lands. */
-  .ch-qf--list[aria-busy='true'] .ch-qf-tools > .ch-skel:first-child {
-    width: 100% !important;
-    height: 44px !important;
-  }
-  /* The hero's place, without the green: the feature card arrives with what it says. */
-  .ch-qf--list[aria-busy='true'] .ch-qf-hero {
-    background: none;
-    box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-ledger-rule);
-  }
-  .ch-qf--list[aria-busy='true'] > .ch-qf-hero,
-  .ch-qf--list[aria-busy='true'] > .ch-qf-grid {
-    display: none;
-  }
-  /* A section's heading in waiting, as the loaded h2: under the double rule. */
-  .ch-qf--list .ch-qf-sec > .ch-qf-skel-h {
-    padding: 12px 0 0;
-    border-top: var(--ch-ledger-rule-double);
-  }
-  /* A qualifier: the phone's shape alone (QualifierDetailPhone), inside the route's padding. */
+  /* Loading on the phone. A qualifier's desktop and phone are two pages, so its frame holds both: the phone's alone here. */
   .ch-qf[aria-busy='true']:has(> .ch-qfm-skel) > :not(.ch-qfm-skel) {
     display: none;
   }
   .ch-qfm.ch-qfm-skel {
     padding: 0;
   }
-  /* The green head's lines and the key under it at their loaded places (WebKit 390, 2026-12-23). */
-  .ch-qfm-skel .ch-qv2-head__k {
-    min-height: 28px;
+  .ch-qf-skel-hero .ch-skel {
+    background: color-mix(in oklab, var(--ch-on-green-ink) 16%, transparent);
   }
-  .ch-qfm-skel .ch-qv2-head__k + .ch-skel {
-    margin: var(--ch-space-3) 0 calc(var(--ch-space-px) * 3);
-  }
-  .ch-qfm.ch-qfm-skel .ch-qfm-acts {
-    margin-top: calc(-1 * (var(--ch-space-6) + var(--ch-space-1)));
-  }
-  .ch-qfm.ch-qfm-skel .ch-qf-panel__head {
-    box-sizing: border-box;
-    height: 29px;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .ch-qfm-skel .ch-qv2-widget {
-    min-height: 105px;
-  }
-  .ch-qfm-skel .ch-qfm-acts > .ch-skel:first-child {
+  .ch-qfm-acts > .ch-qf-words--btn {
     flex: 1 1 0;
   }
-  .ch-qfm-skel .ch-qfm-acts > .ch-skel:last-child {
-    flex: none;
+  .ch-qfs .ch-qf-head__act > .ch-qf-words--btn,
+  .ch-qfs-foot > .ch-qf-words--btn {
+    width: 100%;
   }
-  .ch-qfm-held--name {
-    height: 30.8px;
-    margin-top: 2px;
-  }
-  .ch-qfm-held--line {
-    height: 19.6px;
-  }
-  .ch-qfm-held--dt {
-    height: 14.4px;
-  }
-  .ch-qfm-held--viz {
-    height: 10px;
-  }
-  .ch-qfm-held--h2 {
-    height: 22.8px;
-  }
-  .ch-qfm-held--b {
-    height: 18.75px;
-  }
-  /* The form and Manage selections: the head's lines at the phone's heights, no way back (the top bar has it), and
-     each section's placeholder under the double rule. */
-  .ch-qf--form[aria-busy='true'] > .ch-qf-held--back {
-    display: none;
-  }
-  /* The eyebrow's own 18px line (it was held at 14.4px, so the title stood 3.6px high). */
-  .ch-qf[aria-busy='true'] .ch-qf-held--eyebrow {
-    height: 18px;
-  }
-  .ch-qf[aria-busy='true'] .ch-qf-held--line {
-    height: 21.75px;
-  }
-  /* Manage selections' line under the title is the page's 20px figure line. */
-  .ch-qfs[aria-busy='true'] .ch-qf-head .ch-qf-held--line {
-    height: 20px;
-  }
-  .ch-qfs[aria-busy='true'] .ch-qfs-steps li {
-    min-width: 0;
-  }
-  .ch-qfs[aria-busy='true'] .ch-qfs-steps li > .ch-skel:last-child {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-  /* The phone names only the step you are on (above), so its strip is one row of circles joined by rules. Three
-     name bars did not fit 390 and wrapped the third step under the others: the strip was 76 tall while it loaded and
-     36 once it had, and everything under it jumped up 40. One bar, on the first step, as the page opens. */
-  .ch-qfs[aria-busy='true'] .ch-qfs-steps li:not(:first-child) > .ch-skel:last-child {
-    display: none;
-  }
-  .ch-qf--form[aria-busy='true'] .ch-qf-fs.ch-qf-skel {
-    padding: 12px 0 0;
-    border-top: var(--ch-ledger-rule-double);
-  }
-  /* The form and Manage selections draw their phone parts (QualifiersSkeleton) in place of the desktop's: the lede and the
-     stage note as their sentences, then the fieldsets and the lists on the loaded classes. */
-  .ch-qf--form[aria-busy='true'] .ch-qf-held--line,
-  .ch-qf--form[aria-busy='true'] > .ch-qf-form,
-  .ch-qfs[aria-busy='true'] > .ch-qf-note > .ch-skel:nth-child(2),
-  .ch-qfs[aria-busy='true'] > .ch-qf-body {
-    display: none;
-  }
-  /* The note's icon keeps its 16px, as the page's does, so the sentence has the page's measure. */
-  .ch-qfs[aria-busy='true'] > .ch-qf-note > .ch-skel:first-child {
-    flex: none;
+  .ch-qf-head__act > .ch-qf-words--btn {
+    min-height: 44px;
   }
 }
 
@@ -2689,14 +2582,13 @@
   display: inline-grid;
   place-items: center;
   box-sizing: border-box;
-  width: 52px;
-  height: 30px;
+  min-width: 52px;
+  min-height: 30px;
   border-radius: var(--ch-radius-sm);
   background: var(--ch-ivory-25);
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-ink-rule), var(--ch-elevation-control);
   font: 600 17px/1 var(--ch-font-sans);
   font-variant-numeric: tabular-nums;
-  font-variation-settings: 'wdth' 88;
   letter-spacing: -0.01em;
   color: var(--ch-text-primary);
 }
@@ -2709,9 +2601,9 @@
   color: var(--ch-text-tertiary);
 }
 .ch-qf-plate.is-card {
-  width: 40px;
-  height: 24px;
-  font-size: 15px;
+  min-width: 40px;
+  min-height: 24px;
+  font-size: calc(15 * var(--ch-type-k));
 }
 .ch-scoreboard .ch-qf-plate {
   background: var(--ch-on-green-ink);
@@ -2739,7 +2631,6 @@
   letter-spacing: var(--ch-track-15);
   line-height: var(--ch-lead-tight);
   font-variant-numeric: tabular-nums;
-  font-variation-settings: 'wdth' 88;
   color: var(--ch-text-secondary);
 }
 .ch-qf-pos__t {
@@ -2805,7 +2696,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 26px;
+  min-height: 26px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--ch-radius-sm);
@@ -2894,9 +2785,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   }
   .ch-qf-hero .ch-qf-lead .ch-qf-plate,
   .ch-qf-hero .ch-qf-mine .ch-qf-plate {
-    width: auto;
     min-width: 36px;
-    height: auto;
+    min-height: 0;
     place-items: center end;
     border-radius: 0;
     background: none;
@@ -2905,7 +2795,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     letter-spacing: var(--ch-track-17);
     line-height: var(--ch-lead-tight);
     font-variant-numeric: tabular-nums;
-    font-variation-settings: 'wdth' 88;
     color: var(--ch-on-green-ink);
   }
   .ch-qf-hero .ch-qf-lead .ch-qf-plate.is-under,
@@ -2944,15 +2833,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   border-top-color: color-mix(in srgb, var(--ch-champagne-300) 55%, transparent);
 }
 
-/* Loading in the framed page head (desktop): the list's head holds the loaded head's measured height (WebKit 1440,
-   2026-12-23: 133px), so the tools and the hero don't move on load. A qualifier's, the form's and Manage selections' hold line by line. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-qf--list[aria-busy='true'][data-canopy] > .ch-qf-head {
-    box-sizing: border-box;
-    min-height: 133px;
-  }
-}
-
 /* The Ledger (owner, 2026-10-07: "flush, not so card heavy"; sub-screens take the page head). On desktop the live
    qualifier, a qualifier's panels, the form's fieldsets and Manage selections' lists sit on the canvas: a heading over
    an engraved rule, the content flush to the section's edge, rows divided by seams. Real objects keep their material:
@@ -2985,8 +2865,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     letter-spacing: 0;
   }
   /* A sub-screen's way back sits just over the head's double hairline. */
-  .ch-qf[data-canopy] > .ch-qf-back,
-  .ch-qf[data-canopy] > .ch-qf-held--back {
+  .ch-qf[data-canopy] > .ch-qf-back {
     margin: -8px 0 -6px;
   }
 
@@ -3209,7 +3088,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
     font: var(--ch-type-20-strong);
     letter-spacing: var(--ch-track-20);
   }
-  .ch-qf--form[data-canopy] .ch-qf-more > summary {
+  .ch-qf--form[data-canopy] .ch-qf-more > .ch-qf-more__sum {
     padding: calc(var(--ch-space-3) - var(--ch-hairline-w)) 0;
     border-radius: 0;
     background: none;
@@ -3246,64 +3125,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   }
   .ch-qfs[data-canopy] .ch-qfs-pick {
     border-bottom-color: var(--ch-ledger-rule-soft);
-  }
-
-  /* Loading: the sub-screens' heads held line by line at the loaded lines' heights (WebKit 1440, 2026-10-07: the way
-     back's line 24.8px, the eyebrow 14.3, the title 47.52, a sentence 24.8 a line; a qualifier's description runs two
-     lines at the head's 600px measure, so its actions sit beside it as loaded; Manage selections' one-line note 42.8).
-     The bar sizes are the component's inline ones, so the way back's takes !important, as the phone's overrides above.
-     The sections are flat too: a heading's placeholder over the engraved rule, the rows flush; the list's cards are its
-     ledger rows. */
-  .ch-qf[aria-busy='true'][data-canopy] > .ch-qf-back > .ch-skel,
-  .ch-qf[aria-busy='true'][data-canopy] > .ch-qf-held--back > .ch-skel {
-    height: 26.5px !important;
-  }
-  .ch-qf[data-canopy] .ch-qf-held--eyebrow {
-    height: var(--ch-lead-detail-eyebrow);
-  }
-  .ch-qf[data-canopy] .ch-qf-held--title {
-    height: 47.52px;
-  }
-  /* A qualifier's name line in the framed head is 46px as loaded (WebKit 1440, 2026-12-23). */
-  .ch-qf[data-canopy] .ch-qf-held--name {
-    height: 46px;
-  }
-  .ch-qf[data-canopy] .ch-qf-held--line {
-    height: 24.8px;
-  }
-  .ch-qf[data-canopy] .ch-qf-held--lede {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-around;
-    width: 600px;
-    height: 42px;
-  }
-  .ch-qf[data-canopy] .ch-qf-held--lede > .ch-skel + .ch-skel {
-    display: block;
-  }
-  .ch-qfs[aria-busy='true'][data-canopy] > .ch-qf-note {
-    box-sizing: border-box;
-    min-height: 42.8px;
-  }
-  .ch-qf[aria-busy='true'][data-canopy] .ch-qf-panel.ch-qf-skel,
-  .ch-qf[aria-busy='true'][data-canopy] .ch-qf-side.ch-qf-skel,
-  .ch-qf[aria-busy='true'][data-canopy] .ch-qf-fs.ch-qf-skel {
-    background: linear-gradient(var(--ch-ledger-rule), var(--ch-ledger-rule)) 0 29px / 100% 1px no-repeat;
-  }
-  .ch-qf[aria-busy='true'][data-canopy] .ch-qf-skel > .ch-skel:first-child {
-    margin-bottom: 16px;
-  }
-  .ch-qf--list[aria-busy='true'][data-canopy] .ch-qf-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    margin-top: 12px;
-    box-shadow: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule);
-  }
-  .ch-qf--list[aria-busy='true'][data-canopy] .ch-qf-card {
-    padding: 16px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: inset 0 calc(-1 * var(--ch-hairline-w)) 0 var(--ch-ledger-rule-soft);
   }
 }
 
@@ -3405,7 +3226,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   color: var(--ch-on-champagne-ink);
 }
 .ch-qf-sp__plot li.is-bubble > span {
-  box-shadow: inset 0 0 0 2px var(--ch-champagne-500);
+  box-shadow: inset 0 0 0 2px var(--ch-warn-icon);
   color: var(--ch-ledger-eyebrow);
 }
 /* You: a player's own coin carries the mark their dot has on a round's field strip (.ch-qf-rv__dot.is-me), a gap of the board's
@@ -3420,7 +3241,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
 }
 .ch-qf-sp__plot li.is-me.is-bubble > span {
   box-shadow:
-    inset 0 0 0 2px var(--ch-champagne-500),
+    inset 0 0 0 2px var(--ch-warn-icon),
     0 0 0 2px var(--ch-bg-surface),
     0 0 0 3.5px var(--ch-green-700);
 }
@@ -3455,7 +3276,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
 }
 .ch-qf-sp__plot li.is-short.is-pick > span,
 .ch-qf-sp__plot li.is-short.is-bubble > span {
-  border-color: var(--ch-champagne-500);
+  border-color: var(--ch-warn-icon);
   color: var(--ch-ledger-eyebrow);
 }
 .ch-qf-sp__plot li.is-me.is-short > span {
@@ -3531,7 +3352,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
 /* The leaderboard (P009), set as a printed tournament sheet: a heavy rule over the title, no avatars, no plates, one hairline a row.
    To par is the loudest figure on the row (the gain under par), the position quiet beside the name, the leader and the cut carried by
    weight and a rule rather than colour. Rows past the travel cut set in the quiet ink. Presentation only; same rows, same trays. */
-.ch-qf[data-canopy] .ch-qf-board {
+.ch-qf[data-canopy] :where(.ch-qf-body) .ch-qf-board {
   border-top: 2px solid var(--ch-ink-900);
   padding-top: 16px;
 }
@@ -3588,8 +3409,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rank) {
   color: var(--ch-ink-500);
 }
 .ch-qf-board .ch-qf-plate {
-  width: auto;
-  height: auto;
+  min-width: 0;
+  min-height: 0;
   justify-content: end;
   background: none;
   box-shadow: none;
@@ -4788,4 +4609,190 @@ button.ch-qf-prounds__r.is-open {
 }
 .ch-qf-crosswash.is-tie {
   background: var(--ch-bg-selected);
+}
+
+/* ------------------------------------------------------------------------------------------------------------------
+   Coach Home's look (docs/clubhouse/SCREEN-RECIPE.md; Nick, 30 Dec 2026: "matched styling", the layout stays). Cards are
+   Home's: corner 16, its shadow, 20 inside and 16 between them (16 and 12 on a phone), and a head like the shared Tile's,
+   52 high with the title over one quiet line. The weight matches the shared card rules in ui.css, which would win otherwise. */
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) {
+  --ch-qf-inset: var(--ch-space-5);
+  --ch-qf-gap: var(--ch-space-4);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qf-fs) {
+  padding: 0 var(--ch-qf-inset) var(--ch-qf-inset);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qf-panel:not(.ch-qv2-board), .ch-qf-side, .ch-qf-fs) > :is(.ch-qf-panel__head, .ch-qf-fs__h) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  column-gap: var(--ch-space-2);
+  min-height: 52px;
+  margin: 0 0 var(--ch-space-1);
+  padding: var(--ch-space-3) 0 var(--ch-space-2);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qf-panel__head, .ch-qf-fs__h) h2 {
+  margin: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  overflow-wrap: break-word;
+  color: var(--ch-text-primary);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qf-panel__head, .ch-qf-fs__h) p {
+  margin: var(--ch-space-0_5) 0 0;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+/* The fields own the gaps between them; the head keeps its own. */
+:is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-fs {
+  gap: var(--ch-space-4);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-fs.ch-qf-fs.ch-qf-fs > .ch-qf-fs__h {
+  margin-bottom: calc(-1 * var(--ch-space-3));
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qf-facts, .ch-qfm-facts, .ch-qf-more > .ch-qf-more__sum) {
+  padding: var(--ch-qf-inset);
+  border: 0;
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+:is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) :is(.ch-qfs-steps, .ch-qf-note) {
+  padding: var(--ch-space-3) var(--ch-qf-inset);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+:is([data-ui='clubhouse'], #ch-look) main:is(.ch-qf, .ch-qfm):is(.ch-qf, .ch-qfm):is(.ch-qf, .ch-qfm) :is(.ch-qf-head, .ch-qfm-head, .ch-qfm-facts, .ch-qfs-steps, .ch-qf-note) {
+  margin-block: 0;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-qf,
+:is([data-ui='clubhouse'], #ch-look) .ch-qf :is(.ch-qf-body, .ch-qf-form, .ch-qf-col) {
+  gap: var(--ch-qf-gap);
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-body {
+  margin-top: 0;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-qf--form .ch-qf-more {
+  align-self: stretch;
+  margin-top: 0;
+}
+:is([data-ui='clubhouse'], #ch-look) .ch-qf--form .ch-qf-more > .ch-qf-fs {
+  margin-top: var(--ch-qf-gap);
+}
+/* The dark bar and the dark card are one tone apart, so a card in waiting looked empty (as the shared Tile corrects). */
+:where(html[data-fw-theme='dark'] [data-ui='clubhouse']) main.ch-qf[aria-busy='true'] {
+  --ch-skel-base: color-mix(in srgb, var(--ch-text-primary) 16%, var(--ch-card-bg));
+  --ch-skel-sheen: color-mix(in srgb, var(--ch-text-primary) 24%, var(--ch-card-bg));
+}
+/* The state word, and what it waits on beside it. */
+.ch-qf-status {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-2);
+}
+.ch-qf-status__d {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list :is(.ch-qf-herobox, .ch-qf-grid.is-ledger .ch-qf-card),
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list :not(.ch-qf-herobox) > .ch-qf-hero {
+    padding: var(--ch-qf-inset);
+    border-radius: var(--ch-radius-card);
+    background: var(--ch-card-bg);
+    box-shadow: var(--ch-elevation-card-banded);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec,
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec.is-done {
+    gap: var(--ch-space-3);
+    margin-top: var(--ch-space-2);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec > h2 {
+    padding: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec .ch-qf-grid.is-ledger {
+    gap: var(--ch-qf-gap);
+    margin: 0;
+  }
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) {
+    --ch-qf-inset: var(--ch-space-4);
+    --ch-qf-gap: var(--ch-space-3);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qfm {
+    gap: var(--ch-qf-gap);
+  }
+  /* A title is never broken to make room for what stands beside it, and a name wraps rather than losing its end. */
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-panel__head {
+    flex-wrap: wrap;
+    row-gap: var(--ch-space-1);
+  }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-panel__head > div:first-child {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-list li {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf, .ch-qfm) .ch-qf-list li > b {
+    flex-basis: calc(72 * var(--ch-type-k));
+    white-space: normal;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-list li > .ch-btn {
+    margin-left: auto;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qfm .ch-qfm-lb__n b {
+    white-space: normal;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > :nth-child(1) {
+    flex: 0 0 24px;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > :nth-child(2) {
+    flex: 1 1 calc(90 * var(--ch-type-k));
+    min-width: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf .ch-qf-rc > .ch-qf-rc__act {
+    margin-left: auto;
+  }
+  /* The phone's active card is green, so what it waits on is said in the green's own ink. */
+  .ch-qf-hero .ch-qf-status__d {
+    color: var(--ch-on-green-ink-soft);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec {
+    gap: var(--ch-space-2);
+    margin-top: var(--ch-space-3);
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-sec > h2 {
+    padding: 0;
+    border-top: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-grid.is-ledger {
+    gap: var(--ch-qf-gap);
+    margin: 0;
+  }
+  :is([data-ui='clubhouse'], #ch-look) .ch-qf--list .ch-qf-grid.is-ledger .ch-qf-card {
+    box-shadow: var(--ch-elevation-card-banded);
+  }
+}
+@media (forced-colors: active) {
+  :is([data-ui='clubhouse'], #ch-look) :is(.ch-qf-fs, .ch-qf-facts, .ch-qf-card) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
 }

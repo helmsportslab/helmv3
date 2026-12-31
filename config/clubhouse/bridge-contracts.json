@@ -11445,7 +11445,7 @@
     "category": 1,
     "item": 1,
     "name": "LIST_READY",
-    "meaning": "The list opens with the count of active and concluded qualifiers, the All, Active and Concluded pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the concluded ones under Concluded; a coach also gets New qualifier.",
+    "meaning": "The list opens with the count of active and concluded qualifiers, the All, Active and Finished pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the finished ones under Finished (Past for a player); a coach also gets New qualifier.",
     "status": "implemented",
     "where": "src/clubhouse/screens/qualifiers/QualifiersList.tsx#QualifiersList",
     "tests": [

@@ -25,6 +25,7 @@ import { boardOrder, cardHoles, countedRoundIndexes, rankStandings, roundHoles, 
 import type { EntryOut } from '@/lib/golf/qualifier-adjustments';
 import { namesMatch } from '@/lib/golf/course-library';
 import { countBestSentence, tieRuleSentence } from '@/lib/golf/qualifier-rules';
+import { qualifierState, type ChEventState } from '../../lib/event-state';
 import { plural, pluralWord } from '../../lib/plural';
 import { tidyCourseName } from '../../lib/course-name';
 import { firstName } from '../../lib/names';
@@ -843,7 +844,7 @@ export function endDayFor(now: Date, tz?: string): string {
 }
 
 /**
- * A qualifier still open after its end date (P009-D3): it reads "Ended · n rounds outstanding", never Live. Null while
+ * A qualifier still open after its end date (P009-D3): it reads Needs closing (a player: Not final yet) with what it waits on, never Live. Null while
  * it is not live, has no end date, the day is unknown, or its last day isn't over.
  */
 export function endedLive(input: {
@@ -889,15 +890,15 @@ export function missingRounds(
 }
 
 /**
- * "Waiting on 3 rounds", or "Past last day" when nothing is outstanding or the count didn't load. The list files it under
- * Active, so "Ended" stays the word for a completed qualifier only: one state, one word (F-0068).
+ * What stands beside the state word (`stateOf`) of a qualifier past its last day and still open: "Waiting on 3 rounds", or "Past
+ * last day" when nothing is outstanding or the count didn't load.
  *
- * That is the coach's label: the coach can chase the rounds and close it. A player is told it waits on the coach (prod audit
+ * That is the coach's: the coach can chase the rounds and close it. A player is told it waits on the coach (prod audit
  * 2026-11-15, N13P-51: "Waiting on 7 rounds" 45 days after the last day said nothing about whether they made the squad), but never
  * that it is closed: until the coach closes it, a round of theirs can still be played and sent in.
  */
 export function endedLabel(e: { outstanding: number | null }, viewer: 'coach' | 'player' = 'coach'): string {
-  if (viewer === 'player') return 'Past last day · awaiting coach’s final';
+  if (viewer === 'player') return 'Waiting on your coach';
   return e.outstanding ? `Waiting on ${plural(e.outstanding, 'round')}` : 'Past last day';
 }
 
@@ -923,11 +924,10 @@ export const STATE_LABEL: Record<Exclude<ChQRowState, null>, { tone: 'positive' 
   tie: { tone: 'warning', label: 'Tied at the line' },
 };
 
-export const STATUS_LABEL: Record<ChQStatus, { tone: 'accent' | 'warning' | 'neutral'; label: string }> = {
-  in_progress: { tone: 'accent', label: 'Live' },
-  upcoming: { tone: 'warning', label: 'Upcoming' },
-  completed: { tone: 'neutral', label: 'Concluded' },
-};
+/** A qualifier's state for the shared words (lib/event-state): `today` is the viewer's day, as `endedLive` takes it. */
+export function stateOf(q: { status: ChQStatus; startDate?: string | null; today?: string | null; ended: boolean }): ChEventState {
+  return qualifierState({ status: q.status, ended: q.ended, startsToday: !!q.today && q.startDate?.slice(0, 10) === q.today.slice(0, 10) });
+}
 
 /**
  * The card's link words. W33 (preview walk, 11 Nov): a qualifier past its last day and still open sat in the list for
@@ -1090,6 +1090,12 @@ export const FORM_HELP = {
   endDate: 'For multi-day qualifiers.',
   rounds: 'How many rounds count. Players can’t enter more than this.',
 } as const;
+
+/** How many of the library's courses the course picker reads at a time. */
+export const COURSES_READ = 50;
+
+/** Manage selections' three steps, in order. */
+export const STAGES = ['Standings', 'Coach’s picks', 'Squad confirmed'] as const;
 
 /**
  * What Manage selections is waiting for, by stage (0 standings, 1 picks, 2 confirmed). Its skeleton draws the standings

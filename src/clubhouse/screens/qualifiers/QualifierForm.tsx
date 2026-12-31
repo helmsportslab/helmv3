@@ -325,7 +325,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
       >
         <BackLink data-ctl="CTL-P009-029" href={doneHref}>{editing ? 'Qualifier' : 'Qualifiers'}</BackLink>
       </div>
-      <header className="ch-qf-head" data-canopy-head="tight">
+      <header className="ch-qf-head ch-head--home" data-canopy-head="tight">
         <div>
           <span className="ch-qf-eyebrow">{editing ? 'Edit qualifier' : 'Qualifiers'}</span>
           <LargeTitle>{editing ? data.name : 'New qualifier'}</LargeTitle>
@@ -488,7 +488,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
             </fieldset>
 
             <details className="ch-qf-more" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
-              <summary data-ctl="CTL-P009-085">
+              <summary data-ctl="CTL-P009-085" className="ch-qf-more__sum">
                 <span>
                   <b>More settings</b>
                   <small className="ch-num">{moreText(v, squad, picks)}</small>

@@ -32,7 +32,7 @@ coach-only.
 Status: DEFINED
 
 Every screen opens final on first paint, read on the server in one pass. The
-list opens on the live qualifier as its hero, with Active and Concluded below it
+list opens on the live qualifier as its hero, with Active and Finished below it
 (90101). A qualifier opens on six facts and the leaderboard, with round-by-round
 scores, selections and the course per round beside it for a coach (90102); its
 rounds, order, ties and cut are the ones the squad is confirmed from, and the
@@ -49,7 +49,7 @@ workspace (90107).
 
 | Bridge ID | Code | Name | Meaning |
 | --- | --- | --- | --- |
-| 90101 | — | `LIST_READY` | The list opens with the count of active and concluded qualifiers, the All, Active and Concluded pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the concluded ones under Concluded; a coach also gets New qualifier. |
+| 90101 | — | `LIST_READY` | The list opens with the count of active and concluded qualifiers, the All, Active and Finished pills with their counts, search, the live qualifier (or, with none live, the active one that starts first) as the hero with its leaders, the other active ones as cards under Active and the finished ones under Finished (Past for a player); a coach also gets New qualifier. |
 | 90102 | — | `DETAIL_READY` | A qualifier opens with its status pill and name, five facts (dates, entrants, rounds submitted, course, spots), the leaderboard, and beside it the selections, the course per round and the scoring rules; a coach also gets round-by-round scores, Manage selections, Edit qualifier and Close or Reopen. |
 | 90103 | — | `FORM_READY` | Create opens with the whole active roster ticked, three rounds, a five-player squad and one coach's pick; Edit opens with the qualifier's own values, round courses and entrants. |
 | 90104 | — | `SELECTION_READY` | Manage selections opens with the qualifier's name and squad line, the three steps (Standings, Coach's picks, Squad confirmed) with the current one marked, the places on score now, the rest of the field, the coach's picks with their open slots, and the one primary action for the next step. |
@@ -117,8 +117,8 @@ Status: DEFINED
 First-run and filtered are distinct, and a failed read is never drawn as empty.
 A team with no qualifiers gets the v2 page empty state, with New qualifier for a
 coach and a line about their coach for a player (90401); a search or filter that
-matches nothing offers Clear filters (90402); Concluded says so when nothing has
-concluded (90403); a qualifier with no round in says "Awaiting first round"
+matches nothing offers Clear filters (90402); Finished says so when nothing has
+finished (90403); a qualifier with no round in says "Awaiting first round"
 (90404); the form says when the roster has no active players (90405); a round
 with only a total says so
 (90407); no team is the page empty state on every address (90408, 90804); a

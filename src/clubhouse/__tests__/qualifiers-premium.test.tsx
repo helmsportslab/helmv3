@@ -159,7 +159,9 @@ describe('P009-B2 an honest Live state', () => {
     paused.unmount();
     // Oct 8, a week after its Oct 1 end: 8 entrants × 3 rounds, 13 in.
     wrap(<QualifierDetail data={{ ...live(), today: '2026-10-08' }} writes={fakeWrites()} live={false} feed={{ feed: 'live', updatedAt: readAt }} />);
-    expect(document.querySelector('.ch-qf-status')!.textContent).toBe('Waiting on 11 rounds');
+    // The shared state word, then what it waits on (SCREEN-RECIPE.md, "Words for an event").
+    expect(document.querySelector('.ch-qf-status .ch-badge')!.textContent).toBe('Needs closing');
+    expect(document.querySelector('.ch-qf-status__d')!.textContent).toBe('Waiting on 11 rounds');
     // Said once, by the status pill: the board claims no feed.
     expect(document.querySelector('.ch-qf-feed')).toBeNull();
     expect(screen.queryByText(/^Live/)).toBeNull();
