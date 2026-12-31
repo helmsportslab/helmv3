@@ -3535,7 +3535,7 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
     font-weight: 600;
     color: var(--ch-green-700);
     /* The ring in the number's own green: a paler one read 2:1 on the card. */
-    box-shadow: inset 0 0 0 1.5px currentColor;
+    box-shadow: inset 0 0 0 1.5px var(--ch-green-700);
   }
   .ch-calm-month__c.is-today b {
     background: var(--ch-action);
@@ -4324,7 +4324,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     position: absolute;
     left: 50%;
     /* Above the chosen event's own block (.ch-ev.is-sel), which hid the grips and took their touches. */
-    z-index: 6;
+    z-index: calc(var(--ch-z-raised) - 4);
     display: grid;
     place-items: center;
     width: 44px;
@@ -4346,12 +4346,16 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .is-short > .ch-tl__grip.is-top {
     top: calc(var(--ch-tl-half) - 44px);
     align-items: end;
-    padding-bottom: calc(var(--ch-tl-half) - 9px);
   }
   .is-short > .ch-tl__grip.is-bottom {
     bottom: calc(var(--ch-tl-half) - 44px);
     align-items: start;
-    padding-top: calc(var(--ch-tl-half) - 9px);
+  }
+  .is-short > .ch-tl__grip.is-top i {
+    translate: 0 calc(9px - var(--ch-tl-half));
+  }
+  .is-short > .ch-tl__grip.is-bottom i {
+    translate: 0 calc(var(--ch-tl-half) - 9px);
   }
   .ch-tl__grip i {
     width: 28px;
@@ -4404,7 +4408,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   /* The last hour clears the bar. */
   .ch-tl.is-adjust {
-    padding-bottom: 88px;
+    padding-bottom: calc(var(--ch-space-12) + var(--ch-space-10));
   }
   /* 4.7.7: the first-run hint, one quiet line under the day's heading with a 44px close. */
   .ch-calm-hint {
@@ -5688,7 +5692,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   /* Over a message of three lines too: Done and Undo never share a place. */
   .ch-root:has(.ch-toasts:not(.ch-toasts--in-dialog) > .ch-toast) .ch-tl__bar[data-on] {
-    margin-bottom: 84px;
+    margin-bottom: calc(var(--ch-space-10) * 2 + var(--ch-space-1));
   }
   /* With the hours open the foot belongs to the event in hand (Cancel and Done, or the drop). */
   .ch-calm:has(.ch-calm-dayv.is-unfolded) .ch-calm-today[data-on] {

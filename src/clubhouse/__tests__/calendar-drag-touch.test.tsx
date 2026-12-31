@@ -484,7 +484,11 @@ describe('Adjust time and the hint', () => {
 
   it('the two grips stand above the chosen event’s own block, so a finger on one takes it', () => {
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/calendar.css'), 'utf8');
-    const z = (rule: string) => Number(new RegExp(`\\n\\s*${rule.replace(/\./g, '\\.')} \\{[^}]*?z-index: (\\d+);`).exec(css)?.[1]);
+    const z = (rule: string) => {
+      const value = new RegExp(`\\n\\s*${rule.replace(/\./g, '\\.')} \\{[^}]*?z-index: ([^;]+);`).exec(css)?.[1] ?? '';
+      const step = /^calc\(var\(--ch-z-raised\) ([+-]) (\d)\)$/.exec(value);
+      return step ? 10 + Number(`${step[1]}${step[2]}`) : Number(value);
+    };
     expect(z('.ch-tl__grip')).toBeGreaterThan(z('.ch-ev.is-sel'));
   });
 
