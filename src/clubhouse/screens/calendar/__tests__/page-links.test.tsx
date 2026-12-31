@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: 
 vi.mock('../../../lib/haptics', () => ({ haptic: vi.fn(), hapticScrub: vi.fn() }));
 
 import '../../../__tests__/dialog-polyfill';
-import { PREVIEW_CALENDAR } from '../../../preview/fixtures-calendar';
+import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../../../preview/fixtures-calendar';
 import { RouteScope, markAppRunning } from '../../../lib/session-state';
 import { Calendar } from '../Calendar';
 import { ToastProvider } from '../../../ui/Toast';
@@ -28,7 +28,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-type Extra = { initialEvent?: string; initialNew?: boolean; initialSetUp?: boolean; initialType?: 'practice' };
+type Extra = { initialEvent?: string; initialNew?: boolean; initialSetUp?: boolean; address?: string; initialType?: 'practice' };
 const page = (data: ChCalendarData, extra: Extra = {}) => (
   <LazyMotion features={domAnimation}>
     <ToastProvider>
@@ -62,6 +62,59 @@ describe('a link followed with the calendar already open', () => {
     await waitFor(() => expect(opened()).not.toBeNull());
   });
 
+  it('opens again from the same payload, which is all Next brings for a link just followed, and on its own week', async () => {
+    const user = userEvent.setup();
+    const data = fresh();
+    at('?event=e9');
+    const { rerender } = render(page(data, { initialEvent: 'e9', address: 'event=e9' }));
+    const title = () => document.querySelector('.ch-cal-title h1')!.textContent;
+    const own = title();
+    await user.keyboard('{Escape}');
+    rerender(page(data, { initialEvent: 'e9', address: '' }));
+    await user.keyboard('{ArrowRight}');
+    await waitFor(() => expect(title()).not.toBe(own));
+    at('?event=e9');
+    rerender(page(data, { initialEvent: 'e9', address: 'event=e9' }));
+    await waitFor(() => expect(opened()).not.toBeNull());
+    await waitFor(() => expect(title()).toBe(own));
+  });
+
+  it('closed, the address keeps the days on show, a player’s List too', async () => {
+    const user = userEvent.setup();
+    at('?event=e9');
+    render(page(fresh({ anchor: '2026-10-15' }), { initialEvent: 'e9' }));
+    await user.keyboard('{Escape}');
+    expect(window.location.search).toBe('?date=2026-10-15');
+    cleanup();
+    const mine = PREVIEW_CALENDAR_PLAYER.events.find((e) => e.type === 'practice')!;
+    at(`?event=${mine.id}`);
+    render(page({ ...PREVIEW_CALENDAR_PLAYER, view: 'agenda', anchor: '2026-10-15' }, { initialEvent: mine.id }));
+    await user.keyboard('{Escape}');
+    expect(window.location.search).toBe('?view=agenda&date=2026-10-15');
+  });
+
+  it('on the phone it goes once the sheet’s own step is off the history', async () => {
+    at('?event=e9');
+    window.history.replaceState({ chSheet: 1 }, '', PATH + '?event=e9');
+    const { rerender } = render(page(fresh(), { initialEvent: 'e9' }));
+    await userEvent.setup().keyboard('{Escape}');
+    // The step comes off: the entry under it still has the link.
+    window.history.replaceState(null, '', PATH + '?event=e9');
+    rerender(page(fresh()));
+    await waitFor(() => expect(window.location.search).toBe(''));
+  });
+
+  it('stays closed while the bar still shows the link and the page’s own address no longer does', async () => {
+    const user = userEvent.setup();
+    const data = fresh();
+    at('?event=e9');
+    const { rerender } = render(page(data, { initialEvent: 'e9', address: 'event=e9' }));
+    await user.keyboard('{Escape}');
+    at('?event=e9');
+    rerender(page(data, { initialEvent: 'e9', address: 'date=2026-10-15' }));
+    await waitFor(() => expect(opened()).toBeNull());
+  });
+
   it('takes the place of another open event, and a re-read then leaves the one opened since alone', async () => {
     const user = userEvent.setup();
     const { rerender } = render(page(fresh()));
@@ -79,8 +132,8 @@ describe('a link followed with the calendar already open', () => {
 
   it('closing an event the page was opened on lets the address go too', async () => {
     const user = userEvent.setup();
-    at('?view=day&event=e9');
-    render(page(fresh(), { initialEvent: 'e9' }));
+    at('?view=day&date=2026-10-14&event=e9');
+    render(page(fresh({ view: 'day' }), { initialEvent: 'e9' }));
     expect(window.location.search).toContain('event=e9');
     await user.keyboard('{Escape}');
     expect(window.location.search).toBe('?view=day');
@@ -94,10 +147,10 @@ describe('a link followed with the calendar already open', () => {
 
   it('says so each time an event is not there to open', async () => {
     const { rerender } = render(page(fresh()));
-    for (const id of ['gone-1', 'gone-2']) {
+    for (const [n, id] of ['gone-1', 'gone-2'].entries()) {
       at(`?event=${id}`);
       rerender(page(fresh({ eventUnavailable: true }), { initialEvent: id }));
-      await waitFor(() => expect(screen.getAllByText(/This event isn’t available/).length).toBeGreaterThan(0));
+      await waitFor(() => expect(screen.getAllByText(/This event isn’t available/)).toHaveLength(n + 1));
       expect(window.location.search).toBe('');
     }
   });

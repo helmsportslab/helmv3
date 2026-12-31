@@ -2234,7 +2234,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
 }
 .ch-in__sep {
   position: absolute;
-  left: -0.5em;
+  left: -0.55em;
 }
 .ch-in__next > svg {
   color: #9fe0b6;
@@ -2952,6 +2952,10 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
 @media (prefers-reduced-motion: reduce) {
   .ch-cal-body[data-view='week'] > .ch-in-wrap[data-leaving] {
     transform: none;
+  }
+  /* The fade in stays (base.css's floor would end it at once), as the way out does. */
+  html:not([data-motion='off']) [data-ui='clubhouse'] main.ch-cal .ch-cal-body[data-view='week'] > .ch-in-wrap[data-enter] {
+    animation-duration: var(--ch-dur-fade) !important;
   }
 }
 @container (max-width: 900px) {
@@ -5077,6 +5081,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   .ch-cal-head .ch-cal-mast__l {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
   }
   [data-ui='clubhouse'] main.ch-cal .ch-cal-head .ch-cal-title h1 {
     font: var(--ch-type-34-strong);
@@ -5129,6 +5134,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     display: block;
   }
   .ch-cal-head :is(.ch-cal-title, .ch-pp__trigger, .ch-seg__b:not(.is-on)):is([data-ch-pressed], :active) {
+    background: var(--ch-on-green-wash-16);
+  }
+  /* The Today card's own rows and key stand on the green too. */
+  [data-ui='clubhouse'] main.ch-cal .ch-in__today :is(.ch-in__next, .ch-mynext__open):is([data-ch-pressed], :active) {
     background: var(--ch-on-green-wash-16);
   }
   .ch-cal-head .ch-btn__kbd {
@@ -5204,6 +5213,10 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   }
   .ch-in__sec .ch-in__need + .ch-in__need {
     margin-top: 0;
+  }
+  /* Pressed, the wash reaches past the icon and the arrow, not flush against them. */
+  .ch-in__sec .ch-in__need[data-ch-pressed] {
+    box-shadow: -8px 0 0 var(--ch-sel), 8px 0 0 var(--ch-sel);
   }
   .ch-in__need b {
     font: 600 calc(16 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans);
