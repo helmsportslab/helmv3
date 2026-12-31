@@ -46,8 +46,9 @@ and who came.
 
 ## Visual hierarchy
 
-Since 2026-12-30 the main screens follow Calendar's approved design A; where a
-line below differs, `changes/2026-12-30-approved-design-main-screens.md` wins.
+Since 2026-12-30 the whole page follows Calendar's approved design A; where a
+line below differs, `changes/2026-12-30-approved-design-main-screens.md` and
+`changes/2026-12-31-approved-design-forms-and-states.md` win.
 
 The masthead (month or week, the count of team events, the zone), the toolbar
 (step, view, people, legend), the grid on a lit sheet, and the panel beside it.

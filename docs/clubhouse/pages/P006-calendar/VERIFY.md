@@ -46,6 +46,23 @@ and at 320 and 360 with the largest text.
 
 Not done: a real iPhone, VoiceOver, and a live drag with a finger.
 
+## Approved design, forms and states — 2026-12-31
+
+The same signed-in setup, on the joined code.
+
+- Head coach and assistant, desktop and iPhone size: every form and question,
+  each way out of it, a dropped, refused, slow and offline save, double
+  presses, drags in Week and Month with Undo, and the drag question. Every
+  save was read back after a reload.
+- Player, desktop and iPhone size: Accept from a row and in the event, empty,
+  failed and far months, own Practice hours. Each coach-only save, sent as a
+  player, was refused and changed nothing.
+- Sample data in WebKitGTK 2.52 on Linux: each view beside its approved
+  picture, 21 forms and questions, loading, empty and failed pages, light and
+  dark, from 320 to 1920 wide, and the largest text at 260, 320 and 390.
+
+Not done: a real iPhone, Safari and VoiceOver.
+
 Only what was observed. Gates are in `docs/clubhouse/PROGRESS.md`; the per-gate
 checklist is `docs/clubhouse/screens/calendar.md`.
 

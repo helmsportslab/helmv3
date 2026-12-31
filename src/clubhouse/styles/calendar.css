@@ -1921,7 +1921,7 @@ html[data-fw-theme='dark'] .ch-mo__ribbon.is-held {
   top: calc(var(--ch-topbar-h) + var(--ch-space-2));
   /* A size container (the column is a fixed 340), so the change note reads the panel's width (F-0028). */
   container-type: inline-size;
-  max-height: calc(100dvh - 110px);
+  max-height: calc(100dvh - 144px);
   overflow: auto;
   /* The panel scrolls itself (usePanelSmoothScroll): its ends don't hand the wheel on to the canvas behind it, and
      Lenis eases it with no native smooth scrolling underneath. */
@@ -3423,12 +3423,6 @@ html[data-fw-theme='dark'] .ch-in__plate[data-tone='amber'] {
      used to stand in for, alone at the row's end. Amber ink, never red (red is for errors). */
   .ch-calm-ev__b span.ch-calm-ev__clash {
     color: var(--ch-warning-600);
-  }
-  /* Inline with the words (the page's reset draws an svg as a block, which put the triangle on a line of its own). */
-  .ch-calm-ev__clash > svg {
-    display: inline-block;
-    margin-right: 4px;
-    vertical-align: -2px;
   }
   /* Now: a brass pill on the time column and a gilt rule across the day, to the card's edges. */
   .ch-calm-now {
@@ -5790,7 +5784,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
 .ch-mt__open > span { display: flex; align-items: center; gap: 5px; color: var(--ch-text-secondary); font: var(--ch-type-14); }
 .ch-mt__clash .ch-mt__open { margin-left: 0; padding-inline: 0; }
 .ch-mt__open > span svg { flex: none; }
-.ch-mt__clash .ch-mt__open > span { color: var(--ch-warning-600); font-weight: 500; }
+.ch-mt__clash .ch-mt__open > span { align-items: flex-start; color: var(--ch-warning-600); font-weight: 500; }
+.ch-mt__clash .ch-mt__open > span > svg { margin-top: calc(3 * var(--ch-type-k)); }
 .ch-mt__clash > svg { color: var(--ch-text-secondary); }
 .ch-mt__more { position: relative; display: flex; align-items: center; width: calc(100% + 16px); min-height: 48px; margin: 0 calc(-1 * var(--ch-space-2)); padding: 0 var(--ch-space-2); border: 0; border-radius: var(--ch-radius-md); background: none; color: var(--ch-green-700); font: 600 calc(15 * var(--ch-type-k)) / calc(20 * var(--ch-type-k)) var(--ch-font-sans); text-align: left; }
 /* Its hairline sits on its top edge, not in the line of words. */
@@ -5979,14 +5974,8 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     display: inline-flex;
     margin-block: -2px;
   }
-  [data-fw-theme='dark'] .ch-cal-head :is(.ch-seg__b.is-on, .ch-seg__b.is-on .ch-seg__l) {
-    color: var(--ch-action-ink);
-  }
-  /* On the green itself: the panels that hang from the masthead are paper, and so is the light view switch. */
+  /* On the green itself: the panels that hang from the masthead are paper, and the view switch brings its own ring. */
   :is(.ch-cal-head, .ch-cal .ch-wk__head, .ch-in__today) :focus-visible:not(.ch-cal-jump *, .ch-pp__pop *, .ch-seg__b) {
-    outline-color: var(--ch-border-focus-on-dark);
-  }
-  [data-fw-theme='dark'] .ch-cal-head .ch-seg__b:focus-visible {
     outline-color: var(--ch-border-focus-on-dark);
   }
 
@@ -6014,16 +6003,6 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       position: sticky;
       max-height: calc(100dvh - 144px);
       padding: 4px 16px;
-    }
-  }
-  /* Beside the panel on a narrow canvas the List's day runs along the top of its card, not down its side. */
-  @container (min-width: 720px) and (max-width: 880px) {
-    .ch-cal[data-canopy] .ch-cal-body[data-view='agenda'] .ch-ag__day {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-    }
-    .ch-cal[data-canopy] .ch-cal-body[data-view='agenda'] .ch-ag__when {
-      padding: var(--ch-space-3);
     }
   }
   @container (min-width: 1000px) and (max-width: 1060px) {
@@ -6161,9 +6140,9 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
     border-radius: var(--ch-radius-full);
     font-size: calc(16 * var(--ch-type-k));
   }
-  /* Month: a slim strip over the third week. */
+  /* Month: a slim strip over the middle of the third week. */
   .ch-cal-gridempty[data-view='month'] > .ch-es {
-    top: 301px;
+    top: 264px;
     width: 560px;
     max-width: calc(100% - 32px);
   }
@@ -6359,7 +6338,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
 
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-ev { padding-inline: 7px; }
-  .ch-ev__t { font-size: calc(14 * var(--ch-cal-gk, 1px)); line-height: calc(18 * var(--ch-cal-gk, 1px)); hyphens: none; -webkit-hyphens: none; }
+  .ch-ev__t { min-height: 1lh; font-size: calc(14 * var(--ch-cal-gk, 1px)); line-height: calc(18 * var(--ch-cal-gk, 1px)); hyphens: none; -webkit-hyphens: none; }
   .ch-ev :is(.ch-ev__m, .ch-ev__who) { font-size: calc(14 * var(--ch-cal-gk, 1px)); line-height: calc(18 * var(--ch-cal-gk, 1px)); }
   /* A narrow lane, or one row, keeps whole words with a smaller line. */
   @container (max-width: 72px) {
@@ -6475,7 +6454,7 @@ html:not([data-fw-theme='dark']) .ch-ev--class.ch-ev--fill-2 { color: var(--ch-t
   .ch-mo__week.is-tall .ch-mo__ribbon { padding-inline: var(--ch-space-1_5); }
 }
 .ch-mo__more { padding-left: 14px; font: 500 calc(13 * var(--ch-cal-gk)) / calc(18 * var(--ch-cal-gk)) var(--ch-font-sans); color: var(--ch-text-secondary); }
-button.ch-mo__more { width: 100%; margin: 0; padding-block: 0; border: 0; border-radius: var(--ch-radius-sm); background: transparent; text-align: left; cursor: pointer; }
+button.ch-mo__more { width: 100%; min-height: 24px; margin: 0; padding-block: 0; border: 0; border-radius: var(--ch-radius-sm); background: transparent; text-align: left; cursor: pointer; }
 button.ch-mo__more:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   button.ch-mo__more:hover { color: var(--ch-text-primary); text-decoration: underline; text-underline-offset: 3px; }
@@ -6526,8 +6505,9 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
 }
 .ch-dd-scope[role='dialog'] > .ch-menu__item[data-primary] { background: var(--ch-action); color: var(--ch-action-ink); }
 
-/* List: what an event overlaps, on a line of its own under the row's words. */
-.ch-ag__clash {
+/* What an event overlaps, on a line of its own under the row's words: one look in the List, Day and Needs you. */
+.ch-ag__clash,
+.ch-calm-ev__b span.ch-calm-ev__clash {
   display: flex;
   align-items: flex-start;
   gap: 5px;
@@ -6535,7 +6515,7 @@ body:has(.ch-mo__lift, .ch-wk__grid.is-dragging) .ch-hovercard { visibility: hid
   font: var(--ch-type-14-medium);
   color: var(--ch-warning-600);
 }
-.ch-ag__clash > svg { flex: none; margin-top: calc(3 * var(--ch-type-k)); }
+:is(.ch-ag__clash, .ch-calm-ev__clash) > svg { flex: none; margin-top: calc(3 * var(--ch-type-k)); }
 .ch-ag__row .ch-badge { flex-shrink: 0; height: auto; min-height: max(22px, calc(18 * var(--ch-type-k))); }
 .ch-ag__row:focus-visible { border-radius: var(--ch-radius-sm); }
 .ch-ag__earlier .ch-btn:focus-visible { outline-offset: -2px; }
@@ -7101,7 +7081,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-ed-form { --ch-ed-side: var(--ch-page-x-phone); --ch-ed-key: calc(50 * var(--ch-type-k)); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__head { padding-top: var(--ch-space-2); }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot { padding-bottom: var(--ch-space-4); }
-  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 auto; min-width: 0; max-width: 100%; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-space-4); white-space: normal; }
+  .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: min-content; max-width: 100%; min-height: calc(50 * var(--ch-type-k)); padding-inline: var(--ch-space-4); white-space: normal; }
   .ch-root .ch-ed-form > .ch-modal__panel > .ch-modal__foot:has(.ch-ed-fail) > .ch-ed__note { display: none; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-form > .ch-modal__panel > .ch-modal__foot > .ch-btn--primary { flex-grow: 2; }
   .ch-root .ch-modal.ch-modal--large.ch-ed-ask > .ch-modal__panel > .ch-modal__foot > .ch-btn { flex: 1 1 0; min-width: fit-content; }

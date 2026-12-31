@@ -16,6 +16,7 @@ import { PREVIEW_CALENDAR, PREVIEW_CALENDAR_PLAYER } from '../../../preview/fixt
 import { Calendar } from '../Calendar';
 import { CalendarRouteSkeleton, CalendarSkeleton } from '../CalendarSkeleton';
 import { CAL_HH } from '../model';
+import { dot } from '../month-dnd';
 import { TimeGrid } from '../views';
 import { ClubhouseMarker } from '../../../shell/context';
 import { ToastProvider } from '../../../ui/Toast';
@@ -53,6 +54,35 @@ describe('the masthead and what hangs from it', () => {
     expect(head.nextElementSibling!.className).toBe('ch-cal-body');
     expect(q('.ch-cal-foot .ch-cal-legend')).not.toBeNull();
     expect(head.querySelector('.ch-cal-legend')).toBeNull();
+  });
+});
+
+describe('the view switch and the key', () => {
+  it('is the approved green switch, on the page and while it loads', () => {
+    wrap(PREVIEW_CALENDAR);
+    expect(q('.ch-cal-viewctl .ch-seg')!.classList).toContain('ch-seg--green');
+    cleanup();
+    render(<CalendarSkeleton />);
+    expect(q('.ch-cal-viewctl .ch-seg')!.classList).toContain('ch-seg--green');
+  });
+
+  it('names Travel in Month, whose tiles it draws, and not Busy', async () => {
+    const user = userEvent.setup();
+    wrap(PREVIEW_CALENDAR);
+    await user.click(screen.getByRole('radio', { name: /Month/ }));
+    await waitFor(() => expect(q('.ch-mo')).not.toBeNull());
+    expect(q('.ch-cal-legend')!.textContent).toContain('Travel');
+    expect(q('.ch-cal-legend')!.textContent).not.toContain('Busy');
+  });
+});
+
+describe('a title of two facts', () => {
+  it('holds its dot to the word before it, so no line starts with one', () => {
+    expect(dot('Course prep · 9 holes · Oakmont')).toBe('Course prep\u00a0· 9 holes\u00a0· Oakmont');
+    wrap(PREVIEW_CALENDAR);
+    const titles = [...document.querySelectorAll('.ch-wk .ch-ev__t')].map((n) => n.textContent!).filter((t) => t.includes('·'));
+    expect(titles.length).toBeGreaterThan(0);
+    for (const t of titles) expect(t).toMatch(/\u00a0·/);
   });
 });
 
@@ -198,7 +228,7 @@ describe('the iPhone’s own look', () => {
 
 /** An address with `?event=` opened the event in the panel and the page at now, so its block could be off the screen. */
 describe('a link to one event', () => {
-  const open = async (initialEvent?: string, over: Partial<ChCalendarData['events'][number]> = {}) => {
+  const open = async (initialEvent?: string, over: Partial<ChCalendarData['events'][number]> = {}, more: Partial<ChCalendarData> = {}) => {
     const to = vi.fn();
     Object.defineProperty(HTMLElement.prototype, 'scrollTo', { configurable: true, value: to });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
@@ -209,7 +239,7 @@ describe('a link to one event', () => {
         <ToastProvider>
           <div className="ch-root" data-ui="clubhouse">
             <div id="ch-canvas">
-              <Calendar data={{ ...PREVIEW_CALENDAR, events: [...PREVIEW_CALENDAR.events, early] }} initialEvent={initialEvent} />
+              <Calendar data={{ ...PREVIEW_CALENDAR, ...more, events: [...PREVIEW_CALENDAR.events, early] }} initialEvent={initialEvent} />
             </div>
           </div>
         </ToastProvider>
@@ -228,6 +258,12 @@ describe('a link to one event', () => {
     expect(await open('early')).toBe((8 - from) * CAL_HH);
     cleanup();
     expect(await open()).toBeGreaterThan((14 - from) * CAL_HH);
+  });
+
+  it('stays at its top when part of it didn’t load, since that is said there, unless a link names an event', async () => {
+    expect(await open(undefined, {}, { tripsError: true })).toBeUndefined();
+    cleanup();
+    expect(await open('early', {}, { tripsError: true })).toBe((8 - 6) * CAL_HH);
   });
 
   it('on a later day of a run that began before, stays at now rather than midnight', async () => {

@@ -106,8 +106,8 @@ refuses it as well (60806).
 | ACT-P006-DUPLICATE-EVENT | Event actions › Duplicate (coach) | `onDuplicate` → `EventEditor` seeded with `copyOf` | `createGolfEvent` (on Publish) | golf_events, golf_event_attendees | the New event contracts: name 60503 · lands 60901 |
 | ACT-P006-COMPARE-SCHEDULES | Class detail › Compare schedules (coach) | `onFind` → `EventEditor` seeded with the day and the class's player | `createGolfEvent` (on Publish) | golf_events | the New event contracts |
 | ACT-P006-PRINT | More › Print week (Print day, month, agenda) | `window.print` | the browser | — | none (the print rules in calendar.css and shell.css) |
-| ACT-P006-NAVIGATE | Previous, Next, Today, the view switch, the title's date panel, a day header, a month cell | `go`, `step`, `goToday` | `loadCalendar` through the page, past the window | golf_events and the other loader tables | address 60102 · window 60302 · follows 60303 · busy 60301 · keys 62001 · fails 60613 |
-| ACT-P006-OPEN-EVENT | An event on the grid, in the agenda, in Summary, or by `?event=` | `open` | — | — | address 60102 · left the range 60405 |
+| ACT-P006-NAVIGATE | Previous, Next, Today, the view switch, the title's date panel, a day header, a month cell, "N more" in a month cell | `go`, `step`, `goToday` | `loadCalendar` through the page, past the window | golf_events and the other loader tables | address 60102 · window 60302 · follows 60303 · busy 60301 · keys 62001 · fails 60613 |
+| ACT-P006-OPEN-EVENT | An event on the grid, in Month, in the List, in Summary, or by `?event=` | `open` | — | — | address 60102 · left the range 60405 |
 | ACT-P006-SEED-NEW-EVENT* | `?new=1` (`&with=`, `&type=`) from another page | `initialNew`, `initialWith`, `initialType` | — | — | seeds 60103 |
 | ACT-P006-EDIT-BUSY-TIME* | A busy block's panel › Edit › Save | `edit` (`calendar.editBusy`) | `updateCoachBlockedTime` | golf_coach_blocked_time | name 60503 · time 60504 · fails 60606 |
 | ACT-P006-REVIEW-OVERLAP* | Review (event panel, Summary), then Review new time or Keep as is | `Overlap`, `ctx.onEdit(event, proposal)` | — | — | overlap 61002 |
@@ -150,6 +150,9 @@ CH-6061).
 | `screens/calendar/drag-model.ts`, `use-time-drag.ts`, `use-bar-drag.ts`, `month-dnd.tsx`, `day-timeline.tsx`, `drag-popovers.tsx`, `move-write.ts`, `who-hears.ts` | Drag and drop (P-4): the pure maths, the week, all-day and month engines, the phone Day's drag, the series question, the held write and who a move tells | — |
 | `screens/calendar/editor-tournament.tsx`, `editor-round.tsx`, `cancel-round.tsx`, `round-label.tsx`, `round-overlay.ts` | Tournaments from the calendar (P-5): the editor's Track section, a round's editor, cancelling a round or tournament, a round's label and the blocks drawn before the re-read | CH-6040 to CH-6061 |
 | `screens/calendar/class-group.tsx`, `type-icon.ts`, `type-k.ts` | A class's course name, the type icons, the Text Size factor for blocks that count their lines | — |
+| `screens/calendar/save-failed.tsx` | `usePopupSave`, `SaveFailed`: a failed save said inside its form | the save's code, CH-1903 |
+| `screens/calendar/empty-grid.tsx` | An empty Day, Week, Month or List | 60401 |
+| `screens/calendar/CalendarPhoneSkeleton.tsx` | The phone's loading page | 60201 |
 | `screens/calendar/hours/PracticeHours.tsx`, `sheets.tsx`, `model.ts`, `rules.ts`, `HoursSkeleton.tsx` | Practice hours (`/calendar/hours`) | 60180 to 60184, 60980 to 60982 |
 
 ## Hooks
@@ -234,16 +237,34 @@ Write path: createCalendarFeed (the team link only for a coach)
 
 None. Data is existing and no held plan is listed.
 
-## Known faults for stage 2 — 2026-12-30
+## What stage 2 added — 2026-12-31
 
-Read from the code for the approved plan. None loses data.
+- Every form and question is one shape (`Modal head="large"`). A form with
+  changes asks "Discard your changes?" on every way out, busy time and the two
+  Practice hours sheets included (the shared `ui/DiscardAsk.tsx`, CH-8509).
+- A save that fails says so inside the form it came from, in a strip over the
+  form's buttons (`save-failed.tsx`: the save's own code, or CH-1903 offline).
+  The form keeps what was typed, and a second press sends the
+  same request again. A late answer for a form that was closed goes to a toast
+  and never touches the form opened after it.
+- Month: a press on an event opens that event, and a run opens from any of its
+  days. "N more" opens its day (CTL-P006-211).
+- The List names the other event of an overlap on its own line, as Day does.
+- An empty grid offers "Show everyone" when only the chosen players have
+  nothing on (CTL-P006-208), and New event to a coach (CTL-P006-209).
+- The loading pages draw the real view switch, arrows and keys, which do
+  nothing until the page is in (CTL-P006-204 to 207, and the way back on
+  Practice hours, CTL-P006-210).
+- Day and Week open at the current time, except when part of the page failed:
+  then they open at the top, where the page says what is missing.
 
-- iPhone: VoiceOver reads a hidden second pair of day arrows.
-- Month: an event being dragged is drawn away from the pointer.
-- A trip's focus ring is hard to see in dark.
-- Attendance marks overlap by about 6 points on iPhone.
-- Busy time and the two Practice hours sheets close without asking about
-  changes.
+Still open:
+
+- An overlap on a run of several days is named on each of its days, because
+  overlaps are kept by event, not by day. "Needs attention" misses one that
+  falls only on a later day of a run.
+- When only the replies fail, there is no strip above the grid; the side panel
+  says it.
 
 ## Impact notes
 

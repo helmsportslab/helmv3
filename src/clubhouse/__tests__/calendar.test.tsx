@@ -289,7 +289,7 @@ describe('Calendar · drag to reschedule (P006-B3)', () => {
   it('a class and a player’s view never drag; a series does (P-4 6.4: the drop asks which events)', () => {
     const { unmount } = wrap(cal());
     expect(block(/^Short-game block/).classList.contains('is-draggable')).toBe(true);
-    expect(block(/^Priya · STAT 201/).classList.contains('is-draggable')).toBe(false);
+    expect(block(/^Priya\s· STAT 201/).classList.contains('is-draggable')).toBe(false);
     unmount();
     wrap(cal({ role: 'player', viewerPlayerId: 'jonah' }));
     expect(document.querySelector('.ch-ev.is-draggable')).toBeNull();
@@ -1216,7 +1216,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     expect(live('.ch-calm-dayk')!.textContent).toMatch(/Wed, October 14/);
     expect(screen.getByRole('button', { name: /^Short-game block, 3:30 PM to 5:00 PM/ })).toBeTruthy();
     // Coaches see a class in its slot, with its owner.
-    expect(screen.getByRole('button', { name: /^Priya · STAT 201/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Priya\s· STAT 201/ })).toBeTruthy();
     await user.click(within(strip).getByRole('button', { name: /^T 15, Thu 15/ }));
     expect(hapticSpy).toHaveBeenCalledWith('select');
     expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/);
@@ -1538,7 +1538,7 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
   it('61901 60802 a player sees their team events and only their own class', () => {
     wrap(PREVIEW_CALENDAR_PLAYER);
     expect(screen.getByRole('button', { name: /^Short-game block/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Priya · STAT 201/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Priya\s· STAT 201/ })).toBeNull();
   });
 });
 
@@ -2531,7 +2531,7 @@ describe('Calendar · what each role is given', () => {
 
   // Owner, 2026-11-11: with the week's button the toolbar wrapped its legend onto a second row.
   // Under the grid since the approved Calendar (design A, 30 Dec 2026): it was in the week's pinned head and the toolbar.
-  it('the legend is under the Day, Week and Month grids and names what they draw, Travel and Busy on the week; List has none', () => {
+  it('the legend is under the Day, Week and Month grids and names what they draw, Travel on the week and month and Busy on the week; List has none', () => {
     const legend = () => document.querySelector<HTMLElement>('.ch-cal-legend')!;
     const items = () => [...legend().querySelectorAll('span')].map((x) => x.textContent);
     const dots = () => [...legend().querySelectorAll('i')].map((x) => x.className);
@@ -2549,7 +2549,7 @@ describe('Calendar · what each role is given', () => {
     player.unmount();
     for (const [view, names] of [
       ['day', ['Practice', 'Competition', 'Meeting', 'Classes']],
-      ['month', ['Practice', 'Competition', 'Meeting']],
+      ['month', ['Practice', 'Competition', 'Meeting', 'Travel']],
     ] as const) {
       const page = wrap(cal({ view }));
       expect(document.querySelectorAll('.ch-cal-legend')).toHaveLength(1);
@@ -3119,10 +3119,10 @@ describe('Calendar · a player’s own week (wave 7)', () => {
   it('item 15: the player’s own class is titled without their own name; a coach still sees whose it is', () => {
     const player = wrap(PREVIEW_CALENDAR_PLAYER);
     expect(screen.getAllByText('ECON 101').length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Jonah · ECON 101/)).toBeNull();
+    expect(screen.queryByText(/Jonah\s· ECON 101/)).toBeNull();
     player.unmount();
     wrap(cal());
-    expect(screen.getAllByText(/Jonah · ECON 101/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Jonah\s· ECON 101/).length).toBeGreaterThan(0);
   });
 
   it('item 4: a player is told their own clash, with Message coach, and is never offered the coach’s move or keep', async () => {

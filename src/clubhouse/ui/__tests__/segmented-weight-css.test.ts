@@ -55,8 +55,8 @@ const SELECTED_PAINTS: Record<string, number> = {
  * band's ivory ink; nothing else may. */
 const SEGMENT_LOOK: Record<string, number> = {
   // The event form's six types are tiles in two rows, not one well (Calendar approved design A, 30 Dec 2026): the well goes, the
-  // unpicked tiles get a field's fill and edge, their icons green. The picked one keeps the shared chip. And the masthead's dark ink.
-  'styles/calendar.css': 4,
+  // unpicked tiles get a field's fill and edge, their icons green. The picked one keeps the shared chip.
+  'styles/calendar.css': 3,
   'styles/coachhelm-team.css': 1,
   'styles/practice.css': 3,
 };

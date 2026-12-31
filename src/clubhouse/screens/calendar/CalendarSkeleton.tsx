@@ -312,6 +312,7 @@ export function CalendarSkeleton({ view = 'week', date }: { view?: ChCalView; /*
         <div className="ch-cal-bar">
           <div className="ch-cal-viewctl">
             <Segmented<ChCalView>
+              on="green"
               label="View"
               value={view}
               onChange={still}
@@ -349,7 +350,7 @@ export function CalendarSkeleton({ view = 'week', date }: { view?: ChCalView; /*
           {view !== 'agenda' && (
             <div className="ch-cal-foot" aria-hidden="true">
               <div className="ch-cal-legend">
-                {[...LEGEND, ...(view === 'month' ? [] : [['class', 'Classes'] as const]), ...(view === 'week' ? [['travel', 'Travel'] as const] : []), ...(view === 'week' && !player ? [['busy', 'Busy'] as const] : [])].map(([kind, word]) => (
+                {[...LEGEND, ...(view === 'month' ? [] : [['class', 'Classes'] as const]), ...(view !== 'day' ? [['travel', 'Travel'] as const] : []), ...(view === 'week' && !player ? [['busy', 'Busy'] as const] : [])].map(([kind, word]) => (
                   <span key={kind}>
                     <i className={`ch-dot-${kind}`} />
                     {word}

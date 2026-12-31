@@ -56,9 +56,9 @@ export function lead(e: Pick<ChCalEvent, 'title' | 'type'>): string {
   const kind = `${TYPE_LABEL[e.type]} · `;
   return e.title.startsWith(kind) ? e.title.slice(kind.length) : e.title;
 }
-/** The dot between two facts stays with the first, so a line never starts with it. */
-export const dot = (t: string) => t.replace(/ · /g, '\u00a0· ');
-/** A round's own number is read off the end of its stored title, so its dot is left as it is. */
+/** The dot between two facts stays with the first, so a line never starts with it. A round's own number is read off the end of
+    its stored title, so its dot is left as it is. */
+export const dot = (t: string) => t.replace(/ · (?!R\d+$)/g, '\u00a0· ');
 const drawnName = (e: ChCalEvent) => (e.round ? lead(e) : dot(lead(e)));
 /** The type `lead` took off, for the hidden words. */
 const kindSaid = (e: ChCalEvent) => (lead(e) === e.title ? '' : `, ${TYPE_LABEL[e.type]}`);

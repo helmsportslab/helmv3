@@ -13,7 +13,7 @@ import { useDrawCreate, type ChDraw } from './use-draw-create';
 import { barPill, clashSummary, daysBetween, draggable, isBar, laneBars, movePill, resizePill, type ChBarTarget, type ChLaneBar, type ChMoveTarget } from './drag-model';
 import { useBarDrag } from './use-bar-drag';
 import { Landing } from './flight';
-import { DndMonth, lead } from './month-dnd';
+import { DndMonth, dot, lead } from './month-dnd';
 import { useTimeDrag, type ChDragKind, type ChTimeDrag } from './use-time-drag';
 import { chSpringCurve, CH_EASE } from '../../lib/motion';
 import { chSupportsLinear } from '../../lib/sheet-drag';
@@ -275,7 +275,7 @@ export function EventBlock({
     <>
       <span className="ch-ev__t">
         {tier !== 'sliver' && <Icon icon={TYPE_ICON[e.type]} size={12} className="ch-ev__g" />}
-        {pill ? rl.name : stub ? e.title : title}
+        {dot(pill ? rl.name : stub ? e.title : title)}
       </span>
       <span className="ch-sr-only">{said}</span>
       <span className="ch-ev__m ch-ev__m--fit" aria-hidden="true">

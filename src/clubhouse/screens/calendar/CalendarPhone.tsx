@@ -28,6 +28,7 @@ import { useMarkReader } from '../../lib/use-change-marks';
 import { PhoneTop } from '../../shell/phone-chrome';
 import { addDays, dayNum, dowOf, fmtHour, monthKey, monthName, overlapLines, playerReplyNeeded, repliesOut, rowTimes, onDeck, inBand, runDay, yourTimeLine, zoneGapMin, zoneGapWords, rangeLabel, weekDates, type ChCalEvent, type ChCalOverlap, type ChCalPerson, type ChCalView, type ChRsvp } from './model';
 import { AgendaView } from './agenda';
+import { dot } from './month-dnd';
 import { eventTitle, type ChNow } from './views';
 import { roundLabel } from './round-label';
 import { useDeviceZone } from './device-zone';
@@ -693,7 +694,7 @@ function DayPage({
                   <EventPeek e={e} coach={coach} people={people} onOpen={() => onOpen(e.id, e.date)}>
                     <button data-ctl="CTL-P006-174" type="button" className={`ch-calm-band__row is-${e.type}` + (selId === e.id ? ' is-sel' : '') + (e.cancelled ? ' is-cancelled' : '')} onClick={() => onOpen(e.id, e.date)}>
                       <i className={`ch-calm-band__dot ch-dot-${e.type}`} aria-hidden="true" />
-                      <b data-ch-sheet-title={e.id}>{title}</b>
+                      <b data-ch-sheet-title={e.id}>{dot(title)}</b>
                       <span className="ch-sr-only">{`, ${run ? `day ${run.n} of ${run.of}` : 'all day'}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}`}</span>
                       {reply ? (
                         <Badge tone="warning" decorative>
@@ -773,7 +774,7 @@ function DayPage({
                     </span>
                     <span className="ch-calm-ev__b">
                       {/* Option C (owner pick, 2026-12-16): the title that flies into the event's sheet (lib/sheet-title-flight.ts). */}
-                      <b data-ch-sheet-title={e.id}>{title}</b>
+                      <b data-ch-sheet-title={e.id}>{dot(title)}</b>
                       <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null || e.noEnd ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}`}</span>
                       {/* A class's code is already in its title ("Priya · STAT 201"), so its line names only the room. */}
                       <span className={mark?.sub ? 'ch-calm-ev__sub' : undefined} aria-hidden="true">
@@ -788,7 +789,7 @@ function DayPage({
                       {clash && (
                         <span className="ch-calm-ev__clash" aria-hidden="true">
                           <Icon icon={TriangleAlert} size={13} />
-                          {clash}
+                          {dot(clash)}
                         </span>
                       )}
                     </span>

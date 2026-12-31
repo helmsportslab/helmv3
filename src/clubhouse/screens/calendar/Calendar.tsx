@@ -1055,8 +1055,10 @@ function CalendarBody({
   );
   if (linkedHour != null && !hours && !phone) setLinkedHour(null);
   // Nothing on in the days on show: the grid says so at the top of its hours, so it starts there.
+  // A part of the page that didn't load is said above the grid, so the page starts at its top then too.
+  const partFailed = !!(data.settingsError || data.membersError || data.busyError || data.classesError || data.rsvpError || data.tripsError);
   const bare = view === 'month' ? !events.some((e) => monthKey(e.date) === monthKey(anchor)) : view !== 'agenda' && !events.some((e) => dates.includes(e.date));
-  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && dates.includes(now.date))));
+  useOpenOnNow(focusTick, dates[0]!, hours && !data.eventsError, (focusTick === 1 ? linkedHour : null) ?? focusHour(dates, events, now), reduced, view === openedOn && (linkedHour != null || (!bare && !partFailed && dates.includes(now.date))));
   // The day, week or month on show. Stepping to another slides the grid the way it went (CH-6605): a later period comes in
   // from the right, an earlier one from the left.
   // Another view comes from the side it stands on in the switch.
@@ -1218,7 +1220,8 @@ function CalendarBody({
 
   // Approved design (Calendar, 2026-12-30): what the colours mean, in one row under the grid (Day, Week and Month; the
   // List names each event's kind). The week names Travel and Busy time too, whose tiles it draws (busy time is the
-  // coach's alone).
+  // coach's alone); Month names Travel, and Day whichever of the two it has.
+  const shows = (type: ChCalEvent['type']) => events.some((e) => e.type === type && dates.includes(e.date));
   const legend = (
     <div className="ch-cal-legend" aria-hidden="true">
       <span>
@@ -1239,13 +1242,13 @@ function CalendarBody({
           Classes
         </span>
       )}
-      {view === 'week' && (
+      {(view !== 'day' || shows('travel')) && (
         <span>
           <i className="ch-dot-travel" />
           Travel
         </span>
       )}
-      {view === 'week' && coach && (
+      {coach && (view === 'week' || (view === 'day' && shows('busy'))) && (
         <span>
           <i className="ch-dot-busy" />
           Busy
@@ -1588,7 +1591,7 @@ function CalendarBody({
 
       <div className="ch-cal-bar" role="group" aria-label="Calendar navigation and filters">
         <div className="ch-cal-viewctl">
-          <Segmented<ChCalView> redraws
+          <Segmented<ChCalView> on="green" redraws
             label="View"
             value={view}
             onChange={(v) => go(v, anchor)}

@@ -99,7 +99,7 @@ describe('P-4 held moves', () => {
   it('a move of another event writes the first at once', () => {
     wrap(cal());
     nudge();
-    fireEvent.keyDown(block(/^Course prep · 9 holes/), { key: 'ArrowDown', altKey: true });
+    fireEvent.keyDown(block(/^Course prep\s· 9 holes/), { key: 'ArrowDown', altKey: true });
     expect(a.updateGolfEvent).toHaveBeenCalledTimes(1);
     expect(a.updateGolfEvent).toHaveBeenCalledWith('e9', expect.objectContaining({ startTime: '13:45' }));
   });
