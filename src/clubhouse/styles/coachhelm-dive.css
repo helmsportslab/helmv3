@@ -270,7 +270,7 @@
   scroll-margin-top: calc(var(--ch-topbar-h) + var(--ch-space-4));
 }
 /* "Why do you think so?" opened: its lines settle in from the question. */
-.ch-hd-dos .ch-hl-audit__l:not([hidden]) {
+.ch-hd-dos .ch-hd-audit:not([hidden]) {
   --ch-arrive-t: translateY(calc(var(--ch-space-1) * -1));
   animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) backwards;
 }
@@ -1291,7 +1291,7 @@
   align-items: start;
 }
 /* The dismissed notice has its own rule under it, so the engine's lines start without a second one. */
-.ch-hl:not(.ch-hr) .ch-hl-dis + .ch-hl-eng > div:first-child {
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) .ch-hd-dos > [data-ch-code='CH-13901'] + dl > div:first-child {
   border-top: 0;
 }
 

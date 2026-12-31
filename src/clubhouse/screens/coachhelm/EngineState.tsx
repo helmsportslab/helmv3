@@ -102,7 +102,7 @@ export function WhyAudit({ lines, code = 'CH-13991' }: { lines: readonly ChAudit
         <span>Why do you think so?</span>
         <Icon icon={ChevronDown} size={15} className="ch-chev" />
       </button>
-      <dl id={`${id}-audit`} className="ch-hl-audit__l" hidden={!open}>
+      <dl id={`${id}-audit`} className="ch-hl-audit__l ch-hd-audit" hidden={!open}>
         {lines.map((l) => (
           <div key={l.k}>
             <dt>{l.k}</dt>
