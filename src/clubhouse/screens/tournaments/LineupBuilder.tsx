@@ -250,7 +250,6 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         <TourChip>{setWords}</TourChip>
       </TourWash>
       {data.lineup.locksAt && data.lineup.status !== 'locked' && <TourChip tone={overdue ? 'warn' : undefined}>Lock by {tourDayTime(data.lineup.locksAt, data.timezone)}</TourChip>}
-      {editable && short && <TourChip tone="warn">{short}</TourChip>}
       {editable && published && data.lineup.unpublished && !dirty && <TourChip tone="warn">Saved changes aren’t published yet</TourChip>}
       {lockedUnsent && <TourChip tone="warn">Players can’t see it yet</TourChip>}
       {bSet && bSet.set > 0 && (
@@ -376,12 +375,20 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
       {editable && data.errors.qualifier && (
         <InlineNotice code="CH-16385" title="The qualifier’s team didn’t load" body="You can still set the lineup by hand." onRetry={refresh} retrying={refreshing} />
       )}
-      {editable && block && (individual ? set === bHeld : set < of) && roster.length > 0 && (
-        <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
-          {block}
-          {individual && bHeld > 0 && ' An individual event doesn’t count the B team.'}
-        </p>
-      )}
+      <ListPresence>
+        {editable && block && (individual ? set === bHeld : set < of) && roster.length > 0 ? (
+          <PresenceRow as="div" key="block">
+            <p className="ch-tour-lu-hint" data-ch-lineup-hint="">
+              {block}
+              {individual && bHeld > 0 && ' An individual event doesn’t count the B team.'}
+            </p>
+          </PresenceRow>
+        ) : editable && short && !block ? (
+          <PresenceRow as="div" key="short">
+            <p className="ch-tour-lu-hint">{short}</p>
+          </PresenceRow>
+        ) : null}
+      </ListPresence>
       {data.errors.roster || roster.length === 0 ? (
         data.errors.roster ? (
           <InlineNotice code="CH-16262" title="The roster didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />

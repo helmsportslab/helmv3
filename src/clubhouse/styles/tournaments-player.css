@@ -121,8 +121,15 @@
   padding: 20px;
   border-radius: var(--ch-radius-card);
 }
+/* The days and course keep whole words: at the largest text the chip goes under them instead of squeezing them. */
+.ch-tour-pl-next .ch-feat__k {
+  flex-wrap: wrap;
+  row-gap: var(--ch-space-2);
+}
 .ch-tour-pl-next .ch-feat__kicker {
-  min-width: 0;
+  min-width: min-content;
+  flex: 1 1 calc(140px * var(--ch-type-scale-read, 1));
+  line-height: var(--ch-lead-tight);
 }
 .ch-tour-pl-next .ch-feat__chip {
   flex: none;

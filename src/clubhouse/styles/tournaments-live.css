@@ -224,6 +224,8 @@
 }
 .ch-tour-live-sheet__holes.ch-btn {
   align-self: flex-start;
+  /* Its words start on the fields' edge; the ghost key's own inset hangs outside it. */
+  margin-inline-start: calc(-1 * var(--ch-space-3));
   max-width: 100%;
   height: auto;
   white-space: normal;
