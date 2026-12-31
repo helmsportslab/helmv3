@@ -62,9 +62,10 @@ export function CorrectHole({ roundId, hole, waits }: { roundId: string; hole: n
   }, [roundId, hole]);
 
   const close = () => setOpen(false);
+  const place = useRef<HTMLDivElement>(null);
   return (
     <>
-      <div className="ch-rv-fix">
+      <div className="ch-rv-fix" ref={place}>
         <Button
           data-ctl="CTL-P011-209"
           size="sm"
@@ -96,6 +97,7 @@ export function CorrectHole({ roundId, hole, waits }: { roundId: string; hole: n
           void load();
         }}
         onRetry={() => void load()}
+        opener={() => place.current?.querySelector('button') ?? null}
       />
     </>
   );
@@ -177,11 +179,14 @@ function Warn({ code, children }: { code: string; children: ReactNode }) {
 
 const yardsWords = (yards: number, pref: DistancePreference) => `${yardsToDisplay(yards, pref)} ${pref === 'meters' ? 'meters' : 'yards'}`;
 
+/** The key just pressed goes away as the hole is read again, so focus goes to the sheet's title, as when it opens. */
+const toTitle = () => document.querySelector<HTMLElement>('.ch-rv-fixm[open] .ch-modal__titles h2')?.focus({ preventScroll: true });
+
 /**
  * One sheet from the press to the save: it opens on its loading body and the hole arrives inside it, so it rises once, and it
  * drops with what it held when it closes. `loaded` is null while the hole is read or when that read failed.
  */
-function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, onClose, onSaved, onReload, onRetry }: { roundId: string; number: number; hole: CorrectableHole | null; failed: string | null; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void; onReload: () => void; onRetry: () => void }) {
+function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, onClose, onSaved, onReload, onRetry, opener }: { roundId: string; number: number; hole: CorrectableHole | null; failed: string | null; waits: boolean; open: boolean; onClose: () => void; onSaved: () => void; onReload: () => void; onRetry: () => void; /** The key that opened the sheet: focus goes back there, whichever sheet it came through. */ opener: () => HTMLElement | null }) {
   const hole = useMemo(() => loaded ?? unread(number), [loaded, number]);
   const router = useRouter();
   const phone = useChPhone();
@@ -272,6 +277,8 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
   const settled = changed && playedOut && missing === 0;
   const score = settled ? after : before;
 
+  const body = failed ? 'failed' : loaded ? 'hole' : 'waiting';
+  useSheetGrows(showing, body, '.ch-rv-fixm');
   return (
     <>
       <Modal
@@ -281,6 +288,7 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
         head="large"
         width={800}
         className="ch-rv-fixm"
+        fallbackFocus={opener}
         title={`Correct hole ${n}`}
         description={waits ? 'This round counts in an event, so your coach has to agree before the score changes.' : 'Fix what was entered wrong. Your score and stats change when you save.'}
         code="CH-11525"
@@ -307,6 +315,7 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
                   variant="primary"
                   className="ch-ch-key"
                   onClick={() => {
+                    toTitle();
                     onReload();
                     router.refresh();
                   }}
@@ -322,9 +331,17 @@ function CorrectionSheet({ roundId, number, hole: loaded, failed, waits, open, o
           )
         }
       >
-        <SwapFade swap={failed ? 'failed' : loaded ? 'hole' : 'waiting'}>
+        <SwapFade swap={body}>
           {failed ? (
-            <InlineNotice code="CH-11225" title={NOT_LOADED} body={failed === NOT_LOADED ? 'Nothing on the round has changed.' : `${failed}.`} onRetry={onRetry} />
+            <InlineNotice
+              code="CH-11225"
+              title={NOT_LOADED}
+              body={failed === NOT_LOADED ? 'Nothing on the round has changed.' : `${failed}.`}
+              onRetry={() => {
+                toTitle();
+                onRetry();
+              }}
+            />
           ) : !loaded ? (
             <HoleWaiting hole={number} />
           ) : (

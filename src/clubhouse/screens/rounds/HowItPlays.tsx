@@ -21,7 +21,7 @@ export function HowItPlays({ data, who, onHole }: { data: ChCourseHistory['howIt
       sub={
         <>
           {data.sentence}
-          {data.sample && <span className="ch-hip__n ch-num">{data.sample}</span>}
+          {data.sample && <span className="ch-hip__n ch-num">{data.sample.replaceAll(' · ', ', ')}</span>}
         </>
       }
     >

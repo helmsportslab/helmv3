@@ -4469,10 +4469,13 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ch-space-4);
 }
-.ch-ch-cols {
+/* The masthead's parts dim from inside: their own opacity is the phone's scroll fade. */
+.ch-ch-cols,
+.ch-ch :is(.ch-rf__lead > *, .ch-rf__figs > li, .ch-rf__chart) {
   transition: opacity var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-ch-cols[aria-busy='true'] {
+.ch-ch-cols[aria-busy='true'],
+.ch-ch:has(> .ch-ch-cols[aria-busy='true']) :is(.ch-rf__lead > *, .ch-rf__figs > li, .ch-rf__chart) {
   opacity: 0.55;
 }
 .ch-ch-col {
@@ -4603,7 +4606,8 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
 .ch-root .ch-ch-key.ch-btn:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
   background: var(--ch-bg-inset);
   box-shadow: none;
-  color: var(--ch-text-tertiary);
+  /* The night's own quiet ink: its tertiary reads as bright as a key that can be pressed. */
+  color: var(--ch-key-disabled-ink, var(--ch-text-tertiary));
 }
 .ch-ch-held {
   display: contents;
@@ -4731,7 +4735,7 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   text-align: center;
   font: var(--ch-type-12-medium);
   /* Eighteen numbers share the width at any text size. */
-  font-size: min(calc(12 * var(--ch-type-k)), 3.6cqi);
+  font-size: max(11px, min(calc(12 * var(--ch-type-k)), 3.6cqi));
   letter-spacing: var(--ch-track-12);
 }
 .ch-hmap-t.is-sel > .ch-hmap-t__n,
@@ -5211,6 +5215,8 @@ button.ch-hip__row {
 }
 .ch-ch-row__w > span {
   font: var(--ch-type-13-medium);
+  /* Never larger than the type above it. */
+  font-size: min(calc(13 * var(--ch-type-k)), 4.1vw);
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
 }
@@ -5490,7 +5496,8 @@ button.ch-hip__row {
   position: absolute;
   right: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
   left: calc(-1 * (var(--ch-space-3) + var(--ch-space-0_5)));
-  height: var(--ch-hairline-w);
+  /* A whole pixel: a third of one is dropped at some heights on the phone, and the word stands with no line. */
+  height: 1px;
   background: var(--ch-on-green-mark);
 }
 .ch-rzl__parl {

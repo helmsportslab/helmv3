@@ -225,6 +225,17 @@ describe('Correct this hole', () => {
     await waitFor(() => expect(document.querySelector('[data-ch-code="CH-11225"]')).not.toBeNull());
     fireEvent.click(within(document.querySelector<HTMLElement>('[data-ch-code="CH-11225"]')!).getByRole('button'));
     await waitFor(() => expect(button(/^Change shot 1/)).toBeTruthy());
+    // The key pressed is gone, so the title has the focus, not the page behind.
+    expect(document.activeElement?.textContent).toMatch(/^Correct hole/);
+  });
+
+  it('gives focus back to its key after a save that went through the penalty sheet', async () => {
+    show();
+    button('Correct this hole').focus();
+    await addWater();
+    fireEvent.click(button('Save correction'));
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(document.activeElement).toBe(button('Correct this hole')));
   });
 });
 
