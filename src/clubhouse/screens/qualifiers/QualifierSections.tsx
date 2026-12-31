@@ -12,6 +12,7 @@ import { useChClock } from '../../lib/use-clock';
 import { useRefresh } from '../../lib/use-refresh';
 import { nextRoundPairings, placesSplit, plural, positionLabel, type ChQBoard, type ChQGroupSize, type ChQStatus } from './model';
 import { Segmented } from '../../ui/Segmented';
+import { offlineLabel } from './board-v2/derive';
 import type { LiveFeedView } from './live';
 import { ToPar } from './parts';
 import { CoursesSkeleton, Streamed } from './streamed';
@@ -45,10 +46,10 @@ export function clockLabel(at: number, hours: ChClock = '12'): string {
  * The board's honest Live chip (P009-B2, D1). "Live · updated 4:12 PM" only while the realtime feed is subscribed;
  * "Paused · standings from 4:12 PM" with Refresh when it dropped or the tab slept long (StaleStandings' Try again,
  * without its "didn't load", since nothing failed to load); nothing after the last day, where the status pill says what it waits on (D3).
- * The dot is static (D-33). The time is set after hydration only, so the server's paint never disagrees with the reader's clock.
+ * Offline it says so, with the time of the standings it has. The dot is static (D-33). The time is set after hydration only, so the server's paint never disagrees with the reader's clock.
  */
 export function LiveChip({ view }: { view: LiveFeedView }) {
-  const { feed, version, updatedAt: fixed, refresh: onRefresh, ended } = view;
+  const { feed, version, updatedAt: fixed, refresh: onRefresh, ended, offline } = view;
   const hours = useChClock();
   const [refreshing, start] = useTransition();
   // When the standings on screen were read: stamped after hydration when a read lands (only this chip draws again).
@@ -58,6 +59,13 @@ export function LiveChip({ view }: { view: LiveFeedView }) {
   // Past its last day the status pill above already says "Waiting on n rounds" (D3): the board claims no feed.
   if (ended || feed === 'off') return null;
   const at = updatedAt != null ? clockLabel(updatedAt, hours) : null;
+  if (offline) {
+    return (
+      <span className="ch-qf-feed" data-feed="offline" role="status">
+        <Badge tone="neutral">{offlineLabel(at)}</Badge>
+      </span>
+    );
+  }
   if (feed === 'paused') {
     return (
       <span className="ch-qf-feed" data-feed="paused" role="status">

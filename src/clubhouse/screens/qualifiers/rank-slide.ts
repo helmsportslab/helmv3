@@ -35,14 +35,18 @@ export function useRankSlide(order: readonly string[], held: boolean): boolean {
   if (!changed || reduced || held) return false;
   // Only reached on a client re-render (the first render has no previous order), so the document is there to ask.
   if (performance.now() - scrolledAt < SCROLL_QUIET_MS) return false;
-  return !document.querySelector(DIALOG_UP);
+  return !dialogUp();
 }
 
 /**
- * A dialog that is up. One that is mounted but put away is not: the phone's notification drop (shell/Bell.tsx) stays
- * rendered, inert and hidden, so opening it only moves it, and counted here it stopped every slide on the phone.
+ * Whether a dialog is up. One that is mounted but put away is not: the phone's notification drop (shell/Bell.tsx) stays
+ * rendered, inert and hidden, the section menu (shell/SectionMenu.tsx) stays inside a host that is, and a coach's quick
+ * chat stays in the page as `hidden` once it has loaded. Counted here, a shut one stopped every slide.
  */
-const DIALOG_UP = "[role='dialog']:not([inert], [aria-hidden='true']), dialog[open]";
+const PUT_AWAY = "[inert], [hidden], [aria-hidden='true']";
+function dialogUp(): boolean {
+  return Array.from(document.querySelectorAll("[role='dialog'], dialog[open]")).some((el) => !el.closest(PUT_AWAY));
+}
 
 /**
  * W7 (motion audit 2026-12-03): which rows a re-read actually moved, and by how many places (positive: up). A player who

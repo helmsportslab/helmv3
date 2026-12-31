@@ -312,7 +312,13 @@ export function QualifierDetailPhone({
         title={data.name}
         description={status === 'completed' ? 'Closed to new rounds' : status === 'in_progress' ? 'Players are entering rounds' : 'Not started yet'}
       >
-        <div className="ch-qfm-sheet">
+        <div className="ch-qfm-sheet" onClickCapture={onSelectionClick}>
+          {/* Once confirmed it opens the squad, where the coach can reopen it, as the desk head's View squad. */}
+          {!manage && (
+            <Button data-ctl="CTL-P009-088" leftIcon={Users} href={`${LIST}/${data.id}/selection`}>
+              View squad
+            </Button>
+          )}
           <Button data-ctl="CTL-P009-021" leftIcon={Pencil} href={`${LIST}/${data.id}/edit`}>
             Edit details
           </Button>
@@ -402,7 +408,7 @@ function Board({
   const order = useMemo(() => (b?.rows ?? []).map((r) => r.playerId), [b]);
   // P009-B1: rows slide to new ranks only when a refresh changed them, and never under an open sheet.
   const slide = useRankSlide(order, sheetOpen);
-  // W7 (motion audit 2026-12-03): only the rows the re-read moved slide, once, and each says how far it went.
+  // W7 (motion audit 2026-12-03): the rows the re-read moved slide over the ones that make room, and say how far they went.
   const moved = useRankMovers(order);
   // pa-mot-02: the rows' boundaries mount after the board lands, so a push into the qualifier starts no view transition.
   const armed = useRankSlideArmed();
@@ -564,7 +570,7 @@ function Board({
     );
     const label = `${r.name}, ${positionLabel(r)}, ${paced ? `${paceLabel(perRound(r))} per 18 holes, ` : ''}${formatToPar(r.toPar)}${paced ? ' in all' : ''}${r.total != null ? `, ${r.total} strokes` : ''}, ${r.played} of ${plural(data.numRounds, 'round')}${r.missed ? ', missed a round' : ''}`;
     const slideRow = (
-      <RankSlot id={r.playerId} slide={slide && moved.has(r.playerId)} armed={armed}>
+      <RankSlot id={r.playerId} slide={slide} mover={moved.has(r.playerId)} armed={armed}>
         {canOpen(r) ? (
           <button data-ctl="CTL-P009-024"
             type="button"

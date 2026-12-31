@@ -14,7 +14,7 @@ vi.mock('@/app/golf/actions/qualifier-setup', () => ({ setQualifierEntrants: vi.
 
 import { ToastProvider } from '../../../../ui/Toast';
 import { QualifierDetail } from '../../QualifierDetail';
-import { RANK_CHIP_MS } from '../../rank-slide';
+import { RANK_CHIP_MS, rankMovers } from '../../rank-slide';
 import { CH_QUALIFIER_BOARD as M } from '../../../../lib/motion';
 import { cardTops, movesOf, newRounds, playMoves } from '../motion';
 import { drawnOffset } from '../../../../lib/drawn-offset';
@@ -90,6 +90,9 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
     const moves = movesOf(before, now, new Map([['c', 2], ['d', -1], ['z', 3]]), new Set(['e']));
     expect(moves).toEqual([
       { id: 'c', dy: 144, kind: 'lift' },
+      // The two it passed make room in step; d, moved half a pixel, holds still.
+      { id: 'a', dy: -72, kind: 'slide' },
+      { id: 'b', dy: -72, kind: 'slide' },
       { id: 'e', dy: 0, kind: 'enter' },
     ]);
     expect(movesOf(before, new Map([['a', 144]]), new Map([['a', -2]]), new Set())).toEqual([{ id: 'a', dy: -144, kind: 'slide' }]);
@@ -101,6 +104,8 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
     const drawn = new Map([['b', { y: 40, scale: 1.02 }], ['c', { y: -30, scale: 1 }], ['d', { y: 12, scale: 1 }]]);
     expect(movesOf(before, now, new Map([['b', 1]]), new Set(), drawn)).toEqual([
       { id: 'b', dy: 112, kind: 'lift', from: 1.02 },
+      // a, passed for the first time, makes room; c goes on; d is on its way to the same place.
+      { id: 'a', dy: -72, kind: 'slide' },
       { id: 'c', dy: -102, kind: 'slide', from: 1 },
     ]);
   });
@@ -155,6 +160,8 @@ describe('movesOf and newRounds (MOTION.md, new round)', () => {
     const a = calls.filter((c) => c.el === root.querySelector('[data-rank-id="a"]'));
     expect(a).toHaveLength(1);
     expect(a[0]!.frames[1]!.transform).toContain(`scale(${M.liftScale})`);
+    // Over the cards it passes, the whole way.
+    expect(a[0]!.frames.map((f) => f.zIndex)).toEqual([1, 1, 1]);
     expect(a[0]!.opts).toMatchObject({ duration: M.liftMs, delay: M.moveStartMs, fill: 'backwards' });
     expect(calls.filter((c) => c.el === root.querySelector('[data-rank-id="a"] .ch-qv2-lift')).map((c) => c.frames.map((f) => f.opacity))).toEqual([[0, 1, 0]]);
     const b = calls.filter((c) => c.el === root.querySelector('[data-rank-id="b"]'));
@@ -210,13 +217,15 @@ describe('board v2 new round while open (MOTION.md, steps 3 to 7)', () => {
     const now = [...document.querySelectorAll<HTMLElement>('[data-rank-id]')].map((el) => el.dataset.rankId!);
     expect(now).not.toEqual(was);
     const moves = calls.filter((c) => c.el.matches('[data-rank-id]'));
-    expect(moves.length).toBeGreaterThan(0);
+    // Every card whose place changed is on its way: none jumps under a climber.
+    expect(moves).toHaveLength(now.filter((id, i) => was.indexOf(id) !== i).length);
+    const movers = rankMovers(was, now);
     for (const m of moves) {
       const id = (m.el as HTMLElement).dataset.rankId!;
       const dy = (was.indexOf(id) - now.indexOf(id)) * ROW;
       expect(String(m.frames[0]!.transform)).toBe(`translateY(${dy}px)`);
-      // Up is a lift (it scales at the lift point), down a plain slide.
-      expect(m.frames.length).toBe(dy > 0 ? 3 : 2);
+      // A climber lifts (it scales at the lift point); a faller, or a card that makes room, is a plain slide.
+      expect(m.frames.length).toBe((movers.get(id) ?? 0) > 0 ? 3 : 2);
     }
     // Ava, Eli and Jonah posted round 3: each card's third dot pops and its tint flashes once.
     const pops = calls.filter((c) => c.el.matches('.ch-qv2-dots i[data-n="3"]'));

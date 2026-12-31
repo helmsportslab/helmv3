@@ -9,6 +9,7 @@ import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { Icon } from '../../ui/Icon';
+import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { Modal } from '../../ui/Modal';
 import { BackLink } from '../../ui/Section';
 import { SectionBoundary } from '../../ui/SectionBoundary';
@@ -115,6 +116,10 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
   // every list here keeps it as given: nothing is re-sorted on this side.
   const onScore = cands.filter((c) => !c.pick && (stage === 2 ? c.selected : c.onScore));
   const picks = cands.filter((c) => c.pick);
+  const picksShown = useRef(picks.length);
+  useEffect(() => {
+    picksShown.current = picks.length;
+  });
   // Q-114: players level at the last place on score. The coach gives the places left; name order never does.
   const tied = stage < 2 ? cands.filter((c) => c.tiedAtCut && !c.pick) : [];
   const tiePlaces = data.tie?.places ?? 0;
@@ -325,9 +330,11 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
               </div>
               {onScore.length ? (
                 <ol className="ch-qf-list">
-                  {onScore.map((c) => (
-                    <Row key={c.playerId} c={c} />
-                  ))}
+                  <ListPresence>
+                    {onScore.map((c) => (
+                      <Row key={c.playerId} c={c} why={!tied.includes(c)} />
+                    ))}
+                  </ListPresence>
                 </ol>
               ) : (
                 <EmptyState
@@ -367,19 +374,21 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                   </div>
                 </div>
                 <ol className="ch-qf-list">
-                  {eligible.map((c) => (
-                    <Row key={c.playerId} c={c} onPick={canPick ? () => setChoosing({ playerId: null, seed: c.playerId }) : undefined} />
-                  ))}
-                  {unranked.map((c) => (
-                    <li key={c.playerId} className="is-open">
-                      <span className="ch-qf-list__n">—</span>
-                      <Avatar name={c.name} id={c.playerId} size={26} />
-                      <b>{c.name}</b>
-                      {/* Out of the field (Q10, Q11): why, never "no round yet". */}
-                      <span className="ch-qf-list__m">{c.out ? ENTRY_OUT_LABEL[c.out].label : c.exempt ? 'Exempt' : 'No round yet'}</span>
-                      {canPick && c.exempt && !c.out && <PickPlayer name={c.name} onPick={() => setChoosing({ playerId: null, seed: c.playerId })} />}
-                    </li>
-                  ))}
+                  <ListPresence>
+                    {eligible.map((c) => (
+                      <Row key={c.playerId} c={c} onPick={canPick ? () => setChoosing({ playerId: null, seed: c.playerId }) : undefined} />
+                    ))}
+                    {unranked.map((c) => (
+                      <PresenceRow key={c.playerId} className="is-open">
+                        <span className="ch-qf-list__n">—</span>
+                        <Avatar name={c.name} id={c.playerId} size={26} />
+                        <b>{c.name}</b>
+                        {/* Out of the field (Q10, Q11): why, never "no round yet". */}
+                        <span className="ch-qf-list__m">{c.out ? ENTRY_OUT_LABEL[c.out].label : c.exempt ? 'Exempt' : 'No round yet'}</span>
+                        {canPick && c.exempt && !c.out && <PickPlayer name={c.name} onPick={() => setChoosing({ playerId: null, seed: c.playerId })} />}
+                      </PresenceRow>
+                    ))}
+                  </ListPresence>
                 </ol>
               </section>
             )}
@@ -403,15 +412,19 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                 <ul className="ch-qfs-adjust__log">
                   {out.map((c) => (
                     <li key={`out-${c.playerId}`}>
-                      <b>{c.name}</b> · {c.out ? ENTRY_OUT_LABEL[c.out].label : ''}
+                      <span>
+                        <b>{c.name}</b> · {c.out ? ENTRY_OUT_LABEL[c.out].label : ''}
+                      </span>
                       {data.reasons?.[c.playerId]?.reason ? <span className="ch-qf-why">{data.reasons[c.playerId]!.reason}</span> : null}
                     </li>
                   ))}
                   {(data.corrections ?? []).slice(0, 5).map((r) => (
                     <li key={`fix-${r.player_id}-${r.round_number}-${r.corrected_at}`}>
-                      <b>{cands.find((c) => c.playerId === r.player_id)?.name ?? 'A player'}</b> · R{r.round_number}{' '}
-                      <span className="ch-num">
-                        {r.previous_total ?? '—'} to {r.total_score}
+                      <span>
+                        <b>{cands.find((c) => c.playerId === r.player_id)?.name ?? 'A player'}</b> · R{r.round_number}{' '}
+                        <span className="ch-num">
+                          {r.previous_total ?? '—'} to {r.total_score}
+                        </span>
                       </span>
                       <span className="ch-qf-why">
                         {r.note}
@@ -440,34 +453,37 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
                   </div>
                 </div>
                 <ol className="ch-qfs-picks">
-                  {picks.map((c) => (
-                    <li key={c.playerId} className="ch-qfs-pick">
-                      <div className="ch-qfs-pick__who">
-                        <Avatar name={c.name} id={c.playerId} size={30} />
-                        <span>
-                          <b>{c.name}</b>
-                          <small className="ch-num">
-                            {c.rank != null ? `${c.rank} in the standings · ` : ''}
-                            <ToPar value={c.toPar} />
-                          </small>
-                        </span>
-                        <Badge tone="accent">Pick</Badge>
-                      </div>
-                      {c.pick?.reasoning ? <p className="ch-qf-why">{c.pick.reasoning}</p> : <p className="ch-qf-why is-missing">No reason given yet. Add one to confirm the squad.</p>}
-                      {stage === 1 && (
-                        <div className="ch-qfs-pick__act">
-                          <Button data-ctl="CTL-P009-042" size="sm" variant="ghost" leftIcon={Pencil} onClick={() => setChoosing({ playerId: c.playerId })}>
-                            {c.pick?.reasoning ? 'Change reason' : 'Add a reason'}{' '}
-                            <span className="ch-sr-only">for {c.name}</span>
-                          </Button>
-                          <Button data-ctl="CTL-P009-043" size="sm" variant="ghost" leftIcon={UserMinus} onClick={() => setRemoving(c)}>
-                            Remove{' '}
-                            <span className="ch-sr-only">{c.name}</span>
-                          </Button>
+                  {/* A pick rises into the open place it fills; one taken away gives its place back at once, so the two never stack. */}
+                  <ListPresence cut={picks.length < picksShown.current}>
+                    {picks.map((c) => (
+                      <PresenceRow key={c.playerId} className="ch-qfs-pick">
+                        <div className="ch-qfs-pick__who">
+                          <Avatar name={c.name} id={c.playerId} size={30} />
+                          <span>
+                            <b>{c.name}</b>
+                            <small className="ch-num">
+                              {c.rank != null ? `${c.place ?? c.rank} in the standings · ` : ''}
+                              <ToPar value={c.toPar} />
+                            </small>
+                          </span>
+                          <Badge tone="accent">Pick</Badge>
                         </div>
-                      )}
-                    </li>
-                  ))}
+                        {c.pick?.reasoning ? <p className="ch-qf-why">{c.pick.reasoning}</p> : <p className="ch-qf-why is-missing">No reason given yet. Add one to confirm the squad.</p>}
+                        {stage === 1 && (
+                          <div className="ch-qfs-pick__act">
+                            <Button data-ctl="CTL-P009-042" size="sm" variant="ghost" leftIcon={Pencil} onClick={() => setChoosing({ playerId: c.playerId })}>
+                              {c.pick?.reasoning ? 'Change reason' : 'Add a reason'}{' '}
+                              <span className="ch-sr-only">for {c.name}</span>
+                            </Button>
+                            <Button data-ctl="CTL-P009-043" size="sm" variant="ghost" leftIcon={UserMinus} onClick={() => setRemoving(c)}>
+                              Remove{' '}
+                              <span className="ch-sr-only">{c.name}</span>
+                            </Button>
+                          </div>
+                        )}
+                      </PresenceRow>
+                    ))}
+                  </ListPresence>
                   {Array.from({ length: Math.max(0, data.picks - picks.length) }, (_, i) => (
                     <li key={`open-${i}`} className="ch-qfs-pick is-open">
                       <div className="ch-qfs-pick__who">
@@ -650,18 +666,21 @@ function TieRow({ c, stage, full, choose }: { c: ChQCandidate; stage: 0 | 1 | 2;
     }),
   );
   return (
-    <li aria-busy={act.pending || undefined} className={c.onScore && stage > 0 ? 'has-why' : undefined}>
-      <span className="ch-qf-list__n ch-num">{c.rank ?? '—'}</span>
+    <li aria-busy={act.pending || undefined} className={'ch-qfs-tie' + (c.onScore && stage > 0 ? ' has-why' : '')}>
+      <span className="ch-qf-list__n ch-num">{c.place ?? c.rank ?? '—'}</span>
       <Avatar name={c.name} id={c.playerId} size={26} />
       <b>{c.name}</b>
-      <Badge tone={c.onScore ? 'positive' : 'warning'}>{c.onScore ? 'Given the place' : STATE_LABEL.tie.label}</Badge>
-      <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
       <ToPar value={c.toPar} />
-      {stage === 1 && (
-        <Button data-ctl="CTL-P009-051" size="sm" variant="ghost" busy={act.pending} disabled={(!c.onScore && full)} onClick={() => void act.run(!c.onScore)}>
-          {act.pending ? <span data-ch-code="CH-09408">Saving…</span> : c.onScore ? 'Take it back' : 'Give the place'} <span className="ch-sr-only">{c.name}</span>
-        </Button>
-      )}
+      {/* On a desk the row's own items (display: contents); on a phone its second line, which wraps. */}
+      <span className="ch-qfs-tie__more">
+        <Badge tone={c.onScore ? 'positive' : 'warning'}>{c.onScore ? 'Given the place' : STATE_LABEL.tie.label}</Badge>
+        <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
+        {stage === 1 && (
+          <Button data-ctl="CTL-P009-051" size="sm" variant="ghost" busy={act.pending} disabled={(!c.onScore && full)} onClick={() => void act.run(!c.onScore)}>
+            {act.pending ? <span data-ch-code="CH-09408">Saving…</span> : c.onScore ? 'Take it back' : 'Give the place'} <span className="ch-sr-only">{c.name}</span>
+          </Button>
+        )}
+      </span>
       {c.onScore && stage > 0 && (c.tieReason || stage === 1) && (
         <div className="ch-qfs-tiewhy">
           {c.tieReason && <p className="ch-qf-why">{c.tieReason}</p>}
@@ -721,17 +740,23 @@ function TieReasonDialog({ c, open, onClose, choose }: { c: ChQCandidate; open: 
   );
 }
 
-function Row({ c, onPick }: { c: ChQCandidate; onPick?: () => void }) {
+/** `why`: the reason a place at the cut was given is said here, when no tie row above says it. */
+function Row({ c, onPick, why = false }: { c: ChQCandidate; onPick?: () => void; why?: boolean }) {
   return (
-    <li>
-      <span className="ch-qf-list__n ch-num">{c.rank ?? '—'}</span>
+    <PresenceRow className={why && c.tieReason ? 'has-why' : undefined}>
+      <span className="ch-qf-list__n ch-num">{c.place ?? c.rank ?? '—'}</span>
       <Avatar name={c.name} id={c.playerId} size={26} />
       <b>{c.name}</b>
       {c.pick && <Badge tone="accent">Pick</Badge>}
       <span className="ch-qf-list__m ch-num">{plural(c.rounds, 'round')}</span>
       <ToPar value={c.toPar} />
       {onPick && <PickPlayer name={c.name} onPick={onPick} />}
-    </li>
+      {why && c.tieReason && (
+        <div className="ch-qfs-tiewhy">
+          <p className="ch-qf-why">{c.tieReason}</p>
+        </div>
+      )}
+    </PresenceRow>
   );
 }
 
@@ -871,7 +896,7 @@ function PickDialog({
                     setPicked(c.playerId);
                   }}
                 />
-                <span className="ch-qf-list__n ch-num">{c.rank ?? '—'}</span>
+                <span className="ch-qf-list__n ch-num">{c.place ?? c.rank ?? '—'}</span>
                 <Avatar name={c.name} id={c.playerId} size={26} />
                 <b>{c.name}</b>
                 <span className="ch-qf-list__m ch-num">{c.exempt && c.rank == null ? 'Exempt' : plural(c.rounds, 'round')}</span>
