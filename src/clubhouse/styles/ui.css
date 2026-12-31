@@ -2339,8 +2339,9 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 22px;
-  padding: 0 8px;
+  /* Grows with Text Size (it clipped its word at the largest). */
+  min-height: 22px;
+  padding: 2px 8px;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);

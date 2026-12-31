@@ -24,7 +24,7 @@ import { FieldSheet } from '../screens/tournaments/round-actions';
 import { chTrailLeft, chTrailShown } from '../lib/back-to';
 import { chNavHeld, chNavOnceReset } from '../lib/nav-once';
 import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome';
-import { leaveTour } from '../screens/tournaments/use-leave-guard';
+import { chAskToLeave } from '../lib/leave-guard';
 
 /**
  * Leaving a form with something unsaved asks first (I-1), by Cancel, the bar's or browser's Back, Escape, a swipe and a
@@ -160,10 +160,10 @@ describe.each(FORMS)('leaving $name', ({ view, edit, still, parent }) => {
   it('by the bar’s Back on a phone asks; clean, it just goes', async () => {
     render(view(true));
     const go = vi.fn();
-    leaveTour(go);
+    chAskToLeave(go);
     expect(go).toHaveBeenCalledTimes(1);
     edit();
-    act(() => leaveTour(go));
+    act(() => chAskToLeave(go));
     expect(question()).toBeInTheDocument();
     expect(go).toHaveBeenCalledTimes(1);
     answer('Discard');

@@ -21,7 +21,7 @@ import { eventStateTone, eventStateWord, tournamentState, type ChEventViewer } f
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { Tile } from '../../ui/Tile';
 import type { ChTourEvent, ChTourLoad } from './types';
-import { leaveTour } from './use-leave-guard';
+import { chAskToLeave } from '../../lib/leave-guard';
 import '../../styles/tournaments.css';
 
 /**
@@ -48,7 +48,7 @@ export function TourPhoneTop({ phone, title, back, add = false }: { phone: boole
   const paths = useTourPaths();
   if (!phone) return null;
   return back ? (
-    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => leaveTour(() => push(back.href)) }} />
+    <PhoneTop heading={false} title={title} back={{ label: back.label, onBack: () => chAskToLeave(() => push(back.href)) }} />
   ) : (
     <PhoneTop heading={false} start title={title} action={add ? <PhoneIconAction data-ctl="CTL-P016-171" icon={Plus} label="Add event" onClick={() => router.push(paths.newEvent())} /> : undefined} />
   );

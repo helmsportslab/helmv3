@@ -3,18 +3,31 @@ import { getWhatsNewForCoach } from '@/app/golf/actions/whats-new';
 import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-cache';
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
+import { loadTeamZone } from './season';
 import { toWhatsNew, WHATS_NEW_FAILED, WHATS_NEW_NO_TEAM, type ChWhatsNew } from './whats-new-shape';
 
 /** Who the page is read for: the signed-in coach, never one named in the address. */
 type Coach = { id: string; organization_id: string | null };
 
-/** The players on the coach's active team now; null when it couldn't be read, so no row loses its link over it. */
-async function teamNow(coach: Coach): Promise<ReadonlySet<string> | null> {
+/**
+ * The coach's active team now: its players (null when they couldn't be read, so no row loses its link over it) and its
+ * clock, the zone set in Settings that every Clubhouse page reads (`loadTeamZone`; DF-C-07, never `golf_teams.timezone`,
+ * which the feed itself carries).
+ */
+async function teamNow(coach: Coach): Promise<{ players: ReadonlySet<string> | null; zone: string | null }> {
+  const team = await resolveCoachActiveTeamForRequest(coach.organization_id, coach.id).catch((err: unknown) => {
+    chLogServer('whats-new', 'team', err, 'teams');
+    return null;
+  });
+  if (team?.status !== 'ok') return { players: null, zone: null };
+  const supabase = await createClient();
+  const [players, zone] = await Promise.all([playersOn(supabase, team.teamId), loadTeamZone(supabase, team.teamId, 'whats-new')]);
+  return { players, zone };
+}
+
+async function playersOn(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<ReadonlySet<string> | null> {
   try {
-    const team = await resolveCoachActiveTeamForRequest(coach.organization_id, coach.id);
-    if (team.status !== 'ok') return null;
-    const supabase = await createClient();
-    const { data, error } = await supabase.from('golf_team_members').select('player_id').eq('team_id', team.teamId).eq('status', 'active');
+    const { data, error } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'active');
     if (error) throw error;
     return new Set((data ?? []).map((r) => r.player_id));
   } catch (err) {
@@ -37,5 +50,5 @@ export async function loadWhatsNew(coach: Coach): Promise<ChWhatsNew> {
   }
   if (res.noTeam) return WHATS_NEW_NO_TEAM;
   if (res.failed?.length) chLogServer('whats-new', 'feed', { message: `part of the feed failed: ${res.failed.join(', ')}` }, 'teams');
-  return toWhatsNew(res.items ?? [], { nowMs: Date.now(), zone: res.timeZone, truncated: res.truncated, failed: res.failed, team });
+  return toWhatsNew(res.items ?? [], { nowMs: Date.now(), zone: team.zone ?? res.timeZone, truncated: res.truncated, failed: res.failed, team: team.players });
 }

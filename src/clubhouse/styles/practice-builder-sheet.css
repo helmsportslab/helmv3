@@ -189,7 +189,8 @@
 .ch-prb-card-row__main:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: -2px;
-  box-shadow: var(--ch-focus-halo);
+  /* The halo is a colour: on its own it is no shadow, and the focus was not drawn. Inside, since the row clips. */
+  box-shadow: inset 0 0 0 4px var(--ch-focus-halo);
 }
 
 .ch-prb-card-when {

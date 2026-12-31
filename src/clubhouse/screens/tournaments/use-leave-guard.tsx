@@ -3,19 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { chPageBefore } from '../../lib/back-to';
+import { chHoldLeaving, chLeaveNow } from '../../lib/leave-guard';
 import { chNavStarted, usePushOnce } from '../../lib/nav-once';
 import { useSheetBack } from '../../lib/sheet-back';
 import { DiscardAsk } from '../../ui/DiscardAsk';
-
-/** The forms with something unsaved, the newest last. The bar's Back is a key, not a link, so it asks here (`leaveTour`). */
-const guards: Array<(go: () => void) => void> = [];
-
-/** Runs `go` (a way off the page), or asks first while a form on the page has something unsaved. */
-export function leaveTour(go: () => void): void {
-  const ask = guards.at(-1);
-  if (ask) ask(go);
-  else go();
-}
 
 /** The link a click follows in this tab to another page of ours, or null when it stays here or opens elsewhere. */
 function linkOut(e: MouseEvent): string | null {
@@ -29,7 +20,7 @@ function linkOut(e: MouseEvent): string | null {
 
 /**
  * Unsaved work on a page of its own (the lineup, an event, a reflection), I-1. While `dirty`, a link, the bar's Back, the
- * browser's Back and the iPhone's edge swipe ask "Discard your changes?" (`DiscardAsk`, CH-8509, the question the sheets
+ * browser's Back, the iPhone's edge swipe, and a page opened from search, the bell or quick chat (lib/leave-guard.ts) ask "Discard your changes?" (`DiscardAsk`, CH-8509, the question the sheets
  * ask), and closing or reloading the tab gets the browser's own. Clean, none of it is in the way. A form in a `Modal` uses
  * `useDiscardGuard` instead.
  *
@@ -50,7 +41,7 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
   const leave = useCallback(
     (href: string) => {
       setLeft(true);
-      push(href);
+      chLeaveNow(() => push(href));
     },
     [push],
   );
@@ -82,11 +73,11 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
       ask(() => latest.current.push(href));
     };
     const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    guards.push(ask);
+    const release = chHoldLeaving(ask);
     window.addEventListener('click', onClick, true);
     window.addEventListener('beforeunload', onUnload);
     return () => {
-      guards.splice(guards.indexOf(ask), 1);
+      release();
       window.removeEventListener('click', onClick, true);
       window.removeEventListener('beforeunload', onUnload);
     };
@@ -96,7 +87,7 @@ export function useLeaveGuard(dirty: boolean, parent: string): { question: React
   const discard = () => {
     setGo(null);
     setLeft(true);
-    go?.();
+    if (go) chLeaveNow(go);
   };
   const asking = on && go !== null;
   return { question: <DiscardAsk guard={{ formOpen: !asking, asking, requestClose: keep, keep, discard }} />, leave };

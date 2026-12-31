@@ -1686,8 +1686,6 @@ describe('Settings · Discard', () => {
   });
 
   it('81708 Discard and leave when following a link warns, then leaves', async () => {
-    const assign = vi.fn();
-    const real = window.location;
     const { user } = setup();
     await user.type(screen.getByLabelText('Full name'), 'x');
     const a = document.createElement('a');
@@ -1696,13 +1694,13 @@ describe('Settings · Discard', () => {
     document.body.appendChild(a);
     await user.click(a);
     await expectCode('CH-8506');
-    Object.defineProperty(window, 'location', { configurable: true, value: { ...real, assign } });
+    router.push.mockClear();
     hapticSpy.mockClear();
     await user.click(screen.getByRole('button', { name: 'Discard and leave' }));
-    Object.defineProperty(window, 'location', { configurable: true, value: real });
     a.remove();
     expect(hapticSpy).toHaveBeenCalledWith('warning');
-    expect(assign).toHaveBeenCalledWith('/golf/dashboard/roster');
+    // In the app, not as a page load: with the edits still there, that got the browser's own question on top of this one.
+    expect(router.push.mock.calls).toEqual([['/golf/dashboard/roster']]);
   });
 });
 

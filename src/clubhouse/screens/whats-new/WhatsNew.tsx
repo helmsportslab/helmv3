@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind, ChWhatsNewReads } from '../../data/whats-new-shape';
 import { playerFileHref, readHref } from '../../data/coachhelm-views-shape';
@@ -96,15 +96,6 @@ export function sentenceClamp(text: string, phone: boolean, max = 180): string {
     out += ' ' + p;
   }
   return out;
-}
-
-/**
- * Sliding along the filter picks the option under the finger by its place across only, so on two rows (large text) it would pick
- * from the wrong one. There a slide does nothing and a tap chooses.
- */
-function holdOnTwoRows(e: PointerEvent<HTMLElement>) {
-  const options = e.currentTarget.querySelectorAll<HTMLElement>('.ch-seg__b');
-  if (options.length > 1 && options[0]!.offsetTop !== options[options.length - 1]!.offsetTop) e.stopPropagation();
 }
 
 /** The dot stays with the words before it, so a line that wraps never starts with one. */
@@ -230,7 +221,7 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
               retrying={refreshing}
             />
           )}
-          <div className="ch-wn-tools" onPointerMoveCapture={holdOnTwoRows}>
+          <div className="ch-wn-tools">
             <Segmented
               redraws
               label="Show"

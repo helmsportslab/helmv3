@@ -136,7 +136,7 @@ describe('WhatsNew', () => {
     expect(screen.getAllByRole('link')[1]!.textContent).toContain('1:00 PM\u00a0· Ada Park');
   });
 
-  it('a slide along a filter on two rows (large text) picks nothing; on one row it still does', () => {
+  it('a slide along the filter reaches the switch on two rows (large text) as on one: it picks by row (ui/Segmented)', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
     const seen = vi.fn();
     const group = screen.getByRole('radiogroup');
@@ -146,7 +146,7 @@ describe('WhatsNew', () => {
     expect(seen).toHaveBeenCalledTimes(1);
     Object.defineProperty(radios[radios.length - 1]!, 'offsetTop', { value: 40 });
     fireEvent.pointerMove(radios[0]!);
-    expect(seen).toHaveBeenCalledTimes(1);
+    expect(seen).toHaveBeenCalledTimes(2);
   });
 
   it('a row about a player who left the team stays, and links nowhere', () => {

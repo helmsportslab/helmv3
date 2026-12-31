@@ -20,7 +20,7 @@ import type { MenuUpNext } from '../menu-data';
 import { useGlassBlur } from '../glass-blur';
 
 
-/** Where a coach's players are: not asked for yet, on their way, here, or failed. */
+/** Where a coach's players (or their tournaments and qualifiers) are: not asked for yet, on their way, here, or failed. */
 export type ChPeopleState = 'idle' | 'loading' | 'ready' | 'failed';
 
 /**
@@ -51,7 +51,8 @@ export function GlassSearch({
   pathname,
   people,
   peopleState = 'idle',
-  onRetryPeople,
+  eventsState = 'idle',
+  onRetry,
   events = [],
   recent,
   recentPlayers = [],
@@ -66,8 +67,9 @@ export function GlassSearch({
   pathname: string;
   people: readonly ChPerson[];
   peopleState?: ChPeopleState;
-  /** Reads the coach's players again after they didn't come. */
-  onRetryPeople?: () => void;
+  eventsState?: ChPeopleState;
+  /** Reads again what didn't come: the coach's players, their tournaments and qualifiers, or both. */
+  onRetry?: () => void;
   events?: readonly ChPaletteEvent[];
   recent: readonly ChRecent[];
   /** The ids of the players a coach opened last (recent.ts); each is named from `people`. */
@@ -79,7 +81,7 @@ export function GlassSearch({
   useGlassBlur(open && !sheet);
   return (
     <Modal open={open} onClose={onClose} title="Search Clubhouse" width={640} initialFocus=".ch-gl-input" pop={sheet ? undefined : 'palette'} className={sheet ? 'ch-cmd-dialog ch-gl-sheet' : 'ch-cmd-dialog ch-gl-dialog'} fallbackFocus={menuButton} panelClassName="ch-cmd-panel ch-gl-panel ch-gl-search">
-      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} onRetryPeople={onRetryPeople} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
+      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} eventsState={eventsState} onRetry={onRetry} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
     </Modal>
   );
 }
@@ -109,7 +111,8 @@ function GlassBody({
   pathname,
   people,
   peopleState,
-  onRetryPeople,
+  eventsState,
+  onRetry,
   events,
   recent,
   recentPlayers,
@@ -121,7 +124,8 @@ function GlassBody({
   pathname: string;
   people: readonly ChPerson[];
   peopleState: ChPeopleState;
-  onRetryPeople?: () => void;
+  eventsState: ChPeopleState;
+  onRetry?: () => void;
   events: readonly ChPaletteEvent[];
   recent: readonly ChRecent[];
   recentPlayers: readonly string[];
@@ -150,21 +154,24 @@ function GlassBody({
   const noMatches = searching && groups.length === 0 && !waiting;
   // A coach's players didn't come and the Roster published none: a search says so, once, quietly (the palette's line).
   const peopleFailed = role === 'coach' && searching && peopleState === 'failed' && people.length === 0;
+  // The same for the team's tournaments and qualifiers, which were left out without a word (screens join, 30 Dec 2026).
+  const eventsFailed = role === 'coach' && searching && eventsState === 'failed' && events.length === 0;
+  const missing = peopleFailed && eventsFailed ? 'players, tournaments and qualifiers' : peopleFailed ? 'players' : eventsFailed ? 'tournaments and qualifiers' : null;
   const near = noMatches && !askTo ? nearestSection(query, role) : null;
   // The top hit is the best match when it is a person (SPEC 3, Results).
   const first = groups[0]?.rows[0];
   const hit = first?.group === 'people' ? first : null;
   const asking = !!askTo && searching;
-  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : peopleFailed ? AGAIN : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
+  const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : missing ? AGAIN : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
   const [lit, setLit] = useState(top);
   const [litFor, setLitFor] = useState(top);
   if (litFor !== top) {
     setLitFor(top);
     setLit(top);
   }
-  // The row that asks for the players again goes while it asks. If they still don't come it returns lit, so Enter asks again.
+  // The row that asks again goes while it asks. If the answer still doesn't come it returns lit, so Enter asks again.
   const [asked, setAsked] = useState(false);
-  if (asked && peopleState === 'failed') {
+  if (asked && missing && peopleState !== 'loading' && eventsState !== 'loading') {
     setAsked(false);
     setLit(AGAIN);
   }
@@ -296,20 +303,20 @@ function GlassBody({
               <Icon icon={Search} size={20} />
             </span>
             <b>No matches for “{query}”</b>
-            <small>{peopleFailed ? 'Your players didn’t load, so none are in this search.' : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
+            <small>{missing ? `Your ${missing} didn’t load, so none are in this search.` : askTo ? 'Check the spelling, or ask CoachHelm about it.' : near ? `The closest section is ${near.label}.` : 'Try a section, a player or an action.'}</small>
           </div>
         )}
-        {peopleFailed && !noMatches && (
+        {missing && !noMatches && (
           <p className="ch-gl-note" role="status">
-            Your players didn’t load.
+            Your {missing} didn’t load.
           </p>
         )}
-        {peopleFailed && onRetryPeople && (
+        {missing && onRetry && (
           <Command.Item value={AGAIN} className="ch-gl-row"
             // The search stays open, so a click leaves the cursor in the field.
             onMouseDown={(e) => e.preventDefault()}
             onSelect={() => {
-              onRetryPeople();
+              onRetry();
               setAsked(true);
             }}
           >
@@ -317,7 +324,7 @@ function GlassBody({
               <Icon icon={RotateCw} size={16} />
             </span>
             <span className="ch-gl-tx">
-              <b>Load your players again</b>
+              <b>Load your {missing} again</b>
             </span>
           </Command.Item>
         )}

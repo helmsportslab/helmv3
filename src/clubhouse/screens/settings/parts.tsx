@@ -2,6 +2,7 @@
 
 import { AnimatePresence, m } from 'motion/react';
 import { Check } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
@@ -14,6 +15,7 @@ import { chReport, chTrail } from '../../lib/track';
 import { CH_SLOW_SAVE_AFTER, friendlyReason, isOffline, useAction, type ActionCopy, type ActionResult } from '../../lib/use-action';
 import { isRawBrowserFailure } from '../../lib/friendly-reason';
 import { haptic } from '../../lib/haptics';
+import { chHoldLeaving, chLeaveNow } from '../../lib/leave-guard';
 import { useHydrationGuard } from '../../lib/use-hydration-guard';
 import { Input } from '../../ui/Input';
 import type { ChInputKind } from '../../ui/keyboard';
@@ -349,13 +351,17 @@ export function ReadsFailed({ parts, onRetry }: { parts: readonly string[]; onRe
 
 /**
  * Unsaved-changes guard. While any card is dirty: the browser asks before
- * unload, and an in-app link to another page asks first in a Clubhouse modal.
+ * unload, and an in-app link to another page, or one opened from search, the
+ * bell or quick chat, asks first in a Clubhouse modal.
  * Same-page and hash links pass through.
  */
 export function useUnsavedGuard(dirty: boolean) {
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
+  const router = useRouter();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
+  const latest = useRef(router);
+  latest.current = router;
 
   useEffect(() => {
     if (!dirty) return;
@@ -373,11 +379,15 @@ export function useUnsavedGuard(dirty: boolean) {
       e.preventDefault();
       e.stopPropagation();
       chTrail('settings unsaved guard');
-      setPendingHref(url.pathname + url.search + url.hash);
+      const href = url.pathname + url.search + url.hash;
+      setLeaving({ go: () => latest.current.push(href) });
     };
+    // A page opened from search, the bell or quick chat, none of which is a link.
+    const release = chHoldLeaving((go) => setLeaving({ go }));
     window.addEventListener('beforeunload', onUnload);
     document.addEventListener('click', onClick, true);
     return () => {
+      release();
       delete document.documentElement.dataset.chGuard;
       window.removeEventListener('beforeunload', onUnload);
       document.removeEventListener('click', onClick, true);
@@ -387,23 +397,23 @@ export function useUnsavedGuard(dirty: boolean) {
   const modal = (
     <Modal
       head="large"
-      open={pendingHref != null}
+      open={leaving != null}
       code="CH-8506"
-      onClose={() => setPendingHref(null)}
+      onClose={() => setLeaving(null)}
       title="Leave without saving?"
       description="Your changes on this page haven’t been saved."
       footer={
         <>
-          <Button data-ctl="CTL-P008-051" variant="secondary" onClick={() => setPendingHref(null)}>
+          <Button data-ctl="CTL-P008-051" variant="secondary" onClick={() => setLeaving(null)}>
             Keep editing
           </Button>
           <Button data-ctl="CTL-P008-052"
             variant="danger"
             feel="warning"
             onClick={() => {
-              const href = pendingHref;
-              setPendingHref(null);
-              if (href) window.location.assign(href);
+              const next = leaving;
+              setLeaving(null);
+              if (next) chLeaveNow(next.go);
             }}
           >
             Discard and leave

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** What the page is handed for each way the feed can answer (data/whats-new.ts), and the day headings near midnight. */
-const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn(), team: vi.fn(), members: vi.fn() }));
+const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn(), team: vi.fn(), members: vi.fn(), zone: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/golf/actions/whats-new', () => ({ getWhatsNewForCoach: mocks.feed }));
 vi.mock('@/lib/golf/dashboard-request-cache', () => ({ resolveCoachActiveTeamForRequest: mocks.team }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({ from: () => ({ select: () => ({ eq: (_c: string, teamId: string) => ({ eq: () => mocks.members(teamId) }) }) }) })) }));
+vi.mock('../../../lib/golf/team-timezone', async (orig) => ({ ...(await orig<typeof import('../../../lib/golf/team-timezone')>()), readTeamTimezone: mocks.zone }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: mocks.log }));
 
 import { loadWhatsNew } from '../whats-new';
@@ -17,6 +18,7 @@ beforeEach(() => {
   mocks.feed.mockReset();
   mocks.log.mockReset();
   mocks.team.mockReset().mockResolvedValue({ status: 'ok', teamId: 't1' });
+  mocks.zone.mockReset().mockResolvedValue({ data: null, error: null });
   mocks.members.mockReset().mockResolvedValue({ data: [{ player_id: 'p1' }], error: null });
 });
 const COACH = { id: 'coach-1', organization_id: 'org-1' };
@@ -48,6 +50,23 @@ describe('loadWhatsNew', () => {
     mocks.feed.mockResolvedValue({ success: true, items: [{ ...row, playerId: 'left' }] });
     expect((await loadWhatsNew(COACH)).days[0]!.items[0]!.offTeam).toBeUndefined();
     expect(mocks.log).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the clock the week is read in', () => {
+  const at = { ...row, occurredAt: '2026-12-10T06:01:00Z' };
+  const time = async () => (await loadWhatsNew(COACH)).days[0]!.items[0]!.time;
+  it('is the zone set in Settings, as on every other page, not the one the feed carries', async () => {
+    mocks.zone.mockResolvedValue({ data: { timezone: 'America/Denver' }, error: null });
+    mocks.feed.mockResolvedValue({ success: true, items: [at], timeZone: 'America/New_York' });
+    expect(await time()).toBe('11:01 PM');
+    expect(mocks.zone).toHaveBeenCalledWith(expect.anything(), 't1');
+  });
+  it('is Eastern when it didn’t read, as on every other page, and the failed read is logged', async () => {
+    mocks.zone.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+    mocks.feed.mockResolvedValue({ success: true, items: [at], timeZone: 'America/Denver' });
+    expect(await time()).toBe('1:01 AM');
+    expect(mocks.log).toHaveBeenCalledWith('whats-new', 'timezone', { message: 'timeout' });
   });
 });
 

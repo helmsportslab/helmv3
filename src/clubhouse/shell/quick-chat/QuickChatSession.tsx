@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCoachHelmChat } from '@/hooks/coachhelm/useCoachHelmChat';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
+import { chAskToLeave, chLeavesPage } from '../../lib/leave-guard';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { chLiveY, sheetSettleHaptic } from '../../lib/sheet-drag';
 import { useChPhone } from '../../lib/use-phone';
@@ -272,11 +273,16 @@ export default function QuickChatSession({ open, onClose, looking, pathname, pla
   /** Close because the app is going somewhere: the destination takes the panel's history entry, so Back returns to the page. */
   const leaveTo = useCallback(
     (href: string) => {
-      const mine = history.forget();
-      leaving.current = true;
-      onClose();
-      if (mine) router.replace(href);
-      else router.push(href);
+      const go = () => {
+        const mine = history.forget();
+        leaving.current = true;
+        onClose();
+        if (mine) router.replace(href);
+        else router.push(href);
+      };
+      // Asked before the panel lets go of its step in the history: "Keep editing" leaves the chat as it was.
+      if (chLeavesPage(href)) chAskToLeave(go);
+      else go();
     },
     [history, onClose, router],
   );
