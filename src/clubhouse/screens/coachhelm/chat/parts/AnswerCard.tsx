@@ -360,7 +360,7 @@ export function AnswerCard({ turn, fresh, showFollowUps, playersByName, players,
         {papers}
         {/* Plain words keep their sources and the copy key on one quiet row under them. */}
         {foot && <AnswerFootA reads={reads} onOpen={onOpenRead} openRef={openRef} action={copyKey} />}
-        {rateable && rated.asking && rated.value && <RatingReasons key={rated.value.rating} rating={rated.value.rating} onReason={rated.because} onGone={() => rated.fold(rated.value!.rating)} />}
+        {rateable && rated.asking && <RatingReasons key={rated.asking.press} rating={rated.asking.rating} rows={rated.rows} onReason={rated.because} />}
         {catching && (
           <p className="ch-ak-rejoin" aria-hidden="true">
             <LiveDot />

@@ -16,3 +16,9 @@
 - The practice plan's top and its facts have room on a phone, at every text size.
 - The save panel arrives and leaves smoothly, and the reasons under a thumb
   come at once.
+
+After the look and motion review:
+
+- The save panel in a draft's desktop column fades in, and so does its saved line (the column handed its own solid start down).
+- Taking a rating back fades its reasons as picking one does. A keyboard's place goes back to the thumb, and to Save draft after Done or Cancel. Save draft now says when its panel is open.
+- The plan sheet's labels and group letters keep their proportions at the largest text.

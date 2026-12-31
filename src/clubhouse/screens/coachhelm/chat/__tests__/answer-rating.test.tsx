@@ -64,6 +64,37 @@ describe('thumbs on an answer', () => {
     expect(down().getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('rows on their way out: taking the rating back fades them, and a thumb pressed meanwhile keeps its own', async () => {
+    const ends: Array<() => void> = [];
+    const animate = vi.fn(() => {
+      const a = { onfinish: null as null | (() => void), oncancel: null };
+      ends.push(() => a.onfinish?.());
+      return a;
+    });
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: animate });
+    try {
+      render(wrap(thread({ rating: { rate: vi.fn<RateAnswer>(async () => 'saved'), ratings: {} } })));
+      fireEvent.click(up());
+      await settle();
+      ends.length = 0;
+      fireEvent.click(up());
+      await settle();
+      expect(up().getAttribute('aria-pressed')).toBe('false');
+      expect(screen.getByRole('list', { name: 'What was good', hidden: true })).toBeTruthy();
+      fireEvent.click(down());
+      await settle();
+      act(() => ends.forEach((end) => end()));
+      expect(screen.getByRole('list', { name: 'What was wrong' })).toBeTruthy();
+      ends.length = 0;
+      fireEvent.click(screen.getByRole('button', { name: 'Too long' }));
+      expect(document.activeElement).toBe(down());
+      act(() => ends.forEach((end) => end()));
+      expect(screen.queryByRole('list', { name: 'What was wrong', hidden: true })).toBeNull();
+    } finally {
+      delete (HTMLElement.prototype as { animate?: unknown }).animate;
+    }
+  });
+
   it('shows the rating it already has', () => {
     render(wrap(thread({ rating: { rate: vi.fn<RateAnswer>(async () => 'saved'), ratings: { [answerId]: { rating: 'up', reason: 'great' } } } })));
     expect(up().getAttribute('aria-pressed')).toBe('true');

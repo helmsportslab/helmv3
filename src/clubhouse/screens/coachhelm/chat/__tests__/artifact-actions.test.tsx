@@ -77,6 +77,15 @@ describe('the save card', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft…' }));
   };
 
+  it('its key says it is open, and Cancel hands the keyboard back to that key', async () => {
+    await open();
+    const key = screen.getByRole('button', { name: 'Save draft…' });
+    expect(key.getAttribute('aria-expanded')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(key.getAttribute('aria-expanded')).toBe('false'));
+    expect(document.activeElement).toBe(key);
+  });
+
   it('docks above the footer, defaults to the most used folder and names it in the primary and the On save line', async () => {
     await open();
     expect(await screen.findByRole('button', { name: 'Save to Player reports' })).toBeTruthy();

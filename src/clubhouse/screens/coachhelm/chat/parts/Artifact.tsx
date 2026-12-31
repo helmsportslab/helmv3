@@ -2,7 +2,7 @@
 import { Button } from '../../../../ui/Button';
 
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { PhoneScreen } from '../../../../shell/PhoneScreen';
 import { PhoneBar } from '../../../../ui/PhoneBar';
 import { Icon } from '../../../../ui/Icon';
@@ -78,20 +78,26 @@ function Versions({ n, at, onGo }: { n: number; at: number; onGo: (i: number) =>
 
 function Actions({ artifact, body, builderHref, onPublish, publishWaits }: { artifact: AskArtifact; body: unknown; builderHref: string | null; onPublish?: (title: string) => void; publishWaits?: boolean }) {
   const [saving, setSaving] = useState(false);
+  const foot = useRef<HTMLDivElement>(null);
+  // The panel's own keys go with it: a keyboard's place goes back to the key that opened it.
+  const closeSave = () => {
+    setSaving(false);
+    foot.current?.querySelector<HTMLElement>('[aria-expanded]')?.focus({ preventScroll: true });
+  };
   // The plan's own Save row does the saving in the thread (one Save row, practice-plan 02). Everything else saves from here (E-APANEL).
   const words = artifact.kind !== 'practice_plan' && typeof body === 'string' && body.trim() ? body : null;
   if (!builderHref && !words) return null;
   return (
     <>
-      {words && saving && <SaveCard title={artifact.title} body={words} onClose={() => setSaving(false)} />}
-      <div className="apf">
+      {words && saving && <SaveCard title={artifact.title} body={words} onClose={closeSave} />}
+      <div ref={foot} className="apf">
         {builderHref && (
           <Button data-ctl="CTL-P013-065" variant="secondary" href={builderHref}>
             Edit in builder
           </Button>
         )}
         {words && (
-          <Button data-ctl="CTL-P013-066" variant="secondary" aria-expanded={saving} onClick={() => setSaving(true)}>
+          <Button data-ctl="CTL-P013-066" variant="secondary" aria={{ expanded: saving }} onClick={() => setSaving(true)}>
             Save draft…
           </Button>
         )}

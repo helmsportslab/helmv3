@@ -46,7 +46,7 @@ const TOAST_ROOM_PX = 84;
  * A toast ("Copied", "Couldn't send") stands over the chat, so it must not stand on the message box and Send. Where the panel leaves
  * no room under it the app's root carries the height to clear, the keyboard included (quick-chat.css); elsewhere the toast keeps its place.
  */
-function liftToasts(panel: HTMLElement, keyboard: number): void {
+export function liftToasts(panel: HTMLElement, keyboard: number): void {
   const root = panel.closest<HTMLElement>('.ch-root');
   const foot = panel.querySelector<HTMLElement>('.qc__foot');
   if (!root || !foot) return;
