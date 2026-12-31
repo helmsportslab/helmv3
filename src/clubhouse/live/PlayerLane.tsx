@@ -146,7 +146,7 @@ export function PlayerLane({ lane, density, now, hours, change, reduced, selecte
   );
 
   return (
-    <li className={'ch-lv-lane' + (selected ? ' is-selected' : '')} data-density={density} data-phase={lane.phase} data-freshness={f.kind} data-round={lane.roundId}>
+    <li className={'ch-lv-lane' + (selected ? ' is-selected' : '')} data-density={density} data-phase={lane.phase} data-freshness={f.kind} data-round={lane.roundId} data-flip={lane.roundId}>
       {actions && onOpen ? (
         <PeekTarget label={lane.name} card={() => <LanePeekCard lane={lane} />} actions={peekActions(lane)}>
           {hit}

@@ -47,6 +47,12 @@ export async function readLiveTable(supabase: LiveClient, a: { teamId: string; s
   return { rows: (data ?? []) as GolfRoundLiveRow[], absent: false, error: false };
 }
 
+/** "Finished today" is the day the round ended on the team's clock: one posted after midnight counts, last night's does not. */
+function endedToday(row: Pick<GolfRoundLiveRow, 'ended_at' | 'heard_at' | 'round_date'>, zone: string, today: string): boolean {
+  const ended = Date.parse(row.ended_at ?? row.heard_at ?? '');
+  return (Number.isNaN(ended) ? row.round_date : dayInZone(new Date(ended), zone)) === today;
+}
+
 /** v0: the team's qualifier and tournament rounds that are in progress, or finished today. No practice (OQ-72). */
 export async function readPollRounds(supabase: LiveClient, a: { teamId: string; sinceDate: string; today: string }): Promise<LiveRead<PollRoundRow>> {
   const { data, error } = await supabase
@@ -157,10 +163,12 @@ export async function fetchLiveSnapshot(supabase: LiveClient, a: SnapshotArgs): 
   let failed: boolean;
   if (!live.absent) {
     source = 'live';
-    const names = await readRoster(supabase, live.rows.map((r) => r.player_id), roster);
+    // Yesterday's rounds are read for the ones still being played; one that ended belongs to the day it ended.
+    const rows = live.rows.filter((r) => (r.phase !== 'posted' && r.phase !== 'stopped') || endedToday(r, a.zone, today));
+    const names = await readRoster(supabase, rows.map((r) => r.player_id), roster);
     roster = names.roster;
     failed = names.error;
-    lanes = live.rows.flatMap((r) => {
+    lanes = rows.flatMap((r) => {
       const lane = laneFromLiveRow(r, roster);
       return lane ? [lane] : [];
     });

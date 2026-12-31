@@ -197,7 +197,8 @@ export function PlayerLiveBody({
           {LIVE_COPY.noUpdateSince(f.since, hours)}
         </p>
       )}
-      <CourseRibbon lanes={[lane]} label={`${lane.name}, where they are`} />
+      {/* A round that is over is on no hole: its card says the rest. */}
+      {next && <CourseRibbon lanes={[lane]} label={`${lane.name}, where they are`} />}
       <LiveScorecard lane={lane} />
       {list.length > 0 && (
         <section className="ch-lv-moments" aria-label={MOMENTS_TITLE} data-ch-code="CH-16617">

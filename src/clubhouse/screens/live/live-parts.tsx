@@ -25,7 +25,7 @@ const GROUPS: ReadonlyArray<{ key: keyof LiveGroups; title: (n: number) => strin
 
 export function LiveGroupsList({ v, onOpen, density }: { v: LiveViewState; onOpen: (l: LiveLane) => void; density: 'full' | 'compact' }) {
   return (
-    <div className="ch-lv-groups" data-ch-lv-list="" {...v.holdProps}>
+    <div ref={v.listRef} className="ch-lv-groups" data-ch-lv-list="" {...v.holdProps}>
       {GROUPS.map((g) => {
         const lanes = v.groups[g.key];
         if (!lanes.length) return null;
