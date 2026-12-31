@@ -649,16 +649,18 @@ function ImportedView({
   const n = imported.classes.length;
   const skipped = imported.skipped.length;
   const left = notAddedLine(imported.notAdded ?? []);
-  if (n === 0 && left) {
-    return <EmptyState code="CH-12307" icon={TriangleAlert} title={imported.notAdded!.length === 1 ? 'One class wasn’t added' : `${imported.notAdded!.length} classes weren’t added`} body={`${left}${skipped > 0 ? ` ${skipped} already on your schedule and skipped.` : ''}`} />;
-  }
   if (n === 0) {
+    const out = imported.notAdded?.length ?? 0;
     return (
       <EmptyState
         code="CH-12307"
-        icon={Check}
-        title="Already on your schedule"
-        body={`${skipped === 1 ? 'That class is' : `Those ${skipped} classes are`} already on your schedule, so nothing was imported. Remove the existing ${skipped === 1 ? 'entry' : 'entries'} first to import again.`}
+        icon={out ? TriangleAlert : Check}
+        title={out === 1 ? 'One class wasn’t added' : out ? `${out} classes weren’t added` : 'Already on your schedule'}
+        body={
+          out
+            ? `${left}${skipped > 0 ? ` ${skipped} already on your schedule and skipped.` : ''}`
+            : `${skipped === 1 ? 'That class is' : `Those ${skipped} classes are`} already on your schedule, so nothing was imported. Remove the existing ${skipped === 1 ? 'entry' : 'entries'} first to import again.`
+        }
       />
     );
   }
