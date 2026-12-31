@@ -446,6 +446,8 @@
   --ch-track-16: -0.01em;
   --ch-type-17: 400 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-17-medium: 500 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
+  /* A form sheet's title grows with Text Size until its share of the bar (8cqi of .ch-fsheet-bar), so on a 320 phone at 200% it stops before it breaks a word. */
+  --ch-type-fsheet-title: min(calc(17 * var(--ch-type-k)), 8cqi);
   --ch-type-17-strong: 600 calc(17 * var(--ch-type-k))/calc(22 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-track-17: -0.01em;
   --ch-type-20: 400 calc(20 * var(--ch-type-k))/calc(25 * var(--ch-type-k)) var(--ch-font-sans);

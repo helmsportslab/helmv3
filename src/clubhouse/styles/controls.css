@@ -1855,8 +1855,11 @@ body.keyboard-open .ch-fsheet__body > * {
 .ch-fsheet-bar {
   display: grid;
   flex: none;
-  grid-template-columns: minmax(60px, 1fr) minmax(0, auto) minmax(60px, 1fr);
+  /* The two keys keep their words at any Text Size and the title takes what is left, on more lines if it must. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  gap: var(--ch-space-2);
   align-items: center;
+  container-type: inline-size;
   touch-action: none;
 }
 .ch-fsheet-bar__t {
@@ -1865,6 +1868,7 @@ body.keyboard-open .ch-fsheet__body > * {
   overflow-wrap: anywhere;
   text-align: center;
   font: var(--ch-type-17-strong);
+  font-size: var(--ch-type-fsheet-title);
   letter-spacing: var(--ch-track-17);
 }
 .ch-fsheet-bar__b {
