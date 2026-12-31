@@ -2517,7 +2517,7 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
     .ch-au input:not([type='checkbox']):not([type='radio']):not([type='color']),
     .ch-au select,
     .ch-au textarea {
-      font-size: max(16px, calc(16 * var(--ch-type-k))) !important;
+      font-size: var(--ch-type-field-size) !important;
     }
   }
 }

@@ -1735,7 +1735,7 @@ html[data-fw-theme='dark'] .ch-slider input::-moz-range-track {
     .ch-root input:not([type='checkbox']):not([type='radio']):not([type='color']),
     .ch-root select,
     .ch-root textarea {
-      font-size: max(16px, calc(16 * var(--ch-type-k))) !important;
+      font-size: var(--ch-type-field-size) !important;
     }
   }
 }

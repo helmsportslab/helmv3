@@ -1441,7 +1441,7 @@ button.ch-more__row[disabled] {
      at large text, as iOS bar titles do: "Calen…" named nothing (Calendar's join, 31 Dec 2026). */
   @media (max-width: 379px) {
     .ch-pbar__title.is-start {
-      font-size: min(17px, calc(17 * var(--ch-type-k)));
+      font-size: var(--ch-type-bar-narrow-size);
     }
   }
   /* The shell's bar with the CoachHelm key in it (quick-chat.css): the key and the action's slot, 44px each and 4px

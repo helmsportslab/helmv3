@@ -9944,7 +9944,7 @@
     "item": 10,
     "name": "SCHOOL_STATE_ISNT_TWO_LETTERS",
     "chCode": "CH-8110",
-    "meaning": "School state isn't two letters",
+    "meaning": "School state is neither a state's name nor its two-letter code. A name typed in full saves as its code (Nevada, NV)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -9966,7 +9966,7 @@
     "item": 12,
     "name": "HANDICAP_OUTSIDE_10_TO_54",
     "chCode": "CH-8112",
-    "meaning": "Handicap outside −10 to 54",
+    "meaning": "Handicap outside −10 to 54, when it is not the one already saved",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -9999,7 +9999,7 @@
     "item": 15,
     "name": "PLAYER_STATE_ISNT_TWO_LETTERS",
     "chCode": "CH-8115",
-    "meaning": "Player state isn't two letters",
+    "meaning": "Player state is neither a state's name nor its two-letter code. A name typed in full saves as its code",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },
@@ -10021,7 +10021,7 @@
     "item": 2,
     "name": "A_PHOTO_CANT_BE_UPLOADED_WRONG_TYPE",
     "chCode": "CH-8002",
-    "meaning": "A photo can't be uploaded: wrong type, over 2 MB, or the upload fails",
+    "meaning": "A photo can't be uploaded: wrong type, over 2 MB after it was made smaller on the device, or the upload fails",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/settings.md"
   },

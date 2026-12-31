@@ -113,7 +113,8 @@ Held items:     none
   the large sheet head. The layout stays.
 - The hole strip draws a whole foursome; past four it counts the rest, and
   VoiceOver reads every name.
-- A nine saved with its own numbers, 10 to 18, shows them. A back nine started in
+- A nine saved with its own numbers, 10 to 18, shows them. A back nine started
+  in
   the app today is saved as 1 to 9, and nothing saved says which nine it was, so
   it still reads as the front.
 - A round open in a sheet keeps up while the list behind it holds still.

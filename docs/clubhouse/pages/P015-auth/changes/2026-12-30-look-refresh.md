@@ -28,7 +28,8 @@ Held items:     none
   words and no spinner. Sign up and setup, which open in another room, wait with
   the line alone.
 - **Small and large.** Tiles go two or one to a row on a 320 phone or at a large
-  Text Size. The team card, the password rules and the hints grow with Text Size.
+  Text Size. The team card, the password rules and the hints grow with Text
+  Size.
   Privacy and Terms are 44 tall on the phone's sign in.
 - **Night.** The step rail's current step uses the app's chosen segment. The
   welcome's keyboard hint sits on its own paper.
@@ -41,7 +42,8 @@ Held items:     none
   player replacing a photo can keep the one they have, a coach can cancel, and a
   photo that lands late is never added. None is taken while the profile saves.
 - **Finished step.** It draws on the server too.
-- **Loading.** The card that is coming has its own rows, so nothing moves when it
+- **Loading.** The card that is coming has its own rows, so nothing moves when
+  it
   arrives.
 
 ### Verification

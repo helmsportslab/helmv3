@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TERMS } from '@/clubhouse/lib/glossary';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
 import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
@@ -158,7 +159,7 @@ function ListRows({ rows, figures = false }: { rows: number; figures?: boolean }
 }
 
 const FACTS = ['Dates', 'Entrants', 'Rounds submitted', 'Course', 'Spots'];
-const BOARD_HEADS = ['Thru', 'Avg', 'Total', 'To par', 'Status'];
+const BOARD_HEADS = ['Thru', TERMS.avg.short, 'Total', 'To par', 'Status'];
 
 /**
  * Route loading for one qualifier: the way back, head, the leaderboard, facts and the side sections. `boardV2`

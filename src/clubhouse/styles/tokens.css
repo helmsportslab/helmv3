@@ -406,6 +406,10 @@
      Sizes up to AX3 (--ch-type-scale-read, lib/type-scale.ts readScaleFor). Figures, bars, the dock, the top bar and
      charts stay on --ch-type-k, capped at XXL, so a scorecard still fits 390 px. Upward only, like --ch-type-k. */
   --ch-type-k-read: calc(var(--ch-type-scale-read, var(--ch-type-scale, 1)) * 1rem / 16);
+  /* A field's words: Text Size from a 16px floor, under which iOS zooms the page in. */
+  --ch-type-field-size: max(16px, calc(16 * var(--ch-type-k)));
+  /* A page's name in the top bar of a narrow phone: the bar's own size at most, as iOS bar titles keep. */
+  --ch-type-bar-narrow-size: min(17px, calc(17 * var(--ch-type-k)));
   --ch-fw-400: 400;
   --ch-fw-500: 500;
   --ch-fw-600: 600;
@@ -754,6 +758,8 @@
   /* A field's own rings, drawn inside or around it: at rest and focused (the tournament import grid). Its invalid ring is
      red, so it is named where it is used, in the error state (tournaments-import.css). */
   --ch-ring-field: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-subtle);
+  /* A focused row whose card clips it: the halo drawn inside. */
+  --ch-ring-row-focus: inset 0 0 0 4px var(--ch-focus-halo);
   --ch-ring-field-focus: 0 0 0 1px var(--ch-border-focus), 0 0 0 4px var(--ch-focus-halo);
   /* Rings named once, for the places that drew them raw (the CSS ratchet, 19 Nov 2026): an ink ring (Calendar's chosen day),
      a gain ring (Tournaments' compare), a hairline ring on the green (Rounds), a raised key with its hairline (the shot

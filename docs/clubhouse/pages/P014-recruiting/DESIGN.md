@@ -104,7 +104,8 @@ All 25 (CONTRACT.md).
 ## Motion intent
 
 A stage in the pipeline lifts its ring 1px on hover, and while it is the filter
-its column is tinted with a forest ring and its count is brass (CH-14601); a prospect opens on the phone by sliding in
+its column is tinted with a forest ring and its count is brass (CH-14601); a
+prospect opens on the phone by sliding in
 over the list (CH-14602, the shell's pushed screen). The rest is the shell's:
 the press (about 6px) and the first-paint rise. No count-ups and no stagger;
 this page's CSS uses only the v2 tokens (`--ch-dur-quick`, `--ch-dur-base`;
@@ -122,7 +123,8 @@ The header holds the title, one line ("Prospects you're following, from first
 look to commitment."; "Only coaches see this page" moved to the first-run empty
 state, finding #6), the recruiting calendar line (CH-14808, below) and Add
 prospect. Under it the pipeline: four stages in columns with a hairline between,
-each a coin with its count and its name (the "% of list" line is gone, finding #4); with next steps
+each a coin with its count and its name (the "% of list" line is gone,
+finding #4); with next steps
 the head adds "1 visit this month · 1 decision due". Below, two columns: the list
 (a search box, placeholder "Search prospects", and a sort above a table of
 Prospect with its monogram, Class, Hometown, Stage, Next step when the columns
@@ -168,7 +170,8 @@ sheets that drag to dismiss; the sort is a menu. The tab bar stays (since
 
 Its look is the Coach Home "Mobile clubhouse pass" board (owner, 2026-10-08:
 round 3), moved to the shared Clubhouse look on 2026-12-30: the page opens on
-the large title; the calendar, the compact timeline and the list are each a card,
+the large title; the calendar, the compact timeline and the list are each a
+card,
 and the prospects are rows on seams inside theirs.
 A prospect's Stage is a full-width row (the most-changed control) with Email
 and Call as two smaller keys under it (finding #8, 2026-10-08); its parts open
@@ -176,7 +179,8 @@ under the double rule, and a part with nothing yet is one row on a seam. The
 calendar line sits under the large title; a due next step is a small ruled plate
 under a row's class and town. The compact timeline's connectors run coin edge to
 coin edge (finding #9).
-No green feature card (nothing on the list outranks the rest) and no serif; the sheets keep their grouped forms.
+No green feature card (nothing on the list outranks the rest) and no serif; the
+sheets keep their grouped forms.
 
 ## Accessibility
 
@@ -252,7 +256,8 @@ the owner (proposed, not recorded in PROGRESS.md by this session):
    Upload button stays, as the keyboard path and the phone's only one; the phone has no drop and no hint.
 7. **Pronouns.** The boards' sample copy says "him" and "his". The page cannot know a prospect's pronouns, so its copy
    says "them" and "their".
-8. **A remembered filter.** The search and the stage filter are kept for this visit, per team; the sort is kept per
+8. **A remembered filter.** The search and the stage filter are kept for this
+   visit, per team; the sort is kept per
    browser (`localStorage`).
 
 ## Explicit non-goals

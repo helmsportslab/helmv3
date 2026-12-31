@@ -14,10 +14,12 @@ or `failed`).
   colors. Forest green and brass, white card heads.
 - The iPhone header, its green and its rounded lip come from the shell. A page
   draws none of it. Page titles are 34.
-- Cards have corner 16, with 16 between them and 20 inside. On iPhone, 12 between
+- Cards have corner 16, with 16 between them and 20 inside. On iPhone, 12
+  between
   and 16 inside.
 - The page's side edge is a token, never a number: `--ch-page-gutter` on desktop
-  (28, and 40 on a wide window) and `--ch-page-x-phone` on iPhone (16, and 20 on a
+  (28, and 40 on a wide window) and `--ch-page-x-phone` on iPhone (16, and 20 on
+  a
   large one).
 - Brass only for today or the chosen item, the main button, and what needs this
   person.
@@ -35,7 +37,8 @@ or `failed`).
 
 ## The parts
 
-All are in `src/clubhouse/ui/` unless a path is given. Parts marked new were made for this batch.
+All are in `src/clubhouse/ui/` unless a path is given. Parts marked new were
+made for this batch.
 
 | Part | Use it for | What to pass |
 | --- | --- | --- |
@@ -59,15 +62,18 @@ Notes for use:
   `data-canopy`; without both, the desktop title and spacing stay as they were.
 - **Cards** sit in an element with class `ch-tiles`, which sets only the gap.
   Use `ch-tiles-page` on `main` when the page has no class that sets its edges.
-- **The card's shadow** is coach Home's, `--ch-elevation-card-banded` (the same as
+- **The card's shadow** is coach Home's, `--ch-elevation-card-banded` (the same
+  as
   `--ch-home-paper`). `Tile` has it. A card that keeps its own markup uses that
   token, never `--ch-elevation-card`.
 - **`flush`** is for rows that run to the card's sides. Those rows then set
   their own side inset, `var(--ch-tile-inset)`.
 - **A card in waiting** gets the same `flush`, `meta` and `action` as the loaded
-  card. For a chart use `<Skeleton shape="solid">`: a plain one 56 or taller draws
+  card. For a chart use `<Skeleton shape="solid">`: a plain one 56 or taller
+  draws
   as a card inside the card.
-- **`PageLoading`** sets `data-canopy`. Pass `canopy={false}` if the loaded page's
+- **`PageLoading`** sets `data-canopy`. Pass `canopy={false}` if the loaded
+  page's
   `main` does not have it.
 - **Import `styles/tile.css` through the parts.** A page never restyles
   `.ch-tile`; it adds its own class through `className`.
@@ -77,10 +83,12 @@ Notes for use:
 ## States
 
 - **Loading.** The finished page with only its words missing, at the same
-  heights: measure both, within 2 px. No spinner. Say what is known: the page title and each card's title.
+  heights: measure both, within 2 px. No spinner. Say what is known: the page
+  title and each card's title.
   The fade to the loaded page is already in the shell and needs `PageLoading`,
   or its two marks: `aria-busy` and a label that starts with "Loading".
-- **Empty page.** `EmptyState size="page"` with an icon, a title, one line and at
+- **Empty page.** `EmptyState size="page"` with an icon, a title, one line and
+  at
   most one button. With no button, say where the
   next step is: `next="page"` (the page head has it) or `next="none"` (this
   person can't act). Write the words for the role: a player is never told to do
@@ -88,7 +96,8 @@ Notes for use:
 - **Empty card.** `EmptyState kind="first-run"` inside the `Tile`.
 - **Failed page.** `EmptyState tone="danger" size="page"`. It brings its own Try
   again and its offline line. A failed read is never drawn as empty.
-- **Failed part.** `RefreshNotice` inside its `Tile`; the rest stays usable. With
+- **Failed part.** `RefreshNotice` inside its `Tile`; the rest stays usable.
+  With
   two or more, put `PageRefreshNotice` at the top and pass `covered` to each
   part's notice, so the page has one Try again.
 
@@ -107,7 +116,8 @@ and `eventStateTone`. A screen never writes the word itself.
 | `past` | Last day over, still open | An earlier round is still open | Needs closing | Not final yet |
 | `finished` | The coach closed it | Every round is final | Finished | Finished |
 
-A tournament between two rounds reads Upcoming, so name the next round beside it.
+A tournament between two rounds reads Upcoming, so name the next round beside
+it.
 Details such as "Waiting on 2 rounds" or "Round 1 suspended" go beside the state
 word, not in its place.
 
@@ -142,7 +152,8 @@ Use test or preview data, never live data.
   and every other generated file. A `clubhouse:check` failure caused only by
   these is expected: name it in the report.
 - Shared preview files, such as `src/app/clubhouse-preview/[screen]/page.tsx`.
-- `src/clubhouse/ui/`, `src/clubhouse/shell/`, `src/clubhouse/lib/event-state.ts`
+- `src/clubhouse/ui/`, `src/clubhouse/shell/`,
+  `src/clubhouse/lib/event-state.ts`
   and the shared styles: `tokens`, `base`, `controls`, `header`, `tile`, `ui`,
   `shell`, `top-bar`, `section-menu` and `bell-focus`. The bell, search and
   section menu thread owns its own files among these.
