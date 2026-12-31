@@ -11,7 +11,7 @@ export function HowItPlays({ data, who, onHole }: { data: ChCourseHistory['howIt
   if (!data.rows.length && !data.sample) return null;
   const row = (r: (typeof data.rows)[number]) => (
     <>
-      <span>{r.label}</span> <b className="ch-num">{r.value}</b>
+      <span>{r.label}</span> <b className="ch-num">{r.value.replaceAll(' · ', ', ')}</b>
     </>
   );
   return (
@@ -21,7 +21,7 @@ export function HowItPlays({ data, who, onHole }: { data: ChCourseHistory['howIt
       sub={
         <>
           {data.sentence}
-          {data.sample && <span className="ch-hip__n ch-num">{data.sample}</span>}
+          {data.sample && <span className="ch-hip__n ch-num">{data.sample.replaceAll(' · ', ', ')}</span>}
         </>
       }
     >

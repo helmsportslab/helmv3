@@ -37,6 +37,7 @@ describe('the course page for a coach', () => {
     expect(screen.getByText('Choose a player to see their course history')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open Roster' }).getAttribute('href')).toBe('/golf/dashboard/roster');
     expect(screen.queryByText('This player isn’t on your team')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Course history');
     expect(state.load).not.toHaveBeenCalled();
   });
 
@@ -71,5 +72,6 @@ describe('an address that is not a course key', () => {
     state.role = 'player';
     const { container } = await show(ClubhouseCourseHistoryRoute({ rawKey: KEY, player: null, hole: null, window: 'all' }));
     expect(container.querySelector('[data-ch-code="CH-11330"]')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Course history not found');
   });
 });

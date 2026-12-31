@@ -8,7 +8,7 @@ import type { ChCompareCard } from '../../data/compare-rounds';
 import { compareRounds } from '../../data/compare-rounds';
 import { shortDate } from '../../data/course-page-shape';
 import { holeLabel } from '../../data/hole-label';
-import { countsTowardAverage, type ChLibraryRound } from '../../data/rounds-shape';
+import type { ChLibraryRound } from '../../data/rounds-shape';
 import { formatToPar, toParWords } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { chFade, chTween } from '../../lib/motion';
@@ -28,14 +28,15 @@ import { flowGeometry } from './RoundZones';
  * 18-hole rounds with every hole and lays them over each other (CH-11530). A round that can't be compared says why.
  */
 
-/** "Tournament" over "Blue tees, 34 putts": what the round was, then what it was played on and what the averages leave out. */
+/** "Tournament" over "Blue tees, 34 putts": what the round was, then what it was played on, and "Not counted" when no figure reads it. */
 function wordsOf(r: ChLibraryRound): { first: string; rest: string } {
   const facts = [
     r.type ? TYPE_LABEL[r.type] : null,
     r.tee,
     r.holes === 18 && (r.type || r.tee) ? null : `${r.holes} holes`,
     r.putts == null ? null : plural(r.putts, 'putt'),
-    !r.countable ? 'Not counted' : countsTowardAverage(r) ? null : 'Not in average',
+    // Practice counts in this page's average, so only a round left out of every figure says so.
+    r.countable ? null : 'Not counted',
   ].filter((x): x is string => !!x);
   return { first: facts[0]!, rest: facts.slice(1).join(', ') };
 }

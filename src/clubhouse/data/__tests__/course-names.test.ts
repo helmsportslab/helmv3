@@ -47,9 +47,18 @@ beforeEach(() => {
   db.tables = {
     golf_rounds: [round('a', 'Pine', '2026-10-01'), round('b', 'Pine Hollow', '2026-10-02'), round('c', 'pine', '2026-10-03')],
     golf_team_members: [{ player_id: 'p1' }],
-    golf_players: [{ id: 'p1', first_name: 'Lena' }],
+    golf_players: [{ id: 'p1', first_name: 'Lena', last_name: 'Park' }],
     golf_course_same_names: [],
   };
+});
+
+describe('the player on a coach’s page', () => {
+  it('is named whole for the title, by the first name in the history’s own words', async () => {
+    const res = await read('n-pine%20hollow');
+    if (res.kind !== 'ok') throw new Error(res.kind);
+    expect(res.playerName).toBe('Lena Park');
+    expect(res.data.hero.kicker).toMatch(/^Lena’s history/);
+  });
 });
 
 describe('loadCourseNames', () => {

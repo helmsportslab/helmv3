@@ -14,6 +14,9 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 export function HoleDrawing({ shots, look, fairway, label }: { shots: readonly DrawnShot[]; look: 'card' | 'green'; fairway: boolean; label?: string }) {
   const full = shots.filter((s) => !s.penalty);
   const ends = full.filter((s) => s.to < 1);
+  // Penalties taken from one spot are one mark that counts them: two marks there would stand on each other as one.
+  const penalties = new Map<number, number>();
+  for (const s of shots) if (s.penalty) penalties.set(s.to, (penalties.get(s.to) ?? 0) + 1);
   const at = (v: number) => ({ '--ch-rz-at': `${r1(v * 100)}%` }) as CSSProperties;
   return (
     <div className={`ch-rzh is-${look}`} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
@@ -39,9 +42,9 @@ export function HoleDrawing({ shots, look, fairway, label }: { shots: readonly D
         {ends.map((s) => (
           <span key={s.key} className="ch-rzh__at" style={at(s.to)} />
         ))}
-        {shots.map((s) => s.penalty && (
-          <span key={s.key} className="ch-rzh__penalty ch-num" style={at(s.to)}>
-            +1
+        {[...penalties].map(([to, n]) => (
+          <span key={to} className="ch-rzh__penalty ch-num" style={at(to)}>
+            +{n}
           </span>
         ))}
       </div>

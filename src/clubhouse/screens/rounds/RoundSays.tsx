@@ -12,6 +12,7 @@ export const RATE_MIN_GREENS = 10;
 import { formatFixed, formatToPar } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { holeLabel } from '../../data/hole-label';
+import { SwapFade } from './course-motion';
 import { PieceCard } from './PieceCard';
 
 /**
@@ -90,6 +91,9 @@ export function saysFigures(input: { holes: readonly ChReviewHole[]; startHole: 
   return out;
 }
 
+/** Facts in a row, read as a sentence: a dot between them could start or end a wrapped line. */
+const commas = (s: string) => s.replaceAll(' · ', ', ');
+
 function SaysTile({ f }: { f: ChSaysFigure }) {
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -100,14 +104,16 @@ function SaysTile({ f }: { f: ChSaysFigure }) {
         <span className="ch-says__value">
           <span className="ch-num">{f.value ?? <NoData label={f.missing ?? 'None'} />}</span>
         </span>
-        <span className="ch-says__cap">{f.caption}</span>
+        <span className="ch-says__cap">{commas(f.caption)}</span>
       </figcaption>
       <button data-ctl="CTL-P011-043" type="button" className="ch-says__info" aria-label={`About ${lowerFirst(f.label)}`} aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}>
         <Icon icon={Info} size={18} />
       </button>
-      <p id={id} className="ch-says__about" hidden={!open}>
-        {f.about}
-      </p>
+      <SwapFade swap={open}>
+        <p id={id} className="ch-says__about" hidden={!open}>
+          {f.about}
+        </p>
+      </SwapFade>
     </figure>
   );
 }

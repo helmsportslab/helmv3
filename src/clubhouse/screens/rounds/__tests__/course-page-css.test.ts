@@ -31,7 +31,7 @@ describe('course page styles', () => {
     const grid = rule('.ch-hmap__grid')!;
     expect(grid).toContain('grid-template-columns: repeat(var(--ch-hmap-n, 18), minmax(0, 1fr))');
     expect(rule('.ch-hmap')).toContain('touch-action: pan-y');
-    expect(rule('.ch-hmap-t__n')).toMatch(/font-size: min\(calc\(12 \* var\(--ch-type-k\)\), [\d.]+cqi\)/);
+    expect(rule('.ch-hmap-t__n')).toMatch(/font-size: max\(11px, min\(calc\(12 \* var\(--ch-type-k\)\), [\d.]+cqi\)\)/);
     expect(css).not.toMatch(/container ch-hmap \(/);
   });
 

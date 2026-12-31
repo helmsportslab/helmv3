@@ -77,8 +77,12 @@ describe('the running line', () => {
   // Eighteen two-figure numbers met at 320 and at the largest text; each now has at most a share of the row.
   it.each(['.ch-rzl__ns span', '.ch-rv .ch-rzpt__c em'])('keeps eighteen hole numbers apart at any text size: %s', (sel) => {
     const rules = css.split(`\n${sel} {`).slice(1).map((r) => r.slice(0, r.indexOf('}'))).join();
-    const cqi = Number(/font-size: min\(calc\(12 \* var\(--ch-type-k\)\), ([\d.]+)cqi\)/.exec(rules)![1]);
+    const [, floor, share] = /font-size: max\((\d+)px, min\(calc\(12 \* var\(--ch-type-k\)\), ([\d.]+)cqi\)\)/.exec(rules)!;
+    const cqi = Number(share);
     // Two figures are about 1.25 of their size, and the smallest share is a eighteenth of the row.
     expect(cqi * 1.25).toBeLessThan(100 / 18);
+    // Never under the 11px a label may be, which still fits eighteen across the 256px row of a 320px phone.
+    expect(Number(floor)).toBe(11);
+    expect(Number(floor) * 1.25 * 18).toBeLessThan(256);
   });
 });

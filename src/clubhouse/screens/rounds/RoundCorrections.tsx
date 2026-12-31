@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, m } from 'framer-motion';
 import { decideHoleCorrection } from '@/app/golf/actions/round-correction';
@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { SaveFailed, usePopupSave } from './frame/SaveFailed';
 import { PieceCard } from './PieceCard';
+import { useCloseUp } from './use-close-up';
 
 type Viewer = 'player' | 'coach' | null;
 
@@ -30,16 +31,35 @@ export function shownCorrections(all: readonly RoundCorrection[]): RoundCorrecti
  */
 export function RoundCorrections({ corrections, viewer, holes, playerFirst }: { corrections: readonly RoundCorrection[]; viewer: Viewer; holes?: readonly ChReviewHole[]; playerFirst?: string | null }) {
   const reduced = useChReducedMotion();
-  const shown = shownCorrections(corrections);
-  if (shown.length === 0) return null;
+  // What this page knows of an answer given on it. The save brings the page's own new read back with it, so the card is held
+  // as it is ("waiting") from the press until the answer has stood long enough to read, and only then goes to its place.
+  const [answers, setAnswers] = useState<Readonly<Record<string, RoundCorrection['status']>>>({});
+  const [leaving, setLeaving] = useState(false);
+  const pile = useRef<HTMLDivElement>(null);
+  const { mark, play } = useCloseUp(pile, reduced);
+  // A frame on, still before the page is painted: the leaving card gives up its place in the list only after this commit.
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(play);
+    return () => cancelAnimationFrame(frame);
+  }, [answers, play]);
+  const shown = shownCorrections(corrections.map((c) => (answers[c.id] ? { ...c, status: answers[c.id]! } : c)));
+  const hold = (id: string) => setAnswers((a) => ({ ...a, [id]: 'waiting' }));
+  // It didn't go in: the page's own read has the word again.
+  const release = (id: string) => setAnswers(({ [id]: _, ...rest }) => rest);
+  const settle = (id: string, status: RoundCorrection['status']) => {
+    mark();
+    setLeaving(true);
+    setAnswers((a) => ({ ...a, [id]: status }));
+  };
+  if (shown.length === 0 && !leaving) return null;
   const waiting = shown.filter((c) => c.status === 'waiting').reverse();
   const answered = shown.filter((c) => c.status !== 'waiting');
   return (
-    <div className="ch-rv-corrs">
-      <AnimatePresence initial={false} mode="popLayout">
+    <div ref={pile} className={'ch-rv-corrs' + (shown.length === 0 ? ' is-empty' : '')}>
+      <AnimatePresence initial={false} mode="popLayout" onExitComplete={() => setLeaving(false)}>
         {waiting.map((c) => (
           <Came key={c.id} reduced={reduced}>
-            <WaitingCard correction={c} viewer={viewer} par={holes?.find((h) => h.n === c.holeNumber)?.par ?? null} playerFirst={playerFirst ?? null} />
+            <WaitingCard correction={c} viewer={viewer} par={holes?.find((h) => h.n === c.holeNumber)?.par ?? null} playerFirst={playerFirst ?? null} onAsk={() => hold(c.id)} onRefused={() => release(c.id)} onSettled={(status) => settle(c.id, status)} />
           </Came>
         ))}
         {answered.length > 0 && (
@@ -78,7 +98,7 @@ function answeredWords(c: RoundCorrection): string {
 /** How long an answer stands on its card before the page takes it in: a change is read, a keep is only noticed (plan, section 7). */
 const HOLD_MS = { change: 700, keep: 300 } as const;
 
-function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: RoundCorrection; viewer: Viewer; par: number | null; playerFirst: string | null }) {
+function WaitingCard({ correction: c, viewer, par, playerFirst, onAsk, onRefused, onSettled }: { correction: RoundCorrection; viewer: Viewer; par: number | null; playerFirst: string | null; /** An answer is being sent: keep the card. */ onAsk: () => void; onRefused: () => void; onSettled: (status: RoundCorrection['status']) => void }) {
   const router = useRouter();
   const hole = holeLabel(c.holeNumber);
   // The answer being sent, and the one that went in: the card keeps showing it until the page has read it back.
@@ -93,7 +113,13 @@ function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: 
         sent.current = true;
         setSettled(true);
         invalidatePrefetchTabs();
-        setTimeout(() => router.refresh(), approve ? HOLD_MS.change : HOLD_MS.keep);
+        setTimeout(
+          () => {
+            onSettled(approve ? 'applied' : viewer === 'coach' ? 'declined' : 'withdrawn');
+            router.refresh();
+          },
+          approve ? HOLD_MS.change : HOLD_MS.keep,
+        );
       }
       return res;
     },
@@ -108,8 +134,12 @@ function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: 
   const send = async (approve: boolean) => {
     if (sent.current || decide.pending) return;
     setAnswer(approve);
+    onAsk();
     const res = await decide.run(approve);
-    if (!res.success) setAnswer(null);
+    if (!res.success) {
+      setAnswer(null);
+      onRefused();
+    }
   };
   const busy = decide.pending || settled;
   // A no from the player is a request taken back: the score it was posted with never moved.
@@ -135,17 +165,17 @@ function WaitingCard({ correction: c, viewer, par, playerFirst }: { correction: 
       <SaveFailed failure={decide.failure} />
       {viewer === 'coach' && (
         <div className="ch-rv-corr__do">
-          <Button data-ctl="CTL-P011-218" variant="primary" className="ch-ch-key" busy={busy && answer === true} disabled={busy && answer !== true} onClick={() => void send(true)} aria={{ label: `Change to ${c.scoreAfter} on hole ${hole}` }}>
+          <Button data-ctl="CTL-P011-218" variant="primary" className="ch-ch-key" busy={decide.pending && answer === true} disabled={settled || (busy && answer !== true)} onClick={() => void send(true)} aria={{ label: `Change to ${c.scoreAfter} on hole ${hole}` }}>
             {decide.pending && answer ? 'Saving…' : `Change to ${c.scoreAfter}`}
           </Button>
-          <Button data-ctl="CTL-P011-217" variant="secondary" className="ch-ch-key" busy={busy && answer === false} disabled={busy && answer !== false} onClick={() => void send(false)} aria={{ label: `Keep ${c.scoreBefore} on hole ${hole}` }}>
+          <Button data-ctl="CTL-P011-217" variant="secondary" className="ch-ch-key" busy={decide.pending && answer === false} disabled={settled || (busy && answer !== false)} onClick={() => void send(false)} aria={{ label: `Keep ${c.scoreBefore} on hole ${hole}` }}>
             {decide.pending && answer === false ? 'Saving…' : `Keep ${c.scoreBefore}`}
           </Button>
         </div>
       )}
       {viewer === 'player' && (
         <div className="ch-rv-corr__do">
-          <Button data-ctl="CTL-P011-219" variant="secondary" className="ch-ch-key" busy={busy} onClick={() => void send(false)} aria={{ label: `Take back the change to hole ${hole}` }}>
+          <Button data-ctl="CTL-P011-219" variant="secondary" className="ch-ch-key" busy={decide.pending} disabled={settled} onClick={() => void send(false)} aria={{ label: `Take back the change to hole ${hole}` }}>
             {decide.pending ? 'Saving…' : 'Take back'}
           </Button>
         </div>

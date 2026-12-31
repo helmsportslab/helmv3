@@ -12,7 +12,7 @@ import { useChPhone } from '../../lib/use-phone';
 import { Icon } from '../../ui/Icon';
 import { ScoreMark } from '../../ui/ScoreMark';
 import { Segmented } from '../../ui/Segmented';
-import { FadeNum, Travel } from './course-motion';
+import { FadeNum, SwapFade, Travel } from './course-motion';
 import { PieceCard } from './PieceCard';
 
 /**
@@ -121,14 +121,16 @@ export function HoleMap({ holes, selected, onSelect, coverage, sample, who = nul
           ]}
         />
       </div>
-      {list ? (
-        <HoleList holes={holes} selected={hole.n} onSelect={onSelect} gain={gain} from={coverage ?? `From ${plural(sample, 'round')} with hole scores`} />
-      ) : (
-        <Travel trip={trip}>
-          <HoleDetail hole={hole} steady={holes.some((h) => holeFacts(h).length > 0)} all={allFor === hole.n} onAll={() => setAllFor(hole.n)} />
-          {coverage && <p className="ch-ch-sec__note">{coverage}</p>}
-        </Travel>
-      )}
+      <SwapFade swap={view}>
+        {list ? (
+          <HoleList holes={holes} selected={hole.n} onSelect={onSelect} gain={gain} from={coverage ?? `From ${plural(sample, 'round')} with hole scores`} />
+        ) : (
+          <Travel trip={trip}>
+            <HoleDetail hole={hole} steady={holes.some((h) => holeFacts(h).length > 0)} all={allFor === hole.n} onAll={() => setAllFor(hole.n)} />
+            {coverage && <p className="ch-ch-sec__note">{coverage}</p>}
+          </Travel>
+        )}
+      </SwapFade>
     </PieceCard>
   );
 }

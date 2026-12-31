@@ -29,10 +29,12 @@ describe('Round review marks (#2923)', () => {
   const marks = decls('rounds.css').filter(
     (d) => /\.ch-rv \.ch-rz|\.ch-rv(?: \.ch-zn)? \.ch-rv-sg__|\.ch-rv(?: \.ch-zn)? \.ch-rv-dist__t/.test(d.sel) && !SURFACE.test(d.sel) && !/forced-colors|print/.test(d.media),
   );
-  it('putt columns read the chart fills: gain, par and the amber loss fill', () => {
+  it('putt columns read the chart fills: gain, the flat grey and the amber loss fill', () => {
     expect(marks.length).toBeGreaterThan(20);
     const fill = (sel: string) => marks.filter((d) => d.sel === sel && d.prop === 'background').map((d) => d.value);
-    expect(fill('.ch-rv .ch-rzpt__c i')).toEqual(['var(--ch-chart-par)']);
+    expect(fill('.ch-rv .ch-rzpt__c i')).toEqual(['var(--ch-rz-two)']);
+    // The par fill stood at 1.8 to 1 on the card and 1.3 at night, under the 3 a mark needs (full check, 31 Dec 2026).
+    expect(decls('rounds.css').filter((d) => d.sel === '.ch-rv' && d.prop === '--ch-rz-two').map((d) => d.value)).toEqual(['color-mix(in srgb, var(--ch-chart-flat) 75%, var(--ch-card-bg))']);
     expect(fill('.ch-rv .ch-rzpt__c i.is-one')).toEqual(['var(--ch-chart-gain-fill)']);
     expect(fill('.ch-rv .ch-rzpt__c i.is-three')).toEqual(['var(--ch-chart-loss-fill)']);
   });

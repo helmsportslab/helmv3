@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, useTransition, type ReactNode } from 'react';
 import { ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { avgToPar, coachDraft, shortDate, type ChCourseHistory } from '../../data/course-page-shape';
 import type { ChLibraryRound } from '../../data/rounds-shape';
@@ -84,7 +84,8 @@ function figuresOf(h: ChCourseHistory): HeadFigure[] {
     .map((f) => ({
       label: f.label,
       value: f.value ?? <NoData label={f.sub} />,
-      note: commas(f.sub),
+      // How many rounds an average is from is said only when it isn't all of them: the title has that number.
+      note: commas(f.sub).replace(`a round, ${plural(h.rounds.length, 'round')}`, 'a round'),
       href: f.roundId ? reviewHref(f.roundId) : undefined,
     }));
 }
@@ -92,6 +93,8 @@ function figuresOf(h: ChCourseHistory): HeadFigure[] {
 export function CoursePage({ history: h, playerName, playerId, initialHole, names }: { history: ChCourseHistory; playerName: string | null; playerId: string | null; initialHole: number | null; names?: ChCoursePageNames }) {
   const coach = playerId != null;
   const who = coach ? (playerName ?? 'This player') : null;
+  // Said short in the cards. A name that didn't load is said whole: "This player’s rounds here", never "This’s".
+  const short = playerName && who ? firstName(playerName) : who;
   const router = useRouter();
   const reduced = useChReducedMotion();
   const phone = useChPhone();
@@ -110,6 +113,8 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
     setHole(n);
     chScrollIntoView(document.getElementById('ch-hmap-h'), reduced);
   };
+  // The cards dim while the other window's rounds are on their way, so its key never stands over the old numbers unsaid.
+  const [loading, startLoading] = useTransition();
   // The window the toggle shows, kept here so a press answers at once; it follows the page's window when the page lands.
   const [seenWindow, setSeenWindow] = useState(h.window);
   const [pickedWindow, setPickedWindow] = useState(h.window);
@@ -125,7 +130,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
     if (playerId) q.set('player', playerId);
     if (w === 'season') q.set('w', 'season');
     q.set('hole', String(hole));
-    router.replace(`?${q.toString()}`, { scroll: false });
+    startLoading(() => router.replace(`?${q.toString()}`, { scroll: false }));
   };
 
   const lead = leadOf(h);
@@ -148,7 +153,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
 
   const last = h.lastTime && (
     <SectionBoundary key="last" surface="rounds.course.last" label="Last time" code="CH-11291">
-      <LastTime t={h.lastTime} round={h.rounds.find((r) => r.id === h.lastTime!.id) ?? null} who={who} />
+      <LastTime t={h.lastTime} round={h.rounds.find((r) => r.id === h.lastTime!.id) ?? null} who={short} />
     </SectionBoundary>
   );
   const card = holes.length ? (
@@ -156,7 +161,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
       <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} />
     </SectionBoundary>
   ) : (
-    <NoHoles key="hole" failed={h.holesError} />
+    <NoHoles key="hole" failed={h.holesError} who={short} />
   );
   const arc = h.arc && (
     <SectionBoundary key="arc" surface="rounds.course.arc" label="The round here" code="CH-11291">
@@ -165,10 +170,10 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   );
   const plays = (
     <SectionBoundary key="plays" surface="rounds.course.plays" label="How it plays" code="CH-11291">
-      <HowItPlays data={h.howItPlays} who={who && firstName(who)} onHole={toHole} />
+      <HowItPlays data={h.howItPlays} who={short} onHole={toHole} />
     </SectionBoundary>
   );
-  const roundsTitle = who ? `${firstName(who)}’s rounds here` : 'Your rounds here';
+  const roundsTitle = short ? `${short}’s rounds here` : 'Your rounds here';
   const rounds = (
     <SectionBoundary key="rounds" surface="rounds.course.rounds" label={roundsTitle} code="CH-11291">
       <RoundsHere rounds={h.rounds} cards={h.cards} title={roundsTitle} />
@@ -224,13 +229,13 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
         </SectionBoundary>
         <DeskBar head={head} title={title} sub={who ? h.name : undefined} figure={lead.value} action={action} />
         <SectionGroupNotice />
-        <div className="ch-ch-cols">
+        <div className="ch-ch-cols" aria-busy={loading || undefined}>
           <div className="ch-ch-col">{left}</div>
           <div className="ch-ch-col">{right}</div>
         </div>
-        {names && who && (names.offer || names.joined.length > 0) && (
+        {names && short && (names.offer || names.joined.length > 0) && (
           <SectionBoundary surface="rounds.course.names" label="Course names" code="CH-11291">
-            <CourseNames names={names} who={who} />
+            <CourseNames names={names} who={short} />
           </SectionBoundary>
         )}
       </main>
@@ -288,12 +293,12 @@ function Note({ label, text, quiet = false }: { label: string; text: string; qui
 }
 
 /** CH-11333 in its two kinds: the holes' own read failed, with its Try again (I-20), or no round here has them yet. */
-function NoHoles({ failed }: { failed: boolean }) {
+function NoHoles({ failed, who }: { failed: boolean; who: string | null }) {
   const { refresh, refreshing } = useRefresh();
   if (failed)
     return (
       <div className="ch-tile ch-ch-none">
-        <InlineNotice code="CH-11333" title="The holes didn’t load" body="The rest of your history here is still right. Try again." onRetry={refresh} retrying={refreshing} />
+        <InlineNotice code="CH-11333" title="The holes didn’t load" body={`The rest of ${who ? `${who}’s` : 'your'} history here is still right. Try again.`} onRetry={refresh} retrying={refreshing} />
       </div>
     );
   return (
