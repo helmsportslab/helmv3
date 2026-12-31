@@ -23,3 +23,5 @@ Look, inside `.ch-stl-page` only (a player's page keeps its own):
 
 Motion: a desk detail rises in and the overview fades back over `--ch-dur-base`;
 a fade alone under Reduce Motion, nothing with Animations off.
+
+- Loading page: the first card draws the lines above and under its chart, so it no longer waits half empty (`LedgerSkeleton.tsx`).
