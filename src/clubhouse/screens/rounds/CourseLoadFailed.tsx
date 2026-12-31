@@ -1,15 +1,14 @@
 'use client';
 
-import { MessageSquare } from 'lucide-react';
 import { useRef } from 'react';
 import { useBackTo } from '../../lib/back-to';
 import { useChPhone } from '../../lib/use-phone';
 import { firstName } from '../../lib/names';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/States';
 import { messagesPrefillHref } from '../messages/prefill';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
+import { MessagePlayer } from './MessagePlayer';
 
 const BACK = '/golf/dashboard/rounds';
 
@@ -37,9 +36,7 @@ export function CourseLoadFailed({ coach = false, playerId = null, playerName = 
         back={{ label: 'Rounds', href: BACK, onBack }}
         actions={
           message ? (
-            <Button data-ctl="CTL-P011-020" variant="secondary" leftIcon={MessageSquare} href={message} aria={phone ? { label: `Message ${who}` } : undefined}>
-              {phone ? 'Message' : `Message ${who}`}
-            </Button>
+            <MessagePlayer who={who!} message={message} phone={phone} />
           ) : undefined
         }
       />
