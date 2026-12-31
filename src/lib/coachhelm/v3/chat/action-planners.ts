@@ -219,8 +219,10 @@ export function planTask(
   const title = input.title?.trim();
   if (!title) throw new ActionPlanError('What should the task say?');
 
+  // Left out is the whole roster. An empty choice is nobody, never everybody.
+  if (input.assign_to_player_ids?.length === 0) throw new ActionPlanError('Who is the task for? Choose at least one player.');
   const ids =
-    input.assign_to_player_ids && input.assign_to_player_ids.length > 0
+    input.assign_to_player_ids
       ? input.assign_to_player_ids.map((id) => requireRosterPlayer(ctx, id).id)
       : ctx.roster.map((p) => p.id);
   const names = ids.map((id) => ctx.roster.find((p) => p.id === id)?.name ?? 'Player');
@@ -338,8 +340,9 @@ export function planAnnouncement(
   if (!title) throw new ActionPlanError('What should the update be titled?');
   if (!body) throw new ActionPlanError('What should the update say?');
 
-  const explicit = input.recipient_player_ids && input.recipient_player_ids.length > 0;
-  const ids = explicit ? input.recipient_player_ids!.map((id) => requireRosterPlayer(ctx, id).id) : null;
+  // Left out is the whole team. An empty choice is nobody, never everybody.
+  if (input.recipient_player_ids?.length === 0) throw new ActionPlanError('Who is the update for? Choose at least one player.');
+  const ids = input.recipient_player_ids ? input.recipient_player_ids.map((id) => requireRosterPlayer(ctx, id).id) : null;
   const names = ids
     ? ids.map((id) => ctx.roster.find((p) => p.id === id)?.name ?? 'Player')
     : ctx.roster.map((p) => p.name);
