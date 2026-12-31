@@ -71,6 +71,10 @@
 .ch-tile--flush > .ch-tile__head {
   padding-inline: var(--ch-tile-inset);
 }
+/* A list that brings its own room (a row's padding) starts right under the head. */
+.ch-tile--list > .ch-tile__head {
+  margin-bottom: 0;
+}
 /* Bars grow with the text they stand for, and keep the inset a flush card's rows would set. */
 .ch-tile .ch-skel-rows__r {
   min-height: calc(58 * var(--ch-type-k));
