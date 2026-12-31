@@ -232,6 +232,10 @@ export function notificationActionUrl(row: Pick<RawNotificationRow, 'action_url'
   ) {
     return `/golf/dashboard/stats?player=${player}&tab=dev`;
   }
+  // The stored address is a redirect. The bell's "open it again on the page already showing" compares paths, so from Team
+  // Hub it saw another page and left the board up.
+  const task = /^\/golf\/dashboard\/tasks\?task=([\w-]{1,64})$/.exec(row.action_url ?? '')?.[1];
+  if (task) return `/golf/dashboard/team-hub?tab=tasks&task=${task}`;
   return row.action_url;
 }
 
@@ -575,14 +579,16 @@ const PLAN_PATH = /^\/golf\/dashboard\/practice\/plan\/([^/?#]+)/;
 export function notificationTeamRef(row: { action_url: string | null; data?: Json | null }): NotificationTeamRef | null {
   const teamId = readJsonObject(row.data ?? null).team_id;
   if (typeof teamId === 'string' && UUID.test(teamId)) return { kind: 'team', id: teamId };
-  const conversation = conversationIdOf(row.action_url);
+  // Where the bell opens it, not the stored address: an older "focus area got worse" is rewritten to its player there.
+  const url = notificationActionUrl({ action_url: row.action_url, data: row.data ?? null });
+  const conversation = conversationIdOf(url);
   if (conversation) return { kind: 'conversation', id: conversation };
-  const [path = '', query = ''] = (row.action_url?.split('#')[0] ?? '').split('?');
+  const [path = '', query = ''] = (url?.split('#')[0] ?? '').split('?');
   const at = new URLSearchParams(query);
   const linked = (
     [
       ['event', path === '/golf/dashboard/calendar' ? at.get('event') : null],
-      ['task', path === '/golf/dashboard/tasks' ? at.get('task') : null],
+      ['task', path === '/golf/dashboard/team-hub' && at.get('tab') === 'tasks' ? at.get('task') : null],
       ['player', path === '/golf/dashboard/stats' ? at.get('player') : null],
       ['plan', PLAN_PATH.exec(path)?.[1] ?? null],
     ] as const

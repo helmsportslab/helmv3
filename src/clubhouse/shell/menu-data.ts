@@ -187,16 +187,17 @@ function timeRange(e: MenuNextEvent, timeZone?: string, clock?: ChClock): string
 }
 
 /**
- * "Tomorrow · 1:08 – 3:08 PM": the card's top line is today's date, so a time (or "All day") alone read as today's. A
- * trip's label already names its days.
+ * "Fri · 1:08 – 3:08 PM": the card's top line is today's date, so a time (or "All day") alone read as today's. The short
+ * weekday, as the Calendar tile has it, keeps the line whole at 320. A week or more ahead it is the date ("Mon, Oct 19"),
+ * as the weekday alone could be today's. A label that is a date already (a trip's) names its own day.
  */
 function onItsDay(when: string, e: MenuNextEvent, now: Date, timeZone?: string): string {
   const today = dayKey(now, timeZone);
   const first = e.days?.first ?? dayKey(new Date(e.startsAt), timeZone);
-  if (first <= today || (e.days && e.days.first !== e.days.last)) return when;
+  if (first <= today || (e.days && /\d/.test(e.days.label))) return when;
   const noon = new Date(`${first}T12:00:00Z`);
-  const tomorrow = noon.getTime() - Date.parse(`${today}T12:00:00Z`) === 24 * 3600e3;
-  return `${tomorrow ? 'Tomorrow' : formatWith(noon, { timeZone: 'UTC', weekday: 'short' })} · ${when}`;
+  const weekAhead = noon.getTime() - Date.parse(`${today}T12:00:00Z`) >= 7 * 24 * 3600e3;
+  return `${weekAhead ? shortDate(noon, 'UTC') : formatWith(noon, { timeZone: 'UTC', weekday: 'short' })} · ${when}`;
 }
 
 const RSVP: Record<'accepted' | 'pending' | 'declined', { text: string; attention: boolean }> = {
@@ -301,7 +302,8 @@ export function menuTiles(
         const u = extra.unreadInsights;
         if (u && u.count > 0) return { figure: badgeText(u.count), unit: 'new', line: u.newestTitle, hot: true };
         if (shell.askAvailable !== false) return { figure: 'Ask', line: 'about your team', hot: false };
-        return u ? { figure: '0', unit: 'new', line: 'All caught up', hot: false } : { figure: '—', line: 'Reads on your team', hot: false };
+        // `null` is a read with nothing new in it; `undefined` is a read that hasn't answered or failed.
+        return u === undefined ? { figure: '—', line: 'Reads on your team', hot: false } : { figure: '0', unit: 'new', line: 'All caught up', hot: false };
       }
       case 'calendar': {
         const e = extra.nextEvent;
@@ -324,6 +326,9 @@ export function menuTiles(
         const r = shell.roundInProgress;
         if (role === 'player' && id === 'rounds' && r) return { figure: r.hole ? `Hole ${r.hole}` : 'Live', line: 'Resume round', hot: true };
         const a = extra.average;
+        // My stats stands beside Rounds here (askOff), which already says the average: it says what the scores are against par.
+        if (role === 'player' && id === 'stats' && !a) return { figure: '—', line: 'Your trends', hot: false };
+        if (role === 'player' && id === 'stats' && a?.toPar != null) return { figure: fmtToPar(a.toPar), line: 'To par on average', hot: false };
         if (!a) return { figure: '—', line: 'No rounds yet', hot: false };
         const who = `${role === 'coach' ? 'Team' : 'Your'} average`;
         // Rounds older than the 30-day window: say which rounds and up to when, so the average never reads as the last round's score.

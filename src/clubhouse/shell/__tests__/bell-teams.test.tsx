@@ -26,6 +26,7 @@ vi.mock('@/contexts/golf-user-context', () => ({ useGolfUserOptional: () => who.
 import type { UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { Bell, BellSourceProvider, type ChBellApi } from '../Bell';
 import { bellCards } from '../BellPane';
+import { chNavKind } from '../../lib/nav-motion';
 import { ToastProvider } from '../../ui/Toast';
 
 // The cards are fetched apart from the page (lib/later.ts); a person has them by the time the page has sat idle.
@@ -64,18 +65,20 @@ function openBell() {
     markAll: vi.fn(() => Promise.resolve({ success: true })),
     refetchCount: vi.fn(),
   };
-  render(
+  const page = () => (
     <LazyMotion features={domAnimation}>
-      <ToastProvider>
+      <ToastProvider scope={String(who.user?.teamId ?? '')}>
         <div className="ch-root" data-ui="clubhouse">
           <BellSourceProvider api={api}>
             <Bell />
           </BellSourceProvider>
         </div>
       </ToastProvider>
-    </LazyMotion>,
+    </LazyMotion>
   );
-  return api;
+  const { rerender } = render(page());
+  /** The new team's page lands, as the switch's own refresh brings it. */
+  return { ...api, landOn: (teamId: string) => { who.user = { ...who.user, teamId }; rerender(page()); } };
 }
 
 async function showAll(u: ReturnType<typeof userEvent.setup>) {
@@ -121,7 +124,7 @@ describe('another team’s notification', () => {
     const u = userEvent.setup();
     let release: (v: { success: true }) => void = () => {};
     switcher.setActiveTeam.mockImplementation(() => new Promise((r) => (release = r)));
-    openBell();
+    const { landOn } = openBell();
     await showAll(u);
     await u.click(card('Message from Cole Bennett'));
     expect(switcher.setActiveTeam).toHaveBeenCalledWith(DEMO.id);
@@ -132,7 +135,12 @@ describe('another team’s notification', () => {
     release({ success: true });
     await waitFor(() => expect(routerSpy.push).toHaveBeenCalledWith(DEMO_LINK));
     await waitFor(() => expect(switching()).toBe(false));
+    // Said once the team has landed: a team change clears the notices raised before it, so said earlier it flashed by.
+    expect(screen.queryByText('Switched to Demo University Golf')).toBeNull();
+    landOn(DEMO.id);
     expect(await screen.findByText('Switched to Demo University Golf')).toBeTruthy();
+    // It swaps rather than slides: a slide's copy of the old team's page came back whole under the new one's.
+    expect(chNavKind()).toBe('fade');
   });
 
   it('when the switch is refused, it says why and opens nothing', async () => {
