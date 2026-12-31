@@ -126,6 +126,8 @@ describe('Slow saves give up (GAP-S-31)', () => {
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_AFTER + 10));
     expect(code('CH-1902')?.textContent).toMatch(/Still saving/);
     expect(code('CH-1990')).toBeNull();
+    // Still out: a clock, never the tick of a finished save (31 Dec 2026).
+    expect(code('CH-1902')!.querySelector('.ch-toast__icon.is-waiting')).not.toBeNull();
     await act(async () => void vi.advanceTimersByTime(CH_SLOW_SAVE_GIVE_UP - CH_SLOW_SAVE_AFTER));
     const giveUp = code('CH-1990');
     expect(giveUp?.textContent).toMatch(/This is taking longer than usual/);

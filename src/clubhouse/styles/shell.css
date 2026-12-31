@@ -154,7 +154,9 @@
   cursor: pointer;
 }
 .ch-tsw__opt:focus-visible {
-  outline: none;
+  /* The wash alone was 1.18:1; the account menu's ring, inside the row. */
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
   background: var(--ch-press-well);
   box-shadow: inset 0 1px 1px rgb(28 25 18 / 0.06);
 }
@@ -1164,6 +1166,10 @@ button.ch-more__row[disabled] {
   color: var(--ch-text-tertiary);
   text-decoration: none;
 }
+/* Inside the row: the sheet's scroll area cut the ring's top edge. */
+.ch-more__me:focus-visible {
+  outline-offset: -2px;
+}
 .ch-more__me-t {
   display: flex;
   flex: 1;
@@ -1307,7 +1313,7 @@ button.ch-more__row[disabled] {
   }
   /* CH-1812: inside an open sheet the toasts drop from the top, clear of the sheet's buttons. */
   .ch-root .ch-toasts.ch-toasts--in-dialog {
-    top: calc(12px + env(safe-area-inset-top));
+    top: var(--ch-toast-top, calc(12px + env(safe-area-inset-top)));
     bottom: auto;
   }
   /* Every section's bar (docs/clubhouse/section-menu, owner 13 Dec 2026), Home's green hero bar included: the menu, the
@@ -4159,6 +4165,10 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   .ch-topbar[data-phone='page'] .ch-offline-anchor {
     position: static;
   }
+  /* The line has no width here, so the keys still take the right edge: they slid under the title (31 Dec 2026). */
+  .ch-root:not([data-ch-entry]) .ch-topbar[data-phone='page'] .ch-offline-anchor:not(:empty) ~ .ch-topbar__actions {
+    margin-left: auto;
+  }
   .ch-topbar[data-phone='page'] .ch-offline {
     bottom: 9px;
     left: 50%;
@@ -4229,6 +4239,18 @@ html[data-ch-handoff] [data-ui='clubhouse'] .ch-brand:has(.ch-brand__line.is-wri
   text-align: center;
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
+}
+/* On a loading page taller than the screen the line stood under all of it, out of sight (Team statistics, 31 Dec 2026): it
+   rests above the screen's bottom edge instead, on a card of its own. Shot entry's loading pages keep it as it was. */
+.ch-root:not([data-ch-entry]) .ch-stall {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(var(--ch-space-4) + var(--ch-dock-h, 0px) + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 
 /* At high zoom the phone canvas can be narrower than the device media query.

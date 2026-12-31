@@ -130,7 +130,7 @@ export function useAction<A extends unknown[], T>(
         // E2 (Bridge plan §4.2): only the wait the coach is told about is counted; a double tap is not an outcome.
         if (stoppedOut.current) {
           chSignal({ kind: 'action', outcome: 'busy', code: 'CH-1991', act: name });
-          toast({ title: 'Your last save hasn’t answered yet', body: 'You’ll see here when it does. Then you can save again.', code: 'CH-1991', replace: SLOW_SAVE_KEY });
+          toast({ title: 'Your last save hasn’t answered yet', body: 'You’ll see here when it does. Then you can save again.', waiting: !onShotEntryPage(), code: 'CH-1991', replace: SLOW_SAVE_KEY });
         }
         return { success: false, error: 'busy' };
       }
@@ -150,7 +150,7 @@ export function useAction<A extends unknown[], T>(
       const startedAt = Date.now();
       const elapsed = () => Math.min(SIGNAL_DURATION_MAX, Math.max(0, Date.now() - startedAt));
       chSignal({ kind: 'action', outcome: 'start', act: name });
-      const stopSlow = delayedToast({ title: 'Still saving…', body: 'This is taking longer than usual. Keep this page open.', code: 'CH-1902', replace: SLOW_SAVE_KEY }, CH_SLOW_SAVE_AFTER);
+      const stopSlow = delayedToast({ title: 'Still saving…', body: 'This is taking longer than usual. Keep this page open.', waiting: !onShotEntryPage(), code: 'CH-1902', replace: SLOW_SAVE_KEY }, CH_SLOW_SAVE_AFTER);
       // CH-1990 (GAP-S-31): a save still out after 20 seconds offers Cancel. A server action can't be called back, so
       // Cancel stops waiting: the button is free again and what was typed stays (the caller sees a failure, so it keeps
       // its form). Closing the notice keeps waiting, and it offers again later.
@@ -164,6 +164,7 @@ export function useAction<A extends unknown[], T>(
             {
               title: 'This is taking longer than usual',
               body: 'You can keep waiting, or cancel. Your changes are kept.',
+              waiting: !onShotEntryPage(),
               code: 'CH-1990',
               replace: SLOW_SAVE_KEY,
               holdMs: GIVE_UP_HOLD_MS,
@@ -247,7 +248,7 @@ export function useAction<A extends unknown[], T>(
       if (first === 'stopped') {
         chTrail(`action ${name} stopped waiting`);
         chSignal({ kind: 'action', outcome: 'stopped-waiting', code: 'CH-1991', act: name, durationMs: elapsed() });
-        toast({ title: 'Stopped waiting', body: 'Your changes are kept. If it saves after all, you’ll see it here.', code: 'CH-1991', replace: SLOW_SAVE_KEY });
+        toast({ title: 'Stopped waiting', body: 'Your changes are kept. If it saves after all, you’ll see it here.', waiting: !onShotEntryPage(), code: 'CH-1991', replace: SLOW_SAVE_KEY });
         // Its answer still lands, and is told as any other: saved, or what failed with Try again.
         // The button is free again, but the gate stays shut until that answer lands, so nothing is sent twice.
         stoppedOut.current = true;

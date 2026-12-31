@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { usePopupSave } from '../../lib/use-popup-save';
 import { SaveFailed } from '../SaveFailed';
 
-const COPY = { failed: 'Couldn’t save the note', hint: 'What you typed is still here. Try again.', code: 'CH-1901' };
+const COPY = { done: '', failed: 'Couldn’t save the note', hint: 'What you typed is still here. Try again.', code: 'CH-1901' };
 
 describe('SaveFailed: a save that failed in its pop-up', () => {
   it('is an alert that names what happened and what is safe, with no button of its own', () => {

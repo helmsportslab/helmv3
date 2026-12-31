@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, m, useIsPresent } from 'motion/react';
-import { CircleAlert, CircleCheck, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Clock, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
@@ -22,6 +22,8 @@ interface ToastItem {
   action?: { label: string; run: () => void };
   /** Catalog number (docs/clubhouse/catalog), rendered as data-ch-code. */
   code?: string;
+  /** What it tells of is still out: a clock, not the tick of something finished. */
+  waiting?: boolean;
   /** CB-1: it holds a real Undo window (an action and a clock), so its key shows the time left (ToastRing). */
   ring?: boolean;
 }
@@ -32,6 +34,8 @@ export interface ToastInput {
   holdMs?: number;
   title: string;
   tone?: ToastItem['tone'];
+  /** The work it tells of hasn't answered yet, so it takes a clock, not the finished tick. */
+  waiting?: boolean;
   body?: string;
   action?: ToastItem['action'];
   code?: string;
@@ -189,6 +193,22 @@ function useToastHost(active: boolean): HTMLDialogElement | null {
 }
 
 /**
+ * The bottom of the sheet's head where the stack, in its usual place, would lie over it; null when it is clear of it. Read
+ * from layout, not from where a rising sheet is drawn at this moment.
+ */
+function headUnder(stack: HTMLElement, host: HTMLElement): number | null {
+  const head = host.querySelector<HTMLElement>('.ch-modal__head, .ch-fsheet-bar, .ch-fsheet-lbar');
+  if (!head) return null;
+  let top = host.getBoundingClientRect().top;
+  for (let n: HTMLElement | null = head; n && n !== host; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+  const bottom = top + head.offsetHeight;
+  const at = stack.getBoundingClientRect();
+  const across = head.getBoundingClientRect();
+  const apart = at.right <= across.left || at.left >= across.right;
+  return !apart && at.top < bottom && at.top + stack.offsetHeight > top ? bottom : null;
+}
+
+/**
  * Ink toasts bottom-right (above the tab bar on phones): confirmations at least 5 s, errors until they are closed.
  *
  * `scope` is whose work the toasts are about (the shell passes the team). When it changes, the stack clears: an old
@@ -244,7 +264,7 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
     dismiss(id);
   }, [expiries, dismiss]);
   const show = useCallback<ShowToast>(
-    ({ title, tone = 'done', body, action, code, reported, signal, replace, onExpire, holdMs }) => {
+    ({ title, tone = 'done', body, action, code, reported, signal, replace, onExpire, holdMs, waiting }) => {
       // Async feedback from a prior team never repopulates the new team's stack.
       if (scoped !== currentScope.current || signal?.aborted) return;
       // E1 (Bridge plan §4.2): every numbered toast is counted where it showed.
@@ -274,7 +294,7 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
         window.clearTimeout(clock.timer);
         signal?.removeEventListener('abort', abort);
       });
-      setToasts((t) => [...t.slice(-2), { id, title, tone, body, action, code, ring: !!action && life != null }]);
+      setToasts((t) => [...t.slice(-2), { id, title, tone, body, action, code, waiting, ring: !!action && life != null }]);
     },
     [dismiss, expire, scoped, lifetimes, clocks, expiries, keys],
   );
@@ -337,6 +357,15 @@ export function ToastProvider({ children, scope = '' }: { children: ReactNode; s
     const wants = (stackRef.current?.offsetHeight ?? 0) + 24;
     if (spacer && wants > (parseFloat(spacer.style.getPropertyValue('--ch-toast-room')) || 0)) spacer.style.setProperty('--ch-toast-room', `${wants}px`);
   }, [over, toasts]);
+  // In a sheet whose head reaches the top of the screen, the notices stand under that head, never over its title and close
+  // (31 Dec 2026). Shot entry's own sheets keep today's place.
+  useLayoutEffect(() => {
+    const el = stackRef.current;
+    if (!el || !host) return;
+    el.style.removeProperty('--ch-toast-top');
+    const clear = onShotEntryPage() ? null : headUnder(el, host);
+    if (clear != null) el.style.setProperty('--ch-toast-top', `${clear + 8}px`);
+  }, [host, toasts]);
   useEffect(() => {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {
@@ -571,7 +600,7 @@ function ToastCard({
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) releaseFor('focus'); }}
       onKeyDown={onKeyDown}
     >
-      <Icon icon={t.tone === 'error' ? CircleAlert : CircleCheck} size={16} className="ch-toast__icon" />
+      <Icon icon={t.tone === 'error' ? CircleAlert : t.waiting ? Clock : CircleCheck} size={16} className={'ch-toast__icon' + (t.waiting ? ' is-waiting' : '')} />
       <span className="ch-toast__txt">
         <span>{t.title}</span>
         {t.body && <span className="ch-toast__body">{t.body}</span>}

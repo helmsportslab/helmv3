@@ -314,6 +314,14 @@ export function pageLayer(className: string): HTMLElement | null {
   copy.className = `${root.className} ${className}`;
   copy.setAttribute('data-ui', 'clubhouse');
   if (root.dataset.motion) copy.dataset.motion = root.dataset.motion;
+  // The rest of the root's scope that styles read: without it Home's copy was drawn with other rules as a page slid over it
+  // (31 Dec 2026). A copy of shot entry's own page stays as it was.
+  if (!root.hasAttribute('data-ch-entry')) {
+    for (const mark of ['data-ch-crh', 'data-ch-role', 'data-phone-hero']) {
+      const value = root.getAttribute(mark);
+      if (value != null) copy.setAttribute(mark, value);
+    }
+  }
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
   Object.assign(copy.style, { position: 'fixed', top: '0', left: `${box.left}px`, width: `${box.width}px`, height: `${window.innerHeight}px` });
