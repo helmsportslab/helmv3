@@ -520,6 +520,16 @@ describe('edit mode: only what the plan declares, each in the app’s own contro
     expect(onEdit).not.toHaveBeenCalled();
   });
 
+  it('on a team with no players yet, the words can still be changed', () => {
+    const c = of('create_task');
+    const fields = c.proposal.editable!.map((f) => (f.type === 'people' ? { ...f, value: [], options: [], min_items: 1 } : f));
+    const { onEdit } = edit(c, {}, { ...c.proposal, editable: fields } as typeof c.proposal);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByDisplayValue('Post your Ridgeline practice round hole by hole'), { target: { value: 'New words' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Update the card' }));
+    expect(onEdit).toHaveBeenCalledWith({ title: 'New words' });
+  });
+
   it('holds still while the server re-plans, keeps what was typed when it refuses, and closes when the new card arrives', () => {
     const c = of('send_message');
     const { rerender } = edit(c);

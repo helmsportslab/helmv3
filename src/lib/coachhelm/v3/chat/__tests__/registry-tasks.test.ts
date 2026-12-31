@@ -746,7 +746,7 @@ describe('a card the coach can edit', () => {
     for (const from of [some, everyone]) {
       await expect(update.revise(ctx(two), from, { recipient_player_ids: [] })).rejects.toThrow('To: choose at least one player.');
       // A cleared field says the same thing as an empty list: the card listed people, and now it lists none.
-      await expect(update.revise(ctx(two), from, { recipient_player_ids: null })).rejects.toThrow('To: choose at least one player.');
+      for (const cleared of [null, '']) await expect(update.revise(ctx(two), from, { recipient_player_ids: cleared })).rejects.toThrow('To: choose at least one player.');
       expect(field(from, 'recipient_player_ids')).toMatchObject({ type: 'people', min_items: 1 });
     }
     // The model cannot ask for it either; leaving the field out is still the whole team.
@@ -791,6 +791,12 @@ describe('a card the coach can edit', () => {
     const sent = run.mock.calls[0]!.find((x: unknown) => !!x && typeof x === 'object' && 'title' in x) as Record<string, unknown>;
     if (name === 'create_team_announcement') expect(sent.recipient_ids).toBeNull();
     else expect(sent[name === 'create_task' ? 'assignee_ids' : 'invited_player_ids']).toEqual([P1, P2]);
+  });
+
+  it('a practice whose chosen players have all left the roster is refused, never planned for nobody or everybody', async () => {
+    const practice = tool('create_recurring_practice');
+    const from = await card('create_recurring_practice', { ...(SAMPLES.create_recurring_practice as object), invited_player_ids: [P2] }, two);
+    await expect(practice.revise(ctx(), from, { title: 'New words' })).rejects.toThrow('Who is the practice for? Choose at least one player.');
   });
 
   it('a whole-team update on a team with no players yet can still have its words changed', async () => {

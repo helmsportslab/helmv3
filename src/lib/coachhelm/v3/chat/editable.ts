@@ -91,9 +91,9 @@ export function reviseInput<I>(schema: z.ZodType<I>, stored: unknown, edits: Rec
   if (!before.success) throw new EditRefused('This card can no longer be edited. Ask for it again.');
   const merged: Record<string, unknown> = { ...(before.data as Record<string, unknown>) };
   for (const [key, value] of Object.entries(edits)) {
-    if (value === null && Array.isArray(merged[key])) merged[key] = [];
-    else if (value === null || value === '') delete merged[key];
-    else merged[key] = value;
+    if (value !== null && value !== '') merged[key] = value;
+    else if (Array.isArray(merged[key])) merged[key] = [];
+    else delete merged[key];
   }
   const after = schema.safeParse(merged);
   if (!after.success) {
