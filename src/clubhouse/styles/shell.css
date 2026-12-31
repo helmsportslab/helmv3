@@ -913,6 +913,9 @@
   display: flex;
   align-items: center;
 }
+.ch-skel-ln > .ch-skel {
+  max-width: 100%;
+}
 .ch-skel-rule {
   display: block;
   height: var(--ch-hairline-w);
