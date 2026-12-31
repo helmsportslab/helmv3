@@ -13,10 +13,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, usePathname: () => 
 const device = vi.hoisted(() => ({ phone: false }));
 vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => device.phone, CH_PHONE_QUERY: '(max-width: 820px), (max-height: 500px) and (pointer: coarse)' }));
 // The phone's bar is drawn in the shell's own slot, which this page alone doesn't have: keep what the page hands it.
-const phoneBar = vi.hoisted(() => ({ back: null as { label: string; onBack: () => void } | null }));
+const phoneBar = vi.hoisted(() => ({ back: null as { label: string; onBack: () => void } | null, action: null as ReactNode }));
 vi.mock('../../../../shell/phone-chrome', async (orig) => ({
   ...(await orig<typeof import('../../../../shell/phone-chrome')>()),
-  PhoneTop: (p: { back?: typeof phoneBar.back }) => ((phoneBar.back = p.back ?? null), null),
+  PhoneTop: (p: { back?: typeof phoneBar.back; action?: ReactNode }) => ((phoneBar.back = p.back ?? null), (phoneBar.action = p.action ?? null), null),
 }));
 vi.mock('../../../../shell/nav', async (orig) => ({ ...(await orig<typeof import('../../../../shell/nav')>()), rebuiltHref: (href: string) => href }));
 vi.mock('@/app/golf/actions/development', () => ({ acceptFocusArea: vi.fn(), createFocusAreaFromInsightV2: vi.fn(), declineFocusArea: vi.fn() }));
@@ -29,6 +29,7 @@ import { CH_TOAST_ACTION_MS, ToastProvider } from '../../../../ui/Toast';
 import { previewReadHead, previewReadView } from '../../../../preview/fixtures-coachhelm-read';
 import { COACH_MONDAY_BRIEF_HREF, type ChViewLoad, type ChViewVoice, type ReadFrom } from '../../../../data/coachhelm-views-shape';
 import type { ChReadView } from '../../../../data/coachhelm-read-view-shape';
+import { correctionsOf } from '../../../../data/coachhelm-engine-shape';
 import type { ChCoachHelmWrites } from '../../writes';
 import type { ChReadWrites } from '../actions';
 import { ReadPage, ReadSkeleton, readBarTitle } from '../ReadPage';
@@ -654,5 +655,74 @@ describe('CH-C23 a read opened from the Monday brief goes back to it', () => {
     cleanup();
     show('penalties', 'player', { from: 'monday-brief' });
     expect(screen.queryByRole('link', { name: 'Monday brief' })).toBeNull();
+  });
+});
+
+describe('the page over a visit: reads read again, and one read after another', () => {
+  const WrapPage = ({ children }: { children: ReactNode }) => (
+    <LazyMotion features={domAnimation}>
+      <ToastProvider>{children}</ToastProvider>
+    </LazyMotion>
+  );
+  const view = (q: string, state?: string, over: (v: ChReadView) => ChReadView = (v) => v) => over(previewReadView(q, 'coach', state === 'gone', state));
+  const withAnswers = (v: ChReadView): ChReadView => (v.read ? { ...v, read: { ...v.read, insight: { ...v.read.insight, engine: { ...v.read.insight.engine, corrections: correctionsOf(v.read.insight.id, { role: 'coach', latest: null, laterRounds: null }) } } as typeof v.read.insight } } : v);
+  const writes = writesSpy();
+  const rw = readWritesSpy();
+  const page = (data: ChReadView, asked?: string) => <ReadPage load={{ status: 'ready', data }} asked={asked} voice={coachVoice('penalties')} writes={writes} readWrites={rw} holdMs={60} hrefOf={(id) => `/read/${id}`} />;
+
+  it('a read dismissed here stays with its Undo when the page is read again without it; opened by another address it is gone', async () => {
+    const { rerender } = render(page(view('penalties'), 'in-pen'), { wrapper: WrapPage });
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await waitFor(() => expect(main().getAttribute('data-ch-read-state')).toBe('dismissed'));
+    rerender(page(view('penalties', 'gone'), 'in-pen'));
+    expect(main().getAttribute('data-ch-read-state')).toBe('dismissed');
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).toBeNull();
+    await userEvent.click(within(main().querySelector('[data-ch-read-actions="dismissed"]') as HTMLElement).getByRole('button', { name: 'Undo' }));
+    expect(writes.undo).toHaveBeenCalledTimes(1);
+    rerender(page(view('penalties', 'gone'), 'another-read'));
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
+  it('a read that was gone before the coach came is gone, whatever was dismissed', () => {
+    render(page(view('penalties', 'gone'), 'in-pen'), { wrapper: WrapPage });
+    expect(document.querySelector('[data-ch-code="CH-13861"]')).not.toBeNull();
+  });
+
+  it('a focus removed for good offers Assign again once the page has read it', () =>
+    pastUndo(async () => {
+      const { rerender } = render(page(view('penalties', 'assigned')), { wrapper: WrapPage });
+      await userEvent.click(screen.getByRole('button', { name: 'Remove focus' }));
+      closeUndo();
+      await waitFor(() => expect(rw.removeFocus).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(main().textContent).not.toContain('until Undo closes'));
+      rerender(page(view('penalties')));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Assign as focus' })).toBeTruthy());
+      expect(main().getAttribute('data-ch-read-state')).toBe('open');
+    }));
+
+  it('an answer and an open How sure belong to their own read, and the answer is there on the way back', async () => {
+    device.phone = true;
+    const pen = view('penalties', undefined, withAnswers);
+    const other: ChReadView = { ...pen, read: pen.read && withAnswers({ ...pen, read: { ...pen.read, insight: { ...pen.read.insight, id: 'in-two' } } }).read };
+    const { rerender } = render(page(pen), { wrapper: WrapPage });
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    await screen.findByText(/Your answer: Good read/);
+    rerender(page(other));
+    expect(screen.queryByText(/Your answer: Good read/)).toBeNull();
+    expect(screen.getByRole('group', { name: 'Is this read right?' })).toBeTruthy();
+    rerender(page(pen));
+    expect(screen.getByText(/Your answer: Good read/)).toBeTruthy();
+  });
+
+  it('a clipboard the browser refuses is said (CH-3006), never silence', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
+    device.phone = true;
+    render(page(view('penalties')), { wrapper: WrapPage });
+    // The bar's More is drawn in the shell's slot: here beside the page.
+    render(phoneBar.action, { wrapper: WrapPage });
+    await user.click(screen.getByRole('button', { name: /More/ }));
+    await user.click(await screen.findByRole('menuitem', { name: /Copy/ }));
+    await waitFor(() => expect(document.querySelector('[data-ch-code="CH-3006"]')).not.toBeNull());
   });
 });

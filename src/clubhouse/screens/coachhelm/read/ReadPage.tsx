@@ -28,6 +28,7 @@ import { messageCoachHref } from '../../home/player-links';
 import { Head, useFocusActions } from '../parts';
 import { HelmOff } from '../views/Frame';
 import { LIVE_COACHHELM_WRITES, LIVE_PLAYER_WRITES, type ChCoachHelmWrites, type ChPlayerWrites } from '../writes';
+import { useReadAnswers } from '../use-read-answers';
 import { readBack } from './read-back';
 import { CoachActions, LIVE_READ_WRITES, PlayerActions, READ_HOLD_MS, type ChReadWrites, type ReadHeld } from './actions';
 import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Sure, Week, Where } from './parts';
@@ -65,6 +66,7 @@ export { ReadSkeleton } from './ReadSkeleton';
 
 export function ReadPage({
   load,
+  asked,
   voice,
   writes = LIVE_COACHHELM_WRITES,
   playerWrites = LIVE_PLAYER_WRITES,
@@ -74,6 +76,8 @@ export function ReadPage({
   from,
 }: {
   load: ChViewLoad<ChReadView>;
+  /** The read the address names. */
+  asked?: string;
   voice: ChViewVoice;
   writes?: ChCoachHelmWrites;
   playerWrites?: ChPlayerWrites;
@@ -96,7 +100,16 @@ export function ReadPage({
   const back = readBack(coach?.playerId ?? null, from);
   const goBack = useBackTo(back.href);
   const fa = useFocusActions(writes);
-  const data = load.status === 'ready' ? load.data : null;
+  const answers = useReadAnswers();
+  const live = load.status === 'ready' ? load.data : null;
+  // A dismissal reads the page again, and the read is then on no list. Dismissed here, it stays on the page as it was, with its one
+  // line and its Undo, until the coach leaves it; "no longer open" is for a read that was gone before they came.
+  const [kept, setKept] = useState<ChReadView | null>(live?.read ? live : null);
+  const [droppedHere, setDroppedHere] = useState<string | null>(null);
+  if (live?.read && live !== kept) setKept(live);
+  const keptId = kept?.read?.insight.id ?? null;
+  if (keptId && fa.dismissed[keptId] && droppedHere !== keptId) setDroppedHere(keptId);
+  const data = live && !live.read && kept && droppedHere === keptId && (asked ?? keptId) === keptId ? kept : live;
   const read = data?.read ?? null;
   const id = read?.insight.id ?? '';
   const short = read ? shortOf(read.insight.title) : null;
@@ -130,12 +143,22 @@ export function ReadPage({
   const askHref = read ? askAboutReadHref({ insightId: read.insight.id, title: read.insight.title, first: coach?.first }) : null;
   const dismissTarget = read && coach ? { playerId: coach.playerId, first: coach.first, ins: read.insight } : null;
   const canDismiss = !!dismissTarget && !fa.dismissed[id];
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: 'Link copied' });
+    } catch {
+      // The browser refused the clipboard (its setting, or a page that is not secure): said, not reported.
+      haptic('error');
+      toast({ tone: 'error', title: 'Couldn’t copy the link', body: 'Copy it from the address bar.', code: 'CH-3006' });
+    }
+  };
   const moreItems: MenuItem[] = [
     {
       label: 'Copy link',
       icon: LinkIcon,
       onSelect: () => {
-        void navigator.clipboard?.writeText(window.location.href).then(() => toast({ title: 'Link copied' }));
+        void copyLink();
       },
     },
     ...(coach && messageHref ? [{ label: `Message ${coach.first}`, icon: MessageSquare, href: messageHref }] : []),
@@ -257,10 +280,11 @@ export function ReadPage({
   const rounds = <Rounds d={read} failed={data.failed.rounds} covered={covered} voice={voice} />;
   const tail = (
     <>
-      <Sure d={read} voice={voice} pictures={pictures} />
+      <Sure key={`sure:${id}`} d={read} voice={voice} pictures={pictures} />
       <Week d={read} />
       <Plan d={read} voice={voice} failed={data.failed.plans} covered={covered} proposed={!!coach && mine === 'proposed' && !read.insight.assigned} removed={held === 'remove'} />
-      <Corrections d={read} />
+      {/* The answer is this read's alone: on a phone another read opens in the same page. */}
+      <Corrections key={id} d={read} answers={answers} />
     </>
   );
   const state = fa.dismissed[id] ? 'dismissed' : fa.here('assign', id) ? 'assigning' : held === 'remove' ? 'removed' : read.insight.stale ? 'stale' : mine ? (coach ? 'assigned' : mine === 'proposed' ? 'proposed' : 'focus') : 'open';

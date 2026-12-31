@@ -17,6 +17,7 @@ import { coachDiveCore, loadCoachPlayerStanding, type ChCoachPlayerScope } from 
 import { firstName, partitionInsights, type ChHelmLifecycle } from './coachhelm-shape';
 import type { ChDeepInsight } from './coachhelm-dive-shape';
 import { loadPlayerStanding, readStandingRows } from './coachhelm-standing';
+import { withCoachAnswers } from './coachhelm-read-answers';
 import { classYearLabel, lastTenFloor, loadSeasonRounds, loadTeamZone, seasonStartDate, type ChRound } from './season';
 import { figureWindowRounds, lastTenRounds, playerStrokesGained, roundCount, roundsForFigures } from './figure-window';
 import { loadRoundCache, sgPolicyAtSource, sgSourceFor } from './stats-common';
@@ -360,6 +361,13 @@ async function dismissedBy(supabase: Supabase, playerId: string, ids: readonly s
 }
 
 /**
+ * The state Undo puts a dismissed read back to. A dismissal files the row as 'archived' and keeps no note of where it was, and Undo
+ * writes back whatever this says: 'archived' again took the read off every list for good, neither open nor dismissed. The states a
+ * list draws are kept; anything else goes back to 'detected', the action's own default.
+ */
+export const undoneTo = (state: string | null | undefined): ChHelmLifecycle => (state === 'matured' || state === 'addressed' || state === 'resolved' ? state : 'detected');
+
+/**
  * Reads the coach dismissed, for Undo on reload (S-FILE.undo 3). A player route never ships them. v3 rows only (V3_ENGINE_FILTER,
  * the same engine filter every visible read uses): the retired v2 writer's age sweep marked its hidden rows 'dismissed', and those
  * were never a coach's dismissal.
@@ -371,7 +379,7 @@ async function loadFileDismissed(scope: ChCoachPlayerScope, zone: string): Promi
     if (error) throw error;
     const rows = data ?? [];
     const by = await dismissedBy(supabase, scope.playerId, rows.map((r) => r.id), zone);
-    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: (r.lifecycle_state ?? 'detected') as ChHelmLifecycle, by: by?.get(r.id) ?? null }));
+    return rows.map((r) => ({ id: r.id, title: r.title ?? '', lifecycle: undoneTo(r.lifecycle_state), by: by?.get(r.id) ?? null }));
   } catch (err) {
     log('dismissed', err);
     // Not an empty list: nothing was dismissed is a different thing from the dismissed reads did not load.
@@ -437,6 +445,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
       loadFilePenalties(supabase, scope.playerId, zone),
       loadFileSgRounds(supabase, { playerId: scope.playerId, teamId: scope.teamId }).catch((err: unknown) => (log('sg', err), null)),
     ]);
+    const list = await withCoachAnswers(supabase, load.data.list, scope.playerId);
     const rows = rowsRead.ok ? rowsRead.rows : [];
     const st: ChStanding | null = standing.status === 'ready' ? standing.data : null;
     // One number, one source: the legs are the rounds' own over the player's last ten, as on the hole and in Stats; the team's tick is
@@ -450,7 +459,7 @@ export async function loadCoachPlayerFile(input: { scope: ChCoachPlayerScope }):
     // (when the read carries no team figure) and the link to the Standing page.
     const basis = rowsRead.ok ? (rowsRead.window === 'season' ? 'this season' : 'all time') : null;
     const from = readsFrom(scope.lastRound, zone);
-    const cards: ChFileCards = { from, ...coachCards(load.data.list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
+    const cards: ChFileCards = { from, ...coachCards(list, raw, rows, load.data.cleared ?? []), featTeamBasis: basis, dismissed: dismissed ?? [], sg: sg && st ? { ...sg, standing: st.window.label } : sg, plan, field: field ?? null, intent: intent ?? null, track: track ?? null };
     const lensCards: ChFileCards | null = lens ? { from, ...playerCards(lens, rows), featTeamBasis: basis, sg: lensSg, plan, field: lensField ?? null } : null;
     const failed: ChPlayerFile['failed'] = {
       ...(sgRounds === null ? { sg: true as const } : {}),

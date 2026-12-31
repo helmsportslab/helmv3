@@ -22,7 +22,10 @@ vi.mock('@/app/golf/actions/v3/intent', () => ({ setIntent: vi.fn() }));
 import { FILE_BYPASS } from '../../../../data/coachhelm-views-shape';
 import { previewPlayerFile, previewPlayerWeek } from '../../../../preview/fixtures-coachhelm-player-file';
 import { ToastProvider } from '../../../../ui/Toast';
-import type { ChFileIntent, ChPlayerWeek } from '../../../../data/coachhelm-file-shape';
+import { countsPenalties, type ChFileIntent, type ChPlayerWeek } from '../../../../data/coachhelm-file-shape';
+import { correctionsOf } from '../../../../data/coachhelm-engine-shape';
+import { moreReadsLine } from '../../../../data/coachhelm-shape';
+import { recordCoachHelmCorrection } from '@/app/golf/actions/coachhelm-corrections';
 import type { ChPlayerWrites } from '../../writes';
 import { IntentSheet } from '../IntentSheet';
 import { PlayerFile } from '../PlayerFile';
@@ -119,6 +122,54 @@ describe('the coach file and the lens', () => {
   });
 });
 
+describe('the pop-up and the plan over a visit', () => {
+  const file = (data: ReturnType<typeof previewPlayerFile>, over: object = {}) => <PlayerFile load={{ status: 'ready', data }} roster={null} {...over} />;
+  const openFeature = async () => userEvent.click(within(document.querySelector('[data-ch="file-feature"]') as HTMLElement).getByRole('button', { name: /^Open the read:/ }));
+  const withFeat = (over: object): ReturnType<typeof previewPlayerFile> => {
+    const data = previewPlayerFile('default');
+    const feat = data.cards.feat!;
+    return { ...data, cards: { ...data.cards, feat: { ...feat, base: { ...feat.base, ...over } } } };
+  };
+
+  it('only a read that counts penalties draws the penalties of the last rounds: a word in the title or the metric is not one', async () => {
+    render(file(previewPlayerFile('default')), { wrapper: Wrap });
+    await openFeature();
+    expect(screen.getByRole('dialog').textContent).toMatch(/Penalties in the last/);
+    cleanup();
+    render(file(withFeat({ metric: 'putt_slope_downhill_penalty_pct', title: 'Downhill putts: a real penalty' })), { wrapper: Wrap });
+    await openFeature();
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/Penalties in the last/);
+    expect(['penalty_rate_per_round', 'approach_rough_lie_penalty'].map(countsPenalties)).toEqual([true, false]);
+  });
+
+  it('a coach is asked Is this read right?, and the pop-up opened again shows what they said', async () => {
+    vi.mocked(recordCoachHelmCorrection).mockResolvedValue({ status: 'recorded', id: 'x' } as never);
+    const id = previewPlayerFile('default').cards.feat!.base.id;
+    render(file(withFeat({ engine: { ...previewPlayerFile('default').cards.feat!.base.engine, corrections: correctionsOf(id, { role: 'coach', latest: null, laterRounds: null }) } })), { wrapper: Wrap });
+    await openFeature();
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    await screen.findByText(/Your answer: Good read/);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await openFeature();
+    expect(screen.getByText(/Your answer: Good read/)).toBeTruthy();
+  });
+
+  it('a plan that failed to load is the coach’s own once Try again brings it, never Not set yet', () => {
+    const { rerender } = render(file(previewPlayerFile('intentfailed')), { wrapper: Wrap });
+    rerender(file(previewPlayerFile('default')));
+    expect(document.body.textContent).toContain(NOTE);
+    expect(document.body.textContent).not.toContain('Not set yet');
+  });
+
+  it('the lens says the reads left for the Deep dive, as the player’s page does', () => {
+    const data = previewPlayerFile('default');
+    const more = { ...data, lens: data.lens && { ...data.lens, more: 3 } };
+    render(file(more, { initialLens: 'player' }), { wrapper: Wrap });
+    expect(document.body.textContent).toContain(moreReadsLine(3));
+  });
+});
+
 describe('every figure on the file names the window it reads (one number, one source)', () => {
   it('the strokes card says the last ten, and its link to Standing says Standing’s own window', () => {
     render(<PlayerFile load={{ status: 'ready', data: previewPlayerFile('default') }} roster={null} />, { wrapper: Wrap });
@@ -194,6 +245,20 @@ describe('IntentSheet (W-LNS-8)', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(note.value).toBe('old more');
+  });
+
+  it('Try again on a refused save sends what the sheet says now, not the words it was refused with', async () => {
+    const save = vi.fn(async (_i: { notes: string | null }) => ({ ok: false as boolean, error: 'no' }));
+    sheet(save as never);
+    const note = screen.getByRole('textbox') as HTMLTextAreaElement;
+    await userEvent.type(note, ' first');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await screen.findByRole('button', { name: 'Try again' });
+    await userEvent.type(note, ' second');
+    save.mockResolvedValue({ ok: true, error: '' });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save.mock.calls[1]?.[0].notes).toBe('old first second');
   });
 
   it('the note is capped at 2000 characters', () => {

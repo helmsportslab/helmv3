@@ -99,6 +99,19 @@ describe('correction chips: taps', () => {
     expect(screen.getByRole('button', { name: 'Change your answer on this read' })).toBeTruthy();
   });
 
+  it('tells the page the answer once it is saved, and never one that failed', async () => {
+    const onAnswer = vi.fn();
+    const ok = writesThat({ status: 'recorded', id: 'x' });
+    withWrites(ok.writes, <CorrectionChips c={c} onAnswer={onAnswer} />);
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    expect(onAnswer.mock.calls).toEqual([[{ kind: 'confirm', reason: null }]]);
+    cleanup();
+    onAnswer.mockClear();
+    withWrites(writesThat(new Error('down')).writes, <CorrectionChips c={c} onAnswer={onAnswer} />);
+    await userEvent.click(within(screen.getByRole('group', { name: 'Is this read right?' })).getByRole('button', { name: /Good read/ }));
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
   it('rolls a failed save back and says so', async () => {
     const user = userEvent.setup();
     const { writes } = writesThat({ status: 'failed', error: 'nope' });

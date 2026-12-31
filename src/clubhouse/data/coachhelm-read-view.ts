@@ -5,6 +5,7 @@ import type { ChCoachPlayerScope } from './coachhelm-player';
 import { coachDiveCore } from './coachhelm-player';
 import { playerDiveCore } from './coachhelm-dive';
 import { READ_CALLS } from './coachhelm-read-calls';
+import { withCoachAnswers } from './coachhelm-read-answers';
 import { loadReadExtras } from './coachhelm-read-extras';
 import { toChReadView, type ChReadView } from './coachhelm-read-view-shape';
 import type { ChViewLoad } from './coachhelm-views-shape';
@@ -18,9 +19,15 @@ const calls = () => READ_CALLS;
 export async function loadCoachRead(input: { scope: ChCoachPlayerScope; insightId: string }): Promise<ChViewLoad<ChReadView>> {
   const { load, raw } = await coachDiveCore({ scope: input.scope }, { exampleRounds: true, behind: input.insightId });
   if (load.status !== 'ready') return load;
-  const extras = await loadReadExtras({ playerId: input.scope.playerId, raw: raw.get(input.insightId) });
+  const { playerId } = input.scope;
+  // The coach's answer is the opened read's alone: the others are names in the list beside it.
+  const [extras, answered] = await Promise.all([
+    loadReadExtras({ playerId, raw: raw.get(input.insightId) }),
+    createClient().then((supabase) => withCoachAnswers(supabase, load.data.list.filter((d) => d.base.id === input.insightId), playerId)),
+  ]);
+  const dive = { ...load.data, list: load.data.list.map((d) => answered.find((a) => a.base.id === d.base.id) ?? d) };
   const { head } = input.scope;
-  return { status: 'ready', data: toChReadView(load.data, raw, input.insightId, 'coach', { playerId: input.scope.playerId, name: head.name, first: head.name.split(' ')[0] ?? head.name }, calls(), extras) };
+  return { status: 'ready', data: toChReadView(dive, raw, input.insightId, 'coach', { playerId, name: head.name, first: head.name.split(' ')[0] ?? head.name }, calls(), extras) };
 }
 
 /**
