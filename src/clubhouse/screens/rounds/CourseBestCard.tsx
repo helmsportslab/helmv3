@@ -17,7 +17,8 @@ import { PieceCard } from './PieceCard';
  */
 
 const sum = (hs: readonly ChCardBest[], f: (h: ChCardBest) => number) => hs.reduce((a, h) => a + f(h), 0);
-const yardsWords = (y: number) => y.toLocaleString('en-US');
+const GROUPED = new Intl.NumberFormat('en-US');
+const yardsWords = (y: number) => GROUPED.format(y);
 
 /** "Eight under par, and 6 better than the best round here, 68." */
 function claim(c: ChCourseBestCard): string {

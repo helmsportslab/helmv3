@@ -3,7 +3,7 @@ import { avgToPar, type ChCourseHole } from '../../data/course-page-shape';
 import { scoreMix, type ChCourseCosts, type ChScoreMix } from '../../data/course-insights';
 import { holeLabel } from '../../data/hole-label';
 import { formatFixed } from '../../lib/format';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { Icon } from '../../ui/Icon';
 import { PieceCard } from './PieceCard';
 
@@ -59,7 +59,7 @@ export function CourseCosts({ costs: c, holes, selected, onHole }: { costs: ChCo
     <PieceCard className="ch-cost" rank="lead" flush title="Where the shots go" sub={[c.early ? `Early read, ${plural(c.early, 'play')} a hole or more.` : null, rest].filter(Boolean).join(' ') || undefined}>
       <p className="ch-cost__lead">
         <b className="ch-num">{formatFixed(c.total, 1)}</b>{' '}
-        <span>{many === 1 ? 'shots a round over par on one hole' : `shots a round over par on ${COUNT[many]!.toLowerCase()} holes`}</span>
+        <span>{`shots a round over par on ${COUNT[many]!.toLowerCase()} ${pluralWord(many, 'hole')}`}</span>
       </p>
       <ol className="ch-cost__rows">
         {c.holes.map((h) => (

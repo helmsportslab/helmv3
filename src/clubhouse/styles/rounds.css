@@ -4611,6 +4611,27 @@ html[data-fw-theme='dark'] .ch-rv-yn.is-n {
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
+/* With an icon the seat stands before the title, and the line under it starts at the seat. */
+.ch-ch-card.has-icon.ch-tile {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.ch-ch-card.has-icon > .ch-tile__head > .ch-br-seat {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin-inline: var(--ch-tile-inset) 0;
+}
+[data-ui='clubhouse'] main .ch-ch-card.has-icon.ch-tile .ch-tile__title {
+  grid-area: 1 / 2;
+  align-self: center;
+  padding-inline-start: 0;
+}
+.ch-ch-card.has-icon .ch-tile__act {
+  grid-area: 1 / 3 / span 2;
+}
+.ch-ch-card.has-icon .ch-ch-card__sub {
+  grid-area: 2 / 1 / auto / span 2;
+  padding-block-start: var(--ch-space-1);
+}
 .ch-ch-card__in {
   grid-column: 1 / -1;
   min-width: 0;
@@ -6995,19 +7016,18 @@ button.ch-hip__row > b {
 @container chcn (min-width: 860px) {
   /* The title, its line and its key share one block, and the words stand beside it (approved round--coach--noted). */
   .ch-rv-cn .ch-ch-card.ch-tile {
-    grid-template-columns: calc(280 * var(--ch-type-k)) minmax(0, 1fr);
+    grid-template-columns: auto calc(238 * var(--ch-type-k)) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
-    column-gap: var(--ch-space-8);
   }
   .ch-rv-cn .ch-ch-card__in {
-    grid-area: 1 / 2 / span 2;
-    padding: 0 var(--ch-tile-inset) var(--ch-tile-inset) 0;
+    grid-area: 1 / 3 / span 2;
+    padding: 0 var(--ch-tile-inset) var(--ch-tile-inset) var(--ch-space-5);
   }
   .ch-rv-cn .ch-ch-card__sub {
     padding-block-end: var(--ch-tile-inset);
   }
   .ch-rv-cn .ch-tile__act {
-    grid-area: 1 / 1 / span 2;
+    grid-area: 1 / 1 / span 2 / span 2;
     justify-self: end;
     margin-inline-end: 0;
   }

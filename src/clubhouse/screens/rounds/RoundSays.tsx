@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Info } from 'lucide-react';
+import { Gauge, Info } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
 import type { ChReviewHole } from '../../data/round-review-shape';
 import type { ChUsualWords } from '../../data/round-history-shape';
@@ -132,7 +132,7 @@ function SaysTile({ f }: { f: ChSaysFigure }) {
 export function RoundSays({ figures }: { figures: ChSaysFigure[] }) {
   if (!figures.length) return null;
   return (
-    <PieceCard className="ch-says-card" title={<span id="ch-rv-says-h">What the round says</span>}>
+    <PieceCard className="ch-says-card" icon={Gauge} title={<span id="ch-rv-says-h">What the round says</span>}>
       <div className="ch-says">
         {figures.map((f) => (
           <SaysTile key={f.id} f={f} />
