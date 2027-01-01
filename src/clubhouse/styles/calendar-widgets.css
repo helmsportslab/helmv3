@@ -136,6 +136,28 @@
   }
 }
 
+.ch-cal-sheet {
+  display: flex;
+  flex-direction: column;
+}
+/* The strip stays over the hours, with the day row under it, where the window is tall enough to leave hours to read. Its
+   place is measured (use-band.ts); until then, and with no strip, the head scrolls away as it always did. */
+.ch-cal-body--under {
+  margin-top: 16px;
+}
+@media screen and (min-width: 821px) and (min-height: 700px) {
+  .ch-cal[data-view='week'] .ch-cal-head {
+    position: sticky;
+    top: calc(var(--ch-topbar-h) - var(--ch-cal-pin-at, 999px));
+  }
+  .ch-cal[data-view='week'] .ch-wk__top {
+    top: calc(var(--ch-topbar-h) + var(--ch-cal-pin, 0px));
+  }
+  .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
+    top: calc(var(--ch-topbar-h) + var(--ch-cal-pin, 0px) + 84px);
+    max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-cal-pin, 0px) - 116px);
+  }
+}
 /* The day's light. */
 .ch-cw-light {
   margin: 4px 0 0;
