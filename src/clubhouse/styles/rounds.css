@@ -2230,7 +2230,6 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   inset: var(--ch-trw-top) 0 var(--ch-trw-foot);
   width: 100%;
   height: calc(100% - var(--ch-trw-top) - var(--ch-trw-foot));
-  overflow: visible;
 }
 .ch-trw-line__plot path {
   fill: none;
@@ -2270,6 +2269,14 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   inset: 50% 0 auto calc(54 * var(--ch-type-k));
   border-top: 1px solid color-mix(in srgb, var(--ch-on-green-ink) 30%, transparent);
   content: '';
+}
+/* Par is a tick on the scale, so a figure close to it has nothing drawn through it. */
+.ch-trw-line__ref.is-par:empty::before {
+  display: none;
+}
+.ch-trw-line__ref.is-par::before {
+  right: auto;
+  width: 10px;
 }
 .ch-trw-line__ref.is-avg::before {
   border-top: 1px dashed var(--ch-on-green-ink-meta);
@@ -2339,7 +2346,7 @@ a.ch-trw-line__pt:focus-visible {
 }
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-motion='off']) .ch-trw-line[data-grow] .ch-trw-line__pt > :is(i, b) {
-    animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) calc(var(--ch-trl-wait) + var(--ch-trl-i) * 40ms) backwards;
+    animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) calc(var(--ch-trl-wait) + var(--ch-trl-i) * var(--ch-trl-step)) backwards;
   }
   html:not([data-motion='off']) .ch-trw-line[data-grow] path {
     animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) var(--ch-trl-wait) backwards;
@@ -2364,11 +2371,12 @@ a.ch-trw-line__pt:focus-visible {
   display: block;
   min-width: 0;
   height: 20px;
-  margin-inline: 7px;
+  margin-inline: var(--ch-space-2);
 }
 .ch-trw-track::before {
   position: absolute;
-  inset: calc(50% - 0.5px) -7px auto;
+  top: calc(50% - 0.5px);
+  inset-inline: calc(-1 * var(--ch-space-2));
   height: var(--ch-hairline-w);
   background: var(--ch-separator);
   content: '';
@@ -2376,7 +2384,7 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-track[style*='--ch-trw-par']::after,
 .ch-trw-track.is-mid::after {
   position: absolute;
-  inset-block: 3px;
+  inset-block: var(--ch-space-1);
   left: calc(var(--ch-trw-par, 0.5) * 100%);
   width: 1px;
   background: var(--ch-border-strong);
@@ -2488,7 +2496,7 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-mv__axis {
   position: relative;
   height: 17px;
-  margin-inline: 7px;
+  margin-inline: var(--ch-space-2);
 }
 .ch-trw-mv__axis > i {
   position: absolute;
@@ -2497,7 +2505,7 @@ a.ch-trw-line__pt:focus-visible {
   transform: translateX(-50%);
 }
 .ch-trw-mv__axis > i:first-child {
-  transform: translateX(-7px);
+  transform: translateX(calc(-1 * var(--ch-space-2)));
 }
 .ch-trw-mv__now {
   font: var(--ch-type-trl-17-strong);
@@ -2670,7 +2678,7 @@ a.ch-trw-line__pt:focus-visible {
   color: var(--ch-bg-surface);
 }
 .ch-trw-wk__c.is-now {
-  box-shadow: inset 0 0 0 1.5px var(--ch-trw-now);
+  border: 2px solid var(--ch-trw-now);
 }
 
 /* Lowest rounds */
@@ -2702,7 +2710,7 @@ a.ch-trw-line__pt:focus-visible {
   flex: 1 0 100%;
 }
 .ch-trw-low__r.is-lead {
-  box-shadow: inset 0 2px 0 var(--ch-trw-now);
+  border-top: 2px solid var(--ch-trw-now);
 }
 
 /* The team's line under a board, and its column on the earlier events. */

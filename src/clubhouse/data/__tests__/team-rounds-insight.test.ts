@@ -10,7 +10,7 @@ const round = (over: Partial<ChTeamRound> = {}): ChTeamRound => ({
   id: `r${++n}`, date: '2026-10-01', course: 'Oak Hill', tee: null, teeColor: null, type: 'tournament', holes: 18, score: 76, toPar: 4, out: 38, inn: 38,
   fairways: { hit: 7, of: 14 }, greens: { hit: 9, of: 18 }, putts: 32, countable: true, playerId: 'a', player: 'Ann Lee', event: null, ...over,
 });
-const ev = (id: string, name: string) => ({ id, kind: 'tournament' as const, name, roundNumber: 1, roundsCount: 2, startDate: '', endDate: '', course: null, status: 'ok' as const });
+const ev = (id: string, name: string) => ({ id, kind: 'tournament' as const, name, roundNumber: 1, roundsCount: 2, startDate: '', endDate: '', course: null, status: 'ok' as const, wdAfterHole: null });
 const event = (id: string, start: string): ChTeamEvent => ({ key: `t:${id}`, kind: 'tournament', id, name: id, course: null, start, end: start, roundsPlanned: 2, roundsPlayed: 2, href: null, tiebreak: null, board: [] });
 const practice = { type: 'practice', averaged: false } as const;
 

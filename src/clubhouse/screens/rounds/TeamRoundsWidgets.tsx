@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { ChTeamRound } from '../../data/team-rounds-shape';
 import type { ChCourseScoring, ChMover, ChPart, ChPartKey, ChPlayerWeeks, ChSeasonPoint } from '../../data/team-rounds-insight';
+import { TREND_SAME_BELOW } from '../../data/team-events';
 import { formatFixed, formatSigned, printedDelta, toParWords } from '../../lib/format';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
@@ -41,7 +42,7 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
   const x = (i: number) => (i + 0.5) / points.length;
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${(x(i) * 100).toFixed(2)} ${(y(p.avg) * 100).toFixed(2)}`).join('');
   return (
-    <div ref={box} className="ch-trw-line" style={GROW as CSSProperties}>
+    <div ref={box} className="ch-trw-line" style={{ ...GROW, '--ch-trl-step': '40ms' } as CSSProperties}>
       <p className="ch-trw-line__h">
         <span>Team average at each event</span>
         <span className="ch-trw-line__said">
@@ -49,7 +50,7 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
         </span>
       </p>
       <div className="ch-trw-line__in" onPointerLeave={() => setOver(null)}>
-        <span className="ch-trw-line__ref" style={at(y(0))} aria-hidden="true">
+        <span className="ch-trw-line__ref is-par" style={at(y(0))} aria-hidden="true">
           {/* The season's own word wins where the two would touch. */}
           {Math.abs(y(avg) - y(0)) > 0.34 ? 'Par' : ''}
         </span>
@@ -112,7 +113,7 @@ export function Moving({ rows, phone, onPick }: { rows: readonly ChMover[]; phon
   const x = (v: number) => (worst - v) / (worst - best);
   const word = (r: ChMover) => {
     if (!r.trend) return { text: r.counted ? plural(r.counted, 'round') : 'No rounds', tone: 'quiet', said: r.counted ? `${plural(r.counted, 'counted round')} so far` : 'no counted rounds yet' };
-    if (r.trend.direction === 'same') return { text: 'Level', tone: 'quiet', said: 'about the same' };
+    if (r.trend.direction === 'same') return { text: 'About level', tone: 'quiet', said: 'about the same' };
     const by = formatFixed(Math.abs(r.trend.change), 1);
     return { text: `${by} ${r.trend.direction}`, tone: r.trend.direction, said: `${by} a round ${r.trend.direction}` };
   };
@@ -189,12 +190,12 @@ const Key = ({ before, now }: { before: string; now: string }) => (
 
 /* ---------- Behind the score ---------- */
 
-const PART: Record<ChPartKey, { label: string; unit: string; digits: number; /** How far from the middle the track's end stands. */ span: number }> = {
-  greens: { label: 'Greens hit', unit: '%', digits: 0, span: 25 },
-  fairways: { label: 'Fairways hit', unit: '%', digits: 0, span: 25 },
-  putts: { label: 'Putts', unit: '', digits: 1, span: 4 },
-  front: { label: 'Front nine', unit: '', digits: 1, span: 5 },
-  back: { label: 'Back nine', unit: '', digits: 1, span: 5 },
+const PART: Record<ChPartKey, { label: string; unit: string; digits: number; /** How far from the middle the track's end stands. */ span: number; /** Under this the two are about level: a round or two would do it. */ same: number }> = {
+  greens: { label: 'Greens hit', unit: '%', digits: 0, span: 25, same: 3 },
+  fairways: { label: 'Fairways hit', unit: '%', digits: 0, span: 25, same: 3 },
+  putts: { label: 'Putts', unit: '', digits: 1, span: 4, same: TREND_SAME_BELOW },
+  front: { label: 'Front nine', unit: '', digits: 1, span: 5, same: TREND_SAME_BELOW },
+  back: { label: 'Back nine', unit: '', digits: 1, span: 5, same: TREND_SAME_BELOW },
 };
 
 /** What made the score: one set of rounds (the latest event, or a player's season) against another (the season, or the team's). */
@@ -209,7 +210,7 @@ export function Behind({ parts, sub, against, href, hrefLabel }: { parts: readon
           // The gap between the two figures as they are printed, so a reader's own sum always agrees.
           const gap = Math.abs(printedDelta(p.value, of.digits) - printedDelta(p.against, of.digits));
           const better = printedDelta(p.better < 0 ? -gap : gap, of.digits);
-          const tone = better === 0 ? 'quiet' : better > 0 ? 'better' : 'worse';
+          const tone = Math.abs(better) < of.same ? 'quiet' : better > 0 ? 'better' : 'worse';
           const now = 0.5 + Math.max(-0.5, Math.min(0.5, p.better / of.span / 2));
           const by = `${formatFixed(Math.abs(better), of.digits)}${of.unit === '%' ? ' points' : ''}`;
           return (
@@ -227,7 +228,7 @@ export function Behind({ parts, sub, against, href, hrefLabel }: { parts: readon
                 {against} {formatFixed(p.against, of.digits)}
                 {of.unit}
               </span>{' '}
-              <small className={`ch-trw-part__d ch-num is-${tone}`}>{tone === 'quiet' ? 'Level' : `${by} ${tone}`}</small>
+              <small className={`ch-trw-part__d ch-num is-${tone}`}>{tone === 'quiet' ? 'About level' : `${by} ${tone}`}</small>
             </li>
           );
         })}

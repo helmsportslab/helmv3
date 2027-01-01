@@ -7,7 +7,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Flag, ScrollText, Search, Trophy
 import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
 import { countsTowardAverage } from '../../data/rounds-shape';
-import { entryPosition, playerForm } from '../../data/team-events';
+import { entryPosition, playerForm, TREND_SAME_BELOW } from '../../data/team-events';
 import { behindTheScore, courseScoring, lowestRounds, movers, scoringRounds, seasonLine, weeksOut, type ChSeasonPoint } from '../../data/team-rounds-insight';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
 import { formatFixed, formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
@@ -536,6 +536,8 @@ function PracticeRoundRow({ r }: { r: ChTeamRound }) {
 /** Desktop: one earlier event, with its leading three across; it opens in place to its board. */
 function EarlierEvent({ event, team, season, children }: { event: ChTeamEvent; /** The team's average there; absent with fewer than two counted rounds. */ team?: ChSeasonPoint; season: number | null; children: ReactNode }) {
   const better = team && season != null ? printedDelta(printedDelta(season, 1) - printedDelta(team.avg, 1), 1) : 0;
+  // Under the page's own margin for a change it is the season's scoring, not a better or a worse event.
+  const same = Math.abs(better) < TREND_SAME_BELOW;
   const [open, setOpen] = useRowOpen(`event:${event.key}`);
   const id = useId();
   return (
@@ -563,7 +565,7 @@ function EarlierEvent({ event, team, season, children }: { event: ChTeamEvent; /
           {team && (
             <>
               <span className="ch-sr-only">team average </span>
-              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={better > 0 ? 'is-better' : better < 0 ? 'is-worse' : undefined}>{better === 0 ? 'As the season' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
+              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={same ? undefined : better > 0 ? 'is-better' : 'is-worse'}>{same ? 'About level' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
             </>
           )}
         </span>
