@@ -191,7 +191,7 @@ function UpNextFacts({ up }: { up: NonNullable<ChPracticeHome['upNext']> }) {
   const facts: Array<{ k: string; v: string; todo?: boolean }> = [];
   if (up.beThere) facts.push({ k: 'Be there', v: up.beThere });
   if (up.inPlan) facts.push({ k: 'In the plan', v: `${up.inPlan.n} of ${up.inPlan.of}`, todo: up.inPlan.n < up.inPlan.of });
-  if (up.groups?.length) facts.push({ k: up.groups.length === 1 ? 'Group' : 'Groups', v: up.groups.length > 3 ? String(up.groups.length) : up.groups.map((g) => groupLabel(g).replace(/^Group /, '')).join(', ') });
+  if (up.groups?.length) facts.push({ k: pluralWord(up.groups.length, 'Group'), v: up.groups.length > 3 ? String(up.groups.length) : up.groups.map((g) => groupLabel(g).replace(/^Group /, '')).join(', ') });
   if (up.seen) facts.push({ k: 'Seen by', v: `${up.seen.n} of ${up.seen.of}`, todo: up.seen.n < up.seen.of });
   if (!facts.length) return null;
   return (

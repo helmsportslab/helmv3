@@ -165,7 +165,7 @@ describe('the cards under the iPhone’s day', () => {
   it('a player is never told who is free, out or still to accept', () => {
     const { container } = draw(data({ classTerms: {} }), 'player');
     expect(container.querySelector('.ch-pcard--free')).toBeNull();
-    expect(container.querySelector('.ch-rf .ch-br-meter')).toBeNull();
+    expect(container.querySelector('.ch-calm-rf .ch-br-meter')).toBeNull();
     expect(container.textContent).not.toMatch(/injured or away|not accepted|No plan yet/);
   });
 });

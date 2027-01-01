@@ -1,5 +1,6 @@
 import { calendarFor, localDay, periodAt, RECRUITING_SEASON, type ChDivision, type ChPeriodKind, type ChProgramGender } from './recruiting-calendar';
 import { CH_STAGES, isNextStepLate, isPastClass, nextStepKind, type ChProspect, type ChStage } from './recruiting-shape';
+import { formatWith } from '../lib/dates';
 import { plural } from '../lib/plural';
 
 /**
@@ -54,7 +55,7 @@ export function dayAway(days: number): string {
 /** The month and the day a date plate shows, for a yyyy-mm-dd day. */
 export function plateOf(day: string): { month: string; day: string } {
   const d = new Date(`${day}T12:00:00Z`);
-  return { month: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(d), day: String(d.getUTCDate()) };
+  return { month: formatWith(d, { timeZone: 'UTC', month: 'short' }), day: String(d.getUTCDate()) };
 }
 
 // ── Classes ────────────────────────────────────────────────────────────────

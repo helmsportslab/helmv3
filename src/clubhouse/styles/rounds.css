@@ -4776,16 +4776,26 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   text-align: start;
   cursor: pointer;
 }
-.ch-rv-why__row:is(:active, [data-ch-pressed]) {
+.ch-rv-why__row[data-ch-pressed] {
   background: var(--ch-press-wash);
 }
 @media (hover: hover) {
-  :is(.ch-rv-why__row, .ch-rv-morebtn, .ch-rv-plot li > a):hover:not(:active, [data-ch-pressed]) {
+  .ch-rv-why__row:active {
+    background: var(--ch-press-wash);
+  }
+}
+@media (hover: hover) {
+  :is(.ch-rv-why__row, .ch-rv-morebtn, .ch-rv-plot li > a):hover {
     background: color-mix(in srgb, var(--ch-press-wash) 50%, transparent);
   }
 }
-.ch-rv-morebtn:is(:active, [data-ch-pressed]) {
+.ch-rv-morebtn[data-ch-pressed] {
   background: var(--ch-press-wash);
+}
+@media (hover: hover) {
+  .ch-rv-morebtn:active {
+    background: var(--ch-press-wash);
+  }
 }
 .ch-rv-plate {
   flex: none;
@@ -4810,6 +4820,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-why__t > b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-rv-why__t > small {
@@ -4879,6 +4890,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-why__t em {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-chart-gain);
 }
 .ch-rv .ch-rv-saves__avg {
@@ -5138,8 +5150,13 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   text-align: center;
   text-decoration: none;
 }
-.ch-rv-plot li > a:is(:active, [data-ch-pressed]) {
+.ch-rv-plot li > a[data-ch-pressed] {
   background: var(--ch-press-wash);
+}
+@media (hover: hover) {
+  .ch-rv-plot li > a:active {
+    background: var(--ch-press-wash);
+  }
 }
 .ch-rv-plot li :is(b, i) {
   position: absolute;
@@ -5163,6 +5180,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv-plot .is-here b {
   font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
 }
 .ch-rv-plot li small {
   position: absolute;

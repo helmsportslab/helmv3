@@ -5,7 +5,8 @@ import { CalendarDays, Check, ChevronRight, ListChecks, Repeat2, Sparkles, Targe
 import { areasOf, playersOf, startHere, type ChWhatsNew, type ChWhatsNewFocus, type ChWhatsNewItem, type ChWhatsNewStep } from '../../data/whats-new-shape';
 import { playerFileHref } from '../../data/coachhelm-views-shape';
 import type { ChReadArea } from '../../data/coachhelm-classify';
-import { plural } from '../../lib/plural';
+import { TERMS } from '../../lib/glossary';
+import { plural, pluralWord } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
 import { Avatar } from '../../ui/Avatar';
 import { Meter, StatFigure } from '../../ui/Brass';
@@ -17,7 +18,7 @@ import { RefreshNotice } from '../../ui/RefreshNotice';
 import { EmptyState } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
 
-export const AREA_NAME: Record<ChReadArea, string> = { scoring: 'Scoring', tee: 'Off the tee', approach: 'Approach', short: 'Short game', putting: 'Putting' };
+export const AREA_NAME: Record<ChReadArea, string> = { scoring: 'Scoring', tee: 'Off the tee', approach: 'Approach', short: TERMS.shortGame.long, putting: 'Putting' };
 const AREA_GLYPH: Record<ChReadArea, GolfGlyphName> = { scoring: 'flag', tee: 'tee', approach: 'target', short: 'chip', putting: 'putt' };
 const STEP_ICON: Record<ChWhatsNewStep, LucideIcon> = { new: Sparkles, matured: Sparkles, resolved: Check, pattern: Repeat2, started: ListChecks, finished: Check };
 
@@ -248,7 +249,7 @@ export function Players({ data }: { data: ChWhatsNew }) {
             trail={
               <>
                 {p.count}
-                <span className="ch-sr-only"> {p.count === 1 ? 'update' : 'updates'}</span>
+                <span className="ch-sr-only"> {pluralWord(p.count, 'update')}</span>
               </>
             }
             href={rebuiltHref(playerFileHref(p.id), 'coach') ?? undefined}
@@ -285,7 +286,7 @@ export function WherePoints({ data, area, onArea }: { data: ChWhatsNew; area: Ch
               </span>{' '}
               <span className="ch-wn-area__n ch-num">
                 {a.count}
-                <span className="ch-sr-only"> {a.count === 1 ? 'open insight' : 'open insights'}</span>
+                <span className="ch-sr-only"> {pluralWord(a.count, 'open insight')}</span>
               </span>
             </button>
           </li>

@@ -8,7 +8,7 @@ import { haptic } from '../../lib/haptics';
 import { Icon } from '../../ui/Icon';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel } from '../../lib/clock-format';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { noScheduleOn, type ChClassTerms } from './free-check';
 import type { ChInsp, InspCtx } from './inspector';
 import { addDays, dayNum, dowOf, fmtHour, monthName, rangeLabel, TYPE_LABEL, type ChCalEvent } from './model';
@@ -206,7 +206,7 @@ export function ClassesUnder({ e, ctx, nameOf, away = null }: { e: ChCalEvent; c
   return (
     <Part icon={GraduationCap} title={coach ? 'Classes under it' : 'Classes you’d miss'} meta={coach ? plural(m.rows.length, 'player') : undefined}>
       <p className="ch-pw-fig">
-        <b className="ch-num">{m.total}</b> <span>{e.trip && coach ? `${m.total === 1 ? 'class' : 'classes'} if the whole team travels` : `${m.total === 1 ? 'class' : 'classes'} ${away ? 'while the team is away' : e.span || e.trip?.dates ? 'on these days' : 'on this day'}`}</span>
+        <b className="ch-num">{m.total}</b> <span>{e.trip && coach ? `${pluralWord(m.total, 'class', 'classes')} if the whole team travels` : `${pluralWord(m.total, 'class', 'classes')} ${away ? 'while the team is away' : e.span || e.trip?.dates ? 'on these days' : 'on this day'}`}</span>
       </p>
       <ul className="ch-pw-who">
         {m.rows.map((r) => (

@@ -101,8 +101,8 @@ export function DayLight({ date, events, now, light }: { date: string; events: C
         {today && now.hour >= from && now.hour <= to && <em style={{ left: `${x(now.hour)}%` }} />}
       </div>
       <div className="ch-light__x ch-num" aria-hidden="true">
-        <span style={{ '--x': `${x(rise)}%` } as CSSProperties}>{time(rise)}</span>
-        <span style={{ '--x': `${x(set)}%` } as CSSProperties}>{time(set)}</span>
+        <span style={{ '--ch-light-x': `${x(rise)}%` } as CSSProperties}>{time(rise)}</span>
+        <span style={{ '--ch-light-x': `${x(set)}%` } as CSSProperties}>{time(set)}</span>
       </div>
     </div>
   );

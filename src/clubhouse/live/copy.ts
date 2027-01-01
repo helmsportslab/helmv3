@@ -1,3 +1,4 @@
+import { plural } from '../lib/plural';
 import { TERMS } from '../lib/glossary';
 import type { LiveNarrowing } from './scope';
 import { clockText, type LiveRoundType, type LiveShare, type LiveSort } from './model';
@@ -120,7 +121,7 @@ export const LIVE_COPY = {
   /** "3 holes under par, 8 at par, 1 over." A result nobody has made is left out. */
   roundMix: (r: { under: number; par: number; over: number }) => {
     const parts = ([['under par', r.under], ['at par', r.par], ['over par', r.over]] as const).filter(([, n]) => n > 0);
-    return `${parts.map(([word, n], i) => (i ? `${n} ${word}` : `${n} ${n === 1 ? 'hole' : 'holes'} ${word}`)).join(', ')}.`;
+    return `${parts.map(([word, n], i) => (i ? `${n} ${word}` : `${plural(n, 'hole')} ${word}`)).join(', ')}.`;
   },
   /** CH-16633 */
   pace: (started: string, minutes: number, inAt: string | null) => `Started at ${started}, ${minutes} minutes a hole${inAt ? `. In at about ${inAt}` : ''}.`,

@@ -9,7 +9,7 @@ import { holeLabel } from '../../data/hole-label';
 import type { ChReviewHistory, ChRoundsHere, ChUsualFigures } from '../../data/round-history-shape';
 import { distribution, type ChRoundReview } from '../../data/round-review-shape';
 import { scoreName } from './track/labels';
-import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
+import { changeTone, formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
@@ -206,7 +206,7 @@ export function ByParCard({ review: r, usual, whose, waiting }: { review: ChRoun
                   {ticks.map((t) => (
                     <i key={t} className={'ch-rv-grid' + (t === 0 ? ' is-zero' : '')} style={{ left: `${placed(t, lo, hi)}%` }} />
                   ))}
-                  {Math.abs(v) >= 0.005 && <i className={'ch-rv-pars__v ' + (v > 0 ? 'is-loss' : 'is-gain')} style={{ left: `${a}%`, width: `${b - a}%` }} />}
+                  {Math.abs(v) >= 0.005 && <i className={'ch-rv-pars__v ' + changeTone(v, true, 2)} style={{ left: `${a}%`, width: `${b - a}%` }} />}
                   {u != null && <i className="ch-rv-usual" style={{ left: `${placed(u, lo, hi)}%` }} />}
                 </span>
                 <b className="ch-num">

@@ -209,7 +209,7 @@
   height: 100%;
 }
 .ch-prw-hours__b small {
-  margin-bottom: 4px;
+  margin-bottom: var(--ch-space-1);
 }
 .ch-prw-hours__b i {
   flex: none;
@@ -306,7 +306,7 @@
   grid-column: 1;
   grid-row: 2;
   align-items: center;
-  gap: 4px;
+  gap: var(--ch-space-1);
 }
 
 /* ── Up next: one card, its green half and the day ── */
@@ -708,7 +708,7 @@
   display: grid;
   justify-items: end;
   align-content: start;
-  gap: 4px;
+  gap: var(--ch-space-1);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
@@ -1088,7 +1088,7 @@
 .ch-prw-dboard__col {
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: var(--ch-space-1);
   white-space: nowrap;
 }
 .ch-prw-dboard__col small {
@@ -1101,7 +1101,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--ch-space-1);
   width: 100%;
   height: 112px;
   border-bottom: var(--ch-hairline-w) solid var(--ch-chart-zero);
@@ -1207,7 +1207,7 @@
   margin-top: var(--ch-space-3);
 }
 .ch-prc-tmpl__go > .ch-prw-tglance {
-  margin-inline-end: -32px;
+  margin-inline-end: calc(-1 * var(--ch-space-8));
 }
 .ch-prw-tglance .ch-prc-glance {
   gap: var(--ch-space-2);
@@ -1226,7 +1226,7 @@
   color: var(--ch-text-secondary);
 }
 .ch-prw-tglance .ch-prc-glance__more {
-  padding-inline-start: calc(32 * var(--ch-type-k) + 24px + 2 * var(--ch-space-2));
+  padding-inline-start: calc(32 * var(--ch-type-k) + var(--ch-space-6) + 2 * var(--ch-space-2));
   color: var(--ch-text-secondary);
 }
 
@@ -1254,7 +1254,7 @@
 .ch-prw-line__plot {
   position: relative;
   height: 84px;
-  margin-block: 20px 8px;
+  margin-block: var(--ch-space-5) var(--ch-space-2);
 }
 .ch-prw-line__plot svg {
   width: 100%;

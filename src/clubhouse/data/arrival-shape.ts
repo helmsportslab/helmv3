@@ -1,3 +1,4 @@
+import { formatWith } from '../lib/dates';
 import { eventHref } from '../screens/home/event-links';
 import type { ChHomeEvent } from './home';
 import type { ChLibraryRound } from './rounds-shape';
@@ -54,7 +55,7 @@ const utc = (day: string) => Date.parse(`${day}T00:00:00Z`);
 /** A date `n` days on, both team-local YYYY-MM-DD. */
 export const shiftDay = (day: string, n: number) => new Date(utc(day) + n * MS_DAY).toISOString().slice(0, 10);
 
-const wordsOf = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utc(day));
+const wordsOf = (day: string, options: Intl.DateTimeFormatOptions) => formatWith(utc(day), { ...options, timeZone: 'UTC' });
 
 /** "Today", "Tomorrow", the weekday inside the next six days, then "Sat, Oct 24": a bare weekday past that could be read as this week's. */
 export function dayWords(day: string, today: string): string {

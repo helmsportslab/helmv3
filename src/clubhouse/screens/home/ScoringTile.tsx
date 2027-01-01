@@ -7,7 +7,7 @@ import { spanWords, type ChFormWindow } from '../../data/span';
 import { filterFor, statsHref } from '../../data/stats-filter';
 import { formatWith } from '../../lib/dates';
 import { formatFixed, formatHcp, formatPct, formatSG, formatSigned } from '../../lib/format';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { deltaWords, halvesTone, type DeltaTone } from '../../lib/stats-signal';
 import { DigitRoll } from '../../ui/DigitRoll';
 import { rebuiltHref } from '../../shell/nav';
@@ -101,7 +101,7 @@ export function TeamScoringTile({ form, win, statsFailed = false, ...c }: Common
     { key: 'gir', label: 'Greens', value: form.gir.pct == null ? null : formatPct(form.gir.pct), none: statsFailed ? 'Didn’t load' : form.gir.needs, ...change(form.gir.delta, form.gir.se, false, 0, ' points') },
     { key: 'putts', label: 'Putts', value: form.putts.avg == null ? null : formatFixed(form.putts.avg), none: statsFailed ? 'Didn’t load' : undefined, ...change(form.putts.delta, form.putts.se, true, 1) },
     ...(best ? [{ key: 'best', label: 'Lowest day', value: formatFixed(best.value), note: best.rounds ? `${best.label}, ${plural(best.rounds, 'round')}` : best.label }] : []),
-    { key: 'week', label: 'This week', value: String(form.roundsThisWeek), note: form.roundsThisWeek === 1 ? 'scoring round' : 'scoring rounds' },
+    { key: 'week', label: 'This week', value: String(form.roundsThisWeek), note: pluralWord(form.roundsThisWeek, 'scoring round') },
   ];
   // Season and All time say their kinds of round in the verdict (span.ts); Last 10 says it here.
   const basis = `Each dot is a day your team played. From ${plural(form.basis.rounds, 'round')}, ${shortDay(form.basis.from)}${form.basis.to === form.basis.from ? '' : ` to ${shortDay(form.basis.to)}`}${win === 'last10' ? '. Practice rounds aren’t counted.' : '.'}`;
@@ -138,7 +138,7 @@ export function PlayerScoringTile({ data, ...c }: Common & { data: Pick<ChPlayer
   const figs: Fig[] = [
     // A figure whose basis didn't load is not called measured.
     ...(data.sgPerRound === undefined ? [] : [{ key: 'sg', label: 'Strokes gained', value: data.sgPerRound == null ? null : formatSG(data.sgPerRound), none: 'Not yet', note: data.sgPerRound == null ? 'Needs 3 rounds hole by hole' : data.sgBasisUnknown ? 'a round, may be estimated' : 'a round, last 10' }]),
-    ...(data.handicap === undefined ? [] : [{ key: 'hcp', label: 'Handicap', value: data.handicap == null ? null : formatHcp(data.handicap), none: 'Not set' }]),
+    ...(data.handicap === undefined ? [] : [{ key: 'handicap', label: 'Handicap', value: data.handicap == null ? null : formatHcp(data.handicap), none: 'Not set' }]),
     ...(best ? [{ key: 'best', label: `Best of last ${m.points.length}`, value: String(best.value), note: best.label }] : []),
   ];
   const label = m.points.length === 1 ? `Your scoring, one round of ${strokes(m.points[0]!.value)}.` : `Your scoring over your last ${m.points.length} rounds, from ${strokes(m.points[0]?.value)} to ${strokes(m.points[m.points.length - 1]?.value)}.`;

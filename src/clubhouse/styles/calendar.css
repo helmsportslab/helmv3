@@ -27,7 +27,7 @@
 .ch-cal-title {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--ch-space-2);
   margin: -2px -6px;
   padding: 2px 6px;
   border: 0;
@@ -83,7 +83,7 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ch-space-2);
   flex-wrap: wrap;
 }
 
@@ -96,7 +96,7 @@
   top: calc(100% + 8px);
   z-index: var(--ch-z-overlay);
   width: 288px;
-  padding: 12px;
+  padding: var(--ch-space-3);
   border-radius: var(--ch-radius-lg);
   /* It pops from the trigger's corner (it opens under the trigger's left edge). */
   transform-origin: top left;
@@ -107,7 +107,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--ch-space-2);
   font: var(--ch-type-14-strong);
   line-height: var(--ch-lead-tight);
   color: var(--ch-text-primary);
@@ -167,14 +167,14 @@
 .ch-cal-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--ch-space-3);
   flex-wrap: wrap;
   padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-3) var(--ch-space-5);
 }
 .ch-cal-viewctl {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-cal-step {
   display: inline-flex;
@@ -188,7 +188,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--ch-space-3);
   font: 500 calc(13 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
   color: var(--ch-text-secondary);
 }
@@ -196,7 +196,7 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 8px;
+  margin-right: var(--ch-space-2);
   border-radius: 50%;
 }
 /* The legend's markers are non-text marks and hold 3:1 in both themes (L-008): the tournament dot is the chart's deep green
@@ -287,7 +287,7 @@
   place-items: center;
   height: 26px;
   min-width: 26px;
-  padding: 0 4px;
+  padding: 0 var(--ch-space-1);
   border-radius: var(--ch-radius-full);
   background: var(--ch-bg-inset);
   font: 600 11px/1 var(--ch-font-sans);
@@ -6193,7 +6193,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       display: grid;
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
       align-items: start;
-      column-gap: 24px;
+      column-gap: var(--ch-space-6);
     }
     .ch-in--sum > :is(.ch-in__today, .ch-mynext) + * {
       margin-top: 0;
@@ -6207,16 +6207,16 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px 20px;
+      gap: var(--ch-space-1) var(--ch-space-5);
     }
     .ch-in__src > .ch-in__sechead {
-      gap: 12px;
+      gap: var(--ch-space-3);
       margin: 0;
     }
     .ch-in__src > .ch-in__facts {
       flex-direction: row;
       flex-wrap: wrap;
-      gap: 0 20px;
+      gap: 0 var(--ch-space-5);
     }
   }
 
@@ -7426,7 +7426,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   /* A time stands under its end of the path, and stays on the page where large text makes it wide. */
   .ch-light__x > span {
     position: absolute;
-    left: clamp(calc(28 * var(--ch-type-k)), var(--x), calc(100% - 28 * var(--ch-type-k)));
+    left: clamp(calc(28 * var(--ch-type-k)), var(--ch-light-x), calc(100% - 28 * var(--ch-type-k)));
     white-space: nowrap;
     translate: -50% 0;
   }
@@ -7468,7 +7468,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     flex-direction: column;
     justify-content: space-between;
     height: 88px;
-    margin-block: -8px 0;
+    margin-block: calc(-1 * var(--ch-space-2)) 0;
     padding-bottom: 0;
     font: var(--ch-type-caption);
     color: var(--ch-text-tertiary);
@@ -7677,7 +7677,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     align-content: start;
     color: var(--ch-text-secondary);
   }
-  .ch-calm-ev .ch-rf > span.ch-calm-ev__out {
+  .ch-calm-ev .ch-calm-rf > span.ch-calm-ev__out {
     flex: 0 1 auto;
     white-space: normal;
   }
@@ -7701,7 +7701,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   }
 
   /* What stands on a row: who is coming, and the practice's plan. */
-  :is(.ch-calm-ev__b, .ch-calm-deck) > span.ch-rf {
+  :is(.ch-calm-ev__b, .ch-calm-deck) > span.ch-calm-rf {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -7709,19 +7709,19 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     font: var(--ch-type-footnote);
     color: var(--ch-text-secondary);
   }
-  .ch-rf > span {
+  .ch-calm-rf > span {
     display: inline-flex;
     align-items: center;
     gap: var(--ch-space-1_5);
   }
-  :is(.ch-calm-ev, .ch-calm-deck) .ch-rf > span {
+  :is(.ch-calm-ev, .ch-calm-deck) .ch-calm-rf > span {
     font: var(--ch-type-footnote);
     color: inherit;
   }
-  :is(.ch-calm-ev, .ch-calm-deck) .ch-rf > span.is-due {
+  :is(.ch-calm-ev, .ch-calm-deck) .ch-calm-rf > span.is-due {
     color: var(--ch-warning-600);
   }
-  .ch-rf .ch-br-meter {
+  .ch-calm-rf .ch-br-meter {
     flex: none;
     width: 48px;
     margin-block: 0;
@@ -7762,7 +7762,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm-month__c[data-run]::before {
     position: absolute;
     z-index: 0;
-    top: var(--ch-calm-run-y, 3px);
+    top: 3px;
     right: 0;
     left: 0;
     height: 36px;

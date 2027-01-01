@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChartLine, ChevronRight } from 'lucide-react';
 import type { ChFormRound, ChPlayerForm } from '../../../data/thread-context';
 import type { ChMessagesApi } from '../api/types';
+import { formatWith } from '../../../lib/dates';
 import { firstName } from '../../../lib/names';
 import { formatFixed, formatToPar } from '../../../lib/format';
 import { diffSe, spreadFor, standardError } from '../../../lib/stats-signal';
@@ -34,7 +35,7 @@ export function formChange(rounds: readonly ChFormRound[]): { value: number; se:
 }
 
 /** A wall date with no zone: "Oct 14". */
-const wallDate = (d: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
+const wallDate = (d: string) => formatWith(new Date(`${d}T12:00:00Z`), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** The shared trend, a lower score drawn higher, between its best and worst scores and over its first and last dates. */
 function FormLine({ rounds }: { rounds: readonly ChFormRound[] }) {

@@ -70,7 +70,7 @@ function TermWaiting({ desk }: { desk: boolean }) {
 function WeekWaiting() {
   return (
     <TileLoading rank="rim" icon={CalendarDays} title="Your week" flush className="ch-cl-week">
-      <div className="ch-cl-tt" style={{ '--n': 5, '--hrs': 8 } as CSSProperties}>
+      <div className="ch-cl-tt" style={{ '--ch-cl-n': 5, '--ch-cl-hrs': 8 } as CSSProperties}>
         <div className="ch-cl-tt__rail" />
         {[0, 1, 2, 3, 4].map((d) => (
           <div key={d} className="ch-cl-tt__day">
@@ -80,7 +80,7 @@ function WeekWaiting() {
             </span>
             <div className="ch-cl-tt__col">
               {(d % 2 ? [1] : [2, 5.5]).map((a) => (
-                <span key={a} className="ch-cl-tt__b ch-cl-sk__blk" style={{ '--a': a, '--d': 1.25 } as CSSProperties} />
+                <span key={a} className="ch-cl-tt__b ch-cl-sk__blk" style={{ '--ch-cl-a': a, '--ch-cl-d': 1.25 } as CSSProperties} />
               ))}
             </div>
             <span className="ch-cl-tt__f">

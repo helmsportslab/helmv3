@@ -63,7 +63,7 @@ export function PollBar({ api, conv, scroller }: { api: ChMessagesApi; conv: ChC
   useEffect(() => {
     const b = bar.current;
     if (!b || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => b.parentElement?.style.setProperty('--msw-pollbar-h', `${b.offsetHeight}px`));
+    const ro = new ResizeObserver(() => b.parentElement?.style.setProperty('--ch-msw-pollbar-h', `${b.offsetHeight}px`));
     ro.observe(b);
     return () => ro.disconnect();
   }, [id]);

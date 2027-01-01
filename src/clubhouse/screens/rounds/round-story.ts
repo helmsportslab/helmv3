@@ -1,4 +1,6 @@
 import type { ChReviewHole, ChReviewShot } from '../../data/round-review-shape';
+import { formatFixed } from '../../lib/format';
+import { TERMS } from '../../lib/glossary';
 import { feetOf, flow, type FlowPoint } from './round-insights';
 
 /**
@@ -7,7 +9,7 @@ import { feetOf, flow, type FlowPoint } from './round-insights';
  */
 
 const LIE: Partial<Record<ChReviewShot['lie'], string>> = { rough: 'the rough', sand: 'sand', fairway: 'the fairway' };
-const OFF: Record<string, string> = { Tee: 'off the tee', Approach: 'on the approach', 'Around green': 'around the green', Putt: 'on the green' };
+const OFF: Record<string, string> = { Tee: 'off the tee', Approach: 'on the approach', [TERMS.sgArg.short]: 'around the green', Putt: 'on the green' };
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const puttsOf = (h: ChReviewHole) => h.putts ?? (h.shots.filter((s) => s.kind === 'Putt' && !s.penalty).length || null);
 const played = (h: ChReviewHole) => h.shots.filter((s) => !s.penalty);
@@ -16,7 +18,7 @@ const played = (h: ChReviewHole) => h.shots.filter((s) => !s.penalty);
 function chips(h: ChReviewHole): Array<{ from: string | null; lie: string | null }> {
   const shots = played(h);
   const putt = shots.findIndex((s) => s.kind === 'Putt');
-  return shots.flatMap((s, i) => (s.kind === 'Around green' && (putt < 0 || i < putt) ? [{ from: s.from, lie: i > 0 ? (LIE[shots[i - 1]!.lie] ?? null) : null }] : []));
+  return shots.flatMap((s, i) => (s.kind === TERMS.sgArg.short && (putt < 0 || i < putt) ? [{ from: s.from, lie: i > 0 ? (LIE[shots[i - 1]!.lie] ?? null) : null }] : []));
 }
 
 const missed = (s: ChReviewShot | undefined) => s?.miss?.replace(/^missed /, '') ?? null;
@@ -123,7 +125,7 @@ export function missedGreens(holes: readonly ChReviewHole[]): MissedGreen[] {
 export function againstUsual(value: number, usual: number, whose: string): { words: string; is: 'better' | 'worse' | 'same' } {
   const d = Math.round((usual - value) * 10) / 10;
   if (Math.abs(d) < 0.5) return { words: `about ${whose} usual`, is: 'same' };
-  return { words: `${Math.abs(d).toFixed(1).replace(/\.0$/, '')} ${d > 0 ? 'better' : 'worse'} than usual`, is: d > 0 ? 'better' : 'worse' };
+  return { words: `${formatFixed(Math.abs(d)).replace(/\.0$/, '')} ${d > 0 ? 'better' : 'worse'} than usual`, is: d > 0 ? 'better' : 'worse' };
 }
 
 /**

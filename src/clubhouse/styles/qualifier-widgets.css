@@ -262,7 +262,7 @@
   box-shadow: 0 0 0 2px var(--ch-card-bg);
 }
 .ch-qf-res__av > .ch-avatar + .ch-avatar {
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--ch-space-1));
 }
 .ch-qf-res__av > small {
   margin-left: var(--ch-space-2);
@@ -861,7 +861,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   place-items: center;
   min-width: 32px;
   height: 32px;
-  margin-left: -4px;
+  margin-left: calc(-1 * var(--ch-space-1));
   border-radius: 50%;
   background: var(--ch-brass-foil);
   box-shadow: var(--ch-brass-bevel);

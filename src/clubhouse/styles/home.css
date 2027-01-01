@@ -10,7 +10,7 @@
 .ch-h-head {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--ch-space-3);
   max-width: 600px;
 }
 .ch-h-head__date {
@@ -35,8 +35,8 @@
 .ch-h-head__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-2);
 }
 
 /* Desktop Home opens on the canopy (shell.css, main[data-canopy]): the date, greeting and brief in ivory on the green
@@ -47,8 +47,8 @@
 .ch-h-main--desk > .ch-h-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 40px;
-  row-gap: 8px;
+  column-gap: var(--ch-space-10);
+  row-gap: var(--ch-space-2);
   align-items: end;
   max-width: none;
 }
@@ -60,7 +60,7 @@
   color: var(--ch-hero-mint);
 }
 .ch-h-main--desk > .ch-h-head h1 {
-  margin: 4px 0 4px;
+  margin: var(--ch-space-1) 0 var(--ch-space-1);
 }
 .ch-h-main--desk > .ch-h-head .ch-h-head__sub {
   max-width: 640px;
@@ -74,7 +74,7 @@
 }
 /* The first sheet follows the title block with the page's own rhythm, where the green dissolves. */
 .ch-h-main--desk > .ch-h-head + .ch-h-sheet {
-  margin-top: 32px;
+  margin-top: var(--ch-space-8);
 }
 /* The canopy rises from under the top bar: the page's top padding is part of the green. Home's head is the tight head
    (no double rule above), its greeting on every page title's line (tokens.css --ch-page-top-home-player; owner, 16 Nov
@@ -83,7 +83,7 @@
   padding-top: var(--ch-page-top-home-player);
 }
 [data-ui='clubhouse'] main.ch-h-main[data-canopy] > .ch-h-head[data-canopy-head] {
-  padding-inline: 4px;
+  padding-inline: var(--ch-space-1);
 }
 /* And it stays centred on its own measure on a wide screen, where the one frame sets every other page on one left edge
    (shell.css): past 1608px it stands apart from them until the owner says it joins the frame. */
@@ -91,7 +91,7 @@
   margin-inline: auto;
 }
 .ch-h-main--desk[data-canopy] > .ch-h-head {
-  padding-top: 4px;
+  padding-top: var(--ch-space-1);
   row-gap: 4px;
 }
 .ch-h-main--desk[data-canopy] > .ch-h-head h1 {

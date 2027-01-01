@@ -28,7 +28,7 @@ import { playerMine, playerSeesMeeting, replyClosedAt, type ChRsvp } from '../sc
 import { loadAttendanceCounts, loadInvitedCounts, type ChAttendanceCounts } from './attendance-counts';
 import { briefText, compareLeaderRows, confirmedLine, homeBrief, inviteDetail, quietOf, type ChBriefPart } from '../screens/home/model';
 import { chipNames, firstName } from '../lib/names';
-import { weekdayMonthDay } from '../lib/dates';
+import { formatWith, weekdayMonthDay } from '../lib/dates';
 import type { MarkEntries } from '../lib/marks-cookie';
 import type { ChCalChange } from '../screens/calendar/change-view';
 import type { ChHomeChange } from '../screens/home/change-rows';
@@ -1051,8 +1051,7 @@ export async function loadHomeWeek(
   ];
   const nextComp = [...todays, ...later].find((e) => COMPETITION_TYPES.has(e.event_type) && notOver(e));
   // These are calendar dates already in the team's zone; don't zone them twice.
-  const longDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' });
-  const weekdayOf = (date: string) => longDay.format(new Date(`${date}T12:00:00Z`));
+  const weekdayOf = (date: string) => formatWith(new Date(`${date}T12:00:00Z`), { timeZone: 'UTC', weekday: 'long' });
 
   // ── Phone: Up next and Today ──
   const clockAmPm = (iso: string) => timeFmt.format(new Date(iso));

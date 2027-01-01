@@ -134,16 +134,16 @@ button.ch-msw-lead {
   height: 6px;
   border-radius: var(--ch-radius-full);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--msw-pip-off, var(--ch-hn-track));
+  box-shadow: inset 0 0 0 1px var(--ch-msw-pip-off, var(--ch-hn-track));
 }
 .ch-msw-pips > i.is-in {
-  background: var(--msw-pip-on, var(--ch-brass-mark));
+  background: var(--ch-msw-pip-on, var(--ch-brass-mark));
   box-shadow: none;
 }
 .ch-msw-pips.is-bar {
   height: 6px;
   border-radius: var(--ch-radius-full);
-  box-shadow: inset 0 0 0 1px var(--msw-pip-off, var(--ch-hn-track));
+  box-shadow: inset 0 0 0 1px var(--ch-msw-pip-off, var(--ch-hn-track));
 }
 .ch-msw-pips.is-bar > i {
   flex: none;
@@ -157,8 +157,8 @@ button.ch-msw-lead {
   height: 5px;
 }
 .ch-msw-lead .ch-msw-pips {
-  --msw-pip-on: var(--ch-brass-bright);
-  --msw-pip-off: var(--ch-on-green-3);
+  --ch-msw-pip-on: var(--ch-brass-bright);
+  --ch-msw-pip-off: var(--ch-on-green-3);
 }
 
 /* ── Faces and seats ── */
@@ -214,14 +214,14 @@ button.ch-msw-lead {
 }
 .ch-msw-pair > span:last-child {
   inset: auto 0 0 auto;
-  box-shadow: 0 0 0 2px var(--msw-pair-ground, var(--ch-card-bg));
+  box-shadow: 0 0 0 2px var(--ch-msw-pair-ground, var(--ch-card-bg));
 }
 
 /* The phone's 12px floor for initials is wider than the small coin. */
 .ch-msw-pair:not(.is-xl) .ch-avatar { --ch-av-floor: 11px; }
 
 /* The phone's Details draws its face at 84, on the page and not on a card. */
-.ch-msp-details .ch-msp-prof { --msw-pair-ground: var(--ch-page-mid); }
+.ch-msp-details .ch-msp-prof { --ch-msw-pair-ground: var(--ch-page-mid); }
 .ch-msp-details .ch-msp-prof .ch-msw-pair.is-xl { width: 92px; height: 92px; }
 .ch-msp-details .ch-msp-prof .ch-msw-pair.is-xl > span > * {
   --ch-avatar-size: 60px;
@@ -236,7 +236,7 @@ button.ch-msw-lead {
   box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
 }
 [data-ch-ms-v2] .ch-inb .ch-ms-row.is-sel {
-  --msw-pair-ground: var(--ch-bg-selected);
+  --ch-msw-pair-ground: var(--ch-bg-selected);
 }
 /* A question waiting for an answer. */
 .ch-msw-ask {
@@ -295,7 +295,7 @@ button.ch-msw-lead {
 
 /* ── The head of a conversation ── */
 .ch-msw-intro {
-  --msw-pair-ground: var(--ch-bg-page);
+  --ch-msw-pair-ground: var(--ch-bg-page);
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -412,7 +412,7 @@ button.ch-msw-lead {
 /* The day's name steps down under the bar. */
 [data-ch-ms-v2] .ch-msw-pollbar:not([data-off]) ~ .ch-msv-datepillspot,
 [data-ch-ms-v2] .ch-msw-pollbar:not([data-off]) ~ .ch-msv-datepill {
-  top: calc(var(--ch-ms-pill-top) + var(--msw-pollbar-h, 52px) + var(--ch-space-2));
+  top: calc(var(--ch-ms-pill-top) + var(--ch-msw-pollbar-h, 52px) + var(--ch-space-2));
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-msw-pollbar,
@@ -682,7 +682,7 @@ button.ch-msw-lead {
   color: var(--ch-brass-ink);
 }
 /* On the phone's green bar the two coins are cut out of the bar. */
-.ch-msp-who .ch-msw-pair { --msw-pair-ground: var(--ch-phone-bar-bg, var(--ch-feature-solid)); }
+.ch-msp-who .ch-msw-pair { --ch-msw-pair-ground: var(--ch-phone-bar-bg, var(--ch-feature-solid)); }
 
 /* The open row is pale green now, so its poll glyph keeps the green every other row's has. */
 [data-ch-ms-v2] .ch-inb .ch-ms-row.is-sel .ch-ms-row__poll { color: var(--ch-green-700); }

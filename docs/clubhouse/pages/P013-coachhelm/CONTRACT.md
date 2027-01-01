@@ -219,6 +219,7 @@ filter, so it has no filtered empty state.
 | 130436 | CH-13395 | `PRACTICE_NEW_PLAN_AND_SOMEONE_WITH_NO` | Practice: New plan, and someone with no team |
 | 130437 | CH-13396 | `PRACTICE_A_COACHS_FIRST_PLAN_OR_NO` | Practice: a coach's first plan, or no practice this week |
 | 130438 | CH-13397 | `PRACTICE_A_PLAYER_WITH_NOTHING_PUBLISHED` | Practice: a player with nothing published |
+| 130440 | CH-13334 | `WHATS_NEW_NO_FOCUS_AREA_IS_OPEN` | What’s new: no focus area is open on the team |
 | 130490 | CH-13385 | `WHATS_NEW_SOMEONE_WITH_NO_TEAM` | What’s new: someone with no team (no organization, or the team lookup answered none; a lookup that failed is CH-13231; GAP-S-36) |
 | 130491 | CH-13386 | `A_PLAYER_FILE_OR_YOUR_WEEK_FOR` | A player file or Your week for a player with no rounds (GAP-S-23) |
 
@@ -294,6 +295,7 @@ no-team state (CH-13385).
 | 130649 | CH-13084 | `PRACTICE_OFFLINE_WHILE_EDITING` | Practice: offline while editing |
 | 130650 | CH-13008 | `REMOVE_FOCUS_ON_A_READ_FAILS` | Remove focus on a read fails (written when its Undo toast goes) |
 | 130656 | CH-13287 | `PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED` | Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10) |
+| 130657 | CH-13234 | `WHATS_NEW_THE_TEAMS_FOCUS_AREAS_DONT` | What’s new: the team’s focus areas (or the roster they are read for) don’t load while the week did |
 | 130690 | CH-13285 | `WHATS_NEW_ONE_OR_TWO_KINDS_DONT` | What’s new: one or two kinds don’t load (insights, patterns or the roster behind them, focus areas) while the rest answered (GAP-S-02) |
 | 130691 | CH-13286 | `PRACTICE_ONE_PART_OF_A_PAGE_DOESNT` | Practice: one part of a page doesn’t load: the team's plan format (on a plan, or on Plan format), a saved template picked for New plan, or part of the drill bank (GAP-S-03, GAP-S-07, GAP-S-28, GAP-S-37) |
 

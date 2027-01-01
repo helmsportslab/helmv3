@@ -13,15 +13,15 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--ch-space-6);
   margin-bottom: 6px;
-  padding-bottom: 20px;
+  padding-bottom: var(--ch-space-5);
   border-bottom: var(--ch-hairline-w) solid var(--ch-champagne-rule);
 }
 .ch-rs-head > div:first-child {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--ch-space-2);
 }
 .ch-rs-head h1 {
   font: 400 calc(52 * var(--ch-type-k))/1.02 var(--ch-font-serif);
@@ -3248,7 +3248,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rs-trend__p {
   position: relative;
   height: 96px;
-  margin: 24px 8px;
+  margin: var(--ch-space-6) var(--ch-space-2);
 }
 [data-ch-crh='on'] .ch-rs-trend__p svg {
   position: absolute;
@@ -3534,7 +3534,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   grid-area: rail;
   position: relative;
   height: 14px;
-  margin-inline: 8px;
+  margin-inline: var(--ch-space-2);
 }
 [data-ch-crh='on'] .ch-rs-best__rail::before {
   position: absolute;

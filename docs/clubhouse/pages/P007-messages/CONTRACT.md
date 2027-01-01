@@ -71,6 +71,8 @@ that loads on its own. v2 timing: nothing for 150ms, then a fade (the shell's
 | 70209 | CH-7409 | `THE_SHARED_FILES_ARE_LOADING` | The shared files are loading (Details) |
 | 70210 | CH-7410 | `THE_ADD_SHEETS_LIST_IS_LOADING` | The Add sheet's list is loading |
 | 70211 | CH-7411 | `THE_SEEN_BY_LIST_IS_LOADING` | The Seen by list is loading |
+| 70212 | CH-7412 | `A_PLAYERS_SCORING_IS_LOADING` | A player’s scoring is loading (Details, coach) |
+| 70213 | CH-7413 | `THE_NEXT_EVENTS_ARE_LOADING` | The next events are loading (Details) |
 | 70290 | CH-7490 | `THE_ANNOUNCEMENTS_READ_HASNT_ANSWERED_WHILE_THE` | The announcements read hasn’t answered while the conversations have (GAP-S-11) |
 
 From the shell (P001): 10201 CH-1401, 10202 CH-1402.
@@ -108,6 +110,8 @@ the rail version stays until this page's v2 pass.
 | 70409 | CH-7309 | `NOTHING_AT_ALL_YET_NO_CONVERSATION_AND` | Nothing at all yet: no conversation and no announcement (D-71) |
 | 70410 | CH-7310 | `NOBODY_HAS_SEEN_A_GROUP_MESSAGE_YET` | Nobody has seen a group message yet (the Seen by list) |
 | 70411 | CH-7370 | `NOTIFY_ANYWAY_IS_OFFERED_A_COACH_A` | Notify anyway is offered: a coach, a conversation of their own team, a recipient in class with pushes held (P-10) |
+| 70412 | CH-7311 | `A_COACH_OPENS_DETAILS_ON_A_PLAYER_2` | A coach opens Details on a player with no finished round |
+| 70413 | CH-7312 | `NOTHING_IS_COMING_UP_FOR_THE_PERSON` | Nothing is coming up for the person or team Details is about |
 
 ## 05 — Validation
 
@@ -199,6 +203,8 @@ crash stays in its section (SectionBoundary).
 | 70657 | CH-7221 | `EARLIER_VERSIONS_OF_A_MESSAGE_DONT_LOAD` | Earlier versions of an edited message don’t load ("Edited" pressed) |
 | 70658 | CH-7038 | `RENAMING_A_GROUP_FAILS` | Renaming a group fails (a coach's Rename group, Save) |
 | 70659 | CH-7039 | `HANDING_A_GROUP_OVER_FAILS` | Handing a group to another coach fails (the maker's Hand over group) |
+| 70660 | CH-7222 | `A_COACH_OPENS_DETAILS_ON_A_PLAYER` | A coach opens Details on a player and the player’s rounds don’t load |
+| 70661 | CH-7223 | `DETAILS_NEXT_EVENTS_DONT_LOAD` | Details' next events don’t load |
 
 ## 07 — Network / offline
 

@@ -4307,6 +4307,17 @@
     "catalog": "docs/clubhouse/catalog/stats-team.md"
   },
   {
+    "id": 40618,
+    "page": "P004",
+    "category": 6,
+    "item": 18,
+    "name": "HOW_THE_TEAM_SCORES_CRASHES_WITH_NOTHING",
+    "chCode": "CH-4225",
+    "meaning": "How the team scores crashes (when and where, what a round is made of, strokes to save). With nothing read the row is left out, never empty",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/stats-team.md"
+  },
+  {
     "id": 40701,
     "page": "P004",
     "category": 7,
@@ -8142,6 +8153,28 @@
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
   {
+    "id": 70212,
+    "page": "P007",
+    "category": 2,
+    "item": 12,
+    "name": "A_PLAYERS_SCORING_IS_LOADING",
+    "chCode": "CH-7412",
+    "meaning": "A player’s scoring is loading (Details, coach)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70213,
+    "page": "P007",
+    "category": 2,
+    "item": 13,
+    "name": "THE_NEXT_EVENTS_ARE_LOADING",
+    "chCode": "CH-7413",
+    "meaning": "The next events are loading (Details)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
     "id": 70290,
     "page": "P007",
     "category": 2,
@@ -8283,6 +8316,28 @@
     "name": "NOTIFY_ANYWAY_IS_OFFERED_A_COACH_A",
     "chCode": "CH-7370",
     "meaning": "Notify anyway is offered: a coach, a conversation of their own team, a recipient in class with pushes held (P-10)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70412,
+    "page": "P007",
+    "category": 4,
+    "item": 12,
+    "name": "A_COACH_OPENS_DETAILS_ON_A_PLAYER_2",
+    "chCode": "CH-7311",
+    "meaning": "A coach opens Details on a player with no finished round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70413,
+    "page": "P007",
+    "category": 4,
+    "item": 13,
+    "name": "NOTHING_IS_COMING_UP_FOR_THE_PERSON",
+    "chCode": "CH-7312",
+    "meaning": "Nothing is coming up for the person or team Details is about",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
@@ -8998,6 +9053,28 @@
     "name": "HANDING_A_GROUP_OVER_FAILS",
     "chCode": "CH-7039",
     "meaning": "Handing a group to another coach fails (the maker's Hand over group)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70660,
+    "page": "P007",
+    "category": 6,
+    "item": 60,
+    "name": "A_COACH_OPENS_DETAILS_ON_A_PLAYER",
+    "chCode": "CH-7222",
+    "meaning": "A coach opens Details on a player and the player’s rounds don’t load",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/messages.md"
+  },
+  {
+    "id": 70661,
+    "page": "P007",
+    "category": 6,
+    "item": 61,
+    "name": "DETAILS_NEXT_EVENTS_DONT_LOAD",
+    "chCode": "CH-7223",
+    "meaning": "Details' next events don’t load",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/messages.md"
   },
@@ -12492,6 +12569,28 @@
     "name": "THE_ROUNDS_NOT_SENT_IN_CRASH",
     "chCode": "CH-09227",
     "meaning": "The rounds not sent in crash",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90643,
+    "page": "P009",
+    "category": 6,
+    "item": 43,
+    "name": "THE_QUALIFIERS_HIGHLIGHTS_CRASH",
+    "chCode": "CH-09228",
+    "meaning": "The qualifier's highlights crash (last spot, still to come, low round, biggest climb)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/qualifiers.md"
+  },
+  {
+    "id": 90644,
+    "page": "P009",
+    "category": 6,
+    "item": 44,
+    "name": "HOW_EACH_ROUND_PLAYED_CRASHES",
+    "chCode": "CH-09229",
+    "meaning": "How each round played crashes",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/qualifiers.md"
   },
@@ -18633,7 +18732,7 @@
     "name": "HOVERING_A_CLASS",
     "chCode": "CH-12601",
     "meaning": "Hovering a class",
-    "status": "implemented",
+    "status": "reserved",
     "catalog": "docs/clubhouse/catalog/classes.md"
   },
   {
@@ -19462,6 +19561,17 @@
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },
   {
+    "id": 130440,
+    "page": "P013",
+    "category": 4,
+    "item": 40,
+    "name": "WHATS_NEW_NO_FOCUS_AREA_IS_OPEN",
+    "chCode": "CH-13334",
+    "meaning": "What’s new: no focus area is open on the team",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
     "id": 130490,
     "page": "P013",
     "category": 4,
@@ -20043,6 +20153,17 @@
     "name": "PRACTICE_NEW_PLAN_OPENED_FROM_A_CALLED",
     "chCode": "CH-13287",
     "meaning": "Practice: New plan opened from a called-off practice’s plan that isn’t on the list to copy any more (PRAC-C10)",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/coachhelm.md"
+  },
+  {
+    "id": 130657,
+    "page": "P013",
+    "category": 6,
+    "item": 57,
+    "name": "WHATS_NEW_THE_TEAMS_FOCUS_AREAS_DONT",
+    "chCode": "CH-13234",
+    "meaning": "What’s new: the team’s focus areas (or the roster they are read for) don’t load while the week did",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/coachhelm.md"
   },

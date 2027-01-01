@@ -5,7 +5,7 @@ import { Avatar } from '../../ui/Avatar';
 import { BrassSeat, DateSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
 import { addDays, dayNum, dowOf, fmtHour, monthName, rsvpCounts, startLabel, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
 import type { ChClassTerms } from './free-check';
@@ -77,7 +77,7 @@ export function WeekBrief({ events, now, range, light, onOpen, onDay }: { events
 
 /** How many days off a competition is; on the day, the day itself. */
 function DaysTo({ days, now, size }: { days: number; now: ChNow; size: 'md' | 'lg' }) {
-  const word = days === 0 ? dowOf(now.date) : days === 1 ? 'day' : 'days';
+  const word = days === 0 ? dowOf(now.date) : pluralWord(days, 'day');
   const value = days || dayNum(now.date);
   return <DateSeat value={value} word={word} tone="green" size={size} label={days === 0 ? `${word} ${value}` : `${value} ${word}`} />;
 }

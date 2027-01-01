@@ -137,7 +137,7 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
   const place = (from: number, to: number): CSSProperties => {
     const a = Math.max(from, grid.from);
     const b = Math.min(to, grid.to);
-    return { '--a': (a - grid.from) / 60, '--d': Math.max(0, b - a) / 60 } as CSSProperties;
+    return { '--ch-cl-a': (a - grid.from) / 60, '--ch-cl-d': Math.max(0, b - a) / 60 } as CSSProperties;
   };
   const marks = Array.from({ length: (grid.to - grid.from) / 60 }, (_, i) => grid.from + i * 60);
   const showNow = minute != null && minute >= grid.from && minute <= grid.to && grid.days.some((d) => d.iso === todayIso);
@@ -152,7 +152,7 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
   const meta = grid.inClass > 0 ? `${spanWords(grid.inClass)} in class` : undefined;
   return (
     <Tile rank="rim" icon={CalendarDays} title={title} meta={meta} flush className="ch-cl-week">
-      <div ref={box} className={'ch-cl-tt' + (allDay ? ' has-all' : '')} style={{ '--n': grid.days.length, '--hrs': (grid.to - grid.from) / 60 } as CSSProperties}>
+      <div ref={box} className={'ch-cl-tt' + (allDay ? ' has-all' : '')} style={{ '--ch-cl-n': grid.days.length, '--ch-cl-hrs': (grid.to - grid.from) / 60 } as CSSProperties}>
         <div className="ch-cl-tt__rail ch-num" aria-hidden="true">
           <div className="ch-cl-tt__hrs">
           {marks.map((m) => (
@@ -205,7 +205,7 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
                     data-size={sizeOf(from, to)}
                     data-on={on ? '' : undefined}
                     title={[c.code && c.name, timeRange(c.start, c.end, hours), c.location].filter(Boolean).join('\n')}
-                    style={{ ...place(from, to), '--l': lane, '--ls': lanes, ...(on && { '--gone': `${((minute - from) / (to - from)) * 100}%` }) } as CSSProperties}
+                    style={{ ...place(from, to), '--ch-cl-l': lane, '--ch-cl-ls': lanes, ...(on && { '--ch-cl-gone': `${((minute - from) / (to - from)) * 100}%` }) } as CSSProperties}
                     onClick={() => {
                       haptic('select');
                       onOpen(c);

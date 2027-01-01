@@ -53,6 +53,9 @@ const ownerFamily = (name) => {
   if (/^rounds(?:-frame)?\.css$/.test(name)) return 'rounds.css';
   // Practice's three files load together with every Practice route (routes/practice.tsx): its pages, Insights, and the widgets on both.
   if (/^practice(?:-insights|-widgets)?\.css$/.test(name)) return 'practice.css';
+  // The widgets on Calendar and on Qualifiers load beside their page's own sheets on the same routes.
+  if (/^calendar(?:-widgets)?\.css$/.test(name)) return 'calendar.css';
+  if (/^qualifiers\.css$|^qualifier-(?:board-v2|widgets)\.css$/.test(name)) return 'qualifiers.css';
   return name;
 };
 

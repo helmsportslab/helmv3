@@ -3,6 +3,7 @@ import type { ChPlayerHome } from '../../data/player-home';
 import type { ChLeg } from '../../data/stats-team';
 import type { GolfGlyphName } from '../../ui/golf-glyphs';
 import { formatFixed } from '../../lib/format';
+import { TERMS } from '../../lib/glossary';
 import { sgExtremeWords } from '../../lib/sg';
 
 /**
@@ -38,7 +39,7 @@ export interface GameRow {
 }
 
 const GLYPH: Record<string, GolfGlyphName> = { tee: 'tee', approach: 'target', around: 'chip', short: 'chip', putting: 'putt' };
-const LEG: Record<string, ChLeg> = { tee: 'Off the tee', approach: 'Approach', around: 'Around green', short: 'Around green', putting: 'Putting' };
+const LEG: Record<string, ChLeg> = { tee: 'Off the tee', approach: 'Approach', around: TERMS.sgArg.short, short: TERMS.sgArg.short, putting: 'Putting' };
 
 const figure = (v: number, digits: number, unit: string) => `${formatFixed(v, digits)}${unit}`;
 const person = (kind: 'gains' | 'loses', p: { ids: string[]; names: string[]; value: number } | null): GamePerson | null => {

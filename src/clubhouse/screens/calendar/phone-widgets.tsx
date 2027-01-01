@@ -182,7 +182,7 @@ export function RowFacts({ facts, out, due }: { facts: ReturnType<typeof rowFact
   const { accepted, plan, dark } = facts;
   if (!plan && !out && !accepted && !dark) return null;
   return (
-    <span className="ch-rf" aria-hidden="true">
+    <span className="ch-calm-rf" aria-hidden="true">
       {(accepted || out > 0) && (
         <span className={out ? 'ch-calm-ev__out ch-num' + (due ? ' is-due' : '') : 'ch-rf__ok ch-num'}>
           {accepted && <Meter value={accepted.yes} max={accepted.of} label={`${accepted.yes} of ${accepted.of} accepted`} />}

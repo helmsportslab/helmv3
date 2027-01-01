@@ -2019,14 +2019,14 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   gap: var(--ch-space-2);
 }
 
-/* Your week. One hour is one `--h`; every block sits at its own minute. */
+/* Your week. One hour is one `--ch-cl-h`; every block sits at its own minute. */
 .ch-cl-week {
   container: chclweek / inline-size;
 }
 .ch-cl-tt {
-  --h: calc(60 * var(--ch-type-k));
+  --ch-cl-h: calc(60 * var(--ch-type-k));
   display: grid;
-  grid-template: calc(52 * var(--ch-type-k)) minmax(0, 1fr) auto / calc(40 * var(--ch-type-k)) repeat(var(--n), minmax(calc(42 * var(--ch-type-k)), 1fr));
+  grid-template: calc(52 * var(--ch-type-k)) minmax(0, 1fr) auto / calc(40 * var(--ch-type-k)) repeat(var(--ch-cl-n), minmax(calc(42 * var(--ch-type-k)), 1fr));
   /* Large text on a narrow phone: the days keep their width and the card scrolls sideways under its hours. */
   overflow: auto hidden;
   overscroll-behavior-x: contain;
@@ -2054,7 +2054,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 .ch-cl-tt__hrs > * {
   position: absolute;
-  top: calc(var(--a) / var(--hrs) * 100%);
+  top: calc(var(--ch-cl-a) / var(--ch-cl-hrs) * 100%);
   right: var(--ch-space-2);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-400);
@@ -2127,22 +2127,22 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 .ch-cl-tt__col {
   position: relative;
-  min-height: calc(var(--hrs) * var(--h));
+  min-height: calc(var(--ch-cl-hrs) * var(--ch-cl-h));
   border-left: var(--ch-hairline-w) solid var(--ch-separator);
-  background: repeating-linear-gradient(to bottom, var(--ch-separator) 0 var(--ch-hairline-w), transparent var(--ch-hairline-w) calc(100% / var(--hrs)));
+  background: repeating-linear-gradient(to bottom, var(--ch-separator) 0 var(--ch-hairline-w), transparent var(--ch-hairline-w) calc(100% / var(--ch-cl-hrs)));
 }
 .ch-cl-tt__day.is-today .ch-cl-tt__col {
   background-color: color-mix(in srgb, var(--ch-brass) 9%, transparent);
 }
 .ch-cl-tt__b {
   position: absolute;
-  top: calc(var(--a) / var(--hrs) * 100% + 1px);
+  top: calc(var(--ch-cl-a) / var(--ch-cl-hrs) * 100% + 1px);
   right: 2px;
   left: 2px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  height: calc(var(--d) / var(--hrs) * 100% - 2px);
+  height: calc(var(--ch-cl-d) / var(--ch-cl-hrs) * 100% - 2px);
   min-height: 24px;
   box-sizing: border-box;
   overflow: hidden;
@@ -2223,8 +2223,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 .ch-cl-tt__b.is-class {
   z-index: 1;
   right: auto;
-  left: calc(2px + (100% - 4px) / var(--ls) * var(--l));
-  width: calc((100% - 4px) / var(--ls));
+  left: calc(2px + (100% - 4px) / var(--ch-cl-ls) * var(--ch-cl-l));
+  width: calc((100% - 4px) / var(--ch-cl-ls));
   background: var(--ch-cl-t);
   border: 1px solid var(--ch-cl-tf);
   color: var(--ch-cl-tf);
@@ -2232,8 +2232,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 /* Over a team event: pulled in from the event's edge, so the green shows round it, and ringed in amber as its card is. */
 .ch-cl-tt__b.is-class.is-clash {
-  left: calc(6px + (100% - 12px) / var(--ls) * var(--l));
-  width: calc((100% - 12px) / var(--ls));
+  left: calc(6px + (100% - 12px) / var(--ch-cl-ls) * var(--ch-cl-l));
+  width: calc((100% - 12px) / var(--ch-cl-ls));
   padding-inline: var(--ch-space-0_5);
   border: 2px solid var(--ch-warn-icon);
 }
@@ -2245,7 +2245,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 /* The class that is on fills with brass from its start to now: the line runs on through it, behind its words. */
 .ch-cl-tt__b.is-class[data-on] {
   border: 2px solid var(--ch-brass-mark);
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--ch-brass) 42%, var(--ch-cl-t)) calc(var(--gone) - 2px), var(--ch-brass-mark) 0 var(--gone), var(--ch-cl-t) 0);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ch-brass) 42%, var(--ch-cl-t)) calc(var(--ch-cl-gone) - 2px), var(--ch-brass-mark) 0 var(--ch-cl-gone), var(--ch-cl-t) 0);
 }
 @media (hover: hover) {
   .ch-cl-tt__b.is-class:hover {
@@ -2285,7 +2285,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 .ch-cl-tt__now {
   position: absolute;
-  top: calc(var(--a) / var(--hrs) * 100%);
+  top: calc(var(--ch-cl-a) / var(--ch-cl-hrs) * 100%);
   right: 0;
   left: 0;
   z-index: 0;
@@ -2322,8 +2322,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 @container chclweek (min-width: 560px) {
   .ch-cl-tt {
-    --h: calc(56 * var(--ch-type-k));
-    grid-template-columns: calc(48 * var(--ch-type-k)) repeat(var(--n), minmax(0, 1fr));
+    --ch-cl-h: calc(56 * var(--ch-type-k));
+    grid-template-columns: calc(48 * var(--ch-type-k)) repeat(var(--ch-cl-n), minmax(0, 1fr));
   }
   .ch-cl-tt__b {
     right: 3px;

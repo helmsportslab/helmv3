@@ -16,6 +16,28 @@
   --ch-au-ivory: #f4f1e8;
   --ch-au-form-w: 360px; /* the form's column beside the course */
   --ch-au-brass: rgb(176 149 96 / 0.4);
+  /* The wordmark's own glass, the two drawn passes and their brass seal. `cut` is a mask's ink: it only says what shows. */
+  --ch-au-mark-drop: 0 8px 18px -12px rgb(11 38 22 / 0.4);
+  --ch-au-mark-drop-dark: 0 8px 18px -12px rgb(0 0 0 / 0.5);
+  --ch-au-mark-glass: rgb(251 250 246 / 0.88);
+  --ch-au-mark-lip: rgb(255 255 255 / 0.7);
+  --ch-au-mark-ink: #1c1b18;
+  --ch-au-mark-green: #1f7a4a;
+  --ch-au-mark-glass-dark: rgb(28 33 29 / 0.88);
+  --ch-au-wash-6: rgb(237 231 216 / 0.06);
+  --ch-au-wash-10: rgb(237 231 216 / 0.1);
+  --ch-au-lift-dark: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.4));
+  --ch-au-err-halo: rgb(239 133 118 / 0.14);
+  --ch-au-night-99: rgb(17 21 18 / 0.99);
+  --ch-au-night-97: rgb(17 21 18 / 0.97);
+  --ch-au-night-92: rgb(17 21 18 / 0.92);
+  --ch-au-night-88: rgb(17 21 18 / 0.88);
+  --ch-au-ticket-lift: drop-shadow(0 1px 1px rgb(17 47 32 / 0.12)) drop-shadow(0 8px 12px rgb(17 47 32 / 0.14));
+  --ch-au-cut: #000;
+  --ch-au-ticket: #f7f4ec;
+  --ch-au-ticket-ink: #0b3a25;
+  --ch-au-seal-lit: rgb(255 250 232 / 0.28);
+  --ch-au-seal-groove: rgb(92 66 12 / 0.38);
 
   /* The frame: the form leaving and the course filling it. */
   --ch-au-t-photo: 1000ms;
