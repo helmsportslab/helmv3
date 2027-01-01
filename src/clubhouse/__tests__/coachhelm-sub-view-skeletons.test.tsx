@@ -54,7 +54,7 @@ describe('Track record in waiting', () => {
       expect(main.querySelector('header.ch-hl-h.ch-htr-h')).not.toBeNull();
       const body = main.querySelector(':scope > .ch-htr-body') as HTMLElement;
       expect(body.getAttribute('aria-hidden')).toBe('true');
-      expect(classesOf(body)).toEqual(['ch-htr-board ch-scoreboard ch-sk-on-green', 'ch-htr-col ch-tiles', 'ch-htr-col ch-tiles']);
+      expect(classesOf(body)).toEqual(['ch-htr-board ch-scoreboard ch-br-frame ch-sk-on-green', 'ch-htr-col ch-tiles', 'ch-htr-col ch-tiles']);
       // The cards are the shared Tile (docs/clubhouse/SCREEN-RECIPE.md, 30 Dec 2026).
       expect(body.querySelectorAll('.ch-htr-col > .ch-tile').length).toBe(4);
       // The board's shape is gone, and nothing claims to be the loaded page.

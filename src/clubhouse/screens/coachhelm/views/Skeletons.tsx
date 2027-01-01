@@ -226,7 +226,7 @@ export function DiveSkeleton({ chained, coach }: { chained?: boolean; coach?: Ch
   const phone = useChPhone();
   return (
     <Chrome label={labelFor('deep dive', coach)} code="CH-13480" view="deep-dive" chained={chained} coach={coach}>
-      <div className="ch-hd-sum ch-scoreboard ch-sk-on-green">
+      <div className="ch-hd-sum ch-scoreboard ch-br-frame ch-sk-on-green">
         <div className="ch-hd-sum__w">
           <SkelLine line={28} bar={18} width={phone ? '94%' : '90%'} />
           <SkelLine line={28} bar={18} width="64%" />

@@ -101,7 +101,7 @@ export function ScoringMore({ s, x, practiceExcluded = false, onRetry }: { s: Go
       </Panel>
       {chances && (
         <Panel title="Taking the chances" anchor="chances">
-          <Tiles label="Taking the chances" items={chances.map((c) => ({ label: c.label, value: c.pct == null ? NO_DATA : `${c.pct}%`, sub: c.needs ?? `${c.made} of ${c.of}`, empty: c.pct == null, code: NOTHING }))} />
+          <Tiles label="Taking the chances" items={chances.map((c) => ({ label: c.label, value: c.pct == null ? <NoData /> : `${c.pct}%`, sub: c.needs ?? `${c.made} of ${c.of}`, empty: c.pct == null, code: NOTHING }))} />
         </Panel>
       )}
       <Panel title="By round type" anchor="round-type" note={`${mixed ? 'Average score per 18 holes, by round type.' : 'Average score of 18-hole rounds of each type in this window.'}${practiceExcluded ? ' Practice rounds are looked for before the round limit and do not count toward the scoring average.' : ''}`} how={mixed ? 'Each type’s rounds in this window: a 9-hole score counts as half a round.' : undefined}>

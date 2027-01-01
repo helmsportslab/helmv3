@@ -111,8 +111,8 @@
   min-height: 52px;
   padding: var(--ch-space-1);
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-subtle);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
 }
 .ch-tour-home-date b {
   font: var(--ch-type-17-strong);

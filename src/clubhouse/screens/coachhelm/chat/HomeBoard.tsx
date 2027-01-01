@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, Check, ChevronRight, Flag, ListChecks, MessageCircleQuestion, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import { Suspense, use, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { AskAllowanceBucket, ChAskBoard, ChAskData, ChAskFinding, ChAskLastRound, ChAskLegKey, ChAskMover, ChAskNextEvent, ChAskScoring, ChAskStrokes } from '../../../data/coachhelm-chat-shape';
 import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { formatAvg, formatSG, formatToPar, toParWords } from '../../../lib/format';
@@ -124,11 +124,18 @@ function AskFoot({ text, label, onAsk }: { text: string; label: string; onAsk: A
 const GLYPH: Record<ChAskLegKey, GolfGlyphName> = { tee: 'tee', approach: 'target', around: 'chip', putting: 'putt' };
 
 /** Where the strokes go: the total against Tour, then each part on one zero line, the biggest loss in brass. */
+/** The bars have grown out once since the app opened: coming back to the board shows them drawn. */
+let barsGrown = false;
+
 function Strokes({ board, player, offline, onAsk }: { board: ChAskBoard; player: boolean; offline: boolean; onAsk: Ask }) {
   const s = board.strokes;
+  const [still] = useState(() => barsGrown);
+  useEffect(() => {
+    barsGrown = true;
+  }, []);
   const window = player ? 'Your last 10 rounds' : 'Each player’s last 10 rounds';
   return (
-    <section className="ch-akb-sg ch-br-green ch-br-frame" data-on-green="" aria-labelledby="ch-akb-sg" data-empty={s ? undefined : ''}>
+    <section className="ch-akb-sg ch-br-green ch-br-frame" data-on-green="" aria-labelledby="ch-akb-sg" data-empty={s ? undefined : ''} data-still={still ? '' : undefined}>
       <header>
         <h3 id="ch-akb-sg">Where the strokes go</h3>
         <small>{s && board.sgBasisUnknown ? `${window}. SG basis unknown` : window}</small>

@@ -1,6 +1,6 @@
 /**
  * Scores against par: one bar a round from the par line, the newest at the right in brass, each with its own figure, so
- * the chart needs no scale to read. Under par hangs below the line in green. Decoration to a screen reader, which gets
+ * the chart needs no scale to read. Under par rises from the line in green, over par hangs below it, as on Stats and Rounds. Decoration to a screen reader, which gets
  * the same facts in the line under it.
  */
 import { StatFigure } from '../../../ui/Brass';

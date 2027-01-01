@@ -145,7 +145,7 @@ function Board({ d }: { d: Season }) {
         ]
   ).filter((g) => g.n > 0);
   return (
-    <section className="ch-htr-board ch-scoreboard" aria-labelledby="ch-htr-season">
+    <section className="ch-htr-board ch-scoreboard ch-br-frame" aria-labelledby="ch-htr-season">
       <div className="ch-htr-board__w">
         <h2 id="ch-htr-season">This season</h2>
         <p className="ch-htr-fig">
@@ -285,7 +285,7 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
   return (
     <TrackFrame wait={{ chained }}>
       <div className="ch-htr-body ch-tiles" aria-hidden="true">
-        <div className="ch-htr-board ch-scoreboard ch-sk-on-green">
+        <div className="ch-htr-board ch-scoreboard ch-br-frame ch-sk-on-green">
           <div className="ch-htr-board__w">
             <SkelLine line={20} bar={12} width={92} />
             <SkelLine line={41} bar={30} width={150} />

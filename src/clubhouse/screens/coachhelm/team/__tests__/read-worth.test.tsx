@@ -112,7 +112,7 @@ describe('a read’s worth is one figure on the Team board, in the Player file a
     expect(src('data/coachhelm-read-view-shape.ts')).toMatch(/worth: deep\.closes \? \{ strokes: deep\.closes\.strokes/);
     expect(src('screens/coachhelm/file/cards.tsx')).toMatch(/\{d\.closes\.strokes\} strokes a round/);
     // The Team board: the same function over the themes it already reads, and no `stakes` on screen.
-    expect(src('data/coachhelm-team-shape.ts')).toMatch(/closesFor\(\{ id \} as EvidenceInsight, themes\)/);
+    expect(src('data/coachhelm-team-shape.ts')).toMatch(/closesFor\(read as EvidenceInsight, themes\)/);
     expect(src('data/coachhelm-team.ts')).toMatch(/worthByRead\(/);
     expect(src('screens/coachhelm/team/panels.tsx')).not.toMatch(/read\.stakes/);
     expect(src('screens/coachhelm/team/parts.tsx')).not.toMatch(/read\.stakes/);

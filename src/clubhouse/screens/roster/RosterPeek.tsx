@@ -17,6 +17,7 @@ import { useAction, type ActionCopy } from '../../lib/use-action';
 import { chTween } from '../../lib/motion';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { changeTone, formatFixed, formatHcp, formatSigned, NO_DATA } from '../../lib/format';
+import { NoData } from '../../ui/NoData';
 import { sgWindowLine } from '../../lib/sg-window-line';
 import { rebuiltHref } from '../../shell/nav';
 import { AVAILABILITY_WORD, availabilitySince, daysSince, isStaleInjury, relativeAgo, roundsPlayed, yearKeyOf, yearLineOf, type RosterClock } from './format';
@@ -138,11 +139,11 @@ function PeekBody({
   classLine?: RosterClassLine | null;
 }) {
   // F-0005: strokes gained reads the last ten rounds, which can start before the season "Rounds" counts; it names its window.
-  const figs: Array<[string, string, (string | null)?]> = [
+  const figs: Array<[string, ReactNode, (string | null)?]> = [
     ['Scoring average', formatFixed(p.avg), againstTeam(p.avg, teamAvg)],
     ['Handicap', formatHcp(p.handicap)],
     [SG_FIGURE, p.sgPerRound == null ? NO_DATA : formatSigned(p.sgPerRound), p.sgPerRound == null ? null : sgWindowLine(p.sgWindow)],
-    ['Rounds', statsError ? NO_DATA : String(roundsPlayed(p))],
+    ['Rounds', statsError ? <NoData label="Did not load" /> : String(roundsPlayed(p))],
   ];
   // What the phone profile's About holds and the row beside this panel doesn't; an unknown fact is left out.
   const about = ([['High school', p.highSchool], ['On GolfHelm since', p.joined], ['Jersey', p.jersey]] as const).filter((f): f is [typeof f[0], string] => !!f[1]);

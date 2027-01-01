@@ -22,10 +22,10 @@ describe('parSpread', () => {
   it('leaves out nines and rounds with no score, and needs three', () => {
     expect(parSpread([round('a', 1), round('b', 2), round('n', 1, { holes: 9 }), round('x', null)], false)).toBeNull();
   });
-  it('a player’s bar carries its day, and a run all over par stands on the foot', () => {
+  it('a player’s bar carries its day, and a run all over par hangs from the top', () => {
     const s = parSpread([round('a', 1), round('b', 2), round('c', 3)], false)!;
     expect(s.bars[0]!.tag).toBe('10/14');
-    expect([s.par, s.greens, s.average]).toEqual([0, null, '+2.0']);
+    expect([s.par, s.greens, s.average]).toEqual([1, null, '+2.0']);
   });
 });
 
@@ -41,6 +41,10 @@ describe('waitingOn', () => {
     expect(w.rows[0]!.items.map((i) => i.id)).toEqual(['t', 'e', 'u']);
     expect([w.clear, w.players]).toEqual([1, 3]);
     expect(waitingLine(w, 'player')).toBe('2 of 3 players have something open');
+  });
+  it('says what is open when it is one kind for everyone', () => {
+    const posts = [{ id: 'a', title: 'Bus' }];
+    expect(waitingLine(waitingOn([row('1', 'Ann Reed', { posts }), row('2', 'Bo Park', { posts })]), 'player')).toBe('2 of 2 players have a post to sign');
   });
   it('a list that did not load is named, and no count is claimed from it', () => {
     const w = waitingOn([row('1', 'Ann Reed', { tasks: null })])!;

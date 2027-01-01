@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team Hub's summary surfaces (docs/clubhouse/team-hub: the board's tile figures, the pass tile, the week workspace, the
@@ -53,6 +53,9 @@ const writes = (): ChHubWrites =>
   }) as ChHubWrites;
 
 /** `tab: null` opens the page with no `?tab=`, as a link that names only a task does. */
+/** Team Hub reads its open workspace from the address, which the test before may have left on one. */
+beforeEach(() => window.history.replaceState(null, '', '/'));
+
 function show(data: ChTeamHub, tab: ChHubTab | null = 'home', w = writes(), extra: { focusTask?: string } = {}) {
   const user = userEvent.setup();
   render(

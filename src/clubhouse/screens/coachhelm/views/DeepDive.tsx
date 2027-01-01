@@ -718,7 +718,7 @@ function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: 
   const gains = parts.some((a) => a.gain);
   const tourName = d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   return (
-    <section className={'ch-hd-sum ch-scoreboard' + (drawn ? '' : ' is-plain')} aria-labelledby="ch-hd-hero-t">
+    <section className={'ch-hd-sum ch-scoreboard ch-br-frame' + (drawn ? '' : ' is-plain')} aria-labelledby="ch-hd-hero-t">
       <div className="ch-hd-sum__w">
         <h2 id="ch-hd-hero-t" className="ch-num">
           {heroLine(d, first)}

@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team Hub, the Nov 15 gap pass (GAP-H-02, -03, -04, -14, -15, -16, -20, -25; GAP-S-26 is in hub.test.tsx): what each fix does, on the
@@ -63,6 +63,9 @@ const writes = (): ChHubWrites =>
     replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
+
+/** Team Hub reads its open workspace from the address, which the test before may have left on one. */
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 function show(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; focusTrip?: string } = {}) {
   const user = userEvent.setup();

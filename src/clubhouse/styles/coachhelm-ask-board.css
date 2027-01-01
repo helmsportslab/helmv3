@@ -648,7 +648,7 @@
 }
 
 /* Motion: one moment. The bars grow out from Tour's line, then nothing moves. */
-.ch-ask.ch-ask-a .ch-akb-sg__track i {
+.ch-ask.ch-ask-a .ch-akb-sg:not([data-still]) .ch-akb-sg__track i {
   --ch-arrive-t: scaleX(0);
   --ch-arrive-o: 1;
   animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-out) backwards;

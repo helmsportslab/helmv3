@@ -65,13 +65,13 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     const { container } = render(<PracticeHomeSkeleton />);
     const main = container.querySelector('main.ch-page.ch-prc')!;
     // The tabs sit under the head at both widths, where Drills, Groups and Templates draw them, so they never move between tabs.
-    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-prc-sk-desk', 'ch-prc-tabs ch-prc-sk-phone', '', 'ch-prc-home has-plans', 'ch-prc-open ch-prc-sk-phone ch-prc-sk-still']);
+    expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-br-seg ch-prc-sk-desk', 'ch-prc-tabs ch-br-seg ch-prc-sk-phone', '', 'ch-prc-home has-plans', 'ch-prc-open ch-prc-sk-phone ch-prc-sk-still']);
     // Insights, Plan format and New plan, on a Mac only: a phone has them in its bar and at the page's foot.
     expect(classes(main.querySelectorAll('.ch-prc-h > *'))).toEqual(['', 'ch-prc-h__a ch-prc-sk-desk']);
     expect(main.querySelectorAll('.ch-prc-h__a > .ch-skel').length).toBe(3);
     expect(main.querySelectorAll('.ch-prc-week > .ch-prc-tile').length).toBe(7);
     // Up next, then the plans, then the two widgets that wait with the page (where the time goes, the planned hours).
-    expect(classes(main.querySelector('.ch-prc-home')!.children)).toEqual(['ch-prc-card ch-prc-next ch-prc-lead ch-prw-sk-lead', 'ch-prc-home__plans', 'ch-prc-card ch-prw-time', 'ch-prc-card ch-prw-hrs']);
+    expect(classes(main.querySelector('.ch-prc-home')!.children)).toEqual(['ch-prc-card ch-prc-next ch-prc-lead ch-br-frame ch-prw-sk-lead', 'ch-prc-home__plans', 'ch-prc-card ch-prw-time', 'ch-prc-card ch-prw-hrs']);
     // Up next in the card's own halves: the green one (label and state, name, when, the facts, its keys) and the day.
     expect(classes(main.querySelector('.ch-prc-next')!.children)).toEqual(['ch-prc-lead__g', 'ch-prc-lead__d']);
     expect(main.querySelectorAll('.ch-prc-lead__g .ch-prc-lead__f > div').length).toBe(4);
@@ -86,7 +86,7 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     expect(classes(main.children)).toEqual(['ch-prc-h', 'ch-cpv ch-cpv-ply ch-prc-today', 'ch-prc-sec', 'ch-prc-ply__lists']);
     // No keys in a player's head, and no tabs.
     expect(main.querySelector('.ch-prc-h__a, .ch-prc-tabs')).toBeNull();
-    expect(classes(main.querySelector('.ch-prc-today')!.children)).toEqual(['ch-prw-next ch-prw-sk-lead', 'art', 'ch-skel']);
+    expect(classes(main.querySelector('.ch-prc-today')!.children)).toEqual(['ch-prw-next ch-br-frame ch-prw-sk-lead', 'art', 'ch-skel']);
     // The green card's two facts: when to be there, and when it ends.
     expect(main.querySelectorAll('.ch-prw-next .ch-prw-next__f > div').length).toBe(2);
     expect(main.querySelectorAll('.ch-prc-today .stop').length).toBe(3);
@@ -95,7 +95,7 @@ describe('Practice in waiting mirrors the loaded pages', () => {
 
   it('the library: the head, the tabs for the width, then the tab’s own shelf', () => {
     const drills = render(<PracticeLibrarySkeleton tab="drills" />).container;
-    expect(classes(drills.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-prc-sk-desk', 'ch-prc-tabs ch-prc-sk-phone', 'ch-prc-find', 'ch-prc-sec', 'ch-prc-sec']);
+    expect(classes(drills.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-br-seg ch-prc-sk-desk', 'ch-prc-tabs ch-br-seg ch-prc-sk-phone', 'ch-prc-find', 'ch-prc-sec', 'ch-prc-sec']);
     // The search, then the nine areas, each at the height the width draws it.
     expect(classes(drills.querySelector('.ch-prc-find')!.children)).toEqual(['ch-skel', 'ch-pills ch-prc-areas']);
     expect(drills.querySelectorAll('.ch-prc-areas > .ch-prc-sk-desk').length).toBe(9);
@@ -107,12 +107,12 @@ describe('Practice in waiting mirrors the loaded pages', () => {
     cleanup();
 
     const groups = render(<PracticeLibrarySkeleton tab="groups" />).container;
-    expect(classes(groups.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-prc-sk-desk', 'ch-prc-tabs ch-prc-sk-phone', 'ch-prc-cards']);
+    expect(classes(groups.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-br-seg ch-prc-sk-desk', 'ch-prc-tabs ch-br-seg ch-prc-sk-phone', 'ch-prc-cards']);
     expect(groups.querySelectorAll('.ch-prc-cards .ch-prc-gcard').length).toBe(2);
     cleanup();
 
     const templates = render(<PracticeLibrarySkeleton tab="templates" />).container;
-    expect(classes(templates.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-prc-sk-desk', 'ch-prc-tabs ch-prc-sk-phone', 'ch-prc-sec', 'ch-prc-sec']);
+    expect(classes(templates.querySelector('main')!.children)).toEqual(['ch-prc-h', 'ch-prc-tabs ch-br-seg ch-prc-sk-desk', 'ch-prc-tabs ch-br-seg ch-prc-sk-phone', 'ch-prc-sec', 'ch-prc-sec']);
     // Templates has no key in its head.
     expect(templates.querySelector('.ch-prc-h__a')).toBeNull();
     // From GolfHelm is the app's own six, so each card has its starter's own number of blocks, four at most.

@@ -155,7 +155,7 @@ export function PracticeHomeSkeleton() {
       </section>
       <div className="ch-prc-home has-plans">
         {/* Up next: the green half (when, who, what for, its keys) and the day beside it, as the loaded card is. */}
-        <section className="ch-prc-card ch-prc-next ch-prc-lead ch-prw-sk-lead" aria-hidden="true">
+        <section className="ch-prc-card ch-prc-next ch-prc-lead ch-br-frame ch-prw-sk-lead" aria-hidden="true">
           <div className="ch-prc-lead__g">
             <div className="ch-prc-next__k">
               <SkelLine line={18} bar={11} width={47} />
@@ -242,7 +242,7 @@ function Stop({ i }: { i: number }) {
 /** The player's next practice, the green card: when, what, where, when to be there, and their group. */
 function NextHeld() {
   return (
-    <section className="ch-prw-next ch-prw-sk-lead" aria-hidden="true">
+    <section className="ch-prw-next ch-br-frame ch-prw-sk-lead" aria-hidden="true">
       <SkelLine line={20} bar={12} width={70} />
       <SkelLine line={40} bar={30} width={150} />
       <SkelLine line={26} bar={17} width={220} />

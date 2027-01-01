@@ -6,6 +6,7 @@ import type { ChTeamLegs } from '../../data/home';
 import type { ChPlayerHome } from '../../data/player-home';
 import { filterFor } from '../../data/stats-filter';
 import { formatFixed, formatSG } from '../../lib/format';
+import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref } from '../../shell/nav';
@@ -73,7 +74,7 @@ function useBarsArrive() {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const el = list.current;
-    if (!el || typeof IntersectionObserver === 'undefined' || chMotionModeNow() !== 'full' || el.getBoundingClientRect().top < window.innerHeight) return;
+    if (!el || typeof IntersectionObserver === 'undefined' || chMotionModeNow() !== 'full' || chReturning() || el.getBoundingClientRect().top < window.innerHeight) return;
     el.dataset.bars = 'wait';
     const watch = new IntersectionObserver(
       ([seen]) => {

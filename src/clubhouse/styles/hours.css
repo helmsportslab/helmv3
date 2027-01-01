@@ -126,9 +126,7 @@
   color: var(--ch-text-primary);
 }
 .ch-hrs-status.is-warn {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
-  box-shadow: none;
+  color: var(--ch-warning-600);
 }
 /* Every small key on the cards is a full finger tall. */
 .ch-hrs .ch-btn--sm:not(.ch-iconbtn) {

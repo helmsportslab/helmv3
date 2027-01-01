@@ -238,7 +238,7 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
   const pickLineup = act.to === 'lineup';
   return (
     <FeatureCard
-      className={'ch-tour-home-feat ch-tour-washable' + (arrived ? ' ch-tour-changed' : '')}
+      className={'ch-tour-home-feat ch-tour-washable ch-br-frame' + (arrived ? ' ch-tour-changed' : '')}
       kicker={`${tourRange(e.startDate, e.endDate)}${place ? ` · ${place}` : ''}`}
       chip={days > 1 && !closing && !live ? <DaysOut days={days} /> : showChip(e, teamToday(data.now, data.team.timezone))}
       soon={live || !!closing || e.show === 'today' || (days >= 0 && days <= 1)}

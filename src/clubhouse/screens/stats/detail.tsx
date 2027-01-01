@@ -89,7 +89,7 @@ export function More({ children }: { children: ReactNode }) {
 
 export interface TileItem {
   label: string;
-  value: string;
+  value: ReactNode;
   sub?: string | null;
   tone?: Tone;
   /** This tile has nothing behind it: a dash, dimmed, and the catalog code when it is a state. */

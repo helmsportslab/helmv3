@@ -161,7 +161,7 @@ function Week({ d }: { d: ChMondayBrief }) {
  */
 function Board({ d, lead, first }: { d: ChMondayBrief; lead: ChBriefRow | null; first: ChBriefRow | null }) {
   return (
-    <section className="ch-hmb-board ch-scoreboard" aria-labelledby="ch-hmb-week">
+    <section className="ch-hmb-board ch-scoreboard ch-br-frame" aria-labelledby="ch-hmb-week">
       <div className="ch-hmb-board__w">
         <h2 id="ch-hmb-week" className="ch-num">
           {d.week}
@@ -306,7 +306,7 @@ export function MondayBriefSkeleton({ chained = false }: { chained?: boolean }) 
   return (
     <BriefFrame wait={{ chained }}>
       <div className="ch-hmb-body ch-tiles is-split" aria-hidden="true">
-        <div className="ch-hmb-board ch-scoreboard ch-sk-on-green">
+        <div className="ch-hmb-board ch-scoreboard ch-br-frame ch-sk-on-green">
           <div className="ch-hmb-board__w">
             <SkelLine line={20} bar={12} width={120} />
             <div className="ch-hmb-lead">

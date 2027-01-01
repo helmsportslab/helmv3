@@ -28,6 +28,6 @@ describe('Stats’ window switch at rest stands clear of the sheet’s edge', ()
 
   it('the skeleton draws its switch as its first line, as the team page does', () => {
     const skel = readFileSync(join(process.cwd(), 'src/clubhouse/screens/stats/ShsSkeleton.tsx'), 'utf8');
-    expect(skel).toMatch(/\{head && \([\s\S]*?\)\}\s*<div className="ch-shs-ctl" inert>/);
+    expect(skel).toMatch(/\{head && \([\s\S]*?\)\}\s*<div className="ch-shs-ctl ch-br-seg" inert>/);
   });
 });

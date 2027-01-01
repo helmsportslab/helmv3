@@ -345,7 +345,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
             {(() => {
               const keys = upNextKeys(up);
               const card = (
-            <section className="ch-prc-card ch-prc-next ch-prc-lead" aria-labelledby="ch-prc-next">
+            <section className="ch-prc-card ch-prc-next ch-prc-lead ch-br-frame" aria-labelledby="ch-prc-next">
               {/* The green half says when, who and what for, with the next step on it; the white half is the day itself. */}
               <div className="ch-prc-lead__g ch-br-green">
               <div className="ch-prc-next__k">

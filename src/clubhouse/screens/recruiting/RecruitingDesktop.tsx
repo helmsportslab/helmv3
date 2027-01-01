@@ -269,7 +269,7 @@ function ProspectPanel({ p, c }: { p: ChProspect; c: RecCtx }) {
             trigger={(t) => <IconButton data-ctl="CTL-P014-023" icon={Ellipsis} size="sm" label={`More for ${p.name}`} menu={t} />}
           />
         </div>
-        <div className="ch-rec-stage" data-ch-code="CH-14803">
+        <div className="ch-rec-stage ch-br-seg" data-ch-code="CH-14803">
           <Segmented<ChStage> label="Stage" value={p.stage} onChange={(to) => c.moveStage(p, to)} options={CH_STAGES.map((s) => ({ value: s.value, label: s.label }))} />
           <CommitRule p={p} beat={c.commitBeat} onEnd={c.endCommitBeat} />
         </div>

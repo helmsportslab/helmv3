@@ -45,8 +45,8 @@ export function parSpread(rows: readonly ChHubRound[], coach: boolean): ParSprea
   if (full.length < SPREAD_MIN) return null;
   const scores = full.map((r) => r.toPar!);
   const top = Math.max(0, ...scores);
-  const foot = Math.max(0, ...scores.map((s) => -s));
-  const range = top + foot || 1;
+  const best = Math.max(0, ...scores.map((s) => -s));
+  const range = top + best || 1;
   const greens = full.reduce((g, r) => (r.greens ? { hit: g.hit + r.greens.hit, of: g.of + r.greens.of } : g), { hit: 0, of: 0 });
   return {
     bars: full
@@ -59,7 +59,7 @@ export function parSpread(rows: readonly ChHubRound[], coach: boolean): ParSprea
         newest: i === 0,
       }))
       .reverse(),
-    par: foot / range,
+    par: top / range,
     average: averageToPar(scores),
     under: scores.filter((s) => s < 0).length,
     greens: greens.of ? Math.round((greens.hit / greens.of) * 100) : null,
@@ -186,12 +186,17 @@ export function tripWaiting(ledger: readonly ChHubLedgerRow[] | undefined, t: Ch
   return t.travelerIds?.length ? waitingOn(ledger, t.travelerIds) : null;
 }
 
+/** What is open, when it is the same kind for everyone. */
+const OPEN_WORDS = { task: 'a task open', post: 'a post to sign', event: 'an event to accept' } as const;
+
 /** "2 of 6 travelers have something open", or that none do; null when a list is missing, since the count would be short. */
 export function waitingLine(w: Waiting | null, one: string): string | null {
   if (!w || w.missing.length) return null;
   const n = w.rows.length;
   if (!n) return `${w.players === 1 ? '' : 'All '}${plural(w.players, one)} clear`;
-  return `${n} of ${plural(w.players, one)} ${n === 1 ? 'has' : 'have'} something open`;
+  const kinds = new Set(w.rows.flatMap((r) => r.items.map((i) => i.kind)));
+  const what = kinds.size === 1 ? OPEN_WORDS[[...kinds][0]!] : 'something open';
+  return `${n} of ${plural(w.players, one)} ${n === 1 ? 'has' : 'have'} ${what}`;
 }
 
 /** "Theo L., Mia R. and 2 more". */

@@ -33,6 +33,7 @@ import { useHScroll } from '../../ui/use-hscroll';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned, NO_DATA } from '../../lib/format';
+import { NoData } from '../../ui/NoData';
 import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { rebuiltHref } from '../../shell/nav';
 import { InviteByEmail } from './InviteByEmail';
@@ -853,7 +854,7 @@ function RosterList({
       sortDirection: ROSTER_SORT_DIRECTION.rounds,
       className: 'ch-num ch-rs-num2',
       // A count that didn't load is never a zero.
-      cell: (p) => (sortableAvg ? roundsPlayed(p) : NO_DATA),
+      cell: (p) => (sortableAvg ? roundsPlayed(p) : <NoData label="Did not load" />),
     },
     {
       id: 'actions',

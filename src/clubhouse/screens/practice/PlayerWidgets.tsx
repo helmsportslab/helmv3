@@ -164,7 +164,7 @@ export function NextCard({ next, under = false, label, action = null }: { /** Th
   const at = next.at;
   const facts = [at?.beThere ? { k: 'Be there', v: at.beThere } : null, at?.end ? { k: 'Ends', v: at.end } : null].filter((f) => f !== null);
   return (
-    <section className="ch-prw-next ch-br-green" aria-label={label ?? (under ? 'Next plan' : 'Next practice')}>
+    <section className="ch-prw-next ch-br-green ch-br-frame" aria-label={label ?? (under ? 'Next plan' : 'Next practice')}>
       <p className="ch-prw-next__k">{at?.day ?? next.context}</p>
       {at ? <p className="ch-prw-next__t ch-num">{at.start}</p> : <p className="ch-prw-next__w ch-num">{wholeFacts(next.when)}</p>}
       <h2>{next.title}</h2>
