@@ -149,7 +149,7 @@ export function RosterProfileCrh({
                   No 18-hole rounds this season. Form appears once rounds are posted.
                 </p>
               ) : p.trend.length === 1 ? (
-                <p className="ch-rsx-none ch-num">One 18-hole round so far, a {p.trend[0]}. The trend draws from two.</p>
+                <p className="ch-rsx-none ch-num">One 18-hole round so far: {p.trend[0]}. The trend draws from two.</p>
               ) : (
                 <RosterTrend name={p.name} scores={p.trend} dates={p.trendDates} />
               )}

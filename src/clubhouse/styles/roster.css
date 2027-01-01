@@ -3166,7 +3166,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-parts__r {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(56px, 26%) auto;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(64px, 32%) auto;
   align-items: center;
   gap: 0 var(--ch-space-3);
   min-height: 48px;
@@ -3235,13 +3235,26 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 
 /* The scoring trend */
 [data-ch-crh='on'] .ch-rs-trend {
+  --ch-rs-trend: var(--ch-text-secondary);
+
   display: grid;
   gap: var(--ch-space-2);
+}
+[data-ch-crh='on'] .ch-rs-trend.is-gain {
+  --ch-rs-trend: var(--ch-chart-gain);
+}
+[data-ch-crh='on'] .ch-rs-trend.is-loss {
+  --ch-rs-trend: var(--ch-chart-loss);
+}
+[data-ch-crh='on'] .ch-rs-trend__n {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
 }
 [data-ch-crh='on'] .ch-rs-trend__p {
   position: relative;
   height: 96px;
-  margin: 26px 8px 8px;
+  margin: 26px 8px 24px;
 }
 [data-ch-crh='on'] .ch-rs-trend__p svg {
   position: absolute;
@@ -3252,13 +3265,13 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-trend__ln {
   fill: none;
-  stroke: var(--ch-chart-gain);
+  stroke: var(--ch-rs-trend);
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 [data-ch-crh='on'] .ch-rs-trend__ar {
-  fill: color-mix(in srgb, var(--ch-chart-gain) 8%, transparent);
+  fill: color-mix(in srgb, var(--ch-rs-trend) 8%, transparent);
 }
 [data-ch-crh='on'] .ch-rs-trend__m {
   position: absolute;
@@ -3271,23 +3284,29 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ch-chart-gain);
+  background: var(--ch-rs-trend);
   box-shadow: 0 0 0 2px var(--ch-card-bg);
   transform: translate(-50%, -50%);
 }
 [data-ch-crh='on'] .ch-rs-trend__p i.is-low {
-  width: 11px;
-  height: 11px;
-  background: var(--ch-rs-brass-mark);
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 3px solid var(--ch-rs-brass-mark);
+  background: var(--ch-card-bg);
 }
 [data-ch-crh='on'] .ch-rs-trend__p b {
   position: absolute;
   font: var(--ch-type-footnote);
-  color: var(--ch-rs-brass);
+  color: var(--ch-text-primary);
   white-space: nowrap;
   transform: translate(-50%, calc(-100% - 8px));
 }
-[data-ch-crh='on'] .ch-rs-trend__p b.is-end {
+/* The latest score sits under its point when the line comes down to it, and over it when the line climbs. */
+[data-ch-crh='on'] .ch-rs-trend__p b.is-under.is-end {
+  transform: translate(calc(-100% + 8px), 6px);
+}
+[data-ch-crh='on'] .ch-rs-trend__p b.is-end:not(.is-under) {
   transform: translate(calc(-100% + 8px), calc(-100% - 8px));
 }
 [data-ch-crh='on'] .ch-rs-trend__p b.is-start {
@@ -3332,6 +3351,9 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rs-work b {
   font: var(--ch-type-callout);
   text-align: right;
+}
+[data-ch-crh='on'] .ch-rs-work b.is-failed {
+  color: var(--ch-text-secondary);
 }
 [data-ch-crh='on'] .ch-rs-work svg {
   flex: none;
@@ -3426,7 +3448,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   [data-ch-crh='on'].ch-rsd .ch-rs-peek {
     top: calc(var(--ch-topbar-h) + var(--ch-space-3));
-    max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-6));
+    max-height: calc(100dvh - var(--ch-topbar-h) - 36px);
+    scroll-padding-block: var(--ch-space-3) 136px;
     padding-bottom: 0;
     overflow: hidden auto;
     scrollbar-width: thin;
@@ -3549,10 +3572,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   transform: translateX(-50%);
 }
 [data-ch-crh='on'] .ch-rs-best__rail i.is-best {
-  top: 1px;
-  width: 12px;
-  height: 12px;
-  background: var(--ch-rs-brass-mark);
+  top: 0;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3.5px solid var(--ch-rs-brass-mark);
+  background: var(--ch-card-bg);
 }
 
 /* Brass on the season card, and a leader's line of context in plain ink (amber is kept for a loss). */
@@ -3567,7 +3592,10 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 [data-ch-crh='on'] .ch-rs-tcard__f.is-class b {
   font: var(--ch-type-footnote);
-  color: var(--ch-rs-brass-green);
+  color: var(--ch-on-green-2);
+}
+[data-ch-crh='on'] .ch-rs-tcard__f.is-class > span:last-child > span {
+  color: var(--ch-on-green-ink);
 }
 [data-ch-crh='on'] .ch-rs-ldr__why.is-plain {
   color: var(--ch-text-secondary);
@@ -3581,9 +3609,9 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   background: var(--ch-rs-brass-bg);
   color: var(--ch-rs-brass);
 }
-[data-ch-crh='on'] .ch-rs-who--static .ch-rsx-chip.is-you {
-  justify-self: start;
-  margin-top: var(--ch-space-1);
+/* Their own row, found at a glance. */
+[data-ch-crh='on'] :is(.ch-rs-row.is-you, .ch-group__row:has(.ch-rsx-chip.is-you)) {
+  background: color-mix(in srgb, var(--ch-rs-brass-bg) 42%, transparent);
 }
 .ch-rs-ptop {
   display: grid;
@@ -3596,40 +3624,6 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--ch-space-2);
-}
-/* Their handicap along the team's range, on green: teammates quiet, theirs in brass. */
-[data-ch-crh='on'] .ch-rs-tcard__hcp {
-  display: grid;
-  gap: var(--ch-space-1);
-  padding-top: var(--ch-space-3);
-  border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule);
-  font: var(--ch-type-footnote);
-  color: var(--ch-on-green-2);
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp > span:first-child,
-[data-ch-crh='on'] .ch-rs-tcard__ends {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--ch-space-3);
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp b {
-  font: var(--ch-type-footnote);
-  color: var(--ch-rs-brass-green);
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp .ch-rs-best__rail {
-  grid-area: auto;
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp .ch-rs-best__rail::before {
-  background: var(--ch-on-green-rule);
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp .ch-rs-best__rail i {
-  background: var(--ch-on-green-2);
-  box-shadow: 0 0 0 1px var(--ch-frame);
-}
-[data-ch-crh='on'] .ch-rs-tcard__hcp .ch-rs-best__rail i.is-best {
-  background: var(--ch-rs-brass-green);
-  box-shadow: 0 0 0 2px var(--ch-frame);
 }
 /* The team's size is the card's key number. */
 [data-ch-crh='on'] .ch-rs-tcard__n b {
@@ -3709,8 +3703,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 }
 /* The player's season card in waiting, at its loaded height. */
 [data-ch-crh='on'] .ch-rs-tcard--skel.is-player {
-  min-height: 262px;
-  gap: var(--ch-space-4);
+  min-height: 180px;
 }
 
 /* A join request's names stay on two lines; the sheet it opens has them whole. */
@@ -3720,12 +3713,36 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+/* A row's press and hover reach a little past its words, as the list's do. */
+[data-ch-crh='on'] :is(.ch-rs-parts__r, .ch-rs-work li > *, .ch-rs-rnds li > *) {
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+}
+@media (hover: hover) {
+  [data-ch-crh='on'] .ch-rs-best__c:hover .ch-rs-best__p {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+[data-ch-crh='on'] .ch-rs-ldr__v {
+  font-variant-numeric: tabular-nums;
+}
 @media (forced-colors: active) {
-  [data-ch-crh='on'] :is(.ch-rs-parts__rail i, .ch-rs-trend__p i, .ch-rs-best__rail i) {
+  [data-ch-crh='on'] .ch-rs-best {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  [data-ch-crh='on'] .ch-rs-trend {
+    --ch-rs-trend: CanvasText;
+  }
+  [data-ch-crh='on'] :is(.ch-rs-parts__rail::before, .ch-rs-best__rail::before, .ch-rs-best__rail u, .ch-rs-trend__p i, .ch-rs-best__rail i),
+  [data-ch-crh='on'] .ch-rs-parts__rail i:is(.is-gain, .is-loss, i) {
     background: CanvasText;
     forced-color-adjust: none;
   }
-  [data-ch-crh='on'] :is(.ch-rs-best__rail i, .ch-rs-trend__p i):is(.is-best, .is-low) {
-    background: Highlight;
+  [data-ch-crh='on'] :is(.ch-rs-best__rail i.is-best, .ch-rs-trend__p i.is-low) {
+    border-color: Highlight;
+    background: Canvas;
   }
 }

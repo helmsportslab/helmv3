@@ -247,7 +247,11 @@ export function Roster({ data }: { data: ChRoster; }) {
   const openFromParts = useCallback(
     (id: string) => {
       openSel(id);
-      requestAnimationFrame(() => document.querySelector(`[data-ch-player="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: 'nearest' }));
+      requestAnimationFrame(() => {
+        document.querySelector(`[data-ch-player="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+        // And the panel turns to the part of their game the card is about, also when theirs is the panel already open.
+        document.getElementById(`ch-rs-parts-${id}`)?.scrollIntoView?.({ block: 'nearest' });
+      });
     },
     [openSel],
   );
@@ -337,7 +341,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         p.classYear ?? '',
         p.status,
         AVAILABILITY_WORD[p.availability ?? 'available'],
-        roundsPlayed(p),
+        data.statsError ? '' : roundsPlayed(p),
         p.avg?.toFixed(1) ?? '',
         p.sgPerRound?.toFixed(2) ?? '',
         p.handicap ?? '',

@@ -5,9 +5,9 @@
 - Coach: Best in each part of the game under the list, where the strokes go,
   the scoring trend with its average and low, recent rounds and what is open on
   the player panel and the iPhone profile.
-- Player: the season card on desktop too, with classmates and where their own
-  handicap sits on the team. Nothing of a teammate's scores.
-- Brass marks the best of a set, the reader's own place, key figures on green,
+- Player: the season card on desktop too, with classmates, and their own row
+  marked. Nothing of a teammate's scores, and no rank.
+- Brass marks the best of a set, the reader's own row, key figures on green,
   icon seats and the team code.
 - Fixed: Open full profile cut off on desktop, a third line of names on Join
   requests, names cut short at 320 px, and a season that didn't load reading

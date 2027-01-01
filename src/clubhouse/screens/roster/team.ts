@@ -14,14 +14,6 @@ export function classmatesOf(players: readonly ChTeammate[]): ChTeammate[] {
   return year ? players.filter((p) => !p.isYou && p.gradYear === year).sort(byLastName) : [];
 }
 
-/** Where the reader's handicap sits among the team's, lowest first. Null without their own, or with fewer than three to place it among. */
-export function handicapPlace(players: readonly ChTeammate[]): { mine: number; rank: number; tied: boolean; all: number[] } | null {
-  const mine = players.find((p) => p.isYou)?.handicap ?? null;
-  const all = players.flatMap((p) => (p.handicap == null ? [] : [p.handicap])).sort((a, b) => a - b);
-  if (mine == null || all.length < 3) return null;
-  return { mine, rank: all.indexOf(mine) + 1, tied: all.filter((h) => h === mine).length > 1, all };
-}
-
 /** Name by surname; class with the seniors first and past classes near the end (`classRank`); handicap lowest first. Ties fall back to the name. */
 export function sortTeammates(list: ChTeammate[], sort: TeamSort, clock?: RosterClock): ChTeammate[] {
   return [...list].sort((a, b) =>

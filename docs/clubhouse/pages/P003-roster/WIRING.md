@@ -54,7 +54,7 @@ Nothing new is read: every figure comes from `loadRoster` or
 | Recent rounds on the desktop panel (`PeekRounds`, CTL-P003-074) | Coach | `recent` | `rounds/<id>` |
 | Working on (`PlayerWork`, CTL-P003-073) | Coach | `focusAreas`, `goals`, CoachHelm's counts | `stats?player=…&tab=dev`, or the deep dive |
 | A leader's line of context (`leaderContext`) | Coach | `teamAvg`, the player's `avg` | |
-| In your class, Your handicap (`RosterTeamCard`) | Player | `gradYear` and `handicap` of `ChTeammate` (`classmatesOf`, `handicapPlace`) | |
+| In your class (`RosterTeamCard`) | Player | `gradYear` of `ChTeammate` (`classmatesOf`) | |
 
 A count that didn't load says "Didn't load" or a dash, never 0. Players still
 get no teammate's score, average, strokes gained or form.

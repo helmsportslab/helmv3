@@ -37,7 +37,7 @@ export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: str
   const scale = sgScale(rows.map((r) => r.value));
   const over = sgWindowLine(p.sgWindow);
   return (
-    <div className="ch-rs-parts">
+    <div className="ch-rs-parts" id={`ch-rs-parts-${p.id}`}>
       <ul>
         {rows.map((r) => {
           const href = partHref(p.id, r.section);
@@ -80,7 +80,18 @@ export function PlayerParts({ p, vs = 'vs Tour' }: { p: ChRosterPlayer; vs?: str
 export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown = false }: { players: readonly ChRosterPlayer[]; statsError: boolean; clock: RosterClock; onOpen: (id: string) => void; sgBasisUnknown?: boolean }) {
   const title = useId();
   const parts = teamParts(players, statsError);
-  if (parts.length === 0) return null;
+  if (parts.length === 0) {
+    // Nothing to compare yet says what fills it; a failed read already has its own notice.
+    if (statsError || players.filter((p) => p.status === 'active').length < 2) return null;
+    return (
+      <section className="ch-rs-best" aria-labelledby={title}>
+        <header>
+          <h2 id={title}>Best in each part of the game</h2>
+          <p>Fills in once two players have strokes gained and three counting rounds this season.</p>
+        </header>
+      </section>
+    );
+  }
   const every = parts.flatMap((x) => x.all);
   const lo = Math.min(0, ...every);
   const hi = Math.max(0, ...every);
@@ -89,7 +100,7 @@ export function TeamParts({ players, statsError, clock, onOpen, sgBasisUnknown =
     <section className="ch-rs-best" aria-labelledby={title}>
       <header>
         <h2 id={title}>Best in each part of the game</h2>
-        <p>Strokes gained a round over each player’s last 10. Each dot is a player and the line is the Tour.{sgBasisUnknown && ' SG basis unknown.'}</p>
+        <p>Strokes gained a round over each player’s last 10. Each dot is an active player with 3+ counting rounds, and the line is the Tour.{sgBasisUnknown && ' SG basis unknown.'}</p>
       </header>
       <div className="ch-rs-best__g">
         {parts.map((x) => {

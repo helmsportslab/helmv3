@@ -19,7 +19,7 @@ import { coachMessageHref, TEAMMATES_ARRIVE, TeamRosterPhoneCrh } from './TeamRo
 import { RosterTeamCard } from './RosterTeamCard';
 import { useHomeDayRollover } from '../home/use-day-rollover';
 import { CLASS_NOT_SET, yearKeyOf, yearLineOf, type RosterClock } from './format';
-import { classmatesOf, handicapPlace, sortTeammates, type TeamSort } from './team';
+import { classmatesOf, sortTeammates, type TeamSort } from './team';
 import '../../styles/roster.css';
 import { SideScroll } from '../../ui/SideScroll';
 
@@ -79,7 +79,7 @@ export function TeamRoster({ data }: { data: ChPlayerRoster; }) {
 
       {/* The season and who is on it beside who to ask: the same card the phone leads with. */}
       <div className="ch-rs-ptop">
-        {carded && <RosterTeamCard viewer="player" season={data.season} players={players} classmates={classmatesOf(players)} place={handicapPlace(players)} clock={data.clock} />}
+        {carded && <RosterTeamCard viewer="player" season={data.season} players={players} classmates={classmatesOf(players)} clock={data.clock} />}
         <TeamCoaches coaches={data.coaches} onRetry={() => router.refresh()} />
       </div>
 

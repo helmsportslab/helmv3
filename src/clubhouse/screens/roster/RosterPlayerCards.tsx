@@ -18,7 +18,7 @@ const FAILED = 'Didn\u2019t load';
  */
 export function PlayerWork({ p, helm }: { p: ChRosterPlayer; helm?: ChRosterHelm }) {
   const press = usePressPrefetch();
-  const dev = rebuiltHref(`/golf/dashboard/stats?player=${p.id}&tab=dev`, 'coach');
+  const dev = rebuiltHref(`/golf/dashboard/stats?player=${p.id}&from=roster&tab=dev`, 'coach');
   const reads = helm?.status === 'on' ? helm.byPlayer[p.id] : undefined;
   const rows: Array<{ label: string; value: string; href: string | null }> = [
     { label: 'Focus areas', value: p.focusAreas == null ? FAILED : p.focusAreas === 0 ? 'None open' : `${p.focusAreas} open`, href: dev },
@@ -36,7 +36,7 @@ export function PlayerWork({ p, helm }: { p: ChRosterPlayer; helm?: ChRosterHelm
       {rows.map((r) => {
         const inner = (
           <>
-            <span>{r.label}</span> <b className="ch-num">{r.value}</b>
+            <span>{r.label}</span> <b className={'ch-num' + (r.value === FAILED ? ' is-failed' : '')}>{r.value}</b>
           </>
         );
         return (

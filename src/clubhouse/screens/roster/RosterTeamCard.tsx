@@ -1,20 +1,16 @@
 import { Avatar } from '../../ui/Avatar';
-import { formatFixed, formatHcp } from '../../lib/format';
+import { formatFixed } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import type { ChRosterPlayer } from '../../data/roster';
 import type { ChTeammate } from '../../data/roster-player';
 import { classMix, classOther, classUnset, teamCardFigures, yearKeyOf, type RosterClock } from './format';
-import type { handicapPlace } from './team';
 import { nameList } from './useJoinRequests';
 import { plural, pluralWord } from '../../lib/plural';
-
-/** How far along the team's range, lowest to highest, a handicap sits. */
-const share = (h: number, all: readonly number[]) => Math.round(((h - all[0]!) / (all[all.length - 1]! - all[0]! || 1)) * 1000) / 10;
 
 /** Coach or player, the same card; a player's holds neither availability, waiting nor the top five, in the DOM or in the props. */
 type Props =
   | { viewer: 'coach'; season: string | null; players: ChRosterPlayer[]; waiting: number | null; statsError: boolean; clock: RosterClock }
-  | { viewer: 'player'; season: string | null; players: ReadonlyArray<{ gradYear: number | null }>; clock: RosterClock; /** The reader's classmates, who graduate with them. */ classmates?: ReadonlyArray<ChTeammate>; /** Their handicap among the team's. */ place?: ReturnType<typeof handicapPlace> };
+  | { viewer: 'player'; season: string | null; players: ReadonlyArray<{ gradYear: number | null }>; clock: RosterClock; /** The reader's classmates, who graduate with them. */ classmates?: ReadonlyArray<ChTeammate> };
 
 /**
  * The Roster's one feature card (classes-roster-home 06 7.2): the season, the counts, the total, the class mix in year colours with its
@@ -42,7 +38,6 @@ export function RosterTeamCard(props: Props) {
     .filter(Boolean)
     .join(' · ');
   const classmates = props.viewer === 'player' ? (props.classmates ?? []) : [];
-  const place = props.viewer === 'player' ? props.place : null;
   const title = season ? `${season} season` : null;
   // W23: players with no class year are counted too ("1 not set"), so the split adds up to the roster. F-0022: a year outside this season's four is a year,
   // named as one ("2 Class of 2026"), on the neutral tone the coins keep for it.
@@ -109,23 +104,6 @@ export function RosterTeamCard(props: Props) {
           </span>
           <span>Top five</span>
           <em className="ch-num">{formatFixed(coach.topFiveMean)} avg</em>
-        </div>
-      )}
-      {place && (
-        <div className="ch-rs-tcard__hcp">
-          <span>
-            <b>Your handicap {formatHcp(place.mine)}</b> <span className="ch-num">{`${place.tied ? 'Level at ' : ''}${place.rank} of ${place.all.length}, lowest first`}</span>
-          </span>
-          <span className="ch-rs-best__rail" aria-hidden="true">
-            {place.all.map((h, i) => (
-              <i key={i} style={{ left: `${share(h, place.all)}%` }} />
-            ))}
-            <i className="is-best" style={{ left: `${share(place.mine, place.all)}%` }} />
-          </span>
-          <span className="ch-rs-tcard__ends ch-num" aria-hidden="true">
-            <span>{formatHcp(place.all[0]!)}</span>
-            <span>{formatHcp(place.all[place.all.length - 1]!)}</span>
-          </span>
         </div>
       )}
       {classmates.length > 0 && (

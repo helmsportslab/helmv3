@@ -1,5 +1,6 @@
 import { dateShares } from '../../lib/chart';
 import { formatFixed } from '../../lib/format';
+import { halvesChange, halvesTone } from '../../lib/stats-signal';
 import { shortDate } from './format';
 
 /**
@@ -25,9 +26,11 @@ export function RosterTrend({ name, scores, dates }: { name: string; scores: rea
   const y = (v: number) => Math.round(((v - top) / span) * 1000) / 10;
   const line = scores.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i)} ${y(v)}`).join(' ');
   const end = (i: number) => (x(i) > 80 ? ' is-end' : x(i) < 20 ? ' is-start' : '');
+  // Green or amber only for a change the rounds support, as the row's words are; steady is ink.
+  const tone = halvesTone(halvesChange([...scores]), true);
   const label = `${name}, last ${scores.length} rounds, oldest first: ${scores.join(', ')}. Average ${formatFixed(mean)}, low ${low}.`;
   return (
-    <div className="ch-rs-trend" role="img" aria-label={label}>
+    <div className={'ch-rs-trend ' + tone} role="img" aria-label={label}>
       <div className="ch-rs-trend__p" aria-hidden="true">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <path className="ch-rs-trend__ar" d={`${line} L100 100 L0 100 Z`} />
@@ -40,6 +43,11 @@ export function RosterTrend({ name, scores, dates }: { name: string; scores: rea
         <b className={'is-low ch-num' + end(lowAt)} style={{ left: `${x(lowAt)}%`, top: `${y(low)}%` }}>
           Low {low}
         </b>
+        {lowAt !== last && (
+          <b className={'ch-num' + end(last) + (scores[last]! > scores[last - 1]! ? ' is-under' : '')} style={{ left: `${x(last)}%`, top: `${y(scores[last]!)}%` }}>
+            {scores[last]}
+          </b>
+        )}
       </div>
       <div className="ch-rs-trend__x ch-num" aria-hidden="true">
         <span>{dated ? shortDate(dated[0]!) : 'Oldest'}</span>
@@ -48,6 +56,9 @@ export function RosterTrend({ name, scores, dates }: { name: string; scores: rea
         </span>
         <span>{dated ? shortDate(dated[last]!) : 'Latest'}</span>
       </div>
+      <p className="ch-rs-trend__n" aria-hidden="true">
+        Counting rounds. A lower score sits higher.
+      </p>
     </div>
   );
 }

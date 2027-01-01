@@ -4,12 +4,12 @@ import type { ChRosterPlayer } from '../../../data/roster';
 import type { ChTeammate } from '../../../data/roster-player';
 import type { RosterClock } from '../format';
 import { partHref, partRows, teamParts } from '../parts';
-import { leaderContext } from '../RosterLeaders';
+import { leaderContext, RosterLeaders } from '../RosterLeaders';
 import { PlayerParts, TeamParts } from '../RosterParts';
 import { PeekRounds, PlayerWork } from '../RosterPlayerCards';
 import { RosterTeamCard } from '../RosterTeamCard';
 import { RosterTrend } from '../RosterTrend';
-import { classmatesOf, handicapPlace } from '../team';
+import { classmatesOf } from '../team';
 
 // The detail added to Roster on 1 Jan 2027: every figure is one the page already loads, and each row opens what explains it.
 
@@ -68,6 +68,8 @@ describe('best in each part of the game', () => {
     expect(teamParts([ANA, { ...BEN, status: 'inactive' } as ChRosterPlayer])).toEqual([]);
     expect(teamParts([ANA, { ...BEN, rounds: 2 } as ChRosterPlayer])).toEqual([]);
     expect(teamParts([ANA, BEN], true)).toEqual([]);
+    const { container } = render(<TeamParts players={[ANA, { ...BEN, rounds: 2 } as ChRosterPlayer]} statsError={false} clock={CLOCK} onOpen={() => {}} />);
+    expect(container.textContent).toContain('Fills in once two players');
   });
 
   it('opens the leader', () => {
@@ -91,11 +93,28 @@ describe('a leader\u2019s line of context', () => {
   });
 });
 
+describe('the leader cards', () => {
+  it('two players level on their last three share a card with neither\u2019s season named', () => {
+    const at = (id: string, name: string, avg: number) => player(id, name, legs(0, 0, 0, 0), { avg, trend: [74, 71, 71, 71], rounds: 9 });
+    render(<RosterLeaders players={[at('a', 'Ana Ruiz', 73), at('b', 'Ben Cole', 72.6), { ...at('c', 'Cal Dean', 70), trend: [] }]} statsError={false} clock={CLOCK} teamAvg={74} onOpen={() => {}} />);
+    const card = screen.queryByRole('button', { name: /Best last 3/ });
+    expect(card?.textContent).toMatch(/Ana Ruiz.*Ben Cole|Ben Cole.*Ana Ruiz/);
+    expect(card?.textContent).not.toMatch(/their season average/);
+  });
+});
+
 describe('the scoring trend', () => {
   it('says every score, the average and the low in words', () => {
     render(<RosterTrend name="Ana Ruiz" scores={[75, 71, 73]} dates={['2026-09-01', '2026-09-08', '2026-10-02']} />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Ana Ruiz, last 3 rounds, oldest first: 75, 71, 73. Average 73.0, low 71.');
-    expect(screen.getByRole('img').textContent).toMatch(/Low 71.*Sep 1.*3-round average 73\.0.*Oct 2/);
+    expect(screen.getByRole('img').textContent).toMatch(/Low 71.*73.*Sep 1.*3-round average 73\.0.*Oct 2/);
+  });
+
+  it('is green or amber only for a change the rounds support', () => {
+    const cls = (scores: number[]) => render(<RosterTrend name="A" scores={scores} />).container.firstElementChild!.className;
+    expect(cls([70, 70, 71, 79, 80, 80])).toMatch(/is-loss/);
+    expect(cls([80, 80, 79, 71, 70, 70])).toMatch(/is-gain/);
+    expect(cls([74, 75, 74, 75, 74, 75])).not.toMatch(/is-/);
   });
 
   it('draws nothing for one round', () => {
@@ -108,7 +127,7 @@ describe('what is open with a player', () => {
 
   it('opens Development and the deep dive', () => {
     render(<PlayerWork p={ANA} helm={on} />);
-    expect(screen.getByRole('link', { name: /Focus areas 2 open/ }).getAttribute('href')).toMatch(/stats\?player=a&tab=dev$/);
+    expect(screen.getByRole('link', { name: /Focus areas 2 open/ }).getAttribute('href')).toMatch(/stats\?player=a&from=roster&tab=dev$/);
     expect(screen.getByRole('link', { name: /Goals None set/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: /CoachHelm 1 costing, 2 working/ })).toBeTruthy();
   });
@@ -133,16 +152,9 @@ describe('the player\u2019s own season card', () => {
     expect(classmatesOf([mate('1', 'You', null, 2, true), mate('4', 'Al Fox', null, null)])).toEqual([]);
   });
 
-  it('places their handicap, lowest first, and not without three to place it among', () => {
-    expect(handicapPlace(team)).toEqual({ mine: 2.4, rank: 2, tied: false, all: [1.1, 2.4, 6] });
-    expect(handicapPlace(team.slice(0, 2))).toBeNull();
-    expect(handicapPlace([mate('1', 'You', 2027, null, true), ...team.slice(1), mate('5', 'Bo', 2027, 3)])).toBeNull();
-  });
-
-  it('holds class, handicap and names, and no score, average or strokes gained', () => {
-    const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={team} classmates={classmatesOf(team)} place={handicapPlace(team)} clock={CLOCK} />);
+  it('holds classes and names, and no score, average, strokes gained or rank', () => {
+    const { container } = render(<RosterTeamCard viewer="player" season="2026–27" players={team} classmates={classmatesOf(team)} clock={CLOCK} />);
     expect(container.textContent).toContain('In your class Sam Lee');
-    expect(container.textContent).toContain('Your handicap 2.4 2 of 3, lowest first');
-    expect(container.textContent).not.toMatch(/average|avg|strokes|form|can play|waiting/i);
+    expect(container.textContent).not.toMatch(/average|avg|strokes|form|can play|waiting|lowest/i);
   });
 });

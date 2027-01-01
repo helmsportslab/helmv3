@@ -51,7 +51,8 @@ export function RosterLeaders({ players, statsError, clock, teamAvg = null, onOp
         // 2026-11-15, ROSTER-08: the reason set as a 24px amber "figure" read as a number and was cut at the edge).
         const reason = kind === 'look' && tied.length === 1 ? (p.attention?.text ?? null) : null;
         const figure = kind === 'look' ? formatSigned(value) : formatFixed(value);
-        const context = reason ?? leaderContext(kind, p, value, teamAvg);
+        // Players tied on their last three each have their own season average, so a shared card names none.
+        const context = reason ?? (kind === 'heater' && tied.length > 1 ? null : leaderContext(kind, p, value, teamAvg));
         return (
           // Named by its face, in the order it is drawn (MAC-09, N13C-19: Voice Control): the label, the figure and its unit,
           // the player; "Open profile" for a screen reader only. No aria-label to disagree with what it shows. A plain card
@@ -67,7 +68,7 @@ export function RosterLeaders({ players, statsError, clock, teamAvg = null, onOp
                 <Icon icon={k.icon} size={15} />
               </span>
             </span>{' '}
-            <span className={'ch-rs-ldr__v ch-num' + (kind === 'look' ? ' is-loss' : '')}>
+            <span className={'ch-rs-ldr__v' + (kind === 'look' ? ' is-loss' : ' ch-num')}>
               {figure}
               <span className="ch-sr-only"> </span>
               {/* Strokes gained reads each player's last ten counted rounds, across the season start, so the card says how many (REC-C20). */}

@@ -22,7 +22,7 @@ import { useChSessionState } from '../../lib/session-state';
 import { useFlipRows } from '../../lib/use-flip-rows';
 import { RosterTeamCard } from './RosterTeamCard';
 import { CLASS_NOT_SET, updatedAtLabel, yearKeyOf, yearLineOf, type RosterClock } from './format';
-import { classmatesOf, handicapPlace, SORT_HCP, sortTeammates, type TeamSort } from './team';
+import { classmatesOf, SORT_HCP, sortTeammates, type TeamSort } from './team';
 
 /**
  * The player's phone Roster behind the lane's flag (06 10): the team card with active and class mix only, a sticky sort, then Coaches and
@@ -77,7 +77,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
           </Surface>
         ) : (
           <>
-            <RosterTeamCard viewer="player" season={data.season} players={data.players} classmates={classmatesOf(data.players)} place={handicapPlace(data.players)} clock={clock} />
+            <RosterTeamCard viewer="player" season={data.season} players={data.players} classmates={classmatesOf(data.players)} clock={clock} />
             {/* Directly above the players it sorts, not riding over the coaches (CRH-30). */}
             {!solo && (
               <div className="ch-stickybar ch-rsx-sort">
