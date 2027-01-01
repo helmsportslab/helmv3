@@ -48,10 +48,13 @@ describe('the masthead and what hangs from it', () => {
   it('holds the date and the views together, with the notices above it and the legend under the grid', () => {
     wrap({ ...PREVIEW_CALENDAR, tripsError: true });
     const head = q('.ch-cal-head')!;
-    expect([...head.children].map((c) => c.className)).toEqual(['ch-cal-mast', 'ch-cal-bar']);
-    expect(head.previousElementSibling!.className).toBe('ch-cal-notes');
+    expect([...head.children].map((c) => c.className)).toEqual(['ch-cal-mast', 'ch-cal-bar', 'ch-cw-brief']);
+    // One sheet: the head's strip is pinned over the hours and leaves with them, so the summary stands outside it.
+    const sheet = head.parentElement!;
+    expect([...sheet.children].map((c) => c.className)).toEqual(['ch-cal-head', 'ch-cal-body']);
+    expect(sheet.contains(q('[data-under]'))).toBe(false);
+    expect(sheet.previousElementSibling!.className).toBe('ch-cal-notes');
     expect(within(q('.ch-cal-notes')!).getByText(/Trips didn’t load/)).toBeTruthy();
-    expect(head.nextElementSibling!.className).toBe('ch-cal-body');
     expect(q('.ch-cal-foot .ch-cal-legend')).not.toBeNull();
     expect(head.querySelector('.ch-cal-legend')).toBeNull();
   });

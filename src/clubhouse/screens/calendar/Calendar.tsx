@@ -37,7 +37,8 @@ import { CH_TOAST_ACTION_MS, useToast } from '../../ui/Toast';
 import { friendlyReason, isOffline, normalise, useAction } from '../../lib/use-action';
 import { Attendance, EventDetail, Overlap, OverlapList, attentionLine, attentionOf, type ChInsp, type InspCtx } from './inspector';
 import { PhoneSheets } from './phone-sheets';
-import { Summary } from './summary';
+import { Summary, type SummaryCtx } from './summary';
+import { WeekBrief } from './week-widgets';
 import { CancelEvent, DeleteEvent, EventEditor, SubscribeSheet, type ChTournamentSaved, type EditorSeed } from './editor';
 import { setUpLanding } from './editor-tournament';
 import { roundsOverlay } from './round-overlay';
@@ -68,7 +69,7 @@ import { plural, pluralWord } from '../../lib/plural';
 import { useChangedWash } from '../tournaments/use-changed-wash';
 
 /**
- * P006-B1: T or Today puts now (or the next event) about 30% down the canvas. The page opens there too, at once, when it
+ * P006-B1: T or Today puts now (or the next event) about 30% down the canvas, and always clear of what is pinned over the hours. The page opens there too, at once, when it
  * opens on a Day or Week that holds today, or at the event a link names (`lead`), unless it came back to a place it was
  * left at. A step to another week keeps the canvas where it is, so the same hours stay in view. Leaving Day and Week
  * forgets it, so coming back opens the view again. Instant with reduced motion; eased otherwise. `tick` asks again; the request waits until the grid for `first` (the
@@ -89,13 +90,23 @@ function useOpenOnNow(tick: number, first: string, on: boolean, hour: number | n
     const opening = seen.current === 0;
     seen.current = tick;
     if (hour == null || (opening && !lead)) return;
+    // What stays over the hours: the top bar, the week's strip and its day row.
+    const pinned = () => {
+      const top = grid.closest('.ch-wk')?.querySelector<HTMLElement>('.ch-wk__top');
+      // And the hour before, so what came just earlier is seen too.
+      return top?.offsetHeight ? (Number.parseFloat(getComputedStyle(top).top) || 0) + top.offsetHeight + CAL_HH : 0;
+    };
     const place = () =>
-      Math.max(0, Math.round(grid.getBoundingClientRect().top - canvas.getBoundingClientRect().top + canvas.scrollTop + (hour - Number(grid.dataset.from ?? 0)) * CAL_HH - canvas.clientHeight * 0.3));
+      Math.max(0, Math.round(grid.getBoundingClientRect().top - canvas.getBoundingClientRect().top + canvas.scrollTop + (hour - Number(grid.dataset.from ?? 0)) * CAL_HH - Math.max(canvas.clientHeight * 0.3, pinned())));
     if (opening) {
       // RouteFrame's own effect runs after this one: it puts a new page at its top, or a returning one where it was left.
       // The next frame has not been painted yet, so the page is never seen anywhere else first.
       requestAnimationFrame(() => {
-        if (grid.isConnected && canvas.scrollTop < 2 && !chReturning()) canvasScrollNow(place());
+        if (!grid.isConnected || canvas.scrollTop >= 2 || chReturning()) return;
+        // The smooth scroller measures the page a quarter of a second late: taking over from the short loading page, it
+        // would still hold this to that page's end, which is its top.
+        canvasLenis()?.resize();
+        canvasScrollNow(place());
       });
       return;
     }
@@ -142,7 +153,7 @@ const VIEW_ORDER: readonly ChCalView[] = ['day', 'week', 'month', 'agenda'];
 /** The week's panel leaves over 180 ms (calendar.css, transitions on the way out); its content stays a little longer, so it never empties on the way. */
 const PANE_KEPT_MS = 220;
 /** What opens an event when pressed: from the keyboard, focus goes into its panel and comes back here. */
-const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon';
+const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon, .ch-cw-brief__c';
 /** The desktop's --ch-dur-base, which its fade in runs on. */
 const PANE_IN_MS = 240;
 
@@ -1311,7 +1322,15 @@ function CalendarBody({
     refresh,
   };
 
-  const summaryCtx = data.rsvpError ? { ...ctx, covered: true } : ctx;
+  const summaryCtx: SummaryCtx = {
+    ...ctx,
+    ...(data.rsvpError && { covered: true }),
+    light: daylight,
+    on: anchor,
+    brief: view === 'week',
+    onDay: (d) => go('day', d),
+    onNew: coach ? (date, proposal) => setEditor({ event: null, date, proposal }) : undefined,
+  };
 
   // Where the summary (Today, what needs attention) is not beside the view, the masthead says how much is waiting and goes
   // to it: the list's own heading and its count, and nothing when the count is 0. calendar.css hides the button where
@@ -1665,6 +1684,8 @@ function CalendarBody({
         )}
       </div>
       {/* The green masthead: the date and its arrows, then the views. The grid hangs from it with no gap. */}
+      {/* One sheet for the head and the grid: Week's strip stays pinned over its hours and leaves with them, before the summary. */}
+      <div className="ch-cal-sheet">
       <div className="ch-cal-head">
       <header className="ch-cal-mast" data-canopy-head="tight">
         <div ref={mast} className="ch-cal-mast__l">
@@ -1759,13 +1780,14 @@ function CalendarBody({
           )}
         </AnimatePresence>
       </div>
+      {view === 'week' && !data.eventsError && (
+        <SectionBoundary surface="calendar.panel" label="The week at a glance" code="CH-6211">
+          <WeekBrief events={placed} now={now} range={ctx.range} light={daylight(now.date)} onOpen={open} onDay={(d) => go('day', d)} />
+        </SectionBoundary>
+      )}
       </div>
 
-      {data.eventsError ? (
-        <div className="ch-cal-surface ch-cal-fail">
-          <InlineNotice code="CH-6201" title="The calendar didn’t load" body="Nothing was changed. Try again." onRetry={refresh} covered={covered} />
-        </div>
-      ) : (
+      {!data.eventsError && (
         <div className="ch-cal-body" data-view={view} data-open={view === 'week' && pane ? '' : undefined}>
           <div style={{ minWidth: 0 }}>
             <SectionBoundary surface={`calendar.${view}`} label="The calendar" code="CH-6210">
@@ -1835,14 +1857,23 @@ function CalendarBody({
               </div>
             </SectionBoundary>
           </aside>
-          {view === 'week' && (
+        </div>
+      )}
+      </div>
+      {data.eventsError ? (
+        <div className="ch-cal-surface ch-cal-fail">
+          <InlineNotice code="CH-6201" title="The calendar didn’t load" body="Nothing was changed. Try again." onRetry={refresh} covered={covered} />
+        </div>
+      ) : (
+        view === 'week' && (
+          <div className="ch-cal-body ch-cal-body--under" data-view="week">
             <aside ref={under} className="ch-in-wrap ch-cal-surface" data-under="" aria-label="This week">
               <SectionBoundary surface="calendar.panel" label="The summary" code="CH-6211">
                 <Summary ctx={summaryCtx} />
               </SectionBoundary>
             </aside>
-          )}
-        </div>
+          </div>
+        )
       )}
 
       {sel.length > 0 && (

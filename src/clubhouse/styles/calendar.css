@@ -6189,35 +6189,34 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
   /* The summary under the view, in columns: the day and its sources, then what needs an answer. The panel is the
      container, so beside a view it stays one column. */
   @container (min-width: 640px) {
-    .ch-in:has(> .ch-in__today, > .ch-mynext) {
+    .ch-in--sum {
       display: grid;
-      grid-template-rows: auto 1fr;
-      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
       align-items: start;
-      column-gap: 28px;
+      column-gap: 24px;
     }
-    .ch-in > :is(.ch-in__today, .ch-mynext):first-child {
-      grid-area: 1 / 1;
-    }
-    .ch-in > :is(.ch-in__today, .ch-mynext) + * {
-      grid-area: 1 / 2 / 3 / 3;
+    .ch-in--sum > :is(.ch-in__today, .ch-mynext) + * {
       margin-top: 0;
       padding-top: 4px;
       border-top: 0;
     }
-    .ch-in > :is(.ch-in__today, .ch-mynext) + * + .ch-in__sec {
-      grid-area: 2 / 1;
-      border-top: 0;
+    .ch-in--sum > :is(.ch-cw-row, .ch-in__src) {
+      grid-column: 1 / -1;
     }
-  }
-  @container (min-width: 1000px) {
-    .ch-in:has(> .ch-in__today, > .ch-mynext) {
-      grid-template-columns: 320px minmax(0, 1fr) 248px;
+    .ch-in--sum > .ch-in__src {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 20px;
     }
-    .ch-in > :is(.ch-in__today, .ch-mynext) + * + .ch-in__sec {
-      grid-area: 1 / 3;
-      margin-top: 0;
-      padding-top: 4px;
+    .ch-in__src > .ch-in__sechead {
+      gap: 12px;
+      margin: 0;
+    }
+    .ch-in__src > .ch-in__facts {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0 20px;
     }
   }
 

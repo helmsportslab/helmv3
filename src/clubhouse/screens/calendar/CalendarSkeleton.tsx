@@ -14,6 +14,7 @@ import { CAL_END, CAL_HH, CAL_START, dayNum, dowOf, homeView, monthCells, monthN
 import { useBand } from './use-band';
 import { PhoneSkeleton } from './CalendarPhoneSkeleton';
 import '../../styles/calendar.css';
+import '../../styles/calendar-widgets.css';
 
 /** `?view=` as the route reads it (data/calendar.ts parseView, which is server-only): day, month and agenda, else the week. */
 export function skeletonView(v: string | null | undefined): ChCalView {
@@ -202,7 +203,7 @@ function PanelSkeleton({ player, today }: { player: boolean; today: string | nul
       </div>
     );
   return (
-    <div className="ch-in" aria-hidden="true">
+    <div className="ch-in ch-in--sum" aria-hidden="true">
       <div className={'ch-in__today' + (player ? ' ch-mynext' : '')}>
         <div className="ch-in__kick">
           {!player && today ? (
@@ -238,9 +239,30 @@ function PanelSkeleton({ player, today }: { player: boolean; today: string | nul
           <b>{player ? 'Needs you' : 'Needs attention'}</b>
           {player ? <SkelLine line={18} bar={10} width={62} /> : <span>Next 7 days</span>}
         </div>
-        <div>{Array.from({ length: player ? 3 : 5 }, (_, i) => row(i))}</div>
+        <div>{Array.from({ length: 3 }, (_, i) => row(i))}</div>
       </div>
-      <div className="ch-in__sec">
+      <div className="ch-cw-row" data-of={player ? 'player' : 'coach'}>
+        {[player ? 'Your hours' : 'Team hours', 'Next competition', ...(player ? [] : ['Open for everyone'])].map((title, i) => (
+          <div key={title} className={'ch-cw' + (i ? '' : ' ch-cw-hours')}>
+            <div className="ch-cw__head">
+              <Skeleton width={24} height={24} radius={8} />
+              <h3>{title}</h3>
+              {i > 0 && <SkelLine line={18} bar={10} width={76} />}
+            </div>
+            <div className="ch-br-fig">
+              <Skeleton width={i ? 200 : 96} height={i ? 56 : 64} radius={10} />
+            </div>
+            {i === 0 && (
+              <span className="ch-cw-hours__skel">
+                {[0, 46, 24, 0, 62, 46, 24].map((h, n) => (
+                  <Skeleton key={n} width={26} height={Math.max(2, h)} radius={3} />
+                ))}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="ch-in__sec ch-in__src">
         <div className="ch-in__sechead">
           <b>Sources</b>
           <SkelLine line={18} bar={10} width={86} />
@@ -340,6 +362,19 @@ export function CalendarSkeleton({ view = 'week', date }: { view?: ChCalView; /*
             </div>
           )}
         </div>
+        {view === 'week' && (
+          <div className="ch-cw-brief">
+            {[42, 104, 42].map((w, i) => (
+              <span key={i} className="ch-cw-brief__c">
+                <Skeleton width={w} height={42} radius={10} />
+                <span className="ch-cw-brief__t">
+                  <SkelLine line={21} bar={12} width={128} />
+                  <SkelLine line={18} bar={10} width={96} />
+                </span>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       <div className="ch-cal-body" data-view={view}>
         <div style={{ minWidth: 0 }}>
