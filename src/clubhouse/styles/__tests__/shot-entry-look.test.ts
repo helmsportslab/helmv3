@@ -57,12 +57,16 @@ describe('shot entry keeps the live look', () => {
     expect(canvas.selectors[1]).toMatch(/\[data-ch-entry\]\[aria-hidden\]$/);
   });
 
-  it('holds the raised card with its gray edge, day and night', () => {
+  // Nick, 1 Jan 2027, on the raised card's gray edge: every card lies flat with a thin line. Night takes the redesign's own.
+  it('lays every card flat with a thin line, on the live page colors', () => {
     const day = held(false);
     const night = held(true);
-    expect(day['--ch-elevation-card']).toContain('0 0 0 1px #8f8b81, 0 7px 0 1px #837f75');
-    expect(night['--ch-elevation-card']).toContain('0 0 0 1px #0a0d0b, 0 7px 0 1px #060807');
+    expect(day['--ch-elevation-card']).toBe('0 0 0 1px #cbd6cc, 0 3px 8px -3px rgb(24 54 42 / 0.15)');
+    expect(night['--ch-elevation-card']).toBeUndefined();
+    // No solid lip under any card: a shadow that drops is always blurred.
+    for (const v of [...Object.values(day), ...Object.values(night)]) expect(v).not.toMatch(/0 [1-9]\d*px 0(?: 1px)? #/);
     for (const t of [day, night]) {
+      expect(t['--ch-elevation-card-banded']).toBe('var(--ch-elevation-card)');
       expect(t['--ch-radius-card']).toBe('14px');
       // Unset, so each title row takes its fallback, the green band.
       for (const p of ['bg', 'ink', 'accent']) expect(t[`--ch-panel-head-${p}`]).toBe('initial');
