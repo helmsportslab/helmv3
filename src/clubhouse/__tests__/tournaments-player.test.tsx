@@ -34,7 +34,8 @@ const draw = (d: ChTourPlayerData, opts: { phone?: boolean; load?: ChTourLoad } 
 const unwritten = (d: ChTourPlayerData): ChTourPlayerData => ({ ...d, event: { ...d.event!, reflection: { state: 'unwritten', body: '', updatedAt: null } } });
 
 describe('PlayerEvent, the list', () => {
-  const links = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')];
+  // The list's own links; My scoring's chart opens the played events too.
+  const links = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')].filter((a) => !a.closest('#ch-tour-pl-score, .ch-tour-par'));
   const coming = fx.list.list.filter((x) => x.status !== 'complete');
   const played = fx.list.list.filter((x) => x.status === 'complete');
 
@@ -189,8 +190,9 @@ describe('PlayerEvent, an event', () => {
     expect(c.querySelector('h1')?.textContent).toBe(oakmont.event!.event.name);
     const rounds = c.querySelectorAll('.ch-tour-pl-round');
     expect(rounds).toHaveLength(oakmont.event!.event.rounds.length);
-    const scored = oakmont.event!.event.playerRounds.find((p) => p.total != null);
-    if (scored) expect(c.querySelector(`[data-ch-round="${scored.roundNumber}"]`)?.textContent).toContain(String(scored.total));
+    const own = oakmont.event!.event.playerRounds.filter((p) => p.playerId === oakmont.me.id && p.total != null);
+    expect(own).toHaveLength(rounds.length);
+    for (const p of own) expect(c.querySelector(`[data-ch-round="${p.roundNumber}"]`)?.textContent).toContain(String(p.total));
     expect(c.querySelector('.ch-tour-pl-note')?.textContent).toContain('Par 3 club selection');
   });
 
@@ -289,6 +291,53 @@ describe('PlayerEvent, an event', () => {
   it('says no rounds are set (CH-16391)', () => {
     const c = draw({ ...oakmont, event: { ...oakmont.event!, event: { ...oakmont.event!.event, rounds: [] } } });
     expect(c.querySelector('[data-ch-code="CH-16391"]')).not.toBeNull();
+  });
+});
+
+describe('PlayerEvent, an event still to come', () => {
+  const ahead = fx.events.e34!;
+  const card = (c: HTMLElement, id: string) => c.querySelector(`#${id}-t`)?.closest('.ch-tour-card') ?? null;
+  const e = ahead.event!;
+  const course = e.courses[0]!;
+  const past = fx.list.list.find((x) => x.status === 'complete' && x.mine?.scores.length)!;
+
+  it('opens on the time left and the course, and never the coach’s lineup deadline', () => {
+    const c = draw(ahead);
+    const strip = c.querySelector('[aria-label="Time to go"]')!;
+    expect(strip.textContent).toContain('Days to go');
+    expect(strip.textContent).toContain('Last round');
+    expect(strip.textContent).not.toContain('Lineup locks');
+    expect(card(c, 'ch-tour-desk-course')?.textContent).toContain(course.name);
+  });
+
+  it('draws the player’s earlier rounds on that course, and nothing when they have none', () => {
+    expect(card(draw({ ...ahead, event: { ...e, past: [] } }), 'ch-tour-pl-here')).toBeNull();
+    cleanup();
+    const here = card(draw({ ...ahead, event: { ...e, past: [{ ...past, courseId: course.id }] } }), 'ch-tour-pl-here')!;
+    const totals = past.mine!.scores.flatMap((x) => x.total ?? []);
+    expect(here.textContent).toContain(`${totals.length} rounds`);
+    expect(here.textContent).toContain(`${Math.min(...totals)}`);
+    expect([...here.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([expect.stringContaining(past.eventId)]);
+  });
+
+  it('says so when those earlier rounds can’t be read', () => {
+    expect(draw({ ...ahead, errors: { past: true } }).textContent).toContain('Your earlier rounds here didn’t load');
+  });
+
+  it('draws the card in hand hole by hole, colored against par, with the holes still to play bare', () => {
+    const holes = Array.from({ length: 18 }, (_, i) => ({ n: i + 1, par: 4, strokes: [3, 4, 5, 6][i] ?? null }));
+    const c = draw({ ...oakmont, event: { ...oakmont.event!, card: { roundEventId: 're-1', roundNumber: 1, date: '2026-11-12', holes } } });
+    const marks = [...c.querySelectorAll('.ch-tour-holes.is-card i')].map((x) => x.getAttribute('data-d'));
+    expect(marks.slice(0, 5)).toEqual(['under', 'par', 'bogey', 'worse', null]);
+    expect(marks).toHaveLength(18);
+    expect(c.textContent).toContain('Through 4 of 18');
+    expect(c.textContent).toContain('14 holes to play');
+  });
+
+  it('once the event is played the page is the scores, with no countdown', () => {
+    const c = draw(oakmont);
+    expect(c.querySelector('[aria-label="Time to go"]')).toBeNull();
+    expect(card(c, 'ch-tour-desk-course')).toBeNull();
   });
 });
 

@@ -113,6 +113,8 @@ const ROSTER = PLAYERS.filter((p) => !p.alumni).map((p) => p.id);
 
 const PARS_72 = [4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5];
 const PARS_71 = [4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 4];
+/** Made-up lengths by par, as a tee sheet reads. */
+const YARDS: Record<number, number[]> = { 3: [172, 205, 158, 188], 4: [438, 402, 461, 385], 5: [548, 572, 531, 560] };
 const HANDICAPS = [7, 11, 17, 3, 13, 1, 15, 9, 5, 8, 12, 18, 6, 2, 14, 16, 10, 4];
 const course = (id: string, name: string, tees: string, par: 71 | 72, rating: number): ChTourCourse => ({
   id,
@@ -120,7 +122,7 @@ const course = (id: string, name: string, tees: string, par: 71 | 72, rating: nu
   tees,
   par,
   rating,
-  holes: (par === 72 ? PARS_72 : PARS_71).map((p, i) => ({ n: i + 1, par: p, handicap: HANDICAPS[i] ?? null, yards: null })),
+  holes: (par === 72 ? PARS_72 : PARS_71).map((p, i) => ({ n: i + 1, par: p, handicap: HANDICAPS[i] ?? null, yards: YARDS[p]![i % 4]! })),
 });
 const COURSES: Record<string, ChTourCourse> = {
   oak: course('oak', 'Oakmont CC', 'Blue tees', 72, 74.1),
@@ -187,7 +189,7 @@ const EVENT_DEFS: EventDef[] = [
     // 11 of 15 team rounds with shot data.
     shot: { theo: [1, 1, 1], sofia: [1, 1, 0], ava: [1, 1, 1], jonah: [0, 1, 1], eli: [1, 0, 0], priya: [1, 1, 1] },
   },
-  { id: 'e34', season: '2026-27', name: 'Pinehurst Intercollegiate', short: 'Pinehurst', course: 'pin', rounds: ['2026-10-20', '2026-10-21'], format: F5C4, lineup: [], note: 'Lineup from the Pinehurst qualifier · 4 of 5 set', start: 'two_tees' },
+  { id: 'e34', season: '2026-27', name: 'Pinehurst Intercollegiate', short: 'Pinehurst', course: 'pin', rounds: ['2026-10-20', '2026-10-21'], format: F5C4, lineup: ['theo', 'sofia', 'ava', 'eli'], note: 'Lineup from the Pinehurst qualifier · 4 of 5 set', start: 'two_tees' },
   { id: 'e35', season: '2026-27', name: 'Holly Ridge Classic', short: 'Holly Ridge', course: 'hol', rounds: ['2026-11-02', '2026-11-03'], format: F5C4, lineup: [], note: 'Qualifier opens Oct 24' },
 ];
 
@@ -1162,7 +1164,7 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
   const list = [...all]
     .filter((e) => e.seasonId === '2026-27')
     .sort((a, b) => (a.status === 'complete') === (b.status === 'complete') ? (a.status === 'complete' ? b.startDate.localeCompare(a.startDate) : a.startDate.localeCompare(b.startDate)) : a.status === 'complete' ? 1 : -1)
-    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
+    .map((e) => ({ eventId: e.id, name: e.name, startDate: e.startDate, endDate: e.endDate, courseName: COURSES[e.courseIds[0]!]?.name ?? '', courseId: e.courseIds.length === 1 ? e.courseIds[0]! : null, status: e.status, show: e.show, days: e.rounds.map((r) => ({ number: r.number, date: r.date, startType: r.startType, firstTeeAt: r.firstTeeAt })), mine: e.status === 'complete' ? mineIn(e) : null }));
   const seasonRounds = pool.filter((r) => r.playerId === 'jonah' && r.date >= '2026-08-01');
   const per18 = (ctx: ChTourCompareRound['context']) => {
     const rs = seasonRounds.filter((r) => r.context === ctx && r.holes === 18);
@@ -1196,6 +1198,8 @@ export function tourFixture(state: ChTourPreviewState): ChTourFixture {
       event: {
         event: e,
         courseNames: e.courseIds.flatMap((id) => COURSES[id]?.name ?? []),
+        courses: e.courseIds.flatMap((id) => COURSES[id] ?? []),
+        past: e.status === 'upcoming' ? list.filter((x) => x.mine && x.startDate < e.startDate && x.courseId != null && e.courseIds.includes(x.courseId)) : [],
         reveal:
           revealed && entry
             ? {

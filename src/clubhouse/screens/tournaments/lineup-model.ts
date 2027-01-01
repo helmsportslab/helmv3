@@ -5,7 +5,7 @@
  * `setTournamentEntries` and never anything else. No React, no clock.
  */
 import type { TourEntriesInput } from '@/app/golf/actions/tournaments';
-import { scoreCounts } from './scoring';
+import { roundCounted, scoreCounts } from './scoring';
 import type { ChTourAvailability, ChTourCandidate, ChTourEvent, ChTourFormPoint, ChTourLineupData, ChTourPlayer } from './types';
 
 export interface LineupDraft {
@@ -288,10 +288,10 @@ export function candidateStats(
     .filter((e) => e.id !== exceptEventId && e.status === 'complete')
     .flatMap((e) => e.playerRounds.filter((p) => p.playerId === playerId && p.role === 'lineup' && scoreCounts(p, e.rounds.find((r) => r.roundEventId === p.roundEventId))).map((p) => ({ e, p })))
     .sort((a, b) => a.e.startDate.localeCompare(b.e.startDate) || a.p.roundNumber - b.p.roundNumber);
-  const judged = rows.filter(({ p }) => p.count === 'counted' || p.count === 'dropped' || p.count === 'tie');
-  const counted = judged.filter(({ p }) => p.count === 'counted' || p.count === 'tie').length;
+  const judged = rows.filter(({ p }) => roundCounted(p.count) != null);
+  const counted = judged.filter(({ p }) => roundCounted(p.count)).length;
   const rate = judged.length ? counted / judged.length : null;
-  const form: ChTourFormPoint[] = rows.slice(-5).map(({ e, p }) => ({ roundId: p.roundEventId, date: e.rounds.find((r) => r.roundEventId === p.roundEventId)?.date ?? e.startDate, toPar: p.toPar, counted: p.count === 'none' ? null : p.count === 'counted' || p.count === 'tie' }));
+  const form: ChTourFormPoint[] = rows.slice(-5).map(({ e, p }) => ({ roundId: p.roundEventId, date: e.rounds.find((r) => r.roundEventId === p.roundEventId)?.date ?? e.startDate, toPar: p.toPar, counted: roundCounted(p.count) }));
   const here = rows.filter(({ e, p }) => p.toPar != null && e.courseIds.some((c) => courseIds.includes(c)));
   const avg = here.length ? Math.round((here.reduce((s, { p }) => s + (p.toPar ?? 0), 0) / here.length) * 10) / 10 : null;
   const chance = chanceOf(rate, judged.length);

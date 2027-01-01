@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarDays, ChevronRight, Trophy } from 'lucide-react';
+import { CalendarDays, ChevronRight, Flag, MessageSquareText, NotebookPen, Rows3, SquarePen, Trophy, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { plural } from '../../lib/plural';
 import { seasonLabelOf } from '../../lib/season-start';
 import { useAction } from '../../lib/use-action';
 import { useRefresh } from '../../lib/use-refresh';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
@@ -22,12 +23,15 @@ import { EmptyState } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
 import { openEvents } from './event-order';
 import { LiveStamp, useLiveRefresh } from './live-refresh';
-import { daysUntil, firstTeeLabel, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
+import { daysUntil, firstTeeLabel, formatToPar, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
 import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { CourseCard, daysToGo, RunIn } from './DeskWidgets';
+import { DaysOut, MyCourse, MyScoring } from './SeasonWidgets';
+import { LeadFigure, ParChart } from './ParChart';
 import { useSheet } from './use-sheet';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { TripSection } from './trip-row';
@@ -103,7 +107,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
   const rest = later.length > 0 && !then && <LaterRows data-ctl="CTL-P016-091" rows={later} today={today} href={paths.player} />;
   const calendar = data.calendar ?? [];
   const onCalendar = (calendar.length > 0 || data.errors.calendar) && (
-    <TourCard id="ch-tour-pl-cal" title="On the calendar">
+    <TourCard id="ch-tour-pl-cal" icon={CalendarDays} title="On the calendar">
       {data.errors.calendar ? (
         <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />
       ) : (
@@ -112,10 +116,11 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
     </TourCard>
   );
   const comingUp = rest && (
-    <TourCard id="ch-tour-pl-up" title="Coming up" count={plural(later.length, 'event')}>
+    <TourCard id="ch-tour-pl-up" icon={CalendarDays} title="Coming up" count={plural(later.length, 'event')}>
       {rest}
     </TourCard>
   );
+  const scoring = played.length > 0 && <MyScoring rows={shown} before={played.filter((x) => seasonLabelOf(x.startDate) === seasons[seasons.indexOf(season ?? '') + 1])} beforeName={seasons[seasons.indexOf(season ?? '') + 1] ?? ''} season={season ?? ''} phone={phone} />;
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
       <TourPhoneTop phone={phone} title="Tournaments" />
@@ -125,7 +130,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
         <InlineNotice code="CH-16290" title="The events didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />
       ) : data.list.length === 0 && !onCalendar ? (
         // The page card the coach sees here (#2853): a player cannot add events, so the one step is the calendar, where tournaments start.
-        <EmptyState
+        <div className="ch-br-empty"><EmptyState
           size="page"
           kind="first-run"
           icon={Trophy}
@@ -137,7 +142,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               Open the calendar
             </Button>
           }
-        />
+        /></div>
       ) : (
         <div className={'ch-tour-pl-body ch-tour-pl-body--list' + ((upcoming.length > 0 || onCalendar) && played.length > 0 ? ' is-two' : '')}>
           {/* The next event's green card stands on the canvas; every group after it is a card of its own. */}
@@ -146,37 +151,44 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               {card}
               {comingUp}
               {onCalendar}
+              {scoring}
             </>
           ) : (
             (card || onCalendar) && (
+              // Their next event and how they score, beside what follows and what is done.
               <div className="ch-tour-pl-col">
                 {card}
-                {comingUp}
-                {onCalendar}
+                {played.length > 0 ? scoring : comingUp}
+                {!card || !played.length ? onCalendar : null}
               </div>
             )
           )}
           {played.length > 0 && (
-            <TourCard
-              id="ch-tour-pl-played"
-              title="Played"
-              note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
-              actions={
-                seasons.length > 1 ? (
-                  <Select
-                    label="Season"
-                    value={season ?? ''}
-                    options={seasons.map((x) => ({ value: x, label: x }))}
-                    onChange={(v) => {
-                      haptic('select');
-                      setPicked(v);
-                    }}
-                  />
-                ) : undefined
-              }
-            >
-              {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
-            </TourCard>
+            <div className="ch-tour-pl-col">
+              {!phone && (card || onCalendar ? comingUp : scoring)}
+              {!phone && card && onCalendar}
+              <TourCard
+                id="ch-tour-pl-played"
+                icon={Rows3}
+                title="Played"
+                note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
+                actions={
+                  seasons.length > 1 ? (
+                    <Select
+                      label="Season"
+                      value={season ?? ''}
+                      options={seasons.map((x) => ({ value: x, label: x }))}
+                      onChange={(v) => {
+                        haptic('select');
+                        setPicked(v);
+                      }}
+                    />
+                  ) : undefined
+                }
+              >
+                {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
+              </TourCard>
+            </div>
           )}
         </div>
       )}
@@ -199,7 +211,7 @@ function NextCard({ row: x, today, timezone, href, phone, then }: { row: ListRow
       href={phone ? undefined : href}
       label={phone ? `Up next: ${x.name}` : undefined}
       kicker={<Bits items={[tourRange(x.startDate, x.endDate), x.courseName]} />}
-      chip={playerShowChip(x, today)}
+      chip={!live && x.status === 'upcoming' && days > 1 ? <DaysOut days={days} /> : playerShowChip(x, today)}
       soon={live || (days >= 0 && days <= 1)}
       title={
         phone ? (
@@ -412,14 +424,33 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       {data.errors.finals && <InlineNotice code="CH-16293" title="Whether your scores counted didn’t load" body={FAILURE_COPY.shown} {...retry} />}
     </>
   );
+  const own = e.playerRounds.filter((p) => p.playerId === data.me.id);
+  // Rounds that stand: a cancelled one counts for nothing, and a withdrawal has no score to draw.
+  const scored = own
+    .filter((p) => p.status === 'ok' && p.total != null && p.toPar != null && !e.rounds.find((r) => r.roundEventId === p.roundEventId)?.cancelled)
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+  const low = scored.reduce<(typeof scored)[number] | null>((b, p) => (b == null || p.toPar! < b.toPar! ? p : b), null);
   const rounds = (
-    <TourCard id="ch-tour-pl-rounds" title="Your rounds" note="Days, tee times and your own score">
+    <TourCard id="ch-tour-pl-rounds" icon={Flag} title="Your rounds" note="Days, tee times and your own score">
       {e.rounds.length === 0 ? (
         <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
       ) : (
+        <>
+        {scored.length > 1 && (
+          <>
+            <LeadFigure value={scored.reduce((n, p) => n + p.total!, 0)} unit={`My total over ${plural(scored.length, 'round')}`}>
+              {`${formatToPar(scored.reduce((n, p) => n + p.toPar!, 0))} to par. Best round ${low!.total}, round ${low!.roundNumber}`}
+            </LeadFigure>
+            <ParChart
+              label="My rounds to par"
+              height={phone ? 120 : 132}
+              groups={scored.map((p) => ({ key: p.roundEventId, name: `Round ${p.roundNumber}`, label: `Round ${p.roundNumber}: ${p.total}, ${formatToPar(p.toPar)}`, bars: [{ key: p.roundEventId, value: p.toPar!, text: formatToPar(p.toPar), mark: p === low }] }))}
+            />
+          </>
+        )}
         <ul className="ch-tour-pl-rounds">
           {e.rounds.map((r) => {
-            const mine = e.playerRounds.find((p) => p.roundEventId === r.roundEventId);
+            const mine = own.find((p) => p.roundEventId === r.roundEventId);
             const tee = firstTeeLabel(r.startType, r.firstTeeAt, data.team.timezone);
             return (
               <li key={r.roundEventId} className="ch-tour-pl-round" data-ch-round={r.number}>
@@ -447,6 +478,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
             );
           })}
         </ul>
+        </>
       )}
     </TourCard>
   );
@@ -458,7 +490,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
   const notes = ev.sharedNotes.length === 0 && !data.errors.notes ? null : data.errors.notes ? (
     <InlineNotice code="CH-16291" title="Your coach’s notes didn’t load" body={FAILURE_COPY.shown} {...retry} />
   ) : (
-    <TourCard id="ch-tour-pl-notes" title="From your coach" note="Only what your coach chose to share with you">
+    <TourCard id="ch-tour-pl-notes" icon={MessageSquareText} title="From your coach" note="Only what your coach chose to share with you">
       <ul className="ch-tour-pl-notes">
         {ev.sharedNotes.map((n) => (
           <li key={n.label} className="ch-tour-pl-note">
@@ -470,6 +502,17 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       </ul>
     </TourCard>
   );
+  // Before the event: how long is left, the course, and what they have shot there. Once it starts the page is their scores.
+  const ahead = daysToGo(e, data.now, data.team.timezone) != null;
+  const runIn = ahead && <RunIn event={e} now={data.now} timezone={data.team.timezone} player />;
+  const course = ahead && ev.courses.slice(0, 2).map((c) => <CourseCard key={c.id} course={c} />);
+  const here =
+    ahead &&
+    (data.errors.past ? (
+      <InlineNotice code="CH-16290" title="Your earlier rounds here didn’t load" body={FAILURE_COPY.shown} {...retry} />
+    ) : (
+      ev.courses.slice(0, 2).map((c) => <MyCourse key={c.id} rows={ev.past} course={c} phone={phone} />)
+    ));
   const reflection = reflects !== 'never' && (
     <Reflection ev={ev} wait={reflects === 'later' ? (started ? 'You can write a reflection once your score is in.' : 'You can write a reflection once the first round has started.') : null} error={!!data.errors.reflection} retry={retry} />
   );
@@ -497,9 +540,12 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
           can never fill. */}
       {phone ? (
         <div className="ch-tour-pl-body">
+          {runIn}
           {spot}
           {card}
           {rounds}
+          {here}
+          {course}
           {trip}
           {notes}
           {reflection}
@@ -507,14 +553,18 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       ) : (
         // A desktop sets the golf beside what the player reads and writes about it; a narrow window runs the phone's order.
         <div className="ch-tour-pl-body ch-tour-pl-body--event">
+          {runIn && <div className="ch-tour-pl-ahead">{runIn}</div>}
           <div className="ch-tour-pl-col">
-            {rounds}
+            {/* While they play, the card in hand comes before the list of days. */}
             {card}
+            {rounds}
+            {here}
             {trip}
           </div>
           <div className="ch-tour-pl-col ch-tour-pl-col--side">
             <div className="ch-tour-pl-spot">{spot}</div>
             {notes}
+            {course}
             {reflection}
           </div>
         </div>
@@ -528,17 +578,45 @@ function MyCard({ me, card }: { me: ChTourPlayerData['me']; card: NonNullable<Ch
   const sheet = useSheet<true>();
   const line = cardLine(card.holes);
   return (
-    <TourCard id="ch-tour-pl-card" title="Your card" count={`Round ${card.roundNumber}`}>
+    <TourCard id="ch-tour-pl-card" icon={SquarePen} rank="lead" title="Your card" count={`Round ${card.roundNumber}`}>
       <div className="ch-tour-pl-card" data-ch-card="">
-        <span className="ch-tour-pl-muted">
-          {line.thru === 0 ? 'Nothing scored yet.' : <>Through <span className="ch-num">{line.thru}</span> of <span className="ch-num">{card.holes.length}</span>{line.toPar != null && <> · <ToPar value={line.toPar} /></>}</>}
-        </span>
+        {line.thru === 0 ? (
+          <span className="ch-tour-pl-muted">Nothing scored yet.</span>
+        ) : (
+          <LeadFigure value={formatToPar(line.toPar)} unit={`Through ${line.thru} of ${card.holes.length}`}>
+            {line.thru < card.holes.length ? `${plural(card.holes.length - line.thru, 'hole')} to play` : 'Every hole is in'}
+          </LeadFigure>
+        )}
         <Button data-ctl="CTL-P016-101" variant="primary" onClick={() => sheet.show(true)}>
           {line.thru === 0 ? 'Score your round' : line.thru >= card.holes.length ? 'Check your card' : 'Continue your card'}
         </Button>
       </div>
+      {line.thru > 0 && <CardHoles holes={card.holes} />}
       {sheet.value && <HoleSheet key={`${card.roundEventId}:${sheet.key}`} open={sheet.open} onClose={sheet.hide} name={me.first} roundLabel={`round ${card.roundNumber}`} roundEventId={card.roundEventId} playerId={me.id} date={card.date} holes={card.holes} />}
     </TourCard>
+  );
+}
+
+/** The card at a glance: a nine a row, each hole its strokes over its number, colored against par. A hole to play is a bare outline. */
+function CardHoles({ holes }: { holes: NonNullable<ChTourPlayerEvent['card']>['holes'] }) {
+  return (
+    <div className="ch-tour-holes is-card">
+      {[holes.slice(0, 9), holes.slice(9)].filter((n) => n.length).map((nine, k) => (
+        <ol key={k} aria-label={k ? 'Second nine' : 'First nine'}>
+          {nine.map((h) => {
+            const d = h.strokes == null ? null : h.strokes - h.par;
+            return (
+              <li key={h.n}>
+                <span className="ch-sr-only">{`Hole ${h.n}, par ${h.par}, ${h.strokes == null ? 'to play' : plural(h.strokes, 'stroke')}`}</span>
+                <i aria-hidden="true" data-d={d == null ? undefined : d < 0 ? 'under' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'worse'} />
+                <b className="ch-num" aria-hidden="true">{h.strokes ?? '\u00a0'}</b>
+                <span className="ch-num" aria-hidden="true">{h.n}</span>
+              </li>
+            );
+          })}
+        </ol>
+      ))}
+    </div>
   );
 }
 
@@ -568,7 +646,10 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
     <section className="ch-tour-pl-reveal" aria-label="Your spot" data-ch-reveal={r ? r.status : 'closed'}>
       {r ? (
         <>
-          <b>{(over ? REVEAL_WORDS_OVER : REVEAL_WORDS)[r.status]}</b>
+          <span className="ch-tour-pl-reveal__head">
+            <BrassSeat icon={Users} />
+            <b>{(over ? REVEAL_WORDS_OVER : REVEAL_WORDS)[r.status]}</b>
+          </span>
           {facts.some(Boolean) && <span className="ch-tour-pl-muted">{facts.filter(Boolean).join(' · ')}</span>}
           {r.lineup.length > 0 && <span className="ch-tour-pl-muted">{r.lineup.join(', ')}</span>}
           {r.counting.some((c) => c.state !== 'not_playing') && (
@@ -583,7 +664,10 @@ function Lineup({ ev, started, timezone }: { ev: ChTourPlayerEvent; started: boo
         </>
       ) : (
         <>
-          <b>{ev.event.lineup.publishedAt ? 'Your coach has published the lineup' : 'The lineup isn’t published yet'}</b>
+          <span className="ch-tour-pl-reveal__head">
+            <BrassSeat icon={Users} />
+            <b>{ev.event.lineup.publishedAt ? 'Your coach has published the lineup' : 'The lineup isn’t published yet'}</b>
+          </span>
           <span className="ch-tour-pl-muted">{ev.event.lineup.publishedAt ? 'Your spot isn’t shown here yet. Your coach will tell you where you play.' : 'Your coach will tell you where you play once it is.'}</span>
         </>
       )}
@@ -617,7 +701,7 @@ function Reflection({ ev, wait, error, retry }: { ev: ChTourPlayerEvent; /** Why
     (result, c) => (result.success ? c : { ...c, hint: result.error ?? c.hint }),
   );
   return (
-    <TourCard id="ch-tour-pl-reflect" title="Your reflection" note="Your coach reads this in the event’s review">
+    <TourCard id="ch-tour-pl-reflect" icon={NotebookPen} title="Your reflection" note="Your coach reads this in the event’s review">
       {question}
       {error ? (
         <InlineNotice code="CH-16292" title="Your reflection didn’t load" body={FAILURE_COPY.shown} {...retry} />

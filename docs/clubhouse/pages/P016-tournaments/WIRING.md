@@ -63,6 +63,15 @@ counting ladder and heat map, findings and the story, review leaks and season
 comparisons, history splits, travel, count chance and projections. The player
 loader reads events, dates and the player's own rows only (D-85).
 
+The cards added on 2027-01-01 work their figures out in `season-model.ts` from
+the event rows a page already has. Two reads grew. A tee's own hole yardages
+(`golf_course_tee_holes`) come with the tee and win over the course's. Which
+card uses what is in `changes/2027-01-01-more-detail.md`. A player's cards use
+the player's own rounds, and the course's card, which any signed-in user may
+read. The lineup's lock time is not drawn for a player. Before an event the
+player loader also reads their own rows at earlier events on its course
+(`event.past`, `errors.past`).
+
 ## Actions
 
 `src/app/golf/actions/tournaments.ts`, coach only, each behind the flag and

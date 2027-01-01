@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { ChartLine, Plus, Rows3 } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -17,6 +17,8 @@ import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, tren
 import { HEAD_LINE, TourCard, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { LeadFigure, parScale, strokes } from './ParChart';
+import { against, perRound, SeasonsSideBySide, TeamsWeMeet, years } from './SeasonWidgets';
 import { SeasonLedger } from './SeasonLedger';
 import type { ChTourHistoryData, ChTourHistorySearch, HistoryProps } from './types';
 import '../../styles/tournaments-review.css';
@@ -109,7 +111,7 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
         }
       />
       {empty ? (
-        <EmptyState
+        <div className="ch-br-empty"><EmptyState
           size="page"
           code="CH-16340"
           icon={CH_SECTION_ICON.tournaments}
@@ -120,13 +122,15 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
               Add event
             </Button>
           }
-        />
+        /></div>
       ) : (
         <>
           {/* The roster or the season profiles failed (GAP-S-08): the results still show, the names and seasons may be short. */}
           {data.errors.profiles && <InlineNotice code="CH-16295" title="Player names didn’t load" body="The results below are unaffected. Try again." onRetry={refresh} retrying={refreshing} />}
           <TourCard
             id="ch-tour-hist-across"
+            icon={ChartLine}
+            rank="lead"
             title="Across seasons"
             actions={
               !phone && (
@@ -151,8 +155,14 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
               </SectionBoundary>
             )}
           </TourCard>
+          <SectionBoundary surface="tournaments.history.seasons" label="Season by season" code="CH-16294">
+            <div className="ch-tour-cols is-two">
+              <SeasonsSideBySide data={data} phone={phone} />
+              <TeamsWeMeet data={data} />
+            </div>
+          </SectionBoundary>
           {!phone && (
-            <TourCard id="ch-tour-hist-every" title="Every event" note="Graduated players stay with the events they played">
+            <TourCard id="ch-tour-hist-every" icon={Rows3} title="Every event" note="Graduated players stay with the events they played">
               <SectionBoundary surface="tournaments.history.ledger" label="Every event" code="CH-16294">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={current} phone={false} />
               </SectionBoundary>
@@ -174,11 +184,31 @@ const label = (p: TrendPoint) => `${p.event.name}: ${p.value == null ? 'no figur
 const share = (v: number) => Math.round(v * 1000) / 1000;
 const when = (p: TrendPoint) => `${p.event.short} · ${tourDay(p.event.startDate, { month: 'short', year: 'numeric' })}`;
 
+/** The newest season on the chart in one figure, read against the season before it there. */
+function TrendLead({ points, state }: { points: readonly TrendPoint[]; state: ChTourHistorySearch }) {
+  const plotted = points.filter((p): p is TrendPoint & { value: number } => p.value != null);
+  const ids = [...new Set(plotted.map((p) => p.event.seasonId))].sort();
+  const average = (id: string | undefined) => {
+    const some = plotted.filter((p) => p.event.seasonId === id);
+    return some.length ? some.reduce((s, p) => s + p.value, 0) / some.length : null;
+  };
+  const now = average(ids[ids.length - 1]);
+  const before = average(ids[ids.length - 2]);
+  if (now == null) return null;
+  return (
+    <LeadFigure value={perRound(now)} unit={`Against the ${state.adjust === 'field' ? 'field' : 'rating'} a round, ${years(ids[ids.length - 1]!)}`}>
+      {before == null ? undefined : against(now, before, years(ids[ids.length - 2]!))}
+    </LeadFigure>
+  );
+}
+
 /** The desktop chart (board `Trend`): a line a season, a dashed mean, a point per event that opens it, the figure under it. */
 function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHistorySearch; note: string | null }) {
   const paths = useTourPaths();
   const n = points.length;
-  const { lo, hi, mean } = trendScale(points);
+  const { mean } = trendScale(points);
+  const { lo, hi, ticks } = parScale([...points.flatMap((p) => (p.value == null ? [] : [p.value])), mean ?? 0]);
+  const newest = points.reduce((a, p, i) => (p.value == null ? a : i), -1);
   const px = (i: number) => trendX(i, n) * W;
   const py = (v: number) => TOP + trendY(v, lo, hi) * SPAN;
   const runs = seasonRuns(points);
@@ -190,6 +220,7 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
           {WHAT[state.adjust].line} · {lineup(state)}
         </p>
       </div>
+      <TrendLead points={points} state={state} />
       {points.every((p) => p.value == null) ? (
         // Nothing to plot: the note below says why, in place of a blank chart.
         !note && <p className="ch-tour-rev-trend__note">No event has a figure to show yet.</p>
@@ -197,6 +228,9 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
         <>
       <div className="ch-tour-rev-trend__plot">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          {ticks.map((t) => (
+            <line key={`t${t}`} className={'ch-tour-rev-trend__tick' + (t === 0 ? ' is-zero' : '')} x1={0} x2={W} y1={py(t)} y2={py(t)} vectorEffect="non-scaling-stroke" />
+          ))}
           {mean != null && <line className="ch-tour-rev-trend__mean" x1={0} x2={W} y1={py(mean)} y2={py(mean)} vectorEffect="non-scaling-stroke" />}
           {runs.slice(1).map((r) => {
             const x = (px(r.from - 1) + px(r.from)) / 2;
@@ -217,9 +251,14 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
             return parts.length > 1 ? <path key={r.from} className="ch-tour-rev-trend__line" d={parts.join('')} vectorEffect="non-scaling-stroke" /> : null;
           })}
         </svg>
+        {ticks.map((t) => (
+          <span key={t} className={'ch-num ch-tour-rev-trend__y' + (t === 0 ? ' is-zero' : '')} style={{ top: `${(py(t) / H) * 100}%` }} aria-hidden="true">
+            {t === 0 ? (state.adjust === 'field' ? 'Field' : 'Rating') : strokes(t)}
+          </span>
+        ))}
         {points.map((p, i) =>
           p.value == null ? null : (
-            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${plural(p.figure.rounds, 'round')} · ${plural(p.figure.players, 'player')}`}>
+            <Link data-ctl="CTL-P016-033" key={p.event.id} href={paths.desk(p.event.id)} className={'ch-tour-rev-dot' + (p.scorecardsOnly ? ' is-cards' : '') + (i === newest ? ' is-new' : '')} style={{ left: `${trendX(i, n) * 100}%`, top: `${((TOP + trendY(p.value, lo, hi) * SPAN) / H) * 100}%` }} aria-label={label(p)} title={`${p.event.name} · ${plural(p.figure.rounds, 'round')} · ${plural(p.figure.players, 'player')}`}>
               <i />
             </Link>
           ),
@@ -233,7 +272,13 @@ function Trend({ points, state, note }: { points: TrendPoint[]; state: ChTourHis
           </li>
         ))}
       </ol>
-      <p className="ch-tour-rev-trend__key">A point opens its event. A grey ring means scorecards only.</p>
+      {mean != null && (
+        <p className="ch-tour-par__key">
+          <i aria-hidden="true" />
+          {`Average of these events, ${perRound(mean)} a round`}
+        </p>
+      )}
+      <p className="ch-tour-rev-trend__key">{`A point opens its event. The newest is in brass.${points.some((p) => p.scorecardsOnly && p.value != null) ? ' A grey ring means scorecards only.' : ''}`}</p>
         </>
       )}
       {note && <p className="ch-tour-rev-trend__note">{note}</p>}
@@ -262,6 +307,7 @@ function TrendBars({ points, data, state, note }: { points: TrendPoint[]; data: 
     <div className="ch-tour-rev-trend is-phone">
       <p className="ch-tour-rev-trend__t">{WHAT[state.adjust].title}</p>
       <p className="ch-tour-rev-trend__s">Per round · right of the line beats {mark} · {lineup(state)}</p>
+      <TrendLead points={points} state={state} />
       <div className="ch-tour-rev-bars">
         {runs.map((r) => {
           const season = data.seasons.find((x) => x.id === r.seasonId)?.label;

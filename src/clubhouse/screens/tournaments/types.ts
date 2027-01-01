@@ -1006,6 +1006,10 @@ export interface ChTourPlayerEvent {
   event: ChTourEvent;
   /** The names of its courses, in round order: an event from an earlier season isn't in `list`. */
   courseNames: string[];
+  /** The same courses' cards (par, rating, yardage): any player may read a course. */
+  courses: ChTourCourse[];
+  /** Before the event: their own rows at earlier events played on one of its courses. Empty once it starts. */
+  past: ChTourPlayerData['list'];
   /** Null before the reveal: "Lineup not published yet · locks Fri 7:50 AM". */
   reveal: ChTourReveal | null;
   trip: ChTourTrip | null;
@@ -1043,6 +1047,8 @@ export interface ChTourPlayerData {
     startDate: string;
     endDate: string;
     courseName: string;
+    /** The course every round was on; null for an event over more than one. */
+    courseId: string | null;
     status: ChTourEvent['status'];
     /** What the player is told now, on the team's day (`ChTourEvent.show`). */
     show: ChTourEvent['show'];
@@ -1060,7 +1066,7 @@ export interface ChTourPlayerData {
   event: ChTourPlayerEvent | null;
   window: ChTourWindow;
   season: ChTourPlayerSeason;
-  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** Their card for the round in play. */ 'card' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals', true>>;
+  errors: Partial<Record<'events' | 'calendar' | 'trip' | 'season' | 'notes' | 'reflection' | 'reveal' | /** Their card for the round in play. */ 'card' | /** The final rounds' team scores, which say whether this player's counted. */ 'finals' | /** Their earlier rounds on the event's course. */ 'past', true>>;
 }
 
 // ── View props (the contract every view keeps) ────────────────────────────────────────────────────────────────

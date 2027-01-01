@@ -167,8 +167,8 @@ describe('the player’s Tournaments · one following event is the card’s foot
     expect(c.querySelector('#ch-tour-pl-up-t')).toBeNull();
     expect(c.querySelector('.ch-tour-pl-later')).toBeNull();
     expect(c.querySelector('a a')).toBeNull();
-    // Every event is still one tap away: the next, the one after, and each played.
-    const hrefs = [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')].map((a) => a.getAttribute('href'));
+    // Every event is still one tap away: the next, the one after, and each played (My scoring's chart links the played ones too).
+    const hrefs = [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')].filter((a) => !a.closest('#ch-tour-pl-score, .ch-tour-par')).map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual([next, then, ...played].map((x) => hrefOf(x.eventId)));
   });
 

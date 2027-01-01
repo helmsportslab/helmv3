@@ -5,6 +5,7 @@
  */
 import { TERMS } from '../../../lib/glossary';
 import { changeSe, type SampleState } from '../../../lib/stats-signal';
+import { deltaState, type DeltaState } from '../../../ui/DeltaChip';
 import { exclusionWords, metric, METRICS, tourSampleState, TOUR_FLOORS, type MetricDef, type MetricResult, type TourMetricKey, type TourMetricRound } from '../metrics';
 import { formatPct as formatPercent } from '../../../lib/format';
 import { formatFixed, formatSigned, formatToPar, plural, tourDay } from '../format';
@@ -90,6 +91,19 @@ export function sampleWords(def: MetricDef, f: SideFigure): string {
 
 export type Verdict = { kind: 'diff'; diff: number; se: number | null } | { kind: 'none'; why: string };
 
+/**
+ * The standard error between two shares of rounds. Nine of nine has no spread of its own, so each side is read with one more
+ * round that counted and one that didn't (Agresti and Caffo); otherwise always against never reads as no gap at all.
+ */
+function shareSe(a: SideFigure, b: SideFigure): number {
+  const part = (f: SideFigure) => {
+    const n = f.result.n + 2;
+    const p = (((f.result.value ?? 0) / 100) * f.result.n + 1) / n;
+    return (p * (1 - p)) / n;
+  };
+  return 100 * Math.sqrt(part(a) + part(b));
+}
+
 /** A minus B for a metric, with the standard error of that difference, or why there is none. */
 export function verdict(def: MetricDef, a: SideFigure, b: SideFigure): Verdict {
   if (a.result.value == null || b.result.value == null || a.state === 'none' || b.state === 'none') {
@@ -99,7 +113,43 @@ export function verdict(def: MetricDef, a: SideFigure, b: SideFigure): Verdict {
     return { kind: 'none', why: def.needs === 'shot data' ? 'Needs shot data on both sides' : 'No rounds on one side' };
   }
   const kind = def.unit === 'sg' ? 'sg' : def.key === 'score_avg' || def.key === 'to_par_avg' || def.key === 'vs_field' ? 'score' : null;
-  return { kind: 'diff', diff: a.result.value - b.result.value, se: changeSe(a.values, b.values, kind, a.result.n, b.result.n) };
+  return { kind: 'diff', diff: a.result.value - b.result.value, se: def.key === 'count_rate' ? shareSe(a, b) : changeSe(a.values, b.values, kind, a.result.n, b.result.n) };
+}
+
+export interface CompareGap {
+  key: TourMetricKey;
+  diff: number;
+  /** A against B: really better, really worse, or level. */
+  state: DeltaState;
+}
+
+/**
+ * What the comparison says in one line: scoring to par first (it holds across courses), else the first measure both sides
+ * can answer, then the clearest gap among every other measure in any group, by how far it stands over its own noise.
+ */
+export function compareAnswer(a: Record<string, SideFigure>, b: Record<string, SideFigure>): { lead: CompareGap; biggest: (CompareGap & { group: (typeof GROUPS)[number] }) | null } | null {
+  const gap = (key: TourMetricKey): (CompareGap & { clear: number }) | null => {
+    const fa = a[key];
+    const fb = b[key];
+    if (!fa || !fb) return null;
+    const def = METRICS[key];
+    const v = verdict(def, fa, fb);
+    const state = v.kind === 'diff' ? deltaState(v.diff, v.se, def.better, def.mmd) : null;
+    return v.kind === 'diff' && state ? { key, diff: v.diff, state, clear: v.se ? Math.abs(v.diff) / v.se : 0 } : null;
+  };
+  const keys = GROUPS.flatMap((g) => g.keys);
+  const lead = (['to_par_avg', 'score_avg', ...keys] as TourMetricKey[]).map(gap).find((x) => x != null);
+  if (!lead) return null;
+  // The scoring average says the same thing as scoring to par, so it is never the second finding.
+  const same: readonly TourMetricKey[] = ['to_par_avg', 'score_avg'];
+  const others = keys.filter((k) => k !== lead.key && !(same.includes(lead.key) && same.includes(k))).flatMap((k) => gap(k) ?? []);
+  const biggest = others.filter((x) => x.state !== 'level').sort((x, y) => y.clear - x.clear)[0];
+  return { lead, biggest: biggest ? { ...biggest, group: GROUPS.find((g) => g.keys.includes(biggest.key))! } : null };
+}
+
+/** "0.5 strokes", "12 points": a difference's size in the words it is read in. */
+export function gapSize(def: MetricDef, diff: number): { n: string; unit: string } {
+  return def.diffUnit === 'pts' ? { n: formatFixed(Math.abs(diff), 0), unit: 'points' } : { n: formatFixed(Math.abs(diff), def.diffUnit === 'sg' ? 2 : 1), unit: def.diffUnit === 'putts' ? 'putts' : 'strokes' };
 }
 
 /** The unit `DeltaChip` writes a difference in. */

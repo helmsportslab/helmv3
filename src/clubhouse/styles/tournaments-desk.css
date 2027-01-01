@@ -185,6 +185,11 @@
   min-width: 640px;
   padding: 8px 8px;
 }
+/* Beside the event's other cards the table gives its columns less room, so the last one still shows. */
+.ch-tour-desk:not(.is-phone) .is-table .ch-tour-desk-ct__row {
+  grid-template-columns: minmax(150px, 1fr) repeat(var(--ch-tour-desk-n), 68px) 84px 96px;
+  min-width: 0;
+}
 .ch-tour-desk-ct__scroll.is-single .ch-tour-desk-ct__row {
   grid-template-columns: minmax(200px, 1fr) 78px minmax(200px, 1.2fr);
 }

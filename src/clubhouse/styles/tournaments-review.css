@@ -50,6 +50,11 @@
   gap: 4px;
   padding: 6px 0;
 }
+.ch-tour-rev-layer dd.ch-tour-rev-layer__ob {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
 .ch-tour-rev-notes {
   margin: 0;
   padding: 0;
@@ -100,6 +105,9 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.ch-tour-rev-trend {
+  --ch-tour-rev-gutter: calc(48px * var(--ch-type-scale-read, 1));
+}
 .ch-tour-rev-trend__t {
   margin: 0;
   font: var(--ch-type-subhead);
@@ -118,7 +126,7 @@
 .ch-tour-rev-trend__plot {
   position: relative;
   height: 220px;
-  margin-top: 8px;
+  margin: var(--ch-space-2) 0 0 var(--ch-tour-rev-gutter);
 }
 .ch-tour-rev-trend__plot svg {
   display: block;
@@ -133,9 +141,9 @@
 }
 .ch-tour-rev-trend__mean {
   /* The reference line reads at 3:1 as a graphic (ink-300 was 2.1:1). */
-  stroke: var(--ch-ink-400);
+  stroke: var(--ch-brass-mark);
   stroke-width: 1;
-  stroke-dasharray: 3 5;
+  stroke-dasharray: 3 3;
 }
 .ch-tour-rev-trend__div {
   stroke: var(--ch-ledger-rule);
@@ -160,6 +168,35 @@
 .ch-tour-rev-dot.is-cards i {
   box-shadow: inset 0 0 0 3px var(--ch-ink-400);
 }
+.ch-tour-rev-dot.is-new i {
+  background: var(--ch-brass-mark);
+  box-shadow: none;
+}
+/* The scale: a line a step, its strokes at the left, the rating (or the field) as the strong one. */
+.ch-tour-rev-trend__tick {
+  stroke: var(--ch-border-hairline);
+  stroke-width: 1;
+}
+.ch-tour-rev-trend__tick.is-zero {
+  stroke: var(--ch-separator-chart);
+}
+.ch-tour-rev-trend__y {
+  position: absolute;
+  right: calc(100% + var(--ch-space-2));
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+  white-space: nowrap;
+  color: var(--ch-text-tertiary);
+  transform: translateY(-50%);
+}
+.ch-tour-rev-trend__y.is-zero {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-tour-rev-trend .ch-tour-fig {
+  margin: var(--ch-space-4) 0 0;
+}
 .ch-tour-rev-dot:focus-visible {
   outline: 2px solid var(--ch-border-focus);
   outline-offset: 2px;
@@ -167,7 +204,7 @@
 .ch-tour-rev-trend__labels {
   display: grid;
   gap: 0;
-  margin: 0;
+  margin: 0 0 0 var(--ch-tour-rev-gutter);
   padding: 0;
   list-style: none;
 }

@@ -84,11 +84,25 @@ describe('one event’s page', () => {
     expect(load.kind === 'ready' && load.data.previous).toBeNull();
   });
 
-  it('a player’s page reads that event alone', async () => {
+  it('a player’s page reads that event, and before it starts only the earlier ones on its course', async () => {
     const calls: Call[] = [];
     const load = await loadPlayerTournaments(ctx(calls, true), 't3');
     expect(load.kind === 'ready' && load.data.event?.event.id).toBe('t3');
+    expect(scoredFor(calls).map((id) => id.replace('r-', '')).filter((id, i, a) => a.indexOf(id) === i).sort()).toEqual(['t0', 't1', 't3']);
+    // Every score it asks for is the player's own.
+    expect(calls.filter((c) => c.table === 'golf_tournament_player_rounds').every((c) => c.filters.some(([op, col, v]) => op === 'eq' && col === 'player_id' && v === 'me'))).toBe(true);
+  });
+
+  it('once it has started a player’s page reads that event alone', async () => {
+    const calls: Call[] = [];
+    await loadPlayerTournaments({ ...ctx(calls, true), now: '2026-10-07T16:00:00.000Z' }, 't3');
     expect(scoredFor(calls).every((id) => id === 't3' || id === 'r-t3')).toBe(true);
+  });
+
+  it('a player’s own rounds at those events come back as their past rounds here', async () => {
+    const mine = { player_id: 'me', round_event_id: 'r-t1', tournament_id: 't1', team_id: 'team', round_id: null, entered_total: 74, status: 'ok' };
+    const load = await loadPlayerTournaments({ ...ctx([], true), supabase: client({ ...TABLES, golf_tournament_player_rounds: [mine] }, []) as unknown as TourCtx['supabase'] }, 't3');
+    expect(load.kind === 'ready' && load.data.event?.past.map((x) => [x.eventId, x.mine?.total, x.mine?.toPar])).toEqual([['t1', 74, 2]]);
   });
 });
 

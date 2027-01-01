@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, CalendarPlus, ChevronDown, ClipboardCheck, Flag, GitCompare, Link2, Plus, Radio, Send, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarPlus, Check, ChevronDown, ClipboardCheck, Flag, GitCompare, Link2, Plus, Radio, Rows3, Send, Users, type LucideIcon } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,8 +14,10 @@ import { EMPTY_COPY, FAILURE_COPY, InlineNotice } from '../../ui/Notices';
 import { EmptyState } from '../../ui/States';
 import { useRefresh } from '../../lib/use-refresh';
 import { openEvents } from './event-order';
-import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, plural, playLabel, roundToStart, startLabel, tourDay, tourRange } from './format';
+import { closeLabel, countLabel, countsEachRound, holesLabel, daysUntil, showChip, teamToday, tourDayTime, plural, playLabel, roundToStart, startLabel, tourDay, tourRange } from './format';
+import { shownSeason } from './season-model';
 import { SeasonLedger } from './SeasonLedger';
+import { DaysOut, SeasonAgainstField, SeasonCarry, SeasonScoring } from './SeasonWidgets';
 import { HEAD_LINE, rememberTourLinks, TourCard, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, TourViewSwitch, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
@@ -83,6 +85,9 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
   useSeasonHomeLive(data.team.id, live);
   const { arrived, said } = useArrivals(upcoming);
   const madeToday = (e: ChTourEvent) => !!e.createdAt && todayIsoInZone(data.team.timezone, new Date(e.createdAt)) === today;
+  // The season's widgets speak for this season once it has a finished event, else for the one before it, named.
+  const glance = useMemo(() => shownSeason(data.events, data.season.id), [data.events, data.season.id]);
+  const season = glance && { events: data.events, seasonId: glance.id, current: glance.current };
   const untracked = data.untracked ?? [];
   const setUp = (untracked.length > 0 || !!data.errors.untracked) && (
     <SetUpFromCalendar groups={untracked} failed={!!data.errors.untracked} onRetry={refresh} retrying={refreshing} />
@@ -147,18 +152,25 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
             // are not on the board; they follow the card so none is unreachable.
             <>
               {hero ? <NextCard event={hero} data={data} phone today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : (
-                <TourCard id="ch-tour-home-up" title="Up next">
+                <TourCard id="ch-tour-home-up" icon={CalendarDays} title="Up next">
                   <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
                 </TourCard>
               )}
               {linkRow}
               {others.length > 0 && (
-                <TourCard id="ch-tour-home-more" title="Coming up" count={plural(others.length, 'event')}>
+                <TourCard id="ch-tour-home-more" icon={CalendarDays} title="Coming up" count={plural(others.length, 'event')}>
                   <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} phone />
                 </TourCard>
               )}
               {closeOut}
               {setUp}
+              {season && (
+                <>
+                  <SeasonScoring {...season} phone />
+                  <SeasonCarry {...season} players={data.players} />
+                  <SeasonAgainstField {...season} phone />
+                </>
+              )}
               <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone />
               {later.length > 0 && (
                 <div className="ch-tour-home-link">
@@ -168,23 +180,30 @@ function HomeReady({ data, phone, live }: { data: ChTourHomeData; phone: boolean
             </>
           ) : (
             <>
-              {hero ? (
-                <div className={'ch-tour-home__up' + (others.length > 0 ? ' is-two' : '')}>
-                  <NextCard event={hero} data={data} phone={false} today={madeToday(hero)} arrived={arrived.has(hero.id)} />
-                  {others.length > 0 && (
-                    <TourCard id="ch-tour-home-more" title="Coming up" count={plural(others.length, 'event')}>
-                      <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} />
+              <div className={'ch-tour-cols' + (season || others.length > 0 ? ' is-two' : '')}>
+                <div className="ch-tour-col">
+                  {hero ? <NextCard event={hero} data={data} phone={false} today={madeToday(hero)} arrived={arrived.has(hero.id)} /> : (
+                    <TourCard id="ch-tour-home-up" icon={CalendarDays} title="Up next">
+                      <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
                     </TourCard>
                   )}
+                  {season && <SeasonScoring {...season} phone={false} />}
                 </div>
-              ) : (
-                <TourCard id="ch-tour-home-up" title="Up next">
-                  <EmptyState compact kind="first-run" code="CH-16312" title={EMPTY_COPY.noEvents('coming up')} body="Add an event and it shows here with its lineup." />
-                </TourCard>
-              )}
+                {(season || others.length > 0) && (
+                  <div className="ch-tour-col">
+                    {others.length > 0 && (
+                      <TourCard id="ch-tour-home-more" icon={CalendarDays} title="Coming up" count={plural(others.length, 'event')}>
+                        <OtherEvents events={others} data={data} madeToday={madeToday} arrived={arrived} />
+                      </TourCard>
+                    )}
+                    {season && <SeasonCarry {...season} players={data.players} />}
+                    {season && <SeasonAgainstField {...season} phone={false} />}
+                  </div>
+                )}
+              </div>
               {closeOut}
               {setUp}
-              <TourCard id="ch-tour-home-led" title="Season ledger" note="Official finish and counting totals · open an event for rounds and players">
+              <TourCard id="ch-tour-home-led" icon={Rows3} title="Season ledger" note="Official finish and counting totals · open an event for rounds and players">
                 <SeasonLedger events={data.events} seasons={data.seasons} players={data.players} courseName={courseName} currentSeasonId={data.season.id} phone={false} />
                 <NextSeason events={later} data={data} madeToday={madeToday} arrived={arrived} />
               </TourCard>
@@ -212,7 +231,6 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
   const act = closing ? { ...base, label: closeLabel(closing) } : starting ? { ...base, label: startLabel(starting) } : base;
   const round = closing?.round ?? starting?.round;
   const href = round != null ? paths.live(e.id, round) : { lineup: paths.lineup(e.id), desk: paths.desk(e.id), live: paths.live(e.id), review: paths.review(e.id) }[act.to];
-  const missing = closing ? undefined : next?.readiness.find((r) => !r.done);
   const live = e.show === 'live';
   const days = daysUntil(teamToday(data.now, data.team.timezone), e.startDate);
   const place = data.courses[e.courseIds[0] ?? '']?.name;
@@ -222,7 +240,7 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
     <FeatureCard
       className={'ch-tour-home-feat ch-tour-washable' + (arrived ? ' ch-tour-changed' : '')}
       kicker={`${tourRange(e.startDate, e.endDate)}${place ? ` · ${place}` : ''}`}
-      chip={showChip(e, teamToday(data.now, data.team.timezone))}
+      chip={days > 1 && !closing && !live ? <DaysOut days={days} /> : showChip(e, teamToday(data.now, data.team.timezone))}
       soon={live || !!closing || e.show === 'today' || (days >= 0 && days <= 1)}
       label={`Up next: ${e.name}`}
       title={
@@ -236,7 +254,8 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
             {summary}
             {e.note ? ` ${e.note}.` : ''}
           </span>
-          {missing && <span className="ch-tour-home-feat__ready">{missing.label}</span>}
+          {next && !closing && !live && <Week next={next} timezone={data.team.timezone} />}
+          {next && !closing && !live && <Ready items={next.readiness} />}
           {today && <span className="ch-tour-home__today">Set up today</span>}
         </>
       }
@@ -253,6 +272,36 @@ function NextCard({ event: e, data, phone, today = false, arrived = false }: { e
         </>
       }
     />
+  );
+}
+
+/** The run in to the event in order: when the lineup locks, then each round. The next one still to come carries the brass. */
+function Week({ next, timezone }: { next: ChTourNextUp; timezone: string }) {
+  const first = next.ticks.findIndex((t) => !t.done);
+  if (next.ticks.length < 2) return null;
+  return (
+    <span className="ch-tour-week" role="list" aria-label="The run in">
+      {next.ticks.map((t, i) => (
+        <span key={`${t.kind}-${t.at}`} role="listitem" className={'ch-tour-week__t' + (t.done ? ' is-done' : i === first ? ' is-next' : '')}>
+          <b>{t.label}</b> <span className="ch-num">{tourDayTime(t.at, timezone)}</span>
+          {t.done && <span className="ch-sr-only">, done</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** What is set for the event and what is not: a ticked seat, or an open one with the words still at full strength. */
+function Ready({ items }: { items: ChTourNextUp['readiness'] }) {
+  return (
+    <span className="ch-tour-ready" role="list" aria-label="Ready for the event">
+      {items.map((r) => (
+        <span key={r.key} role="listitem" className={'ch-tour-ready__i' + (r.done ? ' is-done' : '')}>
+          <i aria-hidden="true">{r.done && <Icon icon={Check} size={12} />}</i>
+          <span>{r.label}</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -331,7 +380,7 @@ function FirstRun({ untracked, newEvent }: { untracked: ChTourSetupGroup[]; newE
     );
   }
   return (
-    <EmptyState
+    <div className="ch-br-empty"><EmptyState
       size="page"
       code="CH-16352"
       icon={CH_SECTION_ICON.tournaments}
@@ -347,7 +396,7 @@ function FirstRun({ untracked, newEvent }: { untracked: ChTourSetupGroup[]; newE
           </Button>
         </>
       }
-    />
+    /></div>
   );
 }
 
@@ -363,7 +412,7 @@ export function setUpLine(g: ChTourSetupGroup): string {
  */
 function SetUpFromCalendar({ groups, failed, onRetry, retrying }: { groups: ChTourSetupGroup[]; failed: boolean; onRetry: () => void; retrying: boolean }) {
   return (
-    <TourCard id="ch-tour-home-setup" title="Set up from calendar" count={failed ? undefined : `${plural(groups.length, 'tournament')} not tracked yet`}>
+    <TourCard id="ch-tour-home-setup" icon={CalendarPlus} title="Set up from calendar" count={failed ? undefined : `${plural(groups.length, 'tournament')} not tracked yet`}>
       {failed ? (
         <InlineNotice code="CH-16253" title="The calendar’s tournaments didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} retrying={retrying} />
       ) : (

@@ -168,7 +168,7 @@ function Difference({
         unit={deltaUnit(def)}
         threshold={def.mmd}
         digits={def.unit === "sg" ? 2 : undefined}
-        against="than B"
+        against={state === "level" ? "from B" : "than B"}
       />
       <span>
         {state === "gain"

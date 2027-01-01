@@ -9,23 +9,6 @@
   min-width: min(100%, 360px);
 }
 
-/* Up next (board .tr-up): the card beside the other events on the calendar. */
-.ch-tour-home__up {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
-}
-@media (max-width: 1100px) {
-  .ch-tour-home__up {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* The next event alone takes the row: no empty half beside it. */
-.ch-tour-home__up:not(.is-two) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* The one green card: the kit's FeatureCard with the board's roomier padding (board .tr-upc). It is a group, not a
    link: the title opens the desk, the foot carries the week's one action. */
 .ch-tour-home-feat {
@@ -53,15 +36,9 @@
   outline-offset: 2px;
   border-radius: var(--ch-radius-sm);
 }
-.ch-tour-home-feat__p,
-.ch-tour-home-feat__ready {
+.ch-tour-home-feat__p {
   display: block;
-}
-/* What is missing before the event: the first open item, in the card's own ink at a heavier weight (never dimmed). */
-.ch-tour-home-feat__ready {
-  margin-top: 8px;
-  font: var(--ch-type-14-strong);
-  color: var(--ch-on-green-ink);
+  text-wrap: pretty;
 }
 .ch-tour-home-feat .ch-feat__foot {
   flex-wrap: wrap;
@@ -256,4 +233,10 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+/* An event is known by its whole name, so the calendar's rows wrap it rather than cut it. */
+.ch-tour-home-others .ch-lgr__title {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
 }

@@ -12,6 +12,8 @@
  * stands; the views mark it provisional ("DQ?") because it can still change. This module is the one rule for that.
  */
 
+import type { ChTourCount } from './types';
+
 export type ChTourFormatKind = '5c4' | '6c5' | '6c4' | 'custom' | 'match' | 'medal_match' | 'individual';
 
 export interface ChTourFormat {
@@ -101,6 +103,16 @@ const NONE: ChTourTeamRound = {
  */
 export function scoreCounts<S extends { status: ChTourScoreStatus; total: number | null }>(score: S | null | undefined, round: { cancelled?: unknown } | undefined): score is S & { total: number } {
   return score != null && score.status === 'ok' && score.total != null && !round?.cancelled;
+}
+
+/**
+ * Whether a player's round made the team score, for every place that says how often someone counts (Who counted, Who counts,
+ * the lineup's form, the counting rate). The team takes one score for each spot, so the one left out level with the last one
+ * in (`tie`) did not count: marked as a tie on its round, never added to the player's tally. Null: the round says neither.
+ */
+export function roundCounted(count: ChTourCount): boolean | null {
+  if (count === 'counted') return true;
+  return count === 'dropped' || count === 'tie' ? false : null;
 }
 
 /** Only an ok score can count: WD, DQ and a DQ under review (`dq_pending`) are all out of the team score. */
