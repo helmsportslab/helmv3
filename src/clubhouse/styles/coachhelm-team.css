@@ -2942,19 +2942,23 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   box-shadow: var(--ch-brass-ring);
 }
 .ch-htb .spf > div {
+  position: relative;
   padding: var(--ch-space-2) var(--ch-space-3);
-  margin: calc(-1 * var(--ch-space-px)) 0 0 calc(-1 * var(--ch-space-px));
+}
+/* The rules between, drawn a pixel out so the plate's own edge hides the first of each. */
+.ch-htb .spf > div::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-px)) 0 0 calc(-1 * var(--ch-space-px));
   border: solid var(--ch-brass-rim);
   border-width: 1px 0 0 1px;
+  pointer-events: none;
 }
 .ch-htb [data-ch-team-card='roster'] .spf {
   margin-top: var(--ch-space-4);
 }
 .ch-htb.is-phone .spf:has(> :nth-child(4)) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.8em), 1fr));
-}
-.ch-htb.is-phone .spf > div {
-  padding-inline: var(--ch-space-2);
 }
 .ch-htb .spf .ch-num {
   white-space: nowrap;
@@ -3121,6 +3125,9 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 }
 /* A small phone keeps the plate's rows whole with a smaller figure; the largest text reads it as a list. */
 @container ch-htb-list (max-width: 20em) {
+  .ch-htb.is-phone .spf > div {
+    padding-inline: var(--ch-space-2);
+  }
   .ch-htb.is-phone .spf {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -3774,6 +3774,8 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card > .ch-surface__head {
   --ch-skel-base: var(--ch-on-green-wash-16);
   --ch-panel-head-accent: var(--ch-on-green-2);
+  /* The shared head colours its title through this, at the same strength as the rule above: whichever file loads last, it reads on green. */
+  --ch-panel-head-ink: var(--ch-on-green-ink);
 }
 .ch-rs-headband {
   --ch-skel-base: var(--ch-on-green-wash-16);
@@ -3874,6 +3876,12 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
     min-width: 70px;
   }
 }
+@media (min-width: 360px) and (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* The dots stand closer to both sides, so a note beside them ("No scoring round in 9 days") keeps to two lines. */
+  [data-ch-crh='on'] .is-roll .ch-rsx-row > .ch-formbars {
+    margin-inline: calc(-1 * var(--ch-space-1));
+  }
+}
 .ch-rs-key {
   display: flex;
   align-items: baseline;
@@ -3968,6 +3976,9 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
   [data-ch-crh='on'] .ch-rs-list:not(#ch-look) .ch-rs-row--head .ch-rs-sorth.is-on,
   [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card:not(#ch-look) > .ch-surface__head :is(.ch-surface__title, .ch-surface__sub, .ch-rsx-meta) {
     color: var(--ch-print-ink);
+  }
+  [data-ch-crh='on'] .ch-rsx-sec.is-roll > .ch-surface--card > .ch-surface__head {
+    --ch-panel-head-ink: var(--ch-print-ink);
   }
   .ch-rs-place,
   .ch-rs-key {
