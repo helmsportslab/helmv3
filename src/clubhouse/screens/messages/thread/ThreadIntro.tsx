@@ -38,7 +38,7 @@ function startedOn(api: ChMessagesApi): string | null {
  * places a conversation with them usually leads. Drawn once everything older has been read, so it never claims a start it
  * hasn't seen.
  */
-export function ThreadIntro({ api, conv }: { api: ChMessagesApi; conv: ChConv }) {
+export function ThreadIntro({ api, conv, empty }: { api: ChMessagesApi; conv: ChConv; /** With nothing written yet, the sentence that says so, in the start's place (CH-7304). */ empty?: string }) {
   const other = conv.group ? undefined : personOf(api, conv.memberIds[0] ?? '');
   const player = api.viewer.role === 'coach' && other?.role === 'player' && other.playerId ? other.playerId : null;
   const stats = player && rebuiltHref(`/golf/dashboard/stats?player=${encodeURIComponent(player)}`, 'coach');
@@ -50,7 +50,13 @@ export function ThreadIntro({ api, conv }: { api: ChMessagesApi; conv: ChConv })
       {conv.group ? <GroupFace api={api} c={conv} size="xl" /> : <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size="xl" year={convYear(api, conv)} />}
       <b>{conv.title}</b>
       {who && <span>{who}</span>}
-      <span className="ch-num">Start of the conversation{since ? ` · ${since}` : ''}</span>
+      {empty ? (
+        <h2 className="ch-msw-intro__none" data-ch-code="CH-7304">
+          {empty}
+        </h2>
+      ) : (
+        <span className="ch-num">Start of the conversation{since ? ` · ${since}` : ''}</span>
+      )}
       {(stats || plan) && (
         <span className="ch-msw-intro__go">
           {stats && (

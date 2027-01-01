@@ -158,12 +158,12 @@ const previewFiles: Record<string, ChFile[]> = {
 /** Details beside a conversation: a player's rounds and what is next on the calendar (data/thread-context.ts). */
 const previewForm = async (playerId: string): Promise<ChPlayerForm> => {
   if (playerId === 'p-priya') return { last: null, rounds: [] };
-  const rounds = [78, 76, 77, 74, 75, 73, 75, 72, 74, 71].map((score, i) => ({ id: `r${i}`, score, toPar: score - 72, course: i % 2 ? 'Lonnie Poole' : 'Finley', date: `2026-10-${String(i + 2).padStart(2, '0')}`, holes: 18 }));
+  const rounds = [78, 76, 77, 74, 75, 73, 75, 72, 74, 71].map((score, i) => ({ id: `r${i}`, score, toPar: score - 72, course: i % 2 ? 'Lonnie Poole' : 'Finley', date: `2026-10-${String(i + 2).padStart(2, '0')}`, holes: 18, practice: false }));
   return { last: rounds.at(-1)!, rounds };
 };
 const previewNext = async (who: ChNextFor): Promise<ChNextEvent[]> => [
-  { id: 'e1', title: 'Range work', type: 'practice', startsAt: at(14, 16, 30), allDay: false, location: 'Finley', reply: 'playerId' in who ? 'accepted' : null },
-  { id: 'e2', title: 'Pinehurst Invitational', type: 'tournament', startsAt: at(16, 8, 42), allDay: false, location: 'Pinehurst No. 2', reply: 'playerId' in who ? 'pending' : null },
+  { id: 'e1', title: 'Range work', type: 'practice', startsAt: at(14, 16, 30), day: at(14, 16, 30).slice(0, 10), allDay: false, location: 'Finley', reply: who.playerId ? 'accepted' : null },
+  { id: 'e2', title: 'Pinehurst Invitational', type: 'tournament', startsAt: at(16, 8, 42), day: at(16, 8, 42).slice(0, 10), allDay: false, location: 'Pinehurst No. 2', reply: who.playerId ? 'pending' : null },
 ];
 /** Coaches and players on the team who aren't in a group yet (the Add sheet). */
 const previewCandidates: ChMember[] = [{ userId: 'nora', name: 'Nora Castillo', subtitle: 'Freshman', role: 'player' }];

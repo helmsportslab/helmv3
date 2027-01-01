@@ -57,6 +57,12 @@ export function lastWrote(api: { convs: readonly ChConv[]; now: string; timeZone
   return c?.lastText && c.lastAt ? railTime(c.lastAt, api.now, api.timeZone, api.clock) : null;
 }
 
+/** "Last message Tue", beside someone's name in a list of people to message. */
+export const wroteLine = (...args: Parameters<typeof lastWrote>): string | null => {
+  const at = lastWrote(...args);
+  return at && `Last message ${at === 'Yesterday' ? 'yesterday' : at}`;
+};
+
 /**
  * Whether an inbox row is a group. The server's `is_group` is the coach-made group flag (`is_team_chat`), so a coach
  * group that has only two members (one player so far, or after a removal) is still a group and not a direct thread:

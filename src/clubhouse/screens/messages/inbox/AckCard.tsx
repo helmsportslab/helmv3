@@ -39,8 +39,8 @@ export function AckCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
   const a = waiting[0];
   if (api.viewer.role === 'coach' || q.trim()) return null;
   const card = a && (
-    <section className="ch-msw-lead" aria-label={ackCardTitle(waiting.length)} data-ch-ack-card="">
-      <p className="ch-msw-lead__k">{a.urgent && waiting.length === 1 ? 'Urgent. Needs your acknowledgement' : ackCardTitle(waiting.length)}</p>
+    <section className="ch-msw-lead" data-on-green="" aria-label={ackCardTitle(waiting.length)} data-ch-ack-card="">
+      <p className="ch-msw-lead__k">{a.urgent ? `Urgent · ${ackCardTitle(waiting.length).replace('Needs', 'needs')}` : ackCardTitle(waiting.length)}</p>
       <h2 className="ch-msw-lead__t">{a.title}</h2>
       {a.body && <p className="ch-msw-lead__b">{a.body}</p>}
       <p className="ch-msw-lead__from ch-num">{ackCardFrom(api, a)}</p>

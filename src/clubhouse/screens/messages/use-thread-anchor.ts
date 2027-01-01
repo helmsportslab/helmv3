@@ -188,6 +188,7 @@ export function useThreadAnchor(
     const s = scroller.current;
     if (!s) return;
     let stopped = false;
+    const began = performance.now();
     let timer = 0;
     let frame = 0;
     const input = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
@@ -210,7 +211,11 @@ export function useThreadAnchor(
       if (held.current) return stop();
       const line = lineTop();
       const off = line === null ? s!.scrollHeight - s!.scrollTop - s!.clientHeight : Math.abs(line - s!.scrollTop);
-      if (off > 1) toStart();
+      if (off <= 1) return;
+      toStart();
+      // Past the settle only the push's own late reset is undone, once: a screen reader moving to an older message scrolls with no
+      // touch or key to say so, and must not be pulled back twice.
+      if (performance.now() - began > THREAD_SETTLE_MS) stop();
     }
     s.addEventListener('scroll', onScroll, { passive: true });
     for (const t of input) s.addEventListener(t, stop, { passive: true });

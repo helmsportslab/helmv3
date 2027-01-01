@@ -64,7 +64,7 @@ export function MessagesDesktop({ api }: { api: ChMessagesApi }) {
         label="Your conversations"
         code="CH-7210"
       >
-        <Rail api={api} onNew={() => setCompose(true)} />
+        <Rail api={newPane ? { ...api, selectedId: null, selectedAnnId: null } : api} onNew={() => setCompose(true)} />
       </SectionBoundary>
       {/* New message settles in where the thread was and back out again (Cancel, or the chat it started), as one thread
           does over another. */}

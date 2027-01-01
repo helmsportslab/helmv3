@@ -86,8 +86,8 @@ export function PhoneInboxV2({ api, onNew, onTeam }: { api: ChMessagesApi; onNew
       ) : (
         <div className="ch-msp-list" ref={reveal}>
           {/* MSG-2: what waits on the player leads, outside the pinned and recent blocks. */}
-          <AckCard api={api} q={q} />
-          <LeadCard api={api} q={q} />
+          {filter !== "groups" && <AckCard api={api} q={q} />}
+          {filter !== "groups" && <LeadCard api={api} q={q} />}
           {/* MO-18 (motion 3 Dec 2026): pinning lifts the tile into Pinned (PinTile is a PresenceRow) in the same beat as its
               row leaves Recent. The two cards are rows of their own, so a first pin's Pinned card rises in while Recent
               slides down to make room, and a last unpin's card leaves before Recent closes up, instead of either jumping. */}

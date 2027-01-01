@@ -19,7 +19,7 @@ export function useDetailsApi(ctx: MessagesApiCtx): Pick<ChMessagesApi, 'attachm
   const { data, addCandidates, attempt, badges, canHide, canManageGroups, loadDeparted, convs, createGroup, landDraft, loadAttachments, loadFiles, mark, members, membersError, msgs, mute, muteConversation, muteError, pendingDraft, prefill, quietMembers, refetch, responses, router, rowMutes, selected, selectedId, setMembers, setMembersAttempt, setMuteAttempt, setPrefill, setSelectedId, setStarted, startDirect, toast } = ctx;
   // Stable, so a card in Details reads once when it opens and not on every render.
   const playerForm = useCallback((playerId: string) => loadPlayerForm(createClient(), playerId), []);
-  const nextEvents = useCallback((who: ChNextFor) => loadNextEvents(createClient(), who, new Date().toISOString()), []);
+  const nextEvents = useCallback((who: ChNextFor) => loadNextEvents(createClient(), who, new Date().toISOString(), data.timeZone), [data.timeZone]);
   return {
       viewerPlayerId: data.viewerPlayerId,
       playerForm,

@@ -4,7 +4,7 @@ import '../../../styles/messages-widgets.css';
 import { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { ChMessagesApi } from '../api/types';
-import type { ChAnnouncement } from '../model';
+import type { ChAnnouncement, ChAnnouncementDetail } from '../model';
 import { dayDiff, parts } from '../model-time';
 import { Icon } from '../../../ui/Icon';
 import { Swap } from '../../../ui/Swap';
@@ -12,6 +12,7 @@ import { chReport, chTrail } from '../../../lib/track';
 import { firstName } from '../../../lib/names';
 import { plural } from '../../../lib/plural';
 import { Pips } from '../shared/Pips';
+import { boardOf } from '../AckBoard';
 
 /** After two weeks an unanswered announcement is history, not today's business; it stays in Announcements. */
 export const LEAD_DAYS = 14;
@@ -42,7 +43,7 @@ export function waitingLine(names: readonly string[] | null, left: number): stri
  */
 export function LeadCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
   const a = waitingOnPlayers(api);
-  const [names, setNames] = useState<{ id: string; waiting: string[] } | null>(null);
+  const [detail, setDetail] = useState<ChAnnouncementDetail | null>(null);
   const load = api.announcementDetail;
   const id = a?.id ?? null;
   const acked = a?.ackCount ?? 0;
@@ -50,7 +51,7 @@ export function LeadCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
     if (!id) return;
     let live = true;
     load(id)
-      .then((d) => live && d && setNames({ id, waiting: d.waiting.map((w) => w.name) }))
+      .then((d) => live && d && setDetail(d))
       // The card stands without the names: it says how many instead.
       .catch((err: unknown) => chReport(err, { surface: 'messages.lead', severity: 'low', extra: { announcementId: id } }));
     return () => {
@@ -58,13 +59,18 @@ export function LeadCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
     };
   }, [load, id, acked]);
   if (api.viewer.role !== 'coach' || q.trim()) return null;
+  // Named only when the names are everyone: with a player who has no login among them, the count says it.
+  const board = a && detail?.id === a.id ? boardOf(api, a, detail) : null;
+  const names = board && board.waiting.length === board.left ? board.waiting.map((w) => w.name) : null;
+  const open = !!a && api.selectedAnnId === a.id;
   return (
     <Swap swapKey={id ?? 'none'} className="ch-ms-ackswap">
       {a && (
         <button
           data-ctl="CTL-P007-178"
           type="button"
-          className="ch-msw-lead is-btn"
+          className={'ch-msw-lead is-btn' + (open ? ' is-open' : '')}
+          aria-current={open ? 'true' : undefined}
           onClick={() => {
             chTrail('messages open waiting announcement');
             api.selectAnn(a.id);
@@ -78,7 +84,7 @@ export function LeadCard({ api, q = '' }: { api: ChMessagesApi; q?: string }) {
           </span>
           <Pips done={a.ackCount} total={a.total} />
           <span className="ch-msw-lead__foot">
-            <span>{waitingLine(names?.id === a.id ? names.waiting : null, a.total - a.ackCount)}</span>
+            <span>{waitingLine(names, a.total - a.ackCount)}</span>
             <Icon icon={ChevronRight} size={18} />
           </span>
         </button>

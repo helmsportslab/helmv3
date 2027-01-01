@@ -11,7 +11,7 @@ import { tokenBeat, usePopIn } from './details-v2';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import type { ChMessagesApi } from './MessagesView';
 import { personOf } from './person-of';
-import { lastWrote } from './model';
+import { wroteLine } from './model';
 import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { Input } from '../../ui/Input';
 
@@ -91,7 +91,7 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
               </span>
               <span className="ch-msw-row__b">
                 <b id="ch-msw-announce">Announcement</b>
-                <span id="ch-msw-announce-d">Everyone on {api.teamName ?? 'the team'}, with acknowledgement</span>
+                <span id="ch-msw-announce-d">One post to the whole team</span>
               </span>
             </button>
           </div>
@@ -109,9 +109,8 @@ export function NewMessagePane({ api, onCancel, onDialog }: { api: ChMessagesApi
                 <Avatar name={p.name} id={p.playerId ?? p.userId} size="md" />
                 <span className="ch-msv-member__b">
                   <b>{p.name}</b>
-                  <span>{p.subtitle}</span>
+                  <span className="ch-num">{[p.subtitle, wroteLine(api, p.userId)].filter(Boolean).join(' · ')}</span>
                 </span>
-                {lastWrote(api, p.userId) && <span className="ch-msw-when ch-num">{lastWrote(api, p.userId)}</span>}
               </button>
             ))}
             </div>

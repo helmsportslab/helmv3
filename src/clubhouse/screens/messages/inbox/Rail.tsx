@@ -107,12 +107,12 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
             />
           </div>
         ) : shown === "skeleton" ? (
-          <InboxSkeleton layout="rail" labelled={!!api.pins?.ids.length} />
+          <InboxSkeleton layout="rail" />
         ) : shown === "idle" || firstRun ? null : !api.convs.length ? (
           <>
             {/* MSG-2: what waits on the player leads the rail. */}
-            <AckCard api={api} q={q} />
-            <LeadCard api={api} q={q} />
+            {filter !== "groups" && <AckCard api={api} q={q} />}
+            {filter !== "groups" && <LeadCard api={api} q={q} />}
             <EmptyState
               code="CH-7301"
               kind="first-run"
@@ -126,8 +126,8 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
           </>
         ) : (
           <>
-            <AckCard api={api} q={q} />
-            <LeadCard api={api} q={q} />
+            {filter !== "groups" && <AckCard api={api} q={q} />}
+            {filter !== "groups" && <LeadCard api={api} q={q} />}
             <PinnedAndRecent
                 api={api}
                 list={list}

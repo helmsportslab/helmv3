@@ -5,7 +5,7 @@ import type { FirstMessage, GroupDraft } from './phone-types';
 import { useState, useRef, useEffect } from 'react';
 import { useAddAttachments, useAutosize, AttachChips, AttachButton, CharsLeft } from '../thread/composer-parts';
 import { useComposerInset } from '../composer-inset';
-import { groupLacksPlayer, firstName, MESSAGE_MAX, lastWrote } from '../model';
+import { groupLacksPlayer, firstName, MESSAGE_MAX, wroteLine } from '../model';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
 import { tokenBeat, usePopIn } from '../details-v2';
@@ -303,9 +303,8 @@ export function PhoneNewMessage({
                     <Avatar name={p.name} id={p.playerId ?? p.userId} size="md" />
                     <span className="ch-msp-row__b">
                       <b>{p.name}</b>
-                      <span>{p.subtitle}</span>
+                      <span className="ch-num">{[p.subtitle, wroteLine(api, p.userId)].filter(Boolean).join(' · ')}</span>
                     </span>
-                    {!on && lastWrote(api, p.userId) && <span className="ch-msw-when ch-num">{lastWrote(api, p.userId)}</span>}
                     {on && (
                       <span className={"ch-msp-check" + (on ? " is-on" : "")} aria-hidden="true">
                         {on && <Icon icon={Check} size={14} />}

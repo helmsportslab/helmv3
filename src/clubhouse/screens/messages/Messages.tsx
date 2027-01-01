@@ -406,6 +406,8 @@ export function Messages({ data }: { data: ChMessagesData }) {
     async (userId: string): Promise<boolean> => {
       const existing = directWith(convs, userId);
       if (existing) {
+        // From an announcement's board: the conversation takes its place.
+        setSelectedAnnId(null);
         setSelectedId(existing.id);
         return true;
       }
@@ -424,6 +426,7 @@ export function Messages({ data }: { data: ChMessagesData }) {
         // F-0045: the thread opens now, from what is known of it; the list reads again behind it.
         const dir = people.get(userId);
         setStarted({ id: res.conversationId, group: false, channel: false, title: dir?.name ?? 'Conversation', subtitle: dir?.subtitle ?? '', memberIds: [userId], memberCount: 2, unread: 0, lastAt: new Date().toISOString(), lastSenderId: null, lastText: '', creatorId: data.viewerUserId });
+        setSelectedAnnId(null);
         setSelectedId(res.conversationId);
         void refetch().catch((err: unknown) => chReport(err, { surface: 'messages.conversations', action: 'refetchAfterStart', severity: 'low' }));
       });

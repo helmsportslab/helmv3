@@ -1,11 +1,10 @@
 'use client';
 
-import { MessageCircle } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { clock, firstName, type ChConv, type ChThreadItem } from '../model';
 import type { ChMessagesApi } from '../api/types';
 import { FAILURE_COPY, InlineNotice } from '../../../ui/Notices';
-import { EmptyState, Skeleton } from '../../../ui/States';
+import { Skeleton } from '../../../ui/States';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { useBusyReveal } from '../../../lib/use-busy';
 import { KeepPlace, ThreadTop } from './ThreadTop';
@@ -87,14 +86,7 @@ export function ThreadScroller({
           ) : !api.msgs.length ? (
             // #2958: one empty for every conversation kind, one quiet line that names who it is with. Nothing canned:
             // the composer below is ready (and focused on desk, Thread.tsx), and the header already shows the person.
-            <EmptyState
-              compact
-              kind="first-run"
-              icon={MessageCircle}
-              heading
-              code="CH-7304"
-              title={conv.group ? `No messages in ${conv.title} yet` : `No messages with ${firstName(conv.title)} yet`}
-            />
+            <ThreadIntro api={api} conv={conv} empty={conv.group ? `No messages in ${conv.title} yet` : `No messages with ${firstName(conv.title)} yet`} />
           ) : (
             // B7, 3.5: a deleted message closes in place; one that arrives (yours or theirs) rises 8 px in at its full height,
             // and the thread above it moves up to make room (useThreadMakeRoom). The scroll stays with useThreadAnchor (no

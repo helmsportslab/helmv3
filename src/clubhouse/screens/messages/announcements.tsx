@@ -164,7 +164,9 @@ export function AnnouncementsSection({ api, q }: { api: ChMessagesApi; q: string
 /** What an announcement carries, under its two lines: who is still missing (a coach's), its files and its tasks. Nothing when it has none. */
 function AnnFacts({ a, coach }: { a: ChAnnouncement; coach: boolean }) {
   const meter = coach && a.requiresAck && a.total > 0;
-  if (!meter && !a.docCount && !a.taskCount) return null;
+  // A coach's `taskCount` is one per player (getAnnouncementsWithMeta counts assignments), not how many tasks there are, so only a player's is said.
+  const tasks = coach ? 0 : a.taskCount;
+  if (!meter && !a.docCount && !tasks) return null;
   return (
     <span className="ch-msw-facts ch-num">
       {meter && <Pips small done={a.ackCount} total={a.total} />}
@@ -174,10 +176,10 @@ function AnnFacts({ a, coach }: { a: ChAnnouncement; coach: boolean }) {
           {plural(a.docCount, 'file')}
         </span>
       )}
-      {a.taskCount > 0 && (
+      {tasks > 0 && (
         <span>
           <Icon icon={ListTodo} size={13} />
-          {plural(a.taskCount, 'task')}
+          {plural(tasks, 'task')}
         </span>
       )}
     </span>
@@ -281,12 +283,12 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
         <article className="ch-ms-ann is-letter">
           <p className="ch-ms-ann__head">
             <span className="ch-num">
-              {api.teamName ?? 'Team'} · {a.publishedAt ? letterDate(a.publishedAt, api.timeZone) : 'Scheduled'}
+              {a.publishedAt ? letterDate(a.publishedAt, api.timeZone) : 'Scheduled'}
             </span>
             {(a.urgent || a.requiresAck) && (
               <span className={a.urgent ? 'is-urgent' : undefined}>
                 {a.urgent && <Icon icon={TriangleAlert} size={12} />}
-                {[a.urgent && 'Urgent', a.requiresAck && (a.urgent ? 'please acknowledge' : 'Please acknowledge')].filter(Boolean).join(' · ')}
+                {[a.urgent && 'Urgent', a.requiresAck && (coach ? (a.urgent ? 'asks for acknowledgement' : 'Asks for acknowledgement') : a.urgent ? 'please acknowledge' : 'Please acknowledge')].filter(Boolean).join(' · ')}
               </span>
             )}
           </p>
@@ -334,15 +336,20 @@ export function AnnouncementPane({ api, a, onBack }: { api: ChMessagesApi; a: Ch
             <InlineNotice code="CH-7207" title="The details didn’t load" body="The announcement above is complete. Try again for replies, tasks and files." onRetry={() => setAttempt((x) => x + 1)} />
           ) : !detail ? (
             (a.requiresAck || a.taskCount > 0 || a.docCount > 0) && (
-              <div className="ch-msw-sheet" aria-busy="true" data-ch-code="CH-7406">
-                <Skeleton height={28} width={150} />
-                <Skeleton height={8} />
-                <Skeleton height={48} />
+              <div aria-busy="true" data-ch-code="CH-7406">
+                {coach && a.requiresAck ? (
+                  <AckBoard api={api} a={a} detail={null} />
+                ) : (
+                  <div className="ch-msw-sheet">
+                    <Skeleton height={20} width={72} />
+                    <Skeleton height={52} />
+                  </div>
+                )}
               </div>
             )
           ) : (
             <>
-              {coach && a.requiresAck && <AckBoard api={api} detail={detail} />}
+              {coach && a.requiresAck && <AckBoard api={api} a={a} detail={detail} />}
               {detail.tasks.length > 0 && (
                 <section className="ch-msw-sheet" aria-label="Tasks">
                   <h3>Tasks</h3>

@@ -33,7 +33,7 @@ export function formChange(rounds: readonly ChFormRound[]): { text: string; tone
 /** A wall date with no zone: "Oct 14". */
 const wallDate = (d: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`));
 
-/** The scores as a line, a lower score drawn higher, the newest one a brass marker with its score. Points sit by percent, so the line fills any width. */
+/** The scores as a line, a lower score drawn higher, the newest one a brass marker, with the first and last dates under it. Points sit by percent, so the line fills any width. */
 function FormLine({ rounds }: { rounds: readonly ChFormRound[] }) {
   const scores = rounds.map((r) => r.score);
   const lo = Math.min(...scores);
@@ -54,6 +54,11 @@ function FormLine({ rounds }: { rounds: readonly ChFormRound[] }) {
           <i key={rounds[i]!.id} className={i === scores.length - 1 ? 'is-last' : undefined} style={{ insetInlineStart: `${x(i)}%`, insetBlockStart: `${y(v)}%` }} />
         ))}
       </span>
+      <span className="ch-msw-line__x ch-num" aria-hidden="true">
+        <span>{wallDate(rounds[0]!.date)}</span>
+        <span>Lower is better</span>
+        <span>{wallDate(rounds.at(-1)!.date)}</span>
+      </span>
     </div>
   );
 }
@@ -64,9 +69,10 @@ function FormLine({ rounds }: { rounds: readonly ChFormRound[] }) {
  * a teammate's or a coach's card.
  */
 export function PlayerForm({ api, playerId, name }: { api: ChMessagesApi; playerId: string; name: string }) {
-  const load = api.playerForm;
+  // Asked only for a coach: the answer is theirs alone, and RLS is the second guard, not the first.
+  const load = api.viewer.role === 'coach' ? api.playerForm : undefined;
   const { value, failed, retry } = useRead<ChPlayerForm>(load ? () => load(playerId) : null, `form:${playerId}`);
-  if (!load || api.viewer.role !== 'coach') return null;
+  if (!load) return null;
   const first = firstName(name);
   const stats = rebuiltHref(`/golf/dashboard/stats?player=${encodeURIComponent(playerId)}`, 'coach');
   const last = value?.last ?? null;
@@ -77,7 +83,7 @@ export function PlayerForm({ api, playerId, name }: { api: ChMessagesApi; player
     <>
       <span className="ch-msw-seat is-fig ch-num">{last.score}</span>
       <span className="ch-msw-row__b">
-        <b>Last round{last.toPar !== null && <span className="ch-num"> {formatToPar(last.toPar)}</span>}</b>
+        <b>{last.practice ? 'Last practice round' : 'Last round'}{last.toPar !== null && <span className="ch-num"> {formatToPar(last.toPar)}</span>}</b>
         <span className="ch-num">{[last.course, last.holes && last.holes !== 18 ? `${last.holes} holes` : null, wallDate(last.date)].filter(Boolean).join(' · ')}</span>
       </span>
     </>

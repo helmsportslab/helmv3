@@ -15,10 +15,12 @@ import { PresenceRow } from '../../../ui/ListPresence';
 import { FORMER_MEMBER } from '../../../lib/person-fallback';
 
 export function ConvRowButton({ api, c, onOpen, bind, plain = false, 'data-ctl': ctl }: { api: ChMessagesApi; c: ChConv; onOpen: () => void; bind: ContextMenuBind; plain?: boolean; 'data-ctl'?: string }) {
+  // An open announcement covers the conversation still chosen behind it, so the row isn't where the reader is.
+  const open = api.selectedId === c.id && !api.selectedAnnId;
   const row = {
     type: "button" as const,
-    className: "ch-ms-row" + (c.channel ? " is-channel" : "") + (isUnread(c) ? " is-unread" : "") + (api.selectedId === c.id ? " is-sel" : ""),
-    "aria-current": api.selectedId === c.id ? ("true" as const) : undefined,
+    className: "ch-ms-row" + (c.channel ? " is-channel" : "") + (isUnread(c) ? " is-unread" : "") + (open ? " is-sel" : ""),
+    "aria-current": open ? ("true" as const) : undefined,
     onClick: onOpen,
     ...bind,
   };
