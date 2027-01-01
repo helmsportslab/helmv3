@@ -285,7 +285,8 @@ export function Glance({ p, c }: { p: NonNullable<RecCtx['open']>; c: RecCtx }) 
     ...(note ? [{ k: 'Last note', v: note.day!.replace(`, ${today.slice(0, 4)}`, '') }] : []),
     ...(since > 0 ? [{ k: 'On your list', v: since < 60 ? plural(since, 'day') : plural(Math.round(since / 30.4), 'month') }] : []),
   ];
-  if (!facts.length) return null;
+  // One fact alone would only repeat the section under it.
+  if (facts.length < 2) return null;
   return (
     <dl className="ch-rec-gl">
       {facts.map((f) => (
