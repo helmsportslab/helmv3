@@ -43,12 +43,17 @@ export function WhatsNewSkeleton() {
           <FeatureCard
             className="ch-wn-start ch-wn-start--wait"
             kicker="Start here"
+            chip={'\u200b'}
             title={
               <span className="ch-wn-start__head">
                 <span className="ch-wn-start__fig">
                   <b>{'\u200b'}</b>
                 </span>
-                <span className="ch-wn-start__title">{'\u200b'}</span>
+                <span className="ch-wn-start__title">
+                  {'\u200b'}
+                  {phone && <br />}
+                  {phone && '\u200b'}
+                </span>
               </span>
             }
             line={
@@ -69,14 +74,15 @@ export function WhatsNewSkeleton() {
             <div className="ch-wn-bars">
               {[0.3, 0.5, 0.2, 0.4, 0.3, 0.7, 1].map((h, i) => (
                 <span key={i} className="ch-wn-bars__face">
-                  <span className="ch-wn-bars__n">{'\u200b'}</span>
                   <span className="ch-wn-bars__bar is-wait" style={{ ['--ch-wn-h' as string]: h }} />
                   <span className="ch-wn-bars__d">{'\u200b'}</span>
                 </span>
               ))}
             </div>
             <div className="ch-wn-tally">
-              <Line width={220} />
+              {(phone ? [250, 210, 130] : [300, 240]).map((w) => (
+                <Line key={w} width={w} />
+              ))}
             </div>
           </TileLoading>
         </div>
@@ -93,8 +99,13 @@ export function WhatsNewSkeleton() {
         </span>
         <Skeleton width="100%" radius={22} shape="solid" />
       </div>
+      <div className="ch-tile ch-wn-days">
       {DAYS.map((rows, i) => (
-        <TileLoading key={i} list title={<Line width={i ? 92 : 58} bar={16} />} meta={<Line width={60} />}>
+        <div key={i} className="ch-wn-day">
+          <div className="ch-wn-day__head">
+            <Line width={i ? 92 : 58} bar={16} />
+            <Line width={60} />
+          </div>
           <LedgerList>
             {rows.map((lines, r) => (
               <LedgerRow
@@ -126,13 +137,61 @@ export function WhatsNewSkeleton() {
               />
             ))}
           </LedgerList>
-        </TileLoading>
+        </div>
       ))}
+      </div>
           </div>
           <div className="ch-wn-aside">
-            <TileLoading list title="In progress" rows={3} />
-            <TileLoading title="Where it points" rows={3} lead />
-            <TileLoading list title="Players" rows={4} lead />
+            <TileLoading list title="In progress">
+              <LedgerList>
+                {[0, 1, 2, 3].map((r) => (
+                  <LedgerRow
+                    key={r}
+                    title={<Line width={`${78 - (r % 3) * 9}%`} bar={13} />}
+                    meta={
+                      <span className="ch-wn-side">
+                        <Line width="40%" />
+                        <Line width="62%" />
+                      </span>
+                    }
+                  />
+                ))}
+              </LedgerList>
+            </TileLoading>
+            <TileLoading title="By part of the game" className="ch-wn-where">
+              <div className="ch-wn-areas">
+                {[0, 1, 2].map((r) => (
+                  <div key={r} className="ch-wn-area">
+                    <span className="ch-wn-seat is-wait" />
+                    <span className="ch-wn-area__txt">
+                      <span className="ch-wn-area__name">
+                        <Line width="46%" bar={13} />
+                      </span>
+                      <span className="ch-wn-area__who">
+                        <Line width="34%" />
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </TileLoading>
+            <TileLoading list title="Players">
+              <LedgerList>
+                {[0, 1, 2, 3].map((r) => (
+                  <LedgerRow
+                    key={r}
+                    lead={<Skeleton width={36} height={36} radius={18} shape="solid" />}
+                    title={<Line width="52%" bar={13} />}
+                    meta={
+                      <span className="ch-wn-side">
+                        <Line width="84%" />
+                        <Line width="48%" />
+                      </span>
+                    }
+                  />
+                ))}
+              </LedgerList>
+            </TileLoading>
           </div>
         </div>
       </div>

@@ -31,7 +31,7 @@ async function teamNow(coach: Coach): Promise<TeamNow> {
   if (team?.status !== 'ok') return { players: null, focus: null, zone: null };
   const supabase = await createClient();
   const roster = playersOn(supabase, team.teamId);
-  const [players, focus, zone] = await Promise.all([roster, roster.then((on) => (on ? focusOf(supabase, [...on.keys()]) : null)), loadTeamZone(supabase, team.teamId, 'whats-new')]);
+  const [players, focus, zone] = await Promise.all([roster, roster.then((on) => (on ? focusOf(supabase, team.teamId, [...on.keys()]) : null)), loadTeamZone(supabase, team.teamId, 'whats-new')]);
   return { players, focus, zone };
 }
 
@@ -49,15 +49,16 @@ async function playersOn(supabase: Client, teamId: string): Promise<Names | null
 /** More than a season of focus areas for a full roster; the newest are read first. */
 const FOCUS_CAP = 500;
 
-/** The players' focus areas that became work: those still open, and the finished ones, whose insight needs nothing more. */
-async function focusOf(supabase: Client, playerIds: string[]): Promise<ChWhatsNewFocusRow[] | null> {
+/** The players' focus areas on this team, or on none: open, finished and declined ones, since each one is an answer to the insight it came from. */
+async function focusOf(supabase: Client, teamId: string, playerIds: string[]): Promise<ChWhatsNewFocusRow[] | null> {
   if (playerIds.length === 0) return [];
   try {
     const { data, error } = await supabase
       .from('golf_player_focus_areas')
       .select('id, player_id, title, status, created_at, started_at, target_date, from_insight_id')
       .in('player_id', playerIds)
-      .in('status', ['active', 'proposed', 'paused', 'completed'])
+      .or(`team_id.is.null,team_id.eq.${teamId}`)
+      .in('status', ['active', 'in_progress', 'proposed', 'paused', 'completed', 'declined'])
       .order('created_at', { ascending: false })
       .limit(FOCUS_CAP);
     if (error) throw error;
@@ -85,12 +86,13 @@ export async function loadWhatsNew(coach: Coach): Promise<ChWhatsNew> {
   const nowMs = Date.now();
   const zone = team.zone ?? res.timeZone;
   const week = toWhatsNew(res.items ?? [], { nowMs, zone, truncated: res.truncated, failed: res.failed, team: team.players && new Set(team.players.keys()) });
-  const going = team.focus?.filter((f) => f.status === 'active' || f.status === 'proposed');
+  const going = team.focus?.filter((f) => f.status === 'active' || f.status === 'in_progress' || f.status === 'proposed');
+  const madeFrom = (declined: boolean) => (team.focus ?? []).flatMap((f) => (f.from_insight_id && (f.status === 'declined') === declined ? [f.from_insight_id] : []));
   return {
     ...week,
     side: {
       roster: team.players?.size ?? null,
-      focus: going && team.players ? { open: openFocus(going, team.players, { nowMs, zone }), madeFrom: (team.focus ?? []).flatMap((f) => f.from_insight_id ?? []) } : null,
+      focus: going && team.players ? { open: openFocus(going, team.players, { nowMs, zone }), madeFrom: madeFrom(false), declined: madeFrom(true) } : null,
     },
   };
 }

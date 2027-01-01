@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import type { ChWhatsNew, ChWhatsNewDay, ChWhatsNewItem, ChWhatsNewKind, ChWhatsNewReads } from '../../data/whats-new-shape';
-import { pointsAt } from '../../data/whats-new-shape';
+import { openInsights } from '../../data/whats-new-shape';
 import { playerFileHref, readHref } from '../../data/coachhelm-views-shape';
 import type { ChReadArea } from '../../data/coachhelm-classify';
 import { chMotionModeNow } from '../../lib/reduced-motion';
@@ -23,7 +23,7 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { NoTeam } from '../../ui/NoTeam';
 import { Swap } from '../../ui/Swap';
-import { Tile } from '../../ui/Tile';
+import '../../styles/tile.css';
 import '../../styles/whats-new.css';
 import { plural } from '../../lib/plural';
 import { AREA_NAME, InProgress, pickStart, Players, Seat, StartCard, WeekCard, WherePoints, Worth } from './WeekWidgets';
@@ -53,7 +53,7 @@ const listOf = (names: string[]) => {
 const IN_SIGHT = 64;
 
 /** How many updates the phone draws before its "Show more". */
-const PHONE_FIRST = 10;
+const PHONE_FIRST = 6;
 
 /** The newest `n` updates, still in their days. */
 function firstRows(days: ChWhatsNewDay[], n: number): ChWhatsNewDay[] {
@@ -128,7 +128,7 @@ const DOT = '\u00a0· ';
  * column and the chevron left the text about 22 characters a line (design review, 10 Nov 2026), so the time opens the
  * line under the title instead and the title and body take the row's width.
  */
-function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem; reads: ChWhatsNewReads; phone: boolean; repeat?: boolean }) {
+function WhatsNewRow({ it, reads, phone, madeFrom, repeat = false }: { it: ChWhatsNewItem; reads: ChWhatsNewReads; phone: boolean; /** The insights that already have a focus area. */ madeFrom: ReadonlySet<string>; repeat?: boolean }) {
   const href = whatsNewLink(it, reads);
   const time = useChClockText()(it.time);
   return (
@@ -152,29 +152,34 @@ function WhatsNewRow({ it, reads, phone, repeat = false }: { it: ChWhatsNewItem;
           </span>
           {it.detail && ' '}
           {it.detail && <span className="ch-wn-detail">{sentenceClamp(it.detail, phone)}</span>}
-          {it.worth && ' '}
-          {it.worth && <Worth strokes={it.worth} />}
+          {it.worth && phone && ' '}
+          {it.worth && phone && <Worth strokes={it.worth} />}
+          {it.insightId && madeFrom.has(it.insightId) && ' '}
+          {it.insightId && madeFrom.has(it.insightId) && <span className="ch-wn-set">Has a focus area</span>}
         </span>
       }
+      trail={it.worth && !phone ? <Worth strokes={it.worth} end /> : undefined}
       href={href ?? undefined}
     />
   );
 }
 
-/** The week's days, drawn in a child of the section's boundary so a row that cannot draw is contained there. */
-function Days({ days, reads, phone }: { days: ChWhatsNewDay[]; reads: ChWhatsNewReads; phone: boolean }) {
+/** The week's updates on one card, a heading for each day, drawn in a child of the section's boundary so a row that cannot draw is contained there. */
+function Days({ days, ...row }: { days: ChWhatsNewDay[]; reads: ChWhatsNewReads; phone: boolean; madeFrom: ReadonlySet<string> }) {
   return (
     <>
       {days.map((d) => (
-        <div key={d.key} className="ch-wn-day" data-wn-day={d.key} tabIndex={-1}>
-        <Tile list title={d.label} meta={plural(d.items.length, 'update')}>
+        <section key={d.key} className="ch-wn-day" data-wn-day={d.key} tabIndex={-1} aria-label={d.label}>
+          <header className="ch-wn-day__head" role="none">
+            <h3 className="ch-wn-day__name">{d.label}</h3>
+            <span className="ch-wn-day__n ch-num">{plural(d.items.length, 'update')}</span>
+          </header>
           <LedgerList label={`${d.label}, ${plural(d.items.length, 'update')}`}>
             {d.items.map((it, i) => (
-              <WhatsNewRow key={it.key} it={it} reads={reads} phone={phone} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
+              <WhatsNewRow key={it.key} it={it} {...row} repeat={i > 0 && d.items[i - 1]!.playerId === it.playerId && d.items[i - 1]!.what === it.what} />
             ))}
           </LedgerList>
-        </Tile>
-        </div>
+        </section>
       ))}
     </>
   );
@@ -196,13 +201,19 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
   };
   const root = useRef<HTMLDivElement>(null);
   /** What the coach asked to be taken to, once the list it is in has drawn. */
-  const [goal, setGoal] = useState<{ to: string; n: number } | null>(null);
-  const goTo = (to: string) => setGoal((g) => ({ to, n: (g?.n ?? 0) + 1 }));
+  const [goal, setGoal] = useState<{ to: string; n: number; nth?: number } | null>(null);
+  const goTo = (to: string, nth?: number) => setGoal((g) => ({ to, nth, n: (g?.n ?? 0) + 1 }));
   const pickArea = (next: ChReadArea | null) => {
     setFilter('all');
     setArea(next);
     setPicks((n) => n + 1);
     if (next) goTo('.ch-wn-tools');
+    // The chip that was pressed is gone, so the focus goes to the filter it stood beside.
+    else goTo('.ch-wn-tools [role=radio][aria-checked=true]', 0);
+  };
+  const showRest = () => {
+    setWhole(true);
+    goTo('.ch-wn-main .ch-lgr__item', PHONE_FIRST);
   };
   const pickDay = (key: string) => {
     if (filter !== 'all' || area) pick('all');
@@ -211,22 +222,34 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
   };
   useEffect(() => {
     if (!goal) return;
-    // The list that is leaving keeps its rows until it has faded, so the one on its way in is the last match.
-    const el = [...(root.current?.querySelectorAll<HTMLElement>(goal.to) ?? [])].filter((e) => !e.closest('[inert]')).pop();
+    // The list that is leaving keeps its rows until it has faded, so the last match is the one on its way in.
+    const all = [...(root.current?.querySelectorAll<HTMLElement>(goal.to) ?? [])].filter((e) => !e.closest('[inert]'));
+    if (goal.nth != null) {
+      // Only the focus moves: what was pressed has gone, and the coach is already looking at the place.
+      const at = all[goal.nth];
+      (at?.querySelector<HTMLElement>('a') ?? at?.closest<HTMLElement>('[data-wn-day]') ?? at)?.focus({ preventScroll: true });
+      return;
+    }
+    const el = all.pop();
+    const place = el?.hasAttribute('data-wn-day');
     // The filter is often still in sight on a desk: then the list changes in place, and the page stays where it is.
     const top = el?.getBoundingClientRect().top ?? 0;
-    if (el?.tabIndex !== -1 && top > IN_SIGHT && top < window.innerHeight / 2) return;
+    if (!place && top > IN_SIGHT && top < window.innerHeight / 2) return;
     el?.scrollIntoView?.({ block: 'start', behavior: chMotionModeNow() === 'full' ? 'smooth' : 'instant' });
-    if (el?.tabIndex === -1) el.focus({ preventScroll: true });
+    if (place) el?.focus({ preventScroll: true });
   }, [goal]);
 
   const days = useMemo(() => {
-    const keep = (i: ChWhatsNewItem) => (filter === 'all' || i.kind === filter) && (!area || pointsAt(i) === area);
+    const pointing = new Set(openInsights(data.days).flatMap((i) => (i.area === area ? [i.key] : [])));
+    const keep = (i: ChWhatsNewItem) => (filter === 'all' || i.kind === filter) && (!area || pointing.has(i.key));
     return data.days.map((d) => ({ ...d, items: d.items.filter(keep) })).filter((d) => d.items.length > 0);
   }, [data.days, filter, area]);
-  const held = phone && !whole ? days.reduce((n, d) => n + d.items.length, 0) - PHONE_FIRST : 0;
+  const over = days.reduce((n, d) => n + d.items.length, 0) - PHONE_FIRST;
+  // One or two left over are drawn: a button for them costs the room of a row.
+  const held = phone && !whole && over > 2 ? over : 0;
   const shownDays = held > 0 ? firstRows(days, PHONE_FIRST) : days;
   const start = useMemo(() => pickStart(data), [data]);
+  const madeFrom = useMemo(() => new Set(data.side?.focus?.madeFrom), [data.side]);
   const c = data.counts;
   const countOf = (k: ChWhatsNewKind) =>
     data.failed.includes(k) ? (
@@ -251,7 +274,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
                   line={start.first.detail ? sentenceClamp(start.first.detail, phone) : undefined}
                 />
               )}
-              <WeekCard data={data} onDay={pickDay} note={!start && data.side?.focus && data.days.some((d) => d.items.some((i) => i.area && i.step !== 'resolved')) ? 'Every insight this week already has a focus area, or is resolved.' : undefined} />
+              <WeekCard data={data} onDay={pickDay} note={!start && data.side?.focus && openInsights(data.days).length > 0 ? 'Every open insight this week has had a focus area from you.' : undefined} />
             </div>
           )}
           <div className={'ch-wn-cols' + (data.side ? '' : ' is-one')}>
@@ -287,11 +310,13 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
             ) : days.length === 0 ? (
               <EmptyState code="CH-13331" kind="filtered" compact title="Nothing of this kind this week" body="Pick All to see the rest of the week." />
             ) : (
-              <Days days={shownDays} reads={reads} phone={phone} />
+              <section className="ch-tile ch-wn-days" aria-label={area ? `${AREA_NAME[area]} updates` : 'Updates'}>
+                <Days days={shownDays} reads={reads} phone={phone} madeFrom={madeFrom} />
+              </section>
             )}
           </Swap>
           {held > 0 && (
-            <Button variant="secondary" className="ch-wn-all" onClick={() => setWhole(true)}>
+            <Button variant="secondary" className="ch-wn-all" onClick={showRest}>
               {`Show ${held} more`}
             </Button>
           )}
@@ -303,7 +328,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
           </div>
           {data.side && (
             <div className="ch-wn-aside">
-              <InProgress focus={data.side.focus} />
+              <InProgress focus={data.side.focus} alone={data.failed.length === 0} />
               <WherePoints data={data} area={area} onArea={pickArea} />
               <Players data={data} />
             </div>
@@ -372,7 +397,7 @@ export function WhatsNew({ data: fresh, reads }: { data: ChWhatsNew; reads?: Pro
         // Nothing happened this week, but what is still running is still the coach's to follow.
         <div className={'ch-wn-cols' + (data.side?.focus?.open.length ? '' : ' is-one')}>
           <EmptyState size="page" next="none" code="CH-13330" icon={Sparkles} title="Nothing new this week" body="New insights and focus areas for your team show up here as they happen." />
-          {data.side?.focus?.open.length ? <InProgress focus={data.side.focus} /> : null}
+          {data.side?.focus?.open.length ? <InProgress focus={data.side.focus} alone /> : null}
         </div>
       ) : (
         <SectionBoundary surface="whatsnew.feed" label="What’s new" code="CH-13232">

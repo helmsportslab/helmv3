@@ -31,9 +31,9 @@ afterEach(() => {
 
 const NOW = Date.UTC(2026, 9, 14, 20, 0);
 const ZONE = 'America/New_York';
-const item = (over: Partial<WhatsNewItem>): WhatsNewItem => ({ type: 'insight_detected', occurredAt: '2026-10-14T17:00:00Z', playerId: 'p1', playerName: 'Ada Park', title: 'Putting', insightId: 'i1', ...over });
+const item = (over: Partial<WhatsNewItem>): WhatsNewItem => ({ type: 'insight_detected', occurredAt: '2026-10-14T17:00:00Z', playerId: 'p1', playerName: 'Ada Park', title: 'Putting', insightId: 'i1', open: true, ...over });
 const worth = (n: number, method: 'sg_baseline' | 'rough_estimate' = 'sg_baseline') => ({ strokes_impact: n, strokes_impact_method: method });
-const week = (items: WhatsNewItem[], over: Partial<ChWhatsNew> = {}): ChWhatsNew => ({ ...toWhatsNew(items, { nowMs: NOW, zone: ZONE }), side: { roster: 9, focus: { open: [], madeFrom: [] } }, ...over });
+const week = (items: WhatsNewItem[], over: Partial<ChWhatsNew> = {}): ChWhatsNew => ({ ...toWhatsNew(items, { nowMs: NOW, zone: ZONE }), side: { roster: 9, focus: { open: [], madeFrom: [], declined: [] } }, ...over });
 const tile = (name: string) => within(screen.getByRole('heading', { level: 2, name }).closest('section')!);
 const feed = () => within(document.querySelector<HTMLElement>('.ch-wn-main')!);
 
@@ -47,14 +47,21 @@ describe('startHere', () => {
     expect(ids(d)).toEqual(['high', 'new', 'rough']);
     expect(startHere(d).every((i) => i.worth === undefined)).toBe(true);
   });
-  it('leaves out what needs nothing from the coach: resolved since, already a focus area, or a player who left', () => {
-    const items = [item({ insightId: 'a' }), item({ insightId: 'a', type: 'insight_resolved' }), item({ insightId: 'b', playerId: 'p2' }), item({ insightId: 'c', playerId: 'left' })];
-    const d = { ...toWhatsNew(items, { nowMs: NOW, zone: ZONE, team: new Set(['p1', 'p2']) }), side: { roster: 2, focus: { open: [], madeFrom: ['b'] } } };
+  it('leaves out what has had its answer: resolved, acknowledged or a strength (never open), a focus area made or declined, or a player who left', () => {
+    const items = [item({ insightId: 'a', type: 'insight_resolved' }), item({ insightId: 'n', playerId: 'p3', open: undefined }), item({ insightId: 'd', playerId: 'p4' }), item({ insightId: 'b', playerId: 'p2' }), item({ insightId: 'c', playerId: 'left' })];
+    const d = { ...toWhatsNew(items, { nowMs: NOW, zone: ZONE, team: new Set(['p1', 'p2', 'p3', 'p4']) }), side: { roster: 2, focus: { open: [], madeFrom: ['b'], declined: ['d'] } } };
     expect(ids(d)).toEqual([]);
   });
 });
 
 describe('the week’s shape', () => {
+  it('counts an insight once, at its newest event, and the list a part shows agrees', async () => {
+    const d = week([item({ insightId: 'a', category: 'tee', type: 'insight_matured' }), item({ insightId: 'a', category: 'tee', occurredAt: '2026-10-12T17:00:00Z' }), item({ insightId: 'b', category: 'tee', open: undefined })]);
+    expect(areasOf(d.days)).toMatchObject([{ area: 'tee', count: 1 }]);
+    render(<WhatsNew data={d} />);
+    await userEvent.click(tile('By part of the game').getByRole('button', { name: /^Off the tee/ }));
+    expect(feed().getAllByRole('listitem')).toHaveLength(1);
+  });
   it('counts no insight about a player who left the team', () => {
     const d = toWhatsNew([item({ category: 'tee', playerId: 'left' })], { nowMs: NOW, zone: ZONE, team: new Set(['p1']) });
     expect([areasOf(d.days), playersOf(d.days)]).toEqual([[], []]);
@@ -95,13 +102,17 @@ describe('the cards', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} reads={Promise.resolve({})} />);
     const card = screen.getByRole('link', { name: /^Start here/ });
     expect(card.textContent).toContain('1.7 strokes a round to gain');
-    expect(card.textContent).toContain('Priya Nair No focus area yet');
+    expect(card.textContent).toContain('Priya Nair No focus area from this yet');
     expect(card.getAttribute('href')).toBe('/golf/dashboard/coachhelm?view=player&player=priya&at=reads');
   });
   it('with nothing left to start, the week takes the row and says why', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW_TRUNCATED} />);
     expect(screen.queryByText('Start here')).toBeNull();
-    expect(screen.getByText('Every insight this week already has a focus area, or is resolved.')).toBeTruthy();
+    expect(screen.getByText('Every open insight this week has had a focus area from you.')).toBeTruthy();
+  });
+  it('marks the insight a focus area already came from, so the list agrees with the card', () => {
+    render(<WhatsNew data={PREVIEW_WHATS_NEW_TRUNCATED} />);
+    expect(feed().getByRole('link', { name: /Approach shots from 150/ }).textContent).toContain('Has a focus area');
   });
   it('a day’s bar takes the coach to that day, out of a filter that hid it', async () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
@@ -113,12 +124,13 @@ describe('the cards', () => {
   });
   it('a part of the game shows only its open insights, and lets go again', async () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
-    const putting = tile('Where it points').getByRole('button', { name: /^Putting/ });
+    const putting = tile('By part of the game').getByRole('button', { name: /^Putting/ });
     await userEvent.click(putting);
     expect(putting.getAttribute('aria-pressed')).toBe('true');
     expect(feed().getAllByRole('listitem').map((r) => r.querySelector('.ch-lgr__title')!.textContent)).toEqual(['Pace on long lag putts']);
     await userEvent.click(feed().getByRole('button', { name: /Showing putting only/ }));
     expect(feed().getAllByRole('listitem')).toHaveLength(7);
+    expect(document.activeElement?.getAttribute('role')).toBe('radio');
   });
   it('In progress opens the player’s focus areas, and Players their file', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW} />);
@@ -141,7 +153,7 @@ describe('the cards', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW_PARTIAL} />);
     expect(screen.getByText('Focus areas didn’t load')).toBeTruthy();
     expect(screen.queryByText(/had nothing new/)).toBeNull();
-    expect(screen.getByRole('link', { name: /^Start here/ }).textContent).not.toContain('No focus area yet');
+    expect(screen.getByRole('link', { name: /^Start here/ }).textContent).not.toContain('No focus area from this yet');
   });
   it('CH-13330 a quiet week still shows what is running', () => {
     render(<WhatsNew data={week([], { side: PREVIEW_WHATS_NEW.side })} />);
@@ -152,11 +164,12 @@ describe('the cards', () => {
     render(<WhatsNew data={PREVIEW_WHATS_NEW_TRUNCATED} />);
     expect(screen.getByText('No focus areas running')).toBeTruthy();
   });
-  it('the phone draws the newest ten and holds the rest until asked', async () => {
+  it('the phone draws the newest six and holds the rest until asked', async () => {
     phoneState.phone = true;
-    render(<WhatsNew data={week(Array.from({ length: 13 }, (_, i) => item({ insightId: `i${i}`, title: `Insight ${i}` })))} />);
-    expect(feed().getAllByRole('listitem')).toHaveLength(10);
+    render(<WhatsNew data={week(Array.from({ length: 9 }, (_, i) => item({ insightId: `i${i}`, title: `Insight ${i}` })))} />);
+    expect(feed().getAllByRole('listitem')).toHaveLength(6);
     await userEvent.click(feed().getByRole('button', { name: 'Show 3 more' }));
-    expect(feed().getAllByRole('listitem')).toHaveLength(13);
+    expect(feed().getAllByRole('listitem')).toHaveLength(9);
+    expect(document.activeElement?.textContent).toContain('Insight 6');
   });
 });

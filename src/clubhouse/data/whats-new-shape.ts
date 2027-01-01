@@ -30,6 +30,8 @@ export interface ChWhatsNewItem {
   area?: ChReadArea;
   /** What closing an open insight is worth, in strokes a round ("1.7"). Only a real estimate, never a zero or a rough guess. */
   worth?: string;
+  /** An insight still waiting on someone: a finding nobody has resolved or acknowledged. */
+  open?: true;
   /** CoachHelm marked the insight high or urgent. */
   pressing?: true;
   /** The two outcomes that are good news (an insight resolved, a focus area finished), set in the green ink. */
@@ -91,7 +93,7 @@ export interface ChWhatsNewFocus {
 
 /** What the page reads beside the week: what is still open, and who is on the team. A part that failed is null. */
 export interface ChWhatsNewSide {
-  focus: { open: ChWhatsNewFocus[]; /** The insights a focus area was already made from. */ madeFrom: string[] } | null;
+  focus: { open: ChWhatsNewFocus[]; /** The insights a focus area was already made from. */ madeFrom: string[]; /** The insights whose focus area the player said no to. */ declined: string[] } | null;
   roster: number | null;
 }
 
@@ -219,16 +221,22 @@ export function openFocus(rows: readonly ChWhatsNewFocusRow[], names: ReadonlyMa
   return shaped.sort((a, b) => rank(a.row) - rank(b.row) || b.age - a.age || a.row.id.localeCompare(b.row.id)).map((s) => s.row);
 }
 
-const open = (i: ChWhatsNewItem) => i.kind === 'insights' && !i.offTeam && i.insightId != null && (i.step === 'new' || i.step === 'matured');
+/**
+ * The week's insights still waiting on someone, each once (its newest event), newest first. What resolved or was acknowledged since,
+ * a strength, and anything about a player who left are none of these, so the cards and the list they filter agree.
+ */
+export function openInsights(days: readonly ChWhatsNewDay[]): Array<ChWhatsNewItem & { day: string }> {
+  const seen = new Set<string>();
+  return days.flatMap((d) => d.items.flatMap((i) => (i.open && !i.offTeam && i.insightId && !seen.has(i.insightId) && seen.add(i.insightId) ? [{ ...i, day: d.label }] : [])));
+}
 
 /**
- * Where to start: the week's open insights, one for each player, the one worth the most strokes first. One that was resolved since,
- * or that already has a focus area, needs nothing from the coach and is left out. With no estimate it goes by CoachHelm's priority, then the newest.
+ * Where to start: the week's open insights, one for each player, the one worth the most strokes first. One that already has a focus area, or
+ * whose focus area the player declined, has had the coach's answer and is left out. With no estimate it goes by CoachHelm's priority, then the newest.
  */
 export function startHere(data: Pick<ChWhatsNew, 'days' | 'side'>): Array<ChWhatsNewItem & { day: string }> {
-  const items = data.days.flatMap((d) => d.items.map((i) => ({ ...i, day: d.label })));
-  const settled = new Set([...(data.side?.focus?.madeFrom ?? []), ...items.filter((i) => i.step === 'resolved').map((i) => i.insightId)]);
-  const order = items.filter((i) => open(i) && !settled.has(i.insightId)).sort((a, b) => Number(b.worth ?? 0) - Number(a.worth ?? 0) || Number(b.pressing ?? 0) - Number(a.pressing ?? 0) || (a.at < b.at ? 1 : -1));
+  const settled = new Set([...(data.side?.focus?.madeFrom ?? []), ...(data.side?.focus?.declined ?? [])]);
+  const order = openInsights(data.days).filter((i) => !settled.has(i.insightId!)).sort((a, b) => Number(b.worth ?? 0) - Number(a.worth ?? 0) || Number(b.pressing ?? 0) - Number(a.pressing ?? 0) || (a.at < b.at ? 1 : -1));
   const seen = new Set<string>();
   return order.filter((i) => !seen.has(i.playerId) && seen.add(i.playerId));
 }
@@ -245,21 +253,17 @@ export function playersOf(days: readonly ChWhatsNewDay[]): Array<{ id: string; n
   return [...by.values()].sort((a, b) => b.count - a.count);
 }
 
-/** An insight the week's parts of the game count: one still open, about a player on the team. */
-export const pointsAt = (i: ChWhatsNewItem): ChReadArea | null => (i.area && !i.offTeam && (i.step === 'new' || i.step === 'matured') ? i.area : null);
-
 /** The week's open insights by part of the game, the most first, with the players they are about. */
 export function areasOf(days: readonly ChWhatsNewDay[]): Array<{ area: ChReadArea; count: number; players: string[] }> {
-  const by = new Map<ChReadArea, { area: ChReadArea; count: number; players: string[] }>();
-  for (const i of days.flatMap((d) => d.items)) {
-    const area = pointsAt(i);
-    if (!area) continue;
-    const a = by.get(area) ?? { area, count: 0, players: [] };
+  const by = new Map<ChReadArea, { area: ChReadArea; count: number; players: Map<string, string> }>();
+  for (const i of openInsights(days)) {
+    if (!i.area) continue;
+    const a = by.get(i.area) ?? { area: i.area, count: 0, players: new Map<string, string>() };
     a.count += 1;
-    if (!a.players.includes(i.player)) a.players.push(i.player);
-    by.set(area, a);
+    a.players.set(i.playerId, i.player);
+    by.set(i.area, a);
   }
-  return [...by.values()].sort((a, b) => b.count - a.count);
+  return [...by.values()].map((a) => ({ ...a, players: [...a.players.values()] })).sort((a, b) => b.count - a.count);
 }
 
 /** The feed as the page draws it: newest first, grouped by the team's calendar day. `nowMs` is the server's clock; `team` the players on the coach's team now, left out when it didn't read. */
@@ -277,10 +281,10 @@ export function toWhatsNew(items: readonly WhatsNewItem[], opts: { nowMs: number
     const key = `${it.type}:${about}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const open = meta.step === 'new' || meta.step === 'matured';
+    const open = meta.step !== 'resolved' && it.open === true;
     const area = meta.kind === 'insights' ? readAreaOf(it.category) : null;
     const worth = open ? strokesAtStake(it.impact) : null;
-    const extra = { step: meta.step, ...(area ? { area } : {}), ...(worth ? { worth } : {}), ...(open && (it.priority === 'high' || it.priority === 'urgent') ? { pressing: true as const } : {}) };
+    const extra = { step: meta.step, ...(area ? { area } : {}), ...(worth ? { worth } : {}), ...(open ? { open: true as const } : {}), ...(open && (it.priority === 'high' || it.priority === 'urgent') ? { pressing: true as const } : {}) };
     rows.push({ key, kind: meta.kind, ...extra, what: meta.what, good: meta.good && !NOT_BETTER.has(it.outcome ?? ''), at: it.occurredAt, time: time.format(new Date(ms)), playerId: it.playerId, ...(meta.kind === 'insights' && it.insightId ? { insightId: it.insightId } : {}), player: it.playerName, title: it.title, detail: passage(it.description), ...(opts.team && !opts.team.has(it.playerId) ? { offTeam: true as const } : {}) });
   }
   rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.key.localeCompare(b.key)));

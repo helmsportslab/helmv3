@@ -9,7 +9,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => ({
     from: (table: string) =>
       table === 'golf_player_focus_areas'
-        ? { select: () => ({ in: (_c: string, ids: string[]) => ({ in: (_s: string, statuses: string[]) => ({ order: () => ({ limit: () => mocks.focus(ids, statuses) }) }) }) }) }
+        ? { select: () => ({ in: (_c: string, ids: string[]) => ({ or: (team: string) => ({ in: (_s: string, statuses: string[]) => ({ order: () => ({ limit: () => mocks.focus(ids, team, statuses) }) }) }) }) }) }
         : { select: () => ({ eq: (_c: string, teamId: string) => ({ eq: () => mocks.members(teamId) }) }) },
   })),
 }));
@@ -65,12 +65,12 @@ describe('what the page reads beside the week', () => {
   const area = { id: 'f1', player_id: 'p1', title: 'Lag putts', status: 'active', created_at: new Date().toISOString(), started_at: null, target_date: null, from_insight_id: 'i9' };
   it('the roster’s open focus areas, and the insights one was already made from, finished ones included', async () => {
     mocks.feed.mockResolvedValue({ success: true, items: [row] });
-    mocks.focus.mockResolvedValue({ data: [area, { ...area, id: 'f2', status: 'completed', from_insight_id: 'i1' }, { ...area, id: 'f3', status: 'paused', from_insight_id: null }], error: null });
+    mocks.focus.mockResolvedValue({ data: [area, { ...area, id: 'f2', status: 'completed', from_insight_id: 'i1' }, { ...area, id: 'f3', status: 'declined', from_insight_id: 'i3' }], error: null });
     const { side } = await loadWhatsNew(COACH);
-    expect(side).toMatchObject({ roster: 1, focus: { madeFrom: ['i9', 'i1'] } });
+    expect(side).toMatchObject({ roster: 1, focus: { madeFrom: ['i9', 'i1'], declined: ['i3'] } });
     expect(side!.focus!.open.map((f) => [f.id, f.player, f.since])).toEqual([['f1', 'Ada Park', 'Started today']]);
     expect(mocks.focus.mock.calls[0]![0]).toEqual(['p1']);
-    expect(mocks.focus.mock.calls[0]![1]).not.toContain('declined');
+    expect(mocks.focus.mock.calls[0]![1]).toBe('team_id.is.null,team_id.eq.t1');
   });
   it('CH-13234 focus areas that didn’t read are null, never none, and the week still draws', async () => {
     mocks.feed.mockResolvedValue({ success: true, items: [row] });

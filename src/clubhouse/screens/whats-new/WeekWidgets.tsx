@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Check, ListChecks, Repeat2, Sparkles, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, ListChecks, Repeat2, Sparkles, type LucideIcon } from 'lucide-react';
 import { areasOf, playersOf, startHere, type ChWhatsNew, type ChWhatsNewFocus, type ChWhatsNewItem, type ChWhatsNewStep } from '../../data/whats-new-shape';
 import { playerFileHref } from '../../data/coachhelm-views-shape';
 import type { ChReadArea } from '../../data/coachhelm-classify';
@@ -29,10 +29,10 @@ export function Seat({ it }: { it: Pick<ChWhatsNewItem, 'area' | 'step'> }) {
   );
 }
 
-/** "1.7 strokes a round", with the figure leading. */
-export function Worth({ strokes }: { strokes: string }) {
+/** "1.7 strokes a round", with the figure leading: a line of its own on the phone, the row's end on a desk. */
+export function Worth({ strokes, end = false }: { strokes: string; end?: boolean }) {
   return (
-    <span className="ch-wn-worth">
+    <span className={'ch-wn-worth' + (end ? ' is-end' : '')}>
       <b className="ch-num">{strokes}</b> {strokes === '1.0' ? 'stroke' : 'strokes'} a round
     </span>
   );
@@ -72,10 +72,15 @@ export function StartCard({ first, others, href, line, settledKnown }: { first: 
           <span className="ch-wn-start__who">
             <b>{first.player}</b>{' '}
             <span>
-              {settledKnown ? 'No focus area yet' : `${first.what}, ${/^(Today|Yesterday)$/.test(first.day) ? first.day.toLowerCase() : first.day}`}
+              {settledKnown ? 'No focus area from this yet' : `${first.what}, ${/^(Today|Yesterday)$/.test(first.day) ? first.day.toLowerCase() : first.day}`}
               {others > 0 && `. ${plural(others, 'other player')} waiting too`}
             </span>
           </span>
+          {href && (
+            <span className="ch-wn-start__go">
+              Open insight <Icon icon={ChevronRight} size={16} />
+            </span>
+          )}
         </>
       }
       href={href}
@@ -109,13 +114,14 @@ export function WeekCard({ data, onDay, note }: { data: ChWhatsNew; onDay: (key:
     return n > 0 ? [{ step, n, word: n === 1 ? one : other }] : [];
   });
   return (
-    <Tile title="The week" meta={plural(data.total, 'update')} className="ch-wn-week">
+    <Tile title="The week" className="ch-wn-week">
       <ol className="ch-wn-bars" aria-label="Updates each day">
         {data.week.map((d) => {
           const face = (
             <>
-              <span className="ch-wn-bars__n ch-num">{d.count || ''}</span>
-              <span className="ch-wn-bars__bar" style={{ ['--ch-wn-h' as string]: d.count / most }} />
+              <span className="ch-wn-bars__bar" style={{ ['--ch-wn-h' as string]: d.count / most }}>
+                <span className="ch-wn-bars__n ch-num">{d.count || ''}</span>
+              </span>
               <Day name={d.today ? 'Today' : d.short} />
             </>
           );
@@ -187,12 +193,12 @@ function FocusRow({ f }: { f: ChWhatsNewFocus }) {
 }
 
 /** In progress: the team's open focus areas, the ones past their check date first. */
-export function InProgress({ focus }: { focus: NonNullable<ChWhatsNew['side']>['focus'] }) {
+export function InProgress({ focus, alone }: { focus: NonNullable<ChWhatsNew['side']>['focus']; /** The rest of the week loaded. */ alone: boolean }) {
   const { shown, more } = useFew(focus?.open ?? [], FEW);
   if (!focus)
     return (
       <Tile title="In progress">
-        <RefreshNotice code="CH-13234" title="Focus areas didn’t load" body="The week beside them is complete. Try again." />
+        <RefreshNotice code="CH-13234" title="Focus areas didn’t load" body={alone ? 'The rest of the week is complete. Try again.' : 'Nothing saved is lost. Try again.'} />
       </Tile>
     );
   if (focus.open.length === 0)
@@ -251,13 +257,13 @@ export function Players({ data }: { data: ChWhatsNew }) {
   );
 }
 
-/** Where it points: the week's open insights by part of the game. A part is a switch: it shows only its insights in the list. */
+/** By part of the game: the week's open insights by part of the game. A part is a switch: it shows only its insights in the list. */
 export function WherePoints({ data, area, onArea }: { data: ChWhatsNew; area: ChReadArea | null; onArea: (next: ChReadArea | null) => void }) {
   const areas = areasOf(data.days);
   if (areas.length === 0) return null;
   const most = areas[0]!.count;
   return (
-    <Tile title="Where it points" className="ch-wn-where">
+    <Tile title="By part of the game" className="ch-wn-where">
       <ul className="ch-wn-areas">
         {areas.map((a) => (
           <li key={a.area}>
