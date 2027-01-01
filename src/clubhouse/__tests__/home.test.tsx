@@ -497,11 +497,16 @@ describe('Home · a team with nothing yet (D-71; RD-002: no first-run page, ever
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nothing.greeting);
     expect(screen.queryByRole('heading', { name: 'Get your team set up' })).toBeNull();
     expect(slotMode()).toBe('empty');
-    for (const name of ['scoring', 'rounds', 'week', 'queue']) {
+    for (const name of ['scoring', 'rounds', 'week']) {
       expect(tile(name).getAttribute('data-ch-mode'), name).toBe('empty');
       // An empty card is an outline, not a link: no chevron.
       expect(tile(name).querySelector('a.ch-h-tile__go'), name).toBeNull();
     }
+    // On the desk Waiting on you names the five kinds it watches, each clear (Nick, 1 Jan 2027: more detail), and opens nothing.
+    const queue = tile('queue');
+    expect(within(queue).getByText('Nothing waiting on you')).toBeTruthy();
+    expect(within(queue).getAllByText('Clear')).toHaveLength(5);
+    expect(queue.querySelector('a, button')).toBeNull();
     // Invite players sits once, on the first card that needs it; the desk's New event is the head's, never a card's.
     const invite = screen.getAllByRole('link', { name: 'Invite players' });
     expect(invite).toHaveLength(1);

@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, CircleAlert, RotateCw } from 'lucide-react';
+import { CalendarClock, CalendarDays, ChartLine, ChevronRight, CircleAlert, ClipboardList, Crosshair, Flag, Inbox, RotateCw, Users, type LucideIcon } from 'lucide-react';
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { useOfflineRetry, OFFLINE_LINE } from '../../ui/Retry';
 import { useRefresh } from '../../lib/use-refresh';
@@ -47,11 +48,16 @@ export type HomeTileProps = HomeTileBody & {
   'data-ctl'?: string;
   /** A hook for tests and the capture tool, `data-tile`. */
   tile: string;
+  /** `rim`: the card next in rank to Up next, while something on it waits (the shared brass hairline). */
+  rank?: 'rim';
   /** A modifier the board adds (desktop column span, half tile). */
   className?: string;
   /** Extra attributes on the section (a layout slot). */
   style?: CSSProperties;
 };
+
+/** Each card's icon, in the shared brass seat before its title: the same in all four modes, so a card is known before it has loaded. */
+const TILE_ICON: Record<string, LucideIcon> = { upnext: CalendarClock, plan: ClipboardList, week: CalendarDays, queue: Inbox, scoring: ChartLine, game: Crosshair, players: Users, rounds: Flag };
 
 /** Try again for a card that failed on its own: re-runs the page's server render, as PageRefreshNotice does; offline it says so instead. */
 function TileRetry() {
@@ -72,10 +78,11 @@ function TileRetry() {
 }
 
 export function HomeTile(props: HomeTileProps) {
-  const { title, meta, chip, href, onOpen, linkLabel, 'data-ctl': ctl, tile, className, style } = props;
+  const { title, meta, chip, href, onOpen, linkLabel, 'data-ctl': ctl, tile, rank, className, style } = props;
+  const icon = TILE_ICON[tile];
   const mode = props.mode ?? 'ready';
   const pressable = mode === 'ready' && (!!href || !!onOpen);
-  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', className].filter(Boolean).join(' ');
+  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', rank && 'ch-br-rim', className].filter(Boolean).join(' ');
   const titleId = `ch-h-tile-${tile}`;
   const card = useRef<HTMLElement | null>(null);
   useArrive(card, mode, (el) => el.querySelector(':scope > .ch-h-tile__body, :scope > .ch-h-tile__quiet'));
@@ -91,6 +98,7 @@ export function HomeTile(props: HomeTileProps) {
       {...(pressable ? { 'data-ch-pressable': '', 'data-ch-press-scale': '.98' } : {})}
     >
       <header className="ch-h-tile__head">
+        {icon && <BrassSeat icon={icon} />}
         <h2 id={titleId} className="ch-h-tile__title">
           {title}
         </h2>

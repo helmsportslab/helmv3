@@ -12,6 +12,7 @@ import { useChClockText } from '../../lib/use-clock';
 import { useChPhone } from '../../lib/use-phone';
 import { ASK_ICON, CoachAsks } from './CoachAsks';
 import { HomeTile } from './HomeTile';
+import { Seat } from './Seat';
 import { askNote, firstAsk } from './asks-parts';
 import { TILE_FAILED, type QueueRow, type QueueTileModel } from './board-model';
 import type { Fail } from './board-fail';
@@ -26,9 +27,9 @@ function KindRows({ rows }: { rows: readonly QueueRow[] }) {
         const waits = !!r.count;
         const body = (
           <>
-            <span className={'ch-h-seat' + (waits ? ' is-lit' : ' is-rest')} aria-hidden="true">
-              <Icon icon={KIND_ICON[r.key]} size={18} />
-            </span>
+            <Seat tone={waits ? 'lit' : 'rest'}>
+              <Icon icon={KIND_ICON[r.key]} size={16} />
+            </Seat>
             <span className="ch-h-q__b">
               <b>{r.label}</b>
               {r.sub && waits && <span className="ch-num">{r.sub}</span>}
@@ -85,9 +86,9 @@ function AskRows({ asks, model, today }: { asks: ChPlayerAsks | null | undefined
           return (
             <li key={`${x.kind}:${x.id}`}>
               <span className="ch-h-q__row">
-                <span className="ch-h-seat is-lit" aria-hidden="true">
-                  <Icon icon={ASK_ICON[x.kind]} size={18} />
-                </span>
+                <Seat tone="lit">
+                  <Icon icon={ASK_ICON[x.kind]} size={16} />
+                </Seat>
                 <span className="ch-h-q__b">
                   <b>{x.title}</b>
                   <span className={'ch-num' + (late ? ' is-late' : '')}>{t(askNote(x, today))}</span>
@@ -108,9 +109,9 @@ function OutlineSeats({ who }: { who: 'coach' | 'player' }) {
   return (
     <span className="ch-h-q__outline">
       {icons.map((icon, i) => (
-        <span key={i} className="ch-h-seat is-outline">
-          <Icon icon={icon} size={18} />
-        </span>
+        <Seat key={i} tone="outline">
+          <Icon icon={icon} size={16} />
+        </Seat>
       ))}
     </span>
   );
@@ -169,7 +170,7 @@ export function QueueTile({
           sentence={who === 'coach' ? 'Join requests, event replies, overdue tasks and posts players haven’t acknowledged land here.' : 'Events to accept, posts to acknowledge and tasks due land here.'}
         />
       ) : (
-        <HomeTile {...base} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`}>
+        <HomeTile {...base} rank={model.total > 0 ? 'rim' : undefined} onOpen={() => setOpen(true)} linkLabel={`${title}: ${model.total}. Open the list`}>
           {/* Nothing in the part that loaded is not "0 waiting": the rows say what is clear and what didn't load. */}
           {model.total > 0 && <p className="ch-h-q__total">
             <b className="ch-h-total ch-num">{model.total}</b>
@@ -212,9 +213,9 @@ function CoachQueueSheet({ model, failed }: { model: QueueTileModel; failed: boo
             <li key={k.key}>
               {k.href ? (
                 <Link data-ctl="CTL-P002-097" prefetch={false} href={k.href} className="ch-h-qsheet__row" title={k.title} onClick={() => chTrail('home open waiting kind')}>
-                  <span className="ch-h-seat is-lit" aria-hidden="true">
-                    <Icon icon={k.key.startsWith('close-') ? Trophy : KIND_ICON[k.key as QueueRow['key']]} size={18} />
-                  </span>
+                  <Seat tone="lit">
+                    <Icon icon={k.key.startsWith('close-') ? Trophy : KIND_ICON[k.key as QueueRow['key']]} size={16} />
+                  </Seat>
                   <span className="ch-h-qsheet__n ch-num">{k.count}</span>
                   <span className="ch-h-qsheet__t">{k.text.replace(/^\d+ /, '')}{k.sub ? <small> · {k.sub}</small> : null}</span>
                   <Icon icon={ChevronRight} size={18} />

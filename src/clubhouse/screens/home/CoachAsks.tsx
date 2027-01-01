@@ -9,6 +9,7 @@ import type { ChHomeEvent } from '../../data/home';
 import type { ChAskItem, ChPlayerAsks } from '../../data/player-home';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { Seat } from './Seat';
 import { Icon } from '../../ui/Icon';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { rebuiltHref } from '../../shell/nav';
@@ -213,9 +214,9 @@ function AskRow({ x, today, writes, onAck }: { x: ChAskItem; today: string | nul
   const task = x.kind === 'task' ? rebuiltHref(`/golf/dashboard/team-hub?tab=tasks&task=${encodeURIComponent(x.id)}`, 'player') : null;
   return (
     <PresenceRow as="li" className={`ch-ph-ask is-${x.kind}`}>
-      <span className="ch-h-seat is-lit" aria-hidden="true">
-        <Icon icon={ASK_ICON[x.kind]} size={18} />
-      </span>
+      <Seat tone="lit">
+        <Icon icon={ASK_ICON[x.kind]} size={16} />
+      </Seat>
       <span className="ch-ph-ask__tx">
         <b>{x.title}</b>
         <span className="ch-num">{x.kind === 'event' ? t(x.when) : x.kind === 'ack' ? (x.body ?? 'Asks you to acknowledge it') : taskLine(x.due, today)}</span>

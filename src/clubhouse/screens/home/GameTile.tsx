@@ -12,6 +12,7 @@ import { rebuiltHref } from '../../shell/nav';
 import { GolfGlyph } from '../../ui/golf-glyphs';
 import { legDetailHref } from '../stats/links';
 import { HomeTile } from './HomeTile';
+import { Seat } from './Seat';
 import { TILE_FAILED } from './board-model';
 import type { Fail } from './board-fail';
 import { gameIsEmpty, gameLine, playerGame, sgReach, teamGame, type GamePerson, type GameRow } from './game-model';
@@ -22,9 +23,9 @@ function OutlineGame() {
     <span className="ch-h-gm__outline">
       {(['tee', 'target', 'chip', 'putt'] as const).map((g) => (
         <span key={g}>
-          <span className="ch-h-seat is-outline">
-            <GolfGlyph name={g} size={18} />
-          </span>
+          <Seat tone="outline">
+            <GolfGlyph name={g} size={16} />
+          </Seat>
           <i />
         </span>
       ))}
@@ -106,9 +107,9 @@ function Rows({ rows, note }: { rows: GameRow[]; note: string | null }) {
       <ul ref={list} className={'ch-h-gm' + (people ? ' has-people' : '') + (measured ? '' : ' is-unmeasured')}>
         {rows.map((r, i) => (
           <li key={r.key} style={{ '--ch-h-gm-i': i } as CSSProperties}>
-            <span className="ch-h-seat" aria-hidden="true">
-              <GolfGlyph name={r.glyph} size={18} />
-            </span>
+            <Seat>
+              <GolfGlyph name={r.glyph} size={16} />
+            </Seat>
             <span className="ch-h-gm__b">
               <b>{r.label}</b>
               <span className="ch-num">

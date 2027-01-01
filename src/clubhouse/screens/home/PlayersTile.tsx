@@ -69,7 +69,7 @@ export function PlayersTile({ rows, years, fail }: { rows: readonly ChLeaderRow[
             const href = rebuiltHref(teamPlayerHref(p.playerId, filterFor('season')));
             const body = (
               <>
-                <span className={'ch-h-pl__pos ch-num' + (pos.place === 1 ? ' is-lead' : '')}>{pos.label}</span>
+                <span className={'ch-h-pl__pos ch-num' + (pos.place === 1 ? ' is-lead ch-br-chosen' : '')}>{pos.label}</span>
                 <Avatar name={p.name} id={p.playerId} size="sm" year={years?.[p.playerId] ?? null} />
                 <span className="ch-h-pl__b">
                   <b>{p.name}</b>

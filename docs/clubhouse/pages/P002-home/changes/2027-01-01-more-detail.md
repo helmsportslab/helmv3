@@ -17,7 +17,7 @@ Nick, 1 January: "They need more brass. They need more widgets and detail", "I n
   strokes gained, and are three scorecards side by side on a coach's desktop.
 - A round's pop-up counts its birdies, pars, bogeys and worse.
 - Accept and Got it name the record they save, so one failure's Try again is never cleared by another's save.
-- Brass marks one thing a card: today, the newest point, the Tour's line, first place, a count that waits, the chosen range.
+- Brass is the shared material (`ui/Brass.tsx`, `styles/brass.css`): Up next wears the lead card's double keyline, every other card a brass seat with its icon, and Waiting on you the brass rim while something waits. Inside a card brass marks one thing: today, the newest point, the Tour's line, first place, a count that waits, the chosen range.
 - On a desktop, Waiting on you with nothing in it still lists the kinds it watches, each clear. Par is named on the chart's axis.
 - High contrast mode keeps the Tour's line, the bars, the scorecard marks and today.
 - With no practice today, Today's plan shows the week's next practice and opens it on the calendar. A coach keeps New plan.

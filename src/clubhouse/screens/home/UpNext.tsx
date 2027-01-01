@@ -114,14 +114,14 @@ export function UpNext({ e, now, children, accept, unaccepted }: { e: ChHomeEven
   );
   if (boxed) {
     return (
-      <div className="ch-h-up is-boxed" data-tile="upnext">
+      <div className="ch-h-up is-boxed ch-br-frame" data-tile="upnext">
         {body}
         {asking && <AcceptEvent e={e} write={accept} onAccepted={() => setAnswered(true)} />}
       </div>
     );
   }
   return (
-    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-h-up" data-tile="upnext" data-ch-press-scale=".98" onClick={open}>
+    <Link data-ctl="CTL-P002-073" href={eventHref(e)} className="ch-h-up ch-br-frame" data-tile="upnext" data-ch-press-scale=".98" onClick={open}>
       {body}
       <LinkPending />
     </Link>

@@ -4348,11 +4348,18 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   color: var(--ch-text-primary);
 }
 .ch-h-tile__head {
+  container: tile-head / inline-size;
   display: flex;
   align-items: center;
   gap: var(--ch-space-2);
   min-height: 44px;
   margin-block: calc(var(--ch-space-2) * -1) 0;
+}
+/* A small phone: the title needs the seat's width more than the card needs its picture. */
+@container tile-head (max-width: 270px) {
+  [data-ui='clubhouse'] .ch-h-tile__head > .ch-br-seat {
+    display: none;
+  }
 }
 .ch-h-tile__title {
   margin: 0;
@@ -4403,9 +4410,13 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   gap: var(--ch-space-3);
   min-width: 0;
 }
+/* The shared rim (styles/brass.css), at the weight of the card's own shadow (ui.css). */
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile.ch-br-rim:has(> .ch-h-tile__head) {
+  box-shadow: var(--ch-brass-elevation-rim);
+}
 @media (hover: hover) {
-  .ch-h-tile.is-pressable:hover {
-    box-shadow: var(--ch-ring-card-hover), var(--ch-elevation-card);
+  :is([data-ui='clubhouse'], #ch-look) .ch-h-tile.is-pressable:has(> .ch-h-tile__head):hover {
+    box-shadow: var(--ch-brass-elevation-hover);
   }
 }
 .ch-h-tile.is-pressable[data-ch-pressed] {
@@ -4791,14 +4802,11 @@ html[data-fw-theme='dark'] .ch-h-plan__seg[data-state='next'] {
   padding-block: var(--ch-space-4) var(--ch-space-8);
 }
 
-/* The grid. Phone: one column, every card the page's width. `--ch-h-brass-*`: Home's brass, in one place. Brass marks one thing a
-   card: today, the newest point, the Tour's line, first place, something that waits. */
+/* The grid. Phone: one column, every card the page's width. Brass is the shared material (styles/brass.css): a card's seat names
+   it, and inside it brass marks one thing: today, the newest point, the Tour's line, first place, something that waits. */
 :is(.ch-h-board, .ch-h-qsheet, .ch-ph-asklist) {
-  --ch-h-brass-fill: var(--ch-band-accent);
-  --ch-h-brass-on: var(--ch-on-brass-ink);
-  --ch-h-brass-mark: color-mix(in srgb, var(--ch-band-accent) 45%, var(--ch-bell-brass-ink));
-  --ch-h-brass-ink: var(--ch-bell-brass-ink);
-  --ch-h-seat-w: 36px;
+  /* As wide as the shared seat is at this text size. */
+  --ch-h-seat-w: min(calc(30 * var(--ch-type-k)), 45px);
 }
 .ch-h-board {
   display: grid;
@@ -4897,6 +4905,8 @@ button.ch-h-tile__go {
   color: var(--ch-on-green-ink);
   text-decoration: none;
   box-shadow: var(--ch-elevation-card-feature);
+  /* The card that leads the screen wears the shared frame in the brass made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
 .ch-h-up__k {
   margin: 0;
@@ -5274,11 +5284,7 @@ a.ch-h-rd__row.is-compact::before {
   flex-direction: column;
 }
 
-/* The phone's range switch: a finger tall, the card's width, and the chosen range in brass as on the desk. */
-.ch-h-board.is-phone .ch-span {
-  --ch-seg-on-bg: var(--ch-h-brass-fill);
-  --ch-seg-on-ink: var(--ch-h-brass-on);
-}
+/* The phone's range switch: a finger tall and the card's width. */
 .ch-h-board.is-phone .ch-span {
   display: flex;
 }
@@ -5314,7 +5320,7 @@ a.ch-h-rd__row.is-compact::before {
    on the card; the lowest is solid, told from it and from the rings by its shape. */
 :is([data-ui='clubhouse'], #ch-look) .ch-h-board .ch-h-line__dot.is-end {
   box-sizing: border-box;
-  border: 2px solid var(--ch-h-brass-mark);
+  border: 2px solid var(--ch-brass-mark);
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-h-board .ch-h-line__dot.is-best {
   width: 15px;
@@ -5450,7 +5456,7 @@ a.ch-h-rd__row.is-compact::before {
   margin: 0;
   font: var(--ch-type-13-medium);
   letter-spacing: var(--ch-track-13);
-  color: var(--ch-h-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-h-gm__top > span {
   grid-column: 3;
@@ -5458,10 +5464,6 @@ a.ch-h-rd__row.is-compact::before {
 }
 .ch-h-gm__top + .ch-h-gm {
   margin-block-start: calc(var(--ch-space-2) * -1);
-}
-/* The line is the card's one brass thing: the seats beside it keep a quiet rim. */
-.ch-h-gm .ch-h-seat {
-  --ch-h-seat-rim: var(--ch-border-hairline);
 }
 .ch-h-gm.is-unmeasured > li {
   grid-template-columns: auto minmax(0, 1fr);
@@ -5495,7 +5497,7 @@ a.ch-h-rd__row.is-compact::before {
   position: absolute;
   inset: 0 auto 0 calc(50% - 1px);
   width: 2px;
-  background: var(--ch-h-brass-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-h-gm__track > i {
   position: absolute;
@@ -5596,7 +5598,7 @@ a.ch-h-rd__row.is-compact::before {
   .ch-h-gm > li {
     grid-template-columns: minmax(min-content, 1fr) minmax(48px, 1fr) auto;
   }
-  .ch-h-gm .ch-h-seat,
+  [data-ui='clubhouse'] .ch-h-gm .ch-h-seat,
   .ch-h-gm__top {
     display: none;
   }
@@ -5665,8 +5667,6 @@ a.ch-h-rd__row.is-compact::before {
   color: var(--ch-text-secondary);
 }
 .ch-h-pl__pos.is-lead {
-  background: var(--ch-h-brass-fill);
-  color: var(--ch-h-brass-on);
   font-weight: var(--ch-fw-600);
 }
 .ch-h-pl__b {
@@ -5687,6 +5687,12 @@ a.ch-h-rd__row.is-compact::before {
 }
 .ch-h-pl__form .ch-form--flat {
   --ch-line-ink: var(--ch-green-500);
+}
+/* The newest round is the brass point, as on every chart. */
+[data-ui='clubhouse'] .ch-h-pl__form .ch-line__dot {
+  r: 3.5px;
+  fill: var(--ch-brass-mark);
+  stroke: none;
 }
 .ch-h-pl__form {
   display: grid;
@@ -5869,8 +5875,6 @@ a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[
   color: var(--ch-text-secondary);
 }
 .ch-h-wk > li.is-today .ch-h-wk__date {
-  background: var(--ch-h-brass-fill);
-  color: var(--ch-h-brass-on);
   font-weight: var(--ch-fw-600);
 }
 .ch-h-wk.is-outline .ch-h-wk__date {
@@ -6047,29 +6051,16 @@ a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[
   overflow-wrap: anywhere;
 }
 .ch-h-wkl__mark {
-  color: var(--ch-h-brass-mark);
+  color: var(--ch-brass-mark);
 }
 
-/* The icon seat: what a row is about, in a small rimmed square. Lit when it waits on you, at rest when it is clear. */
-.ch-h-seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--ch-h-seat-w);
-  height: var(--ch-h-seat-w);
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-bg-selected);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-h-seat-rim, var(--ch-h-brass-mark));
-  color: var(--ch-number-ink);
-}
-.ch-h-seat.is-rest {
-  --ch-h-seat-rim: var(--ch-border-hairline);
+/* A row's seat (Seat.tsx) is the shared brass one while it waits; at rest it keeps only a quiet rim, so brass says which rows to open. */
+[data-ui='clubhouse'] .ch-h-seat:is(.is-rest, .is-outline) {
   background: none;
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
   color: var(--ch-text-secondary);
 }
-.ch-h-seat.is-outline {
-  --ch-h-seat-rim: var(--ch-border-hairline);
-  background: none;
+[data-ui='clubhouse'] .ch-h-seat.is-outline {
   color: var(--ch-text-tertiary);
 }
 
@@ -6140,7 +6131,7 @@ a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[
 }
 /* A small phone: the words need the seat's width more than the row needs its picture. */
 @container queue-body (max-width: 270px) {
-  .ch-h-q .ch-h-seat {
+  [data-ui='clubhouse'] .ch-h-q .ch-h-seat {
     display: none;
   }
 }
@@ -6152,10 +6143,10 @@ a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[
   min-height: calc(26 * var(--ch-type-k));
   padding-inline: var(--ch-space-2);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-h-brass-fill);
+  background: var(--ch-brass);
   font: var(--ch-type-15-strong);
   letter-spacing: var(--ch-track-15);
-  color: var(--ch-h-brass-on);
+  color: var(--ch-brass-on);
 }
 .ch-h-q__rest {
   flex: none;
@@ -6201,10 +6192,10 @@ a:is(.ch-h-q__row, .ch-h-pl__row, .ch-h-wkl__row, .ch-h-gm__who, .ch-h-rd__row)[
   min-height: calc(26 * var(--ch-type-k));
   padding-inline: var(--ch-space-2);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-h-brass-fill, var(--ch-band-accent));
+  background: var(--ch-brass);
   font: var(--ch-type-15-medium);
   letter-spacing: var(--ch-track-15);
-  color: var(--ch-h-brass-on, var(--ch-on-brass-ink));
+  color: var(--ch-brass-on);
 }
 .ch-h-qsheet__row > svg:last-child {
   order: 2;

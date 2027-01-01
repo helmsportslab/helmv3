@@ -18,7 +18,7 @@ function Block({ w, h, round = false }: { w: number | string; h: number; round?:
 function Row({ h, seat = false, face = true, end = false }: { h: number; seat?: boolean; /** False on a player's own rows, which carry no face. */ face?: boolean; /** A figure at the row's end. */ end?: boolean }) {
   return (
     <span className="ch-h-skrow" style={{ minHeight: h }}>
-      {face && <Block w={36} h={36} round={!seat} />}
+      {face && <Block w={seat ? 30 : 36} h={seat ? 30 : 36} round={!seat} />}
       <span className="ch-h-sklines">
         <Block w="62%" h={14} />
         <Block w="38%" h={11} />
@@ -61,7 +61,7 @@ function RoundSkel({ h, face }: { h: number; face: boolean }) {
 function UpNextSkel({ player }: { player: boolean }) {
   return (
     <div className="ch-h-slot" data-slot="upnext">
-      <div className="ch-h-up is-skeleton" data-tile="upnext">
+      <div className="ch-h-up is-skeleton ch-br-frame" data-tile="upnext">
         <p className="ch-h-up__k">Up next</p>
         {player ? (
           <>

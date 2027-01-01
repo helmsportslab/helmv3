@@ -172,7 +172,7 @@ export function WeekTile({
               <em className="ch-h-wk__wd" aria-hidden="true">
                 {desk ? day.weekday.slice(0, 3) : d.letter}
               </em>
-              <b className="ch-h-wk__date ch-num" aria-hidden="true">
+              <b className={'ch-h-wk__date ch-num' + (d.today ? ' ch-br-chosen' : '')} aria-hidden="true">
                 {day.dayOfMonth}
               </b>
               {desk ? (

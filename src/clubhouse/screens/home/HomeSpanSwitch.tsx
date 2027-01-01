@@ -31,7 +31,7 @@ export function HomeSpanSwitch({ value: shown }: { value: ChFormWindow }) {
   const [chosen, setChosen] = useState<ChFormWindow | null>(null);
   const value = pending && chosen ? chosen : shown;
   return (
-    <div className="ch-span" data-ch-span={value} data-pending={pending ? '' : undefined}>
+    <div className="ch-span ch-br-seg" data-ch-span={value} data-pending={pending ? '' : undefined}>
       <Segmented<ChFormWindow>
         size="sm"
         label="Rounds shown"
