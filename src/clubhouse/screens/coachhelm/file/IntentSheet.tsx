@@ -9,6 +9,7 @@ import { FILE_AIMS, FILE_ALERTS, FILE_AREAS, type ChFileIntent } from '../../../
 import { haptic } from '../../../lib/haptics';
 import { prepareSelect } from '../../../lib/haptic-prepare';
 import { useAction } from '../../../lib/use-action';
+import { AreaGlyph } from '../AreaSeat';
 import { Icon } from '../../../ui/Icon';
 import { Modal } from '../../../ui/Modal';
 import { Textarea } from '../../../ui/Input';
@@ -114,6 +115,7 @@ export function IntentSheet({ open, playerId, first, value, save = LIVE_SAVE_INT
               const on = watching.includes(a.id);
               return (
                 <button data-ctl="CTL-P013-148" key={a.id} type="button" data-ch-hf-pick="" data-ch-press="" aria-pressed={on} onPointerDown={prepareSelect} onClick={() => (haptic('select'), setWatching((w) => (on ? w.filter((x) => x !== a.id) : [...w, a.id])))}>
+                  <AreaGlyph area={a.id} />
                   {a.label}
                 </button>
               );

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChFileCards } from '../../../data/coachhelm-file-shape';
-import { ReadsCard } from '../file/cards';
+import { EarlyFeature, ReadsCard } from '../file/cards';
 import { BoardPartial } from '../parts';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -35,8 +35,10 @@ describe('S8 reads that did not load', () => {
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it('with the dismissed reads loaded, an empty file says "No open reads", true for a new player and for one with nothing open', () => {
-    render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} />);
+  it('with the dismissed reads loaded, an empty file draws no card: the green card over it says there are no open reads, and nothing claims a failure', () => {
+    const { container } = render(<ReadsCard cards={empty} lens="coach" onOpen={() => undefined} />);
+    expect(container.innerHTML).toBe('');
+    render(<EarlyFeature lens="coach" first="Ava" rounds={12} progress={null} />);
     expect(screen.getByText('No open reads')).toBeTruthy();
     expect(document.querySelector('[data-ch-code="CH-13948"]')).toBeNull();
   });

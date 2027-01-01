@@ -1,5 +1,6 @@
 'use client';
 
+import { Ruler, TrendingUp } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
@@ -7,6 +8,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { TileLoading } from '../../../ui/Tile';
 import { Head } from '../parts';
+import '../../../styles/coachhelm-gap.css';
 import { readBack } from './read-back';
 
 /** The green head's four known labels, with the lines each takes on a phone and on a desk. */
@@ -30,12 +32,20 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
   const goBack = useBackTo(back.href);
   const dos = (
     <article className="ch-hd-dos ch-hr-dos">
-      <header className="ch-hd-dos__h">
+      <header className="ch-hd-dos__h ch-br-frame ch-br-green">
         <div className="ch-hl-focus__k">
           <SkelLine width={120} line={27} bar={11} />
         </div>
         <div className="ch-hr-skelt">
           <SkelLine width="82%" line={phone ? 24 : 25} bar={18} />
+        </div>
+        <div className="ch-hr-gap">
+          <div className="ch-gap">
+            <SkelLine line={phone ? 62 : 74} bar={34} width={72} />
+            <div className="ch-gap__l" />
+            <SkelLine line={58} bar={16} width="100%" />
+            <SkelLine line={20} bar={11} width="44%" />
+          </div>
         </div>
         <dl className="ch-hd-read">
           {ROWS.map(([label, onPhone, onDesk]) => (
@@ -57,8 +67,8 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
     </article>
   );
   const first = (
-    <div className="ch-hr-sec" data-ch-read-sec="measured">
-      <TileLoading title="What was measured">
+    <div className="ch-hr-sec ch-hr-card" data-ch-read-sec="measured">
+      <TileLoading icon={Ruler} rank="rim" title="What was measured">
         <div className="ch-hr-body">
           <div className="ch-hd-meas">
             <SkelLine width="52%" line={phone ? 35 : 45} bar={28} />
@@ -130,6 +140,15 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
         <div className="ch-hd-main">
           <div className="ch-hr-stack">
             {dos}
+            <div className="ch-hr-sec ch-hr-card" data-ch-read-sec="moved">
+              <TileLoading icon={TrendingUp} title="How it has moved">
+                <div className="ch-hr-body">
+                  <SkelLine width="38%" line={18} bar={11} />
+                  <Skeleton width="100%" height={168} shape="solid" />
+                  <SkelLine width="46%" line={20} bar={11} />
+                </div>
+              </TileLoading>
+            </div>
             {first}
           </div>
         </div>
