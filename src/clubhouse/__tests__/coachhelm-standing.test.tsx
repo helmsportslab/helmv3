@@ -34,7 +34,7 @@ import { loadPlayerStanding } from '../data/coachhelm-standing';
 import { seasonStartDate } from '../data/season';
 import { areaOf, LADDER_METRICS } from '../data/coachhelm-ladder-shape';
 import { breakBias, penalties, slope } from '../preview/fixtures-coachhelm';
-import { figure, groupOf, MIN_PROJECTION_ROUNDS, toChStanding, versus } from '../data/coachhelm-standing-shape';
+import { figure, groupOf, MIN_PROJECTION_ROUNDS, toChStanding, versus, worthMost } from '../data/coachhelm-standing-shape';
 import { Standing } from '../screens/coachhelm/views/Standing';
 import { StandingSkeleton } from '../screens/coachhelm/views/Skeletons';
 import { underSwitch } from '../screens/coachhelm/__tests__/under-switch';
@@ -634,6 +634,39 @@ describe('the loader reads the signed-in player’s own standing, and says when 
 
 describe('the Standing screen', () => {
   const show = (load = standingLoad(PREVIEW_STANDING)) => render(wrap(<Standing load={load} />));
+
+  it('the board counts every section’s own comparisons, adds up to "ahead on N of M", and each part goes to its section', async () => {
+    const s = PREVIEW_STANDING;
+    expect(s.parts.reduce((n, p) => n + p.tour.length, 0)).toBe(s.counts.tour.of);
+    expect(s.parts.reduce((n, p) => n + p.tour.filter((x) => x === 'ahead').length, 0)).toBe(s.counts.tour.ahead);
+    for (const p of s.parts) {
+      const rows = s.groups.find((g) => g.id === p.id)!.rows;
+      // Strokes gained draws only its total as a row: its four parts are the ladder's, and count here.
+      const onLadder = p.id === 'sg' ? s.ladder.rows.map((r) => (r.sense === 'loss' ? 'behind' : r.sense === 'gain' ? 'ahead' : 'level')) : [];
+      expect([...p.tour].sort()).toEqual([...onLadder, ...rows.flatMap((r) => (r.vsTour ? [r.vsTour.sense] : []))].sort());
+    }
+    show();
+    const board = document.querySelector<HTMLElement>('.ch-hs-hero')!;
+    const keys = within(board).getAllByRole('button');
+    expect(keys).toHaveLength(s.parts.length);
+    await userEvent.click(keys[0]!);
+    expect(document.activeElement).toBe(document.getElementById(`ch-hs-part-${s.parts[0]!.id}`));
+  });
+
+  it('Worth the most: the three largest single-stat projections, never strokes gained or a par average; each goes to its stat', async () => {
+    const list = worthMost(PREVIEW_STANDING.groups);
+    expect(list).toHaveLength(3);
+    const worth = list.map((r) => Number(r.projection.strokes));
+    expect(worth).toEqual([...worth].sort((a, b) => b - a));
+    const left = PREVIEW_STANDING.groups.filter((g) => g.id === 'sg' || g.id === 'scoring').flatMap((g) => g.rows.map((r) => r.id));
+    expect(list.some((r) => left.includes(r.id))).toBe(false);
+    show();
+    const card = document.querySelector<HTMLElement>('.ch-hs-worth')!;
+    await userEvent.click(within(card).getAllByRole('button')[0]!);
+    expect(document.activeElement).toBe(document.getElementById(`ch-hs-row-${list[0]!.id}`));
+    // With no scoring average there is no projection, and no card.
+    expect(worthMost(PREVIEW_STANDING_NOBASELINE.groups)).toEqual([]);
+  });
 
   it('CH-13204 a section that crashes while drawing is contained: the page’s head and view strip stay, and it says so', async () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});

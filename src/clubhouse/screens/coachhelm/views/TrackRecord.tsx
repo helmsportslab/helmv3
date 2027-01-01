@@ -12,7 +12,7 @@ import { PhoneTop } from '../../../shell/phone-chrome';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
-import { EmptyState, SkelLine } from '../../../ui/States';
+import { EmptyState, Skeleton, SkelLine } from '../../../ui/States';
 import { Tile, TileLoading } from '../../../ui/Tile';
 import { BackLink } from '../../../ui/Section';
 import { LargeTitle } from '../../../ui/LargeTitle';
@@ -298,6 +298,23 @@ export function TrackRecordSkeleton({ chained = false }: { chained?: boolean }) 
           </div>
         </div>
         <div className="ch-htr-col ch-tiles">
+          <TileLoading title="Latest checks" flush list>
+            <ul className="ch-htr-checks">
+              {[150, 190, 168, 204, 176].map((w) => (
+                <li key={w} className="ch-htr-check">
+                  <Skeleton width={38} height={38} radius={19} />
+                  <span className="ch-htr-check__b">
+                    <SkelLine line={18} bar={11} width={84} />
+                    <SkelLine line={20} bar={13} width={w} />
+                  </span>
+                  <span className="ch-htr-check__w">
+                    <SkelLine line={20} bar={12} width={62} />
+                    <SkelLine line={18} bar={11} width={44} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </TileLoading>
           <TileLoading title="By level">
             <p className="ch-htr-lead">{LEVELS}</p>
             <ol className="ch-htr-rungs">

@@ -20,6 +20,9 @@ const delivery = vi.hoisted(() => ({ insights: vi.fn(), themes: vi.fn() }));
 vi.mock('@/app/golf/actions/insight-delivery', () => ({ getInsightsForPlayer: delivery.insights, getTopInsightsForPlayers: vi.fn(), getThemesForPlayer: delivery.themes }));
 const goals = vi.hoisted(() => ({ active: vi.fn(), achieved: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoals: goals.active, loadRecentlyAchievedGoals: goals.achieved }));
+// The board's strokes are Standing's own rows (`readGame`); the standing read goes to the service client.
+const standingRead = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({ loadPlayerStandingMap: standingRead.load, loadPlayerSeasonStandingMap: vi.fn(async () => ({ status: 'missing' })) }));
 vi.mock('@/lib/coachhelm/core/gate', () => ({ isCoachHelmEnabledForPlayer: vi.fn(), isCoachHelmEnabledForCoach: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({ getCoachProgramPulse: vi.fn(), getCoachChatContext: async () => ({ roster: [] }) }));
 /** Whether the screens a link would lead to (a round's review, Stats' Development) are rebuilt for a player. */
@@ -77,6 +80,8 @@ import {
   PREVIEW_DIVE_NO_ROUNDS,
   PREVIEW_DIVE_PARTS_FAILED,
   PREVIEW_DIVE_YOUNG,
+  PREVIEW_STANDING,
+  STANDING_ROWS,
 } from '../preview/fixtures-coachhelm-views';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
@@ -383,6 +388,7 @@ describe('the loader reads the signed-in player’s own deep dive, and says what
     seen.length = 0;
     delivery.insights.mockResolvedValue(feed());
     delivery.themes.mockResolvedValue(themes());
+    standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, r])));
     goals.active.mockResolvedValue(DIVE_GOALS);
     goals.achieved.mockResolvedValue([]);
     tables.current = {
@@ -422,6 +428,20 @@ describe('the loader reads the signed-in player’s own deep dive, and says what
     expect(by(out.data, 'in-pen').closes).toEqual({ strokes: '0.9', anchor: 'team' });
     expect(out.data.tour).toBe('Tour');
     expect(logServer).not.toHaveBeenCalled();
+    // The board's strokes are the same four figures Standing's ladder draws for this player.
+    expect(standingRead.load).toHaveBeenCalledWith('pl-jonah');
+    expect(out.data.game).toMatchObject({ window: 'all_time' });
+    expect(out.data.game && out.data.game !== 'failed' ? out.data.game.rows.map((r) => r.strokes) : null).toEqual(['−0.4', '−0.9', '−0.2', '−0.6']);
+  });
+
+  it('the strokes failing leaves the reads standing and is logged; anyone else’s rows draw nothing', async () => {
+    standingRead.load.mockRejectedValue(new Error('boom'));
+    const failed = await loadPlayerDeepDive({ playerId: 'pl-jonah' });
+    expect(failed).toMatchObject({ status: 'ready', data: { game: 'failed' } });
+    expect(logServer).toHaveBeenCalled();
+    standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, { ...r, player_id: 'pl-other' }])));
+    const other = await loadPlayerDeepDive({ playerId: 'pl-jonah' });
+    expect(other.status === 'ready' && other.data.game).toBeUndefined();
   });
 
   it('the rounds behind the reads are read through the session’s client: this player’s, completed, not a test round, at most a dozen ids per read', async () => {
@@ -600,6 +620,7 @@ describe('the Deep dive screen', () => {
   const show = (load = diveLoad(PREVIEW_DIVE), initialId: string | null = null) => render(wrap(<DeepDive load={load} initialId={initialId} />));
   const article = () => screen.getByRole('article');
   const rail = () => screen.getByRole('navigation', { name: 'Your insights' });
+  const worth = () => article().querySelector('.ch-hd-worth')!.textContent;
   /** One of the read's four lines, by its label. */
   const line = (k: 'What' | 'Why' | 'Next' | 'When') => within(article()).getByText(k, { selector: '.ch-hd-read dt' }).nextElementSibling as HTMLElement;
 
@@ -619,9 +640,29 @@ describe('the Deep dive screen', () => {
   it('chs-35 the summary is one sentence: how many reads, and how many are in a plan; no count tiles', () => {
     show();
     const hero = screen.getByRole('region', { name: /CoachHelm has 4 reads on your game/ });
-    expect(hero.textContent).toBe('CoachHelm has 4 reads on your game, 2 of them in your plan.');
+    expect(within(hero).getByRole('heading').textContent).toBe('CoachHelm has 4 reads on your game, 2 of them in your plan.');
     expect(hero.querySelector('dl')).toBeNull();
     expect(within(hero).queryByText('Needs work')).toBeNull();
+  });
+
+  it('the board draws Standing’s own strokes for each part, with its reads; a part with reads opens its first, one with none is not a key', async () => {
+    show();
+    const parts = within(screen.getByRole('list', { name: 'Reads by part of the game' })).getAllByRole('listitem');
+    expect(parts.map((p) => p.querySelector('.ch-hd-game__l')!.textContent)).toEqual(['Off the tee', 'Approach', 'Around the green', 'Putting', 'Course and scoring']);
+    expect(parts.slice(0, 4).map((p) => p.querySelector('b')!.textContent)).toEqual(PREVIEW_STANDING.ladder.rows.map((r) => r.strokes));
+    expect(parts.map((p) => within(p).queryAllByRole('button').length)).toEqual([0, 0, 0, 1, 1]);
+    await userEvent.click(within(parts[4]!).getByRole('button'));
+    expect(article().getAttribute('aria-labelledby')).toBe('in-pen-t');
+  });
+
+  it('the board without strokes: a failed read says so and keeps the reads; no figure draws no chart', () => {
+    show(diveLoad({ ...PREVIEW_DIVE, game: 'failed' }));
+    expect(screen.getByText('The strokes behind each part didn’t load. The reads are all here.')).toBeTruthy();
+    expect(document.querySelector('.ch-hd-game__c')).toBeNull();
+    cleanup();
+    show(diveLoad({ ...PREVIEW_DIVE, game: undefined }));
+    expect(document.querySelector('.ch-hd-game__c')).toBeNull();
+    expect(screen.queryByText(/Strokes a round against/)).toBeNull();
   });
 
   it('chs-35 the ledger: areas in the order a hole is played, each read with its title, its stance and firmness words, and its number', () => {
@@ -707,8 +748,8 @@ describe('the Deep dive screen', () => {
 
   it('a gap worth closing is said in strokes a round, to the team’s average, never as strokes being lost', async () => {
     show(diveLoad(PREVIEW_DIVE), 'in-pen');
-    expect(line('What').textContent).toContain('Closing the gap to your team’s average is worth about 0.9 strokes a round.');
-    // Said once: the What line carries it, not the measured part as well.
+    expect(worth()).toBe('0.9 strokes a round, closing the gap to your team’s average');
+    // Said once: its own plate under the title carries it, not the What line or the measured part as well.
     expect(article().textContent!.split('strokes a round').length - 1).toBe(1);
     expect(article().textContent).not.toMatch(/\blosing\b|\bloses?\b/i);
   });
@@ -719,10 +760,10 @@ describe('the Deep dive screen', () => {
       return diveLoad(diveOf([deep(DIVE_PENALTIES, { ...FULL_INPUTS, themes })], { tour }));
     };
     show(onTour('Tour'));
-    expect(line('What').textContent).toContain('Closing the gap to the Tour is worth about 1.4 strokes a round.');
+    expect(worth()).toBe('1.4 strokes a round, closing the gap to the Tour');
     cleanup();
     show(onTour('LPGA Tour'));
-    expect(line('What').textContent).toContain('Closing the gap to the LPGA Tour is worth about 1.4 strokes a round.');
+    expect(worth()).toBe('1.4 strokes a round, closing the gap to the LPGA Tour');
     expect(article().textContent).not.toMatch(/your team’s average/);
   });
 
@@ -733,7 +774,9 @@ describe('the Deep dive screen', () => {
     expect(part.textContent).toContain('No clear change');
     expect(part.textContent).toContain('Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before');
     expect(part.textContent).toContain('+6 to +2');
-    expect(part.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+    // The columns are one picture with its figures in words; the marks inside are not read one by one.
+    const chart = within(part).getByRole('img', { name: /^To par per 18 holes, oldest to newest:/ });
+    expect(chart.querySelector('ol')!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('the result of a read that was worked on is said with the day it was measured', () => {
@@ -883,7 +926,7 @@ describe('the Deep dive screen', () => {
     expect(code('CH-13382')).toBeNull();
     expect(code('CH-13384')).toBeNull();
     // Plans that did not load are not "none": the summary says no plan count at all, never a zero.
-    expect(screen.getByRole('region', { name: /CoachHelm has 3 reads on your game/ }).textContent).toBe('CoachHelm has 3 reads on your game.');
+    expect(screen.getByRole('heading', { name: /CoachHelm has 3 reads on your game/ }).textContent).toBe('CoachHelm has 3 reads on your game.');
     await userEvent.click(within(code('CH-1209') as HTMLElement).getByRole('button', { name: /Try again/ }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
@@ -981,7 +1024,7 @@ describe('the Deep dive screen', () => {
   it('the reads of a young account are in the list with nothing from a plan or a category in them', () => {
     show(diveLoad(PREVIEW_DIVE_YOUNG));
     expect(within(rail()).getAllByRole('button')).toHaveLength(2);
-    expect(screen.getByRole('region', { name: /CoachHelm has 2 reads/ }).textContent).toBe('CoachHelm has 2 reads on your game.');
+    expect(screen.getByRole('heading', { name: /CoachHelm has 2 reads/ }).textContent).toBe('CoachHelm has 2 reads on your game.');
   });
 });
 

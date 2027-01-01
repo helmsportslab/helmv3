@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe('Track record in waiting', () => {
-  it('is the page’s own frame and head, then its two columns of cards, with no loaded page’s code or title id', () => {
+  it('is the page’s own frame and head, then the season’s board over its two columns of cards, with no loaded page’s code or title id', () => {
     for (const phone of [false, true]) {
       device.phone = phone;
       render(<TrackRecordSkeleton />, { wrapper: Wrap });
@@ -54,7 +54,7 @@ describe('Track record in waiting', () => {
       expect(main.querySelector('header.ch-hl-h.ch-htr-h')).not.toBeNull();
       const body = main.querySelector(':scope > .ch-htr-body') as HTMLElement;
       expect(body.getAttribute('aria-hidden')).toBe('true');
-      expect(classesOf(body)).toEqual(['ch-htr-col ch-tiles', 'ch-htr-col ch-tiles']);
+      expect(classesOf(body)).toEqual(['ch-htr-board ch-scoreboard ch-sk-on-green', 'ch-htr-col ch-tiles', 'ch-htr-col ch-tiles']);
       // The cards are the shared Tile (docs/clubhouse/SCREEN-RECIPE.md, 30 Dec 2026).
       expect(body.querySelectorAll('.ch-htr-col > .ch-tile').length).toBe(4);
       // The board's shape is gone, and nothing claims to be the loaded page.
@@ -83,7 +83,7 @@ describe('Monday brief in waiting', () => {
       expect(main.querySelector('header.ch-hl-h.ch-hmb-h')).not.toBeNull();
       const body = main.querySelector(':scope > .ch-hmb-body.is-split') as HTMLElement;
       expect(body.getAttribute('aria-hidden')).toBe('true');
-      expect(body.querySelector(':scope > .ch-tile .ch-hmb-lead')).not.toBeNull();
+      expect(body.querySelector(':scope > .ch-hmb-board.ch-scoreboard .ch-hmb-lead')).not.toBeNull();
       expect(body.querySelectorAll(':scope > .ch-hmb-players ol.ch-hmb-rows > li.ch-hmb-row').length).toBe(4);
       expect(main.querySelector('.ch-hl-sk, .ch-htb')).toBeNull();
       expect(document.querySelector('[data-ch-code="CH-13932"]')).toBeNull();

@@ -50,7 +50,8 @@ vi.mock('@/lib/supabase/server', () => {
 });
 
 import { loadCoachTrackRecord } from '../data/coachhelm-track-record';
-import { familyLabel, sinceWord, toChTrackRecord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
+import { playerFileHref } from '../data/coachhelm-views-shape';
+import { familyLabel, latestChecks, sinceWord, toChTrackRecord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
 import { RUNG_TARGETS, type TrackRecord as Computed } from '@/lib/coachhelm/v3/track-record/track-record';
 import { TrackRecord } from '../screens/coachhelm/views/TrackRecord';
 import { PREVIEW_TRACK_RECORD, PREVIEW_TRACK_RECORD_EARLY, PREVIEW_TRACK_RECORD_EMPTY, PREVIEW_TRACK_RECORD_UNAVAILABLE, trackLoad } from '../preview/fixtures-coachhelm-track';
@@ -188,11 +189,40 @@ describe('the screen', () => {
     expect(all('CH-13961')).toHaveLength(3);
     expect(all('CH-13962')).toHaveLength(2);
     expect(document.querySelectorAll('.ch-htr-bar__target')).toHaveLength(3);
-    expect(code('CH-13963')?.textContent).toContain('Your staff marked 3 not this');
+    // Each kind the staff used is a figure over its word, then what became of the ones they called wrong.
+    const marked = [...code('CH-13963')!.querySelectorAll('dl > div')].map((d) => `${d.querySelector('dd')!.textContent} ${d.querySelector('dt')!.textContent}`);
+    expect(marked).toEqual(['2 Good read', '3 Not this', '1 Wrong cause', '1 Already on it']);
+    expect(code('CH-13963')?.textContent).toContain('2 of the not this and wrong cause reads cleared on their own later.');
     expect(code('CH-13964')?.querySelectorAll('li')).toHaveLength(5);
     expect(screen.getByRole('link', { name: 'CoachHelm' }).getAttribute('href')).toBe('/golf/dashboard/coachhelm');
     expect(document.body.textContent).not.toContain('%');
     expect(document.body.textContent).not.toMatch(/floors|famil|judged from/i);
+  });
+
+  it('the board draws one mark a shown read, and splits how the checks went only once there is a score', () => {
+    const ready = (d: typeof PREVIEW_TRACK_RECORD) => {
+      if (d.state !== 'ready') throw new Error('not ready');
+      return d.tally;
+    };
+    const full = ready(PREVIEW_TRACK_RECORD);
+    expect(full.split!.held + full.split!.cleared + full.split!.contradicted).toBe(full.rechecked);
+    expect(full.rechecked + full.waiting).toBe(full.shown);
+    render(wrap(<TrackRecord load={trackLoad(PREVIEW_TRACK_RECORD)} />));
+    expect(document.querySelectorAll('.ch-htr-key li').length).toBeGreaterThan(2);
+    cleanup();
+    const early = ready(PREVIEW_TRACK_RECORD_EARLY);
+    expect(early.split).toBeNull();
+    render(wrap(<TrackRecord load={trackLoad(PREVIEW_TRACK_RECORD_EARLY)} />));
+    expect(document.querySelectorAll('.ch-htr-pegs i')).toHaveLength(early.shown);
+    expect(document.querySelector('.ch-htr-board')!.textContent).not.toMatch(/Still true|Got better|Was wrong/);
+  });
+
+  it('the latest checks are the newest five by day, each to its player’s file; one with no title, player or day is left out', () => {
+    const life = (day: string, over: object = {}) => ({ checkpoints_seen: 2, checkpoints_held: 2, last_checkpoint_at: `${day}T15:00:00Z`, ...over }) as never;
+    const read = (n: number, over: object = {}) => ({ insight_id: `i${n}`, title: `Read ${n}`, player_id: `p${n}`, player_name: 'Maya Chen', lifecycle: life(`2026-10-0${n}`), ...over });
+    const out = latestChecks([read(1), read(3), read(2), read(4), read(6), read(5), read(7, { title: ' ' }), read(8, { player_name: null }), read(9, { lifecycle: null })], 'America/New_York');
+    expect(out.map((c) => c.id)).toEqual(['i6', 'i5', 'i4', 'i3', 'i2']);
+    expect(out[0]).toMatchObject({ who: 'Maya Chen', word: 'Still true', when: 'Oct 6', href: playerFileHref('p6') });
   });
 
   it('corrections not recorded yet says so, never "0 not this"', () => {

@@ -353,7 +353,8 @@ function Where({ id, where }: { id: string; where: ChDiveWhere | null }) {
  */
 function Read({ i, tour, voice = PLAYER_VOICE }: { i: ChDeepInsight; tour: string; voice?: ChViewVoice }) {
   const r = i.read;
-  const what = readLines(r, tour, undefined, voice.role).what;
+  // What closing the gap is worth stands on its own plate over these lines, so it is said once.
+  const what = readLines(i.closes ? { ...r, what: { ...r.what, strokes: null } } : r, tour, undefined, voice.role).what;
   const n = r.next;
   const cause = i.base.engine?.cause;
   return (
@@ -540,7 +541,7 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
         </h2>
         {i.closes && (
           <p className="ch-hd-worth">
-            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap to {i.closes.anchor === 'team' ? 'the team’s average' : d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour'}
+            <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap to {i.closes.anchor === 'team' ? (coach ? 'the team’s average' : 'your team’s average') : d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour'}
           </p>
         )}
         {/* The four lines are what is read first; the parts below are their evidence. */}
