@@ -29,7 +29,7 @@ export function formTrend(form: Pick<ChPlayerForm, 'counted' | 'trend'>): { text
 }
 
 /** The bars grow 96 after the page arrives, 280 each, at most 22 apart and all in place by 450: the same as every chart of rounds (Rounds plan, section 7). */
-const ARRIVE = { ms: 280, last: 450, step: 22, wait: 96 } as const;
+export const ARRIVE = { ms: 280, last: 450, step: 22, wait: 96 } as const;
 export const GROW = { '--ch-trl-wait': `${ARRIVE.wait}ms`, '--ch-trl-grow': `${ARRIVE.ms}ms` };
 const noSubscribe = () => () => {};
 

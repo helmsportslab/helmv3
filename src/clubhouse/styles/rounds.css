@@ -2348,9 +2348,6 @@ a.ch-trw-line__pt:focus-visible {
   html:not([data-motion='off']) .ch-trw-line[data-grow] .ch-trw-line__pt > :is(i, b) {
     animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) calc(var(--ch-trl-wait) + var(--ch-trl-i) * var(--ch-trl-step)) backwards;
   }
-  html:not([data-motion='off']) .ch-trw-line[data-grow] path {
-    animation: ch-arrive var(--ch-dur-fade) var(--ch-ease-out) var(--ch-trl-wait) backwards;
-  }
 }
 
 /* The newest round of a player's bars is brass on the phone's white card too, as it is on the masthead. */

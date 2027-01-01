@@ -2,7 +2,7 @@
 
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ChTeamRound } from '../../data/team-rounds-shape';
 import type { ChCourseScoring, ChMover, ChPart, ChPartKey, ChPlayerWeeks, ChSeasonPoint } from '../../data/team-rounds-insight';
 import { TREND_SAME_BELOW } from '../../data/team-events';
@@ -14,7 +14,7 @@ import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
 import { CardFoot, CardSub, CutRows, RoundPlate } from './EventBoard';
 import { shortDay } from './parts';
-import { GROW, useBarsGrow } from './PlayerForm';
+import { ARRIVE, GROW, useBarsGrow } from './PlayerForm';
 
 /**
  * The coach's Rounds beyond its lists (1 Jan 2027): how the season is going, who is moving and why. One rule runs through them:
@@ -28,6 +28,9 @@ const at = (v: number) => ({ '--ch-trw-at': v }) as CSSProperties;
 
 /* ---------- The season line (masthead) ---------- */
 
+/** Between one point landing and the next. */
+const STEP_MS = 40;
+
 /** The team's average to par at each event, with the season's as the dashed line; the latest event in brass. Each opens its event. */
 export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSeasonPoint[]; avg: number; limit: number }) {
   const points = all.slice(-limit);
@@ -35,6 +38,13 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
   const [over, setOver] = useState<string | null>(null);
   const said = points.find((p) => p.key === over) ?? last;
   const box = useBarsGrow();
+  const drawn = useRef<SVGSVGElement>(null);
+  // The line is drawn through its points as they land, and ends on the brass one. Only where the points arrive too.
+  useLayoutEffect(() => {
+    if (!box.current?.hasAttribute('data-grow')) return;
+    drawn.current?.animate?.([{ clipPath: 'inset(-10% 100% -10% 0)' }, { clipPath: 'inset(-10% 0 -10% 0)' }], { duration: points.length * STEP_MS, delay: ARRIVE.wait, fill: 'backwards' });
+    // Once, as the chart arrives.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Par is always on the scale's good side, and a level season is never stretched into a wild one.
   const top = Math.min(0, ...points.map((p) => p.avg));
   const bottom = Math.max(top + 4, avg, ...points.map((p) => p.avg));
@@ -42,7 +52,7 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
   const x = (i: number) => (i + 0.5) / points.length;
   const line = points.map((p, i) => `${i ? 'L' : 'M'}${(x(i) * 100).toFixed(2)} ${(y(p.avg) * 100).toFixed(2)}`).join('');
   return (
-    <div ref={box} className="ch-trw-line" style={{ ...GROW, '--ch-trl-step': '40ms' } as CSSProperties}>
+    <div ref={box} className="ch-trw-line" style={{ ...GROW, '--ch-trl-step': `${STEP_MS}ms` } as CSSProperties}>
       <p className="ch-trw-line__h">
         <span>Team average at each event</span>
         <span className="ch-trw-line__said">
@@ -59,7 +69,7 @@ export function SeasonLine({ points: all, avg, limit }: { points: readonly ChSea
           <b className="ch-num">{avgToPar(avg)}</b>
         </span>
         <div className="ch-trw-line__plot">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <svg ref={drawn} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d={line} />
           </svg>
           <ol aria-label={`Team average to par at each event, oldest first. The season’s is ${avgWords(avg)}.`}>
