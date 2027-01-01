@@ -21,7 +21,8 @@ const SELECTED_PAINTS: Record<string, number> = {
   // Seven, for days and the player filter, never a mode: the week strip's brass day, its mark, today's ring and the two
   // washes of the days around it, the month's chosen day, and the open filter on the band. Calendar approved design A (30 Dec 2026).
   // Eighth: an unpicked type in the event form, drawn as a tile of its own (design A, screens D11 and P9, 31 Dec 2026).
-  'styles/calendar.css': 8,
+  // Ninth: a person's team hours in the picked row of the hours card, in the brass edge that says picked (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
+  'styles/calendar.css': 9,
   'styles/classes.css': 4,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
@@ -31,7 +32,8 @@ const SELECTED_PAINTS: Record<string, number> = {
   'styles/coachhelm-team.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hub.css': 9,
-  'styles/live.css': 1,
+  // Second: the picked row on Live's green board (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
+  'styles/live.css': 2,
   'styles/messages-details.css': 3,
   'styles/messages-overlays.css': 1,
   'styles/messages.css': 5,
@@ -45,7 +47,8 @@ const SELECTED_PAINTS: Record<string, number> = {
   'styles/rounds-track.css': 15,
   // Five, for rows picked from a list, never a mode (Rounds approved design A, 31 Dec 2026): a compare row and its tick, the
   // missed penalty's chosen reason and its dot, and one hover rule that leaves a picked row alone.
-  'styles/rounds.css': 5,
+  // Sixth: a hole picked in What decided it (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
+  'styles/rounds.css': 6,
   'styles/settings.css': 6,
   'styles/shell.css': 10,
   'styles/stats.css': 2,
@@ -61,6 +64,8 @@ const SEGMENT_LOOK: Record<string, number> = {
   'styles/calendar.css': 3,
   'styles/coachhelm-team.css': 1,
   'styles/practice.css': 3,
+  // The chosen window in the shared brass chip: this page's own id weight outranks .ch-br-seg, so it says it again (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
+  'styles/stats-player.css': 1,
 };
 
 const SELECTED = /\.is-(on|active|selected|current)\b|\[aria-(pressed|selected|checked)=['"]?true|\[aria-current/;

@@ -17,7 +17,8 @@ from rounds the page already read (`data/stats-ledger-detail.ts`); no new read.
 - **Every player** rings the best in each part, and the legend says so. The
   phone's rows print the four parts as signed figures, not shades alone.
 - **Scoring row** (`LedgerScoring.tsx`, CH-4225): to par by round type and
-  course, drawn from the team's average, each row narrowing the page; the scoring mix; three-putts, doubles and
+  course, drawn from the team's average, each row narrowing the page; the
+  scoring mix; three-putts, doubles and
   penalties with who has the most.
 - **Team game** gains Who to work with (`LegWork.tsx`).
 - **Team putting** on a desk lists each distance beside the rings. **Season
@@ -26,9 +27,12 @@ from rounds the page already read (`data/stats-ledger-detail.ts`); no new read.
   weeks to par, lists players by scoring, and shows who still needs rounds with
   shots. No card only waits.
 
-Brass comes from the shared parts (`ui/Brass.tsx`, `styles/brass.css`): the hero's
-frame, each card's seat, the Tour line, the best week and the best on the team, a
-marker on a bar, and the plaque's figure. It never says good or bad: a loss stays
+Brass comes from the shared parts (`ui/Brass.tsx`, `styles/brass.css`): the
+hero's
+frame, each card's seat, the Tour line, the best week and the best on the team,
+a
+marker on a bar, and the plaque's figure. It never says good or bad: a loss
+stays
 amber with its sign.
 
 New controls CTL-P004-043 to 049.

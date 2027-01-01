@@ -116,7 +116,7 @@
 }
 .ch-prw-game__axis::before {
   position: absolute;
-  inset-block: -6px;
+  inset-block: calc(-1 * var(--ch-space-1_5));
   inset-inline-start: var(--ch-prw-zero);
   width: var(--ch-hairline-w);
   background: var(--ch-chart-zero);
@@ -173,7 +173,7 @@
 }
 .ch-prw-hours__tick small {
   position: absolute;
-  inset-inline-end: calc(100% + 8px);
+  inset-inline-end: calc(100% + var(--ch-space-2));
   transform: translateY(-50%);
 }
 .ch-prw-hours__limit {
@@ -225,7 +225,7 @@
   box-shadow: inset 0 0 0 1.5px var(--ch-chart-line);
 }
 .ch-prw-hours__b i.is-planned + i {
-  margin-top: 2px;
+  margin-top: var(--ch-space-0_5);
 }
 .ch-prw-hours__b.is-over i:not(.is-planned) {
   background: var(--ch-chart-loss-fill);
@@ -250,7 +250,7 @@
 }
 .ch-prw-last__go > span {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
   font: var(--ch-type-subhead);
 }
@@ -276,7 +276,7 @@
 .ch-prw-sc li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
-  gap: 2px var(--ch-space-3);
+  gap: var(--ch-space-0_5) var(--ch-space-3);
   padding-block: var(--ch-space-3);
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
   font: var(--ch-type-footnote);
@@ -362,7 +362,7 @@
 }
 .ch-prc-lead__f dd,
 .ch-prw-next__f dd {
-  margin: 2px 0 0;
+  margin: var(--ch-space-0_5) 0 0;
   font: var(--ch-type-headline);
   color: var(--ch-feature-ink);
 }
@@ -403,7 +403,7 @@
 .ch-prc-lead .ch-prc-next__rows li > .ch-prc-lead__b {
   display: grid;
   grid-column: auto;
-  gap: 1px;
+  gap: var(--ch-space-px);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
@@ -470,7 +470,7 @@
   text-wrap: balance;
 }
 .ch-prw-next.ch-prw-next .ch-prw-next__w {
-  margin-top: 2px;
+  margin-top: var(--ch-space-0_5);
   font: var(--ch-type-subhead);
   color: var(--ch-feature-ink-2);
 }
@@ -521,7 +521,7 @@
 }
 .ch-prw-path__bar {
   display: flex;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   height: 8px;
   overflow: hidden;
   border-radius: var(--ch-radius-sm);
@@ -547,7 +547,7 @@
 .ch-prw-path__k {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--ch-space-4);
+  gap: var(--ch-space-0_5) var(--ch-space-4);
   margin: 0;
   font: var(--ch-type-caption);
   color: var(--ch-text-secondary);
@@ -555,7 +555,7 @@
 .ch-prw-path__k span {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ch-space-1_5);
 }
 .ch-prw-path__k span::before {
   width: 8px;
@@ -588,7 +588,7 @@
 .ch-prw-my__w,
 .ch-prw-my__v {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
@@ -817,7 +817,7 @@
 }
 .ch-prw-heat thead .ch-br-seat {
   display: grid;
-  margin: 0 auto 2px;
+  margin: 0 auto var(--ch-space-0_5);
 }
 .ch-prw-heat .is-short {
   display: none;
@@ -1467,7 +1467,7 @@
   .ch-prc-list.is-drills .ch-prc-row:has(> .ch-prw-used) {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
-    row-gap: 2px;
+    row-gap: var(--ch-space-0_5);
   }
   .ch-prc-row > .ch-prw-used {
     display: flex;
@@ -1543,7 +1543,7 @@
 }
 .ch-prw-gboard tbody a > span {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
 }
@@ -1686,7 +1686,7 @@
 }
 .ch-prw-onsheet li > span:last-child {
   display: grid;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);

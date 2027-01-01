@@ -14,7 +14,8 @@ Held items:     none
 - The page answers "who do I owe something to next, and is the class I need
   filling up?". Up next leads on the green card, soonest first.
 - Classes sets who is coming beside who is graduating, and narrows the list.
-- The brass is the shared one (`ui/Brass`, `styles/brass.css`): Up next wears the
+- The brass is the shared one (`ui/Brass`, `styles/brass.css`): Up next wears
+  the
   lead frame, Pipeline the rim, each card, contact row and empty row a brass
   seat, and the chosen class and sort the brass chip.
 - Contact periods is a card: the season as a track, today in brass, the next

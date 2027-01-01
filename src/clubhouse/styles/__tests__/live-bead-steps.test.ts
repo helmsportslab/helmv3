@@ -40,7 +40,9 @@ describe('live beads: birdie and eagle stay two marks', () => {
     expect(ruleDecls(live, ".ch-lv-bead[data-kind='birdie']", 'background')).toEqual(['var(--ch-score-birdie-fill)']);
     expect(ruleDecls(live, ".ch-lv-bead[data-kind='birdie']", '--ch-lv-ink')).toEqual(['var(--ch-score-birdie-fill)']);
     expect(ruleDecls(live, ".ch-lv-bead[data-kind='eagle']", 'background')).toEqual(['var(--ch-live-bead-eagle)']);
-    expect(decls(live, '--ch-live-bead-eagle')).toEqual(['var(--ch-score-eagle-fill)']);
+    expect(decls(live, '--ch-live-bead-eagle')).toEqual(['var(--ch-score-eagle-fill)', 'var(--ch-feature-gain-fill)']);
+    // On the green board the two share one mint, so the eagle keeps a second ring of its own.
+    expect(ruleDecls(live, ".ch-lv-board .ch-lv-bead[data-kind='eagle']", 'outline')).toEqual(['1px solid var(--ch-feature-gain-fill)']);
   });
 
   it('keeps the birdie step its own colour in both themes', () => {

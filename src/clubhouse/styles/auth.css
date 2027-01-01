@@ -2234,13 +2234,8 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   box-shadow: var(--ch-brass-bevel), inset 0 0 0 4px var(--ch-au-seal-lit), inset 0 0 0 5px var(--ch-au-seal-groove);
   color: var(--ch-brass-on);
   transform: rotate(-12deg);
-  animation: chAuStamp var(--ch-au-t-stamp) var(--ch-au-out) var(--ch-au-t-stamp-wait) both;
-}
-@keyframes chAuStamp {
-  from {
-    opacity: 0;
-    transform: rotate(-4deg) scale(1.35);
-  }
+  --ch-arrive-t: rotate(-4deg) scale(1.35);
+  animation: ch-arrive var(--ch-au-t-stamp) var(--ch-au-out) var(--ch-au-t-stamp-wait) both;
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   .ch-au-pass {

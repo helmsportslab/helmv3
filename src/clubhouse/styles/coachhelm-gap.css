@@ -11,7 +11,7 @@
 .ch-gap__m.is-you span { color: var(--ch-feature-ink); }
 .ch-gap.is-alone .ch-gap__m { left: 0; transform: none; text-align: start; }
 .ch-gap__l { position: relative; height: 20px; }
-.ch-gap__l::before { position: absolute; inset: 9px 0; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 34%, transparent); content: ''; }
+.ch-gap__l::before { position: absolute; top: 9px; right: 0; bottom: 9px; left: 0; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 34%, transparent); content: ''; }
 .ch-gap__run { position: absolute; top: 8px; height: 4px; border-radius: var(--ch-radius-full); background: var(--ch-brass); }
 .ch-gap__tick { position: absolute; top: 2px; left: var(--ch-x); width: 2px; height: 16px; translate: -50% 0; border-radius: var(--ch-radius-full); background: var(--ch-feature-ink); }
 .ch-gap__you { position: absolute; top: -1px; left: var(--ch-x); box-sizing: border-box; width: 22px; height: 22px; translate: -50% 0; border-radius: 50%; background: var(--ch-brass); background-clip: padding-box; border: 3px solid var(--ch-green-900, transparent); }

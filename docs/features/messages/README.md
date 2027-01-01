@@ -17,10 +17,14 @@ Written down and approved in the Clubhouse page docs. Read these, not this file:
 
 ## What leads, and the detail beside a conversation (2027-01-01)
 
-- A coach’s inbox leads with the announcement players still have to acknowledge, with their names; a player’s with the one
-  waiting on them. A one-to-one whose last message is an unanswered question is tagged.
-- Details beside a player shows a coach their scoring and next events; a player sees only their own next events. Both are
-  browser reads under RLS, asked for when Details opens. Sources and links: WIRING.md, "Cards and links added 1 Jan 2027".
+- A coach’s inbox leads with the announcement players still have to acknowledge,
+  with their names; a player’s with the one
+  waiting on them. A one-to-one whose last message is an unanswered question is
+  tagged.
+- Details beside a player shows a coach their scoring and next events; a player
+  sees only their own next events. Both are
+  browser reads under RLS, asked for when Details opens. Sources and links:
+  WIRING.md, "Cards and links added 1 Jan 2027".
 
 ## Safety: report, block, coach remove, word filter (App Store 1.2, 2026-12-16)
 

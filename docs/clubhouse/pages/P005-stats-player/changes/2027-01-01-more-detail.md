@@ -13,5 +13,6 @@
 - Goals lists finished focus areas. The focus area read now includes
   `completed`; nothing is written.
 - The phone loading page takes the player page's own styles.
-- On a phone Start here leads once it has a part to name, then the score. By kind of round reads the same figures as By round type on
+- On a phone Start here leads once it has a part to name, then the score. By
+  kind of round reads the same figures as By round type on
   the Scoring page, which now also lists Taking the chances.

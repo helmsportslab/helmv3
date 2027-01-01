@@ -113,7 +113,8 @@ unread (`marked-unread.ts`); seen-by (`seen-by.tsx`); typing
 | Details, polls (`PollsCard`, CTL-186) | The newest three polls, open ones first | the thread’s loaded messages | The poll | Both, in a group |
 | New message rows (`lastWrote`) | When the viewer and that person last wrote | the conversation list | – | Both |
 
-A link (`?player=`, `?user=`, `?conversation=`, `?prefill=`, `?compose=`) is taken out of the entry it arrived on before the
+A link (`?player=`, `?user=`, `?conversation=`, `?prefill=`, `?compose=`) is
+taken out of the entry it arrived on before the
 router replaces it (`dropLink`), so one Back leaves.
 
 ## Production parity (2026-10-17)

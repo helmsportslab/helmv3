@@ -70,7 +70,7 @@ const ALLOW_HAND_ROLLED: Record<string, number> = {
   'screens/rounds/track/RoundTracking.tsx': 1,
   // 11: player Home was reverted to its 2026-10-28 version by the owner (2026-11-07), with that day's empty classes.
   'styles/qualifiers.css': 2,
-  'styles/recruiting.css': 10,
+  'styles/recruiting.css': 4,
   'styles/rounds-track.css': 1,
   'styles/shell.css': 2,
 };
@@ -93,10 +93,7 @@ const ALLOW_LITERAL_NO_EVENTS: Record<string, number> = {
  * its own glyph tile for one, so a new `*-empty__ic`, `*-none__ic`, `*-ste__ic` or `.empty__ic` outside ui.css and
  * shell.css fails. The two left are ratcheted and may only fall.
  */
-const ALLOW_STATE_TILE: Record<string, number> = {
-  'screens/recruiting/parts.tsx': 1,
-  'styles/recruiting.css': 2,
-};
+const ALLOW_STATE_TILE: Record<string, number> = {};
 
 describe('honest empty states (CONS-11)', () => {
   it('no-events and empty-feed titles come from EMPTY_COPY, never a literal (#2912)', () => {

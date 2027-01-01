@@ -213,7 +213,7 @@ function BehindWaiting() {
 export function TeamRoundsSkeleton() {
   const phone = useChPhone();
   const still = (is: ReactNode) => (
-    <div className={phone ? 'ch-trl-tools' : 'ch-trl-tools is-desk'} inert>
+    <div className={phone ? 'ch-trl-tools' : 'ch-trl-tools is-desk ch-br-seg'} inert>
       {is}
     </div>
   );

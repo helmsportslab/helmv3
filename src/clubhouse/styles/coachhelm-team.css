@@ -37,7 +37,7 @@
   display:flex;
   flex-direction:column;
   gap:var(--ch-space-6);
-  padding:6px var(--ch-page-x-phone, 16px) var(--ch-space-12);
+  padding:var(--ch-space-1_5) var(--ch-page-x-phone, 16px) var(--ch-space-12);
 }
 .ch-htb .lt {
   display:grid;
@@ -83,7 +83,7 @@
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-600);
   color:var(--ch-ink-600);
-  padding:6px var(--ch-space-4) 6px;
+  padding:var(--ch-space-1_5) var(--ch-space-4) var(--ch-space-1_5);
 }
 /* This week (F-0019): one container, the section's card. Each tile is a plain well in it, as tall as its own words: the row no
    longer stretches every tile to the one with a picture, and the byline follows the title instead of sinking to the foot. */
@@ -93,7 +93,7 @@
   gap:var(--ch-space-2);
   overflow-x:auto;
   scrollbar-width:none;
-  padding:2px var(--ch-space-4) var(--ch-space-4);
+  padding:var(--ch-space-0_5) var(--ch-space-4) var(--ch-space-4);
   scroll-snap-type:x mandatory;
 }
 .ch-htb .tiles::-webkit-scrollbar {
@@ -2528,7 +2528,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb .leak__go {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--ch-space-1_5);
   min-height: 44px;
   padding: 0 var(--ch-space-2) 0 var(--ch-space-3);
   border-radius: var(--ch-radius-md);
@@ -2574,7 +2574,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   display: inline-block;
   width: 2px;
   height: 12px;
-  margin-right: 6px;
+  margin-right: var(--ch-space-1_5);
   vertical-align: -1px;
   background: var(--ch-brass-mark);
 }
@@ -2662,16 +2662,16 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 }
 .ch-htb .rd .nx {
   display: flex;
-  gap: 6px;
+  gap: var(--ch-space-1_5);
   align-items: flex-start;
-  margin-top: 6px;
+  margin-top: var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-500);
   color: var(--ch-ink-700, var(--ch-ink-600));
 }
 .ch-htb .rd .nx svg {
   flex: none;
-  margin-top: 1px;
+  margin-top: var(--ch-space-px);
   color: var(--ch-ink-600);
 }
 
@@ -2799,7 +2799,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 112px 78px 64px;
   gap: var(--ch-space-4);
-  padding: var(--ch-space-1) var(--ch-space-4) 6px;
+  padding: var(--ch-space-1) var(--ch-space-4) var(--ch-space-1_5);
   font: var(--ch-type-footnote);
   color: var(--ch-ink-600);
 }
@@ -2838,7 +2838,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb .marks {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--ch-space-1_5);
 }
 .ch-htb .marks i {
   width: 10px;

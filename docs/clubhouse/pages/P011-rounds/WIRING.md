@@ -110,6 +110,8 @@ Clubhouse route adapter: src/clubhouse/routes/team-rounds.tsx ClubhouseTeamRound
                          team's live lanes, loadLiveRounds)
 Server loader:           src/clubhouse/data/team-rounds.ts loadTeamRounds (pure steps in team-rounds-shape.ts)
 Screen:                  src/clubhouse/screens/rounds/TeamRounds.tsx, ExportRounds.tsx; skeleton TeamRoundsSkeleton.tsx
+Cards and season line:    src/clubhouse/screens/rounds/TeamRoundsWidgets.tsx over src/clubhouse/data/team-rounds-insight.ts (pure, the loaded
+                         rounds only); each figure and where it opens: changes/2027-01-01-around-the-coach-list.md (CTL-P011-320 to 328)
 
 COURSE HISTORY (routed; 2026-10-25, #2368)
 Route:                   /golf/dashboard/rounds/course/[key] (?player=, ?hole=, ?w=)

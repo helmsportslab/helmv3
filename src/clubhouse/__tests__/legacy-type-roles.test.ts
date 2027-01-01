@@ -47,7 +47,9 @@ const STEP_READS: Record<string, number> = {
   'styles/calendar.css': 84, // Calendar approved design A, stage 2 (31 Dec 2026): +4, the forms' type tiles, the drag question, the List's overlap line and the sunset
   'styles/component-playground.css': 3,
   'styles/controls.css': 28,
-  'styles/home.css': 126, // RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
+  'styles/coachhelm-gap.css': 1,
+  'styles/home.css': 163, // +37, the new cards' figures and lines (Nick, 1 Jan 2027, "They need more widgets and detail").
+  // Before them: RD-002 PR 1: +18 reads in the new tile block (package names the numeric steps); PR 2 deletes the old Home CSS and lowers this
   'styles/hours.css': 11, // Calendar approved design A (30 Dec 2026): the page title and the lines under it; stage 2 part 6: +8, the two sheets' fields and keys
   'styles/hub.css': 91,
   'styles/messages-inbox.css': 11,
@@ -60,7 +62,8 @@ const STEP_READS: Record<string, number> = {
   'styles/rounds-setup.css': 48,
   'styles/rounds-track.css': 75,
   'styles/rounds-frame.css': 15, // Rounds approved design A, Masthead (31 Dec 2026): a new sheet; its table of text sizes names these steps
-  'styles/rounds.css': 162, // Rounds approved design A (31 Dec 2026): its table of text sizes names these steps, in place of raw sizes
+  'styles/rounds.css': 260, // +98, the list, course and round detail cards (Nick, 1 Jan 2027, "They need more widgets and detail").
+  // Before them: Rounds approved design A (31 Dec 2026): its table of text sizes names these steps, in place of raw sizes
   'styles/settings.css': 42,
   'styles/shell.css': 37,
   'styles/stats-redesign.css': 91,

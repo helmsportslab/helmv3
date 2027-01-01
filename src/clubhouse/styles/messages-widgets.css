@@ -149,7 +149,7 @@ button.ch-msw-lead {
   flex: none;
 }
 .ch-msw-pips.is-small {
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   width: 96px;
 }
 .ch-msw-pips.is-small > i,
@@ -185,7 +185,7 @@ button.ch-msw-lead {
   height: auto;
   min-width: 44px;
   min-height: 44px;
-  padding: 2px var(--ch-space-1);
+  padding: var(--ch-space-0_5) var(--ch-space-1);
   border-radius: var(--ch-radius-md);
   background: var(--ch-brass-wash);
   box-shadow: var(--ch-brass-ring);
@@ -246,7 +246,7 @@ button.ch-msw-lead {
   align-self: flex-start;
   gap: var(--ch-space-1);
   margin-block-start: var(--ch-space-1);
-  padding: 2px var(--ch-space-2);
+  padding: var(--ch-space-0_5) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   background: var(--ch-brass-wash);
   font: var(--ch-type-footnote);
@@ -298,7 +298,7 @@ button.ch-msw-lead {
   --ch-msw-pair-ground: var(--ch-bg-page);
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   padding: var(--ch-space-6) var(--ch-space-4) var(--ch-space-3);
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);
@@ -515,7 +515,7 @@ button.ch-msw-lead {
 .ch-msw-row__b {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
   font: var(--ch-type-footnote);
   color: var(--ch-text-secondary);

@@ -32,7 +32,7 @@ const ALLOW_LINES: Record<string, number> = {
   'styles/ui.css': 4,
 };
 const ALLOW_ELEMENTS: Record<string, number> = {
-  'styles/auth.css': 4,
+  'styles/auth.css': 3,
   'styles/base.css': 2,
   // 3: Calendar approved design A (30 Dec 2026): the line between a day's hours and its events, and the clip of a heading only VoiceOver reads.
   'styles/calendar.css': 3,
@@ -43,6 +43,8 @@ const ALLOW_ELEMENTS: Record<string, number> = {
   'styles/messages.css': 2,
   'styles/qualifiers.css': 2,
   'styles/recruiting.css': 1,
+  // Chart marks: the scale under the chips, the season's usual, and the line across the hole plot (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
+  'styles/rounds.css': 3,
   'styles/shell.css': 1,
   'styles/stats.css': 11,
   'styles/ui.css': 1,

@@ -1,8 +1,10 @@
 # 2027-01-01 · Team board: more detail, and brass with a job
 
-Owner's words (1 Jan 2027): "They need more brass. They need more widgets and detail", "I need more detail and intentionality on each screen".
+Owner's words (1 Jan 2027): "They need more brass. They need more widgets and
+detail", "I need more detail and intentionality on each screen".
 
-Every figure below is one the board already loaded. No new read, action or database change.
+Every figure below is one the board already loaded. No new read, action or
+database change.
 
 | What | Source | Opens | Control |
 | --- | --- | --- | --- |
@@ -17,9 +19,17 @@ Every figure below is one the board already loaded. No new read, action or datab
 | A long spot lists four reads and two patterns first | reads and patterns here | the rest in place | CTL-P013-448, 449 |
 | The player panel: four parts beside the team, first two reads, their work and goals | `players.list`, `stations`, `brief` | a read | CTL-P013-271 |
 
-- Tour is the brass mark on every chart here. The brass is the shared one (`styles/brass.css`, `ui/Brass.tsx`): the hole has the lead card's frame, the chosen part the brass key, and the figures, the cleared tick and the target bars are the shared parts.
-- On a desk the roster ends the left column and the record the right one, in the places they had; before, a tall spot left an empty half card beside it.
-- The huddle gains figures on its axes, and a corner's words shorten before they cross Tour's line.
-- A trend that didn't load is said, never shown as no change. Two players who share a first name are told apart.
-- A read opened from the player panel starts at its own heading; closing goes back to where the coach was.
-- The panel used to be a name and a link (7 Nov cut). It answers now; the file's own sections stay in the file.
+- Tour is the brass mark on every chart here. The brass is the shared one
+  (`styles/brass.css`, `ui/Brass.tsx`): the hole has the lead card's frame, the
+  chosen part the brass key, and the figures, the cleared tick and the target
+  bars are the shared parts.
+- On a desk the roster ends the left column and the record the right one, in the
+  places they had; before, a tall spot left an empty half card beside it.
+- The huddle gains figures on its axes, and a corner's words shorten before they
+  cross Tour's line.
+- A trend that didn't load is said, never shown as no change. Two players who
+  share a first name are told apart.
+- A read opened from the player panel starts at its own heading; closing goes
+  back to where the coach was.
+- The panel used to be a name and a link (7 Nov cut). It answers now; the file's
+  own sections stay in the file.

@@ -163,17 +163,21 @@ is this round going". No migration and no write.
 
 - The players on the course are a green scoreboard. On a desk each hole is a
   column with its score, and the hole being played is ringed in brass. A phone
-  keeps the small marks. Three brass figures sum it up: to par together, birdies or
+  keeps the small marks. Three brass figures sum it up: to par together, birdies
+  or
   better, and about when the last card is in (CH-16623).
-- Brass comes from the shared parts (`ui/Brass`, `styles/brass.css`): the board is the lead card, Worth a look the
-  one under it, every card has its icon in a seat, the filter's chosen key is brass, and par is the reference line.
+- Brass comes from the shared parts (`ui/Brass`, `styles/brass.css`): the board
+  is the lead card, Worth a look the
+  one under it, every card has its icon in a seat, the filter's chosen key is
+  brass, and par is the reference line.
 - Worth a look (CH-16624, CH-16625) lists who has dropped shots, is slow on a
   hole, has gone quiet, has every hole in but has not posted, or is on a run.
   A row opens the round.
 - Last scores (CH-16626) holds the latest holes, newest first. Holes that
   arrived in one save are one row.
 - The course right now (CH-16627) stands each player on their hole over how each
-  hole is playing to par, once half of them have played it. The hardest and easiest open that hole's scores
+  hole is playing to par, once half of them have played it. The hardest and
+  easiest open that hole's scores
   (CH-16628), which step hole by hole and open a round. It needs everyone on one
   course.
 - Qualifier being played (CH-16629) says who leads and opens the qualifier.

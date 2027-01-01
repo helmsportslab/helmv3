@@ -5515,12 +5515,9 @@ a.ch-h-rd__row.is-compact::before {
     transform: scaleX(0);
   }
   .ch-h-gm[data-bars='grow'] .ch-h-gm__track > i {
-    animation: ch-h-gm-grow var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-dur-press) * var(--ch-h-gm-i, 0) / 4) backwards;
-  }
-}
-@keyframes ch-h-gm-grow {
-  from {
-    transform: scaleX(0);
+    --ch-arrive-o: 1;
+    --ch-arrive-t: scaleX(0);
+    animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-dur-press) * var(--ch-h-gm-i, 0) / 4) backwards;
   }
 }
 .ch-h-gm__track > i.is-ahead {

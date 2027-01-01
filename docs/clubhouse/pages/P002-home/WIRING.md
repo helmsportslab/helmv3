@@ -15,7 +15,8 @@ counts include wrappers rather than unique popups.
 
 ## Home's cards — 2027-01-01
 
-The board both roles have, in order. This table is current; where an older section below differs, this one is right.
+The board both roles have, in order. This table is current; where an older
+section below differs, this one is right.
 
 | Card | File | Reads | Opens | Who |
 | --- | --- | --- | --- | --- |
@@ -31,7 +32,8 @@ The board both roles have, in order. This table is current; where an older secti
 | Players | `PlayersTile.tsx` | `leaderboard.rows` | Team stats (110), a player's season (111) | coach only |
 | Recent rounds, Your rounds | `RoundsTile.tsx` | `latestRounds` / `latest` | Rounds (099), a round's recap (098) | both |
 
-Numbers in brackets are the last three digits of `CTL-P002-`. Home writes two things, both a player's own: Accept
+Numbers in brackets are the last three digits of `CTL-P002-`. Home writes two
+things, both a player's own: Accept
 (`respondToEvent`) and Got it (`acknowledgeAnnouncement`).
 
 ## Entry point

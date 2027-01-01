@@ -35,7 +35,8 @@ A list that did not load is left out or named. It is never shown as zero.
 ## Rules kept
 
 - Replies are said only as who has not accepted, never as maybe or can't. An
-  older Maybe or Can't counts as not accepted. `rsvpCounts` used to miss a Maybe;
+  older Maybe or Can't counts as not accepted. `rsvpCounts` used to miss a
+  Maybe;
   it is counted now, and `rsvps.rows[].notAccepted` holds the names.
 - Nothing says who has read a post: that is not recorded.
 - Late and waiting are brass. Red is for what failed.

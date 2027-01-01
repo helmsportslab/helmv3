@@ -1407,7 +1407,7 @@ export function TeamRounds({
       view={phone && whole ? <ViewSwitch view={view} onView={setView} block /> : undefined}
       tools={
         whole ? (
-          <div role="group" aria-label="Find and filter team rounds" className={'ch-trb-tools ch-trl-tools' + (phone ? '' : ' is-desk')}>
+          <div role="group" aria-label="Find and filter team rounds" className={'ch-trb-tools ch-trl-tools' + (phone ? '' : ' is-desk ch-br-seg')}>
             {finder}
             {!phone && <ViewSwitch view={view} onView={setView} />}
             {!phone && exportKey && <span className="ch-trl-export" inert={takesNone}>{exportKey}</span>}

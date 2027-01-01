@@ -115,7 +115,7 @@
   top: -4px;
   bottom: 0;
   width: 2px;
-  margin-left: -1px;
+  margin-left: calc(-1 * var(--ch-space-px));
   background: var(--ch-brass-mark);
 }
 .ch-qf-fl__dot {
@@ -190,7 +190,7 @@
 .ch-qf-st__n {
   display: grid;
   justify-items: center;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: calc(48 * var(--ch-type-k));
 }
 .ch-qf-st__n > small {
@@ -239,7 +239,7 @@
 .ch-qf-res__t {
   display: grid;
   flex: 1 1 9rem;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
 }
 .ch-qf-res__t > b {
@@ -319,7 +319,7 @@
 .ch-qf-fin__p {
   position: relative;
   height: 2px;
-  margin-inline: 6px;
+  margin-inline: var(--ch-space-1_5);
   background: var(--ch-border-control);
 }
 .ch-qf-fin__p > i {
@@ -327,7 +327,7 @@
   top: -5px;
   width: 12px;
   height: 12px;
-  margin-left: -6px;
+  margin-left: calc(-1 * var(--ch-space-1_5));
   border-radius: 50%;
   background: var(--ch-green-700);
 }
@@ -403,7 +403,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   top: 4px;
   bottom: 4px;
   width: 2px;
-  margin-left: -1px;
+  margin-left: calc(-1 * var(--ch-space-px));
   background: var(--ch-brass-mark);
 }
 .ch-qf-rs__me {
@@ -486,7 +486,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   flex: 0 1 calc(96 * var(--ch-type-k));
   justify-items: center;
   align-content: start;
-  gap: 2px;
+  gap: var(--ch-space-0_5);
   min-width: 0;
   text-align: center;
 }
@@ -527,7 +527,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   display: flex;
   flex: 1 0 100%;
   flex-wrap: wrap;
-  gap: 2px var(--ch-space-4);
+  gap: var(--ch-space-0_5) var(--ch-space-4);
   margin: 0;
   padding-left: calc(36 * var(--ch-type-k) + var(--ch-space-8));
   font: var(--ch-type-footnote);
@@ -651,7 +651,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: baseline;
-    gap: 2px var(--ch-space-4);
+    gap: var(--ch-space-0_5) var(--ch-space-4);
   }
   .ch-qf[data-canopy] .ch-qf-col .ch-qf-facts dd {
     margin: 0;
@@ -868,15 +868,10 @@ a.ch-qf-rs__r[data-ch-pressed] {
   color: var(--ch-brass-on);
 }
 /* A pick takes its seat: the face settles into the ring once. */
-@keyframes ch-qf-seat {
-  from {
-    opacity: 0;
-    transform: scale(0.92);
-  }
-}
 .ch-qf-sb__seats > [data-new] > .ch-qf-sb__face {
   /* After the question over it has gone, or it plays where nobody can see it. */
-  animation: ch-qf-seat var(--ch-dur-base) var(--ch-ease-out) var(--ch-dur-base) backwards;
+  --ch-arrive-t: scale(0.92);
+  animation: ch-arrive var(--ch-dur-base) var(--ch-ease-out) var(--ch-dur-base) backwards;
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-qf-sb__seats > [data-new] > .ch-qf-sb__face {

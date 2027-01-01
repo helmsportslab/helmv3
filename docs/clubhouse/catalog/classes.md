@@ -29,7 +29,8 @@ current page uses).
 Where things live:
 
 - Code: `src/clubhouse/screens/classes/` (`Classes` live wrapper, `ClassesView`,
-  `ClassesCrh`, `ClassesWeek`, `parts`, `ClassForm`, `ClassDetail`, `ImportSchedule`, `import-read`,
+  `ClassesCrh`, `ClassesWeek`, `parts`, `ClassForm`, `ClassDetail`,
+  `ImportSchedule`, `import-read`,
   `writes`, `ClassesSkeleton`, `ClassesNoTeam`)
 - Loader: `src/clubhouse/data/classes.ts` (`loadClasses`), with its pure steps
   in `classes-shape.ts` and `classes-week.ts`

@@ -230,7 +230,8 @@ const RAW_FONT: Record<string, number> = {
   'styles/roster.css': 6,
   'styles/rounds-setup.css': 4,
   'styles/rounds-track.css': 20,
-  'styles/rounds.css': 7,
+  // 9: two buttons drawn as rows take the page's own font (Nick, 1 Jan 2027, "They need more widgets and detail").
+  'styles/rounds.css': 9,
   'styles/settings.css': 2,
   'styles/shell.css': 8,
   'styles/stats.css': 23,
@@ -286,7 +287,8 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/rounds-recover.css': 2,
   'styles/rounds-setup.css': 12,
   'styles/rounds-track.css': 27,
-  'styles/rounds.css': 16,
+  // 17: the hole plot's names, capped so they never run together on a narrow iPhone (Nick, 1 Jan 2027, "They need more widgets and detail").
+  'styles/rounds.css': 17,
   'styles/settings.css': 5,
   'styles/shell.css': 16,
   'styles/stats.css': 55,
