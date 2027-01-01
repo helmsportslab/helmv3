@@ -41,7 +41,7 @@ import { devMetric, devProgress, devTitle, devValue, goalLine, progressOf } from
 import { FocusLoop } from './FocusLoop';
 import { ApproachBands, GameDetail, type ChReadsSource } from './GameDetail';
 import { GoalSetButton, GoalStatus, GoalSuggestions } from './Goals';
-import { legReadout, sgLegRows } from './leg-rows';
+import { legReadout, sgLegRows, type SgLegRow } from './leg-rows';
 import { teeSplit } from './tee-split';
 import { GoalBar, MiniDiverging, MiniRails, RoundStrip, RoundTicker, type MiniRailRow } from './MiniCharts';
 import { CACHE_ERROR, countWords, shotsWords } from './notes';
@@ -1334,7 +1334,9 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
   const ringed = before != null && all.some((r) => before[r.key] != null);
   const teamed = all.some((r) => r.team != null);
   const scale = sgScale(all.flatMap((r) => [r.value, r.team, before?.[r.key]]));
-  const leak = strongestAndLeak(all.filter((r) => !r.total))?.leak?.label;
+  const said = strongestAndLeak(all.filter((r) => !r.total));
+  const leak = said?.early ? undefined : said?.leak?.label;
+  const was = (key: SgLegRow['key']) => (before?.[key] == null ? null : `${formatSigned(before[key])} over ${plural(before.rounds, 'earlier round')}`);
   const sgRounds = trendRounds(data.rounds, 'sg');
   const role = data.viewer === 'coach' ? 'coach' : 'player';
   const pinned = all.find((r) => r.key === pin);
@@ -1370,7 +1372,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
       />
       <ShsCard seat={ChartBar} rim title="By part of the game" meta="Per round">
         <p className="ch-shs-readout" aria-live="polite">
-          {pinned ? legReadout(pinned) : 'Tap a part to see its likely range.'}
+          {pinned ? [legReadout(pinned), was(pinned.key)].filter(Boolean).join(' · ') : 'Tap a part to see its likely range.'}
         </p>
         {all.map((r) => {
           // An early read is muted and untoned, a leg under its floor says what it needs (as today's SgBars).
@@ -1379,7 +1381,7 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
           const bar = r.value == null ? null : divergeBar(r.value, scale);
           const on = pin === r.key;
           return (
-            <button data-ctl="CTL-P005-047" key={r.key} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} data-ch="stats-sg-row" aria-pressed={on} aria-label={r.value == null && r.tag ? `${r.label}: ${r.tag}` : `${r.label}: ${formatSigned(r.value)} a round${early && r.tag ? `, ${r.tag}` : ''}`} onClick={() => setPin(on ? null : r.key)}>
+            <button data-ctl="CTL-P005-047" key={r.key} type="button" className={`ch-shs-drow${r.total ? ' is-total' : ''}${on ? ' is-pinned' : ''}`} data-ch="stats-sg-row" aria-pressed={on} aria-label={r.value == null && r.tag ? `${r.label}: ${r.tag}` : `${r.label}: ${formatSigned(r.value)} a round${early && r.tag ? `, ${r.tag}` : ''}${was(r.key) ? `, ${was(r.key)}` : ''}`} onClick={() => setPin(on ? null : r.key)}>
               <span className="lab">{r.label}</span>
               <span className="ch-shs-rail">
                 <span className="ch-shs-zero" />
@@ -1415,7 +1417,8 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
             const kf = keyFigure(data, p.id);
             const sg = legValue(data, p.leg);
             const facts = partFacts(data, p.id);
-            const costs = all.some((r) => r.key === p.leg && r.label === leak);
+            const row = all.find((r) => r.key === p.leg);
+            const costs = leak != null && row?.label === leak;
             return (
               <li key={p.id}>
                 <button data-ctl="CTL-P005-048"
@@ -1429,12 +1432,12 @@ function SgDetail({ data, onPart }: { data: ChPlayerProfile; onPart: (id: StatsD
                 >
                   <ShsIcon name={p.icon} seat={costs ? 'foil' : 'wash'} />
                   <span className="c">
-                    <b>{p.name}{costs && <em>Costs most</em>}</b>
+                    <b>{p.name}{costs && <>{' '}<em>Costs most</em></>}</b>
                     <span>
                       {kf.label} {kf.value == null ? <NoData /> : `${kf.value}${kf.unit}`}
                     </span>
                   </span>
-                  <span className="r">{sg != null && <ShsPill tone={sgTone(sg)}>{formatSigned(sg)} SG</ShsPill>}</span>
+                  <span className="r">{sg != null && <ShsPill tone={sgTone(sg, row?.state === 'steady')}>{formatSigned(sg)} SG</ShsPill>}</span>
                   <ShsChevron />
                   {facts.length > 0 && (
                     <span className="ch-shp-ev">

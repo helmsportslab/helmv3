@@ -206,6 +206,9 @@ describe('RoundTrend', () => {
     show(scores(values), undefined, 'sg');
     const words = [...plot().querySelectorAll('text')].find((t) => t.textContent!.includes('Zero is the Tour'))!;
     const top = Number(words.getAttribute('y')) - 11;
+    const dates = [...plot().querySelectorAll('.is-start, .is-end')].map((t) => Number(t.getAttribute('y')));
+    expect(dates).toHaveLength(2);
+    for (const date of dates) expect(date).toBeLessThan(top + 4);
     for (const c of plot().querySelectorAll('.ch-sv-rt__dot')) expect(Number(c.getAttribute('cy')) + 5).toBeLessThan(top);
   });
 

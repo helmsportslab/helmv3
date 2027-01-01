@@ -307,6 +307,11 @@
   & .ch-sv-rt { container-type:inline-size; }
   @container (min-width:440px) {
     & .ch-sv-rt__t { transform:scale(.72); transform-box:fill-box; transform-origin:center; }
+    & .ch-sv-rt__t.is-start { transform-origin:0 50%; }
+    & .ch-sv-rt__t.is-end { transform-origin:100% 50%; }
+  }
+  @container (max-width:300px) {
+    & .ch-sv-rt__t { font-size:calc(15 * var(--ch-type-k)); }
   }
   /* Strokes gained. The green card's second half: the parts behind the figure, ruled off in brass. */
   & .ch-shs-d-sheet .ch-shs-d-hero { box-shadow:var(--ch-brass-elevation-green); }
@@ -327,26 +332,28 @@
     padding-top:var(--ch-space-3);
     border-top:1px solid var(--ch-player-edge);
   }
+  & .ch-shp-rfacts .ch-br-pt { display:inline-block; margin-inline-end:var(--ch-space-1); }
   & .ch-shp-rfacts .ch-br-fig__ctx { color:var(--ch-player-text); }
   & .ch-shs-ah .ch-br-seat--wash { --ch-panel-head-accent:var(--ch-brass-ink); }
   & .ch-shs-card.ch-br-rim { box-shadow:var(--ch-brass-elevation-rim); }
   & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shp-rfacts) { display:flex; flex-direction:column; }
 
   /* By part: one thick bar a part from the brass Tour line. An early read stays untoned, a pale bar with an ink edge. */
+  /* Two lanes: the bar and the team's tick above, the ring for the earlier rounds below, so no mark hides a short bar. */
   & .ch-shs-drow .ch-shs-rail {
-    height:20px;
+    height:24px;
     overflow:visible;
     border-radius:var(--ch-radius-sample);
-    background:var(--ch-player-tint);
+    background:color-mix(in srgb, var(--ch-player-action) 10%, var(--ch-player-paper));
   }
-  & .ch-shs-drow .ch-shs-rail > .ch-shs-bar { top:3px; bottom:3px; border-radius:var(--ch-radius-sample); -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-bar { top:3px; bottom:11px; border-radius:var(--ch-radius-sample); -webkit-mask:none; mask:none; }
   & .ch-shs-drow .ch-shs-rail > .ch-shs-bar.is-early { background:var(--ch-player-paper); box-shadow:inset 0 0 0 2px var(--ch-player-muted); }
   & .ch-shs-drow .ch-shs-rail > .ch-shs-fill-loss { background:var(--ch-chart-loss); }
   & .ch-shs-d-hero__fig .ch-nodata { color:var(--ch-player-soft); opacity:1; }
   & .ch-shs-drow .ch-shs-zero { width:2px; background:var(--ch-brass-mark); }
-  & .ch-shs-drow .ch-shs-rail > .ch-shs-whisk { bottom:auto; -webkit-mask:none; mask:none; }
-  & .ch-shs-drow .ch-shp-team { position:absolute; inset-block:0; width:2px; translate:-50% 0; background:var(--ch-player-ink); -webkit-mask:none; mask:none; }
-  & .ch-shs-drow .ch-shp-was { bottom:auto; }
+  & .ch-shs-drow .ch-shs-rail > .ch-shs-whisk { top:8px; bottom:auto; box-shadow:0 0 0 2px var(--ch-player-paper); -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shp-team { position:absolute; top:0; bottom:10px; box-shadow:0 0 0 2px var(--ch-player-paper); width:2px; translate:-50% 0; background:var(--ch-player-ink); -webkit-mask:none; mask:none; }
+  & .ch-shs-drow .ch-shs-rail > .ch-shp-was { top:auto; bottom:1px; translate:-50% 0; }
   & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shp-legend) { display:flex; flex-direction:column; }
   & .ch-shp-legend {
     display:flex;
@@ -367,14 +374,15 @@
   & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-rlist .ch-shs-rrow.is-part) { display:flex; flex-direction:column; }
   & .ch-shs-rlist:has(.ch-shs-rrow.is-part) { flex:1; display:grid; }
   & .ch-shs-rrow.is-part { height:100%; padding-block:var(--ch-space-3); row-gap:var(--ch-space-2); align-content:center; }
-  & .ch-shs-rrow.is-part .c em { margin-inline-start:var(--ch-space-2); font:var(--ch-type-footnote); font-weight:var(--ch-fw-600); color:var(--ch-brass-ink); }
+  & .ch-shs-rrow.is-part .c em { margin-inline-start:var(--ch-space-2); font:var(--ch-type-footnote); font-weight:var(--ch-fw-600); color:var(--ch-chart-loss); white-space:nowrap; }
+  & .ch-shs-card:has(> .ch-shs-rlist .ch-shs-rrow.is-part) > .ch-shs-ah { margin-bottom:0; }
   & .ch-shp-ev {
     grid-column:2 / -1;
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:0 var(--ch-space-4);
     padding-top:var(--ch-space-2);
-    border-top:1px dashed var(--ch-brass-rim);
+    border-top:1px solid var(--ch-player-edge);
     font:var(--ch-type-subhead);
     color:var(--ch-player-text);
     text-align:start;
@@ -385,7 +393,7 @@
   /* By round: each round hangs from the Tour line; the best one is brass. */
   & .ch-sv-rt__ref { stroke:var(--ch-brass-mark); }
   & .ch-sv-rt__key { fill:var(--ch-brass-mark); }
-  & .ch-sv-rt__stem { stroke:var(--ch-player-muted); stroke-width:2; }
+  & .ch-sv-rt__stem { stroke:var(--ch-player-muted); stroke-width:2; stroke-opacity:1; }
   & .ch-sv-rt__stem.is-gain { stroke:var(--ch-player-action); }
   & .ch-sv-rt__stem.is-loss { stroke:var(--ch-chart-loss); }
   & .ch-sv-rt__mean { stroke:var(--ch-player-muted); }

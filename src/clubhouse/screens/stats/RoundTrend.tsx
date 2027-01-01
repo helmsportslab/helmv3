@@ -12,6 +12,8 @@ import { useFirstViewDraw } from '../../lib/motion-glide';
 import { ChartTable } from '../../ui/charts/ChartTable';
 import { meanSeries, niceTicks, parLine, readTrendRound, tickDigits, trendNote, trendState, withValue, type TrendKind, type TrendRound } from './round-trend';
 
+/** A line of its own under the dates for what the dashed line is: below the plot, where no round is ever drawn, and clear of the dates at any text size. */
+const WORDS_H = 18;
 const PAD = { l: 34, r: 14, t: 14, b: 24 } as const;
 
 /**
@@ -119,7 +121,7 @@ export function RoundTrend({
       <p className="ch-sr-only" aria-live="polite">
         {spoken}
       </p>
-      <svg ref={drawRef} viewBox={`0 0 ${W} ${H}`} className="ch-sv-rt__svg" aria-hidden="true" focusable="false" {...pin.area}>
+      <svg ref={drawRef} viewBox={`0 0 ${W} ${H + WORDS_H}`} className="ch-sv-rt__svg" aria-hidden="true" focusable="false" {...pin.area}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="ch-sv-rt__grid" />
@@ -136,7 +138,7 @@ export function RoundTrend({
         {/* Strokes gained hangs each round from the Tour line, so how far and which way reads before the scale does. */}
         {kind === 'sg' &&
           rounds.map((r, i) =>
-            r.value == null ? null : <line key={r.id} x1={x(i)} x2={x(i)} y1={y(0)} y2={y(r.value)} className={`ch-sv-rt__stem is-${changeTone(r.value, false, 1).replace('is-', '')}`} />,
+            r.value == null ? null : <line key={r.id} x1={x(i)} x2={x(i)} y1={y(0)} y2={y(r.value)} stroke="currentColor" strokeOpacity={0.4} data-ch-draw-at={firstView != null ? slots[i] : undefined} className={`ch-sv-rt__stem is-${changeTone(r.value, false, 1).replace('is-', '')}`} />,
           )}
         {pin.active != null && <line x1={x(pin.active)} x2={x(pin.active)} y1={PAD.t - 4} y2={H - PAD.b} className="ch-sv-rt__guide" />}
         <path d={gappedPath(means, x, y)} className="ch-sv-rt__mean" fill="none" pathLength={1} data-ch-draw={firstView != null ? '' : undefined} />
@@ -152,15 +154,14 @@ export function RoundTrend({
             />
           ),
         )}
-        <text x={PAD.l} y={H - 6} className="ch-sv-rt__t">
+        <text x={PAD.l} y={H - 6} className="ch-sv-rt__t is-start">
           {rounds[0]!.label}
         </text>
-        {/* What the dashed line is, said between the dates: below the plot, where no round can ever be drawn over it. */}
-        <text x={PAD.l + plotW / 2} y={H - 6} textAnchor="middle" className="ch-sv-rt__t">
+        <text x={PAD.l + plotW / 2} y={H + 12} textAnchor="middle" className="ch-sv-rt__t">
           {ref != null && <tspan className="ch-sv-rt__key">- - </tspan>}
           {kind === 'score' ? `${ref == null ? '' : `Par ${Math.round(ref)}  `}↑ Lower is better` : sgBaseline(tour).zero}
         </text>
-        <text x={W - PAD.r} y={H - 6} textAnchor="end" className="ch-sv-rt__t">
+        <text x={W - PAD.r} y={H - 6} textAnchor="end" className="ch-sv-rt__t is-end">
           {rounds[n - 1]!.label}
         </text>
       </svg>

@@ -313,7 +313,8 @@ export function SgFacts({ data }: { data: ChPlayerProfile }) {
   const before = data.extra.sgCompare?.previous;
   const named = (label: string) => {
     const key = rows.find((r) => r.label === label)?.key;
-    return key === 'around' ? PART_NAME.short.name : label;
+    // A part still under its floor has no figure in the rows below, so its name carries the caveat the overview's card does.
+    return (key === 'around' ? PART_NAME.short.name : label) + (said?.early ? ', early read' : '');
   };
   const top = rows.find((r) => r.label === said?.strongest);
   return (
@@ -336,7 +337,7 @@ export function SgRoundFacts({ data }: { data: ChPlayerProfile }) {
   const end = (r: typeof f.best) => `${r.label}${r.course ? `, ${r.course}` : ''}`;
   return (
     <div className="ch-shp-rfacts">
-      <StatFigure label="Best round" value={formatSigned(f.best.value)} context={end(f.best)} />
+      <StatFigure label={<><i className="ch-br-pt ch-br-pt--key" aria-hidden="true" />Best round</>} value={formatSigned(f.best.value)} context={end(f.best)} />
       <StatFigure label="Toughest round" value={formatSigned(f.worst.value)} context={end(f.worst)} />
       <StatFigure label="Above zero" value={f.above} unit={`of ${f.of}`} context="Rounds that gained strokes" />
     </div>
@@ -357,7 +358,7 @@ export function HowSgWorks() {
           <dd>Positive values mean fewer strokes than expected.</dd>
         </div>
         <div>
-          <dt>Shots count for more</dt>
+          <dt>Measured from shots</dt>
           <dd>Shot-tracked rounds use the starting and finishing positions. Scorecard estimates have less detail.</dd>
         </div>
       </dl>
