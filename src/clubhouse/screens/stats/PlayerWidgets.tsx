@@ -237,7 +237,7 @@ export function KindsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () 
           </li>
         ))}
       </ul>
-      <p className="ch-shp-say">The line is the {formatFixed(data.win.avg)} average. Further left is better.</p>
+      <p className="ch-shp-say">The line is the {formatFixed(data.win.avg)} average. Further left is better.{data.practiceExcluded && rows.some((r) => r.type === 'practice') && ' Practice is not part of it.'}</p>
     </SummaryCard>
   );
 }

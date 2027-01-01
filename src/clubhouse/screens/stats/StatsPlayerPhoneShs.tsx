@@ -1058,9 +1058,35 @@ function ringItems(data: ChPlayerProfile): RingItem[] {
   return [...goals, ...areas];
 }
 
+/** Focus areas that ran their course: where each started and where it ended. */
+function FinishedAreas({ items }: { items: ChPlayerProfile['focusAreas'] }) {
+  return (
+    <ul className="ch-shp-done">
+      {items.map((f) => {
+        const metric = devMetric(f.title, f.metric);
+        const from = f.baseline == null ? null : devValue(f.baseline, metric);
+        const to = f.current == null ? null : devValue(f.current, metric);
+        return (
+          <li key={f.id}>
+            <span className="ch-shp-seat is-best" aria-hidden="true">
+              <Icon icon={Flag} size={16} />
+            </span>
+            <span className="c">
+              <b>{devTitle(f.title)}</b>
+              <span className="ch-num">{from && to ? `From ${from} to ${to}` : 'Finished'}{f.target == null ? '' : `, target ${devValue(f.target, metric)}`}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function GoalsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void }) {
   const items = ringItems(data);
   const three = items.slice(0, 3);
+  // Room left by a short list shows what was finished last.
+  const done = three.length < 3 ? data.focusAreas.filter((f) => f.status === 'completed').slice(0, 2) : [];
   const coach = data.viewer === 'coach';
   const waiting = data.focusAreas.filter((f) => f.status === 'proposed').length;
   const count = [`${items.length} active`, waiting ? `${waiting} waiting on ${coach ? data.firstName : 'you'}` : null].filter(Boolean).join(' · ');
@@ -1091,6 +1117,12 @@ function GoalsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void
               {g.progress != null ? <GoalBar id={g.id} progress={g.progress} start={g.start} target={g.target} /> : <small className="ch-num">{g.line}</small>}
             </div>
           ))}
+        </div>
+      )}
+      {!data.devError && done.length > 0 && (
+        <div className="ch-shp-ended">
+          <small>Finished</small>
+          <FinishedAreas items={done} />
         </div>
       )}
     </SummaryCard>
@@ -1277,12 +1309,7 @@ function GameAreaDetail({ id, data, reads, onRetry }: { id: 'scoring' | 'tee' | 
       onRetry={onRetry}
       phone
       only={id}
-      asDetail={{ hero, bench, before: id === 'scoring' && data.practiceExcluded ? (
-        <>
-          {before}
-          <p className="ch-shs-context">By round type also checks for practice rounds before applying the round limit. They do not count toward the selected scoring average.</p>
-        </>
-      ) : before, after, figuresMeta: windowShort(data.filter), figuresFirst: id !== 'scoring' }}
+      asDetail={{ hero, bench, before, after, practiceExcluded: data.practiceExcluded, figuresMeta: windowShort(data.filter), figuresFirst: id !== 'scoring' }}
     />
   );
 }
@@ -1601,24 +1628,7 @@ function GoalsDetail({ data, coach, onAddFocus, onRetry }: { data: ChPlayerProfi
       {/* What's new links a finished focus area here, so it has a place on the page. */}
       {finished.length > 0 && (
         <ShsCard title="Finished focus areas" meta={String(finished.length)} flush>
-          <ul className="ch-shp-done">
-            {finished.map((f) => {
-              const metric = devMetric(f.title, f.metric);
-              const from = f.baseline == null ? null : devValue(f.baseline, metric);
-              const to = f.current == null ? null : devValue(f.current, metric);
-              return (
-                <li key={f.id}>
-                  <span className="ch-shp-seat is-best" aria-hidden="true">
-                    <Icon icon={Flag} size={16} />
-                  </span>
-                  <span className="c">
-                    <b>{devTitle(f.title)}</b>
-                    <span className="ch-num">{from && to ? `From ${from} to ${to}` : 'Finished'}{f.target == null ? '' : `, target ${devValue(f.target, metric)}`}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          <FinishedAreas items={finished} />
         </ShsCard>
       )}
       {onAddFocus && (

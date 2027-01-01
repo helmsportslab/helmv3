@@ -251,4 +251,4 @@ export function byKind(data: ChPlayerProfile): KindRow[] | null {
 
 const lostOrGained = (v: number): string => `${formatFixed(Math.abs(v))} ${v < 0 ? 'lost' : 'gained'}`;
 export const beforeWords = (b: { value: number; rounds: number }): string => `${lostOrGained(b.value)} a round in the ${b.rounds} earlier rounds with shots`;
-export const teamWords = (v: number): string => `The team ${v < 0 ? 'loses' : 'gains'} ${formatFixed(Math.abs(v))}`;
+export const teamWords = (v: number): string => `The team ${v < 0 ? 'loses' : 'gains'} ${formatFixed(Math.abs(v))} a round`;

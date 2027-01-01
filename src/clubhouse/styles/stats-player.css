@@ -84,7 +84,7 @@
   & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah :is(.ch-shs-pi,.ch-shs-chev) { --ch-panel-head-accent:var(--ch-player-gold); color:var(--ch-player-gold); border-color:var(--ch-player-gold); }
   & .ch-shs-card.ch-shs-sum[data-go='start'] p { margin:0; }
   /* Its champagne ring is drawn on the green, where it can be seen. */
-  & .ch-shs-card.ch-shs-sum[data-go='start'], & .ch-shs-card.ch-shs-sum[data-go='start'] .ch-shs-sum__key { outline-offset:-4px; }
+  & .ch-shs-card.ch-shs-sum[data-go='start'], & .ch-shs-card.ch-shs-sum[data-go='start'] .ch-shs-sum__key { outline-offset:-2px; }
   /* While they load: the score's green half over its white one, and Start here in its green. */
   & .ch-shs-card.ch-shs-skel-card.ch-shs-feature {
     background:linear-gradient(var(--ch-player-paper),var(--ch-player-paper)) 0 calc(372 * var(--ch-type-k)) no-repeat, var(--ch-feature-bg) var(--ch-player-key);
@@ -252,6 +252,9 @@
   & .ch-shp-done li { display:flex; align-items:center; gap:var(--ch-space-3); min-height:56px; padding-block:var(--ch-space-2); }
   & .ch-shp-done li + li { border-top:1px solid var(--ch-player-edge); }
   & .ch-shp-done .ch-shp-seat { flex:none; border:2px solid var(--ch-player-brass); }
+  & .ch-shp-ended { margin-top:var(--ch-space-4); }
+  & .ch-shp-ended > small { color:var(--ch-player-text); font:var(--ch-type-subhead); }
+  & .ch-shp-ended .ch-shp-done { padding:0; }
   & .ch-shp-done b { display:block; font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
   & .ch-shp-done .c > span { font:var(--ch-type-subhead); color:var(--ch-player-text); }
   /* The pages behind the cards: each opens on its figure, on the same green card the overview leads with. */
@@ -268,7 +271,6 @@
   }
   & .ch-shs-d-sheet .ch-shs-d-hero :is(.ch-shs-d-hero__fig,.ch-shs-d-hero__fig small) { color:var(--ch-player-gold); }
   & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-ah + .ch-shs-hl) { padding-top:0; }
-  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__fig { font-variant-numeric:normal; font-feature-settings:normal; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__cap { color:var(--ch-player-reverse); flex:1 1 14ch; min-width:0; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips { color:var(--ch-player-soft); gap:var(--ch-space-1) var(--ch-space-3); }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips span:not([class*='pill'],[class*='delta'],[class*='chip']) { color:inherit; }
