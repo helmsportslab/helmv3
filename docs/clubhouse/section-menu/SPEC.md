@@ -174,7 +174,7 @@ Where this section and the tables above differ, this section wins.
 - **Stats (coach), My stats and Rounds (player)**: the average carries a line of the newest eight round days, over the same
   rounds. When My stats and Rounds stand side by side, My stats is the average and Rounds is the last round
   (`74 +2`, `Dec 31 · Pine Hills`), so no figure is told twice.
-- **Roster tile**: three faces when nobody is waiting to join.
+- **Roster tile**: two faces when nobody is waiting to join.
 - **Account row, sheet and menu**: the person's coin; the sheet opens on a green card with up to three of the tiles' figures,
   each a link to its page (`shell/AccountCard.tsx`). The desktop's account menu stands the same card over its rows as a
   picture (`Menu head`): nothing in it is pressed, and its reads start as the pointer or focus reaches the key.

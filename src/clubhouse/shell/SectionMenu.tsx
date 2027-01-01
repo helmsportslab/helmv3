@@ -378,6 +378,9 @@ function Panel({
                   {/^\d+(\.\d+)?$/.test(t.figure) ? <DigitRoll value={t.figure} point={t.figure.includes('.')} still={mode !== 'full'} /> : t.figure}
                   {t.unit && <small>{t.unit}</small>}
                   {t.scores && <FigureLine points={t.scores} />}
+                </span>
+                <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
+                  {t.coming ? <i className="ch-smenu-tile__sk" /> : t.line}
                   {t.faces && (
                     <span className="ch-smenu-tile__faces">
                       {t.faces.map((f) => (
@@ -385,9 +388,6 @@ function Panel({
                       ))}
                     </span>
                   )}
-                </span>
-                <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
-                  {t.coming ? <i className="ch-smenu-tile__sk" /> : t.line}
                 </span>
                 <span className="ch-press-well" aria-hidden="true" />
               </Link>

@@ -204,7 +204,7 @@
     color: var(--ch-menu-hero-ink-2);
     white-space: nowrap;
   }
-  /* No item is wider than the card: at 320 or the largest text a long time ends in an ellipsis, not past the edge. */
+  /* No item is wider than the card: at 320 or the largest text a long time takes a second row, a long place an ellipsis. */
   .ch-smenu-next__meta > span {
     display: inline-flex;
     flex: none;
@@ -216,6 +216,9 @@
   /* The second item (the place, or the trip's first leg) gives way: it ends in an ellipsis at the card's edge. */
   .ch-smenu-next__meta > span:last-child:not(:first-child) {
     flex: 0 1 auto;
+  }
+  .ch-smenu-next__meta > span:first-child > span {
+    white-space: normal;
   }
   .ch-smenu-next__meta > span > span {
     overflow: hidden;
@@ -294,10 +297,16 @@
   .ch-smenu-next__replies b {
     color: var(--ch-brass-bright);
   }
-  /* Beside the figure they are a picture of, as the line stands beside the average. */
+  /* Two faces at the line's end: a third ran past the card's edge on an iPhone. */
+  .ch-smenu-tile__line:has(.ch-smenu-tile__faces) {
+    display: flex;
+    gap: var(--ch-space-1);
+    align-items: center;
+    margin-top: 0;
+    overflow: visible;
+  }
   .ch-smenu-tile__faces {
     display: flex;
-    align-self: center;
     margin-right: var(--ch-space-1_5);
     margin-left: auto;
     letter-spacing: 0;
@@ -409,8 +418,9 @@
     font-weight: var(--ch-fw-600);
   }
 
-  /* The narrowest phones: the label and its line come before the chevron, and the line may take two rows. */
-  @media (max-width: 374px) {
+  /* The narrow phones (375 and under cut "CoachHelm"): the label and its line come before the chevron, and the line may
+     take two rows. */
+  @media (max-width: 389px) {
     .ch-smenu-tile {
       padding-inline: var(--ch-space-3) var(--ch-space-2);
     }

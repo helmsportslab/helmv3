@@ -406,7 +406,7 @@ export function menuTiles(
           line: req ? `${req} ${pluralWord(req, 'request')} to join` : 'Everyone’s in',
           hot: !!req,
           ...(size == null ? {} : { says: pluralWord(size, 'player') }),
-          ...(!req && extra.rosterFaces?.length ? { faces: extra.rosterFaces.slice(0, 3) } : {}),
+          ...(!req && extra.rosterFaces?.length ? { faces: extra.rosterFaces.slice(0, 2) } : {}),
         };
       }
       case 'stats':
