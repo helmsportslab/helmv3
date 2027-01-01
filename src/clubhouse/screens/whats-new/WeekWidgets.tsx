@@ -48,7 +48,7 @@ export function pickStart(data: ChWhatsNew) {
  * Start here: the one insight of the week to open first (`startHere`), with what it is worth when CoachHelm has a real estimate. The
  * figure leads; the card opens the read, where a focus area is made from it.
  */
-export function StartCard({ first, others, href, line, settledKnown }: { first: ChWhatsNewItem & { day: string }; others: number; href?: string; line?: string; settledKnown: boolean }) {
+export function StartCard({ first, others, to, line, settledKnown }: { first: ChWhatsNewItem & { day: string }; others: number; to?: string; line?: string; settledKnown: boolean }) {
   return (
     <FeatureCard
       data-ctl="CTL-P013-420"
@@ -76,14 +76,14 @@ export function StartCard({ first, others, href, line, settledKnown }: { first: 
               {others > 0 && `. ${plural(others, 'other player')} waiting too`}
             </span>
           </span>
-          {href && (
+          {to && (
             <span className="ch-wn-start__go">
               Open insight <Icon icon={ChevronRight} size={16} />
             </span>
           )}
         </>
       }
-      href={href}
+      href={to}
     />
   );
 }
@@ -167,7 +167,7 @@ function useFew<T>(all: readonly T[], few: number): { shown: readonly T[]; more:
     shown: open || extra <= 0 ? all : all.slice(0, few),
     more:
       extra > 0 ? (
-        <Button variant="ghost" size="sm" className="ch-wn-all" aria={{ expanded: open }} onClick={() => setOpen((o) => !o)}>
+        <Button data-ctl="CTL-P013-425" variant="ghost" size="sm" className="ch-wn-all" aria={{ expanded: open }} onClick={() => setOpen((o) => !o)}>
           {open ? 'Show fewer' : `Show all ${all.length}`}
         </Button>
       ) : null,

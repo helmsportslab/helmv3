@@ -270,7 +270,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
                   first={start.first}
                   others={start.others}
                   settledKnown={data.side?.focus != null}
-                  href={whatsNewLink(start.first, reads) ?? undefined}
+                  to={whatsNewLink(start.first, reads) ?? undefined}
                   line={start.first.detail ? sentenceClamp(start.first.detail, phone) : undefined}
                 />
               )}
@@ -297,7 +297,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
               ]}
             />
             {area && (
-              <Button variant="secondary" size="sm" rightIcon={X} aria={{ label: `Showing ${AREA_NAME[area].toLowerCase()} only. Show all updates` }} onClick={() => pickArea(null)}>
+              <Button data-ctl="CTL-P013-426" variant="secondary" size="sm" rightIcon={X} aria={{ label: `Showing ${AREA_NAME[area].toLowerCase()} only. Show all updates` }} onClick={() => pickArea(null)}>
                 {AREA_NAME[area]}
               </Button>
             )}
@@ -316,7 +316,7 @@ function Feed({ data, reads, phone }: { data: ChWhatsNew; reads: ChWhatsNewReads
             )}
           </Swap>
           {held > 0 && (
-            <Button variant="secondary" className="ch-wn-all" onClick={showRest}>
+            <Button data-ctl="CTL-P013-427" variant="secondary" className="ch-wn-all" onClick={showRest}>
               {`Show ${held} more`}
             </Button>
           )}
