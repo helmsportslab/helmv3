@@ -42,7 +42,7 @@ export function AskHomeA({ data, onAsk, heroComposer, offline = false, paused }:
         </div>
       </div>
       {desk && <div className="ch-aka-home__box">{heroComposer}</div>}
-      <AskHomeBoard desk={desk} data={data} onAsk={onAsk} outCard={paused} />
+      <AskHomeBoard desk={desk} data={data} onAsk={onAsk} offline={offline} outCard={paused} />
     </div>
   );
 }

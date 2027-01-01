@@ -155,7 +155,7 @@ export function biggestLoss(s: ChAskStrokes): ChAskLegKey | null {
   return worst?.key ?? null;
 }
 
-const LEG_PLACE: Record<ChAskLegKey, string> = { tee: 'off the tee', approach: 'on approach', around: 'around the green', putting: 'putting' };
+const LEG_PLACE: Record<ChAskLegKey, string> = { tee: 'off the tee', approach: 'on approach', around: 'around the green', putting: 'on the greens' };
 
 /** What pressing a part asks: why it is losing strokes, or what is working when it is not. */
 export function legQuestion(l: ChAskStrokes['legs'][number], player: boolean): string {

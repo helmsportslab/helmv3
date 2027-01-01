@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
  * Ask's home sits in a scrolling column with one line pinned under it. Shrunk to that column, its last sentence printed
  * over the line on a phone. jsdom lays nothing out, so this reads the rule that stops it.
  */
-const css = readFileSync(join(__dirname, '../styles/coachhelm-ask-a.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = ['coachhelm-ask-a.css', 'coachhelm-ask-board.css'].map((f) => readFileSync(join(__dirname, '../styles', f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('the foot of Ask’s home', () => {
   it('the home keeps its full height, on a phone and on a desk', () => {

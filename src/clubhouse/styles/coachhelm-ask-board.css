@@ -389,15 +389,15 @@
   position: absolute;
   inset-block: calc(-1 * var(--ch-space-1_5));
   inset-inline-start: var(--ch-akb-zero);
-  inline-size: 1px;
+  inline-size: var(--ch-hairline-w);
   background: var(--ch-feature-ink-3);
-  opacity: 0.6;
   content: '';
 }
 .ch-ask.ch-ask-a .ch-akb-sg__track i {
   position: absolute;
-  inset-block-start: calc(50% - 5px);
+  inset-block: 0;
   block-size: 10px;
+  margin-block: auto;
   min-inline-size: 3px;
   border-radius: var(--ch-radius-xs);
   background: var(--ch-feature-ink);
@@ -408,7 +408,7 @@
 .ch-ask.ch-ask-a .ch-akb-sg__v {
   flex: none;
   min-inline-size: calc(38 * var(--ch-type-k));
-  font: var(--ch-type-16-strong);
+  font: var(--ch-type-headline);
   text-align: end;
 }
 .ch-ask.ch-ask-a .ch-akb-sg [data-look] .ch-akb-sg__v {
@@ -435,7 +435,8 @@
   padding-inline: var(--ch-space-2);
 }
 .ch-ask.ch-ask-a .ch-akb-sg.is-loading .ch-skel {
-  background: var(--ch-feature-track);
+  background: var(--ch-feature-ink);
+  opacity: 0.16;
 }
 .ch-ask.ch-ask-a .ch-akb-skbox {
   min-block-size: 162px;
@@ -515,10 +516,11 @@
   color: var(--ch-akb-brass-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-next__date small {
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
 }
 .ch-ask.ch-ask-a .ch-akb-next__date b {
-  font: var(--ch-type-22-strong);
+  font: var(--ch-type-title);
 }
 .ch-ask.ch-ask-a .ch-akb-next__rsvp {
   margin-block-start: var(--ch-space-4);
@@ -540,22 +542,22 @@
   gap: var(--ch-space-0_5);
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i {
+  box-sizing: border-box;
   block-size: 8px;
+  border: 1px solid var(--ch-border-control);
   border-radius: var(--ch-radius-xs);
-  box-shadow: inset 0 0 0 1px var(--ch-border-control);
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='going'] {
   background: var(--ch-chart-gain);
-  box-shadow: none;
+  border-color: transparent;
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='out'] {
   background: var(--ch-chart-flat);
-  box-shadow: none;
+  border-color: transparent;
 }
 
 /* ── On the move ── */
 .ch-ask.ch-ask-a .ch-akb-move small b {
-  font: inherit;
   font-weight: var(--ch-fw-600);
   color: var(--ch-chart-gain);
 }
@@ -587,7 +589,7 @@
   margin: 0 0 var(--ch-space-2);
 }
 .ch-ask.ch-ask-a .ch-akb-score__avg b {
-  font: var(--ch-type-28-strong);
+  font: var(--ch-type-large-title);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-score__avg span {
@@ -603,7 +605,7 @@
 /* ── This week's Ask ── */
 .ch-ask.ch-ask-a .ch-akb-week__w {
   margin: 0;
-  font: var(--ch-type-22-strong);
+  font: var(--ch-type-title);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-week__bar {
@@ -618,7 +620,8 @@
 
 /* The axis words stop growing where two dates would touch; the same figures are in the chart's table. */
 .ch-ask.ch-ask-a .ch-akb-score .ch-line__t {
-  font-size: min(calc(12 * var(--ch-type-k)), 14px);
+  --ch-akb-axis: min(calc(12 * var(--ch-type-k)), 14px);
+  font-size: var(--ch-akb-axis);
 }
 
 /* ── After an event: every line, in two columns where there is room ── */
@@ -645,10 +648,10 @@
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-last__s b {
-  font: var(--ch-type-34-strong);
+  font: var(--ch-type-large-title);
 }
 .ch-ask.ch-ask-a .ch-akb-last__s small {
-  font: var(--ch-type-16-strong);
+  font: var(--ch-type-headline);
   color: var(--ch-akb-brass-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-last__p {

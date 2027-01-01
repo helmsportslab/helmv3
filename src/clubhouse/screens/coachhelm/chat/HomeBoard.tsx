@@ -11,6 +11,7 @@ import { useChClockText } from '../../../lib/use-clock';
 import { Line } from '../../../ui/charts/Line';
 import { useChartWidth } from '../../../ui/charts/use-chart-width';
 import { GolfGlyph, type GolfGlyphName } from '../../../ui/golf-glyphs';
+import { EMPTY_COPY } from '../../../ui/empty-copy';
 import { Icon } from '../../../ui/Icon';
 import { Tile } from '../../../ui/Tile';
 import { AskDigestCard } from './DigestCard';
@@ -26,7 +27,7 @@ import { PulseRetry } from './PulseRetry';
  *
  * A player's board draws their own rounds, focus and week only. Findings, movers, the next event and the digest are never read for them.
  */
-export function AskHomeBoard({ data, onAsk, desk, outCard }: { data: ChAskData; desk: boolean; onAsk: (text: string) => void; /** A player out of this week's Ask: the card that says so. Every question on the page then rests. */ outCard?: ReactNode }) {
+export function AskHomeBoard({ data, onAsk, desk, offline, outCard }: { data: ChAskData; desk: boolean; /** Nothing that reads again is offered while it could not. */ offline: boolean; onAsk: (text: string) => void; /** A player out of this week's Ask: the card that says so. Every question on the page then rests. */ outCard?: ReactNode }) {
   const { board } = data;
   const player = data.role === 'player';
   const ask = outCard ? null : onAsk;
@@ -40,16 +41,14 @@ export function AskHomeBoard({ data, onAsk, desk, outCard }: { data: ChAskData; 
       </Board>
     );
   }
-  const lead = board && <Strokes board={board} player={player} onAsk={ask} />;
+  const lead = board && <Strokes board={board} player={player} offline={offline} onAsk={ask} />;
   const side = player ? (
     <>
       {board?.last && <LastRound round={board.last} onAsk={ask} />}
       <Focus data={data} onAsk={ask} />
     </>
   ) : (
-    <>
-      <WorthALook data={data} onAsk={ask} />
-    </>
+    <WorthALook data={data} offline={offline} onAsk={ask} />
   );
   return (
     <Board>
@@ -61,8 +60,8 @@ export function AskHomeBoard({ data, onAsk, desk, outCard }: { data: ChAskData; 
       {/* A desk has the width for every line; a phone keeps the first three and the rest one press away. */}
       {!player && data.digest && <AskDigestCard digest={data.digest} show={desk ? undefined : 3} />}
       <div className="ch-akb__row">
-        {board?.next !== undefined && <NextUp event={board.next} onAsk={ask} />}
-        {board?.movers && <Movers movers={board.movers} onAsk={ask} />}
+        {!player && board?.next !== undefined && <NextUp event={board.next} onAsk={ask} />}
+        {!player && board?.movers && <Movers movers={board.movers} onAsk={ask} />}
         {board?.scoring && <Scoring scoring={board.scoring} player={player} onAsk={ask} />}
         {player && !outCard && <Starters data={data} onAsk={ask} />}
         {/* Out, the card above says it and when it comes back; this one would say it twice. */}
@@ -98,7 +97,7 @@ function AskFoot({ text, label, onAsk }: { text: string; label: string; onAsk: A
 const GLYPH: Record<ChAskLegKey, GolfGlyphName> = { tee: 'tee', approach: 'target', around: 'chip', putting: 'putt' };
 
 /** Where the strokes go: the total against Tour, then each part on one zero line, the biggest loss in brass. */
-function Strokes({ board, player, onAsk }: { board: ChAskBoard; player: boolean; onAsk: Ask }) {
+function Strokes({ board, player, offline, onAsk }: { board: ChAskBoard; player: boolean; offline: boolean; onAsk: Ask }) {
   const s = board.strokes;
   const window = player ? 'Your last 10 rounds' : 'Each player’s last 10 rounds';
   return (
@@ -107,7 +106,7 @@ function Strokes({ board, player, onAsk }: { board: ChAskBoard; player: boolean;
         <h3 id="ch-akb-sg">Where the strokes go</h3>
         <small>{window}</small>
       </header>
-      {s ? <StrokesFigures s={s} player={player} onAsk={onAsk} /> : <StrokesEmpty failed={board.failed} player={player} />}
+      {s ? <StrokesFigures s={s} player={player} onAsk={onAsk} /> : <StrokesEmpty failed={board.failed} player={player} offline={offline} />}
     </section>
   );
 }
@@ -140,7 +139,7 @@ function StrokesFigures({ s, player, onAsk }: { s: ChAskStrokes; player: boolean
                 </span>
                 <span className="ch-akb-sg__name">
                   <b>{l.label}</b>
-                  {l.worst && (
+                  {!player && l.worst && (
                     <small>
                       {l.worst.name} {formatSG(l.worst.value)}
                     </small>
@@ -168,7 +167,7 @@ function StrokesFigures({ s, player, onAsk }: { s: ChAskStrokes; player: boolean
 }
 
 /** No total yet, or the rounds did not read: the same four parts, drawn with nothing in them, and the reason. */
-function StrokesEmpty({ failed, player }: { failed: boolean; player: boolean }) {
+function StrokesEmpty({ failed, player, offline }: { failed: boolean; player: boolean; offline: boolean }) {
   return (
     <>
       <div className="ch-akb-sg__none" aria-hidden="true">
@@ -181,7 +180,7 @@ function StrokesEmpty({ failed, player }: { failed: boolean; player: boolean }) 
       {failed ? (
         <div className="ch-akb-sg__why" role="status">
           <p>The rounds didn’t load, so these figures are missing. You can still ask.</p>
-          <PulseRetry />
+          {!offline && <PulseRetry />}
         </div>
       ) : (
         <p className="ch-akb-sg__why">{player ? 'Your strokes gained shows here after three full rounds with hole scores.' : 'Strokes gained shows here once a player has three full rounds with hole scores.'}</p>
@@ -191,7 +190,7 @@ function StrokesEmpty({ failed, player }: { failed: boolean; player: boolean }) 
 }
 
 /** What the summary found. With nothing found it says so, and offers what is still worth asking. */
-function WorthALook({ data, onAsk }: { data: ChAskData; onAsk: Ask }) {
+function WorthALook({ data, offline, onAsk }: { data: ChAskData; offline: boolean; onAsk: Ask }) {
   const clockText = useChClockText();
   const findings = (data.pulse?.findings ?? []).slice(0, 3);
   const missing = data.pulse?.missing;
@@ -209,7 +208,7 @@ function WorthALook({ data, onAsk }: { data: ChAskData; onAsk: Ask }) {
       {gap && (
         <div className="ch-aka-gap">
           <p className="ch-aka-cards__gap">{gap}</p>
-          <PulseRetry />
+          {!offline && <PulseRetry />}
         </div>
       )}
       {findings.length === 0 && (
@@ -286,7 +285,7 @@ function NextUp({ event: e, onAsk }: { event: ChAskNextEvent | null; onAsk: Ask 
   if (!e) {
     return (
       <Tile title="Next up" level={3} className="ch-akb-next">
-        <p className="ch-akb__none">Nothing on the calendar in the next two weeks.</p>
+        <p className="ch-akb__none">{EMPTY_COPY.noEvents('coming up')} in the next two weeks.</p>
         <div className="ch-akb__foot">
           <Link data-ctl="CTL-P013-404" className="ch-akb__ask" href="/golf/dashboard/calendar?new=1">
             <span>Add an event</span>
@@ -327,6 +326,7 @@ function NextUp({ event: e, onAsk }: { event: ChAskNextEvent | null; onAsk: Ask 
   );
 }
 
+const tenth = (v: number) => Math.round(v * 10) / 10;
 const MOVERS_SHOWN = 4;
 
 /** Players whose last three rounds moved, with the six compared: up is better. */
@@ -369,7 +369,7 @@ function Spark({ rounds }: { rounds: readonly number[] }) {
   const low = Math.min(...rounds);
   const span = Math.max(...rounds) - low || 1;
   const pts = rounds.map((v, i) => [SPARK.pad + (i / Math.max(1, rounds.length - 1)) * (SPARK.w - SPARK.pad * 2), SPARK.pad + ((v - low) / span) * (SPARK.h - SPARK.pad * 2)] as const);
-  const path = (list: typeof pts) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const path = (list: typeof pts) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${tenth(x)},${tenth(y)}`).join(' ');
   const end = pts[pts.length - 1];
   return (
     <svg className="ch-akb-spark" viewBox={`0 0 ${SPARK.w} ${SPARK.h}`} width={SPARK.w} height={SPARK.h} aria-hidden="true">
@@ -386,7 +386,7 @@ function Scoring({ scoring: s, player, onAsk }: { scoring: ChAskScoring; player:
   const points = s.points.map((p) => ({ x: p.label, y: p.toPar }));
   const first = s.points[0];
   const last = s.points[s.points.length - 1];
-  const fmt = (v: number) => formatToPar(Number(v.toFixed(1)));
+  const fmt = (v: number) => formatToPar(tenth(v));
   return (
     <Tile title="Scoring" level={3} meta={player ? plural(s.rounds, 'round') : `${plural(s.rounds, 'round')}, all players`} className="ch-akb-score">
       <p className="ch-akb-score__avg">

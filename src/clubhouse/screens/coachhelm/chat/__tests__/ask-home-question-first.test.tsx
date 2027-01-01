@@ -1,6 +1,6 @@
 /**
  * The new chat's home puts the question first (owner's picks, 12 Nov 2026 and RD-010): the helm, the greeting, the box on a
- * desk and one quiet line. The questions to start with rise when the box is tapped (ask-a-home.test.tsx).
+ * desk, then what CoachHelm already knows (Nick, 1 Jan 2027; it was one quiet line). The questions to start with rise when the box is tapped (ask-a-home.test.tsx).
  *
  * jsdom has no layout, so the box's place above the fold is held by the rules that make it: nothing but the helm and the
  * greeting comes before it.
@@ -34,24 +34,23 @@ const FOCUS = [
 ];
 
 /** The home's own parts, in the order the page draws (and a keyboard reaches) them. */
-// The closed sheet's <dialog> draws nothing until the line opens it, so it is not a part of the page.
-const parts = (home: Element) => [...home.children].filter((el) => el.tagName !== 'DIALOG').map((el) => (el.matches('.ch-aka-home__hi') ? 'greeting' : el.matches('.ch-aka-home__box') ? 'box' : el.matches('.ch-aka-line') ? 'line' : el.className));
+const parts = (home: Element) => [...home.children].map((el) => (el.matches('.ch-aka-home__hi') ? 'greeting' : el.matches('.ch-aka-home__box') ? 'box' : el.matches('.ch-akb') ? 'board' : el.className));
 const home = () => document.querySelector('.ch-aka-home')!;
 
 describe('the desk: the question first', () => {
-  it('a coach and a player: the greeting, then the box, then the one line', () => {
+  it('a coach and a player: the greeting, then the box, then the cards', () => {
     render(<AskHomeA data={COACH} heroComposer={BOX} onAsk={() => undefined} />);
-    expect(parts(home())).toEqual(['greeting', 'box', 'line']);
+    expect(parts(home())).toEqual(['greeting', 'box', 'board']);
     cleanup();
     render(<AskHomeA data={{ ...PLAYER, focus: FOCUS }} heroComposer={BOX} onAsk={() => undefined} />);
-    expect(parts(home())).toEqual(['greeting', 'box', 'line']);
+    expect(parts(home())).toEqual(['greeting', 'box', 'board']);
   });
 });
 
 describe('the phone: the screen pins its own box', () => {
-  it('the greeting and the one line, and no box in the page', () => {
+  it('the greeting and the cards, and no box in the page', () => {
     render(<AskHomeA data={COACH} onAsk={() => undefined} />);
-    expect(parts(home())).toEqual(['greeting', 'line']);
+    expect(parts(home())).toEqual(['greeting', 'board']);
   });
 });
 
@@ -88,13 +87,13 @@ describe('the rules that hold the box above the fold', () => {
 });
 
 describe('the skeleton waits in the new home’s shape, so nothing jumps on landing', () => {
-  it('a coach: the chats column, then the helm, the greeting, the box and the line', () => {
+  it('a coach: the chats column, then the helm, the greeting, the box and the cards', () => {
     const { container } = render(<AskSkeleton chained />);
     expect(container.querySelector('.ch-ask-body.has-panel > .ch-ask-hist')).not.toBeNull();
     // 21 Dec 2026: drawn in the loaded home's own box and look, so the phone's top bar wears it from the first frame.
     expect(container.querySelector('main')).toHaveClass('ch-ask', 'ch-ask-a');
     const desk = container.querySelector('.ch-ask-scroll.is-home > .ch-aka-home.is-desk')!;
-    expect([...desk.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-aka-home__hi', 'ch-aka-home__box', 'ch-ask-sk__line']);
+    expect([...desk.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-aka-home__hi', 'ch-aka-home__box', 'ch-akb']);
     // The phone's: the same without the box, over the box's capsule.
     expect([...container.querySelector('.ch-ask-sk__ph')!.children].map((el) => el.className.split(' ')[0])).toEqual(['ch-aka-home', 'ch-skel']);
     expect(container.querySelector('.ch-ask-caps, .ch-ask-home')).toBeNull();

@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   rounds: { data: [], error: null } as { data: unknown; error: { code?: string; message: string } | null },
   roundFilters: [] as Array<[string, unknown]>,
+  /** The players whose rounds the home's figures read (1 Jan 2027). */
+  figuresFor: [] as unknown[],
   focus: { data: [], error: null } as { data: unknown; error: { code?: string; message: string } | null },
   filters: [] as Array<[string, unknown]>,
   log: vi.fn(),
@@ -25,7 +27,9 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: (table: string) => {
       if (table === 'golf_rounds') {
-        const r = { select: () => r, eq: (column: string, value: unknown) => (state.roundFilters.push([column, value]), r), gte: () => r, order: () => r, limit: async () => state.rounds };
+        // The figures' own paged read (loadSgRounds): any chain, no rows.
+        const figures: object = new Proxy({}, { get: (_, key) => (key === 'then' ? (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) : () => figures) });
+        const r = { select: () => r, in: (_column: string, ids: unknown) => (state.figuresFor.push(ids), figures), eq: (column: string, value: unknown) => (state.roundFilters.push([column, value]), r), gte: () => r, order: () => r, limit: async () => state.rounds };
         return r;
       }
       if (table !== 'golf_player_focus_areas') throw new Error(`unexpected table ${table}`);
@@ -53,6 +57,7 @@ beforeEach(() => {
   state.filters = [];
   state.rounds = { data: [], error: null };
   state.roundFilters = [];
+  state.figuresFor = [];
   state.log.mockClear();
 });
 
@@ -75,6 +80,12 @@ describe('the player’s focus lines on Ask’s home', () => {
 
     expect(data.focus).toEqual([]);
     expect(state.log).not.toHaveBeenCalled();
+  });
+
+  it('the home’s figures read that player’s rounds and nobody else’s', async () => {
+    await ready();
+    expect(state.figuresFor.length).toBeGreaterThan(0);
+    for (const ids of state.figuresFor) expect(ids).toEqual(['player-1']);
   });
 
   it('reads only the session player’s own active focus areas, with how each is going', async () => {

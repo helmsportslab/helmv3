@@ -185,6 +185,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
                         }}
                       >
                         <>
+                            {on && <span className="ch-aka-hist__open" aria-hidden="true" />}
                             <span className="ch-aka-hist__t">
                               <MarkedTitle title={c.title} query={q} />
                             </span>

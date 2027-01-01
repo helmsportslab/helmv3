@@ -13,20 +13,19 @@ afterEach(cleanup);
 
 /** CoachHelm Ask option A on a desk (BUILD step 10): the home, and the panel that shows what was read. */
 describe('option A home on a desk', () => {
-  it('puts the composer in the page, with the one line under it', () => {
+  it('puts the composer in the page, with the cards under it', () => {
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={() => undefined} heroComposer={<div data-testid="composer" />} />);
     expect(screen.getByTestId('composer')).toBeTruthy();
     expect(container.querySelector('.ch-aka-home.is-desk')).not.toBeNull();
     const box = container.querySelector('.ch-aka-home__box')!;
-    expect(box.nextElementSibling).toHaveClass('ch-aka-line');
+    expect(box.nextElementSibling).toHaveClass('ch-akb');
   });
 
-  it('asks about a finding’s line when it is pressed in the sheet', () => {
+  it('asks about a finding’s line when it is pressed', () => {
     const onAsk = vi.fn();
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={onAsk} heroComposer={<div />} />);
-    fireEvent.click(container.querySelector('.ch-aka-line')!);
-    expect(container.querySelectorAll('.ch-aka-cards li')).toHaveLength(3);
-    fireEvent.click(container.querySelector('.ch-aka-cards button')!);
+    expect(container.querySelectorAll('.ch-akb-look li')).toHaveLength(3);
+    fireEvent.click(container.querySelector('.ch-akb-look button')!);
     expect(onAsk).toHaveBeenCalledTimes(1);
   });
 

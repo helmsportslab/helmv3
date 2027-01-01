@@ -1658,28 +1658,6 @@
   padding-top: 0;
   border-top: 0;
 }
-/* What was read, beside the chat or in its sheet: each section is a card of its own, as the answer's are. */
-.ch-th-evp__body.ch-aks-ev {
-  gap: var(--ch-space-3);
-}
-.ch-th-evp__body.ch-aks-ev > .ch-aks-sec,
-.ch-th-evp__body.ch-aks-ev > .ch-th-evidence > .ch-aks-sec {
-  margin-top: 0;
-  padding: var(--ch-space-4);
-  border-top: 0;
-  border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
-}
-.ch-th-evp__body.ch-aks-ev > .ch-th-evidence > .ch-aks-sec + .ch-aks-sec {
-  margin-top: var(--ch-space-3);
-}
-/* The card is the table's edge: no second box inside it. */
-.ch-th-evp__body.ch-aks-ev .ch-aks-sec .ch-th-tablewrap {
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
 /* The finding, where no lead stands over it: set as the lead is. */
 .ch-aks-cv__head {
   display: flex;

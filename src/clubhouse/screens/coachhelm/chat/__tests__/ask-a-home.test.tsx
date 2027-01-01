@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../../__tests__/dialog-polyfill';
 
@@ -20,67 +20,94 @@ const home = (data: ChAskData, more: Partial<Parameters<typeof AskHomeA>[0]> = {
   const { container } = render(<AskHomeA data={data} onAsk={onAsk} {...more} />);
   return { container, onAsk, text: () => container.textContent ?? '' };
 };
-const line = () => document.querySelector<HTMLElement>('.ch-aka-line')!;
-/** The line's sheet, opened. */
-const sheet = () => {
-  fireEvent.click(line());
-  return document.querySelector<HTMLDialogElement>('dialog.ch-ak-line')!;
-};
+const line = () => document.querySelector<HTMLElement>('.ch-aka-line');
 const questions = (data: ChAskData, more: Partial<Parameters<typeof AskQuestions>[0]> = {}) => {
   const onAsk = vi.fn();
   const { container } = render(<AskQuestions data={data} phone scopeLine="Finley University · this season" onAsk={onAsk} {...more} />);
   return { container, onAsk, text: () => container.textContent ?? '' };
 };
 
-describe('the open screen: the helm, the greeting and one line', () => {
-  it('lays nothing else out: no cards, questions, digest, setup, meter or coverage', () => {
+/**
+ * Until 1 Jan 2027 the home was the greeting and one line that opened a sheet (RD-010). Nick asked for "more widgets and detail" and "more
+ * detail and intentionality on each screen", so what the sheet held is on the page. What each test below protects is unchanged: nothing is
+ * hidden when a read failed, no row is dead, and a quiet team is never said of one that was not read.
+ */
+describe('a coach’s home: what CoachHelm already knows, on the page', () => {
+  it('leads with the strokes, then what stands out, with nothing to open first', () => {
     const { container, text } = home({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST });
-    // The closed sheet's <dialog> draws nothing until the line opens it.
-    expect([...container.querySelector('.ch-aka-home')!.children].filter((el) => el.tagName !== 'DIALOG').map((el) => el.classList[0])).toEqual(['ch-aka-home__hi', 'ch-aka-line']);
-    expect(container.querySelector('.ch-aka-cards, .ch-ak-digest, .ch-aka-setup, .ch-ak-meter, .ch-aka-qs')).toBeNull();
-    expect(text()).not.toContain(pulse.coverage!);
+    expect([...container.querySelector('.ch-aka-home')!.children].map((el) => el.classList[0])).toEqual(['ch-aka-home__hi', 'ch-akb']);
+    expect([...container.querySelectorAll('.ch-akb h3')].map((h) => h.textContent)).toEqual(['Where the strokes go', 'Worth a look', 'Next up', 'On the move', 'Scoring']);
+    expect(text()).toContain(pulse.coverage!);
   });
 
-  it('the line opens a sheet with every finding, each asking its own question, and it closes on the pick', () => {
-    const { onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS } });
-    expect(line().textContent).toContain('3 things worth a look');
-    expect(line().getAttribute('aria-haspopup')).toBe('dialog');
+  it('every finding is a row that asks its own question', () => {
+    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS } });
+    const rows = container.querySelectorAll<HTMLButtonElement>('.ch-akb-look button');
+    expect(rows).toHaveLength(3);
     for (const [i, finding] of ASK_PULSE_FINDINGS.slice(0, 3).entries()) {
-      const rows = sheet().querySelectorAll<HTMLButtonElement>('.ch-aka-cards button');
-      expect(rows).toHaveLength(3);
       expect(rows[i]!.textContent).toContain(finding.headline);
       expect(rows[i]!.textContent!.replaceAll('\u00a0', ' ')).toContain(finding.evidence);
       fireEvent.click(rows[i]!);
       expect(onAsk).toHaveBeenLastCalledWith(finding.ask);
     }
-    // Opening a sheet and picking its question are silent (RD-010, haptics).
     expect(haptic).not.toHaveBeenCalled();
   });
 
-  it('a line with no question of its own asks about its headline, so no line is dead', () => {
-    const { onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [{ ...ASK_PULSE_FINDINGS[1]!, ask: null }] } });
-    fireEvent.click(sheet().querySelector('.ch-aka-cards button')!);
+  it('a finding with no question of its own asks about its headline, so no row is dead', () => {
+    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [{ ...ASK_PULSE_FINDINGS[1]!, ask: null }] } });
+    fireEvent.click(container.querySelector('.ch-akb-look button')!);
     expect(onAsk.mock.calls[0]![0]).toContain(ASK_PULSE_FINDINGS[1]!.headline);
   });
 
-  it('the sheet says when it was read, and that a read is missing, instead of letting a short list look whole', () => {
-    home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS.slice(0, 1), missing: ['rounds', 'tasks'] } });
-    const open = sheet();
-    expect(open.textContent).toContain('as of 2:00 PM');
-    expect(open.textContent).toContain('Rounds and tasks didn’t load, so there may be more.');
-    expect(open.textContent).toContain(pulse.coverage!);
+  it('a part of the game asks where it is going and names who it costs most; brass marks the biggest loss only', () => {
+    const { container, onAsk } = home(PREVIEW_ASK_DATA);
+    const parts = [...container.querySelectorAll<HTMLElement>('.ch-akb-sg li')];
+    expect(parts).toHaveLength(4);
+    const looks = parts.filter((p) => p.dataset.look);
+    expect(looks).toHaveLength(1);
+    const legs = PREVIEW_ASK_DATA.board!.strokes!.legs;
+    const low = legs.reduce((a, b) => ((b.value ?? 0) < (a.value ?? 0) ? b : a));
+    expect(looks[0]!.textContent).toContain(low.label);
+    expect(looks[0]!.textContent).toContain(low.worst!.name);
+    fireEvent.click(looks[0]!.querySelector('button')!);
+    expect(onAsk.mock.calls[0]![0]).toMatch(/^Where is the team losing strokes .*, and who is losing the most\?$/);
   });
 
-  it('a pulse that failed is not "nothing to report", and neither line opens anything', () => {
+  it('a mover asks what changed; the next event opens the calendar on that event', () => {
+    const { container, onAsk } = home(PREVIEW_ASK_DATA);
+    const { movers, next } = PREVIEW_ASK_DATA.board!;
+    fireEvent.click(container.querySelector('.ch-akb-move button')!);
+    expect(onAsk).toHaveBeenCalledWith(`What changed in ${movers![0]!.name}’s last three rounds?`);
+    expect(container.querySelector('.ch-akb-next a')).toHaveAttribute('href', `/golf/dashboard/calendar?event=${next!.id}`);
+  });
+
+  it('says when it was read, and that a read is missing, instead of letting a short list look whole', () => {
+    home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS.slice(0, 1), missing: ['rounds', 'tasks'] } });
+    const look = document.querySelector('.ch-akb-look')!;
+    expect(look.textContent).toContain('as of 2:00 PM');
+    expect(look.textContent).toContain('Rounds and tasks didn’t load, so there may be more.');
+  });
+
+  it('a pulse that failed is not "nothing to report"', () => {
     const { text } = home({ ...PREVIEW_ASK_DATA, pulse: null });
     expect(text()).toContain('I couldn’t check what’s new just now.');
     expect(text()).not.toContain('Nothing stands out');
-    expect(line().tagName).toBe('P');
     cleanup();
-    expect(home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [] } }).text()).toContain('Nothing stands out as of 2:00 PM.');
-    expect(line().tagName).toBe('P');
+    expect(home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [] } }).text()).toContain('Nothing stands out');
     cleanup();
     expect(home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [], missing: ['schedule'] } }).text()).not.toContain('Nothing stands out');
+  });
+
+  it('figures that did not read say so; a team with too few rounds is told what it takes, and the two never swap', () => {
+    const failed = home({ ...PREVIEW_ASK_DATA, board: { failed: true, strokes: null, scoring: null } });
+    expect(failed.text()).toContain('The rounds didn’t load');
+    expect(failed.text()).not.toContain('three full rounds');
+    cleanup();
+    const few = home({ ...PREVIEW_ASK_DATA, board: { failed: false, strokes: null, scoring: null, movers: [], next: null } });
+    expect(few.text()).toContain('three full rounds');
+    expect(few.text()).not.toContain('didn’t load');
+    expect(few.text()).toContain('Nobody has moved by a stroke or more.');
+    expect(screen.getByRole('link', { name: 'Add an event' })).toHaveAttribute('href', '/golf/dashboard/calendar?new=1');
   });
 
   it.each([
@@ -100,48 +127,35 @@ describe('the open screen: the helm, the greeting and one line', () => {
     expect(again()).not.toBeNull();
     rerender(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={vi.fn()} />);
     expect(again()).toBeNull();
-    rerender(<AskHomeA data={{ ...PREVIEW_ASK_DATA, pulse: null }} onAsk={vi.fn()} offline />);
+    rerender(<AskHomeA data={{ ...PREVIEW_ASK_DATA, pulse: null, board: { failed: true, strokes: null, scoring: null } }} onAsk={vi.fn()} offline />);
     expect(again()).toBeNull();
     rerender(<AskHomeA data={{ ...PREVIEW_ASK_DATA, role: 'player', pulse: null }} onAsk={vi.fn()} />);
     expect(again()).toBeNull();
   });
 
-  it('a sheet with a digest or a short list says what did not load, with the same Try again', () => {
-    router.refresh.mockClear();
-    home({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST, pulse: null });
-    const digest = sheet();
-    expect(digest.textContent).toContain('I couldn’t check what’s new just now.');
-    fireEvent.click(within(digest).getByRole('button', { name: 'Try again' }));
-    cleanup();
-    home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS.slice(0, 1), missing: ['rounds'] } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Try again' }));
-    expect(router.refresh).toHaveBeenCalledTimes(2);
+  it('offline says so in the line', () => {
+    home(PREVIEW_ASK_DATA, { offline: true });
+    expect(line()!.textContent).toContain('You’re offline.');
   });
 
-  it('offline says so and opens nothing', () => {
-    const { text } = home(PREVIEW_ASK_DATA, { offline: true });
-    expect(text()).toContain('You’re offline.');
-    expect(line().tagName).toBe('P');
-  });
-
-  it('a digest comes first in the sheet: three lines, and the rest on one tap', () => {
+  it('a digest: on a phone three lines, and the rest on one tap; a desk has the width for all of them', () => {
+    const lines = () => document.querySelectorAll('.ch-ak-digest [data-ch-ask-source]');
     home({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST });
-    const open = sheet();
-    const lines = () => open.querySelectorAll('.ch-ak-digest [data-ch-ask-source]');
-    expect(open.querySelector('.ch-ak-digest')!.compareDocumentPosition(open.querySelector('.ch-aka-cards')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lines()).toHaveLength(3);
-    fireEvent.click(within(open).getByRole('button', { name: '2 more' }));
+    fireEvent.click(screen.getByRole('button', { name: '2 more' }));
     expect(lines()).toHaveLength(PREVIEW_ASK_DIGEST.lines.length);
-    expect(within(open).queryByRole('button', { name: '2 more' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '2 more' })).toBeNull();
+    cleanup();
+    home({ ...PREVIEW_ASK_DATA, digest: PREVIEW_ASK_DIGEST }, { heroComposer: <div /> });
+    expect(lines()).toHaveLength(PREVIEW_ASK_DIGEST.lines.length);
   });
 
-  it('a team with no rounds gets its steps in the sheet, and no claim about what stands out', () => {
-    const { text } = home(PREVIEW_ASK_NOROUNDS);
+  it('a team with no rounds gets its steps and questions that need none, and no claim about what stands out', () => {
+    const { container, text } = home(PREVIEW_ASK_NOROUNDS);
     expect(text()).not.toContain('Nothing stands out');
-    const open = sheet();
-    expect(open.querySelectorAll('.ch-aka-setup li')).toHaveLength(3);
-    expect(within(open).getByRole('progressbar', { name: 'Setup' })).toBeTruthy();
-    expect(open.querySelector('.ch-aka-cards')).toBeNull();
+    expect(container.querySelectorAll('.ch-aka-setup li')).toHaveLength(3);
+    expect(screen.getByRole('progressbar', { name: 'Setup' })).toBeTruthy();
+    expect(container.querySelector('.ch-akb-look, .ch-akb-sg')).toBeNull();
   });
 });
 
@@ -190,40 +204,42 @@ describe('option A home for a player: only their own data', () => {
     expect(text).not.toContain(PREVIEW_ASK_DATA.conversations.list[0]!.title);
   };
 
-  it('draws no teammate, finding, digest, coverage or chat, even when the data holds them: page, sheet or questions', () => {
+  it('draws no teammate, finding, digest, coverage, team event or chat, even when the data holds them: page or questions', () => {
     const { container, text } = home(hostile);
     noTeammates(text());
-    const open = sheet();
-    noTeammates(open.textContent ?? '');
-    expect(container.querySelector('.ch-ak-digest')).toBeNull();
+    expect(container.querySelector('.ch-ak-digest, .ch-akb-look, .ch-akb-next, .ch-akb-move')).toBeNull();
+    expect(text()).not.toMatch(/the team|all players/);
     cleanup();
     noTeammates(questions(hostile, { recent: PREVIEW_ASK_DATA.conversations.list, onOpenChat: vi.fn() }).text());
   });
 
-  it('leads with their focus; the sheet has each line as a question, the week’s word and who reads it', () => {
+  it('has each focus line as a question, the week’s word and who keeps the chat', () => {
     const { onAsk, text } = home(hostile);
-    expect(line().textContent).toBe('Your focus: Approach from 125 to 150');
-    const open = sheet();
-    expect(open.textContent).toContain('Plenty left');
-    // Read while it is open: the sheet empties once a question is picked.
-    const said = open.textContent ?? '';
-    fireEvent.click(within(open).getByRole('button', { name: 'Approach from 125 to 150' }));
+    expect(text()).toContain('Plenty left');
+    fireEvent.click(screen.getByRole('button', { name: /^Approach from 125 to 150/ }));
     expect(onAsk).toHaveBeenCalledWith('How is my approach from 125 to 150 doing?');
-    // CH-C22: a player's chat is kept nowhere and no coach can open it, so neither the page nor the sheet says either.
-    expect(said).toContain('This chat isn’t saved');
-    expect(`${text()} ${said}`).not.toMatch(/coaches see this|your program/);
+    // CH-C22: a player's chat is kept nowhere and no coach can open it, so the page says only that.
+    expect(line()!.textContent).toContain('This chat isn’t saved');
+    expect(text()).not.toMatch(/coaches see this|your program/);
   });
 
-  it('out of the week’s Ask: the line says so, the sheet leads with the card, and no line offers a question', () => {
-    const { onAsk } = home({ ...hostile, allowance: 'out' }, { paused: <p data-testid="out">Out of Ask</p> });
-    expect(line().textContent).toContain('You’ve used this week’s Ask, resets Monday');
-    const open = sheet();
-    expect(open.querySelector('.ch-modal__body > *')).toBe(screen.getByTestId('out'));
-    const row = within(open).getByRole('button', { name: 'Approach from 125 to 150' });
-    expect(row).toBeDisabled();
-    fireEvent.click(row);
+  it('a focus read that failed leaves the card out, where none set says so', () => {
+    home({ ...hostile, focus: undefined });
+    expect(document.querySelector('.ch-akb-focus')).toBeNull();
+    cleanup();
+    home({ ...hostile, focus: [] });
+    expect(document.querySelector('.ch-akb-focus')!.textContent).toContain('No focus area set yet.');
+  });
+
+  it('out of the week’s Ask: the card leads, and nothing on the page offers a question', () => {
+    const { container, onAsk } = home({ ...hostile, allowance: 'out' }, { paused: <p data-testid="out">Out of Ask</p> });
+    expect(container.querySelector('.ch-akb')!.firstElementChild).toBe(screen.getByTestId('out'));
+    for (const b of container.querySelectorAll<HTMLButtonElement>('.ch-akb button')) {
+      expect(b).toBeDisabled();
+      fireEvent.click(b);
+    }
     expect(onAsk).not.toHaveBeenCalled();
-    // The card says it is out and when it comes back; the meter would say it twice.
-    expect(open.querySelector('.ch-ak-meter')).toBeNull();
+    // The card says it is out and when it comes back; the week's own would say it twice.
+    expect(container.querySelector('.ch-akb-week')).toBeNull();
   });
 });

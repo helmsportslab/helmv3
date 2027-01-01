@@ -2061,7 +2061,7 @@
   --ch-ask-hist-on: var(--ch-selected-bg);
 }
 /* The open chat: a brass point before its name. */
-.ch-ask.ch-ask-a .ch-ask-hist__row.is-on::before {
+.ch-ask.ch-ask-a .ch-aka-hist__open {
   flex: none;
   align-self: center;
   inline-size: var(--ch-space-2);
@@ -2069,7 +2069,6 @@
   margin-inline-end: calc(-1 * var(--ch-space-1));
   border-radius: var(--ch-radius-full);
   background: var(--ch-akb-brass);
-  content: '';
 }
 /* The quiet ink is 4.5:1 on the chosen row's linen; one step darker is 7. */
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__when {

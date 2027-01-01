@@ -131,7 +131,7 @@ function nextEvent(e: NonNullable<ProgramPulse['next_event']>, timezone: string,
     month: formatWith(at, { timeZone, month: 'short' }),
     day: formatWith(at, { timeZone, day: 'numeric' }),
     when: e.all_day ? `${weekday}, all day` : `${weekday}, ${formatWith(at, { timeZone, hour: 'numeric', minute: '2-digit' })}`,
-    away: days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`,
+    away: days <= 0 ? 'Today' : days < 2 ? 'Tomorrow' : `In ${days} days`,
     href: `/golf/dashboard/calendar?event=${e.id}`,
     replies: e.replies ?? null,
   };

@@ -411,9 +411,10 @@
   place-items: center;
   width: 44px;
   height: 44px;
+  border: 1px solid var(--ch-chart-gilt);
   border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-inset);
-  color: var(--ch-text-secondary);
+  background: var(--ch-hn-brass-bg);
+  color: var(--ch-hn-brass);
 }
 
 /* States that stand in for the thread: the page's one message, set where the welcome would be, centred in the column
