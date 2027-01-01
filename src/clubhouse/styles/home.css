@@ -4355,9 +4355,14 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   min-height: 44px;
   margin-block: calc(var(--ch-space-2) * -1) 0;
 }
+/* The card's icon, in the shared brass seat. */
+.ch-h-tile__seat {
+  display: flex;
+  flex: none;
+}
 /* A small phone: the title needs the seat's width more than the card needs its picture. */
 @container tile-head (max-width: 270px) {
-  [data-ui='clubhouse'] .ch-h-tile__head > .ch-br-seat {
+  .ch-h-tile__seat {
     display: none;
   }
 }
@@ -4411,7 +4416,7 @@ html[data-fw-theme='dark'] .ch-hm-form__top > span:first-child::after {
   min-width: 0;
 }
 /* The shared rim (styles/brass.css), at the weight of the card's own shadow (ui.css). */
-:is([data-ui='clubhouse'], #ch-look) .ch-h-tile.ch-br-rim:has(> .ch-h-tile__head) {
+:is([data-ui='clubhouse'], #ch-look) .ch-h-tile.is-ranked:has(> .ch-h-tile__head) {
   box-shadow: var(--ch-brass-elevation-rim);
 }
 @media (hover: hover) {

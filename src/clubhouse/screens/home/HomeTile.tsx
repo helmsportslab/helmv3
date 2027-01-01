@@ -82,7 +82,7 @@ export function HomeTile(props: HomeTileProps) {
   const icon = TILE_ICON[tile];
   const mode = props.mode ?? 'ready';
   const pressable = mode === 'ready' && (!!href || !!onOpen);
-  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', rank && 'ch-br-rim', className].filter(Boolean).join(' ');
+  const cls = ['ch-h-tile', `is-${mode}`, pressable && 'is-pressable', rank && 'is-ranked ch-br-rim', className].filter(Boolean).join(' ');
   const titleId = `ch-h-tile-${tile}`;
   const card = useRef<HTMLElement | null>(null);
   useArrive(card, mode, (el) => el.querySelector(':scope > .ch-h-tile__body, :scope > .ch-h-tile__quiet'));
@@ -98,7 +98,11 @@ export function HomeTile(props: HomeTileProps) {
       {...(pressable ? { 'data-ch-pressable': '', 'data-ch-press-scale': '.98' } : {})}
     >
       <header className="ch-h-tile__head">
-        {icon && <BrassSeat icon={icon} />}
+        {icon && (
+          <span className="ch-h-tile__seat">
+            <BrassSeat icon={icon} />
+          </span>
+        )}
         <h2 id={titleId} className="ch-h-tile__title">
           {title}
         </h2>
