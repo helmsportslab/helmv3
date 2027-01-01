@@ -332,7 +332,7 @@ export function RemindersPhone({ data, reminders, writes }: { data?: ChSettingsD
         </ListPresence>
         {data?.facts?.reminder && (
           <div className="ch-setm-row is-info ch-setm-draw">
-            <ReminderLine fact={data.facts.reminder} reminders={r} at={data.facts.at} onRetry={writes.refresh} />
+            <ReminderLine fact={data.facts.reminder} reminders={r} at={data.facts.at} teamZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} onRetry={writes.refresh} />
           </div>
         )}
       </Group>

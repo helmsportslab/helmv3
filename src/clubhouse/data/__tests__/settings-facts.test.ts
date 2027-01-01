@@ -7,6 +7,11 @@ vi.mock('../../lib/track-server', () => ({ chLogServer: log }));
 const terms = vi.hoisted(() => ({ current: { kind: 'ok', value: [] } as unknown }));
 vi.mock('../class-day-read', () => ({ readTeamTerms: async () => terms.current }));
 
+const engine = vi.hoisted(() => ({ coachId: 'c1' }));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }));
+vi.mock('@/lib/coachhelm/engine-owner', () => ({ resolveEngineOwner: async () => ({ kind: 'ok', teamId: 't1', coachId: engine.coachId }) }));
+vi.mock('@/lib/golf/player-signal-settings', () => ({ getPlayerSignalSettings: async () => ({ minRoundsForSignal: 6, patternLookbackDays: 120 }) }));
+
 import { evalServer, type EvalDb, type Row } from '../../__tests__/supabase-eval-fake';
 import { loadSettingsFacts } from '../settings-facts';
 
@@ -26,15 +31,17 @@ const load = async (role: 'coach' | 'player', teamId: string | null = 't1', brea
       if (t === break_) throw new Error(`${t} is down`);
       return real(t);
     };
-  return loadSettingsFacts(supabase as never, { role, userId: 'u1', teamId }, user);
+  return loadSettingsFacts(supabase as never, { role, userId: 'u1', coachId: role === 'coach' ? 'c1' : null, teamId }, user);
 };
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
   log.mockClear();
+  engine.coachId = 'c1';
   terms.current = { kind: 'ok', value: [{ examsEnd: '2027-05-07' }] };
   db.current = {
     tables: {
+      golf_coaches: [{ id: 'c0', full_name: 'Maya Reyes' }, { id: 'c1', full_name: 'Dan Whitfield' }],
       golf_players: [
         { id: 'p1', first_name: 'Ann', last_name: 'Lee' },
         { id: 'p2', first_name: 'Bea', last_name: null },
@@ -64,6 +71,12 @@ describe('a coach', () => {
   it('gets only the rounds the engine counts, a year back at most', async () => {
     const f = await load('coach');
     expect(f.rounds!.value!.players).toEqual([{ id: 'p1', name: 'Ann Lee', days: [2, 40] }, { id: 'p2', name: 'Bea', days: [] }]);
+  });
+
+  it('is told whose settings CoachHelm runs on when they are not their own', async () => {
+    expect((await load('coach')).rounds!.value!.runsOn).toBeNull();
+    engine.coachId = 'c0';
+    expect((await load('coach')).rounds!.value!.runsOn).toEqual({ name: 'Maya Reyes', minRounds: 6, lookbackDays: 120 });
   });
 
   it('gets the next event that asks for an answer, and whom its reminder reaches', async () => {

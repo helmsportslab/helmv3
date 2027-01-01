@@ -46,7 +46,7 @@ function LoadedPreview({ state, section }: { state?: string; section?: string })
     // The facts' own states: none of them loaded, and a team on its first day.
     if (state === 'factsfailed') return { ...d, facts: { ...d.facts!, phones: failed, inbox: failed, next: failed, roster: failed, reminder: failed, rounds: failed, setUp: failed } };
     if (state === 'new')
-      return { ...d, facts: { ...d.facts!, phones: ok([]), inbox: ok({ total: 0, kinds: [] }), next: ok(null), roster: ok({ players: 0, latest: null }), reminder: ok(null), rounds: ok({ engineMin: 4, players: [] }), setUp: ok({ term: false, course: false }) } };
+      return { ...d, facts: { ...d.facts!, phones: ok([]), inbox: ok({ total: 0, kinds: [] }), next: ok(null), roster: ok({ players: 0, latest: null }), reminder: ok(null), rounds: ok({ engineMin: 4, runsOn: null, players: [] }), setUp: ok({ term: false, course: false }) } };
     if (state === 'failed') return { ...d, profile: failed, delivery: failed, digest: failed, scoring: failed, reminders: failed, team: failed, joinCode: failed, coachhelm: failed };
     if (state === 'partial') return { ...d, delivery: failed, reminders: failed, digest: failed };
     // A men's and women's head coach: both codes on Team, each named.

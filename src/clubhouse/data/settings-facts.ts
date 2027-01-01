@@ -4,12 +4,15 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { fromUntyped } from '@/lib/supabase/untyped';
 import { CLASS_EVENT_TYPE } from '@/lib/calendar/class-events';
+import { resolveEngineOwner } from '@/lib/coachhelm/engine-owner';
+import { getPlayerSignalSettings } from '@/lib/golf/player-signal-settings';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { ABSOLUTE_MIN_ROUNDS } from '@/lib/coachhelm/core/mining/pattern-miner';
 import { isCountableRound } from '@/lib/golf/round-countable';
 import { SIGNAL_CONTROL_RANGES } from '@/lib/coachhelm/constants';
 import { chLogServer } from '../lib/track-server';
 import { readTeamTerms } from './class-day-read';
-import { INBOX_WEEKS, inboxFrom, type ChEventFact, type ChFact, type ChInboxFact, type ChPhoneFact, type ChReminderEventFact, type ChRosterFact, type ChRoundsFact, type ChSettingsFacts, type ChSetUpFact } from '../screens/settings/facts';
+import { INBOX_WEEKS, inboxFrom, type ChEventFact, type ChFact, type ChInboxFact, type ChPhoneFact, type ChReminderEventFact, type ChRosterFact, type ChRoundsFact, type ChRunsOn, type ChSettingsFacts, type ChSetUpFact } from '../screens/settings/facts';
 
 /**
  * The facts under Settings' lead cards (screens/settings/facts.ts). Read with the signed-in session, so row level security
@@ -61,11 +64,27 @@ function rosterFrom(members: readonly Member[]): ChRosterFact {
   return { players: members.length, latest: dated[0] ? { name: nameOf(dated[0].player), at: dated[0].joined_at } : null };
 }
 
-async function readRounds(supabase: Supabase, members: readonly Member[], now: number): Promise<ChRoundsFact> {
+/**
+ * Whose numbers CoachHelm uses for this team, when they aren't this coach's own. Asked the engine's own way (`resolveEngineOwner`,
+ * `getPlayerSignalSettings`): it reads one coach's row for the whole team, which row level security keeps from the others, so
+ * only the round minimum and the lookback come back, never the row.
+ */
+async function readRunsOn(supabase: Supabase, members: readonly Member[], coachId: string | null): Promise<ChRunsOn | null> {
+  const first = members[0]?.player_id;
+  if (!first || !coachId) return null;
+  const owner = await resolveEngineOwner(createAdminClient(), first);
+  if (!('coachId' in owner) || owner.coachId === coachId) return null;
+  const [settings, coach] = await Promise.all([getPlayerSignalSettings(first), supabase.from('golf_coaches').select('full_name').eq('id', owner.coachId).maybeSingle()]);
+  return { name: coach.data?.full_name?.trim() || null, minRounds: settings.minRoundsForSignal, lookbackDays: settings.patternLookbackDays };
+}
+
+async function readRounds(supabase: Supabase, members: readonly Member[], now: number, coachId: string | null): Promise<ChRoundsFact> {
   const today = Date.parse(new Date(now).toISOString().slice(0, 10));
   const since = new Date(today - LONGEST_LOOKBACK * DAY).toISOString().slice(0, 10);
   type Row = Parameters<typeof isCountableRound>[0] & { player_id: string; round_date: string };
-  const pages = await Promise.all(
+  const [runsOn, pages] = await Promise.all([
+    readRunsOn(supabase, members, coachId),
+    Promise.all(
     chunkIds(members.map((m) => m.player_id)).map((ids) =>
       fetchAllRowsResult<Row>(
         (from, to) =>
@@ -83,12 +102,13 @@ async function readRounds(supabase: Supabase, members: readonly Member[], now: n
         { table: 'golf_rounds', action: 'clubhouse.settings', feature: 'coachhelm_ai_engine', sport: 'golf' },
       ),
     ),
-  );
+    ),
+  ]);
   const days = new Map<string, number[]>(members.map((m) => [m.player_id, []]));
   for (const r of pages.flatMap((p) => rows(p))) {
     if (isCountableRound(r)) days.get(r.player_id)?.push(Math.max(0, Math.round((today - Date.parse(r.round_date.slice(0, 10))) / DAY)));
   }
-  return { engineMin: ABSOLUTE_MIN_ROUNDS, players: members.map((m) => ({ id: m.player_id, name: nameOf(m.player), days: days.get(m.player_id)!.sort((a, b) => a - b) })) };
+  return { engineMin: ABSOLUTE_MIN_ROUNDS, runsOn, players: members.map((m) => ({ id: m.player_id, name: nameOf(m.player), days: days.get(m.player_id)!.sort((a, b) => a - b) })) };
 }
 
 type EventRow = { id: string; title: string; start_time: string; all_day: boolean | null };
@@ -146,7 +166,7 @@ async function readInbox(supabase: Supabase, userId: string, now: number): Promi
 const PLATFORM: Record<string, string> = { ios: 'iPhone', android: 'Android phone' };
 
 async function readPhones(supabase: Supabase, userId: string): Promise<ChPhoneFact[]> {
-  const found = rows(await supabase.from('device_tokens').select('id, device_name, platform, last_push_at').eq('user_id', userId).eq('active', true).order('last_push_at', { ascending: false, nullsFirst: false }).limit(10));
+  const found = rows(await supabase.from('device_tokens').select('id, device_name, platform, last_push_at').eq('user_id', userId).eq('active', true).order('last_push_at', { ascending: false, nullsFirst: false }).limit(50));
   return found.map((d) => ({ id: d.id, name: d.device_name?.trim() || PLATFORM[d.platform] || 'Phone', lastPushAt: d.last_push_at }));
 }
 
@@ -161,7 +181,7 @@ async function readSetUp(supabase: Supabase, teamId: string, now: number): Promi
 /** `user`: the sign-in record the page already reads, awaited here rather than asked for twice. */
 export async function loadSettingsFacts(
   supabase: Supabase,
-  who: { role: 'coach' | 'player'; userId: string; teamId: string | null },
+  who: { role: 'coach' | 'player'; userId: string; coachId: string | null; teamId: string | null },
   user: Promise<{ data: { user: { created_at?: string; email_confirmed_at?: string | null; last_sign_in_at?: string | null } | null } }>,
 ): Promise<ChSettingsFacts> {
   const now = Date.now();
@@ -177,7 +197,7 @@ export async function loadSettingsFacts(
     teamId ? fact('nextEvent', 'calendar_events', () => readNextEvent(supabase, teamId, now, false)) : null,
     members ? fact('roster', 'teams', async () => rosterFrom(await members)) : undefined,
     members ? fact('reminder', 'calendar_events', () => readReminderEvent(supabase, coachTeam!, now, members)) : undefined,
-    members ? fact('rounds', 'coachhelm_ai', async () => readRounds(supabase, await members, now)) : undefined,
+    members ? fact('rounds', 'coachhelm_ai', async () => readRounds(supabase, await members, now, who.coachId)) : undefined,
     coachTeam ? fact('setUp', 'teams', () => readSetUp(supabase, coachTeam, now)) : undefined,
   ]);
   const signedIn = u?.data.user ?? null;

@@ -14,6 +14,7 @@ import { TermSheet } from '../classes/TermSheet';
 import { breakLine } from '../classes/term-form';
 import { Card, ReadFailed, Row } from './parts';
 import { Group, NavRow } from './phone/ui';
+import { schoolYear } from './facts';
 import { SchoolYearBar } from './widgets';
 
 /**
@@ -24,6 +25,7 @@ import { SchoolYearBar } from './widgets';
  */
 export interface ChSchoolCalendar {
   terms: ChClassTerm[];
+  /** Every one this school year and after, for the year's picture; the rows list those not over yet. */
   breaks: ChTeamBreak[];
 }
 /** `off`: there is no client to read with (a bare preview, a test with no Supabase config), so nothing is drawn. */
@@ -38,7 +40,7 @@ export async function readSchoolCalendar(teamId: string, today: string): Promise
     return { status: 'off' };
   }
   // Each read reports its own failure and answers null.
-  const [terms, breaks] = await Promise.all([loadTeamTerms(sb, teamId), loadTeamBreaks(sb, teamId, today)]);
+  const [terms, breaks] = await Promise.all([loadTeamTerms(sb, teamId), loadTeamBreaks(sb, teamId, `${schoolYear(today).from}-08-01`)]);
   return terms && breaks ? { status: 'ok', value: { terms, breaks } } : { status: 'failed' };
 }
 
@@ -123,7 +125,8 @@ function useSchoolCalendar(teamId: string, teamTimeZone: string | null, onTermsC
     terms,
     today,
     shown: termsToShow(terms, today),
-    breaks: value?.breaks ?? [],
+    year: value?.breaks ?? [],
+    breaks: (value?.breaks ?? []).filter((b) => b.endsOn >= today),
     refresh: () => void refresh(),
     openTerm: (id: string | null) => setSheet({ kind: 'term', id }),
     openBreaks: () => setSheet({ kind: 'breaks' }),
@@ -138,7 +141,7 @@ export function SchoolCalendarCard({ teamId, teamTimeZone, onTermsChange }: { te
   if (c.read?.status === 'failed') return <ReadFailed what="The school calendar" code="CH-8219" onRetry={c.refresh} title="School calendar" description={NOTE} />;
   return (
     <Card id="set-school" code="CH-8321" title="School calendar" description={NOTE}>
-      <SchoolYearBar terms={c.terms} breaks={c.breaks} today={c.today} waiting={!c.ready} />
+      <SchoolYearBar terms={c.terms} breaks={c.year} today={c.today} waiting={!c.ready} />
       {/* A term added or taken away comes and goes in place. The rows under it slide. The first read is a swap: a team with one term sees nothing move. */}
       {!c.ready && (
         <Row label={<SkelLine line={20} bar={12} width={96} />} help={<SkelLine line={19} bar={11} width={120} />}>
@@ -184,7 +187,7 @@ export function SchoolCalendarPhone({ teamId, teamTimeZone, onTermsChange }: { t
     <>
       <Group id="set-school" title="School calendar" note={NOTE} code="CH-8321">
         <div className="ch-setm-row is-info ch-setm-draw">
-          <SchoolYearBar terms={c.terms} breaks={c.breaks} today={c.today} waiting={!c.ready} />
+          <SchoolYearBar terms={c.terms} breaks={c.year} today={c.today} waiting={!c.ready} />
         </div>
         {!c.ready && (
           <div className="ch-setm-row is-info" aria-hidden>

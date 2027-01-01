@@ -36,7 +36,7 @@ import { StaffCards } from './Staff';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { NoTeam } from '../../ui/NoTeam';
 import { REMINDERS_NOTE } from './skeleton-shape';
-import { Columns, Lead, ReminderLine, ROSTER_LINK, SetUpCard, TeamFigures } from './widgets';
+import { Columns, Lead, LeadLink, ReminderLine, ROSTER, SetUpCard, TeamFigures } from './widgets';
 
 /** Team's reads that failed, for its one section notice (shared with TeamPhone). */
 export const teamReadsFailed = (data: ChSettingsData) =>
@@ -149,7 +149,8 @@ function InviteCard({ data, code: initial, writes, program = null, readOnly }: {
   // A men's and women's coach: each team's code, named, so the wrong one is never handed out.
   const activeLabel = program?.active ? programCodeLabel(program.active) : null;
   return (
-    <Lead icon={Users} title="Invite players" go={ROSTER_LINK} className="is-pass">
+    <>
+    <Lead icon={Users} title="Invite players" go={<LeadLink href={ROSTER} data-ctl="CTL-P008-150">Roster</LeadLink>} className="is-pass">
       <div id="set-invite" className="ch-set-pass">
       {/* One code style for the app: large, tabular, Instrument Sans (.ch-set-code), with its actions beside it. Every
           team's code is drawn by the same box with the same actions, so no team's code reads as the lesser one. */}
@@ -173,6 +174,8 @@ function InviteCard({ data, code: initial, writes, program = null, readOnly }: {
           </Button>
         </div>
       )}
+      </div>
+    </Lead>
       <Modal
         head="large"
         open={confirm}
@@ -198,8 +201,7 @@ function InviteCard({ data, code: initial, writes, program = null, readOnly }: {
           </>
         }
       />
-      </div>
-    </Lead>
+    </>
   );
 }
 
@@ -334,7 +336,7 @@ function RemindersCard({ data, reminders, writes }: { data: ChSettingsData; remi
         </PresenceRow>
       )}
       </ListPresence>
-      {data.facts && <ReminderLine fact={data.facts.reminder} reminders={f.draft} at={data.facts.at} onRetry={writes.refresh} />}
+      {data.facts && <ReminderLine fact={data.facts.reminder} reminders={f.draft} at={data.facts.at} teamZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} onRetry={writes.refresh} />}
     </Card>
   );
 }

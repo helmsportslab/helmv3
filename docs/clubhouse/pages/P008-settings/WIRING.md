@@ -248,8 +248,18 @@ written back.
 | `reminder` | coach | `golf_events` that ask for a reply, `golf_event_attendance` | Event reminders | CTL-P008-154, CTL-P008-153 |
 | `setUp` | coach | the team's terms, `golf_team_settings.course_latitude` | Team set-up | CTL-P008-151, CTL-P008-152 |
 
-The line in the CoachHelm lead is `max(ABSOLUTE_MIN_ROUNDS, Minimum rounds)`:
-the engine never speaks about a player with fewer than its own minimum.
+The line in the CoachHelm lead is `max(ABSOLUTE_MIN_ROUNDS, Minimum rounds)`,
+what the pattern miner needs inside the lookback. The first note of any kind
+needs only Minimum rounds, of any age, so the card names both. The engine uses
+one coach's numbers for the whole team (`resolveEngineOwner`). When they are
+another coach's, `rounds.runsOn` carries that coach's minimum and lookback, and
+the card counts with them and says whose they are.
+
+Reminder times are the runs the hourly job sends on, not the lead itself: a
+3:30 start with a one hour reminder goes out at 3:00.
+
+A coach's round counts follow row level security: rounds a player posted for a
+former team are not in them, though the engine reads those too.
 
 ## Held dependencies
 

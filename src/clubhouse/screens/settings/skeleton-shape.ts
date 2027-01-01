@@ -35,7 +35,7 @@ const row = (h = 59, help = true): SkelBlock => ({ as: 'row', h, help });
 const first = row(44);
 /** Said by the loading card and the loaded one (LiveRounds.tsx, course-location.tsx). */
 /** The reminder job's own rule (api/cron/event-reminders): everyone invited who hasn't declined, replied or not. */
-export const REMINDERS_NOTE = 'Goes to everyone invited who hasn’t declined, for events that ask players to accept.';
+export const REMINDERS_NOTE = 'Goes to everyone invited who hasn’t declined, for events that ask players to accept. Sent on the hour.';
 export const LIVE_NOTE = 'Who can follow a round while you play it. They see your score and the hole you’re on, not your location.';
 export const COURSE_NOTE =
   'Saves where your home course is, so sunset times match it. Set it while you’re at the course. Your team sees it, to about half a mile. Until it’s set, sunset times follow your team’s time zone.';
@@ -84,7 +84,7 @@ export const DESK_SHAPE: Record<'coach' | 'player', Partial<Record<ChSettingsSec
       ]),
     ],
     coachhelm: [
-      lead('Who CoachHelm can speak about', 435),
+      lead('Ready for patterns', 435),
       { title: 'How sure CoachHelm must be', sub: 'Below this, or before a player has enough rounds, CoachHelm says nothing.', body: [first, { as: 'sliders', h: 241, n: 2 }] },
       ...side([
         { title: 'CoachHelm', sub: 'The AI coaching assistant on your dashboards.', body: [first, row()] },

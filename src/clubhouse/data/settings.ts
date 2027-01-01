@@ -118,7 +118,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
         );
   const userRead = handled(supabase.auth.getUser());
   // What the lead cards are drawn from: beside everything else, so the page waits for it once.
-  const factsRead = handled(loadSettingsFacts(supabase, { role, userId: session.userId, teamId }, userRead));
+  const factsRead = handled(loadSettingsFacts(supabase, { role, userId: session.userId, coachId, teamId }, userRead));
   const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes, phonesRes] = await Promise.all([
     userRead,
     getNotificationPreferences().catch((e: unknown) => ({ data: null, error: String(e) })),

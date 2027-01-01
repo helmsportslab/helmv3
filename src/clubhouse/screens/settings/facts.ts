@@ -1,5 +1,6 @@
 import { categorizeCalendarNotificationRow, categorizeNotificationRow, type NotificationCategoryId } from '@/app/golf/actions/unified-notifications-model';
-import type { ChReminders, ChSettingsData } from './model';
+import { REMINDER_WINDOW_MARGIN_MS } from '@/lib/golf/event-reminder-settings';
+import { isAssistantCoach, type ChReminders, type ChSettingsData } from './model';
 
 /**
  * What the lead cards of Settings are drawn from: facts the app already stores that say what the settings are doing. Each
@@ -32,10 +33,17 @@ export interface ChPlayerRoundsFact {
   /** How many days ago each countable round was played, newest first, a year at most. */
   days: number[];
 }
+export interface ChRunsOn {
+  name: string | null;
+  minRounds: number;
+  lookbackDays: number;
+}
 export interface ChRoundsFact {
   players: ChPlayerRoundsFact[];
-  /** The engine's own minimum: a lower Minimum rounds still waits for this many. */
+  /** The engine's own minimum for patterns: a lower Minimum rounds still waits for this many. */
   engineMin: number;
+  /** Whose numbers CoachHelm uses for this team. Null when they are this coach's own; otherwise the coach whose they are. */
+  runsOn: ChRunsOn | null;
 }
 export interface ChInboxFact {
   kinds: Array<{ id: NotificationCategoryId; /** Oldest week first, the last one ending today. */ weeks: number[] }>;
@@ -72,28 +80,33 @@ export interface ChSettingsFacts {
   setUp?: ChFact<ChSetUpFact>;
 }
 
-// ── CoachHelm: who it has enough to speak about ──
+// ── CoachHelm: whose rounds it can find patterns in ──
 
 /** The rounds the engine waits for: its own minimum is never undercut (`resolveMinerWindows`). */
 export const roundsNeeded = (minRounds: number, engineMin: number) => Math.max(engineMin, minRounds);
 /** A player's rounds inside the lookback, counted as the engine counts them (from the day `days` ago, that day included). */
 export const roundsInside = (p: ChPlayerRoundsFact, lookbackDays: number) => p.days.filter((d) => d <= lookbackDays).length;
 
-export function coverage(f: ChRoundsFact, minRounds: number, lookbackDays: number) {
+export function coverage(f: ChRoundsFact, own: number, ownLookback: number) {
+  // The engine reads one coach's numbers for the whole team, so another coach's sliders change nothing here either.
+  const minRounds = f.runsOn?.minRounds ?? own;
+  const lookbackDays = f.runsOn?.lookbackDays ?? ownLookback;
   const need = roundsNeeded(minRounds, f.engineMin);
   const players = f.players.map((p) => ({ id: p.id, name: p.name, rounds: roundsInside(p, lookbackDays) })).sort((a, b) => b.rounds - a.rounds || a.name.localeCompare(b.name));
   const ready = players.filter((p) => p.rounds >= need).length;
   // Who is one good week away: the closest player still short.
   const closest = players.find((p) => p.rounds < need) ?? null;
-  return { need, players, ready, closest: closest ? { ...closest, more: need - closest.rounds } : null };
+  return { need, minRounds, lookbackDays, players, ready, closest: closest ? { ...closest, more: need - closest.rounds } : null };
 }
 
 // ── Reminders ──
 
-/** When each reminder for an event is due. The job runs on the hour, so these are "around" times. */
+const HOUR = 3_600_000;
+/** When each reminder for an event really goes: the job runs on the hour and sends at its first run inside the lead, with its own margin (`dispatchReminders`). */
 export function reminderTimes(start: string, r: Pick<ChReminders, 'earlyHours' | 'lateMinutes'>) {
   const at = Date.parse(start);
-  return { first: at - r.earlyHours * 3_600_000, final: at - r.lateMinutes * 60_000, start: at };
+  const goes = (lead: number) => Math.ceil((at - lead - REMINDER_WINDOW_MARGIN_MS) / HOUR) * HOUR;
+  return { first: goes(r.earlyHours * HOUR), final: goes(r.lateMinutes * 60_000), start: at };
 }
 
 // ── Team set-up ──
@@ -114,18 +127,23 @@ export function setUpItems(data: ChSettingsData): ChSetUpItem[] | null {
   const f = data.facts;
   if (!f?.roster || f.roster.error || !f.setUp || f.setUp.error) return null;
   if (!data.team || data.team.error || !data.reminders || data.reminders.error || !data.coachhelm || data.coachhelm.error) return null;
+  if (data.coachhelm.value.teamFailed) return null;
   const org = data.team.value.org;
-  const missing = org ? ([['city', org.city], ['state', org.state], ['division', org.division], ['conference', org.conference]] as const).filter(([, v]) => !v.trim()).map(([k]) => k) : ['school'];
+  const missing = org ? ([['city', org.city], ['state', org.state], ['division', org.division], ['conference', org.conference]] as const).filter(([, v]) => !v.trim()).map(([k]) => k) : [];
   const players = f.roster.value.players;
   const ch = data.coachhelm.value.team;
-  return [
+  const items: ChSetUpItem[] = [
     { id: 'players', label: 'Players on the team', done: players > 0, state: players > 0 ? `${players} joined` : 'Share the code', to: players > 0 ? { href: '/golf/dashboard/roster' } : { card: 'set-invite' } },
     { id: 'school', label: 'School details', done: missing.length === 0, state: missing.length === 0 ? 'Complete' : `Add ${missing.length > 2 ? `${missing.length} details` : missing.join(' and ')}`, to: { card: 'set-team' } },
     { id: 'reminders', label: 'Event reminders', done: data.reminders.value.enabled, state: data.reminders.value.enabled ? 'On' : 'Off', to: { card: 'set-reminders' } },
     { id: 'term', label: 'Term dates', done: f.setUp.value.term, state: f.setUp.value.term ? 'Set' : 'Add a term', to: { card: 'set-school' } },
     { id: 'course', label: 'Home course', done: f.setUp.value.course, state: f.setUp.value.course ? 'Set' : 'Set at the course', to: { card: 'set-course' } },
-    { id: 'coachhelm', label: 'CoachHelm', done: !!ch?.enabled, state: data.coachhelm.value.teamFailed ? 'Not known' : ch?.enabled ? 'On' : 'Paused', to: { section: 'coachhelm' } },
+    { id: 'coachhelm', label: 'CoachHelm', done: !!ch?.enabled, state: ch?.enabled ? 'On' : 'Paused', to: { section: 'coachhelm' } },
   ];
+  // Only what this person can settle is left for them: a team with no school on record has no school to fill in, and an
+  // assistant can't change the school or the team's CoachHelm switch.
+  const assistant = isAssistantCoach(data);
+  return items.filter((i) => (i.id === 'school' ? !!org && (i.done || !assistant) : i.id !== 'coachhelm' || i.done || !assistant));
 }
 
 // ── What reached you ──

@@ -73,6 +73,7 @@ export const COACH_FACTS: ChSettingsFacts = {
   reminder: ok({ id: 'ev1', title: 'Team practice', start: '2027-01-05T20:30:00Z', allDay: false, reminded: 8, waiting: 3 }),
   rounds: ok({
     engineMin: 4,
+    runsOn: null,
     players: [
       { id: 'jonah', name: 'Jonah Okafor', days: played(14, 6) },
       { id: 'p2', name: 'Eli Marsh', days: played(11, 7) },

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { coachData, COACH_FACTS } from '../../../preview/fixtures-settings';
+import { REMINDER_WINDOW_MARGIN_MS } from '@/lib/golf/event-reminder-settings';
+import { coachData, COACH_FACTS, playerData } from '../../../preview/fixtures-settings';
 import { coverage, inboxFrom, reminderTimes, roundsInside, roundsNeeded, schoolYear, setUpItems, type ChRoundsFact, type ChSettingsFacts } from '../facts';
 import { reachWords, sectionNow, sinceWords, spanWords } from '../widgets';
 
 const fact: ChRoundsFact = {
   engineMin: 4,
+  runsOn: null,
   players: [
     { id: 'a', name: 'Ann', days: [1, 5, 20, 40] },
     { id: 'b', name: 'Bea', days: [2, 30, 90, 91, 200] },
@@ -12,7 +14,7 @@ const fact: ChRoundsFact = {
   ],
 };
 
-describe('who CoachHelm has enough rounds to speak about', () => {
+describe('whose rounds CoachHelm can find patterns in', () => {
   it('never waits for fewer rounds than the engine does, whatever Minimum rounds says', () => {
     expect(roundsNeeded(1, 4)).toBe(4);
     expect(roundsNeeded(9, 4)).toBe(9);
@@ -29,18 +31,37 @@ describe('who CoachHelm has enough rounds to speak about', () => {
     expect(c.players.map((p) => p.id)).toEqual(['a', 'b', 'c']);
   });
 
+  it('counts with the coach CoachHelm runs on, whatever this coach sets', () => {
+    const c = coverage({ ...fact, runsOn: { name: 'Maya', minRounds: 5, lookbackDays: 365 } }, 1, 30);
+    expect(c).toMatchObject({ need: 5, lookbackDays: 365, ready: 1, closest: { id: 'a', more: 1 } });
+  });
+
   it('has no closest player once everyone is there', () => {
-    expect(coverage({ engineMin: 4, players: [fact.players[0]!] }, 3, 90).closest).toBeNull();
+    expect(coverage({ engineMin: 4, runsOn: null, players: [fact.players[0]!] }, 3, 90).closest).toBeNull();
   });
 });
 
 describe('reminder times', () => {
-  it('counts both back from the start', () => {
-    const t = reminderTimes('2027-01-05T20:30:00Z', { earlyHours: 24, lateMinutes: 90 });
-    expect(new Date(t.first).toISOString()).toBe('2027-01-04T20:30:00.000Z');
-    expect(new Date(t.final).toISOString()).toBe('2027-01-05T19:00:00.000Z');
-    expect(spanWords(t.final - t.first)).toBe('22 h 30 min');
-    expect(spanWords(t.start - t.final)).toBe('90 minutes');
+  it('are the hourly job’s own: its first run inside the lead and the margin', () => {
+    const iso = (start: string, lateMinutes: number) => new Date(reminderTimes(start, { earlyHours: 24, lateMinutes }).final).toISOString();
+    expect(iso('2027-01-05T20:30:00Z', 60)).toBe('2027-01-05T20:00:00.000Z');
+    expect(iso('2027-01-05T20:10:00Z', 60)).toBe('2027-01-05T19:00:00.000Z');
+    expect(iso('2027-01-05T20:00:00Z', 60)).toBe('2027-01-05T19:00:00.000Z');
+  });
+
+  it('match the run the job would send on, for every start minute', () => {
+    for (let m = 0; m < 60; m += 1) {
+      const start = Date.parse('2027-01-05T20:00:00Z') + m * 60_000;
+      const sends = (now: number) => start - now <= 90 * 60_000 + REMINDER_WINDOW_MARGIN_MS;
+      let run = start - 5 * 3_600_000 - m * 60_000;
+      while (!sends(run)) run += 3_600_000;
+      expect(reminderTimes(new Date(start).toISOString(), { earlyHours: 24, lateMinutes: 90 }).final).toBe(run);
+    }
+  });
+
+  it('says a wait in words', () => {
+    expect(spanWords(90 * 60_000)).toBe('90 minutes');
+    expect(spanWords(22.5 * 3_600_000)).toBe('22 h 30 min');
     expect(spanWords(52 * 3_600_000)).toBe('2 days 4 hours');
   });
 });
@@ -65,6 +86,17 @@ describe('the team set-up list', () => {
     expect(school({ city: '', state: '', division: '' })).toBe('Add 3 details');
   });
 
+  it('leaves an assistant only what an assistant can settle, and a team with no school on record no school to fill in', () => {
+    const d = coachData();
+    const ch = (d.coachhelm as { value: { team: object } }).value;
+    const team = (d.team as { value: { org: object } }).value;
+    const ids = (over: object) => setUpItems({ ...d, ...over } as never)!.map((i) => i.id);
+    const off = { value: { ...ch, team: { ...ch.team, enabled: false, isHeadCoach: false } }, error: false };
+    expect(ids({ coachhelm: off, team: { value: { ...team, org: { ...team.org, city: '' } }, error: false } })).toEqual(['players', 'reminders', 'term', 'course']);
+    expect(ids({ team: { value: { ...team, org: null }, error: false } })).not.toContain('school');
+    expect(setUpItems({ ...d, coachhelm: { value: { ...ch, teamFailed: true }, error: false } } as never)).toBeNull();
+  });
+
   it('is not drawn while any part of it is unknown', () => {
     expect(setUpItems({ ...coachData(), facts: { ...COACH_FACTS, setUp: { value: null, error: true } } })).toBeNull();
     expect(setUpItems({ ...coachData(), reminders: { value: null, error: true } })).toBeNull();
@@ -87,6 +119,15 @@ describe('what reached you', () => {
     expect(reachWords('messages', set({ email_messages: true, push_messages: true, quiet_mode: false }))).toBe('Email and push, and the bell');
     expect(reachWords('messages', { ...set({ email_messages: true, push_messages: true, quiet_mode: false }), emailPaused: true })).toBe('Push, and the bell');
     expect(reachWords('events', d)).toBe('The bell only');
+  });
+
+  it('a player’s CoachHelm updates follow both quiet modes as the sender does', () => {
+    const d = playerData(true);
+    const routing = (d.playerRouting as { value: object }).value;
+    expect(reachWords('coachhelm', d)).toBe('Email and push, and the bell');
+    expect(reachWords('coachhelm', { ...d, playerRouting: { value: { ...routing, quiet: true }, error: false } } as never)).toBe('Quiet mode: reviews and your coach’s goals only');
+    const hushed = { value: { ...(d.delivery as { value: object }).value, quiet_mode: true }, error: false };
+    expect(reachWords('coachhelm', { ...d, delivery: hushed } as never)).toBe('The bell only');
   });
 });
 

@@ -4,7 +4,7 @@ import { Bell, CalendarDays, Check, ChevronRight, ClipboardList, Megaphone, Mess
 import Link from 'next/link';
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
-import { channelsFor, type NotificationCategory } from '@/lib/coachhelm/v3/notifications/router';
+import { routeNotification, type NotificationCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { yardsToDisplay } from '@/lib/golf/distance-units';
 import { zoneLabel } from '@/lib/golf/team-zone-options';
 import type { ChClassTerm } from '@/lib/golf/class-day-shape';
@@ -34,7 +34,7 @@ import '../../styles/settings-widgets.css';
  */
 
 const CALENDAR = '/golf/dashboard/calendar';
-const ROSTER = '/golf/dashboard/roster';
+export const ROSTER = '/golf/dashboard/roster';
 
 // ── The parts ──
 
@@ -49,7 +49,7 @@ export function Columns({ main, side }: { main: ReactNode; side: ReactNode }) {
 }
 
 /** A section's one green card: a brass seat with its mark, what it is about, then the answer. */
-export function Lead({ icon, title, go, children, className, code }: { icon: LucideIcon; title: string; go?: { href: string; label: string; ctl: string }; children: ReactNode; className?: string; code?: string }) {
+export function Lead({ icon, title, go, children, className, code }: { icon: LucideIcon; title: string; go?: ReactNode; children: ReactNode; className?: string; code?: string }) {
   const id = useId();
   return (
     <section className={'ch-feat ch-set-lead' + (className ? ` ${className}` : '')} aria-labelledby={id} data-ch-code={code} data-on-green="">
@@ -60,15 +60,20 @@ export function Lead({ icon, title, go, children, className, code }: { icon: Luc
         <h2 id={id} className="ch-set-lead__t">
           {title}
         </h2>
-        {go && (
-          <Link className="ch-set-lead__go" href={go.href} data-ctl={go.ctl}>
-            {go.label}
-            <Icon icon={ChevronRight} size={14} />
-          </Link>
-        )}
+        {go}
       </div>
       {children}
     </section>
+  );
+}
+
+/** Where a lead opens: brass words at the end of its title line. */
+export function LeadLink({ children, ...link }: { href: string; children: ReactNode; 'data-ctl': string }) {
+  return (
+    <Link className="ch-set-lead__go" {...link} data-ctl={link['data-ctl']}>
+      {children}
+      <Icon icon={ChevronRight} size={14} />
+    </Link>
   );
 }
 
@@ -171,7 +176,7 @@ export function GlanceFigures({ data }: { data: ChSettingsData }) {
   const p = data.coachhelm && !data.coachhelm.error ? data.coachhelm.value.philosophy : null;
   const c = p && f.rounds && !f.rounds.error ? coverage(f.rounds.value, p.minRoundsForSignal, p.patternLookbackDays) : null;
   const roster = f.roster && !f.roster.error ? f.roster.value : null;
-  return <Figures items={[roster && { k: roster.players === 1 ? 'Player' : 'Players', v: roster.players }, c && c.players.length > 0 && { k: 'Enough rounds', v: <>{c.ready} <small>of {c.players.length}</small></> }, notices]} />;
+  return <Figures items={[roster && { k: roster.players === 1 ? 'Player' : 'Players', v: roster.players }, c && c.players.length > 0 && { k: 'Ready for patterns', v: <>{c.ready} <small>of {c.players.length}</small></> }, notices]} />;
 }
 
 // ── Team ──
@@ -192,7 +197,6 @@ export function TeamFigures({ data }: { data: ChSettingsData }) {
     />
   );
 }
-export const ROSTER_LINK = { href: ROSTER, label: 'Roster', ctl: 'CTL-P008-150' };
 
 function Ring({ done, of }: { done: number; of: number }) {
   const r = 24;
@@ -272,9 +276,10 @@ export function spanWords(ms: number): string {
 }
 
 /** When the next event's reminders go out, moving with the two times as they are changed. */
-export function ReminderLine({ fact, reminders, at, onRetry }: { fact: ChFact<ChReminderEventFact | null> | undefined; reminders: ChReminders; at: number; onRetry: () => void }) {
+export function ReminderLine({ fact, reminders, at, teamZone, onRetry }: { /** The team's zone as it is set on this page. */ teamZone: string | null; fact: ChFact<ChReminderEventFact | null> | undefined; reminders: ChReminders; at: number; onRetry: () => void }) {
   const clock = useChClock();
-  const { timeZone } = useLightPlace();
+  const place = useLightPlace();
+  const timeZone = teamZone ?? place.timeZone;
   if (!fact) return null;
   if (fact.error) return <Missed what="Your next event" onRetry={onRetry} />;
   const e = fact.value;
@@ -401,18 +406,19 @@ export function SunArc() {
 // ── CoachHelm ──
 
 const MAX_BARS = 30;
-const COVER_TITLE = 'Who CoachHelm can speak about';
+const COVER_TITLE = 'Ready for patterns';
 
-/** Who CoachHelm has enough rounds to speak about, moving with Minimum rounds and Pattern lookback. */
+/** Whose rounds CoachHelm can find patterns in, moving with Minimum rounds and Pattern lookback. */
 export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRetry }: { fact: ChFact<ChRoundsFact> | undefined; minRounds: number; lookbackDays: number; /** The confidence in effect, 0 to 1. */ sure: number; paused: string | null; onRetry: () => void }) {
   if (!fact) return null;
   if (fact.error) return <LeadFailed title={COVER_TITLE} what="Your players’ rounds" onRetry={onRetry} />;
   const c = coverage(fact.value, minRounds, lookbackDays);
+  const { runsOn } = fact.value;
   // The line sits at half height at the least; one player with a hundred rounds never flattens everyone else.
   const top = Math.max(c.need * 2, ...c.players.map((p) => Math.min(p.rounds, c.need * 4)));
   const bars = c.players.slice(0, MAX_BARS);
   return (
-    <Lead icon={Sparkle} title={COVER_TITLE} go={{ href: '/golf/dashboard/coachhelm', label: 'Open CoachHelm', ctl: 'CTL-P008-155' }} className="is-cover">
+    <Lead icon={Sparkle} title={COVER_TITLE} go={<LeadLink href="/golf/dashboard/coachhelm" data-ctl="CTL-P008-155">Open CoachHelm</LeadLink>} className="is-cover">
       {c.players.length === 0 ? (
         <p className="ch-set-lead__p">No players have joined yet. Each one appears here with the rounds they have posted.</p>
       ) : (
@@ -420,7 +426,7 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
           <p className="ch-set-lead__big">
             <b className="ch-num">{c.ready}</b>
             <span>
-              of {plural(c.players.length, 'player')} {c.players.length === 1 ? 'has' : 'have'} {plural(c.need, 'round')} in the last {lookbackDays} days
+              of {plural(c.players.length, 'player')} {c.players.length === 1 ? 'has' : 'have'} {plural(c.need, 'round')} in the last {c.lookbackDays} days
             </span>
           </p>
           <div className="ch-set-cover" aria-hidden="true" style={{ '--ch-set-need': `${(c.need / top) * 100}%` } as CSSProperties}>
@@ -448,11 +454,13 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
       )}
       <Figures
         items={[
-          { k: 'Sure enough at', v: `${Math.round(sure * 100)}%` },
-          { k: 'Looks back', v: `${lookbackDays} days` },
-          paused ? { k: 'Right now', v: paused, words: true } : null,
+          !runsOn && { k: 'Sure enough at', v: `${Math.round(sure * 100)}%` },
+          { k: 'Looks back', v: `${c.lookbackDays} days` },
+          { k: 'First note after', v: plural(c.minRounds, 'round') },
+          paused ? { k: 'Right now', v: paused, words: true, wide: true } : null,
         ]}
       />
+      {runsOn && <p className="ch-set-lead__f">CoachHelm runs on {runsOn.name ? `${runsOn.name}’s` : 'another coach’s'} settings for this team, so yours don’t change these numbers.</p>}
     </Lead>
   );
 }
@@ -479,9 +487,12 @@ export function reachWords(id: Kind, d: ChSettingsData): string {
   };
   if (id === 'coachhelm' && d.playerRouting && !d.playerRouting.error) {
     const { prefs, quiet } = d.playerRouting.value;
-    const cats = quiet ? [] : ROUTING_GROUPS.flatMap((g) => g.categories);
-    const some = (ch: 'email' | 'push') => cats.some((c: NotificationCategory) => channelsFor(prefs, c)[ch]);
-    add(some('email'), some('push'));
+    // The sender's own rule: quiet mode for CoachHelm lets reviews and the coach's goals through, and the page's quiet mode
+    // holds back every email and push.
+    if (quiet) return 'Quiet mode: reviews and your coach’s goals only';
+    const hushed = !d.delivery.error && d.delivery.value.quiet_mode;
+    const sent = hushed ? [] : ROUTING_GROUPS.flatMap((g) => g.categories).map((c: NotificationCategory) => routeNotification(c, { prefs, quiet_mode: quiet }));
+    add(sent.some((r) => r.email), sent.some((r) => r.push));
   } else if (!d.delivery.error) {
     const p = d.delivery.value;
     const row = noticeRowsFor(d.role).find((g) => g.id === id);
@@ -505,7 +516,7 @@ export function InboxLead({ data, onRetry }: { data: ChSettingsData; onRetry: ()
         <>
           <p className="ch-set-lead__big">
             <b className="ch-num">{v.total}</b>
-            <span>{v.total === 1 ? 'notice' : 'notices'} in your bell over the last 4 weeks</span>
+            <span>{v.total === 1 ? 'notice' : 'notices'} sent to you over the last 4 weeks</span>
           </p>
           <ul className="ch-set-kinds">
             {v.kinds.map((k) => {
@@ -599,7 +610,7 @@ export function PlayerLead({ data, details }: { data: ChSettingsData; details: C
   const line = [/^\d{4}$/.test(details.graduationYear.trim()) && `Class of ${details.graduationYear.trim()}`, from].filter(Boolean).join(' · ');
   const missing = [!hcp && 'your handicap', !details.graduationYear.trim() && 'your class', !details.hometown.trim() && 'your hometown', p && !p.avatarUrl && 'a photo'].filter((m): m is string => !!m);
   return (
-    <Lead icon={Users} title="How your team sees you" go={{ href: '/golf/dashboard/stats', label: 'My stats', ctl: 'CTL-P008-158' }}>
+    <Lead icon={Users} title="How your team sees you" go={<LeadLink href="/golf/dashboard/stats" data-ctl="CTL-P008-158">My stats</LeadLink>}>
       <div className="ch-set-who">
         <Face name={p?.fullName ?? ''} url={p?.avatarUrl ?? null} />
         <span>
@@ -657,7 +668,7 @@ export function ReadsLead({ next, clock, distance, icon }: { next: ChFact<ChEven
   const e = next && !next.error ? next.value : null;
   const timed = e && !e.allDay ? e : null;
   return (
-    <Lead icon={icon} title="How it reads on this device" go={timed ? { href: `${CALENDAR}?event=${timed.id}`, label: 'Open event', ctl: 'CTL-P008-159' } : undefined}>
+    <Lead icon={icon} title="How it reads on this device" go={timed && <LeadLink href={`${CALENDAR}?event=${timed.id}`} data-ctl="CTL-P008-159">Open event</LeadLink>}>
       <p className="ch-set-lead__big">
         <b className="ch-num">{timed ? formatClock(timed.start, timeZone, clock) : formatClock('2026-01-01T15:30:00Z', 'UTC', clock)}</b>
         <span>{timed ? `${timed.title}, ${weekdayIn(timed.start, timeZone)}` : 'How a 3:30 start reads'}</span>
@@ -668,6 +679,7 @@ export function ReadsLead({ next, clock, distance, icon }: { next: ChFact<ChEven
           { k: 'Times shown in', v: zoneLabel(timeZone), words: true },
         ]}
       />
+      {next?.error && <p className="ch-set-lead__f">Your next event didn’t load, so this is a sample time.</p>}
     </Lead>
   );
 }

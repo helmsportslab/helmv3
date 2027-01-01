@@ -64,7 +64,7 @@ around it:
 | Account | Member since, last sign-in, phones, email confirmed | none |
 | Notifications | Four weeks of notices by kind, and how each kind arrives now | the page each kind is about |
 | Team (coach) | The team code, who is on, who joined last | Roster |
-| CoachHelm (coach) | Each player's rounds against the number CoachHelm needs | CoachHelm, the closest player's file |
+| CoachHelm (coach) | Each player’s rounds against the number CoachHelm needs to find a pattern | CoachHelm, the closest player's file |
 | Golf profile (player) | The player as the roster shows them | My stats |
 | Preferences | The next event in the clock and units chosen here | Calendar |
 

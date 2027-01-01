@@ -213,8 +213,15 @@ export function SettingsPhone({
     setSection(id);
     canvasScrollNow(0);
   };
+  const held = () => [...heldSheets.current].reverse().find((x) => x.held());
+  /** From inside a section to another: something typed and not saved asks first, as Back does. */
+  const cross = (id: ChSettingsSection) => {
+    const top = held();
+    if (top) return top.requestClose();
+    open(id);
+  };
   const back = () => {
-    const top = [...heldSheets.current].reverse().find((x) => x.held());
+    const top = held();
     if (top) return top.requestClose();
     setDir(-1);
     if (settingsWay(-1, mode) === 'pop') setMoving({ hold: null });
@@ -278,7 +285,7 @@ export function SettingsPhone({
                     />
                   )}
                   {section === 'notifications' && <NotificationsPhone data={data} writes={writes} device={device} />}
-                  {section === 'team' && <TeamPhone data={data} writes={writes} onSection={open} />}
+                  {section === 'team' && <TeamPhone data={data} writes={writes} onSection={cross} />}
                   {section === 'golf' && <GolfPhone data={data} writes={writes} />}
                   {section === 'coachhelm' && <CoachHelmPhone data={data} writes={writes} />}
                   {section === 'preferences' && <PreferencesPhone data={data} device={device} />}
