@@ -1541,7 +1541,7 @@
 .ch-ox .ch-ox-sum:where(.ch-au-steps + *) {
   display: none;
 }
-.ch-ox .ch-ox-steps {
+.ch-ox .ch-ox-reqsteps {
   max-width: 440px;
 }
 .ch-ox-sum > div {

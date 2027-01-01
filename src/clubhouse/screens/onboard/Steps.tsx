@@ -1552,7 +1552,7 @@ export function Sent({ d, dir }: StepProps) {
       }
     >
       {/* What happens now, in the words the questions used: nothing here is dated but what has happened. */}
-      <ol className="ch-au-steps ch-ox-steps" aria-label="Your request">
+      <ol className="ch-au-steps ch-ox-reqsteps" aria-label="Your request">
         <li data-state="done">
           <span className="ch-au-steps__mark" aria-hidden="true">
             <Icon icon={Check} size={14} />
