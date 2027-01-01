@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Button } from '../../../../ui/Button';
 import { deleteCoachFact, saveCoachFact, setChatTone } from '@/app/golf/actions/coachhelm-ask';
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
+import { BrassSeat } from '../../../../ui/Brass';
 import { Icon } from '../../../../ui/Icon';
 import { Modal } from '../../../../ui/Modal';
 import { Segmented } from '../../../../ui/Segmented';
@@ -62,9 +63,7 @@ function AskCanSee() {
             {g.rows.map((r) => (
               <div key={r.area}>
                 <dt>
-                  <span className="ch-ak-seat">
-                    <Icon icon={r.icon} size={16} />
-                  </span>
+                  <BrassSeat icon={r.icon} />
                   {r.area}
                 </dt>
                 <dd>{r.what}</dd>
@@ -288,18 +287,14 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
         form
       ) : (
         <button data-ctl="CTL-P013-090" type="button" className="ch-ak-knows__row" onClick={() => start('new')}>
-          <span className="ch-ak-seat">
-            <Icon icon={Plus} size={16} />
-          </span>
+          <BrassSeat icon={Plus} />
           Tell it something
         </button>
       )}
       </section>
       <section className="ch-ak-knows__card">
         <button data-ctl="CTL-P013-091" type="button" className="ch-ak-knows__row" aria-describedby={seeId} onClick={() => setSeeing(true)}>
-          <span className="ch-ak-seat">
-            <Icon icon={Eye} size={16} />
-          </span>
+          <BrassSeat icon={Eye} />
           What CoachHelm can see
           <Icon icon={ChevronRight} size={16} className="ch-ak-knows__go" />
         </button>

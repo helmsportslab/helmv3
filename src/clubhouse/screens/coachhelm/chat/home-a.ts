@@ -58,7 +58,7 @@ function answeredOnPage({ board }: ChAskData): Set<string> {
 const LEG_WORK: Record<ChAskLegKey, string> = { tee: 'driving', approach: 'approach play', around: 'the short game', putting: 'putting' };
 
 /** What to do about what the cards show: a practice for the part costing the most, and the player who has slipped the furthest. */
-function nextSteps({ board }: ChAskData): ChAskAStarter[] {
+export function nextSteps({ board }: Pick<ChAskData, 'board'>): ChAskAStarter[] {
   const leg = board?.strokes ? biggestLoss(board.strokes) : null;
   const slipped = board?.movers?.find((m) => m.delta > 0);
   return [

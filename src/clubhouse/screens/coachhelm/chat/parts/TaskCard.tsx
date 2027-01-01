@@ -9,7 +9,7 @@ import { haptic } from '../../../../lib/haptics';
 import { useChReducedMotion } from '../../../../lib/reduced-motion';
 import { Badge } from '../../../../ui/Badge';
 import { Button } from '../../../../ui/Button';
-import { Icon } from '../../../../ui/Icon';
+import { BrassSeat, DateSeat } from '../../../../ui/Brass';
 import { announceLanding } from '../../../../shell/quick-chat/landing';
 import { bringIntoView } from '../thread-place';
 import { flyDraftHome } from '../ask-flight';
@@ -198,16 +198,7 @@ export function TaskCard({ view, density = 'full', fresh = false, busy = false, 
     <section ref={cardRef} className={'conf ch-ak-task' + (density === 'compact' ? ' is-compact' : '') + (landing && phase === 'saved' ? ' flash' : '') + (arriving ? ' is-arriving' : '')} aria-label={p.action} data-phase={phase} data-ch-code="CH-13951">
       <div className="hd">
         {/* Option A: the head says what this will become, with its own tile and one quiet line for who it reaches. */}
-        <span className={'ch-akt-tile' + (dateTile ? ' is-date' : '')} aria-hidden="true">
-            {dateTile ? (
-              <>
-                <small>{dateTile.weekday}</small>
-                <b className="ch-num">{dateTile.day}</b>
-              </>
-            ) : (
-              <Icon icon={pubA ? Megaphone : copy.icon} size={20} />
-            )}
-          </span>
+        {dateTile ? <DateSeat value={dateTile.day} word={dateTile.weekday} wordFirst size="sm" /> : <BrassSeat icon={pubA ? Megaphone : copy.icon} size={36} />}
         <span className="tt">
           <b role="heading" aria-level={3}>{pubA ? pubA.head : dateTile && p.visual?.kind === 'cal' ? p.visual.title : copy.head}</b>
           <span className="ch-akt-sub">{pubA ? pubA.sub : dateTile ? 'New calendar event' : copy.mark}</span>

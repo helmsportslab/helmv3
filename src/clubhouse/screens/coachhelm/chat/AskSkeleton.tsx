@@ -3,8 +3,10 @@ import "../../../styles/coachhelm-ask.css";
 import "../../../styles/coachhelm-ask-v2.css";
 import "../../../styles/coachhelm-ask-a.css";
 import "../../../styles/coachhelm-ask-board.css";
+import { CalendarDays, ChartNoAxesColumn, Flag, MessageCircleQuestion, TrendingUp } from "lucide-react";
+import type { ReactNode } from "react";
 import { SkelLine, Skeleton } from "../../../ui/States";
-import { GolfGlyph } from "../../../ui/golf-glyphs";
+import { BrassSeat } from "../../../ui/Brass";
 import { HelmGlyph } from "../../../ui/HelmGlyph";
 import { TileLoading } from "../../../ui/Tile";
 import { AskLoadingTop } from "./AskBack";
@@ -54,6 +56,61 @@ function ThreadShape() {
   );
 }
 
+const SCORING = { title: 'Scoring', icon: ChartNoAxesColumn };
+
+/**
+ * The cards on their way. Also the open page's own, while a team's rounds are still being read (AskHomeBoard): `between` is what the page
+ * already has for the place between the two rows.
+ */
+export function AskCardsLoading({ desk = false, player = false, inPage = false, between }: { desk?: boolean; player?: boolean; /** In the open page it says it is loading. In the skeleton the whole page does. */ inPage?: boolean; between?: ReactNode }) {
+  return (
+    <div className="ch-akb is-arriving" {...(inPage ? { role: 'status', 'aria-busy': true, 'aria-label': 'Loading your team’s figures' } : {})}>
+      <div className="ch-akb__row is-lead">
+        <div className="ch-akb-sg ch-br-green ch-br-frame is-loading">
+          <header>
+            <h3>Where the strokes go</h3>
+            {/* A phone puts the coach's longer window on a line of its own. */}
+            <SkelLine line={18} bar={10} width={desk || player ? 120 : 220} />
+          </header>
+          <div className="ch-akb-sg__total">
+            <SkelLine line={18} bar={10} width={76} />
+            <SkelLine line={48} bar={32} width={104} />
+          </div>
+          <ul>
+            {(['tee', 'target', 'chip', 'putt'] as const).map((g) => (
+              <li key={g}>
+                <BrassSeat icon={g} size={36} tone="quiet" />
+                <SkelLine line={40} bar={12} width={140} />
+              </li>
+            ))}
+          </ul>
+          <footer>
+            <SkelLine line={18} bar={10} width={130} />
+          </footer>
+        </div>
+        <div className="ch-akb__side">
+          {player ? (
+            <>
+              <TileLoading title="Last round" icon={Flag} rank="rim" level={3} rows={2} />
+              <TileLoading title="Your focus" level={3} rows={2} />
+            </>
+          ) : (
+            <TileLoading title="Worth a look" rank="rim" level={3} rows={3} lead />
+          )}
+        </div>
+      </div>
+      {between}
+      {desk && (
+        <div className="ch-akb__row">
+          {(player ? [SCORING, { title: 'Good questions', icon: MessageCircleQuestion }] : [{ title: 'Next up', icon: CalendarDays }, { title: 'On the move', icon: TrendingUp }, SCORING]).map((t) => (
+            <TileLoading key={t.title} {...t} level={3} rows={3} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The home on its way: the helm and the cards are already themselves, with bars only where the words and figures land (HomeA, HomeBoard). */
 function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: boolean }) {
   return (
@@ -65,6 +122,7 @@ function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: 
         <div>
           <SkelLine line={desk ? 41 : 34} bar={desk ? 26 : 22} width={desk ? 320 : 220} />
           <SkelLine line={20} bar={12} width={desk ? 420 : 260} />
+          {!desk && <SkelLine line={20} bar={12} width={150} />}
         </div>
       </div>
       {desk && (
@@ -75,49 +133,7 @@ function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: 
           </div>
         </div>
       )}
-      <div className="ch-akb">
-        <div className="ch-akb__row is-lead">
-          <div className="ch-akb-sg is-loading">
-            <header>
-              <h3>Where the strokes go</h3>
-              <SkelLine line={18} bar={10} width={150} />
-            </header>
-            <div className="ch-akb-sg__total">
-              <SkelLine line={56} bar={38} width={104} />
-            </div>
-            <ul>
-              {(['tee', 'target', 'chip', 'putt'] as const).map((g) => (
-                <li key={g}>
-                  <span className="ch-akb-sg__seat">
-                    <GolfGlyph name={g} size={18} />
-                  </span>
-                  <SkelLine line={40} bar={12} width={140} />
-                </li>
-              ))}
-            </ul>
-            <footer>
-              <SkelLine line={18} bar={10} width={130} />
-            </footer>
-          </div>
-          <div className="ch-akb__side">
-            {player ? (
-              <>
-                <TileLoading title="Last round" level={3} rows={2} />
-                <TileLoading title="Your focus" level={3} rows={2} />
-              </>
-            ) : (
-              <TileLoading title="Worth a look" level={3} rows={3} lead />
-            )}
-          </div>
-        </div>
-        {desk && (
-          <div className="ch-akb__row">
-            {(player ? ['Scoring', 'Good questions'] : ['Next up', 'On the move', 'Scoring']).map((t) => (
-              <TileLoading key={t} title={t} level={3} rows={3} />
-            ))}
-          </div>
-        )}
-      </div>
+      <AskCardsLoading desk={desk} player={player} />
     </div>
   );
 }

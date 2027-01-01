@@ -76,11 +76,6 @@
 /* The page's light is the canvas's own (shell.css), so Ask lets it through. The quick sheet is its own ground (quick-chat.css). */
 .ch-ask.ch-ask-a {
   color: var(--ch-ask-a-ink);
-  /* On a card, brass that reads at 3:1; on the green, the band's own. Ink for brass words, and its tint. */
-  --ch-akb-brass: var(--ch-chart-gilt);
-  --ch-akb-brass-green: var(--ch-band-accent);
-  --ch-akb-brass-ink: var(--ch-hn-brass);
-  --ch-akb-brass-tint: var(--ch-hn-brass-bg);
 }
 .ch-ask.ch-ask-a:not(.qc) {
   background: transparent;
@@ -915,7 +910,7 @@
 }
 .ch-ask.ch-ask-a .ch-aka-work .hd .mk .arc,
 .ch-ask.ch-ask-a .ch-aka-work .hd .mk .ck {
-  stroke: var(--ch-akb-brass);
+  stroke: var(--ch-brass-mark);
 }
 .ch-ask.ch-ask-a .ch-aka-work .hd .mk.is-stopped .arc {
   stroke: var(--ch-ask-a-ink3);
@@ -1153,7 +1148,7 @@
   margin: 0;
 }
 .ch-ask.ch-ask-a .ch-ak-say .ch-th-list > li::marker {
-  color: var(--ch-akb-brass);
+  color: var(--ch-brass-mark);
 }
 
 /* A block is open on the page (RD-010): no card around it, so a chart reads as part of the answer. Its own sections keep their
@@ -1246,7 +1241,7 @@
 }
 /* The newest round is the one the eye is meant for: a brass rim on it. */
 .ch-ask.ch-ask-a .ch-aks-ruled .ch-aks-ruled__pt.is-last {
-  stroke: var(--ch-akb-brass);
+  stroke: var(--ch-brass-mark);
   stroke-width: 2.5;
 }
 /* Filled is a round that can be read; hollow is one that rests on too few. */
@@ -1499,10 +1494,10 @@
   place-items: center;
   min-inline-size: var(--ch-space-6);
   min-block-size: var(--ch-space-6);
-  border: 1px solid var(--ch-akb-brass);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-akb-brass-tint);
-  color: var(--ch-akb-brass-ink);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
+  color: var(--ch-brass-ink);
   font-weight: var(--ch-fw-600);
   font-size: var(--ch-type-ask-size-13);
 }
@@ -1591,7 +1586,7 @@
 }
 .ch-ask.ch-ask-a .ch-ak-turn > .chips .chip svg {
   order: -1;
-  color: var(--ch-akb-brass);
+  color: var(--ch-brass-mark);
 }
 
 /* A visual's own head sits inside its card: the block title, its lede in the supporting ink. */
@@ -1641,17 +1636,6 @@
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .hd::after {
   content: none;
 }
-.ch-ask.ch-ask-a .ch-akt-tile {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(var(--ch-space-8) + var(--ch-space-2));
-  height: calc(var(--ch-space-8) + var(--ch-space-2));
-  border: 1px solid var(--ch-akb-brass);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-akb-brass-tint);
-  color: var(--ch-akb-brass-ink);
-}
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .tt b {
   font: var(--ch-type-ask-task-title);
   color: var(--ch-ask-a-ink);
@@ -1695,22 +1679,6 @@
   color: var(--ch-ask-a-gr);
 }
 
-/* An event's tile is its day: the weekday over the date, the same leaf as the home's Next up. */
-.ch-ask.ch-ask-a .ch-akt-tile.is-date {
-  align-content: center;
-  gap: 0;
-  box-shadow: none;
-}
-.ch-ask.ch-ask-a .ch-akt-tile.is-date small {
-  color: var(--ch-akb-brass-ink);
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-650);
-  line-height: var(--ch-lead-tight);
-}
-.ch-ask.ch-ask-a .ch-akt-tile.is-date b {
-  color: var(--ch-akb-brass-ink);
-  font: var(--ch-type-ask-date-day);
-}
 /* The verb first, then "Not now" (design), in the page as on the screen (TaskCard). */
 .ch-ask.ch-ask-a .ch-ak-th .conf.ch-ak-task .btns .cx {
   flex: 1;
@@ -2068,7 +2036,7 @@
   block-size: var(--ch-space-2);
   margin-inline-end: calc(-1 * var(--ch-space-1));
   border-radius: var(--ch-radius-full);
-  background: var(--ch-akb-brass);
+  background: var(--ch-brass-mark);
 }
 /* The quiet ink is 4.5:1 on the chosen row's linen; one step darker is 7. */
 .ch-ask.ch-ask-a .ch-ask-hist__row.is-on .ch-aka-hist__when {

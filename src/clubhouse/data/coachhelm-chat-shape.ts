@@ -321,6 +321,11 @@ export interface ChAskData {
   digest?: ChAskDigest | null;
   /** The home's figures. Absent in a page that draws none. */
   board?: ChAskBoard;
+  /**
+   * The same figures, still being read (a coach's: a year of a whole team's rounds). The page opens without waiting for them and the cards
+   * hold their places. It never rejects: rounds that did not read are a board that says so.
+   */
+  boardSoon?: Promise<ChAskBoard>;
 }
 
 /**

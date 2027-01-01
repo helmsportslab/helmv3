@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../../../__tests__/dialog-polyfill';
 
@@ -40,6 +40,23 @@ describe('a coach’s home: what CoachHelm already knows, on the page', () => {
     expect(text()).toContain(pulse.coverage!);
   });
 
+  it('opens before the team’s rounds are read: the greeting and the digest are there, the cards hold their places, then land', async () => {
+    let land!: (b: NonNullable<ChAskData['board']>) => void;
+    const boardSoon = new Promise<NonNullable<ChAskData['board']>>((done) => (land = done));
+    let container!: HTMLElement;
+    await act(async () => {
+      container = render(<AskHomeA data={{ ...PREVIEW_ASK_DATA, board: undefined, boardSoon, digest: PREVIEW_ASK_DIGEST }} onAsk={vi.fn()} />).container;
+    });
+    expect(container.querySelector('.ch-aka-home__hi')).not.toBeNull();
+    expect(screen.getByRole('status', { name: 'Loading your team’s figures' }).getAttribute('aria-busy')).toBe('true');
+    expect(container.textContent).toContain(PREVIEW_ASK_DIGEST.lines[0]!.text);
+    // Nothing is claimed of rounds that have not been read.
+    expect(container.textContent).not.toMatch(/didn’t load|stands out|Nobody has moved/);
+    await act(async () => land(PREVIEW_ASK_DATA.board!));
+    expect(screen.queryByRole('status', { name: 'Loading your team’s figures' })).toBeNull();
+    expect([...container.querySelectorAll('.ch-akb > .ch-akb__row h3')].map((h) => h.textContent)).toEqual(['Where the strokes go', 'Worth a look', 'Next up', 'On the move', 'Scoring']);
+  });
+
   it('every finding is a row that asks its own question', () => {
     const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, board: undefined, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS } });
     const rows = container.querySelectorAll<HTMLButtonElement>('.ch-akb-look .ch-akb__rows button');
@@ -51,6 +68,19 @@ describe('a coach’s home: what CoachHelm already knows, on the page', () => {
       expect(onAsk).toHaveBeenLastCalledWith(finding.ask);
     }
     expect(haptic).not.toHaveBeenCalled();
+  });
+
+  it('on a desktop, one or two findings are followed by what to do about the figures; a phone keeps to the findings', () => {
+    const two = { ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS.filter((f) => !f.id.startsWith('movement') && !f.id.startsWith('rsvp')).slice(0, 2) } };
+    const { container, onAsk } = home(two, { heroComposer: <i /> });
+    const steps = [...container.querySelectorAll<HTMLButtonElement>('.ch-akb-look__next button')];
+    expect(steps.length).toBeGreaterThan(0);
+    for (const b of steps) {
+      fireEvent.click(b);
+      expect(onAsk).toHaveBeenLastCalledWith(b.textContent);
+    }
+    cleanup();
+    expect(home(two).container.querySelector('.ch-akb-look__next')).toBeNull();
   });
 
   it('a finding with no question of its own asks about its headline, so no row is dead', () => {

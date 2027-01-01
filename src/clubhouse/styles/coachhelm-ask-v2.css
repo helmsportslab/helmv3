@@ -519,10 +519,9 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-see dl > div { position: relative; padding: var(--ch-space-3) 0 var(--ch-space-3) calc(var(--ch-space-10) + var(--ch-space-1)); border-top: var(--ch-hairline-w) solid var(--ch-separator); }
 .ch-ak-see dl > div:first-child { border-top: 0; }
 .ch-ak-see dl > div:last-child { padding-bottom: 0; }
-.ch-ak-see dt .ch-ak-seat { position: absolute; inset: var(--ch-space-3) auto auto 0; }
+.ch-ak-see dt .ch-br-seat { position: absolute; inset: var(--ch-space-3) auto auto 0; }
 .ch-ak-see dt { font: var(--ch-type-subhead); font-weight: var(--ch-fw-600); color: var(--ch-text-primary); letter-spacing: var(--ch-track-15); }
 .ch-ak-see dd { margin: 0; font: var(--ch-type-detail); font-weight: var(--ch-fw-400); color: var(--ch-text-secondary); }
-.ch-ak-seat { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid var(--ch-chart-gilt); border-radius: var(--ch-radius-md); background: var(--ch-hn-brass-bg); color: var(--ch-hn-brass); }
 /* The settings: one card for each thing a coach can set. */
 .ch-ak-settings .ch-ak-knows { gap: var(--ch-space-3); }
 .ch-ak-knows__card { display: grid; gap: var(--ch-space-2); }

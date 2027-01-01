@@ -19,6 +19,7 @@ import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
 import { Icon, iconStroke } from '../../ui/Icon';
+import { BrassSeat } from '../../ui/Brass';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useOnline } from '../../lib/use-online';
 import { saveLanding } from './landing';
@@ -47,11 +48,7 @@ const Ico = ({ d, size = 24 }: { d: string; size?: number }) => (
 );
 
 const START_ICON: Readonly<Record<QuickStartMark, LucideIcon>> = { rounds: TrendingDown, putting: CircleDot, strokes: ChartColumn, tasks: ListTodo, message: MessageSquare, event: CalendarPlus, trip: Plane, recruit: UserPlus, qualifier: ListChecks, focus: Target, list: LayoutList };
-const StartSeat = ({ start }: { start: QuickStart }) => (
-  <span className="qc-start__seat">
-    <Icon icon={START_ICON[quickStartMark(start)]} size={16} />
-  </span>
-);
+const StartSeat = ({ start }: { start: QuickStart }) => <BrassSeat icon={START_ICON[quickStartMark(start)]} />;
 
 // RD-006: the sheet never says the app's late-night "Welcome back"; after 10 pm it still says Good evening.
 const sheetTimeOfDay = (hour: number) => {

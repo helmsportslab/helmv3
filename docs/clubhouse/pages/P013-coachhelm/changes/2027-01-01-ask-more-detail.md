@@ -18,3 +18,5 @@
 - Answers: the chart and the sources are cards, sources are numbered in brass.
   "What I read" shows each part as a card. Chat settings groups what CoachHelm
   only reads, what it adds to when you confirm, and what it stays out of.
+- A coach's page opens without waiting for the team's rounds. The cards hold
+  their places and come in together.

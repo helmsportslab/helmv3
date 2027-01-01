@@ -406,16 +406,6 @@
   letter-spacing: var(--ch-track-16);
   color: var(--ch-text-primary);
 }
-.ch-ask-hist__emptyic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--ch-chart-gilt);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-hn-brass-bg);
-  color: var(--ch-hn-brass);
-}
 
 /* States that stand in for the thread: the page's one message, set where the welcome would be, centred in the column
    on the canvas, never a notice floating at the top of a blank page (states audit, 2026-10-08). The frame without a chat

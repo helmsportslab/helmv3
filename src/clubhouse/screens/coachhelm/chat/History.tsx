@@ -10,6 +10,7 @@ import { filterConversations, groupConversations, type ChAskConversation } from 
 import { useDialogLifetime } from '../../../lib/dialog-lifetime';
 import { useSheetDrag } from '../../../lib/sheet-drag';
 import { useSheetBack } from '../../../lib/sheet-back';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { Menu } from '../../../ui/Menu';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
@@ -126,9 +127,7 @@ function HistoryList({ conversations, openId, nowIso, timezone, onNavigate, onOp
     // focus takes that key.
     return (
       <div ref={scroll} className="ch-ask-hist__empty" data-ch-code="CH-13323">
-        <span className="ch-ask-hist__emptyic" aria-hidden="true">
-          <Icon icon={AskChats} size={22} />
-        </span>
+        <BrassSeat icon={AskChats} size="lg" />
         <b>No chats yet</b>
         <span>Ask your first question and it will be kept here.</span>
       </div>

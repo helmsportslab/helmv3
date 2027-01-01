@@ -9,7 +9,7 @@ import type { AskHandoffData } from '../../../../data/coachhelm-chat-thread';
 import { captureBoard } from '../board-image';
 import { formatWith } from '../../../../lib/dates';
 import { chReport } from '../../../../lib/track';
-import { Icon } from '../../../../ui/Icon';
+import { BrassSeat } from '../../../../ui/Brass';
 import { useChClockText } from '../../../../lib/use-clock';
 
 const HEAD: Record<AskHandoffData['kind'], { icon: LucideIcon; on: string; lede: string }> = {
@@ -57,9 +57,7 @@ export function HandoffCard({ handoff, tiles }: { handoff: AskHandoffData; tiles
   return (
     <section className="conf ch-ak-handoff ch-ak-task">
       <div className="hd">
-        <span className="ch-akt-tile" aria-hidden="true">
-            <Icon icon={head.icon} size={20} />
-          </span>
+        <BrassSeat icon={head.icon} size={36} />
         <span className="tt">
           <b>{handoff.title}</b>
           <span>{`Draft \u00b7 ${head.lede.charAt(0).toLowerCase()}${head.lede.slice(1)}`}</span>

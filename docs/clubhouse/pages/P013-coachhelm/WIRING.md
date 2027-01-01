@@ -93,6 +93,9 @@ Server loaders:          src/clubhouse/data/coachhelm.ts loadCoachCoachHelm and
 Ask's home board:        src/clubhouse/data/coachhelm-chat-board.ts.
                          loadTeamAskRounds (coach): loadSgRounds for the active
                          roster, last ten rounds -> strokes, scoring, movers.
+                         Not waited for: loadAskCoachHelm hands the page
+                         `boardSoon`, and the cards hold their places
+                         (AskCardsLoading) until it lands.
                          loadPlayerAskBoard (player): the same read for the one
                          signed-in player -> strokes, scoring, last round; no
                          teammate is read. pulseBoard: next_event of

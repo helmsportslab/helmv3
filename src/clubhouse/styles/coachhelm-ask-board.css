@@ -34,10 +34,10 @@
   place-items: center;
   inline-size: 48px;
   block-size: 48px;
-  border: 1.5px solid var(--ch-akb-brass-green);
+  border: 1.5px solid var(--ch-brass);
   border-radius: var(--ch-radius-full);
   background: var(--ch-feature-bg);
-  color: var(--ch-akb-brass-green);
+  color: var(--ch-brass-bright);
 }
 .ch-ask.ch-ask-a .ch-aka-home.is-desk .ch-aka-home__mark {
   inline-size: 60px;
@@ -141,6 +141,10 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-ask-a-ink2);
 }
+/* These titles are two or three words, so what closes the head stays on their line. */
+.ch-ask.ch-ask-a .ch-akb .ch-tile__head .ch-br-seat + .ch-tile__title.ch-tile__title {
+  flex: 1 1 auto;
+}
 .ch-ask.ch-ask-a .ch-akb .ch-tile__title {
   font: var(--ch-type-headline);
 }
@@ -224,17 +228,17 @@
   border-radius: var(--ch-radius-md);
 }
 /* A player out of this week's Ask: the figures stay as they are, and only the arrows that would ask go. */
-.ch-ask.ch-ask-a .ch-akb button:disabled :is(b, .ch-akb__seat svg) {
+.ch-ask.ch-ask-a .ch-akb button:disabled b {
   color: inherit;
 }
 .ch-ask.ch-ask-a .ch-akb .ch-akb__rows button:disabled {
   color: var(--ch-ask-a-ink);
 }
-.ch-ask.ch-ask-a .ch-akb .ch-akb__rows button:disabled > svg:last-child:not(.ch-akb-spark) {
+.ch-ask.ch-ask-a .ch-akb .ch-akb__rows button:disabled > svg:last-child {
   display: none;
 }
 .ch-ask.ch-ask-a .ch-akb-sg li button:disabled,
-.ch-ask.ch-ask-a .ch-akb-sg li:not([data-look]) button:disabled :is(b, .ch-akb-sg__seat svg) {
+.ch-ask.ch-ask-a .ch-akb-sg li:not([data-look]) button:disabled b {
   color: var(--ch-feature-ink);
   cursor: default;
 }
@@ -245,22 +249,9 @@
   block-size: 32px;
 }
 .ch-ask.ch-ask-a .ch-akb-setup li:not([data-done]) .ch-aka-setup__tick {
-  border: 1px solid var(--ch-akb-brass);
-  background: var(--ch-akb-brass-tint);
-  color: var(--ch-akb-brass-ink);
-}
-
-/* An icon's seat in a row: brass rim, brass ink. */
-.ch-ask.ch-ask-a .ch-akb__seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
-  border: 1px solid var(--ch-akb-brass);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-akb-brass-tint);
-  color: var(--ch-akb-brass-ink);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
+  color: var(--ch-brass-ink);
 }
 
 /* ── Where the strokes go: the one green panel ── */
@@ -281,6 +272,10 @@
   justify-content: space-between;
   gap: 0 var(--ch-space-3);
 }
+/* The lead card's second keyline, in the brass made for green. */
+.ch-ask.ch-ask-a .ch-akb-sg {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
+}
 .ch-ask.ch-ask-a .ch-akb-sg h3 {
   margin: 0;
   font: var(--ch-type-headline);
@@ -292,21 +287,9 @@
   font-weight: var(--ch-fw-400);
   color: var(--ch-feature-ink-2);
 }
+.ch-ask.ch-ask-a .ch-akb-sg .ch-br-fig,
 .ch-ask.ch-ask-a .ch-akb-sg__total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  margin: var(--ch-space-3) 0;
-}
-.ch-ask.ch-ask-a .ch-akb-sg__total b {
-  font: var(--ch-type-figure-lead);
-  letter-spacing: -0.03em;
-}
-.ch-ask.ch-ask-a .ch-akb-sg__total span {
-  font: var(--ch-type-callout);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-feature-ink-2);
+  margin-block: var(--ch-space-3);
 }
 .ch-ask.ch-ask-a .ch-akb-sg ul {
   display: grid;
@@ -339,20 +322,6 @@
   .ch-ask.ch-ask-a .ch-akb-sg li button:not(:disabled):hover {
     background: var(--ch-feature-icon-bg);
   }
-}
-.ch-ask.ch-ask-a .ch-akb-sg__seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-feature-icon-bg);
-  color: var(--ch-feature-ink-2);
-}
-.ch-ask.ch-ask-a .ch-akb-sg [data-look] .ch-akb-sg__seat {
-  border: 1.5px solid var(--ch-akb-brass-green);
-  color: var(--ch-akb-brass-green);
 }
 /* The part, then its bar. Every row breaks at the same width, so at large text all four bars take their own line and keep one Tour line. */
 .ch-ask.ch-ask-a .ch-akb-sg__what,
@@ -418,7 +387,7 @@
   background: var(--ch-feature-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-sg [data-look] .ch-akb-sg__track i {
-  background: var(--ch-akb-brass-green);
+  background: var(--ch-brass);
 }
 .ch-ask.ch-ask-a .ch-akb-sg__v {
   flex: none;
@@ -427,7 +396,7 @@
   text-align: end;
 }
 .ch-ask.ch-ask-a .ch-akb-sg [data-look] .ch-akb-sg__v {
-  color: var(--ch-akb-brass-green);
+  color: var(--ch-brass-bright);
 }
 .ch-ask.ch-ask-a .ch-akb-sg footer {
   display: flex;
@@ -461,8 +430,8 @@
   box-shadow: var(--ch-ask-a-card-shadow);
 }
 /* As tall as the cards that land: Scoring's chart sets the row. */
-.ch-ask.ch-ask-a.ch-ask-sk .ch-akb__row:not(.is-lead) > * {
-  min-block-size: 302px;
+.ch-ask.ch-ask-a .ch-akb.is-arriving .ch-akb__row:not(.is-lead) > * {
+  min-block-size: 336px;
 }
 /* Nothing to draw yet: the four parts, waiting on Tour's line. */
 .ch-ask.ch-ask-a .ch-akb-sg__none {
@@ -471,9 +440,6 @@
   max-inline-size: 320px;
   margin-block: var(--ch-space-6) var(--ch-space-4);
   background: linear-gradient(var(--ch-feature-sep), var(--ch-feature-sep)) center / 100% 1px no-repeat;
-}
-.ch-ask.ch-ask-a .ch-akb-sg__none .ch-akb-sg__seat {
-  background: var(--ch-feature-track);
 }
 .ch-ask.ch-ask-a .ch-akb-sg__why,
 .ch-ask.ch-ask-a .ch-akb-sg__why p {
@@ -487,10 +453,19 @@
 .ch-ask.ch-ask-a .ch-akb-sg__why .ch-btn {
   margin-block-start: var(--ch-space-2);
   margin-inline-start: calc(-1 * var(--ch-space-3));
-  color: var(--ch-akb-brass-green);
+  color: var(--ch-brass-bright);
 }
 
 /* ── Worth a look ── */
+.ch-ask.ch-ask-a .ch-akb-look__next {
+  margin-block-start: var(--ch-space-5);
+}
+.ch-ask.ch-ask-a .ch-akb-look__next h4 {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-ask-a-ink2);
+}
 .ch-ask.ch-ask-a .ch-akb-look__quiet {
   display: flex;
   align-items: center;
@@ -506,9 +481,9 @@
   place-items: center;
   inline-size: 28px;
   block-size: 28px;
-  border: 1px solid var(--ch-akb-brass);
+  border: 1px solid var(--ch-brass-mark);
   border-radius: var(--ch-radius-full);
-  color: var(--ch-akb-brass-ink);
+  color: var(--ch-brass-ink);
 }
 
 /* ── Next up ── */
@@ -519,27 +494,6 @@
   gap: var(--ch-space-3);
   color: inherit;
   text-decoration: none;
-}
-.ch-ask.ch-ask-a .ch-akb-next__date {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 52px;
-  min-block-size: 56px;
-  padding: var(--ch-space-1);
-  border: 1.5px solid var(--ch-akb-brass);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-akb-brass-tint);
-  color: var(--ch-akb-brass-ink);
-}
-.ch-ask.ch-ask-a .ch-akb-next__date small {
-  font: var(--ch-type-caption);
-  font-weight: var(--ch-fw-600);
-}
-.ch-ask.ch-ask-a .ch-akb-next__date b {
-  font: var(--ch-type-title);
 }
 .ch-ask.ch-ask-a .ch-akb-next__rsvp {
   margin-block-start: var(--ch-space-4);
@@ -571,7 +525,7 @@
   border-color: transparent;
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='maybe'] {
-  background: var(--ch-akb-brass);
+  background: var(--ch-brass-mark);
   border-color: transparent;
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='out'] {
@@ -587,45 +541,21 @@
 .ch-ask.ch-ask-a .ch-akb-move small b[data-tone='loss'] {
   color: var(--ch-chart-loss);
 }
-.ch-ask.ch-ask-a .ch-akb-spark {
+.ch-ask.ch-ask-a .ch-akb-move__s {
   flex: none;
-  fill: none;
-  stroke: var(--ch-chart-line);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  inline-size: 56px;
 }
-.ch-ask.ch-ask-a .ch-akb-spark [data-tone='loss'] {
-  stroke: var(--ch-ask-a-ink2);
-}
-.ch-ask.ch-ask-a .ch-akb-spark .is-before {
-  stroke: var(--ch-border-control);
-}
-.ch-ask.ch-ask-a .ch-akb-spark circle {
-  fill: var(--ch-akb-brass);
-  stroke: none;
+.ch-ask.ch-ask-a .ch-akb-move .ch-br-spark {
+  margin: 0;
 }
 
 /* ── Scoring ── */
-.ch-ask.ch-ask-a .ch-akb-score__avg {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--ch-space-2);
-  margin: 0 0 var(--ch-space-2);
-}
-.ch-ask.ch-ask-a .ch-akb-score__avg b {
-  font: var(--ch-type-large-title);
-  color: var(--ch-ask-a-ink);
-}
-.ch-ask.ch-ask-a .ch-akb-score__avg span {
-  font: var(--ch-type-footnote);
-  font-weight: var(--ch-fw-400);
-  color: var(--ch-ask-a-ink2);
+.ch-ask.ch-ask-a .ch-akb-score .ch-br-fig {
+  margin-block-end: var(--ch-space-2);
 }
 .ch-ask.ch-ask-a .ch-akb-score .ch-line__dot {
   r: 4px;
-  fill: var(--ch-akb-brass);
+  fill: var(--ch-brass-mark);
 }
 
 /* ── This week's Ask ── */

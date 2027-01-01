@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, Check, ChevronRight, Flag, ListChecks, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChartNoAxesColumn, Check, ChevronRight, Flag, ListChecks, MessageCircleQuestion, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import { Suspense, use, type CSSProperties, type ReactNode } from 'react';
 import type { AskAllowanceBucket, ChAskBoard, ChAskData, ChAskFinding, ChAskLastRound, ChAskLegKey, ChAskMover, ChAskNextEvent, ChAskScoring, ChAskStrokes } from '../../../data/coachhelm-chat-shape';
 import { pulseGapsLabel } from '../../../data/coachhelm-shape';
 import { formatAvg, formatSG, formatToPar, toParWords } from '../../../lib/format';
@@ -10,12 +10,14 @@ import { plural } from '../../../lib/plural';
 import { useChClockText } from '../../../lib/use-clock';
 import { Line } from '../../../ui/charts/Line';
 import { useChartWidth } from '../../../ui/charts/use-chart-width';
-import { GolfGlyph, type GolfGlyphName } from '../../../ui/golf-glyphs';
+import type { GolfGlyphName } from '../../../ui/golf-glyphs';
 import { EMPTY_COPY } from '../../../ui/empty-copy';
+import { BrassSeat, DateSeat, Spark, StatFigure } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { Tile } from '../../../ui/Tile';
+import { AskCardsLoading } from './AskSkeleton';
 import { AskDigestCard } from './DigestCard';
-import { biggestLoss, homeFindings, homeStarters, legQuestion, moverQuestion, setupRows, stepsLeft } from './home-a';
+import { biggestLoss, homeFindings, homeStarters, legQuestion, moverQuestion, nextSteps, setupRows, stepsLeft } from './home-a';
 import { PulseRetry } from './PulseRetry';
 
 /**
@@ -27,7 +29,34 @@ import { PulseRetry } from './PulseRetry';
  *
  * A player's board draws their own rounds, focus and week only. Findings, movers, the next event and the digest are never read for them.
  */
-export function AskHomeBoard({ data, onAsk, desk, offline, outCard }: { data: ChAskData; desk: boolean; /** Nothing that reads again is offered while it could not. */ offline: boolean; onAsk: (text: string) => void; /** A player out of this week's Ask: the card that says so. Every question on the page then rests. */ outCard?: ReactNode }) {
+export function AskHomeBoard(props: HomeBoardProps) {
+  const { data, desk } = props;
+  // A team's rounds come after the page does. The cards come in together, because what one draws decides what another leaves out.
+  if (!data.boardSoon || data.noRounds) return <HomeCards {...props} />;
+  return (
+    <Suspense
+      fallback={<AskCardsLoading desk={desk} inPage between={data.digest && <AskDigestCard digest={data.digest} show={desk ? undefined : 3} />} />}
+    >
+      <ArrivingCards {...props} board={data.boardSoon} />
+    </Suspense>
+  );
+}
+
+function ArrivingCards({ board, ...props }: HomeBoardProps & { board: Promise<ChAskBoard> }) {
+  return <HomeCards {...props} data={{ ...props.data, board: use(board) }} />;
+}
+
+interface HomeBoardProps {
+  data: ChAskData;
+  desk: boolean;
+  /** Nothing that reads again is offered while it could not. */
+  offline: boolean;
+  onAsk: (text: string) => void;
+  /** A player out of this week's Ask: the card that says so. Every question on the page then rests. */
+  outCard?: ReactNode;
+}
+
+function HomeCards({ data, onAsk, desk, offline, outCard }: HomeBoardProps) {
   const { board } = data;
   const player = data.role === 'player';
   const ask = outCard ? null : onAsk;
@@ -48,7 +77,7 @@ export function AskHomeBoard({ data, onAsk, desk, offline, outCard }: { data: Ch
       <Focus data={data} onAsk={ask} />
     </>
   ) : (
-    <WorthALook data={data} offline={offline} onAsk={ask} />
+    <WorthALook data={data} desk={desk} offline={offline} onAsk={ask} />
   );
   return (
     <Board>
@@ -99,7 +128,7 @@ function Strokes({ board, player, offline, onAsk }: { board: ChAskBoard; player:
   const s = board.strokes;
   const window = player ? 'Your last 10 rounds' : 'Each player’s last 10 rounds';
   return (
-    <section className="ch-akb-sg" data-on-green="" aria-labelledby="ch-akb-sg" data-empty={s ? undefined : ''}>
+    <section className="ch-akb-sg ch-br-green ch-br-frame" data-on-green="" aria-labelledby="ch-akb-sg" data-empty={s ? undefined : ''}>
       <header>
         <h3 id="ch-akb-sg">Where the strokes go</h3>
         <small>{s && board.sgBasisUnknown ? `${window}. SG basis unknown` : window}</small>
@@ -119,10 +148,7 @@ function StrokesFigures({ s, player, onAsk }: { s: ChAskStrokes; player: boolean
   const worst = biggestLoss(s);
   return (
     <>
-      <p className="ch-akb-sg__total">
-        <b className="ch-num">{formatSG(s.total)}</b>
-        <span>strokes a round against Tour</span>
-      </p>
+      <StatFigure size="lg" label="Against Tour" value={formatSG(s.total)} unit="strokes a round" />
       <ul style={{ ['--ch-akb-zero' as string]: `${zero}%` }}>
         {s.legs.map((l) => {
           const look = l.key === worst;
@@ -132,9 +158,7 @@ function StrokesFigures({ s, player, onAsk }: { s: ChAskStrokes; player: boolean
             <li key={l.key} data-look={look || undefined}>
               <button data-ctl="CTL-P013-402" type="button" data-ch-ask-source="" disabled={!onAsk || l.value == null} onClick={() => onAsk?.(legQuestion(l, player))}>
                 <span className="ch-akb-sg__what">
-                <span className="ch-akb-sg__seat" aria-hidden="true">
-                  <GolfGlyph name={GLYPH[l.key]} size={18} />
-                </span>
+                <BrassSeat icon={GLYPH[l.key]} size={36} tone={look ? 'foil' : 'quiet'} />
                 <span className="ch-akb-sg__name">
                   <b>{l.label}</b>
                   {!player && l.worst && (
@@ -170,9 +194,7 @@ function StrokesEmpty({ failed, player, offline }: { failed: boolean; player: bo
     <>
       <div className="ch-akb-sg__none" aria-hidden="true">
         {(Object.keys(GLYPH) as ChAskLegKey[]).map((k) => (
-          <span key={k} className="ch-akb-sg__seat">
-            <GolfGlyph name={GLYPH[k]} size={18} />
-          </span>
+          <BrassSeat key={k} icon={GLYPH[k]} size={36} tone="quiet" />
         ))}
       </div>
       {failed ? (
@@ -190,22 +212,30 @@ function StrokesEmpty({ failed, player, offline }: { failed: boolean; player: bo
 const LOOK_ROWS = 4;
 
 /** What the summary found. With nothing found it says so, and offers what is still worth asking. */
-function WorthALook({ data, offline, onAsk }: { data: ChAskData; offline: boolean; onAsk: Ask }) {
+function WorthALook({ data, desk, offline, onAsk }: { data: ChAskData; desk: boolean; offline: boolean; onAsk: Ask }) {
   const clockText = useChClockText();
   const findings = homeFindings(data).slice(0, LOOK_ROWS);
   const brief = data.suggestions.find((s) => s.id === 'brief');
   const elsewhere = (data.pulse?.findings.length ?? 0) > 0;
   const missing = data.pulse?.missing;
   const gap = !data.pulse ? 'I couldn’t check what’s new just now.' : missing?.length ? `${pulseGapsLabel(missing)} didn’t load, so ${findings.length || elsewhere ? 'there may be more' : 'I can’t say what stands out'}.` : null;
+  // Beside the strokes on a desktop, one or two findings leave room for what to do about the figures. A phone has no room to fill.
+  const steps = desk && findings.length > 0 && findings.length < 3 ? nextSteps(data) : [];
   const asOf = data.pulse?.asOfLabel;
   return (
-    <Tile title="Worth a look" level={3} list meta={asOf ? <small>as of {clockText(asOf)}</small> : undefined} className="ch-akb-look">
+    <Tile title="Worth a look" level={3} list rank="rim" meta={asOf ? <small>as of {clockText(asOf)}</small> : undefined} className="ch-akb-look">
       {findings.length > 0 && (
         <ul className="ch-akb__rows" aria-label="Worth a look">
           {findings.map((f) => (
             <Finding key={f.id} finding={f} onAsk={onAsk} />
           ))}
         </ul>
+      )}
+      {steps.length > 0 && (
+        <div className="ch-akb-look__next">
+          <h4>What to do about it</h4>
+          <QuestionRows rows={steps} onAsk={onAsk} />
+        </div>
       )}
       {gap && (
         <div className="ch-aka-gap">
@@ -244,9 +274,7 @@ function Finding({ finding: f, onAsk }: { finding: ChAskFinding; onAsk: Ask }) {
   return (
     <li>
       <button data-ctl="CTL-P013-326" type="button" data-ch-ask-source="" data-ch-code="CH-13721" disabled={!onAsk} onClick={() => onAsk?.(f.ask ?? `${f.headline}. What’s behind it, and what should I do?`)}>
-        <span className="ch-akb__seat" aria-hidden="true">
-          <Icon icon={findingIcon(f)} size={16} />
-        </span>
+        <BrassSeat icon={findingIcon(f)} />
         <span className="ch-akb__two">
           <b>{f.headline}</b>
           {/* The dot between two players stays with the one before it, so no line starts with a dot. */}
@@ -259,10 +287,13 @@ function Finding({ finding: f, onAsk }: { finding: ChAskFinding; onAsk: Ask }) {
 }
 
 function StarterRows({ data, onAsk, limit }: { data: ChAskData; onAsk: Ask; limit?: number }) {
-  const starters = homeStarters(data, limit);
+  return <QuestionRows rows={homeStarters(data, limit)} onAsk={onAsk} />;
+}
+
+function QuestionRows({ rows, onAsk }: { rows: ReadonlyArray<{ id: string; text: string }>; onAsk: Ask }) {
   return (
     <ul className="ch-akb__rows">
-      {starters.map((s) => (
+      {rows.map((s) => (
         <li key={s.id}>
           <button data-ctl="CTL-P013-403" type="button" data-ch-ask-source="" disabled={!onAsk} onClick={() => onAsk?.(s.text)}>
             <b>{s.text}</b>
@@ -277,7 +308,7 @@ function StarterRows({ data, onAsk, limit }: { data: ChAskData; onAsk: Ask; limi
 /** The questions no card answers. A player's card also says how much Ask the week has left: it is what they would spend here. */
 function Starters({ data, onAsk }: { data: ChAskData; onAsk: Ask }) {
   return (
-    <Tile title="Good questions" level={3} list>
+    <Tile title="Good questions" level={3} icon={MessageCircleQuestion} list>
       <StarterRows data={data} onAsk={onAsk} />
       {data.role === 'player' && data.allowance && <ThisWeek bucket={data.allowance} />}
     </Tile>
@@ -288,7 +319,7 @@ function Starters({ data, onAsk }: { data: ChAskData; onAsk: Ask }) {
 function NextUp({ event: e, onAsk }: { event: ChAskNextEvent | null; onAsk: Ask }) {
   if (!e) {
     return (
-      <Tile title="Next up" level={3} className="ch-akb-next">
+      <Tile title="Next up" level={3} icon={CalendarDays} className="ch-akb-next">
         <p className="ch-akb__none">{EMPTY_COPY.noEvents('coming up')} in the next two weeks.</p>
         <div className="ch-akb__foot">
           <Link data-ctl="CTL-P013-404" className="ch-akb__ask" href="/golf/dashboard/calendar?new=1">
@@ -303,12 +334,9 @@ function NextUp({ event: e, onAsk }: { event: ChAskNextEvent | null; onAsk: Ask 
   const left = r ? r.asked - r.going - r.maybe - r.out : 0;
   const marks = r ? (['going', 'maybe', 'out'] as const).flatMap((k) => Array<string>(r[k]).fill(k)) : [];
   return (
-    <Tile title="Next up" level={3} meta={e.away} className="ch-akb-next">
+    <Tile title="Next up" level={3} icon={CalendarDays} meta={e.away} className="ch-akb-next">
       <Link data-ctl="CTL-P013-405" className="ch-akb-next__ev" href={e.href} aria-label={`${e.title}, ${e.month} ${e.day}, ${e.when}. Open in the calendar`}>
-        <span className="ch-akb-next__date" aria-hidden="true">
-          <small>{e.month}</small>
-          <b className="ch-num">{e.day}</b>
-        </span>
+        <DateSeat value={e.day} word={e.month} wordFirst size="lg" />
         <span className="ch-akb__two">
           <b>{e.title}</b>
           <small>{[e.when, e.place].filter(Boolean).join(', ')}</small>
@@ -344,7 +372,7 @@ const MOVERS_SHOWN = 4;
 function Movers({ movers, onAsk }: { movers: ChAskMover[]; onAsk: Ask }) {
   const shown = movers.slice(0, MOVERS_SHOWN);
   return (
-    <Tile title="On the move" level={3} list meta={shown.length > 0 ? 'Last 3 v 3 before' : undefined} className="ch-akb-move">
+    <Tile title="On the move" level={3} list icon={TrendingUp} meta={shown.length > 0 ? 'Last 6 rounds' : undefined} className="ch-akb-move">
       {shown.length === 0 ? (
         <p className="ch-akb__none">Nobody has moved by a stroke or more. It takes six recent rounds to tell.</p>
       ) : (
@@ -363,7 +391,9 @@ function Movers({ movers, onAsk }: { movers: ChAskMover[]; onAsk: Ask }) {
                       since {m.since}
                     </small>
                   </span>
-                  <Spark rounds={m.rounds} better={better} />
+                  <span className="ch-akb-move__s">
+                    <Spark values={m.rounds} lowerIsUp label={`Six rounds to par, ${formatToPar(m.rounds[0]!)} to ${formatToPar(m.rounds[m.rounds.length - 1]!)}`} />
+                  </span>
                 </button>
               </li>
             );
@@ -371,23 +401,6 @@ function Movers({ movers, onAsk }: { movers: ChAskMover[]; onAsk: Ask }) {
         </ul>
       )}
     </Tile>
-  );
-}
-
-const SPARK = { w: 64, h: 28, pad: 4 };
-/** Six rounds against par, lower score higher up; the last three are drawn solid and end on brass. */
-function Spark({ rounds, better }: { rounds: readonly number[]; better: boolean }) {
-  const low = Math.min(...rounds);
-  const span = Math.max(...rounds) - low || 1;
-  const pts = rounds.map((v, i) => [SPARK.pad + (i / Math.max(1, rounds.length - 1)) * (SPARK.w - SPARK.pad * 2), SPARK.pad + ((v - low) / span) * (SPARK.h - SPARK.pad * 2)] as const);
-  const path = (list: typeof pts) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${tenth(x)},${tenth(y)}`).join(' ');
-  const end = pts[pts.length - 1];
-  return (
-    <svg className="ch-akb-spark" viewBox={`0 0 ${SPARK.w} ${SPARK.h}`} width={SPARK.w} height={SPARK.h} aria-hidden="true">
-      <path className="is-before" d={path(pts.slice(0, 4))} />
-      <path data-tone={better ? undefined : 'loss'} d={path(pts.slice(3))} />
-      {end && <circle cx={end[0]} cy={end[1]} r={3} />}
-    </svg>
   );
 }
 
@@ -399,11 +412,8 @@ function Scoring({ scoring: s, player, onAsk }: { scoring: ChAskScoring; player:
   const last = s.points[s.points.length - 1];
   const fmt = (v: number) => formatToPar(tenth(v));
   return (
-    <Tile title="Scoring" level={3} meta={player ? plural(s.rounds, 'round') : `${plural(s.rounds, 'round')}, all players`} className="ch-akb-score">
-      <p className="ch-akb-score__avg">
-        <b className="ch-num">{formatAvg(s.avg)}</b>
-        <span>average score</span>
-      </p>
+    <Tile title="Scoring" level={3} icon={ChartNoAxesColumn} className="ch-akb-score">
+      <StatFigure label="Average score" value={formatAvg(s.avg)} context={player ? `Your last ${plural(s.rounds, 'round')}` : `${plural(s.rounds, 'round')}, all players`} />
       {points.length > 1 && first && last && (
         <div ref={ref} className="ch-akb-score__chart">
         <Line
@@ -443,7 +453,7 @@ function ThisWeek({ bucket }: { bucket: AskAllowanceBucket }) {
 function LastRound({ round: r, onAsk }: { round: ChAskLastRound; onAsk: Ask }) {
   const parts = [r.best && { ...r.best, word: 'Best part', tone: 'gain' }, r.worst && { ...r.worst, word: 'Cost the most', tone: 'loss' }].filter((p) => p != null);
   return (
-    <Tile title="Last round" level={3} meta={r.date} className="ch-akb-last">
+    <Tile title="Last round" level={3} icon={Flag} rank="rim" meta={r.date} className="ch-akb-last">
       <Link data-ctl="CTL-P013-407" className="ch-akb-last__r" href={`/golf/dashboard/rounds/${r.id}`} aria-label={`${r.course}, ${r.score}, ${toParWords(r.toPar)}. Open the round`}>
         <span className="ch-akb-last__s" aria-hidden="true">
           <b className="ch-num">{r.score}</b>
@@ -488,9 +498,7 @@ function Focus({ data, onAsk }: { data: ChAskData; onAsk: Ask }) {
           {focus.map((l) => (
             <li key={l.text}>
               <button data-ctl="CTL-P013-346" type="button" data-ch-ask-source="" data-ch-code="CH-13721" disabled={!l.ask || !onAsk} onClick={() => l.ask && onAsk?.(l.ask)}>
-                <span className="ch-akb__seat" aria-hidden="true">
-                  <Icon icon={l.trend === 'up' ? TrendingUp : l.trend === 'warn' ? TrendingDown : Flag} size={16} />
-                </span>
+                <BrassSeat icon={l.trend === 'up' ? TrendingUp : l.trend === 'warn' ? TrendingDown : Flag} />
                 <span className="ch-akb__two">
                   <b>{l.text}</b>
                   {/* One with no outcome yet says nothing, so nothing claims a direction. */}

@@ -25,7 +25,7 @@ describe('option A home on a desk', () => {
     const onAsk = vi.fn();
     const { container } = render(<AskHomeA data={PREVIEW_ASK_DATA} onAsk={onAsk} heroComposer={<div />} />);
     // Three found; the replies one is counted on Next up, so it is not said twice.
-    expect(container.querySelectorAll('.ch-akb-look li')).toHaveLength(2);
+    expect(container.querySelectorAll('ul[aria-label="Worth a look"] li')).toHaveLength(2);
     fireEvent.click(container.querySelector('.ch-akb-look button')!);
     expect(onAsk).toHaveBeenCalledTimes(1);
   });
