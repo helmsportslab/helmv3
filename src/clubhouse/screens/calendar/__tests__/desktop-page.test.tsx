@@ -48,7 +48,7 @@ describe('the masthead and what hangs from it', () => {
   it('holds the date and the views together, with the notices above it and the legend under the grid', () => {
     wrap({ ...PREVIEW_CALENDAR, tripsError: true });
     const head = q('.ch-cal-head')!;
-    expect([...head.children].map((c) => c.className)).toEqual(['ch-cal-mast', 'ch-cal-bar']);
+    expect([...head.children].map((c) => c.className)).toEqual(['ch-cal-mast', 'ch-cal-bar', 'ch-cw-brief']);
     expect(head.previousElementSibling!.className).toBe('ch-cal-notes');
     expect(within(q('.ch-cal-notes')!).getByText(/Trips didn’t load/)).toBeTruthy();
     expect(head.nextElementSibling!.className).toBe('ch-cal-body');

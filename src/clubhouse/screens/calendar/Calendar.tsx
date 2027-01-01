@@ -37,7 +37,8 @@ import { CH_TOAST_ACTION_MS, useToast } from '../../ui/Toast';
 import { friendlyReason, isOffline, normalise, useAction } from '../../lib/use-action';
 import { Attendance, EventDetail, Overlap, OverlapList, attentionLine, attentionOf, type ChInsp, type InspCtx } from './inspector';
 import { PhoneSheets } from './phone-sheets';
-import { Summary } from './summary';
+import { Summary, type SummaryCtx } from './summary';
+import { WeekBrief } from './week-widgets';
 import { CancelEvent, DeleteEvent, EventEditor, SubscribeSheet, type ChTournamentSaved, type EditorSeed } from './editor';
 import { setUpLanding } from './editor-tournament';
 import { roundsOverlay } from './round-overlay';
@@ -142,7 +143,7 @@ const VIEW_ORDER: readonly ChCalView[] = ['day', 'week', 'month', 'agenda'];
 /** The week's panel leaves over 180 ms (calendar.css, transitions on the way out); its content stays a little longer, so it never empties on the way. */
 const PANE_KEPT_MS = 220;
 /** What opens an event when pressed: from the keyboard, focus goes into its panel and comes back here. */
-const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon';
+const OPENS = '.ch-ev, .ch-ev-bar, .ch-ag__row, .ch-mo__ev, .ch-mo__ribbon, .ch-cw-brief__c';
 /** The desktop's --ch-dur-base, which its fade in runs on. */
 const PANE_IN_MS = 240;
 
@@ -1311,7 +1312,15 @@ function CalendarBody({
     refresh,
   };
 
-  const summaryCtx = data.rsvpError ? { ...ctx, covered: true } : ctx;
+  const summaryCtx: SummaryCtx = {
+    ...ctx,
+    ...(data.rsvpError && { covered: true }),
+    light: daylight,
+    on: anchor,
+    brief: view === 'week',
+    onDay: (d) => go('day', d),
+    onNew: coach ? (date, proposal) => setEditor({ event: null, date, proposal }) : undefined,
+  };
 
   // Where the summary (Today, what needs attention) is not beside the view, the masthead says how much is waiting and goes
   // to it: the list's own heading and its count, and nothing when the count is 0. calendar.css hides the button where
@@ -1759,6 +1768,7 @@ function CalendarBody({
           )}
         </AnimatePresence>
       </div>
+      {view === 'week' && !data.eventsError && <WeekBrief events={placed} now={now} light={daylight(now.date)} onOpen={open} onDay={(d) => go('day', d)} />}
       </div>
 
       {data.eventsError ? (
