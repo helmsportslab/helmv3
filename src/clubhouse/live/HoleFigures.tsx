@@ -27,7 +27,7 @@ export function HoleFigures({ lane, change, reduced, holes = boardHoles([lane]) 
         const h = by.get(n);
         const isFresh = fresh.has(n);
         return (
-          <span key={`${n}-${isFresh ? change?.n : 0}`} className="ch-lv-fig" data-hole={n} data-turn={n === 10 ? '' : undefined} data-current={n === next ? '' : undefined} data-fresh={isFresh && !reduced ? '' : undefined}>
+          <span key={`${n}-${isFresh ? change?.n : 0}`} className="ch-lv-fig" data-hole={n} data-turn={n === 10 ? '' : undefined} data-current={n === next ? '' : undefined} data-fresh={isFresh && !reduced ? '' : undefined} data-ring={isFresh && reduced ? '' : undefined}>
             {h?.score != null ? <ScoreMark score={h.score} par={h.par} size="sm" hidden /> : h && <i className="ch-lv-fig__open" />}
           </span>
         );

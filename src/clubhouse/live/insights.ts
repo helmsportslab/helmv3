@@ -1,4 +1,4 @@
-import { QUIET_AFTER_MS, groupLanes, holeKind, laneFreshness, nextHole, orderedHoles, type LiveHole, type LiveLane } from './model';
+import { groupLanes, holeKind, laneFreshness, nextHole, orderedHoles, type LiveHole, type LiveLane } from './model';
 
 /**
  * What a coach reads out of the lanes: who to go and see, what was just posted, how the course is playing and when the cards
@@ -38,8 +38,8 @@ export interface BoardSummary {
   lastIn: number | null;
 }
 
-/** The players on the board together. Null for one player (their own row says it) and before anyone has a score. */
-export function boardSummary(lanes: readonly LiveLane[], now: number): BoardSummary | null {
+/** The players on the board together. `others` are players still out who are not on it (not heard from): no time is given while there are any. Null for one player (their own row says it) and before anyone has a score. */
+export function boardSummary(lanes: readonly LiveLane[], now: number, others = 0): BoardSummary | null {
   const scored = lanes.filter((l) => l.toPar != null);
   if (lanes.length < 2 || !scored.length) return null;
   const birdies = lanes.flatMap(played).filter((h) => h.score < h.par).length;
@@ -48,7 +48,7 @@ export function boardSummary(lanes: readonly LiveLane[], now: number): BoardSumm
     players: lanes.length,
     toPar: scored.reduce((a, l) => a + l.toPar!, 0),
     birdies,
-    lastIn: ins.length && ins.every((t) => t != null) ? Math.max(...(ins as number[])) : null,
+    lastIn: !others && ins.length && ins.every((t) => t != null) ? Math.max(...(ins as number[])) : null,
   };
 }
 
@@ -79,7 +79,7 @@ function reasonFor(lane: LiveLane, now: number): LookReason | null {
   const shots = last.length === LAST ? over(last) : 0;
   if (shots >= DROPPED) return { kind: 'dropping', shots, over: LAST };
   const since = time(lane.lastHoleAt) ?? time(lane.startedAt);
-  if (since != null && next != null && now - since >= SLOW_AFTER_MS && now - since < QUIET_AFTER_MS) return { kind: 'slow', minutes: Math.floor((now - since) / MIN), hole: next };
+  if (since != null && next != null && now - since >= SLOW_AFTER_MS) return { kind: 'slow', minutes: Math.floor((now - since) / MIN), hole: next };
   if (shots <= -GAINED) return { kind: 'run', shots: -shots, over: LAST };
   return null;
 }
@@ -111,10 +111,12 @@ export interface LastScore {
 export function lastScores(lanes: readonly LiveLane[], limit: number): LastScore[] {
   const rows = lanes.flatMap((lane) => {
     const out: LastScore[] = [];
-    let toPar = 0;
-    for (const h of played(lane)) {
-      toPar += h.score - h.par;
-      if (time(h.at) == null) continue;
+    const holes = played(lane);
+    for (const h of holes) {
+      const at = time(h.at);
+      if (at == null) continue;
+      // A corrected hole takes the time of its correction, so "now" adds up every hole in by then, not only the ones before it.
+      const toPar = over(holes.filter((o) => (time(o.at) ?? -Infinity) <= at));
       const prev = out.at(-1);
       const row = { id: `${lane.roundId}:${h.n}`, lane, hole: h.n, par: h.par, score: h.score, toPar, at: h.at!, batch: 1 };
       if (prev && prev.at === h.at) out[out.length - 1] = { ...row, batch: prev.batch + 1 };
@@ -131,7 +133,7 @@ export interface CourseHole {
   yds: number | null;
   /** Players with a score on it. */
   played: number;
-  /** Average against par, once two or more have played it. */
+  /** Average against par, once half of them (and two at least) have played it: one bad score is not a hard hole. */
   avg: number | null;
 }
 export interface CourseNow {
@@ -146,22 +148,25 @@ export interface CourseNow {
 
 const courseKey = (l: LiveLane) => l.courseId ?? l.courseName ?? '';
 
-/** The course most of them are on: every hole with its average today. */
+/** The course most of the players still out are on (the same one until that changes): every hole with its average today, finished rounds included. */
 export function courseNow(lanes: readonly LiveLane[]): CourseNow | null {
-  if (!lanes.length) return null;
+  const out = lanes.filter((l) => l.phase === 'on_course');
+  if (!out.length) return null;
   const by = new Map<string, LiveLane[]>();
   for (const l of lanes) by.set(courseKey(l), [...(by.get(courseKey(l)) ?? []), l]);
-  const here = [...by.values()].reduce((a, b) => (b.length > a.length ? b : a));
+  const playing = (key: string) => out.filter((l) => courseKey(l) === key).length;
+  const key = [...by.keys()].sort((a, b) => playing(b) - playing(a) || a.localeCompare(b))[0]!;
+  const here = by.get(key)!;
   const numbers = [...new Set(here.flatMap((l) => orderedHoles(l).map((h) => h.n)))].sort((a, b) => a - b);
   const holes = numbers.map((n): CourseHole => {
     const cells = here.flatMap((l) => l.holes.filter((h) => h.n === n));
     const scored = cells.filter((h): h is Scored => h.score != null && h.par != null);
-    return { n, par: cells.find((h) => h.par != null)?.par ?? null, yds: cells.find((h) => h.yds != null)?.yds ?? null, played: scored.length, avg: scored.length >= 2 ? over(scored) / scored.length : null };
+    return { n, par: cells.find((h) => h.par != null)?.par ?? null, yds: cells.find((h) => h.yds != null)?.yds ?? null, played: scored.length, avg: scored.length >= 2 && scored.length * 2 >= here.length ? over(scored) / scored.length : null };
   });
   const rated = holes.filter((h): h is CourseHole & { avg: number } => h.avg != null);
   const hard = rated.reduce<(CourseHole & { avg: number }) | null>((a, h) => (!a || h.avg > a.avg ? h : a), null);
   const easy = rated.reduce<(CourseHole & { avg: number }) | null>((a, h) => (!a || h.avg < a.avg ? h : a), null);
-  return { name: here[0]!.courseName, lanes: here, holes, hardest: hard && hard.avg > 0 ? hard : null, easiest: easy && easy.avg < 0 ? easy : null, elsewhere: lanes.filter((l) => !here.includes(l)) };
+  return { name: here[0]!.courseName, lanes: here, holes, hardest: hard && hard.avg > 0 ? hard : null, easiest: easy && easy.avg < 0 ? easy : null, elsewhere: out.filter((l) => !here.includes(l)) };
 }
 
 /** Everyone's score on one hole, best first, then those who have yet to play it. */
@@ -188,7 +193,8 @@ export function qualifiersNow(lanes: readonly LiveLane[], now: number): Qualifie
   const out = [...g.onCourse, ...g.quiet];
   const by = new Map<string, LiveLane[]>();
   for (const l of [...out, ...g.finished]) if (l.qualifierId) by.set(`${l.qualifierId}:${l.qualifierRound ?? ''}`, [...(by.get(`${l.qualifierId}:${l.qualifierRound ?? ''}`) ?? []), l]);
-  return [...by.values()].map((ls) => {
+  // A round nobody is still playing is not being played: its cards are on the board and in the qualifier.
+  return [...by.values()].filter((ls) => ls.some((l) => l.phase === 'on_course')).map((ls) => {
     const scored = ls.filter((l) => l.toPar != null && l.thru > 0 && l.phase !== 'stopped');
     const best = Math.min(...scored.map((l) => l.toPar!));
     const playing = ls.filter((l) => l.phase === 'on_course');

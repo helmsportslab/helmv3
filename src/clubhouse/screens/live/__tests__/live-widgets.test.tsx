@@ -76,23 +76,37 @@ describe('the cards beside the board', () => {
   });
   it('the qualifier opens its standings by name', () => {
     const { container } = view(PREVIEW_LIVE, { qualifierNames: PREVIEW_LIVE_QUALIFIERS });
-    const link = within(card(container, 'CH-16629')!).getByRole('link', { name: /Fall qualifier.*Priya leads at −3/ });
+    const link = within(card(container, 'CH-16629')!).getByRole('link', { name: /Fall qualifier.*Priya leads round \d at −3/ });
     expect(link.getAttribute('href')).toMatch(/^\/golf\/dashboard\/qualifiers\//);
   });
   it('the hardest hole opens everyone’s score on it, steps to the next hole, and a score opens its round', () => {
     const { container } = view(PREVIEW_LIVE);
-    fireEvent.click(within(card(container, 'CH-16627')!).getByRole('button', { name: /Hardest today, hole 13/ }));
-    const sheet = screen.getByRole('dialog', { name: 'Hole 13' });
-    expect(within(sheet).getAllByText('Not played yet').length).toBe(5);
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Hole 12' }));
-    expect(screen.getByRole('dialog', { name: 'Hole 12' })).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Hole 12' })).getByRole('button', { name: /Ada Lin/ }));
+    fireEvent.click(within(card(container, 'CH-16627')!).getByRole('button', { name: /Hardest today, hole 9/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Hole 9' });
+    expect(within(sheet).getAllByText('Not played yet').length).toBe(2);
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Hole 8' }));
+    expect(screen.getByRole('dialog', { name: 'Hole 8' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Hole 8' })).getByRole('button', { name: /Ada Lin/ }));
     expect(container.querySelector('.ch-lv-panel h2')!.textContent).toBe('Ada Lin');
   });
   it('tells VoiceOver who is on a hole and how it plays', () => {
     const { container } = view(PREVIEW_LIVE);
     expect(card(container, 'CH-16618')!.textContent).toContain('Hole 12: Priya Shah, Sofia Reyes');
-    expect(card(container, 'CH-16618')!.textContent).toContain('Hole 13: +1.0 on average');
+    expect(card(container, 'CH-16618')!.textContent).toContain('Hole 9: Noor Haddad. +0.2 on average');
+  });
+  it('one player’s page makes no claim about the qualifier’s field', () => {
+    const p = PREVIEW_LIVE.lanes.find((l) => l.qualifierId)!;
+    expect(card(view(PREVIEW_LIVE, { scope: { playerId: p.playerId, label: p.name } }).container, 'CH-16629')).toBeNull();
+  });
+  it('Escape in a hole’s pop-up leaves the round beside the board open', () => {
+    const { container } = view(PREVIEW_LIVE);
+    fireEvent.click(within(card(container, 'CH-16624')!).getByRole('button', { name: /Noor Haddad/ }));
+    fireEvent.click(within(card(container, 'CH-16627')!).getByRole('button', { name: /Hardest today/ }));
+    fireEvent.keyDown(within(screen.getByRole('dialog', { name: /^Hole/ })).getAllByRole('button')[0]!, { key: 'Escape', bubbles: true });
+    expect(container.querySelector('.ch-lv-panel h2')!.textContent).toBe('Noor Haddad');
+  });
+  it('gives no finish time for the board while a player has not been heard from', () => {
+    expect(card(view(PREVIEW_LIVE).container, 'CH-16623')!.textContent).not.toContain('Last card');
   });
   it('follow the board on a phone', () => {
     phone.on = true;
@@ -118,7 +132,7 @@ describe('a player’s round', () => {
 
 describe('a day with nobody out', () => {
   it('shows what is next and the last day out, each a way in', () => {
-    const { container } = view(PREVIEW_LIVE_EMPTY, { quiet: PREVIEW_LIVE_QUIET, PREVIEW_LIVE_STARTS });
+    const { container } = view(PREVIEW_LIVE_EMPTY, { quiet: PREVIEW_LIVE_QUIET });
     expect(within(card(container, 'CH-16635')!).getByRole('link', { name: /Fall Invitational.*Sat, Oct 17, 8:30 AM/ }).getAttribute('href')).toContain('/golf/dashboard/calendar?event=');
     expect(within(card(container, 'CH-16634')!).getAllByRole('link')).toHaveLength(4);
   });

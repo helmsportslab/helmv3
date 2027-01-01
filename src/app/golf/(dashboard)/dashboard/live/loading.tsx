@@ -5,7 +5,6 @@ import { PageLoading } from '@/clubhouse/ui/PageLoading';
 import { SkelLine, Skeleton } from '@/clubhouse/ui/States';
 import { Tile, TileLoading } from '@/clubhouse/ui/Tile';
 import '@/clubhouse/styles/live.css';
-import '@/clubhouse/styles/live-board.css';
 
 /**
  * The Live page on its way (GAP-S-32), in the loaded page's own boxes on a desk and on a phone: the head with its freshness
@@ -75,7 +74,7 @@ export default function Loading() {
         </div>
         <div className="ch-lv-panel">
           <div className="ch-tiles ch-lv-side">
-            <TileLoading title={LIVE_COPY.lookTitle} flush list className="ch-lv-w" rows={2} lead trail />
+            <TileLoading title={LIVE_COPY.lookTitle} flush list className="ch-lv-w" rows={3} lead trail />
             <TileLoading title={LIVE_COPY.lastTitle} flush list className="ch-lv-w" rows={5} lead trail />
           </div>
         </div>

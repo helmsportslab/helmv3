@@ -17,10 +17,9 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
-import { QuietDayCards } from './QuietDayCards';
+import { NextUp, QuietDayCards } from './QuietDayCards';
 import { BoardLine } from './live-widgets';
 import type { LiveViewState } from './use-live-view';
-import '../../styles/live-board.css';
 
 /** Pieces the phone and desktop live views share. */
 
@@ -54,7 +53,7 @@ export function LiveGroupsList({ v, onOpen, density, after }: { v: LiveViewState
         return (
           <Fragment key={g.key}>
             <Tile title={g.title(lanes.length)} flush list code={g.code} className={'ch-lv-group' + (board ? ' ch-lv-board ch-scoreboard' : '')}>
-              {board && <BoardLine lanes={lanes} now={v.now} />}
+              {board && <BoardLine lanes={lanes} now={v.now} others={g.key === 'quiet' ? 0 : v.groups.quiet.length} />}
               <div className="ch-lv-list">
                 <BoardHead holes={holes} pars={sharedPars(lanes)} />
                 <ul className="ch-lv-rows" aria-label={g.title(lanes.length)}>
@@ -196,15 +195,16 @@ export function LiveEmpty({ v, quiet = null }: { v: LiveViewState; quiet?: Quiet
     <>
       <Tile title={LIVE_COPY.emptyTitle.replace(/\.$/, '')} code="CH-16619" className="ch-lv-board ch-lv-rest ch-scoreboard">
         <p className="ch-lv-rest__body">{LIVE_COPY.emptyBody}</p>
-        {/* The board with no scores on it: eighteen holes, and the first tee ringed where the next round starts. */}
+        {/* The board with no scores on it: eighteen holes, and the first tee ringed when there is a next round to start on it. */}
         <div className="ch-lv-rest__holes" aria-hidden="true">
           {Array.from({ length: 18 }, (_, i) => (
-            <span key={i} className="ch-lv-rest__hole ch-num" data-first={i === 0 ? '' : undefined}>
+            <span key={i} className="ch-lv-rest__hole ch-num" data-first={i === 0 && quiet?.next ? '' : undefined}>
               <span>{i + 1}</span>
               <i />
             </span>
           ))}
         </div>
+        {quiet?.next && <NextUp next={quiet.next} />}
         <Button data-ctl="CTL-P011-230" variant="secondary" leftIcon={Flag} href="/golf/dashboard/rounds">
           {LIVE_COPY.emptyAction}
         </Button>

@@ -25503,6 +25503,127 @@
     "catalog": "docs/clubhouse/catalog/tournaments.md"
   },
   {
+    "id": 161611,
+    "page": "P016",
+    "category": 16,
+    "item": 11,
+    "name": "LIVE_TWO_OR_MORE_PLAYERS_ON_THE",
+    "chCode": "CH-16623",
+    "meaning": "Live, two or more players on the board",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161612,
+    "page": "P016",
+    "category": 16,
+    "item": 12,
+    "name": "LIVE_A_PLAYER_HAS_DROPPED_THREE_SHOTS",
+    "chCode": "CH-16624",
+    "meaning": "Live, a player has dropped three shots in three holes, stalled 35 minutes, gone quiet, has every hole in and not posted, or is on a run",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161613,
+    "page": "P016",
+    "category": 16,
+    "item": 13,
+    "name": "LIVE_PLAYERS_ARE_OUT_AND_NONE_OF",
+    "chCode": "CH-16625",
+    "meaning": "Live, players are out and none of that is true",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161614,
+    "page": "P016",
+    "category": 16,
+    "item": 14,
+    "name": "LIVE_THE_NEWEST_HOLES_POSTED",
+    "chCode": "CH-16626",
+    "meaning": "Live, the newest holes posted",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161615,
+    "page": "P016",
+    "category": 16,
+    "item": 15,
+    "name": "LIVE_THE_COURSE_MOST_PLAYERS_ARE_ON",
+    "chCode": "CH-16627",
+    "meaning": "Live, the course most players are on",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161616,
+    "page": "P016",
+    "category": 16,
+    "item": 16,
+    "name": "LIVE_A_HOLE_IS_OPENED",
+    "chCode": "CH-16628",
+    "meaning": "Live, a hole is opened",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161617,
+    "page": "P016",
+    "category": 16,
+    "item": 17,
+    "name": "LIVE_A_QUALIFIER_ROUND_IS_BEING_PLAYED",
+    "chCode": "CH-16629",
+    "meaning": "Live, a qualifier round is being played",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161618,
+    "page": "P016",
+    "category": 16,
+    "item": 18,
+    "name": "A_PLAYERS_ROUND_THREE_HOLES_OR_MORE",
+    "chCode": "CH-16632",
+    "meaning": "A player’s round, three holes or more",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161619,
+    "page": "P016",
+    "category": 16,
+    "item": 19,
+    "name": "A_PLAYERS_ROUND_SCORED_AS_IT_WAS",
+    "chCode": "CH-16633",
+    "meaning": "A player’s round scored as it was played, 6 to 25 minutes a hole",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161620,
+    "page": "P016",
+    "category": 16,
+    "item": 20,
+    "name": "LIVE_WITH_NOBODY_OUT",
+    "chCode": "CH-16634",
+    "meaning": "Live with nobody out",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
+    "id": 161621,
+    "page": "P016",
+    "category": 16,
+    "item": 21,
+    "name": "LIVE_WITH_NOBODY_OUT_AND_A_TOURNAMENT",
+    "chCode": "CH-16635",
+    "meaning": "Live with nobody out and a tournament or qualifier ahead",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/tournaments.md"
+  },
+  {
     "id": 161801,
     "page": "P016",
     "category": 18,

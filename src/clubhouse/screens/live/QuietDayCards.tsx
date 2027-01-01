@@ -11,29 +11,33 @@ import { rebuiltHref } from '../../shell/nav';
 import { Icon } from '../../ui/Icon';
 import { Tile } from '../../ui/Tile';
 
-/** Under the empty page's words: what is next to play (CH-16635) and how the last day out went (CH-16634). */
-export function QuietDayCards({ quiet }: { quiet: QuietDay }) {
+/** What is next to play, on the empty board itself (CH-16635): on a day with nobody out it is the answer. */
+export function NextUp({ next }: { next: NonNullable<QuietDay['next']> }) {
   const clock = useChClockText();
-  const { last, next } = quiet;
-  if (!last && !next) return null;
+  return (
+    <section className="ch-lv-next" aria-label={LIVE_COPY.nextUpTitle} data-ch-code="CH-16635">
+      <h3>{LIVE_COPY.nextUpTitle}</h3>
+      <Link data-ctl="CTL-P011-287" prefetch={false} href={rebuiltHref(next.href, 'coach') ?? next.href} className="ch-lv-wrow">
+        <span className="ch-lv-seat" aria-hidden="true">
+          <Icon icon={next.kind === 'qualifier' ? Flag : Trophy} size={18} />
+        </span>
+        <span className="ch-lv-wrow__t">
+          <b>{next.title}</b>
+          <span className="ch-num">{[next.day, next.time ? clock(next.time) : null].filter(Boolean).join(', ')}</span>
+          {next.place && <span>{next.place}</span>}
+        </span>
+        <Icon icon={ChevronRight} size={16} />
+      </Link>
+    </section>
+  );
+}
+
+/** Under the empty board: how the last day out went (CH-16634). */
+export function QuietDayCards({ quiet }: { quiet: QuietDay }) {
+  const { last } = quiet;
+  if (!last) return null;
   return (
     <div className="ch-tiles ch-lv-quiet">
-      {next && (
-        <Tile title={LIVE_COPY.nextUpTitle} flush list code="CH-16635" className="ch-lv-w">
-          <Link data-ctl="CTL-P011-287" prefetch={false} href={rebuiltHref(next.href, 'coach') ?? next.href} className="ch-lv-wrow">
-            <span className="ch-lv-seat" aria-hidden="true">
-              <Icon icon={next.kind === 'qualifier' ? Flag : Trophy} size={18} />
-            </span>
-            <span className="ch-lv-wrow__t">
-              <b>{next.title}</b>
-              <span className="ch-num">{[next.day, next.time ? clock(next.time) : null].filter(Boolean).join(', ')}</span>
-              {next.place && <span>{next.place}</span>}
-            </span>
-            <Icon icon={ChevronRight} size={16} />
-          </Link>
-        </Tile>
-      )}
-      {last && (
         <Tile title={LIVE_COPY.lastOutTitle} meta={last.day} flush list code="CH-16634" className="ch-lv-w">
           <ul className="ch-lv-wl">
             {last.rounds.map((r) => (
@@ -58,7 +62,6 @@ export function QuietDayCards({ quiet }: { quiet: QuietDay }) {
             </Link>
           )}
         </Tile>
-      )}
     </div>
   );
 }

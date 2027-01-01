@@ -2,7 +2,7 @@
 
 import { LIVE_COPY } from '../../live/copy';
 import { paceOf, resultsOf, roundSoFar } from '../../live/insights';
-import { toParText, toParWords, type LiveLane } from '../../live/model';
+import { orderedHoles, toParText, toParWords, type LiveLane } from '../../live/model';
 import { formatClock } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { useChClockText } from '../../lib/use-clock';
@@ -43,6 +43,8 @@ export function RoundLine({ lane }: { lane: LiveLane }) {
   const last = pts.at(-1)!;
   const end = pts.length - 1;
   const r = resultsOf(lane);
+  // The last hole still to play closes the axis, so the line shows how much of the round is left.
+  const final = orderedHoles(lane).at(-1)?.n;
   const best = pts.reduce((a, p) => (p.toPar < a.toPar ? p : a));
   // First, every third, and always the last hole's own number.
   const labelled = pts.map((_, i) => i).filter((i) => i === end || (i % 3 === 0 && end - i >= 2));
@@ -65,12 +67,20 @@ export function RoundLine({ lane }: { lane: LiveLane }) {
               {pts[i]!.n}
             </ChartText>
           ))}
-          <path className="ch-lv-rl__line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.toPar).toFixed(1)}`).join('')} />
+          {final != null && slots - 1 - end >= 2 && (
+            <ChartText size={12} className="ch-lv-rl__hole" x={x(slots - 1)} y={H - 6} textAnchor="middle">
+              {final}
+            </ChartText>
+          )}
+          <path className="ch-lv-rl__line" d={pts.map((p, i) => `${i ? 'L' : 'M'}${Math.round(x(i))} ${Math.round(y(p.toPar))}`).join('')} />
           {pts.slice(0, -1).map((p, i) => {
             const d = p.toPar - (pts[i - 1]?.toPar ?? 0);
             return d === 0 ? null : <circle key={p.n} className="ch-lv-rl__dot" data-side={d < 0 ? 'under' : 'over'} cx={x(i)} cy={y(p.toPar)} r={3} />;
           })}
           <circle className="ch-lv-rl__last" cx={x(end)} cy={y(last.toPar)} r={5} />
+          <ChartText size={14} className="ch-lv-rl__now" x={x(end) + 10} y={y(last.toPar) + 5}>
+            {toParText(last.toPar)}
+          </ChartText>
         </svg>
       </div>
     </section>

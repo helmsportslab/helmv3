@@ -102,6 +102,8 @@ export const LIVE_COPY = {
   lastBatch: (n: number, hole: number, toPar: string) => `${n} holes in together, through ${hole}, now ${toPar}`,
   /** CH-16627 */
   courseTitle: 'The course right now',
+  /** What the bars under the holes are, before any is read. */
+  courseKey: 'Where each player is, over each hole’s average against par today.',
   courseHole: (which: 'hardest' | 'easiest', n: number) => `${which === 'hardest' ? 'Hardest' : 'Easiest'} today, hole ${n}`,
   courseAvg: (avg: string, n: number) => `${avg} on average, ${n} played it`,
   courseWait: 'Each hole’s average shows once two players have finished it.',

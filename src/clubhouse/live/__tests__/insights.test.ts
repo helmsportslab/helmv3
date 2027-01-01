@@ -129,3 +129,35 @@ describe('a round so far', () => {
     expect(roundSoFar({ ...l, holes, startPosition: 18 })).toEqual([{ n: 18, toPar: 1 }, { n: 1, toPar: 0 }]);
   });
 });
+
+describe('what the 1 Jan review found', () => {
+  it('a player held up keeps their place on the list past the quiet line while their phone still saves', () => {
+    expect(worthALook([lane('Ada', [4, 4, 4, 4], { last: 95 })], NOW)).toMatchObject([{ kind: 'slow', minutes: 95, hole: 5 }]);
+  });
+  it('a corrected hole says where the whole round stands now', () => {
+    const l = lane('Ada', [5, 5, 5, 5, 5, 5, 4, 4]);
+    const fixed = { ...l, holes: l.holes.map((h) => (h.n === 3 ? { ...h, score: 6, at: ago(1) } : h)) };
+    expect(lastScores([fixed], 2)).toMatchObject([{ hole: 3, toPar: 7 }, { hole: 8, toPar: 5 }]);
+  });
+  it('the course is the one players are still on, whatever order they come in', () => {
+    const pine = (id: string) => lane(id, Array(18).fill(4), { phase: 'posted', courseId: 'pine', courseName: 'Pine' });
+    const oak = lane('Cy', [4, 4], { courseId: 'oak', courseName: 'Oak' });
+    expect(courseNow([pine('Ada'), pine('Ben'), oak])).toMatchObject({ name: 'Oak', elsewhere: [] });
+    const elm = lane('Di', [4, 4], { courseId: 'elm', courseName: 'Elm' });
+    expect(courseNow([oak, elm])!.name).toBe(courseNow([elm, oak])!.name);
+    expect(courseNow([pine('Ada')])).toBeNull();
+  });
+  it('averages no hole until half of them have played it', () => {
+    const c = courseNow([lane('A', [4, 6]), lane('B', [5, 6]), lane('C', [4]), lane('D', [5]), lane('E', [4])])!;
+    expect(c.holes[1]).toMatchObject({ played: 2, avg: null });
+    expect(c.hardest!.n).toBe(1);
+  });
+  it('a qualifier round with every card in is not being played', () => {
+    expect(qualifiersNow([lane('Ada', Array(18).fill(4), { phase: 'posted', qualifierId: 'q', endedAt: ago(5) })], NOW)).toEqual([]);
+  });
+  it('gives no finish time while someone out has not been heard from', () => {
+    const on = [lane('Ada', [3, 4, 5, 5]), lane('Ben', [3, 3, 4, 4])];
+    expect(boardSummary(on, NOW)!.lastIn).not.toBeNull();
+    expect(boardSummary(on, NOW, 1)!.lastIn).toBeNull();
+  });
+});

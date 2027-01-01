@@ -7,6 +7,7 @@ import { LIVE_COPY } from '../../live/copy';
 import { boardSummary, courseNow, holeScores, lastScores, qualifiersNow, worthALook, type CourseNow, type LookReason } from '../../live/insights';
 import { nextHole, toParText, toParWords, type LiveLane } from '../../live/model';
 import { formatClock } from '../../lib/dates';
+import { formatSigned } from '../../lib/format';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
 import { useChClockText } from '../../lib/use-clock';
@@ -16,7 +17,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { ScoreMark } from '../../ui/ScoreMark';
-import { Tile } from '../../ui/Tile';
+import { Tile, TileLoading } from '../../ui/Tile';
 import type { LiveViewState } from './use-live-view';
 
 /**
@@ -33,15 +34,12 @@ function useClock(): (at: number | string) => string | null {
 }
 
 /** The signed figure of an average: "+0.8", "−0.3", "E". */
-const avgText = (avg: number): string => {
-  const r = Math.round(avg * 10) / 10;
-  return r === 0 ? 'E' : `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}`;
-};
+const avgText = (avg: number): string => (Math.abs(avg) < 0.05 ? 'E' : formatSigned(avg));
 
 /** The board's own line (CH-16623): the players on it together, and when the last card should be in. */
-export function BoardLine({ lanes, now }: { lanes: readonly LiveLane[]; now: number | null }) {
+export function BoardLine({ lanes, now, others }: { lanes: readonly LiveLane[]; now: number | null; others: number }) {
   const clock = useClock();
-  const s = useMemo(() => boardSummary(lanes, now ?? 0), [lanes, now]);
+  const s = useMemo(() => boardSummary(lanes, now ?? 0, others), [lanes, now, others]);
   if (!s) return null;
   const at = now != null && s.lastIn != null ? clock(Math.round(s.lastIn / 300_000) * 300_000) : null;
   const copy = LIVE_COPY.boardLine;
@@ -70,6 +68,8 @@ export function WorthALook({ v }: { v: LiveViewState }) {
   const rows = useMemo(() => (v.now == null ? [] : worthALook(v.listed, v.now)), [v.listed, v.now]);
   const hydrated = useHydrated();
   if (!v.everyone.length && !rows.length) return null;
+  // No reason can be read before the page knows the time, and "nobody needs you" would be a guess.
+  if (v.now == null) return <TileLoading title={LIVE_COPY.lookTitle} flush list className="ch-lv-w" rows={3} lead trail />;
   const shown = rows.slice(0, LOOKS);
   return (
     <Tile title={LIVE_COPY.lookTitle} flush list code="CH-16624" className="ch-lv-w">
@@ -153,11 +153,17 @@ const TOKENS = 4;
 export function CourseNowTile({ v }: { v: LiveViewState }) {
   const c = useMemo(() => courseNow(v.listed), [v.listed]);
   const [open, setOpen] = useState<number | null>(null);
+  const { setPopup } = v;
+  useEffect(() => {
+    setPopup(open != null);
+    return () => setPopup(false);
+  }, [open, setPopup]);
   if (!c || !v.everyone.length) return null;
   const rated = c.holes.some((h) => h.avg != null);
   const picks = (['hardest', 'easiest'] as const).flatMap((k) => (c[k] ? [{ k, hole: c[k] }] : []));
   return (
     <Tile title={LIVE_COPY.courseTitle} meta={c.name ?? undefined} code="CH-16627" className="ch-lv-w ch-lv-course">
+      {rated && <p className="ch-lv-note ch-lv-cp__cap">{LIVE_COPY.courseKey}</p>}
       <CoursePicture c={c} rated={rated} />
       {!rated && c.lanes.length > 1 && <p className="ch-lv-note">{LIVE_COPY.courseWait}</p>}
       {picks.length > 0 && (
@@ -199,11 +205,13 @@ function CoursePicture({ c, rated }: { c: CourseNow; rated: boolean }) {
     if (n != null) at.set(n, [...(at.get(n) ?? []), l]);
   }
   const letters = tokenLetters(c.lanes);
-  const top = Math.max(1, Math.ceil(Math.max(0, ...c.holes.map((h) => Math.abs(h.avg ?? 0)))));
+  // A half shot is the axis until a hole averages more: a day's averages sit close to par.
+  const most = Math.max(0, ...c.holes.map((h) => Math.abs(h.avg ?? 0)));
+  const top = most <= 0.5 ? 0.5 : Math.ceil(most);
   const nines = c.holes.length > 9 ? [c.holes.slice(0, 9), c.holes.slice(9)] : [c.holes];
-  const most = Math.max(1, ...[...at.values()].map((ls) => Math.min(ls.length, TOKENS)));
+  const stack = Math.max(1, ...[...at.values()].map((ls) => Math.min(ls.length, TOKENS)));
   return (
-    <div className="ch-lv-cp" style={{ '--ch-lv-stack': most } as CSSProperties} role="group" aria-label={LIVE_COPY.everyone} data-ch-code="CH-16618">
+    <div className="ch-lv-cp" style={{ '--ch-lv-stack': stack } as CSSProperties} role="group" aria-label={LIVE_COPY.everyone} data-ch-code="CH-16618">
       <ul className="ch-sr-only">
         {c.holes.map((h) => {
           const here = (at.get(h.n) ?? []).map((l) => l.name || 'Player');
@@ -315,8 +323,10 @@ function HoleSheet({ c, n, onHole, onPlayer }: { c: CourseNow; n: number | null;
 
 /** The qualifier rounds being played (CH-16629), each the way to its standings. */
 export function QualifierNowTile({ v }: { v: LiveViewState }) {
+  // One player's page holds one of the field: who leads, and how many are out, can't be read from it.
+  const one = v.narrowed?.to === 'player';
   const rows = useMemo(() => qualifiersNow(v.listed, v.now ?? Date.now()), [v.listed, v.now]);
-  if (!rows.length) return null;
+  if (one || !rows.length) return null;
   return (
     <Tile title={LIVE_COPY.qualifierTitle(rows.length)} flush list code="CH-16629" className="ch-lv-w">
       <ul className="ch-lv-wl">
@@ -332,7 +342,8 @@ export function QualifierNowTile({ v }: { v: LiveViewState }) {
                   </span>
                   {lead && (
                     <span className="ch-lv-wrow__lead">
-                      {q.leaders.length > 2 ? `${q.leaders.length} tied for the lead` : `${q.leaders.map((l) => firstName(l.name)).join(' and ')} ${q.leaders.length > 1 ? 'lead' : 'leads'}`} at{' '}
+                      {q.leaders.length > 2 ? `${q.leaders.length} tied for the lead${(q.round ?? 1) > 1 ? ' in' : ''}` : `${q.leaders.map((l) => firstName(l.name)).join(' and ')} ${q.leaders.length > 1 ? 'lead' : 'leads'}`}
+                      {(q.round ?? 1) > 1 ? ` round ${q.round}` : ''} at{' '}
                       <b className="ch-num">{toParText(lead.toPar)}</b>
                     </span>
                   )}

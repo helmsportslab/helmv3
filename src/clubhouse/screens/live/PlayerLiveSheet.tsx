@@ -18,7 +18,6 @@ import { useChClockText } from '../../lib/use-clock';
 import { messagesPrefillHref } from '../messages/prefill';
 import { PaceLine, RoundLine } from './RoundLine';
 import '../../styles/live.css';
-import '../../styles/live-board.css';
 
 /**
  * One player's round, in a sheet on the phone and a panel on a wide screen (4.3). Where they are is a hole, never a

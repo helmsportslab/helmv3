@@ -171,7 +171,7 @@ is this round going". No migration and no write.
 - Last scores (CH-16626) holds the latest holes, newest first. Holes that
   arrived in one save are one row.
 - The course right now (CH-16627) stands each player on their hole over how each
-  hole is playing to par. The hardest and easiest open that hole's scores
+  hole is playing to par, once half of them have played it. The hardest and easiest open that hole's scores
   (CH-16628), which step hole by hole and open a round. It needs everyone on one
   course.
 - Qualifier being played (CH-16629) says who leads and opens the qualifier.

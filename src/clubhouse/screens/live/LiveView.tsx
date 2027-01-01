@@ -100,14 +100,15 @@ function LiveViewDesk({ v, quiet }: { v: LiveViewState; quiet: QuietDay | null }
   }, [setDeskWidth]);
 
   // Closing the round (Escape, or its own key) shows everyone again and hands focus back to the lane (6).
-  const { selectedId, select } = v;
+  const { selectedId, select, openFromCard } = v;
   // The first paint draws the panel at rest; coming back to it from a round is a change of view, and fades in.
   const [returned, setReturned] = useState(false);
   // A card beside the board gives its place to the round it opens, so focus goes to that player's row, where Escape also leaves it.
   const beside = {
     ...v,
     select: (id: string | null) => {
-      select(id);
+      if (!id) return select(null);
+      openFromCard(id);
       if (id) window.requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-round="${CSS.escape(id)}"] .ch-lv-hit`)?.focus({ preventScroll: true }));
     },
   };
@@ -122,6 +123,8 @@ function LiveViewDesk({ v, quiet }: { v: LiveViewState; quiet: QuietDay | null }
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       const t = e.target as HTMLElement | null;
       if (t?.matches?.('input, textarea, select, [contenteditable="true"]')) return;
+      // A pop-up over the page closes itself, and only itself.
+      if (t?.closest?.('dialog[open]')) return;
       if (e.key === 'Escape') close();
     };
     window.addEventListener('keydown', onKey);
@@ -163,13 +166,20 @@ function LiveViewDesk({ v, quiet }: { v: LiveViewState; quiet: QuietDay | null }
             {/* One column of the split, whatever it holds. */}
             <div className="ch-lv-main">
               <LiveEvents v={v} />
-              <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} after={<LiveWidget name={LIVE_COPY.courseTitle}><CourseNowTile v={v} /></LiveWidget>} />
-              {/* With no room for a second column the widgets follow the board. */}
-              {narrow && (
-                <div className="ch-tiles ch-lv-side" data-row="" {...v.holdProps}>
-                  <SideWidgets v={v} />
-                </div>
-              )}
+              <LiveGroupsList v={v} density="full" onOpen={(l) => v.select(l.roundId)} after={
+                  <>
+                    {/* With no room for a second column they come straight after the board: who to go and see is never far down. */}
+                    {narrow && (
+                      <div className="ch-tiles ch-lv-side" data-row="">
+                        <SideWidgets v={v} />
+                      </div>
+                    )}
+                    <LiveWidget name={LIVE_COPY.courseTitle}>
+                      <CourseNowTile v={v} />
+                    </LiveWidget>
+                  </>
+                }
+              />
             </div>
             {/* Inside the boundary, so the rows it walks are the ones drawn; the loaded desk, never its skeleton (live/loading.tsx). */}
             <RovingRows selector=".ch-lv-hit" within=".ch-lv--desk[aria-labelledby]" />
