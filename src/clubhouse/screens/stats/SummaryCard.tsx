@@ -142,7 +142,7 @@ export function ShsCard({
     <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '') + (rim ? ' ch-br-rim' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
       <div className="ch-shs-ah">
         <h3>
-          {seat && <BrassSeat icon={seat} size="28" />}
+          {seat && <BrassSeat icon={seat} size={28} />}
           {title}
         </h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}

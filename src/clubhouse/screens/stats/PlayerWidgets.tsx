@@ -288,7 +288,7 @@ export function PartsByRound({ data }: { data: ChPlayerProfile }) {
       <ul className="ch-shp-parts">
         {parts.map((p) => (
           <li key={p.part}>
-            <BrassSeat icon={PART_NAME[p.part].icon} size="28" />
+            <BrassSeat icon={PART_NAME[p.part].icon} size={28} />
             <span>
               <b>{PART_NAME[p.part].name}</b>
               <small className="ch-num">{p.lost.of ? `Lost strokes in ${p.lost.n} of ${p.lost.of}` : 'No rounds with shots'}</small>
