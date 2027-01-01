@@ -21,10 +21,10 @@ const AREA_GLYPH: Record<ChReadArea, GolfGlyphName> = { scoring: 'flag', tee: 't
 const STEP_ICON: Record<ChWhatsNewStep, LucideIcon> = { new: Sparkles, matured: Sparkles, resolved: Check, pattern: Repeat2, started: ListChecks, finished: Check };
 
 /** The mark at a row's start: the part of the game an insight is about, else what happened. Decorative: the row says both in words. */
-export function Seat({ it }: { it: Pick<ChWhatsNewItem, 'area' | 'step'> }) {
+export function Seat({ it, picked = false }: { it: Pick<ChWhatsNewItem, 'area' | 'step'>; /** The part the list is showing. */ picked?: boolean }) {
   return (
     <span className="ch-wn-seat" aria-hidden="true">
-      {it.area ? <GolfGlyph name={AREA_GLYPH[it.area]} size={16} /> : <Icon icon={STEP_ICON[it.step]} size={16} />}
+      {picked ? <Icon icon={Check} size={16} /> : it.area ? <GolfGlyph name={AREA_GLYPH[it.area]} size={16} /> : <Icon icon={STEP_ICON[it.step]} size={16} />}
     </span>
   );
 }
@@ -268,7 +268,7 @@ export function WherePoints({ data, area, onArea }: { data: ChWhatsNew; area: Ch
         {areas.map((a) => (
           <li key={a.area}>
             <button type="button" className="ch-wn-area" data-ctl="CTL-P013-424" aria-pressed={area === a.area} onClick={() => onArea(area === a.area ? null : a.area)}>
-              <Seat it={{ area: a.area, step: 'new' }} />
+              <Seat it={{ area: a.area, step: 'new' }} picked={area === a.area} />
               <span className="ch-wn-area__txt">
                 <span className="ch-wn-area__name">{AREA_NAME[a.area]}</span>{' '}
                 <span className="ch-wn-area__who">{a.players.length > 2 ? `${a.players[0]} and ${a.players.length - 1} others` : a.players.join(' and ')}</span>
