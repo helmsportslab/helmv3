@@ -3087,3 +3087,38 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] :is(.ch-canvas:has(.ch-shs-play
   --ch-bar-fit-pad: clamp(0px, (100% - 168px) / 2, var(--ch-space-2));
   --ch-bar-fit-gap: clamp(0px, 100% - 164px, var(--ch-space-2));
 }
+
+/* Shot entry's own look, as in release 374272ae1 (Nick, 1 Jan 2027: "Live look, keep the newer fixes"). Only
+   shot-entry.css reads these, so a shared value can change without changing how a round is entered. */
+[data-ui='clubhouse'] {
+  --ch-entry-feature-bg: #0f4a2f;
+  --ch-entry-feature-ink-3: #b4c0b3;
+  --ch-entry-score-under-on-green: #8fd3aa;
+  --ch-entry-workspace: #c9c2b1;
+  --ch-entry-bg-page: #c9c2b1;
+  --ch-entry-page-top: #dcd6c8;
+  --ch-entry-page-mid: #dcd6c8;
+  --ch-entry-light-canvas: radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%);
+  --ch-entry-bg-subtle: #f1ede2;
+  --ch-entry-bg-selected: #ebe4d2;
+  --ch-entry-well-soft-bg: #e9e5da;
+  --ch-entry-press-well: #ece8de;
+  --ch-entry-card-ring: rgb(28 25 18 / 0.08);
+  --ch-entry-paper-edge: 0 0 0 1px #8f8b81, 0 3px 0 #8f8b81;
+  --ch-entry-card: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #837f75, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42);
+  --ch-entry-card-banded: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 7px 0 1px #0a2a1b, 0 10px 14px -4px rgb(28 25 18 / 0.28), 0 22px 32px -12px rgb(28 25 18 / 0.42);
+  --ch-entry-card-pressed: inset 0 1.5px 0 #fff, 0 0 0 1px #8f8b81, 0 3px 0 1px #837f75, 0 8px 18px -8px rgb(28 25 18 / 0.3);
+  --ch-entry-card-feature: inset 0 1.5px 0 rgb(255 255 255 / 0.2), 0 0 0 1px #082b1c, 0 7px 0 1px #061f14, 0 10px 14px -4px rgb(8 43 28 / 0.42), 0 22px 32px -12px rgb(8 43 28 / 0.62);
+  --ch-entry-card-feature-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.2), 0 0 0 1px #082b1c, 0 3px 0 1px #061f14, 0 8px 18px -8px rgb(8 43 28 / 0.5);
+  --ch-entry-bg-inset: #e9e5da;
+  /* The redesign's own paper, read on the root, for the fade as a desk opens one of these pages. */
+  --ch-entry-paper-before: var(--ch-light-canvas), var(--ch-workspace);
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] {
+  --ch-entry-paper-edge: 0 0 0 1px #0a0d0b, 0 3px 0 #0a0d0b;
+  --ch-entry-card: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #060807, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000;
+  --ch-entry-card-banded: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 7px 0 1px #04130b, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000;
+  --ch-entry-card-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.1), 0 0 0 1px #0a0d0b, 0 3px 0 1px #060807, 0 8px 18px -8px #000;
+  --ch-entry-card-feature: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 0 0 1px #061a10, 0 7px 0 1px #04130b, 0 10px 14px -4px rgb(0 0 0 / 0.55), 0 22px 32px -10px #000;
+  --ch-entry-card-feature-pressed: inset 0 1.5px 0 rgb(255 255 255 / 0.16), 0 0 0 1px #061a10, 0 3px 0 1px #04130b, 0 8px 18px -8px #000;
+}
