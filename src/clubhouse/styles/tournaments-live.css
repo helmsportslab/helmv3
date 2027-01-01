@@ -63,7 +63,7 @@
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-feature-shadow);
+  box-shadow: var(--ch-elevation-card);
   color: var(--ch-feature-ink);
 }
 .ch-tour-live-team__v,
@@ -87,6 +87,7 @@
   gap: 2px;
   min-width: 0;
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-feature-ink);
 }
 .ch-tour-live-team .ch-tour-live-muted {
@@ -146,6 +147,7 @@
 }
 .is-phone .ch-tour-live-facts dd b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
 }
 
 /* A lane per player. The score cell takes the changed-wash.

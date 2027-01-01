@@ -63,7 +63,7 @@
   --ch-tour-par-k: min(var(--ch-type-scale-read, 1), 1.3);
   --ch-type-tour-par-words: calc(12px * var(--ch-tour-par-k));
   --ch-type-tour-par-figure: calc(13px * var(--ch-tour-par-k));
-  --ch-tour-par-gutter: calc(34px * var(--ch-tour-par-k));
+  --ch-tour-par-gutter: calc(36px * var(--ch-tour-par-k));
   --ch-tour-par-room: calc(22px * var(--ch-tour-par-k));
   margin: 0;
 }
@@ -132,9 +132,13 @@
     background: color-mix(in oklab, var(--ch-green-500) 7%, transparent);
   }
 }
-.ch-tour-par__col.is-link[data-ch-pressed],
-.ch-tour-par__col.is-link:active {
+.ch-tour-par__col.is-link[data-ch-pressed] {
   background: color-mix(in oklab, var(--ch-green-500) 13%, transparent);
+}
+@media (hover: hover) {
+  .ch-tour-par__col.is-link:active {
+    background: color-mix(in oklab, var(--ch-green-500) 13%, transparent);
+  }
 }
 .ch-tour-par__col.is-link:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -185,7 +189,7 @@
   position: absolute;
   left: 50%;
   font: var(--ch-type-13-strong);
-  line-height: 1;
+  line-height: var(--ch-lead-tight);
   padding: var(--ch-space-px);
   border-radius: var(--ch-radius-xs);
   background: var(--ch-card-bg);
@@ -278,8 +282,15 @@
     background: var(--ch-bg-subtle);
   }
 }
-:is(.ch-tour-carry__row, .ch-tour-finish__row):is([data-ch-pressed], :active) {
+.ch-tour-carry__row[data-ch-pressed],
+.ch-tour-finish__row[data-ch-pressed] {
   background: var(--ch-bg-selected);
+}
+@media (hover: hover) {
+  .ch-tour-carry__row:active,
+  .ch-tour-finish__row:active {
+    background: var(--ch-bg-selected);
+  }
 }
 :is(.ch-tour-carry__row, .ch-tour-finish__row, .ch-tour-more):focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -321,6 +332,7 @@
 .ch-tour-carry__v b,
 .ch-tour-finish__v b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-carry__go {
@@ -340,8 +352,15 @@
 :is(.ch-tour-more, .ch-tour-open) {
   transition: opacity var(--ch-dur-press) var(--ch-ease-out);
 }
-:is(.ch-tour-more, .ch-tour-open):is([data-ch-pressed], :active) {
+.ch-tour-more[data-ch-pressed],
+.ch-tour-open[data-ch-pressed] {
   opacity: 0.6;
+}
+@media (hover: hover) {
+  .ch-tour-more:active,
+  .ch-tour-open:active {
+    opacity: 0.6;
+  }
 }
 
 /* A finish on its field. */
@@ -635,6 +654,7 @@
 .ch-tour-mix__key dd b {
   margin-right: var(--ch-space-px);
   font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
 .ch-tour-mix__figs {
@@ -684,6 +704,7 @@
   gap: var(--ch-space-3);
   min-height: 46px;
   font: var(--ch-type-15-medium);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-spots li + li {
@@ -734,6 +755,7 @@
 }
 .ch-tour-daylist__d b {
   font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
 .ch-tour-daylist li > span:nth-child(2) {
@@ -741,6 +763,7 @@
   flex: 1 1 88px;
   flex-direction: column;
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-daylist em {
@@ -894,8 +917,13 @@
     background: var(--ch-bg-subtle);
   }
 }
-.ch-tour-seasons__row.is-link:is([data-ch-pressed], :active) {
+.ch-tour-seasons__row.is-link[data-ch-pressed] {
   background: var(--ch-bg-selected);
+}
+@media (hover: hover) {
+  .ch-tour-seasons__row.is-link:active {
+    background: var(--ch-bg-selected);
+  }
 }
 .ch-tour-seasons__row:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -911,6 +939,7 @@
 }
 .ch-tour-seasons__n b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 .ch-tour-seasons__v {
@@ -919,6 +948,7 @@
 }
 .ch-tour-seasons .is-now .ch-tour-seasons__v {
   font: var(--ch-type-34-strong);
+  letter-spacing: var(--ch-track-34);
 }
 .ch-tour-seasons__f .ch-tour-track {
   margin-bottom: var(--ch-space-1);
@@ -995,6 +1025,7 @@
 }
 .ch-tour-factlist__row > span b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1002,8 +1033,13 @@
     background: var(--ch-bg-subtle);
   }
 }
-.ch-tour-factlist__row:is([data-ch-pressed], :active) {
+.ch-tour-factlist__row[data-ch-pressed] {
   background: var(--ch-bg-selected);
+}
+@media (hover: hover) {
+  .ch-tour-factlist__row:active {
+    background: var(--ch-bg-selected);
+  }
 }
 .ch-tour-factlist__row:focus-visible {
   outline: 2px solid var(--ch-border-focus);

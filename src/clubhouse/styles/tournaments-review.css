@@ -52,6 +52,7 @@
 }
 .ch-tour-rev-layer dd.ch-tour-rev-layer__ob {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
 }
 .ch-tour-rev-notes {
   margin: 0;
@@ -104,7 +105,7 @@
   gap: 8px;
 }
 .ch-tour-rev-trend {
-  --ch-tour-rev-gutter: calc(44px * var(--ch-type-scale-read, 1));
+  --ch-tour-rev-gutter: calc(48px * var(--ch-type-scale-read, 1));
 }
 .ch-tour-rev-trend__t {
   margin: 0;

@@ -7,6 +7,7 @@ import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { costliest, holeAverages, holeRows } from './desk-model';
+import { pluralWord } from '../../lib/plural';
 import { daysUntil, finishTeams, firstTeeLabel, formatToPar, inDays, plural, teamToday, tourDay, tourDayTime, tourTime } from './format';
 import { LeadFigure, ParChart } from './ParChart';
 import { ToPar, TourCard } from './parts';
@@ -137,7 +138,7 @@ export function EventFacts({ event: e, players, to }: { event: ChTourEvent; play
         ? ['Low total', who(f)]
         : f.key === 'spread'
           ? ['Widest counting scores', `Strokes from our best to our last counting score, round ${f.round}`]
-          : ['Closest count', f.value === 0 ? `Level for the last counting score, round ${f.round}` : `${f.value === 1 ? 'Stroke' : 'Strokes'} between the last score in and the first one out, round ${f.round}`];
+          : ['Closest count', f.value === 0 ? `Level for the last counting score, round ${f.round}` : `${pluralWord(f.value, 'Stroke')} between the last score in and the first one out, round ${f.round}`];
   return (
     <ul className="ch-tour-factlist">
       {facts.map((f) => {
@@ -385,7 +386,7 @@ export function CourseCard({ course }: { course: ChTourCourse }) {
   const long = Math.max(...holes.map((h) => h.yards ?? 0));
   const yards = holes.every((h) => h.yards) ? holes.reduce((s, h) => s + h.yards!, 0) : null;
   const hardest = holes.find((h) => h.handicap === 1)?.n ?? null;
-  const facts: Array<[string, ReactNode]> = [['Par', course.par], ...(course.rating != null ? [['Rating', course.rating.toFixed(1)] as [string, ReactNode]] : []), ...(yards ? [['Yards', yards.toLocaleString('en-US')] as [string, ReactNode]] : [])];
+  const facts: Array<[string, ReactNode]> = [['Par', course.par], ...(course.rating != null ? [['Rating', course.rating.toFixed(1)] as [string, ReactNode]] : []), ...(yards ? [['Yards', new Intl.NumberFormat('en-US').format(yards)] as [string, ReactNode]] : [])];
   const nines = [holes.slice(0, 9), holes.slice(9, 18)].filter((n) => n.length);
   return (
     <TourCard id="ch-tour-desk-course" title={course.name} count={course.tees || undefined}>
