@@ -121,9 +121,9 @@ export function AroundIt({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
       {d.blocks.length > 1 && <DayLine {...d} now={today ? ctx.now.hour : null} />}
       {d.before || d.after || d.allDay.length ? (
         <div className="ch-pw-rows">
-          {d.allDay.map((x) => row('All day', { e: x, gap: NaN }, 'CTL-P006-247'))}
-          {d.before && row('Before', d.before, 'CTL-P006-240')}
-          {d.after && row('After', d.after, 'CTL-P006-241')}
+          {d.allDay.map((x) => row('All day', { e: x, gap: NaN }, 'CTL-P006-267'))}
+          {d.before && row('Before', d.before, 'CTL-P006-260')}
+          {d.after && row('After', d.after, 'CTL-P006-261')}
         </div>
       ) : (
         <p className="ch-in__quiet">{missing ? 'No other event of yours that day.' : 'Nothing else of yours that day.'}</p>
@@ -254,7 +254,7 @@ export function Rounds({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
   return (
     <Part icon={Trophy} title="The rounds" meta={`Round ${e.round!.roundNo} of ${e.round!.roundsCount}`}>
       <Dates
-        ctl="CTL-P006-242"
+        ctl="CTL-P006-262"
         go={ctx.go}
         items={rounds.map((r) => ({ id: r.id, date: r.date, top: `R${r.round!.roundNo} ${dowOf(r.date)}`, here: r.id === e.id, off: r.cancelled, label: [monthName(r.date), r.cancelled ? 'cancelled' : rangeLabel(r, clock)].join(', ') }))}
       />
@@ -268,7 +268,7 @@ export function Series({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
   if (!next.length) return null;
   return (
     <Part icon={Repeat} title="Coming up again">
-      <Dates ctl="CTL-P006-243" go={ctx.go} items={[e, ...next].map((x) => ({ id: x.id, date: x.date, top: dowOf(x.date), here: x === e, off: x.cancelled, label: [monthName(x.date), x.cancelled ? 'cancelled' : rangeLabel(x, clock)].join(', ') }))} />
+      <Dates ctl="CTL-P006-263" go={ctx.go} items={[e, ...next].map((x) => ({ id: x.id, date: x.date, top: dowOf(x.date), here: x === e, off: x.cancelled, label: [monthName(x.date), x.cancelled ? 'cancelled' : rangeLabel(x, clock)].join(', ') }))} />
     </Part>
   );
 }
@@ -283,7 +283,7 @@ export function OtherSteps({ e, events, range, go }: { e: ChCalEvent; events: Ch
       {rows.length ? (
         <div className="ch-pw-rows">
           {rows.map((x) => (
-            <button key={x.id} data-ctl="CTL-P006-244" type="button" className="ch-pw-row" onClick={() => go({ kind: 'event', id: x.id, date: x.date })}>
+            <button key={x.id} data-ctl="CTL-P006-264" type="button" className="ch-pw-row" onClick={() => go({ kind: 'event', id: x.id, date: x.date })}>
               <span className="ch-pw-row__k ch-num">
                 {dowOf(x.date)} {dayNum(x.date)}
               </span>
@@ -336,7 +336,7 @@ export function WeekLoad({ days, chosen, onPick, landing, label }: { days: LoadD
     <div className="ch-pw-load" role="group" aria-label={label}>
       {days.map((d) =>
         onPick ? (
-          <button key={d.date} data-ctl="CTL-P006-245" type="button" className={'ch-pw-load__d' + (d.date === chosen ? ' ch-br-chosen' : '')} aria-pressed={d.date === chosen} aria-label={said(d)} onClick={() => onPick(d.date)}>
+          <button key={d.date} data-ctl="CTL-P006-265" type="button" className={'ch-pw-load__d' + (d.date === chosen ? ' ch-br-chosen' : '')} aria-pressed={d.date === chosen} aria-label={said(d)} onClick={() => onPick(d.date)}>
             {cell(d)}
           </button>
         ) : (
@@ -357,7 +357,7 @@ export function TimeKeys({ times, chosen, onPick }: { times: ReadonlyArray<[numb
       {times.map((t, i) => {
         const on = !!chosen && t[0] === chosen[0] && t[1] === chosen[1];
         return (
-          <button key={t[0]} type="button" data-ctl="CTL-P006-246" className={'ch-pw-open__b ch-num' + (on ? ' ch-br-chosen' : '')} aria-pressed={on} onClick={() => (haptic('select'), onPick(t, i))}>
+          <button key={t[0]} type="button" data-ctl="CTL-P006-266" className={'ch-pw-open__b ch-num' + (on ? ' ch-br-chosen' : '')} aria-pressed={on} onClick={() => (haptic('select'), onPick(t, i))}>
             {rangeLabel({ allDay: false, start: t[0], end: t[1] }, clock)}
           </button>
         );
