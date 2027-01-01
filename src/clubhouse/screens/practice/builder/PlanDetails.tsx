@@ -2,8 +2,8 @@
 
 import { groupLabel } from '@/lib/golf/group-label';
 import { ChevronLeft, Users } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import type { PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { activeBody, type PlanBodyV2 } from '@/lib/coachhelm/v3/practice-plan/model';
 import type { ChBuilderData } from '../../../data/practice-home-shape';
 import { formatWith } from '../../../lib/dates';
 import { firstName } from '../../../lib/names';
@@ -13,6 +13,9 @@ import { FormSheet } from '../../../ui/FormSheet';
 import { Icon } from '../../../ui/Icon';
 import { Input, Textarea } from '../../../ui/Input';
 import { PracticeSheet } from '../PracticeSheet';
+import { areaOfWord } from '../AreaSeat';
+import { PlanParts } from '../PracticeWidgets';
+import { bucketsOf, planMix } from '../../../data/practice-widgets-shape';
 import { useOpenKey } from '../use-open-key';
 import { splitGroups } from './builder-model';
 import { clockWithMeridiem } from './call-sheet-model';
@@ -80,6 +83,8 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
     onWho(false);
     requestAnimationFrame(() => whoRows.current?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }));
   };
+  /** Each drill's part of the game, so what the plan trains is worked out again as its blocks change. */
+  const areas = useMemo(() => new Map(data.drills.map((d) => [d.ref, areaOfWord(d.area)])), [data.drills]);
   if (who) {
     return (
       // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape from any control in the page goes back to Plan details.
@@ -135,6 +140,7 @@ export function PlanDetails({ data, body, setBody, time, rain, saveWords, onPubl
         <WhoRows ref={whoRows} body={body} roster={data.roster} onOpen={() => onWho(true)} />
       </section>
       <RainPlanSwitch {...rain} desk />
+      <PlanParts mix={planMix(bucketsOf(activeBody(body, rain.activeVariant).variants.main.blocks, (ref) => areas.get(`${ref.src}:${ref.id}`) ?? null))} />
       {(onPublishLater || onSaveTemplate || onDelete) && (
         <div className="ch-prb-pd__quiet">
           {onPublishLater && (

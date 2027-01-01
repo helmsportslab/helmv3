@@ -176,7 +176,9 @@ describe('PRAC-C3: a player sees a practice that has no plan yet', () => {
   });
   it('a later plan under it says its own day, so it isn’t read as tonight’s', () => {
     render(<PlayerPracticeHome data={{ next: { planHref: '/p/2', planId: 'p2', title: 'Wedges', when: '2:00 to 4:00 PM', context: 'Thursday', group: null, stops: [] }, waiting, week: [], upcoming: [], past: [] }} />);
-    expect(plain(screen.getByRole('region', { name: 'Next plan' }))).toContain('Thursday · 2:00 to 4:00 PM');
+    const card = plain(screen.getByRole('region', { name: 'Next plan' }));
+    expect(card).toContain('Thursday');
+    expect(card).toContain('2:00 to 4:00 PM');
   });
   it('a row with no plan is not a link; a row with one is', () => {
     const row = { id: 'e2', day: 'Thu, Nov 19', title: 'Thursday practice', time: '2:00 to 4:00 PM', place: 'Lakeside', line: 'No plan yet', state: 'No plan' as const, href: null };

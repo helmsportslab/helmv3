@@ -7,6 +7,7 @@ import { PlanSheetSkeleton } from '../coachhelm/plan/sheet/PlanSheetSkeleton';
 import { PAPER } from './paper';
 import { PracticeTabs, type PracticeTab } from './PracticeTabs';
 import { PLAN_STARTERS } from './starters';
+import { GLANCE_BLOCKS } from './template-glance';
 
 /**
  * Route loading for Practice: each page in waiting is the loaded page's own boxes (its classes, so its gutters, columns and card
@@ -146,55 +147,69 @@ function Plans({ rows, carded = false }: { rows: number; /** The player's list i
 export function PracticeHomeSkeleton() {
   return (
     <main className="ch-page ch-prc" data-ch="practice" aria-busy="true" aria-label="Loading practice">
-      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[108, 115]} under />
+      <Head title={{ phone: 106, desk: 137 }} line={161} keys={[190, 108, 115]} />
       {/* The tabs under the head, as on every tab's page and as the loaded Plans tab draws them. */}
       <Tabs active="plans" />
       <section aria-hidden="true">
         <Week />
       </section>
       <div className="ch-prc-home has-plans">
-        <section className="ch-prc-card ch-prc-next" aria-hidden="true">
-          <div className="ch-prc-next__k">
-            <SkelLine line={18} bar={11} width={47} />
-            <Skeleton width={57} height={22} radius={4} />
+        {/* Up next: the green half (when, who, what for, its keys) and the day beside it, as the loaded card is. */}
+        <section className="ch-prc-card ch-prc-next ch-prc-lead ch-prw-sk-lead" aria-hidden="true">
+          <div className="ch-prc-lead__g">
+            <div className="ch-prc-next__k">
+              <SkelLine line={18} bar={11} width={47} />
+              <Skeleton width={57} height={22} radius={4} />
+            </div>
+            <SkelLine line={28} bar={18} width="72%" />
+            <SkelLine line={20} bar={12} width="88%" />
+            <dl className="ch-prc-lead__f">
+              {[52, 58, 40, 50].map((w) => (
+                <div key={w}>
+                  <SkelLine line={18} bar={11} width={w} />
+                  <SkelLine line={24} bar={15} width={w + 12} />
+                </div>
+              ))}
+            </dl>
+            <div className="ch-prc-next__a">
+              <Skeleton width={96} height={44} radius={22} />
+              <Skeleton width={60} height={44} radius={22} />
+            </div>
           </div>
-          <div className="ch-prc-sk-next">
-            <SkelLine line={28} bar={18} width="52%" />
-          </div>
-          {/* The day, the time and the place: three facts that wrap whole, as the loaded line's do on a narrow phone. */}
-          <p className="ch-prc-next__w ch-prc-sk-facts">
-            {[72, 107, 127].map((w) => (
-              <SkelLine key={w} line={20} bar={12} width={w} />
-            ))}
-          </p>
-          <div className="ch-prc-day">
+          <div className="ch-prc-lead__d">
             <Skeleton width="100%" height={8} radius={4} />
-          </div>
-          {/* The strip's key, a word and its minutes a kind: it wraps where the loaded key does. */}
-          <div className="ch-prc-sk-mix">
-            {[85, 113, 116].map((w) => (
-              <SkelLine key={w} line={19} bar={10} width={w} />
-            ))}
-          </div>
-          <ol className="ch-prc-next__rows">
-            {[0, 1, 2, 3].map((i) => (
-              <li key={i}>
-                <SkelLine line={20} bar={12} width={30} />
-                <SkelLine line={20} bar={13} width={`${34 + ((i * 17) % 30)}%`} />
-                <SkelLine line={18} bar={11} width={`${22 + ((i * 11) % 18)}%`} />
-              </li>
-            ))}
-          </ol>
-          <p className="ch-prc-next__more">
-            <SkelLine line={19} bar={11} width={118} />
-          </p>
-          <div className="ch-prc-next__a">
-            <Skeleton width={121} height={36} radius={12} />
+            <SkelLine line={19} bar={10} width="46%" />
+            <ol className="ch-prc-next__rows">
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i}>
+                  <SkelLine line={20} bar={12} width={30} />
+                  <Skeleton width={28} height={28} radius={8} />
+                  <span className="ch-prc-lead__b">
+                    <SkelLine line={20} bar={13} width={96 + ((i * 17) % 40)} />
+                    <SkelLine line={18} bar={11} width={64 + ((i * 11) % 40)} />
+                  </span>
+                  <SkelLine line={18} bar={11} width={40} />
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
         <div className="ch-prc-home__plans">
           <Plans rows={2} />
         </div>
+        {/* Where the time goes and the planned hours, under them: bars here, and the widgets' own titles once the page is in. */}
+        <section className="ch-prc-card ch-prw-time" aria-hidden="true">
+          <SkelLine line={28} bar={14} width={132} />
+          <SkelLine line={26} bar={14} width="78%" />
+          {[0, 1, 2, 3].map((i) => (
+            <SkelLine key={i} line={48} bar={14} width="100%" />
+          ))}
+        </section>
+        <section className="ch-prc-card ch-prw-hrs" aria-hidden="true">
+          <SkelLine line={28} bar={14} width={104} />
+          <SkelLine line={34} bar={22} width={150} />
+          <Skeleton shape="solid" width="100%" height={164} radius={12} />
+        </section>
       </div>
       {/* Plan format, the phone's last row. */}
       <div className="ch-prc-open ch-prc-sk-phone ch-prc-sk-still" aria-hidden="true">
@@ -224,51 +239,24 @@ function Stop({ i }: { i: number }) {
   );
 }
 
-/** The player's practice card: the plan's name and time, its focus (one line on a Mac, two on a phone) and their group. */
-function PlayerCard({ note = false }: { /** The plan page's card also holds the coach's note. */ note?: boolean }) {
+/** The player's next practice, the green card: when, what, where, when to be there, and their group. */
+function NextHeld() {
   return (
-    <section className="art" aria-hidden="true">
-      <header className="art-h">
-        <Skeleton width={32} height={32} radius={8} />
-        <div className="hd">
-          <span className="t">
-            <SkelLine line={22} bar={14} width="54%" />
-          </span>
-          <span className="m">
-            <SkelLine line={20} bar={11} width="78%" />
-          </span>
-        </div>
-      </header>
-      {/* On a Mac the loaded card on Practice is as wide as its longest line, so the focus is drawn at a sentence's length (62 characters). */}
-      <div className="focus">
-        <span className="ch-prc-sk-desk">
-          <SkelLine line={22} bar={12} width={499} />
-        </span>
-        <span className="ch-prc-sk-phone">
-          <SkelLine line={22} bar={12} width="92%" />
-          <SkelLine line={22} bar={12} width="48%" />
-        </span>
-      </div>
-      {note && (
-        <div className="notes">
-          <span className="t">
-            <SkelLine line={18} bar={11} width={96} />
-          </span>
-          <p>
-            <span className="ch-prc-sk-desk">
-              <SkelLine line={21} bar={12} width="44%" />
-            </span>
-            <span className="ch-prc-sk-phone">
-              <SkelLine line={21} bar={12} width="94%" />
-              <SkelLine line={21} bar={12} width="62%" />
-            </span>
-          </p>
-        </div>
-      )}
-      <div className="grpl">
-        <Skeleton width={72} height={24} radius={12} />
-        <SkelLine line={20} bar={12} width={182} />
-      </div>
+    <section className="ch-prw-next ch-prw-sk-lead" aria-hidden="true">
+      <SkelLine line={20} bar={12} width={70} />
+      <SkelLine line={40} bar={30} width={150} />
+      <SkelLine line={26} bar={17} width={220} />
+      <SkelLine line={20} bar={12} width={140} />
+      <dl className="ch-prw-next__f">
+        {[56, 34].map((w) => (
+          <div key={w}>
+            <SkelLine line={18} bar={11} width={w} />
+            <SkelLine line={24} bar={15} width={62} />
+          </div>
+        ))}
+      </dl>
+      <SkelLine line={22} bar={12} width={280} />
+      <SkelLine line={24} bar={12} width={200} />
     </section>
   );
 }
@@ -279,7 +267,7 @@ export function PlayerPracticeHomeSkeleton() {
     <main className="ch-page ch-prc ch-prc--ply has-next" data-ch="practice" aria-busy="true" aria-label="Loading practice">
       <Head title={{ phone: 106, desk: 137 }} line={64} titleLine={45.5} />
       <div className="ch-cpv ch-cpv-ply ch-prc-today" aria-hidden="true">
-        <PlayerCard />
+        <NextHeld />
         <section className="art">
           {[0, 1, 2].map((i) => (
             <Stop key={i} i={i} />
@@ -307,17 +295,13 @@ function Drill({ i, lib = false }: { i: number; lib?: boolean }) {
   return (
     <li>
       <span className="ch-prc-row">
+        <Skeleton width={28} height={28} radius={8} />
         <span className="ch-prc-row__m">
           <span className="ch-prc-row__top">
             <SkelLine line={20} bar={13} width={(lib ? 96 : 118) + (i % 3) * 12} />
             {lib && <Skeleton width={70} height={22} radius={4} />}
           </span>
           <SkelLine line={18} bar={11} width="74%" />
-          {!lib && (
-            <span className="ch-prc-sk-desk">
-              <SkelLine line={18} bar={11} width="58%" />
-            </span>
-          )}
         </span>
       </span>
     </li>
@@ -344,8 +328,11 @@ function GroupCard() {
     <li>
       <span className="ch-prc-gcard ch-prc-sk-still">
         <SkelLine line={21} bar={13} width="48%" />
-        <Skeleton width={136} height={24} radius={12} />
-        <SkelLine line={18} bar={11} width={60} />
+        <span className="ch-prw-gnames">
+          {[78, 92, 70, 84].map((w) => (
+            <SkelLine key={w} line={28} bar={12} width={w} />
+          ))}
+        </span>
       </span>
     </li>
   );
@@ -372,9 +359,10 @@ function TemplateCard({ sentence, blocks }: { sentence: 0 | 1 | 2; blocks: numbe
             </span>
           </small>
         )}
+        <Skeleton width="100%" height={6} radius={3} />
         <span className="ch-prc-glance">
-          {[72, 58, 66].slice(0, blocks).map((w) => (
-            <SkelLine key={w} line={18} bar={11} width={`${w}%`} />
+          {[72, 58, 66, 50].slice(0, blocks).map((w) => (
+            <SkelLine key={w} line={28} bar={11} width={`${w}%`} />
           ))}
         </span>
       </span>
@@ -435,7 +423,7 @@ export function PracticeLibrarySkeleton({ tab }: { tab: 'drills' | 'groups' | 't
           </div>
           <ul className="ch-prc-cards">
             {PLAN_STARTERS.map((s) => (
-              <TemplateCard key={s.id} sentence={s.line.length > PHONE_LINE ? 2 : 1} blocks={Math.min(3, s.body.variants.main.blocks.length)} />
+              <TemplateCard key={s.id} sentence={s.line.length > PHONE_LINE ? 2 : 1} blocks={Math.min(GLANCE_BLOCKS, s.body.variants.main.blocks.length)} />
             ))}
           </ul>
         </section>
@@ -572,7 +560,9 @@ export function PlayerPracticePlanSkeleton() {
           <SkelLine line={20} bar={12} width={64} />
         </p>
       </header>
-      <PlayerCard note />
+      <div className="ch-prw-ptop" aria-hidden="true">
+        <NextHeld />
+      </div>
       <span className="ch-prc-sk-desk" aria-hidden="true">
         <Skeleton width={360} height={38} radius={16} />
       </span>

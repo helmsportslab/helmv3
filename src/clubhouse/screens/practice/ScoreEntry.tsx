@@ -312,6 +312,8 @@ export interface PlayerScoring {
   opens?: ScoresOpen | null;
   /** Who is signed in: with no signal their score is kept on this phone under them (PRAC-C6). */
   userId?: string | null;
+  /** The team's zone, for the days earlier scores were taken on. */
+  zone?: string;
   preview?: boolean;
 }
 

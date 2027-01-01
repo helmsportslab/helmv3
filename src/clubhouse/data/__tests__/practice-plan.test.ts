@@ -244,13 +244,13 @@ describe('names on the plan come through golf_player_profiles, not a golf_player
     expect((await loadPlayerPractice('plan-1', 'me')).status).not.toBe('ready');
   });
 
-  it('a coach’s “seen N of M” still counts the active roster, and names who opened it', async () => {
+  it('a coach’s “seen N of M” still counts the active roster, and names who opened it and who hasn’t', async () => {
     tables.golf_practice_plans = [{ id: 'plan-1', team_id: 't-1', event_id: 'ev-1', title: 'Thursday practice', body: { v: 2, focus: 'Lag', notes: '', place: 'Lakeside', arrivalBufferMin: 15, bring: [], players: versionBody.players, groups: versionBody.groups, variants: { main: { blocks: versionBody.blocks }, rain: null } }, version: 2, status: 'published', published_version: 2, coach_why: {}, edited_after_publish: false }];
     tables.golf_practice_plan_opens = [{ plan_id: 'plan-1', player_id: 'me' }, { plan_id: 'plan-1', player_id: 'mate' }];
     const load = await loadCoachPlan('plan-1');
     if (load.status !== 'ready' || !load.coach) throw new Error(`expected a coach plan, got ${load.status}`);
     // Three active players: the inactive one the profile function also returns is not counted.
-    expect(load.coach.status.seen).toEqual({ names: ['Maya Reed', 'Jonah Bell'], of: 3 });
+    expect(load.coach.status.seen).toEqual({ names: ['Maya Reed', 'Jonah Bell'], waiting: ['Theo Quinn'], of: 3 });
     expect(JSON.stringify(load.plan)).not.toContain('Ada');
   });
 });

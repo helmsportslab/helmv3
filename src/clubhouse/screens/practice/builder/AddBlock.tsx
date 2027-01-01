@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { Coffee, Flag, Plus, Shuffle, Target, UserRound, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { BlockKind } from '@/lib/coachhelm/v3/practice-plan/model';
 import { haptic } from '../../../lib/haptics';
@@ -17,6 +17,9 @@ export const ADD_KINDS: ReadonlyArray<{ kind: BlockKind; label: string; line: st
   { kind: 'break', label: 'Break', line: 'Water, travel or rest' },
   { kind: 'own', label: 'Your own', line: 'Anything else, with your own lines' },
 ];
+
+/** The same marks the seats use for a block of that kind (AreaSeat). */
+const KIND_ICON: Partial<Record<BlockKind, LucideIcon>> = { team: Target, stations: Shuffle, course: Flag, break: Coffee, own: UserRound };
 
 /** A key press that belongs to a field, a button or a dialog is theirs, not a shortcut's. */
 function typing(target: EventTarget | null): boolean {
@@ -100,7 +103,7 @@ export function AddBlock({ desktop, at, disabled, startOpen = false, onAdd }: Ad
   }
 
   if (desktop) {
-    const items: MenuItem[] = ADD_KINDS.map((k) => ({ label: k.label, caption: k.line, onSelect: () => pick(k.kind) }));
+    const items: MenuItem[] = ADD_KINDS.map((k) => ({ label: k.label, icon: KIND_ICON[k.kind], caption: k.line, onSelect: () => pick(k.kind) }));
     return (
       <div ref={rowRef} className="ch-prb-card-addrow">
         <Menu

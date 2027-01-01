@@ -12,7 +12,7 @@ import { PlanRun } from './PlanRun';
  * published it, Run on the day, the banners, then the groups and stops. On a phone that is one column; on a desk the sheet (the
  * timeline) and the coach's pane sit side by side. The route and the preview draw this one markup.
  */
-export function CoachPlanPage({ plan, status, run, alerts, printHref, notice = null, beside = null }: { plan: PlanSheetModel; status: ChPlanStatus; run: ComponentProps<typeof PlanRun> | null; /** Null when the practice was called off: nothing about its plan needs fixing. */ alerts: PlanAlertsData | null; printHref: string; notice?: ReactNode; /** RULES F3: own work done, beside Seen by on a published plan. */ beside?: ReactNode }) {
+export function CoachPlanPage({ plan, status, run, alerts, printHref, notice = null, beside = null, parts = null }: { /** What a published plan trains, streamed in under the banners. */ parts?: ReactNode; plan: PlanSheetModel; status: ChPlanStatus; run: ComponentProps<typeof PlanRun> | null; /** Null when the practice was called off: nothing about its plan needs fixing. */ alerts: PlanAlertsData | null; printHref: string; notice?: ReactNode; /** RULES F3: own work done, beside Seen by on a published plan. */ beside?: ReactNode }) {
   const page = (
     <div className="ch-prc-plangrid">
       <div className="ch-prc-planside">
@@ -21,6 +21,8 @@ export function CoachPlanPage({ plan, status, run, alerts, printHref, notice = n
           <CoachPlanBar status={status} beside={beside} after={run ? <PlanRun {...run} /> : null} />
         </SectionBoundary>
         {alerts && <PlanAlerts data={alerts} />}
+        {/* On a phone the plan itself comes first, and this after it (practice-widgets.css). */}
+        {parts && <div className="ch-prw-planparts">{parts}</div>}
       </div>
       <div className="ch-prc-planmain">
         <SectionBoundary surface="practice.plan.sheet" label="The plan" code="CH-13204">

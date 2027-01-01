@@ -35,8 +35,11 @@ const LINE: Record<FormatSections[number]['key'], string> = {
   notes: 'Lines to write on',
 };
 
+/** What a section prints when the format gives it no name of its own. */
+const WORD: Record<FormatSections[number]['key'], string> = { header: 'Heading', groups: 'Groups', schedule: 'Schedule', bring: 'Bring', notes: 'Notes' };
+
 /** The sample sheet, drawn: a shape of the file, never its contents. */
-function Sample({ found, sections = [] }: { found?: boolean; sections?: Array<{ key: string; name: string }> }) {
+function Sample({ found, still, sections = [] }: { found?: boolean; /** Nothing is being read: no scan line. */ still?: boolean; sections?: Array<{ key: string; name: string }> }) {
   const tag = (key: string) => {
     const s = sections.find((x) => x.key === key);
     return found && s ? <em className="tagr">{s.name}</em> : null;
@@ -67,13 +70,13 @@ function Sample({ found, sections = [] }: { found?: boolean; sections?: Array<{ 
           {tag('schedule')}
         </div>
       </div>
-      {!found && <span className="scanl" aria-hidden="true" />}
+      {!found && !still && <span className="scanl" aria-hidden="true" />}
     </div>
   );
 }
 
 /** Practice › Plan format (S-FMT.*): one upload sets the layout new plans use. Layout only: a drill, a time or a name in the sample never carries over. */
-export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'GolfHelm standard', sheet: startSheet = false, picked: startPicked = null, preview = false, see = null, unread = [] }: { see?: { label: string; href: string } | null; teamId?: string; initial?: FormatView; current?: string; sheet?: boolean; picked?: { name: string; meta: string } | null; preview?: boolean; /** The page's reads that failed (GAP-S-07): 'format' (the current format is unknown, so a new one can't be set over it yet). */ unread?: ReadonlyArray<'format'> }) {
+export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'GolfHelm standard', sheet: startSheet = false, picked: startPicked = null, preview = false, see = null, unread = [], onSheet = null }: { /** What the team's sheet holds now, top to bottom (a saved format's own names, or the standard sheet's). */ onSheet?: FormatSections | null; see?: { label: string; href: string } | null; teamId?: string; initial?: FormatView; current?: string; sheet?: boolean; picked?: { name: string; meta: string } | null; preview?: boolean; /** The page's reads that failed (GAP-S-07): 'format' (the current format is unknown, so a new one can't be set over it yet). */ unread?: ReadonlyArray<'format'> }) {
   const formatUnread = unread.includes('format');
   const [view, setView] = useState<FormatView>(initial);
   const [sheet, setSheet] = useState(startSheet);
@@ -279,6 +282,27 @@ export function PlanFormat({ teamId = '', initial = { k: 'empty' }, current = 'G
           </div>
           <div className="fhint">A PDF, a photo of a printed sheet, or a Word or Excel file.</div>
           {curLine}
+        </section>
+      )}
+      {(view.k === 'empty' || view.k === 'failed') && !formatUnread && onSheet && (
+        <section className="art ch-prw-onsheet" aria-labelledby="ch-prw-onsheet-h">
+          <Sample still />
+          <div>
+            <h2 id="ch-prw-onsheet-h">What’s on your sheet</h2>
+            <ol>
+              {[{ key: 'header' as const, name: '' }, ...onSheet].map((s, i) => (
+                <li key={s.key}>
+                  <span className="ch-br-seat ch-br-seat--wash ch-br-seat--sm ch-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span>
+                    <b>{s.name || WORD[s.key]}</b>
+                    <span>{LINE[s.key]}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
       )}
       </div>

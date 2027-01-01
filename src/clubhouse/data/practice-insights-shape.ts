@@ -1,4 +1,5 @@
 import type { DrillRef, PlanArea, PlanBlock } from '@/lib/coachhelm/v3/practice-plan/model';
+import { LIBRARY_DRILL_KINDS } from '@/lib/coachhelm/v3/practice-plan/library-kinds';
 import { chCsvName, type ChCsvFile } from '../lib/csv';
 import { formatWith, isoDay } from '../lib/dates';
 import type { ChHoursSettings } from '../screens/calendar/hours/rules';
@@ -32,6 +33,21 @@ export const isPlanArea = (v: unknown): v is PlanArea => typeof v === 'string' &
 export function statedArea(b: PlanBlock): PlanArea | null {
   const a = (b as { area?: unknown }).area;
   return isPlanArea(a) ? a : null;
+}
+
+/**
+ * The areas frozen into a published body: migration 010600 keeps each drill as it was published (`drills`, by `team:<id>` or
+ * `lib:<id>`), a team drill's `area` and a library drill's `category`. Undefined when the body doesn't carry that drill.
+ */
+export const libraryArea = (category: unknown): PlanArea | null => (typeof category === 'string' ? (LIBRARY_DRILL_KINDS[category]?.area ?? null) : null);
+export function frozenAreas(body: unknown): (ref: DrillRef) => PlanArea | null | undefined {
+  const d = (body as { drills?: unknown } | null)?.drills;
+  const cards = d && typeof d === 'object' ? (d as Record<string, { area?: unknown; category?: unknown } | undefined>) : {};
+  return (ref) => {
+    const card = cards[`${ref.src}:${ref.id}`];
+    if (!card) return undefined;
+    return ref.src === 'team' ? (isPlanArea(card.area) ? card.area : null) : libraryArea(card.category);
+  };
 }
 
 /** `total` minutes in `n` whole shares that add up to it: the remainder goes one minute each to the first shares. */
@@ -187,7 +203,7 @@ export function wholePercents(values: readonly number[]): number[] {
 }
 
 /** Where the window's minutes went: the practices that have started, in `from` to `to`. */
-export function areaMix(practices: readonly ChInsightPractice[], from: string, to: string): ChAreaMix {
+export function areaMix(practices: ReadonlyArray<Pick<ChInsightPractice, 'day' | 'upcoming' | 'buckets'>>, from: string, to: string): ChAreaMix {
   const these = practices.filter((p) => !p.upcoming && inDays(p, from, to));
   const sum = new Map<InsightBucket, number>();
   for (const p of these) for (const [k, m] of Object.entries(p.buckets) as Array<[InsightBucket, number]>) sum.set(k, (sum.get(k) ?? 0) + m);
@@ -235,12 +251,12 @@ export function hoursWeeks(practices: readonly ChInsightPractice[], from: string
 /** A date in words without a zone shift: "Mon, Nov 3". */
 export const dayWords = (day: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }): string => formatWith(new Date(`${day}T12:00:00Z`), { ...opts, timeZone: 'UTC' });
 
-/** "7 h 30", "45 min", "0 min". */
+/** "7 h 30", "2 h 05", "45 min", "0 min". */
 export function hoursWords(min: number): string {
   const m = Math.max(0, Math.round(min));
   const h = Math.floor(m / 60);
   const r = m % 60;
-  return h ? (r ? `${h} h ${r}` : `${h} h`) : `${r} min`;
+  return h ? (r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`) : `${r} min`;
 }
 
 /** Hours as a spreadsheet sums them: 7.5. */
@@ -294,7 +310,9 @@ export interface ChInsightsData {
   /** Today on the team's clock. */
   today: string;
   practices: ChInsightPractice[];
-  sg:Record<ChInsightWeeks, ChInsightsSg>;
+  sg: Record<ChInsightWeeks, ChInsightsSg>;
+  /** Strokes gained a round over the last twelve weeks, whichever window is open: where the team stands now. */
+  recent?: ChInsightsSg;
   /**
    * PRAC-3 (owner, 3 Dec 2026): the team's hour limits, the ones Calendar's Practice hours reads (`loadHoursSettings`), so each
    * week is read against the limit that applies to it (`limitsFor`), never a flat 20 hours. `from` says where they came from;

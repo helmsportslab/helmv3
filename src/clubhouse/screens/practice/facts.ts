@@ -14,3 +14,6 @@ export function wholeFacts(line: string): string {
     .map((fact) => (fact.length <= WHOLE ? fact.replace(/ /g, NBSP) : fact.replace(/(\d) ([AP]M)\b/g, `$1${NBSP}$2`)))
     .join(`${NBSP}· `);
 }
+
+/** PRAC-C9: said under a plan's time when the calendar holds another. */
+export const onCalendarWords = (when: string) => wholeFacts(`On the calendar: ${when}`);

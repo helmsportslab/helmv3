@@ -13,13 +13,13 @@ afterEach(cleanup);
 
 /**
  * #2929: on a phone, Minutes by area and Planned hours are grouped lists, not desktop tables squeezed into a 338 pt card, and
- * the area card's note is short. The desk keeps its tables.
+ * the area card's note is short. The desk keeps its tables. A chart's own table is for a reader alone (`.ch-sr-only`).
  */
 describe('Practice insights on a phone (#2929)', () => {
   it('Minutes by area: rows, no table, every figure of the desk table, a short note', () => {
     phone.on = true;
     const { container } = render(<InsightsPage data={PI_DATA} />);
-    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('.ch-pin-areas table')).toBeNull();
     const w = insightWindow(PI_DATA.today, 4);
     const mix = areaMix(PI_DATA.practices, w.from, w.to);
     const rows = container.querySelectorAll('.ch-pin-areas .ch-pin-row');
@@ -36,7 +36,7 @@ describe('Practice insights on a phone (#2929)', () => {
   it('Planned hours: a row a practice, no table, its minutes, times and own work', () => {
     phone.on = true;
     const { container } = render(<InsightsPage data={PI_DATA} view="hours" />);
-    expect(container.querySelector('table')).toBeNull();
+    expect(container.querySelector('table:not(.ch-sr-only)')).toBeNull();
     const w = insightWindow(PI_DATA.today, 4);
     const weeks = hoursWeeks(PI_DATA.practices, w.from, w.to).filter((wk) => wk.rows.length > 0);
     const rows = container.querySelectorAll('.ch-pin-week .ch-pin-row');

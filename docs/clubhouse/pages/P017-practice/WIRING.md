@@ -67,3 +67,30 @@ Team Hub deletes a draft through `deletePracticePlan`; the plan sheet and
 player plan page are P013's; Calendar
 creates the practice for New plan. A change to `model.ts` limits changes the
 server's validation codes.
+
+## Widgets (2027-01-01)
+
+The sums are in `data/practice-widgets-shape.ts`, the extra reads in
+`data/practice-widgets.ts`. Every widget says when its read failed; a failed
+read is never a zero.
+
+| Widget | Where | Data | Opens |
+| --- | --- | --- | --- |
+| Practice time beside strokes gained | coach home | `loadPracticeInsights` (live plans, six weeks; team strokes gained) | Insights |
+| Player hours, week by week | coach home | the same read, with the hours settings | Planned hours |
+| Last practice | coach home | `loadLastPractice`: the newest plan that is over, its scores beside the time before, own work done (left off when unread) | that plan |
+| What this plan trains | coach plan page, builder | plan page: `loadPlanBuckets`, each drill as published, the bank only for one the version didn't keep; builder: the plan's own blocks | Insights |
+| The game lead, practice by practice | Insights | `loadPracticeInsights` | each practice |
+| This week, its limit, week chart | Planned hours | `loadPracticeInsights` | the week below |
+| What the bank covers | Drills | `loadDrills`; use counted from plans already played | that area's drills |
+| The team, practice by practice | Drill | `loadDrillScoring`, coach only | on the page |
+| Names in a row | Groups | the roster already on the page | New group, with them picked |
+| How they scored, group by group | Groups | `loadGroupScores`: the newest scored practice's `golf_practice_drill_results` for this team, averaged by saved group, coach only | each drill |
+| The plan to its clock | Templates | the template's own blocks | on the page |
+| My scores | player home | `loadMyDrills`: `golf_practice_drill_results` by the player's own id | the plan it was scored in, when they can open it |
+| My practice time | player home | the plans the player was in | on the page |
+| A drill's own score line | player plan, in its stop | the player's own results already read for the plan | on the page |
+| Next practice, stops to scale | player home, player plan | the published version | the plan |
+
+A player's Practice reads no strokes gained, no hours limit and no
+team-mate's score.
