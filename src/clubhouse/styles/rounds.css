@@ -575,6 +575,10 @@ html[data-fw-theme='dark'] .ch-rv-card {
   min-height: 0;
   padding: var(--ch-trl-18) var(--ch-space-5) 0;
 }
+/* The lead card's second keyline runs over a board's tinted rows, so it is never broken by one. */
+.ch-trl-card.ch-br-frame::before {
+  z-index: 1;
+}
 /* A title beside its seat stands level with the title of the card next to it. */
 [data-ui='clubhouse'] .ch-trl-card.ch-tile > .ch-tile__head.ch-tile__head:has(> .ch-br-seat) {
   align-items: center;
@@ -2198,11 +2202,11 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-trl {
   --ch-trw-now: var(--ch-brass-mark);
 }
-.ch-trl .is-better {
+.ch-trl .is-gain {
   color: var(--ch-chart-gain);
 }
-.ch-trl .is-worse {
-  color: var(--ch-loss);
+.ch-trl .is-loss {
+  color: var(--ch-chart-loss);
 }
 
 /* The season line, on the masthead. */
@@ -2356,7 +2360,7 @@ a.ch-trw-line__pt[data-ch-pressed] {
   }
 }
 a.ch-trw-line__pt:focus-visible {
-  outline: 2px solid var(--ch-on-green-ink);
+  outline: 2px solid var(--ch-border-focus-on-dark);
   outline-offset: -2px;
 }
 /* Each lands where it stands: a dot swells, its figure rises the last few pixels from it. */
@@ -2398,7 +2402,7 @@ a.ch-trw-line__pt:focus-visible {
   }
   .ch-trw-line__pt > small > span {
     display: block;
-    line-height: 1.2;
+    line-height: var(--ch-lead-tight);
   }
 }
 
@@ -2423,7 +2427,8 @@ a.ch-trw-line__pt:focus-visible {
   position: absolute;
   inset-block: var(--ch-space-1);
   left: calc(var(--ch-trw-par, 0.5) * 100%);
-  width: 1px;
+  width: 2px;
+  translate: -50% 0;
   background: var(--ch-text-tertiary);
   content: '';
 }
@@ -2471,10 +2476,10 @@ a.ch-trw-line__pt:focus-visible {
 .ch-trw-track__run.is-range {
   background: color-mix(in srgb, var(--ch-text-tertiary) 84%, var(--ch-bg-surface));
 }
-.ch-trw-track__run.is-better {
+.ch-trw-track__run.is-gain {
   background: var(--ch-chart-gain-fill);
 }
-.ch-trw-track__run.is-worse {
+.ch-trw-track__run.is-loss {
   background: var(--ch-chart-loss-fill);
 }
 
@@ -2549,11 +2554,11 @@ a.ch-trw-line__pt:focus-visible {
   letter-spacing: var(--ch-track-17);
   text-align: end;
 }
-.ch-trw-mv.is-head > span:nth-child(3),
 .ch-trl .ch-trw-co.is-head :is(.ch-trw-span, .ch-trw-span > span) {
-  font: inherit;
+  font: var(--ch-type-trl-13);
   color: inherit;
 }
+.ch-trw-mv.is-head > span:nth-child(3),
 .ch-trw-co.is-head > span:nth-child(3) {
   text-align: end;
 }
@@ -2822,7 +2827,7 @@ a.ch-trw-line__pt:focus-visible {
   display: block;
 }
 .ch-trl .ch-trl-br.is-avg th {
-  font: inherit;
+  font: var(--ch-type-trl-15-medium);
 }
 .ch-trl-narrow {
   display: none;

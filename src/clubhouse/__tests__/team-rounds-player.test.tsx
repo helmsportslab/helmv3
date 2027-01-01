@@ -159,6 +159,9 @@ describe('A-11 · ?player=', () => {
     show();
     pickByName('Owen Cole');
     expect(window.location.pathname + window.location.search).toBe('/golf/dashboard/rounds?player=owen');
+    // The router hears of it too, or a later Back onto this step loads the page again and lands at its top.
+    expect(nav.replace).toHaveBeenLastCalledWith('/golf/dashboard/rounds?player=owen', { scroll: false });
+    expect(nav.push).not.toHaveBeenCalled();
     pickByName('All players');
     expect(window.location.pathname + window.location.search).toBe('/golf/dashboard/rounds');
     expect(window.history.length).toBe(steps);

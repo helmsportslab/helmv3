@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, ChevronDown, ChevronRight, Flag, ScrollText, Search, Trophy, UserPlus, Users, WifiOff, X, type LucideIcon } from 'lucide-react';
 import { chReturning } from '../../lib/pop-mark';
 import { chMotionModeNow } from '../../lib/reduced-motion';
@@ -164,10 +164,10 @@ function Score({ r }: { r: ChTeamRound }) {
 }
 
 /** One of the lowest rounds: opens as every other row does. */
-function LowLink({ r, className, children }: { r: ChTeamRound; className: string; children: ReactNode }) {
+function LowLink({ r, className, children, 'data-ctl': ctl }: { 'data-ctl': string; r: ChTeamRound; className: string; children: ReactNode }) {
   const open = useOpenRound(r);
   return open.href ? (
-    <Link data-ctl="CTL-P011-328" prefetch={false} href={open.href} className={className + ' is-link'} {...roundIds([r.id])} {...open.press} onClick={open.onClick}>
+    <Link data-ctl={ctl} prefetch={false} href={open.href} className={className + ' is-link'} {...roundIds([r.id])} {...open.press} onClick={open.onClick}>
       {children}
     </Link>
   ) : (
@@ -567,7 +567,7 @@ function EarlierEvent({ event, team, season, children }: { event: ChTeamEvent; /
           {team && (
             <>
               <span className="ch-sr-only">team average </span>
-              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={same ? undefined : better > 0 ? 'is-better' : 'is-worse'}>{same ? 'About level' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
+              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={same ? undefined : better > 0 ? 'is-gain' : 'is-loss'}>{same ? 'About level' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
             </>
           )}
         </span>
@@ -749,6 +749,7 @@ export function TeamRounds({
   const [group] = useChSessionState<Group>('group', 'month');
   const [weeks, setWeeks] = useChSessionState<number>('weeks', PRACTICE_DAYS);
   const [answering, setAnswering] = useState<NonNullable<typeof data.suggestion> | null>(null);
+  const router = useRouter();
   // A course opened from its row, by its key: the rounds the row counts, whatever name each was typed under. The search box shows its name.
   const [course, setCourse] = useChSessionState<string | null>('course', null);
   // The pick is kept in the address too (?player=<id>) so a link opens on the same player. The player menu replaces it. A row
@@ -819,14 +820,20 @@ export function TeamRounds({
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  /** The page's own change to its address. Nothing is asked of the server: every round is here already, and Next follows the browser. */
+  /**
+   * The page's own change to its address: in the browser at once, so Back works from the first moment, then told to the router.
+   * Left untold, the step keeps the router's picture of the old address; coming back to it from another page the router found
+   * they disagreed, loaded the page again and threw the coach to the top some two seconds later.
+   */
   const address = (change: (next: URLSearchParams) => void, how: 'replace' | 'push' = 'replace') => {
     const next = new URLSearchParams(window.location.search);
     change(next);
     const qs = next.toString();
     if (how === 'replace' && qs === new URLSearchParams(window.location.search).toString()) return;
     shownAt.current = qs;
-    window.history[how === 'push' ? 'pushState' : 'replaceState'](null, '', `${pathname}${qs ? `?${qs}` : ''}`);
+    const to = `${pathname}${qs ? `?${qs}` : ''}`;
+    window.history[how === 'push' ? 'pushState' : 'replaceState'](null, '', to);
+    router.replace(to, { scroll: false });
   };
   /** Pick a player (null: everyone): the session value, the address and the polite announcement. */
   const pick = (id: string | null, how: 'replace' | 'push' = 'replace') => {
@@ -1066,6 +1073,7 @@ export function TeamRounds({
   };
   const behindCard = (
     <Behind
+      data-ctl="CTL-P011-323"
       parts={behind}
       sub={picked ? `${firstName(pickedName ?? '')} against the team, a round, since August 1` : `${line.points.at(-1)?.name ?? ''} against the season, a round`}
       against={picked ? 'Team' : 'Season'}
@@ -1303,7 +1311,7 @@ export function TeamRounds({
           />
         )}
         {picked && view === 'events' && !needle && groups.length > 0 && (phone ? behindCard : <div className="ch-trw-pair is-even">{behindCard}{coursesCard}</div>)}
-        {view === 'all' && !needle && <Lowest rounds={lowest} name={picked ? firstName(pickedName ?? '') : null} link={(r, cls, face) => <LowLink r={r} className={cls}>{face}</LowLink>} />}
+        {view === 'all' && !needle && <Lowest rounds={lowest} name={picked ? firstName(pickedName ?? '') : null} link={(r, cls, face) => <LowLink data-ctl="CTL-P011-328" r={r} className={cls}>{face}</LowLink>} />}
         {groups.length > 0
           ? roundsCard()
           : !noEvent && (
@@ -1389,7 +1397,7 @@ export function TeamRounds({
         whole && !phone && !picked && avg != null
           ? [
               { label: 'Counted rounds', value: s.scored },
-              { label: `Under par, ${underShare}`, value: s.underPar },
+              { label: s.underPar ? `Under par, ${underShare}` : 'Under par', value: s.underPar },
               ...(s.best ? [{ label: `Low, ${lowNames}`, value: s.best.score, ...(lowHref && lowRound ? { href: lowHref, onPick: () => opened(lowRound.id, lowHref) } : null) }] : []),
             ]
           : undefined

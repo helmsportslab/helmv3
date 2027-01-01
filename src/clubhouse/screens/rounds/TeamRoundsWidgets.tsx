@@ -23,6 +23,9 @@ import { ARRIVE, GROW, useBarsGrow } from './PlayerForm';
  * golf. The cards that answer a question carry a brass seat; the lists of rounds around them don't.
  */
 
+/** A verdict's class, as `changeTone` names it. */
+const TONE = { better: 'is-gain', worse: 'is-loss', quiet: 'is-quiet' } as const;
+
 const avgToPar = (v: number) => (printedDelta(v, 1) === 0 ? 'E' : formatSigned(v, 1));
 /** An average to par in words: "3.4 over par". */
 const avgWords = (v: number) => (printedDelta(v, 1) === 0 ? 'even par' : `${formatFixed(Math.abs(v), 1)} ${v > 0 ? 'over' : 'under'} par`);
@@ -56,7 +59,7 @@ export function SeasonLine({ points: all, avg, limit, phone }: { points: readonl
   const bottom = Math.max(top + 4, 0, avg, ...points.map((p) => p.avg));
   const y = (v: number) => (v - top) / (bottom - top);
   const x = (i: number) => (i + 0.5) / points.length;
-  const spot = (i: number) => `${(x(i) * 100).toFixed(2)} ${(y(points[i]!.avg) * 100).toFixed(2)}`;
+  const spot = (i: number) => `${Math.round(x(i) * 1e4) / 100} ${Math.round(y(points[i]!.avg) * 1e4) / 100}`;
   const apart = (i: number) => daysBetween(points[i - 1]!.end, points[i]!.start) > BREAK_DAYS;
   const line = points.map((_, i) => `${i && !apart(i) ? 'L' : 'M'}${spot(i)}`).join('');
   const breaks = points.map((_, i) => (i && apart(i) ? `M${spot(i - 1)}L${spot(i)}` : '')).join('');
@@ -138,7 +141,7 @@ export function Moving({ rows, phone, onPick }: { rows: readonly ChMover[]; phon
   const best = Math.floor(Math.min(0, ...values));
   const worst = Math.max(best + 4, Math.ceil(Math.max(...values)));
   const x = (v: number) => (worst - v) / (worst - best);
-  const word = (r: ChMover) => {
+  const word = (r: ChMover): { text: string; tone: keyof typeof TONE; said: string } => {
     if (!r.trend) return { text: r.counted ? plural(r.counted, 'round') : 'No rounds', tone: 'quiet', said: r.counted ? `${plural(r.counted, 'counted round')} so far` : 'no counted rounds yet' };
     if (r.trend.direction === 'same') return { text: 'About level', tone: 'quiet', said: 'about the same' };
     const by = formatFixed(Math.abs(r.trend.change), 1);
@@ -175,14 +178,14 @@ export function Moving({ rows, phone, onPick }: { rows: readonly ChMover[]; phon
                   <Avatar name={r.name} id={r.id} size="sm" />
                   <span>
                     <b>{r.name}</b>{' '}
-                    <small className={`ch-num is-${w.tone}`}>
+                    <small className={`ch-num ${TONE[w.tone]}`}>
                       <span aria-hidden="true">{w.text}</span>
                       <span className="ch-sr-only">{w.said},</span>
                     </small>{' '}
                   </span>
                 </span>
                 <span className="ch-trw-track" aria-hidden="true" style={worst > 0 && best < 0 ? ({ '--ch-trw-par': x(0) } as CSSProperties) : undefined}>
-                  {now != null && was != null && <i className={`ch-trw-track__run is-${w.tone}`} style={{ '--ch-trw-from': Math.min(now, was), '--ch-trw-to': Math.max(now, was) } as CSSProperties} />}
+                  {now != null && was != null && <i className={`ch-trw-track__run ${TONE[w.tone]}`} style={{ '--ch-trw-from': Math.min(now, was), '--ch-trw-to': Math.max(now, was) } as CSSProperties} />}
                   {was != null && <i className="ch-trw-track__was" style={at(was)} />}
                   {now != null && <i className={'ch-trw-track__now' + (r.trend ? '' : ' is-few')} style={at(now)} />}
                 </span>
@@ -231,7 +234,7 @@ const VERDICT_ROUNDS = 3;
 const partText = (key: ChPartKey, v: number) => (key === 'score' ? avgToPar(v) : `${formatFixed(v, PART[key].digits)}${PART[key].unit}`);
 
 /** What made the score: one set of rounds (the latest event, or a player's season) against another (the season, or the team's). */
-export function Behind({ parts, sub, against, href, hrefLabel }: { parts: readonly ChPart[]; sub: string; /** "Season", "Team". */ against: string; href: string | null; hrefLabel: string }) {
+export function Behind({ parts, sub, against, href, hrefLabel, 'data-ctl': ctl }: { 'data-ctl': string; parts: readonly ChPart[]; sub: string; /** "Season", "Team". */ against: string; href: string | null; hrefLabel: string }) {
   if (!parts.length) return null;
   return (
     <Tile flush list className="ch-trl-card ch-trw-behind" title="Behind the score" icon={Target}>
@@ -256,20 +259,20 @@ export function Behind({ parts, sub, against, href, hrefLabel }: { parts: readon
                 {partText(p.key, p.value)}
               </b>{' '}
               <span className="ch-trw-track is-mid" aria-hidden="true">
-                {tone !== 'quiet' && <i className={`ch-trw-track__run is-${tone}`} style={{ '--ch-trw-from': Math.min(0.5, now), '--ch-trw-to': Math.max(0.5, now) } as CSSProperties} />}
+                {tone !== 'quiet' && <i className={`ch-trw-track__run ${TONE[tone]}`} style={{ '--ch-trw-from': Math.min(0.5, now), '--ch-trw-to': Math.max(0.5, now) } as CSSProperties} />}
                 <i className="ch-trw-track__now" style={at(now)} />
               </span>{' '}
               <span className="ch-trw-part__a ch-num">
                 {against} {partText(p.key, p.against)}
               </span>{' '}
-              <small className={`ch-trw-part__d ch-num is-${tone}`}>{few ? `From ${plural(p.rounds, 'round')}` : tone === 'quiet' ? 'About level' : `${by} ${tone}`}</small>
+              <small className={`ch-trw-part__d ch-num ${TONE[tone]}`}>{few ? `From ${plural(p.rounds, 'round')}` : tone === 'quiet' ? 'About level' : `${by} ${tone}`}</small>
             </li>
           );
         })}
       </ul>
       {href && (
         <CardFoot>
-          <Link data-ctl="CTL-P011-323" prefetch={false} href={href} className="ch-trl-more">
+          <Link data-ctl={ctl} prefetch={false} href={href} className="ch-trl-more">
             {hrefLabel}
             <Icon icon={ChevronRight} size={14} />
           </Link>
@@ -324,7 +327,7 @@ export function Courses({ rows, name, onCourse }: { rows: readonly ChCourseScori
                   <i className="ch-trw-track__run is-range" style={{ '--ch-trw-from': x(c.high), '--ch-trw-to': x(c.low) } as CSSProperties} />
                   <i className="ch-trw-track__mean" style={at(x(c.avg))} />
                 </span>{' '}
-                <span className={'ch-num' + (c.low < 0 ? ' is-better' : '')}>
+                <span className={'ch-num' + (c.low < 0 ? ' is-gain' : '')}>
                   <span className="ch-sr-only">lowest </span>
                   {avgAxis(c.low)}
                 </span>
