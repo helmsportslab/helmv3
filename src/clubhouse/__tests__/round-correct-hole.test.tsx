@@ -295,6 +295,8 @@ describe('the mark on the round', () => {
     show({ corrections: [change()] }, 'coach');
     fireEvent.click(button('Keep 5 on hole 7'));
     await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: false }));
+    // Its own refresh, so a late one never lands in the next test.
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
   it('takes one answer: once it is in, neither key sends another', async () => {
@@ -328,6 +330,8 @@ describe('the mark on the round', () => {
     expect(screen.queryByRole('button', { name: /^Change to 6/ })).toBeNull();
     fireEvent.click(button('Take back the change to hole 7'));
     await waitFor(() => expect(act.decide).toHaveBeenCalledExactlyOnceWith({ correctionId: 'c1', approve: false }));
+    // Its own refresh, so a late one never lands in the next test.
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled());
   });
 
   it('says why an answer didn’t save', async () => {
