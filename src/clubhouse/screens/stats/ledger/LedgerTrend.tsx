@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { formatFixed, formatSigned } from '../../../lib/format';
+import { formatSigned } from '../../../lib/format';
 import { lineTicks, linePath, slotPositions, washOf } from '../../../ui/charts/Line';
 import type { ChLedgerEvent, ChLedgerUsual } from '../../../data/stats-ledger';
 import { placePinLabels, shortDay } from './ledger-model';
 
 /**
  * The hero's trend (SPEC 3, Hero): the team's strokes gained a round each week against the Tour line at zero, the axis on the
- * right, tournaments as pins on the week they started in (the dot sits on the foot of the chart, so an open dot on the line only ever means a week on few rounds). Built on the line chart's own geometry (ui/charts/Line: slots spaced by
+ * right, tournaments as brass flags on the week they started in, at the foot of the chart. Built on the line chart's own geometry (ui/charts/Line: slots spaced by
  * real time, the path, the wash). Desktop reads a week under the pointer in a tip; the phone has no hover. The summary it is
  * named by is the caller's (start, end and change).
  */
@@ -23,6 +23,7 @@ export function LedgerTrend({
   hover,
   usual,
   thin,
+  format = formatSigned,
 }: {
   weeks: ReadonlyArray<number | null>;
   starts?: ReadonlyArray<string>;
@@ -36,6 +37,8 @@ export function LedgerTrend({
   usual?: ChLedgerUsual;
   /** The weeks that rest on too few rounds: drawn as open dots. */
   thin?: ReadonlyArray<boolean>;
+  /** How a value prints. A to-par trend hands its weeks in negated, so lower scores sit higher, and prints them back. */
+  format?: (v: number, digits?: number) => string;
 }) {
   // The phone draws at its own width (SPEC 2: 330 wide) so its 12px labels stay 12px; the desk at 640.
   const W = hover ? 640 : 330;
@@ -96,7 +99,7 @@ export function LedgerTrend({
           <g key={t}>
             <line className={'ch-stl-trend__grid' + (t === 0 ? ' is-zero' : '')} x1={left} x2={W - right} y1={y(t)} y2={y(t)} />
             <text className="ch-stl-trend__tick" x={W - right + 6} y={y(t) + 4}>
-              {t === 0 ? '0' : formatSigned(t, 0)}
+              {t === 0 ? '0' : format(t, 0)}
             </text>
           </g>
         ))}
@@ -108,7 +111,7 @@ export function LedgerTrend({
         {pins.map(({ e, i }) => (
           <g key={e.id} className="ch-stl-trend__pin" data-ch-ledger-pin="">
             <line x1={x(i)} x2={x(i)} y1={weeks[i] != null ? y(weeks[i]!) : top} y2={H - bottom} />
-            <circle cx={x(i)} cy={H - bottom} r={3.5} />
+            <path d={`M${x(i)} ${H - bottom - 13}l9 3.5 -9 3.5z`} />
           </g>
         ))}
         {pinLabels.map((l) => (
@@ -127,7 +130,7 @@ export function LedgerTrend({
       </svg>
       {read != null && weeks[read] != null && (
         <span className="ch-stl-trend__tip" style={{ left: `${(x(read) / W) * 100}%` }}>
-          {[`Week of ${starts?.[read] ? shortDay(starts[read]!) : labels[read]}`, formatFixed(weeks[read])].concat(thin?.[read] ? ['few rounds'] : [], pinOf(read) ? [pinOf(read)!.name] : []).join(' · ')}
+          {[`Week of ${starts?.[read] ? shortDay(starts[read]!) : labels[read]}`, format(weeks[read]!)].concat(thin?.[read] ? ['few rounds'] : [], pinOf(read) ? [pinOf(read)!.name] : []).join(' · ')}
         </span>
       )}
     </figure>

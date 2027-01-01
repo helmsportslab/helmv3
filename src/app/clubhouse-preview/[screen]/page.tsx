@@ -98,6 +98,7 @@ import {
   PREVIEW_TEAM_NOMATCH,
   PREVIEW_TEAM_STATS,
   PREVIEW_TEAM_LEDGER,
+  PREVIEW_TEAM_LEDGER_NO_SHOTS,
 } from '@/clubhouse/preview/fixtures-stats';
 import '@/clubhouse/styles/stats.css';
 import '@/clubhouse/styles/stats-redesign.css';
@@ -543,7 +544,7 @@ export default async function ClubhousePreview({
           <StatsTeam data={{ ...PREVIEW_TEAM_STATS, figures: null as never, players: null as never, legWeeks: null as never, putting: { putts: 1, bands: null as never }, bests: null as never }} />
         ) : ledgerParam === '1' ? (
           // Preview only: the Strokes ledger as clubhouse_team_stats_ledger would show it (the flag stays off in every environment).
-          <StatsTeam data={state === 'noevents' ? { ...PREVIEW_TEAM_LEDGER, events: [], nextEvent: null, eventsError: true } : PREVIEW_TEAM_LEDGER} ledger />
+          <StatsTeam data={state === 'noevents' ? { ...PREVIEW_TEAM_LEDGER, events: [], nextEvent: null, eventsError: true } : state === 'noshots' ? PREVIEW_TEAM_LEDGER_NO_SHOTS : PREVIEW_TEAM_LEDGER} ledger />
         ) : (
           <StatsTeam data={PREVIEW_TEAM_STATS} />
         ),

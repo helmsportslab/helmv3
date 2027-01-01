@@ -12,14 +12,15 @@ import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
 import { teamPlayerHref } from '../links';
 import { LEDGER_LEG_PILLARS } from './ledger-pillars';
-import { changeChip, figureOf, heatMax, heatMix, heatRows, isEarlyRead, sgTone } from './ledger-model';
+import { changeChip, figureOf, heatBest, heatMax, heatMix, heatRows, isEarlyRead, noParts, sgTone } from './ledger-model';
 import { LedgerChip, LedgerSpark } from './LedgerParts';
+import { PlayerScoring } from './PlayerScoring';
 
 const WEEKS = 8;
 const HEADS = ['Tee', 'Approach', TERMS.shortGame.short, 'Putting'] as const;
 
 /** Arrow keys move between the rows' links, as the player list does (changes/2026-10-24-player-list-arrow-keys.md). */
-function arrowRows(e: KeyboardEvent<HTMLElement>) {
+export function arrowRows(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   const links = [...(e.currentTarget.closest('.ch-stl-card') ?? document).querySelectorAll<HTMLAnchorElement>('a[data-ch-ledger-player]')];
   const at = links.indexOf(document.activeElement as HTMLAnchorElement);
@@ -40,11 +41,12 @@ function openRow(e: MouseEvent<HTMLTableRowElement>) {
   link?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, clientX: e.clientX, clientY: e.clientY, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey }));
 }
 
-function Cell({ v, max }: { v: number | null; max: number }) {
+function Cell({ v, max, best = false }: { v: number | null; max: number; /** The most gained on the team in this part. */ best?: boolean }) {
   const tone = sgTone(v);
   return (
-    <td className={tone === 'flat' ? 'ch-stl-heat__c' : `ch-stl-heat__c is-heat-${tone}`} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
+    <td className={['ch-stl-heat__c', tone !== 'flat' && `is-heat-${tone}`, best && 'is-best'].filter(Boolean).join(' ')} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
       <span className="ch-num">{formatSigned(v)}</span>
+      {best && <span className="ch-sr-only"> best on the team</span>}
     </td>
   );
 }
@@ -55,7 +57,12 @@ function Cell({ v, max }: { v: number | null; max: number }) {
  * the scoring average. A row opens that player's stats. A player with no strokes gained yet is an early read, last, on one line.
  */
 export function PlayerHeat({ data }: { data: ChTeamStats }) {
+  return noParts(data) ? <PlayerScoring data={data} /> : <HeatTable data={data} />;
+}
+
+function HeatTable({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
+  const top = heatBest(data.grid);
   const rows = heatRows(data.grid);
   const ranked = rows.filter((r) => !isEarlyRead(r));
   const sgFig = figureOf(data, 'sg');
@@ -76,6 +83,12 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
           Loses
           <span className="is-heat-gain" />
           Gains
+          {top.some((v) => v != null) && (
+            <>
+              <span className="is-best" />
+              Best on the team
+            </>
+          )}
         </span>
       </div>
       <div className="ch-stl-heat__scroll">
@@ -146,7 +159,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                     </Link>
                   </th>
                   {r.legs.map((v, i) => (
-                    <Cell key={i} v={v} max={max} />
+                    <Cell key={i} v={v} max={max} best={v != null && v === top[i]} />
                   ))}
                   <td className={`ch-num ch-stl-heat__tot is-${sgTone(r.total)}`}>{formatSigned(r.total)}</td>
                   <td>
@@ -169,6 +182,10 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
 
 /** The phone's Players list (SPEC 2.5): a row per player, four heat swatches and the total; early reads last. */
 export function PlayerList({ data }: { data: ChTeamStats }) {
+  return noParts(data) ? <PlayerScoring data={data} phone /> : <LegList data={data} />;
+}
+
+function LegList({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
   const rows = heatRows(data.grid);
   return (

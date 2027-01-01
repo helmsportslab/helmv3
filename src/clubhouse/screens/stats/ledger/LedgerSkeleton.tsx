@@ -10,7 +10,7 @@ import '../../../styles/stats-ledger.css';
  * (the head, the real switch held still) is the route skeleton's; this is only the body, desk or phone.
  */
 
-/** Heights are the loaded cards' own (getBoundingClientRect at 1440 and 402 on the preview, 2026-12-30), so nothing shifts as it lands. */
+/** Heights are the loaded cards' own (getBoundingClientRect at 1440 and 402 on the preview, 2027-01-01), so nothing shifts as it lands. */
 const tall = (px: number) => ({ height: `calc(${px} * var(--ch-type-k))` });
 
 /** `lead`: what stands before the title when it lands, a pillar's dot or a tile's icon plate, so the title doesn't step across. */
@@ -41,9 +41,15 @@ const rows = (n: number, width: number, lead: 10 | 28 = 10) =>
   ));
 
 const TILES = [
-  ['Biggest movers', 196],
-  ['Best round this season', 168],
-  ['Up next', 220],
+  ['Biggest movers', 219],
+  ['Best round this season', 192],
+  ['Up next', 224],
+] as const;
+
+const SCORING_CARDS = [
+  ['When and where', 407],
+  ['What a round is made of', 439],
+  ['Strokes to save', 388],
 ] as const;
 
 /** The desk: hero 8 and legs 4, the five pillars, the heat table 9 and the tiles 3 (LedgerDesk's grid). */
@@ -51,15 +57,16 @@ export function LedgerDeskSkeleton() {
   return (
     <div className="ch-stl ch-stl--desk" data-ch-ledger-skel="desk">
       <div className="ch-stl-row1">
-        <Card title="Team strokes gained a round" height={505}>
+        <Card title="Team strokes gained a round" height={620}>
           <Skeleton width={120} height={56} />
           <SkelLine line={20} bar={14} width={220} />
           <SkelLine line={20} bar={14} width="80%" />
-          <Skeleton width="100%" height={220} shape="solid" />
+          <Skeleton width="100%" height={250} shape="solid" />
           <SkelLine line={20} bar={14} width={180} />
         </Card>
-        <Card title="Where the strokes go" height={505}>
+        <Card title="Where the strokes go" height={620}>
           {rows(5, 120)}
+          <span className="ch-stl-start ch-stl-skel__start" aria-hidden="true" />
         </Card>
       </div>
       <div className="ch-stl-pillars">
@@ -72,7 +79,7 @@ export function LedgerDeskSkeleton() {
         ))}
       </div>
       <div className="ch-stl-row3">
-        <Card title="Every player, every part of the game" className="is-rows" height={522}>
+        <Card title="Every player, every part of the game" className="is-rows" height={622}>
           {rows(7, 180, 28)}
         </Card>
         <div className="ch-stl-tiles">
@@ -84,6 +91,13 @@ export function LedgerDeskSkeleton() {
           ))}
         </div>
       </div>
+      <div className="ch-stl-row4">
+        {SCORING_CARDS.map(([title]) => (
+          <Card key={title} title={title} height={443} lead={<span className="ch-stl-seat" aria-hidden="true" />}>
+            {rows(4, 120)}
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
@@ -92,7 +106,7 @@ export function LedgerDeskSkeleton() {
 export function LedgerPhoneSkeleton() {
   return (
     <div className="ch-stl ch-stl--phone" data-ch-ledger-skel="phone">
-      <Card title="Team strokes gained a round" height={499}>
+      <Card title="Team strokes gained a round" height={557}>
         <Skeleton width={110} height={48} />
         <SkelLine line={20} bar={14} width={200} />
         <SkelLine line={20} bar={14} width="92%" />
@@ -101,6 +115,7 @@ export function LedgerPhoneSkeleton() {
         <SkelLine line={20} bar={14} width={170} />
         <SkelLine line={20} bar={14} width="86%" />
       </Card>
+      <span className="ch-stl-start" style={tall(245)} aria-hidden="true" />
       <div className="ch-stl-tiles is-phone">
         {TILES.map(([title]) => (
           <Card key={title} title={title} className="is-small" height={184} lead={<span className="ch-stl-tile__ic" aria-hidden="true" />}>
@@ -110,12 +125,20 @@ export function LedgerPhoneSkeleton() {
         ))}
       </div>
       <h2 className="ch-shs-sech">Five pillars</h2>
-      <div className="ch-stl-card ch-stl-skel is-rows" style={tall(379)}>
+      <div className="ch-stl-card ch-stl-skel is-rows" style={tall(374)}>
         {rows(5, 140)}
       </div>
-      <Card title="Where the strokes go" height={388}>
+      <Card title="Where the strokes go" height={334}>
         {rows(5, 110)}
       </Card>
+      <h2 className="ch-shs-sech">Scoring</h2>
+      <div className="ch-stl-row4">
+        {SCORING_CARDS.map(([title, height]) => (
+          <Card key={title} title={title} height={height} lead={<span className="ch-stl-seat" aria-hidden="true" />}>
+            {rows(4, 120)}
+          </Card>
+        ))}
+      </div>
       <div className="ch-stl-sech">
         <h2 className="ch-shs-sech">Players</h2>
         <span className="ch-stl-key">tee · approach · short game · putting</span>

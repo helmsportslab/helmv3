@@ -6,7 +6,7 @@
 import type { ChFigure, ChTeamStats } from '../../../data/stats-team';
 import { LEGS_LIST as LEGS } from '../legs';
 import { sgBaseline, type ChSgTour } from '../../../lib/sg';
-import { changeTone, formatFixed, formatSigned, printedDelta } from '../../../lib/format';
+import { changeTone, formatFixed, formatSigned, formatToPar, printedDelta } from '../../../lib/format';
 import { plural } from '../../../lib/plural';
 import { MIN_SG_ROUNDS } from '../../../lib/stat-definitions';
 import { deltaTone, SIGNAL_Z, WEEK_MIN_ROUNDS } from '../../../lib/stats-signal';
@@ -75,16 +75,9 @@ export function trendKey({ usual, thin, pins }: { usual: boolean; thin: boolean;
   const parts = [
     usual && 'The band is the team’s usual week.',
     thin && `Open dots rest on under ${WEEK_MIN_ROUNDS} rounds.`,
-    pins && 'Dots along the bottom are tournaments.',
+    pins && 'Flags are tournaments.',
   ].filter(Boolean);
   return parts.length ? parts.join(' ') : null;
-}
-
-/** The ledger note's one sentence (OPEN-DECISIONS 3: the 125-yard sentence is dropped). Null without a biggest gap. */
-export function ledgerNote(data: Pick<ChTeamStats, 'biggestGap' | 'gapShare'>): string | null {
-  if (data.biggestGap == null || data.gapShare == null) return null;
-  const p = LEDGER_PILLARS.find((x) => x.kind.type === 'sg' && x.kind.leg === data.biggestGap);
-  return p ? `${p.name} is ${data.gapShare}% of the gap.` : null;
 }
 
 /** The Up next tile's focus line, built from the biggest gap, never typed by hand. */
@@ -234,4 +227,92 @@ export function placePinLabels(
     lastRight = start + w;
   }
   return out;
+}
+
+type GridRow = ChTeamStats['grid'][number];
+
+/** The players behind the biggest gap, the most costly first: who to work with on it. */
+export const START_PLAYERS = 3;
+export interface LedgerStart {
+  pillar: LedgerPillar;
+  /** Strokes a round the part costs against the Tour, as a positive number. */
+  cost: number;
+  share: number | null;
+  players: Array<{ id: string; name: string; value: number }>;
+}
+
+/** The players losing most in a part, the most costly first. */
+export function losingMost(grid: readonly GridRow[], leg: number): LedgerStart['players'] {
+  return grid
+    .flatMap((r) => (r.legs[leg] != null && printedDelta(r.legs[leg]!, 1) < 0 ? [{ id: r.id, name: r.name, value: r.legs[leg]! }] : []))
+    .sort((a, b) => a.value - b.value)
+    .slice(0, START_PLAYERS);
+}
+
+/** Where to start: the part that costs most and the players losing most in it. Null while no part is losing. */
+export function startHere(data: Pick<ChTeamStats, 'biggestGap' | 'gapShare' | 'legTotals' | 'grid'>): LedgerStart | null {
+  const leg = data.biggestGap;
+  const pillar = leg == null ? undefined : LEDGER_PILLARS.find((p) => p.kind.type === 'sg' && p.kind.leg === leg);
+  const v = leg == null ? null : data.legTotals[leg];
+  if (leg == null || !pillar || v == null || printedDelta(v, 1) >= 0) return null;
+  return { pillar, cost: Math.abs(v), share: data.gapShare ?? null, players: losingMost(data.grid, leg) };
+}
+
+/** The best on the team in a part (or at scoring, the lowest average from three rounds), named once two players can be compared. */
+export function pillarBest(p: LedgerPillar, grid: readonly GridRow[]): { id: string; name: string; value: number } | null {
+  const sg = p.kind.type === 'sg';
+  const rows = grid.flatMap((r) => {
+    const v = p.kind.type === 'sg' ? r.legs[p.kind.leg] : r.rounds >= MIN_SG_ROUNDS ? r.avg : null;
+    return v == null ? [] : [{ id: r.id, name: r.name, value: v }];
+  });
+  if (rows.length < 2) return null;
+  return rows.reduce((a, b) => ((sg ? b.value > a.value : b.value < a.value) ? b : a));
+}
+
+/** Each leg's best value in the table, to mark its cell; null where there are not two players to compare. */
+export function heatBest(grid: readonly GridRow[]): Array<number | null> {
+  return LEDGER_PILLARS.filter((p) => p.kind.type === 'sg').map((p) => pillarBest(p, grid)?.value ?? null);
+}
+
+/** No part of the game has strokes gained yet: every round was posted without enough shots. */
+export function noParts(data: Pick<ChTeamStats, 'legTotals' | 'team'>): boolean {
+  return data.team.sgMean == null && data.legTotals.every((v) => v == null);
+}
+
+/** Each player's rounds with shots toward the three their strokes gained needs: nearest to it first. */
+export function shotsProgress(grid: readonly GridRow[]): Array<{ id: string; name: string; have: number; rounds: number }> {
+  return grid
+    .map((r) => ({ id: r.id, name: r.name, have: Math.min(MIN_SG_ROUNDS, r.sgRounds ?? 0), rounds: r.rounds }))
+    .sort((a, b) => b.have - a.have || b.rounds - a.rounds || a.name.localeCompare(b.name));
+}
+
+/** The trend's three facts: its best week, its latest and the usual range. Only weeks that rest on enough rounds can be the best. */
+export function trendFacts(data: Pick<ChTeamStats, 'team' | 'weekStarts' | 'weeks' | 'sgWeekRounds' | 'sgUsual'>): Array<{ label: string; value: string; when?: string }> {
+  const at = data.team.sg.flatMap((v, i) => (v == null ? [] : [{ v, i }]));
+  if (at.length < 2) return [];
+  const full = at.filter(({ i }) => data.sgWeekRounds == null || (data.sgWeekRounds[i] ?? 0) >= WEEK_MIN_ROUNDS);
+  const when = (i: number) => (data.weekStarts?.[i] ? `Week of ${shortDay(data.weekStarts[i]!)}` : data.weeks[i]);
+  const last = at[at.length - 1]!;
+  const best = full.length >= 2 ? full.reduce((a, b) => (b.v > a.v ? b : a)) : null;
+  return [
+    { label: 'Latest week', value: formatSigned(last.v), when: when(last.i) },
+    ...(best ? [{ label: 'Best week', value: formatSigned(best.v), when: when(best.i) }] : []),
+    ...(data.sgUsual ? [{ label: 'Usual week', value: `${formatSigned(data.sgUsual.lo)} to ${formatSigned(data.sgUsual.hi)}` }] : []),
+  ];
+}
+
+/** The players by scoring average, lowest first, with what each has without strokes gained. */
+export function scoringRows(data: Pick<ChTeamStats, 'grid' | 'players'>): Array<{ id: string; name: string; rounds: number; avg: number | null; toPar: number | null; last: string | null; weeks: Array<number | null> }> {
+  const of = new Map(data.players.map((p) => [p.id, p]));
+  return data.grid
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      rounds: r.rounds,
+      avg: r.avg,
+      toPar: of.get(r.id)?.toParMean ?? null,
+      last: r.last ? `${r.last.score}${r.last.toPar == null ? '' : ` (${formatToPar(r.last.toPar)})`}` : null,
+      weeks: of.get(r.id)?.score.slice(-8) ?? [],
+    }))
+    .sort((a, b) => (a.avg ?? Infinity) - (b.avg ?? Infinity) || a.name.localeCompare(b.name));
 }

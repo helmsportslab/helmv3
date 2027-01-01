@@ -11,6 +11,7 @@ import { PageHero } from '../../ui/PageHero';
 import { SectionBoundary, SectionGroup, SectionGroupNotice } from '../../ui/SectionBoundary';
 import { formatSigned, NO_DATA } from '../../lib/format';
 import { PuttingRings, YardagePage } from './charts';
+import { PuttTable } from './ledger/PuttTable';
 import { PrintHead } from './PrintHead';
 import { TAPE_MIN_SPAN, TeamTape } from './TeamTape';
 import { puttingNote } from './notes';
@@ -89,11 +90,11 @@ export function StatsTeam({
                   // The ledger keeps Team putting and Season bests, in that order, under the heat table (OPEN-DECISIONS 5).
                   <div className="ch-stl-keep">
                     <SectionBoundary surface="stats.team.putting" label="Team putting" code="CH-4207">
-                      <TeamPutting putting={data.putting} failed={data.puttsError} covered={covered} />
+                      <TeamPutting putting={data.putting} failed={data.puttsError} covered={covered} table />
                     </SectionBoundary>
                     <div>
                       <SectionBoundary surface="stats.team.bests" label="Season bests" code="CH-4208">
-                        <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} />
+                        <SeasonBests bests={data.bests} filter={data.filter} longestError={data.longestError} covered={covered} plaques />
                       </SectionBoundary>
                     </div>
                   </div>
@@ -281,7 +282,7 @@ function TeamFigures({
   );
 }
 
-function TeamPutting({ putting, failed, covered }: { putting: ChTeamStats['putting']; failed: boolean; covered: boolean }) {
+function TeamPutting({ putting, failed, covered, table = false }: { putting: ChTeamStats['putting']; failed: boolean; covered: boolean; /** The ledger's desk: every distance's figures beside the rings. */ table?: boolean }) {
   if (failed) return <RetryNotice code="CH-4203" title="Team putting didn’t load" body="Try again." covered={covered} />;
   if (!putting)
     return (
@@ -293,7 +294,14 @@ function TeamPutting({ putting, failed, covered }: { putting: ChTeamStats['putti
   const drawn = putting.bands.reduce((a, b) => a + b.attempts, 0);
   return (
     <YardagePage title="Team putting" meta={`Make rate by distance · ${drawn} putts`} note={puttingNote(putting.bands)}>
-      <PuttingRings bands={putting.bands} />
+      {table ? (
+        <div className="ch-stl-putt">
+          <PuttingRings bands={putting.bands} />
+          <PuttTable bands={putting.bands} />
+        </div>
+      ) : (
+        <PuttingRings bands={putting.bands} />
+      )}
     </YardagePage>
   );
 }

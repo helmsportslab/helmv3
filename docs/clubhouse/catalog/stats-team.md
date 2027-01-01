@@ -53,6 +53,7 @@ component inside its own boundary, so a crash in one never reaches the page.
 | CH-4222 | The five pillars crash (flag on) | "Five pillars couldn’t be shown." … Try again; the rest renders | `SectionBoundary stats.team.ledger.pillars` | stats-ledger-ui.test › CH-4222 |
 | CH-4223 | The heat table or the phone's Players list crashes (flag on) | "Every player couldn’t be shown." (phone: "Players") … Try again; the rest renders | `SectionBoundary stats.team.ledger.players` | stats-ledger-ui.test › CH-4223 |
 | CH-4224 | The tiles crash (flag on). A failed tournaments read is not a crash: the chart has no pins, Up next says "Next event didn’t load. Try again." and the footnote says so | "Mover, best round and up next couldn’t be shown." … Try again | `SectionBoundary stats.team.ledger.tiles`; loader `eventsError`, logged `clubhouse.stats.ledgerEvents` | stats-ledger-ui.test › CH-4224 |
+| CH-4225 | How the team scores crashes (when and where, what a round is made of, strokes to save). With nothing read the row is left out, never empty | "How the team scores couldn’t be shown." … Try again; the rest renders | `SectionBoundary stats.team.ledger.scoring` | stats-ledger-ui.test › CH-4225 |
 
 ## 43xx Empty
 
