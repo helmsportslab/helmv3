@@ -8,7 +8,7 @@ import { formatToPar } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { chReport } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
-import { BrassSeat, StatFigure } from '../../ui/Brass';
+import { BrassSeat, DateSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 
 /** Leaves the welcome for a page, through the same hand-over Continue uses. */
@@ -51,10 +51,7 @@ export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArriva
   const leaf = leafOf(next.date);
   return (
     <Link data-ctl="CTL-P015-109" href={next.href} prefetch={false} className="ch-au-wg" data-feature="" data-ch-press-scale=".98" onClick={handOver(go, next.href)}>
-      <span className="ch-au-wg__leaf" aria-hidden="true">
-        <em>{leaf.month}</em>
-        <b className="ch-num">{leaf.day}</b>
-      </span>
+      <DateSeat value={leaf.day} word={leaf.month} wordFirst tone="green" size="lg" />
       <span className="ch-au-wg__main">
         <span className="ch-au-wg__k">Next up · {next.kind}</span>
         <b className="ch-au-wg__t">{next.title}</b>

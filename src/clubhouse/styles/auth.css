@@ -1771,24 +1771,6 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
   color: var(--ch-warning-600);
 }
 /* The day, as a leaf off the calendar: the month over the number, the number in brass. */
-.ch-au-wg__leaf {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  min-width: 56px;
-  padding: var(--ch-space-2);
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-feature-icon-bg);
-  box-shadow: var(--ch-brass-ring-green);
-}
-.ch-au-wg__leaf em {
-  font: var(--ch-type-footnote);
-  color: var(--ch-on-green-2);
-}
-.ch-au-wg__leaf b {
-  font: var(--ch-type-display);
-  color: var(--ch-brass-bright);
-}
 .ch-au-wg__bars {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1853,7 +1835,7 @@ html[data-fw-theme='dark'] .ch-au-wl:not([data-dark]) h1 {
 .ch-au-wg[data-shape] [data-w='s'] { width: 56%; }
 .ch-au-wg[data-shape] [data-w='fig'] { width: 30%; height: 34px; }
 .ch-au-wg[data-shape] [data-w='bars'] { height: 48px; margin-top: auto; }
-.ch-au-wg[data-shape] .ch-au-wg__leaf { width: 56px; height: 72px; }
+.ch-au-wg[data-shape] .ch-au-wg__leaf { width: 56px; height: 56px; flex: none; border-radius: var(--ch-radius-md); background: var(--ch-feature-icon-bg); }
 .ch-au-wl-news {
   display: flex;
   flex-direction: column;
