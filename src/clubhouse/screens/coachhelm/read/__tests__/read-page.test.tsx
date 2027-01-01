@@ -116,7 +116,7 @@ describe('the read’s structure', () => {
 
   it('desktop draws every section open, in the design’s order, and no tabs', () => {
     show('penalties', 'coach');
-    expect([...main().querySelectorAll('[data-ch-read-sec]')].map((n) => n.getAttribute('data-ch-read-sec'))).toEqual(['measured', 'moved', 'cause', 'where', 'rounds', 'sure', 'plan', 'right']);
+    expect([...main().querySelectorAll('[data-ch-read-sec]')].map((n) => n.getAttribute('data-ch-read-sec'))).toEqual(['moved', 'measured', 'score', 'cause', 'where', 'rounds', 'sure', 'plan', 'right']);
     expect(screen.queryByRole('radiogroup', { name: 'Parts of this read' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Eli Brandt' })).toBeTruthy();
     expect(main().textContent).toContain('Junior · Last round Sep 28');
@@ -126,8 +126,9 @@ describe('the read’s structure', () => {
     show('putts', 'coach');
     expect(sec('moved')).toBeNull();
     expect(sec('week')?.textContent).toContain('Downhill ladder');
-    expect(sec('measured')?.textContent).toContain('The gap, same distance');
-    expect(sec('measured')?.textContent).not.toContain('Against');
+    // The gap is between two of the player's own rates: both stand on the head's scale, and there is no one else to close to.
+    expect([...main().querySelectorAll('header.ch-hd-dos__h .ch-gap__m')].map((m) => m.textContent)).toEqual(['58%Downhill', '81%Level']);
+    expect(sec('measured')?.textContent).not.toContain('Still to close');
     cleanup();
     show('penalties', 'coach');
     expect(sec('week')).toBeNull();
@@ -334,7 +335,8 @@ describe('a player on their own read', () => {
     const primaries = main().querySelectorAll('.ch-btn--primary');
     expect(primaries.length).toBe(1);
     expect(primaries[0]?.textContent).toContain('Ask about this');
-    expect(sec('measured')?.textContent).toContain('Against Tour');
+    expect(sec('measured')?.textContent).toMatch(/Still to close[\d.]+ to the Tour/);
+    expect([...main().querySelectorAll('header.ch-hd-dos__h .ch-gap__m span')].map((m) => m.textContent)).toEqual(['You', 'Tour']);
     expect(screen.getByRole('heading', { level: 1, name: 'Your reads' })).toBeTruthy();
     // No priority pill for a player: only whether it is theirs.
     expect(main().querySelector('header.ch-hd-dos__h .ch-hl-pri')).toBeNull();
@@ -486,8 +488,8 @@ describe('every state looks its own', () => {
     show('penalties', 'coach');
     const card = sec('moved') as HTMLElement;
     expect(card.querySelector('[data-ch-read-dir]')?.textContent).toBe('Lower is better, so the line rises as it improves');
-    // The drawing itself is hidden from assistive tech (a row's spark); the words beside it carry the figure and the direction.
-    expect(card.querySelector('.ch-hd-strip__chart svg')?.getAttribute('aria-hidden')).toBe('true');
+    // The chart reads each round on its own, and its name carries the figure and the direction.
+    expect(card.querySelector('.ch-hd-strip__chart svg')?.getAttribute('aria-label')).toMatch(/over the last 8 rounds\. Lower is better, so the line rises as it improves/);
     const css = readFileSync(join(process.cwd(), 'src/clubhouse/styles/coachhelm-read.css'), 'utf8');
     expect(css).toMatch(/\.ch-hr-page\.is-phone \.ch-hd-plan__w \{ grid-column: 2; grid-row: 2; justify-self: start; \}/);
   });
@@ -534,7 +536,7 @@ describe('how it has moved', () => {
     expect(card.querySelector('.ch-line')).toBeTruthy();
     expect(card.textContent).toContain('Penalties per round, oldest to newest');
     expect(card.textContent).toContain('1.6 a round over the last 8 rounds');
-    expect(card.textContent).toContain('Dashed line: Tour 0.3');
+    expect(card.textContent).toContain('Tour 0.3');
     const win = within(card).getByRole('radiogroup', { name: 'Rounds shown' });
     expect(within(win).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Last 8', 'Season']);
     await userEvent.click(within(win).getByRole('radio', { name: 'Season' }));

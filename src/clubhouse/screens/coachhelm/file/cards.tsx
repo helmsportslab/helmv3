@@ -8,10 +8,11 @@ import { Badge, type BadgeTone } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
-import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageSquare, Target, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageCircleQuestion, MessageSquare, Target, Users, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
+import type { ChFileForm, ChFormRound } from '../../../data/coachhelm-file-form';
 import { STILL_LEARNING_WORD } from '@/lib/coachhelm/read-state';
 import { stanceOf, type ChInsight } from '../../../data/coachhelm-shape';
 import { formatFixed, MINUS } from '../../../lib/format';
@@ -20,6 +21,10 @@ import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
 import { Tile } from '../../../ui/Tile';
+import { AreaSeat } from '../AreaSeat';
+import { gapOf } from '../gap-marks';
+import { GapScale } from '../GapScale';
+import { ScorePins } from '../ScorePins';
 import { lineY } from '../../../ui/charts/Line';
 import type { ChFocusActions } from '../parts';
 import { sgIsEstimate, sgMixWords } from '../../../data/stats-sg-mix';
@@ -57,17 +62,6 @@ export function FileCard({ title, meta, lock = false, anchor, children }: { titl
 
 const CHIP_TONE: Record<string, BadgeTone> = { gain: 'positive', loss: 'warning', plain: 'neutral', acc: 'accent' };
 
-function cmpCells(i: ChInsight, team: number | null) {
-  const c = i.compare;
-  const fmt = (v: number | null | undefined) => (v == null ? '—' : `${formatFixed(v, c?.unit === '%' ? 0 : Math.abs(v) < 10 ? 1 : 0)}${c?.unit ?? ''}`);
-  const you = c?.own ?? null;
-  const tour = c?.tour ?? null;
-  const youLoses = you != null && tour != null && (c?.higherBetter ? you < tour : you > tour);
-  // The read's own team figure first, so a read shows one Team number here and on the Team board's sheet (which draws only the read's);
-  // the standing average stands in only for a read that carries none.
-  return { you: c ? fmt(you) : (i.evidence.gauge?.you ?? i.value), team: fmt(c?.team ?? team), tour: fmt(tour), youLoses };
-}
-
 /** The page's own box round a card, in either layout: what stands under it moves with a change of height inside it. */
 const CARD_BOX = '.ch-hf-flow > :not(.grid2), .ch-hf-flow > .grid2 > .col > *';
 
@@ -97,8 +91,8 @@ export function FeatureCard({
   onOpen: () => void;
 }) {
   const b = d.base;
-  const cells = cmpCells(b, team);
   const mine = lens === 'coach';
+  const gap = gapOf(b, mine ? first : 'You', team, teamBasis);
   const anchor = d.closes?.anchor === 'team' && team != null ? 'the team’s average' : 'the Tour';
   return (
     // A tap anywhere on the card opens the read; the title is the real button, so the actions aren't nested in one.
@@ -128,30 +122,9 @@ export function FeatureCard({
           {b.title}
         </button>
       </h2>
-      <div className="feat__cmp">
-        <div>
-          <b className={'ch-num' + (cells.youLoses ? ' loss' : '')}>{cells.you}</b>
-          <span>{mine ? first : 'You'}</span>
-        </div>
-        <div>
-          <b className="ch-num">{cells.team}</b>
-          {/* A team figure from the standing rows names their window, so it is never read as Team stats' figure for its window. The
-              window is its own line by design: "Team, all time" does not fit the phone's cell, and broke after "all". */}
-          <span>
-            {b.compare?.team == null && team != null && teamBasis ? (
-              <>
-                Team<span className="ch-sr-only">, </span>
-                <small>{teamBasis}</small>
-              </>
-            ) : (
-              'Team'
-            )}
-          </span>
-        </div>
-        <div>
-          <b className="ch-num">{cells.tour}</b>
-          <span>Tour</span>
-        </div>
+      <div className="feat__gap">
+        {/* A team figure from the standing rows names their window, so it is never read as Team stats' figure for its window. */}
+        <GapScale {...gap} />
       </div>
       <p className="feat__p ch-num">
         {b.lede}
@@ -160,6 +133,12 @@ export function FeatureCard({
           <>
             {' '}
             {mine ? <>Closing it to {anchor}</> : <>Getting to {d.closes?.anchor === 'team' && team != null ? 'the team’s number' : 'the Tour’s number'}</>} is worth <b>{d.closes.strokes} strokes a round</b>.
+          </>
+        )}
+        {!d.closes && worthOf(d) > 0 && (
+          <>
+            {' '}
+            Worth about <b>{d.read.what.strokes?.value} strokes a round</b>.
           </>
         )}
       </p>
@@ -268,7 +247,7 @@ export function CoachActions({ stage, first, assigning, disabled, messageHref, c
   );
 }
 
-export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | null; lens: FileLens; first: string; onDrawn?: string }) {
+export function PlanCard({ plan, lens, first, onDrawn, ask }: { plan: ChFilePlan | null; lens: FileLens; first: string; onDrawn?: string; /** Ask CoachHelm about the top read, for a player with no focus yet; `off` in the coach's preview of it. */ ask?: string | 'off' | null }) {
   const mine = lens === 'coach';
   const stage = plan?.stage ?? 'none';
   const meta = stage === 'accepted' ? `Focus since ${plan?.since ?? ''}` : stage === 'declined' ? `Declined ${plan?.handshake.declined ?? ''}` : stage === 'none' ? 'No focus yet' : 'Waiting on an answer';
@@ -276,15 +255,30 @@ export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | nu
   const shownReached = !!shown && shown !== 'unknown';
   const accepted = !!plan?.handshake.accepted;
   const declined = !!plan?.handshake.declined;
-  const line = !plan ? 'No focus yet' : stage === 'accepted' ? `Accepted ${plan.since ?? ''}` : stage === 'declined' ? `You declined this on ${plan.handshake.declined ?? ''}` : stage === 'none' ? 'No focus yet' : 'Waiting for your answer';
+  const line = !plan ? '' : stage === 'accepted' ? `Accepted ${plan.since ?? ''}` : stage === 'declined' ? `You declined this on ${plan.handshake.declined ?? ''}` : 'Waiting for your answer';
   return (
     <FileCard anchor="plan" title={mine ? `${first}’s plan` : 'Your plan'} meta={meta}>
       <div className="ch-hf-b">
         {mine ? (
           <div className="hs" data-ch-hs={onDrawn}>
             <Step on={stage !== 'none'} label="Suggested" date={plan?.handshake.suggested ?? 'Not yet'} next={shownReached || accepted || declined} />
-            <Step on={shownReached || accepted} label={`Shown to ${first}`} date={shown === 'unknown' ? '—' : shownReached ? (shown as string) : accepted ? '—' : 'Not yet'} next={accepted} />
-            {declined ? <Step on={false} label="Declined" date={plan?.handshake.declined ?? ''} tone="loss" /> : <Step on={accepted} label="Accepted" date={plan?.handshake.accepted ?? 'Not yet'} />}
+            <Step on={shownReached || accepted} label={`Shown to ${first}`} date={shown === 'unknown' ? '—' : shownReached ? (shown as string) : accepted ? '—' : 'Not yet'} next={accepted} waiting={stage === 'suggested'} />
+            {declined ? <Step on={false} label="Declined" date={plan?.handshake.declined ?? ''} tone="loss" /> : <Step on={accepted} label="Accepted" date={plan?.handshake.accepted ?? 'Not yet'} waiting={stage === 'shown'} />}
+          </div>
+        ) : stage === 'none' ? (
+          <div className="ch-hf-start">
+            <p className="cb-p">Your coach sets your focus from a read. Until then, start with the one at the top{ask ? ' and ask how to practice it' : ''}.</p>
+            {ask === 'off' ? (
+              <Button data-ctl="CTL-P013-464" variant="secondary" size="lg" disabled leftIcon={MessageCircleQuestion}>
+                Ask CoachHelm
+              </Button>
+            ) : (
+              ask && (
+                <Button data-ctl="CTL-P013-463" variant="secondary" size="lg" href={ask} leftIcon={MessageCircleQuestion}>
+                  Ask CoachHelm
+                </Button>
+              )
+            )}
           </div>
         ) : (
           <div className="rows ch-hf-coachline">
@@ -293,7 +287,7 @@ export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | nu
                 <Icon icon={Users} size={16} />
               </span>
               <span className="r__t">
-                <b>{stage === 'none' ? 'CoachHelm' : plan?.coach ? `From ${plan.coach}` : 'From your coach'}</b>
+                <b>{plan?.coach ? `From ${plan.coach}` : 'From your coach'}</b>
                 <small>{line}</small>
               </span>
             </div>
@@ -319,9 +313,9 @@ export function PlanCard({ plan, lens, first, onDrawn }: { plan: ChFilePlan | nu
   );
 }
 
-function Step({ on, label, date, next = false, tone }: { on: boolean; label: string; date: string; next?: boolean; tone?: 'loss' }) {
+function Step({ on, label, date, next = false, tone, waiting = false }: { on: boolean; label: string; date: string; next?: boolean; /** The step the plan stands at, not reached yet. */ waiting?: boolean; tone?: 'loss' }) {
   return (
-    <div className={'hs__s' + (on ? ' on' : '') + (next ? ' next' : '') + (tone ? ' is-loss' : '')}>
+    <div className={'hs__s' + (on ? ' on' : '') + (waiting ? ' is-wait' : '') + (next ? ' next' : '') + (tone ? ' is-loss' : '')}>
       <span className="fill" />
       <i>
         {/* Always there, drawn undone: the tick can only draw itself in (M-LNS-16) if it was on the page before the step was reached. */}
@@ -424,11 +418,21 @@ export function FieldCard({ field }: { field: ChFileField }) {
           <span>{FILE_SIGN(hi)}</span>
         </div>
       </div>
+      {field.href && (
+        <p className="ch-hf-n">
+          <Link data-ctl="CTL-P013-462" className="lnk" href={field.href}>
+            Open the round
+          </Link>
+        </p>
+      )}
     </FileCard>
   );
 }
 
-export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; standingHref: string | null }) {
+/** The reads behind each part of the strokes: its rows carry how many there are, and open the first. */
+const READ_AREA_OF: Record<string, string> = { tee: 'tee', approach: 'approach', short_game: 'around', putting: 'putting' };
+
+export function SgCard({ sg, who, standingHref, reads = [], onOpen }: { sg: ChFileSg; who: string; standingHref: string | null; /** The open reads this page lists, in its order. */ reads?: readonly ChDeepInsight[]; onOpen?: (id: string) => void }) {
   // Where the rounds' strokes gained came from (stats-sg-mix.ts): figures that are all estimate are marked in the head, and the note
   // says how many rounds were shot-tracked. Nothing is added when every round was.
   const mix = sg.needsHoles ? null : sgMixWords(sg.mix);
@@ -437,40 +441,64 @@ export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; s
   return (
     <FileCard anchor="sg" title="Where the strokes go" meta={`${est ? 'Est.' : who} vs Tour${sg.hasTeam ? ' and team' : ''}`}>
       {/* The mark leads and stands in for the name: added at the end it was the part the phone's head cut off. */}
-      <div className="ch-hf-b">
-        <div className="sg">
-          {sg.rows.map((r) => {
-            // A bar's length is its value on the card's own scale (the largest figure, whole strokes, never under 1), so −1.7 and −3.1
-            // are not both a full bar; a leg that prints 0.0 draws nothing, not a nub (L-014).
-            const shown = r.strokes != null && Number(formatFixed(r.strokes, 1)) !== 0;
-            const width = r.strokes == null ? 0 : sgShare(r.strokes, scale) * 50;
-            return (
-              <div className="sg__row" key={r.id}>
-                <span>{r.label}</span>
-                <div className="sg__trk">
-                  {shown && <i className={`sg__bar ${toneOfStrokes(r.strokes!)}`} style={{ width: `${width}%` }} />}
-                  {r.team != null && <i className="sg__team" style={{ left: `${50 + Math.max(-1, Math.min(1, r.team / scale)) * 50}%` }} />}
-                </div>
-                <b className={r.tone === 'none' ? 'none' : r.tone}>{r.figure}</b>
-              </div>
-            );
-          })}
-          <div className="sg__axis">
-            <span />
-            <div>
-              <span>{`${MINUS}${formatFixed(scale, 1)}`}</span>
-              <span>Tour</span>
-              <span>{`+${formatFixed(scale, 1)}`}</span>
+      <div className={'sg' + (sg.needsHoles ? ' is-empty' : '')}>
+        {sg.rows.map((r) => {
+          // A bar's length is its value on the card's own scale (the largest figure, whole strokes, never under 1), so −1.7 and −3.1
+          // are not both a full bar; a leg that prints 0.0 draws nothing, not a nub (L-014).
+          const shown = r.strokes != null && Number(formatFixed(r.strokes, 1)) !== 0;
+          const width = r.strokes == null ? 0 : sgShare(r.strokes, scale) * 50;
+          const about = onOpen ? reads.filter((d) => d.area === READ_AREA_OF[r.id]) : [];
+          const body = (
+            <>
+              <AreaSeat area={READ_AREA_OF[r.id] ?? 'scoring'} />
+              <span className="sg__n">
+                {r.label}
+                {about.length > 0 && <small className="ch-num">{plural(about.length, 'read')}</small>}
+              </span>
+              <span className="sg__trk">
+                {shown && <i className={`sg__bar ${toneOfStrokes(r.strokes!)}`} style={{ width: `${width}%` }} />}
+                {r.team != null && <i className="sg__team" style={{ left: `${50 + Math.max(-1, Math.min(1, r.team / scale)) * 50}%` }} />}
+              </span>
+              <b className={r.tone === 'none' ? 'none' : r.tone}>{r.figure}</b>
+              <span className="sg__go">{about.length > 0 && <Icon icon={ChevronRight} size={14} />}</span>
+            </>
+          );
+          return about.length > 0 ? (
+            <button data-ctl="CTL-P013-461" type="button" className="sg__row is-open" key={r.id} data-ch-hf-leg={r.id} onClick={() => onOpen!(about[0]!.base.id)}>
+              {body}
+            </button>
+          ) : (
+            <div className="sg__row" key={r.id}>
+              {body}
             </div>
-            <span />
+          );
+        })}
+        <div className="sg__axis" aria-hidden="true">
+          <span />
+          <span />
+          <div>
+            <span>{`${MINUS}${formatFixed(scale, 1)}`}</span>
+            <span>Tour</span>
+            <span>{`+${formatFixed(scale, 1)}`}</span>
           </div>
-          {sg.hasTeam && (
-            <div className="sg__key">
-              <i className="sg__team" />
-              Team average
-            </div>
-          )}
+          <span />
+          <span />
         </div>
+        {(sg.total || sg.hasTeam) && (
+          <div className="sg__foot">
+            {sg.hasTeam && (
+              <span className="sg__key">
+                <i className="sg__team" />
+                Team average
+              </span>
+            )}
+            {sg.total && (
+              <span className="sg__sum">
+                In all <b className={`ch-num ${sg.total.tone}`}>{sg.total.figure}</b>
+              </span>
+            )}
+          </div>
+        )}
       </div>
       <p className="ch-hf-n ch-num">
         {sg.needsHoles ? (sg.needs === 'rounds' ? `Strokes gained shows from ${FILE_SG_FLOOR} rounds posted hole by hole. ` : 'Strokes gained needs hole-by-hole scores. ') : sg.note ? `${sg.note} ` : ''}
@@ -489,18 +517,91 @@ export function SgCard({ sg, who, standingHref }: { sg: ChFileSg; who: string; s
   );
 }
 
-function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (id: string) => void) {
+/**
+ * The last ten rounds as scores: each round a pin standing off the par line, under par above it, the newest in brass. The newest and
+ * the best open below it, so nothing on the plot has to be a target the size of a pin.
+ */
+export function FormCard({ form }: { form: ChFileForm }) {
+  const newest = form.rounds[form.rounds.length - 1]!;
+  const row = (r: ChFormRound, name: string, isNew: boolean) => {
+    const body = (
+      <>
+        <i className={'form__pin' + (isNew ? ' is-new' : '')} aria-hidden="true" />
+        <span className="r__t">
+          <b>{name}</b>
+          <small className="ch-num">
+            {r.date}, {r.course}
+          </small>
+        </span>
+        <span className="form__s ch-num">
+          <b>{r.score}</b> {r.printed}
+        </span>
+        <span className="r__e">{r.href && <Icon icon={ChevronRight} size={16} />}</span>
+      </>
+    );
+    return r.href ? (
+      <Link data-ctl="CTL-P013-460" className="r r--form" href={r.href} data-ch-hf-round={r.id}>
+        {body}
+      </Link>
+    ) : (
+      <div className="r r--form static">{body}</div>
+    );
+  };
+  return (
+    <FileCard title={`Last ${form.rounds.length} rounds`} meta="Against par">
+      <div className="ch-hf-b form">
+        <div className="form__h">
+          <p>
+            <b className="ch-num">{form.average}</b>
+            <span>Scoring average</span>
+          </p>
+          {form.halves && (
+            <p className="form__v">
+              <b>{form.halves.word}</b>
+              <span className="ch-num">
+                {form.halves.last} in the last five, {form.halves.before} in the five before
+              </span>
+            </p>
+          )}
+        </div>
+        <ScorePins rounds={form.rounds} fives={!!form.halves} />
+      </div>
+      <div className="rows">
+        {row(newest, 'Newest', true)}
+        {form.best && row(form.best, `Best of the ${form.rounds.length}`, false)}
+      </div>
+    </FileCard>
+  );
+}
+
+/** The strokes a round a read is worth, as its own page says it (`strokesLine`), or 0 with no estimate on it. */
+const worthOf = (d: ChDeepInsight): number => Number(d.read.what.strokes?.value) || 0;
+
+function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (id: string) => void, /** The most any read in the list is worth: every bar is a share of it. */ most: number) {
+  const worth = worthOf(d);
   const stance = stanceOf(d.base, assigned ? 'proposed' : d.base.assigned);
   const tone = assigned || d.base.assigned ? 'acc' : d.base.strength ? 'gain' : d.base.priority === 'high' ? 'loss' : 'plain';
   const area = AREA[d.area] ?? 'Course and scoring';
   const firm = lens === 'player' ? d.base.evidence.read?.word : d.firmness;
   return (
-    <button data-ctl="CTL-P013-163" type="button" className="r r--chip" key={d.base.id} data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
+    <button data-ctl="CTL-P013-163" type="button" className="r r--chip r--seat" key={d.base.id} data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
+      <AreaSeat area={d.area} />
       <Badge tone={CHIP_TONE[tone] ?? 'neutral'}>{stance.word}</Badge>
       <span className="r__t">
         <b className="l2 ch-num">{d.base.title}</b>
         <small className="ch-num">{[area, d.base.value, firm].filter(Boolean).join(' · ')}</small>
       </span>
+      {worth > 0 && (
+        <span className="worth ch-num">
+          <span>
+            <span className="ch-sr-only">, worth </span>
+            <b>{formatFixed(worth, 1)}</b> <small>a round</small>
+          </span>
+          <i aria-hidden="true">
+            <i style={{ width: `${formatFixed((worth / most) * 100, 1)}%` }} />
+          </i>
+        </span>
+      )}
       <span className="r__e">
         <Icon icon={ChevronRight} size={16} />
       </span>
@@ -563,6 +664,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
   const dismissed = [...justGone.map((d) => ({ id: d.base.id, title: d.base.title, lifecycle: d.base.lifecycle, ins: d.base, by: null as string | null | undefined })), ...cards.dismissed.filter((x) => !cards.reads.some((d) => d.base.id === x.id)).map((x) => ({ ...x, ins: null as ChInsight | null }))];
   const learning = mine ? open.filter((d) => d.base.learning) : (cards.learning ?? []);
   const firm = open.filter((d) => !d.base.learning);
+  const most = Math.max(0, ...firm.map(worthOf));
   const rowsKey = `${firm.map((d) => d.base.id).join()}|${dismissed.map((x) => x.id).join()}`;
   // Undo takes its own button away: the keyboard goes to the read it brought back, and stays on it when the page is read again,
   // until the coach moves on. A key in a leaving copy (inert) is as good as gone, though the browser lets go of it a frame later.
@@ -588,7 +690,7 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
         <Swap swapKey={rowsKey} glideAfter={CARD_BOX}>
           <div className="rows">
             {cards.from && firm.length > 0 && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
-            {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen))}
+            {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen, most))}
             {mine &&
               dismissed.map((x) => (
                 <div className="r static undo" key={x.id}>
@@ -636,7 +738,8 @@ export function WorkingCard({ list, onOpen }: { list: ChDeepInsight[]; onOpen: (
   return (
     <FileCard title="What’s working" meta="Top strength">
       <div className="rows">
-        <button data-ctl="CTL-P013-165" type="button" className="r r--chip" data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
+        <button data-ctl="CTL-P013-165" type="button" className="r r--chip r--seat" data-ch-hf-read={d.base.id} onClick={() => onOpen(d.base.id)}>
+          <AreaSeat area={d.area} />
           <Badge tone="positive">Working</Badge>
           <span className="r__t">
             <b className="l2 ch-num">{d.base.title}</b>

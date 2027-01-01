@@ -15,6 +15,7 @@ import { SG_LEG_LABEL } from '../lib/sg';
 import { deltaTone, sampleSd, standardError } from '../lib/stats-signal';
 import type { ChFigures, ChLegKey } from './figure-window';
 import type { ChSgMix } from './stats-sg-mix';
+import type { ChFileForm } from './coachhelm-file-form';
 
 /** The file's shapes, pure and client-safe (coachhelm-lenses 02-PLAN 2.3). A coach-only card is simply absent from every shape built for a player or the lens. */
 
@@ -41,6 +42,8 @@ export interface ChFileSg {
   source: string;
   /** The Standing page's own window ("All time", "This season"), said on the link to it: its legs are that window's, not these. */
   standing?: string | null;
+  /** The stored total over the same rounds, never the legs added up (`ChFigures.total`); null or absent with none. */
+  total?: { figure: string; tone: 'gain' | 'loss' | 'none' } | null;
   /** No figure to draw: every row is "—" and the note says why (`needs`). */
   needsHoles: boolean;
   /** Why: no round posted hole by hole (`holes`), or fewer than the three such rounds a figure needs (`rounds`). Absent: read as `holes`. */
@@ -122,6 +125,8 @@ export function toChFileSgOver(fig: ChFigures, team: { legs: ReadonlyArray<numbe
     const toned = changeTone(value, false, 1);
     return { id: a.id, label: a.label, strokes: value, figure: value == null ? '—' : formatSigned(value), tone: toned === 'is-gain' ? 'gain' : toned === 'is-loss' ? 'loss' : 'none', team: value == null ? null : (teamLegs?.[i] ?? null) };
   });
+  const totalTone = changeTone(fig.total, false, 1);
+  const total: ChFileSg['total'] = fig.total == null ? null : { figure: formatSigned(fig.total), tone: totalTone === 'is-gain' ? 'gain' : totalTone === 'is-loss' ? 'loss' : 'none' };
   const known = out.filter((r) => r.strokes != null);
   const worst = known.length ? known.reduce((x, y) => ((y.strokes as number) < (x.strokes as number) ? y : x)) : null;
   const costs = (v: number) => formatFixed(Math.abs(v), 1);
@@ -136,7 +141,7 @@ export function toChFileSgOver(fig: ChFigures, team: { legs: ReadonlyArray<numbe
   // No figure at all: either no round was posted hole by hole, or there are fewer than the three such rounds a figure needs. The card
   // used to give the first reason for both, which told a player with two hole-by-hole rounds that those rounds were missing.
   const needs = known.length > 0 ? null : fig.holeRounds > 0 ? ('rounds' as const) : ('holes' as const);
-  return { rows: out, hasTeam: out.some((r) => r.team != null), note, source: fileSgSource(fig), needsHoles: known.length === 0, needs };
+  return { rows: out, hasTeam: out.some((r) => r.team != null), note, source: fileSgSource(fig), total, needsHoles: known.length === 0, needs };
 }
 
 /** The team's figure for one metric, with its floor (S-FILE 14): null below five. */
@@ -269,6 +274,8 @@ export interface ChFileField {
   meta: string;
   caption: string;
   label: string;
+  /** The round itself. Absent when it can't be opened from here. */
+  href?: string | null;
 }
 
 /**
@@ -291,7 +298,7 @@ export function toChFileField(entry: FieldDayEntry | null, others: readonly numb
   const mates = entry.field_n - 1;
   const who = view.role === 'coach' ? view.first : 'you';
   const shot = view.role === 'coach' ? `${view.first} shot` : 'You shot';
-  const sentence = `${shot}${round.score != null ? ` ${round.score}` : ` ${signedOne(me)}`}. ${mates} ${pluralWord(mates, 'teammate', 'teammates')} played; the field, ${who} included, averaged ${signedOne(entry.field_mean)}.`;
+  const sentence = `${shot}${round.score != null ? ` ${round.score}` : ` ${signedOne(me)}`}. The field, ${who} and ${mates} ${pluralWord(mates, 'teammate', 'teammates')}, averaged ${signedOne(entry.field_mean)}.`;
   const vals = [me, entry.field_mean, ...(view.role === 'coach' ? others : [])];
   let lo = Math.floor(Math.min(...vals));
   let hi = Math.ceil(Math.max(...vals));
@@ -410,6 +417,8 @@ export interface ChFileCards {
   sg: ChFileSg | null;
   plan: ChFilePlan | null;
   field: ChFileField | null;
+  /** The scores behind the strokes: absent when those rounds did not load, null under three of them. */
+  form?: ChFileForm | null;
   intent?: ChFileIntent | null;
   track?: ChFileTrack | null;
 }

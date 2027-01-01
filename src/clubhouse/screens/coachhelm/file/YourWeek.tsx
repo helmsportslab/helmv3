@@ -21,7 +21,8 @@ import { Head } from '../parts';
 import { ProposalRow } from '../Proposals';
 import { useReadAnswers } from '../use-read-answers';
 import { LIVE_PLAYER_WRITES, type ChPlayerWrites } from '../writes';
-import { EarlyFeature, FeatureCard, FieldCard, PlanCard, ReadsCard, SgCard, WorkingCard } from './cards';
+import { askAboutReadHref } from '../chat/ask-links';
+import { EarlyFeature, FeatureCard, FieldCard, FormCard, PlanCard, ReadsCard, SgCard, WorkingCard } from './cards';
 import { FileFailed, PartFailed } from './PlayerFile';
 import { HelmOff } from '../views/Frame';
 import { plural } from '../../../lib/plural';
@@ -119,11 +120,12 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
   // A part whose read failed says so in its own slot, as the coach's file does (PL-CH-02, PL-CH-04): never a card that quietly isn't there, nor "no focus".
   const lost = [data.failed.plan && 'Your plan', data.failed.field && 'Last round in context', data.failed.sg && 'Where the strokes go'].filter((x): x is string => !!x);
   const covered = lost.length > 1 && !empty;
-  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" />;
-  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} /> : null;
+  const planCard = data.failed.plan ? <PartFailed key="plan" covered={covered} title="Your plan" /> : <PlanCard key="plan" plan={cards.plan} lens="player" first="" ask={cards.feat ? askAboutReadHref({ insightId: cards.feat.base.id, title: cards.feat.base.title }) : null} />;
+  const sgCard = data.failed.sg ? <PartFailed key="sg" covered={covered} title="Where the strokes go" /> : cards.sg ? <SgCard key="sg" sg={cards.sg} who="You" standingHref={null} reads={[...(cards.feat ? [cards.feat] : []), ...cards.reads]} onOpen={setOpenRead} /> : null;
   const fieldCard = data.failed.field ? <PartFailed key="f" covered={covered} title="Last round in context" /> : cards.field ? <FieldCard key="f" field={cards.field} /> : null;
-  const left = [feat, planCard, sgCard];
-  const right = [<WorkingCard key="w" list={cards.working} onOpen={setOpenRead} />, fieldCard, <ReadsCard key="r" cards={cards} lens="player" onOpen={setOpenRead} moreLine={moreReadsLine(cards.more) || undefined} />];
+  const formCard = cards.form ? <FormCard key="form" form={cards.form} /> : null;
+  const left = [planCard, formCard];
+  const right = [<WorkingCard key="w" list={cards.working} onOpen={setOpenRead} />, fieldCard, <ReadsCard key="r" cards={cards} lens="player" onOpen={setOpenRead} moreLine={moreReadsLine(cards.more) || undefined} />, sgCard];
   const line = [data.rounds != null ? plural(data.rounds, 'round') : null, data.refreshed ? `refreshed ${data.refreshed}` : null].filter(Boolean).join(' · ');
   return (
     // On a desk the page takes the canopy for its head alone: the player's CoachHelm head (parts.tsx Head, tight), the page title,
@@ -156,14 +158,18 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
               <WorkingCard list={cards.working} onOpen={setOpenRead} />
               {planCard}
               {fieldCard}
+              {formCard}
               {sgCard}
               <ReadsCard cards={cards} lens="player" onOpen={setOpenRead} moreLine={moreReadsLine(cards.more) || undefined} />
             </SectionBoundary>
           ) : (
+            <>
+            {boxWeek([feat])}
             <div className="grid2">
               <div className="col">{boxWeek(left)}</div>
               <div className="col">{boxWeek(right)}</div>
             </div>
+            </>
           )}
         </div>
       </div>
@@ -176,7 +182,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
 }
 
 /** What each card of the week is called when it cannot be drawn ("… couldn’t be shown", CH-13204), by the key the page gives it. */
-const WEEK_PART: Record<string, string> = { an: 'CoachHelm’s read of your game', feat: 'Your main read', plan: 'Your plan', sg: 'Where the strokes go', w: 'What’s working', f: 'Last round in context', r: 'Your other reads' };
+const WEEK_PART: Record<string, string> = { an: 'CoachHelm’s read of your game', feat: 'Your main read', plan: 'Your plan', form: 'Your last rounds', sg: 'Where the strokes go', w: 'What’s working', f: 'Last round in context', r: 'Your other reads' };
 
 /** GAP-S-10: each card of the week draws on its own, so a crash in one says so in its place and the rest of the week stays. */
 function boxWeek(nodes: ReactNode[]): ReactNode[] {

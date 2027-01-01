@@ -6,6 +6,7 @@ import { SkelLine, Skeleton } from "../../../ui/States";
 import { TileLoading } from "../../../ui/Tile";
 import "../../../styles/coachhelm.css";
 import "../../../styles/coachhelm-file.css";
+import "../../../styles/coachhelm-gap.css";
 
 /**
  * The file's cards in waiting, for the coach's file and the player's Your reads: each is the loaded card's own Tile with its real
@@ -15,7 +16,8 @@ import "../../../styles/coachhelm-file.css";
 
 /** A read's row: its title, then the chip and the line beside it (`.r--chip`). */
 const ReadRow = ({ width }: { width: string }) => (
-  <div className="r r--chip static">
+  <div className="r r--chip r--seat static">
+    <span className="ch-area-seat" />
     <Skeleton width={78} height={22} />
     <span className="r__t">
       <b>
@@ -28,7 +30,7 @@ const ReadRow = ({ width }: { width: string }) => (
   </div>
 );
 
-/** The green card: whose read it is, the title, three figures (the team's label takes two lines), the sentence, the evidence line and
+/** The green card: whose read it is, the title, the gap scale, the sentence, the evidence line and
     what stands under it: a coach's key, or the player's one line. */
 export const FeatureWaiting = ({ coach }: { coach: boolean }) => {
   const phone = useChPhone();
@@ -36,13 +38,12 @@ export const FeatureWaiting = ({ coach }: { coach: boolean }) => {
     <section className="feat" data-ch-wait-card="feat">
       <SkelLine line={coach ? 28 : 20} bar={12} width="44%" />
       <SkelLine line={phone ? 28 : 34} bar={20} width="78%" />
-      <div className="feat__cmp">
-        {[0, 1, 2].map((i) => (
-          <div key={i}>
-            <SkelLine line={28} bar={18} width={36} />
-            <SkelLine line={34} bar={11} width={44} />
-          </div>
-        ))}
+      <div className="feat__gap">
+        <div className="ch-gap">
+          <SkelLine line={phone ? 62 : 74} bar={34} width={72} />
+          <div className="ch-gap__l" />
+          <SkelLine line={58} bar={16} width="100%" />
+        </div>
       </div>
       <div>
         <SkelLine line={20} bar={11} width="96%" />
@@ -94,6 +95,29 @@ export const PlanWaiting = ({ title, coach }: { title: string; coach: boolean })
   </TileLoading>
 );
 
+/** The last rounds: the average, the plot at its own height, and the two rounds that open. */
+export const FormWaiting = () => (
+  <TileLoading title="Last 10 rounds" flush>
+    <div className="ch-hf-b form">
+      <div className="form__h">
+        <SkelLine line={54} bar={26} width={96} />
+      </div>
+      <Skeleton width="100%" height={148} shape="solid" />
+    </div>
+    <div className="rows">
+      {[0, 1].map((i) => (
+        <div className="r r--form static" key={i}>
+          <span />
+          <span className="r__t">
+            <SkelLine line={22} bar={13} width="44%" />
+            <SkelLine line={20} bar={11} width="62%" />
+          </span>
+        </div>
+      ))}
+    </div>
+  </TileLoading>
+);
+
 export const FieldWaiting = () => {
   const phone = useChPhone();
   return (
@@ -117,18 +141,18 @@ export const FieldWaiting = () => {
 /** `team`: the coach's card has the team's key under the legs, and names the rounds and the standing in two lines. */
 export const StrokesWaiting = ({ team = false }: { team?: boolean }) => (
   <TileLoading title="Where the strokes go" flush>
-    <div className="ch-hf-b">
-      <div className="sg">
+    <div className="sg">
         {["Off the tee", "Approach", "Around the green", "Putting"].map((leg) => (
           <div className="sg__row" key={leg}>
-            <span>{leg}</span>
-            <div className="sg__trk" />
+            <span className="ch-area-seat" />
+            <span className="sg__n">{leg}</span>
+            <span className="sg__trk" />
             <Skeleton width={36} height={13} />
+            <span className="sg__go" />
           </div>
         ))}
         <SkelLine line={18} bar={10} width="60%" />
         {team && <SkelLine line={18} bar={10} width="34%" />}
-      </div>
     </div>
     <div className="ch-hf-n">
       <SkelLine line={20} bar={11} width="72%" />

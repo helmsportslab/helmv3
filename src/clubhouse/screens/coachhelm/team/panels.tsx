@@ -13,9 +13,11 @@ import type { ChInsight } from '../../../data/coachhelm-shape';
 import { coachReadHref, playerFileHref, readHref } from '../../../data/coachhelm-views-shape';
 import type { CourseHistoryRow } from '@/lib/coachhelm/v3/team-board/course-shape';
 import { formatFixed, formatSigned } from '../../../lib/format';
-import { parColumns, zeroBars } from '../../../lib/chart';
 import { Icon } from '../../../ui/Icon';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
+import { gapOf, pairGap } from '../gap-marks';
+import { GapScale } from '../GapScale';
+import { pinsOf, ScorePins } from '../ScorePins';
 import { ReadAnswer } from '../ReadAnswer';
 import type { ChReadAnswers } from '../use-read-answers';
 import { FocusActions, type ChFocusActions } from '../parts';
@@ -48,39 +50,21 @@ function Head({ lead, name, line, onClose }: { lead: React.ReactNode; name: stri
   );
 }
 
-/**
- * Your figure, the team pool and the Tour, as bars from zero in one scale; the Team row only with a pool of five or more
- * (W-TEAM-11). A signed figure (strokes gained) runs from a zero rule, a loss to its left (stats and charts audit 2026-11-15,
- * CH-23): a negative value once drew no bar at all.
- */
+/** The read's figures on the gap scale, as its own page and the file's top card draw them; the Team mark only with a pool of five or more (W-TEAM-11). */
 function Comparison({ read, first }: { read: ChInsight; first: string }) {
   const c = read.compare;
-  if (!c || c.own == null) return null;
-  const rows: Array<[string, number, string]> = [[first, c.own, 'you']];
-  if (c.team != null) rows.push(['Team', c.team, '']);
-  if (c.tour != null) rows.push(['Tour', c.tour, 'tour']);
-  const { zero, bars } = zeroBars(rows.map(([, v]) => v));
-  // A gap between two rates is in points ("23 pts", as its row and its page say), never a rate of its own: it printed "23%".
-  const unit = c.unit === '%' && /\bpts?$/.test(read.value) ? ' pts' : c.unit;
-  const fmt = (v: number) => `${formatFixed(v, c.unit === '%' ? 0 : Math.abs(v) < 10 ? 2 : 1)}${unit}`;
-  const row = ([label, v, cls]: [string, number, string], k: number) => (
-    <div className="ld" key={label}>
-      <span>{label}</span>
-      <span className="t">
-        {zero > 0 && <b style={{ left: `${zero}%` }} />}
-        <i className={cls} style={{ left: `${bars[k]!.left}%`, width: `${bars[k]!.width}%` }} />
-      </span>
-      <span className="v">{fmt(v)}</span>
-    </div>
-  );
+  const gap = gapOf(read, first);
+  const pair = pairGap(read.evidence.bars) != null && gap.marks.length === 2 && gap.marks[1]!.label !== 'Tour';
+  if (!pair && (!c || c.own == null)) return null;
+  const points = /\bpts?$/.test(read.value);
   return (
-    <section className="card">
-      <div className="ch">
+    <section className="ch-gap-plate">
+      <div className="ch-gap-plate__h">
         <h4>{read.evidence.label}</h4>
-        <span className="meta">{c.higherBetter ? 'Higher is better' : unit === ' pts' ? 'Smaller gap is better' : 'Lower is better'}</span>
+        <span>{points ? 'Smaller gap is better' : c?.higherBetter ? 'Higher is better' : 'Lower is better'}</span>
       </div>
-      <div className="lad">{rows.map(row)}</div>
-      {c.team == null && <p className="nordss ch-htb-ladnote">Team: not measured for this read</p>}
+      <GapScale {...gap} />
+      {!pair && c?.team == null && <p className="ch-gap-plate__h">Team: not measured for this read</p>}
     </section>
   );
 }
@@ -88,9 +72,6 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
 const toParText = (v: number) => toPar(v).replace(/\.0$/, '');
 /** "average 3.2 over par", for the spoken sentence. */
 const averageToPar = (v: number) => (Math.abs(v) < 0.05 ? 'average even par' : `average ${formatFixed(Math.abs(v), 1)} ${v > 0 ? 'over' : 'under'} par`);
-
-/** The least range the read's score strip is drawn on, in strokes to par (CH-14). */
-const EVIDENCE_MIN_SPAN = 10;
 
 /**
  * The read's own rounds, holes and why, when the host has them (06 CP shared read sheet). Each only when the read has it. The
@@ -102,7 +83,7 @@ function ReadEvidence({ deep, penalties, coach }: { deep: ChDeepInsight; penalti
   const counting = !!penalties?.length;
   const strip = counting ? penalties!.map((p) => p.value) : toPar;
   const most = Math.max(1, ...strip);
-  const par = counting ? null : parColumns(strip, EVIDENCE_MIN_SPAN);
+  const par = !counting;
   // Said in one sentence for a screen reader, and the newest value printed for everyone: the bars alone were a picture (EAR-C41).
   const mean = strip.length ? strip.reduce((a, v) => a + v, 0) / strip.length : 0;
   const newest = strip[strip.length - 1] ?? 0;
@@ -119,16 +100,12 @@ function ReadEvidence({ deep, penalties, coach }: { deep: ChDeepInsight; penalti
             <h4>{penalties?.length ? `Penalties in the last ${strip.length} rounds` : `Score to par, last ${strip.length} rounds`}</h4>
             <span className="meta">
               Newest {counting ? newest : toParText(newest)}
-              {par ? ' · under par above the line' : ''}
             </span>
           </div>
           <p className="ch-sr-only">{spoken}</p>
           {par ? (
-            <div className="ch-hf-strip is-par" aria-hidden="true">
-              <b style={{ top: `${par.zero}%` }} />
-              {par.bars.map((bar, i) => (
-                <i key={i} className={bar.under ? 'is-under' : ''} style={{ top: `${bar.top}%`, height: `${bar.height}%` }} />
-              ))}
+            <div className="ch-pins-in" aria-hidden="true">
+              <ScorePins rounds={pinsOf(deep.rounds.list)} />
             </div>
           ) : (
             <div className="ch-hf-strip" aria-hidden="true">

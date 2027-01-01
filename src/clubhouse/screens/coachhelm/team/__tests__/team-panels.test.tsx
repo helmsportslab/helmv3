@@ -158,7 +158,7 @@ describe('GAP-H-24 no empty chrome', () => {
 });
 
 describe('the read’s strip in words (EAR-C41)', () => {
-  const deep = (strip: number[]) => ({ base: read(), rounds: { strip }, where: null, closes: null, firmness: null }) as unknown as ChDeepInsight;
+  const deep = (strip: number[]) => ({ base: read(), rounds: { strip, list: strip.map((v, i) => ({ id: `r${i}`, date: `Sep ${i + 1}`, toPar18: v, toPar: `+${v}` })).reverse() }, where: null, closes: null, firmness: null }) as unknown as ChDeepInsight;
   const panel = (strip: number[], penalties?: Array<{ label: string; value: number }>) =>
     render(<ReadPanel read={read()} player={PLAYER} roster={[{ id: 'p1' }]} onClose={() => {}} deep={deep(strip)} penalties={penalties} />, { wrapper: Wrap });
 

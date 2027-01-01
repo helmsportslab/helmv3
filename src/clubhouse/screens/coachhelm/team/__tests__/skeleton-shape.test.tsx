@@ -64,13 +64,13 @@ describe('CoachHelm loads in one shape: each skeleton is the page it stands for,
     expect(main.querySelectorAll('.ch-hf-flow > .grid2 > .col')).toHaveLength(2);
     const week = src('file/YourWeek.tsx');
     // The week's own columns: `left` and `right`.
-    expect(week).toMatch(/const left = \[feat, planCard, sgCard\];/);
-    expect(week).toMatch(/const right = \[<WorkingCard key="w"[^\n]*, fieldCard, <ReadsCard key="r"/);
+    expect(week).toMatch(/const left = \[planCard, formCard\];/);
+    expect(week).toMatch(/const right = \[<WorkingCard key="w"[^\n]*, fieldCard, <ReadsCard key="r"[^\n]*, sgCard\]/);
     expect(YOUR_WEEK_DESK_COLUMNS).toEqual([
-      ['feat', 'plan', 'sg'],
-      ['w', 'f', 'r'],
+      ['plan', 'form'],
+      ['w', 'f', 'r', 'sg'],
     ]);
     const stack = week.slice(week.indexOf(') : phone ? ('), week.indexOf('<div className="grid2">'));
-    expect(orderIn(stack, { feat: '{feat}', w: '<WorkingCard', plan: '{planCard}', f: '{fieldCard}', sg: '{sgCard}', r: '<ReadsCard' })).toEqual([...YOUR_WEEK_PHONE_ORDER]);
+    expect(orderIn(stack, { feat: '{feat}', w: '<WorkingCard', plan: '{planCard}', f: '{fieldCard}', form: '{formCard}', sg: '{sgCard}', r: '<ReadsCard' })).toEqual([...YOUR_WEEK_PHONE_ORDER]);
   });
 });

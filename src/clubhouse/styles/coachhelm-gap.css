@@ -1,0 +1,73 @@
+/* The gap scale (screens/coachhelm/GapScale.tsx): always on the green card, so every ink here is the card's own. Brass is the
+   player and the distance still to close. */
+.ch-gap { --ch-gap-brass: var(--ch-brass-glyph); container: chgap / inline-size; font: var(--ch-type-footnote); display: flex; flex-direction: column; gap: var(--ch-space-2); min-width: 0; color: var(--ch-feature-ink); }
+.ch-gap__m { position: absolute; left: var(--x); margin: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.ch-gap__m b { display: block; font: var(--ch-type-headline); letter-spacing: 0; }
+.ch-gap__m span { display: block; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-feature-ink-2); }
+.ch-gap__m small { display: block; font: inherit; }
+/* The player's own figure keeps the line's height open, so the row stands at its own size. */
+.ch-gap__m.is-you { position: relative; align-self: flex-start; }
+.ch-gap__m.is-you b { font: var(--ch-type-figure-hero); letter-spacing: -0.03em; color: var(--ch-gap-brass); }
+.ch-gap__m.is-you span { color: var(--ch-feature-ink); }
+.ch-gap.is-alone .ch-gap__m { left: 0; transform: none; text-align: start; }
+.ch-gap__l { position: relative; height: 20px; }
+.ch-gap__l::before { position: absolute; inset: 9px 0; border-radius: var(--ch-radius-full); background: color-mix(in srgb, var(--ch-feature-ink) 34%, transparent); content: ''; }
+.ch-gap__run { position: absolute; top: 8px; height: 4px; border-radius: var(--ch-radius-full); background: var(--ch-gap-brass); }
+.ch-gap__tick { position: absolute; top: 2px; left: var(--x); width: 2px; height: 16px; margin-left: -1px; border-radius: var(--ch-radius-full); background: var(--ch-feature-ink); }
+.ch-gap__you { position: absolute; top: 2px; left: var(--x); width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--ch-gap-brass); box-shadow: 0 0 0 3px var(--ch-green-900, transparent); }
+.ch-gap__rest { position: relative; min-height: 2.4lh; }
+.ch-gap__rest:has(small) { min-height: 3.4lh; }
+/* Text too large for two labels side by side: they stand one under the other, figure first. */
+@container chgap (max-width: 15em) {
+  .ch-gap__rest { min-height: 0; }
+  .ch-gap__rest .ch-gap__m { position: static; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ch-space-2); transform: none; text-align: start; white-space: normal; }
+}
+@media (forced-colors: active) {
+  .ch-gap :is(.ch-gap__run, .ch-gap__tick, .ch-gap__you) { background: CanvasText; forced-color-adjust: none; }
+}
+
+/* The read page (screens/coachhelm/read): the scale in its head, and what the rounds scored either side of the usual. */
+.ch-hr-gap { padding: var(--ch-space-2) var(--ch-space-3) var(--ch-space-3); }
+.ch-hr-pair { display: flex; flex-wrap: wrap; gap: var(--ch-space-4); }
+.ch-hr-pair > * { flex: 1 1 280px; display: grid; }
+.ch-hr-score { display: grid; gap: var(--ch-space-4); margin: 0; }
+.ch-hr-score dt { display: flex; justify-content: space-between; font: var(--ch-type-footnote); font-weight: var(--ch-fw-500); color: var(--ch-text-primary); }
+.ch-hr-score dt small { font: inherit; font-weight: var(--ch-fw-400); color: var(--ch-text-tertiary); }
+.ch-hr-score dd { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: end; gap: var(--ch-space-4); margin: 0; }
+.ch-hr-score dd b { font: var(--ch-type-title); letter-spacing: var(--ch-track-title); color: var(--ch-text-primary); text-align: end; }
+/* One dot a round on the score they share; the brass line is the average. */
+.ch-hr-lane { position: relative; display: block; height: 40px; margin-inline: 6px; border-bottom: var(--ch-hairline-w) solid var(--ch-chart-zero); }
+.ch-hr-lane i { position: absolute; width: 8px; height: 8px; margin: 0 0 3px -4px; border-radius: 50%; background: var(--ch-text-tertiary); }
+.ch-hr-score .is-better i { background: var(--ch-chart-gain-fill); }
+.ch-hr-lane em { position: absolute; bottom: 0; width: 2px; height: 32px; margin-left: -1px; background: var(--ch-hr-brass); }
+.ch-hr-axis { display: flex; justify-content: space-between; margin: 0 72px 0 0; font: var(--ch-type-caption); color: var(--ch-text-tertiary); }
+/* How it has moved runs the card's width, and its newest round is the brass point. */
+.ch-hr-sec .ch-hd-strip__chart { width: 100%; }
+.ch-hr-sec .ch-hd-strip__chart .ch-line__path { stroke: var(--ch-chart-line, var(--ch-green-600)); }
+.ch-hr-sec .ch-hd-strip__chart .ch-line__dot:not(.is-hollow) { fill: var(--ch-hr-brass); stroke: var(--ch-hr-brass); }
+/* A part of the game's glyph in its brass seat: the strokes, the reads' rows and the groups beside a read. */
+.ch-area-seat { --ch-seat-brass: color-mix(in srgb, var(--ch-brass-glyph) 70%, var(--ch-on-brass-ink)); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--ch-radius-sm); background: color-mix(in srgb, var(--ch-seat-brass) 16%, transparent); color: var(--ch-text-primary); box-shadow: 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-seat-brass) 50%, transparent); }
+html[data-fw-theme='dark'] .ch-area-seat { --ch-seat-brass: var(--ch-brass-glyph); }
+.ch-area-seat.ch-area-seat { color: var(--ch-text-primary); }
+.ch-area-seat + h3 { margin-inline-end: auto; }
+/* Rounds against par (ScorePins.tsx): pins off the par line, the newest in brass. */
+.ch-pins { --ch-pins-brass: color-mix(in srgb, var(--ch-brass-glyph) 70%, var(--ch-on-brass-ink)); min-width: 0; }
+html[data-fw-theme='dark'] .ch-pins { --ch-pins-brass: var(--ch-brass-glyph); }
+.ch-pins svg { font: var(--ch-type-caption); display: block; width: 100%; overflow: visible; }
+.ch-pins text { font-size: min(1em, 16px); font-weight: var(--ch-fw-400); fill: var(--ch-text-secondary); font-variant-numeric: tabular-nums; }
+.ch-pins__grid { stroke: var(--ch-separator); stroke-width: 1; }
+.ch-pins__par { stroke: var(--ch-chart-zero); stroke-width: 1; }
+.ch-pins__pin line { stroke: var(--ch-text-tertiary); stroke-width: 2; }
+.ch-pins__pin circle { fill: var(--ch-text-tertiary); }
+.ch-pins__pin.is-under line { stroke: var(--ch-chart-gain-fill); }
+.ch-pins__pin.is-under circle { fill: var(--ch-chart-gain-fill); }
+.ch-pins__pin.is-new line { stroke: var(--ch-pins-brass); }
+.ch-pins__pin.is-new circle { fill: var(--ch-pins-brass); stroke: var(--ch-card-bg); stroke-width: 2; }
+.ch-pins__five { stroke: var(--ch-text-tertiary); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.ch-pins__five.is-new { stroke: var(--ch-pins-brass); }
+/* The same scale in a read's pop-up, on its own green plate. */
+.ch-gap-plate { display: grid; gap: var(--ch-space-3); padding: var(--ch-space-4); border: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-brass-glyph) 46%, transparent); border-radius: var(--ch-radius-card); background: var(--ch-feature-bg); color: var(--ch-feature-ink); }
+.ch-gap-plate__h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--ch-space-4); margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-400); color: var(--ch-feature-ink-2); }
+.ch-gap-plate__h h4 { margin: 0; font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); color: var(--ch-feature-ink); }
+.ch-hr-pins { padding-bottom: var(--ch-space-3); border-bottom: var(--ch-hairline-w) solid var(--ch-separator); }
+.ch-pins-in { padding: var(--ch-space-3) var(--ch-space-4) var(--ch-space-4); }

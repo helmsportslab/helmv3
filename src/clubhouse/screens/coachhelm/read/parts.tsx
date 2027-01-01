@@ -11,12 +11,17 @@ import { plural } from '../../../lib/plural';
 import { rebuiltHref } from '../../../shell/nav';
 import { Icon } from '../../../ui/Icon';
 import { Line } from '../../../ui/charts/Line';
+import { useChartWidth } from '../../../ui/charts/use-chart-width';
 import { Segmented } from '../../../ui/Segmented';
 import { FAILURE_COPY } from '../../../ui/Notices';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SerifText } from '../../../ui/SerifText';
 import { Tile } from '../../../ui/Tile';
 import { ReadAnswer } from '../ReadAnswer';
+import { AreaSeat } from '../AreaSeat';
+import { gapWords, pairGap } from '../gap-marks';
+import { GapScale, type GapMark } from '../GapScale';
+import { pinsOf, ScorePins } from '../ScorePins';
 import type { ChReadAnswers } from '../use-read-answers';
 
 /**
@@ -97,11 +102,20 @@ function Level({ observed, children }: { observed: boolean; children: ReactNode 
  * stance; a player reads only whether it is their focus or a proposal waiting on them. A read older than the newest round says so
  * under the claim (CH-13903), never as current.
  */
-export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) {
+export function ReadHead({ d, voice, pictures = true }: { d: ChReadDetail; voice: ChViewVoice; pictures?: boolean }) {
   const b = d.insight;
   const coach = voice.role === 'coach';
   const cause = b.engine?.cause;
   const n = d.four.next;
+  const ladder = pictures ? d.headline.ladder : null;
+  const marks: GapMark[] = ladder
+    ? [
+        { id: 'you', label: ladder.you.label, value: ladder.you.value, figure: ladder.you.display },
+        ...ladder.lines.slice(0, 2).map((l) => ({ id: l.source === 'team_pool' ? ('team' as const) : ('tour' as const), label: l.label, value: l.value, figure: l.display })),
+      ]
+    : [];
+  // A read about two of the player's own rates has no ladder: those two are its scale.
+  const pair = pictures && !ladder ? pairGap(b.evidence.bars) : null;
   const pill = coach
     ? { cls: d.stanceCls, word: d.stance }
     : b.assigned === 'active'
@@ -124,6 +138,16 @@ export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) 
             {d.four.through ? `${d.four.through} · ` : ''}
             <b>{d.headline.newer && d.headline.newer > 0 ? `${plural(d.headline.newer, 'newer round')} ${d.headline.newer === 1 ? 'isn’t' : 'aren’t'} counted yet` : `A round played ${b.stale.newestRound} isn’t counted yet`}</b>
           </p>
+        </div>
+      )}
+      {pair && (
+        <div className="ch-hr-gap">
+          <GapScale {...pair} />
+        </div>
+      )}
+      {marks.length > 1 && (
+        <div className="ch-hr-gap">
+          <GapScale marks={marks} higherBetter={b.compare?.higherBetter ?? d.trend?.lowerBetter === false} percent={/%$/.test(ladder?.you.display ?? '')} />
         </div>
       )}
       <dl className="ch-hd-read">
@@ -180,11 +204,9 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
       ))}
     </div>
   );
-  // Bars are a share of the largest figure, so they only stand for figures that are all above zero.
-  const figures = ladder ? [ladder.you.value, ...ladder.lines.map((l) => l.value)] : [];
-  const top = Math.max(...figures, 0) * 1.15;
-  const scaled = figures.length > 0 && figures.every((v) => v > 0);
-  const against = ladder ? ladder.lines.map((l) => (l.source === 'team_pool' ? 'the team' : l.label)).join(' and ') : '';
+  // The figures themselves stand on the scale in the head; what each comparison was made from is said here.
+  const made = ladder?.lines.filter((l) => l.note) ?? [];
+  const apart = ladder ? gapWords(ladder.you, ladder.lines, b.compare?.higherBetter ?? d.trend?.lowerBetter === false) : null;
   return (
     <Card sec="measured" title="What was measured">
       <div className={'ch-hd-meas ' + (b.kind === 'strength' ? 'is-gain' : 'is-warn')}>
@@ -194,27 +216,32 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
         </div>
         {d.measured.span && <p className="ch-hd-meas__s ch-num">{d.measured.span}</p>}
       </div>
-      {pictures && ev.bars && (
+      {pictures && ladder && ev.bars && (
         <div className="ch-hl-ev">
           <span className="ch-hl-ev__l">{voice.role === 'coach' ? 'The gap, same distance' : 'Your gap, same distance'}</span>
           <Bars rows={ev.bars.map((x) => ({ key: x.label, label: x.label, width: x.pct, weak: x.weak, value: `${Math.round(x.pct)}%` }))} />
-          {!ladder && foot}
         </div>
       )}
-      {ladder ? (
-        <div className="ch-hl-ev">
-          <span className="ch-hl-ev__l">Against {against}</span>
-          <Bars
-            rows={[
-              { key: 'you', label: ladder.you.label, width: scaled ? pct(ladder.you.value, top) : null, weak: b.kind !== 'strength', value: ladder.you.display, you: true },
-              ...ladder.lines.map((l) => ({ key: l.source + l.label, label: l.label, note: l.note?.replace(/\s*·\s*/g, ', ') ?? null, width: scaled ? pct(l.value, top) : null, value: l.display })),
-            ]}
-          />
-          {foot}
-        </div>
-      ) : (
-        !(pictures && ev.bars) && foot && <div className="ch-hl-ev">{foot}</div>
+      {apart?.toClose && (
+        <p className="ch-hr-since ch-num">
+          <span>Still to close</span>
+          <b>{apart.toClose}</b>
+        </p>
       )}
+      {apart?.ahead && (
+        <p className="ch-hr-since ch-num">
+          <span>Ahead by</span>
+          <b>{apart.ahead}</b>
+        </p>
+      )}
+      {made.map((l) => (
+        <p key={l.source + l.label} className="ch-hr-since ch-num">
+          <span>{l.label}</span>
+          <b>{l.display}</b>
+          <span>from {l.note?.replace(/\s*·\s*/g, ', ')}</span>
+        </p>
+      ))}
+      {foot && <div className="ch-hl-ev">{foot}</div>}
       {/* The change the engine stored, as one quiet row: a before and an after are not a trend, so they get no card of their own. */}
       {d.moved && (
         <p className={'ch-hr-since ch-num is-' + d.moved.tone} data-ch-read-since="">
@@ -237,12 +264,10 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
 export function Moved({ d }: { d: ChReadDetail }) {
   const t = d.trend;
   const [win, setWin] = useState<'last' | 'season'>('last');
+  const [box, width] = useChartWidth(340, { min: 220, max: 900 });
   if (!t) return null;
   const w = win === 'season' && t.season ? t.season : t.last;
   const vals = w.values;
-  const all = t.ref ? [...vals, t.ref.value] : vals;
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
   const first = vals[0] as number;
   const last = vals[vals.length - 1] as number;
   const tone = t.lowerBetter == null || first === last ? 'is-plain' : last < first === t.lowerBetter ? 'is-gain' : 'is-warn';
@@ -269,32 +294,70 @@ export function Moved({ d }: { d: ChReadDetail }) {
       <ul className="ch-hd-tr">
         <li className={'ch-hd-strip ' + tone}>
           <span className="ch-hd-tr__k">{t.label}</span>
-          <Line
-            className="ch-hd-strip__chart"
-            interactive={false}
-            label={`${t.label}. ${w.said}.${t.lowerBetter === true ? ' Lower is better, so the line rises as it improves.' : ''}`}
-            points={vals.map((y, i) => ({ x: String(i + 1), y }))}
-            lowerIsBetter={t.lowerBetter === true}
-            domain={hi === lo ? [lo - 1, hi + 1] : [lo, hi]}
-            baseline={t.ref ? { value: t.ref.value, dashed: true } : undefined}
-            axis={false}
-            ends={false}
-            marks="trail"
-            width={320}
-            height={64}
-          />
+          <div ref={box} className="ch-hd-strip__chart">
+            <Line
+              label={`${t.label}. ${w.said}.${t.lowerBetter === true ? ' Lower is better, so the line rises as it improves.' : ''}`}
+              points={vals.map((y, i) => ({ x: w.days?.[i] || String(i + 1), y }))}
+              readout={(i) => `${w.days?.[i] || `Round ${i + 1}`}: ${w.printed?.[i] ?? vals[i]}`}
+              lowerIsBetter={t.lowerBetter === true}
+              baseline={t.ref ? { value: t.ref.value, label: `${t.ref.label} ${t.ref.display}`, dashed: true } : undefined}
+              ends="spread"
+              marks="trail"
+              width={width}
+              height={168}
+            />
+          </div>
           <span className="ch-hd-strip__c ch-num" data-ch-read-trend={win}>
             <b>{w.said}</b>
             {/* The chart draws better upward (ui/charts/Line lowerIsBetter); a flipped axis is said, as Ask's evidence chart says it. */}
             {t.lowerBetter === true && <em data-ch-read-dir="">Lower is better, so the line rises as it improves</em>}
-            {t.ref && (
-              <em>
-                Dashed line: {t.ref.label} {t.ref.display}
-              </em>
-            )}
           </span>
         </li>
       </ul>
+    </Card>
+  );
+}
+
+// ── On the scorecard ─────────────────────────────────────────────────────────
+
+/** What the rounds scored either side of the player's usual figure for this read: two averages with their counts, no cause claimed. */
+export function Scorecard({ d }: { d: ChReadDetail }) {
+  const s = d.score;
+  if (!s) return null;
+  const all = [...s.better.scores, ...s.worse.scores];
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const at = (v: number) => `${(hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100).toFixed(2)}%`;
+  const apart = formatFixed(Math.abs(s.worse.average - s.better.average), 1);
+  const lane = (key: 'better' | 'worse', label: string) => (
+    <div className={`is-${key}`}>
+      <dt>
+        {label}
+        <small className="ch-num">{plural(s[key].rounds, 'round')}</small>
+      </dt>
+      <dd className="ch-num">
+        <span className="ch-hr-lane" aria-hidden="true">
+          {s[key].scores.map((v, i, own) => (
+            // The same score twice stands one over the other, so every round is seen.
+            <i key={i} style={{ left: at(v), bottom: `${(i - own.indexOf(v)) * 9}px` }} />
+          ))}
+          <em style={{ left: at(s[key].average) }} />
+        </span>
+        <b>{s[key].printed}</b>
+      </dd>
+    </div>
+  );
+  return (
+    <Card sec="score" title="On the scorecard" aside="Scoring average">
+      <dl className="ch-hr-score">
+        {lane('better', `Better than ${s.usual}`)}
+        {lane('worse', `Worse than ${s.usual}`)}
+      </dl>
+      <p className="ch-hr-axis ch-num" aria-hidden="true">
+        <span>{lo}</span>
+        <span>{hi}</span>
+      </p>
+      <p className="ch-hr-p ch-num">{s.clear ? `${apart} strokes ${s.better.average < s.worse.average ? 'lower' : 'higher'} in the better rounds.` : 'No clear difference in score yet.'} {s.usual} is the usual figure across them.</p>
     </Card>
   );
 }
@@ -497,6 +560,7 @@ function RoundRow({ r, note }: { r: ChDiveRound; note?: string | null }) {
 /** The rounds behind it (the Deep dive's rows). A read of the rounds that failed says so in the card, with the way to recover. */
 export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed: boolean; voice: ChViewVoice; /** The page's own notice carries the one Try again. */ covered?: boolean }) {
   const { total, list } = d.rounds;
+  const pins = pinsOf(list);
   const aside = total > 0 ? (list.length > 0 && total > list.length ? `Newest ${list.length} of ${total}` : plural(total, 'round')) : undefined;
   const coach = voice.role === 'coach';
   return (
@@ -504,11 +568,19 @@ export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed:
       {failed ? (
         <RefreshNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : list.length > 0 ? (
-        <ol className="ch-hd-rounds">
-          {list.map((r) => (
-            <RoundRow key={r.id} r={r} note={r.note} />
-          ))}
-        </ol>
+        <>
+          {/* With no line of the read's own metric, the rounds' scores are the picture. */}
+          {!d.trend && pins.length >= 3 && (
+            <div className="ch-hr-pins">
+              <ScorePins rounds={pins} />
+            </div>
+          )}
+          <ol className="ch-hd-rounds">
+            {list.map((r) => (
+              <RoundRow key={r.id} r={r} note={r.note} />
+            ))}
+          </ol>
+        </>
       ) : (
         <p className="ch-hr-p" data-ch-code="CH-13382">
           {total > 0
@@ -691,6 +763,7 @@ export function ReadsRail({ view, current, voice, hrefOf, said }: { view: ChRead
       {view.rail.map((g) => (
         <section key={g.label} className="ch-hd-grp" aria-label={g.label}>
           <div className="ch-hd-grp__h">
+            <AreaSeat area={g.label} />
             <h3>{g.label}</h3>
             <span className="ch-num">{g.rows.length}</span>
           </div>

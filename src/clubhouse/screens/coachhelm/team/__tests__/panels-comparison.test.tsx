@@ -21,8 +21,8 @@ import type { ChCoachHelmWrites } from '../../writes';
 import { ReadPanel } from '../panels';
 
 /**
- * The read sheet's comparison ladder (stats and charts audit 2026-11-15, CH-23): a signed figure such as strokes gained runs from a
- * zero rule, a loss to its left. Bars were `width: v / max`, so a negative value drew no bar at all.
+ * The read sheet's comparison ladder (stats and charts audit 2026-11-15, CH-23): a signed figure such as strokes gained stands
+ * either side of zero. Bars were once `width: v / max`, so a negative value drew nothing at all.
  */
 afterEach(cleanup);
 
@@ -42,29 +42,31 @@ function Sheet({ read }: { read: ChInsight }) {
 const ladder = (compare: NonNullable<ChInsight['compare']>) => {
   const { container } = render(
     <Wrap>
-      <Sheet read={{ ...BASE, compare }} />
+      <Sheet read={{ ...BASE, value: compare.unit === '%' ? `${compare.own}%` : String(compare.own), compare }} />
     </Wrap>,
   );
-  const zero = container.querySelector('.ld .t b') as HTMLElement | null;
-  const bars = [...container.querySelectorAll('.ld .t i')].map((i) => ({ left: parseFloat((i as HTMLElement).style.left), width: parseFloat((i as HTMLElement).style.width) }));
-  return { zero: zero ? parseFloat(zero.style.left) : 0, bars };
+  const at = (sel: string) => parseFloat((container.querySelector(sel) as HTMLElement).style.getPropertyValue('--x'));
+  const run = container.querySelector('.ch-gap__run') as HTMLElement;
+  return { you: at('.ch-gap__you'), tour: at('.ch-gap__tick.is-tour'), team: container.querySelector('.ch-gap__tick.is-team') ? at('.ch-gap__tick.is-team') : null, run: { left: parseFloat(run.style.left), width: parseFloat(run.style.width) } };
 };
 
-describe('ReadPanel comparison · signed bars from a zero rule (CH-23)', () => {
-  it('−0.8 draws a bar that ends at the zero rule from its left; +0.3 starts at it', () => {
-    const { zero, bars } = ladder({ own: -0.8, team: null, tour: 0.3, higherBetter: true, unit: '' });
-    expect(zero).toBeGreaterThan(0);
-    const [you, tour] = bars;
-    expect(you!.width).toBeGreaterThan(0);
-    expect(you!.left).toBeLessThan(zero);
-    expect(you!.left + you!.width).toBeCloseTo(zero, 1);
-    expect(tour!.left).toBeCloseTo(zero, 1);
-    expect(you!.width / tour!.width).toBeCloseTo(0.8 / 0.3, 1);
+describe('ReadPanel comparison · signed figures either side of zero (CH-23)', () => {
+  it('−0.8 stands left of zero and +0.3 right of it, each as far as its value, with the distance between them drawn', () => {
+    const { you, tour, team, run } = ladder({ own: -0.8, team: null, tour: 0.3, higherBetter: true, unit: '' });
+    expect(you).toBeLessThan(50);
+    expect(tour).toBeGreaterThan(50);
+    expect((50 - you) / (tour - 50)).toBeCloseTo(0.8 / 0.3, 1);
+    expect(team).toBeNull();
+    expect(run.left).toBeCloseTo(you, 1);
+    expect(run.width).toBeCloseTo(tour - you, 1);
   });
 
-  it('all at or over zero keeps plain bars from the left edge, with no rule', () => {
-    const { zero, bars } = ladder({ own: 40, team: 50, tour: 60, higherBetter: true, unit: '%' });
-    expect(zero).toBe(0);
-    for (const b of bars) expect(b.left).toBe(0);
+  it('a share stands at its own place from 0 to 100', () => {
+    expect(ladder({ own: 40, team: 50, tour: 60, higherBetter: true, unit: '%' })).toMatchObject({ you: 40, team: 50, tour: 60 });
+  });
+
+  it('better is always to the right, so a figure where lower is better runs the other way', () => {
+    const { you, tour } = ladder({ own: 2, team: null, tour: 1, higherBetter: false, unit: '' });
+    expect(tour).toBeGreaterThan(you);
   });
 });

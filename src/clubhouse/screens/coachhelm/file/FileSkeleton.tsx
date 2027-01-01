@@ -9,7 +9,7 @@ import { Segmented } from '../../../ui/Segmented';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { TileLoading } from '../../../ui/Tile';
 import { useWide } from './use-wide';
-import { FeatureWaiting, FieldWaiting, IntentWaiting, PlanWaiting, ReadsWaiting, StrokesWaiting, TrackWaiting } from './WaitingCards';
+import { FeatureWaiting, FieldWaiting, FormWaiting, IntentWaiting, PlanWaiting, ReadsWaiting, StrokesWaiting, TrackWaiting } from './WaitingCards';
 
 /**
  * The coach's file in waiting, on the loaded page's own frame: the rail, the head, the view switch (drawn but off) and the cards in
@@ -78,10 +78,12 @@ export function FileSkeleton({ first, name = first, chained = false }: { first: 
           )}
           <div className="ch-hf-flow">
             {wide ? (
+              <>
+              <FeatureWaiting coach />
               <div className="grid2">
                 <div className="col">
-                  <FeatureWaiting coach />
                   {plan}
+                  <FormWaiting />
                   <StrokesWaiting team />
                 </div>
                 <div className="col">
@@ -91,12 +93,14 @@ export function FileSkeleton({ first, name = first, chained = false }: { first: 
                   {track}
                 </div>
               </div>
+              </>
             ) : (
               <>
                 <FeatureWaiting coach />
                 {plan}
-                <FieldWaiting />
                 {reads}
+                <FieldWaiting />
+                <FormWaiting />
                 <StrokesWaiting team />
                 {intent}
                 {track}

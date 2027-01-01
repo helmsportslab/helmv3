@@ -29,7 +29,7 @@ import { GonePanel, ReadPanel } from '../team/panels';
 import { Head, useFocusActions } from '../parts';
 import { useReadAnswers } from '../use-read-answers';
 import { LIVE_COACHHELM_WRITES, type ChCoachHelmWrites } from '../writes';
-import { CoachActions, EarlyFeature, FeatureCard, FieldCard, FileCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
+import { CoachActions, EarlyFeature, FeatureCard, FieldCard, FileCard, FormCard, IntentCard, PlanCard, ReadsCard, SgCard, TrackCard, WorkingCard, type FileLens } from './cards';
 import { Avatar } from '../../../ui/Avatar';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 
@@ -37,6 +37,7 @@ import { SectionBoundary } from '../../../ui/SectionBoundary';
 const FILE_PART: Record<string, string> = {
   feat: 'The main read',
   plan: 'The plan',
+  form: 'The last rounds',
   field: 'Last round in context',
   reads: 'The other reads',
   sg: 'Where the strokes go',
@@ -235,6 +236,8 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
       />
     ) : null;
 
+  // The reads this view lists, for the parts of the strokes they are about; one the coach dismissed here is off both.
+  const legReads = [...(shown.feat && !shown.reads.includes(shown.feat) ? [shown.feat] : []), ...shown.reads].filter((d) => !d.base.learning && !fa.dismissed[d.base.id]);
   const none = !shown.feat && shown.reads.length === 0;
   const isEmpty = none && data.rounds === 0;
 
@@ -275,10 +278,11 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
         <EarlyFeature lens={lens} first={first} rounds={data.rounds} progress={data.progress} held={shown.reads.length + (shown.learning?.length ?? 0) > 0} />
       </Swap>
     ),
-    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} /></Swap>,
+    plan: isEmpty ? null : data.failed.plan ? <PartFailed covered={covered} anchor="plan" title={`${first}’s plan`} /> : <Swap swapKey={lens}><PlanCard plan={planNow} lens={lens} first={first} ask={lens === 'player' && shown.feat ? 'off' : null} /></Swap>,
     field: data.failed.field && lens === 'coach' ? <PartFailed covered={covered} anchor="field" title="Last round in context" /> : shown.field ? <FieldCard field={shown.field} /> : null,
     reads: isEmpty ? null : <Swap swapKey={lens}><ReadsCard cards={shown} lens={lens} fa={lens === 'coach' ? fa : undefined} onOpen={setOpenRead} dismissedFailed={!!data.failed.dismissed} covered={covered} moreLine={lens === 'player' ? moreReadsLine(shown.more) || undefined : undefined} /></Swap>,
-    sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} /></Swap> : null,
+    form: shown.form ? <FormCard form={shown.form} /> : null,
+    sg: isEmpty ? null : data.failed.sg ? <PartFailed covered={covered} anchor="sg" title="Where the strokes go" /> : shown.sg ? <Swap swapKey={lens}><SgCard sg={shown.sg} who={lens === 'coach' ? first : 'You'} standingHref={lens === 'coach' ? `${coachPlayerHref('standing', head.playerId)}&from=${FILE_BYPASS}` : null} reads={legReads} onOpen={setOpenRead} /></Swap> : null,
     working: (
       <Fold glide={glide} show={lens === 'player' && (data.lens?.working.length ?? 0) > 0}>
         <WorkingCard list={data.lens?.working ?? []} onOpen={setOpenRead} />
@@ -306,26 +310,31 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
   const lensBar = data.lens ? <Segmented label={`Whose view of ${first}’s file`} value={lens} onChange={flipLens} block={phone} options={[{ value: 'coach', label: 'Coach view', data: { 'data-ch-lens': 'coach' } }, { value: 'player', label: `As ${first} sees it`, data: { 'data-ch-lens': 'player' } }]} /> : null;
 
   const columns = wide ? (
+    <>
+    {card.feat}
     <div className="grid2">
       <div className="col">
-        {card.feat}
         {card.plan}
-        {card.sg}
+        {card.form}
+        {lens === 'coach' && card.sg}
       </div>
       <div className="col">
         {card.working}
         {card.field}
         {card.reads}
+        {lens === 'player' && card.sg}
         {card.intent}
         {card.track}
       </div>
     </div>
+    </>
   ) : lens === 'player' ? (
     <>
       {card.feat}
       {card.working}
       {card.plan}
       {card.field}
+      {card.form}
       {card.sg}
       {card.reads}
       {/* The coach's own cards: nothing in the player's view, but the two views hold the same list so each can fade as it leaves. */}
@@ -336,8 +345,9 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     <>
       {card.feat}
       {card.plan}
-      {card.field}
       {card.reads}
+      {card.field}
+      {card.form}
       {card.sg}
       {card.working}
       {card.intent}
