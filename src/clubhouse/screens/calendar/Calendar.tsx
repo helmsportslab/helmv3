@@ -1768,7 +1768,11 @@ function CalendarBody({
           )}
         </AnimatePresence>
       </div>
-      {view === 'week' && !data.eventsError && <WeekBrief events={placed} now={now} light={daylight(now.date)} onOpen={open} onDay={(d) => go('day', d)} />}
+      {view === 'week' && !data.eventsError && (
+        <SectionBoundary surface="calendar.panel" label="The week at a glance" code="CH-6211">
+          <WeekBrief events={placed} now={now} range={ctx.range} light={daylight(now.date)} onOpen={open} onDay={(d) => go('day', d)} />
+        </SectionBoundary>
+      )}
       </div>
 
       {data.eventsError ? (

@@ -6193,7 +6193,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       display: grid;
       grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
       align-items: start;
-      column-gap: 28px;
+      column-gap: 24px;
     }
     .ch-in--sum > :is(.ch-in__today, .ch-mynext) + * {
       margin-top: 0;
@@ -6210,7 +6210,7 @@ html[data-fw-theme='dark'] .ch-ev--busy::after {
       gap: 4px 20px;
     }
     .ch-in__src > .ch-in__sechead {
-      gap: 10px;
+      gap: 12px;
       margin: 0;
     }
     .ch-in__src > .ch-in__facts {

@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe('the brief on the green head', () => {
   it('opens the next event, today and the competition', () => {
     const [onOpen, onDay] = [vi.fn(), vi.fn()];
-    render(<WeekBrief events={[lift, cup]} now={now} light={light} onOpen={onOpen} onDay={onDay} />);
+    render(<WeekBrief events={[lift, cup]} now={now} range={range} light={light} onOpen={onOpen} onDay={onDay} />);
     const [next, sun, far] = screen.getAllByRole('button');
     fireEvent.click(next!);
     fireEvent.click(sun!);
@@ -22,17 +22,34 @@ describe('the brief on the green head', () => {
     expect(onOpen.mock.calls).toEqual([['Lift', '2026-10-08'], ['Cup', '2026-10-12']]);
     expect(onDay).toHaveBeenCalledWith('2026-10-07');
     expect(sun!.textContent).toContain('8 h of light left');
-    expect(far!.textContent).toContain('1 practice before it');
+    expect(far!.textContent).toContain('Mon');
   });
 
   it('names a competition once when it is also the next event', () => {
-    render(<WeekBrief events={[cup]} now={now} light={light} onOpen={vi.fn()} onDay={vi.fn()} />);
+    render(<WeekBrief events={[cup]} now={now} range={range} light={light} onOpen={vi.fn()} onDay={vi.fn()} />);
     expect(screen.getAllByText('Cup')).toHaveLength(1);
   });
 
   it('leaves out light the sun never gives', () => {
-    render(<WeekBrief events={[]} now={now} light={{ rise: null, set: null, golden: null } as never} onOpen={vi.fn()} onDay={vi.fn()} />);
+    render(<WeekBrief events={[]} now={now} range={range} light={{ rise: null, set: null, golden: null } as never} onOpen={vi.fn()} onDay={vi.fn()} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});
+
+describe('days that were not read', () => {
+  const far = { from: '2026-12-01', to: '2027-02-28' };
+  it('claims no next event, competition or open time', () => {
+    const people = new Map([['a', { id: 'a', name: 'A' }]]) as unknown as Map<string, ChCalPerson>;
+    const late = ev({ id: 'Late cup', date: '2026-12-10', type: 'tournament' });
+    render(
+      <>
+        <WeekBrief events={[late]} now={now} range={far} light={light} onOpen={vi.fn()} onDay={vi.fn()} />
+        <RoadTo events={[late]} now={now} range={far} onOpen={vi.fn()} />
+        <OpenTimes events={[late]} people={people} terms={{}} now={now} range={far} light={() => light} onNew={vi.fn()} />
+      </>,
+    );
+    expect(screen.queryByText('Late cup')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });
 
@@ -52,8 +69,8 @@ describe('the widgets', () => {
   it('starts a new event at an open time, and says when classes did not load', () => {
     const onNew = vi.fn();
     const people = new Map([['a', { id: 'a', name: 'A' }]]) as unknown as Map<string, ChCalPerson>;
-    render(<OpenTimes events={[]} people={people} terms={null} now={now} to={range.to} light={() => light} onNew={onNew} />);
-    fireEvent.click(screen.getAllByRole('button', { name: /^Plan something/ })[0]!);
+    render(<OpenTimes events={[]} people={people} terms={null} now={now} range={range} light={() => light} onNew={onNew} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Plan it$/ })[0]!);
     expect(onNew).toHaveBeenCalledWith('2026-10-07', [15, 17]);
     expect(screen.getByText(/didn’t load/)).toBeTruthy();
   });

@@ -1,5 +1,5 @@
 import { freeCheck, type ChClassTerms } from './free-check';
-import { addDays, coachBlocksOn, inBand, isMajor, isPastEvent, openTimes, overlaps, weekDates, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
+import { addDays, busyFor, coachBlocksOn, inBand, isMajor, isPastEvent, overlaps, weekDates, type ChCalEvent, type ChCalPerson, type ChDaylight } from './model';
 
 /*
  * What the page already knows of the week, as figures: the next event, the hours on the calendar, the road to the next
@@ -15,10 +15,10 @@ interface Now {
 export const isTeamEvent = (e: ChCalEvent): boolean => e.type !== 'class' && e.type !== 'busy' && !e.cancelled && !e.notInvited && !e.prospect;
 const byStart = (a: ChCalEvent, b: ChCalEvent) => (a.start ?? -1) - (b.start ?? -1);
 
-/** #2855: the next event across the loaded range, not only today. */
+/** #2855: the next event across the loaded range, not only today. A later day of a run already under way isn't next. */
 export function nextEvent(events: ChCalEvent[], now: Now): ChCalEvent | undefined {
   return events
-    .filter((e) => isTeamEvent(e) && (e.date === now.date ? !e.allDay && (e.start ?? 0) > now.hour : e.date > now.date))
+    .filter((e) => isTeamEvent(e) && !(e.span && e.span.from <= now.date) && (e.date === now.date ? !e.allDay && (e.start ?? 0) > now.hour : e.date > now.date))
     .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0];
 }
 
@@ -94,27 +94,31 @@ export const daysBetween = (a: string, b: string): number => Math.round((Date.pa
 
 export interface Road {
   event: ChCalEvent;
+  /** 0 while it is on. */
   days: number;
+  /** Which day of a run today is, while it is on. */
+  dayOf: { n: number; of: number } | null;
   /** The days from today that hold a practice before it starts. */
   practices: ChCalEvent[];
   /** The team's way there: the first travel event in the three days up to it. */
   leaves: ChCalEvent | null;
 }
 
-/** The next qualifier or tournament still to start, and what stands between today and it. */
+/** The qualifier or tournament that is on today, else the next one, and what stands between today and it. */
 export function roadTo(events: ChCalEvent[], now: Now): Road | null {
   const team = events.filter(isTeamEvent);
   const event = team
-    .filter((e) => isMajor(e.type) && (e.span ? e.date === e.span.from : true) && (e.date > now.date || (e.date === now.date && !e.allDay && (e.start ?? 0) > now.hour)))
+    .filter((e) => isMajor(e.type) && e.date >= now.date && !isPastEvent(e, now) && (!e.span || e.date === (e.span.from > now.date ? e.span.from : now.date)))
     .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0];
   if (!event) return null;
   const before = (e: ChCalEvent) => e.date < event.date || (e.date === event.date && (event.start == null || (e.start ?? 0) < event.start));
   const practices = team.filter((e) => e.type === 'practice' && e.date >= now.date && !isPastEvent(e, now) && before(e)).sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b));
   const leaves =
     team
-      .filter((e) => e.type === 'travel' && e.date >= now.date && !isPastEvent(e, now) && (!e.span || e.date === e.span.from) && e.date >= addDays(event.date, -3) && (e.date < event.date || (e.date === event.date && (e.allDay || event.start == null || (e.start ?? 0) <= event.start))))
+      .filter((e) => e.type === 'travel' && e.date >= now.date && !isPastEvent(e, now) && (!e.span || e.date === e.span.from) && !(e.trip?.dates && e.trip.dates.from < e.date) && e.date >= addDays(event.date, -3) && (e.date < event.date || (e.date === event.date && (e.allDay || event.start == null || (e.start ?? 0) <= event.start))))
       .sort((a, b) => a.date.localeCompare(b.date) || byStart(a, b))[0] ?? null;
-  return { event, days: daysBetween(now.date, event.date), practices, leaves };
+  const dayOf = event.span && event.date === now.date ? { n: daysBetween(event.span.from, now.date) + 1, of: daysBetween(event.span.from, event.span.to) + 1 } : null;
+  return { event, days: daysBetween(now.date, event.date), dayOf, practices, leaves };
 }
 
 export interface OpenTime {
@@ -131,27 +135,29 @@ const OPEN_LEN = 2;
 export function openForAll(o: { events: ChCalEvent[]; people: ReadonlyMap<string, ChCalPerson>; terms: ChClassTerms | null; now: Now; to: string; light?: (d: string) => ChDaylight; max?: number }): { times: OpenTime[]; unknown: number } {
   const ids = [...o.people.keys()];
   const times: OpenTime[] = [];
-  const unknown = new Set<string>();
+  // Whose classes were never seen is the roster's to say, whether or not a time was found.
+  const unknown = ids.filter((p) => !o.terms?.[p] && !o.events.some((e) => e.type === 'class' && e.owner === p)).length;
   for (let i = 0; i < 7 && ids.length; i++) {
     const date = addDays(o.now.date, i);
     if (date > o.to) break;
     const team = o.events.filter((e) => e.date === date && isTeamEvent(e));
-    if (team.some((e) => e.type === 'practice' || isMajor(e.type) || e.type === 'travel')) continue;
+    if (team.some((e) => e.allDay || e.type === 'practice' || isMajor(e.type) || e.type === 'travel')) continue;
     const light = o.light?.(date);
     const first = Math.max(7, light?.rise ?? 7, i === 0 ? o.now.hour : 0);
     const last = Math.min(20, light?.set ?? 20);
-    const fits = openTimes(o.events, ids, date, OPEN_LEN, undefined, 15, 12)
-      .filter((w) => w[0] >= first && w[1] <= last && !team.some((e) => !e.allDay && e.start != null && e.end != null && overlaps(w, [e.start, e.end])))
-      .sort((a, b) => Math.abs(a[0] - 15) - Math.abs(b[0] - 15));
-    const win = fits[0];
+    const busy = [...ids.flatMap((p) => busyFor(o.events, p, date).filter((e) => !e.allDay)), ...coachBlocksOn(o.events, date), ...team].filter((e) => e.start != null && e.end != null).map((e) => [e.start!, e.end!] as [number, number]);
+    let win: [number, number] | null = null;
+    for (let s = Math.ceil(first * 4) / 4; s + OPEN_LEN <= last; s += 0.25) {
+      const w: [number, number] = [s, s + OPEN_LEN];
+      if (!busy.some((b) => overlaps(w, b)) && (!win || Math.abs(s - 15) < Math.abs(win[0] - 15))) win = w;
+    }
     if (!win || coachBlocksOn(o.events, date).some((b) => b.allDay)) continue;
     const check = freeCheck({ events: o.events, terms: o.terms, invited: ids, date, win });
     if (check.busy.length || check.away.length || check.trips.length) continue;
-    check.unscheduled.forEach((p) => unknown.add(p));
     times.push({ date, win });
     if (times.length >= (o.max ?? 3)) break;
   }
-  return { times, unknown: unknown.size };
+  return { times, unknown };
 }
 
 /** Where an hour stands across the day line, 0 to 1: the light takes the middle, the dark hours the ends. */

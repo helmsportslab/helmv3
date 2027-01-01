@@ -50,4 +50,23 @@ describe('week figures', () => {
   it('keeps the light in the middle of the day line', () => {
     expect([dayLineAt(0, 7, 18), dayLineAt(7, 7, 18), dayLineAt(12.5, 7, 18), dayLineAt(18, 7, 18), dayLineAt(24, 7, 18)]).toEqual([0, 0.12, 0.5, 0.88, 1]);
   });
+
+  it('has a competition on today, not a later day of it as next', () => {
+    const span = { from: '2026-10-06', to: '2026-10-08' };
+    const days = ['2026-10-06', '2026-10-07', '2026-10-08'].map((date) => ev({ id: 'cup', date, type: 'tournament', allDay: true, start: null, end: null, span } as never));
+    const r = roadTo(days, now)!;
+    expect([r.days, r.dayOf]).toEqual([0, { n: 2, of: 3 }]);
+    expect(nextEvent(days, now)).toBeUndefined();
+  });
+
+  it('does not take the way home from one competition for the way to the next', () => {
+    const home = ev({ id: 'home', date: '2026-10-10', type: 'travel', trip: { id: 't', leaves: 6, returns: 20, dates: { from: '2026-10-08', to: '2026-10-10' } } });
+    expect(roadTo([home, ev({ id: 'q', date: '2026-10-12', type: 'qualifier' })], now)!.leaves).toBeNull();
+  });
+
+  it('finds two hours between now and sunset that do not start on the favourite hour', () => {
+    const people = new Map([['a', { id: 'a', name: 'A' }]]) as unknown as Map<string, ChCalPerson>;
+    const { times } = openForAll({ events: [], people, terms: {}, now: { ...now, hour: 15.5 }, to: now.date, light: () => ({ rise: 7, set: 18.75, golden: 18 }) as never });
+    expect(times).toEqual([{ date: now.date, win: [15.5, 17.5] }]);
+  });
 });
