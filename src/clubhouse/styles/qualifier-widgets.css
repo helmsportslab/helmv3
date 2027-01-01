@@ -52,7 +52,7 @@
   margin: 0;
 }
 .ch-qf-w .ch-br-fig__ctx {
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .ch-qf-w__sub {
   font: var(--ch-type-footnote);
@@ -822,7 +822,7 @@ a.ch-qf-rs__r[data-ch-pressed] {
   border-left: 2px solid var(--ch-brass-mark);
 }
 /* The coach's iPhone board leads with its pace card: the shared frame, over the card shadow every panel there takes. */
-:is([data-ui='clubhouse'], #ch-look) .ch-qv2-race.ch-br-frame {
+:is([data-ui='clubhouse'], #ch-look) .ch-qv2-race.ch-qv2-race.ch-qv2-race.ch-br-frame.ch-br-frame {
   box-shadow: var(--ch-brass-elevation-frame);
 }
 .ch-qv2-race .ch-qv2-race__line {

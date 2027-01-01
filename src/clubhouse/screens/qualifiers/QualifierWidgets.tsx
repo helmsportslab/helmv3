@@ -200,7 +200,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
     if (field) {
       widgets.push(
         <Tile key="field" level={3} className="ch-qf-w" icon={Scale} title="You and the field">
-          <StatFigure size="lg" label={null} value={field.gap === 0 ? 'Level' : Math.abs(field.gap)} unit={field.gap === 0 ? null : `${Math.abs(field.gap) === 1 ? 'shot' : 'shots'} a round ${field.gap < 0 ? 'better' : 'behind'}`} context={<>Against the field’s average in your {plural(field.rounds, 'round')}</>} />
+          <StatFigure size="lg" label={null} value={field.gap === 0 ? 'Level' : Math.abs(field.gap)} unit={field.gap === 0 ? null : `${pluralWord(Math.abs(field.gap), 'shot')} a round ${field.gap < 0 ? 'better' : 'behind'}`} context={<>Against the field’s average in your {plural(field.rounds, 'round')}</>} />
         </Tile>,
       );
     }
@@ -229,7 +229,7 @@ export function QualifierStrip({ item, brief, coach, today, viewerId, from, fiel
       const low = brief.low;
       widgets.push(
         <Tile key="low" level={3} className="ch-qf-w" icon={Medal} title="Low round">
-          <StatFigure size="lg" label={null} value={low.strokes} delta={<ToParPlate value={low.toPar} size="card" />} context={[low.isYou ? 'Yours' : low.name, `Round ${low.round}`].filter(Boolean).join(' · ')} />
+          <StatFigure size="lg" label={null} value={low.strokes} delta={<ToParPlate value={low.toPar} size="card" />} context={[low.isYou ? 'Yours' : low.name, `Round\u00a0${low.round}`].filter(Boolean).join('\u00a0· ')} />
           {low.roundId && (
             <Go href={`/golf/dashboard/rounds/${low.roundId}`} data-ctl="CTL-P009-092">
               Open the round

@@ -3,7 +3,7 @@ import { isOnCourse } from '../../../live/model';
 import { formatFixed } from '../../../lib/format';
 import { firstName } from '../../../lib/names';
 import { plural, pluralWord } from '../../../lib/plural';
-import { holesOf, isMade, sameRounds, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
+import { countedFull, holesOf, isMade, sameRounds, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from '../model';
 
 /**
  * Zones + Race, the coach's phone board (docs/clubhouse/qualifier-leaderboard):
@@ -232,12 +232,11 @@ export interface ChLowRound {
   round: number;
 }
 
-/** The lowest 18-hole round on the board by to par, then strokes; the earlier round number, then board order, breaks a tie. Null with no full round. */
-export function lowRound(board: Pick<ChQBoard, 'rows'>): ChLowRound | null {
+/** The lowest 18-hole round the board counts, by to par, then strokes; the earlier round number, then board order, breaks a tie. Null with no full round. */
+export function lowRound(board: Pick<ChQBoard, 'rows'>, numRounds: number): ChLowRound | null {
   let best: ChLowRound | null = null;
   for (const row of board.rows) {
-    for (const r of row.rounds) {
-      if (r.total == null || r.toPar == null || (r.holesPlayed != null && r.holesPlayed < 18)) continue;
+    for (const r of countedFull(row, numRounds)) {
       const cand = { name: row.name, strokes: r.total, toPar: r.toPar, round: r.number };
       if (!best || cand.toPar < best.toPar || (cand.toPar === best.toPar && cand.strokes < best.strokes) || (cand.toPar === best.toPar && cand.strokes === best.strokes && cand.round < best.round)) best = cand;
     }
@@ -266,15 +265,15 @@ export interface ChImproved {
 }
 
 /** The best round-to-round drop in strokes over consecutive rounds, among 18-hole rounds. Null when nobody dropped. */
-export function bestImprovement(board: Pick<ChQBoard, 'rows'>): ChImproved | null {
+export function bestImprovement(board: Pick<ChQBoard, 'rows'>, numRounds: number): ChImproved | null {
   let best: ChImproved | null = null;
   for (const row of board.rows) {
-    const full = row.rounds.filter((r) => r.total != null && (r.holesPlayed == null || r.holesPlayed >= 18)).sort((a, b) => a.number - b.number);
+    const full = countedFull(row, numRounds);
     for (let i = 1; i < full.length; i++) {
       const prev = full[i - 1]!;
       const cur = full[i]!;
       if (cur.number !== prev.number + 1) continue;
-      const drop = prev.total! - cur.total!;
+      const drop = prev.total - cur.total;
       if (drop > 0 && (!best || drop > best.strokes)) best = { name: row.name, strokes: drop, from: prev.number, to: cur.number };
     }
   }
@@ -310,9 +309,9 @@ const scoredCount = (board: Pick<ChQBoard, 'rows'>) => board.rows.filter((r) => 
  * On course, Low round, Biggest climb. Concluded: Won by, Low round, Improved. A tile with nothing to say says so in
  * its sub line rather than leaving a hole.
  */
-export function widgetsOf(board: Pick<ChQBoard, 'rows'>, status: ChQStatus, lanes: readonly LiveLane[], qualifierId: string, now: number): ChWidgets | null {
+export function widgetsOf(board: Pick<ChQBoard, 'rows'>, status: ChQStatus, lanes: readonly LiveLane[], qualifierId: string, now: number, numRounds: number): ChWidgets | null {
   if (scoredCount(board) < 2) return null;
-  const low = lowRound(board);
+  const low = lowRound(board, numRounds);
   const lowTile = {
     label: 'Low round',
     value: low ? String(low.strokes) : '—',
@@ -322,7 +321,7 @@ export function widgetsOf(board: Pick<ChQBoard, 'rows'>, status: ChQStatus, lane
     const won = wonBy(board);
     const [top, next] = board.rows;
     const noMargin = top && next && !sameRounds(top, next) ? 'Unequal rounds' : 'Tied at the top';
-    const imp = bestImprovement(board);
+    const imp = bestImprovement(board, numRounds);
     return {
       kind: 'concluded',
       first: { label: 'Won by', value: won ? String(won.shots) : '—', sub: won ? `${pluralWord(won.shots, 'shot')} · ${firstName(won.name)}` : noMargin },

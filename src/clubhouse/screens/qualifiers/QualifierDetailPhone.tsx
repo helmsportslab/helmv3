@@ -516,7 +516,7 @@ function Board({
         </p>
         {b.mixed && <MixedRounds mixed={b.mixed} final={b.final} coach={coach} />}
         {coach && data.otherCourses && <OtherCourses rounds={data.otherCourses} />}
-        <BoardV2Widgets board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
+        <BoardV2Widgets board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Race board={b} status={status} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Insights board={b} status={status} numRounds={data.numRounds} lanes={lanes} qualifierId={data.id} now={now} />
         <BoardV2Zones data={data} board={b} status={status} lanes={lanes} now={now} moved={seenMoved.size ? new Map([...seenMoved, ...moved]) : moved} onPeek={onPeek} offline={offline} openFirst={firstRoundPlayer(b, status)} quiet={visitMoves} fresh={seen.fresh} />

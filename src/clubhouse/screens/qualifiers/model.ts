@@ -280,6 +280,20 @@ export function isFullRound(r: Pick<ChQRound, 'holesPlayed'>): boolean {
   return r.holesPlayed == null || r.holesPlayed >= 18;
 }
 
+/** A full round as the board counts it: one a slot, in the slot it counts in. */
+export type CountedRound = ChQRound & { total: number; toPar: number };
+
+/** The rounds of a row the board counts (`slottedRounds`, its own rule): a second card in the same slot is left out, and a round with no stored number takes the slot it fills. */
+export function countedFull(row: Pick<ChQRow, 'rounds'>, numRounds: number): CountedRound[] {
+  return slottedRounds(
+    row.rounds.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })),
+    numRounds,
+  )
+    .map((s) => ({ ...row.rounds[s.index]!, number: s.slot }) as CountedRound)
+    .filter(isFullRound)
+    .sort((a, b) => a.number - b.number);
+}
+
 export function parseStatus(s: string | null | undefined): ChQStatus {
   return s === 'in_progress' || s === 'completed' ? s : 'upcoming';
 }
@@ -720,7 +734,7 @@ export function lineGapText(g: ChQLineGap, me: Pick<ChQRow, 'played'>, numRounds
   const who = first(g.against.name);
   if (g.tie) return `Level with ${who} on to par and total strokes: your coach decides.`;
   if (g.picks) return 'In the coach’s pick places: your coach chooses who fills them.';
-  const where = g.inside ? `${who} is first below it` : `${who} holds the last place above it`;
+  const where = g.inside ? `${who} is first below it` : g.line === 'score' && g.against.state === 'tie' ? `${who} is level for the last place above it` : `${who} holds the last place above it`;
   if (g.need) {
     const score = g.need.toPar === 0 ? 'even par' : formatToPar(g.need.toPar);
     const when = g.need.left === 1 ? 'in your last round' : `over your last ${plural(g.need.left, 'round')}`;

@@ -48,6 +48,8 @@ drawn.
   (`ui/Brass.tsx`, `ui/Tile.tsx`). One card a page wears the full frame: the
   active qualifier, the last spot, the coach's iPhone pace card, the squad.
 - The chosen status filter is brass.
+- **Fixed:** the coach's iPhone board's Low round and Improved read the rounds
+  the standings count, so a second card for the same round no longer shows.
 - **Fixed:** on a player's iPhone, with four or more rounds, the Thru dots ran
   over the to-par figures.
 

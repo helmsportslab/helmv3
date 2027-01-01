@@ -96,6 +96,11 @@ export function SkeletonForCoach({ children }: { children: ReactNode }) {
   return useClubhouseRole() === 'player' ? null : <>{children}</>;
 }
 
+/** The first highlight on a qualifier: a coach's leads the page, a player's is one of three. */
+export function SkeletonLeadTile({ children }: { children: ReactNode }) {
+  return <section className={useClubhouseRole() === 'player' ? 'ch-tile ch-qf-w' : 'ch-tile ch-qf-w ch-br-frame'}>{children}</section>;
+}
+
 /** A coach's page (new, edit, selections) while it loads. A player who follows a link there sees none of its words. */
 export function SkeletonCoachPage({ code, children }: { code: string; children: ReactNode }) {
   if (useClubhouseRole() !== 'player') return <>{children}</>;

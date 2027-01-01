@@ -1,9 +1,9 @@
 import { firstName } from '../../lib/names';
 import { formatAvg } from '../../lib/format';
 import { plural, pluralWord } from '../../lib/plural';
-import { roundsOwed, slottedRounds } from '@/lib/coachhelm/v3/qualifying/ranking';
+import { roundsOwed } from '@/lib/coachhelm/v3/qualifying/ranking';
 import { cutLine, namesOf, oneDecimal, perRound, raceOf, wonBy, type ChRace, type ChSegment } from './board-v2/derive';
-import { findViewer, isFullRound, lineGapText, sameRounds, viewerVsLines, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from './model';
+import { countedFull, findViewer, lineGapText, sameRounds, viewerVsLines, type ChQBoard, type ChQRound, type ChQRow, type ChQSelectionState, type ChQStatus } from './model';
 
 /**
  * What the list says about a qualifier beyond its top few rows, and how each round of it played. All of it is read off the board the
@@ -55,20 +55,6 @@ export interface ChQBrief {
   squad: Array<{ playerId: string; name: string }> | null;
   /** Players with a place on the board: what "4th of 9" counts. */
   ranked: number;
-}
-
-/** A full round as the board counts it: one a slot, in the slot it counts in. */
-type CountedRound = ChQRound & { total: number; toPar: number };
-
-/** The rounds of a row the board counts (`slottedRounds`, its own rule): a second card in the same slot is left out, and a round with no stored number takes the slot it fills. */
-function countedFull(row: ChQRow, numRounds: number): CountedRound[] {
-  return slottedRounds(
-    row.rounds.map((r) => ({ number: r.numbered === false ? null : r.number, total: r.total, toPar: r.toPar })),
-    numRounds,
-  )
-    .map((s) => ({ ...row.rounds[s.index]!, number: s.slot }) as CountedRound)
-    .filter(isFullRound)
-    .sort((a, b) => a.number - b.number);
 }
 
 /** The round's page, when it has one: a score the coach entered for a round nobody posted has no card behind it. */

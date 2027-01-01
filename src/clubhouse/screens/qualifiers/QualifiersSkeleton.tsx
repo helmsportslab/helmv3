@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { TERMS } from '@/clubhouse/lib/glossary';
-import { StatFigure } from '../../ui/Brass';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
-import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonGo, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds, SkeletonSeason } from './SkeletonListParts';
+import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonGo, SkeletonLeadTile, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds, SkeletonSeason } from './SkeletonListParts';
 import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
@@ -41,29 +40,47 @@ function StripWords({ wide = false }: { wide?: boolean }) {
   const n = wide ? 4 : 3;
   return (
     <div className="ch-qf-ws" data-n={n} aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <section key={i} className={`ch-tile ch-qf-w${wide && i === 0 ? ' is-wide ch-br-rim' : ''}`}>
-          <div className="ch-tile__head">
-            <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h3 className="ch-tile__title"><Words>Low round</Words>
-            </h3>
-          </div>
-          <div className="ch-tile__body">
-            {wide && i === 0 ? (
-              <>
-                <p className="ch-qf-w__say">
-                  <Words>Who holds the last spot, and by how much</Words>
-                </p>
-                <Skeleton width="100%" height={52} radius={8} shape="solid" />
-              </>
-            ) : (
-              <>
-                <StatFigure size="lg" label={null} value={null} context={<Words>Player name</Words>} />
-              </>
-            )}
-            {wide && <SkeletonGo />}
-          </div>
-        </section>
-      ))}
+      {Array.from({ length: n }, (_, i) => {
+        const words = (
+          <>
+            <div className="ch-tile__head">
+              <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" />
+              <h3 className="ch-tile__title">
+                <Words>Low round</Words>
+              </h3>
+            </div>
+            <div className="ch-tile__body">
+              {wide && i === 0 ? (
+                <>
+                  <p className="ch-qf-w__say">
+                    <Words>Who holds the last spot, and by how much</Words>
+                  </p>
+                  <Skeleton width="100%" height={52} radius={8} shape="solid" />
+                </>
+              ) : (
+                <div className="ch-br-fig ch-br-fig--lg">
+                  <span className="ch-br-fig__label" />
+                  <span className="ch-br-fig__row">
+                    <span className="ch-br-fig__v ch-num">
+                      <Words>70</Words>
+                    </span>
+                  </span>
+                  <span className="ch-br-fig__ctx">
+                    <Words>Player name</Words>
+                  </span>
+                </div>
+              )}
+              {wide && <SkeletonGo />}
+            </div>
+          </>
+        );
+        if (!wide && i === 0) return <SkeletonLeadTile key={i}>{words}</SkeletonLeadTile>;
+        return (
+          <section key={i} className={`ch-tile ch-qf-w${i === 0 ? ' is-wide ch-br-rim' : ''}`}>
+            {words}
+          </section>
+        );
+      })}
     </div>
   );
 }

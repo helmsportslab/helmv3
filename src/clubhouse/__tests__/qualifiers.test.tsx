@@ -215,6 +215,11 @@ describe('Qualifiers · the standings model', () => {
       const v = viewerVsLines(level, 'b', 'open')!;
       expect(lineGapText(v.gaps[0]!, v.me, 3, firstName)).toBe('Outside, level with Ava on to par: total strokes decide.');
     });
+    it('a last place two players share is not said to be held by one of them', () => {
+      const shared = { rows: [{ ...r('a', 'Ava Chen', 1), state: 'tie' as const }, { ...r('b', 'Eli Park', 1), state: 'tie' as const }, r('c', 'Mia Okafor', 4)], topScore: 1, squad: 1 };
+      const v = viewerVsLines(shared, 'c', 'open')!;
+      expect(lineGapText(v.gaps[0]!, v.me, 3, firstName)).toBe('Outside by 3 strokes. Ava is level for the last place above it.');
+    });
 
     // The card follows the board's row state and, after confirm, the squad (selectionOutcomeFor's rule), never the index
     // its lines are drawn at. Built with buildBoard, so each row carries the state the board draws.

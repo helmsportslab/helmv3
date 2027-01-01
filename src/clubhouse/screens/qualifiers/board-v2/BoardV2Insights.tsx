@@ -12,9 +12,9 @@ import { insightsOf, widgetsOf, type ChInsightKind } from './derive';
 import '../../../styles/qualifier-board-v2.css';
 
 /** SPEC §3: On course (or Won by), Low round, Biggest climb (or Improved). Hidden until two players have a completed round. */
-export function BoardV2Widgets({ board, status, lanes, qualifierId, now }: { board: Pick<ChQBoard, 'rows'>; status: ChQStatus; lanes: readonly LiveLane[]; qualifierId: string; now: number | null }) {
+export function BoardV2Widgets({ board, status, numRounds, lanes, qualifierId, now }: { board: Pick<ChQBoard, 'rows'>; status: ChQStatus; numRounds: number; lanes: readonly LiveLane[]; qualifierId: string; now: number | null }) {
   // The clock is null until the page has mounted, so the first paint never guesses who is on the course.
-  const w = widgetsOf(board, status, lanes, qualifierId, now ?? 0);
+  const w = widgetsOf(board, status, lanes, qualifierId, now ?? 0, numRounds);
   if (!w) return null;
   return (
     <ul className="ch-qv2-widgets" data-kind={w.kind} aria-label="Highlights">

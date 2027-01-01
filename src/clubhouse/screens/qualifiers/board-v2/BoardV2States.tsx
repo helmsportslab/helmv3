@@ -166,7 +166,7 @@ export function BoardV2Skeleton() {
               </li>
             ))}
           </ul>
-          <div className="ch-qv2-race">
+          <div className="ch-qv2-race ch-br-frame">
             <header className="ch-qv2-race__h">
               <b>Pace to the line</b>
               <span>Average to par a round</span>

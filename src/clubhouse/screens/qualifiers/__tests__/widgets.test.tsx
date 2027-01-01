@@ -28,7 +28,7 @@ describe('the highlights, for a coach', () => {
     expect(within(card('The last spot')).getByRole('link', { name: 'Manage selections' }).getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1/selection');
     expect(card('Still to come').textContent).toContain('6roundsSam 3, Theo 1, Eli 1 and 1 more');
     expect(within(card('Still to come')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/qualifiers/q1');
-    expect(card('Low round').textContent).toContain('Theo Marchetti · Round 2');
+    expect(card('Low round').textContent).toContain('Theo Marchetti\u00a0· Round\u00a02');
     expect(within(card('Low round')).getByRole('link').getAttribute('href')).toBe('/golf/dashboard/rounds/theo-2');
   });
   it('on the qualifier’s own page gives the margin as a figure', () => {
@@ -62,7 +62,7 @@ describe('the highlights, for a player', () => {
   });
   it('opens the low round when it is their own', () => {
     render(<QualifierStrip item={item} brief={brief(false, 'theo')} coach={false} viewerId="theo" from="detail" field={{ gap: -1.7, rounds: 2 }} />);
-    expect(card('Low round').textContent).toContain('Yours · Round 2');
+    expect(card('Low round').textContent).toContain('Yours\u00a0· Round\u00a02');
     expect(screen.getByRole('link', { name: 'Open the round' }).getAttribute('href')).toBe('/golf/dashboard/rounds/theo-2');
     expect(card('You and the field').textContent).toContain('1.7shots a round betterAgainst the field’s average in your 2 rounds');
   });
