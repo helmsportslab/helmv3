@@ -39,6 +39,9 @@ import {
   DIVE_ROUNDS_READ,
   DIVE_ROUNDS_SHOWN,
   diveCounts,
+  diveLately,
+  divePlans,
+  diveWorth,
   exampleRoundIds,
   firmnessOf,
   orderDive,
@@ -342,7 +345,7 @@ describe('the deep dive as the page draws it', () => {
       state: 'leak',
       sg: '−0.4',
       // +0.3 over five rounds against five is well inside its standard error (about 1.3 at putting's spread): no clear change (A1).
-      trend: { word: 'No clear change', tone: 'plain', text: 'Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before' },
+      trend: { word: 'No clear change', tone: 'plain', text: 'Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before', legs: { now: { sg: -0.31, rounds: 5 }, before: { sg: -0.62, rounds: 5 } } },
     });
     expect(t.course_management?.trend).toBeNull();
     // The word comes from the change against its standard error, never from the engine's fixed 0.15 cut.
@@ -663,6 +666,67 @@ describe('the Deep dive screen', () => {
     show(diveLoad({ ...PREVIEW_DIVE, game: undefined }));
     expect(document.querySelector('.ch-hd-game__c')).toBeNull();
     expect(screen.queryByText(/Strokes a round against/)).toBeNull();
+  });
+
+  it('each read says the Tour’s figure beside its own, and a read with no Tour figure draws no bar', () => {
+    show();
+    const rows = within(rail()).getAllByRole('button');
+    const withTour = rows.filter((r) => r.querySelector('.ch-hd-it__m'));
+    expect(withTour.length).toBeLessThan(rows.length);
+    for (const r of withTour) expect(r.querySelector('.ch-hd-it__m')!.textContent).toMatch(/^Tour \S/);
+  });
+
+  it('the game lately: each part’s newest rounds against the ones before, in play order, placed on one scale; no trend draws no card', () => {
+    const t = (now: number, before: number, rounds = 5) => ({ label: 'x', state: 'thin' as const, sg: null, trend: { word: 'No clear change' as const, tone: 'plain' as const, text: '', legs: { now: { sg: now, rounds }, before: { sg: before, rounds } } } });
+    const x = diveLately({ putting: t(-2, 1), tee: t(0.5, -1) })!;
+    expect(x.rows.map((r) => [r.label, r.now, r.before])).toEqual([
+      ['Off the tee', '+0.5', '−1.0'],
+      ['Putting', '−2.0', '+1.0'],
+    ]);
+    expect(x.zeroAt).toBeCloseTo((2 / 3) * 100);
+    expect(x.rows[1]!.nowAt).toBe(0);
+    expect(x.rows[1]!.beforeAt).toBe(100);
+    expect(x.rounds).toEqual({ now: 5, before: 5 });
+    // Windows of different lengths are never given one number.
+    expect(diveLately({ putting: t(-2, 1, 5), tee: t(0.5, -1, 3) })!.rounds).toBeNull();
+    expect(diveLately({ tee: { label: 'x', state: 'thin', sg: null, trend: null } })).toBeNull();
+  });
+
+  it('CTL-P013-389 the plan card holds each live focus area and goal once, and a row opens the read it came from', async () => {
+    show();
+    const plans = divePlans(PREVIEW_DIVE.list);
+    expect(new Set(plans.map((p) => p.key)).size).toBe(plans.length);
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P013-389"]')];
+    expect(rows).toHaveLength(plans.length);
+    const at = plans.findIndex((p) => p.read !== PREVIEW_DIVE.list[0]!.base.id);
+    await userEvent.click(rows[at]!);
+    expect(article().getAttribute('aria-labelledby')).toBe(`${plans[at]!.read}-t`);
+    cleanup();
+    // Plans that did not load are not called a plan, and not called none.
+    show(diveLoad({ ...PREVIEW_DIVE, plansFailed: true }));
+    expect(document.querySelector('[data-ctl="CTL-P013-389"]')).toBeNull();
+  });
+
+  it('CTL-P013-390 a short list adds what closing each gap is worth: the largest first, each naming what it is closed to', async () => {
+    const sized = (id: string, value: string, extra: Partial<ChDeepInsight>): ChDeepInsight => {
+      const i = by(PREVIEW_DIVE, 'in-pen');
+      return { ...i, ...extra, base: { ...i.base, id, title: id, kind: 'finding' }, read: { ...i.read, what: { ...i.read.what, strokes: { value, anchor: null } } } };
+    };
+    const list = [sized('small', '0.2', { sizedOn: 'tour' }), sized('big', '0.8', { sizedOn: 'teammates' }), sized('unnamed', '0.9', { sizedOn: undefined })];
+    // A figure that can't say what it is measured against is left out.
+    expect(diveWorth(list).map((r) => [r.id, r.strokes, Math.round(r.pct)])).toEqual([
+      ['big', '0.8', 100],
+      ['small', '0.2', 25],
+    ]);
+    show(diveLoad(diveOf(list)));
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P013-390"]')];
+    expect(rows.map((r) => r.querySelector('.ch-num')!.textContent)).toEqual([expect.stringMatching(/^0\.8 to .*team/), expect.stringMatching(/^0\.2 to the Tour/)]);
+    await userEvent.click(rows[1]!);
+    expect(article().getAttribute('aria-labelledby')).toBe('small-t');
+    cleanup();
+    show(diveLoad(PREVIEW_DIVE_MANY));
+    expect(document.querySelector('.is-short')).toBeNull();
+    expect(document.querySelector('[data-ctl="CTL-P013-390"]')).toBeNull();
   });
 
   it('chs-35 the ledger: areas in the order a hole is played, each read with its title, its stance and firmness words, and its number', () => {
