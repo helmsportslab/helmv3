@@ -52,9 +52,53 @@ export function SkeletonMine() {
   );
 }
 
+/** A highlight's way on: a coach's cards on the list have one. */
+export function SkeletonGo() {
+  if (useClubhouseRole() === 'player') return null;
+  return (
+    <span className="ch-qf-w__go">
+      <Words>Leaderboard</Words>
+    </span>
+  );
+}
+
+/** Beside the finished qualifiers, a coach's card of who made the squads. */
+export function SkeletonSeason() {
+  if (useClubhouseRole() === 'player') return null;
+  return (
+    <section className="ch-tile ch-qf-w is-season" aria-hidden="true">
+      <div className="ch-tile__head">
+        <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h3 className="ch-tile__title"><Words>Squads made</Words>
+        </h3>
+      </div>
+      <div className="ch-tile__body">
+        <div className="ch-qf-sm">
+          {Array.from({ length: 5 }, (_, i) => (
+            <span key={i} className="ch-qf-sm__r">
+              <Skeleton width={28} height={28} radius={14} />
+              <b>
+                <Words>Player name</Words>
+              </b>
+              <Skeleton width="100%" height={4} radius={2} />
+              <span className="ch-num">
+                <Words>2</Words>
+              </span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** The rail's Selections card is a coach's while a squad is still open; a player sees it only once it is confirmed. */
 export function SkeletonForCoach({ children }: { children: ReactNode }) {
   return useClubhouseRole() === 'player' ? null : <>{children}</>;
+}
+
+/** The first highlight on a qualifier: a coach's leads the page, a player's is one of three. */
+export function SkeletonLeadTile({ children }: { children: ReactNode }) {
+  return <section className={useClubhouseRole() === 'player' ? 'ch-tile ch-qf-w' : 'ch-tile ch-qf-w ch-br-frame'}>{children}</section>;
 }
 
 /** A coach's page (new, edit, selections) while it loads. A player who follows a link there sees none of its words. */

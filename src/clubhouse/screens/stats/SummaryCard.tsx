@@ -1,10 +1,12 @@
 'use client';
 
+import '../../styles/brass.css';
 import { Settle } from './settle';
 import type { MouseEvent, ReactNode } from 'react';
 import type { ShsChange } from './shs-figures';
 import { ArrowDown, ArrowUp, ChevronRight, Minus } from 'lucide-react';
 import { Icon } from '../../ui/Icon';
+import { BrassSeat, type SeatIcon } from '../../ui/Brass';
 import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
 
 /** The summary card's chevron: lucide's, through `Icon`, at the weight every other row chevron has (#2906). */
@@ -15,7 +17,13 @@ export function ShsChevron() {
 export type ShsIconName = GolfGlyphName;
 
 /** One shared map of the four part glyphs and the flag: Stats part cards and Home's legs draw the same ones (02 Override 6). */
-export function ShsIcon({ name }: { name: ShsIconName }) {
+export function ShsIcon({ name, seat }: { name: ShsIconName; /** The shared brass seat (ui/Brass): its classes, since BrassSeat itself takes only Lucide icons. */ seat?: 'wash' | 'foil' | 'green' }) {
+  if (seat)
+    return (
+      <span className={`ch-br-seat ch-br-seat--${seat} ch-br-seat--md ch-shp-mark is-${seat}`} aria-hidden="true">
+        <GolfGlyph name={name} />
+      </span>
+    );
   return (
     <span className="ch-shs-pi">
       <GolfGlyph name={name} />
@@ -37,6 +45,8 @@ export function SummaryCard({
   meta,
   ariaLabel,
   feature = false,
+  seat,
+  rank,
   children,
 }: {
   go: string;
@@ -47,6 +57,10 @@ export function SummaryCard({
   /** Title and figure, read as one (06's table). */
   ariaLabel: string;
   feature?: boolean;
+  /** Its icon's brass seat; none draws the bare icon. */
+  seat?: 'wash' | 'foil' | 'green';
+  /** The card that leads the page, or the one next to it (styles/brass.css). */
+  rank?: 'lead' | 'rim';
   children: ReactNode;
 }) {
   const open = () => {
@@ -60,7 +74,7 @@ export function SummaryCard({
     // A press anywhere opens the card; VoiceOver and the keyboard get the one real button inside it (STATS-8).
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the button below is the keyboard path
     <section data-ctl="CTL-P004-030"
-      className={'ch-shs-card ch-shs-sum' + (feature ? ' ch-shs-feature' : '')} suppressHydrationWarning
+      className={'ch-shs-card ch-shs-sum' + (feature ? ' ch-shs-feature' : '') + (rank === 'lead' ? ' ch-br-frame' : rank === 'rim' ? ' ch-br-rim' : '')} suppressHydrationWarning
       data-go={go}
       data-ch="stats-card"
       data-ch-pressable=""
@@ -70,7 +84,7 @@ export function SummaryCard({
       <button data-ctl="CTL-P004-031" type="button" className="ch-shs-sum__key" data-ch-no-open aria-label={ariaLabel} onClick={open} />
       <div className="ch-shs-ah">
         <h3>
-          {icon && <ShsIcon name={icon} />}
+          {icon && <ShsIcon name={icon} seat={seat} />}
           {title}
         </h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}
@@ -108,6 +122,8 @@ export function ShsCard({
   flush = false,
   feature = false,
   anchor,
+  seat,
+  rim = false,
   children,
 }: {
   title: string;
@@ -116,12 +132,19 @@ export function ShsCard({
   feature?: boolean;
   /** A place a push can land on. */
   anchor?: string;
+  /** The icon that names the card, in its brass seat. */
+  seat?: SeatIcon;
+  /** The card that ranks next after the one that leads (styles/brass.css). */
+  rim?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
+    <section className={'ch-shs-card' + (flush ? ' is-flushb' : '') + (feature ? ' ch-shs-feature' : '') + (rim ? ' ch-br-rim' : '')} suppressHydrationWarning aria-label={title} data-ch-anchor={anchor}>
       <div className="ch-shs-ah">
-        <h3>{title}</h3>
+        <h3>
+          {seat && <BrassSeat icon={seat} size={28} />}
+          {title}
+        </h3>
         {meta != null && <span className="ch-shs-ah__meta ch-num">{meta}</span>}
       </div>
       {children}

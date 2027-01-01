@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, MapPin, X } from 'lucide-react';
+import { ArrowUpRight, CalendarPlus, ChartColumn, CircleDot, LayoutList, ListTodo, ListChecks, type LucideIcon, MapPin, MessageSquare, Plane, Target, TrendingDown, UserPlus, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ActionReceipt } from '@/lib/coachhelm/v3/chat/action-types';
 import type { ChatUIMessage } from '@/lib/coachhelm/v3/chat/engine/protocol';
@@ -19,13 +19,14 @@ import { noteSendSource } from '../../screens/coachhelm/chat/send-source';
 import { AskThread } from '../../screens/coachhelm/chat/Thread';
 import { Badge } from '../../ui/Badge';
 import { Icon, iconStroke } from '../../ui/Icon';
+import { BrassSeat } from '../../ui/Brass';
 import type { ChAskSheetChat } from '../AskSheet';
 import { useOnline } from '../../lib/use-online';
 import { saveLanding } from './landing';
 import { useQcCtx } from './qc-context';
 import { useQcSeam } from './qc-seam';
 import { CONFIRM_FRESH_MS, PILL_REST_MS, RESTORE_GRACE_MS, SECOND_MS } from './qc-timing';
-import { qcContext, qcScreen, quickStarts, type QuickStart } from './starts';
+import { qcContext, qcScreen, quickStartMark, quickStarts, type QuickStart, type QuickStartMark } from './starts';
 import { useDictation } from './useDictation';
 import { phaseIsNow, useLandingDriver, type TaskPhase } from './use-landing-driver';
 // The turn, the card and the island are styled beside Ask's own rules; the panel can open before Ask has ever been visited.
@@ -45,6 +46,9 @@ const Ico = ({ d, size = 24 }: { d: string; size?: number }) => (
     <path d={d} />
   </svg>
 );
+
+const START_ICON: Readonly<Record<QuickStartMark, LucideIcon>> = { rounds: TrendingDown, putting: CircleDot, strokes: ChartColumn, tasks: ListTodo, message: MessageSquare, event: CalendarPlus, trip: Plane, recruit: UserPlus, qualifier: ListChecks, focus: Target, list: LayoutList };
+const StartSeat = ({ start }: { start: QuickStart }) => <BrassSeat icon={START_ICON[quickStartMark(start)]} />;
 
 // RD-006: the sheet never says the app's late-night "Welcome back"; after 10 pm it still says Good evening.
 const sheetTimeOfDay = (hour: number) => {
@@ -355,6 +359,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                       send(s.ask, s.id);
                     }}
                   >
+                    <StartSeat start={s} />
                     <span className="qc-start__q" data-ch-ask-source="">
                       {s.ask}
                     </span>
@@ -372,6 +377,7 @@ export function QuickChatThread({ chat: useChatImpl, conversationId, initialMess
                   {stepping.rows.map((s) => (
                     <li key={s.id} data-from={s.id === stepping.from ? '' : undefined}>
                       <span className="qc-start">
+                        <StartSeat start={s} />
                         <span className="qc-start__q">{s.ask}</span>
                         <span className="qc-start__d">{s.does}</span>
                         <Icon icon={ArrowUpRight} size={16} className="qc-start__go" />

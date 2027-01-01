@@ -21,7 +21,9 @@ describe('RosterSkeleton by role', () => {
       </ClubhouseMarker>,
     );
     const desk = container.querySelector('main[data-ch-code="CH-3401"] > .ch-rs-skel-desk')!;
-    expect([...desk.children].map((c) => c.className)).toEqual(['ch-rs-head', 'ch-rs-list ch-rs-list--team ch-rs-coaches ch-sheet', 'ch-rs-bar', 'ch-rs-list ch-rs-list--team ch-sheet']);
+    expect([...desk.children].map((c) => c.className)).toEqual(['ch-rs-head', 'ch-rs-ptop', 'ch-rs-bar', 'ch-rs-list ch-rs-list--team ch-sheet']);
+    // More detail (Nick, 1 Jan 2027): the season card beside the coaches, as the loaded page draws them.
+    expect([...desk.querySelector('.ch-rs-ptop')!.children].map((c) => c.className)).toEqual(['ch-rs-tcard ch-rs-tcard--skel is-player', 'ch-rs-list ch-rs-list--team ch-rs-coaches ch-sheet']);
     // Nothing the coach's page has.
     expect(container.querySelector('.ch-rs-head__act')).toBeNull();
     expect(container.querySelector('.ch-rs-sp')).toBeNull();

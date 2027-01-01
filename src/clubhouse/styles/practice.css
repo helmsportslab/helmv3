@@ -184,8 +184,9 @@ html[data-fw-theme='dark'] .ch-prc-day__bar i[data-tone='random'] { background: 
   margin: calc(-4 * var(--ch-type-k)) -4px;
   padding-inline: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-action);
-  color: var(--ch-action-ink);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
 }
 .ch-prc-tile__d {
   display: flex;

@@ -2,10 +2,11 @@
 
 import { splitSentences } from '@/lib/utils/sentences';
 import { AnimatePresence } from 'motion/react';
-import { ChevronRight, Compass, Flag, MessageSquare, Plus, Target } from 'lucide-react';
+import { ChevronRight, Compass, Flag, Lightbulb, MapPin, MessageSquare, Plus, Ruler, Target, TrendingDown, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { clearedShown, DIVE_AREAS, type ChDeepDive, type ChDeepInsight, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
+import { closesTo } from '../../../data/coachhelm-read-shape';
+import { clearedShown, DIVE_AREAS, diveLately, diveParts, divePlans, diveWorth, type ChDeepDive, type ChDiveArea, type ChDeepInsight, type ChDiveAgainst, type ChDiveCleared, type ChDiveRound, type ChDiveTheme, type ChDiveTone, type ChDiveWhere } from '../../../data/coachhelm-dive-shape';
 import type { ChCorrectionAnswer } from '../../../data/coachhelm-engine-shape';
 import { SNOOZE_CHECKPOINTS } from '@/lib/coachhelm/v3/corrections/types';
 import { meaningfulReason, readLines, writeUpFor } from '../../../data/coachhelm-read-shape';
@@ -16,9 +17,11 @@ import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { rebuiltHref } from '../../../shell/nav';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { usePhoneStackHistory } from '../../../shell/phone-chrome';
+import { BrassSeat, Meter, StatFigure, type SeatIcon } from '../../../ui/Brass';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
+import { NoData } from '../../../ui/NoData';
 import { PhoneBar } from '../../../ui/PhoneBar';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
@@ -31,7 +34,6 @@ import { useKeptReads } from './dive-kept';
 import { Figures, minusesIn } from './Figures';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { SerifText } from '../../../ui/SerifText';
-import { Line } from '../../../ui/charts/Line';
 import { EngineState, WhyAudit } from '../EngineState';
 import { CorrectionChips, ReadLater } from '../Corrections';
 import { plural } from '../../../lib/plural';
@@ -50,6 +52,12 @@ export function withoutDrill(why: string, drill: string | null | undefined): str
   const kept = splitSentences(why).filter((s) => head(s) !== key);
   return kept.join(' ').trim() || null;
 }
+
+/** Each part of the game's own glyph, on its card in the list and on a read's head. */
+const AREA_ICON: Record<ChDiveArea, SeatIcon> = { tee: 'tee', approach: 'target', around: 'chip', putting: 'putt', scoring: 'flag' };
+
+/** The most reads a list holds and still counts as short. */
+const SHORT_LIST = 6;
 
 const NO_READS: readonly ChDeepInsight[] = [];
 
@@ -93,37 +101,50 @@ function wordsFor(voice: ChViewVoice) {
 }
 
 /**
- * To par per 18 holes, oldest to newest, on the one line chart (ui/charts/Line, B5): a line that rises as the scores come
- * down, par dashed when the line crosses it, the older rounds hollow and the last filled. Decoration; the caption and the
- * label say every number.
+ * The rounds' scores as columns from par, oldest to newest, each to par per 18 holes: par is the brass line, over it stands above and under
+ * hangs below, the newest is the solid one. Its figures are on the columns and its days under them, so nothing is carried by colour.
  */
-function Strip({ values }: { values: number[] }) {
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
+function Strip({ rounds }: { rounds: readonly ChDiveRound[] }) {
+  const list = rounds.filter((r) => r.toPar18 != null).reverse();
+  const v = list.map((r) => Math.round(r.toPar18 as number));
+  const up = Math.max(0, ...v);
+  const down = Math.max(0, ...v.map((n) => -n));
+  const all = up + down || 1;
   return (
-    <Line
-      className="ch-hd-strip__chart"
-      interactive={false}
-      label="To par per 18 holes, oldest to newest."
-      points={values.map((y, i) => ({ x: String(i + 1), y }))}
-      lowerIsBetter
-      domain={hi === lo ? [lo - 1, hi + 1] : [lo, hi]}
-      baseline={lo <= 0 && hi >= 0 && hi !== lo ? { value: 0, dashed: true } : undefined}
-      axis={false}
-      ends={false}
-      marks="trail"
-      width={240}
-      height={56}
-    />
+    <div className="ch-hd-strip__chart" role="img" aria-label={`To par per 18 holes, oldest to newest: ${list.map((r, i) => `${r.date} ${inWords(v[i]!)}`).join(', ')}.`}>
+      <ol aria-hidden="true" style={{ gridTemplateRows: `${Math.max(up, all * 0.02)}fr ${Math.max(down, all * 0.02)}fr` }}>
+        {list.map((r, i) => {
+          const n = v[i]!;
+          return (
+            <li key={r.id} className={(n < 0 ? 'is-under' : 'is-over') + (i === list.length - 1 ? ' is-last' : '')}>
+              <span className="ch-hd-strip__up">{n >= 0 && <i style={{ height: up ? `${(n / up) * 100}%` : 0 }}><b className="ch-num">{toPar(n)}</b></i>}</span>
+              <span className="ch-hd-strip__dn">{n < 0 && <i style={{ height: `${(-n / down) * 100}%` }}><b className="ch-num">{toPar(n)}</b></i>}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-hidden="true" className="ch-num">
+        {list.map((r, i) => (
+          <span key={r.id} className={i === 0 || i === list.length - 1 ? 'is-end' : undefined}>
+            {r.date}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }
 
+const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
+const inWords = (n: number) => (n === 0 ? 'even' : n > 0 ? `${n} over` : `${-n} under`);
+
 const paint = (t: ChDiveTone) => 'is-' + t;
 
-function Section({ id, title, aside, children, code }: { id: string; title: string; aside?: string; children: React.ReactNode; code?: string }) {
+/** One part of the evidence under a read, a card with its icon in the brass seat. */
+function Section({ id, title, icon, half = false, aside, children, code }: { id: string; title: string; icon: SeatIcon; /** Shares its row with the next half where the read has room for two. */ half?: boolean; aside?: string; children: React.ReactNode; code?: string }) {
   return (
-    <section className="ch-hd-sec" aria-labelledby={id} data-ch-code={code}>
+    <section className={'ch-hd-sec' + (half ? ' is-half' : '')} aria-labelledby={id} data-ch-code={code}>
       <div className="ch-hd-sec__h">
+        <BrassSeat icon={icon} />
         <h3 id={id}>{title}</h3>
         {aside && <span className="ch-num">{aside}</span>}
       </div>
@@ -138,11 +159,10 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
   const first = strip[0];
   const last = strip[strip.length - 1];
   const stripTone: ChDiveTone = first == null || last == null || Math.round(first) === Math.round(last) ? 'plain' : last < first ? 'good' : 'warn';
-  const toPar = (v: number) => (Math.round(v) === 0 ? 'E' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v)));
   const trend = theme?.trend ?? null;
   const any = !!(i.movement || i.outcome || trend || strip.length > 0);
   return (
-    <Section id={`${i.base.id}-trend`} title="How it has moved">
+    <Section id={`${i.base.id}-trend`} title="How it has moved" icon={TrendingUp} half>
       {themesFailed && <RefreshNotice code="CH-13283" title={w.trends.title} body="The rest of this read is below. The trend for the category is missing for now. Try again." covered={covered} />}
       {any ? (
         <ul className="ch-hd-tr">
@@ -171,7 +191,7 @@ function Trend({ i, theme, themesFailed, covered = false, voice = PLAYER_VOICE }
           {strip.length > 0 && first != null && last != null && (
             <li className={'ch-hd-strip ' + paint(stripTone)}>
               <span className="ch-hd-tr__k">{w.scores}</span>
-              <Strip values={strip} />
+              <Strip rounds={i.rounds.list} />
               <span className="ch-hd-strip__c ch-num">
                 {toPar(first)} to {toPar(last)} <em>oldest to newest, to par per 18 holes</em>
               </span>
@@ -197,7 +217,7 @@ function Rounds({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDee
   const { total, list } = i.rounds;
   const aside = total > 0 ? (list.length > 0 && total > list.length ? `Newest ${list.length} of ${total}` : `${plural(total, 'round')}`) : undefined;
   return (
-    <Section id={`${i.base.id}-rounds`} title="The rounds behind it" aside={aside}>
+    <Section id={`${i.base.id}-rounds`} title="The rounds behind it" icon="flag" half aside={aside}>
       {failed && total > 0 ? (
         <RefreshNotice code="CH-13281" title="The rounds behind this read didn’t load" body="The read itself is above and is not affected. Try again." covered={covered} />
       ) : list.length > 0 ? (
@@ -261,7 +281,7 @@ function Why({ i }: { i: ChDeepInsight }) {
   const box = drivers.length > 0 || !!reason;
   if (!box && !why) return null;
   return (
-    <Section id={`${i.base.id}-why`} title="Why CoachHelm thinks so">
+    <Section id={`${i.base.id}-why`} title="Why CoachHelm thinks so" icon={Lightbulb} half>
       {box && (
         <div className="ch-hd-dx">
           {drivers.length > 0 && (
@@ -302,7 +322,7 @@ function Why({ i }: { i: ChDeepInsight }) {
 function Where({ id, where }: { id: string; where: ChDiveWhere | null }) {
   if (!where || where.holes.length === 0) return null;
   return (
-    <Section id={`${id}-where`} title="Where it happened" aside={where.counted ?? undefined} code="CH-13996">
+    <Section id={`${id}-where`} title="Where it happened" icon={MapPin} aside={where.counted ?? undefined} code="CH-13996">
       <ol className="ch-hd-where">
         {where.holes.map((h) => {
           const body = (
@@ -310,7 +330,7 @@ function Where({ id, where }: { id: string; where: ChDiveWhere | null }) {
               <span className="ch-hd-where__d ch-num">{h.date}</span>
               <span className="ch-hd-where__b">
                 <b>
-                  {h.course ?? 'Round'} <span className="ch-num">· hole {h.hole}</span>
+                  {h.course ?? 'Round'} <span className="ch-num ch-hd-where__h">· hole {h.hole}</span>
                 </b>
                 <span>
                   <Figures text={h.what} />
@@ -344,7 +364,8 @@ function Where({ id, where }: { id: string; where: ChDiveWhere | null }) {
  */
 function Read({ i, tour, voice = PLAYER_VOICE }: { i: ChDeepInsight; tour: string; voice?: ChViewVoice }) {
   const r = i.read;
-  const what = readLines(r, tour, undefined, voice.role).what;
+  // What closing the gap is worth stands on its own plate over these lines, so it is said once.
+  const what = readLines(i.closes ? { ...r, what: { ...r.what, strokes: null } } : r, tour, undefined, voice.role).what;
   const n = r.next;
   const cause = i.base.engine?.cause;
   return (
@@ -425,7 +446,7 @@ function Plan({ i, failed, covered = false, voice = PLAYER_VOICE }: { i: ChDeepI
     return <li key={kind}>{href ? <Link data-ctl="CTL-P013-276" className="ch-hd-plan__i is-link" href={href}>{body}</Link> : <div className="ch-hd-plan__i">{body}</div>}</li>;
   };
   return (
-    <Section id={`${i.base.id}-plan`} title="Where this goes">
+    <Section id={`${i.base.id}-plan`} title="Where this goes" icon={Target}>
       {failed ? (
         <RefreshNotice code="CH-13282" title={w.plans.title} body="Whether this read is part of one is missing for now. The read is not affected. Try again." covered={covered} />
       ) : focus || goal ? (
@@ -458,6 +479,26 @@ interface ChAnswersHere {
   keep: (id: string, a: ChCorrectionAnswer) => void;
 }
 
+/** The read's comparison as bars from zero on one scale: the player's own in what it means, the Tour in brass, anyone else plain. */
+function Against({ a, tone, who, tour }: { a: ChDiveAgainst; tone: ChDiveTone; who: string; tour: string }) {
+  return (
+    <div className={'ch-hd-vs' + (tone === 'good' ? ' is-gain' : tone === 'warn' ? ' is-warn' : '')}>
+      <ul>
+        {a.marks.map((m) => (
+          <li key={m.who} className={'is-' + m.who}>
+            <span className="ch-hd-vs__k">{m.who === 'you' ? who : m.who === 'tour' ? tour : <Figures text={m.label} />}</span>
+            <b className="ch-num">{minusesIn(m.text)}</b>
+            <span className="ch-hd-vs__t" aria-hidden="true">
+              <i style={{ width: `${m.pct}%` }} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {a.better && <p>{a.better === 'higher' ? 'Higher is better.' : 'Lower is better.'}</p>}
+    </div>
+  );
+}
+
 /**
  * One read in full. Re-mounted per insight (key), so each opens at its top. `fa`: a coach's page (spec A) puts the coach's one action
  * row right after the read's head and its four lines (the board's own, `FocusActions`), with Message after Dismiss.
@@ -486,77 +527,91 @@ function Dossier({ i, d, voice = PLAYER_VOICE, fa, answers }: { i: ChDeepInsight
   if (held != null && cx) {
     return (
       <article className="ch-hd-dos" aria-labelledby={`${b.id}-t`}>
-        <header className="ch-hd-dos__h">
-          <div className="ch-hl-focus__k">
-            <span>{b.category}</span>
-          </div>
-          <h2 id={`${b.id}-t`} tabIndex={-1}>
-            <SerifText text={minusesIn(b.title)} />
-          </h2>
-        </header>
-        <ReadLater rounds={held} />
-        <CorrectionChips c={cx} held={held} onHeld={setHeld} onAnswer={onAnswer} />
+        <div className="ch-hd-claim">
+          <header className="ch-hd-dos__h">
+            <div className="ch-hl-focus__k">
+              <BrassSeat icon={AREA_ICON[i.area]} />
+              <span>{b.category}</span>
+            </div>
+            <h2 id={`${b.id}-t`} tabIndex={-1}>
+              <SerifText text={minusesIn(b.title)} />
+            </h2>
+          </header>
+          <ReadLater rounds={held} />
+          <CorrectionChips c={cx} held={held} onHeld={setHeld} onAnswer={onAnswer} />
+        </div>
       </article>
     );
   }
   return (
     <article className="ch-hd-dos" aria-labelledby={`${b.id}-t`}>
-      <header className="ch-hd-dos__h">
-        <div className="ch-hl-focus__k">
-          <span>{b.category}</span>
-          <span className={'ch-hl-pri is-' + i.stance.cls}>{i.stance.word}</span>
-        </div>
-        <h2 id={`${b.id}-t`} tabIndex={-1}>
-          <SerifText text={minusesIn(b.title)} />
-        </h2>
-        {/* The four lines are what is read first; the parts below are their evidence. */}
-        <Read i={i} tour={d.tour} voice={voice} />
-      </header>
-      {/* A coach's one action row, under the read's lines and outside the read's head: on the phone the head is the green
-          feature card, and the row's ghost controls are drawn for the page's paper, not for the card. */}
-      {coach && fa && (
-        <FocusActions
-          fa={fa}
-          target={{ playerId: coach.playerId, first: coach.first, ins: b }}
-          missing={d.missing}
-          where="dive"
-          extra={
-            message ? (
-              <Link data-ctl="CTL-P013-278" className="ch-hd-msg" href={message}>
-                <Icon icon={MessageSquare} size={15} />
-                Message {coach.first}
-              </Link>
-            ) : undefined
-          }
-        />
-      )}
-      {/* What the engine now knows, flush under the read (each part only with its flag on; the cause is the Why line above), and
-          "Why do you think so?", the read's audit lines. */}
-      <EngineState engine={i.base.engine && { ...i.base.engine, cause: undefined }} />
-      <WhyAudit lines={i.base.engine?.audit} />
-      {/* The correction chips, under the audit (03 §7.2), only when the loader put them on the read. */}
-      {cx && <CorrectionChips c={cx} held={held} onHeld={setHeld} onAnswer={onAnswer} />}
-      <PageRefreshNotice parts={failed} />
-
-      <Section id={`${b.id}-meas`} title="What was measured">
-        <div className={'ch-hd-meas ' + paint(tone)}>
-          <div className="ch-hd-meas__v">
-            <b className="ch-num">{minusesIn(i.measured.value)}</b>
-            <span>
-              <Figures text={i.measured.label} />
-            </span>
+      <div className="ch-hd-claim">
+        <header className="ch-hd-dos__h">
+          <div className="ch-hl-focus__k">
+            <BrassSeat icon={AREA_ICON[i.area]} />
+            <span>{b.category}</span>
+            <span className={'ch-hl-pri is-' + i.stance.cls}>{i.stance.word}</span>
           </div>
-          {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
-        </div>
-        <Evidence ev={{ ...b.evidence, label: '' }} who={coach?.first} />
-      </Section>
+          <h2 id={`${b.id}-t`} tabIndex={-1}>
+            <SerifText text={minusesIn(b.title)} />
+          </h2>
+          {i.closes && (
+            <p className="ch-hd-worth">
+              <b className="ch-num">{i.closes.strokes}</b> strokes a round, closing the gap {closesTo(i.closes, coach ? 'coach' : 'player', d.tour)}
+            </p>
+          )}
+          {/* The four lines are what is read first; the parts below are their evidence. */}
+          <Read i={i} tour={d.tour} voice={voice} />
+        </header>
+        {/* A coach's one action row, under the read's lines and outside the read's head: on the phone the head is the green
+            feature card, and the row's ghost controls are drawn for the page's paper, not for the card. */}
+        {coach && fa && (
+          <FocusActions
+            fa={fa}
+            target={{ playerId: coach.playerId, first: coach.first, ins: b }}
+            missing={d.missing}
+            where="dive"
+            extra={
+              message ? (
+                <Link data-ctl="CTL-P013-278" className="ch-hd-msg" href={message}>
+                  <Icon icon={MessageSquare} size={15} />
+                  Message {coach.first}
+                </Link>
+              ) : undefined
+            }
+          />
+        )}
+        {/* What the engine now knows, flush under the read (each part only with its flag on; the cause is the Why line above), and
+            "Why do you think so?", the read's audit lines. */}
+        <EngineState engine={i.base.engine && { ...i.base.engine, cause: undefined }} />
+        <WhyAudit lines={i.base.engine?.audit} />
+        {/* The correction chips, under the audit (03 §7.2), only when the loader put them on the read. */}
+        {cx && <CorrectionChips c={cx} held={held} onHeld={setHeld} onAnswer={onAnswer} />}
+        <PageRefreshNotice parts={failed} />
+      </div>
 
-      <Trend i={i} theme={d.themes[i.cat]} themesFailed={d.themesFailed} covered={covered} voice={voice} />
-      <Rounds i={i} failed={d.roundsFailed} covered={covered} voice={voice} />
-      <Why i={i} />
-      <Where id={b.id} where={i.where} />
+      <div className="ch-hd-parts">
+        <Section id={`${b.id}-meas`} title="What was measured" icon={Ruler} half>
+          <div className={'ch-hd-meas ' + paint(tone)}>
+            <div className="ch-hd-meas__v">
+              <b className="ch-num">{minusesIn(i.measured.value)}</b>
+              <span>
+                <Figures text={i.measured.label} />
+              </span>
+            </div>
+            {i.measured.span && <p className="ch-hd-meas__s ch-num">{i.measured.span}</p>}
+          </div>
+          {i.against && <Against tour={d.tour} a={i.against} tone={tone} who={coach?.first ?? 'You'} />}
+          <Evidence ev={{ ...b.evidence, label: '', ...(i.against ? { gauge: null } : {}) }} who={coach?.first} />
+        </Section>
 
-      <Plan i={i} failed={d.plansFailed} covered={covered} voice={voice} />
+        <Trend i={i} theme={d.themes[i.cat]} themesFailed={d.themesFailed} covered={covered} voice={voice} />
+        <Rounds i={i} failed={d.roundsFailed} covered={covered} voice={voice} />
+        <Why i={i} />
+        <Where id={b.id} where={i.where} />
+
+        <Plan i={i} failed={d.plansFailed} covered={covered} voice={voice} />
+      </div>
     </article>
   );
 }
@@ -570,6 +625,8 @@ function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: bool
   const [, figure, per] = /^(\S+) (per .+)$/.exec(i.base.value) ?? [];
   const amount = minusesIn(figure ?? i.base.value);
   const unit = i.base.valueUnit || per;
+  const you = i.against?.marks.find((m) => m.who === 'you');
+  const tour = i.against?.marks.find((m) => m.who === 'tour');
   return (
     <li>
       <button data-ctl="CTL-P013-279"
@@ -596,6 +653,17 @@ function Item({ i, on, onPick, dismissed = false }: { i: ChDeepInsight; on: bool
           )}
         </span>
         <Icon icon={ChevronRight} size={15} />
+        {you && tour && (
+          // The same two figures the read's own bars draw, so the list already says how far each one is from the Tour.
+          <span className="ch-hd-it__m">
+            <span aria-hidden="true">
+              <Meter value={you.pct} benchmark={tour.pct} label="" />
+            </span>
+            <small className="ch-num">
+              {tour.label} {minusesIn(tour.text)}
+            </small>
+          </span>
+        )}
       </button>
     </li>
   );
@@ -635,7 +703,7 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
   return (
     <>
       {areas.map((a) => (
-        <Tile key={a.id} title={a.label} meta={a.open > 0 ? a.open : undefined} level={3} flush list className="ch-hd-area">
+        <Tile key={a.id} title={a.label} icon={AREA_ICON[a.id]} meta={a.open > 0 ? a.open : undefined} level={3} flush list className="ch-hd-area">
           <ul>
             {a.reads.map((i) => (
               <Item key={i.base.id} i={i} on={i.base.id === pickedId} onPick={() => onPick(i.base.id)} dismissed={!!dismissed?.[i.base.id]} />
@@ -656,6 +724,128 @@ function Ledger({ list, cleared = [], pickedId, onPick, dismissed }: { list: rea
 }
 
 /**
+ * Each part of the game lately: strokes gained a round over the newest rounds (solid) against the ones before (hollow), on one
+ * scale with zero as the brass line. The figures are beside the track and the key is under it, so no word ever sits on a mark.
+ */
+function Lately({ themes, voice }: { themes: ChDeepDive['themes']; voice: ChViewVoice }) {
+  const x = diveLately(themes);
+  if (!x) return null;
+  const whose = voice.role === 'coach' ? `${voice.first}’s` : 'Your';
+  const now = x.rounds ? `Last ${x.rounds.now} rounds` : 'Newest rounds';
+  const before = x.rounds ? `The ${x.rounds.before} before` : 'The ones before';
+  return (
+    <Tile title={`${whose} game lately`} icon={TrendingUp} level={3} className="ch-hd-late">
+      <p>Strokes gained a round.</p>
+      <ul>
+        {x.rows.map((r) => (
+          <li key={r.id} className={r.tone === 'good' ? 'is-gain' : r.tone === 'warn' ? 'is-loss' : undefined}>
+            <span className="ch-hd-late__k">{r.label}</span>
+            <b className="ch-num">
+              <span className="ch-sr-only">{now}: </span>
+              {r.now}
+            </b>
+            <span className="ch-hd-late__t" aria-hidden="true">
+              <i className="ch-hd-late__z" style={{ left: `${x.zeroAt}%` }} />
+              <i className="ch-hd-late__l" style={{ left: `${Math.min(r.nowAt, r.beforeAt)}%`, width: `${Math.abs(r.nowAt - r.beforeAt)}%` }} />
+              <i className="ch-hd-late__p is-before" style={{ left: `${r.beforeAt}%` }} />
+              <i className="ch-hd-late__p" style={{ left: `${r.nowAt}%` }} />
+            </span>
+            <em>{r.word}</em>
+            <span className="ch-hd-late__b ch-num">was {r.before}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="ch-hd-late__key" aria-hidden="true">
+        <span>
+          <i className="ch-hd-late__p" /> {now}
+        </span>
+        <span>
+          <i className="ch-hd-late__p is-before" /> {before}
+        </span>
+        <span>
+          <i className="ch-hd-late__z" /> Zero
+        </span>
+      </p>
+    </Tile>
+  );
+}
+
+/** What closing each gap is worth, the largest first, each with what it is closed to beside it. A row opens its read. */
+function Worth({ list, tour, voice, onPick }: { list: readonly ChDeepInsight[]; tour: string; voice: ChViewVoice; onPick: (id: string) => void }) {
+  const rows = diveWorth(list);
+  if (rows.length < 2) return null;
+  return (
+    <Tile title="Worth the most" icon={TrendingDown} level={3} flush list className="ch-hd-area ch-hd-most">
+      <p>Strokes a round from closing each gap. They overlap, so they don’t add up.</p>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <button type="button" data-ctl="CTL-P013-390" className="ch-hd-pl" onClick={() => onPick(r.id)}>
+              <span className="ch-hd-pl__b">
+                <b>
+                  <Figures text={r.title} />
+                </b>
+                <span aria-hidden="true">
+                  <Meter value={r.pct} label="" />
+                </span>
+                <span className="ch-num">
+                  <strong>{r.strokes}</strong> {closesTo(r.closes, voice.role === 'coach' ? 'coach' : 'player', tour)}
+                </span>
+              </span>
+              <Icon icon={ChevronRight} size={15} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Tile>
+  );
+}
+
+/** What is being worked on: each live focus area and goal behind these reads. A row opens the read it came from. */
+function InPlan({ d, list, voice, onPick }: { d: ChDeepDive; list: readonly ChDeepInsight[]; voice: ChViewVoice; onPick: (id: string) => void }) {
+  const plans = d.plansFailed ? [] : divePlans(list);
+  if (plans.length === 0) return null;
+  return (
+    <Tile title={voice.role === 'coach' ? `In ${voice.first}’s plan` : 'In your plan'} icon={Flag} meta={plans.length} level={3} flush list className="ch-hd-area ch-hd-inplan">
+      <ul>
+        {plans.map((p) => (
+          <li key={p.key}>
+            <button type="button" data-ctl="CTL-P013-389" className="ch-hd-pl" onClick={() => onPick(p.read)}>
+              <span className="ch-hd-pl__b">
+                <b>
+                  <Figures text={p.title} />
+                </b>
+                {p.line && <span className="ch-num">{p.line}</span>}
+                <em>
+                  {p.kind === 'focus' ? 'Focus area' : 'Goal'} · <span>{p.word}</span>
+                </em>
+              </span>
+              <Icon icon={ChevronRight} size={15} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Tile>
+  );
+}
+
+/**
+ * The list column keeps with the read beside it: a column shorter than the window holds at the top bar, and a taller one
+ * scrolls with the page until its last card shows, then holds there. So it never scrolls inside itself and nothing in it is out of reach.
+ */
+function useColumnHold(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => el.style.setProperty('--ch-hd-col', `${el.offsetHeight}px`));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [on]);
+  return ref;
+}
+
+/**
  * "CoachHelm has 5 reads on your game, 2 of them in your plan." One sentence; plans that did not load leave the plan clause out, never a
  * zero. `first`: a coach's page about one player (spec A) names the player ("on Jonah's game", "in Jonah's plan").
  */
@@ -668,13 +858,73 @@ export function heroLine(d: Pick<ChDeepDive, 'counts' | 'plansFailed'>, first: s
   return `${head}, ${inPlan === insights ? 'all' : inPlan} of them in ${whose} plan.`;
 }
 
-function Hero({ d, voice = PLAYER_VOICE }: { d: ChDeepDive; voice?: ChViewVoice }) {
+/**
+ * The board: what CoachHelm has found, and the game it found it in. Each part of the game is a column from the Tour's line, in brass:
+ * what it costs hangs below, what it gains stands above (Standing's own figures), with its reads under
+ * it. A column with reads opens the first of them; the one that costs the most has its figure in brass.
+ */
+function Hero({ d, list, voice = PLAYER_VOICE, onPick }: { d: ChDeepDive; list: readonly ChDeepInsight[]; voice?: ChViewVoice; onPick: (id: string) => void }) {
   const first = voice.role === 'coach' ? voice.first : null;
+  const game = d.game && d.game !== 'failed' ? d.game : null;
+  const parts = diveParts(list, game?.rows ?? [], game?.top ?? null);
+  const drawn = parts.some((a) => a.sg != null);
+  const gains = parts.some((a) => a.gain);
+  const tourName = d.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   return (
-    <section className="ch-hd-sum" aria-labelledby="ch-hd-hero-t">
-      <h2 id="ch-hd-hero-t" className="ch-num">
-        {heroLine(d, first)}
-      </h2>
+    <section className={'ch-hd-sum ch-scoreboard ch-br-frame' + (drawn ? '' : ' is-plain')} aria-labelledby="ch-hd-hero-t">
+      <div className="ch-hd-sum__w">
+        <h2 id="ch-hd-hero-t" className="ch-num">
+          {heroLine(d, first)}
+        </h2>
+        {game && (
+          <p>
+            Strokes a round against {tourName}
+            {game.window === 'season' ? ' this season' : ` on ${first ? 'the' : 'your'} rounds on file`}, and the reads behind each part.
+          </p>
+        )}
+        {d.game === 'failed' && <p>The strokes behind each part didn’t load. The reads are all here.</p>}
+        <div className="ch-hd-sum__f ch-br-green">
+          <StatFigure label="To work on" value={d.counts.needs} />
+          <StatFigure label="Working" value={d.counts.working} />
+          {!!d.cleared?.length && <StatFigure label="Cleared" value={d.cleared.length} />}
+        </div>
+      </div>
+      <div className="ch-hd-sum__g">
+      {drawn && (
+        <span className="ch-hd-sum__t" aria-hidden="true">
+          {d.tour}
+        </span>
+      )}
+      <ul className={'ch-hd-game' + (gains ? ' has-gains' : '')} aria-label="Reads by part of the game">
+        {parts.map((a) => {
+          const body = (
+            <>
+              {drawn && (
+                <span className="ch-hd-game__c" aria-hidden="true">
+                  <span className="ch-hd-game__up">{a.gain && <i style={{ height: `${a.pct}%` }} />}</span>
+                  <span className="ch-hd-game__dn">{!a.gain && a.sg != null && <i style={{ height: `${a.pct}%` }} />}</span>
+                </span>
+              )}
+              {drawn && <b className="ch-num">{a.sg ?? <NoData label="No strokes gained of its own" />}</b>}
+              <span className="ch-hd-game__l">{a.label}</span>
+              <span className="ch-hd-game__n ch-num">{a.reads > 0 ? plural(a.reads, 'read') : 'No reads'}</span>
+            </>
+          );
+          const cls = 'ch-hd-game__p' + (a.most ? ' is-most' : '');
+          return (
+            <li key={a.id}>
+              {a.first ? (
+                <button type="button" data-ctl="CTL-P013-383" className={cls} onClick={() => onPick(a.first as string)}>
+                  {body}
+                </button>
+              ) : (
+                <div className={cls}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      </div>
     </section>
   );
 }
@@ -713,6 +963,7 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
   const [answered, setAnswered] = useState<Readonly<Record<string, ChCorrectionAnswer>>>({});
   const answers: ChAnswersHere = { of: answered, keep: (id, a) => setAnswered((m) => ({ ...m, [id]: a })) };
   const dossier = useRef<HTMLDivElement>(null);
+  const column = useColumnHold(load.status === 'ready' && !phone);
   const list = useKeptReads(load.status === 'ready' ? load.data.list : NO_READS, (id) => !!fa.dismissed[id] || fa.here('dismiss', id));
   // The read the player opened is kept for this tab with the shell's session state, so a way back to the page (Back, another view and
   // back) returns to it (owner rule 8). `?insight=` is only ever read, from the props the route made from it: nothing here writes the
@@ -762,8 +1013,10 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
     if (phone) return;
     // Scrolled down a long read, the next one opens at its top (at once: its words are fading in). A narrow desktop stacks the read
     // under the list: bring it into view.
-    const above = (dossier.current?.getBoundingClientRect().top ?? 0) < 0;
-    dossier.current?.scrollIntoView?.(above ? { block: 'start', behavior: 'auto' } : { block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    // The claim's card, as the read's own box is not drawn when the list is short.
+    const claim = dossier.current?.querySelector<HTMLElement>('.ch-hd-claim');
+    const above = (claim?.getBoundingClientRect().top ?? 0) < 0;
+    claim?.scrollIntoView?.(above ? { block: 'start', behavior: 'auto' } : { block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   };
 
   if (load.status === 'off') {
@@ -782,34 +1035,38 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
     );
   }
   const d = load.data;
+  // A short list ends well above a whole read, so the read's last cards run under both columns, and the list's has room for one more.
+  const short = list.length <= SHORT_LIST;
   if (list.length === 0) {
     const none = d.rounds === 0;
     return (
       <PlayerHelmFrame view="deep-dive" line={LINE} voice={voice}>
-        <EmptyState
-          code={none ? 'CH-13380' : 'CH-13381'}
-          size="page"
-          icon={Compass}
-          title={none ? (f ? `${f}’s Deep dive starts with a round` : 'Your Deep dive starts with a round') : 'No insight to open yet'}
-          body={
-            f
-              ? none
-                ? `CoachHelm reads ${f}’s rounds for patterns worth time, and each one lands here with its evidence. The first reads follow ${f}’s first round.`
-                : `CoachHelm writes an insight when a pattern in ${f}’s rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} ${f} has posted` : ''}. It checks again as ${f} posts more.`
-              : none
-                ? 'CoachHelm reads your rounds for patterns worth your time, and each one lands here with its evidence. Post a round and the first reads follow.'
-                : `CoachHelm writes an insight when a pattern in your rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} you have posted` : ''}. It checks again as you post more.`
-          }
-          {...(startHref
-            ? {
-                action: (
-                  <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
-                    {startHref.label}
-                  </Button>
-                ),
-              }
-            : { next: 'none' as const })}
-        />
+        <div className="ch-br-empty">
+          <EmptyState
+            code={none ? 'CH-13380' : 'CH-13381'}
+            size="page"
+            icon={Compass}
+            title={none ? (f ? `${f}’s Deep dive starts with a round` : 'Your Deep dive starts with a round') : 'No insight to open yet'}
+            body={
+              f
+                ? none
+                  ? `CoachHelm reads ${f}’s rounds for patterns worth time, and each one lands here with its evidence. The first reads follow ${f}’s first round.`
+                  : `CoachHelm writes an insight when a pattern in ${f}’s rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} ${f} has posted` : ''}. It checks again as ${f} posts more.`
+                : none
+                  ? 'CoachHelm reads your rounds for patterns worth your time, and each one lands here with its evidence. Post a round and the first reads follow.'
+                  : `CoachHelm writes an insight when a pattern in your rounds is clear enough to stand behind. None is yet${d.rounds ? `, from the ${plural(d.rounds, 'round')} you have posted` : ''}. It checks again as you post more.`
+            }
+            {...(startHref
+              ? {
+                  action: (
+                    <Button data-ctl="CTL-P013-281" variant="primary" leftIcon={Plus} href={startHref.href}>
+                      {startHref.label}
+                    </Button>
+                  ),
+                }
+              : { next: 'none' as const })}
+          />
+        </div>
         {/* CH-13992: a read cleared at its last check stays listed in its area for two more, even when no open read is left. */}
         {d.cleared && d.cleared.length > 0 && (
           <nav className="ch-hd-list ch-tiles" aria-label="Cleared reads" data-ch-code="CH-13890">
@@ -851,11 +1108,16 @@ function Dive({ load, initialId = null, voice = PLAYER_VOICE, writes = LIVE_COAC
         )}
         {/* CH-13208: a read beside the insights failed (the Tour's values, the drills, which are Assigned, how current each is). */}
         {d.missing && <BoardPartial missing={d.missing} what="page" />}
-        <Hero d={d} voice={voice} />
-        <div className="ch-hd">
-          <nav className="ch-hd-list ch-tiles" aria-label={w.list} data-ch-code="CH-13890">
-            <Ledger list={list} cleared={d.cleared} pickedId={phone ? null : shown?.base.id ?? null} onPick={pick} dismissed={coach ? fa.dismissed : undefined} />
-          </nav>
+        <Hero d={d} list={list} voice={voice} onPick={pick} />
+        <div className={'ch-hd' + (short ? ' is-short' : '')}>
+          <div className="ch-hd-side ch-tiles" ref={column}>
+            <nav className="ch-hd-list ch-tiles" aria-label={w.list} data-ch-code="CH-13890">
+              <Ledger list={list} cleared={d.cleared} pickedId={phone ? null : shown?.base.id ?? null} onPick={pick} dismissed={coach ? fa.dismissed : undefined} />
+            </nav>
+            {short && <Worth list={list} tour={d.tour} voice={voice} onPick={pick} />}
+            <Lately themes={d.themes} voice={voice} />
+            <InPlan d={d} list={list} voice={voice} onPick={pick} />
+          </div>
           {!phone && shown && (
             <div className="ch-hd-main" ref={dossier} data-ch-swap={swap ? '' : undefined} onAnimationEnd={() => setSwap(false)}>
               <Dossier key={shown.base.id} i={shown} d={d} voice={voice} fa={fa} answers={answers} />

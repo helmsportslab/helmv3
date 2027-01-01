@@ -8,6 +8,7 @@ import { getTeamStrokesGained } from '@/lib/coachhelm/v3/chat/practice-reads';
 import { loadTeamStrokesGained } from './team-sg';
 import { activeBody, keepActivePlayers, liftHelperNotes, parsePlanBody, parseVersionBody, validatePlan, type PlanBodyV2, type PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
 import { activeMemberIds } from '@/lib/golf/practice-roster';
+import { versionDrills } from '@/lib/coachhelm/v3/practice-plan/lifecycle';
 import { practiceTables, type PracticePlanRow, type PracticePlanVersionRow, type TeamDrillRow } from '@/lib/golf/practice-db';
 import { readLiveVersion } from '@/lib/golf/practice-live-version';
 import { readPlayerLive } from '@/lib/golf/practice-player-read';
@@ -23,6 +24,8 @@ import { eventDaySpan } from '@/lib/calendar/timezone';
 import { blockDaySegs, fmtMinutes, keyOfDrill } from '../screens/practice/builder/builder-model';
 import { isCoachHelmEnabledForCoach } from '@/lib/coachhelm/core/gate';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
+import { frozenAreas, toInsightPractice } from './practice-insights-shape';
+import { playerTime } from './practice-widgets-shape';
 import { clockAt, clockBare, dayAt, dayShort, dayWords, eventDay, practiceOver, span, windowBeside, ymd } from './practice-home-time';
 import type { ChBankDrill, ChBuilderData, ChPlayerComingRow, ChPlayerPracticeHome, ChPracticeEvent, ChPracticeHome, ChPracticeLoad, ChPracticeRow, ChPracticeState, ChPracticeTile, ChPracticeUpNext } from './practice-home-shape';
 
@@ -88,24 +91,30 @@ function blockLine(body: PlanBodyV2 | null, start: Date, zone: string, allDay = 
 /** A plan's length: its main layout's blocks, end to end. */
 const bodyMinutes = (body: PlanBodyV2): number => body.variants.main.blocks.reduce((n, b) => n + b.len, 0);
 
-function scheduleRows(body: PlanBodyV2, start: Date, zone: string): ChPracticeUpNext['rows'] {
+function scheduleRows(body: PlanBodyV2, start: Date, zone: string, parts: ReadonlyMap<string, string[]>): ChPracticeUpNext['rows'] {
   let at = start.getTime();
   return body.variants.main.blocks.map((b) => {
     const time = hhmm(new Date(at), zone);
     at += b.len * 60_000;
     const place = b.kind === 'stations' ? `${b.stations.length} stations` : b.kind === 'course' ? `Holes ${b.holeFrom} to ${b.holeTo}` : b.place;
-    return { time, title: b.title, place, min: b.len };
+    return { time, title: b.title, place, min: b.len, kind: b.kind, parts: parts.get(b.id) ?? [] };
   });
 }
 
-/** Up next's strip, coloured as the builder colours it. The drill bank is read only when the plan names a drill; a bank that won't read leaves the strip plain. */
-async function daySegs(sb: Sb, teamId: string, body: PlanBodyV2): Promise<NonNullable<ChPracticeUpNext['day']>> {
+/**
+ * Up next's strip, coloured as the builder colours it, and the parts of the game each block works on, from the same one read of the
+ * drill bank. It is read only when the plan names a drill; a bank that won't read leaves the strip plain and the blocks unmarked.
+ */
+async function dayOf(sb: Sb, teamId: string, body: PlanBodyV2): Promise<{ segs: NonNullable<ChPracticeUpNext['day']>; parts: Map<string, string[]> }> {
   const blocks = body.variants.main.blocks;
-  const named = blocks.some((b) => (b.kind === 'team' && b.drill) || (b.kind === 'stations' && b.stations.some((st) => st.drill)));
-  // Only the strip's colours ride on the bank: a bank that won't read leaves the strip plain (drillBank logs it).
-  const kinds = named ? new Map((await drillBank(sb, teamId, body).then((b) => b.drills, () => [] as ChBankDrill[])).map((d) => [d.ref, d.kind])) : new Map<string, ChBankDrill['kind']>();
-  // Each stretch keeps its id ("block" or "block:station"), so the strip's spoken words count blocks, not a rotation's stations.
-  return blocks.flatMap((b) => blockDaySegs(b, (d) => (d ? (kinds.get(keyOfDrill(d)) ?? 'plain') : 'plain')));
+  const refsOf = (b: (typeof blocks)[number]) => (b.kind === 'team' ? [b.drill] : b.kind === 'stations' ? b.stations.map((st) => st.drill) : []);
+  const named = blocks.some((b) => refsOf(b).some(Boolean));
+  const bank = named ? new Map((await drillBank(sb, teamId, body).then((b) => b.drills, () => [] as ChBankDrill[])).map((d) => [d.ref, d])) : new Map<string, ChBankDrill>();
+  return {
+    // Each stretch keeps its id ("block" or "block:station"), so the strip's spoken words count blocks, not a rotation's stations.
+    segs: blocks.flatMap((b) => blockDaySegs(b, (d) => (d ? (bank.get(keyOfDrill(d))?.kind ?? 'plain') : 'plain'))),
+    parts: new Map(blocks.map((b) => [b.id, [...new Set(refsOf(b).flatMap((d) => (d ? [bank.get(keyOfDrill(d))?.area ?? ''] : [])).filter(Boolean))]])),
+  };
 }
 
 function stateOf(p: PlanRow | undefined, ended: boolean): ChPracticeState {
@@ -344,6 +353,8 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     // What a coach still builds on: the edits of a published plan, else the plan itself.
     const working = edits ?? body;
     const openMin = end && working?.variants.main.blocks.length ? Math.round((end.getTime() - start.getTime()) / 60_000) - bodyMinutes(working) : 0;
+    const day = body ? await dayOf(sb, teamId, body) : null;
+    const active = new Set(roster.map((r) => r.id));
     upNext = {
       title: shown?.title || nextEvent.title,
       // The strip's two ends: the practice's start and where the plan's last block ends (the strip draws the plan, not the calendar's window).
@@ -351,8 +362,16 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
       to: body ? clock(new Date(start.getTime() + bodyMinutes(body) * 60_000), zone) : undefined,
       when: [dayShort(start, zone), span(planned, zone), nextEvent.location].filter(Boolean).join(' · '),
       ...(onCalendar ? { onCalendar } : {}),
-      rows: body ? scheduleRows(body, start, zone) : [],
-      day: body ? await daySegs(sb, teamId, body) : undefined,
+      rows: body && day ? scheduleRows(body, start, zone, day.parts) : [],
+      day: day?.segs,
+      ...(body
+        ? {
+            focus: body.focus.trim(),
+            ...(body.arrivalBufferMin ? { beThere: clock(new Date(start.getTime() - body.arrivalBufferMin * 60_000), zone) } : {}),
+            ...(active.size ? { inPlan: { n: new Set(body.players.filter((id) => active.has(id))).size, of: active.size } } : {}),
+            groups: body.groups.filter((g) => g.players.length).map((g) => g.name),
+          }
+        : {}),
       state,
       ...(state === 'Draft' && body ? { blocks: body.variants.main.blocks.length, errors: validatePlan(body, { eventStart: start, eventEnd: end ?? undefined, zone }).errors.length } : {}),
       ...(openMin >= OPEN_FROM ? { openMin } : {}),
@@ -369,6 +388,8 @@ export async function loadCoachPracticeHome(teamId: string, now: Date = new Date
     if (running) upNext.run = { body: running, start: start.toISOString(), zone, serverNow: now.getTime() };
   }
   const follow = await followRead;
+  const seen = next && follow.get(byEvent.get(next.event.id)?.id ?? '')?.seen;
+  if (upNext && seen) upNext.seen = seen;
   const withFollow = (r: ChPracticeRow): ChPracticeRow => (follow.has(r.id) ? { ...r, follow: follow.get(r.id) } : r);
   return {
     status: 'ready',
@@ -431,7 +452,12 @@ export const PLAYER_PAST_CAP = 60;
  * is on the page however many plans were published since (audit 1 Dec 2026). Past plans are the newest others, up to PLAYER_PAST_CAP.
  * A practice on the calendar with no live plan is still theirs (PRAC-C3): it is on its day and in the list with its time and place.
  */
-export async function loadPlayerPracticeHome(teamId: string, playerId: string, now: Date = new Date()): Promise<ChPracticeLoad<ChPlayerPracticeHome>> {
+/** What the player's own scores are named and linked with: each drill as it was published, and the plans this player can open. Stays on the server. */
+export interface PlayerPlanNames {
+  drills: ReadonlyMap<string, string>;
+  plans: ReadonlySet<string>;
+}
+export async function loadPlayerPracticeHome(teamId: string, playerId: string, now: Date = new Date()): Promise<ChPracticeLoad<ChPlayerPracticeHome> & { names?: PlayerPlanNames }> {
   const sb = await createClient();
   // PMAC-12: none of these needs the team row, so all three start at once. The coming practices start a day back, so one under
   // way today is in; the window's read drops called-off practices, as the coach's does.
@@ -501,7 +527,7 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     const mine = await loadPlayerPractice(first.row.id, playerId, now);
     // The next practice is the page's lead: a read of it that failed fails the page, never "no practice coming up".
     if (mine.status === 'failed') return { status: 'failed' };
-    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, version: mine.data.version, zone, title: mine.data.title, when: mine.data.when, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops, startsAt: mine.data.starts?.at, ...(first.row.onCalendar ? { onCalendar: first.row.onCalendar } : {}) };
+    if (mine.status === 'ready') next = { planHref: first.row.href, planId: first.row.id, version: mine.data.version, zone, title: mine.data.title, when: mine.data.when, at: mine.data.at, context: mine.data.context, focus: mine.data.focus, group: mine.data.group, stops: mine.data.stops, startsAt: mine.data.starts?.at, ...(first.row.onCalendar ? { onCalendar: first.row.onCalendar } : {}) };
   }
   const bareComing = bare.filter((r) => !r.ended).map((r) => r.event).sort((a, b) => a.start_time.localeCompare(b.start_time));
   const nearest = bareComing[0];
@@ -524,7 +550,23 @@ export async function loadPlayerPracticeHome(teamId: string, playerId: string, n
     zone,
     await tripsRead,
   );
-  return { status: 'ready', data: { next, waiting, week, upcoming: listed.map((r) => r.row), past: past.map((r) => r.row) } };
+  // The player's own time: each live plan they are in, its blocks already cut to their own stations, on the day it ran or will run.
+  const time = playerTime(
+    live.flatMap((v) => {
+      const e = v.event_id ? eventOf.get(v.event_id)?.event : undefined;
+      const body = parseVersionBody(v.body);
+      if (!e || !body?.players.includes(playerId)) return [];
+      const areaOf = frozenAreas(v.body);
+      return [toInsightPractice({ planId: v.plan_id, title: v.title || 'Practice', blocks: body.variants.main.blocks, players: [], event: { start: e.start_time, allDay: !!e.all_day, day: eventDay(e, zone) }, zone, now: now.getTime(), areaOf: (r) => areaOf(r) ?? null })];
+    }),
+    dayKey(now, zone),
+  );
+  const names: PlayerPlanNames = {
+    plans: new Set(rows.map((r) => r.row.id)),
+    // Newest plan first, so a renamed drill goes by its newest name.
+    drills: new Map([...live].reverse().flatMap((v) => Object.entries(versionDrills(v.body) ?? {}).flatMap(([key, card]) => (key.startsWith('team:') && typeof (card as { name?: unknown }).name === 'string' ? [[key.slice(5), (card as { name: string }).name] as const] : [])))),
+  };
+  return { status: 'ready', names, data: { zone, time, next, waiting, week, upcoming: listed.map((r) => r.row), past: past.map((r) => r.row) } };
 }
 
 const LIB_AREA: Record<string, { area: string; kind: ChBankDrill['kind'] }> = {

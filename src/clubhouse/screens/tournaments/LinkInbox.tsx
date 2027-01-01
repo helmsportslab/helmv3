@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Link2, UserX } from 'lucide-react';
 import { useSheet } from './use-sheet';
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useRouter } from 'next/navigation';
@@ -22,10 +22,13 @@ import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption,
 import { HEAD_LINE, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
+import '../../styles/tournaments-season.css';
 import type { ChTourAsideRound, ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-links-title';
+/** How many of the three notches a match fills. */
+const SURE = { high: 3, medium: 2, low: 1 } as const;
 const NONE = '';
 
 /**
@@ -82,7 +85,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
       {/* The phone's back label already says Tournaments, as on New event (F-0054). */}
       <TourHead tightAlways id={TITLE_ID} phone={phone} crumb={phone ? undefined : <TourCrumb data-ctl="CTL-P016-067" href={paths.home()} />} eyebrow={phone ? undefined : 'Tournaments'} title="Link rounds" line={HEAD_LINE.links} />
       <div className="ch-tour-links-body">
-        <TourCard id="ch-tour-links-rounds" title="Rounds to link" count={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}`}
+        <TourCard id="ch-tour-links-rounds" icon={Link2} rank="lead" title="Rounds to link" count={data.errors.candidates ? undefined : `${rows.length} ${pluralWord(rows.length, 'round')}`}
           actions={
             sure.length > 1 || all.pending ? (
               <Button data-ctl="CTL-P016-174" variant="secondary" size="sm" busy={all.pending} onClick={() => void all.link(sure)}>
@@ -110,7 +113,7 @@ function LinkInboxPage({ data, phone }: { data: ChTourLinksData; phone: boolean 
           )}
         </TourCard>
         {data.missing.length > 0 && (
-          <TourCard id="ch-tour-links-missing" title="Lineup players with no round" note="A round has started and they have no score yet">
+          <TourCard id="ch-tour-links-missing" icon={UserX} title="Lineup players with no round" note="A round has started and they have no score yet">
             <ul className="ch-tour-links-miss">
               {data.missing.map((m) => (
                 <li key={`${m.eventId}:${m.roundNumber}:${m.playerId}`} className="ch-tour-links-miss__row">
@@ -375,7 +378,14 @@ function LinkRow({
               <TourChip>{PICK_WORDS}</TourChip>
             ) : (
               <>
-                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
+                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>
+                  <span className="ch-tour-sure" aria-hidden="true">
+                    {[0, 1, 2].map((i) => (
+                      <i key={i} className={i < SURE[c.suggestion!.confidence] ? 'is-in' : undefined} />
+                    ))}
+                  </span>
+                  {conf.label} match
+                </TourChip>
                 <span className="ch-tour-links-muted">{conf.why}</span>
               </>
             )}

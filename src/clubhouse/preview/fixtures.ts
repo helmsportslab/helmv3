@@ -4,7 +4,7 @@
  * returns 404 in production. Never imported by app routes.
  */
 import type { GolfUserData } from '@/contexts/golf-user-context';
-import type { ChCoachHome, ChCoachQueue, ChHoleScore, ChTeamLegs } from '../data/home';
+import type { ChCoachHome, ChCoachQueue, ChHoleScore, ChHomeDay, ChTeamLegs } from '../data/home';
 import type { ChShellData } from '../data/shell';
 import { homeSubline } from '../screens/home/model';
 import type { MenuExtra } from '../shell/menu-data';
@@ -110,9 +110,10 @@ const NEXT_INVITEES = ['Theo Marchetti', 'Sofia Alvarez', 'Ava Lindqvist', 'Jona
 /** What is waiting on the coach (spec B §2): a join request, three replies across two events, two overdue tasks, one post. */
 export const PREVIEW_QUEUE: ChCoachQueue = {
   joinRequests: 1,
-  replies: { missing: 3, events: [{ id: 'a1', date: '2026-10-14', missing: 1 }, { id: 'a5', date: '2026-10-16', missing: 2 }] },
+  replies: { missing: 3, events: [{ id: 'a1', title: 'Short-game block', date: '2026-10-14', missing: 1 }, { id: 'a5', title: 'Qualifier, Pinehurst No. 2', date: '2026-10-16', missing: 2 }] },
   overdueTasks: 2,
   unackedPosts: 1,
+  endedQualifiers: [],
 };
 
 const who = (ids: string[], names: string[], value: number) => ({ ids, names, value });
@@ -130,6 +131,18 @@ export const PREVIEW_LEGS: ChTeamLegs = {
     { key: 'around', label: 'Around green', stat: { label: 'Scrambling', value: 52, unit: '%', digits: 0, tour: 59 }, sg: -0.2, delta: -0.6, se: 0.3, gains: who(['ava', 'sofia'], ['Ava L.', 'Sofia A.'], 0.5), loses: who(['jonah'], ['Jonah O.'], -1.0) },
     { key: 'putting', label: 'Putting', stat: { label: 'Putts', value: 30.4, unit: '', digits: 1, tour: 29.0 }, sg: -0.5, delta: 0.1, se: 0.4, gains: who(['theo'], ['Theo M.'], 0.6), loses: who(['eli', 'jonah', 'ava'], ['Eli B.', 'Jonah O.', 'Ava L.'], -1.2) },
   ],
+};
+
+/** The week's events by name, as many each day as the day counts; a player's preview leaves out the two meetings (Decision B). */
+type DayEvent = NonNullable<ChHomeDay['events']>[number];
+const ev = (id: string, title: string, type: DayEvent['type'], timeLabel: string, startIso: string | null = null, endIso: string | null = null): DayEvent => ({ id, title, type, timeLabel, startIso, endIso });
+export const PREVIEW_WEEK_EVENTS: Record<number, DayEvent[]> = {
+  12: [ev('w1', 'Strength and mobility', 'practice', '6:30 AM'), ev('w2', 'Range and wedges', 'practice', '3:30 PM')],
+  13: [ev('w3', 'Team meeting', 'meeting', '12:00 PM'), ev('w4', 'Nine holes at Oakmont', 'practice', '3:00 PM')],
+  14: [ev('a1', 'Short-game block', 'practice', '3:30 PM', '2026-10-14T19:30:00Z', '2026-10-14T21:00:00Z'), ev('a2', '1:1 with Jonah', 'meeting', '4:45 PM', '2026-10-14T20:45:00Z', '2026-10-14T21:15:00Z'), ev('a3', 'Putting ladder', 'practice', '5:30 PM', '2026-10-14T21:30:00Z', '2026-10-14T22:30:00Z'), ev('a4', 'Parent call', 'meeting', '6:00 PM', '2026-10-14T22:00:00Z', '2026-10-14T22:30:00Z')],
+  15: [ev('w5', 'Strength and mobility', 'practice', '6:30 AM'), ev('w6', 'Practice round, Pinehurst No. 2', 'practice', '1:00 PM')],
+  16: [ev('a5', 'Qualifier, Pinehurst No. 2', 'qualifier', '8:42 AM')],
+  17: [ev('w7', 'Recovery and review', 'other', '10:00 AM')],
 };
 
 export const PREVIEW_HOME: ChCoachHome = {
@@ -157,6 +170,7 @@ export const PREVIEW_HOME: ChCoachHome = {
       hasCompetition: hasCompetition as boolean,
       // Friday's competition is the Pinehurst qualifier.
       competitionType: hasCompetition ? ('qualifier' as const) : null,
+      events: PREVIEW_WEEK_EVENTS[dayOfMonth as number] ?? [],
     })),
     agenda: [
       { id: 'a1', timeLabel: '3:30', title: 'Short-game block', detail: 'Practice green · 6 players', isNext: true, isCompetition: false, when: 'today' },
@@ -259,7 +273,7 @@ export const PREVIEW_HOME_EMPTY: ChCoachHome = {
   // A new team: the first players asking to join are what waits (the row shows on the first run too).
   queue: { joinRequests: 2, replies: { missing: 0, events: [] }, overdueTasks: 0, unackedPosts: 0 },
   legs: null,
-  week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
+  week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false, events: [] })) },
   latestRounds: { rounds: [], error: false, holesError: false },
   leaderboard: { rows: [], scorecards: 0, rosterSize: 0, error: false },
   phone: { next: null, today: [], form: null, weekNote: null },
@@ -284,7 +298,7 @@ export const PREVIEW_HOME_NO_ROUNDS: ChCoachHome = {
 /** Players and rounds, but nothing on the calendar ahead: the phone's Up next shows how to add the first event. */
 export const PREVIEW_HOME_NO_EVENTS: ChCoachHome = {
   ...PREVIEW_HOME,
-  week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false })) },
+  week: { ...PREVIEW_HOME.week, agenda: [], days: PREVIEW_HOME.week.days.map((d) => ({ ...d, eventCount: 0, hasCompetition: false, events: [] })) },
   phone: { ...PREVIEW_HOME.phone, next: null, today: [], weekNote: null },
 };
 

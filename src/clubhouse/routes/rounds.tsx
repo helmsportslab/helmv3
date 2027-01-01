@@ -1,6 +1,7 @@
 import 'server-only';
 import { getGolfSessionProfile } from '@/lib/auth/session';
 import { loadRoundsLibrary } from '../data/rounds';
+import { loadRoundsExtras } from '../data/rounds-extras';
 import { chLogServer } from '../lib/track-server';
 import { RoundsLibrary } from '../screens/rounds/RoundsLibrary';
 import { resolveClubhouseTeam } from './team';
@@ -24,6 +25,6 @@ export async function ClubhouseRoundsRoute() {
       return null;
     },
   );
-  const data = await loadRoundsLibrary({ playerId: session.player.id, teamId });
-  return <RoundsLibrary data={data} playerId={session.player.id} />;
+  const [library, extras] = await Promise.all([loadRoundsLibrary({ playerId: session.player.id, teamId }), loadRoundsExtras(session.player.id)]);
+  return <RoundsLibrary data={{ ...library, extras }} playerId={session.player.id} />;
 }

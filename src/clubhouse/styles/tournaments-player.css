@@ -50,6 +50,9 @@
   position: sticky;
   top: 24px;
 }
+.ch-tour-pl-ahead {
+  grid-column: 1 / -1;
+}
 .ch-tour-pl-spot {
   display: flex;
   flex-direction: column;
@@ -65,6 +68,9 @@
   }
   .ch-tour-pl-spot {
     order: -1;
+  }
+  .ch-tour-pl-ahead {
+    order: -2;
   }
 }
 .ch-tour-pl-meta {
@@ -455,6 +461,12 @@
 }
 
 /* An event: your spot, your rounds, notes. */
+.ch-tour-pl-reveal__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin-bottom: var(--ch-space-1);
+}
 .ch-tour-pl-reveal {
   display: flex;
   flex-direction: column;
@@ -472,6 +484,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ch-space-3);
+}
+.ch-tour-pl-card > .ch-tour-fig {
+  flex: 1;
+  min-width: 0;
 }
 .ch-tour-pl.is-phone .ch-tour-pl-card {
   flex-direction: column;

@@ -1,43 +1,10 @@
-import type { ChAskConversation, ChAskData, ChAskFinding } from '../../../data/coachhelm-chat-shape';
-import { pulseGapsLabel } from '../../../data/coachhelm-shape';
+import type { ChAskConversation, ChAskData, ChAskFinding, ChAskLegKey, ChAskMover, ChAskStrokes } from '../../../data/coachhelm-chat-shape';
 import { plural } from '../../../lib/plural';
 
 /**
  * CoachHelm Ask option A's home (docs/clubhouse/coachhelm-ask, BUILD step 2): what the screen draws, worked out from the loader's data
  * with no rendering, so each rule has a test of its own.
  */
-
-/** The colour a Since Monday line's figure and dot take: good news in green, what needs attention in the loss colour, the rest sky. */
-export type ChAskATone = 'gain' | 'loss' | 'info';
-
-const TONE: Record<ChAskFinding['tone'], ChAskATone> = { positive: 'gain', attention: 'loss', neutral: 'info' };
-
-export function findingTone(tone: ChAskFinding['tone']): ChAskATone {
-  return TONE[tone] ?? 'info';
-}
-
-/**
- * The figure a Since Monday line leads with ("71%", "3"): the number its headline is about, kept as it is written. A percentage wins
- * ("dropped to 58%"); otherwise the first count that is not a date's day ("Qualifier on Oct 6, 2 players" is 2, not 6). The pulse has no
- * figure field of its own (DATA-CONTRACT NEW, "the figure per line may need a field"), so a headline with no number has no figure, and
- * its row leads with its dot instead of a made-up one.
- */
-const MONTH = /(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s*$/i;
-export function findingFigure(headline: string): string | null {
-  const numbers = [...headline.matchAll(/(\d+(?:\.\d+)?%?)(?![\w])/g)].filter((m) => !/[\w.]/.test(headline[m.index - 1] ?? ''));
-  const percent = numbers.find((m) => m[1]!.endsWith('%'));
-  if (percent) return percent[1]!;
-  const count = numbers.find((m) => !MONTH.test(headline.slice(0, m.index)));
-  return count ? count[1]! : null;
-}
-
-/**
- * "3 things worth a look": the heading over what the pulse found. It does not say "since Monday": the pulse is read when the page opens
- * and its lines cover different spans (three rounds against three, the next event, a task past its day), so no one day is true of them.
- */
-export function worthLabel(count: number): string {
-  return `${plural(count, 'thing')} worth a look`;
-}
 
 export interface ChAskAStarter {
   id: string;
@@ -74,22 +41,49 @@ function fromFinding(f: ChAskFinding, players: ChAskData['players']): ChAskAStar
   return null;
 }
 
+/**
+ * The findings "Worth a look" shows: the ones no other card on the page already answers. On the move names who moved and by how much, over
+ * counted rounds only, and Next up counts the replies to its own event.
+ */
+export function homeFindings(data: ChAskData): ChAskFinding[] {
+  const { movers, next } = data.board ?? {};
+  return (data.pulse?.findings ?? []).filter((f) => !(movers && f.id.startsWith('movement')) && !(next?.replies && f.id === `rsvp-${next.id}`));
+}
+
+/** The openers a card on the page answers, so the question is not asked beside its own answer. */
+function answeredOnPage({ board }: ChAskData): Set<string> {
+  return new Set([...(board?.strokes ? ['strokes', 'my_shots'] : []), ...(board?.movers?.length ? ['trending'] : []), ...(board?.last ? ['my_last'] : [])]);
+}
+
+const LEG_WORK: Record<ChAskLegKey, string> = { tee: 'driving', approach: 'approach play', around: 'the short game', putting: 'putting' };
+
+/** What to do about what the cards show: a practice for the part costing the most, and the player who has slipped the furthest. */
+export function nextSteps({ board }: Pick<ChAskData, 'board'>): ChAskAStarter[] {
+  const leg = board?.strokes ? biggestLoss(board.strokes) : null;
+  const slipped = board?.movers?.find((m) => m.delta > 0);
+  return [
+    ...(leg ? [{ id: 'plan-leg', text: `Plan a practice for ${LEG_WORK[leg]}, where we lose the most strokes` }] : []),
+    ...(slipped ? [{ id: 'help-mover', text: `How can I help ${slipped.name} turn the last three rounds around?` }] : []),
+  ];
+}
+
 /** A question repeats another when it says the same words, whatever their capitals and marks. */
 const sameWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
  * The home's questions: first up to two about this team's own players and events, worked out from what the pulse already found, then
- * the general ones the data can answer. A question a finding or the digest already asks on this page is left out, and "Who is trending
+ * what to do about the biggest loss and the player who slipped, then the general ones the data can answer. A question a finding or the digest already asks on this page is left out, and "Who is trending
  * up" gives way when the pulse already says who moved. Nothing here is a claim: each is a question the coach can send.
  */
 export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
+  const shown = answeredOnPage(data);
   if (data.role === 'player') {
     // Only the player's own questions and the week: the shared suggestions are about the team. One a focus line above already asks is left out.
     const asked = new Set((data.focus ?? []).map((f) => sameWords(f.ask ?? '')));
-    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
+    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !shown.has(s.id) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
   }
   if (data.noRounds) return FIRST_TIME_STARTERS.map(({ id, text }) => ({ id, text }));
-  const findings = data.pulse?.findings ?? [];
+  const findings = homeFindings(data);
   const taken = new Set([...findings.map((f) => f.ask ?? ''), ...(data.digest?.lines ?? []).map((l) => l.question)].map(sameWords));
   const out: ChAskAStarter[] = [];
   const add = (s: ChAskAStarter | null) => {
@@ -98,8 +92,9 @@ export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
     out.push(s);
   };
   for (const f of findings) if (out.length < 2) add(fromFinding(f, data.players));
+  for (const s of nextSteps(data)) add(s);
   const moved = findings.some((f) => f.id.startsWith('movement'));
-  for (const s of data.suggestions) if (!(moved && s.id === 'trending')) add({ id: s.id, text: s.text });
+  for (const s of data.suggestions) if (!shown.has(s.id) && !(moved && s.id === 'trending')) add({ id: s.id, text: s.text });
   return out.slice(0, limit);
 }
 
@@ -166,42 +161,37 @@ export const FIRST_TIME_STARTERS: ReadonlyArray<{ id: string; text: string; tag:
   { id: 'log', text: 'How do players log a round?', tag: 'Setup' },
 ];
 
-/** What the home's one quiet line says, the small mark in front of it, and what a tap opens (RD-010, "First screen"). */
+/** What the line under the greeting says: what the figures rest on, or the one thing that is wrong. */
 export interface ChAskHomeLine {
-  id: 'offline' | 'out' | 'low' | 'focus' | 'player' | 'setup' | 'findings' | 'digest' | 'failed' | 'gaps' | 'quiet';
+  id: 'offline' | 'cover' | 'player';
   text: string;
-  mark: { kind: 'dot'; tone: 'off' | 'gain' | 'loss' } | { kind: 'bar'; fill: number; tone: 'gain' | 'loss' } | null;
-  /** The sheet a tap opens; none: a plain line with no chevron. */
-  opens: 'findings' | 'digest' | 'setup' | 'focus' | null;
-  /** The findings count at the start of the words, drawn green with tabular figures. */
-  count?: number;
 }
 
-/** How much of the week's Ask is left, as the small bar draws it: a level, never an amount (AK10b). */
-const LOW_FILL = 0.25;
-
 /**
- * The home's one line, first match wins. Coach: offline, no rounds, findings, digest, then why there is nothing to lead with.
- * Player: offline, out, low, focus, the privacy sentence. `out` is a player out of this week's Ask (also when it ran out on this visit).
+ * The line under the greeting. What was found, the setup left, a player's focus and the week's Ask are cards of their own (HomeBoard), so
+ * the line only ever says what the answers can read. None for a coach whose summary did not load: its card says that.
  */
-export function homeLine(data: ChAskData, { offline = false, out = false }: { offline?: boolean; out?: boolean } = {}): ChAskHomeLine {
-  if (offline) return { id: 'offline', text: 'You’re offline.', mark: { kind: 'dot', tone: 'off' }, opens: null };
-  if (data.role === 'player') {
-    if (out) return { id: 'out', text: 'You’ve used this week’s Ask, resets Monday', mark: { kind: 'bar', fill: 0, tone: 'loss' }, opens: 'focus' };
-    if (data.allowance === 'low') return { id: 'low', text: 'Running low this week, resets Monday', mark: { kind: 'bar', fill: LOW_FILL, tone: 'loss' }, opens: 'focus' };
-    const first = data.focus?.[0];
-    // A focus area with no outcome yet has no dot, so nothing on the line claims a direction.
-    if (first) return { id: 'focus', text: `Your focus: ${first.text}`, mark: first.trend ? { kind: 'dot', tone: first.trend === 'up' ? 'gain' : 'loss' } : null, opens: 'focus' };
-    return { id: 'player', text: 'I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.', mark: null, opens: data.allowance ? 'focus' : null };
-  }
-  if (data.noRounds) {
-    const rows = setupRows(data.setup);
-    return { id: 'setup', text: stepsLeft(rows).replace(/\.$/, ''), mark: { kind: 'bar', fill: rows.filter((r) => r.done).length / rows.length, tone: 'gain' }, opens: 'setup' };
-  }
-  const count = Math.min(data.pulse?.findings.length ?? 0, 3);
-  if (count > 0) return { id: 'findings', text: worthLabel(count), mark: null, opens: 'findings', count };
-  if (data.digest) return { id: 'digest', text: data.digest.eventName, mark: null, opens: 'digest' };
-  if (!data.pulse) return { id: 'failed', text: 'I couldn’t check what’s new just now.', mark: null, opens: null };
-  if (data.pulse.missing?.length) return { id: 'gaps', text: `${pulseGapsLabel(data.pulse.missing)} didn’t load, so I can’t say what stands out.`, mark: null, opens: null };
-  return { id: 'quiet', text: `Nothing stands out as of ${data.pulse.asOfLabel ?? 'now'}.`, mark: null, opens: null };
+export function homeLine(data: ChAskData, { offline = false }: { offline?: boolean } = {}): ChAskHomeLine | null {
+  if (offline) return { id: 'offline', text: 'You’re offline. These figures are from when the page loaded.' };
+  if (data.role === 'player') return { id: 'player', text: 'I read your rounds and shots. This chat isn’t saved: once you leave the page, it’s gone.' };
+  return data.pulse?.coverage ? { id: 'cover', text: data.pulse.coverage } : null;
+}
+
+/** The part that costs the most strokes, the one brass marks. None when no part is losing any. */
+export function biggestLoss(s: ChAskStrokes): ChAskLegKey | null {
+  const worst = s.legs.reduce<ChAskStrokes['legs'][number] | null>((low, l) => (l.value != null && l.value < 0 && (!low || l.value < low.value!) ? l : low), null);
+  return worst?.key ?? null;
+}
+
+const LEG_PLACE: Record<ChAskLegKey, string> = { tee: 'off the tee', approach: 'on approach', around: 'around the green', putting: 'on the greens' };
+
+/** What pressing a part asks: why it is losing strokes, or what is working when it is not. */
+export function legQuestion(l: ChAskStrokes['legs'][number], player: boolean): string {
+  const place = LEG_PLACE[l.key];
+  if ((l.value ?? 0) >= 0) return player ? `What is working for me ${place}?` : `What is working for the team ${place}, and who is leading it?`;
+  return player ? `Why am I losing strokes ${place}, and what should I practice?` : `Where is the team losing strokes ${place}, and who is losing the most?`;
+}
+
+export function moverQuestion(m: ChAskMover): string {
+  return `What changed in ${m.name}’s last three rounds?`;
 }

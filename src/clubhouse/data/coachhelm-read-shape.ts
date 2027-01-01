@@ -1,3 +1,4 @@
+import type { ChDeepInsight } from './coachhelm-dive-shape';
 import { splitSentences } from '@/lib/utils/sentences';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { InsightEvidence } from '@/lib/coachhelm/core/insights/types';
@@ -45,6 +46,8 @@ export interface ChReadStrokes {
   value: string;
   /** What the gap is closed to: the team's average, the Tour, or unnamed (the row's own estimate). */
   anchor: 'team' | 'tour' | null;
+  /** With no team average to close to: the read was sized on this, not on the Tour (`closesFor`). */
+  basis?: 'teammates' | 'own' | 'target';
 }
 
 export interface ChRead {
@@ -77,7 +80,7 @@ export interface ChReadInputs {
   /** The cause as the dive shaper keeps it (`diagnosisFor`); null when the row states none (and, after PR #2213, for the generators' placeholder). */
   diagnosis: { cause: string; level: 'observed' | 'hypothesis'; drivers: ReadonlyArray<{ n: number | null }> } | null;
   /** What closing the gap is worth from the cascade (`closesFor`), which names what it is closed to. */
-  closes: { strokes: string; anchor: 'team' | 'tour' } | null;
+  closes: ChDeepInsight['closes'];
   /** The day of the newest round listed under the read ("Sep 28"); null when none is listed. */
   newestListed: string | null;
   /** The day the read's window ended ("Oct 1"); null when the row has none. */
@@ -170,7 +173,7 @@ export function benchmarkOf(raw: EvidenceInsight, base: ChInsight, say: (t: stri
 
 /** Strokes a round: the cascade's figure (it names what it is closed to), else the row's own estimate when it is one; never a zero. */
 function strokesOf(ev: InsightEvidence, closes: ChReadInputs['closes']): ChReadStrokes | null {
-  if (closes && Number(closes.strokes) > 0) return { value: closes.strokes, anchor: closes.anchor };
+  if (closes && Number(closes.strokes) > 0) return { value: closes.strokes, anchor: closes.anchor, ...(closes.basis ? { basis: closes.basis } : {}) };
   const v = num(ev.strokes_impact);
   if (v == null || !ESTIMATED.has(ev.strokes_impact_method)) return null;
   const r = formatFixed(Math.abs(v), 1);
@@ -234,13 +237,27 @@ export function toChRead(raw: EvidenceInsight, base: ChInsight, inputs: ChReadIn
 }
 
 /**
+ * What a worth is closed to, always named, as it follows "the gap": another page's figure for the same read can be sized on something
+ * else. The one place these words are written: Deep dive, the player file, the read page and the team board all say them.
+ */
+export function closesTo(c: Omit<NonNullable<ChDeepInsight['closes']>, 'strokes'>, role: ChViewer['role'], tour = 'Tour'): string {
+  const coach = role === 'coach';
+  if (c.anchor === 'team') return coach ? 'to the team’s average' : 'to your team’s average';
+  if (c.basis === 'teammates') return coach ? 'to their teammates' : 'to your teammates';
+  if (c.basis === 'own') return coach ? 'within their own game' : 'within your own game';
+  if (c.basis === 'target') return 'to a set target';
+  return `to the ${tour}`;
+}
+
+/**
  * The stroke sentence, with what the gap is closed to named: the team's average, the Tour by name, or the row's own estimate. `role`:
  * a coach's page names the team's average in no one's voice (spec A); the player's reads "your team’s average" as before.
  */
 export function strokesLine(s: ChReadStrokes, tour: string, say: (t: string) => string = (t) => t, role: ChViewer['role'] = 'player'): string {
-  if (s.anchor === 'team' && role === 'coach') return `Closing the gap to the team’s average is worth about ${s.value} strokes a round.`;
-  if (s.anchor === 'team') return say(`Closing the gap to your team’s average is worth about ${s.value} strokes a round.`);
-  if (s.anchor === 'tour') return `Closing the gap to the ${tour} is worth about ${s.value} strokes a round.`;
+  if (s.anchor) {
+    const line = `Closing the gap ${closesTo({ anchor: s.anchor, basis: s.basis }, role, tour)} is worth about ${s.value} strokes a round.`;
+    return role === 'coach' ? line : say(line);
+  }
   return `Worth about ${s.value} strokes a round.`;
 }
 

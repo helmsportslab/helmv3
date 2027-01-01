@@ -42,7 +42,8 @@ Sign in without thinking, and arrive knowing what is waiting.
 
 Sign in: the course, then the ivory panel, then the two fields and the button;
 the tagline and the mark are quiet. Welcome: the greeting, then the name, then
-the card with what is new, then Continue. After dark the type is ivory.
+the next event on the green, what just happened beside it, the card with what is
+new, then Continue. After dark the type is ivory.
 
 **Type exception (2026-10-16, owner):** the wordmark "Golfhelm" is set in a
 script face (Norican, `--ch-font-script`, preloaded), but in the sidebar's brand
@@ -59,6 +60,11 @@ Sans.
 `tokens.css`, `base.css` and `ui.css` the rest of Clubhouse uses.
 
 ### New Clubhouse components
+
+`Pass` (the team someone is asked onto: the matched code, the join page, the
+staff invitation and "you're on" are this one object, stamped once joined),
+`Arrival` (the welcome's two cards; `NextUp` also ends sign-up), `InviteQr`, and
+the request's steps (`.ch-au-steps`: waiting for approval, access request).
 
 `SignIn`, `SignInForm` (the same behaviour as the current form), `AuthNotice`,
 `AuthFrame` (the page frame, the motion features and the phase), `Welcome`,
@@ -110,7 +116,7 @@ What is on the design's clock, and where it lives:
 
 | Piece | Timing | Where |
 | --- | --- | --- |
-| Welcome's pieces | scrim 1.4s at 0.2s, mark 0.7s at 0.3s, date 0.5s, "Good morning," 1s at 0.64s with opacity and a 16px rise, the name 1.1s at 1.05s, the card rising 0.9s at 2.25s and opaque in 0.4s, its rows riding its fade and settling 6px, 50ms apart, from 2.25s (owner, 2026-11-12: the card stood empty, then its rows popped in) | `auth-motion.ts` variants |
+| Welcome's pieces | scrim 1.4s at 0.2s, mark 0.7s at 0.3s, date 0.5s, "Good morning," 1s at 0.64s with opacity and a 16px rise, the name 1.1s at 1.05s, the cards rising 0.9s from 0.9s, 80ms apart, and opaque in 0.4s, the rows riding the fade and settling 6px, 50ms apart (owner, 2026-11-12: the card stood empty, then its rows popped in) | `auth-motion.ts` variants |
 | Camera and ball | desktop push to 1.34 over 5.2s; phone push to 1.18 over 2.6s toward the hole; ball flight 1.65s, one hop, a roll to the cup | `auth-tokens.css`, `GolfScene`, `scene-ball` |
 | Sign-in to welcome | desk: the panel's words fade and the panel slides off right with the seam (the frame's green beside the window) as the course slides to full frame, 720ms, transforms only; phone: the sheet drops, 760ms; the welcome route takes over only once the panel's slide has ended (fetched in full from the moment the sign-in lands), so the swap lands on the still, full-frame course | `AuthFrame`, `OPENING_MS`, `openingDone`, `--ch-au-t-open` |
 | Hand-off | text slides left 420ms and is gone in 240ms, the sidebar's green slides in over the course to the app canvas over 880ms (a transform, not a clip), paper fades in, the destination is asked for at 1s; 520ms when there is nothing to fold into; a fade to ivory on the phone | `Welcome`, `HANDOFF_MS`, `auth.css` |

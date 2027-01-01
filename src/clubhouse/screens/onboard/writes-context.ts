@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import { getFirstUp } from '../../data/first-up';
 import { askToJoin, checkCode, createAccount, finishCoach, finishPlayer, sendRequest, uploadPhoto } from './writes';
 
 /**
@@ -16,9 +17,11 @@ export interface OnboardWrites {
   uploadPhoto: typeof uploadPhoto;
   sendRequest: typeof sendRequest;
   askToJoin: typeof askToJoin;
+  /** The next event of the team just joined. */
+  firstUp: typeof getFirstUp;
 }
 
-export const REAL_WRITES: OnboardWrites = { checkCode, createAccount, finishPlayer, finishCoach, uploadPhoto, sendRequest, askToJoin };
+export const REAL_WRITES: OnboardWrites = { checkCode, createAccount, finishPlayer, finishCoach, uploadPhoto, sendRequest, askToJoin, firstUp: getFirstUp };
 
 export const OnboardWritesContext = createContext<OnboardWrites>(REAL_WRITES);
 

@@ -69,6 +69,8 @@ describe('departed players are not counted (DF-C-06)', () => {
     expect(rsvpCounts(all.byEvent.get('e1')!)).toEqual({ going: 1, maybe: 0, no: 0, none: 2 });
     const roster = await attendanceFor(await createClient(), ['e1'], new Set(['p1', 'p2']));
     expect(rsvpCounts(roster.byEvent.get('e1')!)).toEqual({ going: 1, maybe: 0, no: 0, none: 1 });
+    // An older Maybe is stored as 'tentative' and read as 'maybe': it is counted either way.
+    expect(rsvpCounts([{ status: 'maybe' }, { status: 'tentative' }, { status: 'declined' }])).toEqual({ going: 0, maybe: 2, no: 1, none: 0 });
   });
 
   it('coach Home: "1 of 2 accepted", the unaccepted named (HOME-12 label), and the card keeps its count', async () => {

@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { deletePracticePlan } from '@/app/golf/actions/practice-plans';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChHubTrip, ChHubUpdate, ChRsvp, ChTeamHub } from '../../data/hub';
 import { PROVISIONAL_ID } from '../../data/hub-shape';
 import { Button } from '../../ui/Button';
@@ -17,6 +17,7 @@ import { normalise, useAction, type ServerResult } from '../../lib/use-action';
 import { useChPhone } from '../../lib/use-phone';
 import { parseHubTab, type ChHubTab } from '../../lib/hub-tabs';
 import { PhoneTop } from '../../shell/phone-chrome';
+import type { OwedKind } from './detail/model';
 import { queueOf, taskFigures } from './hub-summary';
 import { AssignSheet, ComposeSheet, ConfirmDelete, TripSheet, type ChAnnouncementEdit } from './sheets';
 import { TripEditSheet } from './trip-edit';
@@ -114,6 +115,7 @@ export function TeamHub({
   // Consumed by the row on its first paint, so a later toggle, refresh or tab switch never scrolls back to it.
   const [taskToFocus, setTaskToFocus] = useState<string | null>(focusTask ?? null);
   const [postToFocus, setPostToFocus] = useState<string | null>(focusPost ?? null);
+  const [eventToFocus, setEventToFocus] = useState<string | null>(null);
   // A new address on the same page (a notification's ?tab=tasks&task= while Team Hub is open) re-renders the route
   // without remounting it, so the tab and the task follow the address; the page stood on its first tab (2026-10-14).
   const [tripToFocus, setTripToFocus] = useState<string | null>(focusTrip ?? null);
@@ -561,17 +563,36 @@ export function TeamHub({
   // would go back again, off Team Hub. popstate clears it; the timer is only for a back that never lands.
   const backing = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openWorkspace = useCallback((t: ChHubTab, tile?: HTMLElement | null) => {
-    if (t === 'home') return;
+    if (t === 'home' || t === tab) return;
     haptic('select');
     chTrail(`hub open ${t}`);
-    tileRef.current = tile ?? null;
+    // From one workspace to another: the new one takes the old one's place in the history, so Back still returns to the
+    // board, and closing shrinks to the tile of the one now open.
+    const within = tab !== 'home';
+    tileRef.current = within ? document.querySelector<HTMLElement>(`[data-slips-tab="${t}"]`) : (tile ?? null);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', t);
     url.searchParams.delete('compose');
-    window.history.pushState(window.history.state, '', url.pathname + url.search + url.hash);
-    pushed.current = true;
+    for (const k of ['task', 'trip', 'post']) if (within) url.searchParams.delete(k);
+    const to = url.pathname + url.search + url.hash;
+    // Null, never this entry's own state: Next's router learns the new address only from a state that isn't its own, and a later
+    // Back from another page would otherwise reload the page it returns to.
+    if (within) window.history.replaceState(null, '', to);
+    else {
+      window.history.pushState(null, '', to);
+      pushed.current = true;
+    }
     setTab(t);
-  }, []);
+  }, [tab]);
+  const openItem = (kind: OwedKind, id: string) => {
+    // A link's missing task or trip is spent once another thing is opened (GAP-S-26).
+    if (taskGone) setTaskToFocus(null);
+    if (tripGone) setTripToFocus(null);
+    if (kind === 'task') setTaskToFocus(id);
+    else if (kind === 'post') setPostToFocus(id);
+    else setEventToFocus(id);
+    openWorkspace(kind === 'task' ? 'tasks' : kind === 'post' ? 'ann' : 'week', tileRef.current);
+  };
   const closeWorkspace = () => {
     if (tab === 'home') return;
     // Leaving the workspace a link named a missing task or trip on forgets the link, and its notice with it (GAP-S-26).
@@ -589,9 +610,15 @@ export function TeamHub({
     }
     const url = new URL(window.location.href);
     for (const k of ['tab', 'task', 'trip', 'post']) url.searchParams.delete(k);
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     setTab('home');
   };
+  // Back from another page draws the board's first read again, and the address still names the workspace that was open.
+  useLayoutEffect(() => {
+    const named = new URL(window.location.href).searchParams.get('tab');
+    if (named) setTab(parseHubTab(named, data.role));
+    // Once, on arrival: the address changes by this page's own hand after that.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The browser's Back and Forward: the address says which workspace is open.
   useEffect(() => {
     const on = () => {
@@ -619,7 +646,7 @@ export function TeamHub({
     const url = new URL(window.location.href);
     if (url.searchParams.get('compose') !== '1') return;
     url.searchParams.delete('compose');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     openCompose();
     // Once, on arrival.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -670,6 +697,9 @@ export function TeamHub({
     phone,
     covered,
     go: (t) => openWorkspace(t, tileRef.current),
+    openItem,
+    eventToFocus,
+    onEventFocused: () => setEventToFocus(null),
     nothing,
     anns,
     featured,

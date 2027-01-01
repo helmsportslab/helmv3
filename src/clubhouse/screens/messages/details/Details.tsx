@@ -9,10 +9,13 @@ import { useMuteAction, detailsLine, QuickActions, ConversationSearch, MuteMenu,
 import { chMotionModeNow, useChReducedMotion } from '../../../lib/reduced-motion';
 import { msAnimate } from '../motion/messages-motion';
 import { IconButton } from '../../../ui/Button';
-import { X, Users } from 'lucide-react';
-import { Icon } from '../../../ui/Icon';
+import { X } from 'lucide-react';
 import { Avatar } from '../../../ui/Avatar';
 import { convAvatarId, convAvatarName, convYear } from '../shared/conv-ui';
+import { PlayerForm } from './PlayerForm';
+import { NextEvents, nextFor } from './NextEvents';
+import { PollsCard } from './PollsCard';
+import { GroupFace } from '../shared/GroupFace';
 import { ThreadClassSection } from '../ThreadClassSection';
 import { LeaveGroupModal, AddMembersModal, RemoveMemberModal } from './group-modals';
 import { InlineNotice } from '../../../ui/Notices';
@@ -42,6 +45,7 @@ export function Details({
   const other = !conv.group
     ? personOf(api, conv.memberIds[0] ?? "")
     : undefined;
+  const next = nextFor(api, conv, other);
   const statsHref = rebuiltHref("/golf/dashboard/stats", api.viewer.role);
   const mute = useMuteAction(api);
   const [searching, setSearching] = useState(false);
@@ -63,9 +67,7 @@ export function Details({
         <IconButton data-ctl="CTL-P007-040" className="ch-msd-det__x" icon={X} label="Close details" size="sm" onClick={onClose} />
         <div className="ch-ms-det__hero ch-msd-hero">
           {conv.group ? (
-            <span className="ch-ms-grp is-xl">
-              <Icon icon={Users} size={22} />
-            </span>
+            <GroupFace api={api} c={conv} size="xl" />
           ) : (
             <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size="xl" ring={false} year={convYear(api, conv)} />
           )}
@@ -98,6 +100,10 @@ export function Details({
         {api.classDay && !conv.group && api.viewer.role === "coach" && (
           <ThreadClassSection cls={api.classDay} conv={conv} other={other} wrap={(content) => <ClassStatusCard>{content}</ClassStatusCard>} />
         )}
+
+        {other?.role === "player" && other.playerId && <PlayerForm api={api} playerId={other.playerId} name={other.name} />}
+        {next && <NextEvents api={api} who={next} name={other?.name ?? null} />}
+        {conv.group && <PollsCard api={api} conv={conv} />}
 
         <ReturnedMembers api={api} conv={conv} />
 

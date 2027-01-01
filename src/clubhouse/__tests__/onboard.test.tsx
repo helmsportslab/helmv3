@@ -61,6 +61,7 @@ function makeWrites(over: Partial<OnboardWrites> = {}): OnboardWrites {
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(async () => ({ ok: true as const })),
     askToJoin: vi.fn(async () => ({ ok: true as const })),
+    firstUp: vi.fn(async () => null),
     ...over,
   };
 }
@@ -112,7 +113,7 @@ describe('the code (Q-96: a roster code is a player, a staff code an assistant)'
     expect(await screen.findByText('Welcome to Varsity Golf.', {}, { timeout: 2500 })).toBeTruthy();
     expect(w.checkCode).toHaveBeenCalledTimes(1);
     // Nothing about the team's people is shown before membership: the name and the kind of code, nothing else.
-    expect(screen.getByText('Team code · player')).toBeTruthy();
+    expect(document.querySelector('.ch-au-pass')?.textContent).toBe('Varsity GolfJoining asPlayer');
   });
 
   it('does not check a 9-character code at 8 while it is still being typed', async () => {
@@ -161,6 +162,9 @@ describe('the code (Q-96: a roster code is a player, a staff code an assistant)'
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Fairway#26' } });
     fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     expect(await screen.findByText('You’re on staff, Coach Whitfield.')).toBeTruthy();
+    expect([...screen.getByRole('list', { name: 'Next steps' }).querySelectorAll('li b')].map((b) => b.textContent)).toEqual(['Meet the roster', 'See what’s coming up']);
+    // On the team now, so its next event is asked for, once.
+    expect(w.firstUp).toHaveBeenCalledTimes(1);
     expect(w.createAccount).toHaveBeenCalledWith({ kind: 'staff', email: 'd@school.edu', password: 'Fairway#26', first: 'Dana', last: 'Whitfield' });
     expect(router.push).not.toHaveBeenCalled();
   });
@@ -284,6 +288,15 @@ describe('after the account (/golf/player)', () => {
       expect(await finished(UA.iphone)).toEqual(['Get GolfHelm on your iPhone', 'New round', 'Add your class schedule']);
       expect(screen.getByRole('link', { name: /Get GolfHelm on your iPhone/ }).getAttribute('href')).toBe('https://apps.apple.com/app/id6761740758');
     });
+  });
+
+  it('on the new team, its next event is shown and opens; before there is a team nothing is asked', async () => {
+    const firstUp = vi.fn(async () => ({ status: 'event' as const, id: 'e1', href: '/golf/dashboard/calendar?event=e1', title: 'Range work', kind: 'Practice', date: '2026-10-17', when: 'Saturday', time: null, place: null, reply: null }));
+    mount(makeWrites({ firstUp }), 'photo', AFTER);
+    expect(firstUp).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Finish setup/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /Range work/ }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/golf/dashboard/calendar?event=e1'), { timeout: 5000 });
   });
 
   it('a join that failed saves the profile and offers the code again, with no member card issued', async () => {

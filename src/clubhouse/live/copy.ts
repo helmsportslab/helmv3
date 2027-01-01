@@ -1,6 +1,8 @@
+import { plural } from '../lib/plural';
 import { TERMS } from '../lib/glossary';
 import type { LiveNarrowing } from './scope';
 import { clockText, type LiveRoundType, type LiveShare, type LiveSort } from './model';
+import type { LookReason } from './insights';
 import { LIVE_SHARE_FAILURE_COPY } from '@/lib/golf/live-share-copy';
 
 /**
@@ -8,6 +10,13 @@ import { LIVE_SHARE_FAILURE_COPY } from '@/lib/golf/live-share-copy';
  * exclamation marks. A code is written beside each string so the catalog check and the tests find it where it is used.
  */
 export const LIVE_ROUTE = '/golf/dashboard/live';
+
+/** A hole's score as a golfer says it: "Birdie", "Double", "4 over". */
+export function holeWord(score: number, par: number): string {
+  if (score === 1) return 'Hole in one';
+  const d = score - par;
+  return d <= -3 ? 'Albatross' : d === -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double' : d === 3 ? 'Triple' : `${d} over`;
+}
 
 export const LIVE_COPY = {
   /** CH-16600: Home card title. */
@@ -70,6 +79,56 @@ export const LIVE_COPY = {
   stopped: (thru: number) => `Stopped thru ${thru}`,
   /** CH-16675 */
   finishedNotPosted: 'Finished · not posted',
+  /** CH-16623: the board's line, for two players or more. The time comes only when every player's pace is known. */
+  boardLine: { together: 'To par together', birdies: (n: number) => (n === 1 ? 'Birdie or better' : 'Birdies or better'), lastIn: 'Last card in, about' },
+  /** CH-16624 */
+  lookTitle: 'Worth a look',
+  /** CH-16624: why this player, in words. */
+  lookReason: (r: LookReason, hours: '12' | '24') =>
+    r.kind === 'dropping'
+      ? `Dropped ${r.shots} shots over the last ${r.over} holes`
+      : r.kind === 'run'
+        ? `${r.shots} under over the last ${r.over} holes`
+        : r.kind === 'slow'
+          ? `No score for ${r.minutes} min, playing ${r.hole}`
+          : r.kind === 'quiet'
+            ? `No update since ${clockText(r.since, hours)}${r.hole != null ? `, playing ${r.hole}` : ''}`
+            : `All ${r.holes} holes in, not posted yet`,
+  /** CH-16625 */
+  lookNone: 'Nobody needs you right now',
+  lookNoneBody: 'This fills in when a player drops shots, stalls on a hole, goes quiet or gets on a run.',
+  /** CH-16626 */
+  lastTitle: 'Last scores',
+  lastLine: (hole: number, score: number, par: number, toPar: string) => `${holeWord(score, par)} on ${hole}, now ${toPar}`,
+  lastBatch: (n: number, hole: number, toPar: string) => `${n} holes in together, through ${hole}, now ${toPar}`,
+  /** CH-16627 */
+  courseTitle: 'The course right now',
+  /** What the bars under the holes are, before any is read. */
+  courseKey: 'Where each player is, over each hole’s average against par today.',
+  courseHole: (which: 'hardest' | 'easiest', n: number) => `${which === 'hardest' ? 'Hardest' : 'Easiest'} today, hole ${n}`,
+  courseAvg: (avg: string, n: number) => `${avg} on average, ${n} played it`,
+  courseWait: 'Each hole’s average shows once two players have finished it.',
+  courseElse: (who: string, hole: number | null, course: string | null) => `${who}${hole != null ? ` is on ${hole}` : ' is out'}${course ? ` at ${course}` : ' on another course'}.`,
+  /** CH-16628: everyone's score on one hole. */
+  holeTitle: (n: number) => `Hole ${n}`,
+  holeNotYet: 'Not played yet',
+  /** CH-16629 */
+  qualifierTitle: (n: number) => (n === 1 ? 'Qualifier being played' : 'Qualifiers being played'),
+  qualifierPlace: (round: number | null, course: string | null) => [round != null ? `Round ${round}` : null, course].filter(Boolean).join(' at '),
+  qualifierCount: (out: number, done: number) => [out ? `${out} out` : null, done ? `${done} in` : null].filter(Boolean).join(', '),
+  /** CH-16632 */
+  roundTitle: 'Round so far',
+  /** "3 holes under par, 8 at par, 1 over." A result nobody has made is left out. */
+  roundMix: (r: { under: number; par: number; over: number }) => {
+    const parts = ([['under par', r.under], ['at par', r.par], ['over par', r.over]] as const).filter(([, n]) => n > 0);
+    return `${parts.map(([word, n], i) => (i ? `${n} ${word}` : `${plural(n, 'hole')} ${word}`)).join(', ')}.`;
+  },
+  /** CH-16633 */
+  pace: (started: string, minutes: number, inAt: string | null) => `Started at ${started}, ${minutes} minutes a hole${inAt ? `. In at about ${inAt}` : ''}.`,
+  /** CH-16634 */
+  lastOutTitle: 'Last time out',
+  /** CH-16635 */
+  nextUpTitle: 'Next up',
   /** CH-16685: a tracked tournament round is shown by the tournament's own live view. */
   tournamentLive: (name: string) => `${name} · live`,
 } as const;

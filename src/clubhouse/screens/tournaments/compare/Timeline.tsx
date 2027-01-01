@@ -132,7 +132,7 @@ export function Timeline({
   return (
     <section className="ch-tour-cmp-tl" aria-label="History timeline">
       <div className="ch-tour-cmp-tl__top">
-        <div className="ch-tour-cmp-tl__l">
+        <div className="ch-tour-cmp-tl__l ch-br-seg">
           <Segmented size="sm" label="Timeline edits" value={target} onChange={onTarget} options={[{ value: 'a', label: 'Adjust A' }, { value: 'b', label: 'Adjust B' }]} />
           <span className="ch-tour-cmp-tl__dates">
             <input type="date" aria-label="Range start" value={cur[0]} max={cur[1]} onChange={(e) => e.target.value && apply([e.target.value, cur[1]])} />

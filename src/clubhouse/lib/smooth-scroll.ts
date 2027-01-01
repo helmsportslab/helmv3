@@ -26,8 +26,12 @@ export function canvasLenis(): Lenis | null {
 
 /** Scroll the canvas to `top` at once, stopping any easing in flight (route changes, Back restoring a place). */
 export function canvasScrollNow(top: number): void {
-  if (current) current.scrollTo(top, { immediate: true, force: true });
-  else document.getElementById('ch-canvas')?.scrollTo({ top, behavior: 'instant' });
+  if (current) {
+    // Lenis reads the page's height a quarter of a second late: a jump made just after a loading page is replaced would be
+    // cut to that shorter page's end.
+    current.resize();
+    current.scrollTo(top, { immediate: true, force: true });
+  } else document.getElementById('ch-canvas')?.scrollTo({ top, behavior: 'instant' });
 }
 
 /**

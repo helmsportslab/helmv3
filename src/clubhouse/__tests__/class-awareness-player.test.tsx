@@ -140,8 +140,8 @@ describe('Class status panel', () => {
   it('shows the player’s own state, the row a coach reads, and the true sentence about the team calendar', () => {
     show();
     const p = within(panel()!);
-    expect(p.getByText('In class until 11:25 AM', { selector: 'p' })).toBeTruthy();
-    expect(p.getByText('ECON 310 - Intermediate Macroeconomics')).toBeTruthy();
+    // The player's state and the line coaches read are the same words, so they are there once.
+    expect(p.getAllByText('In class until 11:25 AM')).toHaveLength(1);
     expect(p.getByRole('group', { name: 'Coaches see Jonah Okafor: In class until 11:25 AM' })).toBeTruthy();
     expect(p.getByText(/Coaches see the line above\. Your coaches can see your classes, when they meet and where\. Your teammates can’t\./)).toBeTruthy();
     // The old claims are gone.
@@ -155,9 +155,9 @@ describe('Class status panel', () => {
     expect(document.body.textContent).toContain('Your teammates can’t.');
   });
 
-  it('CAL-C39 the panel and the note say one thing about who sees a class: coaches, never teammates', () => {
+  it('CAL-C39 the panel and the note say one thing, once, about who sees a class: coaches, never teammates', () => {
     show();
-    expect(document.body.textContent!.split('Your coaches can see your classes, when they meet and where. Your teammates can’t.')).toHaveLength(3);
+    expect(document.body.textContent!.split('Your coaches can see your classes, when they meet and where. Your teammates can’t.')).toHaveLength(2);
     expect(document.body.textContent).not.toMatch(/teammates can see/);
   });
 

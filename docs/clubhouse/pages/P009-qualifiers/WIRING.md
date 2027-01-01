@@ -52,6 +52,10 @@ Skeletons:               QualifiersSkeleton.tsx: QualifiersSkeleton (CH-09401), 
                          bar over it, so each height is the finished page's. The steps come from model.ts STAGES.
 State words:             model.ts stateOf, over lib/event-state.ts: Upcoming, Today, Live, Needs closing (a player:
                          Not final yet), Finished. What it waits on ("Waiting on 11 rounds") stands beside the word.
+Widgets (2027-01-01):    QualifierWidgets.tsx, off `brief` (brief.ts briefOf, built per qualifier in loadQualifierList and by
+                         DetailWidgets.tsx from the core's own board). Coach only: who owes rounds, whose low round, the
+                         confirmed squads (data/qualifiers.ts readSquads). A player: their own gap, rounds and finishes.
+                         Styles: styles/qualifier-widgets.css. Crash codes CH-09228 (highlights), CH-09229 (rounds).
 Course list length:      model.ts COURSES_READ (50), read by writes.ts; the picker says when a list may be cut short.
 ```
 

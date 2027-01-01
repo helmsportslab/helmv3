@@ -5,7 +5,7 @@
  * where it leaves, stays and gets home, the plan, uniform, packing, rooms), the calendar day by day, who is traveling and
  * the later trips. The trip opened is remembered for the visit.
  */
-import { Ellipsis, Navigation, Pencil, Phone, Trash2 } from 'lucide-react';
+import { Backpack, BedDouble, CalendarRange, ChevronRight, ClipboardList, Ellipsis, House, KeyRound, Navigation, Pencil, Phone, Shirt, Trash2, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ChHubTrip, ChHubTripPlanEvent } from '../../../data/hub';
 import { Button } from '../../../ui/Button';
@@ -20,6 +20,9 @@ import { useChReducedMotion } from '../../../lib/reduced-motion';
 import { PassFace } from '../board/PassFace';
 import { PeopleChips } from '../board/PeopleChips';
 import { rideOf } from '../board/ride';
+import { tripWaiting } from '../detail/model';
+import { DateSeat, IconSeat } from '../detail/Seat';
+import { WaitingOn } from '../detail/WaitingOn';
 import { HubCard, HubFailed, keepTokens } from './cards';
 import { RAIL_WORDS, tripKicker } from './home';
 import type { HubNextProps } from './types';
@@ -108,6 +111,8 @@ function Pass({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
   );
 }
 
+const FACT_ICON: Record<string, LucideIcon> = { stays: BedDouble, home: House, flight: Plane, plan: ClipboardList, uniform: Shirt, pack: Backpack, rooms: KeyRound };
+
 function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
   const coach = p.data.role === 'coach';
   const days = tripDays(t.plan ?? []);
@@ -147,7 +152,7 @@ function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
           {rows.map(([k, label, v]) => (
             <Fragment key={k}>
               <dt>
-                {k === 'ride' && ride ? <Icon icon={rideIcon} size={14} /> : null}
+                <IconSeat icon={k === 'ride' ? rideIcon : FACT_ICON[k]!} />
                 {label}
               </dt>
               <dd>
@@ -160,6 +165,11 @@ function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
       ) : null}
       {t.plan === null ? <p className="ch-hn-quiet">The day by day didn’t load.</p> : null}
       {days.length ? (
+        <div className="ch-hd-days">
+        <h4 className="ch-hd-subhead">
+          <Icon icon={CalendarRange} size={16} />
+          Day by day
+        </h4>
         <ol className="ch-hn-itin">
           {days.map((d) => (
             <li key={d.date}>
@@ -177,6 +187,7 @@ function Facts({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
             </li>
           ))}
         </ol>
+        </div>
       ) : null}
     </HubCard>
   );
@@ -231,6 +242,7 @@ function LaterTrips({ trips, past, onPick }: { trips: ChHubTrip[]; past: boolean
           return (
             <li key={t.id}>
               <button data-ctl="CTL-P010-099" type="button" className="ch-ws-trips__b" onClick={() => onPick(t)}>
+                {t.departDate ? <DateSeat iso={t.departDate} /> : null}
                 <span>
                   <b>{t.name}</b>
                   <span>{[t.dates, t.destination].filter(Boolean).join(' · ')}</span>
@@ -242,6 +254,28 @@ function LaterTrips({ trips, past, onPick }: { trips: ChHubTrip[]; past: boolean
         })}
       </ul>
     </section>
+  );
+}
+
+/** What the trip's travelers still have open, so a coach settles it before the bus. */
+function BeforeLeaving({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
+  const waiting = tripWaiting(p.data.ledger, t);
+  return waiting ? <WaitingOn key={t.id} waiting={waiting} id="ch-hd-before" title="Before you leave" who="traveler" onOpenItem={p.openItem} /> : null;
+}
+
+/** A traveler's own open things, one press from the list that settles them. */
+function MineFirst({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
+  const left = p.queue?.left ?? 0;
+  if (!t.mine || t.phase === 'past' || t.phase === 'away' || !left) return null;
+  return (
+    <button data-ctl="CTL-P010-135" type="button" className="ch-hn-card ch-hd-mine ch-br-press" onClick={() => p.go('tasks')}>
+      <IconSeat icon={ClipboardList} />
+      <span>
+        <b className="ch-num">{plural(left, 'thing')} waiting on you</b>
+        <span>Settle it before you leave</span>
+      </span>
+      <Icon icon={ChevronRight} size={18} />
+    </button>
   );
 }
 
@@ -281,7 +315,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
   ) : null;
   if (!trip) {
     return (
-      <div className="ch-hn-stack">
+      <div className="ch-hn-stack ch-br-empty">
         {notice}
         <EmptyState
           size="page"
@@ -306,6 +340,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
         <Pass key={trip.id} t={trip} p={p} />
       </div>
       {facts}
+      {coach ? <BeforeLeaving t={trip} p={p} /> : <MineFirst t={trip} p={p} />}
       {coach ? <Travelers t={trip} p={p} /> : null}
       {others.length ? <LaterTrips trips={others} past={past} onPick={pick} /> : null}
     </div>

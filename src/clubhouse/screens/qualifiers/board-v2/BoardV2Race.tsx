@@ -47,7 +47,7 @@ export function BoardV2Race({ board, status, lanes, qualifierId, now }: { board:
   const cut = race.travelCut ?? race.scoreLine;
   const initials = new Map(race.dots.map((d) => [d.playerId, d.initials]));
   return (
-    <section className="ch-qv2-race" aria-label="Pace to the line">
+    <section className="ch-qv2-race ch-br-frame" aria-label="Pace to the line">
       <header className="ch-qv2-race__h">
         <b>Pace to the line</b>
         <span>Average to par a round</span>

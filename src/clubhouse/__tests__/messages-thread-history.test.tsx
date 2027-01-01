@@ -18,7 +18,7 @@ const olderOf = (over: Partial<OlderMessages> = {}): OlderMessages => ({ known: 
 const apiOf = (msgs: ChMsg[], over: Partial<ChMessagesApi> = {}): ChMessagesApi =>
   ({
     msgs, msgsLoading: false, msgsError: false, msgsStale: false, typing: false, refetchMsgs: () => {},
-    directory: [{ userId: 'eli', name: 'Eli Brandt', role: 'player' }], members: [], timeZone: 'UTC', clock: '12h',
+    directory: [{ userId: 'eli', name: 'Eli Brandt', role: 'player' }], members: [], now: '2026-12-04T12:00:00Z', timeZone: 'UTC', clock: '12h',
     viewer: { userId: 'me', role: 'coach', name: 'Coach' }, ...over,
   }) as unknown as ChMessagesApi;
 
@@ -77,7 +77,7 @@ describe('older messages in the thread', () => {
     });
     rerender(<Harness api={apiOf(list(1, 60), { older: olderOf({ hasOlder: false, atStart: true }) })} />);
     expect(s.scrollTop).toBe(40 + 50 * 60);
-    expect(screen.getByText('Start of the conversation')).toBeInTheDocument();
+    expect(screen.getByText('Start of the conversation · Dec 3')).toBeInTheDocument();
     vi.restoreAllMocks();
   });
 

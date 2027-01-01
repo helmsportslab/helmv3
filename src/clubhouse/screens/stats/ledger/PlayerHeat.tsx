@@ -1,34 +1,24 @@
 'use client';
 
-import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ChTeamStats } from '../../../data/stats-team';
-import { formatFixed, formatSigned } from '../../../lib/format';
+import { formatFixed, formatSigned, printedDelta } from '../../../lib/format';
 import { TERMS } from '../../../lib/glossary';
 import { plural, pluralWord } from '../../../lib/plural';
 import { Avatar } from '../../../ui/Avatar';
 import { Icon } from '../../../ui/Icon';
 import { LinkPending } from '../../../shell/LinkPending';
 import { teamPlayerHref } from '../links';
+import { arrowRows } from './arrow-rows';
 import { LEDGER_LEG_PILLARS } from './ledger-pillars';
-import { changeChip, figureOf, heatMax, heatMix, heatRows, isEarlyRead, sgTone } from './ledger-model';
+import { changeChip, figureOf, heatBest, heatMax, heatMix, heatRows, isEarlyRead, noParts, sgTone } from './ledger-model';
 import { LedgerChip, LedgerSpark } from './LedgerParts';
+import { PlayerScoring } from './PlayerScoring';
 
 const WEEKS = 8;
 const HEADS = ['Tee', 'Approach', TERMS.shortGame.short, 'Putting'] as const;
-
-/** Arrow keys move between the rows' links, as the player list does (changes/2026-10-24-player-list-arrow-keys.md). */
-function arrowRows(e: KeyboardEvent<HTMLElement>) {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-  const links = [...(e.currentTarget.closest('.ch-stl-card') ?? document).querySelectorAll<HTMLAnchorElement>('a[data-ch-ledger-player]')];
-  const at = links.indexOf(document.activeElement as HTMLAnchorElement);
-  if (at < 0) return;
-  const next = links[at + (e.key === 'ArrowDown' ? 1 : -1)];
-  if (!next) return;
-  e.preventDefault();
-  next.focus();
-}
 
 /** A click anywhere on a player's row follows the row's own link, so its arrow keeps its word; the link stays the one tab stop. */
 function openRow(e: MouseEvent<HTMLTableRowElement>) {
@@ -40,11 +30,12 @@ function openRow(e: MouseEvent<HTMLTableRowElement>) {
   link?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, detail: e.detail, clientX: e.clientX, clientY: e.clientY, metaKey: e.metaKey, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey }));
 }
 
-function Cell({ v, max }: { v: number | null; max: number }) {
+function Cell({ v, max, best = false }: { v: number | null; max: number; /** The most gained on the team in this part. */ best?: boolean }) {
   const tone = sgTone(v);
   return (
-    <td className={tone === 'flat' ? 'ch-stl-heat__c' : `ch-stl-heat__c is-heat-${tone}`} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
+    <td className={['ch-stl-heat__c', tone !== 'flat' && `is-heat-${tone}`, best && 'is-best'].filter(Boolean).join(' ')} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
       <span className="ch-num">{formatSigned(v)}</span>
+      {best && <span className="ch-sr-only"> best on the team</span>}
     </td>
   );
 }
@@ -55,7 +46,12 @@ function Cell({ v, max }: { v: number | null; max: number }) {
  * the scoring average. A row opens that player's stats. A player with no strokes gained yet is an early read, last, on one line.
  */
 export function PlayerHeat({ data }: { data: ChTeamStats }) {
+  return noParts(data) ? <PlayerScoring data={data} /> : <HeatTable data={data} />;
+}
+
+function HeatTable({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
+  const top = heatBest(data.grid);
   const rows = heatRows(data.grid);
   const ranked = rows.filter((r) => !isEarlyRead(r));
   const sgFig = figureOf(data, 'sg');
@@ -76,6 +72,12 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
           Loses
           <span className="is-heat-gain" />
           Gains
+          {top.some((v) => v != null) && (
+            <>
+              <span className="is-best" />
+              Best on the team
+            </>
+          )}
         </span>
       </div>
       <div className="ch-stl-heat__scroll">
@@ -146,7 +148,7 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
                     </Link>
                   </th>
                   {r.legs.map((v, i) => (
-                    <Cell key={i} v={v} max={max} />
+                    <Cell key={i} v={v} max={max} best={v != null && printedDelta(v, 1) === top[i]} />
                   ))}
                   <td className={`ch-num ch-stl-heat__tot is-${sgTone(r.total)}`}>{formatSigned(r.total)}</td>
                   <td>
@@ -167,12 +169,24 @@ export function PlayerHeat({ data }: { data: ChTeamStats }) {
   );
 }
 
-/** The phone's Players list (SPEC 2.5): a row per player, four heat swatches and the total; early reads last. */
+/** The phone's Players list (SPEC 2.5): a row per player with the total, and its four parts under it as signed figures on their shade, in the head's columns; early reads last. */
 export function PlayerList({ data }: { data: ChTeamStats }) {
+  return noParts(data) ? <PlayerScoring data={data} phone /> : <LegList data={data} />;
+}
+
+function LegList({ data }: { data: ChTeamStats }) {
   const max = heatMax(data.grid);
+  const top = heatBest(data.grid);
   const rows = heatRows(data.grid);
   return (
     <section className="ch-stl-card ch-stl-plist" data-ch-ledger-card="" aria-label="Players">
+      <div className="ch-stl-plist__legs is-head" aria-hidden="true">
+        {HEADS.map((h, i) => (
+          <span key={h} className={data.biggestGap === LEDGER_LEG_PILLARS[i]!.kind.leg ? 'is-loss' : undefined}>
+            {h}
+          </span>
+        ))}
+      </div>
       <ul>
         {rows.map((r) => {
           const early = isEarlyRead(r);
@@ -180,26 +194,28 @@ export function PlayerList({ data }: { data: ChTeamStats }) {
             <li key={r.id}>
               <Link data-ctl="CTL-P004-041"
                 href={teamPlayerHref(r.id, data.filter)}
-                className={'ch-stl-plist__row' + (early ? ' is-early' : '')}
+                className={'ch-stl-plist__row' + (early ? ' is-early' : ' is-parts')}
                 data-ch-ledger-player=""
                 onKeyDown={arrowRows}
-                aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. Open their stats`}
+                aria-label={early ? `${r.name}, early read. Open their stats` : `${r.name}: ${formatSigned(r.total)} a round vs the Tour. ${r.legs.map((v, i) => `${HEADS[i]} ${v == null ? 'not measured' : formatSigned(v)}`).join(', ')}. Open their stats`}
               >
                 <Avatar name={r.name} id={r.id} size="sm" />
                 <span className="ch-stl-plist__id" aria-hidden="true">
                   <b>{r.name}</b>
                   <span>{early ? `Early read · ${r.sgRounds ?? 0} of ${r.rounds} with shots` : `${plural(r.rounds, 'round')} · ${formatFixed(r.avg)} avg`}</span>
                 </span>
-                {!early && (
-                  <span className="ch-stl-plist__sw" aria-hidden="true">
-                    {r.legs.map((v, i) => (
-                      <span key={i} className={sgTone(v) === 'flat' ? undefined : `is-heat-${sgTone(v)}`} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties} />
-                    ))}
-                  </span>
-                )}
                 <span className={`ch-stl-plist__v ch-num is-${sgTone(r.total)}`} aria-hidden="true">
                   {early ? '' : formatSigned(r.total)}
                 </span>
+                {!early && (
+                  <span className="ch-stl-plist__legs" aria-hidden="true">
+                    {r.legs.map((v, i) => (
+                      <span key={i} className={['ch-stl-plist__leg ch-num', sgTone(v) !== 'flat' && `is-heat-${sgTone(v)}`, v != null && printedDelta(v, 1) === top[i] && 'is-best'].filter(Boolean).join(' ')} style={{ '--ch-stl-mix': `${heatMix(v, max)}%`, '--ch-stl-mix-dark': `${heatMix(v, max, true)}%` } as CSSProperties}>
+                        {formatSigned(v)}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <LinkPending />
               </Link>
             </li>

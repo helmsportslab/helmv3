@@ -11,7 +11,7 @@ import { askScript, installScriptedChat, isAskPace, SCRIPTED_CHAT_ENDPOINT, type
 import type { ChAskData, ChAskLoad } from '../data/coachhelm-chat-shape';
 import { Ask, type ChAskChat, type ChAskInitial } from '../screens/coachhelm/chat/Ask';
 import { AskSkeleton } from '../screens/coachhelm/chat/AskSkeleton';
-import { ASK_PULSE_FINDINGS, ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
+import { ASK_PLAYER_BOARD, ASK_PULSE_FINDINGS, ASK_RAW_ERRORS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_DIGEST_QUALIFIER, PREVIEW_ASK_NOROUNDS, PREVIEW_ASK_PLAYER_SUGGESTIONS } from './fixtures-ask';
 import { ASK_CARD_STATES } from './fixtures-ask-cards';
 import { ASK_PROPOSAL, ASK_RECEIPT_DONE, ASK_THREAD_STATES } from './fixtures-ask-thread';
 import { ASK_ANSWER_STATES } from './fixtures-ask-answers';
@@ -262,7 +262,7 @@ function PreviewAskPlay({ name, role }: { name?: string; role?: 'player' }) {
 
 /**
  * Ask CoachHelm in the dev preview. `?state=`: new (default) | digest | digestqualifier (the post-event card) | digestonly (a digest, no findings) | homegapsnone (part missing, no findings) | norounds | noroster | failed | unavailable | loading |
- * pulsefailed | homepulse (the pulse's own sentences) | homequiet (nothing found) | homegaps (part of it did not load) | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
+ * pulsefailed | homethin (rounds, but too few for a figure, and nothing coming up) | homepulse (the pulse's own sentences) | homequiet (nothing found) | homegaps (part of it did not load) | historyempty | historyfailed | threadfailed | history (the phone drawer open) | historyclosed (the desktop
  * panel folded) | offline | error (with `&q=rate|budget|gone|fault|dropped`), and any conversation state of
  * fixtures-ask-thread.ts: answer | visual (a strokes gained anatomy) | compose (a model-designed composition) | composelive (the same, arriving live, with
  * its motion) | staging (the 2026-10-29 staging transcript: roster, tasks, tournaments, events, a pipe table, a team ranking and
@@ -300,6 +300,7 @@ function playerPreview(data: ChAskData, allowance: ChAskData['allowance'] = 'ple
     conversations: { list: [], error: false },
     suggestions: PREVIEW_ASK_PLAYER_SUGGESTIONS,
     allowance,
+    board: ASK_PLAYER_BOARD,
     focus: focused
       ? [
           { text: 'Approach from 125 to 150, set by Coach Reyes', ask: 'How is my approach from 125 to 150 doing?' },
@@ -332,10 +333,11 @@ function PreviewAskStill({ state, kind, messages, busy, role }: { state?: string
     else if (state === 'digestqualifier') data = { ...base, digest: PREVIEW_ASK_DIGEST_QUALIFIER };
     else if (state === 'digestonly') data = { ...base, digest: PREVIEW_ASK_DIGEST, pulse: { ...base.pulse!, findings: [] } };
     else if (state === 'homegapsnone') data = { ...base, pulse: { ...base.pulse!, findings: [], missing: ['schedule', 'tasks'] } };
-    else if (state === 'pulsefailed') data = { ...base, pulse: null };
+    else if (state === 'pulsefailed') data = { ...base, pulse: null, board: { failed: true, strokes: null, scoring: null } };
     else if (state === 'homepulse') data = { ...base, pulse: { ...base.pulse!, findings: ASK_PULSE_FINDINGS } };
     else if (state === 'homequiet') data = { ...base, pulse: { ...base.pulse!, findings: [] } };
     else if (state === 'homegaps') data = { ...base, pulse: { ...base.pulse!, findings: ASK_PULSE_FINDINGS.slice(1, 2), missing: ['schedule', 'tasks'] } };
+    else if (state === 'homethin') data = { ...base, pulse: { ...base.pulse!, findings: [] }, board: { failed: false, strokes: null, scoring: null, movers: [], next: null } };
     else if (state === 'historyempty') data = { ...base, conversations: { list: [], error: false } };
     else if (state === 'historyfailed') data = { ...base, conversations: { list: [], error: true } };
     else if (state === 'unavailable') data = { ...base, notFound: true };

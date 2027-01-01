@@ -25,7 +25,7 @@ export function CoachHelmTabs({ boardLabel, active, onGo, held = false }: { boar
   // On a desk it is the control's desktop size, 36, the search field's height beside it in the bar.
   const phone = useChPhone();
   return (
-    <div className="ch-ask-tabs" data-ch-strip="" data-ch-code={held ? undefined : 'CH-13923'} inert={held || undefined} aria-hidden={held || undefined}>
+    <div className="ch-ask-tabs ch-br-seg" data-ch-strip="" data-ch-code={held ? undefined : 'CH-13923'} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
         label="CoachHelm view"
         size={phone && views.team ? 'lg' : undefined}

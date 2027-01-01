@@ -42,6 +42,7 @@ import { effectiveWindow, filterFor, hasPrevious, isDefaultLastTen, previousWord
 import { effectiveCount, effectiveRounds, roundHalves, roundValues, summarizeWindow, weightedMean, windowChangeSe, type ChHalves } from './stats-weight';
 import { teamLastTenStrokesGained, teamStrokesGained } from './stats-team-sg';
 import { doublesOf, ledgerFields, legHalfChange, type ChTeamLedgerFields } from './stats-ledger';
+import { ledgerDetail } from './stats-ledger-detail';
 import { loadLedgerEvents } from './stats-ledger-events';
 import { isoDay } from '../lib/dates';
 
@@ -547,6 +548,7 @@ export async function loadTeamStats(input: {
   if (input.ledger) {
     ledger = {
       ledgerToday: today,
+      detail: ledgerDetail({ rounds: windowRounds, holesOf: (id) => cache.byRound.get(id), players: players.map((p) => ({ id: p.id, name: fullName(p) })) }),
       ...ledgerFields({
         fairwayRows: cur,
         doubleRounds: holeWindow.map((r) => ({ holes_played: r.holes_played, doubles: doublesOf(cache.byRound.get(r.id)) })),

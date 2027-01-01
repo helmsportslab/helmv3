@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, BellOff, FileText, LogOut, Search, UserMinus, UserPlus, UserRound, ImageOff } from 'lucide-react';
+import { Bell, BellOff, FileText, GraduationCap, Images, LogOut, Search, UserMinus, UserPlus, UserRound, Users, ImageOff } from 'lucide-react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -10,6 +10,7 @@ import '../../styles/messages-overlays.css';
 import { haptic } from '../../lib/haptics';
 import { chReport } from '../../lib/track';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { IconSwap } from '../../ui/IconSwap';
 import { InlineNotice } from '../../ui/Notices';
@@ -270,6 +271,7 @@ export function ClassStatusCard({ children }: { children: ReactNode }) {
   return (
     <section className="ch-msd-lcard ch-msd-class" aria-label="Class status">
       <header className="ch-msd-lcard__h">
+        <BrassSeat icon={GraduationCap} />
         <b>Class status</b>
       </header>
       <div className="ch-msd-class__b">
@@ -343,6 +345,7 @@ export function MembersCard({
   return (
     <section className="ch-msp-panel ch-msv-members ch-msd-lcard" aria-label="Members">
       <header className="ch-msv-members__h ch-msd-lcard__h">
+        <BrassSeat icon={Users} />
         <b>Members</b>
         <span className="ch-num">{conv.memberCount}</span>
       </header>
@@ -453,6 +456,7 @@ export function PhotosAndFiles({ api, conv }: { api: ChMessagesApi; conv: ChConv
   return (
     <section className="ch-msp-panel ch-msv-files ch-msd-lcard" aria-label="Photos and files">
       <header className="ch-msv-members__h ch-msd-lcard__h">
+        <BrassSeat icon={Images} />
         <b>Photos and files</b>
         {more && (
           <button data-ctl="CTL-P007-038" type="button" className="ch-msd-link" onClick={() => setAll(true)}>

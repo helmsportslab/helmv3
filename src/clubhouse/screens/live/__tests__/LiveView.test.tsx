@@ -77,15 +77,17 @@ describe('the live view', () => {
     expect(screen.queryByRole('button', { name: /Sort:/ })).toBeNull();
   });
 
-  // G6 (12 Nov): the empty state was two grey lines with no card, the barest of the app's empty idioms. It is the shared
-  // page empty state now (W19 B: the card with its tinted glyph tile that Tournaments and the other pages draw), copy unchanged.
-  it('says nobody is out when nobody is (CH-16619), in the shared page empty state, and draws no groups', () => {
+  // 1 Jan (Nick, "more brass, more detail, more intention"): most days nobody is out, so this is the page's usual face. It was
+  // the shared empty card; it is the board itself now, eighteen holes with no scores and the first tee ringed. Copy unchanged.
+  it('says nobody is out when nobody is (CH-16619), on an empty board of eighteen holes, and draws no groups', () => {
     const { container } = view(PREVIEW_LIVE_EMPTY);
     const empty = container.querySelector('[data-ch-code="CH-16619"]')!;
-    expect(empty.classList.contains('ch-es--page')).toBe(true);
+    expect(empty.classList.contains('ch-lv-board')).toBe(true);
     expect(empty.querySelector('h2')!.textContent).toBe('No one is on the course right now');
-    expect(empty.querySelector('.ch-es__body')!.textContent).toBe('Qualifier and tournament rounds show here as soon as a player starts one, and practice rounds a player shares with coaches.');
-    expect(empty.querySelector('.ch-es__glyph svg')).not.toBeNull();
+    expect(empty.querySelector('.ch-lv-rest__body')!.textContent).toBe('Qualifier and tournament rounds show here as soon as a player starts one, and practice rounds a player shares with coaches.');
+    const holes = empty.querySelector('.ch-lv-rest__holes')!;
+    expect(holes.getAttribute('aria-hidden')).toBe('true');
+    expect(holes.textContent).toBe(Array.from({ length: 18 }, (_, i) => i + 1).join(''));
     expect(within(empty as HTMLElement).getByRole('link', { name: 'See finished rounds' }).getAttribute('href')).toBe('/golf/dashboard/rounds');
     expect(container.querySelector('.ch-lv-group')).toBeNull();
   });
@@ -121,7 +123,8 @@ describe('the live view', () => {
     expect(main.querySelector('.ch-lv-tools')).not.toBeNull();
     // One group of lanes and the panel, both in the loaded page's cards; nothing nobody knows yet (how many, who has finished).
     expect(main.querySelectorAll('.ch-lv-groups > .ch-lv-group.ch-tile .ch-lv-lane')).toHaveLength(4);
-    expect(main.querySelector('.ch-lv-panel > .ch-tile .ch-tile__title')!.textContent).toBe('Where everyone is');
+    expect(main.querySelector('.ch-lv-board')).not.toBeNull();
+    expect([...main.querySelectorAll('.ch-lv-panel .ch-tile__title')].map((t) => t.textContent)).toEqual(['Worth a look', 'Last scores']);
     expect(main.textContent).not.toMatch(/On the course|Finished/);
     expect(main.querySelector('[data-ch-large-title]')).toBeNull();
   });
@@ -155,12 +158,12 @@ describe('the live view', () => {
     expect(container.querySelector('.ch-lv-panel h2')).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
     await vi.waitFor(() => expect(document.activeElement).toBe(first));
-    expect(container.querySelector('.ch-lv-panel > section')!.getAttribute('data-ch-code')).toBe('CH-16618');
+    expect(container.querySelector('.ch-lv-panel .ch-lv-side > section')!.getAttribute('data-ch-code')).toBe('CH-16624');
   });
 
-  it('with nothing selected the panel shows where everyone is (CH-16618)', () => {
+  it('shows where everyone is on the course (CH-16618), whether or not a round is open beside it', () => {
     const { container } = view(PREVIEW_LIVE);
-    expect(container.querySelector('[data-ch-code="CH-16618"] h2')!.textContent).toBe('Where everyone is');
+    expect(container.querySelector('[data-ch-code="CH-16618"]')!.getAttribute('aria-label')).toBe('Where everyone is');
     expect(container.querySelectorAll('.ch-lv-ribbon__token').length).toBeGreaterThan(3);
   });
 

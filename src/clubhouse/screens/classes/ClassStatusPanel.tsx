@@ -42,7 +42,10 @@ export function ClassStatusPanel({
   onResync,
   onFix,
   termLabel,
+  onExams,
 }: {
+  /** An exam was removed here: the page's own list reads again. */
+  onExams?: () => void;
   classes: ReadonlyArray<{ id: string; code: string; name: string }>;
   writes: ChClassStatusWrites;
   /** The classes with no term now carry this one. */
@@ -111,6 +114,8 @@ export function ClassStatusPanel({
   const top = panelTop(day, now, opts);
   const shown = override ?? day.settings.shareStatus;
   const see = coachesSee(day, now, opts);
+  // Shared, with nothing on: a coach counts them out of class, which is what the player's own line says.
+  const seen = see.text ?? (shown && day.player?.tracked ? top.text : null);
   const tagAs = tagTerm(day.term, termLabel);
   const notices = panelNotices(day, classes, tagAs);
   const loose = examsOfNoClass(exams, classes);
@@ -201,22 +206,25 @@ export function ClassStatusPanel({
     <section className="ch-ca-panel" aria-labelledby="ch-ca-panel-h" data-ch-code="CH-12870" {...keyGone}>
       <h2 id="ch-ca-panel-h" tabIndex={-1}>Class status</h2>
 
-      <div className="ch-ca-panel__top">
-        <Icon icon={BookOpen} size={14} />
-        <div>
-          <p>{top.text}</p>
-          {top.detail && <span>{top.detail}</span>}
+      {/* Said once: the line coaches read is below, so this one is here only when it says something else. */}
+      {seen !== top.text && (
+        <div className="ch-ca-panel__top">
+          <Icon icon={BookOpen} size={14} />
+          <div>
+            <p>{top.text}</p>
+            {top.detail && <span>{top.detail}</span>}
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="ch-ca-panel__sec">
         <h3>Coaches see</h3>
         <ClassStatusRow
           name={see.name}
           avatarId={day.player?.playerId ?? 'me'}
-          line={see.text && see.status ? <ClassStatusLine kind={see.status.kind} text={see.text} /> : <span className="ch-ca-panel__none">No class status</span>}
+          line={see.text && see.status ? <ClassStatusLine kind={see.status.kind} text={see.text} /> : <span className="ch-ca-panel__none">{seen ?? 'No class status'}</span>}
           meta={see.status && (see.status.kind === 'in_class' || see.status.kind === 'exam' || see.status.kind === 'soon') ? classLabel(see.status.island.blocks[0]?.label ?? '') : null}
-          label={`Coaches see ${see.name}: ${see.text ?? 'no class status'}`}
+          label={`Coaches see ${see.name}: ${seen ?? 'no class status'}`}
         />
       </div>
 
@@ -288,6 +296,7 @@ export function ClassStatusPanel({
         writes={writes}
         onClose={() => setRemoving(null)}
         onRemoved={async () => {
+          onExams?.();
           await reloadExams();
           await refetchMyClassDay();
         }}

@@ -28,7 +28,7 @@ import { playerMine, playerSeesMeeting, replyClosedAt, type ChRsvp } from '../sc
 import { loadAttendanceCounts, loadInvitedCounts, type ChAttendanceCounts } from './attendance-counts';
 import { briefText, compareLeaderRows, confirmedLine, homeBrief, inviteDetail, quietOf, type ChBriefPart } from '../screens/home/model';
 import { chipNames, firstName } from '../lib/names';
-import { weekdayMonthDay } from '../lib/dates';
+import { formatWith, weekdayMonthDay } from '../lib/dates';
 import type { MarkEntries } from '../lib/marks-cookie';
 import type { ChCalChange } from '../screens/calendar/change-view';
 import type { ChHomeChange } from '../screens/home/change-rows';
@@ -65,6 +65,25 @@ export interface ChHomeDay {
    * a mark on the day, not one of its events (`eventCount`). Absent on an older fixture.
    */
   trip?: string | null;
+  /** That trip's id, so the week can list and open it. Null when its own event is one of this week's, which stands for it. */
+  tripId?: string | null;
+  /** The day's events themselves, in time order, so the week can name them. The same rows `eventCount` counts. Absent on an older fixture. */
+  events?: ChHomeDayEvent[];
+}
+
+/** One event on one day of Home's week. */
+export interface ChHomeDayEvent {
+  id: string;
+  title: string;
+  type: ChHomeEvent['type'];
+  /**
+   * What this day says about it, in the team's zone: "3:30 PM" on the day it starts, "Until 1:00 AM" on the last day of one that
+   * runs past midnight, and "All day" for an all-day event and a day a longer one fills.
+   */
+  timeLabel: string;
+  /** Start and end, so a day's finished events can step back (`eventEnd`). Both null for an all-day event; no end saved is a null end. */
+  startIso: string | null;
+  endIso: string | null;
 }
 
 export interface ChAgendaRow {
@@ -578,7 +597,7 @@ export async function loadCoachHome(input: {
   // The parts are each player's last ten (Stats' Last 10, across seasons within the read's year) whichever basis the average is on: All time reads
   // further back and keeps practice, so the parts are cut back to the rounds and the year they are read on by default.
   const partsFull = partsRounds(readRounds, now);
-  const legs = form ? teamLegs({ full: partsFull, players: roster, cache, bench, tour: teamRes.error || !teamRes.data ? null : teamTour(teamRes.data) }) : null;
+  const legs = roundsError ? null : teamLegs({ full: partsFull, players: roster, cache, bench, tour: teamRes.error || !teamRes.data ? null : teamTour(teamRes.data) });
 
   // The brief names players by first name, with the last initial where two on the roster share one (HOME-12), and each name
   // carries its player, so the page can open them (HOME-7).
@@ -889,7 +908,7 @@ export async function loadHomeWeek(
       lastDate: back,
       trip: { id: t.id, leaves: tripLeaves(t, tz), back },
     };
-    return [{ row, linked: !!t.event_id && eventIds.has(t.event_id) }];
+    return [{ row, eventId: t.event_id ?? null, linked: !!t.event_id && eventIds.has(t.event_id) }];
   });
   // The week's trips: any day from Monday to the Monday after (Up next's window runs a day past the week).
   const weekTrips = eventsRes.error ? [] : trips.filter(({ row }) => row.localDate <= addDays(weekEnd, 1) && row.lastDate >= weekStart);
@@ -897,10 +916,19 @@ export async function loadHomeWeek(
   const events: WeekRow[] = [...eventRows, ...weekTrips.filter((x) => !x.linked).map((x) => x.row)].sort(byStart);
   const runsOn = (e: WeekRow, date: string) => e.localDate <= date && e.lastDate >= date;
   const notOver = (e: WeekRow) => e.all_day ? e.lastDate >= today : new Date(e.end_time ?? e.start_time) > now;
+  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
+  // An evening that runs past midnight, or a late drive home, is the day before's: the day it ends on holds none of it.
+  const midnightFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
+  const runsOver = (e: WeekRow, date: string) => {
+    if (e.all_day || e.localDate >= date || e.lastDate !== date || !e.end_time) return false;
+    const end = midnightFmt.format(new Date(e.end_time));
+    return end === '00:00' || (end < '05:00' && Date.parse(e.end_time) - Date.parse(e.start_time) < 86_400_000);
+  };
   const days: ChHomeDay[] = WEEKDAYS.map((weekday, i) => {
     const date = addDays(weekStart, i);
     // A trip marks its days (Team Hub's week, linked to an event or not); it is not one of the day's events.
-    const dayEvents = events.filter((e) => !e.trip && runsOn(e, date));
+    const dayEvents = events.filter((e) => !e.trip && runsOn(e, date) && !runsOver(e, date));
+    const trip = weekTrips.find(({ row }) => runsOn(row, date));
     return {
       date,
       weekday,
@@ -913,11 +941,19 @@ export async function loadHomeWeek(
         : dayEvents.some((e) => e.event_type === 'qualifier')
           ? 'qualifier'
           : null,
-      trip: weekTrips.find(({ row }) => runsOn(row, date))?.row.title ?? null,
+      trip: trip?.row.title ?? null,
+      tripId: trip && !(trip.eventId && events.some((e) => e.id === trip.eventId && e.localDate <= weekEnd)) ? trip.row.trip!.id : null,
+      events: dayEvents.map((e) => ({
+        id: e.id,
+        title: e.title,
+        type: HOME_TYPES.has(e.event_type) ? (e.event_type as ChHomeEvent['type']) : 'other',
+        timeLabel: e.all_day ? 'All day' : e.localDate === date ? timeFmt.format(new Date(e.start_time)) : e.lastDate === date && e.end_time ? `Until ${timeFmt.format(new Date(e.end_time))}` : 'All day',
+        startIso: e.all_day ? null : e.start_time,
+        endIso: e.all_day ? null : (e.end_time ?? null),
+      })),
     };
   });
 
-  const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
   const clock = (iso: string) => timeFmt.format(new Date(iso)).replace(/\s?[AP]M$/, '');
   const hmFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
   const clockHm = (iso: string) => hmFmt.format(new Date(iso));
@@ -1015,8 +1051,7 @@ export async function loadHomeWeek(
   ];
   const nextComp = [...todays, ...later].find((e) => COMPETITION_TYPES.has(e.event_type) && notOver(e));
   // These are calendar dates already in the team's zone; don't zone them twice.
-  const longDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' });
-  const weekdayOf = (date: string) => longDay.format(new Date(`${date}T12:00:00Z`));
+  const weekdayOf = (date: string) => formatWith(new Date(`${date}T12:00:00Z`), { timeZone: 'UTC', weekday: 'long' });
 
   // ── Phone: Up next and Today ──
   const clockAmPm = (iso: string) => timeFmt.format(new Date(iso));

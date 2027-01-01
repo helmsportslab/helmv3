@@ -1,4 +1,5 @@
 import { CH_STAGES } from '../../data/recruiting-shape';
+import { CalendarRange, GraduationCap, ListTodo, Milestone } from 'lucide-react';
 import { PageHeader } from '../../ui/Header';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { PageLoading } from '../../ui/PageLoading';
@@ -7,15 +8,78 @@ import { TileLoading } from '../../ui/Tile';
 import { SecHeading } from './parts';
 import '../../styles/recruiting.css';
 
-/** The calendar's two lines (three on the phone), in the box the loaded line sits in. */
-function CalendarLoading({ phone = false }: { phone?: boolean }) {
+/** The cards over the list, each with its own title and the shape of what lands in it: leaves and lines, classes, the season. */
+function UpNextLoading({ rows }: { rows: number }) {
   return (
-    <div className={'ch-rec-cal' + (phone ? ' is-phone' : '')} aria-hidden="true">
-      <span className="ch-rec-cal__t">
-        <SkelLine line={20} bar={11} width={230} />
-        <SkelLine line={18} bar={10} width={phone ? 260 : 340} />
-      </span>
-    </div>
+    <TileLoading className="ch-rec-w ch-rec-up-next ch-br-green" rank="lead" icon={ListTodo} title="Up next" list>
+      <ul className="ch-rec-un" aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
+          <li key={i}>
+            <div className="ch-rec-un__row">
+              <Skeleton width={48} height={50} radius={12} />
+              <span className="ch-rec-un__t">
+                <SkelLine line={22} bar={12} width={108 + (i % 2) * 24} />
+                <SkelLine line={20} bar={11} width={150} />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </TileLoading>
+  );
+}
+function ClassesLoading() {
+  return (
+    <TileLoading className="ch-rec-w ch-rec-cls" icon={GraduationCap} title="Classes" list>
+      <ul className="ch-rec-cl" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, i) => (
+          <li key={i}>
+            <div className="ch-rec-cl__row">
+              <SkelLine line={22} bar={13} width={38} />
+              <span className="ch-rec-cl__b">
+                <SkelLine line={18} bar={11} width={64 - i * 8} />
+                <SkelLine line={18} bar={10} width={84} />
+                {/* The phone breaks the facts over two lines. */}
+                <span className="ch-rec-cl__third">
+                  <SkelLine line={18} bar={10} width={76} />
+                </span>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="ch-rec-cl__key" aria-hidden="true">
+        {CH_STAGES.map((s) => (
+          <span key={s.value}>
+            <SkelLine line={18} bar={10} width={64} />
+          </span>
+        ))}
+      </p>
+    </TileLoading>
+  );
+}
+function CalendarLoading() {
+  return (
+    <TileLoading className="ch-rec-w ch-rec-season" icon={CalendarRange} title="Contact periods">
+      <div className="ch-rec-cal" aria-hidden="true">
+        <span className="ch-rec-cal__t">
+          <SkelLine line={20} bar={12} width="88%" />
+          <SkelLine line={18} bar={10} width="96%" />
+          <SkelLine line={18} bar={10} width="60%" />
+        </span>
+      </div>
+      <div className="ch-rec-tr" aria-hidden="true">
+        <div className="ch-rec-tr__bar" />
+        <div className="ch-rec-tr__x" />
+      </div>
+      <ul className="ch-rec-coming" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <li key={i}>
+            <SkelLine line={20} bar={11} width="100%" />
+          </li>
+        ))}
+      </ul>
+    </TileLoading>
   );
 }
 
@@ -30,6 +94,11 @@ function StagesLoading({ compact = false }: { compact?: boolean }) {
             <b>{s.label}</b>
             {!compact && <span>{s.blurb}</span>}
           </span>
+          {!compact && (
+            <span className="ch-rec-pipe__who">
+              <Skeleton width={76} height={28} radius={14} />
+            </span>
+          )}
         </span>
       ))}
     </div>
@@ -56,14 +125,18 @@ export function RecruitingSkeleton() {
             large={false}
             title="Recruiting"
             meta="Prospects you’re following, from first look to commitment."
-            detail={<CalendarLoading />}
             toolbar={<Skeleton width={147} height={36} radius={18} />}
           />
         </div>
       }
     >
       <div className="ch-rec-skel-desk">
-        <TileLoading className="ch-rec-pipe" title="Pipeline" meta={<SkelLine line={20} bar={11} width={260} />}>
+        <div className="ch-rec-top">
+          <UpNextLoading rows={4} />
+          <ClassesLoading />
+          <CalendarLoading />
+        </div>
+        <TileLoading className="ch-rec-pipe" icon={Milestone} rank="rim" title="Pipeline" meta={<SkelLine line={20} bar={11} width={260} />}>
           <StagesLoading />
         </TileLoading>
         <div className="ch-rec-body has-panel" aria-hidden="true">
@@ -137,6 +210,14 @@ export function RecruitingSkeleton() {
               <Skeleton width="100%" height={36} radius={18} />
             </div>
             <div className="ch-rec-panel__body">
+              <div className="ch-rec-gl" aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <div key={i}>
+                    <SkelLine line={18} bar={10} width={56} />
+                    <SkelLine line={22} bar={12} width={64} />
+                  </div>
+                ))}
+              </div>
               {(['Contact', 'Next step', 'Notes', 'Documents'] as const).map((name, i) => (
                 <div key={name} className="ch-rec-sec">
                   <SecHeading>{name}</SecHeading>
@@ -156,11 +237,15 @@ export function RecruitingSkeleton() {
             Recruiting
           </LargeTitle>
         </div>
-        <CalendarLoading phone />
-        <Skeleton width="100%" height={36} radius={12} />
+        <UpNextLoading rows={3} />
+        <div className="ch-recm-pair">
+          <ClassesLoading />
+          <CalendarLoading />
+        </div>
         <div className="ch-rec-pipe is-compact">
           <StagesLoading compact />
         </div>
+        <Skeleton width="100%" height={36} radius={12} />
         <div className="ch-recm-skel__list">
           <div className="ch-recm-count">
             <Skeleton width={150} height={12} />

@@ -69,6 +69,14 @@ export interface PlanSheetFormat {
   /** Header isn't here: the sheet always opens with it. */
   sections: Array<{ key: PlanSheetSection; name: string }>;
 }
+/** The standard sheet, top to bottom. A section with no name prints its own word. */
+export const DEFAULT_ORDER: Array<{ key: PlanSheetSection; name: string }> = [
+  { key: 'groups', name: '' },
+  { key: 'schedule', name: '' },
+  { key: 'bring', name: '' },
+  { key: 'notes', name: '' },
+];
+
 /** A saved format's sections, ready for the sheet: anything it left out still prints, after the ones it named. */
 export function sheetFormat(input: { name: string; sections: Array<{ key: string; name: string }> } | null | undefined): PlanSheetFormat | null {
   if (!input?.sections?.length) return null;

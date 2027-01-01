@@ -918,6 +918,8 @@ describe('the Tour is the only benchmark (Q-88)', () => {
   it('the putting note grades against the Tour in every case, from 30 putts as the Putting bands chart does (CH-18)', () => {
     const band = (label: string, made: number, attempts: number, bench: number | null) => ({ label, made, attempts, bench });
     expect(puttingNote([band('3–5 ft', 5, 5, 90)])).toBe('Bands grade against the Tour once they have 30 or more putts.');
+    // No Tour rates at all: more putts would never grade it, so it doesn't promise that.
+    expect(puttingNote([{ ...band('3–5 ft', 40, 50, 90), bench: null }])).toBe('There are no Tour make rates to compare with here.');
     expect(puttingNote([band('3–5 ft', 10, 20, 90)])).toBe('Bands grade against the Tour once they have 30 or more putts.');
     expect(puttingNote([band('3–5 ft', 27, 30, 90), band('5–10 ft', 21, 30, 50)])).toBe('Every graded band is at or above the Tour make rate.');
     expect(puttingNote([band('3–5 ft', 15, 30, 90), band('5–10 ft', 21, 30, 50)])).toBe('3 to 5\u00a0feet is the only band below the Tour make rate.');

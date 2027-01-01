@@ -1555,7 +1555,8 @@ describe('Calendar · phone (v2, Coach - Calendar - Mobile.html)', () => {
     await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Thu, October 15/));
     expect(hapticSpy.mock.calls).toEqual([['select']]);
     // The neighbouring days are there for the swipe, but hidden from assistive tech.
-    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu, October 15']);
+    // The week's hours stand under the day since the more-detail round (1 Jan 2027).
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Thu, October 15', 'Week of Oct 11']);
     // The arrows beside the day's name step a day; the strip above pages by the week (EAR-C46).
     await user.click(screen.getByRole('button', { name: 'Next day' }));
     await waitFor(() => expect(live('.ch-calm-dayk')!.textContent).toMatch(/Fri, October 16/));
@@ -2516,8 +2517,10 @@ describe('Calendar · what each role is given', () => {
       expect(summary().getAttribute('aria-label')).toBe('This week');
       expect(details().textContent).toBe('');
       expect(details().hasAttribute('data-enter')).toBe(false);
-      // In that order: the view, the panel, the summary, so the panel is beside the grid's row and runs down both.
-      expect([...body().children].map((c) => (c === details() ? 'details' : c === summary() ? 'summary' : 'view'))).toEqual(['view', 'details', 'summary']);
+      // In that order: the view and the panel over it, then the summary, in a place of its own under both.
+      expect([...body().children].map((c) => (c === details() ? 'details' : 'view'))).toEqual(['view', 'details']);
+      expect(body().compareDocumentPosition(summary()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(body().contains(summary())).toBe(false);
     });
 
     it('an event opens in the panel beside the grid, fading in; the summary stays under the grid; closing empties the panel', async () => {

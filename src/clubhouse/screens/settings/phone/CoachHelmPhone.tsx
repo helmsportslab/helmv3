@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { SIGNAL_CONTROL_RANGES, STATS_BENCHMARK_WINDOWS, confidenceFloorForSensitivity } from '@/lib/coachhelm/constants';
 import type { ChCoachHelmSettings, ChSettingsData, ChSettingsWrites } from '../model';
-import { usePhilosophy } from '../CoachHelm';
+import { pausedWords, usePhilosophy } from '../CoachHelm';
+import { CoverageLead } from '../widgets';
 import { useCoachHelmPower } from '../hooks';
 import { ReadFailed } from '../parts';
 import { haptic } from '../../../lib/haptics';
@@ -18,10 +19,10 @@ import { plural } from '../../../lib/plural';
 export function CoachHelmPhone({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
   if (!data.coachhelm) return null;
   if (data.coachhelm.error) return <ReadFailed bare what="Your CoachHelm settings" code="CH-8211" onRetry={writes.refresh} />;
-  return <CoachHelmBody initial={data.coachhelm.value} writes={writes} />;
+  return <CoachHelmBody data={data} initial={data.coachhelm.value} writes={writes} />;
 }
 
-function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
+function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
   const { p, change, status, saved, any } = usePhilosophy(initial.philosophy, writes);
   const floor = confidenceFloorForSensitivity(p.alertSensitivity);
   const statusText = status === 'saving' ? 'Saving…' : status === 'saved' ? 'All changes saved' : status === 'failed' ? "A change didn’t save" : 'Changes save as you make them';
@@ -32,9 +33,16 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
       <p className={'ch-setm-lead' + (status === 'failed' ? ' is-failed' : '')} aria-live="polite" data-ch-code="CH-8405">
         {statusText}
       </p>
-      <PowerGroup initial={initial} writes={writes} />
-
+      <CoverageLead fact={data.facts?.rounds} minRounds={p.minRoundsForSignal} lookbackDays={p.patternLookbackDays} sure={Math.max(floor, p.minInsightConfidence)} paused={pausedWords(initial)} onRetry={writes.refresh} />
       <Group title="How sure CoachHelm must be" saved={any('minInsightConfidence', 'minRoundsForSignal')} note={`This sensitivity needs at least ${Math.round(floor * 100)}% confidence. Below that, or before a player has enough rounds, CoachHelm says nothing.`}>
+        <SliderRow
+          label="Minimum rounds"
+          description="Rounds a player needs before CoachHelm says anything about them."
+          value={p.minRoundsForSignal}
+          {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
+          format={(v) => `${plural(v, 'round')}`}
+          onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
+        />
         <PickerRow
           label="Alert sensitivity"
           value={p.alertSensitivity}
@@ -58,15 +66,9 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
           format={(v) => `${Math.round(v * 100)}%`}
           onChange={(v) => change({ minInsightConfidence: v }, { debounce: 'minInsightConfidence' })}
         />
-        <SliderRow
-          label="Minimum rounds"
-          description="Rounds a player needs before CoachHelm says anything about them."
-          value={p.minRoundsForSignal}
-          {...SIGNAL_CONTROL_RANGES.minRoundsForSignal}
-          format={(v) => `${plural(v, 'round')}`}
-          onChange={(v) => change({ minRoundsForSignal: v }, { debounce: 'minRoundsForSignal' })}
-        />
       </Group>
+
+      <PowerGroup initial={initial} writes={writes} />
 
       <Group title="Analysis windows" saved={any('minHolePlaysForRanking', 'patternLookbackDays')} note={`How far back CoachHelm and Stats look. Stats compares the last ${days} days with the ${days} before them.`}>
         <SliderRow

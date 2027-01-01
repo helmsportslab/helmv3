@@ -162,6 +162,12 @@ export function classOf(grad: number, now: Date): string {
   return left >= 0 && left < CLASS_WORD.length ? CLASS_WORD[left]! : 'Recruit';
 }
 
+/** "Graduates this year", "2 years left": a count to the year chosen, which is true of a fifth-year too; never seasons of eligibility. */
+export function yearsToGo(grad: number, now: Date): string {
+  const years = grad - firstGradYear(now) + 1;
+  return years <= 1 ? 'Final year' : `${years} years left`;
+}
+
 /** Six tiles from the first class still to graduate; a year that would put the player under 13 is not offered. */
 export function gradYears(now: Date): number[] {
   const first = firstGradYear(now);

@@ -18,8 +18,9 @@ the page gives a Clubhouse player the new screen and everyone else the current
 one. Spec: `docs/clubhouse/phone/classes.md`. Boards: `design/handoff/Player -
 Classes.html` and `Player - Classes - Mobile.html`.
 
-The player's class schedule by term: the term at a glance, every class as a
-card, this week's overlaps with the team's events, and the sheets to add, edit,
+The player's class schedule by term: where to be next, the term at a glance, the
+week as a timetable, overlaps with the team's events, the trips that meet a
+class, exams, open time, every class as a row, and the sheets to add, edit,
 import and remove, and Delete all classes. A class is a row of
 `golf_player_classes`, put on the team calendar by `syncClassToCalendar` and
 taken off it by `removeClassFromCalendar` (the same tables and actions the
@@ -28,10 +29,11 @@ current page uses).
 Where things live:
 
 - Code: `src/clubhouse/screens/classes/` (`Classes` live wrapper, `ClassesView`,
-  `parts`, `ClassForm`, `ClassDetail`, `ImportSchedule`, `import-read`,
+  `ClassesCrh`, `ClassesWeek`, `parts`, `ClassForm`, `ClassDetail`,
+  `ImportSchedule`, `import-read`,
   `writes`, `ClassesSkeleton`, `ClassesNoTeam`)
 - Loader: `src/clubhouse/data/classes.ts` (`loadClasses`), with its pure steps
-  in `classes-shape.ts`
+  in `classes-shape.ts` and `classes-week.ts`
 - Route: `src/clubhouse/routes/classes.tsx`; page:
   `src/app/golf/(dashboard)/dashboard/classes/page.tsx` (`LegacyClassesPage.tsx`
   is the current page, kept for everyone else)
@@ -132,10 +134,10 @@ while the calendar is told.
 | CH-12202 | The team's events don't load | On the Overlaps card: "The team’s events didn’t load" + "Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." + Try again. The classes still show; the overview draws no overlap count, no card is flagged, and the sheets claim no overlap | `OverlapsCard`; `chLogServer('classes', 'events', …)` | classes.test › CH-12202 |
 | CH-12203 | A section crashes while drawing | "The term overview couldn’t be shown." (or "Your classes", "This week’s overlaps") + "The rest of the page is fine. Try again." + Try again | `SectionBoundary classes.term`, `classes.deck`, `classes.side` | classes.test › CH-12203 |
 | CH-12204 | The reader fails or throws | "Reading the schedule didn’t finish" + "Your schedule can still be added with Paste text." + Paste text instead | `ImportSchedule` | classes.test › CH-12204 |
-| CH-12207 | The team's events don't load and the day card is on the page | On This week: "Practice and travel didn’t load" + "Your classes are right. The team’s events for these days are missing. Try again." + Try again | `RefreshNotice` in `ClassesCrh` | classes-dates.test › CH-12207 |
+| CH-12207 | The team's events don't load and the day card is on the page | On This week: "Practice and travel didn’t load" + "Your classes are right. The team’s events for these days are missing. Try again." + Try again Golf during class and Open time say what they can’t show the same way | `RefreshNotice` in `ClassesCrh` and `ClassesWeek` | classes-dates.test › CH-12207, classes-week-view.test |
 | CH-12208 | The team's saved term dates and breaks don't load | "Your team’s term dates didn’t load" + "The days here use the usual dates, so a break or the last day of classes may be missing. Try again." + Try again | `RefreshNotice` in `ClassesView`; `data.datesError` | classes-faults.test › CH-12208 |
 | CH-12209 | The team's events and the term dates both fail | One notice under the head names both, with one Try again; each card marks its gap without a button | `PageRefreshNotice` | classes-faults.test › CH-12209 |
-| CH-12210 | A class's exams don't load | In the class's sheet: "Your exams didn’t load" + "Nothing you saved is lost. Try again." + Try again, which reads the exams alone. It never reads as "no exams" | `InlineNotice` in `ClassStatusDetail`, `exams.tsx` | classes-faults.test › CH-12210 |
+| CH-12210 | A class's exams don't load | In the class's sheet: "Your exams didn’t load" + "Nothing you saved is lost. Try again." + Try again, which reads the exams alone. The page’s Exams card says the same. It never reads as "no exams" | `InlineNotice` in `ClassStatusDetail`, `ClassesWeek`, `exams.tsx` | classes-faults.test › CH-12210, classes-week-view.test |
 | CH-12211 | The days already marked don't load in the coach's No classes sheet | "The days already marked didn’t load" + "Nothing you saved is lost. Try again." + Try again. The form still works | `InlineNotice` in `TeamBreakSheet` | class-awareness.test › CH-12211 |
 | CH-12205 | A screenshot is chosen by someone who hasn't allowed CoachHelm to share with Anthropic, and they choose Not now in the consent sheet (or the reader refuses for want of a grant) | "Not read" + "Not read. CoachHelm needs your permission before it shares a file with Anthropic." + Try again (asks again) / Paste text instead. Nothing is sent; a PDF, a TXT file and pasted text never ask | `ImportSchedule`, `useCoachHelmConsent` | classes.test › CH-12205 |
 | CH-12270 | The player's class day didn't load | In the Class status panel: "Class status didn’t load." + Try again. The rest of Classes is untouched | `ClassStatusPanel` | class-awareness-player.test › CH-12270 |

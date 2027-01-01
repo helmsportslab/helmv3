@@ -77,6 +77,16 @@ describe('the sidebar identity is the account menu (B11)', () => {
     expect(document.activeElement).toBe(within(menu()).getByRole('menuitem', { name: 'Settings' }));
   });
 
+  it('stands the phone’s identity card over the rows, outside the menu the keys move through', () => {
+    mount();
+    open();
+    const card = document.querySelector('.ch-acard')!;
+    expect(card.textContent).toContain('Maya Reyes Head coach · Varsity');
+    expect(card.closest('.ch-menu')!.contains(menu())).toBe(true);
+    expect(menu().contains(card)).toBe(false);
+    expect(card.querySelector('a, button')).toBeNull();
+  });
+
   it('Sign out is the one sign-out path (lib/sign-out.ts)', async () => {
     signOutSpy.mockResolvedValue(undefined);
     mount();

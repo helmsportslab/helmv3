@@ -31,6 +31,8 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { LIVE_COPY } from '../../live/copy';
 import type { ChQLiveLine } from './on-course';
 import '../../styles/live.css';
+import { QualifierStrip, ResultLine, RowNow, SeasonWidget, Seats } from './QualifierWidgets';
+import '../../styles/qualifier-widgets.css';
 
 type Filter = 'all' | 'active' | 'concluded';
 const isActive = (i: ChQListItem) => i.status !== 'completed';
@@ -134,7 +136,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
         />
       ) : (
         <>
-          <div className="ch-qf-tools">
+          <div className="ch-qf-tools ch-br-seg">
             {/* S6 (owner, 10 Dec 2026): the status filter is the app's one segmented control, a radio group, not a row of
                 pressed pills that drew their own selected state. CH-09601: a card or the hero still answers a press with a
                 deeper tint, never a scale. */}
@@ -176,7 +178,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                 ends; the list is one Tab stop. */}
             <RovingRows selector=".ch-qf-hero, .ch-qf-card" within=".ch-qf--list" />
             {!active.length && !concluded.length ? (
-              <div className="ch-qf-empty ch-sheet">
+              <div className="ch-qf-empty ch-br-empty ch-sheet">
                 <EmptyState
                   kind="filtered"
                   compact
@@ -204,6 +206,9 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                   <section className="ch-qf-sec is-focus" aria-labelledby="ch-qf-now">
                     <h2 id="ch-qf-now">Active</h2>
                     <HeroWithNext item={hero} standingsError={data.standingsError} today={data.today} line={live?.[hero.id]} coach={coach} carry={!data.rulesError} />
+                    <SectionBoundary surface="qualifiers.list-highlights" label="The highlights" code="CH-09228">
+                      <QualifierStrip item={hero} brief={hero.brief} coach={coach} today={data.today} viewerId={data.viewerId} from="list" />
+                    </SectionBoundary>
                   </section>
                 )}
                 {rest.length > 0 && (
@@ -220,6 +225,7 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                 {filter !== 'active' && (
                   <section className="ch-qf-sec is-done" aria-labelledby="ch-qf-concluded">
                     <h2 id="ch-qf-concluded">{doneWord}</h2>
+                    <div className="ch-qf-past">
                     {concluded.length ? (
                       <div className="ch-qf-grid is-ledger">
                         {concluded.map((i) => (
@@ -227,10 +233,14 @@ export function QualifiersList({ data, live }: { data: ChQList; live?: Record<st
                         ))}
                       </div>
                     ) : (
-                      <div className="ch-qf-empty ch-sheet">
+                      <div className="ch-qf-empty ch-br-empty ch-sheet">
                         <EmptyState compact code="CH-09303" icon={Flag} title={coach ? 'No finished qualifiers yet' : 'No past qualifiers yet'} body={coach ? 'Qualifiers move here once you close them.' : 'Qualifiers move here after their last day.'} />
                       </div>
                     )}
+                    <SectionBoundary surface="qualifiers.list-season" label="The highlights" code="CH-09228">
+                      <SeasonWidget data={data} />
+                    </SectionBoundary>
+                    </div>
                   </section>
                 )}
               </>
@@ -352,6 +362,13 @@ function Hero({ item, standingsError, today, line, foot = false, coach = false, 
           </span>
         )}
       </div>
+      {live && item.brief && item.squad <= 12 && (item.brief.holding.length > 0 || item.brief.level) && (
+        <span className="ch-qf-hero__sq">
+          <span>On score now</span>
+          <span className="ch-sr-only">{[...item.brief.holding.map((p) => p.name), item.brief.level && `${item.brief.level.names} level`].filter(Boolean).join(', ')}</span>
+          <Seats named squad={item.squad} picks={item.picks} taken={item.brief.holding} level={!!item.brief.level} />
+        </span>
+      )}
       {live && (
         <div className="ch-qf-lead ch-scoreboard">
           <div className="ch-qf-lead__h ch-num">
@@ -400,9 +417,11 @@ function Card({ item, standingsError, today, line, coach = false, carry = false 
         </div>
         <StatusPill status={item.status} startDate={item.startDate} today={today} ended={ended} viewer={coach ? 'coach' : 'player'} />
       </div>
+      {/* A player's own place comes before who leads. */}
+      {!standingsError && <Mine item={item} carry={carry} />}
+      {!standingsError && (item.status === 'completed' ? <ResultLine brief={item.brief} /> : <RowNow item={item} />)}
       <Meta startDate={item.startDate} endDate={item.endDate} squad={item.squad} course={item.course} today={today} />
       <LiveLine line={line} />
-      {!standingsError && <Mine item={item} carry={carry} />}
       <span className="ch-qf-cta is-quiet">
         {ctaLabel(item.status, coach && !!ended)}
         <Icon icon={ArrowRight} size={15} />

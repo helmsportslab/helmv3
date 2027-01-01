@@ -8,14 +8,14 @@ import type { PreviewStaffInviteResult } from '@/app/golf/actions/teams';
 import { haptic } from '../../lib/haptics';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { chReport } from '../../lib/track';
-import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
 import { accountErrorFor } from '../onboard/logic';
 import { AuthNotice } from './AuthNotice';
-import { OPENING_PUSH_MS } from './auth-motion';
+import { JOINED_SEEN_MS, OPENING_PUSH_MS } from './auth-motion';
 import { GateFrame, useGateView } from './GateFrame';
 import { GateChecking, GateInput, GateKey, PasswordInput, PasswordRules } from './gate-fields';
 import { gateWrites, type GateWrites } from './gate-writes';
+import { Pass } from './Pass';
 import { roleLabel, roleLine, staffProblem, wrongAccount, type StaffProblem } from './staff-state';
 import { AUTH_FAILURE_COPY } from '../../ui/auth-copy';
 
@@ -82,14 +82,15 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
     leaveTimer.current = window.setTimeout(() => {
       setLeaving(true);
       leaveTimer.current = window.setTimeout(() => to('/golf/dashboard'), reduced ? 100 : Math.max(100, OPENING_PUSH_MS));
-    }, reduced ? 600 : 1400);
+    }, reduced ? 1200 : JOINED_SEEN_MS);
   };
 
   const label = preview.valid ? `Staff invitation to ${program}` : 'This invitation isn’t valid';
   return (
     <GateFrame
       label={label}
-      say={{ title: preview.valid ? program : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
+      tall={preview.valid}
+      say={{ title: preview.valid ? (view === 'joined' ? 'Good to have you.' : 'You’re invited.') : 'GolfHelm for college golf.', line: preview.valid ? `Invited as ${roleLabel(preview.role).toLowerCase()}` : 'Rounds, stats, travel and qualifiers in one place' }}
       back={{ href: '/golf/login', label: 'Sign in' }}
       phase={leaving ? 'opening' : 'login'}
       viewKey={preview.valid ? view : 'invalid'}
@@ -131,7 +132,7 @@ export function StaffInvite({ token, preview: arrived, writes = gateWrites, init
           }}
         />
       ) : (
-        <Joined program={program} role={preview.role} focusOnMount={moved} onContinue={() => to('/golf/dashboard')} />
+        <Joined program={program} preview={preview} focusOnMount={moved} onContinue={() => to('/golf/dashboard')} />
       )}
     </GateFrame>
   );
@@ -153,40 +154,20 @@ function Invalid({ message, signedIn }: { message?: string; signedIn: boolean })
   );
 }
 
-/** What is being offered: the program and team, and the role with what it allows. */
-function Offer({ preview, program, compact = false }: { preview: PreviewStaffInviteResult; program: string; compact?: boolean }) {
-  // The account form is long on a phone: there the offer is one line, the role and where.
-  if (compact) {
-    return (
-      <div className="ch-au-plate">
-        <div className="ch-au-plate__row">
-          <Avatar name={program} size="lg" />
-          <div>
-            <b>{roleLabel(preview.role)}</b>
-            <span className="ch-au-plate__s">{[program, preview.teamName].filter(Boolean).join(' · ')}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+/** What is being offered, as the pass it becomes: the program and team, the role, and on the stub what the role allows. */
+function Offer({ preview, program, compact = false, stamped }: { preview: PreviewStaffInviteResult; program: string; compact?: boolean; stamped?: boolean }) {
+  const role = roleLabel(preview.role);
+  // The account form is long on a phone: there the offer is the pass alone, without its stub.
   return (
-    <div className="ch-au-plate">
-      <div className="ch-au-plate__row">
-        <Avatar name={program} size="lg" />
+    <Pass school={preview.teamName ? program : null} team={preview.teamName ?? program} fields={[['Role', role]]} stamped={stamped}>
+      {compact || stamped ? null : (
         <div>
-          <span className="ch-au-plate__k">{preview.teamName ? 'Program and team' : 'Program'}</span>
-          <b>{program}</b>
-          {preview.teamName && <span className="ch-au-plate__s">{preview.teamName}</span>}
+          <span>What it opens</span>
+          <b>{preview.role === 'admin' ? 'Every team in the program' : 'This team'}</b>
+          <span>{roleLine(preview.role)}</span>
         </div>
-      </div>
-      <div className="ch-au-plate__row">
-        <div>
-          <span className="ch-au-plate__k">Your role</span>
-          <b>{roleLabel(preview.role)}</b>
-          <span className="ch-au-plate__s">{roleLine(preview.role)}</span>
-        </div>
-      </div>
-    </div>
+      )}
+    </Pass>
   );
 }
 
@@ -229,7 +210,7 @@ function Accept({ preview, program, email, token, writes, returnTo, focusOnMount
   return (
     <div className="ch-au-form" data-ch-code="CH-15941">
       <h1 ref={titleRef} tabIndex={-1}>
-        Join {program}
+        Join the staff
       </h1>
       <p className="ch-au-sub">You’ve been invited to coach. Accept to get access.</p>
       <Offer preview={preview} program={program} />
@@ -366,7 +347,7 @@ function Create({ preview, program, token, writes, returnTo, focusOnMount, probl
   );
 }
 
-function Joined({ program, role, focusOnMount, onContinue }: { program: string; role: PreviewStaffInviteResult['role']; focusOnMount: boolean; onContinue: () => void }) {
+function Joined({ program, preview, focusOnMount, onContinue }: { program: string; preview: PreviewStaffInviteResult; focusOnMount: boolean; onContinue: () => void }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const present = useIsPresent();
   useEffect(() => {
@@ -378,8 +359,9 @@ function Joined({ program, role, focusOnMount, onContinue }: { program: string; 
         You’re on the staff
       </h1>
       <p className="ch-au-sub">
-        {roleLabel(role)} at <b className="ch-au-who">{program}</b>.
+        {roleLabel(preview.role)} at <b className="ch-au-who">{program}</b>.
       </p>
+      <Offer preview={preview} program={program} stamped />
       <p className="ch-au-body">The team is in your dashboard now.</p>
       <GateKey data-ctl="CTL-P015-042" idle="Go to your dashboard" working="Opening…" type="button" onClick={onContinue} />
     </div>

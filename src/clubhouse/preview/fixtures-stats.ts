@@ -499,6 +499,17 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
         { label: 'Putts per round', last: 29.8, previous: 30.6, unit: '', digits: 1, lowerIsBetter: true, se: 0.7 },
       ],
     },
+    sgCompare: {
+      last: { total: -0.9, tee: 0.3, approach: -1.2, around: -0.1, putting: 0.2, rounds: 10 },
+      previous: { total: -0.6, tee: 0.1, approach: -0.7, around: -0.2, putting: 0.2, rounds: 10 },
+    },
+    // Jonah's ten rounds by kind, from JONAH_ROUNDS and the kinds on `rounds` below.
+    byType: [
+      { type: 'tournament', rounds: 1, avg: 75, toPar: 3, sg: -1.4, sgRounds: 1, gir: { made: 13, of: 18 }, fairways: null, scrambling: null, putts: 32, puttRounds: 1 },
+      { type: 'qualifier', rounds: 3, avg: 73.7, toPar: 1.7, sg: -0.4, sgRounds: 3, gir: null, fairways: null, scrambling: null, putts: 30.7, puttRounds: 3 },
+      { type: 'practice', rounds: 6, avg: 73.3, toPar: 1.3, sg: -0.4, sgRounds: 6, gir: null, fairways: null, scrambling: null, putts: 29.3, puttRounds: 6 },
+    ],
+    holeSplits: { birdieConversion: { made: 18, of: 77 }, parOrBetter: { made: 120, of: 180 }, bounceBack: { made: 6, of: 54 }, rounds: 10 },
     pressure: { gap: 0.8, pressureRounds: 4, practiceRounds: 6 },
     opening: { delta: 0.3, rounds: 10 },
     toughest: {
@@ -911,4 +922,40 @@ export const PREVIEW_TEAM_LEDGER: ChTeamStats = {
   sgWeekRounds: WEEKS.map((_, i) => (i === 0 ? 2 : 9)),
   sgUsual: { lo: -2.7, hi: -2.2 },
   ledgerToday: '2026-12-14',
+  detail: {
+    kinds: [
+      { kind: 'tournament', toPar: 3.1, rounds: 18 },
+      { kind: 'qualifier', toPar: 2.2, rounds: 12 },
+      { kind: 'practice', toPar: 0.9, rounds: 20 },
+    ],
+    courses: [
+      { name: 'Old Town Club', toPar: 1.4, rounds: 16 },
+      { name: 'Bermuda Run West', toPar: 2.6, rounds: 9 },
+    ],
+    mix: { counts: { eagle: 2, birdie: 118, par: 531, bogey: 212, double: 37 }, triple: 6, rounds: 50 },
+    saves: [
+      { key: 'threePutts', perRound: 1.3, rounds: 50, most: { playerId: 'jonah', name: 'Jonah Okafor', perRound: 2.1 } },
+      { key: 'doubles', perRound: 0.7, rounds: 50, most: { playerId: 'theo', name: 'Theo Lindqvist', perRound: 1.5 } },
+      { key: 'penalties', perRound: 0.4, rounds: 50, most: null },
+    ],
+  },
+  team: { ...PREVIEW_TEAM_STATS.team, toPar: PREVIEW_TEAM_STATS.team.score.map((v) => (v == null ? null : Math.round((v - 72) * 10) / 10)), toParMean: 1.6 },
+};
+
+/** The ledger for a team whose rounds were posted without shots: no strokes gained anywhere, its scoring known. */
+export const PREVIEW_TEAM_LEDGER_NO_SHOTS: ChTeamStats = {
+  ...PREVIEW_TEAM_LEDGER,
+  team: { ...PREVIEW_TEAM_LEDGER.team, sg: PREVIEW_TEAM_LEDGER.team.sg.map(() => null), sgMean: null, sgHalves: null },
+  figures: PREVIEW_TEAM_LEDGER.figures.map((f) => (f.key === 'sg' ? { ...f, value: null, delta: null, series: f.series.map(() => null) } : f)),
+  legTotals: [null, null, null, null],
+  legWeeks: Object.fromEntries(Object.keys(PREVIEW_TEAM_STATS.legWeeks).map((k) => [k, []])) as unknown as ChTeamStats['legWeeks'],
+  legHalves: {},
+  biggestGap: undefined,
+  gapShare: undefined,
+  movers: undefined,
+  sgUsual: undefined,
+  sgWeekRounds: undefined,
+  sgRounds: 0,
+  sgPlayers: { counted: 0, of: PREVIEW_TEAM_LEDGER.grid.length },
+  grid: PREVIEW_TEAM_LEDGER.grid.map((g, i) => ({ ...g, legs: [null, null, null, null], total: null, change: null, sgRounds: i % 3 })),
 };

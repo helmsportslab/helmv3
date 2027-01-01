@@ -169,7 +169,7 @@ describe('Skeletons draw the loaded page\'s lines', () => {
     const order = [...main.children].map((c) => c.className.split(' ')[0]);
     expect(order.slice(order.indexOf('ch-h-head'))).toEqual(['ch-h-head', 'ch-h-board']);
     expect(main.querySelector('.ch-h-sheet, .ch-h-form, .ch-h-legs, .ch-h-lb')).toBeNull();
-    expect(main.querySelectorAll(':scope > .ch-h-board > *')).toHaveLength(6);
+    expect(main.querySelectorAll(':scope > .ch-h-board > *')).toHaveLength(7);
     expect(main.querySelector('.ch-h-head')!.children).toHaveLength(4);
     expect(main.querySelector(':scope > .ch-h-board .ch-h-up__f')).not.toBeNull();
     coach.unmount();
@@ -182,7 +182,7 @@ describe('Skeletons draw the loaded page\'s lines', () => {
     );
     // The player's desk Home (PlayerHome) is the same grid.
     expect(player.container.querySelector('.ch-h-form, .ch-h-legs, .ch-h-lb')).toBeNull();
-    expect(player.container.querySelectorAll('main > .ch-h-board > *')).toHaveLength(6);
+    expect(player.container.querySelectorAll('main > .ch-h-board > *')).toHaveLength(7);
     expect(player.container.querySelector('.ch-h-head')!.children).toHaveLength(3);
     expect(player.container.querySelector('.ch-h-head .ch-h-head__actions')!.children).toHaveLength(2);
     expect(player.container.querySelector('main > .ch-h-board .ch-h-up__f')).toBeNull();

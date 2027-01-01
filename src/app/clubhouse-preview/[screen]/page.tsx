@@ -9,7 +9,7 @@ import { heroToneFrom } from '@/clubhouse/ui/hero-tone';
 import { previewLightTime } from '@/clubhouse/lib/light';
 import { CoachHome, CoachHomeNoTeam } from '@/clubhouse/screens/home/CoachHome';
 import { LiveView } from '@/clubhouse/screens/live/LiveView';
-import { PREVIEW_LIVE_NOW, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
+import { PREVIEW_LIVE_NOW, PREVIEW_LIVE_QUALIFIERS, PREVIEW_LIVE_QUIET, previewLive, previewOwn } from '@/clubhouse/preview/fixtures-live';
 import { PlayerHome, PlayerHomeNoTeam } from '@/clubhouse/screens/home/PlayerHome';
 import { HOME_PLAN_NOW, previewHomePractice, previewPlayerHomePractice } from '@/clubhouse/preview/fixtures-home-practice';
 import { PreviewHomeParts } from '@/clubhouse/preview/PreviewHomeParts';
@@ -98,6 +98,7 @@ import {
   PREVIEW_TEAM_NOMATCH,
   PREVIEW_TEAM_STATS,
   PREVIEW_TEAM_LEDGER,
+  PREVIEW_TEAM_LEDGER_NO_SHOTS,
 } from '@/clubhouse/preview/fixtures-stats';
 import '@/clubhouse/styles/stats.css';
 import '@/clubhouse/styles/stats-redesign.css';
@@ -183,6 +184,7 @@ import '@/clubhouse/styles/coachhelm-ask-v2.css';
 import '@/clubhouse/styles/coachhelm-ask-cards.css';
 import '@/clubhouse/styles/coachhelm-plan.css';
 import '@/clubhouse/styles/practice.css';
+import '@/clubhouse/styles/practice-widgets.css';
 import { PreviewPracticeBuilder, PreviewPracticeHome, PreviewPracticeLibrary } from '@/clubhouse/preview/PreviewPracticeHome';
 import { PreviewPracticePlan } from '@/clubhouse/preview/PreviewPracticePlan';
 import { PreviewPracticeThread } from '@/clubhouse/preview/PreviewPracticeThread';
@@ -455,7 +457,7 @@ export default async function ClubhousePreview({
     },
     live: {
       path: '/golf/dashboard/live',
-      node: <LiveView initial={previewLive(state)} denied={state === 'denied'} frozen now={PREVIEW_LIVE_NOW} />,
+      node: <LiveView initial={previewLive(state)} denied={state === 'denied'} frozen now={PREVIEW_LIVE_NOW} qualifierNames={PREVIEW_LIVE_QUALIFIERS} quiet={PREVIEW_LIVE_QUIET} />,
     },
     'whats-new': {
       path: '/golf/dashboard/whats-new',
@@ -543,7 +545,7 @@ export default async function ClubhousePreview({
           <StatsTeam data={{ ...PREVIEW_TEAM_STATS, figures: null as never, players: null as never, legWeeks: null as never, putting: { putts: 1, bands: null as never }, bests: null as never }} />
         ) : ledgerParam === '1' ? (
           // Preview only: the Strokes ledger as clubhouse_team_stats_ledger would show it (the flag stays off in every environment).
-          <StatsTeam data={state === 'noevents' ? { ...PREVIEW_TEAM_LEDGER, events: [], nextEvent: null, eventsError: true } : PREVIEW_TEAM_LEDGER} ledger />
+          <StatsTeam data={state === 'noevents' ? { ...PREVIEW_TEAM_LEDGER, events: [], nextEvent: null, eventsError: true } : state === 'noshots' ? PREVIEW_TEAM_LEDGER_NO_SHOTS : PREVIEW_TEAM_LEDGER} ledger />
         ) : (
           <StatsTeam data={PREVIEW_TEAM_STATS} />
         ),

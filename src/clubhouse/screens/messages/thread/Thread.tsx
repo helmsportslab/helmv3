@@ -28,6 +28,8 @@ import { useUnreadLine } from './use-unread-line';
 import { ThreadScroller } from './ThreadScroller';
 import { Bubble } from './Bubble';
 import { Composer } from './Composer';
+import { PollBar } from './PollBar';
+import { GroupFace } from '../shared/GroupFace';
 import { TypingRows } from './TypingRows';
 import { useThreadLayers } from './use-thread-layers';
 import { EditMessageModal, DeleteMessageModal } from '../overlays/message-modals';
@@ -163,9 +165,7 @@ export function Thread({
             />
           </span>
           {conv.group ? (
-            <span className="ch-ms-grp is-lg">
-              <Icon icon={Users} size={17} />
-            </span>
+            <GroupFace api={api} c={conv} size="md" />
           ) : (
             <Avatar name={convAvatarName(conv)} id={convAvatarId(api, conv)} size={36} />
           )}
@@ -239,6 +239,7 @@ export function Thread({
         )}
         renderTyping={() => <TypingRows api={api} conv={conv} />}
       />
+      <PollBar api={api} conv={conv} scroller={scroller} />
       <ThreadDatePill scroller={scroller} />
       <ThreadJumpKey scroller={scroller} unseen={anchor.unseen} onJump={jumpToEnd} />
       <Composer

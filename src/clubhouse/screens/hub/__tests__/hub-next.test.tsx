@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup as cleanupAll, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team Hub on the preview fixtures (docs/clubhouse/team-hub): the board's tiles (RD-003), each workspace's body, the
@@ -80,6 +80,9 @@ const writes = (): ChHubWrites =>
     replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
+
+/** Team Hub reads its open workspace from the address, which the test before may have left on one. */
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 function show(data: ChTeamHub, tab: ChHubTab = 'home', w = writes()) {
   const user = userEvent.setup();

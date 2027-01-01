@@ -46,7 +46,7 @@ describe('Re-check stays on every record card', () => {
 describe('asking for a story', () => {
   const brief = {
     week: 'Week of Oct 26',
-    counts: null,
+    counts: null, cleared: [],
     reads: [{ id: 'r1', kind: 'read', who: 'Eli Brandt', title: 'Two doubles', href: '/x', behind: null, next: null }],
     working: [],
   } as never;

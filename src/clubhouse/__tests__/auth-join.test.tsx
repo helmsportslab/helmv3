@@ -150,10 +150,12 @@ const gate = (over: Partial<GateWrites> = {}): GateWrites => ({
 describe('/golf/join/[code]', () => {
   it('CH-15934 the team and the person are shown before anything is joined', () => {
     render(<JoinTeam data={DATA} playerId="p1" writes={gate()} />);
-    expect(screen.getByRole('heading', { name: 'Join Varsity Golf' })).toBeInTheDocument();
-    expect(screen.getByText('Pine Needles University · Southern Pines, NC · 2026–27')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Join the team' })).toBeInTheDocument();
+    const pass = within(document.querySelector<HTMLElement>('.ch-au-pass')!);
+    for (const words of ['Pine Needles University', 'Varsity Golf', 'Southern Pines, NC', '2026–27']) expect(pass.getByText(words)).toBeInTheDocument();
+    expect(document.querySelector('.ch-au-pass')).not.toHaveAttribute('data-stamped');
     expect(screen.getByText('Theo Marchetti')).toBeInTheDocument();
-    expect(screen.getByText('Class of 2027 · theo@university.edu')).toBeInTheDocument();
+    for (const line of ['Class of 2027', 'theo@university.edu']) expect(screen.getByText(line)).toBeInTheDocument();
     // Nobody is told to leave a team they aren't on (login-14).
     expect(screen.queryByText(/one team at a time/i)).toBeNull();
     expect(document.querySelector('[data-ch-code="CH-15983"]')).toBeNull();
@@ -177,7 +179,10 @@ describe('/golf/join/[code]', () => {
     expect(await screen.findByRole('heading', { name: 'You’re on Varsity Golf' })).toBeInTheDocument();
     expect(w.join).toHaveBeenCalledWith('K7PQX4MN', 'p1');
     expect(hapticSpy).toHaveBeenCalledWith('success');
-    await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
+    // The sealed pass is seen before the page goes on.
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2000)));
+    expect(router.push).not.toHaveBeenCalled();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1500)));
     expect(router.push).toHaveBeenCalledWith('/golf/dashboard');
     expect(router.push).toHaveBeenCalledTimes(1);
   });

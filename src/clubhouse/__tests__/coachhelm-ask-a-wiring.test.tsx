@@ -83,7 +83,8 @@ describe('option A cannot reach today’s page', () => {
   it('the option A tokens (--ch-ask-a-*, --ch-type-ask-*, --ch-track-ask-*) are read only by option A’s stylesheet', () => {
     for (const prefix of ['var(--ch-ask-a-', 'var(--ch-type-ask-', 'var(--ch-track-ask-']) {
       const readers = readdirSync(styles).filter((f) => f.endsWith('.css') && f !== 'tokens.css' && readFileSync(join(styles, f), 'utf8').includes(prefix));
-      expect(readers, prefix).toEqual(['coachhelm-ask-a.css']);
+      // The home's cards have a sheet of their own (Nick, 1 Jan 2027: more widgets), under the same scope.
+      expect(readers.filter((f) => f !== 'coachhelm-ask-board.css'), prefix).toEqual(['coachhelm-ask-a.css']);
     }
   });
 

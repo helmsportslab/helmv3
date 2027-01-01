@@ -80,10 +80,17 @@ describe.each(cases)('%s %s: loading and loaded', (role, section) => {
     const skel = waiting();
     expect(words(skel, '.ch-set-skel-desk .ch-set-card h2')).toEqual(titles);
     expect(words(skel, '.ch-set-skel-desk .ch-set-card__sub')).toEqual(subs);
+    // The section's green card is there from the start, under its own title.
+    const lead = words(page, '.ch-set-stack .ch-set-lead__t');
+    expect(lead).toHaveLength(1);
+    expect(words(skel, '.ch-set-skel-desk .ch-set-lead__t')).toEqual(lead);
+    // Each card waits in the column it loads into.
+    const side = '.ch-set-col.is-side .ch-set-card h2';
+    expect(words(skel, `.ch-set-skel-desk ${side}`)).toEqual(words(page, side));
   });
 
   it('iPhone has the same group titles', async () => {
-    const titles = words(await loaded(true), '.ch-setm-gh');
+    const titles = words(await loaded(true), '.ch-setm-gh, .ch-setm-page .ch-set-card h2');
     expect(titles.length).toBeGreaterThan(0);
     expect(words(waiting(), '.ch-setm-skel .ch-setm-gh')).toEqual(titles);
   });

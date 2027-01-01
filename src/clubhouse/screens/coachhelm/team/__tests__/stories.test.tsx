@@ -13,7 +13,7 @@ afterEach(cleanup);
 const brief = (progress: { from: number; now: number; target: number }) =>
   ({
     week: 'Week of Oct 26',
-    counts: null,
+    counts: null, cleared: [],
     reads: [],
     working: [{ id: 'w1', who: 'Eli Brandt', title: 'Greens in regulation', word: 'Working on', line: 'GIR 44%, target 60%', since: '3 rounds since Oct 2', playerId: 'p1', progress, href: '/x' }],
   }) as never;

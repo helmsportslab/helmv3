@@ -16,12 +16,18 @@ const draw = (who: 'coach' | 'player') => {
   role = who;
   return render(<HomeSkeleton />).container;
 };
-/** A card's blocks as drawn: each height, the two rows of a list added up with the gap between them. */
-const blocks = (root: Element, tile: string) =>
-  [...root.querySelectorAll(`[data-tile="${tile}"] .ch-h-tile__body > *`)].map((e) => {
-    const own = [...e.querySelectorAll<HTMLElement>('.ch-skel')];
-    return own.length ? own.reduce((s, b) => s + parseFloat(b.style.height), 0) + 12 * (own.length - 1) : parseFloat((e as HTMLElement).style.height);
-  });
+/** Parts that stand side by side: as tall as their tallest. Everything else stacks, 12 apart. */
+const BESIDE = '.ch-h-skrow, .ch-h-skwk, .ch-h-figs, .ch-h-rd__cards';
+const tallOf = (e: Element): number => {
+  if (e.matches('.ch-skel')) return parseFloat((e as HTMLElement).style.height);
+  // A row, a chart or a round in waiting carries its loaded height itself; the blocks inside it only give it its shape.
+  const { height, minHeight } = (e as HTMLElement).style;
+  if (height || minHeight) return parseFloat(height || minHeight);
+  const own = [...e.children].map(tallOf);
+  return e.matches(BESIDE) ? Math.max(...own) : own.reduce((s, h) => s + h + 12, -12);
+};
+/** The room a card's blocks take as drawn, by card. */
+const room = (root: Element) => Object.fromEntries([...root.querySelectorAll('.ch-h-tile[data-tile]')].map((t) => [t.getAttribute('data-tile'), tallOf(t.querySelector('.ch-h-tile__body')!)]));
 
 /*
  * The loading Home stands where the loaded Home will (ALL-C29). Heights are the loaded cards' own, measured in the running app at
@@ -45,20 +51,24 @@ describe('Home loading: the cards stand where the loaded ones will', () => {
   });
 
   it('each card’s blocks add up to the loaded card’s height, for a coach and for a player', () => {
-    const tall = (root: Element, tile: string) => blocks(root, tile).reduce((s, h) => s + h + 12, -12);
-    const phone = (who: 'coach' | 'player') => {
-      const root = draw(who).querySelector('.is-phone')!;
-      return Object.fromEntries(['plan', 'scoring', 'rounds', 'queue'].map((t) => [t, tall(root, t)]));
+    // Measured beside the loaded cards at 402 and 1440 on 1 Jan 2027, when the board took its new order and cards: each card stands
+    // within 14 of its loaded height on the phone, and each row of cards within 15 of its own on the desk. The desk's seven days keep
+    // their height in the stylesheet, since an empty day is as tall as a full one.
+    expect(css).toMatch(/\.ch-h-board:not\(\.is-phone\) \.ch-h-skwk > span \{[^}]*min-height: 168px/);
+    expect(css).toMatch(/\[data-who='coach'\]:not\(\.is-phone\) \.ch-h-skwk > span \{[^}]*min-height: 202px/);
+    const boards = (who: 'coach' | 'player') => {
+      const root = draw(who);
+      return [root.querySelector('.ch-h-board.is-phone')!, root.querySelector('.ch-h-board:not(.is-phone)')!].map(room);
     };
-    expect(phone('coach')).toEqual({ plan: 205, scoring: 280, rounds: 258, queue: 120 });
+    expect(boards('coach')).toEqual([
+      { plan: 205, week: 289, queue: 341, scoring: 509, game: 676, players: 353, rounds: 320 },
+      { plan: 215, week: 122, queue: 341, scoring: 536, game: 428, players: 268, rounds: 208 },
+    ]);
     cleanup();
-    expect(phone('player')).toEqual({ plan: 223, scoring: 236, rounds: 276, queue: 108 });
-    cleanup();
-    const wide = draw('coach').querySelector('.ch-h-board:not(.is-phone)')!;
-    expect({ scoring: tall(wide, 'scoring'), rounds: tall(wide, 'rounds') }).toEqual({ scoring: 278, rounds: 255 });
-    cleanup();
-    const desk = draw('player').querySelector('.ch-h-board:not(.is-phone)')!;
-    expect({ plan: tall(desk, 'plan'), scoring: tall(desk, 'scoring'), rounds: tall(desk, 'rounds') }).toEqual({ plan: 205, scoring: 248, rounds: 255 });
+    expect(boards('player')).toEqual([
+      { plan: 223, week: 289, queue: 264, scoring: 365, game: 412, rounds: 362 },
+      { plan: 201, week: 73, queue: 264, scoring: 443, game: 372, rounds: 329 },
+    ]);
   });
 
   it('a wide screen’s head is the loaded one’s card for both, with the brief held for the coach at the two lines it loads with', () => {

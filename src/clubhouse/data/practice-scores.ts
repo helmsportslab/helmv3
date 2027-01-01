@@ -1,4 +1,5 @@
 import 'server-only';
+import { drillBoard, type ChDrillBoard } from './practice-widgets-shape';
 import { createClient } from '@/lib/supabase/server';
 import { practiceRpc, practiceTables } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
@@ -24,12 +25,14 @@ export interface ChPlanScores {
 /** A drill page's scoring: the format, and the team's recent results, newest practice first. */
 export interface ChDrillScoring {
   format: ScoreFormat | null;
-  results: Array<{ id: string; name: string; score: string; when: string }>;
+  results: Array<{ id: string; name: string; score: string; when: string; /** Taken another way, before the scoring changed: the board can't hold it. */ older?: boolean }>;
+  /** The team's average each time it was scored and each player's scores beside it; null with no scores. */
+  board?: (Omit<ChDrillBoard, 'days' | 'rows'> & { days: Array<ChDrillBoard['days'][number] & { when: string }>; rows: Array<ChDrillBoard['rows'][number] & { name: string }> }) | null;
 }
 
-type ResultRow = { id: string; plan_id: string; block_id: string; drill_id: string; player_id: string; format: 'makes' | 'points'; value: number; attempts: number | null; entered_at: string };
-const RESULT_COLUMNS = 'id, plan_id, block_id, drill_id, player_id, format, value, attempts, entered_at';
-const toResult = (r: ResultRow): DrillResult => ({ id: r.id, planId: r.plan_id, blockId: r.block_id, drillId: r.drill_id, playerId: r.player_id, format: r.format, value: r.value, attempts: r.attempts, enteredAt: r.entered_at });
+export type ResultRow = { id: string; plan_id: string; block_id: string; drill_id: string; player_id: string; format: 'makes' | 'points'; value: number; attempts: number | null; entered_at: string };
+export const RESULT_COLUMNS = 'id, plan_id, block_id, drill_id, player_id, format, value, attempts, entered_at';
+export const toResult = (r: ResultRow): DrillResult => ({ id: r.id, planId: r.plan_id, blockId: r.block_id, drillId: r.drill_id, playerId: r.player_id, format: r.format, value: r.value, attempts: r.attempts, enteredAt: r.entered_at });
 
 function unread(read: string, error: { code?: string | null; message: string }): null {
   if (!isPracticeMissing(error.code)) chLogServer('practice.scores', read, error, 'practice_plans');
@@ -53,7 +56,7 @@ const DRILL_RESULTS = 20;
  * The results with their practices' start times (PRAC-C17), from `golf_practice_drill_result_dates`. Unread, or before migration
  * 20261223070200, they go by when they were entered, as they always did.
  */
-async function withPracticeDates(sb: Awaited<ReturnType<typeof createClient>>, results: DrillResult[]): Promise<DrillResult[]> {
+export async function withPracticeDates(sb: Awaited<ReturnType<typeof createClient>>, results: DrillResult[]): Promise<DrillResult[]> {
   if (!results.length) return results;
   const { data, error } = await practiceRpc(sb, 'golf_practice_drill_result_dates', { p_plans: [...new Set(results.map((r) => r.planId))] });
   if (error) unread('practice dates', error);
@@ -95,23 +98,27 @@ export async function loadPlanScores(planId: string, viewer: { role: 'coach' } |
 }
 
 /** A coach's drill page. Null: scoring can't be shown here (not on this database yet, or a read failed), and the page goes on without it. */
-export async function loadDrillScoring(teamId: string, drillId: string): Promise<ChDrillScoring | null> {
+export async function loadDrillScoring(teamId: string, drillId: string): Promise<ChDrillScoring | null | 'failed'> {
   const sb = await createClient();
   const db = practiceTables(sb);
   const [drill, results] = await Promise.all([
     db.from('golf_team_drills').select('score_format').eq('team_id', teamId).eq('id', drillId).maybeSingle(),
     db.from('golf_practice_drill_results').select(RESULT_COLUMNS).eq('team_id', teamId).eq('drill_id', drillId).order('entered_at', { ascending: false }).limit(RESULTS_READ),
   ]);
-  if (drill.error) return unread('drill format', drill.error);
-  if (results.error) return unread('drill results', results.error);
+  if (drill.error) return unreadPart('drill format', drill.error);
+  if (results.error) return unreadPart('drill results', results.error);
   if (!drill.data) return null;
   const dated = await withPracticeDates(sb, ((results.data ?? []) as ResultRow[]).map(toResult));
   const rows = dated.sort((a, b) => Date.parse(playedAt(b)) - Date.parse(playedAt(a))).slice(0, DRILL_RESULTS);
-  const [profiles, zone] = await Promise.all([readGolfPlayerProfiles(sb, { playerIds: rows.map((r) => r.playerId) }), loadTeamZone(sb, teamId, 'practice.scores')]);
+  const board = drillBoard(dated);
+  const [profiles, zone] = await Promise.all([readGolfPlayerProfiles(sb, { playerIds: [...new Set([...rows.map((r) => r.playerId), ...(board?.rows ?? []).map((r) => r.playerId)])] }), loadTeamZone(sb, teamId, 'practice.scores')]);
   if (profiles.error) chLogServer('practice.scores', 'names', profiles.error, 'practice_plans');
   const names = new Map((profiles.data ?? []).map((p) => [p.id, [p.first_name, p.last_name].filter(Boolean).join(' ')]));
+  const dayOf = (at: string) => formatWith(new Date(at), { month: 'short', day: 'numeric', timeZone: zone });
   return {
     format: parseScoreFormat((drill.data as { score_format: unknown }).score_format),
-    results: rows.map((r) => ({ id: r.id, name: names.get(r.playerId) || 'Player', score: scoreText(r), when: formatWith(new Date(playedAt(r)), { month: 'short', day: 'numeric', timeZone: zone }) })),
+    board: board && { ...board, days: board.days.map((d) => ({ ...d, when: dayOf(d.at) })), rows: board.rows.map((r) => ({ ...r, name: names.get(r.playerId) || 'Player' })) },
+    // `older`: the board can't hold it, because it was taken another way, before the scoring changed.
+    results: rows.map((r) => ({ id: r.id, older: !!board && (r.format !== board.format || (r.format === 'makes' && r.attempts !== board.attempts)), name: names.get(r.playerId) || 'Player', score: scoreText(r), when: dayOf(playedAt(r)) })),
   };
 }

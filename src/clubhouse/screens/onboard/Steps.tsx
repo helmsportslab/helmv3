@@ -3,15 +3,16 @@
 import {
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   Bell,
+  BookOpen,
+  CalendarDays,
   Camera,
   Check,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
-  Circle,
   ClipboardList,
   Eye,
   EyeOff,
@@ -23,14 +24,16 @@ import {
   Minus,
   Plus,
   Send,
-  WifiOff,
   Smartphone,
+  Users,
+  WifiOff,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { IconSwap } from '../../ui/IconSwap';
 import { NoData } from '../../ui/NoData';
@@ -38,7 +41,9 @@ import { Spinner } from '../../ui/Spinner';
 import { Tooltip } from '../../ui/Tooltip';
 import { formatHcp } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
+import { NextUp, NextUpShape } from '../auth/Arrival';
 import { AuthNotice } from '../auth/AuthNotice';
+import { Pass } from '../auth/Pass';
 import { greetingWord } from '../auth/scene-sky';
 import { saveDraftNow, useFlowHold, type Draft } from './flow';
 import {
@@ -69,6 +74,7 @@ import {
   type OnboardPath,
   type OnboardStep,
   type RequestWho,
+  yearsToGo,
 } from './logic';
 import { useOnboardWrites } from './writes-context';
 import { codeFromEntry } from '../auth/join-state';
@@ -180,19 +186,11 @@ export function Act({ label = 'Continue', disabled, busy, busyLabel, icon = Arro
 /** A refused answer puts the cursor in the field it names (CH-15624), as sign in does (CH-15802): after the render that marks it, so the field is read out with its error. */
 export const focusField = (id: string) => setTimeout(() => document.getElementById(id)?.focus(), 0);
 
-const Tick = () => (
+export const Tick = () => (
   <span className="ch-ox-tick" aria-hidden="true">
     <Icon icon={Check} size={12} />
   </span>
 );
-
-const crestOf = (team: string | null): string =>
-  (team ?? '')
-    .split(/\s+/)
-    .filter((w) => /^[A-Za-z]/.test(w))
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('') || 'GH';
 
 function Who({ d, path }: { d: Draft; path: OnboardPath }) {
   const name = `${d.first} ${d.last}`.trim();
@@ -442,11 +440,12 @@ export function Code({ d, up, next, back, dir, phone }: StepProps) {
         )}
         {d.kind && (
           <div className="ch-ox-team">
-            <span className="ch-ox-crest">{staff ? <Icon icon={ClipboardList} size={22} /> : crestOf(d.teamName)}</span>
-            <div>
-              <div className="ch-ox-team__n">{staff ? 'Coaching staff' : d.teamName ?? 'Your team'}</div>
-              <div className="ch-ox-team__m">{staff ? 'Staff invite · assistant coach' : 'Team code · player'}</div>
-            </div>
+            <Pass
+              seal={staff ? <Icon icon={ClipboardList} size={22} /> : undefined}
+              team={staff ? 'Coaching staff' : d.teamName ?? 'Your team'}
+              fields={[['Joining as', staff ? 'Assistant coach' : 'Player']]}
+              flat
+            />
           </div>
         )}
       </div>
@@ -549,6 +548,7 @@ export function Grad({ d, up, next, path, back, dir, now }: StepProps) {
             >
               <b>{y}</b>
               <span>{classOf(y, now)}</span>
+              <em className="ch-ox-tile__more">{yearsToGo(y, now)}</em>
               <Tick />
             </button>
           ))}
@@ -1051,7 +1051,7 @@ export function Photo({ d, up, next, path, back, dir, phone, now }: StepProps) {
 
 // ── Finished ─────────────────────────────────────────────────────────────────
 
-type NextStep = [typeof Flag, string, string, string];
+export type NextStep = [typeof Flag, string, string, string];
 
 const NEXT_STEPS: NextStep[] = [
   [Flag, 'New round', 'Scores feed your stats and CoachHelm', '/golf/dashboard/rounds/new'],
@@ -1065,9 +1065,7 @@ const neverChanges = () => () => {};
 function GetTheApp({ place }: { place: 'iphone' | 'computer' }) {
   const words = (sub: string) => (
     <>
-      <span className="ch-ox-list__ic">
-        <Icon icon={Smartphone} size={15} />
-      </span>
+      <BrassSeat icon={Smartphone} />
       <span className="ch-ox-nextstep__t">
         <b>Get GolfHelm on your iPhone</b>
         <em>{sub}</em>
@@ -1189,6 +1187,44 @@ function AskButton({ ask }: { ask: Ask }) {
   );
 }
 
+/** One way on from the last step: an icon, what it is, and why. */
+export function NextRow({ step: [ic, title, why, href], finish }: { step: NextStep; finish: (href: string) => void }) {
+  return (
+    <li>
+      <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
+        <BrassSeat icon={ic} />
+        <span className="ch-ox-nextstep__t">
+          <b>{title}</b>
+          <em>{why}</em>
+        </span>
+        <Icon icon={ChevronRight} size={15} />
+      </button>
+    </li>
+  );
+}
+
+/** The new team's next event, asked for once they are on it. Its place is held while it loads, and goes only if no team could be told. */
+function FirstUp({ finish, who }: { finish: (href: string) => void; who: 'player' | 'coach' }) {
+  const { firstUp } = useOnboardWrites();
+  const [next, setNext] = useState<Awaited<ReturnType<typeof firstUp>> | 'loading'>('loading');
+  useEffect(() => {
+    let live = true;
+    firstUp()
+      .then((n) => live && setNext(n))
+      .catch(() => live && setNext({ status: 'failed' }));
+    return () => {
+      live = false;
+    };
+  }, [firstUp]);
+  if (next === null) return null;
+  return <div className="ch-ox-first">{next === 'loading' ? <NextUpShape /> : <NextUp next={next} role={who} go={finish} />}</div>;
+}
+
+const STAFF_STEPS: NextStep[] = [
+  [Users, 'Meet the roster', 'Every player, with their form and class', '/golf/dashboard/roster'],
+  [CalendarDays, 'See what’s coming up', 'Practices, qualifiers and travel', '/golf/dashboard/calendar'],
+];
+
 export function Done({ d, finish, dir }: StepProps) {
   const router = useRouter();
   useEffect(() => {
@@ -1292,6 +1328,7 @@ export function Done({ d, finish, dir }: StepProps) {
       title={d.joinedTeam ? `You’re on the roster, ${first}.` : `You’re all set, ${first}.`}
       sub="Your member card is ready."
     >
+      {d.joinedTeam && <FirstUp finish={finish} who="player" />}
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-084" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
@@ -1299,19 +1336,8 @@ export function Done({ d, finish, dir }: StepProps) {
       </div>
       <ul className="ch-ox-list" aria-label="Next steps">
         {(place === 'iphone' || place === 'computer') && <GetTheApp place={place} />}
-        {steps.map(([ic, t, m, href]) => (
-          <li key={t}>
-            <button data-ctl="CTL-P015-085" type="button" className="ch-ox-nextstep" onClick={() => finish(href)}>
-              <span className="ch-ox-list__ic">
-                <Icon icon={ic} size={15} />
-              </span>
-              <span className="ch-ox-nextstep__t">
-                <b>{t}</b>
-                <em>{m}</em>
-              </span>
-              <Icon icon={ChevronRight} size={15} />
-            </button>
-          </li>
+        {steps.map((step) => (
+          <NextRow key={step[1]} step={step} finish={finish} />
         ))}
       </ul>
     </Q>
@@ -1336,11 +1362,17 @@ export function StaffDone({ d, finish, dir }: StepProps) {
       title={last ? `You’re on staff, Coach ${last}.` : 'You’re on staff.'}
       sub="Your head coach added you as an assistant coach. The roster, calendar and stats are ready for you."
     >
+      <FirstUp finish={finish} who="coach" />
       <div className="ch-ox-act">
         <Button data-ctl="CTL-P015-086" variant="primary" size="lg" rightIcon={ArrowRight} onClick={() => finish('/golf/dashboard')}>
           Go to your dashboard
         </Button>
       </div>
+      <ul className="ch-ox-list" aria-label="Next steps">
+        {STAFF_STEPS.map((step) => (
+          <NextRow key={step[1]} step={step} finish={finish} />
+        ))}
+      </ul>
     </Q>
   );
 }
@@ -1519,6 +1551,32 @@ export function Sent({ d, dir }: StepProps) {
         </>
       }
     >
+      {/* What happens now, in the words the questions used: nothing here is dated but what has happened. */}
+      <ol className="ch-au-steps ch-ox-reqsteps" aria-label="Your request">
+        <li data-state="done">
+          <span className="ch-au-steps__mark" aria-hidden="true">
+            <Icon icon={Check} size={14} />
+          </span>
+          <div>
+            <b>Your request is in</b>
+            <span>Today</span>
+          </div>
+        </li>
+        <li data-state="now" aria-current="step">
+          <span className="ch-au-steps__mark" aria-hidden="true" />
+          <div>
+            <b>{r.who === 'player' ? 'We reach out to your coach' : 'We set your program up by hand'}</b>
+            <span>Nothing else is needed from you</span>
+          </div>
+        </li>
+        <li data-state="next">
+          <span className="ch-au-steps__mark" aria-hidden="true" />
+          <div>
+            <b>We email you</b>
+            <span>When your access is ready</span>
+          </div>
+        </li>
+      </ol>
       <div className="ch-ox-sum">
         {(
           [

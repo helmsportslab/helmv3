@@ -1,0 +1,1723 @@
+/* Practice's widgets and its one green card (1 Jan 2027): AreaSeat, PracticeWidgets, PlayerWidgets, Up next (`.ch-prc-lead`) and the
+   player's next practice (`.ch-prw-next`). Its own prefix, `.ch-prw-`. Loaded after practice.css. Colour, type, radius and shadow are
+   tokens. Brass marks one thing at a time: what trains a part of the game, the weekly limit, a best score, when to be there. */
+
+/* ── The seat (the shared brass one, ui/Brass) for what trains nothing: a break, own work, a block with no drill. ── */
+.ch-prw-seat--plain.ch-prw-seat--plain.ch-br-seat {
+  background: var(--ch-well-bg-flat);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-seat--plain > i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--ch-radius-full);
+  background: currentColor;
+}
+
+/* ── Words every widget uses ── */
+.ch-tile :is(.ch-prw-lead, .ch-prw-none, .ch-prw-foot) {
+  margin: 0;
+}
+.ch-prw-lead {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+  text-wrap: pretty;
+}
+.ch-prw-none {
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-prw-foot {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+/* ── Where the time goes ── */
+.ch-prw-game {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--ch-space-6);
+  margin-block: var(--ch-space-4) var(--ch-space-3);
+}
+.ch-prw-game.is-time {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+.ch-prw-game__h,
+.ch-prw-game__r {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.ch-prw-game__h {
+  padding-bottom: var(--ch-space-1);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-game__r {
+  min-height: 48px;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-game__n {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-primary);
+}
+.ch-prw-game__n b {
+  font: var(--ch-type-callout);
+}
+/* The part that costs the most: its seat is solid brass and its row has a wash of it. */
+.ch-prw-game__r[data-costly] .ch-prw-game__n b {
+  font-weight: var(--ch-fw-600);
+}
+.ch-prw-game__r[data-costly] {
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-brass-wash);
+}
+.ch-prw-game__t,
+.ch-prw-game__s {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-figure);
+  color: var(--ch-text-primary);
+}
+.ch-prw-game__t > :last-child {
+  min-width: calc(92 * var(--ch-type-k));
+}
+.ch-prw-game__t small {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-game__s > :last-child {
+  min-width: calc(40 * var(--ch-type-k));
+  text-align: end;
+}
+.ch-prw-game__track,
+.ch-prw-game__axis {
+  position: relative;
+  display: block;
+  height: 10px;
+}
+.ch-prw-game__track i {
+  display: block;
+  height: 100%;
+  clip-path: inset(0 var(--ch-prw-to) 0 0 round var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample));
+  background: var(--ch-chart-line);
+}
+.ch-prw-game__axis::before {
+  position: absolute;
+  inset-block: calc(-1 * var(--ch-space-1_5));
+  inset-inline-start: var(--ch-prw-zero);
+  width: var(--ch-hairline-w);
+  background: var(--ch-chart-zero);
+  content: '';
+}
+.ch-prw-game__axis i {
+  position: absolute;
+  inset: 0;
+}
+.ch-prw-game__axis i.is-loss {
+  clip-path: inset(0 var(--ch-prw-to) 0 var(--ch-prw-from) round var(--ch-radius-xs) var(--ch-radius-sample) var(--ch-radius-sample) var(--ch-radius-xs));
+  background: var(--ch-chart-loss-fill);
+}
+.ch-prw-game__axis i.is-gain {
+  clip-path: inset(0 var(--ch-prw-to) 0 var(--ch-prw-from) round var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample));
+  background: var(--ch-chart-gain-fill);
+}
+.ch-prw-game__s .is-loss {
+  color: var(--ch-chart-loss);
+}
+.ch-prw-game__s .is-gain {
+  color: var(--ch-chart-gain);
+}
+.ch-prw-game__s .is-none {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* ── A bar a week ── */
+.ch-prw-hours {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-5);
+}
+.ch-prw-hours__plot {
+  position: relative;
+  height: 132px;
+  margin-inline-start: calc(30 * var(--ch-type-k));
+}
+.ch-prw-hours__tick,
+.ch-prw-hours__limit {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-hours__tick:first-child {
+  border-color: var(--ch-chart-zero);
+}
+.ch-prw-hours small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+.ch-prw-hours__tick small {
+  position: absolute;
+  inset-inline-end: calc(100% + var(--ch-space-2));
+  transform: translateY(-50%);
+}
+.ch-prw-hours__limit {
+  z-index: 1;
+  border-top: 2px solid var(--ch-brass-mark);
+}
+.ch-prw-hours__limit small {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 4px;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-brass-ink);
+}
+.ch-prw-hours__bars,
+.ch-prw-hours__x {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.ch-prw-hours__bars {
+  position: absolute;
+  inset: 0;
+}
+.ch-prw-hours__x {
+  margin-inline-start: calc(30 * var(--ch-type-k));
+  text-align: center;
+}
+.ch-prw-hours__b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+.ch-prw-hours__b small {
+  margin-bottom: var(--ch-space-1);
+}
+.ch-prw-hours__b i {
+  flex: none;
+  width: min(32px, 56%);
+  background: var(--ch-chart-line);
+}
+.ch-prw-hours__b small + i {
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+}
+/* Still to come: the same green as an outline, so a planned hour is never read as one that happened. */
+.ch-prw-hours__b i.is-planned {
+  background: color-mix(in srgb, var(--ch-chart-line) 16%, var(--ch-card-bg));
+  box-shadow: inset 0 0 0 1.5px var(--ch-chart-line);
+}
+.ch-prw-hours__b i.is-planned + i {
+  margin-top: var(--ch-space-0_5);
+}
+.ch-prw-hours__b.is-over i:not(.is-planned) {
+  background: var(--ch-chart-loss-fill);
+}
+.ch-prw-hours :is(.is-now > small, small.is-now) {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-prw-hrs .ch-prw-foot {
+  margin-top: var(--ch-space-3);
+}
+
+/* ── The last practice ── */
+.ch-prw-last__go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  min-height: 44px;
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-prw-last__go > span {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+  font: var(--ch-type-subhead);
+}
+.ch-prw-last__go b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-prw-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-3);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+}
+.ch-prw-sc {
+  display: grid;
+  margin: var(--ch-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-prw-sc li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--ch-space-0_5) var(--ch-space-3);
+  padding-block: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-sc li:last-child {
+  padding-bottom: 0;
+}
+.ch-prw-sc b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-primary);
+}
+.ch-prw-sc__v {
+  font: var(--ch-type-figure);
+  color: var(--ch-text-primary);
+  text-align: end;
+}
+.ch-prw-sc__p {
+  grid-column: 2;
+  grid-row: 2;
+  text-align: end;
+}
+.ch-prw-sc__b {
+  display: inline-flex;
+  grid-column: 1;
+  grid-row: 2;
+  align-items: center;
+  gap: var(--ch-space-1);
+}
+
+/* ── Up next: one card, its green half and the day ── */
+.ch-prc-home .ch-prc-next.ch-prc-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.ch-prc-lead__g,
+.ch-prc-lead__d {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ch-space-4);
+}
+.ch-prc-lead__g {
+  background: var(--ch-feature-bg);
+  color: var(--ch-feature-ink);
+  --ch-border-focus: var(--ch-on-green-bright);
+}
+.ch-prc .ch-prc-home .ch-prc-lead h2 {
+  color: var(--ch-feature-ink);
+  text-wrap: balance;
+}
+.ch-prc-next.ch-prc-lead .ch-prc-next__k {
+  color: var(--ch-brass-bright);
+}
+.ch-prc-lead .ch-prc-lead__g > p {
+  margin: var(--ch-space-1) 0 0;
+  color: var(--ch-feature-ink-2);
+}
+.ch-prc-lead .ch-prc-lead__g > .ch-prc-lead__focus {
+  margin-top: var(--ch-space-4);
+  font: var(--ch-type-subhead);
+  color: var(--ch-feature-ink);
+  text-wrap: pretty;
+}
+.ch-prc-lead__f {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-3) var(--ch-space-4);
+  margin: var(--ch-space-4) 0 0;
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-feature-sep);
+}
+.ch-prc-lead__f dt,
+.ch-prw-next__f dt {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-feature-ink-2);
+}
+.ch-prc-lead__f dd,
+.ch-prw-next__f dd {
+  margin: var(--ch-space-0_5) 0 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-feature-ink);
+}
+.ch-prc-lead__f [data-todo] dd {
+  color: var(--ch-brass-bright);
+}
+.ch-prc-lead .ch-prc-next__a {
+  justify-content: flex-start;
+  margin-top: var(--ch-space-5);
+}
+.ch-prc-lead__g .ch-btn {
+  min-height: 44px;
+}
+/* The one key on the green is brass, as Rounds' is. */
+.ch-root :is(.ch-prc-lead__g, .ch-prw-next) .ch-btn--primary {
+  --ch-primary-bg: var(--ch-brass-foil);
+  --ch-primary-bg-press: var(--ch-brass);
+  --ch-action-ink: var(--ch-brass-on);
+  --ch-primary-shadow: var(--ch-brass-bevel);
+}
+.ch-prc-lead__d .ch-prc-next__day .ch-prc-day {
+  margin-top: 0;
+}
+.ch-prc .ch-prc-lead .ch-prc-next__rows {
+  margin: var(--ch-space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+.ch-prc-lead .ch-prc-next__rows li {
+  grid-template-columns: calc(40 * var(--ch-type-k)) max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--ch-space-3);
+  min-height: 56px;
+}
+.ch-prc-lead .ch-prc-next__rows li > :first-child {
+  grid-row: auto;
+}
+.ch-prc-lead .ch-prc-next__rows li > .ch-prc-lead__b {
+  display: grid;
+  grid-column: auto;
+  gap: var(--ch-space-px);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prc-lead__b b {
+  color: var(--ch-text-primary);
+}
+.ch-prc-lead .ch-prc-lead__m {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-prc-lead__g,
+  .ch-prc-lead__d {
+    padding: var(--ch-space-5);
+  }
+  .ch-prc-lead__g .ch-btn {
+    min-height: 40px;
+  }
+  .ch-prc-home {
+    /* Its folds are in em of this, so the largest text folds a wide page. */
+    font: var(--ch-type-footnote);
+  }
+  @container (min-width: 49em) {
+    /* Its own rule, because the old one (practice.css) folds at 640px whatever the text. */
+    .ch-prc-home .ch-prc-next.ch-prc-lead {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+    .ch-prc-lead > :is(.ch-prc-lead__g, .ch-prc-lead__d) {
+      grid-column: auto;
+    }
+    .ch-prc-lead .ch-prc-next__a {
+      margin-top: auto;
+      padding-top: var(--ch-space-5);
+    }
+  }
+}
+
+/* ── The player's next practice ── */
+.ch-prw-next {
+  display: grid;
+  justify-items: start;
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+  color: var(--ch-feature-ink);
+}
+.ch-prw-next.ch-prw-next :is(p, h2, dl) {
+  margin: 0;
+}
+.ch-prw-next__k {
+  font: var(--ch-type-headline);
+  color: var(--ch-feature-ink-2);
+}
+.ch-prw-next__t {
+  font: var(--ch-type-figure-lead);
+  color: var(--ch-brass-bright);
+}
+.ch-prw-next.ch-prw-next h2 {
+  margin-top: var(--ch-space-2);
+  font: var(--ch-type-title);
+  color: var(--ch-feature-ink);
+  text-wrap: balance;
+}
+.ch-prw-next.ch-prw-next .ch-prw-next__w {
+  margin-top: var(--ch-space-0_5);
+  font: var(--ch-type-subhead);
+  color: var(--ch-feature-ink-2);
+}
+.ch-prw-next__d {
+  width: 100%;
+}
+.ch-prw-next > .ch-btn {
+  min-height: 44px;
+  margin-top: var(--ch-space-5);
+}
+.ch-prw-next.ch-prw-next .ch-prw-next__f {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3) var(--ch-space-8);
+  width: 100%;
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-feature-sep);
+}
+.ch-prw-next.ch-prw-next .ch-prw-next__focus {
+  margin-top: var(--ch-space-4);
+  font: var(--ch-type-subhead);
+  text-wrap: pretty;
+}
+.ch-prw-next__g {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-4);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-feature-ink-2);
+}
+.ch-prw-next__g b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-feature-ink);
+}
+.ch-prw-next__g .avs {
+  display: flex;
+  flex: none;
+}
+
+/* The path to scale, over the stops it stands for. */
+.ch-prw-path {
+  display: grid;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-4) var(--ch-space-4) var(--ch-space-2);
+}
+.ch-prw-path__bar {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-prw-path__bar i {
+  flex-basis: 0;
+  min-width: 3px;
+}
+.ch-prw-path,
+.ch-prw-tglance {
+  --ch-prw-team: var(--ch-chart-flat);
+  --ch-prw-group: var(--ch-chart-line);
+  --ch-prw-own: var(--ch-brass-mark);
+  --ch-prw-break: color-mix(in srgb, var(--ch-chart-flat) 42%, var(--ch-card-bg));
+}
+:is(.ch-prw-path, .ch-prw-tglance) [data-kind='team'] { --ch-prw-k: var(--ch-prw-team); }
+:is(.ch-prw-path, .ch-prw-tglance) [data-kind='break'] { --ch-prw-k: var(--ch-prw-break); }
+:is(.ch-prw-path, .ch-prw-tglance) :is([data-kind='group'], [data-kind='course']) { --ch-prw-k: var(--ch-prw-group); }
+:is(.ch-prw-path, .ch-prw-tglance) [data-kind='own'] { --ch-prw-k: var(--ch-prw-own); }
+.ch-prw-path__bar i {
+  background: var(--ch-prw-k);
+}
+.ch-prw-path__k {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-0_5) var(--ch-space-4);
+  margin: 0;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-path__k span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-prw-path__k span::before {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-prw-k);
+  content: '';
+}
+
+/* ── The player's scores and time ── */
+.ch-prw-my,
+.ch-prw-parts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-prw-my li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-my__r {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content calc(76 * var(--ch-type-k)) 16px;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 64px;
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-prw-my__w,
+.ch-prw-my__v {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+}
+.ch-prw-my__w b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-primary);
+}
+.ch-prw-my__v {
+  text-align: end;
+  white-space: nowrap;
+}
+.ch-prw-my__v b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-prw-my__s {
+  width: 96px;
+}
+.ch-prw-my__s > .ch-br-spark {
+  margin-block: 0;
+}
+.ch-prw-parts {
+  margin-top: var(--ch-space-4);
+}
+.ch-prw-parts li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 40px;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-primary);
+}
+.ch-prw-parts li > .ch-num {
+  font: var(--ch-type-figure);
+}
+.ch-prw-sk-rows {
+  display: grid;
+  gap: var(--ch-space-5);
+  margin-block: var(--ch-space-6);
+}
+
+:is(.ch-prw-time, .ch-prw-plan) > .ch-tile__body {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 33em) {
+  /* Time alone keeps its one line: the name, its bar, its minutes. */
+  .ch-prw-game.is-time {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--ch-space-4);
+  }
+  /* A row takes two lines on the phone: the part and its figures, then the two bars side by side. */
+  .ch-prw-game:not(.is-time) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--ch-space-4);
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__h > :first-child {
+    display: none;
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__n {
+    grid-column: 1 / -1;
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__r {
+    row-gap: var(--ch-space-2);
+    padding-block: var(--ch-space-3);
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__t,
+  .ch-prw-game:not(.is-time) .ch-prw-game__s {
+    gap: var(--ch-space-2);
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__t {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__s {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-prw-game:not(.is-time) .ch-prw-game__s > :last-child {
+    text-align: start;
+  }
+}
+@media (forced-colors: active) {
+  .ch-prw-next,
+  .ch-prc-lead {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .ch-prw-game__track i,
+  .ch-prw-game__axis i,
+  .ch-prw-hours__b i,
+  .ch-prw-path i,
+  .ch-prw-path__k span::before {
+    forced-color-adjust: none;
+  }
+}
+
+/* Two, four or six weeks: a bar moves from its old length to its new one, so the eye reads what changed. Nothing draws itself in on arrival.
+   The fill is the full width and clipped to its length, so moving it never lays the page out again. */
+.ch-prw-game__track i,
+.ch-prw-game__axis i,
+.ch-pin-tbl__bar i {
+  transition: clip-path var(--ch-dur-marks) var(--ch-ease-out);
+}
+
+/* A drill whose scoring changed: what was scored before keeps its list, under the board. */
+.ch-prw-older {
+  margin: var(--ch-space-5) 0 var(--ch-space-2);
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+
+/* ── Where the cards stand ── */
+.ch-prw-stop__e {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prc.is-phone .ch-prc-h .ch-btn {
+  min-height: 44px;
+  margin-top: var(--ch-space-2);
+}
+.ch-prw-my__r {
+  padding-block: var(--ch-space-2);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  /* Coach: the next practice beside the plans, the time beside the hours, then the last practice across the page. */
+  .ch-prc-home.has-plans > .ch-tile {
+    height: 100%;
+  }
+  .ch-prc-home > .ch-prw-last {
+    grid-column: 1 / -1;
+  }
+  .ch-prw-last .ch-tile__body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+    align-items: start;
+    gap: var(--ch-space-3) var(--ch-space-8);
+  }
+  .ch-prw-last .ch-prw-last__go {
+    grid-column: 1;
+  }
+  .ch-prw-last .ch-prw-own {
+    grid-column: 1;
+    margin-top: 0;
+  }
+  .ch-prw-last .ch-tile__body > :is(.ch-prw-sc, .ch-prw-foot, .ch-refresh-notice) {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+  .ch-prw-last .ch-prw-sc {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: var(--ch-space-4) var(--ch-space-6);
+  }
+  .ch-prw-last .ch-prw-sc li {
+    padding: 0 0 0 var(--ch-space-4);
+    border-top: 0;
+    border-inline-start: var(--ch-hairline-w) solid var(--ch-separator);
+  }
+  .ch-prw-last .ch-prw-sc__v {
+    font: var(--ch-type-display);
+    grid-column: 1;
+    grid-row: 2;
+    text-align: start;
+  }
+  .ch-prw-last .ch-prw-sc__p {
+    grid-column: 1;
+    grid-row: 3;
+    text-align: start;
+  }
+  .ch-prw-last .ch-prw-sc__b {
+    grid-row: 4;
+  }
+  /* Player: the next practice beside their scores and what is coming, then their time beside the plans already run. */
+  .ch-prc.ch-prc--ply.has-next > .ch-prw-mytime {
+    grid-row: 4;
+    grid-column: 1;
+    align-self: start;
+  }
+  .ch-prc.ch-prc--ply.has-next > .ch-prc-sec.is-past {
+    grid-row: 4;
+    grid-column: 2;
+    align-self: start;
+  }
+  .ch-prw-mytime .ch-prw-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--ch-space-8);
+  }
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-prw-my__r {
+    grid-template-columns: minmax(0, 1fr) 72px calc(70 * var(--ch-type-k)) 16px;
+    gap: var(--ch-space-2);
+  }
+  .ch-prw-my__s {
+    width: 72px;
+  }
+}
+
+/* ── Insights: the lead beside the board ── */
+.ch-prw-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+}
+.ch-prw-heat {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+  margin-top: var(--ch-space-3);
+  font: var(--ch-type-footnote);
+}
+.ch-prw-heat thead th {
+  padding-bottom: var(--ch-space-1);
+  text-align: center;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-heat thead .ch-br-seat {
+  display: grid;
+  margin: 0 auto var(--ch-space-0_5);
+}
+.ch-prw-heat .is-short {
+  display: none;
+}
+.ch-prw-heat :is(thead, tbody) th:first-child {
+  width: 38%;
+  text-align: start;
+  font-weight: var(--ch-fw-400);
+}
+.ch-prw-heat tbody th a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  padding-inline-end: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-prw-heat tbody th a > span {
+  display: grid;
+  min-width: 0;
+}
+.ch-prw-heat tbody th a > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-prw-heat tbody th b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-heat td {
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in oklab, var(--ch-chart-line) var(--ch-prw-heat), var(--ch-well-bg-flat));
+  text-align: center;
+  font: var(--ch-type-figure);
+  color: var(--ch-text-primary);
+}
+.ch-prw-heat td[data-deep] {
+  color: var(--ch-card-bg);
+}
+.ch-prw-heat td[data-none] {
+  background: none;
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-separator);
+  color: var(--ch-text-secondary);
+}
+.ch-pin-tbl__a {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-pin-tbl__bar {
+  display: inline-block;
+  width: min(240px, 18vw);
+  height: 8px;
+  margin-inline-end: var(--ch-space-2);
+  border-radius: var(--ch-radius-sample) var(--ch-radius-full) var(--ch-radius-full) var(--ch-radius-sample);
+  background: var(--ch-well-bg-flat);
+  vertical-align: middle;
+}
+.ch-pin-tbl__bar i {
+  display: block;
+  height: 100%;
+  clip-path: inset(0 var(--ch-prw-to) 0 0 round var(--ch-radius-sample) var(--ch-radius-full) var(--ch-radius-full) var(--ch-radius-sample));
+  background: var(--ch-chart-line);
+}
+.ch-pin-areas .ch-pin-tbl :is(th, td) {
+  vertical-align: middle;
+}
+.ch-pin-list .ch-group__row > .ch-br-seat {
+  margin-inline-end: var(--ch-space-3);
+}
+.ch-pin-list .ch-group__row > .ch-pin-row__l {
+  flex: 1;
+}
+
+/* ── Planned hours ── */
+.ch-prw-facts {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.ch-prw-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  padding-block: var(--ch-space-2);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-facts dt {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-facts dd {
+  margin: 0;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-hlead .ch-prw-facts {
+  margin-top: var(--ch-space-4);
+}
+.ch-pin-weeks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  align-items: start;
+}
+
+/* ── Drills ── */
+.ch-prw-used {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-used b {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-prc-row > .ch-br-seat {
+  align-self: center;
+}
+.ch-prw-dh {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-prw-dh h2 {
+  margin: 0;
+}
+.ch-prw-dside,
+.ch-prw-dpage,
+.ch-prw-dpage__f {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  align-content: start;
+  min-width: 0;
+}
+.ch-prw-facts.is-drill {
+  grid-template-columns: repeat(auto-fit, minmax(calc(104 * var(--ch-type-k)), 1fr));
+  gap: var(--ch-space-3) var(--ch-space-4);
+}
+.ch-prw-facts.is-drill > div {
+  display: grid;
+  gap: 0;
+  padding-block: var(--ch-space-2) 0;
+  border-top: 2px solid var(--ch-brass-rim);
+}
+.ch-prw-dline {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-prw-cover {
+  display: grid;
+  margin: var(--ch-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-prw-cover button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, 1fr) calc(64 * var(--ch-type-k));
+  align-items: center;
+  column-gap: var(--ch-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--ch-space-1) var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  text-align: start;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  cursor: pointer;
+}
+.ch-prw-cover li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-cover .ch-br-seat {
+  grid-row: 1 / span 2;
+}
+.ch-prw-cover__n {
+  align-self: end;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-cover__d {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: start;
+}
+.ch-prw-cover__bar {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  height: 8px;
+}
+.ch-prw-cover__bar i {
+  display: block;
+  height: 100%;
+  border-radius: var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample);
+  background: var(--ch-chart-line);
+}
+.ch-prw-cover__u {
+  grid-row: 1 / span 2;
+  grid-column: 4;
+  text-align: end;
+  color: var(--ch-text-primary);
+}
+.ch-prw-cover button:disabled {
+  cursor: default;
+}
+.ch-prw-cover button:disabled .ch-prw-cover__d {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-warning-600);
+}
+.ch-prw-cover button[data-ch-pressed] {
+  background: var(--ch-bg-hover);
+}
+
+/* ── A drill's board ── */
+.ch-prw-dboard {
+  display: grid;
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
+}
+.ch-prw-dboard p {
+  margin: 0;
+}
+.ch-prw-dboard__scroll {
+  overflow-x: auto;
+}
+.ch-prw-dboard table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--ch-space-3);
+  table-layout: fixed;
+}
+.ch-prw-dboard :is(thead, tbody) th:first-child {
+  width: calc(148 * var(--ch-type-k));
+}
+.ch-prw-dboard thead th {
+  width: calc(64 * var(--ch-type-k));
+  padding: 0 0 var(--ch-space-2);
+  vertical-align: bottom;
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-dboard th:first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  background: var(--ch-card-bg);
+  text-align: start;
+}
+.ch-prw-dboard__col {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-1);
+  white-space: nowrap;
+}
+.ch-prw-dboard__col small {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-prw-dboard__col > span:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ch-space-1);
+  width: 100%;
+  height: 112px;
+  border-bottom: var(--ch-hairline-w) solid var(--ch-chart-zero);
+}
+.ch-prw-dboard__col small {
+  flex: none;
+}
+.ch-prw-dboard__col i {
+  flex: 0 1 auto;
+  width: min(28px, 70%);
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+  background: var(--ch-chart-line);
+}
+.ch-prw-dboard tbody th,
+.ch-prw-dboard tbody td {
+  height: 44px;
+  padding: 0 var(--ch-space-1);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  text-align: center;
+  font: var(--ch-type-figure);
+  color: var(--ch-text-primary);
+}
+.ch-prw-dboard tbody th > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-subhead);
+}
+.ch-prw-dboard tbody td > span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 28px;
+  padding-inline: var(--ch-space-1);
+}
+.ch-prw-dboard .is-best,
+.ch-prw-dboard__key i {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-wash);
+  box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
+}
+.ch-prw-dboard .is-none {
+  color: var(--ch-text-tertiary);
+}
+.ch-prw-dboard__key i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+
+/* ── Groups ── */
+.ch-prw-gh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-prc .ch-prw-gh h2 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-prw-gnames {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(140 * var(--ch-type-k)), 1fr));
+  gap: var(--ch-space-2) var(--ch-space-3);
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-subhead);
+  color: var(--ch-text-primary);
+}
+.ch-prw-gnames > span {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+.ch-prw-gnames > span > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-prw-gnames small {
+  align-self: center;
+  color: var(--ch-text-secondary);
+}
+.ch-prw-left {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-4);
+}
+.ch-prw-left .ch-btn {
+  justify-self: start;
+}
+
+/* ── Templates ── */
+.ch-prw-tglance {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-3);
+}
+.ch-prc-tmpl__go > .ch-prw-tglance {
+  margin-inline-end: calc(-1 * var(--ch-space-8));
+}
+.ch-prw-tglance .ch-prc-glance {
+  gap: var(--ch-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ch-prw-tglance__r {
+  display: grid;
+  grid-template-columns: calc(32 * var(--ch-type-k)) 24px minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 24px;
+}
+.ch-prw-tglance__r > .ch-num {
+  color: var(--ch-text-secondary);
+}
+.ch-prw-tglance .ch-prc-glance__more {
+  padding-inline-start: calc(32 * var(--ch-type-k) + var(--ch-space-6) + 2 * var(--ch-space-2));
+  color: var(--ch-text-secondary);
+}
+
+/* ── A player's score line in a stop ── */
+.ch-prw-line {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-well-bg-flat);
+}
+.ch-prw-line figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-line figcaption b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-line__plot {
+  position: relative;
+  height: 84px;
+  margin-block: var(--ch-space-5) var(--ch-space-2);
+}
+.ch-prw-line__plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ch-prw-line__plot polyline {
+  fill: none;
+  stroke: var(--ch-chart-line);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.ch-prw-line__plot > span {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+[dir='rtl'] .ch-prw-line__plot > span {
+  translate: 50% -50%;
+}
+.ch-prw-line__plot i {
+  box-shadow: 0 0 0 2px var(--ch-well-bg-flat);
+}
+.ch-prw-line__plot small {
+  position: absolute;
+  bottom: 12px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+:is(.ch-prb-pd) .ch-prw-plan .ch-prw-game__r {
+  min-height: 40px;
+}
+
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-prw-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-prw-pair > .ch-tile {
+    height: 100%;
+  }
+  .ch-prw-hlead .ch-tile__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--ch-space-8);
+  }
+  .ch-pin-weeks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* What the drill is, in one row across; then who is getting better at it, the width of the page. */
+  .ch-prw-dpage .ch-prc-dfacts:has(> :nth-child(2)) {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    column-gap: var(--ch-space-8);
+    max-width: none;
+  }
+  .ch-prw-dside {
+    position: sticky;
+    top: calc(var(--ch-topbar-h) + var(--ch-space-4));
+  }
+  .ch-prw-dside .ch-prc-dpane {
+    position: static;
+  }
+}
+@media (hover: hover) {
+  .ch-prw-cover button:not(:disabled):hover,
+  .ch-prw-heat tbody th a:hover {
+    background: var(--ch-bg-hover);
+  }
+}
+@media (forced-colors: active) {
+  .ch-prw-heat td,
+  .ch-prw-dboard .is-best {
+    outline: 1px solid CanvasText;
+    outline-offset: -2px;
+  }
+  .ch-prw-dboard__col i,
+  .ch-prw-cover__bar i,
+  .ch-pin-tbl__bar i {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+.ch-pin-tbl__pct {
+  display: inline-block;
+  min-width: calc(36 * var(--ch-type-k));
+}
+.ch-prc:not(.is-phone) .ch-prc-cards:has(> li > .ch-prc-gcard) {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+.ch-prc-cards > li > .ch-prc-gcard {
+  height: 100%;
+  align-content: start;
+}
+/* Templates: three across, so GolfHelm's six are two full rows. */
+.ch-prc:not(.is-phone) .ch-prc-cards:has(> li > .ch-prc-tmpl) {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+/* ── A player's plan page ── */
+.ch-prw-ptop,
+.ch-prw-ptop__s {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
+  align-content: start;
+  min-width: 0;
+}
+.ch-prw-ptop__s:empty {
+  display: none;
+}
+.ch-prw-then {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-2);
+  margin: 0;
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-then b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-prw-ptop:has(> .ch-prw-ptop__s:not(:empty)) {
+    gap: var(--ch-space-4);
+  }
+  .ch-prw-ptop__s {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+  /* When and where on the left, what it is for and who with on the right. */
+  .ch-prw-ptop .ch-prw-next:has(> .ch-prw-next__d) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--ch-space-8);
+  }
+  .ch-prw-ptop .ch-prw-next > * {
+    grid-column: 1;
+  }
+  .ch-prw-ptop .ch-prw-next > .ch-prw-next__d {
+    grid-row: 1 / span 6;
+    grid-column: 2;
+    align-self: center;
+    padding-inline-start: var(--ch-space-8);
+    border-inline-start: var(--ch-hairline-w) solid var(--ch-feature-sep);
+  }
+  .ch-prw-ptop.ch-prw-ptop .ch-prw-next .ch-prw-next__f {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/* ── The smallest phone and the largest text ── */
+.ch-prw-pair > .ch-tile > .ch-tile__body,
+.ch-prw-hours,
+.ch-prc-list.is-drills > li,
+.ch-prw-my li {
+  container-type: inline-size;
+  /* The folds below are in em of this, so the largest text folds a wide phone as a narrow one. */
+  font: var(--ch-type-footnote);
+}
+/* A week's label and its hours fold under themselves rather than over the next week's. */
+@container (max-width: 23em) {
+  .ch-prw-hours :is(.ch-prw-hours__x, .ch-prw-hours__b) small {
+    max-width: 4ch;
+    text-align: center;
+    white-space: normal;
+  }
+  .ch-prw-hours__x {
+    justify-items: center;
+  }
+  .ch-prw-hours__plot {
+    margin-top: 1.5lh;
+  }
+}
+@container (max-width: 34em) {
+  .ch-prw-heat .is-long {
+    position: absolute;
+    width: 1em;
+    height: 1em;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ch-prw-heat .is-short {
+    display: block;
+  }
+}
+@container (max-width: 20em) {
+  .ch-prw-heat .is-short {
+    display: none;
+  }
+}
+@container (max-width: 15em) {
+  .ch-prw-hours__x small:nth-last-child(even) {
+    visibility: hidden;
+  }
+}
+/* A drill's use goes under its facts, so its name keeps the line. */
+@container (max-width: 34em) {
+  .ch-prc-list.is-drills .ch-prc-row__top {
+    flex-wrap: wrap;
+  }
+  .ch-prc-list.is-drills .ch-prc-row__top b {
+    white-space: normal;
+  }
+  .ch-prc-list.is-drills .ch-prc-row:has(> .ch-prw-used) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    row-gap: var(--ch-space-0_5);
+  }
+  .ch-prc-row > .ch-prw-used {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: 2 / 2;
+    gap: 0 var(--ch-space-2);
+  }
+  .ch-prc-row > .ch-prw-used ~ svg {
+    grid-area: 1 / 3;
+  }
+}
+/* A score's line goes under its name and its figure. */
+@container (max-width: 23em) {
+  .ch-prw-my .ch-prw-my__r {
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+  }
+  .ch-prw-my .ch-prw-my__s {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ── In waiting, on the green ── */
+.ch-prw-sk-lead :is(.ch-prc-lead__g, .ch-prw-next__f),
+.ch-prw-next.ch-prw-sk-lead {
+  --ch-skel-base: var(--ch-on-green-rule);
+  --ch-skel-sheen: var(--ch-feature-sep);
+}
+.ch-prw-sk-lead .ch-prc-next__rows {
+  width: 100%;
+}
+
+/* ── The groups side by side ── */
+.ch-prw-gboard__scroll {
+  overflow-x: auto;
+}
+.ch-prw-gboard table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--ch-space-3);
+}
+.ch-prw-gboard thead th {
+  padding: 0 var(--ch-space-2) var(--ch-space-2);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-gboard tbody :is(th, td) {
+  padding: 0 var(--ch-space-2);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-gboard td {
+  text-align: center;
+  font: var(--ch-type-figure);
+  color: var(--ch-text-primary);
+}
+.ch-prw-gboard th:first-child {
+  width: 46%;
+  padding-inline-start: 0;
+  text-align: start;
+  font-weight: var(--ch-fw-400);
+}
+.ch-prw-gboard tbody a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  min-height: 52px;
+  padding-block: var(--ch-space-2);
+  padding-inline-end: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  color: var(--ch-text-secondary);
+  text-decoration: none;
+}
+.ch-prw-gboard tbody a > span {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+}
+.ch-prw-gboard tbody b {
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-gboard td > span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 32px;
+  padding-inline: var(--ch-space-2);
+}
+.ch-prw-gboard .is-best {
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-wash);
+  box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
+}
+.ch-prw-gboard .is-none {
+  color: var(--ch-text-tertiary);
+}
+
+/* ── What stands where on a phone ── */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  /* The time sits right under Up next: what the next practice is for, before the list of plans. */
+  .ch-prc-home > .ch-prc-next {
+    order: -2;
+  }
+  .ch-prc-home > .ch-prw-time {
+    order: -1;
+  }
+  /* A plan's page opens on the plan; what it trains comes after it. */
+  .ch-prc-planside:has(> .ch-prw-planparts) {
+    display: contents;
+  }
+  .ch-prw-planparts {
+    order: 2;
+  }
+}
+/* A narrow column keeps each part's bar its own line, under its name and its minutes. */
+@container (max-width: 25em) {
+  .ch-prw-game.is-time .ch-prw-game__r {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ch-space-1);
+    padding-block: var(--ch-space-2);
+  }
+  .ch-prw-game.is-time .ch-prw-game__r > * {
+    grid-column: 1 / -1;
+  }
+}
+.ch-prw-stop__n {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.stop > .ch-prw-line {
+  grid-column: 1 / -1;
+}
+/* The line has every score written on it, so they aren't listed again under it. */
+.ch-prw-line + .ch-prc-score .ch-prc-score__last {
+  display: none;
+}
+.ch-prc-checks input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ch-action);
+}
+.ch-prw-heat a > svg,
+.ch-prw-gboard a > svg,
+.ch-prw-sc__b > svg {
+  flex: none;
+}
+.ch-prw-own .ch-br-meter {
+  flex: 1 1 48px;
+}
+@media (hover: hover) {
+  .ch-prw-gboard tbody a:hover {
+    background: var(--ch-bg-hover);
+  }
+  :is(.ch-prw-last__go, a.ch-prw-my__r):hover b {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+@media (forced-colors: active) {
+  .ch-prc-day__bar i,
+  .ch-prc-ribbon__mix span::before {
+    forced-color-adjust: none;
+  }
+  .ch-prw-gboard .is-best {
+    outline: 1px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
+
+/* ── Who has seen a plan ── */
+.ch-prw-seen h3 {
+  margin: 0 0 var(--ch-space-3);
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+}
+.ch-prw-seen h3 .ch-num {
+  color: var(--ch-text-secondary);
+}
+.ch-prw-seen + .ch-prw-seen {
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+
+/* ── Plan format: the sheet in use ── */
+.ch-prw-onsheet.ch-prw-onsheet {
+  display: grid;
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-4);
+}
+.ch-prw-onsheet.ch-prw-onsheet .smpw {
+  margin: 0;
+}
+.ch-prw-onsheet h2 {
+  margin: 0 0 var(--ch-space-2);
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-prw-onsheet ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-prw-onsheet li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 56px;
+}
+.ch-prw-onsheet li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-prw-onsheet li > span:last-child {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-prw-onsheet b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-text-primary);
+}
+.ch-prw-onsheet .ch-br-seat {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
+}
+@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-prw-onsheet.ch-prw-onsheet {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--ch-space-6);
+  }
+  .ch-prw-onsheet.ch-prw-onsheet .smpw {
+    padding: var(--ch-space-6);
+  }
+}
+
+.ch-prw-who {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+}
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-prw-onsheet .smpw {
+    order: 2;
+  }
+}

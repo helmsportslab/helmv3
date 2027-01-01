@@ -1,6 +1,7 @@
 'use client';
 
 import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
+import { useKeptScroll } from '../../../lib/use-kept-scroll';
 import { useQuickChatRun } from '../../../shell/quick-chat/QuickChatProvider';
 import { AnimatePresence } from 'motion/react';
 import { lastTurnIsGeneral, lastTurnWindow, scopeWho } from './ask-scope-window';
@@ -283,6 +284,7 @@ function AskChat({ data, useChatImpl, initial, rate }: { data: ChAskData; useCha
   // Back to this page by Back finds the chat as it is now, not as the server first read it.
   const scroller = useRef<HTMLDivElement>(null);
   usePanelSmoothScroll(scroller);
+  useKeptScroll(scroller, showHome ? 'ask-home' : null);
   const [earlier, setEarlier] = useState(opened.earlier);
   useKeepChat(() => ({ id: openId, title, ...(chat.asLeft?.() ?? { messages: chat.messages }), ratings: ratings.current, earlier, started, top: scroller.current?.scrollTop ?? null }));
   // `send`, for the composer, is the same without the gate: it already refused offline and blocked sends.

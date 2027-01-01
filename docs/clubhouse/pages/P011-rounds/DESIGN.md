@@ -81,6 +81,13 @@ v2 library and review boards. Setup and the shot screen keep v2.
   Penalty, Next shot) at its foot. A holed-out hole swaps the entry for the shot
   review. On the phone (board 3) the strip is one row of compact chips, and the
   hero takes the slack so the entry card always sits on the action bar.
+- **Setup, the shot screen and Saved on this device keep the live look** (Nick,
+  1 Jan
+  2027): release 374272ae1's tan page, green title bands and dimmed pop-ups,
+  held in `styles/shot-entry.css` for frames marked `data-ch-entry`. Its cards
+  lie flat with a thin line; the raised card's gray edge is gone (Nick, same
+  day).
+  Change their look there, not through a shared token.
 
 ## Components
 

@@ -5,19 +5,33 @@
  * the event name as the tile's title, Leaves, Plays, days to go, faces and "5 traveling", and where the team stays. A player on
  * the trip reads "You’re traveling" in place of the faces. No trip planned: the bus in a dashed square, and a coach's one button.
  */
-import { Bus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Backpack, Bus, ChevronLeft, ChevronRight, CircleCheck, Hourglass } from 'lucide-react';
 import { useState } from 'react';
 import type { ChHubTrip, ChTeamHub } from '../../../../data/hub';
 import { countdownWords } from '../../../../lib/hub-tab-logic';
 import { haptic } from '../../../../lib/haptics';
 import { Icon } from '../../../../ui/Icon';
 import { HubFigure } from '../../next/HubFigure';
+import { tripWaiting, waitingLine } from '../../detail/model';
+import { TileFoot } from '../../detail/TileFoot';
 import { PassFace } from '../PassFace';
 import { useBoardArrival } from '../arrival';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
+/** What is left before the bus: a coach reads who still has something open, a traveler what to bring. */
+function BeforeLeaving({ t, coach, ledger }: { t: ChHubTrip; coach: boolean; ledger: ChTeamHub['ledger'] }) {
+  if (coach) {
+    const waiting = tripWaiting(ledger, t);
+    const line = waitingLine(waiting, 'traveler');
+    return line ? <TileFoot icon={waiting?.rows.length ? Hourglass : CircleCheck}>{line}</TileFoot> : null;
+  }
+  const bring = t.mine && t.phase !== 'past' ? [t.uniform, t.gear].filter(Boolean).join(' · ') : '';
+  return bring ? <TileFoot icon={Backpack}>{bring}</TileFoot> : null;
+}
+
 export function PassTile({
   trips,
+  ledger,
   error,
   role,
   covered,
@@ -26,6 +40,7 @@ export function PassTile({
   onFocusTrip,
 }: {
   trips: ChHubTrip[];
+  ledger?: ChTeamHub['ledger'];
   error: boolean;
   role: ChTeamHub['role'];
   covered: boolean;
@@ -104,6 +119,7 @@ export function PassTile({
           ) : null
         }
       />
+      <BeforeLeaving t={t} coach={coach} ledger={ledger} />
     </Tile>
   );
 }

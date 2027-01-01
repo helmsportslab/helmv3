@@ -2,11 +2,14 @@ import type { ReactNode } from 'react';
 import { TERMS } from '@/clubhouse/lib/glossary';
 import { Skeleton } from '../../ui/States';
 import { SkeletonCoachActions } from './SkeletonCoachActions';
-import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds } from './SkeletonListParts';
+import { SkeletonCoachPage, SkeletonDoneHeading, SkeletonForCoach, SkeletonGo, SkeletonLeadTile, SkeletonLede, SkeletonListAction, SkeletonListEyebrow, SkeletonMine, SkeletonMyRounds, SkeletonSeason } from './SkeletonListParts';
 import { ButtonWords, PanelHead, TitleWords, Words } from './SkeletonWords';
 import { FORM_LEDE, STAGES, stageNoteText } from './model';
 import { BoardV2PhoneSkeleton } from './board-v2/BoardV2States';
+import '../../styles/tile.css';
+import '../../styles/brass.css';
 import '../../styles/qualifiers.css';
+import '../../styles/qualifier-widgets.css';
 
 // Each page's loading frame is the finished page on its own classes with only the unknown words missing: the page's and
 // each card's title are said, and a bar stands for every word that comes from the read, in that word's own type
@@ -32,6 +35,56 @@ function MetaWords() {
   );
 }
 
+/** The qualifier's highlights in waiting: on the list the first is the wide one. */
+function StripWords({ wide = false }: { wide?: boolean }) {
+  const n = wide ? 4 : 3;
+  return (
+    <div className="ch-qf-ws" data-n={n} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => {
+        const words = (
+          <>
+            <div className="ch-tile__head">
+              <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" />
+              <h3 className="ch-tile__title">
+                <Words>Low round</Words>
+              </h3>
+            </div>
+            <div className="ch-tile__body">
+              {wide && i === 0 ? (
+                <>
+                  <p className="ch-qf-w__say">
+                    <Words>Who holds the last spot, and by how much</Words>
+                  </p>
+                  <Skeleton width="100%" height={52} radius={8} shape="solid" />
+                </>
+              ) : (
+                <div className="ch-br-fig ch-br-fig--lg">
+                  <span className="ch-br-fig__label" />
+                  <span className="ch-br-fig__row">
+                    <span className="ch-br-fig__v ch-num">
+                      <Words>70</Words>
+                    </span>
+                  </span>
+                  <span className="ch-br-fig__ctx">
+                    <Words>Player name</Words>
+                  </span>
+                </div>
+              )}
+              {wide && <SkeletonGo />}
+            </div>
+          </>
+        );
+        if (!wide && i === 0) return <SkeletonLeadTile key={i}>{words}</SkeletonLeadTile>;
+        return (
+          <section key={i} className={`ch-tile ch-qf-w${i === 0 ? ' is-wide ch-br-rim' : ''}`}>
+            {words}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 function CardWords() {
   return (
     <div className="ch-qf-card" aria-hidden="true">
@@ -43,6 +96,17 @@ function CardWords() {
         </div>
         <Skeleton width={72} height={24} radius={6} />
       </div>
+      <span className="ch-qf-res">
+        <span className="ch-qf-res__t">
+          <b>
+            <Words>Player name</Words>
+          </b>
+          <small>
+            <Words>Won by 2 shots</Words>
+          </small>
+        </span>
+        <Skeleton width={34} height={24} radius={6} />
+      </span>
       <MetaWords />
       <SkeletonMine />
       <span className="ch-qf-cta is-quiet">
@@ -82,6 +146,21 @@ export function QualifiersSkeleton() {
               <Words>View leaderboard</Words>
             </span>
           </div>
+          <span className="ch-qf-hero__sq">
+            <span>
+              <Words>On score now</Words>
+            </span>
+            <span className="ch-qf-st">
+              {Array.from({ length: 5 }, (_, i) => (
+                <span key={i} className="ch-qf-st__n">
+                  <Skeleton width={36} height={36} radius={18} />
+                  <small>
+                    <Words>Name</Words>
+                  </small>
+                </span>
+              ))}
+            </span>
+          </span>
           <div className="ch-qf-lead ch-scoreboard">
             <div className="ch-qf-lead__h ch-num">
               <span>
@@ -111,6 +190,7 @@ export function QualifiersSkeleton() {
             ))}
           </div>
         </div>
+        <StripWords wide />
       </section>
       <section className="ch-qf-sec">
         <h2 aria-hidden="true">
@@ -122,9 +202,12 @@ export function QualifiersSkeleton() {
       </section>
       <section className="ch-qf-sec is-done">
         <SkeletonDoneHeading />
-        <div className="ch-qf-grid is-ledger">
-          <CardWords />
-          <CardWords />
+        <div className="ch-qf-past">
+          <div className="ch-qf-grid is-ledger">
+            <CardWords />
+            <CardWords />
+          </div>
+          <SkeletonSeason />
         </div>
       </section>
     </main>
@@ -186,6 +269,7 @@ export function QualifierDetailSkeleton({ boardV2 = false }: { boardV2?: boolean
         </div>
         <SkeletonCoachActions />
       </header>
+      <StripWords />
       <div className="ch-qf-body">
         <div className="ch-qf-col">
           <section className="ch-qf-panel ch-qf-board">
@@ -390,6 +474,29 @@ export function QualifierSelectionSkeleton() {
             <Words>{stageNoteText(0, { topN: 4, picks: 1 })}</Words>
           </p>
         </div>
+        <section className="ch-tile ch-br-frame ch-qf-w ch-qf-sb" aria-hidden="true">
+          <div className="ch-tile__head">
+            <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true" /><h2 className="ch-tile__title"><Words>The squad as it stands</Words>
+            </h2>
+          </div>
+          <div className="ch-tile__body">
+            <ol className="ch-qf-sb__seats" data-short="">
+              {Array.from({ length: 5 }, (_, i) => (
+                <li key={i}>
+                  <span className="ch-qf-sb__face" />
+                  <b>
+                    <Words>Name</Words>
+                  </b>
+                  {i === 4 && (
+                    <small>
+                      <Words>Pick</Words>
+                    </small>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
         <div className="ch-qf-body">
           <div className="ch-qf-col">
             <section className="ch-qf-panel">

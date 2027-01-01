@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronRight, LifeBuoy, Lightbulb, LogOut, MessageSquareWarning, Sparkles } from 'lucide-react';
+import { LifeBuoy, Lightbulb, LogOut, MessageSquareWarning, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { useToast } from '../ui/Toast';
@@ -14,6 +13,7 @@ import { openReportProblem } from './report-open';
 import { openSendSuggestion } from './suggestion-open';
 import { haptic } from '../lib/haptics';
 import { hideSheetForPage } from '../lib/leave-sheet';
+import { AccountCard } from './AccountCard';
 import type { ChRole } from './nav';
 import { sectionTitle, useSectionSwitch } from './section-switch';
 import { MoreTeamSwitch } from './TeamSwitch';
@@ -87,16 +87,7 @@ export function AccountSheet({
 
   return (
     <Modal open={moreOpen} onClose={closeMore} title="Account" head="large" code="CH-1802" id={SHEET_ID} className="ch-acct" fallbackFocus={sectionTitle}>
-      {user && (
-        <Link data-ctl="CTL-P001-002" href="/golf/dashboard/settings" className="ch-more__me" onClick={leaveForPage}>
-          <Avatar name={user.name} size={44} />
-          <span className="ch-more__me-t">
-            <b>{user.name}</b>{' '}
-            <em>{[role === 'coach' ? (user.headCoach ? 'Head coach' : 'Coach') : 'Player', user.teamName].filter(Boolean).join(' · ')}</em>
-          </span>
-          <Icon icon={ChevronRight} size={16} />
-        </Link>
-      )}
+      {user && <AccountCard role={role} user={user} onGo={leaveForPage} />}
       {teamSwitch && <MoreTeamSwitch model={teamSwitch} onSwitched={closeMore} />}
       <div className="ch-more__list">
         {/* A coach's What's new (GAP-R-06): the phone's way to it, as the desktop account menu's row. */}

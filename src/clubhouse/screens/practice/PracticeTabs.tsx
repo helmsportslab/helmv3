@@ -65,7 +65,7 @@ export function PracticeTabs({ active, held = false, layout }: { active: Practic
     return () => watch.disconnect();
   }, [phone]);
   return (
-    <div ref={box} className={'ch-prc-tabs' + (two ? ' is-two' : '') + (held && layout ? ` ch-prc-sk-${layout === 'phone' ? 'phone' : 'desk'}` : '')} inert={held || undefined} aria-hidden={held || undefined}>
+    <div ref={box} className={'ch-prc-tabs ch-br-seg' + (two ? ' is-two' : '') + (held && layout ? ` ch-prc-sk-${layout === 'phone' ? 'phone' : 'desk'}` : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented<PracticeTab>
         label="Practice"
         block={phone}

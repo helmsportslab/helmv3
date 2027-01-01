@@ -4,6 +4,7 @@ import type { ChLadderAreaId } from './coachhelm-ladder-shape';
 import type { ChCoachHelmData, ChInsight, ChBoardMissing } from './coachhelm-shape';
 import type { ChCoachBrief, ChBriefWorking } from './coachhelm-coach-brief-shape';
 import { closesFor, type ChDeepInsight, type ChDiveTheme } from './coachhelm-dive-shape';
+import { closesTo } from './coachhelm-read-shape';
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { AssembledThemes } from '@/lib/coachhelm/v3/themes/types';
 import type { ChNotEnough } from './coachhelm-firm';
@@ -55,19 +56,19 @@ export interface ChTeamPlayer {
  */
 export type ChReadWorth = NonNullable<ChDeepInsight['closes']>;
 
-/** Each read's worth from one player's assembled themes, by read id; a read with no cascade cause has none, and nothing is drawn for it. */
-export function worthByRead(readIds: readonly string[], themes: AssembledThemes | null): Record<string, ChReadWorth> {
+/** Each read's worth from one player's assembled themes, by read id, sized on the read's own evidence; a read with no cascade cause has none, and nothing is drawn for it. */
+export function worthByRead(reads: readonly Pick<EvidenceInsight, 'id' | 'evidence'>[], themes: AssembledThemes | null): Record<string, ChReadWorth> {
   const out: Record<string, ChReadWorth> = {};
-  for (const id of readIds) {
-    const worth = closesFor({ id } as EvidenceInsight, themes);
-    if (worth) out[id] = worth;
+  for (const read of reads) {
+    const worth = closesFor(read as EvidenceInsight, themes);
+    if (worth) out[read.id] = worth;
   }
   return out;
 }
 
 /** "Worth 0.4 a round, to the Tour": the sheet's words, naming what the gap is closed to as the file's sentence does. */
 export function worthWords(worth: ChReadWorth): string {
-  return `Worth ${worth.strokes} a round, to ${worth.anchor === 'team' ? 'the team' : 'the Tour'}`;
+  return `Worth ${worth.strokes} a round, ${worth.anchor === 'team' ? 'to the team' : closesTo(worth, 'coach')}`;
 }
 
 /** A part the board draws from when it lands: a value or a promise, like the pulse; failed says so with its own Try again. */

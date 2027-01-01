@@ -261,6 +261,8 @@ page again (91402), and Retry runs the write again (91401).
 | 90640 | CH-09015 | `SELECTING_STARTS_WITH_AN_EXEMPT_PLAYER_UNPLACED` | Selecting starts, but an exempt player has no pick (F-06) |
 | 90641 | CH-09226 | `COACH_THE_READ_OF_ROUNDS_NOT_SENT` | Coach: the read of rounds not sent in fails (detail) |
 | 90642 | CH-09227 | `THE_ROUNDS_NOT_SENT_IN_CRASH` | The rounds not sent in crash |
+| 90643 | CH-09228 | `THE_QUALIFIERS_HIGHLIGHTS_CRASH` | The qualifier's highlights crash (last spot, still to come, low round, biggest climb) |
+| 90644 | CH-09229 | `HOW_EACH_ROUND_PLAYED_CRASHES` | How each round played crashes |
 | 90680 | CH-09080 | `EXPORT_STANDINGS_FAILS_THE_BROWSER_REFUSED_THE` | Export standings fails: the browser refused the file (launch readiness F-02) |
 | 90681 | CH-09281 | `QUALIFIER_TIE_RULE_DID_NOT_LOAD` | Create or edit: the qualifier's tie rule doesn't load (launch readiness F-04) |
 | 90682 | CH-09282 | `QUALIFIER_EXEMPTIONS_DID_NOT_LOAD` | Edit: the qualifier's exemptions don't load (F-06) |

@@ -84,15 +84,19 @@ describe('Rounds · small fixes', () => {
     expect(bestRound([{ ...nine, id: 'worse', toPar: 2, score: 38 }, nine])!.id).toBe('nine');
   });
 
-  it('EAR-C31: with no practice the event card has the whole row; with some, Practice stands beside it', () => {
+  it('EAR-C31: Practice stands beside who is moving, and with none nobody gets an empty column', () => {
     const data = previewTeamRounds(undefined);
     team(data, 'events');
-    expect(document.querySelector('.ch-trb-top')).not.toBeNull();
+    // 1 Jan 2027: what made the score has the place beside the event, and Practice the one under it.
+    expect(document.querySelector('.ch-trb-top')!.textContent).toContain('Behind the score');
+    expect(document.querySelector('.ch-trw-pair')!.children).toHaveLength(2);
+    expect(document.querySelector('.ch-trw-pair')!.textContent).toContain('Practice');
     cleanup();
     const list = data.rounds.list.filter((r) => countsTowardAverage(r));
     team({ ...data, rounds: { ...data.rounds, list } }, 'events');
-    expect(document.querySelector('.ch-trb-top')).toBeNull();
-    expect(document.querySelector('.ch-trb-feat')).not.toBeNull();
+    expect(document.querySelector('.ch-trb-top')!.children).toHaveLength(2);
+    expect(document.querySelector('.ch-trw-pair')!.children).toHaveLength(1);
+    expect(document.querySelector('.ch-trw-pair')!.textContent).not.toContain('Practice');
   });
 
   it('EAR-C58: a course’s heading reads its count and average, then where it goes', () => {

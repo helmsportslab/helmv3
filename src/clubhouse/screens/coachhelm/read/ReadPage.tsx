@@ -31,7 +31,7 @@ import { LIVE_COACHHELM_WRITES, LIVE_PLAYER_WRITES, type ChCoachHelmWrites, type
 import { useReadAnswers } from '../use-read-answers';
 import { readBack } from './read-back';
 import { CoachActions, LIVE_READ_WRITES, PlayerActions, READ_HOLD_MS, type ChReadWrites, type ReadHeld } from './actions';
-import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Sure, Week, Where } from './parts';
+import { Cause, Corrections, Measured, Moved, NextReads, Plan, ReadHead, readOrder, ReadsRail, Rounds, Scorecard, Sure, Week, Where } from './parts';
 
 /** A read's own keys on desktop, as the shortcuts sheet lists them (B11). */
 const READ_KEYS: readonly ChPageKey[] = [
@@ -222,7 +222,10 @@ export function ReadPage({
   }
   if (!read) {
     return frame(
-      titled(<EmptyState
+      titled(
+        <>
+        <div className="ch-br-empty">
+        <EmptyState
         size="page"
         code="CH-13861"
         icon={Archive}
@@ -233,7 +236,12 @@ export function ReadPage({
             {coach ? `Open ${coach.first}’s reads` : 'Open your reads'}
           </Button>
         }
-      />),
+      />
+        </div>
+        {/* What is still open, so a dead link is not a dead end. */}
+        <NextReads view={data} current={id} voice={voice} hrefOf={to} />
+        </>,
+      ),
       'gone',
     );
   }
@@ -242,7 +250,7 @@ export function ReadPage({
   const mine = held === 'assign' ? 'proposed' : held === 'remove' ? null : (fa.assigned[id] ?? read.insight.assigned);
   // What this visit changed shows on the head's pill and the list at once; the stance the page loaded stays otherwise.
   const shown = coach && mine && !read.insight.assigned ? { ...read, stance: 'Assigned', stanceCls: 'done' } : read;
-  const head = <ReadHead d={shown} voice={voice} />;
+  const head = <ReadHead d={shown} voice={voice} pictures={pictures} area={data.rail.find((g) => g.rows.some((r) => r.id === id))?.label} />;
   const actions = coach ? (
     <CoachActions key={id} d={read} coach={coach} fa={fa} writes={readWrites} missing={data.missing} messageHref={messageHref} held={held} onHeld={(kind) => setHeldFor({ id, kind })} removed={removed?.id === id} onRemoved={(focusId) => setRemoved({ id, focusId })} holdMs={holdMs} />
   ) : (
@@ -256,6 +264,7 @@ export function ReadPage({
   );
   const measured = <Measured d={read} voice={voice} pictures={pictures} />;
   const moved = <Moved d={read} />;
+  const score = <Scorecard d={read} />;
   const cause = <Cause d={read} voice={voice} pictures={pictures} />;
   // S8: the reads beside the rounds (the trend's round-by-round cache, each hole's score) that did not load (`failed.extras`).
   const extrasFailed = data.failed.extras ?? [];
@@ -291,9 +300,11 @@ export function ReadPage({
     <>
       <Sure key={`sure:${id}`} d={read} voice={voice} pictures={pictures} />
       <Week d={read} />
+      <div className="ch-hr-pair">
       <Plan d={read} voice={voice} failed={data.failed.plans} covered={covered} proposed={!!coach && mine === 'proposed' && !read.insight.assigned} removed={held === 'remove'} />
       {/* The answer is this read's alone: on a phone another read opens in the same page. */}
       <Corrections key={id} d={read} answers={answers} />
+      </div>
     </>
   );
   const state = fa.dismissed[id] ? 'dismissed' : fa.here('assign', id) ? 'assigning' : held === 'remove' ? 'removed' : read.insight.stale ? 'stale' : mine ? (coach ? 'assigned' : mine === 'proposed' ? 'proposed' : 'focus') : 'open';
@@ -306,7 +317,7 @@ export function ReadPage({
       <>
         {lostNote}
         {dossier}
-        <div className="ch-hr-tabs">
+        <div className="ch-hr-tabs ch-br-seg">
           <Segmented block label="Parts of this read" value={open} options={tabs} onChange={(v) => setTab({ id, tab: v })} hook="read-tab" />
         </div>
         <Swap swapKey={`${id}:${open}`}>
@@ -316,6 +327,7 @@ export function ReadPage({
                 {measured}
                 {noteWithMeasured && extrasNote}
                 {moved}
+                {score}
               </>
             )}
             {open === 'cause' && (
@@ -356,8 +368,11 @@ export function ReadPage({
           <Swap swapKey={id}>
             <div className="ch-hr-stack">
               {dossier}
-              {measured}
               {moved}
+              <div className="ch-hr-pair">
+                {measured}
+                {score}
+              </div>
               {cause}
               {where}
               {rounds}

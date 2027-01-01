@@ -1,17 +1,19 @@
 'use client';
 
 import { Clock, Flag, LogOut } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { inactiveNextStep, stillOnTeam } from '@/lib/golf/inactive-team-words';
 import { FINISH_ROUND_FIRST, leaveTeamWords } from '@/lib/golf/leave-team-words';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
-import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsWrites } from './model';
+import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSave, type ChGolfDetails, type ChMembership, type ChSettingsData, type ChSettingsSection, type ChSettingsWrites } from './model';
 import { continueRoundHref, SAVE_COPY, useMembership } from './hooks';
 import { LiveRoundsCard } from './LiveRounds';
 import { Card, Field, failedReads, ReadFailed, ReadsFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
+import { revealCard } from './reveal';
+import { Columns, PlayerLead } from './widgets';
 
 /** Golf profile's reads that failed, for its one section notice (shared with GolfPhone). */
 export const golfReadsFailed = (data: ChSettingsData) =>
@@ -20,26 +22,38 @@ export const golfReadsFailed = (data: ChSettingsData) =>
     [data.membership?.error, 'your team membership'],
   ]);
 
-export function GolfSection({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+export function GolfSection({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   const failed = golfReadsFailed(data);
   const covered = failed.length > 1;
+  // The card above the form reads as it is typed.
+  const [typed, setTyped] = useState<ChGolfDetails | null>(null);
+  const details = typed ?? (data.golf && !data.golf.error ? data.golf.value : null);
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
-      {data.golf?.error ? <ReadFailed what="Your golf details" code="CH-8209" onRetry={writes.refresh} title="Golf details" description="Your coaches and teammates see your handicap and class on the roster." covered={covered} /> : data.golf && <DetailsCard details={data.golf.value} writes={writes} />}
+      <Columns
+        main={<>
+      {details && <PlayerLead data={data} details={details} onAdd={(what) => (what === 'photo' ? onSection('account') : revealCard('set-golf'))} />}
+      {data.golf?.error ? <ReadFailed what="Your golf details" code="CH-8209" onRetry={writes.refresh} title="Golf details" description="Your coaches and teammates see your handicap and class on the roster." covered={covered} /> : data.golf && <DetailsCard details={data.golf.value} writes={writes} onTyped={setTyped} />}
+        </>}
+        side={<>
       <LiveRoundsCard />
       {data.membership?.error ? <ReadFailed what="Your team membership" code="CH-8210" onRetry={writes.refresh} title="Team" description="The team you play for on GolfHelm." covered={covered} /> : data.membership && <MembershipCard m={data.membership.value} writes={writes} />}
+        </>}
+      />
     </>
   );
 }
 
-function DetailsCard({ details, writes }: { details: ChGolfDetails; writes: ChSettingsWrites }) {
+function DetailsCard({ details, writes, onTyped }: { details: ChGolfDetails; writes: ChSettingsWrites; onTyped: (d: ChGolfDetails) => void }) {
   // One handicap, "Handicap index", holding the number Home shows (model shownHandicapIndex).
   const f = useDraft(golfDetailsShown(details));
   // The stored details this form is a change to: what it opened with, then what it last saved. The page's own copy may have
   // been read again since, with another device's change in it, and comparing with that would send the old value back.
   const stored = useRef(details);
   useReportDirty('golf', f.dirty);
+  const { draft } = f;
+  useEffect(() => onTyped(draft), [draft, onTyped]);
   const save = useSaveAction('settings.saveGolf', (d: ChGolfDetails) => writes.saveGolf(golfDetailsToSave(d, stored.current), stored.current), SAVE_COPY.golf, (_r, saved) => {
     stored.current = golfDetailsToSave(saved, stored.current);
     f.commit(saved);

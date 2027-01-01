@@ -10,6 +10,7 @@ import { rebuiltHref } from '../shell/nav';
 import { PeekTarget, type PeekAction } from '../ui/Peek';
 import { HoleBeads, useRing } from './HoleBeads';
 import { LIVE_COPY, LIVE_ROUTE } from './copy';
+import { HoleFigures } from './HoleFigures';
 import { MomentumLine } from './MomentumLine';
 import { laneAria, laneFreshness, laneSubline, nextHole, thruText, toParText, updatedAgo, type LaneFreshness, type LiveLane } from './model';
 import type { LaneChange } from './use-live-rounds';
@@ -31,6 +32,8 @@ export interface PlayerLaneProps {
   change?: LaneChange;
   reduced: boolean;
   selected?: boolean;
+  /** The board's columns (HoleFigures): the same for every row on it. Omitted, the lane's own nines. */
+  holes?: readonly number[];
   /** The coach's lane opens the player's sheet; omitted, the lane is plain information (a teammate's own row). */
   onOpen?: (lane: LiveLane) => void;
   /** The long-press and hover actions (coach only). */
@@ -71,7 +74,7 @@ function Facts({ text }: { text: string }) {
   );
 }
 
-export function PlayerLane({ lane, density, now, hours, change, reduced, selected = false, onOpen, actions = false, rowAttr = true }: PlayerLaneProps) {
+export function PlayerLane({ lane, density, now, hours, change, reduced, selected = false, holes, onOpen, actions = false, rowAttr = true }: PlayerLaneProps) {
   // A quiet lane names a time of day in the reader's own time zone, which the server cannot know, so a lane given a
   // `now` on the server (the preview's frozen clock) waits for hydration before it says how fresh it is (dsx-09).
   const hydrated = useHydrated();
@@ -102,6 +105,7 @@ export function PlayerLane({ lane, density, now, hours, change, reduced, selecte
         </span>
       </span>
       <HoleBeads lane={lane} density={density} change={change} reduced={reduced} />
+      {density === 'full' && <HoleFigures lane={lane} holes={holes} change={change} reduced={reduced} />}
       {density === 'full' && (
         <span className="ch-lv-momentum">
           <MomentumLine lane={lane} freshN={change?.n} />

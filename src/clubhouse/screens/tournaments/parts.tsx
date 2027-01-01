@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUpRight, ChevronLeft, Plus } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, type LucideIcon, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSyncExternalStore, type ReactNode } from 'react';
@@ -132,7 +132,7 @@ export function TourViewSwitch({ current, phone, held = false }: { current: 'hom
   const go = (v: 'home' | 'compare' | 'history') =>
     chSwitchTo(() => router.push(v === 'home' ? paths.home() : v === 'compare' ? paths.compare() : paths.history()));
   return (
-    <div className={'ch-tour-views' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
+    <div className={'ch-tour-views ch-br-seg' + (phone ? ' is-phone' : '')} inert={held || undefined} aria-hidden={held || undefined}>
       <Segmented
         label="Tournaments view"
         size="md"
@@ -372,9 +372,9 @@ export function TourState({ show, viewer = 'coach', cancelled = false }: { show:
  * A titled card on every Tournaments view: the shared Tile, with a sentence under the title where the numbers need one
  * (`note`) and a short count at the head's end (`count`). The title keeps its own id, so a page can name it.
  */
-export function TourCard({ id, title, count, note, actions, flush, className, children }: { id: string; title: ReactNode; count?: ReactNode; note?: ReactNode; actions?: ReactNode; flush?: boolean; className?: string; children?: ReactNode }) {
+export function TourCard({ id, title, icon, rank, count, note, actions, flush, className, children }: { id: string; /** Names the widget, in the brass seat. */ icon?: LucideIcon; /** `lead` for the one card that answers the page's question, `rim` for the next where a green card leads. */ rank?: 'lead' | 'rim'; title: ReactNode; count?: ReactNode; note?: ReactNode; actions?: ReactNode; flush?: boolean; className?: string; children?: ReactNode }) {
   return (
-    <Tile title={<span id={`${id}-t`}>{title}</span>} meta={count} action={actions || undefined} flush={flush} className={'ch-tour-card' + (className ? ` ${className}` : '')}>
+    <Tile title={<span id={`${id}-t`}>{title}</span>} icon={icon} rank={rank} meta={count} action={actions || undefined} flush={flush} className={'ch-tour-card ch-br-empty' + (className ? ` ${className}` : '')}>
       {note != null && note !== false && <p className="ch-tour-note">{note}</p>}
       {children}
     </Tile>

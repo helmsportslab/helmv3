@@ -40,9 +40,9 @@ const read = (id: string, player: string, title: string, evidence: Record<string
 });
 
 const READS: MondayBriefRead[] = [
-  read('pv-r1', 'pv-priya', 'Three-putts', ev('seen_repeatedly', 0.8), '2026-10-14T03:00:00Z'),
-  read('pv-r2', 'pv-maya', 'Tee shots with driver: penalties', ev('observed', 0.7)),
-  read('pv-r3', 'pv-jonah', 'Downhill putts, 4–6 ft', ev('likely', 0.4), '2026-10-15T03:00:00Z'),
+  read('pv-r1', 'pv-priya', 'Three-putts', ev('seen_repeatedly', 0.8, { comparison_source: 'team_avg' }), '2026-10-14T03:00:00Z'),
+  read('pv-r2', 'pv-maya', 'Tee shots with driver: penalties', ev('observed', 0.7, { comparison_source: 'pga_baseline' })),
+  read('pv-r3', 'pv-jonah', 'Downhill putts, 4–6 ft', ev('likely', 0.4, { comparison_source: 'your_baseline' }), '2026-10-15T03:00:00Z'),
   read('pv-r4', 'pv-theo', 'Bogey after a missed green', ev('likely', 0.5), '2026-10-02T10:00:00Z', '2026-10-15T02:00:00Z'),
   // Left out: a Working hypothesis, a strength and Watching.
   read('pv-r5', 'pv-lena', 'Par 5 scoring', ev('working_hypothesis', 0.9)),

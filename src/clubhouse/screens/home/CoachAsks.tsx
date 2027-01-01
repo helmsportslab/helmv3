@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { CalendarCheck, ChevronRight, ListTodo, Megaphone, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Fragment, useState } from 'react';
@@ -9,6 +9,7 @@ import type { ChHomeEvent } from '../../data/home';
 import type { ChAskItem, ChPlayerAsks } from '../../data/player-home';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { Seat } from './Seat';
 import { Icon } from '../../ui/Icon';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { rebuiltHref } from '../../shell/nav';
@@ -103,6 +104,9 @@ export interface ChAskWrites {
   acknowledge?: (announcementId: string) => Promise<ServerResult>;
 }
 
+/** Each kind of ask by its sign: an event to accept, a post to acknowledge, a task to do. */
+export const ASK_ICON: Record<ChAskItem['kind'], LucideIcon> = { event: CalendarCheck, ack: Megaphone, task: ListTodo };
+
 /** The list draws at most this many asks; the rest are a "See all in Team Hub" away. */
 export const ASKS_SHOWN = 3;
 
@@ -168,7 +172,7 @@ function AskList({ asks, items, hub, upNext, today, writes, sheet }: { asks: ChP
       else finish(keyOf(x), false);
       return res;
     },
-    (x) => ({ done: '', failed: `Couldn’t acknowledge “${x.title}”`, code: 'CH-10002' }),
+    (x) => ({ done: '', failed: `Couldn’t acknowledge “${x.title}”`, code: 'CH-10002', about: `acknowledge ${x.id}` }),
     quietBusy,
   );
   const listed = items.filter((x) => !(x.kind === 'event' && x.id === upNext));
@@ -210,6 +214,9 @@ function AskRow({ x, today, writes, onAck }: { x: ChAskItem; today: string | nul
   const task = x.kind === 'task' ? rebuiltHref(`/golf/dashboard/team-hub?tab=tasks&task=${encodeURIComponent(x.id)}`, 'player') : null;
   return (
     <PresenceRow as="li" className={`ch-ph-ask is-${x.kind}`}>
+      <Seat tone="lit">
+        <Icon icon={ASK_ICON[x.kind]} size={16} />
+      </Seat>
       <span className="ch-ph-ask__tx">
         <b>{x.title}</b>
         <span className="ch-num">{x.kind === 'event' ? t(x.when) : x.kind === 'ack' ? (x.body ?? 'Asks you to acknowledge it') : taskLine(x.due, today)}</span>

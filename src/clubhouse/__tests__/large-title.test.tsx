@@ -351,7 +351,7 @@ describe('the CSS that hides and fades the bar title', () => {
     expect(shell).not.toContain('data-switch-quiet');
   });
   it('sets the one large title on the large-title role, phone only, and nothing else in the stylesheets sets it (owner decision 4)', () => {
-    expect(block).toMatch(/\[data-ui='clubhouse'\] \.ch-large-title \{\s*margin: 0;\s*font: var\(--ch-type-large-title\);\s*letter-spacing: var\(--ch-track-large-title\);\s*font-variation-settings: var\(--ch-wdth-dense\);\s*color: var\(--ch-title-ink\);/);
+    expect(block).toMatch(/\[data-ui='clubhouse'\] \.ch-large-title \{\s*margin: 0;\s*font: var\(--ch-type-large-title\);\s*letter-spacing: var\(--ch-track-34\);\s*font-variation-settings: normal;\s*color: var\(--ch-title-ink\);/);
     const tokens = readFileSync(join(process.cwd(), 'src/clubhouse/styles/tokens.css'), 'utf8');
     // The title's ink is one token (owner, 11 Nov 2026: page titles are near-black on every page): the deepest forest step by day, the Ledger's ink at night.
     expect(tokens).toMatch(/--ch-title-ink: var\(--ch-green-900\);/);
@@ -369,7 +369,7 @@ describe('the CSS that hides and fades the bar title', () => {
     // Qualifiers and the Rounds masthead), never a card's heading (a card hero title is the title role).
     const all = ['shell.css', 'roster.css', 'recruiting.css', 'settings.css', 'coachhelm.css', 'stats.css', 'hub.css', 'classes.css', 'messages.css', 'qualifiers.css', 'rounds-frame.css', 'rounds.css'];
     const users = all.filter((f) => readFileSync(join(dir, f), 'utf8').includes('var(--ch-type-large-title)'));
-    expect(users).toEqual(['shell.css', 'classes.css', 'qualifiers.css', 'rounds-frame.css']);
+    expect(users).toEqual(['shell.css', 'classes.css', 'qualifiers.css']);
   });
   it('fades on opacity and translate at the quick duration, and swaps at once with reduced motion or Animations off', () => {
     expect(block).toMatch(/transition:\s*opacity var\(--ch-dur-quick\) var\(--ch-ease\),\s*translate var\(--ch-dur-quick\) var\(--ch-ease\);/);

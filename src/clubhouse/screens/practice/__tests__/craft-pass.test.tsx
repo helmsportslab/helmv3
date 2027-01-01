@@ -59,13 +59,13 @@ describe('Practice craft pass (13 Nov 2026)', () => {
     expect(rule('.ch-prc-tile')).toContain('border-radius: var(--ch-radius-card)');
   });
 
-  it('today is the date on the accent disc, as Calendar marks it, not a ring in the focus colour', () => {
+  it('today is the date on the brass disc, as Calendar’s week marks it, not a ring in the focus colour', () => {
     const today = rule('.ch-prc-tile.is-today');
     expect(today).toContain('background: var(--ch-action-well)');
     expect(today).not.toMatch(/box-shadow|--ch-border-focus/);
     const disc = rule('.ch-prc-tile.is-today .ch-prc-tile__d b');
-    expect(disc).toContain('background: var(--ch-action)');
-    expect(disc).toContain('color: var(--ch-action-ink)');
+    expect(disc).toContain('background: var(--ch-brass-foil)');
+    expect(disc).toContain('color: var(--ch-brass-on)');
     // The disc overhangs its 22px line by 4 each way and takes it back, so today's practice sits on every tile's line.
     expect(disc).toContain('height: calc(30 * var(--ch-type-k))');
     expect(disc).toContain('margin: calc(-4 * var(--ch-type-k)) -4px');

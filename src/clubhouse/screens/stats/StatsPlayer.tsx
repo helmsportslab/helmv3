@@ -700,7 +700,7 @@ function Development({ data, coach, first, onAdd }: { data: ChPlayerProfile; coa
                 <DevTrack
                   key={f.id}
                   title={devTitle(f.title)}
-                  state={f.status === 'proposed' ? 'Proposed, waiting to be accepted' : null}
+                  state={f.status === 'proposed' ? 'Proposed, waiting to be accepted' : f.status === 'completed' ? 'Finished' : null}
                   line={devProgress(f)}
                   baseline={f.baseline}
                   current={f.current}

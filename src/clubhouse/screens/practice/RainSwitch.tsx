@@ -15,7 +15,7 @@ import { useToast } from '../../ui/Toast';
  * PRAC-C12: turns a plan over to its rain layout on the day, and back, with one confirm that says who hears. On a published plan
  * players get the other stops at once. The key is not drawn while other edits wait: the switch would send them too.
  */
-export function RainSwitch({ rain, variant = 'secondary' }: { rain: ChPlanRain; variant?: 'secondary' | 'ghost' }) {
+export function RainSwitch({ rain, variant = 'secondary', onGreen = false }: { rain: ChPlanRain; variant?: 'secondary' | 'ghost'; /** It stands on the green half of Up next. */ onGreen?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export function RainSwitch({ rain, variant = 'secondary' }: { rain: ChPlanRain; 
   };
   return (
     <>
-      <Button data-ctl="CTL-P017-272" variant={variant} leftIcon={to === 'rain' ? CloudRain : Sun} onClick={() => setOpen(true)}>
+      <Button data-ctl="CTL-P017-272" variant={variant} className={onGreen ? 'ch-btn--on-green' : undefined} leftIcon={to === 'rain' ? CloudRain : Sun} onClick={() => setOpen(true)}>
         Use the {name}
       </Button>
       <ConfirmAction

@@ -9,7 +9,7 @@ import { readLifecycleMeta, LIFECYCLE_META_KEY } from '@/lib/coachhelm/v3/lifecy
 import { buildTrackRecord, type ShownRead } from '@/lib/coachhelm/v3/track-record/track-record';
 import { chLogServer } from '../lib/track-server';
 import { loadCoachHelmGate } from './coachhelm';
-import { toChTrackRecord, type ChTrackRecord } from './coachhelm-track-record-shape';
+import { latestChecks, toChTrackRecord, type ChTrackRecord, type ShownReadName } from './coachhelm-track-record-shape';
 import type { ChViewLoad } from './coachhelm-views-shape';
 import { wallClockInZone } from '@/lib/golf/timezone';
 import { loadTeamZone, seasonStartDate } from './season';
@@ -54,6 +54,9 @@ interface InsightRow {
   insight_type: string | null;
   ladder: string | null;
   lifecycle: unknown;
+  title: string | null;
+  player_id: string | null;
+  player: { first_name: string | null; last_name: string | null } | null;
 }
 
 async function loadReads(supabase: Supabase, ids: string[]): Promise<{ rows: InsightRow[]; error: ReadError }> {
@@ -61,7 +64,7 @@ async function loadReads(supabase: Supabase, ids: string[]): Promise<{ rows: Ins
   for (const chunk of chunkIds(ids)) {
     const { data, error } = await supabase
       .from('golf_coach_insights')
-      .select(`id, insight_type, ladder:evidence->>ladder, lifecycle:metadata->${LIFECYCLE_META_KEY}`)
+      .select(`id, insight_type, title, player_id, player:golf_players!golf_coach_insights_player_id_fkey(first_name, last_name), ladder:evidence->>ladder, lifecycle:metadata->${LIFECYCLE_META_KEY}`)
       .in('id', chunk);
     if (error) return { rows, error };
     rows.push(...((data ?? []) as unknown as InsightRow[]));
@@ -166,20 +169,29 @@ async function readCoachTrackRecord(input: { coachId: string; teamId: string; no
 
   const byId = new Map(reads.rows.map((r) => [r.id, r]));
   const shownReads: ShownRead[] = [];
+  const named: ShownReadName[] = [];
   for (const s of shownRows) {
     const read = byId.get(s.insight_id);
     // A read the coach can no longer see (its player left the team since) is not on this team's record.
     if (!read?.insight_type) continue;
+    const lifecycle = readLifecycleMeta({ [LIFECYCLE_META_KEY]: read.lifecycle });
+    named.push({
+      insight_id: s.insight_id,
+      title: read.title ?? null,
+      player_id: read.player_id ?? null,
+      player_name: [read.player?.first_name, read.player?.last_name].map((n) => n?.trim()).filter(Boolean).join(' ') || null,
+      lifecycle,
+    });
     shownReads.push({
       insight_id: s.insight_id,
       family: read.insight_type,
       last_shown_at: s.last_shown_at,
       shown_ladder: s.shown_ladder,
       current_ladder: read.ladder,
-      lifecycle: readLifecycleMeta({ [LIFECYCLE_META_KEY]: read.lifecycle }),
+      lifecycle,
     });
   }
 
   const record = buildTrackRecord({ reads: shownReads, corrections: corrections.rows });
-  return { status: 'ready', data: toChTrackRecord(record, { since, correctionsAvailable: corrections.available }) };
+  return { status: 'ready', data: toChTrackRecord(record, { since, correctionsAvailable: corrections.available, checks: latestChecks(named, tz) }) };
 }

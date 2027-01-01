@@ -538,6 +538,8 @@ describe('Classes loader', () => {
       golf_events: (f) => {
         // The other read of the table is the classes' own meetings (CAL-C40).
         if (filter(f, 'eq', 'event_type') === 'class') return { data: [] };
+        // And the trips still to come this term (classes-week.test.ts holds what they become).
+        if (filter(f, 'in', 'event_type')) return { data: [] };
         eventFilters = f;
         return {
           data: [
@@ -573,6 +575,60 @@ describe('Classes loader', () => {
     expect(filter(classFilters, 'eq', 'player_id')).toBe('p1');
     expect(filter(eventFilters, 'eq', 'team_id')).toBe('t1');
     expect(filter(eventFilters, 'neq', 'event_type')).toBe('class');
+  });
+
+  it('reads the trips still to come this term from both tables, each once, and a failed read of either is said and never an empty list', async () => {
+    const ahead: Array<Array<[string, unknown[]]>> = [];
+    let trips: { data?: unknown; error?: unknown } = {
+      data: [
+        { id: 'i1', event_id: 'e4', event_name: null, destination: 'Pinehurst', departure_date: '2026-10-14', departure_time: '18:00:00', return_date: '2026-10-16', return_time: '21:00:00' },
+        { id: 'i2', event_id: null, event_name: 'Spring trip', destination: 'Tampa', departure_date: '2026-11-20', departure_time: null, return_date: '2026-11-22', return_time: null },
+      ],
+    };
+    tables.current = {
+      golf_team_settings: { data: { timezone: 'America/New_York' } },
+      golf_player_classes: { data: PREVIEW_CLASS_ROWS },
+      golf_events: (f) => {
+        if (!filter(f, 'in', 'event_type')) return { data: [] };
+        ahead.push(f);
+        return { data: [trip, { ...trip, id: 'gone', status: 'cancelled' }] };
+      },
+      golf_travel_itineraries: () => trips,
+    };
+    const d = await loadClasses({ playerId: 'p1', teamId: 't1' });
+    expect(filter(ahead[0]!, 'eq', 'team_id')).toBe('t1');
+    expect(filter(ahead[0]!, 'in', 'event_type')).toEqual(['travel', 'tournament', 'qualifier']);
+    expect(d.ahead).toMatchObject({ error: false });
+    expect(d.ahead!.trips.map((t) => [t.id, t.startDate, t.endDate])).toEqual([
+      ['e4', '2026-10-14', '2026-10-16'],
+      ['trip:i2', '2026-11-20', '2026-11-22'],
+    ]);
+    // Noon in New York, for now on the page.
+    expect(d.clock).toMatchObject({ day: '2026-10-14', minute: 720 });
+    trips = { error: { message: 'down' } };
+    expect((await loadClasses({ playerId: 'p1', teamId: 't1' })).ahead).toEqual({ trips: [], error: true });
+  });
+
+  it('a trip whose event is outside the list has it read by id: a practice’s trip is there, a cancelled event’s is not, and a failed read is said', async () => {
+    const itinerary = (id: string, event_id: string) => ({ id, event_id, event_name: null, destination: 'Pinehurst', departure_date: '2026-11-05', departure_time: '12:00:00', return_date: '2026-11-06', return_time: '18:00:00' });
+    const asked: unknown[] = [];
+    let linked: { data?: unknown; error?: unknown } = { data: [{ ...trip, id: 'p9', title: 'Away practice', event_type: 'practice', start_time: '2026-11-06T14:00:00Z', end_time: '2026-11-06T17:00:00Z' }, { ...trip, id: 'off', status: 'cancelled' }] };
+    tables.current = {
+      golf_team_settings: { data: { timezone: 'America/New_York' } },
+      golf_player_classes: { data: PREVIEW_CLASS_ROWS },
+      golf_events: (f) => {
+        const ids = filter(f, 'in', 'id');
+        if (!ids) return { data: [] };
+        asked.push(ids, filter(f, 'eq', 'team_id'));
+        return linked;
+      },
+      golf_travel_itineraries: { data: [itinerary('a', 'p9'), itinerary('b', 'off')] },
+    };
+    const d = await loadClasses({ playerId: 'p1', teamId: 't1' });
+    expect(asked).toEqual([['p9', 'off'], 't1']);
+    expect(d.ahead!.trips.map((t) => [t.id, t.startDate, t.endDate])).toEqual([['p9', '2026-11-05', '2026-11-06']]);
+    linked = { error: { message: 'down' } };
+    expect((await loadClasses({ playerId: 'p1', teamId: 't1' })).ahead).toEqual({ trips: [], error: true });
   });
 
   it('“today” is the team’s day: in the evening in New York it is already tomorrow in UTC, and the week follows the team', async () => {
@@ -697,12 +753,12 @@ describe('Classes route and page', () => {
     expect(phone[0]!.querySelector('.ch-large-title')!.textContent).toBe('Classes');
     const named = (d: Element) => [...d.querySelectorAll('h2')].map((h) => h.textContent);
     // Overlaps is only there in a week that has one, so the wait doesn't promise it.
-    expect(named(desk[1]!)).toEqual(['Your classes', 'What your coach sees']);
-    expect(named(phone[1]!)).toEqual(['Today', 'Your classes']);
-    // The page's own cards wait: the term card, and the binders with their five days.
+    expect(named(desk[1]!)).toEqual(['Your week', 'Today', 'Open time', 'Golf during class', 'Exams', 'Your classes', 'What your coach sees']);
+    expect(named(phone[1]!)).toEqual(['Today', 'Your week', 'Golf during class', 'Exams', 'Open time', 'Your classes']);
+    // The page's own cards wait: the term card, and a row for each of five classes.
     for (const d of [desk[1]!, phone[1]!]) expect(d.querySelectorAll('.ch-cl-term')).toHaveLength(1);
     expect(desk[1]!.querySelectorAll('.ch-cl-card')).toHaveLength(5);
-    expect(phone[1]!.querySelectorAll('.ch-cl-card')).toHaveLength(3);
+    expect(phone[1]!.querySelectorAll('.ch-cl-card')).toHaveLength(5);
     // The shapes are drawing: a screen reader hears "Loading your classes" once, from the page.
     for (const d of document.querySelectorAll('main > div')) expect(d.getAttribute('aria-hidden')).toBe('true');
   });
@@ -1197,18 +1253,16 @@ describe('Classes, on screen', () => {
     const stat = card(/^STAT 201/);
     expect(within(stat).getByText('Dr. L. Osei')).toBeTruthy();
     expect(within(stat).getByText('Hanes Hall 120')).toBeTruthy();
-    expect(within(stat).getByText('3 cr')).toBeTruthy();
+    expect(within(stat).getByText('3 credits')).toBeTruthy();
   });
 
-  it('CH-12802 each card’s week strip is hidden from screen readers and shows the start under each day the class meets', () => {
+  it('CH-12802 each row’s day letters are hidden from screen readers, with the days the class meets filled', () => {
     show();
     const strip = card(/^STAT 201/).querySelector('.ch-cl-card__week')!;
     expect(strip.getAttribute('aria-hidden')).toBe('true');
-    expect([...strip.children].map((d) => d.textContent)).toEqual(['M', 'T9:00', 'W', 'T9:00', 'F']);
-    // Today is Wednesday the 14th: its box is marked, and Tuesday and Thursday are the days the class meets.
-    // P012-A2: Thursday is the Pinehurst qualifier's day (a team band down the list), and this class's Thursday meeting
-    // carries the overlap notch.
-    expect([...strip.children].map((d) => d.className.trim())).toEqual(['', 'is-on', 'is-today', 'is-on is-clash is-team', '']);
+    expect([...strip.children].map((d) => d.textContent)).toEqual(['M', 'T', 'W', 'T', 'F']);
+    // Tuesday and Thursday are the days the class meets. Thursday is the Pinehurst qualifier's, so that meeting is marked.
+    expect([...strip.children].map((d) => d.className.trim())).toEqual(['', 'is-on', '', 'is-on is-clash', '']);
   });
 });
 
@@ -1253,7 +1307,11 @@ describe('Classes, states', () => {
     show();
     await user.click(headerButton('Add class'));
     expect(await screen.findByRole('dialog', { name: 'Add a class' })).toBeTruthy();
-    expect(document.querySelectorAll('a[href]')).toHaveLength(0);
+    // What the page links to is the team's own days: an event or a day on the Calendar, or a trip in Team Hub.
+    const links = [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
+    expect(links.length).toBeGreaterThan(0);
+    for (const href of links) expect(href).toMatch(/^\/golf\/dashboard\/(calendar\?|team-hub)/);
+    expect(document.querySelectorAll('.ch-cl-deck a[href]')).toHaveLength(0);
   });
 });
 
@@ -1530,18 +1588,19 @@ describe('Classes, the redesigned screens: removing a class, sections that fail,
     }
   });
 
-  it('120102 a binder is drawn from the class itself: its department and number, credits, name, professor, a tile for each day it meets with its start, and its room', () => {
+  it('120102 a binder is drawn from the class itself: its department and number, credits, name, professor, the days it meets, its hours, and its room', () => {
     show();
     const b = card(STAT);
     expect(b.querySelector('.ch-cl-card__code b')?.textContent).toBe('STAT');
     expect(b.querySelector('.ch-cl-card__code')?.textContent).toBe('STAT 201');
-    expect(b.querySelector('.ch-cl-card__cr')?.textContent).toBe('3 cr');
+    expect(b.querySelector('.ch-cl-card__cr')?.textContent).toBe('3 credits');
     expect(b.querySelector('.ch-cl-card__name')?.textContent).toBe('Probability and Statistics');
     expect(b.querySelector('.ch-cl-card__prof')?.textContent).toBe('Dr. L. Osei');
-    const tiles = [...b.querySelectorAll('.ch-cl-card__week > span')];
-    expect(tiles.map((t) => t.querySelector('em')?.textContent).join('')).toBe('MTWTF');
-    // It meets Tuesday and Thursday at 9:00: two raised tiles with the start, three outlines without.
-    expect(tiles.map((t) => (t.classList.contains('is-on') ? t.querySelector('b')?.textContent : null))).toEqual([null, '9:00', null, '9:00', null]);
+    const tiles = [...b.querySelectorAll('.ch-cl-card__week > em')];
+    expect(tiles.map((t) => t.textContent).join('')).toBe('MTWTF');
+    // It meets Tuesday and Thursday: two filled letters, three plain.
+    expect(tiles.map((t) => t.classList.contains('is-on'))).toEqual([false, true, false, true, false]);
+    expect(within(b).getByText(/^Tue, Thu/).parentElement!.textContent).toMatch(/9:00–10:15 AM/);
     expect(b.querySelector('.ch-cl-card__loc')?.textContent).toBe('Hanes Hall 120');
     // The week is drawing; the binder's name says when it meets.
     expect(b.querySelector('.ch-cl-card__week')?.getAttribute('aria-hidden')).toBe('true');
@@ -1725,9 +1784,10 @@ describe('Classes, one term at a time', () => {
   });
 
   it('CAL-C73 two classes under one practice are one overlap in both places, and so are doubled rows of one clash', () => {
-    const day = PREVIEW_CLASSES.week.dates[0]!;
+    // Friday: still to come, on the Wednesday the page is read.
+    const day = PREVIEW_CLASSES.week.dates[4]!;
     const practice = { id: 'e1', title: 'Practice', type: 'practice', startDate: day, startMin: 540, endDate: day, endMin: 720, allDay: false, where: null };
-    const data = terms([at(1, 'Fall 2026', { days: ['M'], start: '09:00', end: '09:50' }), at(2, 'Fall 2026', { days: ['M'], start: '10:00', end: '10:50' })]);
+    const data = terms([at(1, 'Fall 2026', { days: ['F'], start: '09:00', end: '09:50' }), at(2, 'Fall 2026', { days: ['F'], start: '10:00', end: '10:50' })]);
     show({ ...data, week: { ...data.week, events: [practice] } });
     expect(screen.getByRole('button', { name: '1 overlap' })).toBeTruthy();
     expect(document.querySelector('#ch-cl-overlaps .ch-cl-chip')!.textContent).toBe('1 this week');
@@ -2085,18 +2145,21 @@ describe('Classes, import', () => {
     expect(screen.getByRole('button', { name: 'Retry sync' })).toBeTruthy();
   });
 
-  it('CAL-C38 classes with no credits claim no total and share the term’s bar evenly', () => {
+  it('CAL-C38 classes with no credits claim no total and draw no bar of shares', () => {
     const d = PREVIEW_CLASSES;
     const four = d.classes.list.slice(0, 4);
     const grow = () => [...document.querySelectorAll<HTMLElement>('.ch-cl-term__bar i')].map((i) => i.style.flexGrow);
     show({ ...d, classes: { ...d.classes, list: four.map((c) => ({ ...c, credits: null })) } });
     expect(document.querySelector('.ch-cl-term')!.textContent).not.toMatch(/credit/);
     expect(screen.getByRole('region', { name: /^Fall 2026,\s*Week 8/ }).textContent).not.toMatch(/credit/);
-    expect(grow()).toEqual(['1', '1', '1', '1']);
+    expect(grow()).toEqual([]);
     cleanup();
     show({ ...d, classes: { ...d.classes, list: four.map((c, i) => ({ ...c, credits: i ? 3 : null })) } });
     expect(document.querySelector('.ch-cl-term')!.textContent).not.toMatch(/credit/);
-    expect(grow()).toEqual(['1', '1', '1', '1']);
+    expect(grow()).toEqual([]);
+    cleanup();
+    show({ ...d, classes: { ...d.classes, list: four.map((c, i) => ({ ...c, credits: i ? 3 : 4 })) } });
+    expect(grow()).toEqual(['4', '3', '3', '3']);
   });
 
   it('CAL-C37 a class’s times are offered every 5 minutes, and a usual length sets the end in one tap', async () => {

@@ -110,6 +110,8 @@ Clubhouse route adapter: src/clubhouse/routes/team-rounds.tsx ClubhouseTeamRound
                          team's live lanes, loadLiveRounds)
 Server loader:           src/clubhouse/data/team-rounds.ts loadTeamRounds (pure steps in team-rounds-shape.ts)
 Screen:                  src/clubhouse/screens/rounds/TeamRounds.tsx, ExportRounds.tsx; skeleton TeamRoundsSkeleton.tsx
+Cards and season line:    src/clubhouse/screens/rounds/TeamRoundsWidgets.tsx over src/clubhouse/data/team-rounds-insight.ts (pure, the loaded
+                         rounds only); each figure and where it opens: changes/2027-01-01-around-the-coach-list.md (CTL-P011-320 to 328)
 
 COURSE HISTORY (routed; 2026-10-25, #2368)
 Route:                   /golf/dashboard/rounds/course/[key] (?player=, ?hole=, ?w=)
@@ -123,8 +125,8 @@ LIVE (routed, coach; P-6, 2026-10-25)
 Route:                   /golf/dashboard/live (scope from the address, live/scope.ts)
 Page:                    src/app/golf/(dashboard)/dashboard/live/page.tsx (no coach profile -> NotRebuilt, coach only)
 Clubhouse route adapter: src/clubhouse/routes/live.tsx ClubhouseLiveRoute (LiveNoTeam, LiveDenied)
-Server loader:           src/clubhouse/data/live-rounds.ts loadLiveRounds, loadEventScope
-Screen:                  src/clubhouse/screens/live/LiveView.tsx, LiveViewPhone.tsx, PlayerLiveSheet.tsx, use-live-view.ts
+Server loader:           src/clubhouse/data/live-rounds.ts loadLiveRounds, loadEventScope, loadQualifierNames, loadQuietDay (reads only)
+Screen:                  src/clubhouse/screens/live/LiveView.tsx, LiveViewPhone.tsx, PlayerLiveSheet.tsx, use-live-view.ts, live-widgets.tsx, QuietDayCards.tsx, RoundLine.tsx (figures: live/insights.ts)
 
 RECOVER (routed, player)
 Route:                   /golf/dashboard/rounds/recover (?from=submit)
@@ -290,6 +292,7 @@ the ports.
 | `screens/rounds/RoundsSkeleton.tsx` | Route skeletons: the library's, and `RoundRuntimeSkeleton` for a round being continued | CH-11401 · CH-11407 |
 | `screens/rounds/setup/RoundEntrySkeleton.tsx`, `SetupPhoneChrome.tsx` | New round's loading: the setup page drawn inert (`LiveShareWaiting` is the live field's own wait), and the phone chrome it hides | CH-11407 |
 | `screens/rounds/RoundReview.tsx` | The review: hero, figures, card, hole card, distribution, recap, notes | 110102 · CH-11204, CH-11205, CH-11305, CH-11306 · CH-11804 |
+| `screens/rounds/RoundStory.tsx` | The review's What decided it, By par, Around the green and Rounds here, and the masthead's usual figures. Reasons come from the hole's own shots (`round-story.ts`); the usual and the rounds here from `figures` and `played` in `data/round-history-shape.ts` (streamed after the page; five rounds for a usual, three for the course) | 110102 · CTL-P011-042, 270 to 275 |
 | `screens/rounds/ReviewLoadFailed.tsx` | The round itself did not load | CH-11206 |
 | `routes/rounds.tsx`, `routes/round-review.tsx` | Route adapters (and the not-here page, CH-11307) | 110801 · 110802 |
 | `routes/round-new.tsx`, `routes/round-continue.tsx` | Round-entry route adapters: hand the page's loaded data to `NewRound` / `ContinueRound` | 110114 |

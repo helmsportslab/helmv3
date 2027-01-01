@@ -19,6 +19,7 @@ vi.mock('@/app/golf/actions/coachhelm-course-plan', () => ({ getCoursePlan: vi.f
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
 import type { AssembledThemes } from '@/lib/coachhelm/v3/themes/types';
 import { closesFor } from '../../../../data/coachhelm-dive-shape';
+import { strokesLine } from '../../../../data/coachhelm-read-shape';
 import type { ChInsight } from '../../../../data/coachhelm-shape';
 import { worthByRead, worthWords, type ChTeamBoardData, type ChTeamPlayer } from '../../../../data/coachhelm-team-shape';
 import { PREVIEW_TEAM_BOARD } from '../../../../preview/fixtures-coachhelm-team';
@@ -61,13 +62,13 @@ describe('a read’s worth is one figure on the Team board, in the Player file a
 
   it('the board’s figure is the cascade’s, by the function the file and the Read page use', () => {
     expect(worth).toEqual({ strokes: '0.4', anchor: 'team' });
-    expect(worthByRead(['i1', 'other'], THEMES)).toEqual({ i1: worth });
+    expect(worthByRead([RAW, { ...RAW, id: 'other' }], THEMES)).toEqual({ i1: worth });
     expect(worthWords(worth)).toBe('Worth 0.4 a round, to the team');
   });
 
   it('the row and the sheet print it, and never the engine’s own figure', () => {
     render(
-      <ReadWorthContext.Provider value={{ byRead: worthByRead(['i1'], THEMES), pending: false }}>
+      <ReadWorthContext.Provider value={{ byRead: worthByRead([RAW], THEMES), pending: false }}>
         <ReadRow player={PLAYER} read={READ} onOpen={() => {}} />
         <Sheet />
       </ReadWorthContext.Provider>,
@@ -111,7 +112,7 @@ describe('a read’s worth is one figure on the Team board, in the Player file a
     expect(src('data/coachhelm-read-view-shape.ts')).toMatch(/worth: deep\.closes \? \{ strokes: deep\.closes\.strokes/);
     expect(src('screens/coachhelm/file/cards.tsx')).toMatch(/\{d\.closes\.strokes\} strokes a round/);
     // The Team board: the same function over the themes it already reads, and no `stakes` on screen.
-    expect(src('data/coachhelm-team-shape.ts')).toMatch(/closesFor\(\{ id \} as EvidenceInsight, themes\)/);
+    expect(src('data/coachhelm-team-shape.ts')).toMatch(/closesFor\(read as EvidenceInsight, themes\)/);
     expect(src('data/coachhelm-team.ts')).toMatch(/worthByRead\(/);
     expect(src('screens/coachhelm/team/panels.tsx')).not.toMatch(/read\.stakes/);
     expect(src('screens/coachhelm/team/parts.tsx')).not.toMatch(/read\.stakes/);
@@ -134,5 +135,29 @@ describe('the read panel says the player’s name once (W12’s prefix)', () => 
     const ask = decodeURIComponent(screen.getByRole('link', { name: /Ask about this/ }).getAttribute('href') ?? '');
     expect(ask).toContain(`Tell me about ${PLAYER.first}: Long approaches finish short-right`);
     expect(ask).not.toContain(`${PLAYER.first}: ${PLAYER.first}:`);
+  });
+});
+
+describe('a worth is never called a gap to the Tour when it was sized on something else', () => {
+  // No team average on the cause, so what it is closed to comes from the read's own comparison.
+  const BARE = { themes: [{ category: 'putting', causes: [{ insight_id: 'i1', counterfactualSuppressed: false, strokesSavedPerRound: 0.6, standingTeamAvgValue: null, standingPlayerValue: 2, standingPgaValue: 0.5 }] }] } as unknown as AssembledThemes;
+  const sized = (source: string) => ({ id: 'i1', evidence: { comparison_source: source } }) as unknown as EvidenceInsight;
+
+  it.each([
+    ['team_avg', 'Worth 0.6 a round, to their teammates', 'Closing the gap to their teammates is worth about 0.6 strokes a round.', 'Closing the gap to your teammates is worth about 0.6 strokes a round.'],
+    ['your_baseline', 'Worth 0.6 a round, within their own game', 'Closing the gap within their own game is worth about 0.6 strokes a round.', 'Closing the gap within your own game is worth about 0.6 strokes a round.'],
+    ['absolute_target', 'Worth 0.6 a round, to a set target', 'Closing the gap to a set target is worth about 0.6 strokes a round.', 'Closing the gap to a set target is worth about 0.6 strokes a round.'],
+    ['pga_baseline', 'Worth 0.6 a round, to the Tour', 'Closing the gap to the Tour is worth about 0.6 strokes a round.', 'Closing the gap to the Tour is worth about 0.6 strokes a round.'],
+  ])('%s: the board, a coach’s read and a player’s read all name it', (source, board, coach, player) => {
+    const worth = worthByRead([sized(source)], BARE).i1!;
+    expect(worthWords(worth)).toBe(board);
+    const line = { value: worth.strokes, anchor: worth.anchor, basis: worth.basis };
+    expect(strokesLine(line, 'Tour', undefined, 'coach')).toBe(coach);
+    expect(strokesLine(line, 'Tour', undefined, 'player')).toBe(player);
+  });
+
+  it('the player file takes its words from the same place', () => {
+    expect(src('screens/coachhelm/file/cards.tsx')).toMatch(/closesTo\(d\.closes, /);
+    expect(src('data/coachhelm-team.ts')).toMatch(/worthByRead\(\(firmByPlayer\.get\(id\)/);
   });
 });

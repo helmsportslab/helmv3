@@ -16,7 +16,7 @@ import { WeekStrip, type WeekStripDay } from '../../ui/WeekStrip';
 import { haptic } from '../../lib/haptics';
 import { useChClock } from '../../lib/use-clock';
 import type { ChClock } from '../../lib/clock-cookie';
-import { useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
+import { chMotionModeNow, useChMotionMode, useChReducedMotion } from '../../lib/reduced-motion';
 import { claimTouch } from '../../lib/touch-claim';
 import type { PeekLift } from '../../ui/Peek';
 import { DayTimeline, flipFrom, holdCardStill, rectsOf, usePhoneDayDrag } from './day-timeline';
@@ -26,7 +26,7 @@ import { MarkBadge, MovedAwayRow, useRowMark } from './change-note';
 import type { ChMovedAway } from './change-view';
 import { useMarkReader } from '../../lib/use-change-marks';
 import { PhoneTop } from '../../shell/phone-chrome';
-import { addDays, dayNum, dowOf, fmtHour, monthKey, monthName, overlapLines, playerReplyNeeded, repliesOut, rowTimes, onDeck, inBand, runDay, yourTimeLine, zoneGapMin, zoneGapWords, rangeLabel, weekDates, type ChCalEvent, type ChCalOverlap, type ChCalPerson, type ChCalView, type ChRsvp } from './model';
+import { addDays, dayNum, dowOf, fmtHour, monthKey, monthName, overlapLines, playerReplyNeeded, repliesOut, rowTimes, onDeck, inBand, runDay, yourTimeLine, zoneGapMin, zoneGapWords, rangeLabel, isPastEvent, weekDates, type ChCalEvent, type ChCalOverlap, type ChCalPerson, type ChCalView, type ChRsvp } from './model';
 import { AgendaView } from './agenda';
 import { dot } from './month-dnd';
 import { eventTitle, type ChNow } from './views';
@@ -40,6 +40,11 @@ import { EMPTY_COPY } from '../../ui/Notices';
 import { Attn, BarTitle, DayAfter, DayTop, MonthCard, PhoneHead, dayCounts, type ChCalPhoneView } from './phone-head';
 import { clashDay, MyTasks, NextLine } from './my-tasks';
 import { landAfter, useFirstView, useViewFlight, type ViewFlight } from './flight';
+import { DayLight, useDaylight } from './day-light';
+import { noScheduleOn } from './free-check';
+import { TYPE_ICON } from './type-icon';
+import { nextCompetition, nextFree, pastSunset, weekLoad } from './day-facts';
+import { DeckRun, FreeNext, NextComp, RowFacts, rowFacts, WeekHours } from './phone-widgets';
 import { StateSignal } from '../../ui/StateSignal';
 import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
 
@@ -167,7 +172,8 @@ export function CalendarPhone({
   /** The Calendar's step (its arrow keys): one day, week or month on from where the page is headed, with a tick. */
   onStep: (dir: 1 | -1, swiped?: boolean) => boolean;
   onOpen: (id: string, date: string) => void;
-  onNew: (date: string) => void;
+  /** `window`: the hours it opens on, when the page names them (the next time everyone is free). */
+  onNew: (date: string, window?: [number, number]) => void;
   /** More (row 81): desktop's items without Print. Both roles subscribe from here; a coach also adds busy time, copies a week and sees overlaps. */
   more?: MenuItem[];
   /** P-4 4.7: a coach's held move from the phone Day (Calendar's `useHeldMoves`); players get none. */
@@ -202,7 +208,7 @@ export function CalendarPhone({
   const [turn, setTurn] = useState<{ pv: ChCalPhoneView; dir: 1 | -1 }>({ pv, dir: 1 });
   if (turn.pv !== pv) setTurn({ pv, dir: ORDER[pv] > ORDER[turn.pv] ? 1 : -1 });
   useFirstView(page, '[data-ev-id], .ch-mt, .ch-ag__day', '[data-ev-id], .ch-mt, .ch-ag__day');
-  useGlide(page, '.ch-calm-monthday, .ch-mt', pv === 'month' ? monthKey(anchor) : pv);
+  useGlide(page, '.ch-calm-monthday, .ch-mt, .ch-pcard', pv === 'month' ? monthKey(anchor) : pv);
   const lower = useRef<HTMLDivElement>(null);
   useRolledCard(lower, anchor);
   // The arrows step as the Calendar's own do, so a second tap while a day loads goes on from the one it is headed to. On
@@ -230,7 +236,39 @@ export function CalendarPhone({
   const attn = <Attn line={attention} onOpen={onAttention} week={pv === 'day' && !weekDates(anchor).includes(now.date)} />;
   const lead = coach || data.eventsError ? attn : readToday ? <NextLine events={events} now={now} onOpen={onOpen} sure={readTo(28)} /> : null;
   const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && quiet ? 'Nothing needs you this week' : null;
-  const top = (step: (dir: 1 | -1) => void) => <DayTop lead={lead} said={said} notices={notices} onStep={step} />;
+  const light = useDaylight(data.timezone);
+  // The cards under the day: each says only what was read, and goes when its own read failed.
+  // An event a player has said no to is not their time.
+  const mine = useMemo(() => (viewerId && !coach ? events.filter((e) => e.rsvp[viewerId] !== 'declined') : events), [events, viewerId, coach]);
+  const week = useMemo(() => {
+    const [from, to] = [weekDates(anchor)[0]!, weekDates(anchor)[6]!];
+    if (data.eventsError || from < data.range.from || to > data.range.to) return null;
+    const before = addDays(from, -7);
+    const last = before >= data.range.from ? weekLoad(mine, before) : null;
+    return { now: weekLoad(mine, anchor), last: last && !last.untimed ? last.hours : null };
+  }, [mine, anchor, data.eventsError, data.range.from, data.range.to]);
+  const comp = useMemo(() => (readToday && !data.eventsError ? nextCompetition(mine, now) : null), [mine, now, readToday, data.eventsError]);
+  const canFree = coach && readTo(7) && !data.eventsError && !data.classesError && !data.busyError && !data.membersError && !data.rsvpError && !data.tripsError && data.people.length > 0;
+  // Everyone on the team, whatever players the page shows.
+  const free = useMemo(() => (canFree ? nextFree({ events: data.events, people: data.people.map((p) => p.id), terms: data.classTerms ?? null, now, to: data.range.to, light }) : null), [canFree, data.events, data.people, data.classTerms, data.range.to, now, light]);
+  const compCard = comp && <NextComp next={comp} coach={coach} leads={pv === 'month'} onOpen={onOpen} />;
+  // A bar turns the page to its day, and the day stands at the top: bring it into view.
+  const toDay = (d: string) => {
+    if (d !== anchor || pv !== 'day') {
+      haptic('select');
+      onView('day', d);
+    }
+    window.scrollTo({ top: 0, behavior: chMotionModeNow() === 'full' ? 'smooth' : 'instant' });
+  };
+  const weekCard = week && (week.now.n > 0 || week.now.classes > 0) && <WeekHours week={week.now} last={week.last} chosen={anchor} now={now} coach={coach} onDay={toDay} />;
+  const under = (
+    <div className="ch-calm-under">
+      {weekCard}
+      {compCard}
+      {canFree && data.classTerms && <FreeNext at={free} known={data.people.filter((p) => !noScheduleOn(data.classTerms![p.id], free?.date ?? now.date)).length} of={data.people.length} today={now.date} onNew={onNew} />}
+    </div>
+  );
+  const top = (step: (dir: 1 | -1) => void) => <DayTop light={<DayLight date={anchor} events={data.eventsError ? [] : events} now={now} light={light(anchor)} />} lead={lead} said={said} notices={notices} onStep={step} />;
   // CAL-2: what a player still has to answer, after the schedule on Day and Month (a week ahead) and before it on List (all of it).
   const tasks = (days?: number) => (coach ? null : <MyTasks events={events} overlaps={overlaps} now={now} viewerId={viewerId} onOpen={onOpen} onRefresh={onRefresh} failed={!!data.rsvpError} covered={covered} days={days} quiet={days == null && events.length && readTo(28) ? 'Nothing to accept' : undefined} />);
   // The weeks on the page may not reach today, or stop soon after it: then only they are spoken of.
@@ -281,6 +319,7 @@ export function CalendarPhone({
                 <MonthCard anchor={anchor} events={events} onStep={onStep}>
                   <MonthGrid anchor={anchor} events={events} now={now} onPick={(d) => show('day', d)} onStep={onStep} onMonth={(d) => onView('month', d)} />
                 </MonthCard>
+                {compCard}
                 {/* The chosen day's events under the grid, as Day lists them: the grid ended at two thirds of the screen
                     and the rest stood empty, with a tap needed to learn what the ringed day holds. */}
                 <div ref={lower} className="ch-calm-monthday">
@@ -291,6 +330,8 @@ export function CalendarPhone({
               </>
             )}
             {pv === 'list' ? tasks() : tasks(7)}
+            {pv === 'day' && under}
+            {pv === 'month' && weekCard && <div className="ch-calm-under">{weekCard}</div>}
             {pv === 'list' &&
               // As the desktop's list: a range whose events are all past lists them under a "No events coming up" card,
               // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
@@ -636,6 +677,9 @@ function DayPage({
   // CAL-5: the event that is on (or about to be, or just ended with marks unsaved) leads a coach's today.
   const tallies = useAttendanceTallies();
   const deckAt = onAttend && !failed ? onDeck(list, now, (e) => { const t = tallies?.get(tallyKey(e.id, e.date)); return !!t && t.marked >= t.invited; }) : null;
+  // The sun's times for the golf still on when it sets.
+  const daylight = useDaylight(teamTz ?? 'UTC');
+  const sun = teamTz ? daylight : null;
   const deck = deckAt ? (list.find((e) => e.id === deckAt.id && e.date === deckAt.date) ?? null) : null;
   // An empty day has no "0 events": the empty state under it says so.
   const counts = !failed && list.length > 0 ? dayCounts(list, coach) : null;
@@ -662,7 +706,7 @@ function DayPage({
           <IconButton data-ctl="CTL-P006-026" icon={X} label="Dismiss" size="sm" className="ch-calm-hint__x" onClick={hint} />
         </p>
       )}
-      {deck && deckAt && onAttend && <OnDeck e={deck} phase={deckAt.phase} tally={tallies?.get(tallyKey(deck.id, deck.date)) ?? null} clock={clock} onAttend={onAttend} />}
+      {deck && deckAt && onAttend && <OnDeck e={deck} now={now} people={people} phase={deckAt.phase} tally={tallies?.get(tallyKey(deck.id, deck.date)) ?? null} clock={clock} onAttend={onAttend} facts={<RowFacts facts={rowFacts(deck, { coach, replies: countReplies, over: isPastEvent(deck, now), dark: pastSunset(deck, sun?.(deck.date)) })} out={countReplies ? repliesOut(deck, now) : 0} due />} />}
       {failed ? (
         failed
       ) : !list.length && !gone.length && month && events.some((e) => monthKey(e.date) === monthKey(anchor)) ? (
@@ -738,6 +782,7 @@ function DayPage({
             const clash = flagged.has(e.id) ? (clashOf?.get(e.id) ?? 'Overlaps another event') : null;
             // CAL-6: replies still out on a coach's row, after every other badge (they give way to it).
             const out = countReplies ? repliesOut(e, now) : 0;
+            const facts = rowFacts(e, { coach, replies: countReplies, out, over: isPastEvent(e, now), dark: pastSunset(e, sun?.(e.date)) });
             const times = rowTimes(e, false, clock);
             const yours = teamTz ? yourTimeLine(e, teamTz, deviceTz, clock) : null;
             // CAL-12: the player's answer stays on the row as their mark; it lands (wash, crossfade) when just confirmed.
@@ -772,14 +817,16 @@ function DayPage({
                       {times.top}
                       {times.end != null && <em>{times.through ? `– ${times.end}` : times.end}</em>}
                     </span>
-                    {/* The day's rail, as on Home's Today: a dot in the event's colour, a ring for time that isn't free. */}
+                    {/* The day's rail: each event sits on it in a seat that says its kind by its picture, brass for a competition. */}
                     <span className="ch-calm-ev__rail" aria-hidden="true">
-                      <i className={`ch-dot-${e.type}`} />
+                      <i className={`ch-calm-ev__seat ch-dot-${e.type}`}>
+                        <Icon icon={TYPE_ICON[e.type]} size={15} />
+                      </i>
                     </span>
                     <span className="ch-calm-ev__b">
                       {/* Option C (owner pick, 2026-12-16): the title that flies into the event's sheet (lib/sheet-title-flight.ts). */}
                       <b data-ch-sheet-title={e.id}>{dot(title)}</b>
-                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null || e.noEnd ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}`}</span>
+                      <span className="ch-sr-only">{`${roundLabel(e, title).spokenRound}, ${e.allDay ? 'all day' : e.span?.start != null || e.noEnd ? rangeLabel(e, clock) : `${fmtHour(e.start!, true, clock)} to ${fmtHour(e.end!, true, clock)}`}${yours ? `, ${yours}` : ''}${past ? ', ended' : ''}${clash ? `, ${clash.charAt(0).toLowerCase()}${clash.slice(1)}` : ''}${reply ? ', to accept' : ''}${e.cancelled ? ', cancelled' : ''}${out ? `, ${out} not accepted` : ''}${mine === 'accepted' && !reply ? ', accepted' : ''}${e.notInvited ? ', not on your list' : ''}${mark?.aria ?? ''}${facts.said}`}</span>
                       {/* A class's code is already in its title ("Priya · STAT 201"), so its line names only the room. */}
                       <span className={mark?.sub ? 'ch-calm-ev__sub' : undefined} aria-hidden="true">
                         {mark?.sub ?? (block && e.busyOnly ? 'Busy' : e.prospect ? 'Prospect' : e.type === 'busy' ? 'Your busy time' : [roundLabel(e, title).caption, e.location, e.notInvited && 'Not on your list'].filter(Boolean).join(' · '))}
@@ -796,6 +843,8 @@ function DayPage({
                           {dot(clash)}
                         </span>
                       )}
+                      {/* The event that leads the day has them on its card above. */}
+                      {deck !== e && <RowFacts facts={facts} out={out} due={e.date === now.date} />}
                     </span>
                     {reply ? (
                       // Accept is the action on this row; an overlap reads on its own line under the place.
@@ -813,11 +862,6 @@ function DayPage({
                       <Badge tone="accent" decorative>
                         Now
                       </Badge>
-                    ) : out ? (
-                      // CAL-6: a quiet figure, amber on the event's own day (when replies matter most), tertiary before it.
-                      <span className={'ch-calm-ev__out ch-num' + (e.date === now.date ? ' is-due' : '')} aria-hidden="true">
-                        {out} not accepted
-                      </span>
                     ) : mine === 'accepted' ? (
                       <AnswerMark from={landedFrom} />
                     ) : null}
@@ -877,18 +921,20 @@ function AnswerMark({ from }: { from?: ChRsvp }) {
  * it has read this event the card says who is invited. Once every mark is saved it quiets ("12 marked · 11 here") and its
  * key steps down; after the event it leaves. Opening it is navigation, so it is silent.
  */
-function OnDeck({ e, phase, tally, clock, onAttend }: { e: ChCalEvent; phase: 'now' | 'next' | 'ended'; tally: ChAttendanceTally | null; clock: ChClock; onAttend: (e: ChCalEvent) => void }) {
+function OnDeck({ e, now, people, phase, tally, clock, onAttend, facts }: { /** Who is coming and the plan, as on a row. */ facts: ReactNode; e: ChCalEvent; now: ChNow; people: Map<string, ChCalPerson>; phase: 'now' | 'next' | 'ended'; tally: ChAttendanceTally | null; clock: ChClock; onAttend: (e: ChCalEvent) => void }) {
   const invited = e.people.length;
   const settled = !!tally && tally.marked >= tally.invited;
   const word = phase === 'now' ? 'Now' : phase === 'next' ? 'Next' : 'Just ended';
   const counts = settled ? `${tally.marked} marked · ${tally.here} here` : tally ? `${invited} invited · ${tally.marked} marked` : `${invited} invited`;
   return (
-    <section className={'ch-calm-deck' + (settled ? ' is-settled' : '')} aria-label={`${word}: ${e.title}`}>
+    <section className={'ch-calm-deck' + (settled ? ' ch-br-rim is-settled' : ' ch-br-frame')} aria-label={`${word}: ${e.title}`}>
       <div className="ch-calm-deck__when ch-num">
         <span className="ch-calm-deck__phase">{word}</span> · {rangeLabel(e, clock)}
         {e.location ? ` · ${e.location}` : ''}
       </div>
       <b className="ch-calm-deck__title">{e.title}</b>
+      <DeckRun e={e} now={now} people={people} phase={phase} />
+      {facts}
       <div className="ch-calm-deck__foot">
         <span className="ch-num">{counts}</span>
         <Button data-ctl="CTL-P006-172" size="sm" variant={settled ? 'ghost' : 'primary'} leftIcon={ClipboardCheck} feel={null} onClick={() => onAttend(e)}>

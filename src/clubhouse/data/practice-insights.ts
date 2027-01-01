@@ -4,7 +4,6 @@ import { chunkIds } from '@/lib/supabase/chunk-ids';
 import { fetchAllRowsResult } from '@/lib/supabase/fetch-all-rows';
 import { eventDaySpan } from '@/lib/calendar/timezone';
 import { loadActiveRosterResult } from '@/lib/coachhelm/v3/chat/context';
-import { LIBRARY_DRILL_KINDS } from '@/lib/coachhelm/v3/practice-plan/library-kinds';
 import { parseVersionBody, type DrillRef, type PlanArea } from '@/lib/coachhelm/v3/practice-plan/model';
 import { practiceTables, type PracticePlanVersionRow } from '@/lib/golf/practice-db';
 import { isPracticeMissing } from '@/lib/golf/practice-errors';
@@ -22,9 +21,11 @@ import { windowChangeSe } from './stats-weight';
 import { teamSgRead } from './team-sg';
 import {
   addDays,
+  frozenAreas,
   INSIGHT_WEEKS,
   insightWindow,
   isPlanArea,
+  libraryArea,
   toInsightPractice,
   type ChInsightPractice,
   type ChInsightsLimits,
@@ -59,20 +60,8 @@ interface EventRow {
   cancelled_at: string | null;
 }
 
-/** A published body's drill cards (migration 010600 freezes them in as `drills`): a team drill's `area`, a library drill's `category`. */
-type DrillCards = Record<string, { area?: unknown; category?: unknown } | undefined>;
-const cardsOf = (body: unknown): DrillCards => {
-  const d = (body as { drills?: unknown } | null)?.drills;
-  return d && typeof d === 'object' ? (d as DrillCards) : {};
-};
-const libArea = (category: unknown): PlanArea | null => (typeof category === 'string' ? (LIBRARY_DRILL_KINDS[category]?.area ?? null) : null);
-const cardArea = (card: DrillCards[string], src: DrillRef['src']): PlanArea | null | undefined => {
-  if (!card) return undefined;
-  return src === 'team' ? (isPlanArea(card.area) ? card.area : null) : libArea(card.category);
-};
-
 /** The drill refs in a version's blocks. */
-function refsOf(body: ReturnType<typeof parseVersionBody>): DrillRef[] {
+export function refsOf(body: ReturnType<typeof parseVersionBody>): DrillRef[] {
   if (!body) return [];
   return body.variants.main.blocks.flatMap((b) => (b.kind === 'team' ? (b.drill ? [b.drill] : []) : b.kind === 'stations' ? b.stations.flatMap((s) => (s.drill ? [s.drill] : [])) : []));
 }
@@ -104,7 +93,7 @@ async function readLiveVersions(sb: Sb, teamId: string, eventIds: string[]) {
 }
 
 /** Areas of drills a snapshot didn't carry: the team's drills (archived ones too, they keep their area) and GolfHelm's library. */
-async function readDrillAreas(sb: Sb, teamId: string, refs: DrillRef[]): Promise<Map<string, PlanArea | null> | null> {
+export async function readDrillAreas(sb: Sb, teamId: string, refs: DrillRef[]): Promise<Map<string, PlanArea | null> | null> {
   const areas = new Map<string, PlanArea | null>();
   const team = [...new Set(refs.filter((r) => r.src === 'team').map((r) => r.id))];
   const lib = [...new Set(refs.filter((r) => r.src === 'lib').map((r) => r.id))];
@@ -122,7 +111,7 @@ async function readDrillAreas(sb: Sb, teamId: string, refs: DrillRef[]): Promise
       log('library drill areas', error);
       return null;
     }
-    for (const d of data ?? []) areas.set(`lib:${d.id}`, libArea(d.category));
+    for (const d of data ?? []) areas.set(`lib:${d.id}`, libraryArea(d.category));
   }
   return areas;
 }
@@ -209,15 +198,15 @@ export async function loadPracticeInsights(teamId: string, now: Date = new Date(
   const parsed = (versions.data ?? []).flatMap((v) => {
     const body = parseVersionBody(v.body);
     const event = v.event_id ? eventOf.get(v.event_id) : undefined;
-    return body && event ? [{ v, body, event, cards: cardsOf(v.body) }] : [];
+    return body && event ? [{ v, body, event, frozen: frozenAreas(v.body) }] : [];
   });
   // A drill the snapshot carries is read from the snapshot (what was published); the rest from the drills themselves.
-  const unread = parsed.flatMap((p) => refsOf(p.body).filter((r) => cardArea(p.cards[`${r.src}:${r.id}`], r.src) === undefined));
+  const unread = parsed.flatMap((p) => refsOf(p.body).filter((r) => p.frozen(r) === undefined));
   const fallback = unread.length ? await readDrillAreas(sb, teamId, unread) : new Map<string, PlanArea | null>();
   if (!fallback) return { status: 'failed' };
 
   const practices: ChInsightPractice[] = parsed
-    .map(({ v, body, event, cards }) => {
+    .map(({ v, body, event, frozen }) => {
       const days = event.all_day ? eventDaySpan({ start_time: event.start_time, end_time: event.end_time, all_day: true }, zone) : null;
       return toInsightPractice({
         planId: v.plan_id,
@@ -228,9 +217,8 @@ export async function loadPracticeInsights(teamId: string, now: Date = new Date(
         zone,
         now: now.getTime(),
         areaOf: (r) => {
-          const key = `${r.src}:${r.id}`;
-          const fromCard = cardArea(cards[key], r.src);
-          return fromCard !== undefined ? fromCard : (fallback.get(key) ?? null);
+          const fromCard = frozen(r);
+          return fromCard !== undefined ? fromCard : (fallback.get(`${r.src}:${r.id}`) ?? null);
         },
       });
     })
@@ -255,8 +243,11 @@ export async function loadPracticeInsights(teamId: string, now: Date = new Date(
     const span = { from: w.from, to: today, priorFrom: w.priorFrom, priorTo: w.priorTo };
     sg[weeks] = { team: policy ? sgOver(policy.rounds, ids, span, seasonStart) : { status: 'failed' } };
   }
+  // Where the team stands now, over the whole of what was read (twelve weeks): a short window in a quiet month has no rounds at all.
+  const recentFrom = widest.priorFrom;
+  const recent: ChInsightsSg = { team: policy ? sgOver(policy.rounds, ids, { from: recentFrom, to: today, priorFrom: addDays(recentFrom, -1), priorTo: addDays(recentFrom, -1) }, seasonStart) : { status: 'failed' } };
   if (rounds.error) log('rounds', new Error('the rounds for strokes gained did not read'));
 
   const limits: ChInsightsLimits = hours ? { settings: hours.settings, from: hours.settingsFrom, failed: hours.settingsError } : { settings: DEFAULT_HOURS_SETTINGS, from: 'default', failed: true };
-  return { status: 'ready', data: { teamName: (team.data as { name?: string | null } | null)?.name ?? null, zone, today, practices, sg, limits } };
+  return { status: 'ready', data: { teamName: (team.data as { name?: string | null } | null)?.name ?? null, zone, today, practices, sg, recent, limits } };
 }

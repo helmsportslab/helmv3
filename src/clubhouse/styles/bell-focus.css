@@ -74,10 +74,6 @@
   height: 40px;
   border-radius: 50%;
 }
-.ch-bs .ch-bf-av[data-size='28'] {
-  width: 28px;
-  height: 28px;
-}
 .ch-bs .ch-bf-avw {
   position: relative;
   display: block;
@@ -318,7 +314,7 @@
   justify-content: space-between;
 }
 .ch-bs .ch-bb__kick {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass);
   font: var(--ch-type-footnote);
 }
 .ch-bs .ch-bb__t2 {
@@ -402,7 +398,7 @@
   gap: var(--ch-space-2);
   min-height: 46px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
   color: var(--ch-on-champagne-ink);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
@@ -444,7 +440,7 @@
   letter-spacing: 0.01em;
 }
 .ch-bs .ch-bb__sec--kept {
-  color: var(--ch-bell-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-bs .ch-bb__list {
   margin: 0;
@@ -459,7 +455,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: 68px;
+  left: calc(var(--ch-space-12) + var(--ch-space-4) * 2);
   height: 0.5px;
   background: var(--ch-separator);
   content: '';
@@ -472,7 +468,7 @@
 }
 .ch-bs .ch-bb__main {
   display: flex;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-4);
   width: 100%;
   padding: var(--ch-space-3) var(--ch-space-3) var(--ch-space-3) var(--ch-space-4);
   border: 0;
@@ -513,6 +509,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* The news itself leads a kind's row: two lines of it before it is cut. */
+.ch-bs .ch-bb__l1[data-headline] b {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .ch-bs .ch-bb__row[data-unread] .ch-bb__l1 b {
   font-weight: var(--ch-fw-700);
 }
@@ -525,7 +528,8 @@
   height: 8px;
   border-radius: 50%;
   background: var(--ch-accent-ink);
-  align-self: center;
+  /* On the title's first line, also when it runs to two. */
+  align-self: baseline;
 }
 .ch-bs .ch-bb__l2 {
   margin-top: var(--ch-space-px);
@@ -536,18 +540,19 @@
   color: var(--ch-text-secondary);
 }
 .ch-bs .ch-bb__l3 {
+  display: -webkit-box;
   margin-top: var(--ch-space-0_5);
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .ch-bs .ch-bb__pill {
   position: relative;
   align-self: flex-start;
   min-height: 32px;
-  margin: calc(-1 * var(--ch-space-1)) 0 var(--ch-space-3) calc(var(--ch-space-12) + var(--ch-space-5));
+  margin: calc(-1 * var(--ch-space-1)) 0 var(--ch-space-3) calc(var(--ch-space-12) + var(--ch-space-4) * 2);
   padding: 0 var(--ch-space-3);
   border: 0;
   border-radius: var(--ch-radius-full);
@@ -625,10 +630,10 @@
 }
 .ch-bs .ch-bb__skel-row {
   display: flex;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-4);
   padding: var(--ch-space-3) var(--ch-space-4);
 }
-/* The text column only: the avatar's skeleton is a span too, and must keep its 40px. */
+/* The text column only: the avatar's skeleton is a span too, and must keep its 48px. */
 .ch-bs .ch-bb__skel-row > span:last-child {
   display: flex;
   flex: 1;
@@ -721,7 +726,8 @@
 .ch-bs .ch-bf__deck {
   display: grid;
   flex: none;
-  padding-bottom: var(--ch-space-5);
+  /* A pixel all round for the front card's brass keyline, which stands outside its box: the panel's scroller cut it. */
+  padding: var(--ch-space-px) var(--ch-space-px) var(--ch-space-5);
 }
 .ch-bs .ch-bf__deck > * {
   grid-area: 1 / 1;
@@ -877,11 +883,19 @@
     display: block;
     flex: 1 1 0;
     min-height: 0;
-    margin-top: var(--ch-space-6);
+    margin-top: var(--ch-space-4);
+    /* A pixel for the list's brass hairline, which stands outside its box. */
+    padding: 0 var(--ch-space-px) var(--ch-space-2);
     overflow: hidden;
     -webkit-mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
     mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
   }
+}
+/* The desktop panel scrolls its middle: rows fade out under Keep until tomorrow, and the end clears the fade. */
+.ch-gl-bell .ch-bs .ch-bf__mid:has(> .ch-bf__next) {
+  padding-bottom: var(--ch-space-8);
+  -webkit-mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(var(--ch-mask-solid) calc(100% - 28px), transparent);
 }
 .ch-bs .ch-bf__next h4 {
   margin: 0 0 var(--ch-space-1) var(--ch-space-0_5);
@@ -889,21 +903,26 @@
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
 }
+.ch-bs .ch-bf__nlist {
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+}
 .ch-bs .ch-bf__nrow {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: var(--ch-space-3);
-  min-height: 52px;
-  padding: 0 var(--ch-space-0_5);
-  border-top: 1px solid var(--ch-separator);
+  align-items: flex-start;
+  gap: var(--ch-space-4);
+  min-height: 72px;
+  padding: var(--ch-space-3);
 }
-.ch-bs .ch-bf__next h4 + .ch-bf__nrow,
-.ch-bs .ch-bf-skel__h + .ch-bf__nrow {
-  border-top: 0;
-}
-.ch-bs .ch-bf__nrow .ch-bf-avw,
-.ch-bs .ch-bf__nrow .ch-bf-av--tile {
-  align-self: center;
+.ch-bs .ch-bf__nrow + .ch-bf__nrow::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--ch-space-12) + var(--ch-space-3) + var(--ch-space-4));
+  height: 0.5px;
+  background: var(--ch-separator);
+  content: '';
 }
 .ch-bs .ch-bf__nrow-t {
   display: flex;
@@ -911,22 +930,30 @@
   flex-direction: column;
   min-width: 0;
 }
-.ch-bs .ch-bf__nrow-t b {
+.ch-bs .ch-bf__nrow-t > b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ch-text-primary);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
 }
-.ch-bs .ch-bf__nrow-t span,
+.ch-bs .ch-bf__nrow-w,
 .ch-bs .ch-bf__nrow time {
-  overflow: hidden;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-400);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+.ch-bs .ch-bf__nrow-w {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .ch-bs .ch-bf__nrow time {
   flex: none;
+  align-self: flex-start;
 }
 .ch-bs .ch-bf__bot {
   display: flex;
@@ -1480,6 +1507,264 @@
 }
 .ch-bs .ch-bf-ack__bar i[data-on] {
   background: var(--ch-accent-ink);
+}
+
+/* The ticket (BellTicket.tsx): a green stub with the one figure in brass, a brass perforation, then the facts. */
+.ch-bs .ch-bt {
+  display: grid;
+  overflow: hidden;
+  margin-top: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-well-bg-flat);
+  box-shadow: var(--ch-bell-edge);
+}
+.ch-bs .ch-bt[data-stub] {
+  grid-template-columns: auto 1fr;
+}
+.ch-bs .ch-bt__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  padding: var(--ch-space-3) var(--ch-space-3);
+  border-right: 2px dotted var(--ch-brass);
+  background: var(--ch-feature-solid);
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  text-align: center;
+}
+.ch-bs .ch-bt__stub b {
+  color: var(--ch-brass-bright);
+  font: var(--ch-type-display);
+  font-weight: var(--ch-fw-700);
+  letter-spacing: -0.02em;
+}
+.ch-bs .ch-bt__stub[data-long] b {
+  font: var(--ch-type-title);
+  font-weight: var(--ch-fw-700);
+}
+.ch-bs .ch-bt[data-off] .ch-bt__stub b,
+.ch-bs .ch-bt[data-off] .ch-bt__lead {
+  text-decoration: line-through;
+}
+.ch-bs .ch-bt__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  padding: var(--ch-space-3);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+}
+.ch-bs .ch-bt__lead {
+  font: var(--ch-type-headline);
+}
+.ch-bs .ch-bt__sub,
+.ch-bs .ch-bt__place,
+.ch-bs .ch-bt__replies small {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__place {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  overflow-wrap: anywhere;
+}
+.ch-bs .ch-bt__place svg {
+  flex: none;
+}
+.ch-bs .ch-bt__body .ch-bf-chip {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__alone {
+  margin-top: var(--ch-space-3);
+}
+.ch-bs .ch-bt__replies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+}
+.ch-bs .ch-bt__lead ~ .ch-bt__replies {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__going {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-bs .ch-bt__faces {
+  display: flex;
+}
+.ch-bs .ch-bt__faces .ch-avatar {
+  outline: 2px solid var(--ch-well-bg-flat);
+}
+.ch-bs .ch-bt__faces .ch-avatar + .ch-avatar {
+  margin-left: calc(-1 * var(--ch-space-1));
+}
+.ch-bs .ch-bt__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+}
+.ch-bs .ch-bt__facts dt {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__facts dd {
+  margin: 0;
+  font-weight: var(--ch-fw-600);
+}
+.ch-bs .ch-bt__head {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__sg {
+  container-type: inline-size;
+  margin: var(--ch-space-1) 0 0;
+}
+.ch-bs .ch-bt__sg > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__sg dt {
+  color: var(--ch-text-secondary);
+}
+.ch-bs .ch-bt__sg dd {
+  margin: 0;
+  font-weight: var(--ch-fw-600);
+  text-align: right;
+}
+.ch-bs .ch-bt__axis {
+  position: relative;
+  height: 14px;
+}
+/* Largest text on a small phone: the part's name takes its own row, its bar and figure the next. */
+@container (max-width: 15em) {
+  .ch-bs .ch-bt__sg > div {
+    grid-template-columns: minmax(0, 1fr) calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
+    margin-bottom: var(--ch-space-1);
+  }
+  .ch-bs .ch-bt__sg dt {
+    grid-column: 1 / -1;
+  }
+}
+/* The even line: what the Tour averages. Gains go right of it, losses left. */
+.ch-bs .ch-bt__axis::before {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: var(--ch-hairline-w);
+  background: var(--ch-brass-mark);
+  content: '';
+}
+.ch-bs .ch-bt__axis i {
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  width: var(--ch-bt-w);
+  height: 6px;
+  border-radius: var(--ch-radius-full) 0 0 var(--ch-radius-full);
+  background: var(--ch-loss);
+}
+.ch-bs .ch-bt__axis i[data-up] {
+  right: auto;
+  left: 50%;
+  border-radius: 0 var(--ch-radius-full) var(--ch-radius-full) 0;
+  background: var(--ch-accent-ink);
+}
+/* ---------- Rich rows (BellRow.tsx): the front card's ticket at a row's size ---------- */
+.ch-bs .ch-bw-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 48px;
+}
+.ch-bs .ch-bw-mark .ch-bf-avw,
+.ch-bs .ch-bw-mark .ch-bf-av--tile {
+  align-self: center;
+}
+.ch-bs .ch-bw-mark > .ch-bf-av__badge {
+  /* Out past the corner, so it never covers a two-digit day or a score. */
+  right: calc(-1 * var(--ch-space-2));
+  bottom: calc(-1 * var(--ch-space-2));
+}
+.ch-bs .ch-bw-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-0_5) var(--ch-space-3);
+  min-width: 0;
+  margin-top: var(--ch-space-1);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bw-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-bs .ch-bw-fact > svg {
+  flex: none;
+  color: var(--ch-brass-mark);
+}
+.ch-bs .ch-bw-fact[data-strong],
+.ch-bs .ch-bw-facts b {
+  color: var(--ch-text-primary);
+  font-weight: var(--ch-fw-600);
+}
+.ch-bs .ch-bw-fact[data-late] {
+  color: var(--ch-loss);
+}
+.ch-bs .ch-bw-pairs {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ch-space-0_5) var(--ch-space-3);
+}
+.ch-bs .ch-bw-gains {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ch-space-0_5) var(--ch-space-2);
+}
+.ch-bs .ch-bw-facts b[data-gain='up'] {
+  color: var(--ch-accent-ink);
+}
+.ch-bs .ch-bw-facts b[data-gain='down'] {
+  color: var(--ch-loss);
+}
+/* How many of the team: a line of its own, the bar first. */
+.ch-bs .ch-bw-share {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-bs .ch-bw-share__bar {
+  flex: 0 1 72px;
+}
+.ch-bs .ch-bw-facts .ch-bf-chip {
+  min-width: 0;
+  max-width: 100%;
+  margin-top: var(--ch-space-0_5);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .ch-bs .ch-bt__stub,
+  .ch-bs .ch-bt__axis i {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* Animations off: everything is instant (MOTION.md). */

@@ -13,6 +13,29 @@ Modal/Menu/PhoneScreen owners and shell behavior are audited once there;
 counts include wrappers rather than unique popups.
 <!-- clubhouse:release-audit:end -->
 
+## Home's cards — 2027-01-01
+
+The board both roles have, in order. This table is current; where an older
+section below differs, this one is right.
+
+| Card | File | Reads | Opens | Who |
+| --- | --- | --- | --- | --- |
+| Up next | `UpNextSlot.tsx` | `phone.next`, `after` / `next`, `after` | the event, Accept (player), Nudge (coach) | both |
+| Today's plan | `TodaysPlan.tsx` | the Practice loader; with no practice today, the week's next practice from `week.days` | Practice; the next practice opens on Calendar (CTL-P002-116) | both |
+| This week | `WeekTile.tsx` | `week.days[].events` (`loadHomeWeek`, the rows `eventCount` counts) | a day in the calendar (106), an event in the calendar or, for a trip with no event of its own this week, Travel (113, iPhone), the calendar (105) | both; a player never sees a meeting they aren't invited to |
+| Waiting on you | `QueueTile.tsx` | `queue` (`loadCoachQueue`) | a kind's screen (112), the sheet (107), its rows (097) and events (114) | coach |
+| From your coach | `QueueTile.tsx` | `asks` | the sheet, where they are answered | player |
+| Team scoring | `ScoringTile.tsx` | `phone.form` | Team stats on the same range (100) | coach |
+| Scoring | `ScoringTile.tsx` | `scoring`, `scoringLast10`, `sgPerRound`, `handicap` | My stats (101) | player |
+| The team's game | `GameTile.tsx` | `legs` (`teamLegs`) | Stats (108), a named player's part (109) | coach |
+| Your game | `GameTile.tsx` | `legs` (`legRows`), own figures only | My stats (115) | player |
+| Players | `PlayersTile.tsx` | `leaderboard.rows` | Team stats (110), a player's season (111) | coach only |
+| Recent rounds, Your rounds | `RoundsTile.tsx` | `latestRounds` / `latest` | Rounds (099), a round's recap (098) | both |
+
+Numbers in brackets are the last three digits of `CTL-P002-`. Home writes two
+things, both a player's own: Accept
+(`respondToEvent`) and Got it (`acknowledgeAnnouncement`).
+
 ## Entry point
 
 ```text

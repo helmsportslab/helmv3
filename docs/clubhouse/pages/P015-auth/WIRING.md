@@ -67,7 +67,16 @@ Data: auth session (getUserResilient), golf_coaches.full_name, golf_players.firs
 Shaping: welcome-shape.ts resolveWelcomeName, pickWelcomeItems (newest three unread), shapeWelcomeNews,
          welcomeDestination(next, isAdmin), formatLastHere
 ↓
-UI (Welcome): live region, greeting, card (items, or one of three empty states, or "Updates didn't load"), Continue
+Arrival (beside it, never waited for): data/arrival.ts loadArrival() -> session and resolveClubhouseTeam, then
+      next event: Home's loadHomeWeek (events, RSVPs, trips for the viewer's role) -> shapeNext
+      player: golf_rounds, their own latest 12 -> shapeRound (score, to par, change from the last of the same length)
+      coach: readActiveTeamMembersForRequest, golf_rounds of those players for the last 7 team days -> shapeWeek
+      null (no session, no team, team unknown) draws no card; each read fails on its own (CH-15202 to 15204)
+↓
+UI (Welcome): live region, greeting, Next up, Your last round | Team rounds, card (items, or one of three empty states, or "Updates didn't load"), Continue
+↓
+Card or news row: the same hand-over, to its own page (event, round, Rounds, Calendar, Roster, the notification's own
+      address when it is a safe one). On a phone a touch or focus on the cards stops the page going on by itself.
 ↓
 Continue (or Return): haptic, fold or fade, router.push(welcomeDestination) after HANDOFF_MS
 
@@ -205,13 +214,17 @@ page: previewStaffInvite(token) -> StaffInvite
 StaffInvite: browser session (signed in: redeemStaffInvite(token)); signed out: signupWithStaffInviteAction(token, email,
   password, name) then redeemStaffInvite(token, name) -> router.refresh(), /golf/dashboard
 
+New player on a team
+Done (joinedTeam) -> firstUp() = data/first-up.ts getFirstUp() (server action, no arguments) -> loadNextUp() -> NextUp card
+
 New coach
 CoachOnboard -> coach-guard (today's checks: getUser with five tries, getGolfCoachEntry, golf_coaches and golf_players rows)
-  -> Onboard start=cprogram -> CProgram -> CProfile -> completeCoachOnboarding(...) -> CDone (code) -> /golf/dashboard/roster | /golf/dashboard
+  -> Onboard start=cprogram -> CProgram -> CProfile -> completeCoachOnboarding(...) -> CDone (code, invite link drawn as a QR on the device) -> /golf/dashboard/roster | /golf/dashboard |
+  /golf/dashboard/calendar?new=1 | /golf/dashboard/settings?section=team
   draft: sessionStorage ch.onboard.coach.v1 (never sign up's ch.onboard.v1)
 
 Waiting for approval
-page (unchanged reads: auth, golf_coaches, golf_team_coach_staff -> redirect when approved, organizations) -> CoachPending
+page (unchanged reads: auth, golf_coaches, golf_team_coach_staff -> redirect when approved, organizations) -> CoachPending (since = golf_coaches.created_at, own row)
 CoachPending: router.refresh() (the page's read again) on Check again, once a minute, and when the tab returns; chSignOut
   "Sign up with your team code" ends the session, then opens /golf/signup (the proxy sends anyone signed in away from it)
 

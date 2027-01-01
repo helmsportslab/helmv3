@@ -106,4 +106,12 @@ describe('compare scope selection', () => {
     const tp = presetsFor(env, names).find((p) => p.key === 'tp')!;
     expect(tp.b.period).toEqual(tp.a.period);
   });
+
+  it('offers no preset with an empty side, so the page never opens on one', () => {
+    const noQualifiers = { ...env, rounds: env.rounds.filter((r) => r.context !== 'qualifier') };
+    const ps = presetsFor(noQualifiers, names);
+    expect(ps.map((p) => p.key)).not.toContain('tq');
+    for (const p of ps) for (const side of [p.a, p.b]) expect(selectRounds(side, noQualifiers).length, p.label).toBeGreaterThan(0);
+    expect(presetsFor({ ...env, rounds: [] }, names)).toEqual([]);
+  });
 });

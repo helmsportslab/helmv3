@@ -136,6 +136,7 @@ describe('DigitRoll', () => {
       .sort();
     expect(importers).toEqual([
       'src/clubhouse/screens/calendar/Calendar.tsx', // the desktop's count of what needs attention (Calendar approved design)
+      'src/clubhouse/screens/calendar/hours/HoursBoard.tsx', // practice hours: the one figure the page leads with (1 Jan 2027)
       'src/clubhouse/screens/calendar/hours/WeekFigure.tsx', // practice hours
       'src/clubhouse/screens/calendar/my-tasks.tsx', // a player's "N to accept" (Nick, 30 Dec 2026)
       'src/clubhouse/screens/calendar/phone-head.tsx', // the masthead's count of what needs attention (Calendar approved design A)

@@ -195,9 +195,18 @@ describe('type roles (B1)', () => {
     expect(rule('  .ch-topbar__ptitle {')).toMatch(/font: var\(--ch-type-headline\);/);
   });
 
+  // Coach Home's title is the display role in fact (34/41 600): every other head follows it (Nick, 1 Jan 2027, more intentionality on each screen).
+  it('a desktop head without its own rule, and the green Rounds head, wear the title coach Home wears', () => {
+    const face = /font: var\(--ch-type-display-xl\);\s+letter-spacing: var\(--ch-track-34\);/;
+    for (const [f, sel] of [['home.css', '.ch-h-head[data-canopy-head] h1 {'], ['shell.css', "[data-ui='clubhouse'] main [data-ch-page-title] {"], ['rounds-frame.css', "[data-ui='clubhouse'] main .ch-rf .ch-rf__t {"]] as const) {
+      const src = read(f);
+      expect(src.slice(src.indexOf(sel), src.indexOf('}', src.indexOf(sel))), f).toMatch(face);
+    }
+  });
+
   it('every desktop page title is the large title role (34/41 700, coach Home\'s; Nick, 30 Dec 2026: one header style)', () => {
     expect(tokens).toMatch(/--ch-type-large-title: 700 calc\(34 \* var\(--ch-type-k\)\)\/calc\(41 \* var\(--ch-type-k\)\)/);
-    for (const [f, sel] of [['shell.css', '.ch-hero__title {'], ['qualifiers.css', '.ch-qf-head h1 {'], ['rounds-frame.css', "[data-ui='clubhouse'] main .ch-rf .ch-rf__t {"], ['classes.css', '.ch-cl-h h1 {']] as const) {
+    for (const [f, sel] of [['shell.css', '.ch-hero__title {'], ['qualifiers.css', '.ch-qf-head h1 {'], ['classes.css', '.ch-cl-h h1 {']] as const) {
       const src = read(f);
       expect(src.slice(src.indexOf(sel), src.indexOf('}', src.indexOf(sel))), f).toMatch(/font: var\(--ch-type-large-title\);/);
     }
@@ -210,7 +219,7 @@ describe('type roles (B1)', () => {
  * box, and the sign-in pages (auth.css keeps the owner's ported type, as the first pass decided). Only falls.
  */
 const RAW_FONT: Record<string, number> = {
-  'styles/auth.css': 32,
+  'styles/auth.css': 27,
   'styles/base.css': 1,
   // 43 and 4: Calendar approved design A (30 Dec 2026) sets its own steps: the masthead, the week strip's days, the player’s card, 12 and 13 for the smallest lines, and the hours sheets.
   // Calendar approved design A, stage 2 part 6 (31 Dec 2026): +5, the month's names and the iPhone List's two lines, on the grid's own capped text size.
@@ -224,13 +233,14 @@ const RAW_FONT: Record<string, number> = {
   'styles/hours.css': 4,
   'styles/hub.css': 7,
   'styles/messages.css': 1,
-  'styles/onboard.css': 12,
+  'styles/onboard.css': 11,
   'styles/qualifiers.css': 16,
   'styles/recruiting.css': 7,
   'styles/roster.css': 6,
   'styles/rounds-setup.css': 4,
   'styles/rounds-track.css': 20,
-  'styles/rounds.css': 7,
+  // 9: two buttons drawn as rows take the page's own font (Nick, 1 Jan 2027, "They need more widgets and detail").
+  'styles/rounds.css': 9,
   'styles/settings.css': 2,
   'styles/shell.css': 8,
   'styles/stats.css': 23,
@@ -261,7 +271,7 @@ const RAW_LEAD: Record<string, number> = {
 
 /** Raw `font-size` and `font-weight` longhands per stylesheet on 2026-10-24 (B1). Only falls. */
 const RAW_LONGHAND: Record<string, number> = {
-  'styles/auth.css': 20,
+  'styles/auth.css': 19,
   'styles/base.css': 1,
   'styles/calendar.css': 34, // Calendar approved design A (30 Dec 2026): the Day title and the view switch on the masthead; stage 2 part 6: +12, the grids' text, capped at 135%
   'styles/classes.css': 6,
@@ -271,7 +281,7 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/coachhelm-profile.css': 1,
   'styles/coachhelm-standing.css': 13,
   'styles/coachhelm-thread.css': 15,
-  'styles/coachhelm-track.css': 2,
+  'styles/coachhelm-track.css': 1,
   'styles/coachhelm.css': 9,
   'styles/command.css': 1,
   'styles/controls.css': 16,
@@ -279,15 +289,16 @@ const RAW_LONGHAND: Record<string, number> = {
   'styles/home.css': 29,
   'styles/hub.css': 36,
   'styles/messages.css': 10,
-  'styles/onboard.css': 21,
+  'styles/onboard.css': 20,
   'styles/qualifiers.css': 50,
   'styles/recruiting.css': 5,
   'styles/roster.css': 5,
   'styles/rounds-recover.css': 2,
   'styles/rounds-setup.css': 12,
   'styles/rounds-track.css': 27,
-  'styles/rounds.css': 16,
-  'styles/settings.css': 5,
+  // 17: the hole plot's names, capped so they never run together on a narrow iPhone (Nick, 1 Jan 2027, "They need more widgets and detail").
+  'styles/rounds.css': 17,
+  'styles/settings.css': 4,
   'styles/shell.css': 16,
   'styles/stats.css': 55,
   'styles/ui.css': 18,

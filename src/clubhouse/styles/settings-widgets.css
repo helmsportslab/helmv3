@@ -1,0 +1,884 @@
+/* Settings' own cards (screens/settings/widgets.tsx): the section's green lead, the figures on it, and the drawings of what
+   the settings do. Brass is for a figure, a seat, a chosen state or a marker. Every brass, green and shadow is a shared
+   token, so a change to those reaches these cards. */
+
+/* Words beside a drawing or under a figure keep the figures' cap on Text Size (tokens.css, NA-9), or at the largest sizes a
+   label outgrows the number it names. */
+.ch-set-lead,
+.ch-set-line,
+.ch-set-year,
+.ch-set-sun,
+.ch-set-setup,
+.ch-set-phones {
+  --ch-type-footnote: var(--ch-fw-500) calc(13 * var(--ch-type-k)) / calc(18 * var(--ch-type-k)) var(--ch-font-sans);
+  --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+}
+
+/* ── Two columns ── */
+.ch-set-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  align-items: start;
+}
+.ch-set-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  min-width: 0;
+  container-type: inline-size;
+}
+@container (max-width: 860px) {
+  .ch-set-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── The lead ── */
+.ch-feat.ch-set-lead {
+  /* The shared frame (brass.css), in the rim made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
+  gap: var(--ch-space-4);
+  padding: var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  container-type: inline-size;
+}
+.ch-set-lead__k {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+}
+[data-ui='clubhouse'] .ch-set-lead .ch-set-lead__t {
+  flex: 1 1 7.5em;
+  min-width: 0;
+  margin: 0;
+  font: var(--ch-type-band-title);
+  color: var(--ch-on-green-ink);
+}
+.ch-set-lead__go {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-brass-bright);
+  text-decoration: none;
+}
+.ch-set-lead__go::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 44px;
+  content: '';
+  transform: translateY(-50%);
+}
+.ch-set-lead__go[data-ch-pressed],
+.ch-set-lead__row[data-ch-pressed] {
+  opacity: 0.7;
+}
+.ch-set-lead__big {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
+  margin: 0;
+  font: var(--ch-type-subhead);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-set-lead__big > b {
+  font: var(--ch-type-figure-lead);
+  color: var(--ch-brass-bright);
+}
+.ch-set-lead__big > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ch-set-lead__p,
+.ch-set-lead__f {
+  margin: 0;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-on-green-ink-soft);
+  text-wrap: pretty;
+}
+.ch-set-lead__f {
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-set-lead__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: var(--ch-space-2) var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-on-green-wash-8);
+  text-align: left;
+  cursor: pointer;
+  font: var(--ch-type-detail);
+  color: var(--ch-on-green-ink);
+  text-decoration: none;
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-set-lead__row > svg {
+  flex: none;
+  color: var(--ch-brass);
+}
+@media (hover: hover) {
+  .ch-set-lead__row:hover {
+    background: var(--ch-on-green-wash-16);
+  }
+  .ch-set-lead__go:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Figures: brass numbers over what they count, ruled off from the answer above. The rule before each figure is its own, and
+   the one that starts a line is clipped away, so a second line never opens with a stray rule. */
+.ch-set-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3) 0;
+  position: relative;
+  left: calc(-1 * var(--ch-space-4) - var(--ch-space-px));
+  box-sizing: border-box;
+  width: calc(100% + var(--ch-space-4) + var(--ch-space-px));
+  margin: 0;
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
+  clip-path: inset(0 0 0 calc(var(--ch-space-4) + var(--ch-space-px)));
+}
+.ch-set-figs > div {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  /* Figures share a line when one of their labels takes two. */
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 var(--ch-space-3) 0 var(--ch-space-4);
+  border-left: var(--ch-hairline-w) solid var(--ch-stage-rule);
+}
+@container (max-width: 480px) {
+  .ch-set-figs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(88 * var(--ch-type-k)), calc(100% / (var(--ch-set-n) + 0.5)))), 1fr));
+  }
+  .ch-set-figs > .is-wide {
+    grid-column: 1 / -1;
+  }
+}
+/* Words answer in the title's size: a name or a zone at the figure's would shout over the numbers. */
+[data-ui='clubhouse'] .ch-set-figs .is-words .ch-br-fig__v {
+  font: var(--ch-type-title);
+  overflow-wrap: anywhere;
+}
+/* Its line is as tall as the figure's beside it, so both stand on one line. */
+[data-ui='clubhouse'] .ch-set-figs .is-words .ch-br-fig__row {
+  padding-top: var(--ch-space-1);
+}
+
+/* ── Team pass ── */
+.ch-set-pass {
+  display: grid;
+  gap: var(--ch-space-4);
+}
+.ch-set-pass .ch-set-codebox__c > span {
+  color: var(--ch-on-green-ink-muted);
+}
+[data-ui='clubhouse'] .ch-set-pass .ch-set-code {
+  font: var(--ch-type-display);
+  color: var(--ch-brass-bright);
+}
+.ch-set-pass__new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-4);
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
+}
+.ch-set-pass__new > p {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-muted);
+  text-wrap: pretty;
+}
+.ch-set-pass__new > .ch-btn {
+  flex: none;
+}
+
+/* ── Team set-up ── */
+.ch-set-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+}
+.ch-set-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.ch-set-ring circle {
+  fill: none;
+  stroke: var(--ch-brass-rim);
+  stroke-width: 5;
+}
+.ch-set-ring circle.is-done {
+  stroke: var(--ch-brass-mark);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--ch-dur-reveal) var(--ch-ease-out);
+}
+.ch-set-ring b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-set-ring small {
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+.ch-set-setup__p {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-4);
+}
+.ch-set-setup__p > p,
+.ch-set-hint {
+  margin: 0;
+  font: var(--ch-type-detail);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-set-hint a {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-green-700);
+}
+.ch-set-todo {
+  margin: var(--ch-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-set-todo li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-set-todo :is(a, button) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ch-space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ch-space-1) 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-detail);
+  color: var(--ch-text-primary);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ch-set-todo :is(a, button)[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-set-todo :is(a, button):hover .ch-set-todo__l {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ch-set-todo__s {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  text-align: right;
+}
+.ch-set-todo svg {
+  color: var(--ch-text-tertiary);
+}
+.ch-set-tick {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ch-brass-mark);
+  border-radius: 50%;
+}
+.ch-set-tick.is-done {
+  border: 1px solid var(--ch-brass);
+  background: var(--ch-feature-solid);
+}
+.ch-set-tick svg {
+  color: var(--ch-brass);
+}
+
+/* The default tees, by their colour. */
+.ch-set-tee {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--ch-space-1_5);
+  border-radius: 50%;
+  outline: 1px solid color-mix(in srgb, currentcolor 55%, transparent);
+}
+.ch-set-tee.is-black {
+  /* The one dark ink that stays dark in both themes. */
+  background: var(--ch-on-brass-ink);
+}
+.ch-set-tee.is-blue {
+  background: var(--ch-leg-tee);
+}
+.ch-set-tee.is-white {
+  background: var(--ch-on-fill-0);
+}
+.ch-set-tee.is-gold {
+  background: var(--ch-brass);
+}
+
+/* ── When the reminders go ── */
+.ch-set-line {
+  display: grid;
+  gap: var(--ch-space-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  box-sizing: border-box;
+}
+.ch-set-line__e {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  min-height: 44px;
+}
+.ch-set-line__e[data-ch-pressed],
+.ch-set-hint a[data-ch-pressed] {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .ch-set-line__e:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ch-set-line__e > span {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+}
+.ch-set-line__e b {
+  font: var(--ch-type-detail);
+}
+.ch-set-line__e span span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-set-line__e svg {
+  flex: none;
+  color: var(--ch-text-tertiary);
+}
+.ch-set-line__t {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-set-line__t li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--ch-space-0_5);
+  grid-template-rows: calc(32 * var(--ch-type-k));
+  text-align: center;
+}
+/* The line from one stop to the next, with the wait between them on it. */
+.ch-set-line__t li:not(:last-child)::before {
+  position: absolute;
+  top: calc(25 * var(--ch-type-k));
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--ch-brass-mark);
+  content: '';
+}
+.ch-set-line__t em {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  font: var(--ch-type-footnote);
+  font-style: normal;
+  color: var(--ch-brass-ink);
+  white-space: nowrap;
+}
+.ch-set-line__t i {
+  position: absolute;
+  top: calc(26 * var(--ch-type-k) - 7px);
+  z-index: 1;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ch-bg-subtle);
+  border-radius: 50%;
+  background: var(--ch-brass-mark);
+  outline: 1.5px solid var(--ch-brass-ink);
+}
+.ch-set-line__t .is-starts i {
+  background: var(--ch-green-700);
+  outline-color: var(--ch-green-700);
+}
+.ch-set-line__t .is-past:not(.is-starts) i {
+  background: var(--ch-bg-subtle);
+}
+.ch-set-line__t span {
+  grid-row: 2;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-set-line__t b {
+  grid-row: 3;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+/* Reminders off: the stops lose their brass and the line breaks; the words stay readable. */
+.ch-set-line.is-off .ch-set-line__t li::before {
+  background: repeating-linear-gradient(90deg, var(--ch-text-tertiary) 0 4px, transparent 4px 9px);
+}
+.ch-set-line.is-off .ch-set-line__t :not(.is-starts) > i {
+  background: var(--ch-bg-subtle);
+  outline-color: var(--ch-text-tertiary);
+}
+.ch-set-line.is-off .ch-set-line__t em {
+  color: var(--ch-text-tertiary);
+}
+
+/* ── The school year ── */
+.ch-set-year {
+  display: grid;
+  gap: var(--ch-space-2);
+  width: 100%;
+  margin: 0;
+}
+.ch-set-year figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-set-year figcaption b {
+  font: var(--ch-type-detail);
+  color: var(--ch-text-primary);
+}
+.ch-set-year figcaption > span {
+  flex: none;
+}
+.ch-set-year__b {
+  position: relative;
+  height: 34px;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bg-subtle);
+}
+.ch-set-year__b > span {
+  position: absolute;
+  inset-block: 0;
+  left: var(--ch-set-x);
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--ch-set-w);
+  min-width: 3px;
+  overflow: hidden;
+}
+.ch-set-year__b .is-term {
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-feature-solid);
+}
+.ch-set-year__b em {
+  overflow: hidden;
+  font: var(--ch-type-caption);
+  font-style: normal;
+  color: var(--ch-on-green-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Days off sit along the foot of the term, clear of its name. */
+.ch-set-year__b .is-off {
+  inset-block: auto 0;
+  height: 7px;
+  background: var(--ch-brass);
+}
+.ch-set-year__b > i {
+  position: absolute;
+  top: 50%;
+  height: 42px;
+  transform: translateY(-50%);
+  left: calc(var(--ch-set-x) - 1px);
+  width: 2px;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-text-primary);
+  outline: 2px solid var(--ch-bg-surface);
+}
+.ch-set-year__m {
+  position: relative;
+  height: calc(16 * var(--ch-type-k));
+}
+.ch-set-year__m > span {
+  position: absolute;
+  left: var(--ch-set-x);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-tertiary);
+}
+
+.ch-set-year > p {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* ── Today's light ── */
+.ch-set-sun {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.ch-set-sun svg {
+  display: block;
+  width: min(100%, 300px);
+  margin: 0 auto;
+}
+.ch-set-sun :is(path, line) {
+  fill: none;
+  stroke: var(--ch-brass-rim);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ch-set-sun line {
+  stroke: var(--ch-border-hairline);
+  stroke-width: 1;
+}
+.ch-set-sun path.is-gone {
+  stroke: var(--ch-brass-mark);
+}
+.ch-set-sun circle {
+  fill: var(--ch-brass-mark);
+  stroke: var(--ch-bg-surface);
+  stroke-width: 2.5;
+}
+.ch-set-sun figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ch-space-3);
+  margin-top: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-set-sun figcaption b {
+  color: var(--ch-text-primary);
+}
+.ch-set-sun > p {
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* ── Who CoachHelm can speak about ── */
+.ch-set-cover {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--ch-space-1);
+  height: 132px;
+  border-bottom: var(--ch-hairline-w) solid var(--ch-stage-rule);
+}
+.ch-set-cover > span {
+  position: relative;
+  flex: 1;
+  max-width: 28px;
+}
+.ch-set-cover small {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: var(--ch-space-1);
+  font: var(--ch-type-caption);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ch-on-green-ink-soft);
+  transform: translateX(-50%);
+}
+.ch-set-cover small b {
+  display: block;
+  color: var(--ch-on-green-ink);
+}
+.ch-set-cover.is-named {
+  margin-bottom: var(--ch-space-10);
+}
+.ch-set-cover.is-named > span {
+  max-width: 56px;
+}
+.ch-set-cover.is-named small {
+  display: block;
+}
+/* Room at the end for the line's own words. */
+.ch-set-cover::after {
+  flex: none;
+  width: calc(66 * var(--ch-type-k));
+  content: '';
+}
+.ch-set-cover i {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ch-radius-sample) var(--ch-radius-sample) 0 0;
+  background: color-mix(in srgb, var(--ch-on-green-ink) 45%, transparent);
+  transform-origin: bottom;
+  transition: transform var(--ch-dur-base) var(--ch-ease-out), background-color var(--ch-dur-base) var(--ch-ease-out);
+}
+.ch-set-cover .is-ready i {
+  background: var(--ch-on-green-ink-meta);
+}
+.ch-set-cover em {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateY(calc(-1 * var(--ch-set-need)));
+  transition: transform var(--ch-dur-base) var(--ch-ease-out);
+}
+/* Brass, edged in the card's green so it reads across a light bar too. */
+.ch-set-cover em::after {
+  position: absolute;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  height: 6px;
+  border-block: 2px solid var(--ch-feature-solid);
+  background: var(--ch-brass);
+  content: '';
+}
+.ch-set-cover em > span {
+  position: absolute;
+  right: 0;
+  bottom: 7px;
+  font: var(--ch-type-footnote);
+  font-style: normal;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-brass-bright);
+}
+
+/* ── What reached you ── */
+.ch-set-kinds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-set-kinds li {
+  border-top: var(--ch-hairline-w) solid var(--ch-stage-rule);
+}
+.ch-set-kinds li > :is(a, div) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(calc(26 * var(--ch-type-k)), auto);
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  padding-block: var(--ch-space-2);
+  box-sizing: border-box;
+  color: inherit;
+  text-decoration: none;
+}
+.ch-set-kinds a[data-ch-pressed] {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .ch-set-kinds a:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ch-set-kinds__l {
+  display: grid;
+  gap: var(--ch-space-0_5);
+}
+.ch-set-kinds__l b {
+  font: var(--ch-type-detail);
+  color: var(--ch-on-green-ink);
+}
+.ch-set-kinds__l span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-muted);
+}
+.ch-set-kinds__w {
+  display: flex;
+  gap: var(--ch-space-1);
+  height: 30px;
+}
+.ch-set-kinds__w i {
+  width: 9px;
+  border-radius: var(--ch-radius-sample) var(--ch-radius-sample) 0 0;
+  background: color-mix(in srgb, var(--ch-on-green-ink) 45%, transparent);
+  transform-origin: bottom;
+}
+.ch-set-kinds__w i.is-now {
+  background: var(--ch-brass);
+}
+.ch-set-kinds__n {
+  font: var(--ch-type-title);
+  color: var(--ch-brass-bright);
+  text-align: right;
+}
+
+.ch-set-phones {
+  display: grid;
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-set-phones li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-set-phones li > span:last-child {
+  display: grid;
+  gap: var(--ch-space-0_5);
+}
+.ch-set-phones b {
+  font: var(--ch-type-detail);
+  color: var(--ch-text-primary);
+}
+.ch-set-phones span span {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* ── Who you are ── */
+.ch-set-who {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+.ch-set-who > span:last-child {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  min-width: 0;
+}
+.ch-set-who > span:last-child > b {
+  font: var(--ch-type-title);
+  color: var(--ch-on-green-ink);
+  overflow-wrap: anywhere;
+}
+.ch-set-who > span:last-child > span {
+  font: var(--ch-type-detail);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-set-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+  outline: 1.5px solid var(--ch-brass);
+  outline-offset: 2px;
+}
+.ch-set-face.is-busy > * {
+  opacity: 0.45;
+}
+.ch-set-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A setting in the narrow column: its choice goes under its name when both don't fit. */
+@container (max-width: 480px) {
+  .ch-set-pass__new {
+    flex-wrap: wrap;
+  }
+  .ch-set-cover {
+    height: 104px;
+  }
+  .ch-set-cover.is-many {
+    margin-bottom: 0;
+  }
+  .ch-set-cover.is-many small {
+    display: none;
+  }
+}
+
+/* ── iPhone ── */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-feat.ch-set-lead {
+    padding: var(--ch-space-4);
+  }
+  .ch-setm-me .ch-setm-id {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ch-setm-me .ch-setm-id[data-ch-pressed] {
+    opacity: 0.7;
+    box-shadow: none;
+  }
+  .ch-setm-me .ch-setm-id__b b {
+    color: var(--ch-on-green-ink);
+  }
+  .ch-setm-me .ch-setm-id__b span {
+    color: var(--ch-on-green-ink-soft);
+  }
+  .ch-setm-me .ch-setm-chev {
+    color: var(--ch-brass);
+  }
+  .ch-setm-me .ch-setm-coin {
+    outline: 1.5px solid var(--ch-brass);
+    outline-offset: 2px;
+  }
+  .ch-setm-who {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ch-space-2);
+  }
+  .ch-set-year__m .is-odd {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .ch-set-lead {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  :is(.ch-set-cover, .ch-set-kinds__w) i,
+  .ch-set-year__b > span {
+    background: CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-set-ring circle,
+  .ch-set-cover :is(i, em) {
+    transition: none;
+  }
+}

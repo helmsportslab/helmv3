@@ -152,7 +152,7 @@ export function RoundsHead({ title, titleId, sub, headRef, back, actions, tools,
   const body = panel != null || hasLead || figs || chart != null || (view != null && viewWithChart);
   // The thin line stands under a title row that has tools or a Back; the player's list has neither (approved pictures).
   const rule = body && !wide && (back !== undefined || tools != null);
-  const viewRow = view != null && <div className="ch-rf__view">{view}</div>;
+  const viewRow = view != null && <div className="ch-rf__view ch-br-seg">{view}</div>;
   const toolRow = tools != null && <div className="ch-rf__tools">{tools}</div>;
   const figureRow = figs && (
     <ul className="ch-rf__figs" data-rf-fade="">

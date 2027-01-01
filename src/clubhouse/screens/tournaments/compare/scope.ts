@@ -240,8 +240,8 @@ export interface ComparePreset {
 const sc = (subject: ChTourScopeSubject, context: ChTourScopeContext, period: ChTourScopePeriod): ChTourScope => ({ subject, context, period, refine: [] });
 
 /**
- * Presets drawn from the data in hand: only those whose players and events exist are offered, so a preset never opens an
- * empty side. Player presets name the first two returning players; event presets the latest two finished events.
+ * Presets drawn from the data in hand: only those with rounds on both sides are offered, so a preset (and the page,
+ * which opens on the first) never shows an empty side. Player presets name the first two returning players; event presets the latest two finished events.
  */
 export function presetsFor(env: ScopeEnv, n: ScopeNames): ComparePreset[] {
   const out: ComparePreset[] = [];
@@ -262,5 +262,5 @@ export function presetsFor(env: ScopeEnv, n: ScopeNames): ComparePreset[] {
   const second = returning[3] ?? returning[1];
   if (first && second) out.push({ key: 'pp', label: `${first.first} vs ${second.first} · this season`, a: sc({ kind: 'player', id: first.id }, { kind: 'events' }, season), b: sc({ kind: 'player', id: second.id }, { kind: 'events' }, season) });
   if (env.matchedPlayers.length) out.push({ key: 'ss', label: 'Returning players · this season vs last', a: sc({ kind: 'matched' }, { kind: 'events' }, season), b: sc({ kind: 'matched' }, { kind: 'events' }, last) });
-  return out;
+  return out.filter((p) => selectRounds(p.a, env).length > 0 && selectRounds(p.b, env).length > 0);
 }

@@ -160,19 +160,44 @@ export function pinUnread(c: Pick<ChConv, 'unread'>): string {
   return c.unread > 99 ? '99+' : c.unread > 0 ? String(c.unread) : '';
 }
 
+/** A question mark that ends a sentence, never one inside a link ("…/stats?player=3"). */
+const ASKS = /\?(?=["”’')\]]*(?:\s|$))/;
+
+/**
+ * Somebody asked this person something and has had no answer: the last message of a one-to-one conversation is the other
+ * person's and it asks a question. Only one-to-one: in a group nothing says who was asked. A muted conversation asks for
+ * no attention (MSG-6), and a former teammate can't be answered.
+ */
+export function awaitsReply(c: Pick<ChConv, 'group' | 'channel' | 'muted' | 'former' | 'lastText' | 'lastSenderId' | 'lastIsPoll'>, viewerId: string): boolean {
+  if (c.group || c.channel || c.muted || c.former || c.lastIsPoll) return false;
+  return !!c.lastSenderId && c.lastSenderId !== viewerId && ASKS.test(c.lastText);
+}
+
+/** The tag on that row: "Asked you", and from the next day on how long it has waited. */
+export function askedLabel(lastAt: string | null, now: string, timeZone: string): string {
+  const days = lastAt ? dayDiff(parts(now, timeZone), parts(lastAt, timeZone)) : 0;
+  return days >= 1 ? `Asked you · waiting ${plural(days, 'day')}` : 'Asked you';
+}
+
+/** "2 questions for you", beside the line above the list; null when nobody is waiting. */
+export function askedCount(convs: readonly ChConv[], viewerId: string): string | null {
+  const n = convs.filter((c) => awaitsReply(c, viewerId)).length;
+  return n ? `${plural(n, 'question')} for you` : null;
+}
+
 /**
  * MSG-7: what VoiceOver reads for an inbox row, in one breath: who, how many unread, what was said last and by whom,
  * when, and that it is muted. `preview` is the line the row draws (typing, the last message, or why there is none).
  */
 export function convRowLabel(
   c: Pick<ChConv, 'title' | 'unread' | 'markedUnread' | 'muted' | 'lastIsPoll'>,
-  parts: { hint?: string; sender?: string | null; preview: string; time?: string },
+  parts: { hint?: string; sender?: string | null; preview: string; time?: string; asked?: string | null },
 ): string {
   const who = parts.hint ? `${c.title}, ${parts.hint}` : c.title;
   const unread = c.unread > 0 ? `${c.unread} unread` : c.markedUnread ? 'marked unread' : null;
   const text = c.lastIsPoll && !parts.preview.startsWith('Poll') ? `Poll: ${parts.preview}` : parts.preview;
   const said = parts.sender ? `${parts.sender}: ${text}` : text;
-  return [who, unread, said, parts.time || null, c.muted ? 'muted' : null].filter(Boolean).join(', ');
+  return [who, unread, parts.asked || null, said, parts.time || null, c.muted ? 'muted' : null].filter(Boolean).join(', ');
 }
 
 /**

@@ -33,6 +33,7 @@ import { useHScroll } from '../../ui/use-hscroll';
 import { usePageKeys, type ChPageKey } from '../../shell/command/page-keys';
 import { chTrail } from '../../lib/track';
 import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned, NO_DATA } from '../../lib/format';
+import { NoData } from '../../ui/NoData';
 import { coachPlayerHref } from '../../data/coachhelm-views-shape';
 import { rebuiltHref } from '../../shell/nav';
 import { InviteByEmail } from './InviteByEmail';
@@ -42,19 +43,21 @@ import { useCopyText, useInviteShare } from './useCopyText';
 import { availabilityCopy, RosterPeek, type AvailabilityControl } from './RosterPeek';
 import { FirstRunCard, RequestsRow, RequestsSheetCrh, RosterPhoneCrh } from './RosterPhoneCrh';
 import { RosterLeaders } from './RosterLeaders';
+import { TeamParts } from './RosterParts';
 import { RosterQuietLine } from './RosterQuietLine';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, useRosterLimit } from './RosterLimit';
 import { useDeepLinkSheet } from '../../shell/use-deep-link-sheet';
 import { useHomeDayRollover } from '../home/use-day-rollover';
 import { Tooltip } from '../../ui/Tooltip';
-import { AVAILABILITY_WORD, availabilityQuiet, availabilitySince, inShow, isOut, isStaleInjury, lastFive, rosterFailedParts, roundsPlayed, teamInSentence, yearKeyOf, type RosterClock, type RosterShow as Show } from './format';
+import { AVAILABILITY_WORD, availabilityQuiet, availabilitySince, inShow, isEarlyRead, isOut, isStaleInjury, lastFive, rosterFailedParts, roundsPlayed, strokesApart, teamInSentence, yearKeyOf, type RosterClock, type RosterShow as Show } from './format';
 import { StatusConfirm, statusCopy } from './RosterStatus';
 import { classNoteFor, type RosterClassLines } from './class-line';
 import { useRosterClassLines } from './useClassLines';
 import { ClassStatusLine } from '../../ui/ClassStatusLine';
 import '../../styles/roster.css';
-import { ROSTER_SORT_DIRECTION, sortRoster, type RosterSort } from './sort';
+import { PlacedCoin, placeBy } from './RosterPlace';
+import { ROSTER_SORT_DIRECTION, rosterPlaces, sortRoster, type RosterSort } from './sort';
 import { TERMS } from '../../lib/glossary';
 import { plural } from '../../lib/plural';
 import { Input } from '../../ui/Input';
@@ -213,6 +216,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   ];
   const sortLabel = sortOptions.find((o) => o.value === sortBy)?.label ?? 'Name';
 
+  const places = useMemo(() => rosterPlaces(players, data.statsError ? 'name' : sortBy), [players, sortBy, data.statsError]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const list = players.filter((p) => inShow(p, show) && p.name.toLowerCase().includes(needle));
@@ -241,6 +245,19 @@ export function Roster({ data }: { data: ChRoster; }) {
     chTrail('roster open player');
     setSel(id);
   }, []);
+
+  /** From the card under the list: the player's own row comes back into view beside their panel when the list holds it. */
+  const openFromParts = useCallback(
+    (id: string) => {
+      openSel(id);
+      requestAnimationFrame(() => {
+        document.querySelector(`[data-ch-player="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+        // And the panel turns to the part of their game the card is about, also when theirs is the panel already open.
+        document.getElementById(`ch-rs-parts-${id}`)?.scrollIntoView?.({ block: 'nearest' });
+      });
+    },
+    [openSel],
+  );
 
   // What a removal changes on this screen happens inside the action, so the toast's Retry finishes the job as well (31403).
   const remove = useAction(
@@ -327,7 +344,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         p.classYear ?? '',
         p.status,
         AVAILABILITY_WORD[p.availability ?? 'available'],
-        roundsPlayed(p),
+        data.statsError ? '' : roundsPlayed(p),
         p.avg?.toFixed(1) ?? '',
         p.sgPerRound?.toFixed(2) ?? '',
         p.handicap ?? '',
@@ -482,7 +499,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   const failed = rosterFailedParts(data);
   const covered = failed.length > 1;
   return (
-    <main className={'ch-rs' + ' ch-rsd'} data-canopy={undefined} data-ch-crh="on">
+    <main className={'ch-rs ch-rsd ch-br-empty'} data-canopy={undefined} data-ch-crh="on">
       <RosterDayRollover clock={data.clock} />
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
@@ -533,9 +550,9 @@ export function Roster({ data }: { data: ChRoster; }) {
       <PageRefreshNotice parts={failed} />
 
       {!data.playersError && players.length > 0 && (
-        <div className="ch-rs-top">
+        <div className="ch-rs-top ch-br-rim">
           <RosterTeamCard viewer="coach" season={data.season} players={players} waiting={data.requestsError ? null : jr.reqs.length} statsError={data.statsError} clock={data.clock} />
-          <RosterLeaders players={players} statsError={data.statsError} clock={data.clock} onOpen={openSel} />
+          <RosterLeaders players={players} statsError={data.statsError} clock={data.clock} teamAvg={teamAvg} onOpen={openSel} />
         </div>
       )}
 
@@ -592,7 +609,7 @@ export function Roster({ data }: { data: ChRoster; }) {
           {!data.statsError && <RosterQuietLine text={data.quietLine} />}
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
-            <div className="ch-rs-bar__r">
+            <div className="ch-rs-bar__r ch-br-seg">
               <Segmented<Show>
                 size="sm"
                 label="Status"
@@ -623,12 +640,14 @@ export function Roster({ data }: { data: ChRoster; }) {
           </div>
 
           <div className={'ch-rs-body' + (cur ? ' has-peek' : '')}>
+            <div className="ch-rs-main">
             <SectionBoundary surface="roster.list" label="The roster" code="CH-3205">
               <RosterList
                 rows={rows}
                 oneStatus={availabilityQuiet(rows, show)}
                 q={q}
                 show={show}
+                places={places}
                 openProfile={openProfile}
                 menuFor={menuFor}
                 bind={ctx.bind}
@@ -647,8 +666,13 @@ export function Roster({ data }: { data: ChRoster; }) {
                 }}
               />
             </SectionBoundary>
+            {/* Whole-team, so it stands apart from the search and the filter above the list. */}
+            <SectionBoundary surface="roster.parts" label="Best in each part of the game" code="CH-3205">
+              <TeamParts players={players} statsError={data.statsError} clock={data.clock} onOpen={openFromParts} sgBasisUnknown={!!data.sgBasisUnknown} />
+            </SectionBoundary>
+            </div>
             <SectionBoundary surface="roster.peek" label="The player panel" code="CH-3206">
-              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} />
+              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} sgVs={data.sgVs} statsError={data.statsError} teamAvg={teamAvg} />
             </SectionBoundary>
           </div>
         </>
@@ -666,6 +690,22 @@ const SHOW_NONE: Record<Show, string> = {
   inactive: 'No inactive players.',
   all: 'No players.',
 };
+
+/** A player's average over how far it sits from the team's, as the Lowest average card says it. An early read has no comparison. */
+function AvgCell({ p, teamAvg }: { p: ChRosterPlayer; teamAvg: number | null }) {
+  const apart = p.avg == null || teamAvg == null || isEarlyRead(p) ? null : strokesApart(p.avg, teamAvg);
+  return (
+    <>
+      {formatFixed(p.avg)}
+      {apart && (
+        <small className="ch-rs-vs">
+          {apart}
+          <span className="ch-sr-only"> the team average</span>
+        </small>
+      )}
+    </>
+  );
+}
 
 /**
  * ROS-8: one row's availability on the desk: a dash, Injured (amber) or Away (plain) with since when, or Inactive. CH-3809:
@@ -710,6 +750,7 @@ function RosterList({
   rows,
   q,
   show,
+  places,
   openProfile,
   menuFor,
   bind,
@@ -742,6 +783,8 @@ function RosterList({
   onSort: (s: Sort) => void;
   /** Avg sorts nothing while season stats are missing (P003 #7), so its header is plain then. */
   sortableAvg: boolean;
+  /** Where each player stands in the order the list is in (`rosterPlaces`); empty when the order is no standing. */
+  places: ReadonlyMap<string, number>;
   /** P-10: each player's class line, and the handlers that hold the lines still while a pointer is down. */
   classLines: RosterClassLines;
   hold: { onPointerDownCapture: () => void };
@@ -773,10 +816,13 @@ function RosterList({
           // what a press does is the description, said once under the table.
           aria-describedby={WHO_HINT_ID}
         >
-          <Avatar name={p.name} id={p.id} size="lg" year={yearKeyOf(p.gradYear, clock)} dim={p.status === 'inactive'} />
+          <PlacedCoin place={places.get(p.id)} by={placeBy(sortBy)}>
+            <Avatar name={p.name} id={p.id} size="lg" year={yearKeyOf(p.gradYear, clock)} dim={p.status === 'inactive'} />
+          </PlacedCoin>
           <span>
             <b>{p.name}</b>{' '}
             <RowMeta p={p} line={classNoteFor(p, classLines.get(p.id))} />
+            {places.has(p.id) && <span className="ch-sr-only">{` Number ${places.get(p.id)} by ${placeBy(sortBy)}`}</span>}
           </span>
         </button>
       ),
@@ -809,14 +855,14 @@ function RosterList({
         ),
     },
     // Avg sorts nothing while season stats are missing (P003 #7), so its header is plain then.
-    { id: 'avg', header: 'Avg', align: 'end', sortKey: sortableAvg ? 'avg' : undefined, sortDirection: ROSTER_SORT_DIRECTION.avg, className: 'ch-num ch-rs-num', cell: (p) => formatFixed(p.avg) },
+    { id: 'avg', header: 'Avg', align: 'end', sortKey: sortableAvg ? 'avg' : undefined, sortDirection: ROSTER_SORT_DIRECTION.avg, className: 'ch-num ch-rs-num', cell: (p) => <AvgCell p={p} teamAvg={mean} /> },
     { id: 'hcp', header: TERMS.handicap.long, align: 'end', sortKey: 'hcp', sortDirection: ROSTER_SORT_DIRECTION.hcp, className: 'ch-num ch-rs-num2', cell: (p) => formatHcp(p.handicap) },
     {
       id: 'sg',
       // Data bug 3 (audit 10 Dec 2026): SG/rd beside Rds read as the same rounds. Strokes gained is each player's last ten
       // counted rounds (F-0005), which can reach back before the season Rds counts, so the header names its window.
       header: <span title="Strokes gained per round, each player’s last 10 counted rounds">SG/rd <span className="ch-rs-sgh">last 10</span></span>,
-      headerLabel: 'SG/rd, strokes gained per round over the last 10 counted rounds',
+      headerLabel: 'SG/rd last 10, strokes gained per round over each player’s last 10 counted rounds',
       align: 'end',
       sortKey: sortableAvg ? 'sg' : undefined,
       sortDirection: ROSTER_SORT_DIRECTION.sg,
@@ -832,7 +878,8 @@ function RosterList({
       sortKey: 'rounds',
       sortDirection: ROSTER_SORT_DIRECTION.rounds,
       className: 'ch-num ch-rs-num2',
-      cell: (p) => roundsPlayed(p),
+      // A count that didn't load is never a zero.
+      cell: (p) => (sortableAvg ? roundsPlayed(p) : <NoData label="Did not load" />),
     },
     {
       id: 'actions',
@@ -882,6 +929,12 @@ function RosterList({
             // F3 / L1: a removed player leaves in place and the rows close up; a search, filter or sort is a cut.
             presence={`${q}|${show}|${sortBy}`}
           />
+          {rows.some((p) => p.trend.length >= 3) && (
+            <p className="ch-rs-key">
+              <span className="ch-rs-key__d" aria-hidden="true" />
+              Each dot is a round, the newest ringed in brass. A lower score sits higher{mean != null ? `, and the dashed line is the team’s ${formatAvg(mean)}` : ''}.
+            </p>
+          )}
           </>
         )}
     </FormRange>

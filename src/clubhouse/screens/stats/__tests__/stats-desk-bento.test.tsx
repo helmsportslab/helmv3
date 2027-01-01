@@ -149,8 +149,8 @@ describe('desktop My stats is the bento, and a card opens its drill across the p
     const last = cols(duos[1]!);
     expect(last[0]).toEqual(['Rounds', 'rounds']);
     expect(last[1]!.slice(0, 2)).toEqual(['Development', 'goals']);
-    // Strokes gained leads its section on its own row, a direct child of the grid like the Scoring average card.
-    expect(sum.querySelector(':scope > [data-go="sg"]')).not.toBeNull();
+    // Strokes gained stands beside Start here in the grid itself, straight after the score.
+    expect([...sum.querySelectorAll<HTMLElement>(':scope > [data-go]')].slice(0, 3).map((c) => c.dataset.go)).toEqual(['scoring', 'start', 'sg']);
     // The phone page keeps its one flat list of cards.
     expect(document.querySelector('.ch-shs:not(.ch-shs--desk) .ch-shs-duo')).toBeNull();
   });
@@ -260,10 +260,10 @@ describe('desktop Team stats is the bento, and a card opens its drill across the
 const sum = () => document.querySelector('.ch-shs--desk .ch-shs-desk__sum')!;
 const slots = () =>
   [...sum().querySelectorAll<HTMLElement>('.ch-shs-card')]
-    .filter((c) => c.parentElement === sum() || c.parentElement?.classList.contains('ch-shs-duo__col'))
+    .filter((c) => c.parentElement === sum() || c.parentElement?.classList.contains('ch-shp-pair') || c.parentElement?.classList.contains('ch-shs-duo__col'))
     .map((c) => {
       const col = c.parentElement!.classList.contains('ch-shs-duo__col') ? [...c.parentElement!.parentElement!.children].indexOf(c.parentElement!) + 1 : 0;
-      const where = col ? `column ${col}` : c.matches('.ch-shs-feature, [data-go="sg"], [data-ch-wide]') ? 'across' : 'half';
+      const where = col ? `column ${col}` : c.matches('.ch-shs-feature, [data-ch-wide]') ? 'across' : 'half';
       return `${where}: ${c.querySelector('.ch-shs-ah h3')!.textContent}`;
     });
 const sections = () => [...sum().querySelectorAll('h2.ch-shs-sech')].map((h) => h.textContent);

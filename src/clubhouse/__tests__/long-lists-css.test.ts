@@ -20,7 +20,8 @@ describe('long lists and fonts (B8)', () => {
     const at = s.lastIndexOf(`${sel} {`);
     const rule = s.slice(at, s.indexOf('}', at));
     expect(rule).toMatch(/content-visibility: auto;/);
-    expect(rule).toMatch(/contain-intrinsic-size: auto \d+px;/);
+    // A plain height, or one counted from the rows it holds.
+    expect(rule).toMatch(/contain-intrinsic-size: auto (\d+px|calc\(\d+px \+ \d+px \* var\(--ch-[a-z-]+, \d+\)\));/);
   });
 
   it('the desktop rounds Ledger does not skip its groups: their containment would clip the row tint, card shadow and focus ring (auditor #12)', () => {

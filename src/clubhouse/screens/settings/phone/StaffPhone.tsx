@@ -5,6 +5,7 @@ import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, st
 import { useCoachingStaff, useStaffInvite } from '../hooks';
 import { ActionSheet } from './sheets';
 import { ActionRow, Group, PickerRow } from './ui';
+import { Avatar } from '../../../ui/Avatar';
 import { ListPresence, PresenceRow } from '../../../ui/ListPresence';
 import { InlineNotice } from '../../../ui/Notices';
 import { SkelLine } from '../../../ui/States';
@@ -46,7 +47,9 @@ export function StaffPhone({ coachId, assistant, writes }: { coachId: string | n
             const title = distinctStaffTitle(m.title, label);
             return (
               <div key={m.coachId} className={'ch-setm-row is-info' + (title ? ' has-help' : '')}>
-                <span className="ch-setm-row__l">{m.fullName?.trim() || '—'}</span>
+                <span className="ch-setm-row__l ch-setm-who">
+                  <Avatar name={m.fullName?.trim() || 'Coach'} size="sm" /> {m.fullName?.trim() || '—'}
+                </span>
                 <span className="ch-setm-row__v">{label}</span>
                 {title && <span className="ch-setm-help">{title}</span>}
               </div>

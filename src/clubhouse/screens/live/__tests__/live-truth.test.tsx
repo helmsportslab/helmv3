@@ -135,7 +135,7 @@ describe('a narrowed page says so', () => {
     const { container } = view(only(SOFIA.playerId), { playerId: SOFIA.playerId, label: 'Sofia Reyes' });
     expect(within(container.querySelector<HTMLElement>('.ch-lv-panel')!).getByRole('heading', { name: 'Sofia Reyes' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close Sofia Reyes’s round' }));
-    expect(container.querySelector('.ch-lv-panel [data-ch-code="CH-16618"]')).not.toBeNull();
+    expect(container.querySelector('.ch-lv-panel .ch-lv-side')).not.toBeNull();
   });
 
   it('opens the round the list shows, never one it has dropped', () => {
@@ -152,7 +152,7 @@ describe('a narrowed page says so', () => {
     rerender(<LiveView initial={only(mateo.playerId)} scope={{ playerId: mateo.playerId, label: mateo.name }} frozen now={PREVIEW_LIVE_NOW} />);
     expect(within(container.querySelector<HTMLElement>('.ch-lv-panel')!).getByRole('heading', { name: mateo.name })).toBeTruthy();
     rerender(<LiveView initial={{ ...PREVIEW_LIVE }} scope={{}} frozen now={PREVIEW_LIVE_NOW} />);
-    expect(container.querySelector('.ch-lv-panel [data-ch-code="CH-16618"]')).not.toBeNull();
+    expect(container.querySelector('.ch-lv-panel .ch-lv-side')).not.toBeNull();
     expect(container.querySelector('[data-ch-code="CH-16607"]')).toBeNull();
   });
 

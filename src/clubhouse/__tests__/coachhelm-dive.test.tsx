@@ -20,6 +20,9 @@ const delivery = vi.hoisted(() => ({ insights: vi.fn(), themes: vi.fn() }));
 vi.mock('@/app/golf/actions/insight-delivery', () => ({ getInsightsForPlayer: delivery.insights, getTopInsightsForPlayers: vi.fn(), getThemesForPlayer: delivery.themes }));
 const goals = vi.hoisted(() => ({ active: vi.fn(), achieved: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/goals/loader', () => ({ loadActiveGoals: goals.active, loadRecentlyAchievedGoals: goals.achieved }));
+// The board's strokes are Standing's own rows (`readGame`); the standing read goes to the service client.
+const standingRead = vi.hoisted(() => ({ load: vi.fn() }));
+vi.mock('@/lib/coachhelm/v3/standing/loader', () => ({ loadPlayerStandingMap: standingRead.load, loadPlayerSeasonStandingMap: vi.fn(async () => ({ status: 'missing' })) }));
 vi.mock('@/lib/coachhelm/core/gate', () => ({ isCoachHelmEnabledForPlayer: vi.fn(), isCoachHelmEnabledForCoach: vi.fn() }));
 vi.mock('@/lib/coachhelm/v3/chat/request-cache', () => ({ getCoachProgramPulse: vi.fn(), getCoachChatContext: async () => ({ roster: [] }) }));
 /** Whether the screens a link would lead to (a round's review, Stats' Development) are rebuilt for a player. */
@@ -36,6 +39,9 @@ import {
   DIVE_ROUNDS_READ,
   DIVE_ROUNDS_SHOWN,
   diveCounts,
+  diveLately,
+  divePlans,
+  diveWorth,
   exampleRoundIds,
   firmnessOf,
   orderDive,
@@ -77,6 +83,8 @@ import {
   PREVIEW_DIVE_NO_ROUNDS,
   PREVIEW_DIVE_PARTS_FAILED,
   PREVIEW_DIVE_YOUNG,
+  PREVIEW_STANDING,
+  STANDING_ROWS,
 } from '../preview/fixtures-coachhelm-views';
 
 const code = (c: string) => document.querySelector(`[data-ch-code="${c}"]`);
@@ -337,7 +345,7 @@ describe('the deep dive as the page draws it', () => {
       state: 'leak',
       sg: '−0.4',
       // +0.3 over five rounds against five is well inside its standard error (about 1.3 at putting's spread): no clear change (A1).
-      trend: { word: 'No clear change', tone: 'plain', text: 'Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before' },
+      trend: { word: 'No clear change', tone: 'plain', text: 'Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before', legs: { now: { sg: -0.31, rounds: 5 }, before: { sg: -0.62, rounds: 5 } } },
     });
     expect(t.course_management?.trend).toBeNull();
     // The word comes from the change against its standard error, never from the engine's fixed 0.15 cut.
@@ -383,6 +391,7 @@ describe('the loader reads the signed-in player’s own deep dive, and says what
     seen.length = 0;
     delivery.insights.mockResolvedValue(feed());
     delivery.themes.mockResolvedValue(themes());
+    standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, r])));
     goals.active.mockResolvedValue(DIVE_GOALS);
     goals.achieved.mockResolvedValue([]);
     tables.current = {
@@ -422,6 +431,20 @@ describe('the loader reads the signed-in player’s own deep dive, and says what
     expect(by(out.data, 'in-pen').closes).toEqual({ strokes: '0.9', anchor: 'team' });
     expect(out.data.tour).toBe('Tour');
     expect(logServer).not.toHaveBeenCalled();
+    // The board's strokes are the same four figures Standing's ladder draws for this player.
+    expect(standingRead.load).toHaveBeenCalledWith('pl-jonah');
+    expect(out.data.game).toMatchObject({ window: 'all_time' });
+    expect(out.data.game && out.data.game !== 'failed' ? out.data.game.rows.map((r) => r.strokes) : null).toEqual(['−0.4', '−0.9', '−0.2', '−0.6']);
+  });
+
+  it('the strokes failing leaves the reads standing and is logged; anyone else’s rows draw nothing', async () => {
+    standingRead.load.mockRejectedValue(new Error('boom'));
+    const failed = await loadPlayerDeepDive({ playerId: 'pl-jonah' });
+    expect(failed).toMatchObject({ status: 'ready', data: { game: 'failed' } });
+    expect(logServer).toHaveBeenCalled();
+    standingRead.load.mockResolvedValue(new Map(STANDING_ROWS.map((r) => [r.metric_id, { ...r, player_id: 'pl-other' }])));
+    const other = await loadPlayerDeepDive({ playerId: 'pl-jonah' });
+    expect(other.status === 'ready' && other.data.game).toBeUndefined();
   });
 
   it('the rounds behind the reads are read through the session’s client: this player’s, completed, not a test round, at most a dozen ids per read', async () => {
@@ -600,6 +623,7 @@ describe('the Deep dive screen', () => {
   const show = (load = diveLoad(PREVIEW_DIVE), initialId: string | null = null) => render(wrap(<DeepDive load={load} initialId={initialId} />));
   const article = () => screen.getByRole('article');
   const rail = () => screen.getByRole('navigation', { name: 'Your insights' });
+  const worth = () => article().querySelector('.ch-hd-worth')!.textContent;
   /** One of the read's four lines, by its label. */
   const line = (k: 'What' | 'Why' | 'Next' | 'When') => within(article()).getByText(k, { selector: '.ch-hd-read dt' }).nextElementSibling as HTMLElement;
 
@@ -619,9 +643,90 @@ describe('the Deep dive screen', () => {
   it('chs-35 the summary is one sentence: how many reads, and how many are in a plan; no count tiles', () => {
     show();
     const hero = screen.getByRole('region', { name: /CoachHelm has 4 reads on your game/ });
-    expect(hero.textContent).toBe('CoachHelm has 4 reads on your game, 2 of them in your plan.');
+    expect(within(hero).getByRole('heading').textContent).toBe('CoachHelm has 4 reads on your game, 2 of them in your plan.');
     expect(hero.querySelector('dl')).toBeNull();
     expect(within(hero).queryByText('Needs work')).toBeNull();
+  });
+
+  it('the board draws Standing’s own strokes for each part, with its reads; a part with reads opens its first, one with none is not a key', async () => {
+    show();
+    const parts = within(screen.getByRole('list', { name: 'Reads by part of the game' })).getAllByRole('listitem');
+    expect(parts.map((p) => p.querySelector('.ch-hd-game__l')!.textContent)).toEqual(['Off the tee', 'Approach', 'Around the green', 'Putting', 'Course and scoring']);
+    expect(parts.slice(0, 4).map((p) => p.querySelector('b')!.textContent)).toEqual(PREVIEW_STANDING.ladder.rows.map((r) => r.strokes));
+    expect(parts.map((p) => within(p).queryAllByRole('button').length)).toEqual([0, 0, 0, 1, 1]);
+    await userEvent.click(within(parts[4]!).getByRole('button'));
+    expect(article().getAttribute('aria-labelledby')).toBe('in-pen-t');
+  });
+
+  it('the board without strokes: a failed read says so and keeps the reads; no figure draws no chart', () => {
+    show(diveLoad({ ...PREVIEW_DIVE, game: 'failed' }));
+    expect(screen.getByText('The strokes behind each part didn’t load. The reads are all here.')).toBeTruthy();
+    expect(document.querySelector('.ch-hd-game__c')).toBeNull();
+    cleanup();
+    show(diveLoad({ ...PREVIEW_DIVE, game: undefined }));
+    expect(document.querySelector('.ch-hd-game__c')).toBeNull();
+    expect(screen.queryByText(/Strokes a round against/)).toBeNull();
+  });
+
+  it('each read says the Tour’s figure beside its own, and a read with no Tour figure draws no bar', () => {
+    show();
+    const rows = within(rail()).getAllByRole('button');
+    const withTour = rows.filter((r) => r.querySelector('.ch-hd-it__m'));
+    expect(withTour.length).toBeLessThan(rows.length);
+    for (const r of withTour) expect(r.querySelector('.ch-hd-it__m')!.textContent).toMatch(/^Tour \S/);
+  });
+
+  it('the game lately: each part’s newest rounds against the ones before, in play order, placed on one scale; no trend draws no card', () => {
+    const t = (now: number, before: number, rounds = 5) => ({ label: 'x', state: 'thin' as const, sg: null, trend: { word: 'No clear change' as const, tone: 'plain' as const, text: '', legs: { now: { sg: now, rounds }, before: { sg: before, rounds } } } });
+    const x = diveLately({ putting: t(-2, 1), tee: t(0.5, -1) })!;
+    expect(x.rows.map((r) => [r.label, r.now, r.before])).toEqual([
+      ['Off the tee', '+0.5', '−1.0'],
+      ['Putting', '−2.0', '+1.0'],
+    ]);
+    expect(x.zeroAt).toBeCloseTo((2 / 3) * 100);
+    expect(x.rows[1]!.nowAt).toBe(0);
+    expect(x.rows[1]!.beforeAt).toBe(100);
+    expect(x.rounds).toEqual({ now: 5, before: 5 });
+    // Windows of different lengths are never given one number.
+    expect(diveLately({ putting: t(-2, 1, 5), tee: t(0.5, -1, 3) })!.rounds).toBeNull();
+    expect(diveLately({ tee: { label: 'x', state: 'thin', sg: null, trend: null } })).toBeNull();
+  });
+
+  it('CTL-P013-389 the plan card holds each live focus area and goal once, and a row opens the read it came from', async () => {
+    show();
+    const plans = divePlans(PREVIEW_DIVE.list);
+    expect(new Set(plans.map((p) => p.key)).size).toBe(plans.length);
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P013-389"]')];
+    expect(rows).toHaveLength(plans.length);
+    const at = plans.findIndex((p) => p.read !== PREVIEW_DIVE.list[0]!.base.id);
+    await userEvent.click(rows[at]!);
+    expect(article().getAttribute('aria-labelledby')).toBe(`${plans[at]!.read}-t`);
+    cleanup();
+    // Plans that did not load are not called a plan, and not called none.
+    show(diveLoad({ ...PREVIEW_DIVE, plansFailed: true }));
+    expect(document.querySelector('[data-ctl="CTL-P013-389"]')).toBeNull();
+  });
+
+  it('CTL-P013-390 a short list adds what closing each gap is worth: the largest first, each naming what it is closed to', async () => {
+    const sized = (id: string, value: string, extra: Partial<ChDeepInsight>): ChDeepInsight => {
+      const i = by(PREVIEW_DIVE, 'in-pen');
+      return { ...i, ...extra, base: { ...i.base, id, title: id, kind: 'finding' }, read: { ...i.read, what: { ...i.read.what, strokes: { value, anchor: null } } } };
+    };
+    const list = [sized('small', '0.2', { sizedOn: 'tour' }), sized('big', '0.8', { sizedOn: 'teammates' }), sized('unnamed', '0.9', { sizedOn: undefined })];
+    // A figure that can't say what it is measured against is left out.
+    expect(diveWorth(list).map((r) => [r.id, r.strokes, Math.round(r.pct)])).toEqual([
+      ['big', '0.8', 100],
+      ['small', '0.2', 25],
+    ]);
+    show(diveLoad(diveOf(list)));
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-ctl="CTL-P013-390"]')];
+    expect(rows.map((r) => r.querySelector('.ch-num')!.textContent)).toEqual([expect.stringMatching(/^0\.8 to .*team/), expect.stringMatching(/^0\.2 to the Tour/)]);
+    await userEvent.click(rows[1]!);
+    expect(article().getAttribute('aria-labelledby')).toBe('small-t');
+    cleanup();
+    show(diveLoad(PREVIEW_DIVE_MANY));
+    expect(document.querySelector('.is-short')).toBeNull();
+    expect(document.querySelector('[data-ctl="CTL-P013-390"]')).toBeNull();
   });
 
   it('chs-35 the ledger: areas in the order a hole is played, each read with its title, its stance and firmness words, and its number', () => {
@@ -707,8 +812,8 @@ describe('the Deep dive screen', () => {
 
   it('a gap worth closing is said in strokes a round, to the team’s average, never as strokes being lost', async () => {
     show(diveLoad(PREVIEW_DIVE), 'in-pen');
-    expect(line('What').textContent).toContain('Closing the gap to your team’s average is worth about 0.9 strokes a round.');
-    // Said once: the What line carries it, not the measured part as well.
+    expect(worth()).toBe('0.9 strokes a round, closing the gap to your team’s average');
+    // Said once: its own plate under the title carries it, not the What line or the measured part as well.
     expect(article().textContent!.split('strokes a round').length - 1).toBe(1);
     expect(article().textContent).not.toMatch(/\blosing\b|\bloses?\b/i);
   });
@@ -719,11 +824,27 @@ describe('the Deep dive screen', () => {
       return diveLoad(diveOf([deep(DIVE_PENALTIES, { ...FULL_INPUTS, themes })], { tour }));
     };
     show(onTour('Tour'));
-    expect(line('What').textContent).toContain('Closing the gap to the Tour is worth about 1.4 strokes a round.');
+    expect(worth()).toBe('1.4 strokes a round, closing the gap to the Tour');
     cleanup();
     show(onTour('LPGA Tour'));
-    expect(line('What').textContent).toContain('Closing the gap to the LPGA Tour is worth about 1.4 strokes a round.');
+    expect(worth()).toBe('1.4 strokes a round, closing the gap to the LPGA Tour');
     expect(article().textContent).not.toMatch(/your team’s average/);
+  });
+
+  it('a read sized on teammates or on the player’s own shots is never called a gap to the Tour', () => {
+    const on = (comparison_source: string) => {
+      const themes = { ...DIVE_THEMES, themes: [{ ...DIVE_THEMES.themes[1]!, causes: [{ ...DIVE_THEMES.themes[1]!.causes[0]!, strokesSavedPerRound: 0.6, standingTeamAvgValue: null }] }] } as AssembledThemes;
+      const raw = { ...DIVE_PENALTIES, evidence: { ...DIVE_PENALTIES.evidence, comparison_source } } as typeof DIVE_PENALTIES;
+      return diveLoad(diveOf([deep(raw, { ...FULL_INPUTS, themes })], { tour: 'Tour' }));
+    };
+    show(on('team_avg'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap to your teammates');
+    cleanup();
+    show(on('your_baseline'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap within your own game');
+    cleanup();
+    show(on('pga_baseline'));
+    expect(worth()).toBe('0.6 strokes a round, closing the gap to the Tour');
   });
 
   it('how it has moved: since it was first seen, the category’s trend in words, and the scores in the rounds below', () => {
@@ -733,7 +854,9 @@ describe('the Deep dive screen', () => {
     expect(part.textContent).toContain('No clear change');
     expect(part.textContent).toContain('Putting: strokes gained averaged −0.3 a round over your last 5 rounds, against −0.6 over the 5 before');
     expect(part.textContent).toContain('+6 to +2');
-    expect(part.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+    // The columns are one picture with its figures in words; the marks inside are not read one by one.
+    const chart = within(part).getByRole('img', { name: /^To par per 18 holes, oldest to newest:/ });
+    expect(chart.querySelector('ol')!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('the result of a read that was worked on is said with the day it was measured', () => {
@@ -883,7 +1006,7 @@ describe('the Deep dive screen', () => {
     expect(code('CH-13382')).toBeNull();
     expect(code('CH-13384')).toBeNull();
     // Plans that did not load are not "none": the summary says no plan count at all, never a zero.
-    expect(screen.getByRole('region', { name: /CoachHelm has 3 reads on your game/ }).textContent).toBe('CoachHelm has 3 reads on your game.');
+    expect(screen.getByRole('heading', { name: /CoachHelm has 3 reads on your game/ }).textContent).toBe('CoachHelm has 3 reads on your game.');
     await userEvent.click(within(code('CH-1209') as HTMLElement).getByRole('button', { name: /Try again/ }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
@@ -981,7 +1104,7 @@ describe('the Deep dive screen', () => {
   it('the reads of a young account are in the list with nothing from a plan or a category in them', () => {
     show(diveLoad(PREVIEW_DIVE_YOUNG));
     expect(within(rail()).getAllByRole('button')).toHaveLength(2);
-    expect(screen.getByRole('region', { name: /CoachHelm has 2 reads/ }).textContent).toBe('CoachHelm has 2 reads on your game.');
+    expect(screen.getByRole('heading', { name: /CoachHelm has 2 reads/ }).textContent).toBe('CoachHelm has 2 reads on your game.');
   });
 });
 

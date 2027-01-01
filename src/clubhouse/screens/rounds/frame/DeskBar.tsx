@@ -60,7 +60,7 @@ export function DeskBar({ head, title, sub, figure, action }: { head: RefObject<
         {sub && <p className="ch-rf-desk__s">{sub}</p>}
       </div>
       {figure != null && figure !== '' && <div className="ch-rf-desk__f ch-num">{figure}</div>}
-      {action != null && <div className="ch-rf-desk__a">{action}</div>}
+      {action != null && <div className="ch-rf-desk__a ch-br-seg">{action}</div>}
     </div>,
     bar,
   );

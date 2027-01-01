@@ -2,9 +2,9 @@
 
 import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/Header';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { haptic } from '../../lib/haptics';
@@ -25,15 +25,17 @@ import { TeamSection } from './Team';
 import { GolfSection } from './Golf';
 import { CoachHelmSection } from './CoachHelm';
 import { PreferencesSection } from './Preferences';
+import { sectionNow } from './widgets';
 import { SettingsPhone } from './phone/SettingsPhone';
 import '../../styles/settings.css';
 import { canvasScrollNow } from '../../lib/smooth-scroll';
 
-const RAIL_KEYS: readonly ChPageKey[] = [{ label: 'Move between sections', keys: ['Up', 'Down'] }];
+const RAIL_KEYS: readonly ChPageKey[] = [{ label: 'Move between sections', keys: ['Left', 'Right'] }];
 
 /**
- * Settings: one page, a section rail on the left (a scrolling strip on narrow
- * canvases), one section at a time on the right. The section lives in the
+ * Settings: one page, a bar of sections across the top that says what each one
+ * holds now (a scrolling strip on narrow canvases), one section at a time under it
+ * in two columns: what you set, and what it touches (widgets.tsx). The section lives in the
  * URL (`?section=`) so every section is linkable, and the old
  * /settings/notifications and /settings/coaching-intelligence links land on
  * theirs. Moving away with unsaved edits asks first.
@@ -85,7 +87,7 @@ export function SettingsView({
   }
   const [ask, setAsk] = useState<ChSettingsSection | null>(null);
   const sectionRail = useRef<HTMLElement>(null);
-  // B11: ↑ and ↓ walk the sections; the rail is one Tab stop.
+  // B11: the arrows walk the sections (← and → as they are drawn, ↑ and ↓ too); the bar is one Tab stop.
   useRovingRows(sectionRail, '.ch-set-rail__i');
   usePageKeys('Settings', RAIL_KEYS);
   const focusRevealFrame = useRef<number | null>(null);
@@ -177,17 +179,23 @@ export function SettingsView({
                     if (button.isConnected && document.activeElement === button) revealSection(button);
                   });
                 }}
+                onKeyDown={(event) => {
+                  const to = event.key === 'ArrowRight' ? event.currentTarget.nextElementSibling : event.key === 'ArrowLeft' ? event.currentTarget.previousElementSibling : null;
+                  if (!(to instanceof HTMLElement) || event.altKey || event.metaKey || event.ctrlKey) return;
+                  event.preventDefault();
+                  to.focus();
+                }}
                 onClick={() => go(s.id)}
               >
-                <Icon icon={SECTION_ICON[s.id]} size={16} />
+                <BrassSeat icon={SECTION_ICON[s.id]} tone={s.id === section ? 'foil' : 'wash'} />
                 <span>
                   <b>{s.label}</b>
-                  <span>{s.hint}</span>
+                  <span>{sectionNow(s.id, data) ?? s.hint}</span>
                 </span>
               </button>
             ))}
           </nav>
-          <div className="ch-set-body">
+          <div className="ch-set-body ch-br-seg">
             {/* CH-8601: the new section mounts immediately and settles in; the old exits at once. Reduce Motion fades it in, as the iPhone's does. */}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.div
@@ -201,10 +209,10 @@ export function SettingsView({
                 <SectionBoundary surface={`settings.${section}`} label={current.label} code="CH-8212">
                   {section === 'account' && <AccountSection data={data} writes={writes} onDeleted={onDeleted} onInvite={() => go('team')} />}
                   {section === 'notifications' && <NotificationsSection data={data} writes={writes} device={device} />}
-                  {section === 'team' && <TeamSection data={data} writes={writes} />}
-                  {section === 'golf' && <GolfSection data={data} writes={writes} />}
+                  {section === 'team' && <TeamSection data={data} writes={writes} onSection={go} />}
+                  {section === 'golf' && <GolfSection data={data} writes={writes} onSection={go} />}
                   {section === 'coachhelm' && <CoachHelmSection data={data} writes={writes} />}
-                  {section === 'preferences' && <PreferencesSection device={device} />}
+                  {section === 'preferences' && <PreferencesSection data={data} device={device} />}
                 </SectionBoundary>
               </m.div>
             </AnimatePresence>

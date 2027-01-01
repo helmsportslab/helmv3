@@ -1104,7 +1104,7 @@
   letter-spacing: var(--ch-track-17);
   color: var(--ch-text-primary);
 }
-.ch-ms-det__hero span {
+.ch-ms-det__hero span:not(.ch-avatar) {
   font: var(--ch-type-13);
   line-height: var(--ch-lead-caption);
   color: var(--ch-text-tertiary);

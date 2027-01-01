@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ChPlanFollowUp } from '../../data/practice-followup';
+import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -20,7 +21,10 @@ export function PlanFollowUp({ data, open: openAt = null }: { data: ChPlanFollow
         <ul className="ch-prc-fu__list">
           {data.ownWork.notDone.map((p) => (
             <li key={p.name}>
-              <span>{p.name}</span>
+              <span className="ch-prw-who">
+                <Avatar name={p.name} size="xs" />
+                <span>{p.name}</span>
+              </span>
               <span className="ch-num ch-prc-fu__m">{p.done ? `${p.done} of ${p.of}` : ''}</span>
               <Badge tone={p.overdue ? 'warning' : 'neutral'}>{p.overdue ? 'Overdue' : 'Not done'}</Badge>
             </li>

@@ -406,15 +406,6 @@
   letter-spacing: var(--ch-track-16);
   color: var(--ch-text-primary);
 }
-.ch-ask-hist__emptyic {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-bg-inset);
-  color: var(--ch-text-secondary);
-}
 
 /* States that stand in for the thread: the page's one message, set where the welcome would be, centred in the column
    on the canvas, never a notice floating at the top of a blank page (states audit, 2026-10-08). The frame without a chat
@@ -1248,14 +1239,6 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   width: min(760px, 100%);
   margin: auto auto 0;
   padding: 12px 20px;
-}
-.ch-ask-sk__line {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--ch-space-4);
-}
-.ch-aka-home:not(.is-desk) > .ch-ask-sk__line {
-  margin-top: calc(var(--ch-space-3) + var(--ch-space-0_5));
 }
 /* The room the home's two-line note takes over the box. */
 .ch-ask-sk__ph > .ch-skel {

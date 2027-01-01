@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight, Bell, BellOff, Check, Clock } from 'lucide-react';
 import { isUnread, unreadIn, type UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import { useChClock } from '../lib/use-clock';
 import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { EMPTY_COPY, InlineNotice } from '../ui/Notices';
@@ -10,11 +11,11 @@ import { EmptyState } from '../ui/States';
 import { BellCardSkeleton, BellSkeleton } from './BellSkeleton';
 import { ListPresence, PresenceRow } from '../ui/ListPresence';
 import { SwipeRow } from '../ui/SwipeRow';
-import { BellAvatar } from './BellCards';
+import { RowFacts, RowMark } from './BellRow';
 import { CH_NOTIFICATION_KIND } from './notification-kind';
 import { BellHeldRow } from './BellHeldRow';
 import { KIND_WORDS, briefingKicker, buttonWordFor, kindCounts } from './bell-briefing';
-import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
+import { rowWords, senderFor } from './bell-preview';
 import { BellViewSwitch } from './BellViewSwitch';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
@@ -213,7 +214,7 @@ export function BellBriefing({
 
           {waiting.length > 0 && <h3 className="ch-bb__sec">New</h3>}
           {waiting.length > 0 && (
-            <ul className="ch-bb__list">
+            <ul className="ch-bb__list ch-br-rim">
               <ListPresence>
                 {waiting.map((item) => (
                   <PresenceRow as="li" key={notificationKey(item)}>
@@ -280,29 +281,28 @@ function Row({
   onOpen: (item: UnifiedNotificationItem) => void;
   onRead: (item: UnifiedNotificationItem) => void;
 }) {
-  const p = previewFor(item);
   const sender = senderFor(item, KIND_WORDS[item.category].label);
   const word = unread ? buttonWordFor(item) : null;
-  const headline = headlineFor(item, p);
-  const meta = metaLine(p);
+  const { lead, news, more } = rowWords(item, sender, useChClock());
   const other = otherTeamOf(item, activeTeamId);
   return (
     <div className="ch-bb__row" data-key={notificationKey(item)} data-unread={unread || undefined}>
       <button data-ctl="CTL-P001-066" type="button" className="ch-bb__main" onClick={() => onOpen(item)}>
-        <BellAvatar sender={sender} kind={item.category} size={40} />
+        <RowMark item={item} sender={sender} quiet={!unread} />
         <span className="ch-bb__tx">
-          <span className="ch-bb__l1">
+          <span className="ch-bb__l1" data-headline={!news || undefined}>
             <b>
               {unread && <span className="ch-sr-only">Unread, </span>}
-              {sender.name}
+              {lead}
             </b>
             <time className="ch-num" dateTime={item.created_at}>
               {ago(item.created_at)}
             </time>
             {unread && <span className="ch-bb__dot" aria-hidden="true" />}
           </span>
-          <span className="ch-bb__l2">{headline}</span>
-          {meta && meta !== headline ? <span className="ch-bb__l3">{meta}</span> : p.t === 'plain' && item.body && item.body !== headline ? <span className="ch-bb__l3">{item.body}</span> : null}
+          {news && <span className="ch-bb__l2">{news}</span>}
+          {more && <span className="ch-bb__l3">{more}</span>}
+          <RowFacts item={item} sender={sender} />
           {other && <span className="ch-bf-team">{other.name}</span>}
         </span>
       </button>

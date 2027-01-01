@@ -496,6 +496,14 @@
   color: var(--ch-text-secondary);
   font: var(--ch-type-12);
 }
+.ch-menu__tick {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+.ch-menu__rows:focus {
+  outline: none;
+}
 .ch-menu__sep {
   height: var(--ch-hairline-w);
   margin: 4px 6px;
@@ -2664,4 +2672,11 @@ main[data-ch-crh='on'] .ch-modal__foot .ch-btn {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* The brass chip (ui/Brass's chosen state, 31 Dec 2026): opt-in, by a .ch-br-seg around the control, on paper or green. */
+[data-ui='clubhouse'] .ch-br-seg .ch-seg.ch-seg {
+  --ch-seg-on-bg: var(--ch-brass-foil);
+  --ch-seg-on-ink: var(--ch-brass-on);
+  --ch-seg-on-shadow: var(--ch-brass-chosen-edge);
 }

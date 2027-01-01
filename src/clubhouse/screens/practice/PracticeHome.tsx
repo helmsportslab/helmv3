@@ -19,9 +19,11 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { DayLegend, DayStrip, type DaySeg } from './DayStrip';
 import { fmtMinutes } from './builder/builder-model';
-import { wholeFacts } from './facts';
+import { onCalendarWords, wholeFacts } from './facts';
 import { NewPlanSheet, type NewPlanStart } from './NewPlanSheet';
 import { OnNowCard } from './OnNowCard';
+import { AreaSeat, seatOfBlock } from './AreaSeat';
+import { groupLabel } from '@/lib/golf/group-label';
 import { useLastShown, useOpenKey } from './use-open-key';
 import { RainSwitch } from './RainSwitch';
 import { reviewHref, upNextKeys } from './up-next';
@@ -147,9 +149,6 @@ function FollowLine({ follow }: { follow: NonNullable<ChPracticeRow['follow']> }
   );
 }
 
-/** PRAC-C9: said under a plan's time when the calendar holds another. */
-export const onCalendarWords = (when: string) => wholeFacts(`On the calendar: ${when}`);
-
 export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComingRow[]; label: string; player?: boolean }) {
   return (
     <ul className="ch-prc-rows" aria-label={label}>
@@ -184,6 +183,29 @@ export function PlanRows({ rows, label, player = false }: { rows: ChPlayerComing
   );
 }
 
+/**
+ * Who and when, in four facts at most: when players are due, who is in it, how it is split, who has read it. A fact that isn't
+ * known isn't there, and somebody left out or not reached yet is the one in brass.
+ */
+function UpNextFacts({ up }: { up: NonNullable<ChPracticeHome['upNext']> }) {
+  const facts: Array<{ k: string; v: string; todo?: boolean }> = [];
+  if (up.beThere) facts.push({ k: 'Be there', v: up.beThere });
+  if (up.inPlan) facts.push({ k: 'In the plan', v: `${up.inPlan.n} of ${up.inPlan.of}`, todo: up.inPlan.n < up.inPlan.of });
+  if (up.groups?.length) facts.push({ k: pluralWord(up.groups.length, 'Group'), v: up.groups.length > 3 ? String(up.groups.length) : up.groups.map((g) => groupLabel(g).replace(/^Group /, '')).join(', ') });
+  if (up.seen) facts.push({ k: 'Seen by', v: `${up.seen.n} of ${up.seen.of}`, todo: up.seen.n < up.seen.of });
+  if (!facts.length) return null;
+  return (
+    <dl className="ch-prc-lead__f">
+      {facts.map((f) => (
+        <div key={f.k} data-todo={f.todo || undefined}>
+          <dt>{f.k}</dt>
+          <dd className="ch-num">{f.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** On the history step whose New plan link has been used. */
 const TAKEN = 'chNewPlanTaken';
 const linkTaken = () => typeof window !== 'undefined' && !!(window.history.state as Record<string, unknown> | null)?.[TAKEN];
@@ -196,7 +218,7 @@ const UP_NEXT_ROWS = 4;
  * bar's plus. With no plan ever made, one card with the ways to start (S-PRC.home-first-run), and no empty headers. New plan makes the
  * practice too when there is none to plan (Q7, owner, 12 Nov), so it is always there; the calendar stays a quiet link.
  */
-export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, newCopy = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null }: { /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; /** Use for another practice, on a cancelled practice's plan: New plan opens on a copy of it. */ newCopy?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
+export function PracticeHome({ data, openNew = false, previewSheet = false, template = null, templateFailed = false, newEvent = null, newCopy = null, templates = [], templatesFailed = false, savedGroups = [], waiting = null, widgets = null }: { /** Where the time goes, planned hours and the last practice, after the plans. Streamed by the route, so a plan never waits for strokes gained. */ widgets?: ReactNode; /** Scores kept on this phone that were never sent (WaitingScores). */ waiting?: ReactNode; newEvent?: string | null; /** Use for another practice, on a cancelled practice's plan: New plan opens on a copy of it. */ newCopy?: string | null; template?: { name: string; body: PlanBodyV2; minutes?: number | null } | null; templateFailed?: boolean; data: ChPracticeHome; openNew?: boolean; previewSheet?: boolean; /** The team's session templates, for New plan (RULES R3). */ templates?: Array<{ id: string; name: string; minutes: number | null; body: PlanBodyV2 }>; templatesFailed?: boolean; /** The team's saved groups, which fill a new plan's groups (R7). */ savedGroups?: Array<{ id: string; name: string; playerIds: string[] }> }) {
   const phone = useChPhone();
   // A link that opens New plan opens it once: the address drops its instructions, so a reload or Back to Practice shows the page.
   const [sheet, setSheet] = useState<{ event: string | null; start?: NewPlanStart; copy?: string | null; linked?: boolean } | null>(openNew && !linkTaken() ? { event: newEvent, copy: newCopy, linked: true } : null);
@@ -221,10 +243,11 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
   // Coloured by kind of work as the builder's is, when the plan was read with its drills; else a stretch a row, plain.
   // A rotation's stations keep their block's id ("block:station"), so the strip's words count it once.
   const segs: DaySeg[] = up?.day ? up.day.map((d, i) => ({ ...d, id: d.id ?? String(i) })) : up && up.rows.every((r) => typeof r.min === 'number') ? up.rows.map((r, i) => ({ id: String(i), min: r.min ?? 0 })) : [];
-  // The plan Up next draws is not listed again under Drafts: its name, day and blocks are already on the page, with the key that opens it.
+  // The plan Up next draws is not listed again under Drafts or Published: its name, day and blocks are already on the page, with the key that opens it.
   const drafts = up?.editHref ? data.drafts.filter((r) => r.href !== up.editHref) : data.drafts;
+  const published = up?.planHref ? data.published.filter((r) => r.href !== up.planHref) : data.published;
   const calledOff = data.calledOff ?? [];
-  const listed = !data.firstRun && drafts.length + data.published.length + data.past.length + calledOff.length > 0;
+  const listed = !data.firstRun && drafts.length + published.length + data.past.length + calledOff.length > 0;
   const rowsShown = up ? (phone ? up.rows.slice(0, UP_NEXT_ROWS) : up.rows) : [];
   const more = up ? up.rows.length - rowsShown.length : 0;
   // EAR-C33: with nothing ahead the empty state carries New plan, so the head doesn't say it a second time.
@@ -238,6 +261,11 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
       Open the calendar
     </Button>
   );
+  const insights = (
+    <Button data-ctl="CTL-P017-153" variant="ghost" href="/golf/dashboard/practice/insights" className={phone ? 'ch-btn--on-green' : undefined}>
+      Insights and planned hours
+    </Button>
+  );
   return (
     <main className={'ch-page ch-prc' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       {phone && <PhoneTop start heading={false} title="Practice" action={emptyAhead ? undefined : <PhoneIconAction data-ctl="CTL-P017-045" icon={Plus} label="New plan" onClick={() => newPlan()} />} />}
@@ -246,12 +274,11 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
           <LargeTitle id="ch-prc-title">Practice</LargeTitle>
           {data.weekLine && <p className="ch-prc-h__line ch-num">{data.weekLine}</p>}
           {/* On a phone the head stands on the bar's green (contrast option C, practice.css), where the ghost's own green would vanish. */}
-          <Button data-ctl="CTL-P017-153" variant="ghost" size="sm" href="/golf/dashboard/practice/insights" className={phone ? 'ch-btn--on-green' : undefined}>
-            Insights and planned hours
-          </Button>
+          {phone && insights}
         </div>
         {!phone && (
           <div className="ch-prc-h__a">
+            {insights}
             <Button data-ctl="CTL-P017-046" href="/golf/dashboard/practice/format">Plan format</Button>
             {!emptyAhead && (
               <Button data-ctl="CTL-P017-047" variant="primary" leftIcon={Plus} onClick={() => newPlan()}>
@@ -318,7 +345,9 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
             {(() => {
               const keys = upNextKeys(up);
               const card = (
-            <section className="ch-prc-card ch-prc-next" aria-labelledby="ch-prc-next">
+            <section className="ch-prc-card ch-prc-next ch-prc-lead ch-br-frame" aria-labelledby="ch-prc-next">
+              {/* The green half says when, who and what for, with the next step on it; the white half is the day itself. */}
+              <div className="ch-prc-lead__g ch-br-green">
               <div className="ch-prc-next__k">
                 <span>Up next</span>
                 {up.state ? <StateChip state={up.state} /> : <StateChip state="No plan" />}
@@ -326,47 +355,14 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               <h2 id="ch-prc-next">{up.title}</h2>
               <p className="ch-prc-next__w ch-num">{wholeFacts(up.when)}</p>
               {up.onCalendar && <p className="ch-prc-next__c ch-num">{onCalendarWords(up.onCalendar)}</p>}
-              {/* PRAC-C8: the blocks below are what players have. The edits only the coach has are named with their own length. */}
+              {/* PRAC-C8: the blocks beside this are what players have. The edits only the coach has are named with their own length. */}
               {up.draftMinutes != null && (
                 <p className="ch-prc-next__edits ch-num">
                   {up.minutes != null && <span>Players have {fmtMinutes(up.minutes)}.</span>} <span>Your edits: {fmtMinutes(up.draftMinutes)}.</span>
                 </p>
               )}
-              {up.rows.length > 0 ? (
-                <>
-                  <div className="ch-prc-next__day">
-                    <DayStrip segs={segs} from={up.from} to={up.to} />
-                    <DayLegend segs={segs} />
-                  </div>
-                  <ol className="ch-prc-next__rows">
-                    {rowsShown.map((r, i) => (
-                      <li key={i}>
-                        <span className="ch-num">{r.time}</span>
-                        <b>{r.title}</b>
-                        {r.place && <span>{r.place}</span>}
-                      </li>
-                    ))}
-                  </ol>
-                  {more > 0 &&
-                    (upHref ? (
-                      <Link data-ctl="CTL-P017-154" href={upHref} className="ch-prc-next__more ch-num">
-                        {more} more {pluralWord(more, 'block')} in the plan
-                        <Icon icon={ChevronRight} size={16} />
-                      </Link>
-                    ) : (
-                      <p className="ch-prc-next__more ch-num">and {more} more {pluralWord(more, 'block')}</p>
-                    ))}
-                </>
-              ) : (
-                <p className="ch-prc-next__none">{up.eventId ? 'No plan for this practice yet.' : up.liveUnread ? 'The plan players have didn’t load. Open the plan to see it.' : 'This plan has no blocks yet.'}</p>
-              )}
-              {/* PRAC-C34: the strip ends at the last block and the heading at the practice's end: what is between them, said once. */}
-              {up.openMin != null && up.editHref && (
-                <Link data-ctl="CTL-P017-275" href={up.editHref} className="ch-prc-next__more ch-num">
-                  {fmtMinutes(up.openMin)} still open. Add a block
-                  <Icon icon={ChevronRight} size={16} />
-                </Link>
-              )}
+              {up.focus && <p className="ch-prc-lead__focus">{up.focus}</p>}
+              <UpNextFacts up={up} />
               {/* PRAC-7: the lead key is the step the plan is waiting for, in the plan page's words, filled; the rest are text keys.
                   Review and publish and Publish edits go to the builder's Review: Home never publishes (R9, R11). */}
               <div className="ch-prc-next__a" data-lead={keys.lead ?? undefined}>
@@ -396,16 +392,58 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
                   </Button>
                 )}
                 {(keys.lead === 'open' || keys.open) && up.planHref && (
-                  <Button data-ctl="CTL-P017-051" variant={keys.lead === 'open' ? 'primary' : 'ghost'} href={up.planHref}>
+                  <Button data-ctl="CTL-P017-051" variant={keys.lead === 'open' ? 'primary' : 'ghost'} className={keys.lead === 'open' ? undefined : 'ch-btn--on-green'} href={up.planHref}>
                     Open plan
                   </Button>
                 )}
                 {keys.edit && up.editHref && (
-                  <Button data-ctl="CTL-P017-052" variant="ghost" href={up.editHref}>
+                  <Button data-ctl="CTL-P017-052" variant="ghost" className="ch-btn--on-green" href={up.editHref}>
                     {up.planHref ? 'Edit' : 'Keep building'}
                   </Button>
                 )}
-                {up.rain && <RainSwitch rain={up.rain} variant="ghost" />}
+                {up.rain && <RainSwitch rain={up.rain} variant="ghost" onGreen />}
+              </div>
+              </div>
+              <div className="ch-prc-lead__d">
+              {up.rows.length > 0 ? (
+                <>
+                  <div className="ch-prc-next__day">
+                    <DayStrip segs={segs} from={up.from} to={up.to} />
+                    <DayLegend segs={segs} />
+                  </div>
+                  <ol className="ch-prc-next__rows">
+                    {rowsShown.map((r, i) => (
+                      <li key={i}>
+                        <span className="ch-num">{r.time}</span>
+                        <AreaSeat part={seatOfBlock(r.kind, r.parts)} />
+                        <span className="ch-prc-lead__b">
+                          <b>{r.title}</b>
+                          {(r.place || !!r.parts?.length) && <span>{[r.place, ...(r.parts ?? [])].filter(Boolean).join('\u00a0· ')}</span>}
+                        </span>
+                        {typeof r.min === 'number' && <span className="ch-prc-lead__m ch-num">{fmtMinutes(r.min)}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                  {more > 0 &&
+                    (upHref ? (
+                      <Link data-ctl="CTL-P017-154" href={upHref} className="ch-prc-next__more ch-num">
+                        {more} more {pluralWord(more, 'block')} in the plan
+                        <Icon icon={ChevronRight} size={16} />
+                      </Link>
+                    ) : (
+                      <p className="ch-prc-next__more ch-num">and {more} more {pluralWord(more, 'block')}</p>
+                    ))}
+                </>
+              ) : (
+                <p className="ch-prc-next__none">{up.eventId ? 'No plan for this practice yet.' : up.liveUnread ? 'The plan players have didn’t load. Open the plan to see it.' : 'This plan has no blocks yet.'}</p>
+              )}
+              {/* PRAC-C34: the strip ends at the last block and the heading at the practice's end: what is between them, said once. */}
+              {up.openMin != null && up.editHref && (
+                <Link data-ctl="CTL-P017-275" href={up.editHref} className="ch-prc-next__more ch-num">
+                  {fmtMinutes(up.openMin)} still open. Add a block
+                  <Icon icon={ChevronRight} size={16} />
+                </Link>
+              )}
               </div>
             </section>
               );
@@ -415,6 +453,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
             </SectionBoundary>
           ) : (
             // The week's tiles already say there is no practice on each day: this says only what to do about it.
+            <div className="ch-br-empty">
             <EmptyState
               compact
               size="page"
@@ -430,6 +469,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               secondaryAction={calendar}
               code="CH-13396"
             />
+            </div>
           )}
         </>
       )}
@@ -450,11 +490,11 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
               </SectionBoundary>
             </section>
           )}
-          {data.published.length > 0 && (
+          {published.length > 0 && (
             <section className="ch-prc-sec" aria-labelledby="ch-prc-pub">
               <h2 id="ch-prc-pub">Published</h2>
               <SectionBoundary surface="practice.published" label="Published" code="CH-13204">
-                <PlanRows rows={data.published} label="Published" />
+                <PlanRows rows={published} label="Published" />
               </SectionBoundary>
             </section>
           )}
@@ -482,6 +522,7 @@ export function PracticeHome({ data, openNew = false, previewSheet = false, temp
           )}
         </div>
       )}
+      {!data.firstRun && widgets}
       </div>
       {phone && (
         <Link data-ctl="CTL-P017-057" href="/golf/dashboard/practice/format" className="ch-prc-open">

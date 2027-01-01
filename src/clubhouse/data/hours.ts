@@ -9,6 +9,7 @@ import { addDays } from '../screens/calendar/model';
 import { classYearLabel, fullName } from './season';
 import { hoursWeek, type ChHoursAdjustment, type ChHoursEventIn, type ChHoursMark, type ChHoursPerson } from '../screens/calendar/hours/model';
 import { seasonDecides, suggestSeasons, type ChHoursSettings } from '../screens/calendar/hours/rules';
+import { sumWeek, weekStarts, type ChHoursWeekSum } from '../screens/calendar/hours/insights';
 import { loadHoursSettings, type ChHoursSettingsFrom } from './hours-settings';
 import { adjustmentFromRow, hoursTables, isHoursStoreMissing, type HoursAdjustmentRow } from '@/lib/golf/practice-hours';
 
@@ -70,6 +71,48 @@ export interface ChHoursData {
   membersError: boolean;
   /** Attendance marks or adjustments didn't load: the week is drafted from invitations alone, and the page says so. */
   partial: boolean;
+  /**
+   * The weeks either side of this one, oldest first and this one among them, each drafted the same way against its own
+   * limits (1 Jan 2027). Null when their attendance or changes didn't load: the page says so rather than guess.
+   */
+  weeks: ChHoursWeekSum[] | null;
+}
+
+type Shown = Awaited<ReturnType<typeof loadCalendar>>['events'][number];
+type Counts = Awaited<ReturnType<typeof loadAttendanceCounts>>;
+
+/**
+ * An event as the draft reads it. Did the coach invite players by name? The count function says so for anyone (a player's
+ * read holds only their own row); without it, a coach's list is the attendance rows the calendar read, and a player's is
+ * whether they are on it.
+ */
+function eventIn(e: Shown, counts: Counts | null): ChHoursEventIn {
+  return {
+    id: e.id,
+    type: e.type,
+    title: e.title,
+    date: e.date,
+    start: e.start,
+    // No stored end: the calendar draws an hour, and that hour is no one's practice time.
+    end: e.noEnd ? null : e.end,
+    allDay: e.allDay,
+    location: e.location,
+    people: e.people,
+    rsvp: e.rsvp,
+    cancelled: e.cancelled,
+    span: e.span,
+    invitedList: counts?.kind === 'ok' ? (counts.byEvent.get(e.id)?.coachInvited ?? 0) > 0 : e.people.length > 0,
+  };
+}
+
+/** The marks by event and player; a player's page reads their own only. */
+function marksOf(rows: MarkRow[], only: string | null): Record<string, Record<string, ChHoursMark>> {
+  const marks: Record<string, Record<string, ChHoursMark>> = {};
+  for (const r of rows) {
+    const m = markOf(r);
+    if (m && (!only || r.player_id === only)) (marks[r.event_id] ??= {})[r.player_id] = m;
+  }
+  return marks;
 }
 
 /** The attendance mark as attendance.ts records it (`attendance_status`, else the legacy check-in columns). */
@@ -166,48 +209,58 @@ export async function loadHours(input: {
   // The day after the week too: a practice round there the day before a tournament that starts on it counts its figure.
   const window = new Set([...days, addDays(days[6]!, 1)]);
   const shown = cal.events.filter((e) => window.has(e.date) && e.type !== 'class' && e.type !== 'busy');
-  const ids = [...new Set(shown.map((e) => e.id))];
+  // A Team Hub trip with no event of its own has no marks, replies or changes to read, and its id is not an event's.
+  const ids = [...new Set(shown.filter((e) => !e.trip).map((e) => e.id))];
 
-  const [marksRes, counts, adjRes, seasonIdea] = await Promise.all([
-    ids.length
-      ? readByEvents<MarkRow>(ids, (chunk, from, to) =>
+  // The weeks either side, for Week by week: the calendar has read their events already, so only marks and changes are new.
+  const starts = weekStarts(days[0]!, hoursWeek(cal.today, settings.weekStartsOn)[0]!);
+  const nearby = cal.events.filter((e) => e.date >= starts[0]! && e.date <= addDays(starts.at(-1)!, 7) && e.type !== 'class' && e.type !== 'busy');
+  const own = new Set(ids);
+  const nearIds = cal.eventsError || cal.membersError ? [] : [...new Set(nearby.filter((e) => !e.trip).map((e) => e.id))].filter((id) => !own.has(id));
+
+  const readMarks = (list: string[]) =>
+    list.length
+      ? readByEvents<MarkRow>(list, (chunk, from, to) =>
           sb.from('golf_event_attendance').select('event_id, player_id, attendance_status, checked_in, checked_in_at').in('event_id', chunk).order('id', { ascending: true }).range(from, to),
         )
-      : Promise.resolve({ data: [] as MarkRow[], error: null }),
-    ids.length ? loadAttendanceCounts(sb, ids) : Promise.resolve(null),
-    ids.length && !storeMissing
-      ? readByEvents<HoursAdjustmentRow>(ids, (chunk, from, to) =>
+      : Promise.resolve({ data: [] as MarkRow[], error: null });
+  const readChanges = (list: string[]) =>
+    list.length && !read.storeMissing
+      ? readByEvents<HoursAdjustmentRow>(list, (chunk, from, to) =>
           db.from('golf_hours_adjustments').select('event_id, counted, hours, note').eq('team_id', input.teamId).in('event_id', chunk).order('event_id', { ascending: true }).range(from, to),
         )
-      : Promise.resolve({ data: [] as HoursAdjustmentRow[], error: null }),
+      : Promise.resolve({ data: [] as HoursAdjustmentRow[], error: null });
+  const [marksRes, counts, adjRes, seasonIdea, nearMarks, nearCounts, nearAdj] = await Promise.all([
+    readMarks(ids),
+    ids.length ? loadAttendanceCounts(sb, ids) : Promise.resolve(null),
+    readChanges(ids),
     input.role === 'coach' && !storeMissing && !settingsError && seasonDecides(settings) ? loadSeasonIdea(sb, input.teamId, days[0]!, cal.timezone, settings.weekStartsOn) : null,
+    readMarks(nearIds),
+    nearIds.length ? loadAttendanceCounts(sb, nearIds) : Promise.resolve(null),
+    readChanges(nearIds),
   ]);
 
   let partial = false;
-  const marks: Record<string, Record<string, ChHoursMark>> = {};
+  const mine = input.role === 'player' ? input.viewerPlayerId : null;
+  const marks = marksOf(marksRes.data ?? [], mine);
   if (marksRes.error) {
     chLogServer('hours', 'marks', marksRes.error, 'calendar');
     partial = true;
-  } else {
-    for (const r of marksRes.data ?? []) {
-      const m = markOf(r);
-      if (!m) continue;
-      if (input.role === 'player' && r.player_id !== input.viewerPlayerId) continue;
-      (marks[r.event_id] ??= {})[r.player_id] = m;
-    }
   }
   // Marked there and off the roster now: a coach's page only, and never on a guess when the roster itself didn't load.
   const listed = new Set(cal.people.map((p) => p.id));
   const weekIds = new Set(shown.filter((e) => days.includes(e.date)).map((e) => e.id));
-  const gone =
-    input.role === 'coach' && !cal.membersError
-      ? [...new Set(Object.entries(marks).flatMap(([eventId, by]) => (weekIds.has(eventId) ? Object.keys(by).filter((id) => by[id] !== 'no_show' && !listed.has(id)) : [])))]
-      : [];
-  const former = await loadFormer(sb, input.teamId, gone, cal.timezone);
+  const allMarks = { ...marks, ...marksOf(nearMarks.data ?? [], mine) };
+  const there = (eventId: string) => Object.entries(allMarks[eventId] ?? {}).flatMap(([id, m]) => (m !== 'no_show' && !listed.has(id) ? [id] : []));
+  const knowsRoster = input.role === 'coach' && !cal.membersError;
+  const gone = new Set(knowsRoster ? [...weekIds].flatMap(there) : []);
+  // The weeks either side keep theirs too, but only this week's get a row on the page.
+  const former = await loadFormer(sb, input.teamId, knowsRoster ? [...new Set([...gone, ...Object.keys(allMarks).flatMap(there)])] : [], cal.timezone);
   if (former.error) {
     chLogServer('hours', 'former', former.error, 'calendar');
-    partial = true;
+    partial = partial || gone.size > 0;
   }
+  const formerHere = former.people.filter((p) => gone.has(p.id));
   if (counts?.kind === 'error') chLogServer('hours', 'counts', counts.error, 'calendar');
 
   const adjustments: Record<string, ChHoursAdjustment> = {};
@@ -221,28 +274,28 @@ export async function loadHours(input: {
     for (const r of (adjRes.data ?? []) as HoursAdjustmentRow[]) adjustments[r.event_id] = adjustmentFromRow(r);
   }
 
-  // Did the coach invite players by name? The count function says so for anyone (a player's read holds only their own
-  // row); without it, a coach's list is the attendance rows the calendar read, and a player's is whether they are on it.
-  const invitedList = (e: (typeof shown)[number]): boolean => {
-    if (counts?.kind === 'ok') return (counts.byEvent.get(e.id)?.coachInvited ?? 0) > 0;
-    return e.people.length > 0;
-  };
-  const events: ChHoursEventIn[] = shown.map((e) => ({
-    id: e.id,
-    type: e.type,
-    title: e.title,
-    date: e.date,
-    start: e.start,
-    // No stored end: the calendar draws an hour, and that hour is no one's practice time.
-    end: e.noEnd ? null : e.end,
-    allDay: e.allDay,
-    location: e.location,
-    people: e.people,
-    rsvp: e.rsvp,
-    cancelled: e.cancelled,
-    span: e.span,
-    invitedList: invitedList(e),
-  }));
+  const events = shown.map((e) => eventIn(e, counts));
+
+  // One measure for every week, this one included: the same draft, on the players the page lists. A mark or a change that
+  // didn't load would make another week read wrong, so none are shown then.
+  const unread = (error: { code?: string | null } | null) => !!error && !isHoursStoreMissing(error.code);
+  if (nearMarks.error) chLogServer('hours', 'weeks', nearMarks.error, 'calendar');
+  else if (nearAdj.error && unread(nearAdj.error)) chLogServer('hours', 'weeks', nearAdj.error, 'calendar');
+  else if (nearCounts?.kind === 'error') chLogServer('hours', 'weeks', nearCounts.error, 'calendar');
+  let weeks: ChHoursWeekSum[] | null = null;
+  if (!cal.eventsError && !cal.membersError && !partial && !former.error && !nearMarks.error && !unread(nearAdj.error) && counts?.kind !== 'error' && nearCounts?.kind !== 'error') {
+    const draft = {
+      events: nearby.map((e) => eventIn(e, own.has(e.id) ? counts : nearCounts)),
+      people: [...cal.people, ...former.people],
+      marks: allMarks,
+      adjustments: { ...adjustments, ...Object.fromEntries((nearAdj.data ?? []).map((r) => [r.event_id, adjustmentFromRow(r)])) },
+      untimedHours,
+      viewer: input.role,
+      now: { date: cal.today, hour: cal.nowHour },
+      settings,
+    };
+    weeks = starts.map((from) => sumWeek(from, draft));
+  }
 
   return {
     role: input.role,
@@ -259,11 +312,12 @@ export async function loadHours(input: {
     settingsError,
     seasonIdea,
     events,
-    people: [...cal.people, ...former.people],
+    people: [...cal.people, ...formerHere],
     marks,
     adjustments,
     eventsError: cal.eventsError,
     membersError: !!cal.membersError,
     partial,
+    weeks,
   };
 }

@@ -1,4 +1,5 @@
 import { seasonFrom, toLibraryRound, type ChLibraryRound, type ChRoundListRow, type ChRoundsLibrary, type ChUnfinishedRound } from '../data/rounds-shape';
+import type { ChRoundsExtras } from '../data/rounds-story';
 
 /** Rounds sample data: design/handoff/rounds-data.js (Jonah Okafor, Fall 2026; today is 14 October). */
 
@@ -71,11 +72,28 @@ export const PREVIEW_UNFINISHED: ChUnfinishedRound = {
   readyToSubmit: false,
 };
 
+/** Holes by result that add up to each round's score to par, and the event of each qualifier and tournament. */
+const extrasFor = (list: ChLibraryRound[]): ChRoundsExtras => ({
+  holes: Object.fromEntries(
+    list
+      .filter((r) => r.holes === 18 && r.toPar != null)
+      .map((r, i) => {
+        const birdies = 2 + (i % 2);
+        const doubles = r.toPar! >= 4 ? 1 : 0;
+        const bogeys = Math.max(0, r.toPar! + birdies - 2 * doubles);
+        const under = Math.max(0, -(r.toPar! + birdies - 2 * doubles));
+        return [r.id, { birdies: birdies + under, doubles, bogeys, pars: 18 - birdies - under - doubles - bogeys }];
+      }),
+  ),
+  events: Object.fromEntries(list.filter((r) => r.type === 'qualifier' || r.type === 'tournament').map((r, i) => [r.id, r.type === 'tournament' ? { name: 'Hope Valley Invitational', round: 1 } : { name: 'Fall qualifying', round: i + 1 }])),
+});
+
 const lib = (list: ChLibraryRound[], unfinished: ChUnfinishedRound[], over: Partial<ChRoundsLibrary> = {}): ChRoundsLibrary => ({
   todayIso: PREVIEW_ROUNDS_TODAY,
   rounds: { list, error: false },
   season: seasonFrom(list, '2026-08-01'),
   unfinished: { list: unfinished, error: false },
+  extras: extrasFor(list),
   ...over,
 });
 

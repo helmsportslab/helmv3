@@ -843,81 +843,10 @@
   padding: 0 var(--ch-page-x-phone);
 }
 
-/*
- * MSG-2 (owner pick A, 3 Dec 2026): what waits on the player leads the inbox. One card above the conversations: the
- * paper card with the champagne attention ring (champagne means attention; red is for errors), an eyebrow in the
- * champagne ink, the announcement's title and two lines of it, then Acknowledge and Open. It leaves with the last
- * announcement waiting.
- */
 /* Holds the card's margin, so what is under it glides the whole way when the card goes. */
 .ch-ms-ackswap {
   display: flow-root;
 }
-[data-ch-ms-v2] .ch-ms-ack {
-  display: grid;
-  gap: var(--ch-space-1_5);
-  margin: 0 var(--ch-page-x-phone) var(--ch-space-3);
-  padding: var(--ch-space-3) var(--ch-space-4);
-  border-radius: var(--ch-radius-lg);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-ring-attention-inset), var(--ch-elevation-card);
-}
-[data-ch-ms-v2] .ch-ms-rail .ch-ms-ack {
-  margin: var(--ch-space-1) var(--ch-space-3) var(--ch-space-3);
-}
-[data-ch-ms-v2] .ch-ms-ack__eyebrow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--ch-space-1_5);
-  font: var(--ch-type-footnote);
-  color: var(--ch-champagne-ink);
-}
-/* The glyph scales with the text and sits on its first line, as an inline SF Symbol does: at the largest text sizes the
-   eyebrow wraps, and a fixed 14px icon centred on two lines floated away from its words (iOS signed-in pass, 12 Dec). */
-[data-ch-ms-v2] .ch-ms-ack__eyebrow > svg {
-  flex: none;
-  /* One line tall, so the glyph (drawn at 1.1em, its aspect kept) centres on the first line of a wrapped eyebrow. */
-  width: 1.1em;
-  height: 1lh;
-}
-[data-ch-ms-v2] .ch-ms-ack__title {
-  margin: 0;
-  font: var(--ch-type-headline);
-  color: var(--ch-text-primary);
-}
-[data-ch-ms-v2] .ch-ms-ack__body {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  /* Reading text, so it follows Text Size to AX3 with the title above it (NA-9, --ch-type-k-read): the subhead stops at
-     XXL, and at the largest sizes the title drew at twice the body (iPhone pass, 12 Dec 2026). The callout is the
-     reading scale's 15/20 on the phone, and Bold Text steps it up. */
-  font: var(--ch-type-callout);
-  color: var(--ch-text-secondary);
-  white-space: pre-line;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-[data-ch-ms-v2] .ch-ms-ack__acts {
-  display: flex;
-  gap: var(--ch-space-2);
-  margin-top: var(--ch-space-1);
-}
-/* Acknowledge and Open draw at 30 points; under a finger their hit area reaches 44, as the small keys on Practice
-   (.ch-prc-gb__a) and the plan page (.ch-cpv) do. The iPhone pass measured both at 30. */
-[data-ch-ms-v2] .ch-ms-ack__acts .ch-btn--sm::after {
-  content: "";
-  position: absolute;
-  inset: calc(var(--ch-space-2) * -1) calc(var(--ch-space-1) * -1);
-}
-@media (forced-colors: active) {
-  [data-ch-ms-v2] .ch-ms-ack {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-}
-
 @container phone-page (max-width: 265px) {
   .ch-root .ch-msp :is(.ch-ms-row, .ch-ms-fold) {
     display: flex;

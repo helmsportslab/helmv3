@@ -40,6 +40,26 @@ Skeleton:                src/clubhouse/screens/roster/RosterSkeleton.tsx (CH-340
 Route error view:        roster/error.tsx (RouteErrorBoundary)
 ```
 
+## Added detail (1 January 2027)
+
+Nothing new is read: every figure comes from `loadRoster` or
+`loadPlayerRoster` as they stood. Ids are in
+`config/clubhouse/controls/P003.json`.
+
+| What | Who | Source | Opens |
+| --- | --- | --- | --- |
+| Best in each part of the game (`TeamParts`, CTL-P003-072) | Coach | `sgLegs` of active players with 3 counting rounds (`parts.ts` `teamParts`) | The leader's panel, or profile on iPhone |
+| Where the strokes go (`PlayerParts`, CTL-P003-071) | Coach | `sgLegs`, rounded to add up to `sgPerRound` (`partRows`) | `stats?player=…&window=last10&tab=game#gm-<part>` |
+| Scoring trend with average and low (`RosterTrend`) | Coach | `trend`, `trendDates` | |
+| Recent rounds on the desktop panel (`PeekRounds`, CTL-P003-074) | Coach | `recent` | `rounds/<id>` |
+| Working on (`PlayerWork`, CTL-P003-073) | Coach | `focusAreas`, `goals`, CoachHelm's counts | `stats?player=…&tab=dev`, or the deep dive |
+| A leader's line of context (`leaderContext`) | Coach | `teamAvg`, the player's `avg` | |
+| Their average against the team's, on the panel and profile (`againstTeam`) | Coach | `teamAvg`, the player's `avg` | |
+| In your class (`RosterTeamCard`) | Player | `gradYear` of `ChTeammate` (`classmatesOf`) | |
+
+A count that didn't load says "Didn't load" or a dash, never 0. Players still
+get no teammate's score, average, strokes gained or form.
+
 ## End-to-end graph
 
 ```text
@@ -128,6 +148,7 @@ rebuilt for the role is not offered:
 | `screens/roster/RosterLimit.tsx` | The roster limit (F-05, NCAA D-I 17.2: 9 count): the header's count, the over-limit warning (CH-3981), the limit sheet and a row's "doesn't count" (CH-3082); the division default until its held migration is applied | CH-3981, CH-3082 |
 | `screens/roster/InviteByEmail.tsx` | Invite sheet › Or email them: address chips and one send | 30680, 30580, 31880, 30780 |
 | `screens/roster/useJoinRequests.ts` | The requests, optimistic; Approve and Decline; Approve all | 30302, 30602, 30603, 30607, 31301, 31401, 31403 |
+| `screens/roster/RosterPlace.tsx` | The place on a coin in the coach’s list (`PlacedCoin`), from `rosterPlaces` in `sort.ts`; never drawn for a player | — |
 | `screens/roster/RosterPhoneCrh.tsx` | The phone list (`RosterPhoneCrh`; was `RosterPhone.tsx`, renamed when the classes-roster-home flag was removed, 2026-11-11), the requests row and sheet (`RequestsRow`, `RequestsSheetCrh`; opened once by the bell's `?tab=requests`; on desktop `Roster.tsx` focuses the `RosterRequests` card for it instead) and ⋯ sheet | 30102, 30302, 30401, 30608 to 30610, 31901 |
 | `screens/roster/RosterProfileCrh.tsx` | The phone's pushed profile (was `RosterProfile.tsx`): This season, Scoring trend, Recent rounds, About, Availability, Coach's note, CoachHelm | 30405, 30609, 31203 |
 | `screens/roster/RosterSkeleton.tsx` | Route skeleton | 30201 |

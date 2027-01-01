@@ -1,0 +1,663 @@
+/* Calendar on a computer: the pieces that say whether the week is set (screens/calendar/week-widgets.tsx). */
+
+/* The foot of the green head in Week: next, light, competition. */
+.ch-cw-brief {
+  display: none;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 76px;
+  margin: var(--ch-space-1) var(--ch-space-4) var(--ch-space-3) var(--ch-space-5);
+  border-block: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+}
+.ch-cw-brief__c {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  padding: var(--ch-space-3) var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-on-green-ink-meta);
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cw-brief__c:first-child {
+  margin-left: calc(-1 * var(--ch-space-2));
+  padding-left: var(--ch-space-2);
+}
+.ch-cw-brief__c + .ch-cw-brief__c::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: var(--ch-hairline-w);
+  background: var(--ch-on-green-rule);
+}
+.ch-cw-brief__t {
+  display: grid;
+  gap: var(--ch-space-px);
+  min-width: 0;
+  font: var(--ch-type-footnote);
+}
+.ch-cw-brief__t > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-cw-brief__t b {
+  color: var(--ch-on-green-ink);
+  font: var(--ch-type-headline);
+}
+.ch-cw-brief__c.is-next {
+  gap: var(--ch-space-4);
+  font: var(--ch-type-subhead);
+}
+.ch-cw-brief__c.is-next .ch-cw-brief__t {
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-callout);
+}
+.ch-cw-brief__c.is-next .ch-cw-brief__t b {
+  font: var(--ch-type-title);
+}
+.ch-cw-brief .ch-cw-light {
+  width: 104px;
+  margin: 0;
+}
+.ch-cw-brief .ch-cw-light__ev {
+  stroke-width: 5;
+}
+.ch-cw-brief__c[data-ch-pressed] {
+  background: var(--ch-on-green-wash-10);
+}
+@media (hover: hover) {
+  .ch-cw-brief__c:active {
+    background: var(--ch-on-green-wash-10);
+  }
+  .ch-cw-brief__c:hover {
+    background: var(--ch-on-green-wash-5);
+    color: var(--ch-on-green-ink);
+  }
+}
+@container (min-width: 720px) {
+  .ch-cw-brief {
+    display: grid;
+  }
+}
+@container (max-width: 980px) {
+  :is(.ch-cw-brief__c > svg, .ch-cw-brief__at) {
+    display: none;
+  }
+  .ch-cw-brief__c {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--ch-space-3);
+    padding-inline: var(--ch-space-3);
+  }
+  .ch-cw-brief .ch-cw-light {
+    display: none;
+  }
+}
+
+.ch-cal-sheet {
+  display: flex;
+  flex-direction: column;
+}
+/* The strip stays over the hours, with the day row under it, where the window is tall enough to leave hours to read. Its
+   place is measured (use-band.ts); until then, and with no strip, the head scrolls away as it always did. */
+.ch-cal-body--under {
+  margin-top: var(--ch-space-4);
+}
+@media screen and (min-width: 821px) and (min-height: 700px) {
+  .ch-cal[data-view='week'] .ch-cal-head {
+    position: sticky;
+    top: calc(var(--ch-topbar-h) - var(--ch-cal-pin-at, 999px));
+  }
+  .ch-cal[data-view='week'] .ch-wk__top {
+    top: calc(var(--ch-topbar-h) + var(--ch-cal-pin, 0px));
+  }
+  .ch-cal-body[data-view='week'] > .ch-in-wrap:not([data-under]) {
+    top: calc(var(--ch-topbar-h) + var(--ch-cal-pin, 0px) + 84px);
+    max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-cal-pin, 0px) - 116px);
+  }
+}
+/* The day's light. */
+.ch-cw-light {
+  margin: var(--ch-space-1) 0 0;
+}
+.ch-cw-light svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ch-cw-light :is(path, line) {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.ch-cw-light__ground {
+  stroke: var(--ch-on-green-rule);
+  stroke-width: 1;
+}
+.ch-cw-light__way {
+  stroke: var(--ch-on-green-ring);
+  stroke-width: 1.5;
+}
+.ch-cw-light__gone {
+  stroke: var(--ch-brass);
+  stroke-width: 1.5;
+}
+.ch-cw-light__ev {
+  stroke: var(--ch-on-green-ink);
+  stroke-width: 6;
+}
+.ch-cw-light :is(.ch-cw-light__ev) {
+  stroke-linecap: butt;
+}
+.ch-cw-light__sun {
+  fill: var(--ch-brass);
+  stroke: var(--ch-green-800);
+  stroke-width: 2.5;
+}
+.ch-cw-light__sun.is-set {
+  fill: var(--ch-green-800);
+  stroke: var(--ch-brass);
+  stroke-width: 1.5;
+}
+.ch-cw-light figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+  color: var(--ch-on-green-ink-meta);
+  font: var(--ch-type-caption);
+}
+.ch-cw-light figcaption b {
+  color: var(--ch-on-green-ink);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cw-light.is-paper {
+  .ch-cw-light__ground,
+  .ch-cw-light__way {
+    stroke: var(--ch-border-hairline);
+  }
+  .ch-cw-light__gone {
+    stroke: var(--ch-brass-mark);
+  }
+  .ch-cw-light__sun {
+    fill: var(--ch-brass-mark);
+    stroke: var(--ch-card-bg);
+  }
+  .ch-cw-light__sun.is-set {
+    fill: var(--ch-card-bg);
+    stroke: var(--ch-brass-mark);
+  }
+  .ch-cw-light__ev {
+    stroke: var(--ch-green-600);
+  }
+}
+.ch-cw-light.is-paper figcaption {
+  color: var(--ch-text-tertiary);
+}
+.ch-cw-light.is-paper figcaption b {
+  color: var(--ch-text-primary);
+}
+
+/* Accepted so far, on an event that is still waiting. */
+.ch-cw-acc {
+  display: flex;
+  align-items: center;
+  grid-row: 2;
+  grid-column: 2;
+  gap: var(--ch-space-2);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+}
+.ch-cw-acc__faces {
+  display: flex;
+  gap: var(--ch-space-1_5);
+}
+.ch-cw-acc__faces > span {
+  border-radius: 50%;
+}
+.ch-cw-acc__faces > span[data-in] {
+  box-shadow: 0 0 0 2px var(--ch-brass-mark);
+}
+/* In the narrow panel the faces say who; the names would wrap under them. */
+@container (max-width: 639px) {
+  .ch-in--sum .ch-cw-who {
+    display: none;
+  }
+}
+/* A finished day's count, under its title. */
+.ch-cw-count {
+  display: block;
+  color: var(--ch-on-green-ink-meta);
+  font: var(--ch-type-callout);
+  letter-spacing: 0;
+}
+/* On the Today plate in Week: the two events after the next. */
+.ch-cw-then {
+  margin: var(--ch-space-0_5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cw-then button {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-2);
+  width: 100%;
+  min-height: 34px;
+  padding: 0 var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-on-green-ink-meta);
+  font: var(--ch-type-footnote);
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cw-then b {
+  overflow: hidden;
+  color: var(--ch-on-green-ink);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-cw-then button[data-ch-pressed] {
+  background: var(--ch-on-green-wash-10);
+}
+@media (hover: hover) {
+  .ch-cw-then button:active {
+    background: var(--ch-on-green-wash-10);
+  }
+  .ch-cw-then button:hover {
+    background: var(--ch-on-green-wash-5);
+  }
+}
+/* Under the week the row is wide: the bar stands at its end, in one column down the list. */
+@container (min-width: 1000px) {
+  .ch-in--sum .ch-in__need:has(.ch-cw-acc) {
+    grid-template-columns: 28px minmax(0, 1fr) auto 14px;
+    column-gap: var(--ch-space-3);
+  }
+  .ch-in--sum .ch-cw-acc {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .ch-in--sum .ch-cw-acc__bar {
+    width: 160px;
+  }
+}
+.ch-cw-acc__bar {
+  flex: none;
+  width: 112px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-subtle);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+.ch-cw-acc__bar i {
+  display: block;
+  height: 100%;
+  background: var(--ch-green-600);
+  transform-origin: left;
+  transition: transform var(--ch-dur-base) var(--ch-ease-ios);
+}
+
+/* The widgets, side by side under the week and stacked in the side panel. */
+.ch-cw-row {
+  display: grid;
+  gap: var(--ch-space-5);
+  min-width: 0;
+  margin-top: var(--ch-space-4);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-cw {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-cw__head {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-footnote);
+}
+[data-ui='clubhouse'] main[data-canopy] .ch-cw__head h3 {
+  margin: 0 auto 0 0;
+  color: var(--ch-text-primary);
+  font: var(--ch-type-headline);
+}
+.ch-cw > .ch-br-fig {
+  padding-top: var(--ch-space-3);
+}
+:is(.ch-cw__lead, .ch-cw__none, .ch-cw__note) {
+  padding-top: var(--ch-space-2);
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-footnote);
+}
+
+.ch-cw-hours__plot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px repeat(7, minmax(0, 1fr));
+  margin-top: var(--ch-space-4);
+}
+.ch-cw-hours__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 108px;
+  margin-top: calc(-1 * var(--ch-space-2));
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+}
+.ch-cw-hours__plot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 30px;
+  height: 94px;
+  background: linear-gradient(var(--ch-separator) 1px, transparent 0) 0 0 / 100% 47px;
+  border-bottom: var(--ch-hairline-w) solid var(--ch-border-strong, var(--ch-separator));
+  pointer-events: none;
+}
+.ch-cw-hours__day {
+  position: relative;
+  display: grid;
+  gap: var(--ch-space-1_5);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+  cursor: pointer;
+}
+.ch-cw-hours__col {
+  position: relative;
+  height: 94px;
+}
+.ch-cw-hours__col i {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: min(26px, 56%);
+  transform: translateX(-50%);
+}
+.ch-cw-hours__col i[data-kind] {
+  transition: clip-path var(--ch-dur-base) var(--ch-ease-ios);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ch-cw-hours__col i[data-kind] {
+    transition: none;
+  }
+}
+.ch-cw-hours i[data-kind='practice'] {
+  background: var(--ch-green-fill-500);
+}
+.ch-cw-hours i[data-kind='competition'] {
+  background: var(--ch-chart-gain);
+}
+.ch-cw-hours i[data-kind='travel'] {
+  background: repeating-linear-gradient(135deg, var(--ch-text-tertiary) 0 1.5px, transparent 1.5px 4.5px);
+}
+html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='practice'] {
+  background: var(--ch-green-600);
+}
+.ch-cw-hours i[data-kind='other'] {
+  background: var(--ch-ink-400);
+}
+.ch-cw-hours__col .ch-cw-hours__all {
+  top: auto;
+  height: 12px;
+  border: var(--ch-hairline-w) dashed var(--ch-ink-400);
+  border-bottom: 0;
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+}
+.ch-cw-hours__day.is-today .ch-cw-hours__d {
+  justify-self: center;
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+}
+.ch-cw-hours__day.is-chosen .ch-cw-hours__d {
+  justify-self: center;
+  padding: 0 var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
+  color: var(--ch-text-primary);
+}
+.ch-cw-hours__skel {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 118px;
+  margin-top: var(--ch-space-4);
+  padding-left: var(--ch-space-8);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-cw-hours__day[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-cw-hours__day:active {
+    background: var(--ch-sel);
+  }
+  .ch-cw-hours__day:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-cw-hours__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  padding-top: var(--ch-space-3);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-cw-hours__key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: var(--ch-space-1_5);
+  border-radius: var(--ch-radius-sample);
+}
+.ch-cw-hours__key i.is-all {
+  border: var(--ch-hairline-w) dashed var(--ch-ink-400);
+}
+
+.ch-cw-road__open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-2) calc(-1 * var(--ch-space-2)) 0;
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-tertiary);
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cw-road__t {
+  display: grid;
+  gap: var(--ch-space-px);
+  font: var(--ch-type-footnote);
+}
+.ch-cw-road__t b {
+  color: var(--ch-text-primary);
+  font: var(--ch-type-headline);
+}
+.ch-cw-road__open[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-cw-road__open:active {
+    background: var(--ch-sel);
+  }
+  .ch-cw-road__open:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-cw-road__way {
+  position: relative;
+  height: 26px;
+  margin: var(--ch-space-3) var(--ch-space-6) 0 var(--ch-space-1_5);
+}
+.ch-cw-road__way::before {
+  content: '';
+  position: absolute;
+  inset: var(--ch-space-3) 0 auto;
+  height: 2px;
+  background: var(--ch-border-strong, var(--ch-separator));
+}
+.ch-cw-road__way > i {
+  position: absolute;
+  top: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.ch-cw-road__p {
+  background: var(--ch-green-600);
+  box-shadow: 0 0 0 2px var(--ch-card-bg);
+}
+.ch-cw-road__now {
+  left: 0;
+  background: var(--ch-card-bg);
+  box-shadow: inset 0 0 0 2px var(--ch-green-600);
+}
+.ch-cw-road__flag {
+  position: absolute;
+  top: 0;
+  right: -24px;
+  display: grid;
+}
+.ch-cw-road__ends {
+  position: absolute;
+  top: 26px;
+  right: -24px;
+  left: -6px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ch-text-tertiary);
+  font: var(--ch-type-caption);
+}
+.ch-cw-road__way:has(.ch-cw-road__ends) {
+  margin-bottom: var(--ch-space-5);
+}
+.ch-cw-road__way.is-none::before {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--ch-border-hairline);
+}
+.ch-cw-road__s {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  padding-top: var(--ch-space-3);
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-cw-road__s > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+
+.ch-cw-open__l {
+  margin: var(--ch-space-2) calc(-1 * var(--ch-space-2)) 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-cw-open__l button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  width: 100%;
+  padding: var(--ch-space-1_5) var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.ch-cw-open__t {
+  display: grid;
+  gap: var(--ch-space-1_5);
+  min-width: 0;
+}
+.ch-cw-open__t b {
+  color: var(--ch-text-primary);
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+}
+/* Sunrise to sunset, with the open hours in brass. */
+.ch-cw-open__bar {
+  position: relative;
+  height: 5px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-subtle);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+}
+.ch-cw-open__bar i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-mark);
+}
+.ch-cw-open__go {
+  padding: var(--ch-space-1) var(--ch-space-3);
+  border-radius: var(--ch-radius-full);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
+  color: var(--ch-green-700);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-cw-open__l button[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+@media (hover: hover) {
+  .ch-cw-open__l button:active {
+    background: var(--ch-sel);
+  }
+  .ch-cw-open__l button:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+
+@container (min-width: 640px) {
+  .ch-in--sum > .ch-cw-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--ch-space-8);
+  }
+  .ch-in--sum > .ch-cw-row[data-of='coach'] > .ch-cw-hours {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 1000px) {
+  .ch-in--sum > .ch-cw-row {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .ch-in--sum > .ch-cw-row[data-of='player'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-in--sum > .ch-cw-row[data-of='coach'] > .ch-cw-hours {
+    grid-column: auto;
+  }
+}

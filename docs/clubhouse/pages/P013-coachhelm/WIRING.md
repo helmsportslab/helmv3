@@ -90,6 +90,18 @@ Server loaders:          src/clubhouse/data/coachhelm.ts loadCoachCoachHelm and
                          one line, CH-13942 and CH-13943).
                          loadPlayerHelmGate is the switch the board and every
                          view share.
+Ask's home board:        src/clubhouse/data/coachhelm-chat-board.ts.
+                         loadTeamAskRounds (coach): loadSgRounds for the active
+                         roster, last ten rounds -> strokes, scoring, movers.
+                         Not waited for: loadAskCoachHelm hands the page
+                         `boardSoon`, and the cards hold their places
+                         (AskCardsLoading) until it lands.
+                         loadPlayerAskBoard (player): the same read for the one
+                         signed-in player -> strokes, scoring, last round; no
+                         teammate is read. pulseBoard: next_event of
+                         getProgramPulse (golf_events, golf_event_attendance)
+                         -> Next up. A failed read is `failed` or an absent
+                         card, never an empty one.
 Coach player pages:      CoachPlayerPage({ coachId, teamId, playerId, drill,
                          insight }) -> data/coachhelm-player.ts
                          loadCoachPlayerScope: not a uuid -> not-member with no

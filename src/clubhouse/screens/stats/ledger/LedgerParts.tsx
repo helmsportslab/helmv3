@@ -1,5 +1,6 @@
-import type { CSSProperties } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { ArrowDown, ArrowUp, type LucideIcon } from 'lucide-react';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import type { changeChip } from './ledger-model';
 
@@ -22,6 +23,22 @@ export function LedgerChip({ chip, short = false }: { chip: NonNullable<ReturnTy
         {!short && ` ${chip.words}`}
       </span>
     </span>
+  );
+}
+
+/** A card's head: its icon in the brass seat, its title and what its figures are. */
+export function CardHead({ icon, id, title, sub, children }: { icon: LucideIcon; id: string; title: string; sub: string; children?: ReactNode }) {
+  return (
+    <div className="ch-stl-chead">
+      <BrassSeat icon={icon} />
+      <span>
+        <h2 id={id} className="ch-stl-title">
+          {title}
+        </h2>
+        <p className="ch-stl-sub">{sub}</p>
+      </span>
+      {children}
+    </div>
   );
 }
 

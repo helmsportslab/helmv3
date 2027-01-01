@@ -1984,9 +1984,10 @@ html[data-ch-ua-pop] .ch-pscreen::after {
     /* The desk large title (D16, owner 19 Nov 2026): 30px on the type scale, set flat in the primary ink. It was a 44px
        green-900 face with a letterpress edge, which read as dark type printed on the canvas wash (premium plan G1, T1).
        The phone's large title keeps --ch-title-ink (.ch-large-title). */
-    font: var(--ch-type-large-title);
-    letter-spacing: var(--ch-track-large-title);
-    font-variation-settings: var(--ch-wdth-dense);
+    font: var(--ch-type-display-xl);
+    letter-spacing: var(--ch-track-34);
+    /* One title on every tab (owner, 1 Jan 2027, "more detail and intentionality"): Home's and Settings' face. */
+    font-variation-settings: normal;
     /* Owner, 24 Nov 2026 ("just black and small and basic"): 40px in the forest title ink, the phone large title's
        colour, so the page name reads as the program's and not as body type. */
     color: var(--ch-title-ink);
@@ -2787,8 +2788,8 @@ html[data-fw-theme='dark'] .ch-topbar__actions .ch-iconbtn.is-on {
   [data-ui='clubhouse'] .ch-large-title {
     margin: 0;
     font: var(--ch-type-large-title);
-    letter-spacing: var(--ch-track-large-title);
-    font-variation-settings: var(--ch-wdth-dense);
+    letter-spacing: var(--ch-track-34);
+    font-variation-settings: normal;
     color: var(--ch-title-ink);
     text-wrap: balance;
   }

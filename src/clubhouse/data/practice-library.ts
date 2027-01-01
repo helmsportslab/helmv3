@@ -48,7 +48,7 @@ const libRow = (d: LibDrill): ChDrillRow => {
   const m = d.category ? LIBRARY_DRILL_KINDS[d.category] : undefined;
   return { id: d.id, source: 'lib', name: d.title, area: m?.area ?? null, areaLabel: m ? AREA_WORDS[m.area] : (d.category ?? 'Drill').replace(/_/g, ' '), kind: m?.kind ?? null, minutes: d.duration_min, players: null, levels: null };
 };
-/** A team drill with every field: the drill page, and the desk's detail beside the list. `usedIn` is read only by the drill page. */
+/** A team drill with every field: the drill page, and the desk's detail beside the list. */
 const teamDetail = (d: TeamDrillFull, used: { count: number; last: string | null } | null = null): ChDrillDetail => ({ ...teamRow(d), setup: d.setup, goal: d.goal, equipment: d.equipment ?? [], scoring: d.scoring ?? [], tags: d.tags ?? [], mediaUrl: d.media_url, usedIn: used?.count ?? null, lastUsed: used?.last ?? null, archived: !!d.archived_at });
 const libDetail = (d: LibDrill): ChDrillDetail => ({ ...libRow(d), setup: d.description ?? '', goal: '', equipment: [], scoring: [], tags: [], mediaUrl: null, usedIn: null, archived: false });
 
@@ -73,18 +73,65 @@ async function practicesUsing(sb: Awaited<ReturnType<typeof createClient>>, team
     return null;
   }
   const eventOf = new Map(reads.flatMap((r) => (r.data ?? []).flatMap((p) => (p.event_id ? [[p.id, p.event_id] as const] : []))));
-  const eventIds = [...new Set(eventOf.values())];
-  if (!eventIds.length) return { count: 0, last: null };
+  const played = await playedStarts(sb, teamId, [...new Set(eventOf.values())], now);
+  if (!played) return null;
+  const starts = [...eventOf.values()].flatMap((id) => played.get(id) ?? []);
+  if (!starts.length) return { count: 0, last: null };
+  return { count: starts.length, last: dayShort(new Date(Math.max(...starts)), await loadTeamZone(sb, teamId, 'practice.library')) };
+}
+
+/** When each of these practices started, for the ones that are over and weren't called off. Null: a read failed. */
+async function playedStarts(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, eventIds: readonly string[], now: Date): Promise<Map<string, number> | null> {
+  if (!eventIds.length) return new Map();
   const events = await Promise.all(chunkIds(eventIds).map((ids) => sb.from('golf_events').select('id, start_time, end_time, status, cancelled_at').eq('team_id', teamId).in('id', ids)));
   const unread = events.find((r) => r.error)?.error;
   if (unread) {
     log('drill usage dates', unread);
     return null;
   }
-  const played = new Map(events.flatMap((r) => r.data ?? []).filter((e) => e.status !== 'cancelled' && e.cancelled_at == null && Date.parse(e.end_time ?? e.start_time) < now.getTime()).map((e) => [e.id, Date.parse(e.start_time)]));
-  const starts = [...eventOf.values()].flatMap((id) => played.get(id) ?? []);
-  if (!starts.length) return { count: 0, last: null };
-  return { count: starts.length, last: dayShort(new Date(Math.max(...starts)), await loadTeamZone(sb, teamId, 'practice.library')) };
+  return new Map(events.flatMap((r) => r.data ?? []).filter((e) => e.status !== 'cancelled' && e.cancelled_at == null && Date.parse(e.end_time ?? e.start_time) < now.getTime()).map((e) => [e.id, Date.parse(e.start_time)]));
+}
+
+/**
+ * The same count for every drill in the bank at once, for the list: the published plans' layouts read whole and their drills counted
+ * here, so a bank of fifty is one read and not two hundred. Null when a read failed: the list then says nothing of use.
+ */
+async function bankUse(sb: Awaited<ReturnType<typeof createClient>>, teamId: string, now: Date): Promise<Map<string, { count: number; last: string | null }> | null> {
+  const plans = await fetchAllRowsResult<{ id: string; event_id: string | null; layouts: unknown }>(
+    (from, to) => practiceTables(sb).from('golf_practice_plans').select('id, event_id, layouts:body->variants').eq('team_id', teamId).eq('status', 'published').not('published_version', 'is', null).order('id').range(from, to) as unknown as PromiseLike<{ data: Array<{ id: string; event_id: string | null; layouts: unknown }> | null; error: { message: string; code?: string | null } | null }>,
+  );
+  if (plans.error) {
+    log('bank usage', plans.error);
+    return null;
+  }
+  const rows = plans.data ?? [];
+  const [played, zone] = await Promise.all([playedStarts(sb, teamId, [...new Set(rows.flatMap((p) => p.event_id ?? []))], now), loadTeamZone(sb, teamId, 'practice.library')]);
+  if (!played) return null;
+  const starts = new Map<string, number[]>();
+  for (const p of rows) {
+    const at = p.event_id ? played.get(p.event_id) : undefined;
+    if (at != null) for (const id of teamDrillsIn(p.layouts)) starts.set(id, [...(starts.get(id) ?? []), at]);
+  }
+  return new Map([...starts].map(([id, list]) => [id, { count: list.length, last: dayShort(new Date(Math.max(...list)), zone) }]));
+}
+
+/** The team drills a plan's layouts name, each once: on a block, or on a station, in the main or the rain layout. */
+export function teamDrillsIn(layouts: unknown): Set<string> {
+  const out = new Set<string>();
+  const take = (holder: unknown) => {
+    const d = (holder as { drill?: { src?: unknown; id?: unknown } | null } | null)?.drill;
+    if (d?.src === 'team' && typeof d.id === 'string') out.add(d.id);
+  };
+  const { main, rain } = (layouts ?? {}) as { main?: unknown; rain?: unknown };
+  for (const layout of [main, rain]) {
+    const blocks = (layout as { blocks?: unknown } | null | undefined)?.blocks;
+    for (const b of Array.isArray(blocks) ? blocks : []) {
+      take(b);
+      const stations = (b as { stations?: unknown } | null)?.stations;
+      if (Array.isArray(stations)) stations.forEach(take);
+    }
+  }
+  return out;
 }
 
 function missing(code?: string | null) {
@@ -101,9 +148,10 @@ function log(read: string, error: unknown) {
  * page at a time (audit 1 Dec 2026: the library stopped at 200 and the bank at PostgREST's 1,000, unsaid). Every row carries
  * its fields, so the desk can show a drill beside the list without a second read.
  */
-export async function loadDrills(teamId: string): Promise<ChLibraryLoad<{ team: ChDrillDetail[]; library: ChDrillDetail[] }>> {
+export async function loadDrills(teamId: string, now: Date = new Date()): Promise<ChLibraryLoad<{ team: ChDrillDetail[]; library: ChDrillDetail[] }>> {
   const sb = await createClient();
-  const [team, lib] = await Promise.all([
+  const [use, team, lib] = await Promise.all([
+    bankUse(sb, teamId, now),
     fetchAllRowsResult<TeamDrillFull>((from, to) => practiceTables(sb).from('golf_team_drills').select(TEAM_COLUMNS).eq('team_id', teamId).order('name').order('id').range(from, to) as unknown as PromiseLike<{ data: TeamDrillFull[] | null; error: { message: string; code?: string | null } | null }>),
     fetchAllRowsResult<LibDrill>((from, to) => sb.from('golf_drills').select('id, title, category, duration_min, description').order('title').order('id').range(from, to)),
   ]);
@@ -118,7 +166,7 @@ export async function loadDrills(teamId: string): Promise<ChLibraryLoad<{ team: 
   }
   const all = team.data ?? [];
   // The archived ride in `team`, marked: the page lists them apart, under Archived.
-  return { status: 'ready', data: { team: all.map((d) => teamDetail(d)), library: (lib.data ?? []).map(libDetail) } };
+  return { status: 'ready', data: { team: all.map((d) => teamDetail(d, use && (use.get(d.id) ?? { count: 0, last: null }))), library: (lib.data ?? []).map(libDetail) } };
 }
 
 export async function loadDrill(teamId: string, drillId: string, now: Date = new Date()): Promise<ChLibraryLoad<ChDrillDetail | null>> {

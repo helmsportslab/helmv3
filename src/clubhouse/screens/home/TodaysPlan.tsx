@@ -4,8 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
 import { HomeTile, TileBlock } from './HomeTile';
+import { weekAhead, type WeekUpcoming } from './board-model';
+import { CALENDAR } from './event-links';
 import { PLAN_REASSURE, coachTodaysPlan, playerTodaysPlan, wordsFitPhone, type PlanBlock, type PlanEnds, type TodaysPlanView } from './todays-plan-model';
 
+import type { ChHomeDay } from '../../data/home';
+import { weekdayMonthDay } from '../../lib/dates';
+import { useChClockText } from '../../lib/use-clock';
+import { rebuiltHref } from '../../shell/nav';
 import type { ChPlayerPracticeHome, ChPracticeHome, ChPracticeLoad } from '../../data/practice-home-shape';
 
 /**
@@ -139,9 +145,34 @@ function PlanStrip({ blocks, ends, outline = false }: { blocks: readonly PlanBlo
 const OUTLINE_BLOCKS: PlanBlock[] = [1, 1, 1, 1, 0.4].map((min, i) => ({ key: `o${i}`, min, name: '', fits: false, state: 'later' }));
 
 /** The card, from its model. Exported so the board's skeleton and the preview can draw a state without the loaders. */
-export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: { view: TodaysPlanView; who: Who; /** Two or more cards failed: this one keeps its title and says "Didn’t load" (C-7). */ quiet?: boolean; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
+export function TodaysPlanCard({ view, who, withAction = true, quiet = false, next = null }: { view: TodaysPlanView; who: Who; /** The week's next practice, said when there is none today. */ next?: WeekUpcoming | null; /** Two or more cards failed: this one keeps its title and says "Didn’t load" (C-7). */ quiet?: boolean; /** False when an earlier card on the page already carries this action: each action shows once a page. */ withAction?: boolean }) {
+  const t = useChClockText();
   if (view.kind === 'hidden') return null;
-  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet={quiet} />;
+  if (view.kind === 'failed') return <HomeTile tile="plan" title="Today’s plan" mode="failed" what="Today’s plan" reassure={PLAN_REASSURE} quiet={quiet} visual={<PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />} />;
+  const newPlan =
+    who === 'coach' && withAction ? (
+      <Button data-ctl="CTL-P002-090" variant="primary" size="md" href="/golf/dashboard/practice?new=1">
+        New plan
+      </Button>
+    ) : undefined;
+  if (view.kind === 'none' && next) {
+    const calendar = rebuiltHref(CALENDAR, who);
+    return (
+      <HomeTile data-ctl="CTL-P002-116" tile="plan" title="Today’s plan" meta="No practice today" href={calendar && `${calendar}?date=${next.date}&event=${next.id}`} linkLabel={`Open the next practice, ${next.title}`}>
+        <div className="ch-h-plan__next">
+          <p className="ch-h-plan__label">Next practice</p>
+          <div className="ch-h-plan__head">
+            <TimeFigure time={t(next.time)} />
+            <span className="ch-h-plan__what">
+              <b>{next.title}</b>
+              <span>{next.day === 'Tomorrow' ? `Tomorrow, ${weekdayMonthDay(next.date).split(', ')[1]}` : weekdayMonthDay(next.date)}</span>
+            </span>
+          </div>
+        </div>
+        {newPlan ? <div>{newPlan}</div> : <p className="ch-h-plan__names">{who === 'coach' ? 'A plan you publish shows here block by block.' : 'Once your coach posts its plan, the blocks show here.'}</p>}
+      </HomeTile>
+    );
+  }
   if (view.kind === 'none') {
     return (
       <HomeTile
@@ -151,13 +182,7 @@ export function TodaysPlanCard({ view, who, withAction = true, quiet = false }: 
         visual={<PlanStrip blocks={OUTLINE_BLOCKS} ends={null} outline />}
         line="No practice today"
         sentence={who === 'coach' ? 'A plan you publish shows here as the day’s blocks, in order.' : 'When your coach posts a plan, the day shows here block by block.'}
-        action={
-          who === 'coach' && withAction ? (
-            <Button data-ctl="CTL-P002-090" variant="primary" size="md" href="/golf/dashboard/practice?new=1">
-              New plan
-            </Button>
-          ) : undefined
-        }
+        action={newPlan}
       />
     );
   }
@@ -271,8 +296,8 @@ export function TodaysPlanSkeleton() {
 }
 
 /** The widget on the board: the loader's answer, drawn for the viewer's role. `serverNow` is when the page was read. */
-export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean; quiet?: boolean }) {
+export function TodaysPlan(props: ({ who: 'coach'; practice: ChPracticeLoad<ChPracticeHome> } | { who: 'player'; practice: ChPracticeLoad<ChPlayerPracticeHome> }) & { serverNow: number; withAction?: boolean; quiet?: boolean; /** This week's days: with no practice today, the card says when the next one is. */ days?: readonly ChHomeDay[] }) {
   const now = useMinuteClock(props.serverNow);
   const view = props.who === 'coach' ? coachTodaysPlan(props.practice, now) : playerTodaysPlan(props.practice, now);
-  return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} quiet={props.quiet} />;
+  return <TodaysPlanCard view={view} who={props.who} withAction={props.withAction} quiet={props.quiet} next={weekAhead(props.days ?? [], null).find((e) => e.type === 'practice' && !e.today) ?? null} />;
 }

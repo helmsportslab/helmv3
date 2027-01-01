@@ -291,10 +291,31 @@
   gap: var(--ch-space-1);
   padding-block: var(--ch-space-1);
 }
+/* Each lane says whose it is, in a gutter the hours keep clear of too. */
+.ch-ca-strip.has-names > :is(.ch-ca-strip__plot, .ch-ca-strip__axis) {
+  margin-inline-start: calc(28 * var(--ch-type-k));
+}
+.ch-ca-strip__who {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + var(--ch-space-2));
+  --ch-type-caption: var(--ch-fw-400) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-caption);
+  color: var(--ch-text-secondary);
+  transform: translateY(-50%);
+}
+.ch-ca-strip__key {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-inline-end: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+  background: color-mix(in srgb, var(--ch-green-600) 30%, transparent);
+}
 .ch-ca-strip__lane,
 .ch-ca-strip__bar {
   position: relative;
-  height: 6px;
+  height: calc(16 * var(--ch-type-k));
 }
 .ch-ca-strip__bar {
   height: 12px;
@@ -302,8 +323,8 @@
 .ch-ca-strip__block,
 .ch-ca-strip__slot {
   position: absolute;
-  top: 0;
-  height: 100%;
+  top: 3px;
+  bottom: 3px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-ink-400);
 }
@@ -330,14 +351,14 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--ch-green-50);
+  background: color-mix(in srgb, var(--ch-green-600) 30%, transparent);
 }
 .ch-ca-strip__now {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: var(--ch-hairline-w);
-  background: var(--ch-green-600);
+  width: 2px;
+  background: var(--ch-brass-mark);
 }
 .ch-ca-strip__axis {
   position: relative;
@@ -372,11 +393,46 @@
   font-weight: var(--ch-fw-400);
   letter-spacing: var(--ch-track-11);
 }
-.ch-ca-strip__label {
-  margin-top: var(--ch-space-1);
-  color: var(--ch-green-600);
-  font: var(--ch-type-caption);
-  letter-spacing: var(--ch-track-11);
+
+/* The sheet's answer: when everyone is out, on the page's green, with the time in brass. */
+.ch-ca-answer {
+  display: grid;
+  gap: var(--ch-space-3);
+  padding: var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-feature-bg);
+  color: var(--ch-on-green-plate);
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
+}
+.ch-ca-answer__w {
+  display: grid;
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-2);
+}
+.ch-ca-answer__w b {
+  font: var(--ch-type-display);
+  letter-spacing: var(--ch-track-28);
+  color: var(--ch-brass-bright);
+}
+.ch-ca-answer dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  margin: 0;
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-on-green-rule);
+}
+.ch-ca-answer dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.ch-ca-answer dt {
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-2);
+}
+.ch-ca-answer dd {
+  margin: 0;
+  font: var(--ch-type-headline);
 }
 
 /* The Term and no-class-day sheets. */

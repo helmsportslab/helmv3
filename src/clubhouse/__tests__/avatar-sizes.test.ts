@@ -37,7 +37,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/messages/thread/Bubble.tsx': 1,
   'screens/messages/thread/Thread.tsx': 1,
   'screens/messages/thread/TypingRows.tsx': 1,
-  'screens/messages/announcements.tsx': 2,
   'screens/onboard/CoachSteps.tsx': 1,
   'screens/onboard/MemberCard.tsx': 1,
   'screens/onboard/Steps.tsx': 1,
@@ -51,7 +50,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/stats/StatsPlayer.tsx': 1,
   'screens/stats/SeasonBests.tsx': 1, // moved here from StatsTeam.tsx with the list it draws
   'screens/stats/StatsTeamIslands.tsx': 2,
-  'shell/AccountSheet.tsx': 1,
   'shell/Sidebar.tsx': 1,
   'ui/PlayerPeek.tsx': 1,
 };

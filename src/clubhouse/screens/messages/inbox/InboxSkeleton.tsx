@@ -12,10 +12,10 @@ export const INBOX_SKELETON_WIDTHS = [
   [44, 70],
 ] as const;
 
-function Rows() {
+function Rows({ from, to }: { from: number; to: number }) {
   return (
     <>
-      {INBOX_SKELETON_WIDTHS.map(([name, preview], i) => (
+      {INBOX_SKELETON_WIDTHS.slice(from, to).map(([name, preview], i) => (
         <div key={i} className="ch-ms-row ch-inb-skrow" aria-hidden="true">
           <span className="ch-inb-sk__face" />
           <span className="ch-ms-row__main">
@@ -29,29 +29,35 @@ function Rows() {
 }
 
 /**
- * `card`: the phone's Recent card with its header bar. `rail`: the desktop's flat list. The rail labels its lists only
- * when something is pinned (PinnedAndRecent), so the label's placeholder is drawn only then (`labelled`): with nothing
- * pinned, which is what the route skeleton assumes, the rows wait where the conversations land.
+ * Two lists, as the loaded inbox has: Pinned, which always holds the team's channel (`pinnedThreads`), then Recent. `card`: the phone's
+ * two cards with their header bars. `rail`: the desktop's two labelled lists. The green card isn't drawn: most days nothing is waiting.
  */
-export function InboxSkeleton({ layout, code = 'CH-7402', labelled = false }: { layout: 'card' | 'rail'; code?: string; labelled?: boolean }) {
-  if (layout === 'card') {
-    return (
-      <section className="ch-msv-card ch-inb-skel" role="status" aria-label="Loading conversations" data-ch-code={code}>
-        <div className="ch-msv-card__h" aria-hidden="true">
-          <span className="ch-inb-sk is-bar" />
-        </div>
-        <Rows />
-      </section>
-    );
-  }
+export function InboxSkeleton({ layout, code = 'CH-7402' }: { layout: 'card' | 'rail'; code?: string }) {
+  const lists = [
+    { from: 0, to: 1 },
+    { from: 1, to: INBOX_SKELETON_WIDTHS.length },
+  ];
   return (
-    <div className="ch-inb-skel is-rail" role="status" aria-label="Loading conversations" data-ch-code={code}>
-      {labelled && (
-        <p className="ch-ms-sec__l" aria-hidden="true">
-          <span className="ch-inb-sk is-label" />
-        </p>
+    <div className={'ch-inb-skel' + (layout === 'rail' ? ' is-rail' : '')} role="status" aria-label="Loading conversations" data-ch-code={code}>
+      {lists.map((l) =>
+        layout === 'card' ? (
+          <div key={l.from} className="ch-msv-card">
+            <div className="ch-msv-card__h" aria-hidden="true">
+              <span className="ch-inb-sk is-bar" />
+            </div>
+            <Rows {...l} />
+          </div>
+        ) : (
+          <div key={l.from} className="ch-ms-sec">
+            <div className="ch-ms-sec__l" aria-hidden="true">
+              <span className="ch-inb-sk is-label" />
+            </div>
+            <div className="ch-ms-sec__card">
+              <Rows {...l} />
+            </div>
+          </div>
+        ),
       )}
-      <Rows />
     </div>
   );
 }

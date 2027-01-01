@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
+import { ChevronRight, Ellipsis, Plus, Layers } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -39,6 +39,11 @@ import { NewDrillSheet } from './builder/Sheets';
 import { fmtMinutes } from './builder/builder-model';
 import { PracticeTabs, type PracticeTab } from './PracticeTabs';
 import { AREA_WORDS, PLAN_STARTERS } from './starters';
+import { AreaSeat, seatOfBlock } from './AreaSeat';
+import { PathBar } from './PathBar';
+import { bankCover, type ChBankRow } from '../../data/practice-widgets-shape';
+import { Tile } from '../../ui/Tile';
+import { clockOffsets, GLANCE_BLOCKS, pathKind, templateArea } from './template-glance';
 import { DRILL_LENGTHS, findDrills, type DrillLength } from './find-drills';
 import { Input, Textarea } from '../../ui/Input';
 
@@ -108,9 +113,10 @@ function LibraryHead({ tab, title, actionLabel, onAction }: { tab: PracticeTab; 
  * `tagged` shows the GolfHelm chip; the GolfHelm section's heading already says it, so only the team's own list asks (L-011).
  * On a phone a row opens the drill's page. On a Mac (`onSelect`) it shows the drill in the pane beside the list.
  */
-function DrillRowLink({ d, tagged = true, selected = false, onSelect, 'data-ctl': ctl }: { d: ChDrillRow; tagged?: boolean; selected?: boolean; onSelect?: (key: string) => void; 'data-ctl'?: string }) {
+function DrillRowLink({ d, tagged = true, selected = false, onSelect, 'data-ctl': ctl }: { d: ChDrillRow & Partial<Pick<ChDrillDetail, 'usedIn' | 'lastUsed'>>; tagged?: boolean; selected?: boolean; onSelect?: (key: string) => void; 'data-ctl'?: string }) {
   const inner = (
     <>
+      <AreaSeat part={d.area} />
       <span className="ch-prc-row__m">
         <span className="ch-prc-row__top">
           <b>{d.name}</b>
@@ -120,6 +126,13 @@ function DrillRowLink({ d, tagged = true, selected = false, onSelect, 'data-ctl'
         <span className="ch-prc-row__w ch-num">{factsLine(d)}</span>
         {d.levels && <span className="ch-prc-row__l ch-num">{d.levels}</span>}
       </span>
+      {/* How often it is used, where the read said: "Not used yet" is a fact too. */}
+      {d.usedIn != null && (
+        <span className="ch-prw-used ch-num">
+          <b>{d.usedIn ? plural(d.usedIn, 'practice') : 'Not used yet'}</b>
+          {d.lastUsed && <span>Last {d.lastUsed}</span>}
+        </span>
+      )}
       <Icon icon={ChevronRight} size={16} />
     </>
   );
@@ -138,6 +151,57 @@ function DrillRowLink({ d, tagged = true, selected = false, onSelect, 'data-ctl'
   );
 }
 
+/** A drill at a glance: how long, what kind of work, who it is for, and how often the team has done it. Only what is known. */
+function DrillFigures({ drill }: { drill: ChDrillDetail }) {
+  const facts = [
+    drill.minutes != null ? { k: 'Length', v: fmtMinutes(drill.minutes) } : null,
+    drill.kind ? { k: 'Work', v: KIND_WORD[drill.kind] } : null,
+    drill.players ? { k: 'Players', v: drill.players.charAt(0).toUpperCase() + drill.players.slice(1) } : null,
+    drill.source === 'team' && drill.usedIn != null ? { k: 'Used in', v: drill.usedIn ? plural(drill.usedIn, 'practice') : 'No practice yet' } : null,
+    drill.lastUsed ? { k: 'Last used', v: drill.lastUsed } : null,
+  ].filter((f) => f !== null);
+  if (!facts.length) return null;
+  return (
+    <dl className="ch-prw-facts is-drill">
+      {facts.map((f) => (
+        <div key={f.k}>
+          <dt>{f.k}</dt>
+          <dd className="ch-num">{f.v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The bank by part of the game: how many drills each has and how often they are used. A part with none is the gap to fill. */
+function BankCover({ rows, area, onPick }: { rows: readonly ChBankRow[]; area: PlanArea | 'all'; onPick: (a: PlanArea) => void }) {
+  const gaps = rows.filter((r) => r.drills === 0).map((r) => AREA_WORDS[r.area].toLowerCase());
+  const unused = rows.filter((r) => r.drills > 0 && r.used === 0).map((r) => AREA_WORDS[r.area].toLowerCase());
+  const most = Math.max(1, ...rows.map((r) => r.used ?? 0));
+  const unread = rows.some((r) => r.drills > 0 && r.used == null);
+  const line = gaps.length ? `No drill yet for ${gaps.join(', ')}.` : unused.length ? `Nothing for ${unused.join(', ')} has been in a practice yet.` : unread ? 'Every part of the game has a drill.' : 'Every part of the game has a drill you use.';
+  return (
+    <Tile title="What your bank covers" icon={Layers} className="ch-prw-bank" meta={plural(rows.reduce((n, r) => n + r.drills, 0), 'drill')}>
+      <p className="ch-prw-lead">{line}</p>
+      <ul className="ch-prw-cover">
+        {rows.map((r) => (
+          <li key={r.area}>
+            <button data-ctl="CTL-P017-288" type="button" aria-pressed={area === r.area} disabled={r.drills === 0} onPointerDown={prepareSelect} onClick={() => onPick(r.area)}>
+              <AreaSeat part={r.area} size="sm" lead={area === r.area} />
+              <span className="ch-prw-cover__n">{AREA_WORDS[r.area]}</span>
+              <span className="ch-prw-cover__d ch-num">{r.drills ? plural(r.drills, 'drill') : 'None yet'}</span>
+              <span className="ch-prw-cover__bar" aria-hidden="true">
+                {r.used != null && r.used > 0 && <i style={{ width: `${(r.used / most) * 100}%` }} />}
+              </span>
+              <span className="ch-prw-cover__u ch-num">{r.drills === 0 || r.used == null ? '' : r.used === 0 ? 'Not used' : `${r.used} ${pluralWord(r.used, 'use')}`}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Tile>
+  );
+}
+
 /**
  * The drill beside the list on a Mac: what the drill page says, and the way to it. An archived drill offers Restore here,
  * the pane's one action besides opening it (RULES R8).
@@ -153,9 +217,12 @@ function DrillPane({ drill, preview }: { drill: ChDrillDetail; preview: boolean 
             {drill.archived && <Badge tone="warning">Archived</Badge>}
           </span>
         )}
-        <h2>{drill.name}</h2>
-        <p className="ch-num">{factsLine(drill)}</p>
+        <div className="ch-prw-dh">
+          <AreaSeat part={drill.area} />
+          <h2>{drill.name}</h2>
+        </div>
       </header>
+      <DrillFigures drill={drill} />
       {hasFacts(drill) ? <DrillFacts drill={drill} /> : <p className="ch-prc-none">{drill.source === 'lib' ? 'GolfHelm hasn’t written a set-up for this one yet.' : 'No set-up or goal written yet. Open the drill to add them.'}</p>}
       <div className="ch-prc-dpane__a">
         {drill.archived && (
@@ -212,6 +279,12 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
   const open = phone ? null : (listed.find((d) => drillKey(d) === picked) ?? listed[0] ?? null);
   const select = phone ? undefined : setPicked;
   const isOpen = (d: ChDrillRow) => !!open && drillKey(open) === drillKey(d);
+  const cover = useMemo(() => bankCover(bank), [bank]);
+  const coverCard = bank.length > 0 && (
+    <SectionBoundary surface="practice.drills.cover" label="What your bank covers" code="CH-13204">
+      <BankCover rows={cover} area={area} onPick={(a) => pickArea(a === area ? 'all' : a)} />
+    </SectionBoundary>
+  );
   const areaRow = useRef<HTMLDivElement | null>(null);
   const areaEdges = useHScroll(areaRow);
   useKeepInView(areaRow, '[aria-pressed="true"]', `${phone}:${area}`, useChReducedMotion());
@@ -251,6 +324,7 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
         </div>
       </div>
       {mine.length === 0 && theirs.length === 0 && archived.length === 0 ? (
+        <div className="ch-br-empty">
         <EmptyState
           kind={q.trim() || narrowed ? 'filtered' : 'first-run'}
           title={q.trim() ? `No drills match “${q.trim()}”` : narrowed ? 'No drills match these filters' : 'No drills here yet'}
@@ -267,6 +341,7 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
             )
           }
         />
+        </div>
       ) : (
         <div className={'ch-prc-drills' + (open ? ' has-pane' : '')}>
           <div className="ch-prc-drills__list">
@@ -296,7 +371,14 @@ export function DrillsPage({ teamId, team, library, preview = false }: { teamId:
               </details>
             )}
           </div>
-          {open && <DrillPane key={drillKey(open)} drill={open} preview={preview} />}
+          {open ? (
+            <div className="ch-prw-dside">
+              <DrillPane key={drillKey(open)} drill={open} preview={preview} />
+              {coverCard}
+            </div>
+          ) : (
+            coverCard
+          )}
         </div>
       )}
       <NewDrillSheet
@@ -393,7 +475,8 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
       <header className="ch-prc-h">
         <div>
           <LargeTitle id="ch-prc-title">{drill.name}</LargeTitle>
-          <p className="ch-prc-h__line ch-num">
+          <p className="ch-prc-h__line ch-num ch-prw-dline">
+            <AreaSeat part={drill.area} size="sm" />
             {archived && <Badge tone="warning">Archived</Badge>}
             {factsLine(drill)}
           </p>
@@ -424,8 +507,12 @@ export function DrillPage({ teamId, drill, preview = false, scoring = null }: { 
           {drill.usedIn ? `Used in ${plural(drill.usedIn, 'practice')}${drill.lastUsed ? `, last on ${drill.lastUsed}` : ''}` : 'Not used in a practice yet'}
         </p>
       )}
-      <DrillFacts drill={drill} />
-      {team && scoring}
+      <div className="ch-prw-dpage">
+        <div className="ch-prw-dpage__f">
+          {hasFacts(drill) ? <DrillFacts drill={drill} /> : <p className="ch-prc-none">{team ? 'No set-up or goal written yet. Edit the drill to add them.' : 'GolfHelm hasn’t written a set-up for this one yet.'}</p>}
+        </div>
+        {team && scoring}
+      </div>
       <PracticeSheet open={editing} onClose={() => setEditing(false)} title="Edit drill" onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={JSON.stringify(form) !== JSON.stringify(from)}>
         <div className="ch-prc-fields">
           <div className="ch-field">
@@ -490,8 +577,11 @@ function withGroup(list: ChPracticeGroup[], group: ChPracticeGroup): ChPracticeG
   return [...list.filter((g) => g.id !== group.id), group].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The names a group's card lists before it counts the rest. */
+const GROUP_NAMES = 8;
+
 /** Saved groups (N-00 4.1): a card opens the sheet. Deleting never changes plans that copied it. */
-export function GroupsPage({ teamId, groups: fromServer, roster, preview = false }: { teamId: string; groups: ChPracticeGroup[]; roster: ChRosterRow[]; preview?: boolean }) {
+export function GroupsPage({ teamId, groups: fromServer, roster, scores = null, preview = false }: { /** How each group scored last, streamed in by the route. */ scores?: ReactNode; teamId: string; groups: ChPracticeGroup[]; roster: ChRosterRow[]; preview?: boolean }) {
   const phone = useChPhone();
   const toast = useToast();
   const { refresh } = useRefresh();
@@ -522,6 +612,11 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
     setOther(null);
   };
   const nameOf = (id: string) => roster.find((p) => p.id === id)?.name ?? 'Player';
+  const left = roster.filter((p) => !groups.some((g) => g.playerIds.includes(p.id)));
+  const openWith = (ids: string[]) => {
+    open('new');
+    setPicked(ids);
+  };
   const save = async () => {
     if (preview) return setEditing(null);
     setBusy(true);
@@ -564,6 +659,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
     <main className={'ch-page ch-prc' + (phone ? ' is-phone' : '')} data-ch="practice" aria-labelledby="ch-prc-title">
       <LibraryHead tab="groups" title="Groups" actionLabel={groups.length > 0 ? 'New group' : undefined} onAction={() => open('new')} />
       {groups.length === 0 ? (
+        <div className="ch-br-empty">
         <EmptyState
           kind="first-run"
           title="No saved groups yet"
@@ -574,6 +670,7 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
             </Button>
           }
         />
+        </div>
       ) : (
         <SectionBoundary surface="practice.groups" label="Groups" code="CH-13204">
         <ul className="ch-prc-cards">
@@ -581,20 +678,49 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
           <ListPresence>
           {groups.map((g) => (
             <PresenceRow as="li" key={g.id}>
-              <button data-ctl="CTL-P017-022" type="button" className="ch-prc-gcard" data-ch-press=".97" onClick={() => open(g)}>
-                <b>{g.name}</b>
-                <span className="ch-prc-faces" aria-hidden="true">
-                  {g.playerIds.slice(0, 8).map((id) => (
-                    <Avatar key={id} name={nameOf(id)} size="xs" />
-                  ))}
-                  {g.playerIds.length > 8 && <small className="ch-num">+{g.playerIds.length - 8}</small>}
+              <button data-ctl="CTL-P017-022" type="button" className="ch-prc-gcard ch-br-press" data-ch-press=".97" onClick={() => open(g)}>
+                <span className="ch-prw-gh">
+                  <b>{g.name}</b>
+                  <span className="ch-num">{plural(g.playerIds.length, 'player')}</span>
                 </span>
-                <span className="ch-num">{plural(g.playerIds.length, 'player')}</span>
+                <span className="ch-prw-gnames">
+                  {g.playerIds.slice(0, GROUP_NAMES).map((id) => (
+                    <span key={id}>
+                      <Avatar name={nameOf(id)} size="xs" />
+                      <span>{nameOf(id)}</span>
+                    </span>
+                  ))}
+                  {g.playerIds.length > GROUP_NAMES && <small className="ch-num">and {g.playerIds.length - GROUP_NAMES} more</small>}
+                </span>
               </button>
             </PresenceRow>
           ))}
           </ListPresence>
         </ul>
+        {/* Who a plan built on these groups would leave out. */}
+        {left.length > 0 ? (
+          <section className="ch-prc-card ch-prw-left" aria-labelledby="ch-prw-left-h">
+            <div className="ch-prw-gh">
+              <h2 id="ch-prw-left-h">Not in a saved group</h2>
+              <span className="ch-num">{left.length} of {roster.length}</span>
+            </div>
+            <span className="ch-prw-gnames">
+              {left.slice(0, GROUP_NAMES).map((p) => (
+                <span key={p.id}>
+                  <Avatar name={p.name} size="xs" />
+                  <span>{p.name}</span>
+                </span>
+              ))}
+              {left.length > GROUP_NAMES && <small className="ch-num">and {left.length - GROUP_NAMES} more</small>}
+            </span>
+            <Button data-ctl="CTL-P017-286" onClick={() => openWith(left.map((p) => p.id))}>
+              {left.length === 1 ? 'New group with them' : `New group with these ${left.length}`}
+            </Button>
+          </section>
+        ) : (
+          roster.length > 0 && <p className="ch-prw-foot ch-num">All {plural(roster.length, 'player')} are in a saved group.</p>
+        )}
+        {scores}
         </SectionBoundary>
       )}
       <PracticeSheet open={!!editing} onClose={() => setEditing(null)} title={shown === 'new' ? 'New group' : 'Edit group'} onAction={() => void save()} actionDisabled={!name.trim()} busy={busy} dirty={dirty} full>
@@ -660,29 +786,42 @@ export function GroupsPage({ teamId, groups: fromServer, roster, preview = false
   );
 }
 
-/** The blocks a template card lists before "+N more blocks". */
-const GLANCE_BLOCKS = 3;
+const seatOf = (b: PlanBodyV2['variants']['main']['blocks'][number]) => templateArea(b) ?? seatOfBlock(b.kind, undefined);
 
-/** A template's first few rows, from its own body: the same glance Documents draws. */
+const KIND_WORDS = { team: 'Everyone', group: 'In groups', own: 'Own work', course: 'On the course', break: 'Break' } as const;
+
+/** A template from its own body: the session to scale, then its first blocks with when they start, what part of the game and how long. */
 function BodyGlance({ body }: { body: PlanBodyV2 }) {
   const blocks = body.variants.main.blocks;
   const more = blocks.length - GLANCE_BLOCKS;
+  const at = clockOffsets(blocks);
+  const kinds = [...new Set(blocks.map((b) => pathKind(b.kind)))];
   return (
-    <ul className="ch-prc-glance" aria-hidden="true">
-      {blocks.slice(0, GLANCE_BLOCKS).map((b) => (
-        <li key={b.id}>
-          <span className="ch-num">{fmtMinutes(b.len)}</span>
-          <span>{b.title}</span>
-        </li>
-      ))}
-      {/* The three rows are not the whole session: say how many more there are, so the glance adds up to the card's total (L-019). */}
-      {more > 0 && (
-        <li className="ch-prc-glance__more">
-          <span aria-hidden="true" />
-          <span>{`+${more} more ${pluralWord(more, 'block')}`}</span>
-        </li>
+    <span className="ch-prw-tglance" aria-hidden="true">
+      <PathBar parts={blocks.map((b) => ({ kind: pathKind(b.kind), min: b.len }))} />
+      {/* A bar in more than one colour says what each one is. */}
+      {kinds.length > 1 && (
+        <span className="ch-prw-path__k">
+          {kinds.map((k) => (
+            <span key={k} data-kind={k}>
+              {KIND_WORDS[k]}
+            </span>
+          ))}
+        </span>
       )}
-    </ul>
+      <span className="ch-prc-glance">
+        {blocks.slice(0, GLANCE_BLOCKS).map((b, i) => (
+          <span key={b.id} className="ch-prw-tglance__r">
+            <span className="ch-num">{at[i]}</span>
+            <AreaSeat part={seatOf(b)} size="sm" />
+            <span>{b.title}</span>
+            <span className="ch-num">{fmtMinutes(b.len)}</span>
+          </span>
+        ))}
+        {/* The rows are not the whole session: say how many more there are, so the glance adds up to the card's total (L-019). */}
+        {more > 0 && <span className="ch-prc-glance__more">{`+${more} more ${pluralWord(more, 'block')}`}</span>}
+      </span>
+    </span>
   );
 }
 
@@ -774,7 +913,7 @@ export function TemplatesPage({ teamId, templates, preview = false }: { teamId: 
         </SectionBoundary>
       </section>
       <section className="ch-prc-sec" aria-label="Your templates">
-        <div className="ch-prc-sec__h">
+        <div className="ch-prc-sec__h ch-br-seg">
           <h2>Your templates</h2>
           {/* L-002: nothing to filter until there are templates of two kinds. */}
           {kinds.length > 1 && <Segmented size="sm" label="Kind" value={kind} onChange={setKind} options={kinds} />}

@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button';
 import { DateField } from '../../ui/DateField';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { ActionSheet } from '../../ui/FormSheet';
+import { DateSeat } from './detail/Seat';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { RefreshNotice } from '../../ui/RefreshNotice';
@@ -805,6 +806,7 @@ export function TripSheet({
             <div className="ch-hb-evpick" role="radiogroup" tabIndex={-1} ref={rovingRadios} onKeyDown={radioKeys()} aria-label="Event">
               {events.rows.map((e) => (
                 <button data-ctl="CTL-P010-038" key={e.id} type="button" role="radio" aria-checked={v.eventId === e.id} onClick={() => pickEvent(e.id)}>
+                  <DateSeat iso={e.date} today={v.eventId === e.id} />
                   <b>{e.title}</b>
                   <span>{[e.label, e.location].filter(Boolean).join(' · ')}</span>
                 </button>

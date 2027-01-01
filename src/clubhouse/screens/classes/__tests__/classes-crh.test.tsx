@@ -30,14 +30,34 @@ describe('soonItems', () => {
 describe('TermCard', () => {
   it('reads the week, weeks left and term end, with no finals', () => {
     const { container } = render(<TermCard term={TERM} classes={[cls('a')]} week={WEEK} todayIso="2026-11-03" overlaps={1} overlapsError={false} onOverlaps={() => {}} />);
-    expect(screen.getByText('Week 11')).toBeTruthy();
-    expect(screen.getByText('6 weeks left · term ends Dec 15')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Fall 2026, Week 11 of 17');
+    expect(screen.getByText('6 weeks left, term ends Dec 15')).toBeTruthy();
     expect(screen.getByText('1 overlap')).toBeTruthy();
     expect(container.textContent).not.toMatch(/finals|holiday/i);
+  });
+  it('totals the credits only when every class has them', () => {
+    const card = (classes: ChClass[]) => render(<TermCard term={TERM} classes={classes} week={WEEK} todayIso="2026-11-03" overlaps={0} overlapsError={false} onOverlaps={() => {}} />);
+    card([cls('a'), cls('b', { code: 'HIST 200' })]);
+    expect(screen.getByText('6 credits')).toBeTruthy();
+    cleanup();
+    card([cls('a'), cls('b', { code: 'HIST 200', credits: null })]);
+    expect(screen.queryByText(/credit/)).toBeNull();
   });
   it('hides the chip with no overlaps', () => {
     render(<TermCard term={TERM} classes={[cls('a')]} week={WEEK} todayIso="2026-11-03" overlaps={0} overlapsError={false} onOverlaps={() => {}} />);
     expect(screen.queryByText(/overlap/)).toBeNull();
+  });
+});
+
+describe('Overlaps', () => {
+  it('an overlap opens its event, and names each class it meets with its start', () => {
+    const event: ChTeamEvent = { id: 'p', title: 'Range', type: 'practice', startDate: '2026-11-02', startMin: 540, endDate: '2026-11-02', endMin: 660, allDay: false, where: null };
+    const classes = [cls('a'), cls('b', { code: 'HIST 200', start: '10:00', end: '10:50' })];
+    render(<OverlapsCardCrh groups={groupConflicts(conflictsOf(classes, [event], WEEK.dates), classes)} error={false} when="next week" />);
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('href')).toBe('/golf/dashboard/calendar?date=2026-11-02&event=p');
+    expect(link.textContent!.replace(/\s+/g, ' ')).toMatch(/Range Mon, Nov 2, 9:00–11:00 AM Overlaps BIOL 1010 9:05 AM ?HIST 200 10:00 AM/);
+    expect(document.querySelector('.ch-cl-chip')!.textContent).toBe('1 next week');
   });
 });
 

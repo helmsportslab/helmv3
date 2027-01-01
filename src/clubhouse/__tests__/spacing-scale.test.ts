@@ -63,7 +63,7 @@ const ALLOW: Record<string, number> = {
   // 25 and 6: Calendar approved design A (30 Dec 2026), whose masthead, strip, cards and hours sheets sit on 10, 14 and 18.
   // Calendar approved design A, stage 2 part 6 (31 Dec 2026): calendar +8 (a block's 7, a chip's 3 and 14), hours +5 (the sheets' 14 and 22).
   // Parts 5, 7 and 8, joined: calendar +7 (the empty weeks, the phone's cards and the forms' fields).
-  'styles/calendar.css': 40,
+  'styles/calendar.css': 39,
   'styles/coachhelm-dive.css': 1,
   'styles/coachhelm.css': 2,
   'styles/home.css': 9,
@@ -76,7 +76,7 @@ const ALLOW: Record<string, number> = {
   'styles/rounds-recover.css': 1,
   'styles/rounds-setup.css': 2,
   // Rounds approved design A (31 Dec 2026): the pictures' own 10 and 14 inside cards, plates and the picker's field.
-  'styles/rounds.css': 7,
+  'styles/rounds.css': 6,
   'styles/shell.css': 4,
   'styles/stats.css': 3,
 };
@@ -122,7 +122,7 @@ describe('page widths (row 39)', () => {
     ['classes.css', '.ch-cl', 'page'],
     ['calendar.css', '.ch-cal', 'wide'],
     ['rounds-recover.css', '.ch-rcv', 'reading'],
-    ['settings.css', '.ch-set-stack', 'reading'],
+    ['settings.css', '.ch-set', 'page'],
     ['coachhelm-thread.css', '.ch-th-col', 'reading'],
   ];
   it('there are three, and only three', () => {

@@ -8,6 +8,7 @@ import { HISTORY_FAILED, historyHoleIds, toReviewHistory, type ChHistoryRound, t
 import { loadCourseNames } from '@/lib/golf/course-same-names';
 import { underSameCourse } from './same-course';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
+import { loadMeasuredRounds } from './stats-common';
 import type { ChPlayHole } from './stats-extra';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -19,7 +20,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
  * review still shows the round's own figures and says nothing about an error (P-7 4.8).
  */
 
-const LIST_COLUMNS = 'id, course_id, course_name, tees_played, tee_id, round_date, round_type, holes_played, total_score, front_nine, back_nine, total_putts, qualifier_round_number, created_at';
+const LIST_COLUMNS = 'id, course_id, course_name, tees_played, tee_id, round_date, round_type, holes_played, total_score, front_nine, back_nine, total_putts, qualifier_round_number, created_at, strokes_gained_total, strokes_gained_tee, strokes_gained_approach, strokes_gained_around_green, strokes_gained_putting';
 const HOLE_COLUMNS = 'round_id, hole_number, par, score, putts, gir, fairway_hit';
 
 type HoleRow = { round_id: string; hole_number: number; par: number | null; score: number | null; putts: number | null; gir: boolean | null; fairway_hit: boolean | null };
@@ -91,6 +92,8 @@ export function startReviewHistory(
       );
       const [round] = underSameCourse([asLogged], lines) as [ChHistoryRound];
       const ids = historyHoleIds(round, list);
+      // Only rounds measured from their shots have a usual strokes gained, as on My stats and the course page; none when that can't be read.
+      const measuredRead = loadMeasuredRounds(supabase, list.filter((r) => ids.includes(r.id)), 'rounds.review');
       const holes = new Map<string, ChPlayHole[]>();
       for (const chunk of chunkIds(ids)) {
         const res = await fetchAllRowsResult<HoleRow>(
@@ -111,7 +114,7 @@ export function startReviewHistory(
       }
       const z = await zone;
       if ('err' in z) throw z.err;
-      return toReviewHistory({ round, list, holes, seasonStart: seasonStartDate(new Date(), z.tz) });
+      return toReviewHistory({ round, list, holes, measured: (await measuredRead).ids, seasonStart: seasonStartDate(new Date(), z.tz) });
     } catch (err) {
       log('history', err);
       return HISTORY_FAILED;

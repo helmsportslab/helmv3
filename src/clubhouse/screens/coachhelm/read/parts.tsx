@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronDown, ChevronRight, Flag, Target } from 'lucide-react';
+import { CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, Flag, MapPin, Ruler, Search, Target, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useState, type ReactNode } from 'react';
 import type { ChDiveRound } from '../../../data/coachhelm-dive-shape';
@@ -11,12 +11,17 @@ import { plural } from '../../../lib/plural';
 import { rebuiltHref } from '../../../shell/nav';
 import { Icon } from '../../../ui/Icon';
 import { Line } from '../../../ui/charts/Line';
+import { useChartWidth } from '../../../ui/charts/use-chart-width';
 import { Segmented } from '../../../ui/Segmented';
 import { FAILURE_COPY } from '../../../ui/Notices';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { SerifText } from '../../../ui/SerifText';
 import { Tile } from '../../../ui/Tile';
 import { ReadAnswer } from '../ReadAnswer';
+import { BrassSeat, StatFigure } from '../../../ui/Brass';
+import { AreaSeat } from '../AreaSeat';
+import { gapOf, gapWords } from '../gap-marks';
+import { GapScale } from '../GapScale';
 import type { ChReadAnswers } from '../use-read-answers';
 
 /**
@@ -30,10 +35,10 @@ const pct = (a: number, b: number) => (b > 0 ? Math.max(0, Math.min(100, (a / b)
 const bare = (t: string) => t.trim().replace(/[.!?…]+$/, '');
 
 /** One section of the read: the shared card with its title, and a quiet figure at the right of its head. */
-function Card({ sec, title, aside, control, children }: { sec: string; title: string; aside?: ReactNode; /** A control in the head's actions (the trend's window switch), in place of the quiet figure. */ control?: ReactNode; children: ReactNode }) {
+function Card({ sec, title, icon, rank, aside, control, children }: { sec: string; title: string; icon?: LucideIcon; rank?: 'rim'; aside?: ReactNode; /** A control in the head's actions (the trend's window switch), in place of the quiet figure. */ control?: ReactNode; children: ReactNode }) {
   return (
-    <div className="ch-hr-sec" data-ch-read-sec={sec}>
-      <Tile title={title} meta={control ? undefined : aside || undefined} action={control}>
+    <div className="ch-hr-sec ch-hr-card" data-ch-read-sec={sec}>
+      <Tile title={title} icon={icon} rank={rank} meta={control ? undefined : aside || undefined} action={control}>
         <div className="ch-hr-body">{children}</div>
       </Tile>
     </div>
@@ -97,11 +102,12 @@ function Level({ observed, children }: { observed: boolean; children: ReactNode 
  * stance; a player reads only whether it is their focus or a proposal waiting on them. A read older than the newest round says so
  * under the claim (CH-13903), never as current.
  */
-export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) {
+export function ReadHead({ d, voice, pictures = true, area }: { /** The part of the game, as the list beside it names it. */ area?: string; d: ChReadDetail; voice: ChViewVoice; pictures?: boolean }) {
   const b = d.insight;
   const coach = voice.role === 'coach';
   const cause = b.engine?.cause;
   const n = d.four.next;
+  const gap = pictures ? gapOf(b, voice.role === 'coach' ? voice.first : 'You') : null;
   const pill = coach
     ? { cls: d.stanceCls, word: d.stance }
     : b.assigned === 'active'
@@ -110,9 +116,12 @@ export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) 
         ? { cls: 'medium', word: 'Proposed for you' }
         : null;
   return (
-    <header className="ch-hd-dos__h">
+    <header className="ch-hd-dos__h ch-br-frame ch-br-green">
       <div className="ch-hl-focus__k">
-        <span>{b.category}</span>
+        <span>
+          {area && <AreaSeat area={area} tone="green" />}
+          {area ?? b.category}
+        </span>
         {pill && <span className={'ch-hl-pri is-' + pill.cls}>{pill.word}</span>}
       </div>
       <h2 id="ch-hr-title">
@@ -124,6 +133,11 @@ export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) 
             {d.four.through ? `${d.four.through} · ` : ''}
             <b>{d.headline.newer && d.headline.newer > 0 ? `${plural(d.headline.newer, 'newer round')} ${d.headline.newer === 1 ? 'isn’t' : 'aren’t'} counted yet` : `A round played ${b.stale.newestRound} isn’t counted yet`}</b>
           </p>
+        </div>
+      )}
+      {gap && gap.marks.length > 1 && (
+        <div className="ch-hr-gap">
+          <GapScale {...gap} />
         </div>
       )}
       <dl className="ch-hd-read">
@@ -169,7 +183,7 @@ export function ReadHead({ d, voice }: { d: ChReadDetail; voice: ChViewVoice }) 
 export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoice; pictures: boolean }) {
   const b = d.insight;
   const ev = b.evidence;
-  const ladder = pictures ? d.headline.ladder : null;
+  const gap = pictures ? gapOf(b, 'You') : null;
   const chips = [ev.sample, ev.window, ev.read?.word].filter((x): x is string => !!x);
   const foot = chips.length > 0 && (
     <div className="ch-hl-ev__f">
@@ -180,41 +194,63 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
       ))}
     </div>
   );
-  // Bars are a share of the largest figure, so they only stand for figures that are all above zero.
-  const figures = ladder ? [ladder.you.value, ...ladder.lines.map((l) => l.value)] : [];
-  const top = Math.max(...figures, 0) * 1.15;
-  const scaled = figures.length > 0 && figures.every((v) => v > 0);
-  const against = ladder ? ladder.lines.map((l) => (l.source === 'team_pool' ? 'the team' : l.label)).join(' and ') : '';
+  // The figures themselves stand on the scale in the head; what each comparison was made from is said here.
+  const made = (pictures && d.headline.ladder?.lines.filter((l) => l.note && l.source === 'team_pool')) || [];
+  // Two of the player's own rates have no one to catch: the figure above is their gap already.
+  const against = gap?.marks[0]?.label === 'You' ? gap : null;
+  const apart = against ? gapWords(against) : null;
+  const lead = apart?.toClose ?? apart?.ahead ?? null;
   return (
-    <Card sec="measured" title="What was measured">
+    <Card sec="measured" icon={Ruler} rank="rim" title="What was measured">
       <div className={'ch-hd-meas ' + (b.kind === 'strength' ? 'is-gain' : 'is-warn')}>
-        <div className="ch-hd-meas__v">
-          <b className="ch-num">{d.measured.value}</b>
-          <span>{d.measured.label}</span>
-        </div>
+        {gap && gap.marks.length > 1 && !against ? (
+          // Two rates on the head's scale, their gap named there: what was compared is all that is left to say.
+          <div className="ch-hr-lead">
+            <b>{d.measured.label}</b>
+          </div>
+        ) : lead ? (
+          // The head's scale has the figure: this card opens on what is left, never the same number twice.
+          <div className="ch-hr-lead">
+            <span>{apart?.toClose ? 'Still to close' : 'Ahead by'}</span>
+            <b className="ch-num">{lead}</b>
+          </div>
+        ) : (
+          <div className="ch-hd-meas__v">
+            <b className="ch-num">{d.measured.value}</b>
+            <span>{d.measured.label}</span>
+          </div>
+        )}
         {d.measured.span && <p className="ch-hd-meas__s ch-num">{d.measured.span}</p>}
       </div>
-      {pictures && ev.bars && (
+      {pictures && ev.bars && against && (
         <div className="ch-hl-ev">
           <span className="ch-hl-ev__l">{voice.role === 'coach' ? 'The gap, same distance' : 'Your gap, same distance'}</span>
           <Bars rows={ev.bars.map((x) => ({ key: x.label, label: x.label, width: x.pct, weak: x.weak, value: `${Math.round(x.pct)}%` }))} />
-          {!ladder && foot}
         </div>
       )}
-      {ladder ? (
-        <div className="ch-hl-ev">
-          <span className="ch-hl-ev__l">Against {against}</span>
-          <Bars
-            rows={[
-              { key: 'you', label: ladder.you.label, width: scaled ? pct(ladder.you.value, top) : null, weak: b.kind !== 'strength', value: ladder.you.display, you: true },
-              ...ladder.lines.map((l) => ({ key: l.source + l.label, label: l.label, note: l.note?.replace(/\s*·\s*/g, ', ') ?? null, width: scaled ? pct(l.value, top) : null, value: l.display })),
-            ]}
-          />
-          {foot}
-        </div>
-      ) : (
-        !(pictures && ev.bars) && foot && <div className="ch-hl-ev">{foot}</div>
+      {apart?.toClose && apart.ahead && (
+        <p className="ch-hr-since ch-num">
+          <span>Ahead by</span>
+          <b>{apart.ahead}</b>
+        </p>
       )}
+      {made.map((l) => (
+        <p key={l.source + l.label} className="ch-hr-since ch-num">
+          <span>{l.label}</span>
+          <b>{l.display}</b>
+          <span>from {l.note?.replace(/\s*·\s*/g, ', ')}</span>
+        </p>
+      ))}
+      {d.score && !d.score.clear && (
+        <p className="ch-hr-since ch-num">
+          <span>On the scorecard</span>
+          <b>No clear difference yet</b>
+          <span>
+            {plural(d.score.better.rounds, 'better round')} against {d.score.worse.rounds}
+          </span>
+        </p>
+      )}
+      {foot && <div className="ch-hl-ev">{foot}</div>}
       {/* The change the engine stored, as one quiet row: a before and an after are not a trend, so they get no card of their own. */}
       {d.moved && (
         <p className={'ch-hr-since ch-num is-' + d.moved.tone} data-ch-read-since="">
@@ -237,21 +273,21 @@ export function Measured({ d, voice, pictures }: { d: ChReadDetail; voice: ChVie
 export function Moved({ d }: { d: ChReadDetail }) {
   const t = d.trend;
   const [win, setWin] = useState<'last' | 'season'>('last');
+  const [box, width] = useChartWidth(340, { min: 220, max: 900 });
   if (!t) return null;
   const w = win === 'season' && t.season ? t.season : t.last;
   const vals = w.values;
-  const all = t.ref ? [...vals, t.ref.value] : vals;
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
   const first = vals[0] as number;
   const last = vals[vals.length - 1] as number;
   const tone = t.lowerBetter == null || first === last ? 'is-plain' : last < first === t.lowerBetter ? 'is-gain' : 'is-warn';
   return (
     <Card
       sec="moved"
+      icon={TrendingUp}
       title="How it has moved"
       control={
         t.season ? (
+          <span className="ch-br-seg">
           <Segmented
             size="sm"
             label="Rounds shown"
@@ -263,38 +299,80 @@ export function Moved({ d }: { d: ChReadDetail }) {
             onChange={setWin}
             hook="read-window"
           />
+          </span>
         ) : undefined
       }
     >
       <ul className="ch-hd-tr">
         <li className={'ch-hd-strip ' + tone}>
           <span className="ch-hd-tr__k">{t.label}</span>
-          <Line
-            className="ch-hd-strip__chart"
-            interactive={false}
-            label={`${t.label}. ${w.said}.${t.lowerBetter === true ? ' Lower is better, so the line rises as it improves.' : ''}`}
-            points={vals.map((y, i) => ({ x: String(i + 1), y }))}
-            lowerIsBetter={t.lowerBetter === true}
-            domain={hi === lo ? [lo - 1, hi + 1] : [lo, hi]}
-            baseline={t.ref ? { value: t.ref.value, dashed: true } : undefined}
-            axis={false}
-            ends={false}
-            marks="trail"
-            width={320}
-            height={64}
-          />
+          <div ref={box} className="ch-hd-strip__chart">
+            <Line
+              label={`${t.label}. ${w.said}.${t.lowerBetter === true ? ' Lower is better, so the line rises as it improves.' : ''}`}
+              points={vals.map((y, i) => ({ x: w.days?.[i] || String(i + 1), y }))}
+              readout={(i) => `${w.days?.[i] || `Round ${i + 1}`}: ${w.printed?.[i] ?? vals[i]}`}
+              format={(v) => (/%$/.test(w.printed?.[0] ?? '') ? `${Math.round(v)}%` : formatFixed(v, Number.isInteger(v) ? 0 : 1))}
+              lowerIsBetter={t.lowerBetter === true}
+              baseline={t.ref ? { value: t.ref.value, label: `${t.ref.label} ${t.ref.display}`, dashed: true } : undefined}
+              ends="spread"
+              marks="trail"
+              width={width}
+              height={168}
+            />
+          </div>
           <span className="ch-hd-strip__c ch-num" data-ch-read-trend={win}>
             <b>{w.said}</b>
             {/* The chart draws better upward (ui/charts/Line lowerIsBetter); a flipped axis is said, as Ask's evidence chart says it. */}
             {t.lowerBetter === true && <em data-ch-read-dir="">Lower is better, so the line rises as it improves</em>}
-            {t.ref && (
-              <em>
-                Dashed line: {t.ref.label} {t.ref.display}
-              </em>
-            )}
           </span>
         </li>
       </ul>
+    </Card>
+  );
+}
+
+// ── On the scorecard ─────────────────────────────────────────────────────────
+
+/** What the rounds scored either side of the player's usual figure for this read: two averages with their counts, no cause claimed. */
+export function Scorecard({ d }: { d: ChReadDetail }) {
+  const s = d.score;
+  // No clear difference is one line in What was measured, never a card about nothing.
+  if (!s?.clear) return null;
+  const all = [...s.better.scores, ...s.worse.scores];
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const at = (v: number) => `${formatFixed(hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100, 2)}%`;
+  const apart = formatFixed(Math.abs(Number(s.worse.printed) - Number(s.better.printed)), 1);
+  const lane = (key: 'better' | 'worse', label: string) => (
+    <div className={key === 'better' ? 'is-strong' : undefined}>
+      <dt>
+        {label}
+        <small className="ch-num">{plural(s[key].rounds, 'round')}</small>
+      </dt>
+      <dd className="ch-num">
+        <span className="ch-hr-lane" aria-hidden="true">
+          {s[key].scores.map((v, i, own) => (
+            // The same score twice stands one over the other, so every round is seen.
+            <i key={i} style={{ left: at(v), bottom: `${(i - own.indexOf(v)) * 9}px` }} />
+          ))}
+          <em style={{ left: at(s[key].average) }} />
+        </span>
+        <b>{s[key].printed}</b>
+      </dd>
+    </div>
+  );
+  return (
+    <Card sec="score" icon={ClipboardList} title="On the scorecard" aside="Scoring average, all rounds">
+      <StatFigure label="In the better rounds" value={apart} unit={s.better.average < s.worse.average ? 'strokes lower' : 'strokes higher'} />
+      <dl className="ch-hr-score">
+        {lane('better', `Better than ${s.usual}`)}
+        {lane('worse', `Worse than ${s.usual}`)}
+      </dl>
+      <p className="ch-hr-axis ch-num" aria-hidden="true">
+        <span>{lo}</span>
+        <span>{hi}</span>
+      </p>
+      <p className="ch-hr-p ch-num">{s.usual} is the usual figure across them.</p>
     </Card>
   );
 }
@@ -323,7 +401,7 @@ export function Cause({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVo
     // A row stored before the engine wrote a cause state: the Deep dive's own box, the drivers and the reason.
     if (!legacy || (legacy.drivers.length === 0 && !legacy.reason)) return null;
     return (
-      <Card sec="cause" title={title}>
+      <Card sec="cause" icon={Search} title={title}>
         <div className="ch-hd-dx">
           {legacy.drivers.length > 0 && (
             <dl className="ch-hd-dx__d">
@@ -345,7 +423,7 @@ export function Cause({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVo
   }
   if (c.state === 'counted') {
     return (
-      <Card sec="cause" title={title}>
+      <Card sec="cause" icon={Search} title={title}>
         <Level observed>Counted in {whose(voice)} shots</Level>
         {pictures && c.path.length > 0 && (
           <ol className="ch-hr-path">
@@ -381,7 +459,7 @@ export function Cause({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVo
   }
   if (c.state === 'likely') {
     return (
-      <Card sec="cause" title={title}>
+      <Card sec="cause" icon={Search} title={title}>
         <Level observed={false}>Likely, from totals</Level>
         {pictures && c.arms.length > 0 && (
           <Bars rows={c.arms.map((a, i) => ({ key: a.label, label: a.label, note: `${a.failures} of ${a.n} missed`, width: pct(a.failures, a.n), weak: i === 0, value: `${Math.round(pct(a.failures, a.n))}%` }))} />
@@ -406,7 +484,7 @@ export function Cause({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVo
         : 'It fills as you play. Nothing new is asked.'
     : (c.text ?? (cd ? `${cd.haveEvents} of the ${cd.needEvents} it needs so far, over ${cd.haveRounds} of ${cd.needRounds} rounds.` : 'CoachHelm hasn’t traced why shot by shot yet.'));
   return (
-    <Card sec="cause" title={title}>
+    <Card sec="cause" icon={Search} title={title}>
       <Level observed={false}>{coach ? 'From the totals' : 'From your totals'}</Level>
       {pictures && <Steps d={d} />}
       {pictures && g && g.need > 0 && <Bars rows={[{ key: 'gap', label: 'Traced so far', width: pct(g.have, g.need), value: `${g.have}/${g.need}` }]} />}
@@ -424,14 +502,14 @@ export function Where({ d, failed = false, covered }: { d: ChReadDetail; /** The
   // Only this part failed: the cause above is current, and the way to recover is in the card it belongs to.
   if (c.holes.length === 0 && failed) {
     return (
-      <Card sec="where" title="Where it happened">
+      <Card sec="where" icon={MapPin} title="Where it happened">
         <RefreshNotice code="CH-13281" title="Where it happened didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       </Card>
     );
   }
   if (c.holes.length === 0) return null;
   return (
-    <Card sec="where" title="Where it happened" aside={c.count || undefined}>
+    <Card sec="where" icon={MapPin} title="Where it happened" aside={c.count || undefined}>
       <ol className="ch-hd-rounds ch-hr-holes">
         {c.holes.map((h) => {
           const body = (
@@ -500,15 +578,17 @@ export function Rounds({ d, failed, voice, covered }: { d: ChReadDetail; failed:
   const aside = total > 0 ? (list.length > 0 && total > list.length ? `Newest ${list.length} of ${total}` : plural(total, 'round')) : undefined;
   const coach = voice.role === 'coach';
   return (
-    <Card sec="rounds" title="The rounds behind it" aside={failed ? undefined : aside}>
+    <Card sec="rounds" icon={CalendarDays} title="The rounds behind it" aside={failed ? undefined : aside}>
       {failed ? (
         <RefreshNotice code="CH-13281" title="The rounds didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : list.length > 0 ? (
-        <ol className="ch-hd-rounds">
-          {list.map((r) => (
-            <RoundRow key={r.id} r={r} note={r.note} />
-          ))}
-        </ol>
+        <>
+          <ol className="ch-hd-rounds">
+            {list.map((r) => (
+              <RoundRow key={r.id} r={r} note={r.note} />
+            ))}
+          </ol>
+        </>
       ) : (
         <p className="ch-hr-p" data-ch-code="CH-13382">
           {total > 0
@@ -534,7 +614,7 @@ export function Sure({ d, voice, pictures }: { d: ChReadDetail; voice: ChViewVoi
   if (s.rows.length === 0 && s.checked.length === 0 && !s.rung) return null;
   const coachLine = coach ? [s.checked.length > 0 ? `Checked: ${s.checked.join(' · ')}` : null, s.rung ? `Rung: ${s.rung.word}${s.rung.range ? ` (${bare(s.rung.range)})` : ''}` : null].filter(Boolean).join('. ') : '';
   return (
-    <div className="ch-hr-sec" data-ch-read-sec="sure">
+    <div className="ch-hr-sec ch-hr-card" data-ch-read-sec="sure">
       <div className="ch-hr-plain">
           <button data-ctl="CTL-P013-237" type="button" className="ch-hl-why ch-hr-surekey" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}>
             <span>How sure is this{s.word ? ` · ${s.word}` : ''}</span>
@@ -568,7 +648,7 @@ export function Week({ d }: { d: ChReadDetail }) {
   const w = d.todo.drill;
   if (!w || (!w.title && !w.text)) return null;
   return (
-    <Card sec="week" title="This week" aside={w.meta ?? undefined}>
+    <Card sec="week" icon={Target} title="This week" aside={w.meta ?? undefined}>
       <div className="ch-hl-week ch-hr-week">
         {w.title && (
           <p className="ch-hl-week__t">
@@ -596,7 +676,7 @@ export function Plan({ d, voice, failed, covered, proposed, removed = false }: {
     const body = (
       <>
         <span className="ch-hd-plan__ic" aria-hidden="true">
-          <Icon icon={icon} size={16} />
+          <BrassSeat icon={icon} />
         </span>
         <span className="ch-hd-plan__b">
           <em>{label}</em>
@@ -611,7 +691,7 @@ export function Plan({ d, voice, failed, covered, proposed, removed = false }: {
   };
   const focusLabel = coach ? (focus?.fromThis ? 'Focus made from this read' : 'Focus on the same stat') : b.assigned === 'proposed' ? 'Suggested focus' : 'Your focus';
   return (
-    <Card sec="plan" title="Where this goes">
+    <Card sec="plan" icon={focus || goal || proposed ? undefined : Flag} title="Where this goes">
       {failed ? (
         <RefreshNotice code="CH-13282" title="The plan didn’t load" body={FAILURE_COPY.shown} covered={covered} />
       ) : focus || goal || proposed ? (
@@ -649,7 +729,7 @@ export const readOrder = (view: ChReadView): string[] => flat(view).map((r) => r
 
 /** More on this player (phone): the board's rows in one card, each opening that read. */
 export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; current: string; voice: ChViewVoice; hrefOf: (id: string) => string }) {
-  const rows = flat(view).filter((r) => r.id !== current);
+  const rows = view.rail.flatMap((g) => g.rows.map((r) => ({ ...r, area: g.label }))).filter((r) => r.id !== current);
   if (rows.length === 0) return null;
   return (
     <div className="ch-hr-next">
@@ -659,7 +739,7 @@ export function NextReads({ view, current, voice, hrefOf }: { view: ChReadView; 
             <Link data-ctl="CTL-P013-239" key={r.id} className="ch-hl-row" href={hrefOf(r.id)}>
               <span className={'ch-hl-row__d is-' + r.cls} aria-hidden="true" />
               <span className="ch-hl-row__b">
-                <em>{r.category}</em>
+                <em>{r.area}</em>
                 <b className="ch-num">{r.title}</b>
                 <span className="ch-sr-only">{r.word}</span>
               </span>
@@ -691,6 +771,7 @@ export function ReadsRail({ view, current, voice, hrefOf, said }: { view: ChRead
       {view.rail.map((g) => (
         <section key={g.label} className="ch-hd-grp" aria-label={g.label}>
           <div className="ch-hd-grp__h">
+            <AreaSeat area={g.label} />
             <h3>{g.label}</h3>
             <span className="ch-num">{g.rows.length}</span>
           </div>

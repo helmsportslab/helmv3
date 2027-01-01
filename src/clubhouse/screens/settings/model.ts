@@ -7,6 +7,7 @@ import { zoneLabel } from '@/lib/golf/team-zone-options';
 import { formatClock } from '../../lib/dates';
 import { formatHcp } from '../../lib/format';
 import { plural } from '../../lib/plural';
+import type { ChSettingsFacts } from './facts';
 import { passwordProblem as newPasswordProblem } from '../onboard/logic';
 
 /**
@@ -24,13 +25,13 @@ export const SECTIONS: Record<'coach' | 'player', ReadonlyArray<{ id: ChSettings
     { id: 'notifications', label: 'Notifications', hint: 'Email, push' },
     { id: 'team', label: 'Team', hint: 'Default tees, reminders, invites' },
     { id: 'coachhelm', label: 'CoachHelm', hint: 'On or off, confidence' },
-    { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
+    { id: 'preferences', label: 'Preferences', hint: 'Look, units, time' },
   ],
   player: [
     { id: 'account', label: 'Account', hint: 'Profile, email, password' },
     { id: 'golf', label: 'Golf profile', hint: 'Handicap, team' },
     { id: 'notifications', label: 'Notifications', hint: 'Email, push, CoachHelm' },
-    { id: 'preferences', label: 'Preferences', hint: 'Motion, haptics, units' },
+    { id: 'preferences', label: 'Preferences', hint: 'Look, units, time' },
   ],
 };
 
@@ -164,6 +165,8 @@ export interface ChSettingsData {
    *  `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
   membership: Section<{ team: { id: string; name: string; orgName: string | null; rounds?: number | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
   coachhelm: Section<ChCoachHelmSettings> | null;
+  /** What the lead cards are drawn from (facts.ts). Absent, each section opens on its forms. */
+  facts?: ChSettingsFacts;
 }
 
 /** A player's team and pending join requests (a read that worked). */

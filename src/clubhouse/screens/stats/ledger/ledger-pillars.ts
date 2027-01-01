@@ -24,14 +24,19 @@ export interface LedgerPillar {
   keyStat: LedgerKeyStat;
   /** The team detail a tap opens (OPEN-DECISIONS 6): the team game at this leg, or team scoring. */
   area: 'game' | 'scoring';
+  /** What the part is made of, said while it has no figure. */
+  covers: string;
 }
 
+/** Opens a part's detail. `from`: the control that did, when it isn't the part's own pillar, so focus comes back to it (`data-ch-opens`). */
+export type OpenPillar = (p: LedgerPillar, from?: string) => void;
+
 export const LEDGER_PILLARS: readonly LedgerPillar[] = [
-  { id: 'tee', name: 'Off the tee', kind: { type: 'sg', leg: 0 }, token: 'var(--ch-leg-tee)', keyStat: { from: 'fairways', label: 'Fairways' }, area: 'game' },
-  { id: 'approach', name: 'Approach', kind: { type: 'sg', leg: 1 }, token: 'var(--ch-leg-approach)', keyStat: { from: 'figure', key: 'gir', label: 'Greens' }, area: 'game' },
-  { id: 'short', name: 'Around the green', kind: { type: 'sg', leg: 2 }, token: 'var(--ch-leg-short)', keyStat: { from: 'figure', key: 'scramble', label: 'Scrambling' }, area: 'game' },
-  { id: 'putting', name: 'Putting', kind: { type: 'sg', leg: 3 }, token: 'var(--ch-leg-putting)', keyStat: { from: 'figure', key: 'putts', label: 'Putts a round' }, area: 'game' },
-  { id: 'scoring', name: 'Scoring', kind: { type: 'score' }, token: 'var(--ch-ink-500)', keyStat: { from: 'doubles', label: 'Doubles or worse' }, area: 'scoring' },
+  { id: 'tee', name: 'Off the tee', kind: { type: 'sg', leg: 0 }, token: 'var(--ch-leg-tee)', keyStat: { from: 'fairways', label: 'Fairways' }, area: 'game', covers: 'Drives on par 4s and 5s' },
+  { id: 'approach', name: 'Approach', kind: { type: 'sg', leg: 1 }, token: 'var(--ch-leg-approach)', keyStat: { from: 'figure', key: 'gir', label: 'Greens' }, area: 'game', covers: 'Shots into the green, par-3 tee shots included' },
+  { id: 'short', name: 'Around the green', kind: { type: 'sg', leg: 2 }, token: 'var(--ch-leg-short)', keyStat: { from: 'figure', key: 'scramble', label: 'Scrambling' }, area: 'game', covers: 'Chips, pitches and bunker shots' },
+  { id: 'putting', name: 'Putting', kind: { type: 'sg', leg: 3 }, token: 'var(--ch-leg-putting)', keyStat: { from: 'figure', key: 'putts', label: 'Putts a round' }, area: 'game', covers: 'Every putt, by its length' },
+  { id: 'scoring', name: 'Scoring', kind: { type: 'score' }, token: 'var(--ch-ink-500)', keyStat: { from: 'doubles', label: 'Doubles or worse' }, area: 'scoring', covers: 'The average score' },
 ];
 
 /** The four strokes gained pillars, in `LEGS` order (the ledger rows and the heat table's columns). */

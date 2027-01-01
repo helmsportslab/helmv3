@@ -4,6 +4,7 @@ import type { ChMessagesApi } from '../api/types';
 import { NO_ANN } from './phone-types';
 import type { AnnouncementDraft } from './use-announcement-draft';
 import { AnnouncementDraftOffer } from './AnnouncementDraftOffer';
+import { GoesTo } from './GoesTo';
 import { useState } from 'react';
 import { PhoneScreen } from '../../../shell/PhoneScreen';
 import { PhoneBar, PhoneTextAction } from '../../../ui/PhoneBar';
@@ -50,7 +51,7 @@ export function PhoneAnnouncementForm({ api, onCancel, draft: kept }: { api: ChM
       />
       <div className="ch-msp-scroll">
         <div className="ch-msp-page">
-          <p className="ch-msp-hint">Goes to everyone on {api.teamName ?? "the team"}. Players can acknowledge it.</p>
+          <GoesTo api={api} />
           <AnnouncementDraftOffer draft={kept} />
           <label className="ch-field">
             <span className="ch-field__label">Title</span>

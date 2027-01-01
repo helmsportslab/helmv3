@@ -32,6 +32,8 @@ interface ChDayMarks {
   major: boolean;
   /** The kinds of event the day holds, in DOT_ORDER (CAL-C69). */
   kinds: Set<DotKind>;
+  /** A competition over several days: which part of it this day is. */
+  run?: 'from' | 'mid' | 'to';
 }
 /** The dots a day may carry, in the order they are drawn: the week's own colors (`.ch-dot-*`), a qualifier with the
  * tournaments and an "Event" with the meetings, as the week's legend groups them. */
@@ -39,29 +41,27 @@ const DOT_ORDER = ['tournament', 'practice', 'meeting', 'travel', 'busy'] as con
 type DotKind = (typeof DOT_ORDER)[number];
 const DOTS_MAX = 3;
 const dotOf = (t: ChCalEvent['type']): DotKind => (isMajor(t) ? 'tournament' : t === 'practice' || t === 'travel' || t === 'busy' ? t : 'meeting');
-/** The legend stays while the grid under it turns; a month pulled by the finger brings its own. */
-const LEGEND = (
-  <div className="ch-calm-month__lg" aria-hidden="true">
-    <span>
-      <i className="ch-dot-tournament is-major" />
-      Competition
-    </span>
-    <span>
-      <i className="ch-dot-practice" />
-      Practice
-    </span>
-    <span>
-      <i className="ch-dot-meeting" />
-      Meeting
-    </span>
-    <span>
-      <i className="ch-dot-travel" />
-      Travel
-    </span>
+/** The key counts what the month holds, one for a run of days. It stays while the grid over it turns; a month pulled by the finger brings its own. */
+const KEY = [['tournament', 'Competition'], ['practice', 'Practice'], ['meeting', 'Meeting'], ['travel', 'Travel']] as const;
+const Legend = ({ counts }: { counts?: Map<DotKind, number> }) => (
+  <div className="ch-calm-month__lg ch-num" aria-hidden="true">
+    {KEY.map(([kind, word]) => {
+      const n = counts?.get(kind) ?? 0;
+      return (
+        <span key={kind} data-none={counts && !n ? '' : undefined}>
+          <i className={`ch-dot-${kind}${kind === 'tournament' ? ' is-major' : ''}`} />
+          {counts && (
+            <>
+              <b>{n}</b>{' '}
+            </>
+          )}
+          {word}
+        </span>
+      );
+    })}
   </div>
 );
 const Marks = createContext<Map<string, ChDayMarks>>(new Map());
-
 
 const CLASSES: Partial<ClassNames> = {
   root: 'ch-calm-month__dp',
@@ -134,9 +134,11 @@ function MonthDay({ day, modifiers, className, children, ...rest }: DayButtonPro
       day={day}
       modifiers={modifiers}
       className={cls}
+      data-run={marks?.run}
       aria-label={`${dowOf(date)}, ${monthName(date)} ${dayNum(date)}${modifiers.today ? ', today' : ''}: ${n ? `${plural(n, 'event')}${marks?.major ? ', competition' : ''}` : 'no events'}`}
     >
-      <b className="ch-num">{children}</b>
+      {/* The strip's brass plate: the chosen day looks the same in Day and Month. Today keeps its green. */}
+      <b className={'ch-num' + (modifiers.selected && !modifiers.today ? ' ch-br-chosen' : '')}>{children}</b>
       {marks && (
         <span className="ch-calm-month__dots">
           {DOT_ORDER.filter((k) => marks.kinds.has(k))
@@ -178,10 +180,20 @@ export function MonthGrid({
     for (const e of events) {
       if (e.type === 'class' || (e.type === 'busy' && !e.prospect)) continue;
       const m = by.get(e.date) ?? { n: 0, major: false, kinds: new Set<DotKind>() };
-      by.set(e.date, { n: m.n + 1, major: m.major || isMajor(e.type), kinds: m.kinds.add(dotOf(e.type)) });
+      const run = isMajor(e.type) && !e.cancelled && e.span && e.span.from !== e.span.to ? (e.date === e.span.from ? 'from' : e.date === e.span.to ? 'to' : 'mid') : m.run;
+      by.set(e.date, { n: m.n + 1, major: m.major || isMajor(e.type), kinds: m.kinds.add(dotOf(e.type)), run });
     }
     return by;
   }, [events]);
+  const countOf = (month: string) => {
+    const ids = new Map<DotKind, Set<string>>();
+    for (const e of events) {
+      if (monthKey(e.date) !== month || e.type === 'class' || e.type === 'busy' || e.cancelled || e.notInvited) continue;
+      const k = dotOf(e.type);
+      ids.set(k, (ids.get(k) ?? new Set()).add(e.id));
+    }
+    return new Map([...ids].map(([k, v]) => [k, v.size]));
+  };
   const key = monthKey(anchor);
   // Which month is drawn and the way it went. A swipe has already carried it into place, and a turn from inside the grid
   // must keep the keyboard on its day, so both keep the slide's number and nothing slides twice.
@@ -260,11 +272,11 @@ export function MonthGrid({
         <Swap swapKey={drawn.n} kind="slide" dir={drawn.dir}>
           {grid(anchor, true)}
         </Swap>
-        {LEGEND}
+        <Legend counts={events.length ? countOf(key) : undefined} />
         {beside && (
           <div className="ch-calm-month__side" data-dir={beside} inert aria-hidden="true">
             {grid(addMonths(anchor, beside), false)}
-            {LEGEND}
+            <Legend counts={events.length ? countOf(monthKey(addMonths(anchor, beside))) : undefined} />
           </div>
         )}
       </Marks.Provider>

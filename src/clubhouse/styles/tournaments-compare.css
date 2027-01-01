@@ -45,6 +45,42 @@
   text-align: start;
 }
 
+/* The answer over the controls: the live page's green strip, with one line in it that opens the group it names. */
+.ch-tour-cmp-ans__go {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--ch-feature-ink);
+  cursor: pointer;
+}
+/* A finger's target, without making the line taller. */
+.ch-tour-cmp-ans__go::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-3)) 0;
+  content: '';
+}
+.ch-tour-cmp-ans__go[data-ch-pressed] {
+  opacity: 0.7;
+}
+@media (hover: hover) {
+  .ch-tour-cmp-ans__go:active {
+    opacity: 0.7;
+  }
+}
+.ch-tour-cmp-ans__go:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-tour-cmp-groups {
+  scroll-margin-top: var(--ch-space-12);
+}
+
 /* The A and B tags */
 .ch-tour-cmp-tag {
   display: inline-grid;
@@ -98,7 +134,7 @@
   box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-target {
-  box-shadow: 0 0 0 2px var(--ch-green-600), var(--ch-elevation-card-banded);
+  box-shadow: 0 0 0 2px var(--ch-chart-gilt), var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-phone {
   gap: 4px;

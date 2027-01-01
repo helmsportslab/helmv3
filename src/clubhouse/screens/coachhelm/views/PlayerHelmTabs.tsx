@@ -52,7 +52,7 @@ export function PlayerHelmTabs({ active, onGo, coach = false, held = false }: { 
   const labelOf = (v: PlayerTab) => (v === 'ask' ? 'Ask' : PLAYER_HELM_TAB_LABEL[v]);
 
   return (
-    <div className={phone && coach ? undefined : 'ch-hv-tabs' + (phone ? ' is-phone' : '')} data-ch-strip="" data-ch-code={held ? undefined : 'CH-13930'} inert={held || undefined} aria-hidden={held || undefined}>
+    <div className={'ch-br-seg' + (phone && coach ? '' : ' ch-hv-tabs' + (phone ? ' is-phone' : ''))} data-ch-strip="" data-ch-code={held ? undefined : 'CH-13930'} inert={held || undefined} aria-hidden={held || undefined}>
       {/* A coach's view of one player has no Development key: on the phone the strip is a plain block and the switch spans the
           row with its own `block`, as the file's does (S6); no page CSS restyles it (CONS-31). */}
       <Segmented<PlayerTab> label="CoachHelm view" value={active} options={views.map((v) => ({ value: v, label: labelOf(v) }))} onChange={(v) => go(v)} block={phone && coach} />

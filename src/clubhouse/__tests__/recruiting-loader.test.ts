@@ -16,6 +16,7 @@ const db = vi.hoisted(() => ({
   probe: { error: null } as Res,
   coach: { data: { id: 'c1', organization_id: 'o1' }, error: null } as Res,
   team: { data: { gender: 'womens', organization: { division: 'NCAA D1' } }, error: null } as Res,
+  members: { data: [], error: null } as Res,
   user: { id: 'u1' } as { id: string } | null,
   selects: [] as Array<{ table: string; cols: string; opts?: unknown }>,
   throwOnCreate: false,
@@ -37,6 +38,7 @@ vi.mock('@/lib/supabase/server', () => ({
           db.selects.push({ table, cols, opts });
           if (table === 'golf_recruits') return chain(db.probe);
           if (table === 'golf_coaches') return chain(db.coach);
+          if (table === 'golf_team_members') return chain(db.members);
           return chain(db.team);
         },
       }),
@@ -54,6 +56,7 @@ beforeEach(() => {
   db.probe = { error: null };
   db.coach = { data: { id: 'c1', organization_id: 'o1' }, error: null };
   db.team = { data: { gender: 'womens', organization: { division: 'NCAA D1' } }, error: null };
+  db.members = { data: [], error: null };
   db.user = { id: 'u1' };
   db.selects = [];
   db.throwOnCreate = false;
@@ -86,6 +89,18 @@ describe('Recruiting loader · next step and the program', () => {
     db.team = { data: { gender: 'mens', organization: { division: 'Big Sky' } }, error: null };
     load = await loadRecruiting();
     expect(load).toMatchObject({ kind: 'ready', data: { program: { division: null, gender: 'mens' } } });
+  });
+
+  it('who is graduating: active players by year, test accounts and unknown years left out; a failed read says nothing, and the page still loads', async () => {
+    getRecruits.mockResolvedValue({ success: true, data: [row] });
+    const on = (graduation_year: number | null, is_test = false) => ({ player: { graduation_year, is_test } });
+    db.members = { data: [on(2027), on(2027), on(2028), on(2028, true), on(null), { player: null }], error: null };
+    let load = await loadRecruiting();
+    expect(load.kind === 'ready' && load.data.leaving).toEqual({ 2027: 2, 2028: 1 });
+    db.members = { data: null, error: { message: 'down' } };
+    load = await loadRecruiting();
+    expect(load.kind === 'ready' && load.data.leaving).toBeUndefined();
+    expect(load).toMatchObject({ kind: 'ready', data: { nextStep: true, program: { division: 'ncaa-d1' }, prospects: [expect.objectContaining({ id: 'r1' })] } });
   });
 
   it('no team, a failed read or no request scope: no program and no feature, and the page still loads', async () => {

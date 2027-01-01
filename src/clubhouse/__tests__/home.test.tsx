@@ -248,7 +248,7 @@ describe('Home · empty', () => {
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('empty');
     expect(week.textContent).toContain('No events this week');
-    expect(week.textContent).toContain('Events you add show as a dot on their day.');
+    expect(week.textContent).toContain('Events you add show on their day.');
     expect(week.querySelector('a')).toBeNull();
     expect(week.querySelector('.ch-h-wk:not(.is-outline)')).toBeNull();
   });
@@ -324,8 +324,8 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     const boards = [...main.querySelectorAll('.ch-h-board')];
     expect(boards).toHaveLength(2);
     for (const board of boards) {
-      expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'scoring', 'rounds', 'week', 'queue']);
-      expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', '', '', 'This week', '']);
+      expect([...board.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['upnext', 'plan', 'week', 'queue', 'scoring', 'game', 'rounds']);
+      expect([...board.querySelectorAll('.ch-h-tile.is-loading .ch-h-tile__title')].map((h) => h.textContent)).toEqual(['Today’s plan', 'This week', '', '', '', '']);
     }
     expect(main.querySelector('.ch-h-lb, .ch-h-lb__row, .ch-h-form, .ch-h-legs, .ch-h-dash')).toBeNull();
   });
@@ -334,23 +334,29 @@ describe('Home · loading, motion, haptics, accessibility', () => {
     wrap(<WeekTile desk days={PREVIEW_HOME.week.days} note={null} fail={false} />);
     const days = [...document.querySelectorAll('.ch-h-wk > li')];
     expect(days).toHaveLength(7);
-    // The letters are the only visible day names; the words are for a screen reader.
-    expect(days.map((d) => d.firstElementChild!.textContent)).toEqual(PREVIEW_HOME.week.days.map((d) => d.weekday.slice(0, 1).toUpperCase()));
+    // The short day names are drawn; the full ones are for a screen reader.
+    expect(days.map((d) => d.firstElementChild!.textContent)).toEqual(PREVIEW_HOME.week.days.map((d) => d.weekday.slice(0, 3)));
     const said = (d: Element) => d.querySelector('a')!.getAttribute('aria-label')!;
     expect(said(document.querySelector('.ch-h-wk [aria-current="date"]')!)).toMatch(/^Wednesday, [A-Z][a-z]{2} \d{1,2}, today: 4 events/);
     expect(days.map((d) => d.querySelector('a')!.getAttribute('href'))).toEqual(PREVIEW_HOME.week.days.map((d) => `/golf/dashboard/calendar?view=day&date=${d.date}`));
     for (const [i, d] of PREVIEW_HOME.week.days.entries()) {
       const n = d.eventCount;
       expect(said(days[i]!)).toContain(n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`);
-      expect(said(days[i]!).includes('a competition or trip')).toBe(d.hasCompetition || !!d.trip);
+      expect(/a competition|on the road for/.test(said(days[i]!))).toBe(d.hasCompetition || !!d.trip);
+      for (const e of (d.events ?? []).slice(0, 3)) expect(said(days[i]!)).toContain(e.title);
     }
   });
 
-  it('CH-2802 on the phone the days are too narrow to press, so the card is the one link and each day still says its words', () => {
+  it('CH-2802 on the phone each day is a finger wide (the strip has the page’s width): it opens the calendar on that day and says its words, and the list opens the events ahead', () => {
     wrap(<WeekTile days={PREVIEW_HOME.week.days} note={null} fail={false} />);
     const card = document.querySelector('[data-tile="week"]')!;
-    expect([...card.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/calendar']);
-    const words = [...card.querySelectorAll('.ch-h-wk > li .ch-sr-only')].map((w) => w.textContent);
+    expect(card.querySelector('.ch-h-tile__go')!.getAttribute('href')).toBe('/golf/dashboard/calendar');
+    const links = [...card.querySelectorAll('.ch-h-wk > li a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(PREVIEW_HOME.week.days.map((d) => `/golf/dashboard/calendar?view=day&date=${d.date}`));
+    const rows = [...card.querySelectorAll('a.ch-h-wkl__row')].map((a) => a.getAttribute('href'));
+    expect(rows).toHaveLength(3);
+    for (const href of rows) expect(href).toMatch(/^\/golf\/dashboard\/calendar\?date=2026-10-\d\d&event=.+/);
+    const words = links.map((a) => a.getAttribute('aria-label'));
     expect(words).toHaveLength(7);
     expect(words.find((w) => w!.includes('today'))).toMatch(/^Wednesday, [A-Z][a-z]{2} \d{1,2}, today: 4 events/);
   });
@@ -418,7 +424,8 @@ describe('Home · phone (v2, Coach - Home - Mobile.html)', () => {
     const [first, second, third] = PREVIEW_HOME.latestRounds.rounds;
     // The leaderboard failing takes nothing from the card: it reads the rounds alone.
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b b')!.textContent).toBe(first!.playerName);
-    expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__b > span')!.textContent).toBe(first!.meta);
+    const [course, ...rest] = first!.meta.split(' · ');
+    expect([...sec.querySelectorAll('.ch-h-rd.is-newest .ch-h-rd__b')[0]!.querySelectorAll(':scope > span')].map((x) => x.textContent)).toEqual([course, rest.join(' · ')]);
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-rd__score b')!.textContent).toBe(String(first!.score));
     expect(sec.querySelector('.ch-h-rd.is-newest .ch-h-strip__row')).not.toBeNull();
     const compact = [...sec.querySelectorAll('.ch-h-rd__row.is-compact')];
@@ -490,11 +497,17 @@ describe('Home · a team with nothing yet (D-71; RD-002: no first-run page, ever
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(nothing.greeting);
     expect(screen.queryByRole('heading', { name: 'Get your team set up' })).toBeNull();
     expect(slotMode()).toBe('empty');
-    for (const name of ['scoring', 'rounds', 'week', 'queue']) {
+    for (const name of ['scoring', 'rounds', 'week']) {
       expect(tile(name).getAttribute('data-ch-mode'), name).toBe('empty');
       // An empty card is an outline, not a link: no chevron.
       expect(tile(name).querySelector('a.ch-h-tile__go'), name).toBeNull();
     }
+    // On the desk Waiting on you names each kind it watches, every one clear (Nick, 1 Jan 2027: more detail), and opens nothing.
+    const queue = tile('queue');
+    expect(within(queue).getByText('Nothing waiting on you')).toBeTruthy();
+    for (const kind of ['Not accepted', 'Join requests', 'Tasks overdue', 'Posts not acknowledged']) expect(within(queue).getByText(kind)).toBeTruthy();
+    expect(within(queue).getAllByText('Clear')).toHaveLength(within(queue).getAllByRole('listitem').length);
+    expect(queue.querySelector('a, button')).toBeNull();
     // Invite players sits once, on the first card that needs it; the desk's New event is the head's, never a card's.
     const invite = screen.getAllByRole('link', { name: 'Invite players' });
     expect(invite).toHaveLength(1);
@@ -973,7 +986,7 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     expect(screen.queryByText('No events today')).toBeNull();
   });
 
-  it('F-0001 a trip with no event is Up next while the team is away: "On the road", its dates, and it opens on Team Hub; the week rings its days', () => {
+  it('F-0001 a trip with no event is Up next while the team is away: "On the road", its dates, and it opens on Team Hub; the week marks its days', () => {
     phone();
     const days = emptyWeek().week.days.map((d) => ({ ...d, trip: d.date >= '2026-10-13' && d.date <= '2026-10-15' ? 'Fall Invitational' : null }));
     wrap(<CoachHome data={{ ...emptyWeek({ next: TRIP, today: [TRIP] }), week: { ...PREVIEW_HOME.week, agenda: [], days } }} now={PREVIEW_HOME_NOW} />);
@@ -983,11 +996,11 @@ describe('Home · after this week, and trips (audit 2026-11-13)', () => {
     expect(card.textContent).toContain('Fall Invitational');
     expect(card.textContent).toContain('Pinehurst');
     expect(card.getAttribute('href')).toBe('/golf/dashboard/team-hub?tab=travel&trip=t1');
-    // The week card rings the trip's days, in words too.
+    // The week card marks the trip's days by shape, and names the trip in words.
     const week = tile('week');
     expect(week.getAttribute('data-ch-mode')).toBe('ready');
-    expect(week.querySelectorAll('.ch-h-wk__dot.is-ring')).toHaveLength(3);
-    expect(within(week).getAllByText(/a competition or trip/)).toHaveLength(3);
+    expect(week.querySelectorAll('.ch-h-wk__dot.is-big')).toHaveLength(3);
+    expect(within(week).getAllByRole('link', { name: /on the road for Fall Invitational/ })).toHaveLength(3);
   });
 });
 
@@ -1136,7 +1149,7 @@ describe('Home · what’s waiting on the coach (spec B)', () => {
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     expect(tile('queue').getAttribute('data-ch-mode')).toBe('ready');
     expect(tile('queue').querySelector('.ch-h-total')!.textContent).toBe('7');
-    expect(tile('queue').querySelector('.ch-h-qline')!.textContent).toBe('3 not accepted');
+    expect([...tile('queue').querySelectorAll('.ch-h-q__row')].map((r) => r.textContent)).toEqual(['Not accepted2 events3', 'Join requests1', 'Tasks overdue2', 'Posts not acknowledged1', 'Qualifiers to closeClear']);
     const rows = openQueue();
     // The largest kind first, each row named with its count and opening the screen that counts it.
     expect(rows.map((a) => [a.querySelector('.ch-h-qsheet__n')!.textContent, a.getAttribute('href')])).toEqual([
@@ -1177,12 +1190,12 @@ describe('Home · what’s waiting on the coach (spec B)', () => {
     expect(rowsOf()).toEqual([['2join requests', '/golf/dashboard/roster?tab=requests']]);
   });
 
-  it('21901 20105 20104 on the phone: Waiting on you is the last half tile, and the team’s game is gone from Home', () => {
+  it('21901 20105 20104 on the phone: Waiting on you follows the week, and the team’s game is a card, never the old table (Nick, 1 Jan 2027)', () => {
     phoneMedia();
     wrap(<CoachHome data={PREVIEW_HOME} now={PREVIEW_HOME_NOW} />);
     const order = [...document.querySelectorAll('.ch-h-board [data-tile]')].map((n) => n.getAttribute('data-tile'));
-    expect(order.filter((t, i) => order.indexOf(t) === i)).toEqual(['upnext', 'scoring', 'rounds', 'week', 'queue']);
-    expect(screen.queryByRole('heading', { name: 'The team’s game' })).toBeNull();
+    expect(order.filter((t, i) => order.indexOf(t) === i)).toEqual(['upnext', 'week', 'queue', 'scoring', 'game', 'players', 'rounds']);
+    expect(screen.getByRole('heading', { name: 'The team’s game' })).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'The team’s game' })).toBeNull();
   });
 });
@@ -1278,8 +1291,8 @@ describe('Home · the page’s contracts on the redesign', () => {
     expect(document.querySelector('.ch-h-main--desk')).toBeNull();
     expect(document.querySelector('.ch-h-board.is-phone')).not.toBeNull();
     const heads = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    // The Tile board's one column: what changed since you looked, Up next (its title), Team scoring, Recent rounds, then the two half tiles.
-    expect(heads).toEqual(['Since you last looked', 'Short-game block', 'Team scoring', 'Recent rounds', 'This week', 'Waiting on you']);
+    // The Tile board's one column: what changed since you looked, Up next (its title), the week and what waits, then the game.
+    expect(heads).toEqual(['Since you last looked', 'Short-game block', 'This week', 'Waiting on you', 'Team scoring', 'The team’s game', 'Players', 'Recent rounds']);
   });
 
   it('22101 a failed read never throws: the page still loads, each section says it failed, and every read is logged', async () => {

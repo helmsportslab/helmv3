@@ -18,7 +18,7 @@ describe('Practice hours in waiting', () => {
     const main = container.querySelector('main.ch-hrs')!;
     expect(main.getAttribute('data-ch-code')).toBe('CH-6480');
     expect(main.getAttribute('aria-busy')).toBe('true');
-    expect(classes(main.children)).toEqual(['ch-hrs-h', 'ch-hrs-status', 'ch-hrs-sk-desk', 'ch-hrs-sk-phone', 'ch-sec']);
+    expect(classes(main.children)).toEqual(['ch-hrs-h', 'ch-hrs-status', 'ch-hrs-board', 'ch-hrs-sk-desk', 'ch-hrs-sk-phone', 'ch-sec']);
   });
 
   it('CH-6480 the Mac’s table: the head row of ten, then a row a player, who first, the seven days, the week and the days off', () => {

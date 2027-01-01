@@ -212,8 +212,10 @@ describe('112401 Round review, on screen', () => {
     // #2930 replaced the reading guide ("… A lower score is better.") with nothing: the zone reads title, figure, chart.
     expect(document.body.textContent).not.toMatch(/is better/);
     const keys = within(screen.getByRole('list', { name: 'Holes over par' })).getAllByRole('button');
-    const over = PREVIEW_REVIEW.holes.filter((h) => h.score! > h.par!);
-    expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(over.map((h) => `Hole ${h.n}, ${h.score}`));
+    // What decided it, 1 Jan 2027: the dearest hole first, then in the order they were played.
+    const over = PREVIEW_REVIEW.holes.filter((h) => h.score! > h.par!).sort((a, b) => b.score! - b.par! - (a.score! - a.par!) || a.n - b.n);
+    expect(keys).toHaveLength(over.length);
+    keys.forEach((k, i) => expect(k.textContent).toMatch(new RegExp(`^Hole ${over[i]!.n}, .*, ${over[i]!.score}${over[i]!.score}$`)));
     await user.click(keys[1]!);
     expect(holeTitle()).toMatch(new RegExp(`^Hole ${over[1]!.n},`));
   });

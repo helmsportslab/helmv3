@@ -44,7 +44,7 @@ describe('the carried round hero', () => {
     expect(hero.querySelector('h1')!.textContent).toBe('Dylan Brooks');
     expect(hero.querySelector('.ch-rf__sub')!.textContent).toBe('Pinehurst No. 2, Sep 26, qualifier');
     expect(hero.querySelector('[data-ch-share="round-score"]')!.textContent).toBe('74');
-    expect(hero.querySelector('.ch-rf__line')!.textContent).toBe('+2 to par');
+    expect(hero.querySelector('.ch-rf__line')!.textContent!.trim()).toBe('+2 to par');
   });
 
   it('renders nothing carried on the server, so hydration matches the deep link', () => {

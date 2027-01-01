@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LazyMotion, domAnimation } from 'motion/react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -249,10 +249,10 @@ describe('every figure on the file names the window it reads (one number, one so
   it('a Team cell that comes from the standing rows says their window; a read’s own team figure is plain Team', () => {
     const data = previewPlayerFile('default');
     const first = render(<PlayerFile load={{ status: 'ready', data }} roster={null} />, { wrapper: Wrap });
-    const cells = () => [...document.querySelectorAll('[data-ch="file-feature"] .feat__cmp span')].map((x) => x.textContent);
+    const cells = () => [...document.querySelectorAll('[data-ch="file-feature"] .ch-gap__m > span')].map((x) => x.textContent);
     expect(cells()).toContain('Team, all time');
     // The window is its own line under "Team" (it broke after "all" in the phone's cell); a reader still hears "Team, all time".
-    const team = [...document.querySelectorAll('[data-ch="file-feature"] .feat__cmp > div > span')].find((x) => x.textContent === 'Team, all time')!;
+    const team = [...document.querySelectorAll('[data-ch="file-feature"] .ch-gap__m > span')].find((x) => x.textContent === 'Team, all time')!;
     expect(team.querySelector('small')?.textContent).toBe('all time');
     expect(team.querySelector('.ch-sr-only')?.textContent).toBe(', ');
     first.unmount();
@@ -262,7 +262,7 @@ describe('every figure on the file names the window it reads (one number, one so
     render(<PlayerFile load={{ status: 'ready', data: own }} roster={null} />, { wrapper: Wrap });
     expect(cells()).toContain('Team');
     expect(cells()).not.toContain('Team, all time');
-    expect(document.querySelector('[data-ch="file-feature"] .feat__cmp')!.textContent).toContain('0.9');
+    expect(document.querySelector('[data-ch="file-feature"] .ch-gap')!.textContent).toContain('0.9');
   });
 });
 
@@ -469,5 +469,42 @@ describe('the player page (S-BOARD, W-LNS-14, W-LNS-15)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     window.dispatchEvent(new Event('pagehide'));
     expect(writes.decline).not.toHaveBeenCalled();
+  });
+});
+
+describe('what each part of the file opens (more detail, 2027-01-01)', () => {
+  const FORM = {
+    average: '73.8',
+    halves: null,
+    best: { id: 'r1', date: 'Sep 1', course: 'Hilltop', score: 71, toPar: -1, printed: '−1', href: '/golf/dashboard/rounds/r1' },
+    rounds: [
+      { id: 'r1', date: 'Sep 1', course: 'Hilltop', score: 71, toPar: -1, printed: '−1', href: '/golf/dashboard/rounds/r1' },
+      { id: 'r2', date: 'Sep 8', course: 'Hilltop', score: 76, toPar: 4, printed: '+4', href: '/golf/dashboard/rounds/r2' },
+      { id: 'r3', date: 'Sep 15', course: 'Hilltop', score: 74, toPar: 2, printed: '+2', href: '/golf/dashboard/rounds/r3' },
+    ],
+  };
+
+  it('the last rounds are named in words, and the newest and the best open', () => {
+    const data = previewPlayerFile('default');
+    render(<PlayerFile load={{ status: 'ready', data: { ...data, cards: { ...data.cards, form: FORM } } }} roster={null} />, { wrapper: Wrap });
+    expect(screen.getByRole('img', { name: 'Score against par, oldest to newest: Sep 1 −1, Sep 8 +4, Sep 15 +2' })).toBeTruthy();
+    expect([...document.querySelectorAll('[data-ch-hf-round]')].map((a) => a.getAttribute('href'))).toEqual(['/golf/dashboard/rounds/r3', '/golf/dashboard/rounds/r1']);
+  });
+
+  it('a part of the strokes with open reads counts them and opens the first; a part with none is not a key', () => {
+    const data = previewPlayerFile('default');
+    render(<PlayerFile load={{ status: 'ready', data }} roster={null} />, { wrapper: Wrap });
+    const reads = [data.cards.feat!, ...data.cards.reads];
+    const area: Record<string, string> = { tee: 'tee', approach: 'approach', short_game: 'around', putting: 'putting' };
+    for (const r of data.cards.sg!.rows) {
+      const about = new Set(reads.filter((d) => d.area === area[r.id]).map((d) => d.base.id));
+      const key = document.querySelector(`[data-ch-hf-leg="${r.id}"]`);
+      if (about.size === 0) expect(key).toBeNull();
+      else expect(key!.textContent).toContain(`${about.size} read`);
+    }
+    const key = document.querySelector<HTMLElement>('[data-ch-hf-leg]')!;
+    fireEvent.click(key);
+    const first = reads.find((d) => d.area === area[key.dataset.chHfLeg!])!;
+    expect(screen.getByRole('dialog').textContent).toContain(first.base.title);
   });
 });

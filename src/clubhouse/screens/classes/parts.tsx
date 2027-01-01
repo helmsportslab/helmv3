@@ -1,11 +1,11 @@
 'use client';
 
-import { Eye, MapPin, RotateCw, TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ChevronRight, Eye, MapPin, RotateCw, TriangleAlert } from 'lucide-react';
 import {
   CH_DAYS,
   CH_WEEKDAYS,
   DAY_LETTER,
-  clockLabel,
   conflictFlag,
   dayToken,
   daysLabel,
@@ -42,13 +42,12 @@ export function termFigures(classes: readonly ChClass[]): { credits: number; cou
 }
 
 /**
- * One class (classes.jsx `Binder`): its tab, name and instructor, the days it
- * meets with the start under each, then its room and what needs a look.
+ * One class, a row of the list: its code on a plate in its own tone, its name, the days it meets and when, where, what is left of it, and
+ * what needs a look. The timetable above draws the week, so the days here are five small letters, the met ones filled.
  * A class with days but no start and end time says so, and that it isn't on the calendar, as one with times but no days does.
- * CH-12801: the whole card is one button named for the class and when it meets.
- * CH-12802: the week strip is drawing, so it is hidden from screen readers.
- * CH-12701: opening a class is a selection tap. CH-12601: on the desktop Ledger it takes the row tint on hover (quick)
- * and a deeper one on press, no lift.
+ * CH-12801: the whole row is one button named for the class and when it meets.
+ * CH-12802: the day letters are drawing, so they are hidden from screen readers.
+ * CH-12701: opening a class is a selection tap.
  */
 export function ClassCard({
   c,
@@ -58,18 +57,18 @@ export function ClassCard({
   unsynced,
   onOpen,
   days = CH_WEEKDAYS,
-  teamDays,
+  left,
 }: {
+  /** What is left of it this term. */
+  left?: ReactNode;
   c: ChClass;
   todayIso: string;
   term: ChTerm;
   overlaps: readonly ChConflict[];
   unsynced: boolean;
   onOpen: (c: ChClass) => void;
-  /** The timetable's days (the deck's, so every row lines up under one header). */
+  /** The list's days, so every row's letters line up. */
   days?: readonly string[];
-  /** The days a team event this week meets a class: the green band runs down the whole list on those days. */
-  teamDays?: ReadonlySet<string>;
 }) {
   const hours = useChClock();
   const flexible = isFlexible(c);
@@ -77,15 +76,14 @@ export function ClassCard({
   const noTime = hasNoTime(c);
   const tab = tabParts(c);
   const today = dayToken(todayIso);
-  const strip = days;
   const clash = new Set(overlaps.map((x) => dayToken(x.date)));
   const range = timeRange(c.start, c.end, hours);
-  const when = flexible ? (noTime ? `${daysLabel(c.days)}, no time set` : 'no fixed meeting') : `${daysLabel(c.days)} ${range}`;
+  const when = flexible ? (noTime ? `${daysLabel(c.days)}, no time set` : 'no fixed meeting') : daysLabel(c.days);
   const overlap = conflictFlag(overlaps);
   return (
     // F3 / L1: inside the deck's ListPresence a removed class leaves in place and the deck closes up.
-    // Named by its face, in the order it is drawn (PMAC-07, MAC-09: Voice Control); the week strip is drawn for the eye only, so
-    // its days and time are said in words after the instructor. No aria-label to disagree with what it shows.
+    // Named by its face, in the order it is drawn (PMAC-07, MAC-09: Voice Control); the day letters are drawn for the eye only, so
+    // the days are said in words before the time. No aria-label to disagree with what it shows.
     <PresenceRow as="button" data-ctl="CTL-P012-065"
       type="button"
       data-class-card={c.id}
@@ -95,39 +93,47 @@ export function ClassCard({
         onOpen(c);
       }}
     >
-      <span className="ch-cl-card__top">
-        <span className="ch-cl-card__code">
-          <b>{tab.top}</b>{' '}
-          {tab.bottom}
-        </span>{' '}
-        {c.credits != null && <span className="ch-cl-card__cr">{c.credits} cr</span>}
+      <span className="ch-cl-card__code">
+        <b>{tab.top}</b>{' '}
+        {tab.bottom}
       </span>{' '}
       <span className="ch-cl-card__n">
         <b className="ch-cl-card__name">{c.name}</b>{' '}
-        <span className="ch-cl-card__prof">{c.instructor ?? 'Instructor not listed'}</span>
+        {c.instructor && <span className="ch-cl-card__prof">{c.instructor}</span>}{' '}
+        {c.credits != null && <span className="ch-cl-card__cr">{plural(c.credits, 'credit')}</span>}
       </span>{' '}
-      {!flexible && <span className="ch-sr-only">{when} </span>}
       {flexible ? (
         <span className="ch-cl-card__flex" data-ch-code={noDays || noTime ? undefined : 'CH-12303'}>
+          <span className="ch-sr-only">{when} </span>
           {noDays ? 'Add the days this class meets.' : noTime ? 'Add the time this class meets.' : 'Online or arranged. No fixed meeting.'}
         </span>
       ) : (
-        <span className={'ch-cl-card__week' + (strip.length > 5 ? ' is-seven' : '')} aria-hidden="true">
-          {strip.map((d) => {
-            const on = c.days.includes(d);
-            // A meeting is a raised paper tile with its start under the day; a day off is an outline. Today is ringed, and a
-            // meeting a team event overlaps wears the amber ring (the flag under the week says which event).
-            return (
-              <span key={d} className={(on ? 'is-on' : '') + (d === today ? ' is-today' : '') + (on && clash.has(d) ? ' is-clash' : '') + (teamDays?.has(d) ? ' is-team' : '')}>
-                <em>{DAY_LETTER[d]}</em>
-                {on && <b className="ch-num">{clockLabel(c.start, hours)}</b>}
-              </span>
-            );
-          })}
+        <span className="ch-cl-card__when">
+          <span className="ch-cl-card__week" aria-hidden="true">
+            {days.map((d) => {
+              const on = c.days.includes(d);
+              return (
+                <em key={d} className={[on && 'is-on', on && d === today && 'is-today', on && clash.has(d) && 'is-clash'].filter(Boolean).join(' ') || undefined}>
+                  {DAY_LETTER[d]}
+                </em>
+              );
+            })}
+          </span>
+          <span className="ch-num">
+            <span className="ch-sr-only">{when}</span> {range}
+          </span>{' '}
+          {c.location && (
+            <span className="ch-cl-card__loc">
+              <Icon icon={MapPin} size={14} />
+              <span>{c.location}</span>
+            </span>
+          )}
         </span>
-      )}
+      )}{' '}
+      <span className="ch-cl-card__l">{left}</span>
+      <Icon icon={ChevronRight} size={16} className="ch-cl-card__go" />{' '}
       <span className="ch-cl-card__f">
-        {c.location && (
+        {flexible && c.location && (
           <span className="ch-cl-card__loc">
             <Icon icon={MapPin} size={14} />
             <span>{c.location}</span>
@@ -167,11 +173,11 @@ export function ClassCard({
 export const WHO_SEES_CLASSES = 'Your coaches can see your classes, when they meet and where. Your teammates can’t.';
 
 /** What the coach can and can't see, under the card of that name. The board says "busy time only"; the read policy lets an active coach read the class row itself. */
-export function CoachNote() {
+export function CoachNote({ said = false }: { /** The card above already says who sees the classes. */ said?: boolean }) {
   return (
     <p className="ch-cl-note">
       <Icon icon={Eye} size={16} />
-      <span>{WHO_SEES_CLASSES} Practice and travel are planned around them.</span>
+      <span>{said ? 'Practice and travel are planned around your classes.' : `${WHO_SEES_CLASSES} Practice and travel are planned around them.`}</span>
     </p>
   );
 }

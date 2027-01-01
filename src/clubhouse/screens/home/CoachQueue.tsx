@@ -1,5 +1,6 @@
 import type { ChCoachQueue } from '../../data/home';
 import { rebuiltHref } from '../../shell/nav';
+import { weekdayMonthDay } from '../../lib/dates';
 import { CALENDAR } from './event-links';
 
 /** One part of the row: its words, where it opens, and (replies across events) what the link's title says. */
@@ -13,6 +14,8 @@ export interface ChQueuePart {
    * spread over ("3 events"), or the one event's name.
    */
   sub?: string;
+  /** The events the replies are spread over, each opening itself; only with more than one. */
+  events?: Array<{ id: string; title: string; when: string; missing: number; href: string }>;
   /** The count alone, and the words after it, for the desk's count cards (premium plan §3.1). */
   count: number;
   label: string;
@@ -48,6 +51,7 @@ export function queueParts(queue: ChCoachQueue | null | undefined): { parts: ChQ
       // One event holds them: that event; more: the calendar. The capsule says which, or how many (HOME-10).
       href: rebuiltHref(one ? `${CALENDAR}?date=${one.date}&event=${one.id}` : CALENDAR, 'coach'),
       title: one ? undefined : `across ${events.length} events`,
+      ...(one ? {} : { events: events.flatMap((e) => { const href = rebuiltHref(`${CALENDAR}?date=${e.date}&event=${e.id}`, 'coach'); return href ? [{ id: e.id, title: e.title?.trim() || 'Event', when: weekdayMonthDay(e.date), missing: e.missing, href }] : []; }) }),
       sub: one ? (one.title?.trim() || undefined) : events.length > 1 ? `${events.length} events` : undefined,
     });
   }

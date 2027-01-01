@@ -42,6 +42,8 @@ import { useRouteSwipe } from './use-route-swipe';
  * put back by a switch.
  */
 const scrolled = new Map<string, { canvas: number; win: number; at: number }>();
+/** The same for the addresses of one screen (`address` below), by scroll key and query. */
+const scrolledAt = new Map<string, { canvas: number; win: number }>();
 /** The team the last frame showed: a switch to another drops every kept section place (NA-3). */
 let shownTeam: string | null = null;
 
@@ -214,7 +216,21 @@ function useHeadingFocus(frame: RefObject<HTMLDivElement | null>, routeKey: stri
  * page and a player's are one route). Back from a player returned the team page to its top (Simulator, 2026-10-14).
  * Defaults to `routeKey`; it never remounts the route.
  */
-export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { routeKey: string; scrollKey?: string; children: ReactNode }) {
+export function RouteFrame({
+  routeKey,
+  scrollKey = routeKey,
+  address,
+  ownTokens = false,
+  children,
+}: {
+  routeKey: string;
+  scrollKey?: string;
+  /** The query the screen is at, where Back between two of its addresses should return to where each was left. */
+  address?: string;
+  /** The page resolves the design tokens itself: shot entry pins its own set there (styles/shot-entry.css). */
+  ownTokens?: boolean;
+  children: ReactNode;
+}) {
   const reduced = useChReducedMotion();
   const mode = useChMotionMode();
   useChPress(!reduced);
@@ -299,6 +315,28 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
     };
   }, [scrollKey]);
 
+  // One screen, two addresses: the effect above sees no change, so the router's own scroll to the top was the last word on a
+  // Back (Team stats → a course → Back, 1 Jan 2027). Recorded under the address on screen, never under `location`, which
+  // a Back changes while the page it leaves is still up.
+  const screen = useRef(scrollKey);
+  useLayoutEffect(() => {
+    const same = screen.current === scrollKey;
+    screen.current = scrollKey;
+    if (address === undefined) return;
+    const key = `${scrollKey}\u0000${address}`;
+    const canvas = document.getElementById('ch-canvas');
+    const saved = same && chReturning() ? scrolledAt.get(key) : undefined;
+    const cancel = saved && restoreScroll(saved);
+    const record = () => scrolledAt.set(key, { canvas: canvas?.scrollTop ?? 0, win: window.scrollY });
+    canvas?.addEventListener('scroll', record, { passive: true });
+    window.addEventListener('scroll', record, { passive: true });
+    return () => {
+      cancel?.();
+      canvas?.removeEventListener('scroll', record);
+      window.removeEventListener('scroll', record);
+    };
+  }, [scrollKey, address]);
+
   // RD-011: a page's first view cascades its cards, only on a section change the client draws with no placeholder:
   // never server-drawn, after a push, on a return or under Reduce Motion. The layout effect above has run, so the
   // first view is spent whatever the answer.
@@ -337,7 +375,7 @@ export function RouteFrame({ routeKey, scrollKey = routeKey, children }: { route
   }, [routeKey]);
 
   const page = (
-    <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route">
+    <div key={routeKey} ref={frame} id="ch-content" tabIndex={-1} className="ch-frame-route" data-ui={ownTokens ? 'clubhouse' : undefined}>
       <RouteScope value={routeKey}>{children}</RouteScope>
       <StallLine frame={frame} routeKey={routeKey} />
     </div>

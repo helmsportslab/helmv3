@@ -2761,7 +2761,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
    Only [data-ch-pressed] (lib/press.ts), so disabled and nopress controls stay put. The card keeps today's wash. Reduce
    Motion and Settings > Animations off: nothing moves. */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not([class~='ch-shs-feature']), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-card, .ch-qv2-race, .ch-lv-card, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual, .ch-sl-tile, .ch-h-up, [class~='ch-shs-feature'], .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal) {
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not([class~='ch-shs-feature']), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-card, .ch-qv2-race, .ch-lv-card, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual, .ch-sl-tile, .ch-h-up, [class~='ch-shs-feature'], .ch-sl-pass, .ch-rs-tcard, .ch-rzstage, .ch-trb-feat, .ch-cl-term, .ch-htb .feat, .ch-hf .feat, .ch-hn-focal) {
     transition:
       translate var(--ch-dur-release) var(--ch-ease-ios),
       box-shadow var(--ch-dur-release) var(--ch-ease-ios),
@@ -2769,7 +2769,7 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
       background-color var(--ch-dur-press) linear,
       opacity var(--ch-dur-press) linear;
   }
-  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not([class~='ch-shs-feature']), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-cl-card, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-race, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual)[data-ch-pressed], .ch-qv2-card:has(> .ch-qv2-card__btn[data-ch-pressed]), .ch-lv-card:has(.ch-lv-hit[data-ch-pressed]), .ch-sl-tile:has(> .ch-sl-open[data-ch-pressed]), .ch-h-tile:has(.ch-h-tile__go[data-ch-pressed])) {
+  html:not([data-motion='off']) [data-ui='clubhouse'] :is(:is(.ch-h-tile, .ch-sl-tile:not(.ch-sl-pass), .ch-shs-card:not([class~='ch-shs-feature']), .ch-surface:not(.ch-surface--feature), .ch-rs-ldr, .ch-rsx-req, .ch-rcard, .ch-h-head--card, .ch-rv-hero, .ch-msv-card, .ch-setm-id, .ch-qf-card, .ch-qv2-race, .ch-prc-card, .ch-prc-list, .ch-prc-tile, .ch-prb-card, .ch-hn-card, .ch-htb .card, .ch-hf .card, .ch-rsu-qual)[data-ch-pressed], .ch-qv2-card:has(> .ch-qv2-card__btn[data-ch-pressed]), .ch-lv-card:has(.ch-lv-hit[data-ch-pressed]), .ch-sl-tile:has(> .ch-sl-open[data-ch-pressed]), .ch-h-tile:has(.ch-h-tile__go[data-ch-pressed])) {
     transform: none;
     translate: 0 var(--ch-card-travel, 4px);
     box-shadow: var(--ch-elevation-card-pressed);
@@ -3359,16 +3359,6 @@ html[data-fw-theme='dark'] .ch-scoreboard .ch-score--double {
   background: var(--ch-flag-fill);
   color: var(--ch-band-ink);
   box-shadow: none;
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-wk > li.is-today > span:first-child {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
-}
-:is([data-ui='clubhouse'], #ch-look) .ch-h-wk__dot.is-flag {
-  background: var(--ch-flag);
-  box-shadow: none;
-  outline: 1px solid var(--ch-flag);
-  outline-offset: 2px;
 }
 :is([data-ui='clubhouse'], #ch-look) .ch-h-line__path {
   stroke-width: 3.5px;

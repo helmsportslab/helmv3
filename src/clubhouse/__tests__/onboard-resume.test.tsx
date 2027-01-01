@@ -53,6 +53,7 @@ function makeWrites(over: Partial<OnboardWrites> = {}): OnboardWrites {
     uploadPhoto: vi.fn(async () => ({ ok: true as const, url: 'https://example.test/a.png' })),
     sendRequest: vi.fn(async () => ({ ok: true as const })),
     askToJoin: vi.fn(async () => ({ ok: true as const })),
+    firstUp: vi.fn(async () => null),
     ...over,
   };
 }

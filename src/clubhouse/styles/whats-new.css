@@ -42,7 +42,7 @@
 /* A row's lines. */
 .ch-wn-meta {
   display: grid;
-  gap: 4px;
+  gap: var(--ch-space-1);
   min-width: 0;
   /* A row's lines stop at a reading width (B2): on a wide screen they ran to about 130 characters. */
   max-width: var(--ch-measure-text);
@@ -72,11 +72,18 @@
 }
 
 /* A row brings its own 12 below, so the card's space at the list's end is not counted twice. */
-.ch-wn .ch-tile .ch-lgr {
+.ch-wn .ch-wn-days .ch-wn-day:last-child .ch-lgr,
+.ch-wn .ch-wn-aside .ch-lgr {
   margin-bottom: calc(-1 * var(--ch-space-2));
 }
 /* The time is the row's lead: one width for every time ("9:20 AM", "10:05 AM"), so the titles line up, and titles wrap. */
-.ch-wn .ch-lgr__lead {
+.ch-wn-main .ch-lgr__lead {
+  display: inline-flex;
+  gap: var(--ch-space-3);
+  align-items: baseline;
+  min-width: 0;
+}
+.ch-wn-time {
   min-width: 68px;
 }
 /* B22: on a title that wraps, the time sits on its first line, not in the middle of the row. */
@@ -85,6 +92,7 @@
   align-self: baseline;
 }
 .ch-wn .ch-lgr__title {
+  font: var(--ch-type-headline);
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
@@ -101,8 +109,8 @@
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-wn-tools > * {
-    flex: 1;
+  .ch-wn-tools > :first-child {
+    flex: 1 0 100%;
   }
   .ch-wn .ch-wn-tools--wait {
     width: auto;
@@ -124,11 +132,405 @@
   }
 }
 
-/* Desktop: the feed is a reading column, not the page's width (design review, 10 Nov 2026): the filter, the days and their rows
-   stop at the reading measure while the head keeps the page's. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-wn[data-canopy] > :not(.ch-head, .ch-es, .ch-empty-page, .ch-wn-tools--wait) {
-    width: 100%;
-    max-width: var(--ch-measure-reading);
+/* ---- The week's widgets ------------------------------------------------------------------------------------------ */
+
+/* Brass is the shared material (brass.css, ui/Brass.tsx): the page only says where its parts sit. */
+.ch-wn-feed,
+.ch-wn-top,
+.ch-wn-cols,
+.ch-wn-main,
+.ch-wn-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-wn-gap);
+  align-content: start;
+  min-width: 0;
+}
+.ch-wn-day {
+  min-width: 0;
+  scroll-margin-top: var(--ch-space-5);
+}
+/* One card of updates, a heading for each day. */
+.ch-wn-day + .ch-wn-day {
+  margin-top: var(--ch-space-2);
+  padding-top: var(--ch-space-2);
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+}
+.ch-wn-day__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-2);
+  min-height: 44px;
+  padding-top: var(--ch-space-2);
+}
+[data-ui='clubhouse'] main .ch-wn-day__name {
+  margin: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-text-primary);
+}
+.ch-wn-day__n {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+/* The day the coach was taken to from the week's bars wears the focus ring until the focus moves on. */
+.ch-wn-day:focus {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--ch-radius-sm);
+}
+.ch-wn-tools {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+  scroll-margin-top: var(--ch-space-5);
+}
+
+/* Start here leads the screen: the shared frame in the brass made for green, and its figure at the page's largest size. */
+.ch-wn .ch-wn-start {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
+
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-5);
+}
+.ch-wn-start .ch-feat__title {
+  display: block;
+}
+.ch-wn-start__head {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-wn .ch-wn-start .ch-br-fig .ch-br-fig__v {
+  font: var(--ch-type-figure-hero);
+  line-height: var(--ch-lead-tight);
+}
+.ch-wn .ch-wn-start .ch-br-fig__u {
+  font: var(--ch-type-callout);
+}
+/* The card's title sets its letters tight; the figure's small words keep their own. */
+.ch-wn-start .ch-br-fig {
+  letter-spacing: 0;
+}
+.ch-wn-start__title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ch-wn-start .ch-feat__line {
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-400);
+  max-width: var(--ch-measure-text);
+}
+.ch-wn-start .ch-feat__foot {
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.ch-wn-start__who {
+  flex: 1 1 60%;
+  min-width: 0;
+}
+/* Where the card leads, said in words and a brass mark. */
+.ch-wn-start__go {
+  display: inline-flex;
+  gap: var(--ch-space-1);
+  align-items: center;
+  margin-inline-start: auto;
+  font: var(--ch-type-callout);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-on-green-ink);
+  white-space: nowrap;
+}
+.ch-wn-start__go svg {
+  color: var(--ch-brass-bright);
+}
+.ch-wn-start__who b {
+  display: block;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-on-green-ink);
+}
+
+/* The week: a bar a day on one baseline, today's in brass. */
+.ch-wn-week .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+}
+.ch-wn-bars {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-wn-bars > li {
+  display: flex;
+  min-width: 0;
+}
+.ch-wn-bars__c,
+.ch-wn-bars__face {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(104px, 1fr) auto;
+  justify-items: center;
+  min-width: 0;
+}
+.ch-wn-bars__c.is-none {
+  display: flex;
+}
+button.ch-wn-bars__c {
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+button.ch-wn-bars__c:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-wn-bars__n {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--ch-wn-tall) + 2px);
+  text-align: center;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-bars__n::before {
+  content: attr(data-n);
+}
+.ch-wn-bars__bar {
+  position: relative;
+  width: 100%;
+  border-bottom: var(--ch-hairline-w) solid var(--ch-ledger-rule);
+
+  /* The tallest bar leaves its count a line of room above it. */
+  --ch-wn-tall: calc(var(--ch-wn-h) * (100% - 1lh - 4px));
+
+  font: var(--ch-type-footnote);
+}
+.ch-wn-bars__bar::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(28px, 62%);
+  height: var(--ch-wn-tall);
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+  background: var(--ch-chart-line);
+  content: '';
+  translate: -50% 0;
+}
+.ch-wn-bars__c.is-today .ch-wn-bars__bar::after {
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-chosen-edge);
+}
+.ch-wn-bars__d {
+  padding-block: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+/* Measured in the day's own text size: at large text the letters stand in for the words. */
+.ch-wn-week .ch-tile__body {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 20em) {
+  .ch-wn-bars__rest {
+    display: none;
+  }
+}
+.ch-wn-bars__c.is-today .ch-wn-bars__d {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  list-style: none;
+}
+.ch-wn-tally b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-week__note,
+.ch-wn-quiet {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-wn-quiet {
+  padding-top: var(--ch-space-3);
+}
+
+/* What an open insight is worth, on its own line. */
+.ch-wn-worth {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+  white-space: normal;
+}
+.ch-wn-worth b {
+  font-weight: var(--ch-fw-700);
+}
+
+/* On a desk it closes the row, in one column the eye can run down. */
+.ch-wn-worth.is-end {
+  display: grid;
+  justify-items: end;
+  font: var(--ch-type-caption);
+  letter-spacing: 0;
+  color: var(--ch-text-secondary);
+}
+.ch-wn-worth.is-end b {
+  font: var(--ch-type-title);
+  letter-spacing: -0.02em;
+  color: var(--ch-text-primary);
+}
+.ch-wn-set {
+  display: inline-flex;
+  gap: var(--ch-space-2);
+  align-items: center;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+  white-space: normal;
+}
+/* The side cards' rows wrap: a name or a title is never cut. */
+.ch-wn-side {
+  display: grid;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  color: var(--ch-text-secondary);
+  white-space: normal;
+}
+.ch-wn-side__when {
+  color: var(--ch-text-primary);
+}
+.ch-wn-side__when.is-due {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-warning-600);
+}
+/* Past its check date, the run is a warning. */
+.ch-wn .ch-wn-run.is-due .ch-br-meter__fill {
+  background: var(--ch-chart-loss);
+}
+.ch-wn-all {
+  justify-self: center;
+}
+.ch-tile .ch-wn-all {
+  margin-top: var(--ch-space-3);
+}
+
+/* A portrait stands in the middle of its row. */
+.ch-wn .ch-wn-aside .ch-lgr__lead {
+  align-self: center;
+}
+
+/* Where it points: each part of the game is a switch for the list. */
+.ch-wn-areas {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: 0 calc(-1 * var(--ch-space-2));
+  padding: 0;
+  list-style: none;
+}
+.ch-wn-area {
+  display: flex;
+  gap: var(--ch-space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-primary);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-wn-area:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-wn-area.ch-br-chosen :is(.ch-wn-area__name, .ch-wn-area__who, .ch-wn-area__n) {
+  color: inherit;
+}
+.ch-wn-area__txt {
+  display: grid;
+  flex: 1;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-wn-area__name {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-wn-area__who {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-wn .ch-wn-area .ch-br-meter {
+  margin-bottom: 0;
+}
+.ch-wn .ch-wn-area.ch-br-chosen .ch-br-meter__fill {
+  background: var(--ch-brass-on);
+}
+.ch-wn-area__n {
+  flex: none;
+  font: var(--ch-type-headline);
+}
+@media (hover: hover) {
+  button.ch-wn-bars__c:hover,
+  .ch-wn-area:not(.ch-br-chosen):hover {
+    background: var(--ch-sel);
+  }
+}
+button.ch-wn-bars__c[data-ch-pressed],
+.ch-wn-area:not(.ch-br-chosen)[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+
+/* In waiting, the week's bars stand in the loading tone, and nothing is brass before it is known. */
+.ch-wn-bars__bar.is-wait::after {
+  background: var(--ch-skel-base);
+}
+.ch-wn-start--wait .ch-feat__chip {
+  visibility: hidden;
+}
+.ch-wn .ch-wn-wait.ch-br-seat {
+  background: var(--ch-skel-base);
+  box-shadow: none;
+}
+
+/* The phone's bar lies over the page, so what the coach is taken to stops below it. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-wn-day,
+  .ch-wn-tools {
+    scroll-margin-top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top) + var(--ch-space-3));
+  }
+}
+
+/* Desktop: the answer and the week side by side, then the list beside what is still running. */
+@media (min-width: 1100px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-wn-top:not(.is-one) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .ch-wn-cols:not(.is-one) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   }
 }

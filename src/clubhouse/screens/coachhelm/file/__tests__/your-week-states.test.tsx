@@ -59,10 +59,22 @@ describe('Your week’s states', () => {
   it('one failed part says so in its own card, with its own Try again', () => {
     const data = previewPlayerWeek('default');
     render(<YourWeek load={{ status: 'ready', data: { ...data, failed: { sg: true } } }} />, { wrapper: Wrap });
-    const card = within(screen.getByRole('region', { name: 'Where the strokes go' }));
+    const card = within(screen.getByRole('region', { name: 'Where the strokes go, and your last rounds' }));
     fireEvent.click(card.getByRole('button', { name: 'Try again' }));
     expect(router.refresh).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-ch-code="CH-1209"]')).toBeNull();
+  });
+
+  it('with no read at the top, the empty plan never points at one', () => {
+    const data = previewPlayerWeek('default');
+    const at = (feat: typeof data.cards.feat) => {
+      render(<YourWeek load={{ status: 'ready', data: { ...data, cards: { ...data.cards, feat, plan: null } } }} />, { wrapper: Wrap });
+      const text = document.querySelector('.ch-hf-start')?.textContent;
+      cleanup();
+      return text;
+    };
+    expect(at(data.cards.feat)).toContain('start with the one at the top');
+    expect(at(null)).toBe('Your coach sets your focus from a read.');
   });
 
   // Two or more: the page says which, once, with the one Try again (docs/clubhouse/SCREEN-RECIPE.md), and each card keeps its place.
@@ -70,7 +82,7 @@ describe('Your week’s states', () => {
     const data = previewPlayerWeek('default');
     render(<YourWeek load={{ status: 'ready', data: { ...data, failed: { sg: true, field: true, plan: true } } }} />, { wrapper: Wrap });
     const failed = [...document.querySelectorAll('[data-ch-code="CH-13761"]')].map((n) => n.closest('section')!.querySelector('h2')!.textContent);
-    expect(failed.sort()).toEqual(['Last round in context', 'Where the strokes go', 'Your plan']);
+    expect(failed.sort()).toEqual(['Last round in context', 'Where the strokes go, and your last rounds', 'Your plan']);
     const notice = document.querySelector('[data-ch-code="CH-1209"]') as HTMLElement;
     for (const part of ['Your plan', 'Last round in context', 'Where the strokes go']) expect(notice.textContent?.toLowerCase()).toContain(part.toLowerCase());
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

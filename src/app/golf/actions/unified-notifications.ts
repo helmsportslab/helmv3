@@ -39,6 +39,7 @@ import { revalidatePath } from 'next/cache';
 import { logServerError } from '@/lib/server-error-logger';
 import { withAdminObserved } from '@/lib/admin/observed-action';
 import { readAppIconNumber } from '@/lib/golf/app-icon-number';
+import { notificationFacts, type NoticeRow } from '@/lib/golf/notification-details';
 import { countUnreadNotifications, countsAsUnread, expiredReceipts } from '@/lib/golf/bell-count';
 import {
   MESSAGE_NOTIFICATION_TYPE,
@@ -159,7 +160,20 @@ async function withTeams(
   return items.map((i) => {
     const ref = refs.get(keyOf(i));
     const team = ref ? teamOf.get(refKey(ref)) : null;
-    return { ...withChatName(i, (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null), team: team ?? null };
+    const chat = (ref?.kind === 'conversation' && chatNames.get(ref.id)) || null;
+    return { ...withChatName(i, chat), ...(chat ? { chat } : {}), team: team ?? null };
+  });
+}
+
+/** What `notificationFacts` needs of each listed item: the writer's own kind, and the player a team notice names. */
+function noticeRows(page: readonly UnifiedNotificationItem[], notices: readonly RawNotificationRow[], calendar: readonly RawCalendarNotificationRow[]): NoticeRow[] {
+  const kindOf = new Map(calendar.map((r) => [`golf_calendar_notifications:${r.id}`, r.notification_type]));
+  // Someone who left is not introduced again (their class year, where they are from): that notice keeps its words alone.
+  const playerOf = new Map(notices.map((r) => [`notifications:${r.id}`, r.data && typeof r.data === 'object' && !Array.isArray(r.data) && !r.data.left ? r.data.player_id : null]));
+  return page.map((item) => {
+    const key = `${item.source}:${item.id}`;
+    const player = playerOf.get(key);
+    return { key, item, kind: kindOf.get(key) ?? null, playerId: typeof player === 'string' ? player : null };
   });
 }
 
@@ -168,7 +182,7 @@ async function withTeams(
 // ============================================================================
 
 async function getUnifiedNotificationsImpl(
-  params: { limit?: number; before?: string } = {},
+  params: { limit?: number; before?: string; details?: boolean } = {},
 ): Promise<ActionResult<UnifiedNotificationsResult>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -286,7 +300,11 @@ async function getUnifiedNotificationsImpl(
           staleMessageCount: staleMessages.count ?? 0,
           limit,
         });
-    const items = await withTeams(supabase, page, teamRefs);
+    const [teamed, about] = await Promise.all([
+      withTeams(supabase, page, teamRefs),
+      params.details ? notificationFacts(supabase, user.id, noticeRows(page, notificationRows, calendarRows)) : null,
+    ]);
+    const items = about ? teamed.map((i) => ({ ...i, ...about.get(`${i.source}:${i.id}`) })) : teamed;
 
     const unreadCount =
       Math.max(0, (notificationsUnread.count ?? 0) - expiredUnread) + (calendarUnread.count ?? 0);
@@ -308,7 +326,8 @@ const observedGetUnifiedNotifications = withAdminObserved(
 );
 
 export async function getUnifiedNotifications(
-  params: { limit?: number; before?: string } = {},
+  /** `details`: also read what each item is about, for the bell's cards. */
+  params: { limit?: number; before?: string; details?: boolean } = {},
 ): Promise<ActionResult<UnifiedNotificationsResult>> {
   return observedGetUnifiedNotifications(params);
 }

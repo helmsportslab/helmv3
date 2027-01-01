@@ -263,7 +263,7 @@ export function useThreadMakeRoom(scroller: RefObject<HTMLElement | null>, count
 }
 /** The list's height without the line above the oldest message ("Start of the conversation"), which comes and goes. */
 function messagesHeight(list: HTMLElement): number {
-  return list.offsetHeight - (list.querySelector<HTMLElement>('.ch-ms-top')?.offsetHeight ?? 0);
+  return list.offsetHeight - (list.querySelector<HTMLElement>('.ch-ms-top, .ch-msw-intro')?.offsetHeight ?? 0);
 }
 /** The thread's move: a list insert's FLIP, the base beat on the iOS curve (3.5). */
 const MAKE_ROOM: KeyframeAnimationOptions = { duration: CH_DUR_MS.base, easing: CH_EASE_IOS_CSS };

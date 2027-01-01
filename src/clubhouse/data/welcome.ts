@@ -3,6 +3,8 @@ import { getUnifiedNotifications } from '@/app/golf/actions/unified-notification
 import { getUserResilient } from '@/lib/auth/resilient-get-user';
 import { createClient } from '@/lib/supabase/server';
 import { isClubhouseFor } from '../gate';
+import { getGolfSessionProfile } from '@/lib/auth/session';
+import { resolveClubhouseTeam } from '../routes/team';
 import { chLogServer } from '../lib/track-server';
 import { resolveWelcomeName, shapeWelcomeNews, type ChWelcome } from './welcome-shape';
 
@@ -13,6 +15,15 @@ const AREA = 'golf_auth';
 
 /** What the welcome shows when even the session read threw: the greeting alone, updates marked as not loaded. */
 const UNREADABLE: ChWelcome = { name: { status: 'anonymous' }, news: { items: [], first: false, failed: true }, lastSeenAt: null, isAdmin: false, clubhouseDashboard: false };
+
+async function activeTeam(): Promise<string | null> {
+  try {
+    const session = await getGolfSessionProfile();
+    return (session && (await resolveClubhouseTeam(session)))?.teamId ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Everything the welcome needs, in one pass. Every read after the session is
@@ -33,12 +44,14 @@ export async function loadWelcome(): Promise<WelcomeLoad> {
   }
   if (!user) return { kind: 'signedOut' };
 
-  const [coach, player, account, feed] = await Promise.all([
+  const [coach, player, account, feed, activeTeamId] = await Promise.all([
     supabase.from('golf_coaches').select('full_name').eq('user_id', user.id).maybeSingle(),
     supabase.from('golf_players').select('first_name').eq('user_id', user.id).maybeSingle(),
     // `last_seen` is read before anything on the dashboard can beat it: it is the previous visit.
     supabase.from('users').select('role, last_seen').eq('id', user.id).maybeSingle(),
     getUnifiedNotifications({ limit: 20 }).catch(() => null),
+    // Only to tell another team's news from this one's: unknown, that news is shown without a link (welcome-shape.ts).
+    activeTeam(),
   ]);
 
   // CH-15908: a failed read is logged and said on the card, never drawn as nothing new.
@@ -59,7 +72,7 @@ export async function loadWelcome(): Promise<WelcomeLoad> {
         playerFirstName: player.data?.first_name as string | null | undefined,
         accountName: meta?.full_name ?? meta?.name,
       }),
-      news: shapeWelcomeNews({ feed: items, lastSeenAt }),
+      news: shapeWelcomeNews({ feed: items, activeTeamId, lastSeenAt }),
       lastSeenAt,
       isAdmin: (account.data?.role as string | undefined) === 'admin',
       clubhouseDashboard: (await isClubhouseFor(role)),

@@ -31,8 +31,7 @@ export type { ChLegKey, ChPlayerLeg } from './leg-rows';
  *
  * Rounds posted as a total only count in the scores here (the brief, the
  * scoring chart) and in none of the leg figures (Q-123). The scoring card, the
- * legs and the brief are the newest rounds in any season (Q-122); strokes
- * gained is the season's.
+ * legs, strokes gained and the brief are the newest rounds in any season (Q-122).
  *
  * The player's own rounds only: nothing here reads a teammate's scores (a
  * player is compared against the Tour, never against teammates, as on Stats). The

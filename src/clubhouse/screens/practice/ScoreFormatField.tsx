@@ -10,6 +10,7 @@ import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { Segmented } from '../../ui/Segmented';
 import { useToast } from '../../ui/Toast';
+import { DrillBoard } from './DrillBoard';
 import { PracticeSheet } from './PracticeSheet';
 import '../../styles/practice-scores.css';
 import { Input } from '../../ui/Input';
@@ -100,6 +101,8 @@ export function DrillScoring({ teamId, drillId, scoring, preview = false }: { te
     refresh();
   };
   const f = scoring.format;
+  // The board holds every score taken this way; only what it can't hold is listed under it.
+  const listed = scoring.board ? scoring.results.filter((r) => r.older) : scoring.results;
   return (
     <section className="ch-prc-sec ch-prc-score is-drill" aria-labelledby="ch-prc-score-h" data-ch="drill-scoring">
       <div className="ch-prc-score__head">
@@ -114,9 +117,11 @@ export function DrillScoring({ teamId, drillId, scoring, preview = false }: { te
         </Button>
       </div>
       <p className="ch-prc-score__what">{f ? [formatWords(f), f.best].filter(Boolean).join(' · ') : 'Not scored. Give it a score and your team can enter results during practice.'}</p>
-      {scoring.results.length > 0 ? (
-        <ul className="ch-prc-score__list" aria-label="Recent results">
-          {scoring.results.map((r) => (
+      {scoring.board && <DrillBoard board={scoring.board} />}
+      {scoring.board && listed.length > 0 && <h3 className="ch-prw-older">Scored the old way</h3>}
+      {listed.length > 0 ? (
+        <ul className="ch-prc-score__list" aria-label={scoring.board ? 'Scored the old way' : 'Recent results'}>
+          {listed.map((r) => (
             <li key={r.id}>
               <span>{r.name}</span>
               <b className="ch-num">{r.score}</b>
@@ -125,7 +130,7 @@ export function DrillScoring({ teamId, drillId, scoring, preview = false }: { te
           ))}
         </ul>
       ) : (
-        f && <p className="ch-prc-none">No results yet.</p>
+        f && !scoring.board && <p className="ch-prc-none">No results yet.</p>
       )}
       <PracticeSheet open={open} onClose={() => setOpen(false)} title="Scoring" onAction={() => void save()} actionDisabled={'error' in checked} busy={busy} dirty={JSON.stringify(draft) !== JSON.stringify(draftOf(scoring.format))}>
         <ScoreFormatField value={draft} onChange={setDraft} />

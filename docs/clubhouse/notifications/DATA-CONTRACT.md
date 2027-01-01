@@ -27,3 +27,29 @@ can ship kind by kind.
 
 Privacy: a handicap and scoring average already show on the player's recruiting
 profile to coaches; nothing here adds data a recipient can't already open.
+
+## Details are read as the bell opens (1 Jan 2027)
+
+No writer ever filled the keys above, so the rich cards never showed. The bell
+now asks `getUnifiedNotifications({ details:
+true })`, and `src/lib/golf/notification-details.ts` reads what each item's
+address points at: an event's day, place and
+answers; a task's due day and who is done; a post's acknowledgements; a joiner's
+class year and handicap; a tournament,
+qualifier or trip's dates; a round's score and strokes gained.
+`shell/BellTicket.tsx` draws it on the
+card, `shell/BellRow.tsx` on every row.
+
+- Nothing is stored with a notice, so a moved event shows its new day.
+- Read with the reader's own client. A player's reads are cut to their own
+  answer, task and acknowledgement, never a count
+  or a teammate's name. Who is asking is read first; if that fails, nothing is
+  told.
+- A read that fails leaves its kind out (the card keeps its title and words) and
+  is logged.
+- A practice plan's card tells a coach the plan's day, length and blocks. A
+  player cannot read plans, so theirs keeps its words.
+- A notice whose own words carry a day and place drops them when the card draws
+  them, so nothing is said twice.
+- Only the bell asks for details; Team Hub's Updates and the badges do not pay
+  for them.

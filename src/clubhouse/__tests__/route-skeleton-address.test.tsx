@@ -103,7 +103,7 @@ describe('Settings route skeleton reads ?section= (GAP-S-17)', () => {
     );
     expect(container.querySelector('main')?.getAttribute('data-section')).toBe('account');
     expect(marked(container)).toBe(0);
-    expect(container.querySelector('.ch-setm-skel .ch-setm-id')).not.toBeNull();
+    expect(container.querySelector('.ch-setm-skel .ch-setm-me')).not.toBeNull();
     expect(container.querySelector('.ch-setm-skel')?.hasAttribute('data-opened')).toBe(false);
   });
 
@@ -118,7 +118,7 @@ describe('Settings route skeleton reads ?section= (GAP-S-17)', () => {
     expect(rail(container)[marked(container)]).toBeDefined();
     expect(marked(container)).toBeGreaterThan(0);
     expect(container.querySelector('.ch-setm-skel')?.hasAttribute('data-opened')).toBe(true);
-    expect(container.querySelector('.ch-setm-skel .ch-setm-id')).toBeNull();
+    expect(container.querySelector('.ch-setm-skel .ch-setm-me')).toBeNull();
   });
 
   it("draws a route's own section (Notifications) without a query", () => {

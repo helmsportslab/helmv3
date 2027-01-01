@@ -68,8 +68,9 @@ describe('the phone sheet over the keyboard', () => {
     expect(rule(css, ".ch-au[data-kb='up'] .ch-au-bottom")).toMatch(/visibility:\s*hidden/);
   });
 
-  it('changes the wordmark inks over the move', () => {
-    expect(rule(css, ".ch-au[data-kb] .ch-au-mark :is(span, b)")).toMatch(/transition:\s*color var\(--ch-au-t-kb\)/);
+  it('leaves the wordmark inks alone: on its own glass they read over the course and the pine (1 Jan 2027)', () => {
+    expect(rule(css, '.ch-au .ch-au-photo .ch-au-mark span')).toMatch(/color: var\(--ch-au-mark-ink\)/);
+    expect(css).not.toMatch(/\[data-kb[^{}]*\.ch-au-mark[^{}]*\{/);
   });
 });
 

@@ -73,7 +73,7 @@ const thread = () => document.querySelector('.ch-ak-th')?.textContent ?? '';
 const scroller = () => document.querySelector<HTMLElement>('.ch-ask-scroll')!;
 const askIt = async (question: string) => {
   await userEvent.type(screen.getByRole('textbox'), question);
-  await userEvent.click(screen.getByRole('button', { name: /^(Send|Ask)/ }));
+  await userEvent.click(screen.getByRole('button', { name: /^Send$/ }));
 };
 const address = () => window.location.search;
 

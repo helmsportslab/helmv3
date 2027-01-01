@@ -122,7 +122,7 @@ export function HoleGrid({
 
   return (
     <div className={'ch-tour-desk-hg' + (phone ? ' is-phone' : '')}>
-      <div className="ch-tour-desk-hg__tools">
+      <div className="ch-tour-desk-hg__tools ch-br-seg">
         <Segmented size="sm" label="Round" value={`r${round}`} onChange={(v) => onRound(Number(v.slice(1)))} options={event.rounds.map((r) => ({ value: `r${r.number}`, label: phone ? `R${r.number}` : `Round ${r.number}` }))} />
         <Segmented
           size="sm"

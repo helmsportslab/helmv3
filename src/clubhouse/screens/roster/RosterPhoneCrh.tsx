@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { DocumentTitle } from '../../lib/document-title';
 import { useRouter } from 'next/navigation';
-import { Component, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { chReport } from '../../lib/track';
 import { useChSessionState } from '../../lib/session-state';
 import type { ChAvailability, ChRoster, ChRosterPlayer } from '../../data/roster';
@@ -28,9 +28,10 @@ import { SectionBoundary } from '../../ui/SectionBoundary';
 import { Segmented } from '../../ui/Segmented';
 import { Surface } from '../../ui/Surface';
 import { ClassStatusLine } from '../../ui/ClassStatusLine';
-import { changeTone, formatFixed, formatHcp, formatSigned } from '../../lib/format';
+import { changeTone, formatAvg, formatFixed, formatHcp, formatSigned } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { TERMS } from '../../lib/glossary';
+import { sgBaseline } from '../../lib/sg';
 import { pluralWord, plural } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
 import { PhoneScreen } from '../../shell/PhoneScreen';
@@ -40,18 +41,20 @@ import { SwipeRow, type SwipeAction } from '../../ui/SwipeRow';
 import { SWIPE_ACTION_WIDE_PX } from '../../lib/swipe-row';
 import { useChClock } from '../../lib/use-clock';
 import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLines } from './class-line';
-import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
+import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, nameList, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, strokesApart, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { TeamParts } from './RosterParts';
 import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, type RosterLimitControl } from './RosterLimit';
-import { useRosterSort, type PhoneSort } from './sort';
+import { PlacedCoin, placeBy } from './RosterPlace';
+import { rosterPlaces, useRosterSort, type PhoneSort } from './sort';
 import { useFlipRows } from '../../lib/use-flip-rows';
 import { captureShare } from '../../lib/share-morph';
 import { useGuardedPhoneHistory } from './use-guarded-history';
-import { nameList, type ChJoinRequestsState } from './useJoinRequests';
+import type { ChJoinRequestsState } from './useJoinRequests';
 import { useCopyText, useInviteShare } from './useCopyText';
 
 /** Bars and coins hold one size at XXL, so rows stay on the row; 06 7.6. */
@@ -122,6 +125,9 @@ export function RosterPhoneCrh({
   const open = openId ? players.find((p) => p.id === openId) : undefined;
   const sortBy: PhoneSort = data.statsError ? 'name' : sort;
   const { active, inactive } = useRosterSort(players, sortBy);
+  const places = useMemo(() => rosterPlaces(players, sortBy), [players, sortBy]);
+  // What the figures down the list are measured against, said once in its head.
+  const headLine = data.statsError ? undefined : sortBy === 'sg' ? `Strokes gained a round against ${sgBaseline(data.sgTour ?? null).name}` : data.teamAvg == null ? undefined : `Scoring average, against the team’s ${formatAvg(data.teamAvg)}`;
   // ROS-1: who can play leads; everyone injured or away sits together under Out, each saying which and since when. They stay
   // active players: the leaders, the top five and the team average count them as before.
   const out = active.filter(isOut);
@@ -196,7 +202,7 @@ export function RosterPhoneCrh({
   const empty = !data.playersError && players.length === 0;
 
   return (
-    <main className="ch-rsm ch-rsx" data-ch-crh="on" aria-label="Roster" data-ch-pull-hold={pullHold || availability.pending || jr.busy != null || undefined}>
+    <main className="ch-rsm ch-rsx ch-br-empty" data-ch-crh="on" aria-label="Roster" data-ch-pull-hold={pullHold || availability.pending || jr.busy != null || undefined}>
       <PhoneTop title="Roster" start action={!empty ? <PhoneIconAction data-ctl="CTL-P003-030" icon={UserPlus} label="Invite players" onClick={onInvite} /> : undefined} />
       <div className="ch-rsm-page" inert={open ? true : undefined}>
         <header className="ch-rsm-head">
@@ -250,7 +256,7 @@ export function RosterPhoneCrh({
               </div>
             )}
             <div className="ch-rsx-sec is-tight">
-              <RosterLeaders players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} />
+              <RosterLeaders players={players} statsError={data.statsError} clock={clock} teamAvg={data.teamAvg} onOpen={onOpen} />
             </div>
             <SectionBoundary surface="roster.requests" label="Join requests" code="CH-3204">
               <RequestsRow jr={jr} error={data.requestsError} covered={covered} clock={clock} onRetry={onRetry} onOpen={() => setTapped(true)} />
@@ -268,7 +274,7 @@ export function RosterPhoneCrh({
             {/* Without season stats there is one order, by name, so there is nothing to choose and no control is drawn
                 (a one-option control read as a broken bar). */}
             {!data.statsError && (
-              <div className="ch-stickybar ch-rsx-sort">
+              <div className="ch-stickybar ch-rsx-sort ch-br-seg">
                 <Segmented<PhoneSort>
                   block
                   label="Sort by"
@@ -287,20 +293,21 @@ export function RosterPhoneCrh({
                 {/* B5 and R10: one range over the five rounds the bars draw, so the same height is the same score down the list. */}
                 <FormRange trends={[...playing, ...out].map((p) => lastFive(p.trend))} earlyBelow={3}>
                   {playing.length > 0 && (
-                    <div className="ch-rsx-sec is-tight">
+                    <div className="ch-rsx-sec is-tight is-roll">
                       <Surface
                         variant="card"
                         level={2}
                         padded={false}
                         title="Can play"
+                        subtitle={headLine}
                         // REC-C45: the card above already counts the team; this list says its own number only when it is a part of it.
                         actions={out.length + inactive.length > 0 ? <span className="ch-rsx-meta ch-num">{plural(playing.length, 'player')}</span> : undefined}
-                        footerNote={data.statsError ? undefined : playing.some((p) => p.trend.length > 0 && p.trend.length < 3) ? 'Dots are the last five rounds this season, a lower score higher up; two grey stubs mean fewer than three. Green beats the team average.' : 'Dots are the last five rounds this season, a lower score higher up. Green beats the team average.'}
+                        footerNote={data.statsError ? undefined : playing.some((p) => p.trend.length > 0 && p.trend.length < 3) ? 'Dots are the last five rounds this season, the newest ringed in brass and a lower score higher up; two grey stubs mean fewer than three. Green beats the team average.' : 'Dots are the last five rounds this season, the newest ringed in brass and a lower score higher up. Green beats the team average.'}
                       >
                         <GroupList>
                           <ListPresence reorder={false}>
                           {playing.map((p) => (
-                            <RosterRowCrh key={p.id} p={p} statsError={data.statsError} sgBasisUnknown={!!data.sgBasisUnknown} sort={sortBy} mean={data.teamAvg} clock={clock} onOpen={onOpen} classLine={classNoteFor(p, classLines.get(p.id))} hold={hold} swipe={swipe} />
+                            <RosterRowCrh key={p.id} p={p} statsError={data.statsError} sgBasisUnknown={!!data.sgBasisUnknown} sort={sortBy} mean={data.teamAvg} clock={clock} onOpen={onOpen} classLine={classNoteFor(p, classLines.get(p.id))} hold={hold} swipe={swipe} place={places.get(p.id)} />
                           ))}
                           </ListPresence>
                         </GroupList>
@@ -308,12 +315,12 @@ export function RosterPhoneCrh({
                     </div>
                   )}
                   {out.length > 0 && (
-                    <div className="ch-rsx-sec">
+                    <div className="ch-rsx-sec is-roll">
                       <Surface variant="card" level={2} padded={false} title="Out" actions={<span className="ch-rsx-meta ch-num">{out.length}</span>}>
                         <GroupList>
                           <ListPresence reorder={false}>
                           {out.map((p) => (
-                            <RosterRowCrh key={p.id} p={p} statsError={data.statsError} sgBasisUnknown={!!data.sgBasisUnknown} sort={sortBy} mean={data.teamAvg} clock={clock} onOpen={onOpen} kind="out" hold={hold} swipe={swipe} now={now} />
+                            <RosterRowCrh key={p.id} p={p} statsError={data.statsError} sgBasisUnknown={!!data.sgBasisUnknown} sort={sortBy} mean={data.teamAvg} clock={clock} onOpen={onOpen} kind="out" hold={hold} swipe={swipe} now={now} place={places.get(p.id)} />
                           ))}
                           </ListPresence>
                         </GroupList>
@@ -321,7 +328,7 @@ export function RosterPhoneCrh({
                     </div>
                   )}
                   {inactive.length > 0 && (
-                    <div className="ch-rsx-sec">
+                    <div className="ch-rsx-sec is-roll">
                       <Surface id="ch-rsm-inactive" variant="card" level={2} padded={false} title="Inactive" actions={<span className="ch-rsx-meta ch-num">{inactive.length}</span>}>
                         <GroupList>
                           <ListPresence reorder={false}>
@@ -337,6 +344,9 @@ export function RosterPhoneCrh({
                 {/* ROS-2: what a row does besides a tap, said once under the list (VoiceOver has each row's Actions). */}
                 <p className="ch-rsx-hint">Swipe a player for Message or availability. Hold for a peek.</p>
               </div>
+            </SectionBoundary>
+            <SectionBoundary surface="roster.parts" label="Best in each part of the game" code="CH-3205">
+              <TeamParts players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} sgBasisUnknown={!!data.sgBasisUnknown} />
             </SectionBoundary>
           </>
         )}
@@ -361,6 +371,7 @@ export function RosterPhoneCrh({
                   helm={data.helm}
                   clock={clock}
                   sgVs={data.sgVs ?? 'vs Tour'}
+                  teamAvg={data.teamAvg}
                   sgBasisUnknown={!!data.sgBasisUnknown}
                   onNoteDirty={(d) => {
                     noteDirty.current = d;
@@ -536,8 +547,11 @@ export function RosterRowCrh({
   sgBasisUnknown = false,
   swipe,
   now,
+  place,
 }: {
   p: ChRosterPlayer;
+  /** Where the player stands in the list's order (`rosterPlaces`). */
+  place?: number;
   statsError: boolean;
   /** S10: the measured-rounds read failed, so the strokes gained figure's basis is unknown. */
   sgBasisUnknown?: boolean;
@@ -563,15 +577,18 @@ export function RosterRowCrh({
   const shown = lastFive(p.trend);
   const hcp = !bySg && p.handicap != null ? `${TERMS.handicap.long} ${formatHcp(p.handicap)}` : null;
   const lead = classLine ? <ClassStatusLine kind={classLine.kind} text={classLine.text} /> : note?.text ? <span className={note.tone ? `is-${note.tone}` : undefined}>{note.text}</span> : p.rosterExempt ? 'Not counted' : null;
+  // The card's head names the team's average, so the caption says how far this one sits from it.
+  const apart = bySg || p.avg == null || mean == null ? null : strokesApart(p.avg, mean);
   const early = p.avg != null && !bySg ? earlyNeed(p.rounds) : null;
   const label = [
     p.name,
     p.classYear,
     kind === 'out' ? [outWord?.toLowerCase(), since].filter(Boolean).join(' ') : kind === 'inactive' ? 'inactive' : null,
     p.rosterExempt ? 'not counted toward the roster limit' : null,
+    place != null ? `number ${place} by ${placeBy(sort)}` : null,
     note?.text,
     bySg ? (sg != null ? `strokes gained ${formatSigned(sg)} a round${sgBasisUnknown ? ', SG basis unknown' : ''}` : 'no strokes gained yet') : null,
-    p.avg != null ? `average ${formatFixed(p.avg)}${early ? `, early read, ${early.toLowerCase()} to rank` : ''}` : null,
+    p.avg != null ? `average ${formatFixed(p.avg)}${early ? `, early read, ${early.toLowerCase()} to rank` : apart ? `, ${apart} the team average` : ''}` : null,
     !bySg && p.handicap != null ? `handicap ${formatHcp(p.handicap).replace('+', 'plus ')}` : null,
     kind !== 'inactive' && p.trend.length >= 3 ? `last five rounds: ${shown.join(', ')}` : kind === 'active' && p.trend.length > 0 ? STUB_LABEL.toLowerCase() : null,
   ]
@@ -598,9 +615,11 @@ export function RosterRowCrh({
           {/* F-0011 (WCAG 2.5.3): named by its own words, opening with the player it shows, in place of an aria-label that the
               drawn row (the coin's initials, "74.1", "3.2 hcp") never matched; the drawn text stays out of the name. */}
           <span className="ch-sr-only">{label}</span>
-          <span className={kind === 'out' ? 'ch-rsx-coin is-dim' : 'ch-rsx-coin'}>
-            <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} share={`avatar:${p.id}`} />
-          </span>
+          <PlacedCoin place={place} by={placeBy(sort)}>
+            <span className={kind === 'out' ? 'ch-rsx-coin is-dim' : 'ch-rsx-coin'}>
+              <Avatar name={p.name} id={p.id} size="md" year={yearKeyOf(p.gradYear, clock)} dim={kind !== 'active'} share={`avatar:${p.id}`} />
+            </span>
+          </PlacedCoin>
           <span className="ch-rsx-row__b" aria-hidden="true">
             <b>{p.name}</b>
             {kind === 'out' ? (
@@ -628,7 +647,7 @@ export function RosterRowCrh({
                 ranks by the leader cards' floor, so a player with one round no longer tops it unmarked. */}
             {/* S10 (owner decision 2 Dec): with the measured-rounds read failed the caption says the basis is unknown, in the
                 short form Stats gives a row (sgMixShort). */}
-            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : p.sgWindow ? `SG, last ${p.sgWindow.n}` : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? 'average')}</span>
+            <span className="ch-num">{bySg ? (sg != null && sgBasisUnknown ? 'SG basis unknown' : p.sgWindow ? `SG, last ${p.sgWindow.n}` : 'SG a round') : p.avg == null ? '' : (earlyNeed(p.rounds) ?? apart ?? 'average')}</span>
           </span>
           <span className="ch-rsm-row__chev" aria-hidden="true">
             <Icon icon={ChevronRight} size={15} />

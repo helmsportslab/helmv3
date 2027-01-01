@@ -49,7 +49,8 @@ import { sgIsEstimate, sgMixWords } from '../../data/stats-sg-mix';
 import { useStatsDetail, type StatsArrivalState } from './use-stats-detail';
 import { LedgerDesk } from './ledger/LedgerDesk';
 import { LedgerPhone } from './ledger/LedgerPhone';
-import { LEDGER_PILLARS, type LedgerPillar } from './ledger/ledger-pillars';
+import { LegWork } from './ledger/LegWork';
+import { LEDGER_PILLARS, type LedgerPillar, type OpenPillar } from './ledger/ledger-pillars';
 
 const TITLE: Readonly<Record<StatsTeamDetailId, string>> = { tscore: 'Team scoring', tgame: 'Team game', tplayers: 'Players' };
 
@@ -146,10 +147,10 @@ export function StatsTeamPhoneShs({
   const deskDetail: StatsTeamDetailId | null = deskPick ?? (detail as StatsTeamDetailId | null);
   // A ledger pillar opens the team's game at its leg, or team scoring (OPEN-DECISIONS 6).
   // `n` counts the openings: each one starts its drill afresh, also one opened while the last is still sliding away.
-  const [opened, setOpened] = useState<{ pillar: LedgerPillar | null; n: number }>({ pillar: null, n: 0 });
+  const [opened, setOpened] = useState<{ pillar: LedgerPillar | null; from?: string; n: number }>({ pillar: null, n: 0 });
   const pinLeg = opened.pillar?.kind.type === 'sg' ? (LEGS_LIST[opened.pillar.kind.leg] ?? null) : null;
-  const openPillar = (p: LedgerPillar) => {
-    setOpened((o) => ({ pillar: p, n: o.n + 1 }));
+  const openPillar: OpenPillar = (p, from) => {
+    setOpened((o) => ({ pillar: p, from, n: o.n + 1 }));
     go(p.area === 'game' ? 'tgame' : 'tscore');
   };
   // Once a drill has shown, the overview comes back with the same short beat; a first arrival, or one from a link, is simply there.
@@ -180,7 +181,7 @@ export function StatsTeamPhoneShs({
     lastDrill.current = null;
     const area = drill === 'tscore' ? 'scoring' : 'game';
     const pillar = opened.pillar?.area === area ? opened.pillar : LEDGER_PILLARS.find((p) => p.area === area);
-    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-ch-pillar="${pillar?.id}"]`)?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(pillar === opened.pillar && opened.from ? `[data-ch-opens="${opened.from}"]` : `[data-ch-pillar="${pillar?.id}"]`)?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [shown, ledger, opened]);
   const days = (data.days ?? []).filter((d): d is TeamDay & { score: number } => d.score != null);
@@ -267,7 +268,7 @@ export function StatsTeamPhoneShs({
   const drill = (id: StatsTeamDetailId) => (
     <SectionBoundary key={id} surface={`stats.team.detail.${id}`} label={TITLE[id]} code={id === 'tscore' ? 'CH-4204' : 'CH-4206'}>
       {id === 'tscore' && <TeamScoringDetail data={data} covered={covered} days={days} mean={mean} bests={!desk} />}
-      {id === 'tgame' && <TeamGameDetail key={opened.n} data={data} desk={desk} initialPin={ledger ? pinLeg : null} />}
+      {id === 'tgame' && <TeamGameDetail key={opened.n} data={data} desk={desk} initialPin={ledger ? pinLeg : null} ledger={ledger} />}
       {id === 'tplayers' && <TeamPlayersDetail data={data} desk={desk} />}
     </SectionBoundary>
   );
@@ -634,7 +635,7 @@ function TeamScoringDetail({
 /** The page's words for strokes gained, less the clause on a range line, which the team's bars don't draw. */
 const SG_HOW = SHS_HOW.sg.replace(/; the thin line[^.]*\./, '.');
 
-function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; desk: boolean; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
+function TeamGameDetail({ data, desk, initialPin = null, ledger = false }: { data: ChTeamStats; desk: boolean; ledger?: boolean; /** The leg a ledger pillar opened it at (OPEN-DECISIONS 6). */ initialPin?: string | null }) {
   const rows = [...legRows(data).map((r) => ({ ...r, total: false })), { label: 'Team total', value: data.team.sgMean, total: true }];
   const [pin, setPin] = useState<string | null>(initialPin);
   const known = rows.filter((r): r is { label: string; value: number; total: boolean } => !r.total && r.value != null);
@@ -689,7 +690,10 @@ function TeamGameDetail({ data, desk, initialPin = null }: { data: ChTeamStats; 
         </div>
         {known.length > 0 && <p className="ch-shs-anote">{!losing.length ? 'No leg is losing strokes.' : losing.length === 1 ? `${losing[0]!.label} is the only leg losing strokes.` : `${losing.length} legs are losing strokes: ${losing.map((x) => x.label).join(', ')}.`}</p>}
       </ShsCard>
-      <TheRound data={data} />
+      {/* The phone goes straight on to who; a desk keeps the two half-width cards side by side, and who runs across under them. */}
+      {desk && <TheRound data={data} />}
+      {ledger && <LegWork data={data} leg={pin} />}
+      {!desk && <TheRound data={data} />}
       <ShsCard title="How strokes gained works">
         <p className="ch-shs-how-t is-open">{SG_HOW}</p>
       </ShsCard>

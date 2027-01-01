@@ -6,6 +6,7 @@ import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChHubTrip, ChH
 import type { ChHubTab } from '../../../lib/hub-tabs';
 import type { ServerResult } from '../../../lib/use-action';
 import type { QueueItem, TaskFigures } from '../hub-summary';
+import type { OwedKind } from '../detail/model';
 import type { ChHubAttachments } from '../parts';
 
 export interface HubNextProps {
@@ -15,6 +16,11 @@ export interface HubNextProps {
   /** Two or more reads failed: the page notice carries the one Try again. */
   covered: boolean;
   go: (t: ChHubTab) => void;
+  /** Opens one thing a widget names where it lives: a task in Tasks, a post in Announcements, an event in This week. */
+  openItem: (kind: OwedKind, id: string) => void;
+  /** The event `openItem` named: This week scrolls to it once. */
+  eventToFocus: string | null;
+  onEventFocused: () => void;
   /** Nothing in any card the page draws (SPEC 3.5). */
   nothing: boolean;
 

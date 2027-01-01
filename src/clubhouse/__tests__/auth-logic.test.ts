@@ -244,6 +244,15 @@ describe('CH-15303 CH-15301 CH-15302 CH-15201 what the welcome shows', () => {
     expect(pickWelcomeItems([item({ title: '   ' })])).toEqual([]);
   });
 
+  it('another team’s news says whose it is and is not opened on this team’s page; unknown is treated as another', () => {
+    const team = { id: 'b', name: 'Women’s golf' };
+    const feed = [item({ id: '1', body: 'Range at 3', action_url: '/golf/dashboard/calendar', team })];
+    expect(pickWelcomeItems(feed, 'a')[0]).toMatchObject({ body: 'Women’s golf · Range at 3', href: null });
+    expect(pickWelcomeItems(feed, null)[0]).toMatchObject({ href: null });
+    expect(pickWelcomeItems(feed, 'b')[0]).toMatchObject({ body: 'Range at 3', href: '/golf/dashboard/calendar' });
+    expect(pickWelcomeItems([item({ action_url: '/golf/dashboard/messages', team: null })], 'a')[0]).toMatchObject({ href: '/golf/dashboard/messages' });
+  });
+
   it('says nothing new when the read worked and found nothing, and the first time when there is no earlier visit', () => {
     expect(shapeWelcomeNews({ feed: [], lastSeenAt: '2025-10-12T21:12:00Z' })).toEqual({ items: [], first: false, failed: false });
     expect(shapeWelcomeNews({ feed: [], lastSeenAt: null })).toEqual({ items: [], first: true, failed: false });
@@ -287,9 +296,9 @@ describe('CH-15605 reduced motion: the welcome lands in a millisecond', () => {
     // Under the phone's own Reduce Motion the card still fades in, over the app's quick beat, without moving (settings-60).
     const faded = welcomeCard.show as (c: { reduced: boolean; fade: boolean }) => { transition: Tx & { opacity: Tx } };
     expect(faded({ reduced: true, fade: true }).transition).toEqual({ duration: 0.001, delay: 0, opacity: { duration: CH_DUR.quick, ease: 'linear' } });
-    // The card rises over 0.9s but is opaque in 0.4s, both from 2.25s (owner, 2026-11-12: the card read see-through).
-    expect(still({ reduced: false }).transition.transform).toMatchObject({ duration: 0.9, delay: 2.25 });
-    expect(still({ reduced: false }).transition.opacity).toMatchObject({ duration: 0.4, delay: 2.25 });
+    // The card rises over 0.9s but is opaque in 0.4s, (owner, 2026-11-12: the card read see-through), both with the name.
+    expect(still({ reduced: false }).transition.transform).toMatchObject({ duration: 0.9, delay: 0.9 });
+    expect(still({ reduced: false }).transition.opacity).toMatchObject({ duration: 0.4, delay: 0.9 });
     const line = welcomeLine1.show as (c: { reduced: boolean }) => { transition: { duration: number; delay: number } };
     expect(line({ reduced: true }).transition.duration).toBe(0.001);
     expect(line({ reduced: false }).transition.delay).toBe(0.64);

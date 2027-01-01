@@ -7,15 +7,10 @@ import type { ChJoinRequest } from '../../data/roster';
 import { normalise, useAction, type ActionCopy, type ActionResult, type ServerResult } from '../../lib/use-action';
 import { chReport } from '../../lib/track';
 import { pluralWord } from '../../lib/plural';
+import { nameList } from './format';
 
 /** What `acceptJoinRequest` and `rejectJoinRequest` answer once a request is already decided (teams.ts). */
 const ALREADY_HANDLED = 'This request has already been processed';
-
-/** "Grace Liu", "Grace Liu and Owen Park", "Grace Liu, Owen Park and Sam Reyes". */
-export function nameList(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
 
 type AllOutcome = { added: ChJoinRequest[]; failed: ChJoinRequest[] };
 

@@ -821,6 +821,18 @@ describe('Messages · more actions that fail', () => {
     expect(row.querySelector('.ch-ms-row__bot em.is-urgent')!.textContent).toBe('Urgent · ');
   });
 
+  it('Message beside a player who hasn’t acknowledged opens their conversation over the announcement', async () => {
+    const user = userEvent.setup();
+    live.convs.conversations = [team, { id: 'dm', title: null, participant_ids: ['me', 'jonah'], participant_count: 2, unread_count: 0, other_participant: { id: 'jonah', name: 'Jonah Okafor' }, last_message: { content: 'See you at 6', created_at: '2026-10-14T17:00:00Z', sender_id: 'jonah' }, creator_id: 'me' }];
+    a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [{ ...annRow, requires_acknowledgement: true, acknowledged_count: 0, total_recipients: 2 }] });
+    a.getAnnouncementDetail.mockResolvedValue(annDetail());
+    show();
+    await openAnnouncement(user);
+    await user.click(await screen.findByRole('button', { name: 'Message Jonah Okafor' }));
+    await screen.findByRole('textbox', { name: /Message Jonah$/ });
+    expect(screen.queryByRole('region', { name: /^Announcement:/ })).toBeNull();
+  });
+
   it('CH-7013 marking a task done fails', async () => {
     const user = userEvent.setup();
     a.getAnnouncementsWithMeta.mockResolvedValue({ success: true, data: [annRow] });

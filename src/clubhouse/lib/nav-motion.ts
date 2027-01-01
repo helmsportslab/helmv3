@@ -315,8 +315,9 @@ export function pageLayer(className: string): HTMLElement | null {
   copy.setAttribute('data-ui', 'clubhouse');
   if (root.dataset.motion) copy.dataset.motion = root.dataset.motion;
   // The rest of the root's scope that styles read: without it Home's copy was drawn with other rules as a page slid over it
-  // (31 Dec 2026). A copy of shot entry's own page stays as it was.
-  if (!root.hasAttribute('data-ch-entry')) {
+  // (31 Dec 2026). A copy of shot entry's own page carries only the mark its look hangs on (styles/shot-entry.css).
+  if (root.hasAttribute('data-ch-entry')) copy.setAttribute('data-ch-entry', '');
+  else {
     for (const mark of ['data-ch-crh', 'data-ch-role', 'data-phone-hero']) {
       const value = root.getAttribute(mark);
       if (value != null) copy.setAttribute(mark, value);

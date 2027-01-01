@@ -805,6 +805,29 @@
   --ch-flag-fill: #8f1f18;
   /* A card under a title band: coach Home's paper (--ch-home-paper), everywhere. */
   --ch-elevation-card-banded: var(--ch-home-paper);
+  /* Brass (Nick, 31 Dec 2026: "They need more brass"). One material with five jobs: the rim of a card that ranks, the
+     seat under an icon, the chosen state, the marks on a chart, and the figure that matters on green. It never means
+     good or bad: gains stay green and losses amber. How to use each: the head of styles/brass.css. */
+  --ch-brass: #d9b66e; /* the fill; words on it are --ch-brass-on */
+  --ch-brass-on: #1c1300;
+  --ch-brass-ink: #6b4e15; /* short brass words on paper */
+  --ch-brass-mark: #9c7a2e; /* brass that must be seen on paper: points, reference lines, the chosen edge */
+  --ch-brass-bright: #f0d79b; /* brass words and figures on green */
+  --ch-brass-wash: #f4ebd2;
+  --ch-brass-rim: rgb(156 122 46 / 0.42);
+  --ch-brass-rim-on-green: rgb(217 182 110 / 0.6);
+  --ch-brass-foil: linear-gradient(180deg, #ebcf8f, #d9b66e 52%, #c7a45d);
+  --ch-brass-bevel: inset 0 1px 0 rgb(255 250 232 / 0.7), inset 0 -1px 0 rgb(92 66 12 / 0.35), 0 1px 2px rgb(70 50 10 / 0.22);
+  /* Brass depth: the rim, the lead card's frame and its lift, the seat's ring, the chosen edge, a point's halo. */
+  --ch-brass-elevation-rim: 0 0 0 1px var(--ch-brass-rim), 0 3px 8px -3px rgb(24 54 42 / 0.15);
+  --ch-brass-elevation-frame: 0 0 0 1px var(--ch-brass-mark), 0 2px 3px -1px rgb(17 47 32 / 0.12), 0 14px 28px -14px rgb(17 47 32 / 0.3);
+  --ch-brass-elevation-hover: 0 0 0 1px var(--ch-brass-mark), 0 8px 18px -10px rgb(17 47 32 / 0.34);
+  --ch-brass-ring: inset 0 0 0 1px var(--ch-brass-rim);
+  --ch-brass-ring-green: inset 0 0 0 1px var(--ch-brass-rim-on-green);
+  --ch-brass-elevation-green: 0 0 0 1px var(--ch-brass-rim-on-green), var(--ch-elevation-soft);
+  --ch-brass-ring-quiet: inset 0 0 0 1px var(--ch-card-ring);
+  --ch-brass-chosen-edge: inset 0 0 0 1px var(--ch-brass-mark), var(--ch-brass-bevel);
+  --ch-brass-halo: 0 0 0 2px var(--ch-card-bg);
   /* The card with its face pressed: it moves 1px and drops its cast. */
   --ch-elevation-card-pressed: 0 0 0 1px var(--ch-card-ring), 0 1px 3px -1px rgb(24 54 42 / 0.12);
   /* What is not a card but once read the card's depth (a pill, a button, a nested part, a floating list): the soft cast. */
@@ -1780,6 +1803,10 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-elevation-card: 0 0 0 1px var(--ch-card-ring), 0 2px 5px -2px rgb(0 0 0 / 0.2);
   --ch-figure-ink: var(--ch-action);
   --ch-elevation-card-banded: var(--ch-home-paper);
+  --ch-brass-ink: #e3c27c;
+  --ch-brass-mark: #d9b66e;
+  --ch-brass-wash: rgb(227 194 124 / 0.15);
+  --ch-brass-rim: rgb(227 194 124 / 0.32);
   --ch-elevation-card-pressed: 0 0 0 1px var(--ch-card-ring);
   --ch-elevation-soft: 0 0 0 1px var(--ch-card-ring), 0 1px 2px rgb(0 0 0 / 0.28), 0 6px 16px -6px rgb(0 0 0 / 0.44);
   --ch-nameplate-bg: #155a39;
@@ -3059,4 +3086,37 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] :is(.ch-canvas:has(.ch-shs-play
 [data-ui='clubhouse'] {
   --ch-bar-fit-pad: clamp(0px, (100% - 168px) / 2, var(--ch-space-2));
   --ch-bar-fit-gap: clamp(0px, 100% - 164px, var(--ch-space-2));
+}
+
+/* Shot entry's own look, as in release 374272ae1 (Nick, 1 Jan 2027: "Live look, keep the newer fixes"). Only
+   shot-entry.css reads these, so a shared value can change without changing how a round is entered. */
+[data-ui='clubhouse'] {
+  --ch-entry-feature-bg: #0f4a2f;
+  --ch-entry-feature-ink-3: #b4c0b3;
+  --ch-entry-score-under-on-green: #8fd3aa;
+  --ch-entry-workspace: #c9c2b1;
+  --ch-entry-bg-page: #c9c2b1;
+  --ch-entry-page-top: #dcd6c8;
+  --ch-entry-page-mid: #dcd6c8;
+  --ch-entry-light-canvas: radial-gradient(150% 900px at 0% 0%, #dcd6c8 0%, #c9c2b1 100%);
+  --ch-entry-bg-subtle: #f1ede2;
+  --ch-entry-bg-selected: #ebe4d2;
+  --ch-entry-well-soft-bg: #e9e5da;
+  --ch-entry-press-well: #ece8de;
+  --ch-entry-card-ring: rgb(28 25 18 / 0.08);
+  /* A card lies flat with a thin line (Nick, 1 Jan 2027, on the raised card's gray edge), as on the other screens. */
+  --ch-entry-paper-edge: 0 0 0 1px #cbd6cc;
+  --ch-entry-card: 0 0 0 1px #cbd6cc, 0 3px 8px -3px rgb(24 54 42 / 0.15);
+  --ch-entry-card-pressed: 0 0 0 1px #cbd6cc, 0 1px 3px -1px rgb(24 54 42 / 0.12);
+  --ch-entry-bg-inset: #e9e5da;
+  /* The redesign's own paper, read on the root, for the fade as a desk opens one of these pages. */
+  --ch-entry-paper-before: var(--ch-light-canvas), var(--ch-workspace);
+}
+/* Increase Contrast: the card's thin line steps up to a control's, day and night. */
+@media (prefers-contrast: more) {
+  [data-ui='clubhouse'] {
+    --ch-entry-paper-edge: 0 0 0 1px var(--ch-border-control);
+    --ch-entry-card: 0 0 0 1px var(--ch-border-control), 0 3px 8px -3px rgb(24 54 42 / 0.15);
+    --ch-entry-card-pressed: 0 0 0 1px var(--ch-border-control), 0 1px 3px -1px rgb(24 54 42 / 0.12);
+  }
 }

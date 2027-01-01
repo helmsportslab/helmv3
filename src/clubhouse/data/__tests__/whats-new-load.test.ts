@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** What the page is handed for each way the feed can answer (data/whats-new.ts), and the day headings near midnight. */
-const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn(), team: vi.fn(), members: vi.fn(), zone: vi.fn() }));
+const mocks = vi.hoisted(() => ({ feed: vi.fn(), log: vi.fn(), team: vi.fn(), members: vi.fn(), focus: vi.fn(), zone: vi.fn() }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/golf/actions/whats-new', () => ({ getWhatsNewForCoach: mocks.feed }));
 vi.mock('@/lib/golf/dashboard-request-cache', () => ({ resolveCoachActiveTeamForRequest: mocks.team }));
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({ from: () => ({ select: () => ({ eq: (_c: string, teamId: string) => ({ eq: () => mocks.members(teamId) }) }) }) })) }));
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(async () => ({
+    from: (table: string) =>
+      table === 'golf_player_focus_areas'
+        ? { select: () => ({ in: (_c: string, ids: string[]) => ({ or: (team: string) => ({ in: (_s: string, statuses: string[]) => ({ order: () => ({ limit: () => mocks.focus(ids, team, statuses) }) }) }) }) }) }
+        : { select: () => ({ eq: (_c: string, teamId: string) => ({ eq: () => mocks.members(teamId) }) }) },
+  })),
+}));
 vi.mock('../../../lib/golf/team-timezone', async (orig) => ({ ...(await orig<typeof import('../../../lib/golf/team-timezone')>()), readTeamTimezone: mocks.zone }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: mocks.log }));
 
@@ -19,7 +26,8 @@ beforeEach(() => {
   mocks.log.mockReset();
   mocks.team.mockReset().mockResolvedValue({ status: 'ok', teamId: 't1' });
   mocks.zone.mockReset().mockResolvedValue({ data: null, error: null });
-  mocks.members.mockReset().mockResolvedValue({ data: [{ player_id: 'p1' }], error: null });
+  mocks.members.mockReset().mockResolvedValue({ data: [{ player_id: 'p1', player: { first_name: 'Ada', last_name: 'Park' } }], error: null });
+  mocks.focus.mockReset().mockResolvedValue({ data: [], error: null });
 });
 const COACH = { id: 'coach-1', organization_id: 'org-1' };
 
@@ -50,6 +58,31 @@ describe('loadWhatsNew', () => {
     mocks.feed.mockResolvedValue({ success: true, items: [{ ...row, playerId: 'left' }] });
     expect((await loadWhatsNew(COACH)).days[0]!.items[0]!.offTeam).toBeUndefined();
     expect(mocks.log).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('what the page reads beside the week', () => {
+  const area = { id: 'f1', player_id: 'p1', title: 'Lag putts', status: 'active', created_at: new Date().toISOString(), started_at: null, target_date: null, from_insight_id: 'i9' };
+  it('the roster’s open focus areas, and the insights one was already made from, finished ones included', async () => {
+    mocks.feed.mockResolvedValue({ success: true, items: [row] });
+    mocks.focus.mockResolvedValue({ data: [area, { ...area, id: 'f2', status: 'completed', from_insight_id: 'i1' }, { ...area, id: 'f3', status: 'declined', from_insight_id: 'i3' }], error: null });
+    const { side } = await loadWhatsNew(COACH);
+    expect(side).toMatchObject({ roster: 1, focus: { madeFrom: ['i9', 'i1'], declined: ['i3'] } });
+    expect(side!.focus!.open.map((f) => [f.id, f.player, f.since])).toEqual([['f1', 'Ada Park', 'Started today']]);
+    expect(mocks.focus.mock.calls[0]![0]).toEqual(['p1']);
+    expect(mocks.focus.mock.calls[0]![1]).toBe('team_id.is.null,team_id.eq.t1');
+  });
+  it('CH-13234 focus areas that didn’t read are null, never none, and the week still draws', async () => {
+    mocks.feed.mockResolvedValue({ success: true, items: [row] });
+    mocks.focus.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+    expect(await loadWhatsNew(COACH)).toMatchObject({ error: false, total: 1, side: { roster: 1, focus: null } });
+    expect(mocks.log).toHaveBeenCalledWith('whats-new', 'focus', { message: 'timeout' }, 'golf_player_focus_areas');
+  });
+  it('a roster that didn’t read asks for no one’s focus areas', async () => {
+    mocks.members.mockResolvedValue({ data: null, error: { message: 'timeout' } });
+    mocks.feed.mockResolvedValue({ success: true, items: [row] });
+    expect((await loadWhatsNew(COACH)).side).toEqual({ roster: null, focus: null });
+    expect(mocks.focus).not.toHaveBeenCalled();
   });
 });
 

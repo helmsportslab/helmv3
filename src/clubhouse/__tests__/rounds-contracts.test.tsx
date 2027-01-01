@@ -474,7 +474,7 @@ describe('111901 the library and the review are the phone build at phone width',
     expect(at(frame, '@container chrf (max-width: 620px)')).toMatch(/\.ch-rf__body \{\s*grid-template-columns: minmax\(0, 1fr\)/);
     const rounds = await css('rounds.css');
     const book = at(rounds, '@container chrd (max-width: 900px)');
-    expect(book).toMatch(/--ch-rd-cols: 76px minmax\(0, 1fr\) 72px 72px 56px 100px/);
+    expect(book).toMatch(/--ch-rd-cols: 76px minmax\(0, 1fr\) 68px 64px 64px 52px 100px/);
     expect(book).toMatch(/\.ch-rd-meter__t \{\s*display: none/);
     // The review stacks at its own container width.
     expect(rounds).toMatch(/@container chrv \(max-width: 640px\)/);

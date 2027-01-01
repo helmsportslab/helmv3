@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBusy, useBusyReveal } from '../../../lib/use-busy';
 import { usePanelSmoothScroll } from '../../../lib/smooth-scroll';
 import { useRovingRows } from '../../../lib/roving';
-import { type ChConvFilter, INBOX_FILTERS, filterConvs, inboxContextDesktop } from './model';
+import { type ChConvFilter, INBOX_FILTERS, askedCount, filterConvs, inboxContextDesktop } from './model';
 import { RailEmpty } from '../RailEmpty';
 import { isMessagesFirstRun } from '../MessagesFirstRun';
 import { Tooltip } from '../../../ui/Tooltip';
@@ -23,6 +23,7 @@ import { AnnouncementsSection } from '../announcements';
 import { MessageHits } from '../message-hits';
 import { useNextUnreadKey } from './next-unread-key';
 import { AckCard } from './AckCard';
+import { LeadCard } from './LeadCard';
 
 /**
  * What ↑ and ↓ walk on the rail, in the order it draws them: the conversations, then the Announcements row, the
@@ -48,6 +49,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   useNextUnreadKey(api);
   const [filter, setFilter] = useState<ChConvFilter>(api.designFilter ?? "all");
   const [q, setQ] = useState("");
+  const asked = askedCount(api.convs, api.viewer.userId);
   const list = filterConvs(api.convs, filter, q);
   // A filter or search change cuts its leaving rows in one frame; rows that stay glide (MOT-LIST-4).
   const scope = `${filter}\u0000${q}`;
@@ -73,7 +75,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
   );
   return (
     <aside className="ch-ms-rail ch-inb ch-inb--rail" aria-label="Conversations">
-      <div className="ch-ms-rail__head">
+      <div className="ch-ms-rail__head ch-br-seg">
         <div className="ch-ms-rail__title">
           <h1>Messages</h1>
           <Tooltip>
@@ -82,7 +84,9 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
             </button>
           </Tooltip>
         </div>
-        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(api.convs)}</p>
+        <p className="ch-ms-rail__ctx ch-num">{firstRun ? "No conversations yet" : (api.convsLoading && !api.convs.length) || api.annLoading ? "Loading conversations" : inboxContextDesktop(api.convs)}
+          {!firstRun && asked && <b className="ch-msw-ctx"> · {asked}</b>}
+        </p>
         <SearchField
           value={q}
           onChange={setQ}
@@ -91,7 +95,7 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
         />
         {!firstRun && <Segmented<ChConvFilter> redraws block plate="thumb" size="sm" label="Filter conversations" value={filter} onChange={setFilter} options={INBOX_FILTERS} />}
       </div>
-      <div className="ch-ms-rail__body" ref={bodyRef}>
+      <div className="ch-ms-rail__body ch-br-empty" ref={bodyRef}>
         {api.convsError ? (
           // The rail's full width (states audit c9): at the body's inset its body wrapped to a narrow column.
           <div className="ch-ms-rail__notice">
@@ -103,11 +107,12 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
             />
           </div>
         ) : shown === "skeleton" ? (
-          <InboxSkeleton layout="rail" labelled={!!api.pins?.ids.length} />
+          <InboxSkeleton layout="rail" />
         ) : shown === "idle" || firstRun ? null : !api.convs.length ? (
           <>
             {/* MSG-2: what waits on the player leads the rail. */}
-            <AckCard api={api} q={q} />
+            {filter !== "groups" && <AckCard api={api} q={q} />}
+            {filter !== "groups" && <LeadCard api={api} q={q} />}
             <EmptyState
               code="CH-7301"
               kind="first-run"
@@ -121,7 +126,8 @@ export function Rail({ api, onNew }: { api: ChMessagesApi; onNew: () => void }) 
           </>
         ) : (
           <>
-            <AckCard api={api} q={q} />
+            {filter !== "groups" && <AckCard api={api} q={q} />}
+            {filter !== "groups" && <LeadCard api={api} q={q} />}
             <PinnedAndRecent
                 api={api}
                 list={list}

@@ -67,11 +67,56 @@ export interface UnifiedNotificationItem {
    * row carries none of them; the card then shows its title and body.
    */
   preview?: NotificationPreviewData;
+  /** What the item is about, read live from the row it links to (`lib/golf/notification-details.ts`); only the bell asks for it. */
+  detail?: NotificationDetail;
+  /** Who it is from or about, when that is one person the reader may see: their coin stands on the card. */
+  person?: NotificationPerson;
+  /** A message's chat by its own name ("Team chat"), when it has one. */
+  chat?: string;
   /** Set when this one line stands for several message rows of the same chat (`joinMessagesByChat`). */
   joined?: JoinedMessages;
   /** A tagged CoachHelm row: like a calendar row, it stops counting as unread after CALENDAR_UNREAD_MAX_AGE_DAYS (SET-C7, lib/golf/bell-count.ts). */
   lapses?: true;
 }
+
+/** `id`: a player's player id, else (a coach) their user id, as `ui/Avatar` colours them; null when only the name is known. */
+export interface NotificationPerson {
+  id: string | null;
+  name: string;
+}
+
+/** A player's own answer to an event, in the calendar's words. */
+export type NotificationReply = 'accepted' | 'declined' | 'maybe' | 'pending';
+
+/**
+ * What a bell card draws, read when the bell opens, so a moved event or a finished task is never told as it was when the
+ * notice was written. A coach gets counts over the team; a player gets only their own answer, task or acknowledgement.
+ */
+export type NotificationDetail =
+  | {
+      t: 'event';
+      title: string;
+      startsAt: string;
+      endsAt: string | null;
+      allDay: boolean;
+      /** Its first and last day, YYYY-MM-DD, as Calendar places it: an all-day event is the day the team wrote, in any zone. */
+      firstDay: string;
+      lastDay: string;
+      /** The team's zone: its events are told in it. */
+      zone: string;
+      place: string | null;
+      cancelled: boolean;
+      /** What the notice itself adds ("Pat Sample accepted"); null when the event says it all. */
+      note: string | null;
+      replies: { going: number; waiting: number; invited: number; faces: Array<{ id: string; name: string }> } | null;
+      own: NotificationReply | null;
+    }
+  /** `inDays`: days from today to the due day on the team's clock, below 0 once it has passed. */
+  | { t: 'task'; title: string; dueOn: string | null; inDays: number | null; late: boolean; done: number | null; of: number | null; own: 'open' | 'done' | null }
+  | { t: 'post'; acknowledged: number | null; of: number | null; own: 'owed' | 'acknowledged' | null }
+  | { t: 'joiner'; gradYear: number | null; handicap: number | null; from: string | null }
+  | { t: 'dates'; what: 'tournament' | 'qualifier' | 'trip'; firstDay: string; lastDay: string | null; place: string | null; facts: Array<[string, string]> }
+  | { t: 'round'; course: string | null; day: string; score: number; toPar: number | null; holes: number | null; gained: Array<[string, number]> };
 
 /** The message rows one line stands for: all of them, the unread ones, and who wrote the newest. */
 export interface JoinedMessages {
@@ -294,7 +339,7 @@ export function mergeAndSortNotifications(
 }
 
 /** Who a message row is from, read off its title ("Message from Sam Lee", "Poll from Coach Reed"). */
-const messageSender = (title: string): string | null => /^(?:Message|Poll) from (.+)$/.exec(title)?.[1] ?? null;
+export const messageSender = (title: string): string | null => /^(?:Message|Poll) from (.+)$/.exec(title)?.[1] ?? null;
 
 /**
  * One line per chat. Every message writes its own row, so a busy evening in the team chat was fourteen lines in the bell

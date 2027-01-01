@@ -10,6 +10,7 @@ import { dayInZone } from '../live/live-queries';
 import { assignedByInsight, countCountableRounds, drillTextByInsight, newestRoundSince, handled, loadPlayerDismissed, loadPlayerVisible, newestRounds, PLAYER_FEED_LIMIT, playerTeam } from './coachhelm';
 import { kindOf } from './coachhelm-classify';
 import { boardMissing } from './coachhelm-shape';
+import { readGame } from './coachhelm-standing';
 import { diveCounts, exampleRoundIds, orderDive, roundIdsToRead, roundWindowOf, themesByCategory, toChDeepInsight, toDiveCleared, type ChDeepDive, type ChDeepInsight, type DiveFocusRow, type DiveRoundRow } from './coachhelm-dive-shape';
 import { SOURCE_ROUND_IDS_CAP } from '@/lib/coachhelm/v3/engine/source-rounds';
 import type { InsightEvidence } from '@/lib/coachhelm/core/insights/types';
@@ -151,7 +152,13 @@ export const EMPTY_DIVE = (rounds: number | null, tour: ChDeepDive['tour']): ChD
  * of them takes the insights down.
  */
 export async function loadPlayerDeepDive(input: { playerId: string }): Promise<ChViewLoad<ChDeepDive>> {
-  return (await playerDiveCore(input)).load;
+  const [{ load }, game] = await Promise.all([playerDiveCore(input), readGame(input.playerId)]);
+  return withGame(load, game);
+}
+
+/** The page with its board's figures. A page with no read to list has no board, and a failed page stays a failed page. */
+export function withGame(load: ChViewLoad<ChDeepDive>, game: ChDeepDive['game']): ChViewLoad<ChDeepDive> {
+  return load.status === 'ready' && load.data.list.length > 0 && game ? { ...load, data: { ...load.data, game } } : load;
 }
 
 /** The Deep dive's one read, with the raw rows. `drawn` narrows what counts as shown: the read page records only the read it shows. */

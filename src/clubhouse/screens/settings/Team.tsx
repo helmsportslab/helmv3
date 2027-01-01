@@ -2,7 +2,7 @@
 
 import { CourseLocationCard } from './course-location';
 import { SchoolCalendarCard } from './school-calendar';
-import { Clock, Copy, Link2, RotateCw, Share } from 'lucide-react';
+import { Clock, Copy, Link2, RotateCw, Share, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -24,6 +24,7 @@ import {
   type ChProgramCode,
   type ChReminders,
   type ChSettingsData,
+  type ChSettingsSection,
   type ChSettingsWrites,
   type ChTeamInfo,
 } from './model';
@@ -34,6 +35,8 @@ import { DIVISIONS } from '../onboard/logic';
 import { StaffCards } from './Staff';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { NoTeam } from '../../ui/NoTeam';
+import { REMINDERS_NOTE } from './skeleton-shape';
+import { Columns, Lead, LeadLink, ReminderLine, ROSTER, SetUpCard, TeamFigures } from './widgets';
 
 /** Team's reads that failed, for its one section notice (shared with TeamPhone). */
 export const teamReadsFailed = (data: ChSettingsData) =>
@@ -44,7 +47,7 @@ export const teamReadsFailed = (data: ChSettingsData) =>
     [data.reminders?.error, 'event reminders'],
   ]);
 
-export function TeamSection({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+export function TeamSection({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   // The timezone sits in Team details and the default tees below: one saved record, so one state.
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
   if (!data.teamId) {
@@ -60,8 +63,10 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
+      <Columns
+        main={<>
       {/* The team code first: it is what a coach comes here for most, and Team details ran it under the fold (wave-6 #20). */}
-      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
+      {data.joinCode?.error ? <ReadFailed what="Your team code" code="CH-8206" onRetry={writes.refresh} title="Invite players" description="Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster." covered={covered} /> : data.joinCode && <InviteCard data={data} code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />}
       {data.team?.error ? (
         <Card title="Team details" description="Shown to your players, and on invites and exports.">
           <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
@@ -70,12 +75,17 @@ export function TeamSection({ data, writes }: { data: ChSettingsData; writes: Ch
       ) : (
         data.team && <TeamCard team={data.team.value} writes={writes} season={data.seasonLabel} readOnly={readOnly} scoring={scoring} />
       )}
+      {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description={REMINDERS_NOTE} covered={covered} /> : data.reminders && <RemindersCard data={data} reminders={data.reminders.value} writes={writes} />}
+      <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} onTermsChange={writes.refresh} />
+        </>}
+        side={<>
+      <SetUpCard data={data} onSection={onSection} onRetry={writes.refresh} />
       <StaffCards coachId={data.coachId} assistant={readOnly} writes={writes} />
       {data.scoring?.error ? <ReadFailed what="The team defaults" code="CH-8207" onRetry={writes.refresh} title="Team defaults" description="Defaults for new rounds, and the team timezone." covered={covered} /> : <ScoringCard scoring={scoring} />}
-      {data.reminders?.error ? <ReadFailed what="Event reminders" code="CH-8208" onRetry={writes.refresh} title="Event reminders" description="Players who haven’t replied get a nudge before each event." covered={covered} /> : data.reminders && <RemindersCard reminders={data.reminders.value} writes={writes} />}
-      <SchoolCalendarCard teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />
       {/* The global light's place (P001-A1): drawn only once its columns exist (migration 20261008150000). */}
       <CourseLocationCard teamId={data.teamId} />
+        </>}
+      />
     </>
   );
 }
@@ -118,7 +128,7 @@ function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInf
             <Field id="set-org-name" kind="text" readOnly={readOnly} label="Name" span={2} error={errorAt('set-org-name')} value={org.name} onChange={(e) => setOrg('name', e.target.value)} />
             <Field id="set-org-city" kind="text" readOnly={readOnly} label="City" value={org.city} onChange={(e) => setOrg('city', e.target.value)} />
             <Field id="set-org-state" kind="text" readOnly={readOnly} label="State" onBlur={wrong.onBlur} placeholder={readOnly ? undefined : 'e.g. NC'} error={errorAt('set-org-state')} value={org.state} onChange={(e) => setOrg('state', e.target.value.toUpperCase())} />
-            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. D1'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
+            <Field id="set-org-div" kind="text" readOnly={readOnly} label="Division" list={readOnly ? undefined : 'set-org-divs'} placeholder={readOnly ? undefined : 'e.g. Division II'} value={org.division} onChange={(e) => setOrg('division', e.target.value)} />
             <Field id="set-org-conf" kind="text" readOnly={readOnly} label="Conference" placeholder={readOnly ? undefined : 'e.g. ACC'} value={org.conference} onChange={(e) => setOrg('conference', e.target.value)} />
             <datalist id="set-org-divs">
               {DIVISIONS.map((d) => (
@@ -133,39 +143,39 @@ function TeamCard({ team, writes, season, readOnly, scoring }: { team: ChTeamInf
   );
 }
 
-function InviteCard({ code: initial, writes, program = null, readOnly }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
+function InviteCard({ data, code: initial, writes, program = null, readOnly }: { data: ChSettingsData; code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [confirm, setConfirm] = useState(false);
   // A men's and women's coach: each team's code, named, so the wrong one is never handed out.
   const activeLabel = program?.active ? programCodeLabel(program.active) : null;
   return (
-    <Card
-      id="set-invite"
-      title="Invite players"
-      description={
-        program
-          ? 'Each team has its own code. Players who sign up with a code join that team right away. You can remove anyone from Roster.'
-          : 'Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster.'
-      }
-    >
+    <>
+    <Lead icon={Users} title="Invite players" go={<LeadLink href={ROSTER} data-ctl="CTL-P008-150">Roster</LeadLink>} className="is-pass">
+      <div id="set-invite" className="ch-set-pass">
       {/* One code style for the app: large, tabular, Instrument Sans (.ch-set-code), with its actions beside it. Every
           team's code is drawn by the same box with the same actions, so no team's code reads as the lesser one. */}
       <CodeBox label={activeLabel ? `${activeLabel} code` : 'Team code'} code={code} live gender={program?.active?.gender} named={!!program} actions={{ canShare, copy, copied, share }} />
       {program?.others.map((t) => <OtherTeamCode key={t.teamId} team={t} />)}
+      <TeamFigures data={data} />
+      <p className="ch-set-lead__p">
+        {program
+          ? 'Each team has its own code. Players who sign up with a code join that team right away. You can remove anyone from Roster.'
+          : 'Players who sign up with your team code or open your invite link join right away. You can remove anyone from Roster.'}
+      </p>
       {!readOnly && (
-        <Row
-          label="New code"
-          help={
-            activeLabel
+        <div className="ch-set-pass__new">
+          <p>
+            {activeLabel
               ? `Replaces the code for ${programCodePhrase(program!.active!)}, the team you’re viewing, and stops the old one working right away. To replace another team’s code, switch to that team.`
-              : 'Stops the current code from working right away. Anyone mid-join will need the new one.'
-          }
-        >
-          <Button data-ctl="CTL-P008-037" size="sm" variant="secondary" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
+              : 'A new code stops the current one right away. Anyone mid-join will need the new one.'}
+          </p>
+          <Button data-ctl="CTL-P008-037" size="sm" variant="ghost" className="ch-btn--on-green" leftIcon={RotateCw} busy={regen.pending} onClick={() => setConfirm(true)}>
             {regen.pending ? 'Making…' : 'Make a new code'}
           </Button>
-        </Row>
+        </div>
       )}
+      </div>
+    </Lead>
       <Modal
         head="large"
         open={confirm}
@@ -191,7 +201,7 @@ function InviteCard({ code: initial, writes, program = null, readOnly }: { code:
           </>
         }
       />
-    </Card>
+    </>
   );
 }
 
@@ -204,7 +214,7 @@ function CodeBox({ label, code, live = false, gender, named = false, actions }: 
   const name = label.toLowerCase();
   const aria = (l: string) => (named ? { label: l } : undefined);
   return (
-    <div className="ch-inset ch-set-codebox" data-team-code={gender ?? undefined}>
+    <div className="ch-set-codebox" data-team-code={gender ?? undefined}>
       <div className="ch-set-codebox__c">
         <span>{label}</span>
         <b className="ch-set-code ch-num" aria-live={live ? 'polite' : undefined}>
@@ -213,14 +223,14 @@ function CodeBox({ label, code, live = false, gender, named = false, actions }: 
       </div>
       <div className="ch-set-codebox__acts">
         {/* The key's own done face crossfades to a check and "Copied" (W1); the toast says it, so the key doesn't. */}
-        <Button data-ctl="CTL-P008-040" size="sm" variant="primary" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
+        <Button data-ctl="CTL-P008-040" size="sm" className="ch-br-chosen" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
           Copy code
         </Button>
-        <Button data-ctl="CTL-P008-041" size="sm" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')} aria={aria(`Copy ${name} link`)}>
+        <Button data-ctl="CTL-P008-041" size="sm" variant="ghost" className="ch-btn--on-green" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')} aria={aria(`Copy ${name} link`)}>
           Copy link
         </Button>
         {canShare && (
-          <Button data-ctl="CTL-P008-042" size="sm" leftIcon={Share} onClick={() => void share()} aria={aria(`Share ${name}`)}>
+          <Button data-ctl="CTL-P008-042" size="sm" variant="ghost" className="ch-btn--on-green" leftIcon={Share} onClick={() => void share()} aria={aria(`Share ${name}`)}>
             Share
           </Button>
         )}
@@ -249,7 +259,7 @@ function ScoringCard({ scoring }: { scoring: Scoring }) {
   return (
     <Card id="set-scoring" title="Team defaults" description="Defaults for new rounds.">
       <Row label="Default tees" saved={scoring.saved.has('defaultTees')}>
-        <Segmented label="Default tees" size="sm" value={scoring.s.defaultTees} options={TEES.map((t) => ({ ...t, disabled: scoring.busy }))} onChange={(v) => scoring.pick('defaultTees', v)} />
+        <Segmented label="Default tees" size="sm" value={scoring.s.defaultTees} options={TEES.map((t) => ({ ...t, label: <><i className={`ch-set-tee is-${t.value}`} aria-hidden="true" />{t.label}</>, disabled: scoring.busy }))} onChange={(v) => scoring.pick('defaultTees', v)} />
       </Row>
     </Card>
   );
@@ -288,7 +298,7 @@ function ZoneRow({ scoring, writes }: { scoring: Scoring; writes: ChSettingsWrit
   );
 }
 
-function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: ChSettingsWrites }) {
+function RemindersCard({ data, reminders, writes }: { data: ChSettingsData; reminders: ChReminders; writes: ChSettingsWrites }) {
   const f = useDraft(reminders);
   useReportDirty('reminders', f.dirty);
   const save = useSaveAction('settings.saveReminders', (r: ChReminders) => writes.saveReminders(r, f.saved), SAVE_COPY.reminders, (_r, saved) => f.commit(saved));
@@ -299,7 +309,7 @@ function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: 
     <Card
       id="set-reminders"
       title="Event reminders"
-      description="Players who haven’t replied get a nudge before each event."
+      description={REMINDERS_NOTE}
       save={{ dirty: f.dirty, pending: save.pending, invalid, savedAt: f.savedAt, onReset: f.reset, onSave: () => void save.run(f.draft) }}
     >
       <Row label="Send reminders">
@@ -326,6 +336,7 @@ function RemindersCard({ reminders, writes }: { reminders: ChReminders; writes: 
         </PresenceRow>
       )}
       </ListPresence>
+      {data.facts && <ReminderLine fact={data.facts.reminder} reminders={f.draft} at={data.facts.at} teamZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} onRetry={writes.refresh} />}
     </Card>
   );
 }

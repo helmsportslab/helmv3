@@ -55,7 +55,7 @@ describe('the board v2 widgets and Insights card', () => {
   it('live: three tiles, the words and figures widgetsOf derives from the board', () => {
     const data = live();
     wrap(<QualifierDetail data={data} writes={writes()} live={false} boardV2 />);
-    const w = widgetsOf(data.board!, 'in_progress', [], data.id, Date.now())!;
+    const w = widgetsOf(data.board!, 'in_progress', [], data.id, Date.now(), data.numRounds)!;
     const tiles = [...document.querySelectorAll('.ch-qv2-widget')];
     expect(tiles.map((t) => [t.querySelector('.ch-qv2-widget__k')!.textContent, t.querySelector('.ch-qv2-widget__v')!.textContent, t.querySelector('.ch-qv2-widget__s')!.textContent])).toEqual(
       [w.first, w.second, w.third].map((t) => [t.label, t.value, t.sub]),

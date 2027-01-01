@@ -108,6 +108,8 @@ describe('A class’s sheet', () => {
     expect(sheet.getByText('2 meetings')).toBeTruthy();
     expect(sheet.getByText('Tue, Oct 13')).toBeTruthy();
     expect(sheet.getByText('Thu, Oct 15')).toBeTruthy();
+    // Over them, the next one and how many are left.
+    expect(document.querySelector('.ch-cl-dhero__next')!.textContent).toMatch(/^Next Thu, Oct 15 9:00 AM Meetings left \d+$/);
   });
   it('an exam is added with what was typed, and one is removed only after asking', async () => {
     const { status } = show();

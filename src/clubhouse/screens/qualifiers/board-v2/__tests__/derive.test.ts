@@ -236,7 +236,7 @@ describe('totals over different numbers of rounds', () => {
   it('claims no winning margin, and does not call it a tie', () => {
     const b = buildBoard({ entrants: FIELD.slice(0, 2), rounds: [...three('theo', [0, 0, 0]), round('eli', 1, 5)], squad: 1, picks: 0, status: 'completed', selectionState: 'closed', selections: null, numRounds: 3 });
     expect(wonBy(b)).toBeNull();
-    expect(widgetsOf(b, 'completed', [], 'q1', 0)!.first).toEqual({ label: 'Won by', value: '—', sub: 'Unequal rounds' });
+    expect(widgetsOf(b, 'completed', [], 'q1', 0, 3)!.first).toEqual({ label: 'Won by', value: '—', sub: 'Unequal rounds' });
   });
 
   it('still measures two players whose best rounds count the same number', () => {
@@ -326,14 +326,14 @@ describe('widgets', () => {
   const NOW = Date.parse('2026-09-24T16:00:00Z');
 
   it('are hidden until two players have a completed round', () => {
-    expect(widgetsOf(board([round('theo', 1, -1)]), 'in_progress', [], 'q1', NOW)).toBeNull();
-    expect(widgetsOf(board([]), 'in_progress', [], 'q1', NOW)).toBeNull();
+    expect(widgetsOf(board([round('theo', 1, -1)]), 'in_progress', [], 'q1', NOW, 3)).toBeNull();
+    expect(widgetsOf(board([]), 'in_progress', [], 'q1', NOW, 3)).toBeNull();
   });
 
   it('live: on course, low round, biggest climb', () => {
     const rounds = [...TWO_ROUNDS, round('theo', 3, 0), round('eli', 3, -4)];
     const b = board(rounds);
-    const w = widgetsOf(b, 'in_progress', [lane('jonah', 'Jonah Reyes', '2026-09-24T15:58:00Z'), lane('mia', 'Mia Okafor', '2026-09-24T15:59:00Z')], 'q1', NOW)!;
+    const w = widgetsOf(b, 'in_progress', [lane('jonah', 'Jonah Reyes', '2026-09-24T15:58:00Z'), lane('mia', 'Mia Okafor', '2026-09-24T15:59:00Z')], 'q1', NOW, 3)!;
     expect(w.kind).toBe('live');
     expect(w.first).toEqual({ label: 'On course', value: '2', sub: 'Jonah, Mia' });
     expect(w.second).toEqual({ label: 'Low round', value: '68', sub: 'Eli · R3' });
@@ -342,13 +342,13 @@ describe('widgets', () => {
 
   it('a lane that has not reported in ten minutes is not on the course', () => {
     const b = board(TWO_ROUNDS);
-    const w = widgetsOf(b, 'in_progress', [lane('jonah', 'Jonah Reyes', '2026-09-24T15:00:00Z')], 'q1', NOW)!;
+    const w = widgetsOf(b, 'in_progress', [lane('jonah', 'Jonah Reyes', '2026-09-24T15:00:00Z')], 'q1', NOW, 3)!;
     expect(w.first).toEqual({ label: 'On course', value: '0', sub: 'Nobody out now' });
   });
 
   it('concluded: won by, low round, improved', () => {
     const b = board(TWO_ROUNDS, 'completed');
-    const w = widgetsOf(b, 'completed', [], 'q1', NOW)!;
+    const w = widgetsOf(b, 'completed', [], 'q1', NOW, 3)!;
     expect(w.kind).toBe('concluded');
     expect(w.first).toEqual({ label: 'Won by', value: '2', sub: 'shots · Theo' });
     expect(w.second).toEqual({ label: 'Low round', value: '70', sub: 'Theo · R2' });
@@ -357,15 +357,22 @@ describe('widgets', () => {
 
   it('the pieces: low round ties go to the lower strokes then the earlier round; a winner needs a margin', () => {
     const b = board([round('theo', 1, -2), round('theo', 2, 0), round('eli', 1, -2), round('eli', 2, 1)]);
-    expect(lowRound(b)).toEqual({ name: 'Theo Marchetti', strokes: 70, toPar: -2, round: 1 });
+    expect(lowRound(b, 3)).toEqual({ name: 'Theo Marchetti', strokes: 70, toPar: -2, round: 1 });
     expect(wonBy(b)).toEqual({ name: 'Theo Marchetti', shots: 1 });
     expect(wonBy(board([round('theo', 1, 0), round('eli', 1, 0)]))).toBeNull();
-    expect(bestImprovement(board([round('theo', 1, 3)]))).toBeNull();
+    expect(bestImprovement(board([round('theo', 1, 3)]), 3)).toBeNull();
+  });
+
+  it('a second card in a slot the board already filled is no low round and no drop', () => {
+    const spare = { ...round('theo', 1, -9), date: '2026-10-01' };
+    const b = board([round('theo', 1, 2), round('theo', 2, 3), spare, round('eli', 1, 1)]);
+    expect(lowRound(b, 3)).toEqual({ name: 'Eli Brandt', strokes: 73, toPar: 1, round: 1 });
+    expect(bestImprovement(b, 3)).toBeNull();
   });
 
   it('a 9-hole round is no low round and no drop', () => {
     const nine = { ...round('theo', 1, -9), holesPlayed: 9 };
-    expect(lowRound(board([nine, round('eli', 1, 1)]))).toEqual({ name: 'Eli Brandt', strokes: 73, toPar: 1, round: 1 });
+    expect(lowRound(board([nine, round('eli', 1, 1)]), 3)).toEqual({ name: 'Eli Brandt', strokes: 73, toPar: 1, round: 1 });
   });
 
   it('the biggest climb is the most places gained, none when nobody moved up', () => {

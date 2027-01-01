@@ -169,6 +169,32 @@ export function teeMisses(holes: ChReviewHole[]): { left: number; right: number;
   return out;
 }
 
+/** Where greens were missed: up and down is long and short, side to side left and right, and how many had no side recorded. */
+export interface GreenMisses {
+  /** Keyed "long left", "left", "short" and so on; only sides with a miss. */
+  at: Partial<Record<MissSide, number>>;
+  other: number;
+  total: number;
+}
+export const MISS_SIDES = ['long left', 'long', 'long right', 'left', 'right', 'short left', 'short', 'short right'] as const;
+export type MissSide = (typeof MISS_SIDES)[number];
+
+/** Each green missed in regulation once, by the side its shot at the green was recorded to miss. */
+export function greenMisses(holes: ChReviewHole[]): GreenMisses {
+  const out: GreenMisses = { at: {}, other: 0, total: 0 };
+  for (const h of holes) {
+    if (h.gir !== false) continue;
+    out.total += 1;
+    // The shot at the green: the last approach, or a par 3's tee shot.
+    const shot = [...h.shots].reverse().find((s) => s.kind === 'Approach' && s.miss) ?? (h.par === 3 ? h.shots.find((s) => s.kind === 'Tee') : undefined);
+    const words = shot?.miss ?? '';
+    const side = [words.includes('long') ? 'long' : words.includes('short') ? 'short' : null, words.includes('left') ? 'left' : words.includes('right') ? 'right' : null].filter(Boolean).join(' ') as MissSide | '';
+    if (side) out.at[side] = (out.at[side] ?? 0) + 1;
+    else out.other += 1;
+  }
+  return out;
+}
+
 export interface TrailStep {
   n: number;
   kind: string;

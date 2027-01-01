@@ -1,19 +1,25 @@
 'use client';
 
+import { ClipboardCheck, Target, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { BrassSeat, Meter } from '../../../ui/Brass';
 import { ChartText } from '../../../ui/charts/ChartText';
 import { Badge } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
 
 import { STATIONS, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
-import type { ChBriefWorking } from '../../../data/coachhelm-coach-brief-shape';
+import type { ChBriefGoalPlayer, ChBriefWorking } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChInsight } from '../../../data/coachhelm-shape';
 import type { ChTeamPart } from '../../../data/coachhelm-team-shape';
 import type { ChTrackRecord } from '../../../data/coachhelm-track-record-shape';
 import { formatSigned } from '../../../lib/format';
 import { Coin, Notice, readTitle } from './parts';
-import { STATION_SHORT } from './hole-geometry';
+import { STATION_GLYPH, STATION_SHORT } from './hole-geometry';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
+import Link from 'next/link';
+import { COACH_TRACK_RECORD_HREF } from '../../../data/coachhelm-track-record-shape';
+import { CheckMarks, GoalsPart, RosterFigures } from './Detail';
+import { Chevron } from './parts';
 
 /** The fingerprint's height, and its most points a stroke: 20pt is 1.1 strokes (AC-ROSTER-03). */
 const FP_H = 34;
@@ -44,7 +50,7 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   const gap = (w - 4 * bw) / 3;
   const { zero: z, perStroke: sc } = scale ?? fingerScale([player]);
   return (
-    <svg className="fp" width={w} height={h + (labels ? 14 : 0)} viewBox={`0 0 ${w} ${h + (labels ? 14 : 0)}`} aria-hidden="true">
+    <svg className="fp" width={w} height={h + (labels ? 16 : 0)} viewBox={`0 0 ${w} ${h + (labels ? 16 : 0)}`} aria-hidden="true">
       <line className="z" x1="0" x2={w} y1={z} y2={z} />
       {STATIONS.map((s, i) => {
         const v = player.legs[s].strokes;
@@ -54,7 +60,7 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
           <g key={s}>
             {v != null && hh > 0 && (v < 0 ? <rect className="l" x={x} y={z + 1} width={bw} height={hh} rx="2.5" /> : <rect className="g" x={x} y={z - 1 - hh} width={bw} height={hh} rx="2.5" />)}
             {labels && (
-              <ChartText className="lab" size={12} x={x + bw / 2} y={h + 11} textAnchor="middle">
+              <ChartText className={'lab' + (player.worst === s ? ' is-most' : '')} weight={player.worst === s ? 700 : 500} size={12} x={x + bw / 2} y={h + 13} textAnchor="middle">
                 {STATION_SHORT[s][0]}
               </ChartText>
             )}
@@ -65,36 +71,69 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   );
 }
 
+/** A line that breaks between its parts, never inside one ("since / Oct 27"), and never ahead of a dot. No lookbehind: Safari before 16.4 can't read one. */
+const whole = (text: string) => text.replace(/([,·])? /g, (space, after) => (after ? space : '\u00a0'));
+
+/** Whether the weakest part prints as a loss: "0.0" is none. */
+const loses = (p: ChTeamPlayer) => !!p.worst && (p.legs[p.worst].strokes ?? 0) <= -0.05;
+
+/** From this many players the desktop roster grows its rows to end level with the column beside it. */
+const FULL_ROSTER = 6;
+
 export function RosterCard({ players, phone, onPlayer }: { players: readonly ChTeamPlayer[]; phone: boolean; onPlayer: (id: string) => void }) {
   const sorted = [...players].sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
   const ruler = fingerScale(players);
+  // With no figure yet there is no order and nothing under the column heads.
+  const ranked = sorted.some((p) => p.total != null);
   return (
-    <section className={'card' + (phone ? '' : ' rost')} data-ch-team-card="roster" aria-label="Roster">
+    <section className={'card ch-br-rim' + (phone ? '' : ' rost') + (sorted.length >= FULL_ROSTER ? ' is-full' : '')} data-ch-team-card="roster" aria-label="Roster">
       <div className="ch">
+        <BrassSeat icon={Users} />
         <h2>Roster</h2>
-        <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'Fingerprint: off the tee, approach, around the green, putting'}</span>
+        {ranked && <span className="meta">Furthest behind first</span>}
       </div>
+      {ranked && <RosterFigures players={players} />}
+      {ranked && (
+        <p className="rk">
+          <span>{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'T tee · A approach · S short game · P putting'}</span>
+          <span>
+            <i className="tourline" aria-hidden="true" />
+            Tour
+          </span>
+        </p>
+      )}
+      {!phone && ranked && (
+        <div className="rh" aria-hidden="true">
+          <span>Player</span>
+          <span>Loses most</span>
+          <span>Each part</span>
+          <span>To Tour</span>
+          <span />
+        </div>
+      )}
       {sorted.map((p) => {
         const open = p.reads.needs.length + p.reads.working.length;
+        const first = p.reads.needs[0];
         return (
-          <button data-ctl="CTL-P013-241" type="button" className="rr tapp" key={p.id} onClick={() => onPlayer(p.id)}>
+          <button data-ctl="CTL-P013-241" type="button" className={'rr tapp' + (first || p.heldBack > 0 ? ' has-read' : '')} key={p.id} onClick={() => onPlayer(p.id)}>
             <Coin player={p} />
             <span>
               <b>{p.name}</b>
               <span className="m">
-                {[phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · ')}
-                {p.early && p.rounds ? ' · early' : ''}
-                {p.total != null && sgIsEstimate(p.sgMix) ? ' · estimated' : ''}
-                {p.heldBack ? ` · ${p.heldBack} ${pluralWord(p.heldBack, 'read', 'reads')} not firm yet` : ''}
+                {whole([phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · '))}
+                {p.early && p.rounds ? '\u00a0· early' : ''}
+                {p.total != null && sgIsEstimate(p.sgMix) ? '\u00a0· estimated' : ''}
               </span>
             </span>
             {/* L-075: a player with no rounds says so once, in the line under the name; a chip in the stat column repeated it off-centre. */}
-            {!phone && (p.rounds && p.worst ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]}</Badge></span> : <span />)}
+            {!phone && (p.rounds && p.worst && loses(p) ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}</Badge></span> : <span />)}
             {p.rounds ? (
               <>
-                <FingerPrint player={p} labels={!phone} scale={ruler} />
+                <FingerPrint player={p} labels scale={ruler} />
                 <span className={'tot' + (p.total == null || Math.abs(p.total) < 0.05 ? ' is-even' : p.total > 0 ? ' g' : '')}>
+                  {phone && p.worst && loses(p) && <span className="ch-sr-only">Loses most: {STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}. </span>}
                   {formatSigned(p.total)}
+                  {p.total != null && <span className="ch-sr-only"> to Tour, </span>}
                   <span>{open} open</span>
                 </span>
               </>
@@ -103,6 +142,17 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
                 <span />
                 <span />
               </>
+            )}
+            {!phone && <Chevron />}
+            {(first || p.heldBack > 0) && (
+              <span className="rl">
+                {first && <BrassSeat icon={first.area ? STATION_GLYPH[first.area] : 'flag'} size="sm" tone="quiet" />}
+                <span>
+                  {first && <span className="ch-num">{readTitle(p, first.title)}</span>}
+                  {first && p.heldBack > 0 && ' '}
+                  {p.heldBack > 0 && <span className="rl__h ch-num">{plural(p.heldBack, first ? 'other read' : 'read')} not firm yet</span>}
+                </span>
+              </span>
             )}
           </button>
         );
@@ -125,7 +175,7 @@ export function ringValue(p: { from: number; now: number; target: number }): num
 function TargetBar({ v }: { v: number }) {
   return (
     <span className="tgtbar" aria-hidden="true">
-      <i className={v < 0.5 ? 'mid' : undefined} style={{ width: `${Math.round(v * 100)}%` }} />
+      <Meter value={Math.round(v * 100)} benchmark={100} label="Progress to the target" />
     </span>
   );
 }
@@ -155,11 +205,12 @@ export function workingRows(working: readonly ChBriefWorking[]): Array<{ key: st
  * fill toward (AC-WORK-02, rings until look-09), so a focus without one, or a proposal whose player sets it, has none. A focus several
  * players share is one row with their names and no bar, since one bar for several targets would be a figure nobody measured. The state line is quiet ink.
  */
-export function WorkingCard({ working, proposed, failed, onRetry }: { working: readonly ChBriefWorking[]; proposed: ReadonlyArray<{ player: ChTeamPlayer; read: ChInsight }>; failed: boolean; onRetry?: () => void }) {
+export function WorkingCard({ working, proposed, failed, onRetry, goals = [], goalsNone = null, onPlayer, onRead }: { goals?: readonly ChBriefGoalPlayer[]; goalsNone?: string | null; onPlayer?: (id: string) => void; onRead?: (id: string) => void; working: readonly ChBriefWorking[]; proposed: ReadonlyArray<{ player: ChTeamPlayer; read: ChInsight }>; failed: boolean; onRetry?: () => void }) {
   const n = working.length + proposed.length;
   return (
     <section className="card work" data-ch-team-card="work" aria-label="Working on">
       <div className="ch">
+        <BrassSeat icon={Target} />
         <h2>Working on</h2>
         {!failed && (
           <span className="meta">
@@ -189,12 +240,15 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
               <div className="wk" key={w.id}>
                 <div>
                   <b className="ch-num">
-                    {w.who.split(' ')[0]} · {title}
+                    <RowGo ctl="CTL-P013-445" onGo={onPlayer && w.playerId ? () => onPlayer(w.playerId as string) : undefined}>
+                      {w.who.split(' ')[0]} · {title}
+                    </RowGo>
                   </b>
                   {w.line && <span>{w.line}</span>}
                   <span className="st">{[w.word, w.since].filter(Boolean).join(' · ')}</span>
                 </div>
                 {w.progress && <TargetBar v={ringValue(w.progress)} />}
+                {onPlayer && w.playerId && <Chevron />}
               </div>
             );
           })}
@@ -202,19 +256,33 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
             <div className="wk" key={read.id}>
               <div>
                 <b className="ch-num">
-                  {player.first} · {readTitle(player, read.title)}
+                  <RowGo ctl="CTL-P013-446" onGo={onRead ? () => onRead(read.id) : undefined}>
+                    {player.first} · {readTitle(player, read.title)}
+                  </RowGo>
                 </b>
                 <span>
                   From {read.value} now · {player.first} sets the target
                 </span>
                 <span className="st">Proposed · {player.first} accepts it in their app</span>
               </div>
+              {onRead && <Chevron />}
             </div>
           ))}
           {!n && <p className="nordss ch-htb-workempty">Nothing in progress yet. Assign a read as a focus and it shows here.</p>}
+          {onPlayer && <GoalsPart goals={goals} none={goalsNone} onPlayer={onPlayer} />}
         </div>
       )}
     </section>
+  );
+}
+
+/** A row's words as its button, its press area the whole row (.wk::after); plain words where there is nowhere to go. */
+function RowGo({ ctl, onGo, children }: { ctl: string; onGo?: () => void; children: ReactNode }) {
+  if (!onGo) return <>{children}</>;
+  return (
+    <button data-ctl={ctl} type="button" className="wkgo" onClick={onGo}>
+      {children}
+    </button>
   );
 }
 
@@ -223,6 +291,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   const notice = (title: string, body: string) => (
     <section className="card recc" data-ch-team-card="record">
       <div className="ch">
+        <BrassSeat icon={ClipboardCheck} />
         <h2>How often CoachHelm is right</h2>
       </div>
       <Notice title={title} body={body} />
@@ -237,6 +306,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
   return (
     <section className="card recc" data-ch-team-card="record" aria-label="How often CoachHelm is right">
       <div className="ch">
+        <BrassSeat icon={ClipboardCheck} />
         <h2>How often CoachHelm is right</h2>
       </div>
       <div className="rec">
@@ -248,6 +318,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
           )}
           <span className={score ? undefined : 'ch-num'}>{score ? 'reads were not wrong when re-checked' : progress}</span>
         </div>
+        {score && <CheckMarks right={score.notWrong} of={score.rechecked} />}
         {score && <p className="n ch-num" data-ch-record-split="">{score.split}</p>}
         {/* L-002: with no level drawn there is nothing to list; say it once, not five times. */}
         {r.rungs.every((g) => !g.bar) && (
@@ -274,6 +345,9 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
           </div>
         ))}
       </div>
+      <Link data-ctl="CTL-P013-447" className="lk reclk" prefetch={false} href={COACH_TRACK_RECORD_HREF}>
+        Open the Track record <Chevron />
+      </Link>
       <div className="recfoot">
         {r.rungs.some((g) => g.bar) && <span>Line: the target for that level</span>}
         {recheck}

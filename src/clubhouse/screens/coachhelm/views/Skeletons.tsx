@@ -1,9 +1,11 @@
 'use client';
 
+import { Flag, Ruler, TrendingDown, TrendingUp } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { COACH_BOARD_HREF } from '../../../data/coachhelm-track-record-shape';
+import { BrassSeat } from '../../../ui/Brass';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { LargeTitleSkeleton } from '../../../ui/LargeTitle';
 import { TileLoading } from '../../../ui/Tile';
@@ -122,27 +124,49 @@ function GroupSkeleton({ title, rows, stacked, about = false }: { title: string;
   );
 }
 
-/** Standing: the green board with the headline, Where strokes go beside Strokes gained, then the groups of stats, each card under its own title (CH-13470). */
+/** Standing: the green board with the headline, the total and the parts of the game, Where strokes go beside Strokes gained and Worth the most, then the groups of stats, each card under its own title (CH-13470). */
 export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?: ChSkeletonCoach } = {}) {
   const phone = useChPhone();
   return (
     <Chrome label={labelFor('standing', coach)} code="CH-13470" view="standing" chained={chained} coach={coach}>
-      <div className="ch-hs-hero is-solo ch-scoreboard ch-sk-on-green ch-hs-sk__hero">
-        <span className="ch-hs-sk__c">
-          <SkelLine line={20} bar={12} width={phone ? '34%' : 110} />
-          <SkelLine line={phone ? 20 : 28} bar={12} width={phone ? '82%' : 290} />
-        </span>
-        <span>
-          <SkelLine line={28} bar={20} width={phone ? '92%' : 330} />
-          <SkelLine line={28} bar={20} width={phone ? '56%' : 210} />
-        </span>
-        <span>
-          <SkelLine line={20} bar={12} width={phone ? '96%' : 380} />
-          <SkelLine line={20} bar={12} width={phone ? '70%' : 240} />
-        </span>
+      <div className="ch-hs-hero ch-scoreboard ch-sk-on-green ch-hs-sk__hero">
+        <div className="ch-hs-hero__main">
+          <span className="ch-hs-sk__c">
+            <SkelLine line={20} bar={12} width={phone ? '34%' : 110} />
+            <SkelLine line={phone ? 20 : 28} bar={12} width={phone ? '82%' : 290} />
+          </span>
+          <span>
+            <SkelLine line={phone ? 28 : 34} bar={phone ? 20 : 24} width={phone ? '92%' : 330} />
+            <SkelLine line={phone ? 28 : 34} bar={phone ? 20 : 24} width={phone ? '56%' : 210} />
+          </span>
+          <span>
+            <SkelLine line={20} bar={12} width="96%" />
+            <SkelLine line={20} bar={12} width="62%" />
+          </span>
+        </div>
+        <div className="ch-hs-hero__tot">
+          {[92, 64, 64].map((w, i) => (
+            <span key={i}>
+              <SkelLine line={18} bar={12} width={w} />
+              <SkelLine line={i === 0 ? 44 : 34} bar={i === 0 ? 30 : 22} width={w} />
+              <SkelLine line={16} bar={10} width={w + 16} />
+            </span>
+          ))}
+        </div>
+        <div className="ch-hs-parts">
+          <SkelLine line={24} bar={12} width="100%" />
+          <ul>
+            {Array.from({ length: 7 }, (_, i) => (
+              <li key={i} className="ch-hs-sk__l" style={{ height: phone ? 44 : 36 }}>
+                <Skeleton width={i % 2 ? 72 : 96} height={12} />
+                <Skeleton width="52%" height={10} radius={5} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
       <div className="ch-hs-pair">
-        <TileLoading title="Where strokes go" className="ch-hs-g ch-hs-ld ch-hs-sk__g">
+        <TileLoading title="Where strokes go" icon={Flag} className="ch-hs-g ch-hs-ld ch-hs-sk__g">
           <span className="ch-hs-g__p">
             <SkelLine line={20} bar={12} width="84%" />
             {phone && <SkelLine line={20} bar={12} width="36%" />}
@@ -154,7 +178,20 @@ export function StandingSkeleton({ chained, coach }: { chained?: boolean; coach?
             <LadderRowSkeleton h={107} last />
           </ol>
         </TileLoading>
-        <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
+        <div className="ch-hs-pair__c ch-tiles">
+          <GroupSkeleton title="Strokes gained" rows={phone ? [207] : [190]} stacked about />
+          <TileLoading title="Worth the most" icon={TrendingDown} rank="rim" className="ch-hs-g ch-hs-sk__g">
+            <span className="ch-hs-g__p">
+              <SkelLine line={20} bar={12} width="92%" />
+              <SkelLine line={20} bar={12} width="58%" />
+            </span>
+            <ul className="ch-hs-rows">
+              {[72, 72, 72].map((h, i) => (
+                <StatRowSkeleton key={i} h={h} stacked />
+              ))}
+            </ul>
+          </TileLoading>
+        </div>
       </div>
       <GroupSkeleton title="Putting" rows={phone ? [241, 222, 172, 156] : [124, 124, 76, 60]} stacked={phone} />
       <GroupSkeleton title="Approach" rows={phone ? [238, 222, 206] : [123, 124, 108]} stacked={phone} />
@@ -167,6 +204,7 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
   return (
     <div className="ch-tile ch-tile--flush ch-tile--list ch-hd-area">
       <span className="ch-tile__head">
+        <Skeleton width={30} height={30} radius={8} />
         <Skeleton width={title} height={16} radius={6} />
       </span>
       <ul>
@@ -176,6 +214,7 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
               <Skeleton width="86%" height={14} />
               {h > 80 && <Skeleton width="58%" height={14} />}
               <Skeleton width={phone ? '48%' : '42%'} height={11} />
+              <Skeleton width="92%" height={6} radius={3} />
             </span>
             <Skeleton width={36} height={16} />
           </li>
@@ -185,61 +224,89 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
   );
 }
 
-/** Deep dive: the one-sentence summary, the areas of reads and, on desktop, the open read beside them (CH-13480). */
+/** Deep dive: the green board with its sentence and a column a part, the areas of reads and, on desktop, the open read beside them (CH-13480). */
 export function DiveSkeleton({ chained, coach }: { chained?: boolean; coach?: ChSkeletonCoach } = {}) {
   const phone = useChPhone();
   return (
     <Chrome label={labelFor('deep dive', coach)} code="CH-13480" view="deep-dive" chained={chained} coach={coach}>
-      <div className="ch-hd-sum">
-        <SkelLine line={28} bar={18} width={phone ? '94%' : 420} />
-        {phone && <SkelLine line={28} bar={18} width="70%" />}
+      <div className="ch-hd-sum ch-scoreboard ch-br-frame ch-sk-on-green">
+        <div className="ch-hd-sum__w">
+          <SkelLine line={28} bar={18} width={phone ? '94%' : '90%'} />
+          <SkelLine line={28} bar={18} width="64%" />
+          <SkelLine line={20} bar={12} width="82%" />
+          <SkelLine line={20} bar={12} width="48%" />
+          <div className="ch-hd-sum__f">
+            {[64, 52].map((w) => (
+              <span key={w} className="ch-hs-sk__c">
+                <Skeleton width={w} height={12} />
+                <Skeleton width={24} height={24} />
+              </span>
+            ))}
+          </div>
+        </div>
+        <ul className="ch-hd-game">
+          {[46, 84, 62, 58].map((h, i) => (
+            <li key={i}>
+              <span className="ch-hd-sk__col" style={{ height: phone ? 189 : 170 }}>
+                <Skeleton width={phone ? 24 : 32} height={h} radius={2} />
+                <Skeleton width={38} height={18} />
+                <Skeleton width={56} height={12} />
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="ch-hd">
-        <div className="ch-hd-list ch-tiles">
-          <AreaSkeleton title={62} rows={phone ? [79, 79] : [104, 106]} phone={phone} />
-          <AreaSkeleton title={148} rows={phone ? [64, 64, 64] : [86, 86, 86]} phone={phone} />
+        <div className="ch-hd-side ch-tiles">
+          <AreaSkeleton title={62} rows={phone ? [107, 107] : [130, 130]} phone={phone} />
+          <AreaSkeleton title={148} rows={phone ? [90, 90, 90] : [96, 96, 96]} phone={phone} />
         </div>
         {!phone && (
           // The open read: its category and stance on the head line, the claim, then What, Why, Next and When, a coach's actions,
           // and What was measured.
           <div className="ch-hd-dos ch-hd-sk__dos">
-            <div className="ch-hd-dos__h">
-              <span className="ch-hs-sk__l" style={{ height: 52 }}>
-                <Skeleton width={128} height={12} />
-                <Skeleton width={76} height={12} />
-              </span>
-              <SkelLine line={28} bar={20} width="56%" />
-              <div className="ch-hd-read">
-                {[65, 46, 87, 34].map((h, i) => (
-                  <div key={i} style={{ height: h }}>
-                    <Skeleton width={34} height={12} />
-                    <span className="ch-hs-sk__c">
-                      <Skeleton width={i % 2 ? '34%' : '62%'} height={13} />
-                      {i % 2 === 0 && <Skeleton width="48%" height={13} />}
-                      {i === 2 && <Skeleton width="54%" height={13} />}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {coach && (
-              <span className="ch-hd-sk__acts">
-                <Skeleton width={156} height={38} radius={19} />
-                <Skeleton width={88} height={38} radius={19} />
-                <Skeleton width={136} height={38} radius={19} />
-              </span>
-            )}
-            {(['What was measured', 'How it has moved'] as const).map((t) => (
-              <div key={t} className="ch-hd-sec">
-                <div className="ch-hd-sec__h">
-                  <h3>{t}</h3>
+            <div className="ch-hd-claim">
+              <div className="ch-hd-dos__h">
+                <span className="ch-hs-sk__l" style={{ height: 52 }}>
+                  <Skeleton width={128} height={12} />
+                  <Skeleton width={76} height={12} />
+                </span>
+                <SkelLine line={28} bar={20} width="56%" />
+                <div className="ch-hd-read">
+                  {[65, 46, 87, 34].map((h, i) => (
+                    <div key={i} style={{ height: h }}>
+                      <Skeleton width={34} height={12} />
+                      <span className="ch-hs-sk__c">
+                        <Skeleton width={i % 2 ? '34%' : '62%'} height={13} />
+                        {i % 2 === 0 && <Skeleton width="48%" height={13} />}
+                        {i === 2 && <Skeleton width="54%" height={13} />}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <Skeleton width={124} height={36} radius={8} />
-                <Skeleton width="100%" height={12} />
-                <Skeleton width="100%" height={12} />
-                <Skeleton width="38%" height={12} />
               </div>
-            ))}
+              {coach && (
+                <span className="ch-hd-sk__acts">
+                  <Skeleton width={156} height={38} radius={19} />
+                  <Skeleton width={88} height={38} radius={19} />
+                  <Skeleton width={136} height={38} radius={19} />
+                </span>
+              )}
+            </div>
+            <div className="ch-hd-parts">
+              {([['What was measured', Ruler], ['How it has moved', TrendingUp]] as const).map(([t, icon]) => (
+                <div key={t} className="ch-hd-sec is-half">
+                  <div className="ch-hd-sec__h">
+                    <BrassSeat icon={icon} />
+                    <h3>{t}</h3>
+                  </div>
+                  <Skeleton width={124} height={36} radius={8} />
+                  <Skeleton width="100%" height={12} />
+                  <Skeleton width="100%" height={12} />
+                  <Skeleton width="38%" height={12} />
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

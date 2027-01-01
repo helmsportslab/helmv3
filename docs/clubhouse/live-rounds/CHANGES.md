@@ -154,3 +154,36 @@ Held items:     none
 - The "Live now" card (Home, Rounds, a qualifier, and teammates on Player Home)
   takes the live view's two-line row on a phone: marks under the words, "thru"
   under the figure. No line of it is cut, and nothing meets at the largest text.
+
+## 2027-01-01: more detail, more brass (branch claude/more-detail-live)
+
+Nick, 1 Jan: "I need more detail and intentionality on each screen". For a coach
+the page answers "who needs me right now"; for a player the sheet answers "how
+is this round going". No migration and no write.
+
+- The players on the course are a green scoreboard. On a desk each hole is a
+  column with its score, and the hole being played is ringed in brass. A phone
+  keeps the small marks. Three brass figures sum it up: to par together, birdies
+  or
+  better, and about when the last card is in (CH-16623).
+- Brass comes from the shared parts (`ui/Brass`, `styles/brass.css`): the board
+  is the lead card, Worth a look the
+  one under it, every card has its icon in a seat, the filter's chosen key is
+  brass, and par is the reference line.
+- Worth a look (CH-16624, CH-16625) lists who has dropped shots, is slow on a
+  hole, has gone quiet, has every hole in but has not posted, or is on a run.
+  A row opens the round.
+- Last scores (CH-16626) holds the latest holes, newest first. Holes that
+  arrived in one save are one row.
+- The course right now (CH-16627) stands each player on their hole over how each
+  hole is playing to par, once half of them have played it. The hardest and
+  easiest open that hole's scores
+  (CH-16628), which step hole by hole and open a round. It needs everyone on one
+  course.
+- Qualifier being played (CH-16629) says who leads and opens the qualifier.
+- An open round shows when it started, its pace and about when it ends
+  (CH-16633), and its score hole by hole as a line, under par up (CH-16632).
+- With nobody out the page is the board with no scores, over what is next to
+  play (CH-16635) and the last day rounds were posted (CH-16634).
+- `loadQualifierNames` and `loadQuietDay` read through the coach's own session.
+  A failed read leaves its card out and is logged.

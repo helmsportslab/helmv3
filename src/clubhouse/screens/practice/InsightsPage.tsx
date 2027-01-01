@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { PlanArea } from '@/lib/coachhelm/v3/practice-plan/model';
 import {
   areaMix,
@@ -35,13 +35,18 @@ import { LargeTitle } from '../../ui/LargeTitle';
 import { BackLink } from '../../ui/Section';
 import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
+import { SectionBoundary } from '../../ui/SectionBoundary';
 import { AREA_WORDS } from './starters';
+import { AreaSeat } from './AreaSeat';
+import { GameLead, HoursLead, PracticeBoard } from './InsightsWidgets';
 
 export type InsightsView = 'insights' | 'hours';
 const HOME = '/golf/dashboard/practice';
 
 const bucketWord = (b: ChAreaRow['bucket']) => (b === 'unassigned' ? 'Unassigned' : b === 'own' ? 'Own work' : AREA_WORDS[b]);
 const legOf = (b: ChAreaRow['bucket']): Exclude<ChSgLeg, 'total'> | undefined => (b === 'own' || b === 'unassigned' ? undefined : LEG_OF_AREA[b as PlanArea]);
+
+const seatOf = (b: ChAreaRow['bucket']) => (b === 'unassigned' ? null : b);
 
 /** What the strokes-gained read says when it has no figure: never a zero. */
 function sgNone(read: ChSgRead): string | null {
@@ -82,9 +87,10 @@ function ShareLine({ pct, read, leg, weeks }: { pct: number; read: ChSgRead; leg
  * #2929: on a phone each table is a grouped list (DESIGN_LANGUAGE law 6, §10 "tables on phone"): the name on the left with its
  * secondary words under it, the one figure that matters on the right with the rest of the row's figures under it.
  */
-function PhoneRow({ title, sub, value, detail, planned = false }: { title: ReactNode; sub?: ReactNode; value: ReactNode; detail?: ReactNode; planned?: boolean }) {
+function PhoneRow({ seat, title, sub, value, detail, planned = false }: { seat?: ReactNode; title: ReactNode; sub?: ReactNode; value: ReactNode; detail?: ReactNode; planned?: boolean }) {
   return (
     <GroupRow twoLine className={'ch-pin-row' + (planned ? ' is-planned' : '')}>
+      {seat}
       <span className="ch-pin-row__l">
         <span className="ch-pin-row__t">{title}</span>
         {sub && <span className="ch-pin-row__s">{sub}</span>}
@@ -106,6 +112,7 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
     // in the window, saying there is no published practice contradicted the tab beside it.
     const coming = data.practices.filter((p) => p.upcoming && inDays(p, w.from, w.to)).length;
     return (
+      <div className="ch-br-empty">
       <EmptyState
         size="page"
         shape="chart"
@@ -117,13 +124,25 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
         }
         action={<Button data-ctl="CTL-P017-145" href={HOME}>Go to Practice</Button>}
       />
+      </div>
     );
   }
   const none = sgNone(read);
+  // No part has a figure: the line above the table says why, and a column of dashes would say nothing.
+  const anySg = read.status === 'ready' && Object.values(read.change).some((v) => v != null);
   const breaks = mix.breakMinutes > 0 ? ` (${hoursWords(mix.breakMinutes)})` : '';
   if (phone) {
     const totalSg = SgValue({ read, leg: 'total', weeks });
     return (
+      <>
+      <div className="ch-prw-pair">
+        <SectionBoundary surface="practice.insights.lead" label="Time against strokes" code="CH-13204">
+          <GameLead data={data} weeks={weeks} />
+        </SectionBoundary>
+        <SectionBoundary surface="practice.insights.board" label="Practice by practice" code="CH-13204">
+          <PracticeBoard data={data} weeks={weeks} />
+        </SectionBoundary>
+      </div>
       <section className="ch-prc-card ch-pin-areas" aria-labelledby="ch-pin-areas-h">
         <header className="ch-pin-week__h">
           <div>
@@ -150,8 +169,9 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
             return (
               <PhoneRow
                 key={r.bucket}
+                seat={<AreaSeat part={seatOf(r.bucket)} />}
                 title={bucketWord(r.bucket)}
-                sub={leg ? LEG_WORDS[leg] : undefined}
+                sub={leg && anySg ? LEG_WORDS[leg] : undefined}
                 value={hoursWords(r.minutes)}
                 detail={<ShareLine pct={r.pct} read={read} leg={leg} weeks={weeks} />}
               />
@@ -159,12 +179,22 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
           })}
         </GroupList>
         <p className="ch-pin-foot">
-          SG: a round, against the {weeks} weeks before; tournament and qualifying rounds. Breaks left out{breaks}.
+          {anySg && `SG: a round, against the ${weeks} weeks before; tournament and qualifying rounds. `}Breaks left out{breaks}.
         </p>
       </section>
+      </>
     );
   }
   return (
+    <>
+      <div className="ch-prw-pair">
+        <SectionBoundary surface="practice.insights.lead" label="Time against strokes" code="CH-13204">
+          <GameLead data={data} weeks={weeks} />
+        </SectionBoundary>
+        <SectionBoundary surface="practice.insights.board" label="Practice by practice" code="CH-13204">
+          <PracticeBoard data={data} weeks={weeks} />
+        </SectionBoundary>
+      </div>
     <section className="ch-prc-card ch-pin-areas" aria-labelledby="ch-pin-areas-h">
       <h2 id="ch-pin-areas-h" className="ch-pin-h">Minutes by area</h2>
       <p className="ch-pin-sub ch-num">
@@ -181,9 +211,11 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
             <th scope="col" className="is-n">
               Share
             </th>
-            <th scope="col" className="is-n">
-              SG change
-            </th>
+            {anySg && (
+              <th scope="col" className="is-n">
+                SG change
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -192,12 +224,22 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
             return (
               <tr key={r.bucket} data-bucket={r.bucket}>
                 <th scope="row">
-                  <span className="ch-pin-tbl__d">{bucketWord(r.bucket)}</span>
-                  {leg && <span className="ch-pin-tbl__p">{LEG_WORDS[leg]}</span>}
+                  <span className="ch-pin-tbl__a">
+                    <AreaSeat part={seatOf(r.bucket)} />
+                    <span>
+                      <span className="ch-pin-tbl__d">{bucketWord(r.bucket)}</span>
+                      {leg && anySg && <span className="ch-pin-tbl__p">{LEG_WORDS[leg]}</span>}
+                    </span>
+                  </span>
                 </th>
                 <td className="ch-num is-n">{hoursWords(r.minutes)}</td>
-                <td className="ch-num is-n">{r.pct}%</td>
-                <SgCell read={read} leg={leg} weeks={weeks} />
+                <td className="ch-num is-n">
+                  <span className="ch-pin-tbl__bar" aria-hidden="true">
+                    <i style={{ ['--ch-prw-to' as string]: `${100 - r.pct}%` }} />
+                  </span>
+                  <span className="ch-pin-tbl__pct">{r.pct}%</span>
+                </td>
+                {anySg && <SgCell read={read} leg={leg} weeks={weeks} />}
               </tr>
             );
           })}
@@ -207,21 +249,22 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
             <th scope="row">Total</th>
             <td className="ch-num is-n">{hoursWords(mix.total)}</td>
             <td className="ch-num is-n">100%</td>
-            <SgCell read={read} leg="total" weeks={weeks} />
+            {anySg && <SgCell read={read} leg="total" weeks={weeks} />}
           </tr>
         </tfoot>
       </table>
       <p className="ch-pin-foot">
-        SG change: the team’s strokes gained a round in these {weeks} weeks against the {weeks} before, tournament and qualifying rounds only. Unassigned blocks have no drill and no area. Breaks are left out{breaks}.
+        {anySg && `SG change: the team’s strokes gained a round in these ${weeks} weeks against the ${weeks} before, tournament and qualifying rounds only. `}Unassigned blocks have no drill and no area. Breaks are left out{breaks}.
       </p>
     </section>
+    </>
   );
 }
 
 /** Calendar's Practice hours: where a team's division and season are set (PRAC-3), and the log of what each player attended (practice-77). */
 const HOURS_SETTINGS = '/golf/dashboard/calendar/hours';
 
-function WeekCard({ week, today, limits, phone }: { week: ChHoursWeek; today: string; limits: ChInsightsLimits; phone: boolean }) {
+function WeekCard({ week, today, limits, phone, ruled }: { /** The newest week under its limit says the limit; the weeks before it under the same one don't say it again. */ ruled: boolean; week: ChHoursWeek; today: string; limits: ChInsightsLimits; phone: boolean }) {
   // PRAC-3: the week against the team's own limit for the part of the season its Monday is in, never a flat 20 h.
   const read = weekLimit(limits, week, today);
   const over = read.overMin != null;
@@ -253,10 +296,12 @@ function WeekCard({ week, today, limits, phone }: { week: ChHoursWeek; today: st
           {read.warn}
         </p>
       )}
-      <p className="ch-pin-sub ch-num" data-ch="week-rule">
-        {read.rule}
-        {read.daysOff && <span className={read.shortOfDaysOff ? 'ch-pin-short' : undefined}> {read.daysOff}</span>}
-      </p>
+      {(ruled || read.daysOff) && (
+        <p className="ch-pin-sub ch-num" data-ch="week-rule">
+          {ruled && read.rule}
+          {read.daysOff && <span className={read.shortOfDaysOff ? 'ch-pin-short' : undefined}> {read.daysOff}</span>}
+        </p>
+      )}
       {week.rows.length === 0 ? (
         <p className="ch-pin-sg is-none">No published practice this week.</p>
       ) : phone ? (
@@ -333,10 +378,12 @@ function HoursTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChInsig
   const w = insightWindow(data.today, weeks);
   const list = useMemo(() => hoursWeeks(data.practices, w.from, w.to), [data.practices, w.from, w.to]);
   const any = list.some((wk) => wk.rows.length > 0);
+  const ruleOf = (wk: ChHoursWeek) => weekLimit(data.limits, wk, data.today).rule;
   const assumed = limitsAssumed(data.limits, list);
   const note = weekStartNote(data.limits);
-  return (
-    <div className="ch-pin-hours">
+  // What the page is, and what it assumes: under the answer, or first when there is no answer yet.
+  const notes = (
+    <>
       <div className="ch-pin-draft" role="note">
         <b>Draft for compliance, not a certified record</b>
         <span>Planned minutes from published plans, Monday to Sunday on the team’s clock, read against the limits in Calendar › Practice hours. Planned practice, not attendance.{note ? ` ${note}` : ''}</span>
@@ -355,10 +402,27 @@ function HoursTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChInsig
           Hours each player attended
         </Button>
       </div>
+    </>
+  );
+  return (
+    <div className="ch-pin-hours">
       {!any ? (
-        <EmptyState size="page" shape="week" title="No published practice in these weeks" body="Planned hours read published plans. Publish a plan and its minutes show here." action={<Button data-ctl="CTL-P017-107" href={HOME}>Go to Practice</Button>} />
+        <>
+        {notes}
+        <div className="ch-br-empty"><EmptyState size="page" shape="week" title="No published practice in these weeks" body="Planned hours read published plans. Publish a plan and its minutes show here." action={<Button data-ctl="CTL-P017-107" href={HOME}>Go to Practice</Button>} /></div>
+        </>
       ) : (
-        list.map((wk) => <WeekCard key={wk.monday} week={wk} today={data.today} limits={data.limits} phone={phone} />)
+        <>
+          <SectionBoundary surface="practice.insights.weeks" label="Week by week" code="CH-13204">
+            <HoursLead data={data} weeks={weeks} />
+          </SectionBoundary>
+          {notes}
+          <div className="ch-pin-weeks">
+            {list.map((wk, i) => (
+              <WeekCard key={wk.monday} week={wk} today={data.today} limits={data.limits} phone={phone} ruled={list.findIndex((o) => ruleOf(o) === ruleOf(wk)) === i} />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -374,6 +438,13 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
   const router = useRouter();
   const [view, setView] = useState<InsightsView>(initialView);
   const [weeks, setWeeks] = useState<ChInsightWeeks>(initialWeeks);
+  // Back from a plan draws the page's first read again: the address still holds the view and the weeks that were picked.
+  useLayoutEffect(() => {
+    const q = new URL(window.location.href).searchParams;
+    const w = q.get('weeks');
+    if (q.get('view') === 'hours') setView('hours');
+    if (w === '2' || w === '6') setWeeks(w === '2' ? 2 : 6);
+  }, []);
   const remember = (v: InsightsView, k: ChInsightWeeks) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
@@ -381,7 +452,8 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
     else url.searchParams.delete('view');
     if (k === 4) url.searchParams.delete('weeks');
     else url.searchParams.set('weeks', String(k));
-    window.history.replaceState(window.history.state, '', url);
+    // Null, never this entry's own state: only then does Next's router learn the address, for a later Back to this page.
+    window.history.replaceState(null, '', url);
   };
   // Planned hours, never "Practice hours": that name is Calendar's log of what was attended (one name, one place).
   const title = view === 'hours' ? 'Planned hours' : 'Practice insights';
@@ -399,7 +471,7 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
           <p className="ch-prc-h__line">From published plans{data.teamName ? ` · ${data.teamName}` : ''}</p>
         </div>
       </header>
-      <div className="ch-pin-controls">
+      <div className="ch-pin-controls ch-br-seg">
         <Segmented<InsightsView>
           label="Insights or planned hours"
           block={phone}

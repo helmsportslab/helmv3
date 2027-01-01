@@ -1,7 +1,7 @@
 import { LazyMotion, domAnimation } from 'motion/react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team Hub's summary surfaces (docs/clubhouse/team-hub: the board's tile figures, the pass tile, the week workspace, the
@@ -53,6 +53,9 @@ const writes = (): ChHubWrites =>
   }) as ChHubWrites;
 
 /** `tab: null` opens the page with no `?tab=`, as a link that names only a task does. */
+/** Team Hub reads its open workspace from the address, which the test before may have left on one. */
+beforeEach(() => window.history.replaceState(null, '', '/'));
+
 function show(data: ChTeamHub, tab: ChHubTab | null = 'home', w = writes(), extra: { focusTask?: string } = {}) {
   const user = userEvent.setup();
   render(
@@ -91,7 +94,8 @@ describe('100101 Team Hub · the figures (the strip under the title is gone; SPE
     expect(said(tile('ann').querySelector('.ch-sl-notice__n')!)).toBe('5 of 6 acknowledged');
     await openWorkspace(user, 'Week');
     const meters = [...body().querySelectorAll('.ch-hn-meter')];
-    expect(meters.map(said)).toEqual(['1 not accepted', '1 not accepted', '1 not accepted']);
+    // An older Maybe or Can't counts as not accepted (owner, 2026-12-03): 1 + 1, 1 + 1 and 2 + 1.
+    expect(meters.map(said)).toEqual(['2 not accepted', '2 not accepted', '3 not accepted']);
     expect(meters.every((m) => m.className.includes('is-warn'))).toBe(true);
   });
 

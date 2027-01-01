@@ -1,4 +1,5 @@
-import type { PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import type { BlockKind, PlanBodyV2, PlanWhy } from '@/lib/coachhelm/v3/practice-plan/model';
+import type { ChPlayerTime } from './practice-widgets-shape';
 import type { PlayerStop } from '../screens/coachhelm/plan/player/PlayerPractice';
 
 /** What Practice draws: plain data, so a preview can hand it over without a read. */
@@ -73,7 +74,17 @@ export interface ChPracticeUpNext {
   /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
   onCalendar?: string;
   /** `min`: the block's length, so the card can draw the day to scale. */
-  rows: Array<{ time: string; title: string; place: string; min?: number }>;
+  rows: Array<{ time: string; title: string; place: string; min?: number; kind?: BlockKind; /** The parts of the game its drills work on, in the bank's words; none when it names no drill. */ parts?: string[] }>;
+  /** The plan's own focus line. */
+  focus?: string;
+  /** When players are due, "2:15 PM"; left out when the plan asks for no time before the start. */
+  beThere?: string;
+  /** The roster's players in the plan, of the whole roster: somebody left out is seen before the day. */
+  inPlan?: { n: number; of: number };
+  /** The plan's groups, by name. */
+  groups?: string[];
+  /** Who has opened the published plan; left out when it didn't read. */
+  seen?: { n: number; of: number };
   /** The day's strip as the builder draws it: a stretch a block (a rotation's stations each their own), in its drill's kind. Left out, the card draws a stretch a row, plain. */
   day?: Array<{ id?: string; min: number; tone: 'skill' | 'random' | 'pressure' | 'plain' }>;
   /** The strip's ends, "2:00 PM" and "5:00 PM": the clock under the day. */
@@ -154,6 +165,8 @@ export interface ChPlayerPracticeNext {
   when: string;
   /** PRAC-C9: the calendar's day and time, when the plan runs at another. */
   onCalendar?: string;
+  /** `when` in its parts: the card leads with the start, then when to be there, then the place. */
+  at?: { day: string; start: string; end: string; beThere: string; place: string };
   context: string;
   /** The plan's focus line, and the player's own group: the same two lines their plan page leads with. */
   focus?: string;
@@ -176,11 +189,15 @@ export interface ChPlayerPracticeWaiting {
 export interface ChPlayerPracticeHome {
   /** The nearest practice with a published plan. */
   next: ChPlayerPracticeNext | null;
+  /** The team's zone, whether or not a practice is coming. */
+  zone?: string;
   /** The practice before `next` (or the only one) that has no plan yet. */
   waiting?: ChPlayerPracticeWaiting | null;
   week: ChPracticeTile[];
   upcoming: ChPlayerComingRow[];
   past: ChPracticeRow[];
+  /** The player's own planned time, six weeks by week and by part of the game, from the live plans they are in. */
+  time?: ChPlayerTime;
 }
 
 export type ChPracticeLoad<T> = { status: 'ready'; data: T } | { status: 'failed' } | { status: 'unavailable' };

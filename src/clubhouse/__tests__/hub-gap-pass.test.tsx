@@ -1,10 +1,10 @@
 import { LazyMotion, domAnimation } from 'motion/react';
-import { openWorkspace, workspace, workspaceTitleOf } from './hub-board-helpers';
+import { closeWorkspace, openWorkspace, workspace, workspaceTitleOf } from './hub-board-helpers';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Team Hub, the Nov 15 gap pass (GAP-H-02, -03, -04, -14, -15, -16, -20, -25; GAP-S-26 is in hub.test.tsx): what each fix does, on the
@@ -63,6 +63,9 @@ const writes = (): ChHubWrites =>
     replaceDocument: vi.fn(ok),
     deleteDocument: vi.fn(ok),
   }) as ChHubWrites;
+
+/** Team Hub reads its open workspace from the address, which the test before may have left on one. */
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 function show(data: ChTeamHub, opts: { tab?: ChHubTab; focusTask?: string; focusTrip?: string } = {}) {
   const user = userEvent.setup();
@@ -225,7 +228,8 @@ describe('GAP-H-14 · the Documents tile’s file is the newest across every fol
     const folders = PREVIEW_HUB_PLAYER.documents.folders.map((f, i, all) =>
       i === all.length - 1 ? { ...f, files: [...f.files, { id: 'dz', title: 'Bus seating chart', type: 'PDF', size: '12 KB', date: 'Oct 15', at: '2026-10-15T09:00:00Z', isPublic: true }] } : f,
     );
-    const docs = () => document.querySelector<HTMLElement>('[data-slips-tab="docs"]')!;
+    // The sheet on top of the stack; the two after it are listed under it.
+    const docs = () => document.querySelector<HTMLElement>('[data-slips-tab="docs"] .ch-sl-paper.is-top')!;
     show({ ...PREVIEW_HUB_PLAYER, documents: { ...PREVIEW_HUB_PLAYER.documents, folders } });
     expect(docs().textContent).toContain('Bus seating chart');
     expect(docs().textContent).not.toContain('Pairings and tee times');
@@ -246,8 +250,8 @@ describe('GAP-H-16 · a player’s finished tasks are in their own Done section'
   // SPEC 7: two sections, To do then Done; "Next up" draws Done open instead of behind a "Done (N)" key.
   it('open tasks first; the finished ones sit under Done', () => {
     show(PREVIEW_HUB_PLAYER, { tab: 'tasks' });
-    // The workspace's own title, then its two sections.
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['To do', 'To do', 'Done']);
+    // The workspace's own title, its two sections, and between them the replies and posts still open.
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['To do', 'To do', 'Also waiting on you', 'Done']);
     const todo = screen.getByRole('region', { name: 'To do' });
     const done = screen.getByRole('region', { name: 'Done' });
     expect(within(todo).getByText('Submit eligibility form')).toBeTruthy();
@@ -264,5 +268,70 @@ describe('GAP-H-16 · a player’s finished tasks are in their own Done section'
   it('a coach’s list is one list: no Done section', () => {
     show(PREVIEW_HUB_COACH, { tab: 'tasks' });
     expect(screen.queryByRole('heading', { name: 'Done' })).toBeNull();
+  });
+});
+
+describe('from one workspace to another (1 Jan 2027)', () => {
+  it('a late task in a trip’s Before you leave opens in Tasks, on the same history entry, and Close returns to the board', async () => {
+    window.history.replaceState(null, '', '/golf/dashboard/team-hub');
+    const ledger = PREVIEW_HUB_COACH.ledger!;
+    const owing = ledger.find((r) => r.tasks?.length)!;
+    const task = owing.tasks![0]!;
+    const trips = { ...PREVIEW_HUB_COACH.trips, rows: PREVIEW_HUB_COACH.trips.rows.map((t) => ({ ...t, phase: 'before' as const, wholeTeam: false, travelerIds: [owing.id] })) };
+    const { user } = show({ ...PREVIEW_HUB_COACH, trips });
+    await openWorkspace(user, 'Travel');
+    const entries = window.history.length;
+    const before = within(workspace()!).getByRole('region', { name: 'Before you leave' });
+    await user.click(within(before).getByRole('button', { name: new RegExp(owing.name) }));
+    await user.click(within(before).getByRole('button', { name: new RegExp(task.title) }));
+    expect(workspaceTitleOf()?.textContent).toBe('Tasks');
+    expect(window.history.length).toBe(entries);
+    expect(new URL(window.location.href).searchParams.get('tab')).toBe('tasks');
+    const rows = within(workspace()!).getAllByRole('button', { expanded: true });
+    expect(rows.some((r) => r.textContent?.includes(task.title))).toBe(true);
+    await closeWorkspace(user);
+  });
+});
+
+// 1 Jan 2027 review: a list that stands on its own must not vanish with the tasks.
+describe('Team Hub · what is open besides the tasks', () => {
+  const asked = { ...PREVIEW_HUB_PLAYER, tasks: { ...PREVIEW_HUB_PLAYER.tasks, rows: [], older: [], total: 0 } };
+
+  it('a player with no tasks still finds the events to accept in To do', async () => {
+    const { user } = show(asked);
+    await openWorkspace(user, 'Tasks');
+    expect(within(workspace()!).getByRole('region', { name: 'Also waiting on you' })).toBeTruthy();
+    expect(within(workspace()!).getByText('No tasks right now')).toBeTruthy();
+    expect(within(workspace()!).queryByText('Nothing to do')).toBeNull();
+  });
+
+  it('and still finds them when the tasks did not load', async () => {
+    const { user } = show({ ...asked, tasks: { rows: [], error: true } });
+    await openWorkspace(user, 'Tasks');
+    expect(within(workspace()!).getByRole('region', { name: 'Also waiting on you' })).toBeTruthy();
+  });
+
+  it('a declined invitation is never "All accepted", and the coach sees whose it is', async () => {
+    const rows = PREVIEW_HUB_COACH.rsvps.rows.map((r) => ({ ...r, counts: { going: 4, maybe: 0, no: 1, none: 0 }, notAccepted: ['Ann Reed'] }));
+    const { user } = show({ ...PREVIEW_HUB_COACH, rsvps: { ...PREVIEW_HUB_COACH.rsvps, rows } });
+    await openWorkspace(user, 'Week');
+    expect(within(workspace()!).queryByText('All accepted')).toBeNull();
+    expect(within(workspace()!).getAllByText('1 not accepted').length).toBeGreaterThan(0);
+    expect(within(workspace()!).getAllByText('Ann R.').length).toBeGreaterThan(0);
+  });
+
+  it('a day opens its own trip when a past one has the same name', async () => {
+    const week = { ...PREVIEW_HUB_COACH.week, days: PREVIEW_HUB_COACH.week.days.map((d, i) => (i === 1 ? { ...d, trip: 'Winter Invitational' } : d)) };
+    const day = week.days[1]!;
+    const trip = PREVIEW_HUB_COACH.trips.rows[0]!;
+    const rows = [
+      { ...trip, id: 'old', name: day.trip!, phase: 'past' as const, destination: 'Last year', departDate: '2020-01-01', returnDate: '2020-01-02' },
+      { ...trip, id: 'now', name: day.trip!, departDate: day.date, returnDate: day.date },
+    ];
+    const { user } = show({ ...PREVIEW_HUB_COACH, week, trips: { ...PREVIEW_HUB_COACH.trips, rows } });
+    await openWorkspace(user, 'Week');
+    await user.click(within(workspace()!).getAllByRole('button', { name: `Open ${day.trip} in Travel` })[0]!);
+    expect(document.getElementById('ch-ws-trip-now')).toBeTruthy();
+    expect(document.getElementById('ch-ws-trip-old')).toBeNull();
   });
 });

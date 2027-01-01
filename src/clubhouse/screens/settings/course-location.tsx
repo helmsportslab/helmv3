@@ -17,6 +17,7 @@ import { Group } from './phone/ui';
 import { Input } from '../../ui/Input';
 import { COURSE_NOTE } from './skeleton-shape';
 import { LateCard, LateGroup } from './waiting';
+import { SunArc } from './widgets';
 
 /**
  * The team's course location (P001-A1, D3-1; owner 2026-10-08): where the Clubhouse's global light takes its sun from,
@@ -250,6 +251,7 @@ export function CourseLocationCard({ teamId }: { teamId: string }) {
       }
     >
       <div className="ch-set-course">
+        <SunArc />
         <div className="ch-set-course__where">
           <Icon icon={MapPin} size={15} />
           <span className="ch-num">{c.where ?? 'No location yet'}</span>
@@ -335,7 +337,10 @@ export function CourseLocationPhone({ teamId }: { teamId: string }) {
   const nameable = !c.inApp || c.point !== null;
   return (
     <>
-    <Group title="Course location" note={c.inApp ? NOTE_IN_APP : COURSE_NOTE} code="CH-8320">
+    <Group id="set-course" title="Course location" note={c.inApp ? NOTE_IN_APP : COURSE_NOTE} code="CH-8320">
+      <div className="ch-setm-row is-info ch-setm-draw">
+        <SunArc />
+      </div>
       <div className="ch-setm-row ch-set-course__prow">
         <span className="ch-setm-row__l">Location</span>
         <span className="ch-setm-row__v ch-num">{c.where ?? 'Not set'}</span>

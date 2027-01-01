@@ -19,6 +19,8 @@ import { flowGeometry, flowKeyStep } from './RoundZones';
  */
 
 const HOLES = 18;
+/** Two words at the chart's edge closer than this share of its height would touch. */
+const CLEAR = 7;
 /** The holes named under the chart. */
 const AXIS = [1, 6, 9, 12, 15, 18] as const;
 
@@ -57,6 +59,17 @@ export function CourseArc({ arc, lines, selected, onSelect }: {
   const edge = (vals: readonly number[]) => vals.map((v, i) => `${x(i + 1)},${v}`);
   const shown = show === 'best' ? { cum: best!.cum, at: bestY } : show === 'last' ? { cum: last!.cum, at: lastY } : { cum: mean, at: meanY };
   const end = shown.cum[HOLES - 1]!;
+  const par = Math.abs(shown.at[HOLES - 1]! - ys[0]!) > CLEAR;
+  // The best and the last stay behind the average as thin lines, named where there is room.
+  const quiet: { key: 'best' | 'last'; at: number[]; named: boolean }[] = [];
+  const taken = [shown.at[HOLES - 1]!, ...(par ? [ys[0]!] : [])];
+  for (const q of [{ key: 'best' as const, at: best ? bestY : null }, { key: 'last' as const, at: last ? lastY : null }]) {
+    if (!q.at || q.key === show) continue;
+    const y18 = q.at[HOLES - 1]!;
+    const named = taken.every((t) => Math.abs(t - y18) > CLEAR);
+    if (named) taken.push(y18);
+    quiet.push({ key: q.key, at: q.at, named });
+  }
   const i = selected - 1;
   const pick = (n: number) => {
     setUsed(true);
@@ -99,13 +112,24 @@ export function CourseArc({ arc, lines, selected, onSelect }: {
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="ch-carc__svg">
             {sd && <polygon className="ch-carc__band" points={[...edge(lowY), ...edge(highY).reverse()].join(' ')} />}
             <line className="ch-carc__par" x1={0} x2={100} y1={ys[0]} y2={ys[0]} />
+            {quiet.map((q) => (
+              <path key={q.key} className={`ch-carc__quiet is-${q.key}`} d={path(q.at)} />
+            ))}
             <path className={'ch-carc__mean ch-carc__ov' + (show === 'average' ? '' : ' is-off')} d={path(meanY)} />
             {best && <path className={'ch-carc__best ch-carc__ov' + (show === 'best' ? '' : ' is-off')} d={path(bestY)} />}
             {last && <path className={'ch-carc__last ch-carc__ov' + (show === 'last' ? '' : ' is-off')} d={path(lastY)} />}
           </svg>
           <span className="ch-carc__at" style={at(x(selected), shown.at[i]!)} />
           {/* The end's own label stands clear of "Par" when the round finished close to it. */}
-          {Math.abs(shown.at[HOLES - 1]! - ys[0]!) > 7 && (
+          {quiet.map(
+            (q) =>
+              q.named && (
+                <span key={q.key} className="ch-carc__lab" style={at(100, q.at[HOLES - 1]!)}>
+                  {q.key === 'best' ? 'Best' : 'Last'}
+                </span>
+              ),
+          )}
+          {par && (
             <span className="ch-carc__lab" style={at(100, ys[0]!)}>
               Par
             </span>
@@ -121,7 +145,7 @@ export function CourseArc({ arc, lines, selected, onSelect }: {
         </div>
       </div>
       {options.length > 1 && (
-        <div className="ch-carc__pick">
+        <div className="ch-carc__pick ch-br-seg">
           <Segmented label="Which line" block={phone} value={show} onChange={setAsked} options={options} />
         </div>
       )}

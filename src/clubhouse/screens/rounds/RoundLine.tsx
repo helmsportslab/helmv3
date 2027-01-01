@@ -67,7 +67,8 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
   const n = Math.max(1, ...holes.map((h) => h.n));
   const ghostVals = ghost ? ghost.cum.slice(0, n) : [];
   const lo = Math.min(0, ...pts.map((p) => p.cum), ...ghostVals);
-  const hi = Math.max(lo + RANGE_MIN, ...pts.map((p) => p.cum), ...ghostVals);
+  // Par is always inside the drawing: a round under par on every hole left its line and word below the chart.
+  const hi = Math.max(0, lo + RANGE_MIN, ...pts.map((p) => p.cum), ...ghostVals);
   const { x, y } = flowGeometry({ x0: 0, x1: 100, top: 0, height: 100, holes: n, lo, hi });
   // The scale moves with what is drawn, so the drawn places glide, not the scores.
   const ys = useGlide([y(0), ...pts.map((p) => y(p.cum))], pts.map((p) => p.n).join()) as number[];
@@ -190,6 +191,15 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
   ]
     .filter(Boolean)
     .join(' ');
+  const nines = [
+    { label: 'Out', score: outScore, toPar: outToPar },
+    { label: 'In', score: inScore, toPar: inToPar },
+  ].filter((s): s is { label: string; score: number; toPar: number } => n > 9 && s.score != null && s.toPar != null);
+  // Half a hole each side of the stretch that turned it. One that wraps past the last hole is only said.
+  const turn =
+    turning && turning.from < turning.to
+      ? (({ l, r }) => ({ left: `${l}%`, width: `${r - l}%` }))({ l: (x(turning.from) + x(Math.max(1, turning.from - 1))) / 2, r: (x(turning.to) + x(Math.min(n, turning.to + 1))) / 2 })
+      : null;
   const kind = (delta: number) => (delta < 0 ? 'is-under' : delta > 0 ? 'is-over' : 'is-par');
 
   return (
@@ -219,6 +229,7 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
         }}
       >
         <div className="ch-rzl__plot" ref={plot} aria-hidden="true">
+          {turn && <span className="ch-rzl__turn" style={turn} />}
           <span className="ch-rzl__par" style={{ top: `${par}%` }} />
           <span className={'ch-rzl__parl' + (pts[0]!.cum < 0 ? ' is-below' : '')} style={{ top: `${par}%` }}>
             Par
@@ -262,6 +273,21 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
           ))}
         </div>
       </div>
+      {(nines.length > 0 || turning) && (
+        <div className="ch-rzl__foot" aria-hidden="true">
+          {nines.map((s) => (
+            <span key={s.label} className="ch-num">
+              {s.label} <b>{s.score}</b> {formatToPar(s.toPar)}
+            </span>
+          ))}
+          {turning && (
+            <span className="ch-rzl__turned ch-num">
+              {turn && <i />}
+              {turning.words}
+            </span>
+          )}
+        </div>
+      )}
       {spoken && <p className="ch-sr-only">{spoken}</p>}
     </div>
   );

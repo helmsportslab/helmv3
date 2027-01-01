@@ -184,8 +184,11 @@ describe('waiting for approval', () => {
   it('CH-15960 says who must approve, and that the account and request are in', () => {
     render(pending());
     expect(screen.getByRole('heading', { name: 'Waiting for approval' })).toBeInTheDocument();
-    expect(screen.getByText('Your head coach')).toBeInTheDocument();
-    expect(screen.getByText('Pine Needles University')).toBeInTheDocument();
+    const steps = screen.getAllByRole('listitem');
+    expect(steps.map((li) => li.getAttribute('data-state'))).toEqual(['done', 'now', 'next']);
+    expect(steps[1]).toHaveAttribute('aria-current', 'step');
+    expect(steps[1]!.textContent).toContain('Your head coach approves it');
+    expect(steps[2]!.textContent).toContain('Pine Needles University opens here');
     expect(document.querySelector('[data-ch-code="CH-15960"]')).not.toBeNull();
   });
 

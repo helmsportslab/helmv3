@@ -639,7 +639,7 @@ describe('Team Hub · coach', () => {
     await tab('Week');
     const week = workspace()!;
     const prep = [...week.querySelectorAll('.ch-ws-day li')].find((e) => e.textContent?.includes('Course prep'))!;
-    expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('1 not accepted');
+    expect(prep.querySelector('.ch-hn-meter')!.textContent).toBe('2 not accepted'); // one Maybe and one with no answer
     expect(week.textContent).not.toMatch(/going|maybe|can’t/);
   });
 
@@ -1131,7 +1131,7 @@ describe('Team Hub · coach', () => {
     await expectCode('CH-10503', /can’t be undone/);
     await user.click(screen.getByRole('button', { name: 'Delete file' }));
     await expectCode('CH-10009', /Couldn’t delete NCAA hours log/);
-    expect(screen.getByText('NCAA hours log')).toBeTruthy();
+    expect(within(workspace()!).getByText('NCAA hours log')).toBeTruthy();
   });
 
   // The trip's own checks (the payload, the dates and times, what the loader gives Edit) are in hub-trip-manage.test.tsx.
@@ -1344,8 +1344,8 @@ describe('Team Hub · the loader', () => {
   it('C-20 a capped task list says so', () => {
     const rows = PREVIEW_HUB_COACH.tasks.rows;
     show({ ...PREVIEW_HUB_COACH, tasks: { rows, error: false, total: rows.length + 40 } }, writes(), 'tasks');
-    // The list's heading says how many of how many it shows.
-    expect(within(screen.getByRole('region', { name: 'Tasks' })).getByText(`${rows.length} of ${rows.length + 40}`)).toBeTruthy();
+    // The line under the lists says how many of how many they show.
+    expect(within(workspace()!).getByText(`${rows.length} of ${rows.length + 40}`)).toBeTruthy();
   });
 
   it('a coach’s RSVPs section lists only this week’s events that require an RSVP; the trip builder still sees every event (owner, 2026-10-08)', async () => {
@@ -1816,7 +1816,7 @@ const scenarios: Scenario[] = [
     },
     notYet: () => {
       expect(dialogOpen()).toBe(true);
-      expect(screen.getByText('NCAA hours log')).toBeTruthy();
+      expect(within(workspace()!).getByText('NCAA hours log')).toBeTruthy();
       expect(router.refresh).not.toHaveBeenCalled();
     },
     landed: async () => {
@@ -2582,7 +2582,7 @@ describe('Team Hub · Edit an announcement', () => {
     await waitFor(() => expect(dialogOpen()).toBe(false));
     // The card says what was saved: the headline, the message, and only how many it went to (nothing records reading, HUB-C08).
     expect(screen.getByRole('heading', { level: 3, name: 'Tee times moved to 8:50' })).toBeTruthy();
-    expect(screen.getByText('Warm-up at 7:40.')).toBeTruthy();
+    expect(within(workspace()!).getByText('Warm-up at 7:40.')).toBeTruthy();
     const sent = screen.getByRole('complementary', { name: 'Who it went to' });
     expect(within(sent).getByText('6 players')).toBeTruthy();
     expect(sent.querySelector('.ch-ws-chip')).toBeNull();

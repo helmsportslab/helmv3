@@ -57,7 +57,7 @@ describe('a roster row names the stretch its figures cover (CH-C46)', () => {
 
 describe('a swipe down closes the story viewer with its slide (CH-C38)', () => {
   it('clears the drag’s inline transition when it leaves', () => {
-    const brief = { week: 'This week', counts: null, reads: [], working: [{ id: 'w1', who: 'Eli Brandt', title: 'Greens', word: 'Working on', line: 'x', since: '', playerId: 'p1', progress: null, href: '/x' }] } as never;
+    const brief = { week: 'This week', counts: null, cleared: [], reads: [], working: [{ id: 'w1', who: 'Eli Brandt', title: 'Greens', word: 'Working on', line: 'x', since: '', playerId: 'p1', progress: null, href: '/x' }] } as never;
     render(<StoriesCard brief={brief} themes={null} failed={false} players={[]} phone rounds={null} autoOpen onDesk={() => {}} onAction={() => {}} />);
     const story = document.querySelector<HTMLElement>('.story')!;
     story.style.transition = 'none';

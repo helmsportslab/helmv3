@@ -15,6 +15,7 @@
  *     round's par is not nullable in the view and a round with no course still has to read to par.
  */
 import { wrongHoles } from '@/lib/golf/tournaments/round-holes';
+import { eventShortName } from '../screens/tournaments/format';
 import { formatOf, teamEvent, teamRound, type ChTourPlayerScore, type ChTourTeamRound as EngineTeamRound } from '../screens/tournaments/scoring';
 import { placeField, recordFromFinish, type ChTourRecord as EngineRecord, type ChTourTiebreak } from '../screens/tournaments/standings';
 import type {
@@ -335,23 +336,8 @@ export function lineupStateOf(t: TourRow, rounds: readonly TourRawRound[], entri
 /**
  * One event from its rows. Rounds that have not started and have no score add no team round; a player's score is the
  * entered total, else the linked GolfHelm round's once it is completed (D-82: golf_rounds is never changed).
+ * `today` is the team's calendar day (the loader passes it); without one, the UTC day of `now`.
  */
-const GENERIC_TAIL = /\s+(invitational|intercollegiate|classic|championships?|tournament|open|collegiate|cup)$/i;
-
-/**
- * The event's name for tight places. The first word alone made "Tar" of the Tar Heel Invitational and "Fall vs Fall" of
- * two fall events (audit 2026-10-31): a short name stays whole, a long one drops its generic last words, else keeps two.
- */
-export function eventShortName(name: string): string {
-  const full = name.trim();
-  if (full.length <= 20) return full;
-  let s = full;
-  while (GENERIC_TAIL.test(s)) s = s.replace(GENERIC_TAIL, '');
-  if (s && s !== full && s.length <= 24) return s;
-  return full.split(/\s+/).slice(0, 2).join(' ');
-}
-
-/** `today` is the team's calendar day (the loader passes it); without one, the UTC day of `now`. */
 export function shapeEvent(raw: TourRawEvent, now: string, today: string = now.slice(0, 10)): ChTourEvent {
   const { t } = raw;
   const format: TourFormat = formatOf(t.format, t.players_per_team, t.counting, t.holes_per_round);

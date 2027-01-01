@@ -158,7 +158,17 @@ export function HubWorkspace({
       return;
     }
     if (wasShown.current) {
+      const switched = wasShown.current !== shown;
       wasShown.current = shown;
+      // One workspace opened another (a name in Waiting on, a trip on a day): it starts at its own top, named, and fades in.
+      if (switched) {
+        jump();
+        opener.current = tileRef.current?.querySelector<HTMLElement>('.ch-sl-open') ?? opener.current;
+        const scroll = body.current?.closest('.ch-sl-ws__scroll');
+        if (scroll) scroll.scrollTop = 0;
+        titleEl.current?.focus({ preventScroll: true });
+        if (mode !== 'off') body.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
+      }
       return;
     }
     wasShown.current = shown;
@@ -207,7 +217,7 @@ export function HubWorkspace({
       p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
       scrim.current?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: CH_FADE_MS, easing: 'linear' });
     }
-  }, [shown, phone, mode, tileRef]);
+  }, [shown, phone, mode, tileRef, jump]);
 
   // A scroll or a press while it opens finishes the rest at once.
   useEffect(() => {

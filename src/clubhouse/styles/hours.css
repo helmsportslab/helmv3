@@ -126,9 +126,7 @@
   color: var(--ch-text-primary);
 }
 .ch-hrs-status.is-warn {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
-  box-shadow: none;
+  color: var(--ch-warning-600);
 }
 /* Every small key on the cards is a full finger tall. */
 .ch-hrs .ch-btn--sm:not(.ch-iconbtn) {
@@ -182,7 +180,7 @@
 .ch-hrs-tr {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(180px, 1.6fr) repeat(7, minmax(44px, 0.6fr)) minmax(72px, 0.9fr) 64px;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(7, minmax(44px, 0.5fr)) minmax(calc(150 * var(--ch-type-k)), 0.9fr) 64px;
   column-gap: var(--ch-space-3);
   align-items: center;
   min-height: 52px;
@@ -213,11 +211,52 @@
   justify-self: end;
   text-align: right;
 }
+.ch-hrs-whoc {
+  min-width: 0;
+}
 .ch-hrs-who {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--ch-space-3);
   min-width: 0;
+}
+.ch-hrs-who:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+.ch-hrs-who__x,
+.ch-hrs-lead__who > svg {
+  flex: none;
+}
+.ch-hrs-who__x {
+  color: var(--ch-text-tertiary);
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hrs-who[aria-expanded='true'] .ch-hrs-who__x {
+  transform: rotate(180deg);
+}
+.ch-hrs-tr--head .is-today {
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-sm);
+}
+.ch-hrs-tr--head .is-today .ch-hrs-dow {
+  color: inherit;
+}
+.ch-hrs-open {
+  animation: ch-fade var(--ch-dur-fade) var(--ch-ease-out);
+  display: block;
+  min-height: 0;
+  padding-top: 0;
 }
 .ch-hrs-who__t {
   display: flex;
@@ -270,6 +309,16 @@
     min-width: 0;
   }
 }
+/* The week's figure, its share of the limit, and what is done and planned: one right edge. */
+.ch-hrs-td--wk {
+  display: inline-grid;
+  justify-items: end;
+  gap: var(--ch-space-0_5);
+  white-space: nowrap;
+}
+.ch-hrs-td--wk.is-warn .ch-hrs-fill > i {
+  background: var(--ch-warning-600);
+}
 /* A flagged player's warnings, under their row. */
 .ch-hrs-flags {
   display: block;
@@ -279,7 +328,7 @@
 }
 .ch-hrs-flags__l {
   display: grid;
-  gap: var(--ch-space-1);
+  gap: var(--ch-space-1) var(--ch-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -291,6 +340,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--ch-space-2);
+}
+.ch-hrs-tbl .ch-hrs-flags__l {
+  display: flex;
+  flex-wrap: wrap;
 }
 .ch-hrs-flags__l li.is-check {
   color: var(--ch-text-secondary);
@@ -355,6 +408,10 @@
   align-items: center;
   gap: var(--ch-space-1) var(--ch-space-3);
 }
+.ch-hrs-pc__h > .ch-hrs-who {
+  flex: 1 1 calc(150 * var(--ch-type-k));
+  width: auto;
+}
 .ch-hrs-pc__n {
   flex: 1 1 calc(110 * var(--ch-type-k));
   min-width: 0;
@@ -417,6 +474,7 @@
   padding: var(--ch-space-1) 0;
   border-radius: var(--ch-radius-sm);
   font: var(--ch-type-callout);
+  font-size: var(--ch-type-hrs-figs); /* seven figures on a phone: past this they run together */
 }
 .ch-hrs-pc__days li.is-off {
   color: var(--ch-text-tertiary);
@@ -427,6 +485,7 @@
 }
 .ch-hrs-pc__dow {
   font: var(--ch-type-caption);
+  font-size: var(--ch-type-hrs-words);
   letter-spacing: var(--ch-track-11);
   color: var(--ch-text-tertiary);
 }
@@ -440,6 +499,12 @@
 }
 .ch-hrs-sk-phone {
   display: none;
+}
+.ch-hrs-sk-bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
 }
 /* The way back and the title are the top bar's on a phone. */
 .ch-hrs-sk-head {
@@ -455,6 +520,656 @@
   .ch-hrs-sk-phone {
     display: contents;
   }
+}
+
+/* ---- At a glance (1 Jan 2027) ----
+   Brass is the shared one (styles/brass.css): the widgets' seats, the figure on green, today and the week shown, the
+   limit lines, and a competition. A warning keeps its own brown and its sign. */
+.ch-hrs {
+  /* Seven columns' figures and words: they grow with Text Size until the columns are full. */
+  --ch-type-hrs-figs: min(calc(15 * var(--ch-type-k)), 17px);
+  --ch-type-hrs-words: min(calc(13 * var(--ch-type-k)), 15px);
+  --ch-hrs-plan: color-mix(in srgb, var(--ch-green-600) 24%, var(--ch-card-bg));
+}
+.ch-hrs-seat {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: min(calc(30 * var(--ch-type-k)), 45px);
+  aspect-ratio: 1;
+  border-radius: var(--ch-radius-sm);
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-seat.is-green {
+  background: var(--ch-green-100);
+  color: var(--ch-green-700);
+}
+
+/* The lead figure, on the green head. */
+.ch-hrs-lead {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--ch-space-1);
+  box-sizing: border-box;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: var(--ch-space-4) var(--ch-space-5);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-on-green-wash-10);
+  border: 0;
+  box-shadow: var(--ch-brass-ring-green);
+  color: var(--ch-on-green-ink);
+  text-align: left;
+}
+button.ch-hrs-lead {
+  cursor: pointer;
+}
+button.ch-hrs-lead:focus-visible {
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: 2px;
+}
+.ch-hrs-lead__k {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-callout);
+  color: var(--ch-brass-bright);
+}
+.ch-hrs-lead__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-width: 0;
+  font: var(--ch-type-band-title);
+  letter-spacing: var(--ch-track-17);
+  overflow-wrap: anywhere;
+}
+.ch-hrs-lead__n {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  font: var(--ch-type-body);
+  letter-spacing: var(--ch-track-16);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-hrs-lead__n b {
+  font: var(--ch-type-hn-count-phone);
+  letter-spacing: -0.03em;
+  color: var(--ch-brass-bright);
+}
+.ch-hrs-lead .ch-hrs-lead__bar {
+  width: 100%;
+}
+.ch-hrs-lead__bar > .is-plan {
+  width: calc(var(--ch-hrs-all) * 100%);
+  opacity: 0.5;
+}
+.ch-hrs-lead__bar > .is-done {
+  width: calc(var(--ch-hrs-done) * 100%);
+}
+.ch-hrs-lead__bar > .is-cap {
+  left: calc(var(--ch-hrs-cap) * 100%);
+}
+.ch-hrs-lead__f {
+  font: var(--ch-type-callout);
+  color: var(--ch-on-green-ink-meta);
+  text-wrap: pretty;
+}
+
+/* The widgets: the days lead, the days off and the weeks beside them. */
+.ch-hrs-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-3);
+}
+.ch-hrs-w {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ch-hrs-w .ch-tile__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ch-space-3);
+}
+.ch-hrs-plot {
+  position: relative;
+}
+.ch-hrs-days,
+.ch-hrs-weeks,
+.ch-hrs-offs {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hrs-day,
+.ch-hrs-wk {
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--ch-space-1) 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-primary);
+}
+button:is(.ch-hrs-day, .ch-hrs-wk) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button:is(.ch-hrs-day, .ch-hrs-wk):hover {
+    background: var(--ch-sel);
+  }
+}
+button:is(.ch-hrs-day, .ch-hrs-wk):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+/* A column: the figures in one row over the bars, as Week by week has them, so the limit never crosses one. */
+.ch-hrs-day__plot {
+  --ch-hrs-plot: calc(112 * 1px);
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--ch-hrs-plot);
+  margin-top: calc(22 * var(--ch-type-k));
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-hrs-day__bar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: block;
+  overflow: hidden;
+  width: min(34px, 72%);
+  height: calc(var(--ch-hrs-v) * 100%);
+  border-radius: var(--ch-radius-sm) var(--ch-radius-sm) 0 0;
+  background: var(--ch-hrs-plan);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-green-600);
+  transform: translateX(-50%);
+}
+.ch-hrs-day__bar > i {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--ch-hrs-d) * 100%);
+  background: var(--ch-green-600);
+}
+.ch-hrs-day__v {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+  line-height: var(--ch-lead-tight);
+  transform: translateX(-50%);
+}
+.ch-hrs-day.is-off .ch-hrs-day__v {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-hrs-day, .ch-hrs-wk).is-warn :is(.ch-hrs-day__v, .ch-hrs-wk__v) {
+  color: var(--ch-warning-600);
+}
+.ch-hrs-day__d,
+.ch-hrs-wk__d {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  min-width: 34px;
+  margin-top: var(--ch-space-2);
+  padding: var(--ch-space-1);
+  border-radius: var(--ch-radius-md);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-hrs-day__d, .ch-hrs-wk__d) b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+:is(.ch-hrs-day__d, .ch-hrs-wk__d).ch-br-chosen b {
+  color: inherit;
+}
+.ch-hrs-day__c {
+  height: 14px;
+  color: var(--ch-brass-mark);
+}
+/* The limit runs across the columns; the key names it. */
+.ch-hrs-cap {
+  position: absolute;
+  top: calc(var(--ch-space-1) + 22 * var(--ch-type-k));
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 112px;
+  pointer-events: none;
+}
+/* Over the bars, on a strip of the card: a day past the limit is cut at it, so how far past can be read. */
+.ch-hrs-cap::before,
+.ch-hrs-cap::after {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--ch-hrs-v) * 100% - 1px);
+  left: 0;
+  border-top: 2px dashed var(--ch-brass-mark);
+  content: '';
+}
+.ch-hrs-cap::before {
+  bottom: calc(var(--ch-hrs-v) * 100% - 3px);
+  border-top: 6px solid var(--ch-card-bg);
+}
+.ch-hrs-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-key:empty {
+  display: none;
+}
+.ch-hrs-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-hrs-key > :is(.is-done, .is-plan)::before {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-green-600);
+  content: '';
+}
+.ch-hrs-key > .is-plan::before {
+  background: var(--ch-hrs-plan);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-green-600);
+}
+.ch-hrs-key svg {
+  color: var(--ch-brass-mark);
+}
+
+/* Days off. */
+/* Its circles stand on the same floor as the charts beside them. */
+.ch-hrs-w--off .ch-hrs-offs {
+  margin-top: auto;
+}
+.ch-hrs-offs li {
+  display: grid;
+  justify-items: center;
+  gap: var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-offs i {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(36 * var(--ch-type-k));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--ch-separator);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  font-style: normal;
+  color: var(--ch-text-tertiary);
+}
+.ch-hrs-offs .is-some i {
+  background: var(--ch-bg-inset);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-offs .is-all i {
+  background: var(--ch-green-100);
+  border: 1.5px solid var(--ch-green-600);
+  color: var(--ch-green-700);
+}
+.ch-hrs-offs .ch-br-chosen {
+  min-width: 22px;
+  border-radius: var(--ch-radius-sm);
+  text-align: center;
+}
+.ch-hrs-offs__k {
+  margin: auto 0 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-offs__k + .ch-hrs-offs.ch-hrs-offs {
+  margin-top: 0;
+}
+.ch-hrs-w .ch-hrs-w__foot {
+  margin: auto 0 0;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-w__foot.is-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ch-space-1) var(--ch-space-4);
+}
+.ch-hrs-w__lim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+  font: var(--ch-type-footnote);
+}
+.ch-hrs-w__lim::before {
+  width: 14px;
+  border-top: 2px solid var(--ch-brass-mark);
+  content: '';
+}
+.ch-hrs-w__lim.is-day::before {
+  border-top: 2px dashed var(--ch-brass-mark);
+}
+.ch-hrs-w__go.ch-btn {
+  align-self: flex-start;
+  margin: auto 0 0 calc(-1 * var(--ch-space-3));
+}
+
+/* Their floors line up, whatever stands over a bar. */
+.ch-hrs-weeks {
+  align-items: end;
+}
+/* Week by week: each week fills a track as tall as its own limit. */
+.ch-hrs-wk__v {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: calc(34 * var(--ch-type-k));
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-wk__plot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 112px;
+  margin-top: var(--ch-space-0_5);
+  border-bottom: var(--ch-hairline-w) solid var(--ch-separator);
+}
+.ch-hrs-wk__track,
+.ch-hrs-wk__cap {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(34px, 72%);
+  height: calc(var(--ch-hrs-cap) * 100%);
+  background: color-mix(in srgb, var(--ch-text-primary) 6%, transparent);
+  transform: translateX(-50%);
+}
+/* A week with nothing in it has no track, so it never reads as a full one. */
+.ch-hrs-wk.is-none .ch-hrs-wk__track {
+  display: none;
+}
+.ch-hrs-wk__cap {
+  bottom: calc(var(--ch-hrs-cap) * 100% - 3px);
+  box-sizing: border-box;
+  width: min(40px, 86%);
+  height: 6px;
+  border-block: 2px solid var(--ch-card-bg);
+  background: var(--ch-brass-mark);
+}
+/* The week on the page is the chosen one; today's week, when the page is on another, keeps a ring. */
+.ch-hrs-wk.is-now:not(.is-shown) .ch-hrs-wk__d {
+  box-shadow: var(--ch-brass-ring);
+}
+.ch-hrs-wk.is-shown .ch-hrs-wk__track {
+  background: color-mix(in srgb, var(--ch-text-primary) 10%, transparent);
+}
+
+/* A chart's words grow with Text Size until seven columns are full: past that the table and the words under it carry it. */
+.ch-hrs-plot :is(.ch-hrs-day__d, .ch-hrs-day.is-off .ch-hrs-day__v),
+.ch-hrs-weeks .ch-hrs-wk__d {
+  font-size: var(--ch-type-hrs-words);
+}
+.ch-hrs-offs :is(i, li > span:last-child) {
+  font-size: var(--ch-type-hrs-words);
+}
+:is(.ch-hrs-day__v, .ch-hrs-wk__v, .ch-hrs-day__d b, .ch-hrs-wk__d b) {
+  font-size: var(--ch-type-hrs-figs);
+}
+
+/* A day's share of the limit, under its figure. */
+.ch-hrs-td__bar {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 3px;
+  margin-top: var(--ch-space-0_5);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-inset);
+}
+.ch-hrs-td__bar::after {
+  display: block;
+  width: calc(var(--ch-hrs-v) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ch-green-600);
+  content: '';
+}
+.is-off > .ch-hrs-td__bar {
+  visibility: hidden;
+}
+.ch-hrs-comp {
+  margin-left: var(--ch-space-0_5);
+  color: var(--ch-brass-mark);
+}
+.is-today > .ch-hrs-comp {
+  color: inherit;
+}
+.is-warn > .ch-hrs-td__bar::after {
+  background: var(--ch-warning-600);
+}
+
+/* What one player's week is made of, under their row. */
+.ch-hrs-pw {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: var(--ch-space-2);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-bg-inset);
+  list-style: none;
+}
+.ch-hrs-pw .ch-hrs-seat.is-plain {
+  background: var(--ch-card-bg);
+}
+/* With the room, the week reads down two columns, so an event and its hours stay close. */
+@container (min-width: 861px) {
+  .ch-hrs-pw {
+    display: block;
+    column-gap: var(--ch-space-6);
+    columns: 2;
+  }
+  .ch-hrs-pw > li {
+    break-inside: avoid;
+  }
+}
+.ch-hrs-pw > li {
+  display: grid;
+  grid-template-columns: calc(52 * var(--ch-type-k)) minmax(0, 1fr);
+  gap: var(--ch-space-2);
+  padding-inline: var(--ch-space-2);
+}
+.ch-hrs-pw ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hrs-pw ul > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ch-space-2);
+}
+.ch-hrs-pw__d {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-pw__e {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-width: 0;
+  min-height: 44px;
+  font: var(--ch-type-callout);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ch-hrs-pw__h {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hrs-pw__none {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+
+/* What the hours are made of, over What counted. */
+.ch-hrs-made {
+  display: grid;
+  gap: var(--ch-space-2);
+  margin-bottom: var(--ch-space-4);
+}
+.ch-hrs-made__t {
+  margin: 0;
+  font: var(--ch-type-subhead);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-made__t b {
+  font: var(--ch-type-headline);
+  color: var(--ch-text-primary);
+}
+.ch-hrs-made__bar {
+  display: flex;
+  gap: var(--ch-space-0_5);
+  overflow: hidden;
+  height: 12px;
+  border-radius: var(--ch-radius-full);
+}
+.ch-hrs-made :is(.is-practice, .is-qualifier, .is-tournament, .is-meeting, .is-travel, .is-other) {
+  --ch-hrs-part: var(--ch-text-tertiary);
+}
+.ch-hrs-made .is-practice {
+  --ch-hrs-part: var(--ch-green-600);
+}
+.ch-hrs-made .is-qualifier {
+  --ch-hrs-part: var(--ch-brass-wash);
+}
+.ch-hrs-made .is-tournament {
+  --ch-hrs-part: var(--ch-brass);
+}
+.ch-hrs-made__bar > :is(.is-tournament, .is-qualifier),
+.ch-hrs-made__l :is(.is-tournament, .is-qualifier)::before {
+  box-sizing: border-box;
+  border: 1px solid var(--ch-brass-mark);
+}
+.ch-hrs-made__bar > i {
+  min-width: 4px;
+  background: var(--ch-hrs-part);
+}
+.ch-hrs-made__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-made__l li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-hrs-made__l li::before {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-hrs-part);
+  content: '';
+}
+.ch-hrs-made__l b {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+
+/* The season along the year, over the rules. */
+.ch-hrs-season {
+  display: grid;
+  gap: var(--ch-space-1);
+  margin-bottom: var(--ch-space-4);
+  font: var(--ch-type-footnote);
+  line-height: var(--ch-lead-caption);
+  color: var(--ch-text-secondary);
+}
+.ch-hrs-season__bar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-bg-inset);
+}
+.ch-hrs-season__bar > i {
+  position: absolute;
+  inset: 0 auto 0 calc(var(--ch-hrs-x) * 100%);
+  width: calc(var(--ch-hrs-w) * 100%);
+  border-radius: inherit;
+  background: var(--ch-green-600);
+}
+.ch-hrs-season__bar > b {
+  position: absolute;
+  top: calc(-1 * var(--ch-space-1));
+  bottom: calc(-1 * var(--ch-space-1));
+  left: calc(var(--ch-hrs-x) * 100%);
+  transform: translateX(-50%);
+  width: 6px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass);
+  border: 1px solid var(--ch-brass-mark);
+  outline: 2px solid var(--ch-card-bg);
+}
+.ch-hrs-season__m {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.ch-hrs-season__l {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-4);
+}
+.ch-hrs-season__l b {
+  color: var(--ch-text-primary);
 }
 
 /* What counted: every event of the week by day. */
@@ -481,9 +1196,21 @@
   box-shadow: var(--ch-elevation-card);
   list-style: none;
 }
+/* With the room, the days read down two columns, so an event and its hours stay close. */
+@container (min-width: 861px) {
+  .ch-hrs-ev {
+    display: block;
+    column-gap: var(--ch-space-5);
+    columns: 2;
+  }
+  .ch-hrs-ev__day {
+    break-inside: avoid;
+    padding-bottom: var(--ch-space-4);
+  }
+}
 .ch-hrs-ln {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--ch-space-3);
   min-height: 52px;
@@ -493,13 +1220,34 @@
   box-shadow: var(--ch-rule-top-sep);
 }
 .ch-hrs-ln__main {
+  position: relative;
   display: grid;
   gap: 2px;
   min-width: 0;
 }
+.ch-hrs-ln__u {
+  margin-left: var(--ch-space-0_5);
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
 .ch-hrs-ln__t {
+  justify-self: start;
+  color: var(--ch-text-primary);
+  text-decoration: none;
   font: var(--ch-type-callout);
   overflow-wrap: anywhere;
+}
+/* The title opens the event, and so does the whole of its text: one target as tall as the line. */
+.ch-hrs-ln__t::after {
+  position: absolute;
+  inset: calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-2)) calc(-1 * var(--ch-space-3)) calc(-1 * (var(--ch-space-8) + var(--ch-space-3)));
+  border-radius: var(--ch-radius-md);
+  content: '';
+}
+@media (hover: hover) {
+  .ch-hrs-ln__t:hover {
+    color: var(--ch-green-700);
+  }
 }
 .ch-hrs-ln__m,
 .ch-hrs-ln__why {
@@ -540,7 +1288,7 @@
   font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
 }
-.ch-hrs-draft {
+.ch-hrs-counted > .ch-hrs-draft {
   margin: var(--ch-space-3) 0 0;
   font: var(--ch-type-footnote);
   line-height: var(--ch-lead-caption);
@@ -752,22 +1500,83 @@
   .ch-hrs-tools__act .ch-btn:first-of-type {
     flex: 1;
   }
+  /* One block under the section's head, clear of its rule. */
+  .ch-hrs-counted {
+    padding-top: var(--ch-space-3);
+  }
   .ch-hrs-cites li {
     flex-direction: column;
     gap: 0;
   }
   .ch-hrs-ln {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .ch-hrs-ln__act {
-    grid-column: 1 / -1;
-    justify-self: start;
+  /* Change stands under the hours it changes, beside the event's own lines. */
+  .ch-hrs-ln:has(.ch-hrs-ln__act) {
+    row-gap: 0;
+  }
+  .ch-hrs-ln:has(.ch-hrs-ln__act) > :is(.ch-hrs-seat, .ch-hrs-ln__main) {
+    grid-row: 1 / span 2;
+  }
+  .ch-hrs-ln:has(.ch-hrs-ln__act) > .ch-hrs-ln__h {
+    align-self: end;
+  }
+  .ch-hrs-ln__act.ch-btn {
+    grid-column: 3;
+    justify-self: end;
+    margin: 0 calc(-1 * var(--ch-space-3)) calc(-1 * var(--ch-space-2)) 0;
   }
 }
 
 @media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
   .ch-hrs-tools {
     gap: var(--ch-space-3);
+  }
+  /* The head: what the week is read against on the left, the figure the page is about on the right. */
+  .ch-hrs-h:has(.ch-hrs-lead) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    align-items: stretch;
+  }
+  .ch-hrs-lead {
+    grid-area: 1 / 2 / span 2;
+  }
+  .ch-hrs-h:has(.ch-hrs-lead) > .ch-hrs-tools {
+    align-self: end;
+  }
+  /* Two questions stand side by side; one takes the row. */
+  .ch-hrs-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-hrs-body > :not(.ch-hrs-q),
+  .ch-hrs-body > .ch-hrs-q:not(.ch-hrs-q + .ch-hrs-q):not(:has(+ .ch-hrs-q)) {
+    grid-column: 1 / -1;
+  }
+  .ch-hrs-q > .ch-hrs-note,
+  .ch-hrs-q.ch-hrs-note {
+    align-content: start;
+    box-sizing: border-box;
+    height: 100%;
+  }
+  .ch-hrs-board {
+    grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.8fr) minmax(0, 1.35fr);
+    gap: var(--ch-space-4);
+  }
+  /* With attendance missing the other weeks are left out: the two that stand take the row. */
+  .ch-hrs-board:not(:has(> .ch-hrs-w--weeks)) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.8fr);
+  }
+  .ch-hrs-board.is-bare > .ch-hrs-w--weeks {
+    grid-column: 1 / -1;
+  }
+  @container (max-width: 960px) {
+    .ch-hrs-board {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .ch-hrs-board > .ch-hrs-w--days {
+      grid-column: 1 / -1;
+    }
   }
   [data-ui='clubhouse'] main.ch-hrs[data-canopy] .ch-hrs-h[data-canopy-head] {
     padding: 18px 22px;
