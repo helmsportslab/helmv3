@@ -3051,28 +3051,17 @@ html[data-motion='off'] .ch-sl-tile {
 }
 
 /* ---------- Detail (1 Jan 2027: more brass, more to read on each screen) ----------
-   Brass marks what is chosen, newest or still waiting. One mark value, mixed from the page's two brasses until the shared
-   one lands: 3:1 on the card in light and dark. Brass words keep --ch-hn-brass, which reads at 4.5:1. */
-.ch-sl-board,
-.ch-hn {
-  --ch-hd-mark: color-mix(in srgb, var(--ch-hn-brass) 45%, var(--ch-brass-glyph));
-  --ch-hd-rim: 1px solid color-mix(in srgb, var(--ch-hd-mark) 55%, transparent);
-}
-
+   Brass marks what leads, what is chosen or newest, and what still waits. Values and parts: tokens.css --ch-brass* and
+   ui/Brass. */
 /* Seats: what kind of thing a row is, or the day it falls on. */
-.ch-hd-seat,
 .ch-hd-date {
   flex: none;
   display: grid;
   place-items: center;
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-hn-brass-bg);
-  border: var(--ch-hd-rim);
-  color: var(--ch-hn-brass);
-}
-.ch-hd-seat {
-  inline-size: 36px;
-  block-size: 36px;
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-brass-ink);
 }
 .ch-hd-date {
   align-content: center;
@@ -3088,14 +3077,15 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-headline);
   font-weight: var(--ch-fw-700);
 }
-.ch-hd-seat.is-quiet {
+.ch-hd-seat {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: min(calc(30 * var(--ch-type-k)), 45px);
+  aspect-ratio: 1;
+  border-radius: var(--ch-radius-sm);
   background: var(--ch-hn-fill);
-  border-color: transparent;
   color: var(--ch-hn-ink-3);
-}
-.ch-hd-date.is-today {
-  background: var(--ch-hn-forest);
-  color: var(--ch-hn-countdown);
 }
 
 /* Scores against par */
@@ -3178,7 +3168,7 @@ html[data-motion='off'] .ch-sl-tile {
   background: var(--ch-hn-accent);
 }
 .ch-hd-bar.is-newest i {
-  background: var(--ch-hd-mark);
+  background: var(--ch-brass-mark);
 }
 .ch-hd-bar .ch-hd-spread__col b {
   position: absolute;
@@ -3199,7 +3189,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-hd-bar.is-newest em,
 .ch-hd-bar.is-newest .ch-hd-spread__col b {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
   font-weight: var(--ch-fw-700);
 }
 /* At a large text size a bar's tag has no room: its figure stays. */
@@ -3221,33 +3211,19 @@ html[data-motion='off'] .ch-sl-tile {
   padding-block-end: var(--ch-space-2);
   border-block-start: 1px solid var(--ch-hn-line);
 }
-.ch-hd-figs dt {
-  color: var(--ch-hn-ink-3);
-  font: var(--ch-type-footnote);
-}
-.ch-hd-figs dd {
-  margin: 0;
-  color: var(--ch-number-ink);
-  font: var(--ch-type-title);
-  font-weight: var(--ch-fw-700);
-}
-.ch-hd-figs small {
-  color: var(--ch-hn-ink-3);
-  font: var(--ch-type-footnote);
-}
 .ch-hd-quietly {
   display: grid;
   gap: var(--ch-space-0_5);
   margin: var(--ch-space-3) 0 0;
   padding: var(--ch-space-3);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-hn-brass-bg);
-  border: var(--ch-hd-rim);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
   color: var(--ch-hn-ink);
   font: var(--ch-type-footnote);
 }
 .ch-hd-quietly b {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
   font-weight: var(--ch-fw-700);
 }
 
@@ -3264,7 +3240,7 @@ html[data-motion='off'] .ch-sl-tile {
 }
 .ch-hd-foot > svg {
   flex: none;
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
 }
 .ch-hd-foot > span:last-child {
   flex: 1 1 6em;
@@ -3290,8 +3266,8 @@ html[data-motion='off'] .ch-sl-tile {
   margin-inline-start: calc(-1 * var(--ch-space-px));
   border-radius: var(--ch-radius-full);
   outline: var(--ch-space-0_5) solid var(--ch-hn-card);
-  background: var(--ch-hn-brass-bg);
-  color: var(--ch-hn-brass);
+  background: var(--ch-brass-wash);
+  color: var(--ch-brass-ink);
   font: var(--ch-type-caption);
   font-style: normal;
   font-weight: var(--ch-fw-700);
@@ -3308,7 +3284,7 @@ html[data-motion='off'] .ch-sl-tile {
   font-weight: var(--ch-fw-600);
 }
 .ch-sl-week__what em.ch-hd-answer.is-open {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
 }
 .ch-hd-later {
   display: grid;
@@ -3332,9 +3308,8 @@ html[data-motion='off'] .ch-sl-tile {
   overflow-wrap: anywhere;
   font-weight: var(--ch-fw-600);
 }
-.ch-sl-days li.is-today svg,
-.ch-sl-days li.is-today i {
-  color: var(--ch-hn-countdown);
+.ch-sl-days li.is-today :is(svg, i) {
+  color: inherit;
   opacity: 1;
 }
 
@@ -3352,7 +3327,7 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-hd-still,
 .ch-ws-ev__b > .ch-hd-still {
   overflow-wrap: anywhere;
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
   font: var(--ch-type-footnote);
 }
 
@@ -3382,7 +3357,7 @@ html[data-motion='off'] .ch-sl-tile {
   font-style: normal;
 }
 .ch-sl-badge {
-  border: var(--ch-hd-rim);
+  border: 1px solid var(--ch-brass-rim);
 }
 
 /* Waiting on */
@@ -3393,9 +3368,9 @@ html[data-motion='off'] .ch-sl-tile {
   min-inline-size: max(28px, 2.2em);
   min-block-size: max(28px, 2.2em);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-brass-bg);
-  border: var(--ch-hd-rim);
-  color: var(--ch-hn-brass);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-brass-ink);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-700);
 }
@@ -3440,7 +3415,7 @@ html[data-motion='off'] .ch-sl-tile {
   font-style: normal;
 }
 .ch-hd-items em.is-late {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
   font-weight: var(--ch-fw-600);
 }
 
@@ -3462,8 +3437,8 @@ html[data-motion='off'] .ch-sl-tile {
   min-block-size: 44px;
   padding: 0 var(--ch-space-3);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-hn-brass-bg);
-  border: var(--ch-hd-rim);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
   font-weight: var(--ch-fw-600);
   text-align: start;
   cursor: pointer;
@@ -3477,11 +3452,7 @@ html[data-motion='off'] .ch-sl-tile {
   align-items: flex-start;
   gap: var(--ch-space-3);
 }
-.ch-ws-facts dt .ch-hd-seat {
-  inline-size: 28px;
-  block-size: 28px;
-}
-.ch-ws-facts dt .ch-hd-seat svg {
+.ch-ws-facts dt .ch-br-seat svg {
   margin: 0;
 }
 .ch-hd-subhead {
@@ -3493,7 +3464,7 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-headline);
 }
 .ch-hd-subhead svg {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
 }
 .ch-hd-mine,
 .ch-hn.is-phone .ch-hd-mine {
@@ -3507,7 +3478,7 @@ html[data-motion='off'] .ch-sl-tile {
   text-align: start;
   cursor: pointer;
 }
-.ch-hd-mine > span:not(.ch-hd-seat) {
+.ch-hd-mine > span:not(.ch-br-seat) {
   display: grid;
   flex: 1;
   font: var(--ch-type-footnote);
@@ -3525,9 +3496,9 @@ html[data-motion='off'] .ch-sl-tile {
   gap: var(--ch-space-1);
 }
 .ch-ws-doc__page em.is-new {
-  background: var(--ch-hn-brass-bg);
-  border: var(--ch-hd-rim);
-  color: var(--ch-hn-brass);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-brass-ink);
 }
 .ch-hd-docsize {
   margin-block-start: auto;
@@ -3559,17 +3530,12 @@ html[data-motion='off'] .ch-sl-tile {
 /* Late and still waiting are brass; red is kept for what failed. */
 .ch-hn :is(.ch-hn-meta, .ch-hn-meter, .ch-hn-st).is-warn,
 .ch-hn .ch-hn-row__b span.is-warn {
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
 }
 /* The days of a trip: brass rings on the thread. */
 .ch-hn-itin__dot {
   background: var(--ch-hn-card);
-  border: 3px solid var(--ch-hd-mark);
-}
-/* Today is the chosen day: forest with its date in brass. */
-.ch-sl-days li.is-today {
-  background: var(--ch-hn-forest);
-  color: var(--ch-hn-countdown);
+  border: 3px solid var(--ch-brass-mark);
 }
 /* A white tile's title needs no band's room under it. */
 .ch-sl-tile:not(.ch-sl-pass) > .ch-sl-h + * {
@@ -3684,8 +3650,8 @@ html[data-motion='off'] .ch-sl-tile {
   padding-inline-start: 0;
 }
 .ch-ws-section[aria-label='Who has acknowledged it'] .ch-ws-chip.is-out i {
-  border-color: var(--ch-hd-mark);
-  color: var(--ch-hn-brass);
+  border-color: var(--ch-brass-mark);
+  color: var(--ch-brass-ink);
 }
 .ch-hn.is-phone .ch-hn-qi:has(> .ch-hn-st):not(.is-done) {
   display: grid;
@@ -3769,4 +3735,25 @@ html[data-motion='off'] .ch-sl-tile {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.ch-sl-h:has(> .ch-br-seat) {
+  align-items: center;
+}
+/* A half-width card on the phone has room for its name alone. */
+@media (max-width: 1023px) {
+  .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > .ch-br-seat {
+    display: none;
+  }
+}
+/* The lead card's brass edge. The banded card shadow (ui.css) outranks .ch-br-frame through its #ch-look, so the frame
+   is asked for again here at a rank above it. */
+:is([data-ui='clubhouse'], #ch-look) .ch-sl-tile.ch-sl-t-rounds.ch-br-frame.ch-br-frame.ch-br-frame {
+  box-shadow: var(--ch-brass-elevation-frame);
+}
+.ch-sl-tile.ch-br-frame {
+  padding-block-end: var(--ch-space-5);
+}
+/* Room for the first card's edge under the panel's head, which cuts what scrolls. */
+.ch-sl-ws.is-desk .ch-sl-ws__scroll {
+  padding-block-start: var(--ch-space-0_5);
 }

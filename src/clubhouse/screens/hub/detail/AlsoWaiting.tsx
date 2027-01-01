@@ -18,7 +18,7 @@ export function AlsoWaiting({ p }: { p: HubNextProps }) {
   if (!events.length && !posts.length) return null;
   const left = eventsLeft + postsLeft;
   return (
-    <HubCard title="Also waiting on you" id="ch-hd-also" aside={<span className="ch-hn-aside ch-num">{left ? `${left} open` : 'All answered'}</span>}>
+    <HubCard title="Also waiting on you" id="ch-hd-also" className="ch-br-rim" aside={<span className="ch-hn-aside ch-num">{left ? `${left} open` : 'All answered'}</span>}>
       <ul className="ch-hn-rows">
         {posts.map((a) => (
           <li key={a.id} className="ch-hn-qi">

@@ -268,7 +268,7 @@ function MineFirst({ t, p }: { t: ChHubTrip; p: HubNextProps }) {
   const left = p.queue?.left ?? 0;
   if (!t.mine || t.phase === 'past' || t.phase === 'away' || !left) return null;
   return (
-    <button data-ctl="CTL-P010-135" type="button" className="ch-hn-card ch-hd-mine" onClick={() => p.go('tasks')}>
+    <button data-ctl="CTL-P010-135" type="button" className="ch-hn-card ch-hd-mine ch-br-press" onClick={() => p.go('tasks')}>
       <IconSeat icon={ClipboardList} />
       <span>
         <b className="ch-num">{plural(left, 'thing')} waiting on you</b>
@@ -315,7 +315,7 @@ export function HubTravel({ p }: { p: HubNextProps }) {
   ) : null;
   if (!trip) {
     return (
-      <div className="ch-hn-stack">
+      <div className="ch-hn-stack ch-br-empty">
         {notice}
         <EmptyState
           size="page"

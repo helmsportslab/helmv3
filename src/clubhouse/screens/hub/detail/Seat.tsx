@@ -1,13 +1,15 @@
-/** The small brass-rimmed seats a row leads with: what kind of thing it is, or the day it falls on. */
+/** The seats a row leads with: what kind of thing it is (the shared BrassSeat, plain once settled), or the day it falls on. */
 import type { LucideIcon } from 'lucide-react';
 import { BookOpen, ClipboardList, Dumbbell, Flag, HeartPulse, Plane } from 'lucide-react';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { monthDay } from '../board/board-model';
 
 export function IconSeat({ icon, quiet = false }: { icon: LucideIcon; /** Settled: nothing here waits, so it is not brass. */ quiet?: boolean }) {
+  if (!quiet) return <BrassSeat icon={icon} />;
   return (
-    <span className={'ch-hd-seat' + (quiet ? ' is-quiet' : '')} aria-hidden="true">
-      <Icon icon={icon} size={18} />
+    <span className="ch-hd-seat" aria-hidden="true">
+      <Icon icon={icon} size={16} />
     </span>
   );
 }
@@ -16,7 +18,7 @@ export function IconSeat({ icon, quiet = false }: { icon: LucideIcon; /** Settle
 export function DateSeat({ iso, top, today = false }: { iso: string; /** In place of the month, such as a weekday. */ top?: string; today?: boolean }) {
   const [month, day] = monthDay(iso).split(' ');
   return (
-    <span className={'ch-hd-date' + (today ? ' is-today' : '')} aria-hidden="true">
+    <span className={'ch-hd-date' + (today ? ' ch-br-chosen' : '')} aria-hidden="true">
       <small>{top ?? month}</small>
       <b className="ch-num">{day}</b>
     </span>

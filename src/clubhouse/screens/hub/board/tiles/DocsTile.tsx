@@ -5,6 +5,7 @@
  * and size; two ruled pages behind it, fanned; "7 files" under it. The pages are drawn, not thumbnails. The back pages rotate
  * out from under the top page on the board's first view (arrival.ts).
  */
+import { Folder } from 'lucide-react';
 import type { ChTeamHub } from '../../../../data/hub';
 import { pluralWord } from '../../../../lib/plural';
 import { HubFigure } from '../../next/HubFigure';
@@ -20,7 +21,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
   const { first } = useBoardArrival();
   if (docs.error) {
     return (
-      <Tile index={5} tab="docs" title="Documents" open={open} className="is-failed">
+      <Tile index={5} tab="docs" icon={Folder} title="Documents" open={open} className="is-failed">
         <TileFailed what="documents" code="CH-10204" covered={covered} />
       </Tile>
     );
@@ -29,7 +30,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
   const top = files[0];
   if (!top) {
     return (
-      <Tile index={5} tab="docs" title="Documents" open={open} className="is-empty">
+      <Tile index={5} tab="docs" icon={Folder} title="Documents" open={open} className="is-empty">
         <div className="ch-sl-empty is-left">
           <span className="ch-sl-outline ch-sl-outline--page" aria-hidden="true" />
           <b>No files yet</b>
@@ -44,7 +45,7 @@ export function DocsTile({ docs, role, covered, open, onAdd }: { docs: ChTeamHub
     );
   }
   return (
-    <Tile index={5} tab="docs" title="Documents" aside={<span className="ch-sl-desk-only">{filesWord(files.length)}</span>} open={open} className="ch-sl-docs">
+    <Tile index={5} tab="docs" icon={Folder} title="Documents" aside={<span className="ch-sl-desk-only">{filesWord(files.length)}</span>} open={open} className="ch-sl-docs">
       <div className="ch-sl-stack" aria-hidden="true">
         <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[0]}deg)` }} />
         <span className="ch-sl-paper is-back" style={{ transform: `rotate(${FAN[1]}deg)` }} />

@@ -116,7 +116,7 @@ export function RoundsTile({ rounds, pulse, role, covered, open }: { rounds: ChT
   const post = rebuiltHref('/golf/dashboard/rounds/new', role);
   if (rounds.error) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="is-failed">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="is-failed">
         <TileFailed what="rounds" code="CH-10213" covered={covered} warn />
       </Tile>
     );
@@ -124,7 +124,7 @@ export function RoundsTile({ rounds, pulse, role, covered, open }: { rounds: ChT
   const [first, ...rest] = rounds.rows;
   if (!first) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="is-empty">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="is-empty">
         <div className="ch-sl-empty">
           <span className="ch-sl-outline ch-sl-outline--slip" aria-hidden="true" />
           <b>{coach ? 'No rounds posted yet' : 'No rounds posted yet'}</b>
@@ -142,7 +142,7 @@ export function RoundsTile({ rounds, pulse, role, covered, open }: { rounds: ChT
   const peek = rest.slice(0, 2);
   if (coach) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds ch-br-frame">
         <div className="ch-sl-scorecard">
           <Slip r={first} coach tile={0} />
           {peek.map((r) => {
@@ -164,7 +164,7 @@ export function RoundsTile({ rounds, pulse, role, covered, open }: { rounds: ChT
     );
   }
   return (
-    <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
+    <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds ch-br-frame">
       <div className={'ch-sl-tray' + (peek.length ? ` has-peek-${peek.length}` : '')}>
         {peek
           .slice()

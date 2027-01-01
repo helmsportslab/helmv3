@@ -5,7 +5,7 @@
  * from today: weekday letter and date, today selected in ink, a dot on a day with events, a flag on a day with a trip or a
  * qualifier. Empty: EMPTY_COPY's "No events this week" with the strip drawn and no dots.
  */
-import { Flag } from 'lucide-react';
+import { CalendarDays, Flag } from 'lucide-react';
 import type { ChHubRsvp, ChRsvp, ChTeamHub } from '../../../../data/hub';
 import { EMPTY_COPY } from '../../../../ui/empty-copy';
 import { Icon } from '../../../../ui/Icon';
@@ -39,7 +39,7 @@ export function WeekTile({
   const coach = role === 'coach';
   if (week.error) {
     return (
-      <Tile index={2} tab="week" title="This week" aside="Calendar" open={open} className="is-failed">
+      <Tile index={2} tab="week" icon={CalendarDays} title="This week" aside="Calendar" open={open} className="is-failed">
         <TileFailed what="the next 7 days" code="CH-10201" covered={covered} />
       </Tile>
     );
@@ -50,7 +50,7 @@ export function WeekTile({
   const answer = replyWords(asked, coach, asked && replies.get(asked.eventId));
   const later = eventsAfterNext(week.days);
   return (
-    <Tile index={2} tab="week" title="This week" aside="Calendar" open={open} className={'ch-sl-week' + (next ? '' : ' is-empty')}>
+    <Tile index={2} tab="week" icon={CalendarDays} title="This week" aside="Calendar" open={open} className={'ch-sl-week' + (next ? '' : ' is-empty')}>
       {next ? (
         <div className="ch-sl-week__next">
           <b className="ch-sl-week__time ch-num">
@@ -71,7 +71,7 @@ export function WeekTile({
       )}
       <ol className="ch-sl-days" aria-label="The next seven days">
         {days.map((d) => (
-          <li key={d.date} className={(d.today ? 'is-today ' : '') + (d.dot ? 'has-dot ' : '')} aria-current={d.today ? 'date' : undefined}>
+          <li key={d.date} className={(d.today ? 'is-today ch-br-chosen ' : '') + (d.dot ? 'has-dot ' : '')} aria-current={d.today ? 'date' : undefined}>
             <span className="ch-sl-days__w" aria-hidden="true">
               {d.letter}
             </span>

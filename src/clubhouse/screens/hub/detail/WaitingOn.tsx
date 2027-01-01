@@ -83,7 +83,7 @@ export function WaitingOn({ waiting, id, title = 'Waiting on', who = 'player', o
     <HubCard
       title={title}
       id={id}
-      className="ch-hd-waiting"
+      className="ch-hd-waiting ch-br-rim"
       aside={
         missing.length ? null : (
           <span className="ch-hn-aside ch-num">

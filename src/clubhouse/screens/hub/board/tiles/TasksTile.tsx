@@ -5,7 +5,7 @@
  * order the hub reads them, each with a meter, done of assigned ("4/6"). Player: "To do" with "3 open", up to three tasks with
  * a circle tick (the hub's one TaskTick), late first. A tick acts in place and never opens the workspace.
  */
-import { Hourglass } from 'lucide-react';
+import { Hourglass, ListTodo } from 'lucide-react';
 import type { ChHubTask, ChTeamHub } from '../../../../data/hub';
 import { TaskTick } from '../../next/home';
 import { HubFigure } from '../../next/HubFigure';
@@ -61,7 +61,7 @@ export function TasksTile({
   const aside = tasksAside({ coach, late, open: openCount });
   if (tasks.error) {
     return (
-      <Tile index={3} tab="tasks" title={title} open={open} className="is-failed">
+      <Tile index={3} tab="tasks" icon={ListTodo} title={title} open={open} className="is-failed">
         <TileFailed what={coach ? 'tasks' : 'your tasks'} code="CH-10203" covered={covered} />
         {coach ? null : foot}
       </Tile>
@@ -69,7 +69,7 @@ export function TasksTile({
   }
   if (!tasks.rows.length) {
     return (
-      <Tile index={3} tab="tasks" title={title} open={open} className="is-empty">
+      <Tile index={3} tab="tasks" icon={ListTodo} title={title} open={open} className="is-empty">
         <div className="ch-sl-empty is-left">
           <b>{coach || also ? 'No tasks right now' : 'Nothing to do'}</b>
           {coach ? <span>Tasks you assign land on each player’s calendar as a deadline.</span> : null}
@@ -89,6 +89,7 @@ export function TasksTile({
     <Tile
       index={3}
       tab="tasks"
+      icon={ListTodo}
       title={title}
       aside={aside ? <span className={aside.late ? 'ch-sl-late' : undefined}>{aside.word}</span> : undefined}
       open={open}

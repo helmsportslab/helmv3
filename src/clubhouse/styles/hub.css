@@ -4103,16 +4103,11 @@ html[data-fw-theme='dark'] .ch-hw--dark {
 .ch-hb-evpick button > .ch-hd-date {
   grid-row: 1 / span 2;
 }
-/* The same brass pair as team-hub.css's Detail section, until the shared values land. */
-.ch-hb-evpick {
-  --ch-hd-mark: color-mix(in srgb, var(--ch-hn-brass) 45%, var(--ch-brass-glyph));
-  --ch-hd-rim: 1px solid color-mix(in srgb, var(--ch-hd-mark) 55%, transparent);
+.ch-hb-evpick button .ch-hd-date.ch-br-chosen,
+.ch-hb-evpick button .ch-hd-date.ch-br-chosen b {
+  color: var(--ch-brass-on);
 }
-.ch-hb-evpick button .ch-hd-date.is-today,
-.ch-hb-evpick button .ch-hd-date.is-today b {
-  color: var(--ch-hn-countdown);
-}
-.ch-hb-evpick button .ch-hd-date:not(.is-today),
-.ch-hb-evpick button .ch-hd-date:not(.is-today) b {
-  color: var(--ch-hn-brass);
+.ch-hb-evpick button .ch-hd-date:not(.ch-br-chosen),
+.ch-hb-evpick button .ch-hd-date:not(.ch-br-chosen) b {
+  color: var(--ch-brass-ink);
 }

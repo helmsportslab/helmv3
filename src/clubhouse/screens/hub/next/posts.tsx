@@ -187,7 +187,7 @@ export function HubPosts({ p }: { p: HubNextProps }) {
   if (p.data.announcements.error) return <HubFailed title="Announcements" id="ch-hn-anns" code="CH-10206" what="announcements" covered={p.covered} />;
   if (!p.anns.length) {
     return (
-      <div className="ch-hn-stack">
+      <div className="ch-hn-stack ch-br-empty">
         <EmptyState
           size="page"
           icon={Megaphone}

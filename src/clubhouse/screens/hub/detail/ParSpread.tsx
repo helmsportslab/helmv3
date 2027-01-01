@@ -3,6 +3,7 @@
  * the chart needs no scale to read. Under par hangs below the line in green. Decoration to a screen reader, which gets
  * the same facts in the line under it.
  */
+import { StatFigure } from '../../../ui/Brass';
 import type { CSSProperties } from 'react';
 import { plural } from '../../../lib/plural';
 import type { ParSpread as Spread } from './model';
@@ -40,24 +41,11 @@ const toneOf = (toPar: number) => (toPar < 0 ? 'is-under' : toPar > 0 ? 'is-over
 export function SpreadFigures({ spread }: { spread: Spread }) {
   const n = spread.bars.length;
   return (
-    <dl className="ch-hd-figs">
-      <div>
-        <dt>Average to par</dt>
-        <dd className="ch-num">{spread.average}</dd>
-      </div>
-      <div>
-        <dt>Under par</dt>
-        <dd className="ch-num">
-          {spread.under} <small>of {n}</small>
-        </dd>
-      </div>
-      {spread.greens == null ? null : (
-        <div>
-          <dt>Greens hit</dt>
-          <dd className="ch-num">{spread.greens}%</dd>
-        </div>
-      )}
-    </dl>
+    <div className="ch-hd-figs">
+      <StatFigure label="Average to par" value={spread.average} />
+      <StatFigure label="Under par" value={spread.under} unit={`of ${n}`} />
+      {spread.greens == null ? null : <StatFigure label="Greens hit" value={spread.greens} unit="%" />}
+    </div>
   );
 }
 

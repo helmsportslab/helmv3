@@ -6,7 +6,7 @@
  * acknowledged with a dashed face per player not yet, and "5 of 6 acknowledged". A player who has not acknowledged gets one
  * "Got it" button that acts in place; once it lands the button reads "Acknowledged".
  */
-import { Check } from 'lucide-react';
+import { Check, Megaphone } from 'lucide-react';
 import type { ChHubAnnouncement, ChTeamHub } from '../../../../data/hub';
 import { haptic } from '../../../../lib/haptics';
 import { useAction, type ServerResult } from '../../../../lib/use-action';
@@ -73,14 +73,14 @@ export function NoticeTile({
   const save = useAction('hub.acknowledge', onAck, (post: ChHubAnnouncement) => ({ done: '', failed: `Couldn’t acknowledge “${post.title}”`, code: 'CH-10002' }), readAgain);
   if (error) {
     return (
-      <Tile index={4} tab="ann" title="Announcements" open={open} className="is-failed">
+      <Tile index={4} tab="ann" icon={Megaphone} title="Announcements" open={open} className="is-failed">
         <TileFailed what="announcements" code="CH-10206" covered={covered} />
       </Tile>
     );
   }
   if (!featured || !anns.length) {
     return (
-      <Tile index={4} tab="ann" title="Announcements" open={open} className="is-empty">
+      <Tile index={4} tab="ann" icon={Megaphone} title="Announcements" open={open} className="is-empty">
         <div className="ch-sl-empty is-left">
           <b>Nothing posted yet</b>
           {coach ? <span>Pin pairings, tee times and changes here.</span> : null}
@@ -99,7 +99,7 @@ export function NoticeTile({
   const mine = !coach && acked && !a.acked ? 1 : 0;
   const title = noticeTitle(a);
   return (
-    <Tile index={4} tab="ann" title={title} open={(tab, el) => { onFocusPost?.(a.id); open(tab, el); }} className="ch-sl-notice" label={`${title}: ${a.title}`}>
+    <Tile index={4} tab="ann" icon={Megaphone} title={title} open={(tab, el) => { onFocusPost?.(a.id); open(tab, el); }} className="ch-sl-notice" label={`${title}: ${a.title}`}>
       <p className="ch-sl-notice__title">{a.title}</p>
       <p className="ch-sl-notice__by">{[a.by, a.when].filter(Boolean).join(' · ')}</p>
       {a.body ? <p className="ch-hd-excerpt">{a.body}</p> : null}

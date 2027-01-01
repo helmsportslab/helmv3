@@ -40,7 +40,7 @@ function Summary({ p, rows }: { p: HubNextProps; rows: ChHubTask[] }) {
   const total = f.done + f.left;
   const line = untouchedLine(f);
   return (
-    <HubCard id="ch-hn-board" label="This season’s tasks" className="ch-ws-sum">
+    <HubCard id="ch-hn-board" label="This season’s tasks" className="ch-ws-sum ch-br-frame">
       <p>
         <b className="ch-num">{f.done}</b> <span className="ch-num">of {total} done this season</span>
       </p>
@@ -194,7 +194,7 @@ function PlayerRow({ t, p }: { t: ChHubTask; p: HubNextProps }) {
 function PlayerProgress({ rows, done, late }: { rows: ChHubTask[]; done: number; late: number }) {
   if (!rows.length) return null;
   return (
-    <HubCard id="ch-hd-progress" label="Your tasks this season" className="ch-ws-sum">
+    <HubCard id="ch-hd-progress" label="Your tasks this season" className="ch-ws-sum ch-br-frame">
       <p>
         <b className="ch-num">{done}</b> <span className="ch-num">of {rows.length} done this season</span>
       </p>
@@ -234,7 +234,7 @@ export function HubTasks({ p }: { p: HubNextProps }) {
   const older = p.tasks.older ?? [];
   if (!rows.length && !older.length) {
     return (
-      <div className="ch-hn-stack">
+      <div className="ch-hn-stack ch-br-empty">
         {notice}
         {others}
         <EmptyState

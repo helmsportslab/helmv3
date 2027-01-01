@@ -136,7 +136,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
       }
     : {};
   return (
-    <div className="ch-hn-stack ch-ws-docs" data-over={over || undefined} data-testid="hub-docs" {...drop}>
+    <div className="ch-hn-stack ch-ws-docs ch-br-empty" data-over={over || undefined} data-testid="hub-docs" {...drop}>
       {coach ? (
         <input
           ref={replacement}

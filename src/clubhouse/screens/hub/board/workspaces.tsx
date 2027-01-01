@@ -95,7 +95,7 @@ function RoundsRun({ data }: { data: ChTeamHub }) {
   const out = coach ? quietPlayers(data.pulse) : null;
   if (!spread && !out?.quiet.length) return null;
   return (
-    <HubCard title="Scores against par" id="ch-hd-run" aside={spread ? <span className="ch-hn-aside ch-num">{`Last ${spread.bars.length} full rounds`}</span> : null}>
+    <HubCard title="Scores against par" id="ch-hd-run" className="ch-br-frame" aside={spread ? <span className="ch-hn-aside ch-num">{`Last ${spread.bars.length} full rounds`}</span> : null}>
       {spread ? (
         <div className="ch-hd-runbody">
           <ParSpread spread={spread} coach={coach} />
