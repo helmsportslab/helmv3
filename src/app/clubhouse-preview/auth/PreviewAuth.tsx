@@ -4,6 +4,10 @@ import { useRouter } from 'next/navigation';
 import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-reducer-types';
 import { useEffect, useMemo } from 'react';
 import {
+  PREVIEW_ARRIVAL_COACH,
+  PREVIEW_ARRIVAL_EMPTY,
+  PREVIEW_ARRIVAL_FAILED,
+  PREVIEW_ARRIVAL_PLAYER,
   PREVIEW_AUTH_NOW,
   PREVIEW_FAILURES,
   PREVIEW_WELCOME_CAUGHT_UP,
@@ -26,6 +30,8 @@ const WELCOMES = {
   failed: PREVIEW_WELCOME_FAILED,
   noname: PREVIEW_WELCOME_NO_NAME,
 } as const;
+
+const ARRIVALS = { player: PREVIEW_ARRIVAL_PLAYER, first: PREVIEW_ARRIVAL_EMPTY, failed: PREVIEW_ARRIVAL_FAILED, noname: null } as const;
 
 /** The design's two sign-in people. */
 const EMAIL = { coach: 'maya.reyes@university.edu', player: 'theo.marchetti@university.edu' } as const;
@@ -59,7 +65,7 @@ export function PreviewAuth({ screen, state, fail, hour, go, pending }: { screen
     <FixedClock.Provider value={clock}>
       {screen === 'welcome' ? (
         <WelcomeStage>
-          <Welcome data={welcome} navigate={go ? () => router.replace(home) : () => {}} />
+          <Welcome data={welcome} arrival={state && state in ARRIVALS ? ARRIVALS[state as keyof typeof ARRIVALS] : PREVIEW_ARRIVAL_COACH} navigate={go ? () => router.replace(home) : () => {}} />
         </WelcomeStage>
       ) : (
         <SignIn

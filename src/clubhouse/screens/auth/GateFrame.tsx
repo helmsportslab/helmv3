@@ -48,6 +48,7 @@ export function GateFrame({
   dir = 1,
   stageRef,
   settle = true,
+  tall = false,
   children,
 }: {
   /** The panel's name for assistive technology. */
@@ -63,6 +64,8 @@ export function GateFrame({
   stageRef?: RefObject<HTMLDivElement | null>;
   /** False where the form on show glides its own parts (the reset request, `useGlide`). */
   settle?: boolean;
+  /** On a phone, a shorter course and a taller sheet: for a screen led by a card, whose main button must still be on the first screen. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const native = useNativeShell();
@@ -106,6 +109,7 @@ export function GateFrame({
         // keyboard (useKeyboardLift), and CapacitorProvider's centring scroll would move the form inside it as it rises.
         data-fw-keyboard-aware=""
         className="ch-au-panel"
+        data-tall={tall ? '' : undefined}
         style={tint ? ({ ['--ch-au-paper' as string]: tint } as CSSProperties) : undefined}
         aria-label={label}
         aria-hidden={opening || undefined}

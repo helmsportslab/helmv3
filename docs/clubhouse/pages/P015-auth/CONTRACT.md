@@ -85,6 +85,10 @@ The welcome card has three empty states, each true to what was read: nothing new
 | 150401 | CH-15301 | `THERE_IS_AN_EARLIER_VISIT_AND_NOTHING` | There is an earlier visit and nothing new since |
 | 150402 | CH-15302 | `NO_EARLIER_VISIT_ON_RECORD` | No earlier visit on record |
 | 150403 | CH-15303 | `THE_NAME_COULD_NOT_BE_READ_OR` | The name could not be read, or sanitises to nothing |
+| 150404 | CH-15304 | `NOTHING_IS_AHEAD_ON_THE_TEAMS_CALENDAR` | Nothing is ahead on the team's calendar, and everything loaded |
+| 150405 | CH-15305 | `THE_PLAYER_HAS_NO_FINISHED_ROUND` | The player has no finished round |
+| 150406 | CH-15306 | `THE_COACHS_TEAM_HAS_NO_PLAYERS` | The coach's team has no players |
+| 150407 | CH-15307 | `THE_PLAYERS_FINISHED_ROUNDS_HAVE_NO_SCORE` | The player's finished rounds have no score saved |
 
 ## 05 — Validation
 
@@ -157,6 +161,9 @@ Both are logged.
 | 150622 | CH-15291 | `GOLF_JOIN_CODE_THE_TEAM_CODE_LOOKUP` | `/golf/join/[code]`: the team code lookup fails, or the auth server could not be reached to check the session |
 | 150623 | CH-15292 | `GOLF_COACH_PENDING_THE_READ_OF_THE` | `/golf/coach/pending`: the read of the coach or of their approval (the staff row) fails |
 | 150624 | CH-15293 | `THE_RESET_LINK_COULD_NOT_BE_CHECKED` | The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload |
+| 150625 | CH-15202 | `THE_NEXT_EVENT_COULD_NOT_BE_READ` | The next event could not be read, on the welcome or at the end of sign-up |
+| 150626 | CH-15203 | `A_PLAYERS_OWN_ROUNDS_COULD_NOT_BE` | A player's own rounds could not be read on the welcome |
+| 150627 | CH-15204 | `THE_TEAMS_WEEK_COULD_NOT_BE_READ` | The team's week could not be read on a coach's welcome (the rounds or the roster) |
 | 150690 | CH-15290 | `A_NEW_PLAYERS_QUESTIONS_THE_READ_OF` | A new coach's questions (/golf/coach): the check of who is here got no answer (slow, offline, a server fault), and a new player's questions (/golf/player): the read of who this account is fails (the coach or player profile, or the declared role when both profiles are unfinished; GAP-S-04) |
 
 ## 07 — Network / offline

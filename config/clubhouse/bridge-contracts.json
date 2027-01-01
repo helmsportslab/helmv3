@@ -22520,6 +22520,50 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150404,
+    "page": "P015",
+    "category": 4,
+    "item": 4,
+    "name": "NOTHING_IS_AHEAD_ON_THE_TEAMS_CALENDAR",
+    "chCode": "CH-15304",
+    "meaning": "Nothing is ahead on the team's calendar, and everything loaded",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150405,
+    "page": "P015",
+    "category": 4,
+    "item": 5,
+    "name": "THE_PLAYER_HAS_NO_FINISHED_ROUND",
+    "chCode": "CH-15305",
+    "meaning": "The player has no finished round",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150406,
+    "page": "P015",
+    "category": 4,
+    "item": 6,
+    "name": "THE_COACHS_TEAM_HAS_NO_PLAYERS",
+    "chCode": "CH-15306",
+    "meaning": "The coach's team has no players",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150407,
+    "page": "P015",
+    "category": 4,
+    "item": 7,
+    "name": "THE_PLAYERS_FINISHED_ROUNDS_HAVE_NO_SCORE",
+    "chCode": "CH-15307",
+    "meaning": "The player's finished rounds have no score saved",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150501,
     "page": "P015",
     "category": 5,
@@ -22934,6 +22978,39 @@
     "name": "THE_RESET_LINK_COULD_NOT_BE_CHECKED",
     "chCode": "CH-15293",
     "meaning": "The reset link could not be checked (no connection, a server fault, too many tries), or the session it made could not be after a reload",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150625,
+    "page": "P015",
+    "category": 6,
+    "item": 25,
+    "name": "THE_NEXT_EVENT_COULD_NOT_BE_READ",
+    "chCode": "CH-15202",
+    "meaning": "The next event could not be read, on the welcome or at the end of sign-up",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150626,
+    "page": "P015",
+    "category": 6,
+    "item": 26,
+    "name": "A_PLAYERS_OWN_ROUNDS_COULD_NOT_BE",
+    "chCode": "CH-15203",
+    "meaning": "A player's own rounds could not be read on the welcome",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
+    "id": 150627,
+    "page": "P015",
+    "category": 6,
+    "item": 27,
+    "name": "THE_TEAMS_WEEK_COULD_NOT_BE_READ",
+    "chCode": "CH-15204",
+    "meaning": "The team's week could not be read on a coach's welcome (the rounds or the roster)",
     "status": "implemented",
     "catalog": "docs/clubhouse/catalog/auth.md"
   },

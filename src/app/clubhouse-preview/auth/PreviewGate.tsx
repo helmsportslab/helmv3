@@ -83,7 +83,7 @@ export function PreviewGate({ screen, state, sim, hour, previous, fail }: { scre
     );
   }
   if (screen === 'pending') {
-    body = <CoachPending key={state ?? ''} programName={state === 'noname' ? null : 'Pine Needles University'} refresh={() => {}} signOut={state === 'signoutfail' ? () => Promise.reject(new Error('x')) : async () => {}} initial={{ checked: state === 'checked' || state === 'signoutfail', signOutFailed: state === 'signoutfail' }} />;
+    body = <CoachPending key={state ?? ''} since={new Date(PREVIEW_AUTH_NOW.getTime() - 20 * 3_600_000).toISOString()} programName={state === 'noname' ? null : 'Pine Needles University'} refresh={() => {}} signOut={state === 'signoutfail' ? () => Promise.reject(new Error('x')) : async () => {}} initial={{ checked: state === 'checked' || state === 'signoutfail', signOutFailed: state === 'signoutfail' }} />;
   }
   if (screen === 'demo') {
     const stage = state === 'signedin' ? 'signedin' : state === 'indemo' ? 'indemo' : state === 'checking' ? 'checking' : state === 'live' ? undefined : state === 'guest' ? 'guest' : 'form';

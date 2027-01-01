@@ -9,6 +9,7 @@ import {
   codeCanSubmit,
   codeFromSearch,
   gradYears,
+  yearsToGo,
   hometownProblem,
   needsGuardianConsent,
   passwordProblem,
@@ -71,6 +72,10 @@ describe('team code', () => {
 });
 
 describe('graduation year', () => {
+  it('counts down to the year chosen, and the year now is the final one', () => {
+    expect(gradYears(FALL_2026).map((y) => yearsToGo(y, FALL_2026))).toEqual(['Final year', '2 years left', '3 years left', '4 years left', '5 years left']);
+  });
+
   it('never offers a year that makes the player under 13', () => {
     const years = gradYears(FALL_2026);
     expect(years[0]).toBe(2027);

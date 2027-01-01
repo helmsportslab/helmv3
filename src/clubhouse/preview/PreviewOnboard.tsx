@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { Draft } from '../screens/onboard/flow';
 import { PLAN, type OnboardStep } from '../screens/onboard/logic';
 import { Onboard } from '../screens/onboard/Onboard';
+import { PREVIEW_ARRIVAL_PLAYER } from './fixtures-auth';
 import { OnboardWritesContext, type OnboardWrites } from '../screens/onboard/writes-context';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -49,7 +50,7 @@ function seedFor(step: OnboardStep, who: string | undefined): Partial<Draft> {
 }
 
 /** The server calls, faked: `sim` makes the one it names fail the way the design draws it. */
-function fakeWrites(sim: string | undefined): OnboardWrites {
+function fakeWrites(sim: string | undefined, staff: boolean): OnboardWrites {
   return {
     async checkCode(code) {
       await wait(700);
@@ -86,6 +87,12 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
       if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your details are still here. Try again.' };
       return { ok: true };
     },
+    async firstUp() {
+      await wait(500);
+      if (sim === 'network') return { status: 'failed' };
+      // A coach is never asked for a reply.
+      return staff && PREVIEW_ARRIVAL_PLAYER.next.status === 'event' ? { ...PREVIEW_ARRIVAL_PLAYER.next, reply: null } : PREVIEW_ARRIVAL_PLAYER.next;
+    },
     async askToJoin() {
       await wait(700);
       if (sim === 'network') return { ok: false, error: 'Your request didn’t send. Your code is still here. Try again.' };
@@ -95,7 +102,7 @@ function fakeWrites(sim: string | undefined): OnboardWrites {
 }
 
 export function PreviewOnboard({ step, who, sim, hour }: { step: OnboardStep; who?: string; sim?: string; hour?: number }) {
-  const writes = useMemo(() => fakeWrites(sim), [sim]);
+  const writes = useMemo(() => fakeWrites(sim, step === 'staffdone'), [sim, step]);
   const seed = useMemo(() => seedFor(step, who), [step, who]);
   return (
     <OnboardWritesContext.Provider value={writes}>
