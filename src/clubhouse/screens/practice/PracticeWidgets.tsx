@@ -89,7 +89,7 @@ export function GameBars({ mix }: { mix: ChGameMix }) {
             </span>
             <span className="ch-prw-game__t">
               <span className="ch-prw-game__track">
-                <i style={{ width: `${(r.minutes / most) * 100}%` }} />
+                <i style={{ ['--ch-prw-to' as string]: `${100 - (r.minutes / most) * 100}%` }} />
               </span>
               <span className="ch-num">
                 {hoursWords(r.minutes)} <small>{r.pct}%</small>
@@ -98,7 +98,7 @@ export function GameBars({ mix }: { mix: ChGameMix }) {
             {has && (
               <span className="ch-prw-game__s">
                 <span className="ch-prw-game__axis" style={{ ['--ch-prw-zero' as string]: `${zero}%` }}>
-                  {r.sg != null && changeTone(r.sg, false) && <i className={changeTone(r.sg, false)} style={{ insetInlineStart: `${r.sg < 0 ? zero - (-r.sg / width) * 100 : zero}%`, width: `${(Math.abs(r.sg) / width) * 100}%` }} />}
+                  {r.sg != null && changeTone(r.sg, false) && <i className={changeTone(r.sg, false)} style={{ ['--ch-prw-from' as string]: `${r.sg < 0 ? zero - (-r.sg / width) * 100 : zero}%`, ['--ch-prw-to' as string]: `${100 - (r.sg < 0 ? zero : zero + (r.sg / width) * 100)}%` }} />}
                 </span>
                 <span className={'ch-num' + (r.sg == null ? ' is-none' : ' ' + changeTone(r.sg, false))}>{r.sg == null ? 'No figure' : formatSigned(r.sg)}</span>
               </span>

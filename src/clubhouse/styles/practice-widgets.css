@@ -111,7 +111,7 @@
 .ch-prw-game__track i {
   display: block;
   height: 100%;
-  border-radius: var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample);
+  clip-path: inset(0 var(--ch-prw-to) 0 0 round var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample));
   background: var(--ch-chart-line);
 }
 .ch-prw-game__axis::before {
@@ -124,14 +124,14 @@
 }
 .ch-prw-game__axis i {
   position: absolute;
-  inset-block: 0;
+  inset: 0;
 }
 .ch-prw-game__axis i.is-loss {
-  border-radius: var(--ch-radius-xs) var(--ch-radius-sample) var(--ch-radius-sample) var(--ch-radius-xs);
+  clip-path: inset(0 var(--ch-prw-to) 0 var(--ch-prw-from) round var(--ch-radius-xs) var(--ch-radius-sample) var(--ch-radius-sample) var(--ch-radius-xs));
   background: var(--ch-chart-loss-fill);
 }
 .ch-prw-game__axis i.is-gain {
-  border-radius: var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample);
+  clip-path: inset(0 var(--ch-prw-to) 0 var(--ch-prw-from) round var(--ch-radius-sample) var(--ch-radius-xs) var(--ch-radius-xs) var(--ch-radius-sample));
   background: var(--ch-chart-gain-fill);
 }
 .ch-prw-game__s .is-loss {
@@ -688,18 +688,12 @@
   }
 }
 
-/* Two, four or six weeks: a bar moves from its old length to its new one, so the eye reads what changed. Nothing draws itself in on arrival. */
+/* Two, four or six weeks: a bar moves from its old length to its new one, so the eye reads what changed. Nothing draws itself in on arrival.
+   The fill is the full width and clipped to its length, so moving it never lays the page out again. */
 .ch-prw-game__track i,
-.ch-prw-game__axis i {
-  transition:
-    width var(--ch-dur-marks) var(--ch-ease-out),
-    inset-inline-start var(--ch-dur-marks) var(--ch-ease-out);
-}
+.ch-prw-game__axis i,
 .ch-pin-tbl__bar i {
-  transition: width var(--ch-dur-marks) var(--ch-ease-out);
-}
-.ch-prw-hours__b i {
-  transition: height var(--ch-dur-marks) var(--ch-ease-out);
+  transition: clip-path var(--ch-dur-marks) var(--ch-ease-out);
 }
 
 /* A drill whose scoring changed: what was scored before keeps its list, under the board. */
@@ -889,7 +883,7 @@
 .ch-pin-tbl__bar i {
   display: block;
   height: 100%;
-  border-radius: inherit;
+  clip-path: inset(0 var(--ch-prw-to) 0 0 round var(--ch-radius-sample) var(--ch-radius-full) var(--ch-radius-full) var(--ch-radius-sample));
   background: var(--ch-chart-line);
 }
 .ch-pin-areas .ch-pin-tbl :is(th, td) {

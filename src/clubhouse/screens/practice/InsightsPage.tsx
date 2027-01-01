@@ -235,7 +235,7 @@ function InsightsTab({ data, weeks, phone }: { data: ChInsightsData; weeks: ChIn
                 <td className="ch-num is-n">{hoursWords(r.minutes)}</td>
                 <td className="ch-num is-n">
                   <span className="ch-pin-tbl__bar" aria-hidden="true">
-                    <i style={{ width: `${r.pct}%` }} />
+                    <i style={{ ['--ch-prw-to' as string]: `${100 - r.pct}%` }} />
                   </span>
                   <span className="ch-pin-tbl__pct">{r.pct}%</span>
                 </td>
