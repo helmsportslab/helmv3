@@ -42,7 +42,7 @@ import { clashDay, MyTasks, NextLine } from './my-tasks';
 import { landAfter, useFirstView, useViewFlight, type ViewFlight } from './flight';
 import { DayLight, useDaylight } from './day-light';
 import { noScheduleOn } from './free-check';
-import { nextCompetition, nextFree, weekLoad } from './day-facts';
+import { nextCompetition, nextFree, pastSunset, weekLoad } from './day-facts';
 import { SEAT, DeckRun, FreeNext, NextComp, RowFacts, rowFacts, WeekHours } from './phone-widgets';
 import { StateSignal } from '../../ui/StateSignal';
 import { CH_CURVE, CH_DUR_MS } from '../../lib/motion';
@@ -237,28 +237,32 @@ export function CalendarPhone({
   const said = attention ? null : data.eventsError ? 'Events didn’t load' : coach && quiet ? 'Nothing needs you this week' : null;
   const light = useDaylight(data.timezone);
   // The cards under the day: each says only what was read, and goes when its own read failed.
+  // An event a player has said no to is not their time.
+  const mine = useMemo(() => (viewerId && !coach ? events.filter((e) => e.rsvp[viewerId] !== 'declined') : events), [events, viewerId, coach]);
   const week = useMemo(() => {
     const [from, to] = [weekDates(anchor)[0]!, weekDates(anchor)[6]!];
     if (data.eventsError || from < data.range.from || to > data.range.to) return null;
     const before = addDays(from, -7);
-    return { now: weekLoad(events, anchor), last: before >= data.range.from ? weekLoad(events, before).hours : null };
-  }, [events, anchor, data.eventsError, data.range.from, data.range.to]);
-  const comp = useMemo(() => (readToday && !data.eventsError ? nextCompetition(events, now) : null), [events, now, readToday, data.eventsError]);
-  const canFree = coach && readTo(7) && !data.eventsError && !data.classesError && !data.busyError && !data.membersError && data.people.length > 0;
+    const last = before >= data.range.from ? weekLoad(mine, before) : null;
+    return { now: weekLoad(mine, anchor), last: last && !last.untimed ? last.hours : null };
+  }, [mine, anchor, data.eventsError, data.range.from, data.range.to]);
+  const comp = useMemo(() => (readToday && !data.eventsError ? nextCompetition(mine, now) : null), [mine, now, readToday, data.eventsError]);
+  const canFree = coach && readTo(7) && !data.eventsError && !data.classesError && !data.busyError && !data.membersError && !data.rsvpError && !data.tripsError && data.people.length > 0;
   // Everyone on the team, whatever players the page shows.
   const free = useMemo(() => (canFree ? nextFree(data.events, data.people.map((p) => p.id), now.date, light) : null), [canFree, data.events, data.people, now.date, light]);
   const compCard = comp && <NextComp next={comp} coach={coach} onOpen={onOpen} />;
   // A bar turns the page to its day, and the day stands at the top: bring it into view.
   const toDay = (d: string) => {
-    if (d !== anchor) {
+    if (d !== anchor || pv !== 'day') {
       haptic('select');
       onView('day', d);
     }
     window.scrollTo({ top: 0, behavior: chMotionModeNow() === 'full' ? 'smooth' : 'instant' });
   };
+  const weekCard = week && (week.now.n > 0 || week.now.classes > 0) && <WeekHours week={week.now} last={week.last} chosen={anchor} now={now} coach={coach} onDay={toDay} />;
   const under = (
     <div className="ch-calm-under">
-      {week && (week.now.n > 0 || week.now.classes > 0) && <WeekHours week={week.now} last={week.last} chosen={anchor} now={now} coach={coach} onDay={toDay} />}
+      {weekCard}
       {compCard}
       {canFree && data.classTerms && <FreeNext at={free} known={data.people.filter((p) => !noScheduleOn(data.classTerms![p.id], free?.date ?? now.date)).length} of={data.people.length} today={now.date} onNew={onNew} />}
     </div>
@@ -326,6 +330,7 @@ export function CalendarPhone({
             )}
             {pv === 'list' ? tasks() : tasks(7)}
             {pv === 'day' && under}
+            {pv === 'month' && weekCard && <div className="ch-calm-under">{weekCard}</div>}
             {pv === 'list' &&
               // As the desktop's list: a range whose events are all past lists them under a "No events coming up" card,
               // rather than saying there is nothing (calendar audit F22) or showing only a button (#2854).
@@ -671,6 +676,9 @@ function DayPage({
   // CAL-5: the event that is on (or about to be, or just ended with marks unsaved) leads a coach's today.
   const tallies = useAttendanceTallies();
   const deckAt = onAttend && !failed ? onDeck(list, now, (e) => { const t = tallies?.get(tallyKey(e.id, e.date)); return !!t && t.marked >= t.invited; }) : null;
+  // The sun's times for the golf still on when it sets.
+  const daylight = useDaylight(teamTz ?? 'UTC');
+  const sun = teamTz ? daylight : null;
   const deck = deckAt ? (list.find((e) => e.id === deckAt.id && e.date === deckAt.date) ?? null) : null;
   // An empty day has no "0 events": the empty state under it says so.
   const counts = !failed && list.length > 0 ? dayCounts(list, coach) : null;
@@ -697,7 +705,7 @@ function DayPage({
           <IconButton data-ctl="CTL-P006-026" icon={X} label="Dismiss" size="sm" className="ch-calm-hint__x" onClick={hint} />
         </p>
       )}
-      {deck && deckAt && onAttend && <OnDeck e={deck} now={now} people={people} phase={deckAt.phase} tally={tallies?.get(tallyKey(deck.id, deck.date)) ?? null} clock={clock} onAttend={onAttend} />}
+      {deck && deckAt && onAttend && <OnDeck e={deck} now={now} people={people} phase={deckAt.phase} tally={tallies?.get(tallyKey(deck.id, deck.date)) ?? null} clock={clock} onAttend={onAttend} facts={<RowFacts facts={rowFacts(deck, { coach, replies: countReplies, over: isPastEvent(deck, now), dark: pastSunset(deck, sun?.(deck.date)) })} out={countReplies ? repliesOut(deck, now) : 0} due />} />}
       {failed ? (
         failed
       ) : !list.length && !gone.length && month && events.some((e) => monthKey(e.date) === monthKey(anchor)) ? (
@@ -773,7 +781,7 @@ function DayPage({
             const clash = flagged.has(e.id) ? (clashOf?.get(e.id) ?? 'Overlaps another event') : null;
             // CAL-6: replies still out on a coach's row, after every other badge (they give way to it).
             const out = countReplies ? repliesOut(e, now) : 0;
-            const facts = rowFacts(e, { coach, replies: countReplies, over: isPastEvent(e, now) });
+            const facts = rowFacts(e, { coach, replies: countReplies, out, over: isPastEvent(e, now), dark: pastSunset(e, sun?.(e.date)) });
             const times = rowTimes(e, false, clock);
             const yours = teamTz ? yourTimeLine(e, teamTz, deviceTz, clock) : null;
             // CAL-12: the player's answer stays on the row as their mark; it lands (wash, crossfade) when just confirmed.
@@ -834,7 +842,8 @@ function DayPage({
                           {dot(clash)}
                         </span>
                       )}
-                      <RowFacts facts={facts} out={out} due={e.date === now.date} />
+                      {/* The event that leads the day has them on its card above. */}
+                      {deck !== e && <RowFacts facts={facts} out={out} due={e.date === now.date} />}
                     </span>
                     {reply ? (
                       // Accept is the action on this row; an overlap reads on its own line under the place.
@@ -911,7 +920,7 @@ function AnswerMark({ from }: { from?: ChRsvp }) {
  * it has read this event the card says who is invited. Once every mark is saved it quiets ("12 marked · 11 here") and its
  * key steps down; after the event it leaves. Opening it is navigation, so it is silent.
  */
-function OnDeck({ e, now, people, phase, tally, clock, onAttend }: { e: ChCalEvent; now: ChNow; people: Map<string, ChCalPerson>; phase: 'now' | 'next' | 'ended'; tally: ChAttendanceTally | null; clock: ChClock; onAttend: (e: ChCalEvent) => void }) {
+function OnDeck({ e, now, people, phase, tally, clock, onAttend, facts }: { /** Who is coming and the plan, as on a row. */ facts: ReactNode; e: ChCalEvent; now: ChNow; people: Map<string, ChCalPerson>; phase: 'now' | 'next' | 'ended'; tally: ChAttendanceTally | null; clock: ChClock; onAttend: (e: ChCalEvent) => void }) {
   const invited = e.people.length;
   const settled = !!tally && tally.marked >= tally.invited;
   const word = phase === 'now' ? 'Now' : phase === 'next' ? 'Next' : 'Just ended';
@@ -924,6 +933,7 @@ function OnDeck({ e, now, people, phase, tally, clock, onAttend }: { e: ChCalEve
       </div>
       <b className="ch-calm-deck__title">{e.title}</b>
       <DeckRun e={e} now={now} people={people} phase={phase} />
+      {facts}
       <div className="ch-calm-deck__foot">
         <span className="ch-num">{counts}</span>
         <Button data-ctl="CTL-P006-172" size="sm" variant={settled ? 'ghost' : 'primary'} leftIcon={ClipboardCheck} feel={null} onClick={() => onAttend(e)}>

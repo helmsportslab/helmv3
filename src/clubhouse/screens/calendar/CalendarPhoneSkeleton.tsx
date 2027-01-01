@@ -155,6 +155,9 @@ function View({ pv, day, player }: { pv: ChCalPhoneView; day: string | null; pla
           </div>
           <Rows n={4} />
         </div>
+        <div className="ch-calm-under">
+          <WeekHoursSkeleton />
+        </div>
       </>
     );
   // The strip's days are known before anything loads: no dots until the events say so.

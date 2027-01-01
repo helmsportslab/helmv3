@@ -29,10 +29,12 @@ const H = 30;
 const GROUND = 29;
 const TOP = 25;
 const STEPS = 32;
+/** A point of the path, short enough to read in the page. */
+const at = (n: number) => Math.round(n * 100) / 100;
 
 /** The same drawing in waiting: a day's arc with no sun, no events and no times on it yet. */
 export function DayLightSkeleton() {
-  const path = Array.from({ length: STEPS + 1 }, (_, i) => `${i ? 'L' : 'M'}${(10 + (64 * i) / STEPS).toFixed(2)} ${(GROUND - TOP * Math.sin((Math.PI * i) / STEPS)).toFixed(2)}`).join('');
+  const path = Array.from({ length: STEPS + 1 }, (_, i) => `${i ? 'L' : 'M'}${at(4 + (92 * i) / STEPS)} ${at(GROUND - TOP * Math.sin((Math.PI * i) / STEPS))}`).join('');
   return (
     <div className="ch-light">
       <div className="ch-light__h">
@@ -58,7 +60,7 @@ export function DayLight({ date, events, now, light }: { date: string; events: C
   // A place where the sun doesn't rise or set today has no path to draw.
   if (rise == null || set == null || set <= rise) return null;
   const y = (h: number) => GROUND - TOP * Math.sin((Math.PI * (h - rise)) / (set - rise));
-  const path = Array.from({ length: STEPS + 1 }, (_, i) => rise + ((set - rise) * i) / STEPS).map((h, i) => `${i ? 'L' : 'M'}${x(h).toFixed(2)} ${y(h).toFixed(2)}`).join('');
+  const path = Array.from({ length: STEPS + 1 }, (_, i) => rise + ((set - rise) * i) / STEPS).map((h, i) => `${i ? 'L' : 'M'}${at(x(h))} ${at(y(h))}`).join('');
   const today = date === now.date;
   const up = today && now.hour > rise && now.hour < set;
   const gone = date < now.date || (today && now.hour >= set);
@@ -95,7 +97,7 @@ export function DayLight({ date, events, now, light }: { date: string; events: C
         {dark && set < to && dark.e.end != null && (
           <i className="is-dark" data-lane={blocks.find((b) => b.e === dark.e)?.lane ?? 0} style={{ left: `${x(set)}%`, width: `${x(Math.min(to, set + dark.by)) - x(set)}%` }} />
         )}
-        {today && <em style={{ left: `${x(Math.min(to, Math.max(from, now.hour)))}%` }} />}
+        {today && now.hour >= from && now.hour <= to && <em style={{ left: `${x(now.hour)}%` }} />}
       </div>
       <div className="ch-light__x ch-num" aria-hidden="true">
         <span style={{ '--x': `${x(rise)}%` } as CSSProperties}>{time(rise)}</span>

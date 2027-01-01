@@ -80,9 +80,14 @@ describe('the sums under the day', () => {
     expect(at.to).toBeLessThanOrEqual(17);
   });
 
-  it('marks an event that runs past sunset, and not one the sun sees out', () => {
+  it('takes an event that names nobody as the whole team’s', () => {
+    expect(nextFree([ev('camp', { date: '2026-12-04', people: [], allDay: true, start: null, end: null })], ['a'], DAY)?.date).toBe('2026-12-05');
+  });
+
+  it('marks golf that runs past sunset, and not golf the sun sees out or a meeting indoors', () => {
     const light = { rise: 7, set: 17 } as never;
     expect(lightDay([ev('1', { end: 18 })], DAY, light).dark?.by).toBe(1);
+    expect(lightDay([ev('1', { end: 18, type: 'meeting' })], DAY, light).dark).toBeNull();
     expect(lightDay([ev('1', { end: 17.1 })], DAY, light).dark).toBeNull();
   });
 });
@@ -130,6 +135,23 @@ describe('the cards under the iPhone’s day', () => {
     expect(container.querySelectorAll('.ch-pw')).toHaveLength(0);
     unmount();
     expect(draw(data({ classTerms: {}, classesError: true })).container.querySelector('.ch-pw--free')).toBeNull();
+  });
+
+  it('offers no open time when the replies or trips didn’t load: who is busy isn’t known', () => {
+    for (const bad of [{ rsvpError: true }, { tripsError: true }]) {
+      const { container, unmount } = draw(data({ classTerms: {}, ...bad }));
+      expect(container.querySelector('.ch-pw--free')).toBeNull();
+      unmount();
+    }
+  });
+
+  it('a player’s week leaves out what they said no to', () => {
+    const me = PREVIEW_CALENDAR.people[0]!.id;
+    const one = (rsvp: 'accepted' | 'declined') => data({ viewerPlayerId: me, events: [ev('1', { date: '2026-10-14', start: 15, end: 18, people: [me], rsvp: { [me]: rsvp } }), ev('2', { date: '2026-10-15', people: [me], rsvp: { [me]: 'accepted' } })] } as Partial<ChCalendarData>);
+    const first = draw(one('accepted'), 'player');
+    expect(first.container.querySelector('.ch-pw__fig')!.textContent).toBe('5 h with the team');
+    first.unmount();
+    expect(draw(one('declined'), 'player').container.querySelector('.ch-pw__fig')!.textContent).toBe('2 h with the team');
   });
 
   it('a player is never told who is free, out or still to accept', () => {
