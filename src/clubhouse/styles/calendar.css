@@ -7312,22 +7312,13 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-ed-grp, .ch-ed-form .ch-ed__inv, .ch-root .ch-ed-form .ch-ed__types .ch-seg__b { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
 
-/* Event panel widgets (1 Jan 2027, "more brass ... more widgets and detail"). One place names the brass they draw with. */
-.ch-pw, .ch-pw__seat, .ch-pw-open, .ch-cal-ft, .ch-pw-soon, .ch-pw-day, .ch-pw-load, .ch-pw-dates, .ch-lanes, .ch-in__plate, .ch-in__file-ic {
-  --ch-pw-brass: var(--ch-band-accent);
-  --ch-pw-brass-ink: var(--ch-on-brass-ink);
-  --ch-pw-rim: color-mix(in srgb, var(--ch-band-accent) 62%, transparent);
-  --ch-pw-well: color-mix(in srgb, var(--ch-band-accent) 14%, var(--ch-card-bg));
-  --ch-pw-line: var(--ch-chart-gilt);
-}
+/* Event panel widgets (1 Jan 2027, "more brass ... more widgets and detail"). Brass, its seat and its chosen state are the shared ones (styles/brass.css). */
 .ch-pw { gap: var(--ch-space-3); }
 .ch-pw__h { display: flex; align-items: center; gap: var(--ch-space-2); }
 .ch-pw__h h3 { flex: 1; min-width: 0; margin: 0; color: var(--ch-text-primary); }
-.ch-pw__seat { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: var(--ch-radius-sm); background: var(--ch-pw-well); box-shadow: inset 0 0 0 1px var(--ch-pw-rim); color: var(--ch-text-primary); }
 /* the panel's other sections wear the same seat */
-.ch-in__sechead > .ch-pw__seat + b { flex: 1; min-width: 0; }
-.ch-in__plan > .ch-pw__seat { flex: none; }
-.ch-in__plan > .ch-pw__seat + .ch-in__plan-s { flex: 1; min-width: 0; }
+.ch-in__sechead > .ch-br-seat + b { flex: 1; min-width: 0; }
+.ch-in__plan > .ch-br-seat + .ch-in__plan-s { flex: 1; min-width: 0; }
 .ch-pw__meta { color: var(--ch-text-tertiary); font: var(--ch-type-footnote); line-height: var(--ch-lead-caption); text-align: right; }
 
 /* how soon, on the green */
@@ -7335,10 +7326,10 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 /* a prospect has no time or place between its name and this */
 .ch-in__title + .ch-pw-soon { padding-top: 0; border-top: 0; }
 .ch-pw-soon p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ch-space-3); margin: 0; }
-.ch-pw-soon b { color: var(--ch-pw-brass); font: var(--ch-type-title); letter-spacing: -0.01em; }
+.ch-pw-soon b { color: var(--ch-brass-bright); font: var(--ch-type-title); letter-spacing: -0.01em; }
 .ch-pw-soon span { color: var(--ch-on-green-ink-meta); font: var(--ch-type-footnote); }
 .ch-pw-soon__line { display: block; height: 4px; border-radius: var(--ch-radius-full); background: var(--ch-on-green-wash-16); overflow: hidden; }
-.ch-pw-soon__line i { display: block; height: 100%; border-radius: inherit; background: var(--ch-pw-brass); transform-origin: left; transition: transform var(--ch-dur-base) var(--ch-ease-ios); }
+.ch-pw-soon__line i { display: block; height: 100%; border-radius: inherit; background: var(--ch-brass); transform-origin: left; transition: transform var(--ch-dur-base) var(--ch-ease-ios); }
 
 /* a day on one line */
 .ch-pw-day__bar { position: relative; height: 32px; border-radius: var(--ch-radius-sm); background: var(--ch-bg-subtle); box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline); overflow: hidden; }
@@ -7346,7 +7337,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 .ch-pw-day__b { position: absolute; inset-block: 6px; box-sizing: border-box; min-width: 4px; border: 1px solid var(--ch-green-700); border-radius: var(--ch-radius-xs); background: color-mix(in srgb, var(--ch-green-700) 22%, var(--ch-card-bg)); }
 .ch-pw-day__b.is-class { border-color: var(--ch-info-600); background: var(--ch-info-100); }
 .ch-pw-day__b.is-busy { border-color: var(--ch-text-tertiary); border-style: dashed; background: transparent; }
-.ch-pw-day__b.is-this { inset-block: 3px; border-color: var(--ch-pw-line); background: var(--ch-pw-brass); }
+.ch-pw-day__b.is-this { inset-block: 3px; border-color: var(--ch-brass-mark); background: var(--ch-brass); }
 /* the same hatch the overlap sections draw, over what both hold */
 .ch-pw-day__b.is-clash { inset-block: 3px; border-color: var(--ch-warning-600); background: repeating-linear-gradient(135deg, var(--ch-warning-600) 0 3px, var(--ch-warning-100) 3px 6px); }
 .ch-pw-day__now { position: absolute; inset-block: 0; width: 2px; margin-left: -1px; background: var(--ch-text-primary); box-shadow: 0 0 0 1px var(--ch-card-bg); }
@@ -7401,10 +7392,8 @@ button.ch-pw-date[data-ch-pressed] { transform: scale(var(--ch-pw-dip, 0.96)); }
 }
 .ch-pw-date:focus-visible, .ch-pw-load__d:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; }
 .ch-pw-date small, .ch-pw-load__d small { color: var(--ch-text-secondary); font: var(--ch-type-caption); white-space: nowrap; }
-/* seven across never wraps, so the day's name stops growing where its column does */
-.ch-pw-load__d small { font: var(--ch-type-12); }
 .ch-pw-date b, .ch-pw-load__d b { font: var(--ch-type-headline); }
-:is(.ch-pw-date.is-here, .ch-pw-load__d[aria-pressed='true']) :is(small, em) { color: inherit; }
+:is(.ch-pw-date.ch-br-chosen, .ch-pw-load__d.ch-br-chosen) :is(small, em) { color: inherit; }
 .ch-pw-date.is-off b { text-decoration: line-through; }
 
 /* seven days and what each holds */
@@ -7421,38 +7410,35 @@ button.ch-pw-load__d { cursor: pointer; }
 .ch-pw-load__m { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 14px; }
 .ch-pw-load__m i { width: 6px; height: 6px; border-radius: var(--ch-radius-full); background: var(--ch-pw-mark, var(--ch-green-700)); }
 .ch-pw-load__m i.is-busy { background: none; box-shadow: inset 0 0 0 1.5px var(--ch-pw-mark, var(--ch-text-secondary)); }
-:is(.ch-pw-load__m i.is-landing, .ch-pw-landing) { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--ch-radius-sample); background: var(--ch-pw-brass); box-shadow: inset 0 0 0 1px var(--ch-pw-line); transform: rotate(45deg); }
+:is(.ch-pw-load__m i.is-landing, .ch-pw-landing) { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--ch-radius-sample); background: var(--ch-brass); box-shadow: inset 0 0 0 1px var(--ch-brass-mark); transform: rotate(45deg); }
 .ch-pw-landing { margin-right: 6px; }
 .ch-ed-grp > .ch-pw-load { padding: var(--ch-space-2) 0; border-bottom: var(--ch-hairline-w) solid var(--ch-separator); }
 .ch-pw-load__m em { color: var(--ch-text-secondary); font: var(--ch-type-caption); font-style: normal; }
-.ch-pw-load__d[aria-pressed='true'] { --ch-pw-mark: currentColor; }
+.ch-pw-load__d.ch-br-chosen { --ch-pw-mark: currentColor; }
 /* the time being chosen wears the panel's brass, over a wash thin enough to read a clash through */
-html .ch-lane__b.is-prop { background: color-mix(in srgb, var(--ch-pw-brass) 34%, transparent); box-shadow: inset 0 0 0 2px var(--ch-pw-line); }
+html .ch-lane__b.is-prop { background: color-mix(in srgb, var(--ch-brass) 34%, transparent); box-shadow: inset 0 0 0 2px var(--ch-brass-mark); }
 .ch-pw-open { display: grid; gap: var(--ch-space-2); margin-top: var(--ch-space-4); color: var(--ch-text-secondary); font: var(--ch-type-footnote); }
 .ch-pw-open__t { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(148 * var(--ch-type-k-read))), 1fr)); gap: var(--ch-space-2); }
-.ch-in__sec > .ch-pw-open { margin-top: 0; }
 .ch-pw-open__b { min-height: 44px; padding: 0 var(--ch-space-3); border: 0; border-radius: var(--ch-radius-md); background: var(--ch-card-bg); box-shadow: var(--ch-input-ring); color: var(--ch-text-primary); font: var(--ch-type-callout); cursor: pointer; transition: transform var(--ch-dur-quick) var(--ch-ease-out), background-color var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-pw-open__b[data-ch-pressed] { transform: scale(var(--ch-pw-dip, 0.97)); }
 @media (hover: hover) {
   .ch-pw-open__b:active { transform: scale(var(--ch-pw-dip, 0.97)); }
 }
 .ch-pw-open__b:focus-visible { outline: 2px solid var(--ch-border-focus); outline-offset: 2px; }
-/* the one in hand: this date, the chosen day, the chosen time */
-.ch-root :is(.ch-pw-dates, .ch-pw-load, .ch-pw-open) :is([aria-current='true'], [aria-pressed='true']) { background: var(--ch-pw-brass); box-shadow: inset 0 0 0 1px var(--ch-pw-line); color: var(--ch-pw-brass-ink); }
 /* a subscription's row starts with its seat */
-.ch-feed:has(> .ch-pw__seat) { grid-template-columns: auto minmax(0, 1fr) auto; }
-.ch-feed > .ch-pw__seat { align-self: start; }
+.ch-feed:has(> .ch-br-seat) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.ch-feed > .ch-br-seat { align-self: start; }
 .ch-copy > .ch-pw { padding-top: 0; border-top: 0; }
 @media (hover: hover) {
   .ch-pw-row:hover { background: var(--ch-sel); }
-  .ch-pw-open__b:hover { box-shadow: inset 0 0 0 1.5px var(--ch-pw-line); }
-  button.ch-pw-date:hover { box-shadow: inset 0 0 0 1px var(--ch-pw-line); }
+  .ch-pw-open__b:hover { box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark); }
+  button.ch-pw-date:hover { box-shadow: inset 0 0 0 1px var(--ch-brass-mark); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-pw-dates, .ch-pw-open { --ch-pw-dip: 1; }
   .ch-pw-soon__line i, .ch-pw-share__bar i { transition: none; }
 }
 @media (forced-colors: active) {
-  :is(.ch-pw-date.is-here, .ch-pw-load__d[aria-pressed='true'], .ch-pw-open__b[aria-pressed='true']) { outline: 2px solid Highlight; }
+  :is(.ch-pw-date.ch-br-chosen, .ch-pw-load__d.ch-br-chosen, .ch-pw-open__b.ch-br-chosen) { outline: 2px solid Highlight; }
   :is(.ch-pw-day__b.is-this, .ch-pw-soon__line i, .ch-pw-share__bar .is-yes) { forced-color-adjust: none; background: Highlight; }
 }

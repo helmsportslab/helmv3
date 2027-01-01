@@ -45,7 +45,8 @@ import { refusalNotice, type TournamentRefusal } from '../tournaments/fields/ref
 import { Input, Textarea } from '../../ui/Input';
 import { SaveFailed, usePopupSave, type ChSaveFailure } from './save-failed';
 import { loadOf } from './panel-model';
-import { Seat, Share, WeekLoad } from './panel-widgets';
+import { Share, TimeKeys, WeekLoad } from './panel-widgets';
+import { BrassSeat } from '../../ui/Brass';
 import { Settle } from './settle';
 import { DraftKept, DraftOffer } from '../../ui/DraftOffer';
 import { useLocalDraft } from '../../lib/use-local-draft';
@@ -276,7 +277,6 @@ const nearTimes = (times: Array<[number, number]>, at: number) => [...times].sor
 
 /** The times that day nothing known stands in the way of, for everyone invited; pressing one sets it. */
 function OpenTimes({ events, terms, invited, date, ignoreId, after, win, setWin }: { events: ChCalEvent[]; /** Null when the classes didn't load. */ terms: ChClassTerms | null; invited: string[]; date: string; ignoreId?: string; /** Today: nothing that has gone by. */ after: number; win: [number, number]; setWin: (w: [number, number]) => void }) {
-  const clock = useChClock();
   const len = win[1] - win[0];
   const times = useMemo(
     () => nearTimes(openTimes(events, invited, date, len, ignoreId, Math.max(win[0], Math.ceil(after * 4) / 4), 99).filter((t) => t[0] >= after), win[0]),
@@ -294,13 +294,7 @@ function OpenTimes({ events, terms, invited, date, ignoreId, after, win, setWin 
     <div className="ch-pw-open">
       <span>{unsure && times.length && !day.away.length ? 'Times with no clash found' : word}</span>
       {times.length > 0 && (
-        <div className="ch-pw-open__t" role="group" aria-label="Open times">
-          {times.map((t) => (
-            <button key={t[0]} type="button" data-ctl="CTL-P006-246" className="ch-pw-open__b ch-num" aria-pressed={t[0] === win[0] && t[1] === win[1]} onClick={() => (haptic('select'), setWin(t))}>
-              {rangeLabel({ allDay: false, start: t[0], end: t[1] }, clock)}
-            </button>
-          ))}
-        </div>
+        <TimeKeys times={times} chosen={win} onPick={setWin} />
       )}
     </div>
   );
@@ -1781,7 +1775,7 @@ export function SubscribeSheet({ open, onClose, role }: { open: boolean; onClose
             const ask = f && asking?.type === r.type ? FEED_ASK[asking.kind] : null;
             return (
               <div key={r.type} className="ch-feed" data-feed={r.type}>
-                <Seat icon={r.type === 'team' ? Users : UserRound} />
+                <BrassSeat icon={r.type === 'team' ? Users : UserRound} />
                 <div className="ch-feed__t" style={{ minWidth: 0 }}>
                   <b>{r.name}</b>
                   <span>{r.desc}</span>

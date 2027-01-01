@@ -33,7 +33,8 @@ import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { SaveFailed, usePopupSave } from './save-failed';
 import { Settle } from './settle';
 import { loadOf } from './panel-model';
-import { OtherSteps, Seat, Soon, WeekLoad } from './panel-widgets';
+import { OtherSteps, Soon, WeekLoad } from './panel-widgets';
+import { BrassSeat } from '../../ui/Brass';
 import type { ChInsp } from './inspector';
 
 const toHHMM = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
@@ -634,7 +635,7 @@ export function EventFiles({ eventId, teamId, canEdit, preview }: { eventId: str
     {shown && (
     <div className="ch-in__sec">
       <div className="ch-in__sechead">
-        <Seat icon={Paperclip} />
+        <BrassSeat icon={Paperclip} />
         <b>Files</b>
         {canEdit ? (
           <Button data-ctl="CTL-P006-099" size="sm" variant="ghost" leftIcon={Paperclip} onClick={() => setPicking(true)}>

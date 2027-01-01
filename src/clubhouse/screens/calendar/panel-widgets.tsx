@@ -3,6 +3,8 @@
 import { CalendarDays, ChevronRight, GraduationCap, Repeat, Trophy, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
+import { haptic } from '../../lib/haptics';
 import { Icon } from '../../ui/Icon';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel } from '../../lib/clock-format';
@@ -20,22 +22,13 @@ import type { TripAway } from './extras';
  * Brass marks this event and the moment: never good or bad, never an action.
  */
 
-/** The brass-rimmed seat a section's icon sits in, the same on every section of the panel. */
-export function Seat({ icon }: { icon: LucideIcon }) {
-  return (
-    <span className="ch-pw__seat">
-      <Icon icon={icon} size={15} />
-    </span>
-  );
-}
-
 /** One widget: its seat, its name, its context at the end, then what it shows. */
 export function Part({ icon, title, meta, children }: { icon: LucideIcon; title: string; meta?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
     <section className="ch-in__sec ch-pw" aria-labelledby={id}>
       <div className="ch-pw__h">
-        <Seat icon={icon} />
+        <BrassSeat icon={icon} />
         <h3 id={id}>{title}</h3>
         {meta != null && <span className="ch-pw__meta ch-num">{meta}</span>}
       </div>
@@ -238,7 +231,7 @@ function Dates({ items, ctl, go }: { items: Array<{ id: string; date: string; to
     <div className="ch-pw-dates">
       {items.map((d) =>
         d.here ? (
-          <span key={d.id + d.date} className="ch-pw-date is-here" aria-current="true">
+          <span key={d.id + d.date} className="ch-pw-date ch-br-chosen" aria-current="true">
             <small>{d.top}</small>
             <b className="ch-num">{dayNum(d.date)}</b>
             <span className="ch-sr-only">{d.label}, this one</span>
@@ -343,7 +336,7 @@ export function WeekLoad({ days, chosen, onPick, landing, label }: { days: LoadD
     <div className="ch-pw-load" role="group" aria-label={label}>
       {days.map((d) =>
         onPick ? (
-          <button key={d.date} data-ctl="CTL-P006-245" type="button" className="ch-pw-load__d" aria-pressed={d.date === chosen} aria-label={said(d)} onClick={() => onPick(d.date)}>
+          <button key={d.date} data-ctl="CTL-P006-245" type="button" className={'ch-pw-load__d' + (d.date === chosen ? ' ch-br-chosen' : '')} aria-pressed={d.date === chosen} aria-label={said(d)} onClick={() => onPick(d.date)}>
             {cell(d)}
           </button>
         ) : (
@@ -352,6 +345,23 @@ export function WeekLoad({ days, chosen, onPick, landing, label }: { days: LoadD
           </span>
         ),
       )}
+    </div>
+  );
+}
+
+/** Times as keys, the chosen one in brass: New event's open times and the overlap's. */
+export function TimeKeys({ times, chosen, onPick }: { times: ReadonlyArray<[number, number]>; chosen: [number, number] | null; onPick: (t: [number, number], i: number) => void }) {
+  const clock = useChClock();
+  return (
+    <div className="ch-pw-open__t" role="group" aria-label="Open times">
+      {times.map((t, i) => {
+        const on = !!chosen && t[0] === chosen[0] && t[1] === chosen[1];
+        return (
+          <button key={t[0]} type="button" data-ctl="CTL-P006-246" className={'ch-pw-open__b ch-num' + (on ? ' ch-br-chosen' : '')} aria-pressed={on} onClick={() => (haptic('select'), onPick(t, i))}>
+            {rangeLabel({ allDay: false, start: t[0], end: t[1] }, clock)}
+          </button>
+        );
+      })}
     </div>
   );
 }

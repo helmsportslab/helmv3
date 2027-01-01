@@ -40,7 +40,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
 import { FAILURE_COPY, InlineNotice } from '../../ui/Notices';
-import { PillGroup, Segmented, type SegOption } from '../../ui/Segmented';
+import { Segmented, type SegOption } from '../../ui/Segmented';
 import { Skeleton } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { normalise, useAction } from '../../lib/use-action';
@@ -92,7 +92,8 @@ import { nudgeLink, nudgeTargets, directionsHref } from './peek';
 import { useDeviceZone } from './device-zone';
 import { reportTally, tallyKey } from './attendance-tally';
 import { howSoon } from './panel-model';
-import { AroundIt, ClassesUnder, ClearToCome, Rounds, Seat, Series, Share, ShareBar, Soon } from './panel-widgets';
+import { AroundIt, ClassesUnder, ClearToCome, Rounds, Series, Share, ShareBar, Soon, TimeKeys } from './panel-widgets';
+import { BrassSeat } from '../../ui/Brass';
 
 type Overlaps = { kind: 'overlaps'; event?: string; /** The day of it, for one that runs over several. */ date?: string };
 type OverlapFrom = Overlaps | { kind: 'event'; id: string; date: string };
@@ -666,7 +667,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
       )}
       {e.plan && (coach || e.plan.state !== 'none') && (
         <div className="ch-in__sec ch-in__plan">
-          <Seat icon={ClipboardList} />
+          <BrassSeat icon={ClipboardList} />
           <span className="ch-in__plan-s">
             {PLAN_WORD[e.plan.state]}
             {e.plan.state !== 'none' && e.plan.runs && <span className="ch-num">The plan runs {e.plan.runs}</span>}
@@ -711,7 +712,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
       {coach && e.people.length > 0 && (
         <div className="ch-in__sec">
           <div className="ch-in__sechead">
-            <Seat icon={UserCheck} />
+            <BrassSeat icon={UserCheck} />
             {/* Replies are counted only when the coach asked for them; otherwise this is the invite list (owner, 2026-10-08). */}
             <b>{e.rsvpRequired ? 'Responses' : 'Invited'}</b>
             <span>{e.rsvpRequired ? [`${e.people.length} invited`, closes].filter(Boolean).join(' · ') : `${plural(e.people.length, 'player')}`}</span>
@@ -1316,7 +1317,7 @@ export function Overlap({ ctx, id, from }: { ctx: InspCtx; id: string; from?: Ov
       </p>
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
-          <Seat icon={CalendarDays} />
+          <BrassSeat icon={CalendarDays} />
           <b>{mine ? 'Your day' : `${who}’s day`}</b>
           <span>Current time and proposal</span>
         </div>
@@ -1333,19 +1334,12 @@ export function Overlap({ ctx, id, from }: { ctx: InspCtx; id: string; from?: Ov
       </div>
       <div className="ch-in__sec">
         <div className="ch-in__sechead">
-          <Seat icon={Clock} />
+          <BrassSeat icon={Clock} />
           <b>Open times</b>
           {!run && <span>{away ? `${away} away all day` : 'No clash found'}</span>}
         </div>
         {sugg.length ? (
-          <div className="ch-pw-open">
-          <PillGroup<string>
-            label="Open times"
-            value={String(pick)}
-            onChange={(v) => setPick(Number(v))}
-            options={sugg.map((s, i) => ({ value: String(i), label: rangeLabel({ allDay: false, start: s[0], end: s[1] }, clock) }))}
-          />
-          </div>
+          <TimeKeys times={sugg} chosen={sugg[pick] ?? null} onPick={(_, i) => setPick(i)} />
         ) : run ? (
           <p className="ch-in__quiet">This event runs over several days. Set its new time in the editor.</p>
         ) : (
