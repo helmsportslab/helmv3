@@ -155,6 +155,31 @@ export function RoundReviewSkeleton() {
       </div>
     </Card>
   );
+  const decided = (
+    <Card title="What decided it" className="ch-rv-decided">
+      <W is="scores" />
+      <div className="ch-rv-sides" aria-hidden="true">
+        {[3, 2].map((rows) => (
+          <section key={rows}>
+            <h3>
+              <W is="sub" />
+            </h3>
+            <ul className="ch-rv-why">
+              {FRONT.slice(0, rows).map((n) => (
+                <li key={n} className="ch-rv-why__row">
+                  <span className="ch-rv-plate is-waiting" />
+                  <span className="ch-rv-why__t">
+                    <W is="sub" />
+                  </span>
+                  <W is="mark" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Card>
+  );
   const strokes = (
     <Card title={coach ? 'Where the strokes went' : 'Strokes gained'} className="ch-rv-sg" action={<W is="total" />}>
       <dl className="ch-rv-sg__legs">
@@ -179,10 +204,6 @@ export function RoundReviewSkeleton() {
           <W is="sub" />
         </p>
       </div>
-      <div className="ch-rv-over" aria-hidden="true">
-        <h3>Holes over par</h3>
-        <W is="chips" />
-      </div>
     </Card>
   );
   return (
@@ -191,8 +212,10 @@ export function RoundReviewSkeleton() {
       {phone ? (
         <>
           {note}
+          {coach && decided}
           {coach && strokes}
           {scorecard}
+          {!coach && decided}
           {hole}
           {!coach && strokes}
         </>
@@ -200,6 +223,7 @@ export function RoundReviewSkeleton() {
         <>
           {note}
           {scorecard}
+          {decided}
           <div className="ch-rv-cols">
             <div>{coach ? strokes : hole}</div>
             <div>{coach ? hole : strokes}</div>

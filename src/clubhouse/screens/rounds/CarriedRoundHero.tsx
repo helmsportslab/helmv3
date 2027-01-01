@@ -24,6 +24,7 @@ export function carriedWords(r: ChCarriedRound): { player: string | null; day: s
 }
 
 const HOLES = Array.from({ length: 18 }, (_, i) => i + 1);
+const FIGURES = ['Fairways', 'Greens', 'Putts'].map((label) => ({ label, value: '', note: '' }));
 const UNDER = [
   { value: 'none', label: 'None' },
   { value: 'average', label: 'Average here' },
@@ -91,7 +92,8 @@ export function CarriedRoundHero({ coach = false }: { coach?: boolean }) {
             </>
           )
         }
-        lead={r ? { value: r.score, line: even ? `Level par${nine}` : nine ? `${r.toPar}${nine}` : `${r.toPar} to par` } : undefined}
+        figures={phone ? undefined : FIGURES}
+        lead={r ? { value: r.score, /* A nine has no usual, so no line is held for one. */ line: <>{even ? `Level par${nine}` : nine ? `${r.toPar}${nine}` : `${r.toPar} to par`}{!nine && <span className="ch-rv-vs">{'\u00a0'}</span>}</> } : undefined}
         joined={!coach && !words?.player}
         chart={
           <div className="ch-rv-waitline ch-num" aria-hidden="true">

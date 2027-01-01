@@ -1,7 +1,7 @@
 import { averageArc, COMPARE_MIN_ROUNDS } from './course-history-shape';
 import { groupCourseRounds } from './course-key';
 import { recordMarks, sameTees, type ChMarkRound, type ChRecordMark } from './record-marks';
-import { countsInAverages, isScoreCountable } from './round-scope';
+import { countsInAverages, isScoreCountable, recordedPutts } from './round-scope';
 import { baseline, baselineWords, USUAL_MIN_ROUNDS, type ChPlayHole } from './stats-extra';
 
 /*
@@ -28,6 +28,12 @@ export interface ChHistoryRoundRow {
   /** Which round of a qualifier it was, and when it was started: they order rounds of one date (RND-C26). Absent in older fixtures. */
   qualifier_round_number?: number | null;
   created_at?: string | null;
+  /** The round's stored strokes gained, for the usual of each part of the game. Absent in older fixtures. */
+  strokes_gained_total?: number | null;
+  strokes_gained_tee?: number | null;
+  strokes_gained_approach?: number | null;
+  strokes_gained_around_green?: number | null;
+  strokes_gained_putting?: number | null;
 }
 
 /** The round under review, in the same terms. */
@@ -35,12 +41,44 @@ export type ChHistoryRound = ChHistoryRoundRow;
 
 export type ChUsualWords = ReturnType<typeof baselineWords>;
 
+/** The player's usual in numbers, from the same rounds as `usual`: what the review's brass marks stand for. A figure under its floor is null. */
+export interface ChUsualFigures {
+  rounds: number;
+  /** Practice rounds are among them (too few scoring rounds for a usual without). */
+  practice: boolean;
+  score: number | null;
+  /** Shares from 0 to 1, over every fairway and green of those rounds. */
+  fairways: number | null;
+  greens: number | null;
+  putts: number | null;
+  /** Par or better on the holes where the green was missed. */
+  saves: number | null;
+  sg: { total: number | null; tee: number | null; approach: number | null; around: number | null; putting: number | null };
+  /** Average strokes to par on each kind of hole. */
+  par: Record<3 | 4 | 5, number | null>;
+}
+
+/** The player's 18-hole rounds at this course, oldest first, this one among them. */
+export interface ChRoundsHere {
+  rounds: Array<{ id: string; date: string; score: number; here: boolean }>;
+  /** Of every other round here, not only the ones drawn. */
+  average: number;
+  /** This round's place by score, 1 the lowest, and whether another round shares it. */
+  rank: number;
+  tied: boolean;
+  of: number;
+}
+
 export interface ChReviewHistory {
   /** The course this round belongs to and how many countable rounds the player has there, this one included; null with no course. */
   course: { key: string; name: string; rounds: number } | null;
   records: ChRecordMark[];
   /** The player's usual for the four round figures; null for a nine-hole round (its usual would mix the two). */
   usual: ChUsualWords | null;
+  /** Null under five rounds, and for a nine-hole round; absent in older fixtures. */
+  figures?: ChUsualFigures | null;
+  /** Null under three rounds here, and for a nine-hole round; absent in older fixtures. */
+  played?: ChRoundsHere | null;
   /** Earlier plays of each hole at this course, from two: average strokes to par and how many. Keyed by hole number. */
   hereBefore: Record<number, { avg: number; n: number }>;
   ghosts: {
@@ -55,6 +93,10 @@ export interface ChReviewHistory {
 
 /** The history whose read failed: nothing to compare with, and flagged so the review can say so. */
 export const HISTORY_FAILED: ChReviewHistory = { failed: true, course: null, records: [], usual: null, hereBefore: {}, ghosts: { average: null, best: null } };
+
+/** "Rounds here" draws the newest this-many, and needs this many to be a picture of anything. */
+export const PLAYED_SHOWN = 12;
+export const PLAYED_MIN = 3;
 
 /** The usual reads the last this-many countable 18-hole rounds with hole scores before this one, at any course. */
 export const USUAL_WINDOW = 20;
@@ -80,6 +122,53 @@ const before = (a: Placed, b: Placed): boolean => {
 };
 /** Every hole of an 18-hole round scored. */
 const complete = (holes: readonly ChPlayHole[] | undefined): holes is ChPlayHole[] => !!holes && holes.length === 18 && holes.every((h) => h.score != null);
+
+const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
+const numbers = (xs: ReadonlyArray<number | null | undefined>) => xs.filter((x): x is number => x != null);
+/** A figure stored on each round is a usual only from as many rounds as the usual itself needs. */
+const floored = (xs: ReadonlyArray<number | null | undefined>) => (numbers(xs).length >= USUAL_MIN_ROUNDS ? mean(numbers(xs)) : null);
+const share = (xs: ReadonlyArray<boolean | null>) => mean(xs.filter((x): x is boolean => x != null).map(Number));
+
+function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray<readonly ChPlayHole[]>, practice: boolean): ChUsualFigures | null {
+  if (rounds.length < USUAL_MIN_ROUNDS) return null;
+  const holes = cards.flat();
+  const toPar = (par: number) => mean(holes.filter((h) => h.par === par && h.score != null).map((h) => (h.score as number) - h.par));
+  return {
+    rounds: rounds.length,
+    practice,
+    score: floored(rounds.map((r) => r.total_score)),
+    fairways: share(holes.filter((h) => h.par !== 3).map((h) => h.fairway)),
+    greens: share(holes.map((h) => h.gir)),
+    putts: floored(rounds.map((r) => recordedPutts(r.total_putts))),
+    saves: share(holes.filter((h) => h.gir === false && h.score != null).map((h) => (h.score as number) <= h.par)),
+    sg: {
+      total: floored(rounds.map((r) => r.strokes_gained_total)),
+      tee: floored(rounds.map((r) => r.strokes_gained_tee)),
+      approach: floored(rounds.map((r) => r.strokes_gained_approach)),
+      around: floored(rounds.map((r) => r.strokes_gained_around_green)),
+      putting: floored(rounds.map((r) => r.strokes_gained_putting)),
+    },
+    par: { 3: toPar(3), 4: toPar(4), 5: toPar(5) },
+  };
+}
+
+/** This round among the player's 18-hole rounds here, by date; the drawn ones always hold this round. */
+function roundsHere(round: ChHistoryRound, courseOthers: readonly ChHistoryRoundRow[]): ChRoundsHere | null {
+  if ((round.holes_played ?? 18) !== 18 || round.total_score == null) return null;
+  const others = courseOthers.filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && r.total_score != null);
+  if (others.length + 1 < PLAYED_MIN) return null;
+  const score = round.total_score;
+  const all = [...others, round].sort((a, b) => (before(a, b) ? -1 : 1));
+  const at = all.findIndex((r) => r.id === round.id);
+  const start = Math.max(0, Math.min(at, all.length - PLAYED_SHOWN));
+  return {
+    rounds: all.slice(start, start + PLAYED_SHOWN).map((r) => ({ id: r.id, date: r.round_date.slice(0, 10), score: r.total_score as number, here: r.id === round.id })),
+    average: mean(others.map((r) => r.total_score as number)) as number,
+    rank: 1 + others.filter((r) => (r.total_score as number) < score).length,
+    tied: others.some((r) => r.total_score === score),
+    of: all.length,
+  };
+}
 
 const mark = (r: ChHistoryRoundRow, group: string | null): ChMarkRound => ({
   id: r.id,
@@ -126,13 +215,14 @@ export function toReviewHistory(input: {
   const earlier = others.filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && before(r, round) && complete(holes.get(r.id))).sort((a, b) => (before(a, b) ? 1 : -1));
   const counting = earlier.filter(scoring).slice(0, USUAL_WINDOW);
   const usualRounds = counting.length >= USUAL_MIN_ROUNDS ? counting : earlier.slice(0, USUAL_WINDOW);
+  const practice = !usualRounds.every(scoring);
   const words = baselineWords(
     baseline(
       usualRounds.map((r) => holes.get(r.id)!),
       // A posted round keeps no start hole (submit clears draft_data), so play order is hole order.
       usualRounds.map(() => null),
     ),
-    !usualRounds.every(scoring),
+    practice,
   );
   // A nine-hole round keeps only the big-numbers usual, worded per round ("usually 1.4 a round"), never halved (P-7 4.5.3).
   const usual = (round.holes_played ?? 18) === 18 ? words : { bounce: null, ppg: null, closing: null, big: words.big };
@@ -173,7 +263,8 @@ export function toReviewHistory(input: {
       }
     : null;
 
-  return { course, records, usual, hereBefore, ghosts: { average: arc?.mean ?? null, best } };
+  const figures = eighteen ? usualFigures(usualRounds, usualRounds.map((r) => holes.get(r.id)!), practice) : null;
+  return { course, records, usual, figures, played: roundsHere(round, courseOthers), hereBefore, ghosts: { average: arc?.mean ?? null, best } };
 }
 
 /** The ids whose holes the history needs: the usual's candidates (newest first) and the course's other rounds. */
