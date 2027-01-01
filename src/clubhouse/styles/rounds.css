@@ -2571,12 +2571,8 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 
 /* ----- Around the list: the last rounds, the season's low, what the season is made of (1 Jan 2027) ----- */
-/* Brass has one job on this page: the best round. Its plaque carries it, and its row's mark. */
-.ch-rd-lib {
-  --ch-rd-brass: var(--ch-brass-glyph);
-  --ch-rd-brass-bg: var(--ch-bell-brass-bg);
-  --ch-rd-brass-ink: var(--ch-bell-brass-ink);
-}
+/* Brass on this page (the shared jobs, styles/brass.css): the frame of the card that leads, the seats, and the marks and figure of
+   one round, the season's best: its plaque, its bar and its row. */
 .ch-rd-story,
 .ch-rd-parts {
   display: grid;
@@ -2701,7 +2697,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-tik.is-next {
   justify-content: center;
   box-sizing: border-box;
-  border: var(--ch-space-px) dashed var(--ch-rd-brass);
+  border: var(--ch-space-px) dashed var(--ch-brass-mark);
 }
 .ch-rd-tik.is-next,
 .ch-rd-tik__d,
@@ -2731,7 +2727,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   --ch-rd-mv-l: calc(76 * var(--ch-type-k));
   --ch-rd-mv-v: calc(44 * var(--ch-type-k));
   --ch-rd-mv-d: calc(92 * var(--ch-type-k));
-  --ch-rd-mv-seat: 28px;
+  --ch-rd-mv-seat: 30px;
 }
 .ch-rd-recent__r.is-two {
   --ch-rd-mv-v: calc(50 * var(--ch-type-k));
@@ -2744,7 +2740,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   .ch-rd-recent__r {
     --ch-rd-mv-seat: 0px;
   }
-  .ch-rd-move > .ch-rd-seat {
+  [data-ui='clubhouse'] .ch-rd-move > .ch-br-seat {
     display: none;
   }
 }
@@ -2785,7 +2781,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   padding: var(--ch-space-1) var(--ch-space-2);
   border-radius: var(--ch-radius-sm);
 }
-.ch-rd-move > .ch-rd-seat {
+[data-ui='clubhouse'] .ch-rd-move > .ch-br-seat {
   flex: none;
 }
 .ch-rd-move__k {
@@ -2846,18 +2842,6 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-parts .ch-rd-nines {
   align-self: end;
 }
-/* The seat of a small mark: a hairline of brass, the mark in ink. */
-.ch-rd-seat {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  border: var(--ch-space-px) solid var(--ch-rd-brass);
-  border-radius: var(--ch-radius-sm);
-  color: var(--ch-text-primary);
-}
-
 /* A scorecard's own marks: a circle under par, a dot at par, a square over, two squares for a double or worse. */
 .ch-rd-marks {
   display: grid;
@@ -3056,7 +3040,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-low::after {
   position: absolute;
   inset: var(--ch-space-1_5);
-  border: var(--ch-space-px) solid var(--ch-rd-brass);
+  border: var(--ch-space-px) solid var(--ch-brass-rim-on-green);
   border-radius: var(--ch-radius-md);
   content: '';
   pointer-events: none;
@@ -3087,7 +3071,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   display: flex;
   align-items: baseline;
   gap: var(--ch-space-3);
-  color: var(--ch-rd-brass);
+  color: var(--ch-brass-bright);
 }
 .ch-rd-low__n > b {
   font: var(--ch-type-rd-low);
@@ -3161,8 +3145,8 @@ a.ch-rd-low__go:focus-visible {
   margin-inline-start: var(--ch-space-2);
 }
 .ch-rd-marks.is-low > i.is-birdie {
-  border-color: var(--ch-rd-brass);
-  background: var(--ch-rd-brass);
+  border-color: var(--ch-brass);
+  background: var(--ch-brass);
 }
 .ch-rd-marks.is-low > i.is-par::after,
 .ch-rd-marks.is-low > i.is-double::after {
@@ -3212,10 +3196,10 @@ a.ch-rd-low__go:focus-visible {
   min-height: calc(18 * var(--ch-type-k));
   padding: 0 var(--ch-space-1_5);
   border-radius: var(--ch-radius-tail);
-  background: var(--ch-rd-brass-bg);
+  background: var(--ch-brass-wash);
   font: var(--ch-type-12-medium);
   letter-spacing: var(--ch-track-12);
-  color: var(--ch-rd-brass-ink);
+  color: var(--ch-brass-ink);
   white-space: nowrap;
 }
 .ch-rd-sc__nines {

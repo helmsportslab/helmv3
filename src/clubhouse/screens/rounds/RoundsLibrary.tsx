@@ -560,7 +560,11 @@ export function RoundsLibrary({
         </div>
       )}
 
-      {nothing && <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newHref ? <NewRoundButton data-ctl="CTL-P011-051" variant="primary" href={newHref} /> : undefined} />}
+      {nothing && (
+        <div className="ch-br-empty">
+          <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newHref ? <NewRoundButton data-ctl="CTL-P011-051" variant="primary" href={newHref} /> : undefined} />
+        </div>
+      )}
 
       {(told || !!story.fault) && (
         <SectionBoundary surface="rounds.story" label="Your last rounds" code="CH-11203">

@@ -17,4 +17,4 @@ What the page is for: is my scoring getting better, what changed, and what is my
 - A change is called one only past the shared noise rule (`lib/stats-signal.ts`). With under five values on a side there is no
   spread to judge by, and both figures stand without a verdict.
 - No counted round: no cards. One: a plaque for it. Two to seven: the best beside the others, and how many rounds are still needed.
-- Brass marks the best round (plaque, chart bar, row) and the small icon seats. Nothing else here is brass.
+- Brass marks the best round (plaque, chart bar, row) and the icon seats; the last-rounds card takes the shared lead frame.

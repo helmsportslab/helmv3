@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, ChevronUp, Flag } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, ClipboardList, Flag, MapPin, Trophy, type LucideIcon } from 'lucide-react';
 import type { ChLibraryRound, ChRoundsLibrary, ChRoundType } from '../../data/rounds-shape';
 import { BEFORE_MIN, byKind, countedRounds, RECENT, marksOf, recentForm, seasonLow, topCourses, usualRound, type ChMove, type ChMoveKey, type ChRecent, type ChSeasonLow, type ChUsualRound } from '../../data/rounds-story';
 import { filterFor, statsHref, withTypes } from '../../data/stats-filter';
@@ -114,7 +114,7 @@ function MoveRow({ m, against, sized }: { m: ChMove; against: ChRecent['against'
   return (
     <li>
       <Go data-ctl="CTL-P011-301" href={gameHref(section)} className="ch-rd-move">
-        <span className="ch-rd-seat" aria-hidden="true">
+        <span className="ch-br-seat ch-br-seat--wash ch-br-seat--md" aria-hidden="true">
           {glyph === 'birdie' || glyph === 'double' ? (
             <span className="ch-rd-marks is-key">
               <i className={`is-${glyph}`} />
@@ -181,7 +181,7 @@ export function RecentRounds({ story, open, phone }: { story: SeasonStoryData; o
   const scores = recent.rounds.map((r) => r.score);
   const [lo, hi] = [Math.min(...scores), Math.max(...scores)];
   return (
-    <Tile className="ch-rd-recent" title={`Last ${n} counted rounds`} list>
+    <Tile className="ch-rd-recent" rank="lead" title={`Last ${n} counted rounds`} list>
       <div className="ch-rd-recent__in">
         <div className="ch-rd-recent__l">
           <div className="ch-rd-recent__lead">
@@ -413,6 +413,7 @@ function NoUsual({ failed, onRetry, retrying }: { failed: boolean; onRetry: () =
 
 type Part = 'holes' | 'kinds' | 'courses';
 const PART_TITLE: Record<Part, string> = { holes: 'Your usual 18', kinds: 'By event', courses: 'Courses' };
+const PART_ICON: Record<Part, LucideIcon> = { holes: ClipboardList, kinds: Trophy, courses: MapPin };
 
 /**
  * What the season is made of: three cards side by side on a desk, one card with a switch on the phone. A part with nothing to
@@ -433,7 +434,7 @@ export function SeasonParts({ story, phone, onAll, onRetry, retrying }: { story:
     return (
       <div className="ch-rd-parts" data-n={parts.length}>
         {parts.map((p) => (
-          <Tile key={p} title={PART_TITLE[p]} meta={meta[p]} list>
+          <Tile key={p} icon={PART_ICON[p]} title={PART_TITLE[p]} meta={meta[p]} list>
             {body[p]}
           </Tile>
         ))}
@@ -485,7 +486,7 @@ export function StorySkeleton() {
     );
   return (
     <div className="ch-rd-story" data-n={2} aria-hidden="true">
-      <Tile className="ch-rd-recent" title={`Last ${RECENT} counted rounds`} list>
+      <Tile className="ch-rd-recent" rank="lead" title={`Last ${RECENT} counted rounds`} list>
         <div className="ch-rd-recent__in">
           <div className="ch-rd-recent__l">
             <div className="ch-rd-recent__lead">
@@ -509,7 +510,7 @@ export function StorySkeleton() {
             <div className="ch-rd-moves">
               {Array.from({ length: 5 }, (_, i) => (
                 <span key={i} className="ch-rd-move">
-                  <Skeleton width={28} height={28} radius={8} />
+                  <Skeleton width={30} height={30} radius={8} />
                   <Skeleton width={[72, 58, 46, 104, 112][i]!} height={12} />
                 </span>
               ))}
@@ -530,7 +531,7 @@ export function PartsSkeleton() {
   return (
     <div className="ch-rd-parts" data-n={3} aria-hidden="true">
       {(['holes', 'kinds', 'courses'] as const).map((p) => (
-        <Tile key={p} title={PART_TITLE[p]} list>
+        <Tile key={p} icon={PART_ICON[p]} title={PART_TITLE[p]} list>
           <span className="ch-rd-wait">
             {[100, 72, 86, 64].map((w) => (
               <Skeleton key={w} width={`${w}%`} height={14} />
