@@ -115,15 +115,15 @@ describe('the cards under the iPhone’s day', () => {
 
   it('the next competition opens its event', async () => {
     const { container } = draw(data());
-    const key = container.querySelector<HTMLElement>('[data-ctl="CTL-P006-242"]')!;
-    const name = key.querySelector('.ch-pw__b > b')!.textContent!;
+    const key = container.querySelector<HTMLElement>('[data-ctl="CTL-P006-253"]')!;
+    const name = key.querySelector('.ch-pcard__b > b')!.textContent!;
     await userEvent.click(key);
     expect((await screen.findAllByRole('dialog')).some((d) => d.textContent!.includes(name))).toBe(true);
   });
 
   it('New event opens on the free time it names', async () => {
     const { container } = draw(data({ classTerms: {} }));
-    const key = container.querySelector<HTMLElement>('[data-ctl="CTL-P006-241"]')!;
+    const key = container.querySelector<HTMLElement>('[data-ctl="CTL-P006-252"]')!;
     const [, hour] = /, ([\d:]+ [AP]M)$/.exec(key.getAttribute('aria-label')!)!;
     await userEvent.click(key);
     const form = await screen.findByRole('dialog', { name: /New event/ });
@@ -132,15 +132,15 @@ describe('the cards under the iPhone’s day', () => {
 
   it('says nothing from a read that failed', () => {
     const { container, unmount } = draw(data({ eventsError: true, events: [] }));
-    expect(container.querySelectorAll('.ch-pw')).toHaveLength(0);
+    expect(container.querySelectorAll('.ch-pcard')).toHaveLength(0);
     unmount();
-    expect(draw(data({ classTerms: {}, classesError: true })).container.querySelector('.ch-pw--free')).toBeNull();
+    expect(draw(data({ classTerms: {}, classesError: true })).container.querySelector('.ch-pcard--free')).toBeNull();
   });
 
   it('offers no open time when the replies or trips didn’t load: who is busy isn’t known', () => {
     for (const bad of [{ rsvpError: true }, { tripsError: true }]) {
       const { container, unmount } = draw(data({ classTerms: {}, ...bad }));
-      expect(container.querySelector('.ch-pw--free')).toBeNull();
+      expect(container.querySelector('.ch-pcard--free')).toBeNull();
       unmount();
     }
   });
@@ -149,14 +149,14 @@ describe('the cards under the iPhone’s day', () => {
     const me = PREVIEW_CALENDAR.people[0]!.id;
     const one = (rsvp: 'accepted' | 'declined') => data({ viewerPlayerId: me, events: [ev('1', { date: '2026-10-14', start: 15, end: 18, people: [me], rsvp: { [me]: rsvp } }), ev('2', { date: '2026-10-15', people: [me], rsvp: { [me]: 'accepted' } })] } as Partial<ChCalendarData>);
     const first = draw(one('accepted'), 'player');
-    expect(first.container.querySelector('.ch-pw__fig')!.textContent).toBe('5 h with the team');
+    expect(first.container.querySelector('.ch-pcard__fig')!.textContent).toBe('5 h with the team');
     first.unmount();
-    expect(draw(one('declined'), 'player').container.querySelector('.ch-pw__fig')!.textContent).toBe('2 h with the team');
+    expect(draw(one('declined'), 'player').container.querySelector('.ch-pcard__fig')!.textContent).toBe('2 h with the team');
   });
 
   it('a player is never told who is free, out or still to accept', () => {
     const { container } = draw(data({ classTerms: {} }), 'player');
-    expect(container.querySelector('.ch-pw--free')).toBeNull();
+    expect(container.querySelector('.ch-pcard--free')).toBeNull();
     expect(container.querySelector('.ch-rf__m')).toBeNull();
     expect(container.textContent).not.toMatch(/injured or away|not accepted|No plan yet/);
   });

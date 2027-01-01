@@ -207,7 +207,7 @@ export function CalendarPhone({
   const [turn, setTurn] = useState<{ pv: ChCalPhoneView; dir: 1 | -1 }>({ pv, dir: 1 });
   if (turn.pv !== pv) setTurn({ pv, dir: ORDER[pv] > ORDER[turn.pv] ? 1 : -1 });
   useFirstView(page, '[data-ev-id], .ch-mt, .ch-ag__day', '[data-ev-id], .ch-mt, .ch-ag__day');
-  useGlide(page, '.ch-calm-monthday, .ch-mt, .ch-pw', pv === 'month' ? monthKey(anchor) : pv);
+  useGlide(page, '.ch-calm-monthday, .ch-mt, .ch-pcard', pv === 'month' ? monthKey(anchor) : pv);
   const lower = useRef<HTMLDivElement>(null);
   useRolledCard(lower, anchor);
   // The arrows step as the Calendar's own do, so a second tap while a day loads goes on from the one it is headed to. On

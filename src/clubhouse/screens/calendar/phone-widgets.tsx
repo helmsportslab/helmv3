@@ -41,15 +41,15 @@ export function WeekHours({ week, last, chosen, now, coach, onDay }: { week: ChW
   const name = here ? 'This week' : `Week of ${monthName(week.days[0]!.date).slice(0, 3)} ${dayNum(week.days[0]!.date)}`;
   const trend = week.n && !week.untimed ? against(week.hours, last) : null;
   return (
-    <section className="ch-pw ch-pw--week" aria-label={`${name}, hours with the team`}>
-      <div className="ch-pw__h">
+    <section className="ch-pcard ch-pcard--week" aria-label={`${name}, hours with the team`}>
+      <div className="ch-pcard__h">
         <h3>{name}</h3>
         <span className="ch-num">{plural(week.n, 'event')}{week.untimed > 0 && clocked > 0 ? `, hours for ${clocked}` : ''}</span>
       </div>
-      <p className="ch-pw__fig ch-num">
+      <p className="ch-pcard__fig ch-num">
         {week.untimed > 0 && !clocked ? 'Lasting all day, with no hours to add up' : <><b>{hoursWords(week.hours)}</b> with the team</>}
       </p>
-      {trend && <p className="ch-pw__sub ch-num">{trend}</p>}
+      {trend && <p className="ch-pcard__sub ch-num">{trend}</p>}
       <div className="ch-wh">
         <div className="ch-wh__y ch-num" aria-hidden="true">
           <span>{top} h</span>
@@ -63,7 +63,7 @@ export function WeekHours({ week, last, chosen, now, coach, onDay }: { week: ChW
             return (
               // By its place in the week, so another week's bars move from these.
               <li key={dowOf(d.date)}>
-                <button type="button" data-ctl="CTL-P006-240" aria-pressed={on} aria-label={`${dowOf(d.date).slice(0, 1)}, ${dowOf(d.date)} ${dayNum(d.date)}: ${said}`} className={d.date === now.date ? 'is-today' : undefined} onClick={() => onDay(d.date)}>
+                <button type="button" data-ctl="CTL-P006-251" aria-pressed={on} aria-label={`${dowOf(d.date).slice(0, 1)}, ${dowOf(d.date)} ${dayNum(d.date)}: ${said}`} className={d.date === now.date ? 'is-today' : undefined} onClick={() => onDay(d.date)}>
                   {/* The chosen day's hours, and a flag on a day of competition, over its bar. */}
                   <span className="ch-wh__v ch-num" style={{ transform: `translateY(${d.whole ? 0 : Math.round((1 - Math.min(1, (d.hours + (own ? d.classes : 0)) / top)) * 72)}px)` }} data-v={!d.major && on && d.hours > 0 ? short(d.hours) : undefined} aria-hidden="true">
                     {d.major && <Icon icon={Flag} size={12} />}
@@ -95,12 +95,12 @@ export function WeekHours({ week, last, chosen, now, coach, onDay }: { week: ChW
 /** The week's card in waiting. */
 export function WeekHoursSkeleton() {
   return (
-    <div className="ch-pw ch-pw--week">
-      <div className="ch-pw__h">
+    <div className="ch-pcard ch-pcard--week">
+      <div className="ch-pcard__h">
         <SkelLine line={23} bar={14} width={92} />
         <SkelLine line={19} bar={10} width={58} />
       </div>
-      <div className="ch-pw__fig">
+      <div className="ch-pcard__fig">
         <SkelLine line={34} bar={22} width={156} />
       </div>
       <SkelLine line={19} bar={10} width={204} />
@@ -125,21 +125,21 @@ export function FreeNext({ at, known, of, today, onNew }: { at: { date: string; 
   const clock = useChClock();
   const day = at && (at.date === addDays(today, 1) ? 'Tomorrow' : shortDay(at.date));
   return (
-    <section className="ch-pw ch-pw--free" aria-label="Next open time">
-      <span className="ch-pw__seat" aria-hidden="true">
+    <section className="ch-pcard ch-pcard--free" aria-label="Next open time">
+      <span className="ch-pcard__seat" aria-hidden="true">
         <Icon icon={UsersRound} size={19} />
       </span>
       <div>
         <h3>{at ? 'Next open time' : 'No open two hours in the next 7 days'}</h3>
         {at && (
-          <p className="ch-pw__fig ch-num">
+          <p className="ch-pcard__fig ch-num">
             <b>{day}</b> {fmtHour(at.from, false, clock)} to {fmtHour(at.to, true, clock)}
           </p>
         )}
-        {at && <p className="ch-pw__sub ch-num">{known >= of ? `Nobody has a class or an event, all ${of} players checked` : known ? `Nobody is busy. Classes are saved for ${known} of ${of} players` : 'No team events. No class schedules saved yet'}</p>}
+        {at && <p className="ch-pcard__sub ch-num">{known >= of ? `Nobody has a class or an event, all ${of} players checked` : known ? `Nobody is busy. Classes are saved for ${known} of ${of} players` : 'No team events. No class schedules saved yet'}</p>}
       </div>
       {at && (
-        <button type="button" data-ctl="CTL-P006-241" className="ch-pw__go" aria-label={`New event, ${day}, ${fmtHour(at.from, true, clock)}`} onClick={() => onNew(at.date, [at.from, at.to])}>
+        <button type="button" data-ctl="CTL-P006-252" className="ch-pcard__go" aria-label={`New event, ${day}, ${fmtHour(at.from, true, clock)}`} onClick={() => onNew(at.date, [at.from, at.to])}>
           <Icon icon={CalendarPlus} size={19} />
         </button>
       )}
@@ -160,8 +160,8 @@ export function NextComp({ next, coach, onOpen }: { next: ChNextComp; coach: boo
   ].filter((x): x is string => !!x);
   const lead = live ? 'Under way' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : null;
   return (
-    <button type="button" data-ctl="CTL-P006-242" className="ch-pw ch-pw--comp" onClick={() => onOpen(e.id, e.date)}>
-      <span className="ch-pw__count ch-num">
+    <button type="button" data-ctl="CTL-P006-253" className="ch-pcard ch-pcard--comp" onClick={() => onOpen(e.id, e.date)}>
+      <span className="ch-pcard__count ch-num">
         {live ? (
           <Icon icon={Flag} size={22} />
         ) : lead ? (
@@ -176,10 +176,10 @@ export function NextComp({ next, coach, onOpen }: { next: ChNextComp; coach: boo
           </>
         )}
       </span>{' '}
-      <span className="ch-pw__b">
-        <span className="ch-pw__k">{lead ?? 'Next competition'}</span> <b>{next.name}</b>{' '}
+      <span className="ch-pcard__b">
+        <span className="ch-pcard__k">{lead ?? 'Next competition'}</span> <b>{next.name}</b>{' '}
         <span className="ch-num">{[shortDay(e.date), e.location].filter(Boolean).join(', ')}</span>{' '}
-        {facts.length > 0 && <span className="ch-pw__f ch-num">{facts.join(', ')}</span>}
+        {facts.length > 0 && <span className="ch-pcard__f ch-num">{facts.join(', ')}</span>}
       </span>
       <Icon icon={ChevronRight} size={17} />
     </button>

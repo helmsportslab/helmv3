@@ -7450,7 +7450,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm:has(.ch-calm-dayv.is-unfolded) .ch-calm-under {
     visibility: hidden;
   }
-  .ch-pw {
+  .ch-pcard {
     display: block;
     width: 100%;
     padding: var(--ch-space-4);
@@ -7461,34 +7461,34 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     color: var(--ch-text-primary);
     text-align: start;
   }
-  .ch-pw h3 {
+  .ch-pcard h3 {
     margin: 0;
     font: var(--ch-type-headline);
   }
-  .ch-pw p {
+  .ch-pcard p {
     margin: 0;
   }
-  .ch-pw__h {
+  .ch-pcard__h {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 0 var(--ch-space-3);
   }
-  .ch-pw__h > span,
-  .ch-pw__sub {
+  .ch-pcard__h > span,
+  .ch-pcard__sub {
     font: var(--ch-type-detail);
     color: var(--ch-text-secondary);
   }
-  .ch-pw__fig {
+  .ch-pcard__fig {
     font: var(--ch-type-subhead);
     color: var(--ch-text-secondary);
   }
-  .ch-pw--week .ch-pw__fig {
+  .ch-pcard--week .ch-pcard__fig {
     margin-top: var(--ch-space-2);
     word-spacing: 1px;
   }
-  .ch-pw--week .ch-pw__fig b {
+  .ch-pcard--week .ch-pcard__fig b {
     font: var(--ch-type-display);
     letter-spacing: -0.02em;
     color: var(--ch-text-primary);
@@ -7638,13 +7638,13 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   }
 
   /* When everyone is free: a brass seat, the day and hours, and a key that starts the event there. */
-  .ch-pw--free {
+  .ch-pcard--free {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--ch-space-3);
   }
-  .ch-pw__seat {
+  .ch-pcard__seat {
     display: grid;
     place-items: center;
     width: 40px;
@@ -7653,19 +7653,19 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     box-shadow: inset 0 0 0 1.5px var(--ch-calm-brass-mark);
     color: var(--ch-calm-brass);
   }
-  .ch-pw--free h3 {
+  .ch-pcard--free h3 {
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-600);
     color: var(--ch-calm-brass);
   }
-  .ch-pw--free .ch-pw__fig {
+  .ch-pcard--free .ch-pcard__fig {
     font: var(--ch-type-headline);
     color: var(--ch-text-primary);
   }
-  .ch-pw--free .ch-pw__sub {
+  .ch-pcard--free .ch-pcard__sub {
     font: var(--ch-type-footnote);
   }
-  .ch-pw__go {
+  .ch-pcard__go {
     display: grid;
     place-items: center;
     width: 44px;
@@ -7677,18 +7677,18 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     touch-action: manipulation;
     transition: transform var(--ch-dur-press) var(--ch-ease-ios);
   }
-  .ch-pw__go[data-ch-pressed],
-  .ch-pw--comp[data-ch-pressed] {
+  .ch-pcard__go[data-ch-pressed],
+  .ch-pcard--comp[data-ch-pressed] {
     transform: scale(0.97);
   }
-  .ch-pw:focus-visible,
-  .ch-pw__go:focus-visible {
+  .ch-pcard:focus-visible,
+  .ch-pcard__go:focus-visible {
     outline: 2px solid var(--ch-border-focus);
     outline-offset: 2px;
   }
 
   /* The next competition: the days to go on a deep green plate with a brass rim, as a pairing board hangs them. */
-  .ch-pw--comp {
+  .ch-pcard--comp {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -7696,10 +7696,10 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     touch-action: manipulation;
     transition: transform var(--ch-dur-press) var(--ch-ease-ios);
   }
-  .ch-calm-mcard + .ch-pw--comp {
+  .ch-calm-mcard + .ch-pcard--comp {
     margin-top: var(--ch-space-3);
   }
-  .ch-pw__count {
+  .ch-pcard__count {
     display: grid;
     place-content: center;
     place-items: center;
@@ -7712,32 +7712,32 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
     box-shadow: inset 0 0 0 1.5px var(--ch-band-accent);
     color: var(--ch-band-accent);
   }
-  .ch-pw__count b {
+  .ch-pcard__count b {
     font: var(--ch-type-display);
     letter-spacing: -0.02em;
   }
-  .ch-pw__count > span {
+  .ch-pcard__count > span {
     font: var(--ch-type-footnote);
     color: var(--ch-on-green-ink);
   }
-  .ch-pw__b {
+  .ch-pcard__b {
     display: grid;
     gap: var(--ch-space-0_5);
     min-width: 0;
     font: var(--ch-type-detail);
     color: var(--ch-text-secondary);
   }
-  .ch-pw__k {
+  .ch-pcard__k {
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-600);
     color: var(--ch-calm-brass);
   }
-  .ch-pw__b > b {
+  .ch-pcard__b > b {
     font: var(--ch-type-headline);
     color: var(--ch-text-primary);
     overflow-wrap: anywhere;
   }
-  .ch-pw > svg {
+  .ch-pcard > svg {
     color: var(--ch-text-tertiary);
   }
 
@@ -7912,7 +7912,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   }
 }
 @media (forced-colors: active) {
-  .ch-pw { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ch-pcard { outline: 1px solid CanvasText; outline-offset: -1px; }
   /* Bars and lines are fills, which forced colors drop: what they measure stays. */
   .ch-wh__c > i, .ch-wh__k i, .ch-light__g > :is(i, em), .ch-light__sun, .ch-rf__m > i, .ch-run__l > i { forced-color-adjust: none; background: CanvasText; }
   :is(.ch-wh__c, .ch-wh__k) > i.is-class, .ch-wh__k i:is(.is-class, .is-whole), .ch-wh__c > i.is-whole, .ch-light__g > i.is-own { border-color: CanvasText; background: Canvas; }
