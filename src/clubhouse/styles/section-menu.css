@@ -905,6 +905,7 @@
   display: block;
   color: var(--ch-text-secondary);
   font: var(--ch-type-footnote);
+  text-wrap: balance;
   white-space: normal;
 }
 .ch-sidebar .ch-identity .ch-avatar {
