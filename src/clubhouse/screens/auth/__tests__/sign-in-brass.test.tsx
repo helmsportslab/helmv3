@@ -47,6 +47,15 @@ describe('sign in, its brass', () => {
     for (const s of own) expect(s).toContain('data-invalid');
   });
 
+  it('more contrast gives the fields the app’s own strong edge', () => {
+    const tokens = readFileSync(join(__dirname, '..', '..', '..', 'styles', 'auth-tokens.css'), 'utf8');
+    expect(tokens.slice(tokens.lastIndexOf('@media (prefers-contrast: more)'))).toContain('--ch-au-field-edge: var(--ch-input-edge);');
+  });
+
+  it('a field still loading stays a quiet shape', () => {
+    expect(css).toContain('.ch-au .ch-au-input:not(.ch-au-ghost *) {');
+  });
+
   it('an empty field is still named by its ring and its words', async () => {
     render(<SignIn />);
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));

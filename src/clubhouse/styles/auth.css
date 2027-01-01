@@ -2755,6 +2755,8 @@ html[data-fw-theme='dark'] .ch-au-code[data-focus] .ch-au-slot[data-cur] {
 /* Forced colours drop shadows: each surface above that reads a named elevation keeps a visible edge (dsx-07). */
 @media (forced-colors: active) {
   .ch-au-wg,
+  .ch-au-input,
+  .ch-au-slot,
   .ch-au-wl-news,
   .ch-au-way,
   .ch-au-pass,
@@ -3078,14 +3080,16 @@ html[data-fw-theme='dark'] .ch-au-wl-auto {
    Owner, 2027-01-01. A field is a white slip in a fine brass edge, its icon in the seat the two cards under it wear; the
    seat lights while its field is the one being typed in. The key has a brass line engraved inside its edge, and Sign in
    ends in a brass stud. Every form in sign in's room takes the edge and the line, so moving between them changes nothing. */
-.ch-au .ch-au-input {
+.ch-au .ch-au-input:not(.ch-au-ghost *) {
   background: var(--ch-card-bg);
+  /* A saved password's fill covers the browser's tint in the same paper. */
+  --ch-input-autofill: inset 0 0 0 100px var(--ch-card-bg);
 }
-.ch-au .ch-au-input:not([data-invalid='true'], :focus-within) {
+.ch-au .ch-au-input:not([data-invalid='true'], :focus-within, .ch-au-ghost *) {
   box-shadow: var(--ch-au-field-ring);
 }
 @media (hover: hover) {
-  .ch-au .ch-au-input:not([data-invalid='true'], :focus-within):hover {
+  .ch-au .ch-au-input:not([data-invalid='true'], :focus-within, .ch-au-ghost *):hover {
     box-shadow: var(--ch-au-field-ring-hover);
   }
 }
@@ -3097,6 +3101,11 @@ html[data-fw-theme='dark'] .ch-au-wl-auto {
 .ch-au-code[data-focus]:not([data-invalid]) .ch-au-slot:not([data-cur]) {
   box-shadow: var(--ch-au-field-ring);
 }
+@media (hover: hover) {
+  .ch-au-code:hover:not([data-invalid], [data-focus]) .ch-au-slot:not([data-filled]) {
+    box-shadow: var(--ch-au-field-ring-hover);
+  }
+}
 /* The seat lies over the input's own start, so a press on it is a press on the field. */
 .ch-au-input[data-seat] {
   --ch-au-seat: min(calc(28 * var(--ch-type-k)), 36px);
@@ -3106,11 +3115,14 @@ html[data-fw-theme='dark'] .ch-au-wl-auto {
   position: absolute;
   inset-inline-start: var(--ch-space-2);
   width: var(--ch-au-seat);
+  z-index: 1;
   pointer-events: none;
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out), color var(--ch-dur-quick) var(--ch-ease-out);
 }
 .ch-au-input[data-seat] input {
-  padding-inline-start: calc(var(--ch-au-seat) + var(--ch-space-2) + var(--ch-space-3));
+  /* Clear of the field's own edge, so a saved password's fill never paints over it. */
+  margin-inline-start: var(--ch-space-1);
+  padding-inline-start: calc(var(--ch-au-seat) + var(--ch-space-4));
 }
 .ch-au-input[data-seat]:focus-within > .ch-br-seat {
   background: var(--ch-brass-foil);

@@ -223,3 +223,10 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] {
   --ch-au-pane: var(--ch-bg-page);
   --ch-au-pane-night: var(--ch-bg-page);
 }
+/* Increase Contrast: the fields' edge is the app's own strong one again, and sign in's brass lines are drawn full. */
+@media (prefers-contrast: more) {
+  :is(html, html[data-fw-theme='dark']) [data-ui='clubhouse'] {
+    --ch-au-field-edge: var(--ch-input-edge);
+    --ch-au-pane-rule: var(--ch-brass-mark);
+  }
+}
