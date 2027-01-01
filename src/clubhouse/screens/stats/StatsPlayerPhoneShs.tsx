@@ -818,14 +818,14 @@ function SgCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () => void })
             {est && <small>est.</small>}
           </span>
           {!ready && <div className="ch-shs-cap">{sgWait(data)}</div>}
-          {mix && (
-            <p className="ch-shs-mini-cap" data-ch-sg-mix="">
-              {mix}
-            </p>
-          )}
         </div>
       </div>
       {ready && <p className="ch-shs-mini-cap">{plural(data.win.sgRounds, 'round')} with strokes gained · per 18 holes</p>}
+      {mix && (
+        <p className="ch-shs-mini-cap" data-ch-sg-mix="">
+          {mix}
+        </p>
+      )}
       {/* Why a college player's figure sits below zero (Q1, owner 12 Nov 2026). */}
       {ready && <div className="ch-shs-cap">{`Strokes a round. ${sgBaseline(data.tour).why}`}</div>}
       <div className="ch-shs-contribution">

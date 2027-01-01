@@ -232,7 +232,7 @@ export function KindsCard({ data, onOpen }: { data: ChPlayerProfile; onOpen: () 
           </li>
         ))}
       </ul>
-      {data.practiceExcluded && rows.some((r) => r.type === 'practice') && <p className="ch-shp-say">Practice is shown here to compare. It isn’t in the scoring average.</p>}
+      {data.practiceExcluded && rows.some((r) => r.type === 'practice') && <p className="ch-shp-say">Practice rounds count here, so these are not the same rounds as the scoring average.</p>}
     </SummaryCard>
   );
 }

@@ -338,7 +338,7 @@ export interface ChCount {
 
 /**
  * Hole-level conversions over the window's scored holes (the same hole rows as the toughest holes and the opening hole), each with
- * its count, so a rate is never read without the holes behind it. Ask reads them; the Stats screen draws none of them.
+ * its count, so a rate is never read without the holes behind it. Ask reads them, and the player page draws them in Taking the chances.
  *   birdieConversion  birdie or better on the holes whose green was hit in regulation (a hole with no GIR recorded is not in it).
  *   parOrBetter       par or better, of every scored hole (bogey avoidance).
  *   bounceBack        birdie or better on the hole after a bogey or worse, in the same round (the Tour's definition); a bogey on

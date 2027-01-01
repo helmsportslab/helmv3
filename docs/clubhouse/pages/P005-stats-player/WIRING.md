@@ -103,6 +103,7 @@ record.
 | `screens/stats/detail.tsx` | `Panel`, `Empty`, `Rule`, `More` (a native disclosure), `Tiles`, `DataTable`, `RoundLine`, `SectorGrid` | CH-5317 |
 | `screens/stats/RoundsExtra.tsx` | The Rounds tab's score by round, personal bests and this window against the one before (a card on the desktop, a panel on the phone) | CH-5313, CH-5314 |
 | `screens/stats/StatsPlayerPhoneShs.tsx` | The phone profile (Stats v2; was `StatsPlayerPhone.tsx` until 2026-11-11): header, figures, scoring, rounds, development, Share | 50610, 51901, 51807 |
+| `screens/stats/PlayerWidgets.tsx`, `player-widgets.ts` | The overview's own cards (Start here, Taking the chances, By par, Toughest holes, By kind of round, the newest rounds), the round columns in At a glance, and Each part, round by round on the Strokes gained page. Pure figures in the `.ts`, from the loaded profile only; the team's figure is drawn for a coach only | — |
 | `screens/stats/OverviewZones.tsx`, `PlayerStage.tsx`, `StatsInsight.tsx` | The Overview's seven zones, the scoring-form ribbon, and the insight-first card (the one or two changes that clear their standard error) | — |
 | `screens/stats/Goals.tsx`, `GoalSheet.tsx` | Goals on the Development tab: Set a goal (player), suggested goals, and a coach's Pause, Resume and Abandon | 50203, 50204, 50423, 50503, 50620 to 50624, 51101 |
 | `screens/stats/FocusLoop.tsx`, `ProposalAnswer.tsx` | A focus area's prescription and verdict loop; the player's Accept or Decline of a coach's proposed focus area (Q-77) | — |

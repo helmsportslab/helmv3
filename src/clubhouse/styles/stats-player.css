@@ -261,6 +261,8 @@
     --ch-border-focus:var(--ch-player-champagne);
   }
   & .ch-shs-d-sheet .ch-shs-d-hero :is(.ch-shs-d-hero__fig,.ch-shs-d-hero__fig small) { color:var(--ch-player-gold); }
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-ah + .ch-shs-hl) { padding-top:0; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__fig { font-variant-numeric:normal; font-feature-settings:normal; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__cap { color:var(--ch-player-reverse); flex:1 1 14ch; min-width:0; }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips { color:var(--ch-player-soft); gap:var(--ch-space-1) var(--ch-space-3); }
   & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips span:not([class*='pill'],[class*='delta'],[class*='chip']) { color:inherit; }
@@ -339,7 +341,7 @@
     gap:var(--ch-space-1) var(--ch-space-4);
   }
   & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-ah,.ch-shs-contribution,.ch-shs-sumfoot) { grid-column:1 / -1; grid-row:auto; }
-  & .ch-shs-sum[data-go='sg'] > .ch-shs-sb { grid-column:1; grid-row:2 / span 2; align-self:center; margin:0; }
+  & .ch-shs-sum[data-go='sg'] > .ch-shs-sb { grid-column:1; grid-row:2 / span 3; align-self:center; margin:0; }
   & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-mini-cap,.ch-shs-cap) { grid-column:2; margin:0; }
   & .ch-shs-sum[data-go='sg'] > .ch-shs-contribution { margin-top:var(--ch-space-3); }
   & .ch-shs-sum[data-go='sg'] .ch-shs-bigv { font:var(--ch-type-figure-lead); }
