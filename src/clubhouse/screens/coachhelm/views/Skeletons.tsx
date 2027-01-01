@@ -1,10 +1,11 @@
 'use client';
 
-import { Flag, TrendingDown } from 'lucide-react';
+import { Flag, Ruler, TrendingDown, TrendingUp } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useChPhone } from '../../../lib/use-phone';
 import { PhoneTop } from '../../../shell/phone-chrome';
 import { COACH_BOARD_HREF } from '../../../data/coachhelm-track-record-shape';
+import { BrassSeat } from '../../../ui/Brass';
 import { SkelLine, Skeleton } from '../../../ui/States';
 import { LargeTitleSkeleton } from '../../../ui/LargeTitle';
 import { TileLoading } from '../../../ui/Tile';
@@ -203,6 +204,7 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
   return (
     <div className="ch-tile ch-tile--flush ch-tile--list ch-hd-area">
       <span className="ch-tile__head">
+        <Skeleton width={30} height={30} radius={8} />
         <Skeleton width={title} height={16} radius={6} />
       </span>
       <ul>
@@ -212,6 +214,7 @@ function AreaSkeleton({ title, rows, phone }: { title: number; rows: readonly nu
               <Skeleton width="86%" height={14} />
               {h > 80 && <Skeleton width="58%" height={14} />}
               <Skeleton width={phone ? '48%' : '42%'} height={11} />
+              <Skeleton width="92%" height={6} radius={3} />
             </span>
             <Skeleton width={36} height={16} />
           </li>
@@ -232,6 +235,14 @@ export function DiveSkeleton({ chained, coach }: { chained?: boolean; coach?: Ch
           <SkelLine line={28} bar={18} width="64%" />
           <SkelLine line={20} bar={12} width="82%" />
           <SkelLine line={20} bar={12} width="48%" />
+          <div className="ch-hd-sum__f">
+            {[64, 52].map((w) => (
+              <span key={w} className="ch-hs-sk__c">
+                <Skeleton width={w} height={12} />
+                <Skeleton width={24} height={24} />
+              </span>
+            ))}
+          </div>
         </div>
         <ul className="ch-hd-game">
           {[46, 84, 62, 58].map((h, i) => (
@@ -246,51 +257,56 @@ export function DiveSkeleton({ chained, coach }: { chained?: boolean; coach?: Ch
         </ul>
       </div>
       <div className="ch-hd">
-        <div className="ch-hd-list ch-tiles">
-          <AreaSkeleton title={62} rows={phone ? [79, 79] : [106, 106]} phone={phone} />
-          <AreaSkeleton title={148} rows={phone ? [64, 64, 64] : [86, 86, 86]} phone={phone} />
+        <div className="ch-hd-side ch-tiles">
+          <AreaSkeleton title={62} rows={phone ? [107, 107] : [130, 130]} phone={phone} />
+          <AreaSkeleton title={148} rows={phone ? [90, 90, 90] : [96, 96, 96]} phone={phone} />
         </div>
         {!phone && (
           // The open read: its category and stance on the head line, the claim, then What, Why, Next and When, a coach's actions,
           // and What was measured.
           <div className="ch-hd-dos ch-hd-sk__dos">
-            <div className="ch-hd-dos__h">
-              <span className="ch-hs-sk__l" style={{ height: 52 }}>
-                <Skeleton width={128} height={12} />
-                <Skeleton width={76} height={12} />
-              </span>
-              <SkelLine line={28} bar={20} width="56%" />
-              <div className="ch-hd-read">
-                {[65, 46, 87, 34].map((h, i) => (
-                  <div key={i} style={{ height: h }}>
-                    <Skeleton width={34} height={12} />
-                    <span className="ch-hs-sk__c">
-                      <Skeleton width={i % 2 ? '34%' : '62%'} height={13} />
-                      {i % 2 === 0 && <Skeleton width="48%" height={13} />}
-                      {i === 2 && <Skeleton width="54%" height={13} />}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {coach && (
-              <span className="ch-hd-sk__acts">
-                <Skeleton width={156} height={38} radius={19} />
-                <Skeleton width={88} height={38} radius={19} />
-                <Skeleton width={136} height={38} radius={19} />
-              </span>
-            )}
-            {(['What was measured', 'How it has moved'] as const).map((t) => (
-              <div key={t} className="ch-hd-sec">
-                <div className="ch-hd-sec__h">
-                  <h3>{t}</h3>
+            <div className="ch-hd-claim">
+              <div className="ch-hd-dos__h">
+                <span className="ch-hs-sk__l" style={{ height: 52 }}>
+                  <Skeleton width={128} height={12} />
+                  <Skeleton width={76} height={12} />
+                </span>
+                <SkelLine line={28} bar={20} width="56%" />
+                <div className="ch-hd-read">
+                  {[65, 46, 87, 34].map((h, i) => (
+                    <div key={i} style={{ height: h }}>
+                      <Skeleton width={34} height={12} />
+                      <span className="ch-hs-sk__c">
+                        <Skeleton width={i % 2 ? '34%' : '62%'} height={13} />
+                        {i % 2 === 0 && <Skeleton width="48%" height={13} />}
+                        {i === 2 && <Skeleton width="54%" height={13} />}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <Skeleton width={124} height={36} radius={8} />
-                <Skeleton width="100%" height={12} />
-                <Skeleton width="100%" height={12} />
-                <Skeleton width="38%" height={12} />
               </div>
-            ))}
+              {coach && (
+                <span className="ch-hd-sk__acts">
+                  <Skeleton width={156} height={38} radius={19} />
+                  <Skeleton width={88} height={38} radius={19} />
+                  <Skeleton width={136} height={38} radius={19} />
+                </span>
+              )}
+            </div>
+            <div className="ch-hd-parts">
+              {([['What was measured', Ruler], ['How it has moved', TrendingUp]] as const).map(([t, icon]) => (
+                <div key={t} className="ch-hd-sec is-half">
+                  <div className="ch-hd-sec__h">
+                    <BrassSeat icon={icon} />
+                    <h3>{t}</h3>
+                  </div>
+                  <Skeleton width={124} height={36} radius={8} />
+                  <Skeleton width="100%" height={12} />
+                  <Skeleton width="100%" height={12} />
+                  <Skeleton width="38%" height={12} />
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

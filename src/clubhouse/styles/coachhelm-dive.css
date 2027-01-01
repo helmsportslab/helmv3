@@ -29,6 +29,12 @@
   color: var(--ch-text-secondary);
   text-wrap: pretty;
 }
+.ch-hd-sum__f {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3) var(--ch-space-8);
+  margin-top: var(--ch-space-4);
+}
 /* The line the columns hang from is the Tour: named once, at its start. */
 .ch-hd-sum__g {
   min-width: 0;
@@ -182,7 +188,7 @@ button.ch-hd-game__p:focus-visible {
 /* The comparison, from zero on one scale */
 .ch-hd-vs ul {
   display: grid;
-  gap: var(--ch-space-3);
+  gap: var(--ch-space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -208,12 +214,15 @@ button.ch-hd-game__p:focus-visible {
 }
 .ch-hd-vs__t {
   grid-column: 1 / -1;
-  height: 12px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: var(--ch-radius-full);
   background: var(--ch-chart-track);
 }
 .ch-hd-vs__t i {
   display: block;
   height: 100%;
+  border-radius: inherit;
   background: var(--ch-ink-400);
 }
 .ch-hd-vs .is-tour i {
@@ -242,17 +251,12 @@ button.ch-hd-game__p:focus-visible {
 .ch-hl:not(.ch-hr) .ch-hd {
   gap: var(--ch-space-4);
 }
-/* The reads: a card for each area, beside the open read, keeping their own scroll. The room round them keeps a card's edge
-   and its shadow inside it, and the list sticks clear of the top bar. */
-.ch-hd-list {
+/* The column beside the open read: a card for each area, then the game lately and the plan. It holds at the top bar; one
+   taller than the window scrolls with the page to its last card first (`--ch-hd-col`, its own height, from useColumnHold). */
+.ch-hd-side {
   position: sticky;
-  top: calc(var(--ch-topbar-h) + var(--ch-space-3));
+  top: min(calc(var(--ch-topbar-h) + var(--ch-space-4)), calc(100dvh - var(--ch-hd-col, 0px) - var(--ch-space-6)));
   align-content: start;
-  max-height: calc(100dvh - var(--ch-topbar-h) - var(--ch-space-6));
-  margin: -4px -12px -24px;
-  padding: var(--ch-space-1) var(--ch-space-3) var(--ch-space-6);
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 /* A row's hover and its selected ring sit 8 inside the card, with its words on the card's own inset. */
 .ch-hd-area ul {
@@ -395,6 +399,30 @@ button.ch-hd-game__p:focus-visible {
   color: var(--ch-hd-ink);
   text-align: right;
 }
+/* How far it is from the Tour: the read's own two figures on one track, the Tour's the brass tick. The fill is ink, as the dot and
+   the number already say which way it is; only a read that is working is green. */
+.ch-hd-it__m {
+  display: grid;
+  grid-column: 2 / 4;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ch-space-3);
+  align-items: center;
+}
+.ch-hd-it .ch-hd-it__m .ch-br-meter {
+  height: 6px;
+  margin-block: var(--ch-space-1);
+}
+.ch-hd-it .ch-hd-it__m .ch-br-meter__fill {
+  background: var(--ch-ink-400);
+}
+.ch-hd-it.is-ok .ch-hd-it__m .ch-br-meter__fill {
+  background: var(--ch-chart-gain-fill);
+}
+.ch-hd-it__m small {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
 /* What the number counts ("gap", "a round"), under it, so the column keeps its width. */
 .ch-hd-it__v small {
   display: block;
@@ -484,7 +512,6 @@ button.ch-hd-game__p:focus-visible {
 /* One read in full */
 .ch-hd-main {
   min-width: 0;
-  scroll-margin-top: calc(var(--ch-topbar-h) + var(--ch-space-4));
 }
 /* "Why do you think so?" opened: its lines settle in from the question. */
 .ch-hd-dos .ch-hd-audit:not([hidden]) {
@@ -493,7 +520,7 @@ button.ch-hd-game__p:focus-visible {
 }
 /* A pick swaps the read beside the list: the card holds still and its words fade in, so the change is seen and not a flash. Never on
    the first draw. */
-.ch-hd-main[data-ch-swap] > .ch-hd-dos > * {
+.ch-hd-main[data-ch-swap] :is(.ch-hd-claim, .ch-hd-sec) > * {
   animation: ch-fade var(--ch-dur-fade) var(--ch-ease-out) backwards;
 }
 .ch-hd-dos {
@@ -505,14 +532,67 @@ button.ch-hd-game__p:focus-visible {
   background: var(--ch-card-bg);
   box-shadow: var(--ch-elevation-card);
 }
-/* The open read on Home's card: 20 inside, its category on the card's 52 head line. */
+/* The open read: its claim on the card with the brass rim, then its evidence as cards. Where there is room the figures,
+   the scores, the rounds and the why go two across (`is-half`); the rest take the row, as does a half with no half beside it. */
 .ch-hl:not(.ch-hr) .ch-hd-dos {
+  gap: var(--ch-space-4);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ch-hl:not(.ch-hr) .ch-hd-claim {
+  scroll-margin-top: calc(var(--ch-topbar-h) + var(--ch-space-4));
+  display: flex;
+  flex-direction: column;
   gap: var(--ch-space-5);
   padding: 0 var(--ch-space-5) var(--ch-space-5);
   border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
   box-shadow: var(--ch-brass-elevation-rim);
 }
+.ch-hd-parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+}
+@container chhl (min-width: 901px) and (max-width: 1040px) {
+  .ch-hl:not(.ch-hr) .ch-hd {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+@container chhl (min-width: 701px) {
+  .ch-hd-parts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ch-hd-parts > .ch-hd-sec:not(.is-half),
+  .ch-hd-parts > .is-half:nth-child(odd):not(:has(+ .is-half)) {
+    grid-column: 1 / -1;
+  }
+}
+/* A short list: the page is one grid of the list and the read's two halves. The list stands beside the claim and the halves, and
+   the cards after them run under it, so the column never ends over an empty one. */
+@container chhl (min-width: 901px) {
+  .ch-hl:not(.ch-hr) .ch-hd.is-short {
+    grid-template-columns: 310px repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .ch-hd.is-short :is(.ch-hd-main, .ch-hd-dos, .ch-hd-parts) {
+    display: contents;
+  }
+  .ch-hd.is-short > .ch-hd-side {
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+  .ch-hd.is-short :is(.ch-hd-claim, .ch-hd-parts > .is-half:nth-child(odd):not(:has(+ .is-half))) {
+    grid-column: 2 / -1;
+  }
+}
+.ch-hl:not(.ch-hr) .ch-hd-dos__h > .ch-hl-focus__k > .ch-br-seat + span {
+  flex: 1;
+}
 .ch-hl:not(.ch-hr) .ch-hd-dos__h > .ch-hl-focus__k {
+  flex-wrap: wrap;
   min-height: 52px;
   margin: 0;
   padding: 0;
@@ -537,7 +617,7 @@ button.ch-hd-game__p:focus-visible {
 }
 .ch-hd-read > div {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: max(52px, calc(36px * var(--ch-type-scale-read, 1))) minmax(0, 1fr);
   gap: var(--ch-space-4);
   padding: var(--ch-space-3) 0;
   border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
@@ -591,27 +671,65 @@ button.ch-hd-game__p:focus-visible {
   font: var(--ch-type-detail);
   color: var(--ch-text-secondary);
 }
+/* One part of the evidence: a card, and its own size container, so its chart and its rows answer to the card's width. */
 .ch-hd-sec {
+  container-type: inline-size;
+  container-name: chhdsec;
   display: flex;
   flex-direction: column;
-  gap: var(--ch-space-4);
-  padding-top: var(--ch-space-5);
-  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+  gap: var(--ch-space-3);
+  padding: 0 var(--ch-space-5) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-card-bg);
+  box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-hd-sec__h {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ch-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  min-height: 52px;
+  padding-block: var(--ch-space-2);
 }
 .ch-hd-sec h3 {
+  flex: 1 1 7em;
   color: var(--ch-text-primary);
   font: var(--ch-type-band-title);
   letter-spacing: var(--ch-track-20);
 }
-.ch-hd-sec__h > span {
+.ch-hd-sec__h > span:not(.ch-br-seat) {
   font: var(--ch-type-footnote);
   color: var(--ch-text-tertiary);
+}
+/* Rows share out the height a taller neighbour gives the card, so none of it is left empty. */
+.ch-hd-sec > :is(.ch-hd-rounds, .ch-hd-where) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.ch-hd-sec > :is(.ch-hd-rounds, .ch-hd-where) > li {
+  display: grid;
+  flex: 1 0 auto;
+}
+/* The bars take the middle of the room a taller neighbour leaves, and the sample the foot. */
+.ch-hd-sec > .ch-hd-vs {
+  margin-block: auto;
+}
+.ch-hd-sec .ch-hl-ev__f {
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+}
+.ch-hd-sec .ch-hl-ev__f > span {
+  white-space: nowrap;
+}
+/* Across the whole read a hole's path sits beside its course, one line a hole. */
+@container chhdsec (min-width: 600px) {
+  .ch-hd-sec .ch-hd-where__b {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ch-space-4);
+    align-items: baseline;
+  }
 }
 
 /* What was measured: the number in the colour of what it means, then the evidence the Board draws */
@@ -788,6 +906,65 @@ button.ch-hd-game__p:focus-visible {
   color: var(--ch-text-tertiary);
 }
 
+/* In a card half the read wide: each fact's name sits over it, and the strip names its first and last day. */
+@container chhdsec (max-width: 520px) {
+  .ch-hd-tr > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-hd-tr > li > :not(.ch-hd-tr__k) {
+    grid-column: 1;
+  }
+  .ch-hd-strip__chart p span {
+    white-space: nowrap;
+  }
+  .ch-hd-strip__chart p span:not(.is-end) {
+    visibility: hidden;
+  }
+  .ch-hd-strip__chart p span:first-child {
+    justify-self: start;
+  }
+  .ch-hd-strip__chart p span:last-child {
+    justify-self: end;
+  }
+  .ch-hd-r__c {
+    overflow-wrap: anywhere;
+  }
+  .ch-hd-r,
+  .ch-hd-r.is-link {
+    gap: var(--ch-space-3);
+  }
+  .ch-hd-r {
+    grid-template-columns: 48px minmax(0, 1fr) auto 48px;
+  }
+  .ch-hd-r.is-link {
+    grid-template-columns: 48px minmax(0, 1fr) auto 48px 16px;
+  }
+  .ch-hd-where__i {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: var(--ch-space-3);
+  }
+  .ch-hd-where__i.is-link {
+    grid-template-columns: 48px minmax(0, 1fr) 16px;
+  }
+  /* The plan's state goes under its title, which keeps the card's width. */
+  .ch-hd-sec .ch-hd-plan__i {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: var(--ch-space-2);
+  }
+  .ch-hd-sec .ch-hd-plan__i.is-link {
+    grid-template-columns: 34px minmax(0, 1fr) 16px;
+  }
+  .ch-hd-sec .ch-hd-plan__w {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+  }
+  .ch-hd-sec .ch-hd-plan__i > svg {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
 /* Where it happened (chs-38): the example holes a counted path was recorded on, as the rounds are listed */
 .ch-hd-where {
   list-style: none;
@@ -842,6 +1019,9 @@ button.ch-hd-game__p:focus-visible {
 .ch-hd-where__b b span {
   font-weight: 400;
   color: var(--ch-text-tertiary);
+}
+.ch-hd-where__b .ch-hd-where__h {
+  white-space: nowrap;
 }
 .ch-hd-where__b > span {
   font: var(--ch-type-footnote);
@@ -1104,6 +1284,198 @@ button.ch-hd-game__p:focus-visible {
   color: var(--ch-green-700);
 }
 
+/* The game lately: a row a part, its figure beside its name, its two averages on a track under them. Solid is the newest, hollow
+   the ones before, the brass line zero; the key under the rows names all three, so no word sits on a mark. */
+.ch-hd-late .ch-tile__body > p {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hd-late ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hd-late li {
+  --ch-hd-mark: var(--ch-ink-600);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  align-items: baseline;
+  padding-block: var(--ch-space-3);
+}
+.ch-hd-late li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+}
+.ch-hd-late li.is-gain {
+  --ch-hd-mark: var(--ch-chart-gain-fill);
+}
+.ch-hd-late li.is-loss {
+  --ch-hd-mark: var(--ch-chart-loss-fill);
+}
+.ch-hd-late__k {
+  font: var(--ch-type-detail);
+}
+.ch-hd-late :is(b, .ch-hd-late__b) {
+  justify-self: end;
+}
+.ch-hd-late b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-hd-late li em,
+.ch-hd-late__b {
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+/* The marks are 12 wide, so the track keeps 6 at each end for half of one. */
+.ch-hd-late__t {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 20px;
+  margin-inline: var(--ch-space-2);
+}
+.ch-hd-late__t::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) calc(-1 * var(--ch-space-2)) auto;
+  height: 2px;
+  background: var(--ch-chart-track);
+}
+.ch-hd-late__z {
+  display: block;
+  width: 2px;
+  height: 20px;
+  background: var(--ch-brass-mark);
+}
+.ch-hd-late__p {
+  display: block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ch-hd-mark, var(--ch-ink-600));
+}
+.ch-hd-late__p.is-before {
+  border: 2px solid var(--ch-hd-mark, var(--ch-ink-600));
+  background: var(--ch-card-bg);
+}
+.ch-hd-late__t > i {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+}
+.ch-hd-late__t > .ch-hd-late__l {
+  height: 4px;
+  translate: 0 -50%;
+  background: color-mix(in srgb, var(--ch-hd-mark) 45%, var(--ch-card-bg));
+}
+.ch-hd-late .ch-tile__body > .ch-hd-late__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-4);
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
+}
+.ch-hd-late__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-1_5);
+}
+.ch-hd-late__key .ch-hd-late__z {
+  height: 14px;
+}
+
+/* In your plan: a row opens the read it came from. */
+.ch-hd-pl {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: var(--ch-space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ch-space-3) calc(var(--ch-tile-inset) - var(--ch-space-2));
+  border-radius: var(--ch-radius-lg);
+  transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-hl.is-phone .ch-hd-pl {
+  padding-inline: 0;
+  border-radius: 0;
+}
+.ch-hl.is-phone .ch-hd-inplan li + li {
+  border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule-soft);
+}
+@media (hover: hover) {
+  .ch-hd-pl:hover {
+    background: var(--ch-sel);
+  }
+}
+.ch-hd-pl[data-ch-pressed] {
+  background: var(--ch-sel);
+  transition-duration: var(--ch-dur-press);
+}
+@media (hover: hover) {
+  .ch-hd-pl:active {
+    background: var(--ch-sel);
+    transition-duration: var(--ch-dur-press);
+  }
+}
+.ch-hd-pl:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-hd-pl svg {
+  color: var(--ch-text-tertiary);
+}
+.ch-hd-pl__b {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+  min-width: 0;
+}
+.ch-hd-pl__b b {
+  font: var(--ch-type-detail);
+  text-wrap: pretty;
+}
+.ch-hd-pl__b > span,
+.ch-hd-pl__b em {
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-hd-pl strong {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-hd-pl .ch-br-meter {
+  height: 6px;
+  margin-block: var(--ch-space-1);
+}
+.ch-hd-pl .ch-br-meter__fill {
+  background: var(--ch-ink-400);
+}
+.ch-hd-most .ch-tile__body > p {
+  margin: 0;
+  padding: 0 var(--ch-tile-inset) var(--ch-space-1);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-hd-pl__b em span {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-green-700);
+}
+
 /* Loading (Skeletons.tsx): the page's own cards, bars where the words land. */
 .ch-hd-sk__it {
   display: flex;
@@ -1140,12 +1512,20 @@ button.ch-hd-game__p:focus-visible {
     overflow: visible;
     padding-bottom: var(--ch-space-4);
   }
-  .ch-hd-list {
+  .ch-hd-side {
+    /* The cards are as long as their reads, so they all flow down two columns and leave no hole beside a long one. */
     position: static;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    align-items: start;
-    max-height: none;
-    overflow: visible;
+    display: block;
+    columns: 2 320px;
+    column-gap: var(--ch-space-4);
+  }
+  .ch-hd-side > .ch-hd-list {
+    display: contents;
+  }
+  .ch-hd-side > :not(.ch-hd-list),
+  .ch-hd-list > * {
+    break-inside: avoid;
+    margin-bottom: var(--ch-space-4);
   }
 }
 
@@ -1209,10 +1589,11 @@ button.ch-hd-game__p:focus-visible {
 }
 
 /* The areas' cards on the phone: rows seam to seam at the card's inset, nothing scrolling inside the page. */
-.ch-hl.is-phone .ch-hd-list {
-  margin: 0;
-  padding: 0;
-  overflow: visible;
+.ch-hl.is-phone .ch-hd-side {
+  display: grid;
+}
+.ch-hl.is-phone :is(.ch-hd-side, .ch-hd-list) > * {
+  margin-bottom: 0;
 }
 .ch-hl.is-phone .ch-hd-area ul {
   padding: 0 var(--ch-tile-inset) var(--ch-space-2);
@@ -1247,7 +1628,6 @@ button.ch-hd-game__p:focus-visible {
     box-shadow: none;
   }
 
-  /* The list of reads keeps its own scroll. */
   @media (hover: hover) {
     main[data-canopy] .ch-hd-it:hover {
       background: var(--ch-sel);
@@ -1276,7 +1656,7 @@ button.ch-hd-game__p:focus-visible {
   main[data-canopy] .ch-hd-dos__h {
     gap: var(--ch-space-4);
   }
-  main[data-canopy] :is(.ch-hd-sec, .ch-hd-tr > li, .ch-hd-r, .ch-hd-where__i, .ch-hd-dx__d > div) {
+  main[data-canopy] :is(.ch-hd-tr > li, .ch-hd-r, .ch-hd-where__i, .ch-hd-dx__d > div) {
     border-top-color: var(--ch-ledger-rule-soft);
   }
   @media (hover: hover) {
@@ -1380,7 +1760,11 @@ button.ch-hd-game__p:focus-visible {
     background: var(--ch-feature-bg);
     box-shadow: var(--ch-elevation-card-feature);
   }
+  .ch-hd-dos__h .ch-hl-focus__k > .ch-br-seat + span {
+    flex: 1;
+  }
   .ch-hd-dos__h .ch-hl-focus__k {
+    flex-wrap: wrap;
     margin-bottom: var(--ch-space-1);
     font: var(--ch-type-footnote);
     color: var(--ch-on-green-ink-muted);
@@ -1408,13 +1792,18 @@ button.ch-hd-game__p:focus-visible {
   .ch-hd-dos__h .ch-hd-read__drill svg {
     color: var(--ch-on-green-ink);
   }
+  .ch-hd-claim,
+  .ch-hd-parts {
+    display: contents;
+  }
   .ch-hd-sec {
-    gap: var(--ch-space-3);
-    padding: var(--ch-space-4);
-    border-top: 0;
-    border-radius: var(--ch-radius-card);
-    background: var(--ch-card-bg);
-    box-shadow: var(--ch-elevation-card-banded);
+    padding: 0 var(--ch-space-4) var(--ch-space-4);
+  }
+  /* On the green head the seat is the green one. */
+  .ch-hd-dos__h .ch-hl-focus__k > .ch-br-seat.ch-br-seat.ch-br-seat {
+    background: var(--ch-on-green-wash-16);
+    box-shadow: var(--ch-brass-ring-green);
+    color: var(--ch-brass-bright);
   }
   .ch-hd-scroll .ch-hl-ev {
     padding: 0;
@@ -1488,14 +1877,12 @@ button.ch-hd-game__p:focus-visible {
 
 /* Dark (Clubhouse at night): ink hairlines turn to ivory ink at the same weight. `:where()` keeps each at its light rule's
    specificity. The hover and the champagne ink are tokens that turn by themselves. */
-:where(html[data-fw-theme='dark']) .ch-hd-sec,
 :where(html[data-fw-theme='dark']) .ch-hd-tr > li,
 :where(html[data-fw-theme='dark']) .ch-hd-r,
 :where(html[data-fw-theme='dark']) .ch-hd-dx__d > div,
 :where(html[data-fw-theme='dark']) :is(.ch-hl.is-phone) .ch-hd-it {
   border-top-color: var(--ch-border-hairline);
 }
-:where(html[data-fw-theme='dark']) :is(.ch-hl:not(.is-phone)) .ch-hd-dx,
 :where(html[data-fw-theme='dark']) :is(.ch-hl:not(.is-phone)) .ch-hd-plan__i {
   box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-hairline);
 }
@@ -1504,14 +1891,14 @@ button.ch-hd-game__p:focus-visible {
    colour (#2901: the green rim, the mint row and the green heads are retired; law 3 and 5). The open read's category over
    its title is the shared eyebrow in secondary ink, not the faint champagne. */
 [data-ui='clubhouse'] .ch-hd-dos__h > :first-child,
-[data-ui='clubhouse'] .ch-hd-dos__h > :first-child span:first-child {
+[data-ui='clubhouse'] .ch-hd-dos__h > :first-child > span:not(.ch-br-seat, .ch-hl-pri) {
   font-weight: var(--ch-fw-600);
   color: var(--ch-text-secondary);
 }
 /* On a phone the head is the green feature card: the category takes the on-green ink. */
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
   [data-ui='clubhouse'] .ch-hd-dos__h > :first-child,
-  [data-ui='clubhouse'] .ch-hd-dos__h > :first-child span:first-child {
+  [data-ui='clubhouse'] .ch-hd-dos__h > :first-child > span:not(.ch-br-seat, .ch-hl-pri) {
     color: var(--ch-on-green-ink-muted);
   }
 }
@@ -1558,7 +1945,7 @@ button.ch-hd-game__p:focus-visible {
   margin-inline: calc(-1 * var(--ch-space-2));
 }
 /* The dismissed notice has its own rule under it, so the engine's lines start without a second one. */
-:is(.ch-hl:not(.ch-hr), .ch-hd-screen) .ch-hd-dos > [data-ch-code='CH-13901'] + dl > div:first-child {
+:is(.ch-hl:not(.ch-hr), .ch-hd-screen) .ch-hd-claim > [data-ch-code='CH-13901'] + dl > div:first-child {
   border-top: 0;
 }
 

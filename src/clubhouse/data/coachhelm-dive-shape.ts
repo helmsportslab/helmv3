@@ -1,5 +1,5 @@
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
-import { strokesBasis } from '@/lib/coachhelm/v3/support/strokes-basis';
+import { strokesBasis, type StrokesBasis } from '@/lib/coachhelm/v3/support/strokes-basis';
 import { fmtShortDate } from '@/lib/coachhelm/player-hub/buildPlayerHubViewModel';
 import type { InsightEvidence, InsightMovement, InsightUnit } from '@/lib/coachhelm/core/insights/types';
 import { isPlaceholderCause } from '@/lib/coachhelm/reads/placeholder-cause';
@@ -107,7 +107,13 @@ export interface ChDiveTheme {
   state: 'leak' | 'strength' | 'thin';
   /** Strokes gained per round in the category, when known ("−0.42"). */
   sg: string | null;
-  trend: { word: 'Improving' | 'Slipping' | 'No clear change'; tone: ChDiveTone; text: string } | null;
+  trend: {
+    word: 'Improving' | 'Slipping' | 'No clear change';
+    tone: ChDiveTone;
+    text: string;
+    /** The two averages `text` states, as figures to draw: the newest rounds', and the ones before them, each with how many. */
+    legs?: { now: { sg: number; rounds: number }; before: { sg: number; rounds: number } };
+  } | null;
 }
 
 /**
@@ -219,6 +225,8 @@ export interface ChDeepInsight {
    * see it (a coach; the player feed drops the ladder), else the confidence word (Solid, Early or Thin read). Null when neither.
    */
   firmness: string | null;
+  /** What the read's own strokes a round are measured against, when its row names it (`strokesBasis`). */
+  sizedOn?: StrokesBasis;
   /** The example holes behind a counted path (chs-38); null when the stored evidence carries none, and then nothing is drawn. */
   where: ChDiveWhere | null;
 }
@@ -472,7 +480,7 @@ function themeRead(t: ThemeNode, role: ChViewer['role'] = 'player'): ChDiveTheme
   const tone = halvesTone({ delta: trend.recentAvg - trend.priorAvg, se }, false, 1);
   const word = tone === 'is-gain' ? 'Improving' : tone === 'is-loss' ? 'Slipping' : 'No clear change';
   const span = `strokes gained averaged ${formatSG(trend.recentAvg)} a round over ${role === 'coach' ? 'the' : 'your'} last ${trend.recentN} rounds, against ${formatSG(trend.priorAvg)} over the ${trend.priorN} before`;
-  return { label: t.displayLabel, state: t.state, sg, trend: { word, tone: tone === 'is-gain' ? 'good' : tone === 'is-loss' ? 'warn' : 'plain', text: `${t.displayLabel}: ${span}` } };
+  return { label: t.displayLabel, state: t.state, sg, trend: { word, tone: tone === 'is-gain' ? 'good' : tone === 'is-loss' ? 'warn' : 'plain', text: `${t.displayLabel}: ${span}`, legs: { now: { sg: trend.recentAvg, rounds: trend.recentN }, before: { sg: trend.priorAvg, rounds: trend.priorN } } } };
 }
 
 /** A read's span: the dates its window covers, or All rounds for a lifetime value. */
@@ -667,6 +675,7 @@ export function toChDeepInsight(
   const ev = raw.evidence;
   const diagnosis = diagnosisFor(ev, say, role);
   const closes = closesFor(raw, inputs.themes);
+  const sizedOn = strokesBasis(ev);
   const rounds = roundsFor(ev, inputs.rounds, role, inputs.windowRounds);
   const read = toChRead(raw, base, { diagnosis, closes, newestListed: rounds.list[0]?.date ?? null, windowEnd: fmtShortDate(ev.window_end || null), role }, say);
   // CR0: the view already drops these sentences when it draws the write-up; a cause a player is not shown leaves the payload as well.
@@ -686,6 +695,7 @@ export function toChDeepInsight(
     read,
     area: areaOf(raw.category),
     firmness: firmnessOf(base),
+    ...(sizedOn ? { sizedOn } : {}),
     where: whereFor(ev, inputs.rounds, role),
   };
 }
@@ -693,6 +703,99 @@ export function toChDeepInsight(
 /** The category reads by key, from the assembled themes (all seven, with honest `thin` stubs). `role`: whose page they are on. */
 export function themesByCategory(themes: AssembledThemes | null, role: ChViewer['role'] = 'player'): Record<string, ChDiveTheme> {
   return Object.fromEntries((themes?.themes ?? []).map((t) => [t.category, themeRead(t, role)]));
+}
+
+/** One part of the game lately: its strokes gained over the newest rounds and over the ones before, placed on the card's one scale. */
+export interface ChDiveLatelyRow {
+  id: ChDiveArea;
+  label: string;
+  word: string;
+  tone: ChDiveTone;
+  /** "−2.2", "−0.5". */
+  now: string;
+  before: string;
+  /** Where each stands along the track, 0 to 100. */
+  nowAt: number;
+  beforeAt: number;
+}
+
+export interface ChDiveLately {
+  rows: ChDiveLatelyRow[];
+  /** Where zero stands along the track, 0 to 100. */
+  zeroAt: number;
+  /** The rounds in each window when every part has the same; null when they differ, and the card then names no number. */
+  rounds: { now: number; before: number } | null;
+}
+
+/** The category reads' own trends (`themeRead`) as one card, in the order a hole is played; null when no part has enough rounds yet. */
+export function diveLately(themes: Record<string, ChDiveTheme>): ChDiveLately | null {
+  const of = DIVE_AREAS.flatMap((a) => {
+    const key = Object.keys(AREA_OF).find((k) => AREA_OF[k] === a.id);
+    const trend = key ? themes[key]?.trend : null;
+    return trend?.legs ? [{ id: a.id, label: a.label, word: trend.word, tone: trend.tone, ...trend.legs }] : [];
+  });
+  const head = of[0];
+  if (!head) return null;
+  const all = [0, ...of.flatMap((r) => [r.now.sg, r.before.sg])];
+  const lo = Math.min(...all);
+  const span = Math.max(...all) - lo || 1;
+  const at = (v: number) => ((v - lo) / span) * 100;
+  const same = of.every((r) => r.now.rounds === head.now.rounds && r.before.rounds === head.before.rounds);
+  return {
+    rows: of.map((r) => ({ ...r, now: formatSG(r.now.sg), before: formatSG(r.before.sg), nowAt: at(r.now.sg), beforeAt: at(r.before.sg) })),
+    zeroAt: at(0),
+    rounds: same ? { now: head.now.rounds, before: head.before.rounds } : null,
+  };
+}
+
+/** A read by what closing its gap is worth: the strokes its What line states, and what they are closed to. */
+export interface ChDiveWorth {
+  id: string;
+  title: string;
+  strokes: string;
+  closes: Omit<NonNullable<ChDeepInsight['closes']>, 'strokes'>;
+  /** Its bar, 0 to 100 of the largest. */
+  pct: number;
+}
+
+/** The reads to work on that carry a stroke estimate and name what it is measured against, the largest first. */
+export function diveWorth(list: readonly ChDeepInsight[], most = 4): ChDiveWorth[] {
+  const rows = list.flatMap((i): Array<Omit<ChDiveWorth, 'pct'>> => {
+    const s = i.read.what.strokes;
+    if (!s || i.base.kind !== 'finding') return [];
+    const on = i.sizedOn;
+    const closes: ChDiveWorth['closes'] | null = s.anchor ? { anchor: s.anchor, ...(s.basis ? { basis: s.basis } : {}) } : !on ? null : on === 'tour' || on === 'lpga' ? { anchor: 'tour' } : { anchor: 'tour', basis: on };
+    return closes ? [{ id: i.base.id, title: i.base.title, strokes: s.value, closes }] : [];
+  });
+  const top = Math.max(0, ...rows.map((r) => Number(r.strokes)));
+  return rows
+    .sort((a, b) => Number(b.strokes) - Number(a.strokes))
+    .slice(0, most)
+    .map((r) => ({ ...r, pct: top > 0 ? (Number(r.strokes) / top) * 100 : 0 }));
+}
+
+/** A focus area or a goal the page's reads belong to, once, with the first read that belongs to it. */
+export interface ChDivePlanned {
+  key: string;
+  kind: 'focus' | 'goal';
+  title: string;
+  word: string;
+  line: string | null;
+  read: string;
+}
+
+/** What is being worked on: each live focus area and goal behind the page's reads (`counts.inPlan`'s own rule), none twice. */
+export function divePlans(list: readonly ChDeepInsight[]): ChDivePlanned[] {
+  const out = new Map<string, ChDivePlanned>();
+  const add = (p: ChDivePlanned) => {
+    if (!out.has(p.key)) out.set(p.key, p);
+  };
+  for (const i of list) {
+    const { focus, goal } = i.plan;
+    if (focus?.live) add({ key: `focus:${focus.id}`, kind: 'focus', title: focus.title, word: focus.word, line: null, read: i.base.id });
+    if (goal?.word === 'Active') add({ key: `goal:${goal.id}`, kind: 'goal', title: goal.title, word: goal.word, line: goal.line, read: i.base.id });
+  }
+  return [...out.values()];
 }
 
 /** The page's counts, from the insights it draws. */
