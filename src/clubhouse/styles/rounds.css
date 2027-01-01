@@ -3445,7 +3445,7 @@ a.ch-trw-line__pt:focus-visible {
   align-items: center;
   gap: var(--ch-space-1_5);
   min-width: 0;
-  padding: var(--ch-space-2) var(--ch-space-1);
+  padding: var(--ch-space-2) var(--ch-space-0_5);
   border: var(--ch-hairline-w) solid var(--ch-border-subtle);
   border-radius: var(--ch-radius-md);
 }
@@ -3475,6 +3475,7 @@ a.ch-trw-line__pt:focus-visible {
   max-width: 100%;
   text-align: center;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 /* One flowing line for the head and every row, with the same widths, so all of them drop the change to a second line together
