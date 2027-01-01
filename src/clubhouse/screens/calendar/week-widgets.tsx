@@ -1,7 +1,8 @@
 'use client';
 
-import { ChevronRight, Flag, Plane } from 'lucide-react';
+import { CalendarPlus, ChevronRight, Clock3, Flag, Plane } from 'lucide-react';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
@@ -194,15 +195,14 @@ export function WeekHours({ events, date, now, range, mine, chosen, onDay }: { e
   return (
     <section className="ch-cw ch-cw-hours" aria-label={mine ? 'Your hours' : 'Team hours'}>
       <div className="ch-cw__head">
+        <BrassSeat icon={Clock3} size="sm" />
         <h3>{mine ? 'Your hours' : 'Team hours'}</h3>
-        <span className="ch-num">
-          {shortDate(w.days[0]!.date)} to {shortDate(w.days[6]!.date)}
-        </span>
       </div>
-      <p className="ch-cw__fig ch-num">
-        <b>{hoursWords(w.total)}</b>
-        {diff != null && (w.total > 0 || w.before! > 0) && <span>{diff === 0 ? `Same as ${against}` : `${hoursWords(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${against}`}</span>}
-      </p>
+      <StatFigure
+        label={<span className="ch-num">{`${shortDate(w.days[0]!.date)} to ${shortDate(w.days[6]!.date)}`}</span>}
+        value={hoursWords(w.total)}
+        context={diff != null && (w.total > 0 || w.before! > 0) ? <span className="ch-num">{diff === 0 ? `Same as ${against}` : `${hoursWords(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${against}`}</span> : undefined}
+      />
       <div className="ch-cw-hours__plot">
         <div className="ch-cw-hours__axis ch-num" aria-hidden="true">
           <span>{top} h</span>
@@ -220,7 +220,7 @@ export function WeekHours({ events, date, now, range, mine, chosen, onDay }: { e
                 return <i key={k} data-kind={k} style={{ clipPath: `inset(${100 - up}% 0 calc(${base}% + ${base > 0 && up > base ? 1 : 0}px) 0 round ${up > base ? 3 : 0}px ${up > base ? 3 : 0}px 0 0)` }} />;
               })}
             </span>
-            <span className="ch-cw-hours__d">{dowOf(d.date)}</span>
+            <span className={'ch-cw-hours__d' + (d.date === now.date ? ' ch-br-chosen' : '')}>{dowOf(d.date)}</span>
           </button>
         ))}
       </div>
@@ -252,12 +252,13 @@ export function RoadTo({ events, now, range, onOpen }: { events: ChCalEvent[]; n
     return (
       <section className="ch-cw ch-cw-road" aria-label="Next competition">
         <div className="ch-cw__head">
-          <h3>Next competition</h3>
+          <BrassSeat icon={Flag} size="sm" />
+        <h3>Next competition</h3>
         </div>
         <div className="ch-cw-road__way is-none" aria-hidden="true">
           <i className="ch-cw-road__now" />
           <span className="ch-cw-road__flag">
-            <Icon icon={Flag} size={13} />
+            <BrassSeat icon={Flag} size="sm" />
           </span>
         </div>
         <p className="ch-cw__none ch-num">No qualifier or tournament on the calendar through {shortDate(range.to)}.</p>
@@ -270,6 +271,7 @@ export function RoadTo({ events, now, range, onOpen }: { events: ChCalEvent[]; n
   return (
     <section className="ch-cw ch-cw-road" aria-label="Next competition">
       <div className="ch-cw__head">
+        <BrassSeat icon={Flag} size="sm" />
         <h3>Next competition</h3>
         <span className="ch-num">{whenOf(e.date, now)}</span>
       </div>
@@ -291,7 +293,7 @@ export function RoadTo({ events, now, range, onOpen }: { events: ChCalEvent[]; n
             <i key={d} className="ch-cw-road__p" style={{ left: left(d) }} />
           ))}
           <span className="ch-cw-road__flag">
-            <Icon icon={Flag} size={13} />
+            <BrassSeat icon={Flag} tone="foil" size="sm" />
           </span>
           <span className="ch-cw-road__ends ch-num">
             <span>Today</span>
@@ -329,6 +331,7 @@ export function OpenTimes({ events, people, terms, now, range, light, onNew }: {
   return (
     <section className="ch-cw ch-cw-open" aria-label="Open for everyone">
       <div className="ch-cw__head">
+        <BrassSeat icon={CalendarPlus} size="sm" />
         <h3>Open for everyone</h3>
         <span>Next 7 days</span>
       </div>

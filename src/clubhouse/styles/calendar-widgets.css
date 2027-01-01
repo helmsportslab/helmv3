@@ -99,20 +99,20 @@
   padding: 0 8px;
   border-radius: var(--ch-radius-md);
   background: rgb(0 0 0 / 0.16);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-band-accent) 60%, transparent);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-brass-rim-on-green);
   color: var(--ch-on-green-ink);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
 }
 .ch-cw-seat b {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   font: var(--ch-type-headline);
   line-height: var(--ch-lead-tight);
 }
 .ch-cw-seat.is-brass {
-  background: var(--ch-band-accent);
-  box-shadow: none;
-  color: var(--ch-on-brass-ink);
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
 }
 .ch-cw-seat.is-brass b {
   color: inherit;
@@ -182,7 +182,7 @@
   stroke-width: 1.5;
 }
 .ch-cw-light__gone {
-  stroke: var(--ch-band-accent);
+  stroke: var(--ch-brass);
   stroke-width: 1.5;
 }
 .ch-cw-light__ev {
@@ -193,13 +193,13 @@
   stroke-linecap: butt;
 }
 .ch-cw-light__sun {
-  fill: var(--ch-band-accent);
+  fill: var(--ch-brass);
   stroke: var(--ch-green-800);
   stroke-width: 2.5;
 }
 .ch-cw-light__sun.is-set {
   fill: var(--ch-green-800);
-  stroke: var(--ch-band-accent);
+  stroke: var(--ch-brass);
   stroke-width: 1.5;
 }
 .ch-cw-light figcaption {
@@ -221,15 +221,15 @@
     stroke: var(--ch-border-hairline);
   }
   .ch-cw-light__gone {
-    stroke: var(--ch-bell-brass-ink);
+    stroke: var(--ch-brass-mark);
   }
   .ch-cw-light__sun {
-    fill: var(--ch-bell-brass-ink);
+    fill: var(--ch-brass-mark);
     stroke: var(--ch-card-bg);
   }
   .ch-cw-light__sun.is-set {
     fill: var(--ch-card-bg);
-    stroke: var(--ch-bell-brass-ink);
+    stroke: var(--ch-brass-mark);
   }
   .ch-cw-light__ev {
     stroke: var(--ch-green-600);
@@ -260,7 +260,7 @@
   border-radius: 50%;
 }
 .ch-cw-acc__faces > span[data-in] {
-  box-shadow: 0 0 0 2px var(--ch-bell-brass-ink);
+  box-shadow: 0 0 0 2px var(--ch-brass-mark);
 }
 /* In the narrow panel the faces say who; the names would wrap under them. */
 @container (max-width: 639px) {
@@ -363,30 +363,18 @@
 }
 .ch-cw__head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
   color: var(--ch-text-tertiary);
   font: var(--ch-type-footnote);
 }
 [data-ui='clubhouse'] main[data-canopy] .ch-cw__head h3 {
-  margin: 0;
+  margin: 0 auto 0 0;
   color: var(--ch-text-primary);
   font: var(--ch-type-headline);
 }
-.ch-cw__fig {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
+.ch-cw > .ch-br-fig {
   padding-top: 12px;
-  color: var(--ch-text-tertiary);
-  font: var(--ch-type-footnote);
-}
-.ch-cw__fig b {
-  color: var(--ch-text-primary);
-  font: var(--ch-type-display);
-  letter-spacing: var(--ch-track-28);
 }
 :is(.ch-cw__lead, .ch-cw__none, .ch-cw__note) {
   padding-top: 8px;
@@ -475,14 +463,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   justify-self: center;
   padding: 0 8px;
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
 }
 .ch-cw-hours__day.is-chosen .ch-cw-hours__d {
   justify-self: center;
   padding: 0 8px;
   border-radius: var(--ch-radius-sm);
-  box-shadow: inset 0 0 0 1.5px var(--ch-bell-brass-ink);
+  box-shadow: inset 0 0 0 1.5px var(--ch-brass-mark);
   color: var(--ch-text-primary);
 }
 .ch-cw-hours__skel {
@@ -545,12 +531,12 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   padding: 6px 12px 8px;
   border-radius: var(--ch-radius-md);
   background: var(--ch-feature-bg);
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-band-accent) 55%, transparent);
+  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-brass-rim-on-green);
   color: var(--ch-on-green-ink);
   font: var(--ch-type-caption);
 }
 .ch-cw-road__days b {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   font: var(--ch-type-display);
   line-height: var(--ch-lead-tight);
 }
@@ -608,12 +594,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   top: 0;
   right: -24px;
   display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--ch-band-accent);
-  color: var(--ch-on-brass-ink);
 }
 .ch-cw-road__ends {
   position: absolute;
@@ -632,11 +612,6 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   height: 0;
   background: none;
   border-top: 2px dashed var(--ch-border-hairline);
-}
-.ch-cw-road__way.is-none .ch-cw-road__flag {
-  background: none;
-  box-shadow: inset 0 0 0 var(--ch-hairline-w) var(--ch-border-strong, var(--ch-separator));
-  color: var(--ch-text-tertiary);
 }
 .ch-cw-road__s {
   display: flex;
@@ -710,7 +685,7 @@ html[data-fw-theme='dark'] [data-ui='clubhouse'] .ch-cw-hours i[data-kind='pract
   position: absolute;
   inset-block: 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-bell-brass-ink);
+  background: var(--ch-brass-mark);
 }
 .ch-cw-open__go {
   padding: 4px 12px;

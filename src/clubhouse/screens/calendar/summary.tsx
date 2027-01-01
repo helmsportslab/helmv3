@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowRight, BookOpen, CalendarCheck, ChevronRight, Lock, MailQuestion, TriangleAlert } from 'lucide-react';
+import { BrassSeat } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { haptic } from '../../lib/haptics';
@@ -260,9 +261,7 @@ export function NeedsAttention({ ctx, limit = 3 }: { ctx: InspCtx; limit?: numbe
             })}
           {pendingRows.slice(0, limit).map(({ e, pending }) => (
             <button data-ctl="CTL-P006-120" key={`${e.id}-p`} type="button" className="ch-in__need" onClick={() => ctx.go({ kind: 'event', id: e.id, date: e.date })}>
-              <span className="ch-in__ic is-ok">
-                <Icon icon={MailQuestion} size={14} />
-              </span>
+              <BrassSeat icon={MailQuestion} size="sm" />
               {/* Beside a clash the player's row says what it asks in words, as the coach's does ("1 reply pending"):
                   the event and its time alone left the ask to the glyph. The event follows with its day and its start,
                   on one line as the coach's is (the full range is in the event it opens). Under "Needs your reply"

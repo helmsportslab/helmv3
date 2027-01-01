@@ -248,11 +248,11 @@ function PanelSkeleton({ player, today }: { player: boolean; today: string | nul
               <h3>{title}</h3>
               <SkelLine line={18} bar={10} width={76} />
             </div>
-            <div className="ch-cw__fig">
+            <div className="ch-br-fig">
               <Skeleton width={i ? 200 : 96} height={i ? 48 : 28} radius={10} />
             </div>
             {i === 0 && (
-              <div className="ch-cw__fig">
+              <div className="ch-br-fig">
                 <span className="ch-cw-hours__skel">
                   {[0, 46, 24, 0, 62, 46, 24].map((h, n) => (
                     <Skeleton key={n} width={26} height={Math.max(2, h)} radius={3} />
