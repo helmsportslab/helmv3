@@ -123,6 +123,16 @@ function screenParam(search: string): string {
   return search ? (new URLSearchParams(search).get('player') ?? '') : '';
 }
 
+/**
+ * The query that changes what one screen shows through the router (a course on Team stats, a tournament's tab, a CoachHelm
+ * view): Back to it returns to where it was left. Rounds, Team Hub and a player's stats place their own.
+ */
+function screenAddress(pathname: string, search: string): string | undefined {
+  const page = pathname.replace('/golf/dashboard/', '');
+  if (page === 'coachhelm' || page.startsWith('tournaments/')) return search;
+  return page === 'stats' && !screenParam(search) ? search : undefined;
+}
+
 export function ClubhouseFrame({
   userData,
   shell,
@@ -238,7 +248,7 @@ export function ClubhouseFrame({
                         <div className="ch-canvas" id="ch-canvas">
                           <TopBar item={item} pathname={pathname} teamName={userData.teamName ?? null} pushed={pushed} rail={{ folded, onFold: setFolded }} loaded={userData} />
                           {/* A new team is a new page: the route remounts, so nothing the old team's screen held (a search, an open panel, a live feed) carries over. */}
-                          <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`} ownTokens={shotEntry(pathname)}>
+                          <RouteFrame routeKey={`${chNavPath(pathname, search)}\u0000${userData.teamId ?? ''}${relink ? `\u0000${relink}` : ''}`} scrollKey={`${pathname}\u0000${userData.teamId ?? ''}\u0000${screenParam(search)}`} address={screenAddress(pathname, search)} ownTokens={shotEntry(pathname)}>
                             {rebuilt || !known || dynamicChild ? children : (
                               <>
                                 {/* An old address on its way somewhere draws where it is going (its skeleton, GAP-S-19), not "not rebuilt" (A30). */}

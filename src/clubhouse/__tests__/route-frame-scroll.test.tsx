@@ -81,4 +81,28 @@ describe('RouteFrame scroll', () => {
     view.rerender(at(''));
     expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 520, behavior: 'instant' });
   });
+
+  it('two addresses of one screen: Back returns to where the first was left, a tap on to the second is left alone', () => {
+    const at = (address: string) => (
+      <RouteFrame routeKey={'/stats\u0000t2'} address={address}>
+        <main>{address || 'team'}</main>
+      </RouteFrame>
+    );
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.now() + 5000);
+    const view = render(at(''), { container: canvas });
+    scrollCanvas(1800);
+    vi.mocked(canvas.scrollTo).mockClear();
+    view.rerender(at('course=Harbor'));
+    expect(canvas.scrollTo).not.toHaveBeenCalled();
+    scrollCanvas(0);
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    // A late scroll of the page being left is not the first address's place.
+    scrollCanvas(12);
+    view.rerender(at(''));
+    vi.useRealTimers();
+    expect(canvas.scrollTo).toHaveBeenLastCalledWith({ top: 1800, behavior: 'instant' });
+  });
 });
