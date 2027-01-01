@@ -824,6 +824,8 @@
   --ch-brass-elevation-hover: 0 0 0 1px var(--ch-brass-mark), 0 8px 18px -10px rgb(17 47 32 / 0.34);
   --ch-brass-ring: inset 0 0 0 1px var(--ch-brass-rim);
   --ch-brass-ring-green: inset 0 0 0 1px var(--ch-brass-rim-on-green);
+  --ch-brass-elevation-green: 0 0 0 1px var(--ch-brass-rim-on-green), var(--ch-elevation-soft);
+  --ch-brass-ring-quiet: inset 0 0 0 1px var(--ch-card-ring);
   --ch-brass-chosen-edge: inset 0 0 0 1px var(--ch-brass-mark), var(--ch-brass-bevel);
   --ch-brass-halo: 0 0 0 2px var(--ch-card-bg);
   /* The card with its face pressed: it moves 1px and drops its cast. */

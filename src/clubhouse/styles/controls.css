@@ -496,6 +496,14 @@
   color: var(--ch-text-secondary);
   font: var(--ch-type-12);
 }
+.ch-menu__tick {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+}
+.ch-menu__rows:focus {
+  outline: none;
+}
 .ch-menu__sep {
   height: var(--ch-hairline-w);
   margin: 4px 6px;

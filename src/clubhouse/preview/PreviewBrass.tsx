@@ -2,11 +2,13 @@
 
 import { CircleDot, Flag, LandPlot, Target, TrendingUp, Trophy } from 'lucide-react';
 import { useState } from 'react';
-import { BrassSeat, Meter, Spark, StatFigure } from '../ui/Brass';
+import { BrassSeat, DateSeat, Meter, Spark, StatFigure } from '../ui/Brass';
 import { Button } from '../ui/Button';
 import { DeltaChip } from '../ui/DeltaChip';
 import { PageHeader } from '../ui/Header';
+import { RefreshNotice } from '../ui/RefreshNotice';
 import { Segmented } from '../ui/Segmented';
+import { Menu } from '../ui/Menu';
 import { EmptyState } from '../ui/States';
 import { Tile, TileLoading } from '../ui/Tile';
 import '../styles/tile.css';
@@ -77,6 +79,36 @@ export function PreviewBrass() {
             <div className="ch-br-seg"><Segmented on="green" label="View" value={view} options={VIEWS} onChange={setView} /></div>
           </div>
         </div>
+        <div style={PAIR}>
+          <Tile title="A green card" icon="putt" rank="rim" tone="green" meta="Since August 14">
+            <StatFigure size="lg" label="Strokes gained putting" value="+0.8" unit="a round" delta={<DeltaChip value={0.5} se={0.1} better="higher" unit="sg" against="than last month" />} context="Tour 0.0" />
+          </Tile>
+          <Tile title="A green card, empty" icon="chip" tone="green">
+            <div className="ch-br-empty"><EmptyState kind="first-run" icon={Flag} title="No putts yet" body="Fills in from rounds posted with shots." /></div>
+            <BrassSeat icon={Flag} tone="quiet" size={36} />
+          </Tile>
+          <Tile title="A green card, failed" icon="chip" tone="green">
+            <RefreshNotice code="CH-1206" title="Putting didn’t load" body="The rest of the page is up to date." />
+          </Tile>
+          <TileLoading title="A green card" icon="putt" rank="lead" tone="green" rows={2} trail />
+        </div>
+        <Tile title="More seats, dates and a menu" icon="tee">
+          <div style={ROW}>
+            {([28, 32, 36] as const).map((size) => <BrassSeat key={size} icon="chip" size={size} />)}
+            <BrassSeat icon={Flag} size={36} tone="quiet" />
+            {(['sm', 'md', 'lg'] as const).map((size) => <DateSeat key={size} value="17" word="Jan" wordFirst size={size} />)}
+            <DateSeat value="6" word="players" tone="foil" />
+            <DateSeat value="28" word="Wed" tone="green" size="lg" />
+            <DateSeat value="3" word="done" tone="quiet" />
+            <Menu
+              label="Sort by"
+              align="start"
+              head={<div className="ch-br-green" style={{ ...GREEN, color: 'var(--ch-on-green-ink)', marginBottom: 'var(--ch-space-1)' }}>Jordan Sample</div>}
+              items={[{ label: 'Name', checked: false }, { label: 'Scoring average', checked: true }, { label: 'Class year', checked: false }]}
+              trigger={(t) => <Button menu={t}>Sort</Button>}
+            />
+          </div>
+        </Tile>
         <Tile title="Seats and chosen keys" icon={CircleDot}>
           <div style={ROW}>
             {(['sm', 'md', 'lg'] as const).map((size) => (

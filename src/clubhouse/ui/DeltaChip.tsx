@@ -75,9 +75,11 @@ export function DeltaChip({
   const size = Number(sizeText);
   const words = SPOKEN[unit][size === 1 ? 0 : 1];
   const tail = against ? ` ${against}` : '';
+  // `against` is written for "Better by 2 strokes than …"; after "no clear change" the same words read "from …".
+  const levelTail = tail.replace(/^ than /, ' from ');
   const spoken =
     state === 'level'
-      ? `Level: ${shown.replace('−', 'minus ')} ${words}, no clear change${tail}`
+      ? `Level: ${shown.replace('−', 'minus ')} ${words}, no clear change${levelTail}`
       : `${state === 'gain' ? 'Better' : 'Worse'} by ${sizeText} ${words}${tail}`;
   return (
     <span className={`ch-delta ch-delta--${state}`} data-ch-delta={state}>
