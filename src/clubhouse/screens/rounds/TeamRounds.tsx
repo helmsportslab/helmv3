@@ -10,7 +10,7 @@ import { countsTowardAverage } from '../../data/rounds-shape';
 import { entryPosition, playerForm, TREND_SAME_BELOW } from '../../data/team-events';
 import { behindTheScore, courseNamed, courseScoring, lowestRounds, movers, scoringRounds, seasonLine, weeksOut, type ChSeasonPoint } from '../../data/team-rounds-insight';
 import { teamSeasonFrom, type ChTeamEvent, type ChTeamRound, type ChTeamRounds } from '../../data/team-rounds-shape';
-import { formatFixed, formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
+import { changeTone, formatFixed, formatSigned, formatToPar, printedDelta, toParWords } from '../../lib/format';
 import { formatClock } from '../../lib/dates';
 import { localToday } from '../../ui/date-time';
 import { NoData } from '../../ui/NoData';
@@ -567,7 +567,7 @@ function EarlierEvent({ event, team, season, children }: { event: ChTeamEvent; /
           {team && (
             <>
               <span className="ch-sr-only">team average </span>
-              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={same ? undefined : better > 0 ? 'is-gain' : 'is-loss'}>{same ? 'About level' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
+              <b>{printedDelta(team.avg, 1) === 0 ? 'E' : formatSigned(team.avg, 1)}</b> <small className={same ? undefined : changeTone(better, false)}>{same ? 'About level' : `${formatFixed(Math.abs(better), 1)} ${better > 0 ? 'better' : 'worse'}`}</small>
             </>
           )}
         </span>

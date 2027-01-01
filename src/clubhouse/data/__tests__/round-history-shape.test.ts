@@ -39,6 +39,17 @@ describe('toReviewHistory (P-7 stage 3)', () => {
     expect(h.usual).toEqual({ bounce: null, ppg: null, closing: null, big: null });
   });
 
+  it('the usual strokes gained is made from rounds measured from their shots, and is absent under the floor', () => {
+    const round = row(72, { round_date: '2026-10-01' });
+    const others = Array.from({ length: 8 }, (_, i) => row(74, { round_date: `2026-09-0${i + 1}`, strokes_gained_total: i < 5 ? -1 : 9 }));
+    const holes = new Map(others.map((r) => [r.id, card(74)] as const));
+    const usual = (measured?: ReadonlySet<string>) => toReviewHistory({ round, list: others, holes, measured, seasonStart: '2026-08-01' }).figures;
+    expect(usual(new Set(others.slice(0, 5).map((r) => r.id)))?.sg.total).toBe(-1);
+    expect(usual(new Set())?.sg.total).toBeNull();
+    // Only the strokes gained: the score still counts every round.
+    expect(usual(new Set())?.rounds).toBe(8);
+  });
+
   it('DF-C-12: practice rounds neither set nor block a record chip', () => {
     const round = row(72, { round_date: '2026-10-01', round_type: 'tournament' });
     const practice = row(68, { round_date: '2026-09-20', round_type: 'practice', course_name: 'Marsh' });

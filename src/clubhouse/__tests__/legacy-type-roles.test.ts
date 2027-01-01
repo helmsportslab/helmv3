@@ -55,7 +55,7 @@ const STEP_READS: Record<string, number> = {
   'styles/messages-inbox.css': 11,
   'styles/messages-overlays.css': 8,
   'styles/messages.css': 107,
-  'styles/onboard.css': 36,
+  'styles/onboard.css': 35,
   'styles/practice.css': 116,
   'styles/qualifiers.css': 66,
   'styles/roster.css': 66,
@@ -69,5 +69,5 @@ const STEP_READS: Record<string, number> = {
   'styles/stats-redesign.css': 91,
   'styles/stats.css': 180,
   'styles/tournaments-compare.css': 31,
-  'styles/tournaments-home.css': 4,
+  'styles/tournaments-home.css': 3,
 };

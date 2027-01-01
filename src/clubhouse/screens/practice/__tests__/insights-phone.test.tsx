@@ -48,6 +48,14 @@ describe('Practice insights on a phone (#2929)', () => {
     expect(container.querySelectorAll('[data-ch="week-total"]').length).toBe(weeks.length);
   });
 
+  it('Back to the page opens the view and the weeks its address still names', () => {
+    window.history.replaceState(null, '', '/golf/dashboard/practice/insights?view=hours&weeks=2');
+    const { container } = render(<InsightsPage data={PI_DATA} />);
+    expect(container.querySelector('.ch-pin-areas')).toBeNull();
+    expect(container.querySelector('[data-ch="week-total"]')).not.toBeNull();
+    window.history.replaceState(null, '', '/');
+  });
+
   it('the desk keeps its tables', () => {
     phone.on = false;
     const { container, unmount } = render(<InsightsPage data={PI_DATA} />);

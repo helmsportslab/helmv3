@@ -68,11 +68,12 @@ async function loadNextHere(supabase: Awaited<ReturnType<typeof createClient>>, 
   const now = new Date();
   const res = await supabase
     .from('golf_events')
-    .select('id, title, start_time, end_time, all_day')
+    .select('id, title, start_time, end_time, all_day, status')
     .eq('team_id', teamId)
     .eq('course_id', courseId)
     .neq('event_type', 'class')
     .is('cancelled_at', null)
+    .eq('is_test', false)
     .gte('start_time', new Date(now.getTime() - NEXT_BACK_DAYS * 86_400_000).toISOString())
     .order('start_time', { ascending: true })
     .order('id', { ascending: true })
@@ -82,7 +83,7 @@ async function loadNextHere(supabase: Awaited<ReturnType<typeof createClient>>, 
     return null;
   }
   const today = isoDay(now, zone);
-  const next = (res.data ?? []).map((e) => calendarEntryOf(e, zone)).find((e) => e.end >= today);
+  const next = (res.data ?? []).filter((e) => e.status !== 'cancelled').map((e) => calendarEntryOf(e, zone)).find((e) => e.end >= today);
   return next ? { ...next, days: daysUntil(today, next.date) } : null;
 }
 

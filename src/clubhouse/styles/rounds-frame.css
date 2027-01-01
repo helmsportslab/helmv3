@@ -79,7 +79,7 @@
 }
 [data-ui='clubhouse'] main .ch-rf .ch-rf__t {
   margin: 0;
-  font: var(--ch-type-large-title);
+  font: var(--ch-type-display-xl);
   letter-spacing: var(--ch-track-34);
   font-variation-settings: normal;
   color: var(--ch-on-green-ink);

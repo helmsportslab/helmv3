@@ -133,8 +133,9 @@ const across = (cards: ReadonlyArray<readonly ChPlayHole[]>, of: (h: ChPlayHole)
   return each.filter((xs) => xs.length).length >= USUAL_MIN_ROUNDS ? mean(each.flat()) : null;
 };
 
-function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray<readonly ChPlayHole[]>, practice: boolean): ChUsualFigures | null {
+function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray<readonly ChPlayHole[]>, practice: boolean, measured?: ReadonlySet<string>): ChUsualFigures | null {
   if (rounds.length < USUAL_MIN_ROUNDS) return null;
+  const shot = measured ? rounds.filter((r) => measured.has(r.id)) : rounds;
   const toPar = (par: number) => across(cards, (h) => (h.par === par && h.score != null ? h.score - h.par : null));
   return {
     rounds: rounds.length,
@@ -145,11 +146,11 @@ function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray
     putts: floored(rounds.map((r) => recordedPutts(r.total_putts))),
     saves: across(cards, (h) => (h.gir === false && h.score != null ? h.score <= h.par : null)),
     sg: {
-      total: floored(rounds.map((r) => r.strokes_gained_total)),
-      tee: floored(rounds.map((r) => r.strokes_gained_tee)),
-      approach: floored(rounds.map((r) => r.strokes_gained_approach)),
-      around: floored(rounds.map((r) => r.strokes_gained_around_green)),
-      putting: floored(rounds.map((r) => r.strokes_gained_putting)),
+      total: floored(shot.map((r) => r.strokes_gained_total)),
+      tee: floored(shot.map((r) => r.strokes_gained_tee)),
+      approach: floored(shot.map((r) => r.strokes_gained_approach)),
+      around: floored(shot.map((r) => r.strokes_gained_around_green)),
+      putting: floored(shot.map((r) => r.strokes_gained_putting)),
     },
     par: { 3: toPar(3), 4: toPar(4), 5: toPar(5) },
   };
@@ -190,9 +191,11 @@ export function toReviewHistory(input: {
   list: readonly ChHistoryRoundRow[];
   /** Holes for the rounds that were read (the usual's and the course's). */
   holes: ReadonlyMap<string, readonly ChPlayHole[]>;
+  /** The rounds whose strokes gained were measured from shots; left out, every stored figure counts. */
+  measured?: ReadonlySet<string>;
   seasonStart: string;
 }): ChReviewHistory {
-  const { round, holes, seasonStart } = input;
+  const { round, holes, seasonStart, measured } = input;
   const others = input.list.filter((r) => r.id !== round.id);
   const all = [round, ...others];
   const groups = groupCourseRounds(all);
@@ -266,7 +269,7 @@ export function toReviewHistory(input: {
       }
     : null;
 
-  const figures = eighteen ? usualFigures(usualRounds, usualRounds.map((r) => holes.get(r.id)!), practice) : null;
+  const figures = eighteen ? usualFigures(usualRounds, usualRounds.map((r) => holes.get(r.id)!), practice, measured) : null;
   // A score that can't count (a nine missing) is not compared with ones that do; the record marks leave it out the same way.
   if (figures && !countable(round)) figures.score = null;
   return { course, records, usual, figures, played: roundsHere(round, courseOthers), hereBefore, ghosts: { average: arc?.mean ?? null, best } };

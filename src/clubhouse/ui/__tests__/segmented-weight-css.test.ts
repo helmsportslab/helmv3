@@ -23,13 +23,12 @@ const SELECTED_PAINTS: Record<string, number> = {
   // Eighth: an unpicked type in the event form, drawn as a tile of its own (design A, screens D11 and P9, 31 Dec 2026).
   // Ninth: a person's team hours in the picked row of the hours card, in the brass edge that says picked (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
   'styles/calendar.css': 9,
-  'styles/classes.css': 4,
+  'styles/classes.css': 2,
   'styles/coachhelm-ask-v2.css': 2,
   'styles/coachhelm-ask.css': 1,
   'styles/coachhelm-dive.css': 2,
   'styles/coachhelm-file.css': 1,
   'styles/coachhelm-plan.css': 1,
-  'styles/coachhelm-team.css': 1,
   'styles/coachhelm.css': 1,
   'styles/hub.css': 9,
   // Second: the picked row on Live's green board (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
@@ -49,7 +48,7 @@ const SELECTED_PAINTS: Record<string, number> = {
   // missed penalty's chosen reason and its dot, and one hover rule that leaves a picked row alone.
   // Sixth: a hole picked in What decided it (Nick, 1 Jan 2027: "They need more brass. They need more widgets and detail").
   'styles/rounds.css': 6,
-  'styles/settings.css': 6,
+  'styles/settings.css': 4,
   'styles/shell.css': 10,
   'styles/stats.css': 2,
   'styles/tournaments-compare.css': 2,

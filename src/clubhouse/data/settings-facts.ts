@@ -39,16 +39,16 @@ function rows<T>(res: { data: T[] | null; error: unknown }): T[] {
   return res.data ?? [];
 }
 
-type Member = { player_id: string; joined_at: string | null; player: { first_name: string | null; last_name: string | null } | null };
+type Member = { player_id: string; joined_at: string | null; player: { first_name: string | null; last_name: string | null; is_test?: boolean | null } | null };
 const nameOf = (p: Member['player']) => [p?.first_name, p?.last_name].filter(Boolean).join(' ').trim() || 'A player';
 
 async function readMembers(supabase: Supabase, teamId: string): Promise<Member[]> {
-  return rows(
+  const members = rows(
     await fetchAllRowsResult<Member>(
       (from, to) =>
         supabase
           .from('golf_team_members')
-          .select('player_id, joined_at, player:golf_players(first_name, last_name)')
+          .select('player_id, joined_at, player:golf_players(first_name, last_name, is_test)')
           .eq('team_id', teamId)
           .eq('status', 'active')
           .order('id', { ascending: true })
@@ -57,6 +57,8 @@ async function readMembers(supabase: Supabase, teamId: string): Promise<Member[]
       { table: 'golf_team_members', action: 'clubhouse.settings', feature: 'team_info', sport: 'golf' },
     ),
   );
+  // A test account is on no count, as on Roster and Calendar.
+  return members.filter((m) => m.player?.is_test !== true);
 }
 
 function rosterFrom(members: readonly Member[]): ChRosterFact {

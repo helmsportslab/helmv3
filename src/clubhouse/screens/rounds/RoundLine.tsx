@@ -67,7 +67,8 @@ export function ScoreFlow({ holes, outScore, outToPar, inScore, inToPar, selecte
   const n = Math.max(1, ...holes.map((h) => h.n));
   const ghostVals = ghost ? ghost.cum.slice(0, n) : [];
   const lo = Math.min(0, ...pts.map((p) => p.cum), ...ghostVals);
-  const hi = Math.max(lo + RANGE_MIN, ...pts.map((p) => p.cum), ...ghostVals);
+  // Par is always inside the drawing: a round under par on every hole left its line and word below the chart.
+  const hi = Math.max(0, lo + RANGE_MIN, ...pts.map((p) => p.cum), ...ghostVals);
   const { x, y } = flowGeometry({ x0: 0, x1: 100, top: 0, height: 100, holes: n, lo, hi });
   // The scale moves with what is drawn, so the drawn places glide, not the scores.
   const ys = useGlide([y(0), ...pts.map((p) => y(p.cum))], pts.map((p) => p.n).join()) as number[];

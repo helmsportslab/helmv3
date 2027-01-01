@@ -219,17 +219,6 @@
     "raw-motion": 0,
     "keyframes": 0
   },
-  "src/clubhouse/styles/coachhelm-track.css": {
-    "hex": 0,
-    "svg-overflow-visible": 0,
-    "crh-negative-margin": 0,
-    "raw-radius": 0,
-    "raw-shadow": 0,
-    "raw-type": 0,
-    "raw-space": 0,
-    "raw-motion": 0,
-    "keyframes": 0
-  },
   "src/clubhouse/styles/coachhelm-views.css": {
     "hex": 0,
     "svg-overflow-visible": 0,
@@ -768,16 +757,5 @@
     "raw-space": 139,
     "raw-motion": 0,
     "keyframes": 1
-  },
-  "src/clubhouse/styles/whats-new.css": {
-    "hex": 0,
-    "svg-overflow-visible": 0,
-    "crh-negative-margin": 0,
-    "raw-radius": 0,
-    "raw-shadow": 0,
-    "raw-type": 0,
-    "raw-space": 0,
-    "raw-motion": 0,
-    "keyframes": 0
   }
 }

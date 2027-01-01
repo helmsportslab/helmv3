@@ -58,6 +58,13 @@ const playerRowOf = (title: string) =>
 const opened = (row: HTMLElement) => row.querySelector(':scope > button')!.getAttribute('aria-expanded');
 
 describe('100103 Team Hub · a notification’s task', () => {
+  it('Back from another page opens the workspace the address still names, over the board the page first drew', () => {
+    window.history.replaceState(null, '', '/golf/dashboard/team-hub?tab=travel');
+    render(hub(PREVIEW_HUB_COACH, undefined, null));
+    expect(workspace()).not.toBeNull();
+    window.history.replaceState(null, '', '/');
+  });
+
   // "Next up" opens the named row instead of washing it (SPEC 7: a row expands to who hasn't done it).
   it('a coach on the Tasks tab: the row is scrolled to and opened, and no other row is', async () => {
     render(hub(PREVIEW_HUB_COACH, 'tasks', 't2'));

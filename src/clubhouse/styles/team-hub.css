@@ -1542,8 +1542,9 @@ html[data-motion='off'] .ch-sl-tile {
   padding: 0 var(--ch-space-4);
   border: 0;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-hn-ink);
-  color: var(--ch-hn-card);
+  background: var(--ch-primary-bg);
+  color: var(--ch-action-ink);
+  box-shadow: var(--ch-primary-shadow);
   font: var(--ch-type-subhead);
   font-weight: var(--ch-fw-600);
   text-decoration: none;
@@ -1556,6 +1557,7 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-btn.is-done,
 .ch-sl-btn:disabled {
   background: var(--ch-hn-fill);
+  box-shadow: none;
   color: var(--ch-hn-ink-2);
   cursor: default;
 }
@@ -3709,6 +3711,13 @@ html[data-motion='off'] .ch-sl-tile {
 }
 /* A half-width card on the phone has room for its name alone. */
 @media (max-width: 1023px) {
+  /* The pair of half-width tiles: "Announcements" is whole at this size, and its neighbour matches it. */
+  .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > .ch-sl-title {
+    max-inline-size: calc(100% - var(--ch-space-6));
+    font: var(--ch-type-subhead);
+    font-weight: var(--ch-fw-600);
+    letter-spacing: var(--ch-track-15);
+  }
   .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > :first-child:not(h2, h3) {
     display: none;
   }

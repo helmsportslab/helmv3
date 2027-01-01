@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import type { ChTeamRound } from '../../data/team-rounds-shape';
 import type { ChCourseScoring, ChMover, ChPart, ChPartKey, ChPlayerWeeks, ChSeasonPoint } from '../../data/team-rounds-insight';
 import { TREND_SAME_BELOW } from '../../data/team-events';
-import { formatFixed, formatSigned, printedDelta, toParWords } from '../../lib/format';
+import { changeTone, formatFixed, formatSigned, printedDelta, toParWords } from '../../lib/format';
 import { CH_DUR_MS } from '../../lib/motion';
 import { firstName } from '../../lib/names';
 import { plural } from '../../lib/plural';
@@ -327,7 +327,7 @@ export function Courses({ rows, name, onCourse }: { rows: readonly ChCourseScori
                   <i className="ch-trw-track__run is-range" style={{ '--ch-trw-from': x(c.high), '--ch-trw-to': x(c.low) } as CSSProperties} />
                   <i className="ch-trw-track__mean" style={at(x(c.avg))} />
                 </span>{' '}
-                <span className={'ch-num' + (c.low < 0 ? ' is-gain' : '')}>
+                <span className={'ch-num' + (changeTone(c.low, true) === 'is-gain' ? ' is-gain' : '')}>
                   <span className="ch-sr-only">lowest </span>
                   {avgAxis(c.low)}
                 </span>

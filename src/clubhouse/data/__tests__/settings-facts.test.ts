@@ -45,8 +45,10 @@ beforeEach(() => {
       golf_players: [
         { id: 'p1', first_name: 'Ann', last_name: 'Lee' },
         { id: 'p2', first_name: 'Bea', last_name: null },
+        // A test account: on no count, and never the latest to join.
+        { id: 'demo', first_name: 'Test', last_name: 'Account', is_test: true },
       ],
-      golf_team_members: [member('p1', day(-30)), member('p2', day(-3)), member('p3', day(-1), 'removed')],
+      golf_team_members: [member('p1', day(-30)), member('p2', day(-3)), member('p3', day(-1), 'removed'), member('demo', day(-1))],
       golf_rounds: [round('r1', 'p1', 2), round('r2', 'p1', 40), round('r3', 'p1', 5, { is_test: true }), round('r4', 'p1', 6, { status: 'in_progress' }), round('r5', 'p2', 500)],
       golf_events: [event('past', day(-1)), event('class', day(0.1), { event_type: 'class' }), event('cancelled', day(0.2), { cancelled_at: day(-1) }), event('optional', day(0.5), { requires_rsvp: false }), event('asks', day(1)), event('later', day(2))],
       golf_event_attendance: [

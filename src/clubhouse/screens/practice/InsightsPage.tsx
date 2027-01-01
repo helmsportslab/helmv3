@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import type { PlanArea } from '@/lib/coachhelm/v3/practice-plan/model';
 import {
   areaMix,
@@ -438,6 +438,13 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
   const router = useRouter();
   const [view, setView] = useState<InsightsView>(initialView);
   const [weeks, setWeeks] = useState<ChInsightWeeks>(initialWeeks);
+  // Back from a plan draws the page's first read again: the address still holds the view and the weeks that were picked.
+  useLayoutEffect(() => {
+    const q = new URL(window.location.href).searchParams;
+    const w = q.get('weeks');
+    if (q.get('view') === 'hours') setView('hours');
+    if (w === '2' || w === '6') setWeeks(w === '2' ? 2 : 6);
+  }, []);
   const remember = (v: InsightsView, k: ChInsightWeeks) => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
@@ -445,7 +452,8 @@ export function InsightsPage({ data, view: initialView = 'insights', weeks: init
     else url.searchParams.delete('view');
     if (k === 4) url.searchParams.delete('weeks');
     else url.searchParams.set('weeks', String(k));
-    window.history.replaceState(window.history.state, '', url);
+    // Null, never this entry's own state: only then does Next's router learn the address, for a later Back to this page.
+    window.history.replaceState(null, '', url);
   };
   // Planned hours, never "Practice hours": that name is Calendar's log of what was attended (one name, one place).
   const title = view === 'hours' ? 'Planned hours' : 'Practice insights';

@@ -23,6 +23,8 @@ export interface SummaryCtx extends InspCtx {
   onDay?: (date: string) => void;
   /** The green head already says today's light (Week). */
   brief?: boolean;
+  /** Trips, busy time or the roster didn't load: no time can be called open for everyone. */
+  freeUnknown?: boolean;
   /** Coach: New event, opened on this day and time. */
   onNew?: (date: string, win: [number, number]) => void;
 }
@@ -151,8 +153,8 @@ export function Summary({ ctx }: { ctx: SummaryCtx }) {
 
       <div className="ch-cw-row" data-of={role}>
         {ctx.on && ctx.onDay && <WeekHours events={own} date={ctx.on} chosen={!ctx.brief} now={now} range={ctx.range} mine={role === 'player'} onDay={ctx.onDay} />}
-        <RoadTo events={events} now={now} range={ctx.range} onOpen={onOpen} />
-        {role === 'coach' && ctx.onNew ? (
+        <RoadTo events={own} now={now} range={ctx.range} onOpen={onOpen} />
+        {role === 'coach' && ctx.onNew && !ctx.freeUnknown ? (
           <OpenTimes events={events} people={ctx.people} terms={ctx.classTerms === undefined ? {} : ctx.classTerms} now={now} range={ctx.range} light={ctx.light} onNew={ctx.onNew} />
         ) : (
           light && (

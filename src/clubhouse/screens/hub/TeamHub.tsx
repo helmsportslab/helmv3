@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { deletePracticePlan } from '@/app/golf/actions/practice-plans';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChHubAnnouncement, ChHubFile, ChHubRsvp, ChHubTask, ChHubTrip, ChHubUpdate, ChRsvp, ChTeamHub } from '../../data/hub';
 import { PROVISIONAL_ID } from '../../data/hub-shape';
 import { Button } from '../../ui/Button';
@@ -575,9 +575,11 @@ export function TeamHub({
     url.searchParams.delete('compose');
     for (const k of ['task', 'trip', 'post']) if (within) url.searchParams.delete(k);
     const to = url.pathname + url.search + url.hash;
-    if (within) window.history.replaceState(window.history.state, '', to);
+    // Null, never this entry's own state: Next's router learns the new address only from a state that isn't its own, and a later
+    // Back from another page would otherwise reload the page it returns to.
+    if (within) window.history.replaceState(null, '', to);
     else {
-      window.history.pushState(window.history.state, '', to);
+      window.history.pushState(null, '', to);
       pushed.current = true;
     }
     setTab(t);
@@ -608,9 +610,15 @@ export function TeamHub({
     }
     const url = new URL(window.location.href);
     for (const k of ['tab', 'task', 'trip', 'post']) url.searchParams.delete(k);
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     setTab('home');
   };
+  // Back from another page draws the board's first read again, and the address still names the workspace that was open.
+  useLayoutEffect(() => {
+    const named = new URL(window.location.href).searchParams.get('tab');
+    if (named) setTab(parseHubTab(named, data.role));
+    // Once, on arrival: the address changes by this page's own hand after that.
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The browser's Back and Forward: the address says which workspace is open.
   useEffect(() => {
     const on = () => {
@@ -638,7 +646,7 @@ export function TeamHub({
     const url = new URL(window.location.href);
     if (url.searchParams.get('compose') !== '1') return;
     url.searchParams.delete('compose');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     openCompose();
     // Once, on arrival.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
