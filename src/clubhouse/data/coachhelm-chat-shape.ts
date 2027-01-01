@@ -222,7 +222,8 @@ export interface ChAskMover {
   id: string;
   name: string;
   delta: number;
-  days: string;
+  /** The day of the first of the last three. */
+  since: string;
   rounds: number[];
 }
 
@@ -235,17 +236,19 @@ export interface ChAskNextEvent {
   day: string;
   /** "Tue, 9:00 AM" in the team's zone; "Tue, all day". */
   when: string;
-  /** "Today", "Tomorrow", "In 5 days". */
+  /** "Under way", "Today", "Tomorrow", "In 5 days". */
   away: string;
   href: string;
   /** Null when it asks for no reply or the replies did not read. */
-  replies: { asked: number; replied: number; going: number } | null;
+  replies: { asked: number; going: number; maybe: number; out: number } | null;
 }
 
 export interface ChAskLastRound {
   id: string;
   course: string;
   date: string;
+  /** What sets it apart from a counted 18: "9 holes", "Practice round". Null for a counted one. */
+  kind: string | null;
   score: number;
   toPar: number | null;
   /** The part that gained the most and the one that lost the most that day. Null with no strokes gained. */
@@ -261,7 +264,9 @@ export interface ChAskBoard {
   failed: boolean;
   strokes: ChAskStrokes | null;
   scoring: ChAskScoring | null;
-  /** Coach only. Absent when the summary's rounds did not read. */
+  /** The check for estimated strokes gained did not read, so the figures may hold some: the home says so, as Home and Roster do. */
+  sgBasisUnknown?: true;
+  /** Coach only. Absent when the rounds did not read. */
   movers?: ChAskMover[];
   /** Coach only. Null: nothing in two weeks. Absent when the calendar did not read. */
   next?: ChAskNextEvent | null;

@@ -7,7 +7,7 @@ const loadSgRounds = vi.hoisted(() => vi.fn());
 vi.mock('../stats-common', async (actual) => ({ ...(await actual<object>()), loadSgRounds }));
 vi.mock('../../lib/track-server', () => ({ chLogServer: vi.fn() }));
 
-import { loadPlayerAskBoard, loadTeamAskRounds, playerBoard, pulseBoard, teamScoring, teamStrokes } from '../coachhelm-chat-board';
+import { loadPlayerAskBoard, loadTeamAskRounds, playerBoard, pulseBoard, teamMovers, teamScoring, teamStrokes } from '../coachhelm-chat-board';
 
 const round = (id: string, over: Partial<ChRound> = {}): ChRound =>
   ({ id, player_id: 'cole', round_date: '2026-10-02T12:00:00Z', round_type: 'tournament', status: 'completed', recorded_holes: 18, is_complete: true, holes_played: 18, total_only: false, course_name: 'Bayou Oaks', total_score: 74, score_to_par: 2, strokes_gained_total: -1.5, strokes_gained_tee: 0.5, strokes_gained_approach: -1.5, strokes_gained_around_green: 0, strokes_gained_putting: -0.5, ...over }) as unknown as ChRound;
@@ -39,8 +39,32 @@ describe('the team’s scoring days', () => {
     expect(s.points).toEqual([expect.objectContaining({ toPar: 3, rounds: 3 })]);
     expect(s.rounds).toBe(6);
   });
+  it('two players on a 36-hole day are still two players', () => {
+    expect(teamScoring([on(1, 'a'), round('a-pm', { player_id: 'a', round_date: '2026-10-01T18:00:00Z' }), on(1, 'b')], four)!.points).toEqual([]);
+  });
   it('a squad of two needs both', () => {
     expect(teamScoring([on(2, 'a'), on(1, 'a'), on(1, 'b')], ['a', 'b'])!.points).toHaveLength(1);
+  });
+});
+
+describe('who moved', () => {
+  const team = [{ id: 'cole', name: 'Cole Ames' }, { id: 'dev', name: 'Dev Shah' }];
+  const moved = (player: string, toPars: number[], over: Partial<ChRound> = {}) => toPars.map((score_to_par, i) => on(6 - i, player, { score_to_par, ...over }));
+  it('is the biggest move first, with the six rounds oldest first and the day it began', () => {
+    expect(teamMovers([...moved('cole', [5, 5, 5, 4, 4, 4]), ...moved('dev', [0, 1, 2, 4, 5, 6])], team, '2026-10-07')).toEqual([
+      { id: 'dev', name: 'Dev Shah', delta: -4, since: 'Oct 4', rounds: [6, 5, 4, 2, 1, 0] },
+      { id: 'cole', name: 'Cole Ames', delta: 1, since: 'Oct 4', rounds: [4, 4, 4, 5, 5, 5] },
+    ]);
+  });
+  it('never calls nine holes or practice a move', () => {
+    const steady = moved('cole', [8, 8, 8, 8, 8, 8]);
+    for (const over of [{ holes_played: 9 }, { round_type: 'practice' }] as Partial<ChRound>[]) {
+      const recent = [9, 8, 7].map((d) => on(d, 'cole', { score_to_par: 4, ...over }));
+      expect(teamMovers([...recent, ...steady], team, '2026-10-10')).toEqual([]);
+    }
+  });
+  it('leaves out a player who has not played lately', () => {
+    expect(teamMovers(moved('dev', [0, 1, 2, 4, 5, 6]), team, '2027-01-07')).toEqual([]);
   });
 });
 
@@ -54,6 +78,14 @@ describe('a player’s board', () => {
     expect(b).not.toHaveProperty('movers');
     expect(b).not.toHaveProperty('next');
   });
+  it('counts only the rounds its strokes rest on', () => {
+    const b = playerBoard([...days('cole').slice(0, 4), ...[2, 1].map((d) => on(d, 'cole', { strokes_gained_total: null }))]);
+    expect(b.strokes!.rounds).toBe(4);
+  });
+  it('the last round is the newest one played, and says when it was practice or nine holes', () => {
+    expect(playerBoard([on(8, 'cole', { round_type: 'practice', holes_played: 9, total_score: 38 }), ...days('cole')]).last).toMatchObject({ id: 'cole-8', kind: '9 holes, Practice round' });
+    expect(playerBoard(days('cole')).last!.kind).toBeNull();
+  });
   it('a total-only round gives no best or worst part', () => {
     expect(playerBoard([on(6, 'cole', { total_only: true })]).last).toMatchObject({ best: null, worst: null });
   });
@@ -66,6 +98,10 @@ describe('a player’s board', () => {
 });
 
 describe('a board that did not read', () => {
+  it('says so when the check for estimated strokes did not read', async () => {
+    loadSgRounds.mockResolvedValue({ rounds: days('cole'), error: false, sgUnknown: true });
+    expect(await loadPlayerAskBoard(sb, 'cole', 'America/New_York')).toHaveProperty('sgBasisUnknown', true);
+  });
   it('is failed, never empty, whether the read answers an error or throws', async () => {
     const failed = { failed: true, strokes: null, scoring: null };
     loadSgRounds.mockResolvedValueOnce({ rounds: [], error: { message: 'down' } });

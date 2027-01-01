@@ -43,7 +43,7 @@ export const ASK_FINDINGS: ChAskFinding[] = [
     link: null,
   },
   {
-    id: 'rsvp-q',
+    id: 'rsvp-ev-q2',
     category: 'Schedule',
     headline: 'Qualifier on Oct 6, 2 players haven’t replied',
     evidence: 'Priya Natarajan and Ava Lindqvist.',
@@ -82,9 +82,9 @@ export const ASK_BOARD: ChAskBoard = {
     ].map(([label, toPar, rounds]) => ({ id: String(label), label: String(label), toPar: Number(toPar), rounds: Number(rounds) })),
   },
   movers: [
-    { id: 'p-theo', name: 'Theo Marchetti', delta: -3.3, days: 'Sep 21 to Sep 28', rounds: [3, 2, 4, 0, -1, 0] },
-    { id: 'p-priya', name: 'Priya Natarajan', delta: 2.7, days: 'Sep 18 to Sep 28', rounds: [1, 2, 1, 3, 5, 4] },
-    { id: 'p-ava', name: 'Ava Lindqvist', delta: 1.7, days: 'Sep 18 to Sep 25', rounds: [2, 3, 1, 4, 3, 4] },
+    { id: 'p-theo', name: 'Theo Marchetti', delta: -3.3, since: 'Sep 21', rounds: [3, 2, 4, 0, -1, 0] },
+    { id: 'p-priya', name: 'Priya Natarajan', delta: 2.7, since: 'Sep 18', rounds: [1, 2, 1, 3, 5, 4] },
+    { id: 'p-ava', name: 'Ava Lindqvist', delta: 1.7, since: 'Sep 18', rounds: [2, 3, 1, 4, 3, 4] },
   ],
   next: {
     id: 'ev-q2',
@@ -95,7 +95,7 @@ export const ASK_BOARD: ChAskBoard = {
     when: 'Tue, 1:00 PM',
     away: 'In 6 days',
     href: '/golf/dashboard/calendar?event=ev-q2',
-    replies: { asked: 6, replied: 4, going: 4 },
+    replies: { asked: 6, going: 3, maybe: 1, out: 0 },
   },
 };
 
@@ -133,6 +133,7 @@ export const ASK_PLAYER_BOARD: ChAskBoard = {
     id: 'rd-28',
     course: 'Hilltop Country Club',
     date: 'Sep 28',
+    kind: null,
     score: 72,
     toPar: 0,
     best: { label: 'Off the tee', value: 1.4 },
@@ -195,7 +196,7 @@ export const PREVIEW_ASK_DIGEST_QUALIFIER: NonNullable<ChAskData['digest']> = {
  */
 export const ASK_PULSE_FINDINGS: ChAskFinding[] = [
   {
-    id: 'rsvp-ev1',
+    id: 'rsvp-ev-q2',
     category: 'Schedule',
     headline: '2 players haven’t replied to Fall Qualifier 2',
     evidence: 'Tue, Oct 6 at 1:00 PM · 6 of 8 replied',

@@ -41,22 +41,49 @@ function fromFinding(f: ChAskFinding, players: ChAskData['players']): ChAskAStar
   return null;
 }
 
+/**
+ * The findings "Worth a look" shows: the ones no other card on the page already answers. On the move names who moved and by how much, over
+ * counted rounds only, and Next up counts the replies to its own event.
+ */
+export function homeFindings(data: ChAskData): ChAskFinding[] {
+  const { movers, next } = data.board ?? {};
+  return (data.pulse?.findings ?? []).filter((f) => !(movers && f.id.startsWith('movement')) && !(next?.replies && f.id === `rsvp-${next.id}`));
+}
+
+/** The openers a card on the page answers, so the question is not asked beside its own answer. */
+function answeredOnPage({ board }: ChAskData): Set<string> {
+  return new Set([...(board?.strokes ? ['strokes', 'my_shots'] : []), ...(board?.movers?.length ? ['trending'] : []), ...(board?.last ? ['my_last'] : [])]);
+}
+
+const LEG_WORK: Record<ChAskLegKey, string> = { tee: 'driving', approach: 'approach play', around: 'the short game', putting: 'putting' };
+
+/** What to do about what the cards show: a practice for the part costing the most, and the player who has slipped the furthest. */
+function nextSteps({ board }: ChAskData): ChAskAStarter[] {
+  const leg = board?.strokes ? biggestLoss(board.strokes) : null;
+  const slipped = board?.movers?.find((m) => m.delta > 0);
+  return [
+    ...(leg ? [{ id: 'plan-leg', text: `Plan a practice for ${LEG_WORK[leg]}, where we lose the most strokes` }] : []),
+    ...(slipped ? [{ id: 'help-mover', text: `How can I help ${slipped.name} turn the last three rounds around?` }] : []),
+  ];
+}
+
 /** A question repeats another when it says the same words, whatever their capitals and marks. */
 const sameWords = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
  * The home's questions: first up to two about this team's own players and events, worked out from what the pulse already found, then
- * the general ones the data can answer. A question a finding or the digest already asks on this page is left out, and "Who is trending
+ * what to do about the biggest loss and the player who slipped, then the general ones the data can answer. A question a finding or the digest already asks on this page is left out, and "Who is trending
  * up" gives way when the pulse already says who moved. Nothing here is a claim: each is a question the coach can send.
  */
 export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
+  const shown = answeredOnPage(data);
   if (data.role === 'player') {
     // Only the player's own questions and the week: the shared suggestions are about the team. One a focus line above already asks is left out.
     const asked = new Set((data.focus ?? []).map((f) => sameWords(f.ask ?? '')));
-    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
+    return data.suggestions.filter((s) => (s.id === 'week' || s.id.startsWith('my_')) && !shown.has(s.id) && !asked.has(sameWords(s.text))).slice(0, limit).map(({ id, text }) => ({ id, text }));
   }
   if (data.noRounds) return FIRST_TIME_STARTERS.map(({ id, text }) => ({ id, text }));
-  const findings = data.pulse?.findings ?? [];
+  const findings = homeFindings(data);
   const taken = new Set([...findings.map((f) => f.ask ?? ''), ...(data.digest?.lines ?? []).map((l) => l.question)].map(sameWords));
   const out: ChAskAStarter[] = [];
   const add = (s: ChAskAStarter | null) => {
@@ -65,8 +92,9 @@ export function homeStarters(data: ChAskData, limit = 4): ChAskAStarter[] {
     out.push(s);
   };
   for (const f of findings) if (out.length < 2) add(fromFinding(f, data.players));
+  for (const s of nextSteps(data)) add(s);
   const moved = findings.some((f) => f.id.startsWith('movement'));
-  for (const s of data.suggestions) if (!(moved && s.id === 'trending')) add({ id: s.id, text: s.text });
+  for (const s of data.suggestions) if (!shown.has(s.id) && !(moved && s.id === 'trending')) add({ id: s.id, text: s.text });
   return out.slice(0, limit);
 }
 

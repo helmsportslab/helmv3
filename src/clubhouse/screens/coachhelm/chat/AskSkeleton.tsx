@@ -80,6 +80,7 @@ function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: 
           <div className="ch-akb-sg is-loading">
             <header>
               <h3>Where the strokes go</h3>
+              <SkelLine line={18} bar={10} width={150} />
             </header>
             <div className="ch-akb-sg__total">
               <SkelLine line={56} bar={38} width={104} />
@@ -94,12 +95,24 @@ function HomeShape({ desk = false, player = false }: { desk?: boolean; player?: 
                 </li>
               ))}
             </ul>
+            <footer>
+              <SkelLine line={18} bar={10} width={130} />
+            </footer>
           </div>
-          <div className="ch-akb__side">{player ? <TileLoading title="Last round" level={3} rows={2} /> : <TileLoading title="Worth a look" level={3} rows={3} lead />}</div>
+          <div className="ch-akb__side">
+            {player ? (
+              <>
+                <TileLoading title="Last round" level={3} rows={2} />
+                <TileLoading title="Your focus" level={3} rows={2} />
+              </>
+            ) : (
+              <TileLoading title="Worth a look" level={3} rows={3} lead />
+            )}
+          </div>
         </div>
         {desk && (
           <div className="ch-akb__row">
-            {(player ? ['Scoring', 'Good questions', 'Ask this week'] : ['Next up', 'On the move', 'Scoring']).map((t) => (
+            {(player ? ['Scoring', 'Good questions'] : ['Next up', 'On the move', 'Scoring']).map((t) => (
               <TileLoading key={t} title={t} level={3} rows={3} />
             ))}
           </div>

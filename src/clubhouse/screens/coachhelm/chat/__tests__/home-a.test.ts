@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChAskData, ChAskFinding, ChAskLegKey, ChAskStrokes } from '../../../../data/coachhelm-chat-shape';
 import { ASK_PULSE_FINDINGS, PREVIEW_ASK_DATA, PREVIEW_ASK_DIGEST, PREVIEW_ASK_NOROUNDS } from '../../../../preview/fixtures-ask';
-import { biggestLoss, chatToResume, FIRST_TIME_STARTERS, homeLine, homeStarters, legQuestion, setupRows, stepsLeft } from '../home-a';
+import { biggestLoss, chatToResume, FIRST_TIME_STARTERS, homeFindings, homeLine, homeStarters, legQuestion, setupRows, stepsLeft } from '../home-a';
 
 describe('option A home: the first-time rows', () => {
   it('a roster, no round, nothing scheduled: roster done, round and schedule to do', () => {
@@ -31,7 +31,7 @@ describe('option A home: the first-time rows', () => {
 
 describe('option A home: the questions', () => {
   const texts = (d: ChAskData) => homeStarters(d).map((s) => s.text);
-  const withFindings = (findings: ChAskFinding[]): ChAskData => ({ ...PREVIEW_ASK_DATA, pulse: { ...PREVIEW_ASK_DATA.pulse!, findings } });
+  const withFindings = (findings: ChAskFinding[]): ChAskData => ({ ...PREVIEW_ASK_DATA, board: undefined, pulse: { ...PREVIEW_ASK_DATA.pulse!, findings } });
 
   it('leads with this team’s own event and player, then the general ones', () => {
     expect(texts(withFindings(ASK_PULSE_FINDINGS))).toEqual([
@@ -55,8 +55,24 @@ describe('option A home: the questions', () => {
     const digest = { ...PREVIEW_ASK_DIGEST, lines: [{ id: 'x', text: 'x', question: q.toUpperCase() }] };
     expect(texts({ ...withFindings(ASK_PULSE_FINDINGS), digest })).not.toContain(q);
   });
+  it('a question a card on the page answers is not asked beside it', () => {
+    const asked = texts({ ...PREVIEW_ASK_DATA, pulse: null });
+    expect(asked).not.toContain('Where is the team losing the most strokes?');
+    expect(asked).not.toContain('Who is trending up this month?');
+    expect(asked).toEqual(['Plan a practice for approach play, where we lose the most strokes', 'How can I help Priya Natarajan turn the last three rounds around?', 'Brief me on Finley University', 'What’s on this week?']);
+  });
+  it('a finding another card answers gives way to it, and only then', () => {
+    const data = { ...withFindings(ASK_PULSE_FINDINGS), board: PREVIEW_ASK_DATA.board };
+    const ids = (d: ChAskData) => homeFindings(d).map((f) => f.id);
+    expect(ids(data).some((id) => id.startsWith('movement'))).toBe(false);
+    expect(ids({ ...data, board: { ...data.board!, movers: undefined } }).some((id) => id.startsWith('movement'))).toBe(true);
+    const rsvp = { ...ASK_PULSE_FINDINGS[0]!, id: `rsvp-${data.board!.next!.id}` };
+    expect(ids({ ...data, pulse: { ...data.pulse!, findings: [rsvp] } })).toEqual([]);
+    expect(ids({ ...data, pulse: { ...data.pulse!, findings: [{ ...rsvp, id: 'rsvp-another' }] } })).toEqual(['rsvp-another']);
+    expect(ids({ ...data, pulse: { ...data.pulse!, findings: [rsvp] }, board: { ...data.board!, next: { ...data.board!.next!, replies: null } } })).toEqual([rsvp.id]);
+  });
   it('a pulse that did not load still leaves the general questions', () => {
-    expect(texts({ ...PREVIEW_ASK_DATA, pulse: null })).toEqual(PREVIEW_ASK_DATA.suggestions.map((s) => s.text));
+    expect(texts({ ...PREVIEW_ASK_DATA, board: undefined, pulse: null })).toEqual(PREVIEW_ASK_DATA.suggestions.map((s) => s.text));
   });
   it('a team with no rounds gets the questions that need none', () => {
     expect(texts(PREVIEW_ASK_NOROUNDS)).toEqual(FIRST_TIME_STARTERS.map((s) => s.text));

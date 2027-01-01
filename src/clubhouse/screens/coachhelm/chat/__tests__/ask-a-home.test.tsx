@@ -41,10 +41,10 @@ describe('a coach’s home: what CoachHelm already knows, on the page', () => {
   });
 
   it('every finding is a row that asks its own question', () => {
-    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS } });
-    const rows = container.querySelectorAll<HTMLButtonElement>('.ch-akb-look button');
-    expect(rows).toHaveLength(3);
-    for (const [i, finding] of ASK_PULSE_FINDINGS.slice(0, 3).entries()) {
+    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, board: undefined, pulse: { ...pulse, findings: ASK_PULSE_FINDINGS } });
+    const rows = container.querySelectorAll<HTMLButtonElement>('.ch-akb-look .ch-akb__rows button');
+    expect(rows).toHaveLength(Math.min(4, ASK_PULSE_FINDINGS.length));
+    for (const [i, finding] of ASK_PULSE_FINDINGS.slice(0, 4).entries()) {
       expect(rows[i]!.textContent).toContain(finding.headline);
       expect(rows[i]!.textContent!.replaceAll('\u00a0', ' ')).toContain(finding.evidence);
       fireEvent.click(rows[i]!);
@@ -54,9 +54,22 @@ describe('a coach’s home: what CoachHelm already knows, on the page', () => {
   });
 
   it('a finding with no question of its own asks about its headline, so no row is dead', () => {
-    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [{ ...ASK_PULSE_FINDINGS[1]!, ask: null }] } });
+    const { container, onAsk } = home({ ...PREVIEW_ASK_DATA, board: undefined, pulse: { ...pulse, findings: [{ ...ASK_PULSE_FINDINGS[1]!, ask: null }] } });
     fireEvent.click(container.querySelector('.ch-akb-look button')!);
     expect(onAsk.mock.calls[0]![0]).toContain(ASK_PULSE_FINDINGS[1]!.headline);
+  });
+
+  it('with every finding on another card, it says nothing else stands out, never that nothing does', () => {
+    const { text } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [ASK_PULSE_FINDINGS[1]!] } });
+    expect(text()).toContain('Nothing else stands out');
+    cleanup();
+    expect(home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [] } }).text()).toContain('Nothing stands out');
+  });
+
+  it('a summary that partly did not read never says nothing stands out', () => {
+    const { text } = home({ ...PREVIEW_ASK_DATA, pulse: { ...pulse, findings: [], missing: ['tasks'] } });
+    expect(text()).toContain('I can’t say what stands out');
+    expect(text()).not.toMatch(/Nothing (else )?stands out/);
   });
 
   it('a part of the game asks where it is going and names who it costs most; brass marks the biggest loss only', () => {
@@ -215,7 +228,7 @@ describe('option A home for a player: only their own data', () => {
 
   it('has each focus line as a question, the week’s word and who keeps the chat', () => {
     const { onAsk, text } = home(hostile);
-    expect(text()).toContain('Plenty left');
+    expect(text()).toContain('plenty left');
     fireEvent.click(screen.getByRole('button', { name: /^Approach from 125 to 150/ }));
     expect(onAsk).toHaveBeenCalledWith('How is my approach from 125 to 150 doing?');
     // CH-C22: a player's chat is kept nowhere and no coach can open it, so the page says only that.

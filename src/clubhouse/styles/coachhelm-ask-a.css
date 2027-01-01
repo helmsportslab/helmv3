@@ -513,8 +513,8 @@
   color: var(--ch-ask-a-ink3);
 }
 
-/* The page behind steps back while the questions are up: the whole scroll on a phone. On a desk the questions sit inside the box, so the
-   cards under it stay sharp: they are still there to press. */
+/* The page behind steps back while the questions are up: the whole scroll on a phone. On a desk the questions hang over the first
+   cards only, so the page stays sharp: the rest are still there to press. */
 .ch-ask.ch-ask-a.is-phone .ch-ask-scroll.is-home {
   transition:
     filter var(--ch-ask-dur-blur) var(--ch-ease-out),
@@ -670,7 +670,7 @@
 .ch-ask.ch-ask-a .ch-aka-gap {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   column-gap: var(--ch-space-3);
 }
@@ -2517,9 +2517,20 @@
   font-size: var(--ch-type-ask-size-13);
   font-weight: var(--ch-fw-500);
 }
+/* On a desk they hang from the box over the cards. In the page they pushed every card down 200px, and a press on a card closed them first,
+   so the card had moved from under the pointer before the click landed. */
+.ch-ask.ch-ask-a:not(.is-phone) .ch-ask-cmp:has(.ch-aka-qs) .ch-ask-cmp__box {
+  position: relative;
+  z-index: 2;
+}
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-qs {
-  margin-block-start: var(--ch-space-2);
-  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-hair);
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--ch-space-2));
+  padding: var(--ch-space-2) var(--ch-space-5);
+  border-radius: var(--ch-radius-card);
+  background: var(--ch-ask-a-card);
+  box-shadow: var(--ch-ask-a-sheet-shadow);
 }
 .ch-ask.ch-ask-a:not(.is-phone) .ch-aka-qs li button {
   min-block-size: 44px;

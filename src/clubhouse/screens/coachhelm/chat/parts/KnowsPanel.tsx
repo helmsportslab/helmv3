@@ -28,9 +28,6 @@ const CAN_SEE: ReadonlyArray<{ title: string; rows: ReadonlyArray<{ icon: Lucide
       { icon: ChartColumn, area: 'Strokes gained and core stats', what: 'Metrics, trends, rankings and comparisons, by player or team.' },
       { icon: Crosshair, area: 'Shots', what: 'Miss direction and distance left, putts by distance. Shots store a direction, not a map position.' },
       { icon: LifeBuoy, area: 'CoachHelm engine', what: 'Open reads and root causes per player, and what the team shares where the Board shows it.' },
-      { icon: Flag, area: 'Rounds', what: 'Recent rounds and hole by hole for a round.' },
-      { icon: Trophy, area: 'Qualifiers and tournaments', what: 'Entries, selections and results; reviews and notes where tournaments are on for your team.' },
-      { icon: Target, area: 'Attendance, goals and focus areas', what: 'Attendance by player, goals a coach set or a player shared, and the practice logged toward each focus area.' },
       { icon: BookOpenText, area: 'Benchmarks and golf knowledge', what: 'The Tour’s figures with their sources, where each player stands against them, and a sourced golf reference. It keeps these apart from your team’s own numbers.' },
       { icon: Rows3, area: 'Other team records', what: 'Rounds, events, replies and seasons beyond the reads above, from a fixed list of tables. Never contact details, academics or messages.' },
     ],
@@ -38,6 +35,9 @@ const CAN_SEE: ReadonlyArray<{ title: string; rows: ReadonlyArray<{ icon: Lucide
   {
     title: 'Reads, and adds to only when you say so',
     rows: [
+      { icon: Flag, area: 'Rounds', what: 'Recent rounds and hole by hole for a round. It adds a note to one only after you confirm.' },
+      { icon: Trophy, area: 'Qualifiers and tournaments', what: 'Entries, selections and results; reviews and notes where tournaments are on for your team. It sets one up only after you confirm.' },
+      { icon: Target, area: 'Attendance, goals and focus areas', what: 'Attendance by player, goals a coach set or a player shared, and the practice logged toward each focus area. It sets a goal or a focus area only after you confirm.' },
       { icon: ClipboardList, area: 'Practice', what: 'Practices held, plans, the drill bank and the sessions players log. It writes a plan only after you confirm.' },
       { icon: CalendarDays, area: 'Calendar and classes', what: 'Any event with replies and check-ins, and who is in class. It adds an event only after you confirm.' },
       { icon: FileText, area: 'Documents', what: 'Titles and folders, never a file’s contents. It saves a draft only when you tap Save.' },

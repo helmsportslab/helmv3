@@ -1,5 +1,5 @@
 /* CoachHelm Ask's home: the greeting, the box and the cards under it (HomeA, HomeBoard). Nick, 1 Jan 2027: "more brass", "more widgets and
-   detail". Brass points at one thing in a card: the biggest loss, the newest point, the next date. */
+   detail". Brass points: at what a finding is about, the biggest loss, the newest round, the next date. The arrows stay quiet. */
 .ch-ask.ch-ask-a .ch-aka-home {
   display: flex;
   flex: 1 0 auto;
@@ -150,6 +150,11 @@
   margin-block: auto calc(-1 * var(--ch-tile-inset) + var(--ch-space-1));
   padding-block-start: var(--ch-space-3);
 }
+.ch-ask.ch-ask-a .ch-akb__foot::before {
+  display: block;
+  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-row-rule);
+  content: '';
+}
 .ch-ask.ch-ask-a .ch-akb__ask {
   display: flex;
   align-items: center;
@@ -159,7 +164,6 @@
   min-block-size: 44px;
   padding: 0;
   border: 0;
-  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-row-rule);
   background: none;
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
@@ -175,7 +179,7 @@
   padding: 0;
   list-style: none;
 }
-.ch-ask.ch-ask-a .ch-akb__rows li + li button {
+.ch-ask.ch-ask-a .ch-akb__rows li + li {
   border-block-start: var(--ch-space-px) solid var(--ch-ask-a-row-rule);
 }
 .ch-ask.ch-ask-a .ch-akb__rows button {
@@ -199,15 +203,25 @@
 .ch-ask.ch-ask-a .ch-akb button > svg:last-child,
 .ch-ask.ch-ask-a .ch-akb a > svg:last-child {
   flex: none;
-  color: var(--ch-akb-brass);
+  color: var(--ch-ask-a-ink3);
 }
 .ch-ask.ch-ask-a .ch-akb :is(.ch-akb__rows button, .ch-akb__ask, .ch-akb-next__ev, .ch-akb-last__r):not(:disabled)[data-ch-pressed] {
-  background: var(--ch-press-wash);
+  background: color-mix(in srgb, var(--ch-ask-a-ink) 11%, transparent);
 }
 @media (hover: hover) {
   .ch-ask.ch-ask-a .ch-akb :is(.ch-akb__rows button, .ch-akb__ask, .ch-akb-next__ev, .ch-akb-last__r):not(:disabled):hover {
     background: var(--ch-press-wash);
   }
+  .ch-ask.ch-ask-a .ch-akb :is(.ch-akb__rows button, .ch-akb__ask, .ch-akb-next__ev, .ch-akb-last__r):not(:disabled):active {
+    background: color-mix(in srgb, var(--ch-ask-a-ink) 11%, transparent);
+  }
+}
+/* A pressed row is a soft slab a little wider than its words, so nothing in it touches the edge. Pressed is deeper than pointed at. */
+.ch-ask.ch-ask-a .ch-akb :is(.ch-akb__rows button, .ch-akb__ask, .ch-akb-next__ev, .ch-akb-last__r) {
+  inline-size: calc(100% + 2 * var(--ch-space-2));
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding-inline: var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
 }
 /* A player out of this week's Ask: the figures stay as they are, and only the arrows that would ask go. */
 .ch-ask.ch-ask-a .ch-akb button:disabled :is(b, .ch-akb__seat svg) {
@@ -220,7 +234,7 @@
   display: none;
 }
 .ch-ask.ch-ask-a .ch-akb-sg li button:disabled,
-.ch-ask.ch-ask-a .ch-akb-sg li button:disabled :is(b, .ch-akb-sg__seat svg) {
+.ch-ask.ch-ask-a .ch-akb-sg li:not([data-look]) button:disabled :is(b, .ch-akb-sg__seat svg) {
   color: var(--ch-feature-ink);
   cursor: default;
 }
@@ -301,11 +315,12 @@
   padding: 0;
   list-style: none;
 }
+/* The gap between lines only shows once the bar takes its own line: it keeps Tour's rule off the words above. */
 .ch-ask.ch-ask-a .ch-akb-sg li button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--ch-space-3);
+  gap: var(--ch-space-1_5) var(--ch-space-3);
   inline-size: 100%;
   block-size: 100%;
   min-block-size: 56px;
@@ -445,6 +460,10 @@
   background: var(--ch-ask-a-card);
   box-shadow: var(--ch-ask-a-card-shadow);
 }
+/* As tall as the cards that land: Scoring's chart sets the row. */
+.ch-ask.ch-ask-a.ch-ask-sk .ch-akb__row:not(.is-lead) > * {
+  min-block-size: 302px;
+}
 /* Nothing to draw yet: the four parts, waiting on Tour's line. */
 .ch-ask.ch-ask-a .ch-akb-sg__none {
   display: flex;
@@ -535,7 +554,7 @@
   font-weight: var(--ch-fw-600);
   color: var(--ch-ask-a-ink);
 }
-/* One mark a player: going green, can't go gray, still to answer an empty ring. */
+/* One mark a player: going green, maybe brass, can't go gray, still to answer an empty ring. */
 .ch-ask.ch-ask-a .ch-akb-next__pips {
   display: grid;
   grid-template-columns: repeat(var(--ch-akb-pips), minmax(0, 1fr));
@@ -549,6 +568,10 @@
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='going'] {
   background: var(--ch-chart-gain);
+  border-color: transparent;
+}
+.ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='maybe'] {
+  background: var(--ch-akb-brass);
   border-color: transparent;
 }
 .ch-ask.ch-ask-a .ch-akb-next__pips i[data-in='out'] {
@@ -572,8 +595,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.ch-ask.ch-ask-a .ch-akb-spark [data-tone='loss'] {
+  stroke: var(--ch-ask-a-ink2);
+}
 .ch-ask.ch-ask-a .ch-akb-spark .is-before {
-  stroke: var(--ch-separator-chart);
+  stroke: var(--ch-border-control);
 }
 .ch-ask.ch-ask-a .ch-akb-spark circle {
   fill: var(--ch-akb-brass);
@@ -603,14 +629,25 @@
 }
 
 /* ── This week's Ask ── */
-.ch-ask.ch-ask-a .ch-akb-week__w {
+.ch-ask.ch-ask-a .ch-akb-week {
+  margin-block-start: auto;
+  padding-block-start: var(--ch-space-3);
+  border-block-start: var(--ch-space-px) solid var(--ch-ask-a-row-rule);
+}
+.ch-ask.ch-ask-a .ch-akb-week p {
   margin: 0;
-  font: var(--ch-type-title);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-akb-week b {
+  font-weight: var(--ch-fw-600);
   color: var(--ch-ask-a-ink);
 }
 .ch-ask.ch-ask-a .ch-akb-week__bar {
-  block-size: 8px;
-  margin-block: var(--ch-space-3);
+  display: block;
+  block-size: 6px;
+  margin-block-start: var(--ch-space-2);
   border-radius: var(--ch-radius-full);
   background: linear-gradient(90deg, var(--ch-chart-gain) 75%, transparent 0) var(--ch-chart-track);
 }
@@ -652,7 +689,10 @@
 }
 .ch-ask.ch-ask-a .ch-akb-last__s small {
   font: var(--ch-type-headline);
-  color: var(--ch-akb-brass-ink);
+  color: var(--ch-ask-a-ink2);
+}
+.ch-ask.ch-ask-a .ch-akb-last__s small[data-under] {
+  color: var(--ch-chart-gain);
 }
 .ch-ask.ch-ask-a .ch-akb-last__p {
   display: grid;
@@ -678,10 +718,9 @@
 }
 
 /* Motion: one moment. The bars grow out from Tour's line, then nothing moves. */
-.ch-ask.ch-ask-a .ch-akb-sg__track {
+.ch-ask.ch-ask-a .ch-akb-sg__track i {
   --ch-arrive-t: scaleX(0);
   --ch-arrive-o: 1;
-  transform-origin: var(--ch-akb-zero) 50%;
   animation: ch-arrive var(--ch-dur-reveal) var(--ch-ease-out) backwards;
 }
 
@@ -696,7 +735,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ch-ask.ch-ask-a .ch-akb-sg__track {
+  .ch-ask.ch-ask-a .ch-akb-sg__track i {
     --ch-arrive-t: none;
     animation: none;
   }

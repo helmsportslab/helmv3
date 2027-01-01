@@ -52,19 +52,7 @@ export interface PulseItem {
   ask?: string;
 }
 
-/** A player whose last three rounds moved against the three before, and by how much: the same comparison the movement items speak from. */
-export interface PulseMover {
-  player_id: string;
-  name: string;
-  /** Strokes to par a round, the last three against the three before. Below zero is better. */
-  delta: number;
-  /** "Sep 26 to Sep 28": the days of the last three. */
-  days: string;
-  /** The six rounds compared, to par, oldest first. */
-  rounds: number[];
-}
-
-/** The team's next event in the coming two weeks, with its replies when it asks for them. */
+/** The team's next event in the coming two weeks, or one still under way, with its replies when it asks for them. */
 export interface PulseNextEvent {
   id: string;
   title: string;
@@ -74,7 +62,7 @@ export interface PulseNextEvent {
   location?: string | null;
   event_type: string | null;
   /** Absent when it asks for no reply, or when the replies did not read. */
-  replies?: { asked: number; replied: number; going: number };
+  replies?: { asked: number; going: number; maybe: number; out: number };
 }
 
 /** The reads the pulse is made from, by the name `ProgramPulse.failed` uses. */
@@ -94,9 +82,7 @@ export interface ProgramPulse {
   /** Team events (not cancelled, classes left out) starting in the next seven days. Absent when the events read failed: an unread
    *  calendar is not an empty one. */
   upcoming_week_events?: number;
-  /** Players whose last three rounds moved, the biggest move first. Absent when the rounds did not read. */
-  movers?: PulseMover[];
-  /** The next team event, or null with none in two weeks. Absent when the events did not read. */
+  /** The next team event, one under way included, or null with none in two weeks. Absent when the events did not read. */
   next_event?: PulseNextEvent | null;
   /** When this read ran. */
   as_of: string;
@@ -262,8 +248,21 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
       .order('start_time', { ascending: true })
       .limit(30),
   );
-  const repliesQuery = eventsQuery.then(({ rows }) => {
-    const asked = rows.filter((e) => e.status !== 'cancelled' && e.requires_rsvp).map((e) => e.id);
+  // What already started and is not over, for `next_event` alone: an all-day event is stored at midnight UTC of its day, so the read above
+  // loses it the evening before in the Americas, and for the whole of its own day.
+  const underWayQuery = safeRows(
+    sb
+      .from('golf_events')
+      .select('id, title, start_time, end_time, all_day, location, event_type, requires_rsvp, status')
+      .eq('team_id', ctx.team_id)
+      .neq('event_type', CLASS_EVENT_TYPE)
+      .lt('start_time', new Date(now).toISOString())
+      .gte('start_time', new Date(now - 14 * DAY).toISOString())
+      .order('start_time', { ascending: true })
+      .limit(100),
+  );
+  const repliesQuery = Promise.all([eventsQuery, underWayQuery]).then(([{ rows: ahead }, { rows: started }]) => {
+    const asked = [...started.filter((e) => notOver(e, now, ctx.timezone)), ...ahead].filter((e) => e.status !== 'cancelled' && e.requires_rsvp).map((e) => e.id);
     if (asked.length === 0) return { rows: [], failed: false };
     return safeRows(
       fetchAllRowsResult((from, to) =>
@@ -278,7 +277,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     );
   });
 
-  const [completedRoundsRead, eventsRead, attendanceRead, tasksRead, focusRead, signalsRead, signalCountRead] = await Promise.all([
+  const [completedRoundsRead, eventsRead, underWayRead, attendanceRead, tasksRead, focusRead, signalsRead, signalCountRead] = await Promise.all([
     safeRows(
       sb
         .from('golf_rounds')
@@ -290,6 +289,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
         .limit(400),
     ),
     eventsQuery,
+    underWayQuery,
     repliesQuery,
     safeRows(
       sb
@@ -419,7 +419,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   let improved = 0;
   let declined = 0;
-  const movers: PulseMover[] = [];
+  const movers: { name: string; delta: number; days: string }[] = [];
   for (const [pid, list] of byPlayer) {
     const newest = list[0];
     const oldestOfThree = list[2];
@@ -431,7 +431,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     if (Math.abs(delta) < 1) continue;
     if (delta < 0) improved += 1;
     else declined += 1;
-    movers.push({ player_id: pid, name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date), rounds: list.slice(0, 6).map((r) => r.toPar).reverse() });
+    movers.push({ name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date) });
   }
 
   if (declined >= 2 && declined > improved) {
@@ -546,7 +546,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   items.sort((a, b) => b.weight - a.weight);
 
-  const next = events.find((e) => e.status !== 'cancelled');
+  const next = [...underWayRead.rows.filter((e) => notOver(e, now, ctx.timezone)), ...events].find((e) => e.status !== 'cancelled');
   const asked = next?.requires_rsvp && !attendanceRead.failed ? attendance.filter((a) => a.event_id === next.id) : [];
 
   return {
@@ -557,8 +557,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     recent_window_days: RECENT_PLAYER_WINDOW_DAYS,
     active_roster: ctx.roster.length,
     ...(eventsRead.failed ? {} : { upcoming_week_events: events.filter((e) => e.status !== 'cancelled' && Date.parse(e.start_time) <= now + 7 * DAY).length }),
-    ...(completedRoundsRead.failed ? {} : { movers: [...movers].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)) }),
-    ...(eventsRead.failed
+    ...(eventsRead.failed || underWayRead.failed
       ? {}
       : {
           next_event: next
@@ -570,7 +569,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
                 location: next.location,
                 event_type: next.event_type,
                 ...(asked.length > 0
-                  ? { replies: { asked: asked.length, replied: asked.filter((a) => a.status === 'accepted' || a.status === 'declined').length, going: asked.filter((a) => a.status === 'accepted').length } }
+                  ? { replies: { asked: asked.length, going: countIn(asked, GOING), maybe: countIn(asked, MAYBE), out: countIn(asked, OUT) } }
                   : {}),
               }
             : null,
@@ -669,6 +668,19 @@ export function coverageLine(pulse: ProgramPulse): string | null {
  */
 function formatDate(iso: string): string {
   return formatDateOnlyShort(iso);
+}
+
+// Every word the reply column still holds, as Calendar reads them (`rsvpOf`). Anything else is not answered yet.
+const GOING = ['accepted', 'attending'];
+const MAYBE = ['tentative', 'maybe'];
+const OUT = ['declined', 'not_attending', 'excused', 'unexcused'];
+const countIn = (rows: ReadonlyArray<{ status: string | null }>, words: readonly string[]) => rows.filter((r) => r.status != null && words.includes(r.status)).length;
+
+/** Whether an event that started is still on: an all-day one through its last day in the team's zone, a timed one until it ends. */
+function notOver(e: { start_time: string; end_time: string | null; all_day: boolean | null }, now: number, timezone: string): boolean {
+  if (Date.parse(e.start_time) >= now) return false;
+  const last = e.end_time ?? e.start_time;
+  return e.all_day ? last.slice(0, 10) >= todayIsoInZone(timezone) : Date.parse(last) > now;
 }
 
 /** "Sep 26 to Sep 28", or the one day when both ends are the same. */

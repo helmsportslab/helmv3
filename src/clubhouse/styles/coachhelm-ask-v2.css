@@ -167,7 +167,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 .ch-ak-out .ask.is-off { opacity: 0.5; }
 
 /* AK8: tone and CoachHelm knows, under the chats. */
-.ch-ak-settings .ch-ak-knows { border-top: 0; padding: 0; gap: 16px; }
+.ch-ak-settings .ch-ak-knows { border-top: 0; padding: var(--ch-space-1) 0; gap: 16px; }
 .ch-ak-knows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 12px; border-top: var(--ch-hairline-w) solid var(--ch-separator); }
 /* Three tones in a narrow rail: each label stays whole. */
 .ch-ak-knows .ch-seg__b { min-width: 0; padding-inline: 4px; white-space: nowrap; }
@@ -510,7 +510,7 @@ html[data-fw-theme='dark'] .ch-ak-th {
 
 /* What CoachHelm can see. */
 /* What CoachHelm can see, grouped by what it does there; each area on the brass seat Ask's rows use. */
-.ch-ak-see { display: grid; gap: var(--ch-space-3); }
+.ch-ak-see { display: grid; gap: var(--ch-space-3); padding-block: var(--ch-space-1); }
 .ch-ak-see section,
 .ch-ak-knows__card { min-width: 0; padding: var(--ch-space-4); border-radius: var(--ch-radius-card); background: var(--ch-card-bg); box-shadow: var(--ch-elevation-card-banded); }
 .ch-ak-see h3,

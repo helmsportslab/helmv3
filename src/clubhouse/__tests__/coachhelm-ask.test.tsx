@@ -79,6 +79,7 @@ import { PhoneChromeProvider, usePhoneChromeState } from '../shell/phone-chrome'
 import { ClubhouseMarker } from '../shell/context';
 import { ToastProvider } from '../ui/Toast';
 import { ASK_NOW, PREVIEW_ASK_DATA, PREVIEW_ASK_NOROUNDS } from '../preview/fixtures-ask';
+import { homeStarters } from '../screens/coachhelm/chat/home-a';
 import { ASK_MSGS_ACTION, ASK_MSGS_ANSWER } from '../preview/fixtures-ask-thread';
 
 /** A chat's link by its title: the row also says when the chat was last used. */
@@ -1217,8 +1218,9 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toMatch(/^Good (morning|afternoon|evening), Maya\.$/);
     expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
     const starters = (await tapBox()).filter((b) => !b.classList.contains('is-resume'));
-    expect(starters.length).toBe(PREVIEW_ASK_DATA.suggestions.slice(0, 4).length);
-    expect(starters[0]!.textContent).toBe(PREVIEW_ASK_DATA.suggestions[0]!.text);
+    // The cards' own next steps lead (Nick, 1 Jan 2027: "more detail and intentionality"), then the openers no card answers.
+    expect(starters.length).toBe(4);
+    expect(starters[0]!.textContent).toBe(homeStarters(PREVIEW_ASK_DATA)[0]!.text);
     await userEvent.type(box(), 'B');
     expect(screen.queryByRole('list', { name: 'Questions to start with' })).toBeNull();
   });
@@ -1228,7 +1230,8 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     const fake = fakeChat();
     render(homeTree(ready(), fake));
     const lines = within(screen.getByRole('list', { name: 'Worth a look' })).getAllByRole('button');
-    expect(lines).toHaveLength(3);
+    // The third finding, the replies, is counted on Next up.
+    expect(lines).toHaveLength(2);
     await userEvent.click(lines[1]!);
     expect(fake.calls.send).toHaveBeenCalledWith('What is behind Theo Marchetti’s last three rounds?');
   });
@@ -1238,7 +1241,7 @@ describe('CoachHelm Ask option A, step 2: the phone home', () => {
     const fake = fakeChat();
     render(homeTree(ready(), fake));
     await userEvent.click((await tapBox())[0]!);
-    expect(fake.calls.send).toHaveBeenCalledWith(PREVIEW_ASK_DATA.suggestions[0]!.text);
+    expect(fake.calls.send).toHaveBeenCalledWith(homeStarters(PREVIEW_ASK_DATA)[0]!.text);
   });
 
   it('no first name: the greeting says Coach', () => {
