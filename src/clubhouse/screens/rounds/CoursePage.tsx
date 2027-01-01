@@ -164,7 +164,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
   );
   const card = holes.length ? (
     <SectionBoundary key="hole" surface="rounds.course.holes" label="Hole by hole" code="CH-11291">
-      <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} />
+      <HoleMap holes={holes} selected={hole} onSelect={setHole} coverage={h.coverage} sample={h.holeRounds} who={who} told={!!h.costs?.holes.some((x) => x.n === hole)} />
     </SectionBoundary>
   ) : (
     <NoHoles key="hole" failed={h.holesError} who={short} />
@@ -185,18 +185,19 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
       <RoundsHere rounds={h.rounds} cards={h.cards} title={roundsTitle} />
     </SectionBoundary>
   );
-  // On a desk the hole's card stands beside the row that chose it; on the phone the choice takes the reader to it.
+  // On a desk the hole's card is near what chose it; on the phone the choice takes the reader to it.
+  const choose = (n: number) => {
+    if (phone) return toHole(n);
+    haptic('select');
+    setHole(n);
+  };
   const costs = h.costs && (
     <SectionBoundary key="costs" surface="rounds.course.costs" label="Where the shots go" code="CH-11291">
       <CourseCosts
         costs={h.costs}
         holes={holes}
         selected={hole}
-        onHole={(n) => {
-          if (phone) return toHole(n);
-          haptic('select');
-          setHole(n);
-        }}
+        onHole={choose}
       />
     </SectionBoundary>
   );
@@ -206,10 +207,7 @@ export function CoursePage({ history: h, playerName, playerId, initialHole, name
         card={h.bestCard}
         selected={hole}
         who={short}
-        onSelect={(n) => {
-          haptic('select');
-          setHole(n);
-        }}
+        onSelect={choose}
       />
     </SectionBoundary>
   );

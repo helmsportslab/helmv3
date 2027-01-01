@@ -29,7 +29,13 @@ function summary(p: ChCourseParts): string {
   const best = p.legs.find((l) => l.key === p.best);
   const lost = worst && `${PART[worst.key].label} costs ${gapOf(worst)} a round more here than at other courses.`;
   const won = best && `${PART[best.key].label} gains ${gapOf(best)} a round more here than at other courses.`;
+  if (p.legs.every((l) => l.early)) return 'Early read: too few rounds to say what is different here.';
   return [lost, won].filter(Boolean).join(' ') || 'No part is clearly different here from other courses yet.';
+}
+
+/** "Around the green and Putting need 5 rounds here and elsewhere." */
+function missingWords(missing: ChCourseParts['missing']): string {
+  return `${missing.map((m) => PART[m.key].label).join(' and ')} ${missing.length === 1 ? 'needs' : 'need'} ${Math.max(...missing.map((m) => m.needs))} tracked rounds on each side`;
 }
 
 export function CourseParts({ parts: p, statsHref }: { parts: ChCourseParts; statsHref: string }) {
@@ -66,7 +72,8 @@ export function CourseParts({ parts: p, statsHref }: { parts: ChCourseParts; sta
           <i className="is-tick" aria-hidden="true" />
           Other courses
         </li>
-        <li className="ch-num">{`A round, from ${plural(p.here, 'round')} here and ${p.elsewhere} elsewhere`}</li>
+        {p.missing.length > 0 && <li>{missingWords(p.missing)}</li>}
+        <li className="ch-num">{`A round, from ${plural(p.here, 'tracked round')} here and ${p.elsewhere} elsewhere`}</li>
       </ul>
     </PieceCard>
   );

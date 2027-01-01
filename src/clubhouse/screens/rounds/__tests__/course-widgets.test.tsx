@@ -13,6 +13,7 @@ afterEach(cleanup);
 
 const h: ChCourseHistory = {
   ...PREVIEW_COURSE_HISTORY,
+  parts: { legs: [{ key: 'tee', here: -2, elsewhere: -1, rounds: 9, early: false, tone: 'is-loss' }, { key: 'approach', here: 0.2, elsewhere: 0.1, rounds: 9, early: false, tone: '' }], missing: [{ key: 'putting', needs: 5 }], here: 9, elsewhere: 12, worst: 'tee', best: null },
   costs: { holes: [{ n: 7, par: 4, yards: 410, avg: 0.9, plays: 6, why: 'Green hit 1 of 6, against 58% on the other par 4s.' }], total: 0.9, rest: { holes: 17, total: 1.2 }, early: null },
 };
 const draw = (playerId: string | null = null) => render(<CoursePage history={h} playerName={playerId ? 'Lena Park' : null} playerId={playerId} initialHole={3} />);
@@ -25,10 +26,18 @@ describe('the course page’s widgets', () => {
     expect(getByRole('button', { name: /^Hole 7 \+0\.9/ }).getAttribute('aria-pressed')).toBe('true');
   });
   it('a coach’s statistics link is the player’s', () => {
-    const { queryByRole } = draw('p1');
-    const link = queryByRole('link', { name: 'Open statistics' });
-    if (h.parts) expect(link!.getAttribute('href')).toBe('/golf/dashboard/stats?player=p1');
-    else expect(link).toBeNull();
+    const { getByRole, getByText, rerender } = draw('p1');
+    expect(getByRole('link', { name: 'Open statistics' }).getAttribute('href')).toBe('/golf/dashboard/stats?player=p1');
+    expect(getByText('Off the tee costs 1.0 a round more here than at other courses.')).toBeTruthy();
+    expect(getByText('Putting needs 5 tracked rounds on each side')).toBeTruthy();
+    rerender(<CoursePage history={h} playerName={null} playerId={null} initialHole={3} />);
+    expect(getByRole('link', { name: 'Open statistics' }).getAttribute('href')).toBe('/golf/dashboard/stats');
+  });
+  it('how a hole’s scores fell is drawn once, beside the row that chose it', () => {
+    const { container, getByRole } = draw();
+    expect(container.querySelector('.ch-hmap-d__mix')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /^Hole 7 \+0\.9/ }));
+    expect(container.querySelector('.ch-hmap-d__mix')).toBeNull();
   });
   it('each score over time opens its round, and says it is the best', () => {
     const { getByRole } = draw();

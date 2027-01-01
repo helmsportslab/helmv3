@@ -32,8 +32,8 @@ export function laneRows(at: readonly number[]): number[] {
 
 const KEYS: ReadonlyArray<{ kind: FeetMark['kind']; label: string }> = [
   { kind: 'made', label: 'Holed' },
-  { kind: 'missed', label: 'Two putts' },
-  { kind: 'three', label: 'Three or more' },
+  { kind: 'missed', label: 'Not holed' },
+  { kind: 'three', label: 'Three putts or more' },
 ];
 
 export function FeetLane({ marks }: { marks: readonly FeetMark[] }) {

@@ -60,7 +60,7 @@ const COSTS_SHOWN = 3;
 const COSTS_MIN = 0.25;
 const COSTS_EARLY = 5;
 /** Tries on the chosen hole, and on the holes it is set against, before the two are put side by side. */
-const WHY_MIN = 3;
+const WHY_MIN = COSTS_EARLY;
 const WHY_MIN_OTHERS = 6;
 /** How far apart they have to be to be worth saying. */
 const WHY_RATE = 0.2;
@@ -68,7 +68,7 @@ const WHY_PUTTS = 0.3;
 
 const sumBy = <T,>(xs: readonly T[], f: (x: T) => number) => xs.reduce((a, x) => a + f(x), 0);
 
-/** The one thing that differs most between a hole and the player's other holes of its par here; its plain counts when nothing does. */
+/** The one thing that differs most between a hole and the player's other holes of its par here; the two side by side when nothing does. */
 function whyOf(h: CostHole, holes: readonly CostHole[]): string | null {
   const s = h.stats;
   const same = holes.filter((x) => x.n !== h.n && x.par === h.par && x.stats.n > 0);
@@ -81,7 +81,7 @@ function whyOf(h: CostHole, holes: readonly CostHole[]): string | null {
   const green = rate((x) => x.greens);
   const fairway = rate((x) => x.fairways);
   const putted = holes.filter((x) => x.n !== h.n && x.stats.putts != null);
-  const usualPutts = putted.length >= WHY_MIN ? sumBy(putted, (x) => (x.stats.putts as number) * x.stats.n) / sumBy(putted, (x) => x.stats.n) : null;
+  const usualPutts = putted.length >= 3 ? sumBy(putted, (x) => (x.stats.putts as number) * x.stats.n) / sumBy(putted, (x) => x.stats.n) : null;
   const found: Array<{ size: number; text: string }> = [];
   if (green && green.gap >= WHY_RATE) found.push({ size: green.gap / WHY_RATE, text: against('Green', green) });
   if (fairway && fairway.gap >= WHY_RATE) found.push({ size: fairway.gap / WHY_RATE, text: against('Fairway', fairway) });
@@ -90,6 +90,7 @@ function whyOf(h: CostHole, holes: readonly CostHole[]): string | null {
   }
   const top = found.sort((a, b) => b.size - a.size)[0];
   if (top) return top.text;
+  if (green) return `Green hit ${green.hit} of ${green.of}, and ${formatFixed(green.usual * 100, 0)}% on the other par ${h.par}s.`;
   const plain = [s.greens[1] >= 2 ? `green hit ${s.greens[0]} of ${s.greens[1]}` : null, s.putts != null ? `${formatFixed(s.putts, 1)} putts` : null].filter(Boolean).join(', ');
   return plain ? `${plain.charAt(0).toUpperCase()}${plain.slice(1)}.` : null;
 }
@@ -146,7 +147,8 @@ export function courseScores(rows: readonly ChCourseScoreRow[]): ChCourseScores 
   const scores = old.map((r) => r.score);
   const half = Math.floor(scores.length / 2);
   const h = scores.length >= MIN_TREND_POINTS ? halvesChange(scores) : null;
-  const ranked = [...rows].sort((a, b) => a.score - b.score || (a.date < b.date ? 1 : -1));
+  // The rows are newest first and the sort is stable, so of equal scores the newest leads, as it does in the masthead.
+  const ranked = [...rows].sort((a, b) => a.score - b.score);
   const best = ranked.slice(0, HAD_BEST);
   const others = ranked.slice(HAD_BEST);
   const had: NonNullable<ChCourseScores['had']>['rows'] = [];
@@ -182,11 +184,15 @@ export interface ChCourseLeg {
   here: number;
   elsewhere: number;
   rounds: number;
+  /** Too few rounds on a side to be more than an early read: it is drawn plain, and nothing is claimed from it. */
+  early: boolean;
   tone: DeltaTone;
 }
 
 export interface ChCourseParts {
   legs: ChCourseLeg[];
+  /** Parts still short of their own floor, with the rounds they need. */
+  missing: Array<{ key: ChLegKey; needs: number }>;
   here: number;
   elsewhere: number;
   /** The part that loses the most here against the other courses, when one is clearly past its noise; then the one that gains. */
@@ -195,22 +201,28 @@ export interface ChCourseParts {
 }
 
 const LEGS: readonly ChLegKey[] = ['tee', 'approach', 'around', 'putting'];
-const floorOf = (k: ChLegKey) => (k === 'tee' || k === 'approach' ? FLOORS.sgLong : FLOORS.sgShort).show;
+const floorOf = (k: ChLegKey) => (k === 'tee' || k === 'approach' ? FLOORS.sgLong : FLOORS.sgShort);
 
 /** Strokes gained a round by part of the game, here against the player's other courses. Each part past its floor on both sides. */
 export function courseParts(here: readonly ChLegValues[], elsewhere: readonly ChLegValues[]): ChCourseParts | null {
   const legs: ChCourseLeg[] = [];
+  const missing: ChCourseParts['missing'] = [];
   let [nHere, nElse] = [0, 0];
   for (const key of LEGS) {
     const of = (rs: readonly ChLegValues[]) => rs.map((r) => r[key]).filter((v): v is number => v != null);
     const [h, e] = [of(here), of(elsewhere)];
-    if (h.length < floorOf(key) || e.length < floorOf(key)) continue;
+    const { show, early: steady } = floorOf(key);
+    if (h.length < show || e.length < show) {
+      missing.push({ key, needs: show });
+      continue;
+    }
+    const early = h.length < steady || e.length < steady;
     const se = (xs: number[]) => {
       const own = xs.length >= OWN_SD_MIN_ROUNDS ? sampleSd(xs) : null;
       return standardError(own != null && own > 0.05 ? own : POOLED_LEG_SD[key], xs.length);
     };
     const [a, b] = [avgOf(h), avgOf(e)];
-    legs.push({ key, here: a, elsewhere: b, rounds: h.length, tone: deltaTone(a - b, diffSe(se(h), se(e)), false) });
+    legs.push({ key, here: a, elsewhere: b, rounds: h.length, early, tone: early ? '' : deltaTone(a - b, diffSe(se(h), se(e)), false) });
     nHere = Math.max(nHere, h.length);
     nElse = Math.max(nElse, e.length);
   }
@@ -218,7 +230,7 @@ export function courseParts(here: readonly ChLegValues[], elsewhere: readonly Ch
   const gap = (l: ChCourseLeg) => l.here - l.elsewhere;
   const lost = legs.filter((l) => l.tone === 'is-loss').sort((a, b) => gap(a) - gap(b))[0];
   const won = legs.filter((l) => l.tone === 'is-gain').sort((a, b) => gap(b) - gap(a))[0];
-  return { legs, here: nHere, elsewhere: nElse, worst: lost?.key ?? null, best: won?.key ?? null };
+  return { legs, missing, here: nHere, elsewhere: nElse, worst: lost?.key ?? null, best: won?.key ?? null };
 }
 
 export interface ChCardBest {
@@ -242,12 +254,14 @@ export interface ChCourseBestCard {
   slope: number | null;
   /** The lowest whole round here, to set the card against. */
   bestRound: number | null;
+  /** The fewest times any one hole was played. */
+  plays: number;
   rounds: number;
 }
 
-const CARD_MIN_ROUNDS = 3;
+const CARD_MIN_PLAYS = 3;
 
-/** The lowest score made on each hole, as one card; null until three rounds have hole scores and every hole has been played. */
+/** The lowest score made on each hole, as one card; null until every hole has been played three times. */
 export function bestCard(input: {
   holes: ReadonlyArray<CostHole & { plays: ReadonlyArray<Pick<ChHolePlay, 'score' | 'par'> & { roundId: string; date: string }> }>;
   rounds: number;
@@ -256,12 +270,12 @@ export function bestCard(input: {
   bestRound: number | null;
 }): ChCourseBestCard | null {
   const shown = input.holes.length > 9 && input.holes.slice(9).every((h) => h.par == null && !h.plays.length) ? input.holes.slice(0, 9) : input.holes;
-  if (input.rounds < CARD_MIN_ROUNDS || !shown.length || shown.some((h) => !h.plays.length || h.par == null)) return null;
+  if (!shown.length || shown.some((h) => h.plays.length < CARD_MIN_PLAYS || h.par == null)) return null;
   const holes = shown.map((h): ChCardBest => {
     // Against the par it was played to: a hole whose par was changed since keeps its best honest.
     const top = h.plays.reduce((a, p) => (p.score < a.score ? p : a));
     return { n: h.n, par: h.par as number, yards: h.yards, avg: h.stats.avg as number, best: top.score, roundId: top.roundId, date: top.date };
   });
   const yards = holes.every((h) => h.yards != null) ? sumBy(holes, (h) => h.yards as number) : null;
-  return { holes, total: sumBy(holes, (h) => h.best), par: sumBy(holes, (h) => h.par), yards, rating: input.rating, slope: input.slope, bestRound: holes.length === 18 ? input.bestRound : null, rounds: input.rounds };
+  return { holes, total: sumBy(holes, (h) => h.best), par: sumBy(holes, (h) => h.par), yards, rating: input.rating, slope: input.slope, bestRound: holes.length === 18 ? input.bestRound : null, plays: Math.min(...shown.map((h) => h.plays.length)), rounds: input.rounds };
 }

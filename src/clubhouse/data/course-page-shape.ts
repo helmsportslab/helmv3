@@ -238,6 +238,8 @@ export function toCourseHistory(input: {
   /** The coach's player's first name; null for the player's own page. */
   who: string | null;
   next?: ChCourseNext | null;
+  /** The rounds whose strokes gained were measured from tracked shots; none, or a read that failed, leaves the card out. */
+  measured?: ReadonlySet<string>;
 }): ChCourseShapeResult {
   const key = parseCourseKey(input.rawKey);
   if (!key) return { kind: 'notFound' };
@@ -358,9 +360,11 @@ export function toCourseHistory(input: {
       })
     : [];
   const fullCards = withHoles.filter((r) => (r.holes_played ?? 18) === 18).map((r) => holesById!.get(r.id)!);
-  const legsOf = (r: ChCourseListRow): ChLegValues => ({ tee: r.strokes_gained_tee ?? null, approach: r.strokes_gained_approach ?? null, around: r.strokes_gained_around_green ?? null, putting: r.strokes_gained_putting ?? null });
-  // The newest round with a rating: a course re-rated or a new tee reads as it was last played.
-  const rated = all.find((r) => r.course_rating != null && r.course_slope != null) ?? null;
+  // The app's one rule for strokes gained (stats-sg-mix.ts): a round estimated from its scorecard gives none.
+  const legsOf = (r: ChCourseListRow): ChLegValues => !input.measured?.has(r.id) ? { tee: null, approach: null, around: null, putting: null } : ({ tee: r.strokes_gained_tee ?? null, approach: r.strokes_gained_approach ?? null, around: r.strokes_gained_around_green ?? null, putting: r.strokes_gained_putting ?? null });
+  // The rating of the round the yards came from, so a card never pairs one tee's length with another's rating.
+  const measuredFrom = withHoles.find((r) => holesById!.get(r.id)!.some((h) => h.yards != null)) ?? null;
+  const rated = measuredFrom?.course_rating != null && measuredFrom.course_slope != null ? measuredFrom : null;
   const here = eighteens.map((r) => r.score_to_par).filter((v): v is number => v != null);
   const away = input.list
     .filter((r) => !group.rounds.includes(r) && countable(r) && (r.holes_played ?? 18) === 18)

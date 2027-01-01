@@ -7,6 +7,7 @@ import type { ChCourseScores } from '../../data/course-insights';
 import { formatFixed, formatToPar } from '../../lib/format';
 import { plural } from '../../lib/plural';
 import { useChPhone } from '../../lib/use-phone';
+import { SwapFade } from './course-motion';
 import { PieceCard } from './PieceCard';
 
 /**
@@ -42,20 +43,24 @@ function ticksOf(lo: number, hi: number): number[] {
 export function CourseScores({ scores: s }: { scores: ChCourseScores }) {
   const phone = useChPhone();
   const most = phone ? SHOWN.phone : SHOWN.desk;
-  const shown = s.rounds.slice(-most);
-  const cut = s.rounds.length > shown.length;
   const best = s.rounds.find((r) => r.id === s.bestId)!;
+  const newest = s.rounds.slice(-most);
+  // The best always stands on the chart: an older one takes the first place, apart from the line.
+  const apart = !newest.includes(best);
+  const shown = apart ? [best, ...newest.slice(1)] : newest;
+  const line = apart ? shown.slice(1) : shown;
+  const cut = s.rounds.length > shown.length;
   const vals = shown.map((r) => r.score);
   const lo = Math.min(...vals, Math.floor(s.avg));
   const hi = Math.max(...vals, Math.ceil(s.avg), lo + 2);
   const y = (v: number) => PAD.top + ((v - lo) / (hi - lo)) * (100 - PAD.top - PAD.foot);
   const x = (i: number) => ((i + 0.5) / shown.length) * 100;
   /** Lower than each round beside it: its score is drawn under the point. */
-  const low = (i: number) => [i - 1, i + 1].every((j) => !shown[j] || shown[j]!.score < shown[i]!.score);
+  const low = (i: number) => !(apart && i === 0) && [i - 1, i + 1].every((j) => !shown[j] || shown[j]!.score < shown[i]!.score);
   const practice = shown.some((r) => r.practice) && shown.some((r) => !r.practice);
   return (
     <PieceCard className="ch-cscore" title="Scores here" sub={`${s.change ? changeWords(s.change) : `An average of ${formatFixed(s.avg, 1)} over ${plural(s.rounds.length, 'round')}.`}`}>
-      <div className="ch-cscore__c">
+      <SwapFade className="ch-cscore__c" swap={shown.map((r) => r.id).join()}>
         <div className="ch-cscore__ax ch-num" aria-hidden="true">
           {ticksOf(lo, hi).map((t) => (
             <span key={t} style={{ top: `${y(t)}%` }}>
@@ -69,7 +74,7 @@ export function CourseScores({ scores: s }: { scores: ChCourseScores }) {
           ))}
           <i className="ch-cscore__avg" style={{ top: `${y(s.avg)}%` }} aria-hidden="true" />
           <svg className="ch-cscore__l" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={shown.map((r, i) => `${x(i)},${y(r.score)}`).join(' ')} />
+            <polyline points={line.map((r) => `${x(shown.indexOf(r))},${y(r.score)}`).join(' ')} />
           </svg>
           <ol className="ch-cscore__rs">
             {shown.map((r, i) => (
@@ -83,12 +88,11 @@ export function CourseScores({ scores: s }: { scores: ChCourseScores }) {
             ))}
           </ol>
         </div>
-      </div>
+      </SwapFade>
       <ul className="ch-cscore__key">
         <li>
           <i className="is-best" aria-hidden="true" />
           Best, {best.score}
-          {cut && !shown.includes(best) ? ` on ${shortDate(best.date)}` : ''}
         </li>
         <li>
           <i className="is-avg" aria-hidden="true" />
@@ -100,7 +104,7 @@ export function CourseScores({ scores: s }: { scores: ChCourseScores }) {
             Practice
           </li>
         )}
-        {cut && <li>{`Last ${shown.length} of ${s.rounds.length}`}</li>}
+        {cut && <li>{`${apart ? `The best and the last ${line.length}` : `Last ${line.length}`} of ${s.rounds.length}`}</li>}
       </ul>
       {s.had && (
         <section className="ch-chad" aria-labelledby="ch-chad-h">

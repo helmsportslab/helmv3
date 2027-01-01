@@ -56,7 +56,7 @@ export function CourseCosts({ costs: c, holes, selected, onHole }: { costs: ChCo
   const many = c.holes.length;
   const rest = c.rest.holes ? `The other ${c.rest.holes} together play ${avgToPar(c.rest.total).replace(/^E$/, 'level par')}.` : null;
   return (
-    <PieceCard className="ch-cost" flush title="Where the shots go" sub={[c.early ? `Early read, from ${plural(c.early, 'play')} up.` : null, rest].filter(Boolean).join(' ') || undefined}>
+    <PieceCard className="ch-cost" flush title="Where the shots go" sub={[c.early ? `Early read, ${plural(c.early, 'play')} a hole or more.` : null, rest].filter(Boolean).join(' ') || undefined}>
       <p className="ch-cost__lead">
         <b className="ch-num">{formatFixed(c.total, 1)}</b>{' '}
         <span>{many === 1 ? 'shots a round over par on one hole' : `shots a round over par on ${COUNT[many]!.toLowerCase()} holes`}</span>

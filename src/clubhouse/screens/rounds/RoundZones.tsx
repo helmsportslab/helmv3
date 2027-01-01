@@ -102,13 +102,13 @@ export function PuttingViz({ holes }: { holes: ChReviewHole[] }) {
       {withData.length > 0 && (
         <section className="ch-rzb">
           <h3>First putts by length</h3>
-          <p>Putts holed out of the putts hit first on each green.</p>
           <FeetLane
             marks={firstPutts(holes).map((p) => {
               const three = (holes.find((h) => h.n === p.hole)?.putts ?? 0) >= 3;
               return { hole: p.hole, feet: p.feet, kind: p.made ? ('made' as const) : three ? ('three' as const) : ('missed' as const), words: `${p.feet} ft, ${p.made ? 'holed' : three ? 'three putts' : 'missed'}` };
             })}
           />
+          <p>Holed, out of the putts hit first on each green.</p>
           <div className="ch-rzrows">
             {bands.map((b) => (
               <div key={b.label} className="ch-rzrow">

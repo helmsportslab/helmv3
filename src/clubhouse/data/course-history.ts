@@ -11,6 +11,7 @@ import { toCourseHistory, type ChCourseHistory, type ChCourseListRow, type ChCou
 import { courseKeyString, groupCourseRounds, parseCourseKey, resolveCourseKey, roundCourseKey } from './course-key';
 import { loadCourseNames } from '@/lib/golf/course-same-names';
 import { sameCourseKey, sameCourseOffer, underSameCourse, type ChCourseNameLine, type ChCoursePageNames } from './same-course';
+import { loadMeasuredRounds } from './stats-common';
 import { loadTeamZone, SEASON_DEFAULT_TZ, seasonStartDate } from './season';
 import type { ChCardHole } from './course-history-shape';
 import type { ChPlayHole } from './stats-extra';
@@ -71,7 +72,7 @@ async function loadNextHere(supabase: Awaited<ReturnType<typeof createClient>>, 
     .eq('team_id', teamId)
     .eq('course_id', courseId)
     .neq('event_type', 'class')
-    .neq('status', 'cancelled')
+    .is('cancelled_at', null)
     .gte('start_time', new Date(now.getTime() - NEXT_BACK_DAYS * 86_400_000).toISOString())
     .order('start_time', { ascending: true })
     .order('id', { ascending: true })
@@ -181,11 +182,12 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     }
     return cards;
   })();
-  const [holes, noteRes, teeCards, next] = await Promise.all([
+  const [holes, noteRes, teeCards, next, measured] = await Promise.all([
     holesRead,
     supabase.from('golf_round_reviews').select('coach_notes').eq('round_id', ids[0]!).maybeSingle(),
     cardsRead,
     zoneTeam && group.key.kind === 'id' ? loadNextHere(supabase, zoneTeam, group.key.id, zone) : Promise.resolve(null),
+    loadMeasuredRounds(supabase, list, 'rounds.course'),
   ]);
   if (noteRes.error) log('coach-note', noteRes.error);
 
@@ -201,6 +203,8 @@ export async function loadCourseHistory(rawKey: string, viewer: ChCourseViewer, 
     // A coach's page names the player; a name that didn't load reads as "This player", never an invented name.
     who: coach ? (first ?? playerName ?? 'This player') : null,
     next,
+    // A failed read is logged there; no round counts as measured then, and the card is left out.
+    measured: measured.ids,
   });
   if (shaped.kind === 'redirect') return { kind: 'redirect', to: shaped.key };
   if (shaped.kind === 'notFound') return { kind: 'notFound' };

@@ -23,7 +23,11 @@ describe('where the shots go', () => {
     const putts = hole(2, 4, Array.from({ length: 6 }, () => play(5, 4, { putts: 3 })));
     expect(courseCosts([putts, level(1), level(3), level(4)])!.holes[0]!.why).toBe('3.0 putts, against 2.0 on the other greens.');
     const same = hole(2, 4, Array.from({ length: 6 }, () => play(5, 4)));
-    expect(courseCosts([same, level(1), level(3)])!.holes[0]!.why).toBe('Green hit 6 of 6, 2.0 putts.');
+    expect(courseCosts([same, level(1), level(3)])!.holes[0]!.why).toBe('Green hit 6 of 6, and 100% on the other par 4s.');
+  });
+  it('sets a hole against the others from five plays, and only counts before that', () => {
+    const few = hole(2, 4, [1, 1, 1].map((d) => play(4 + d, 4, { gir: false })));
+    expect(courseCosts([few, level(1), level(3)])!.holes[0]!.why).toBe('Green hit 0 of 3, 2.0 putts.');
   });
   it('is an early read under five plays, and nothing when no hole costs a quarter of a shot', () => {
     expect(courseCosts([hole(2, 4, [play(5, 4), play(5, 4)]), level(1)])!.early).toBe(2);
@@ -72,13 +76,17 @@ describe('strokes gained here', () => {
     expect(courseParts([legs(1, 1), legs(1, 1)], Array(9).fill(legs(0, 0)))).toBeNull();
     const p = courseParts(Array(3).fill(legs(-1, 0.5, 0, 0)), Array(9).fill(legs(0, 0.5, 0, 0)))!;
     expect(p.legs.map((l) => l.key)).toEqual(['tee', 'approach']);
+    expect(p.missing).toEqual([{ key: 'around', needs: 5 }, { key: 'putting', needs: 5 }]);
     expect([p.here, p.elsewhere]).toEqual([3, 9]);
   });
   it('names a part only when the gap is past two standard errors', () => {
-    const here = [-3, -3.2, -2.8, -3.1, -2.9].map((v) => legs(v, 0.1, 0.2, 0.1));
-    const away = [0, 0.2, -0.2, 0.1, -0.1, 0].map((v) => legs(v, v, v, v));
-    const p = courseParts(here, away)!;
-    expect(p.worst).toBe('tee');
+    const here = [-3, -3.2, -2.8, -3.1, -2.9, -3, -3.1, -2.9].map((v) => legs(v, 0.1, 0.2, 0.1));
+    const away = [0, 0.2, -0.2, 0.1, -0.1, 0, 0.1, -0.1].map((v) => legs(v, v, v, v));
+    expect(courseParts(here, away)!.worst).toBe('tee');
+    // The same gap from seven rounds is an early read: drawn, and nothing said of it.
+    const early = courseParts(here.slice(1), away)!;
+    expect(early.worst).toBeNull();
+    expect(early.legs[0]).toMatchObject({ key: 'tee', early: true, tone: '' });
     expect(courseParts(Array(3).fill(legs(-0.5, 0)), Array(3).fill(legs(0, 0)))).toMatchObject({ worst: null, best: null });
   });
 });
@@ -91,10 +99,9 @@ describe('the best of every hole', () => {
     expect([c.total, c.par, c.yards, c.bestRound]).toEqual([54, 72, 7200, 70]);
     expect(c.holes[0]).toMatchObject({ best: 3, roundId: 'mid', date: '2026-09-01' });
   });
-  it('waits for three rounds and every hole, and a nine-hole course is a card of nine with no 18-hole round to beat', () => {
-    expect(bestCard({ holes: holes(18), rounds: 2, ...rest })).toBeNull();
+  it('waits for three plays of every hole, and a nine-hole course is a card of nine with no 18-hole round to beat', () => {
     const gap = holes(18);
-    gap[4] = hole(5, 4, []);
+    gap[4] = hole(5, 4, [play(4, 4), play(4, 4)]);
     expect(bestCard({ holes: gap, rounds: 3, ...rest })).toBeNull();
     const nine = [...holes(9), ...Array.from({ length: 9 }, (_, i) => ({ ...hole(i + 10, 4, []), par: null, yards: null }))];
     expect(bestCard({ holes: nine, rounds: 3, ...rest })).toMatchObject({ total: 27, par: 36, bestRound: null });

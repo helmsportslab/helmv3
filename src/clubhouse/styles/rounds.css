@@ -5284,7 +5284,7 @@ button.ch-hip__row > b {
   position: absolute;
   inset: 0;
   border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
-  background: var(--ch-hm-ring-over);
+  background: var(--ch-chart-loss-fill);
   transform: scaleX(var(--ch-hip-v));
   transform-origin: 0 50%;
   content: '';
@@ -5446,17 +5446,21 @@ button.ch-hip__row > b {
   border-radius: var(--ch-radius-xs);
 }
 :is(.ch-cmix__p, .ch-cmix-key i).is-under {
-  background: var(--ch-chart-gain-fill);
-  color: var(--ch-score-fill-ink);
+  background: var(--ch-action);
+  color: var(--ch-action-ink);
 }
+/* Level par is the plain outline: nothing gained, nothing lost. */
 :is(.ch-cmix__p, .ch-cmix-key i).is-par {
-  background: var(--ch-hm-under-2);
+  box-sizing: border-box;
+  border: 1px solid var(--ch-hm-ring-level);
 }
 :is(.ch-cmix__p, .ch-cmix-key i).is-bogey {
   background: var(--ch-hm-over-2);
 }
-:is(.ch-cmix__p, .ch-cmix-key i).is-double {
-  background: var(--ch-chart-loss);
+/* The amber of a loss, deep enough to hold its count. */
+:is(.ch-cmix__p, .ch-cmix-key i).is-double,
+.ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-three {
+  background: color-mix(in srgb, var(--ch-chart-loss-fill) 70%, var(--ch-chart-loss));
   color: var(--ch-card-bg);
 }
 .ch-cmix-key,
@@ -5545,6 +5549,11 @@ button.ch-hip__row > b {
   max-width: 24ch;
   text-wrap: balance;
 }
+/* Beside the title the words lead to the figure, which ends where the card's last column does. */
+.ch-cbest .ch-tile__act > .ch-cbest__sum {
+  flex-direction: row-reverse;
+  text-align: end;
+}
 .ch-cbest__sum > b {
   display: grid;
   place-items: center;
@@ -5563,12 +5572,37 @@ button.ch-hip__row > b {
 .ch-cbest__in {
   display: grid;
   gap: var(--ch-space-4);
+}
+.ch-cbest__nine {
+  min-width: 0;
+}
+.ch-cbest__nine > p {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  margin: 0;
+  font: var(--ch-type-13-medium);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-on-green-ink-meta);
+}
+.ch-cbest__nine > p > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-on-green-ink);
+}
+.ch-cbest__nine > p > strong {
+  margin-inline-start: auto;
+  font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
+  color: var(--ch-band-accent);
+}
+.ch-cbest__slide {
   overflow-x: auto;
 }
 .ch-cbest__t {
   width: 100%;
   /* A hole never gets narrower than its mark: the card slides instead. */
-  min-width: calc(310 * var(--ch-type-k));
+  min-width: calc(250 * var(--ch-type-k));
   border-collapse: collapse;
   table-layout: fixed;
   font: var(--ch-type-15-medium);
@@ -5589,6 +5623,11 @@ button.ch-hip__row > b {
   color: var(--ch-on-green-ink-meta);
   text-align: start;
 }
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-cbest__t tr > :first-child {
+    width: calc(44 * var(--ch-type-k));
+  }
+}
 .ch-cbest__t.is-long {
   min-width: calc(740 * var(--ch-type-k));
 }
@@ -5598,6 +5637,7 @@ button.ch-hip__row > b {
 .ch-cbest__t .is-total {
   background: var(--ch-on-green-wash-5);
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
 }
 .ch-cbest__t thead th.is-total {
   font: var(--ch-type-13-medium);
@@ -5615,6 +5655,7 @@ button.ch-hip__row > b {
   border: 0;
   background: none;
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -5635,10 +5676,12 @@ button.ch-hip__row > b {
 }
 .ch-cbest__t .is-best > th {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-band-accent);
 }
 .ch-cbest__t .is-best > .is-total {
   font: var(--ch-type-20-strong);
+  letter-spacing: var(--ch-track-20);
   color: var(--ch-band-accent);
 }
 
@@ -5727,6 +5770,13 @@ button.ch-hip__row > b {
   background: var(--ch-green-700);
   transform: translate(-50%, -50%);
 }
+/* Under the pointer or a finger its point grows, and its date shows if the axis left it out. */
+.ch-cscore__r > i {
+  transition: transform var(--ch-dur-quick) var(--ch-ease-out);
+}
+.ch-cscore__r:is(:focus-visible, [data-ch-pressed]) > i {
+  transform: translate(-50%, -50%) scale(1.4);
+}
 .ch-cscore__r > b {
   padding: 0 var(--ch-space-0_5);
   border-radius: var(--ch-radius-xs);
@@ -5740,16 +5790,33 @@ button.ch-hip__row > b {
   left: 50%;
   padding-top: var(--ch-space-1_5);
   font: var(--ch-type-12-medium);
-  /* Neighbouring dates share the width at any text size. */
-  font-size: max(11px, min(calc(12 * var(--ch-type-k)), 4cqi));
   color: var(--ch-text-secondary);
   white-space: nowrap;
   transform: translateX(-50%);
 }
 /* Where more than six don't fit, every other date is left to the link's own name. */
 @container (max-width: 479px) {
-  .ch-cscore__rs:has(> :nth-child(7)) > :nth-last-child(even) .ch-cscore__r > span:not(.ch-sr-only) {
+  .ch-cscore__rs:has(> :nth-child(7)) > :nth-last-child(even) .ch-cscore__r:not(:focus-visible) > span:not(.ch-sr-only) {
     opacity: 0;
+  }
+  .ch-cscore__r:focus-visible > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+  }
+}
+@container (max-width: 304px) {
+  .ch-cscore__rs:has(> :nth-child(5)) > :nth-last-child(even) .ch-cscore__r:not(:focus-visible) > span:not(.ch-sr-only) {
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .ch-cscore__r:hover > i {
+    transform: translate(-50%, -50%) scale(1.4);
+  }
+  .ch-cscore__rs > li .ch-cscore__r.ch-cscore__r:hover > span:not(.ch-sr-only) {
+    z-index: 1;
+    background: var(--ch-card-bg);
+    opacity: 1;
   }
 }
 /* A low point's score goes under it, clear of the line that climbs away. */
@@ -5769,6 +5836,7 @@ button.ch-hip__row > b {
 }
 .ch-cscore__r.is-best > b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   transform: translate(-50%, calc(-100% - 12px));
 }
 .ch-cscore__key {
@@ -5924,7 +5992,7 @@ button.ch-hip__row > b {
   left: 50%;
   width: 50%;
   border-radius: 0 var(--ch-radius-xs) var(--ch-radius-xs) 0;
-  background: var(--ch-green-400);
+  background: var(--ch-hm-ring-level);
   transform: scaleX(var(--ch-cp-v));
   transform-origin: 0 50%;
 }
@@ -6039,12 +6107,15 @@ button.ch-hip__row > b {
   text-align: end;
 }
 .ch-ch-row.ch-ch-rowhead {
+  /* As wide as the rows' circle and their score plate. */
+  --ch-row-check: 22px;
+  --ch-row-plate: 38px;
   min-height: calc(34 * var(--ch-type-k));
   padding-block: 0;
   background: var(--ch-bg-subtle);
 }
 .ch-ch-rowhead.is-comparing {
-  padding-inline-start: calc(var(--ch-tile-inset) + 22px + var(--ch-space-2) + var(--ch-space-0_5));
+  padding-inline-start: calc(var(--ch-tile-inset) + var(--ch-row-check) + var(--ch-space-2) + var(--ch-space-0_5));
 }
 .ch-ch-rowhead > span {
   font: var(--ch-type-13-medium);
@@ -6054,8 +6125,8 @@ button.ch-hip__row > b {
 .ch-ch-row__e {
   flex: none;
   box-sizing: border-box;
-  width: calc(64 * var(--ch-type-k) + 38px + var(--ch-space-2) + var(--ch-space-0_5));
-  padding-inline-end: calc(38px + var(--ch-space-2) + var(--ch-space-0_5));
+  width: calc(64 * var(--ch-type-k) + var(--ch-row-plate) + var(--ch-space-2) + var(--ch-space-0_5));
+  padding-inline-end: calc(var(--ch-row-plate) + var(--ch-space-2) + var(--ch-space-0_5));
   text-align: end;
 }
 .ch-cmp-row {
@@ -6405,7 +6476,8 @@ button.ch-hip__row > b {
 .ch-rzl__ring {
   width: 18px;
   height: 18px;
-  border: 2px solid var(--ch-on-green-ink);
+  /* The chosen hole is brass on the green here as it is on a course. */
+  border: 2px solid var(--ch-band-accent);
   background: var(--ch-feature-solid);
 }
 .ch-rzl__ring:not(.is-par)::after {
@@ -6499,6 +6571,7 @@ button.ch-hip__row > b {
 }
 .ch-rzl__foot b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-on-green-ink);
 }
 .ch-rzl__turned {
@@ -6558,8 +6631,6 @@ button.ch-hip__row > b {
 }
 .ch-rv :is(.ch-rzlane__m, .ch-rzlane__k).is-three {
   border-radius: var(--ch-radius-xs);
-  background: var(--ch-chart-loss);
-  color: var(--ch-card-bg);
 }
 .ch-rv .ch-rzlane__k {
   flex: none;
@@ -7529,7 +7600,6 @@ button.ch-hip__row > b {
 .ch-hmap-d__pill,
 .ch-hmap-d__all,
 button.ch-hip__row,
-.ch-cscore__r,
 .ch-cnext.ch-tile,
 .ch-cbest__t :is(td, th) {
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out);
@@ -7541,7 +7611,7 @@ button.ch-hip__row,
   transition: transform var(--ch-dur-base) var(--ch-ease-out);
 }
 @media (hover: hover) {
-  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row, .ch-cost__row:not([aria-pressed='true']), .ch-cscore__r, .ch-cnext.ch-tile):hover {
+  :is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off, .is-on), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list tbody tr:not(.is-sel), button.ch-hip__row, .ch-cost__row:not([aria-pressed='true']), .ch-cnext.ch-tile):hover {
     background: var(--ch-bg-subtle);
   }
   .ch-cbest__t :is(td, th):not(.is-sel, .is-total):has(> :is(a, button):hover) {
@@ -7554,7 +7624,7 @@ button.ch-hip__row,
     background: var(--ch-on-green-wash-8);
   }
 }
-:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row, .ch-cost__row, .ch-cscore__r, .ch-cnext.ch-tile)[data-ch-pressed] {
+:is(.ch-ch-foot, .ch-ch-textbtn, .ch-ch-row:not(.is-off), .ch-hmap-d__pill, .ch-hmap-d__all, .ch-hmap-list__go, button.ch-hip__row, .ch-cost__row, .ch-cnext.ch-tile)[data-ch-pressed] {
   background: var(--ch-sel);
 }
 .ch-hmap__step[data-ch-pressed] {

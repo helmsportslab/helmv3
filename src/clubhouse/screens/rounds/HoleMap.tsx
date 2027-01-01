@@ -73,7 +73,7 @@ export function firstHole(holes: readonly ChCourseHole[]): number {
 const averageOf = (h: ChCourseHole) => avgWords(h.stats.avg as number);
 const toneOf = (h: ChCourseHole) => (h.stats.avg == null || Math.abs(h.stats.avg) < 0.05 ? '' : h.stats.avg < 0 ? 'is-under' : 'is-over');
 
-export function HoleMap({ holes, selected, onSelect, coverage, sample, who = null }: { holes: readonly ChCourseHole[]; selected: number; onSelect: (n: number) => void; coverage: string | null; sample: number; /** The coach's player; null on the player's own page. */ who?: string | null }) {
+export function HoleMap({ holes, selected, onSelect, coverage, sample, who = null, told = false }: { holes: readonly ChCourseHole[]; selected: number; onSelect: (n: number) => void; coverage: string | null; sample: number; /** The coach's player; null on the player's own page. */ who?: string | null; /** The card beside this one already draws how the chosen hole's scores fell. */ told?: boolean }) {
   const phone = useChPhone();
   const [view, setView] = useState<'map' | 'list'>('map');
   const [trip, setTrip] = useState<{ n: number; dir: 1 | -1 }>({ n: 0, dir: 1 });
@@ -129,7 +129,7 @@ export function HoleMap({ holes, selected, onSelect, coverage, sample, who = nul
           <HoleList holes={holes} selected={hole.n} onSelect={onSelect} gain={gain} from={coverage ?? `From ${plural(sample, 'round')} with hole scores`} />
         ) : (
           <Travel trip={trip}>
-            <HoleDetail hole={hole} steady={holes.some((h) => holeFacts(h).length > 0)} all={allFor === hole.n} onAll={() => setAllFor(hole.n)} />
+            <HoleDetail hole={hole} told={told} steady={holes.some((h) => holeFacts(h).length > 0)} all={allFor === hole.n} onAll={() => setAllFor(hole.n)} />
             {coverage && <p className="ch-ch-sec__note">{coverage}</p>}
           </Travel>
         )}
@@ -138,7 +138,7 @@ export function HoleMap({ holes, selected, onSelect, coverage, sample, who = nul
   );
 }
 
-function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some hole here has its facts, so every hole keeps their room. */ steady: boolean; all: boolean; onAll: () => void }) {
+function HoleDetail({ hole, told, steady, all, onAll }: { hole: ChCourseHole; told: boolean; /** Some hole here has its facts, so every hole keeps their room. */ steady: boolean; all: boolean; onAll: () => void }) {
   const { stats: s } = hole;
   const most = useChPhone() ? PILLS.phone : PILLS.desk;
   const plays = all ? hole.plays : hole.plays.slice(0, most);
@@ -157,7 +157,7 @@ function HoleDetail({ hole, steady, all, onAll }: { hole: ChCourseHole; /** Some
           <span>{s.n === 1 ? 'played once' : s.state === 'early' ? `early read, ${s.n} times` : `average to par, ${s.n} times`}</span>
         </p>
       )}
-      {s.n >= 2 && (
+      {s.n >= 2 && !told && (
         <div className="ch-hmap-d__mix">
           <MixBar mix={scoreMix(hole.plays)} />
           <span className="ch-num" aria-hidden="true">{mixWords(scoreMix(hole.plays))}</span>
