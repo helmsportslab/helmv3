@@ -239,7 +239,7 @@ export interface ChProfileExtra {
   /** Holes at triple bogey or worse in the detail read's rounds (a part of double or worse); null when the hole read failed. Absent: not read. */
   triplePlus?: number | null;
   /**
-   * For Ask, not drawn: strokes gained a round, total and by area, against the same previous window as `compare` (null where
+   * Strokes gained a round, total and by area, against the same previous window as `compare` (null where
    * `compare` has none); the window's rounds by kind, practice included (`splitByType`); and the hole conversions (`holeSplits`, null
    * when the hole read failed).
    */
@@ -408,7 +408,8 @@ export async function loadPlayerProfile(input: {
       .from('golf_player_focus_areas')
       .select('id, title, baseline_value, current_value, target_value, target_metric, status')
       .eq('player_id', input.playerId)
-      .in('status', ['active', 'proposed'])
+      // Finished ones too: What’s new opens this page for them.
+      .in('status', ['active', 'proposed', 'completed'])
       .order('created_at', { ascending: false })
       .limit(DEV_LIST_CAP),
   );

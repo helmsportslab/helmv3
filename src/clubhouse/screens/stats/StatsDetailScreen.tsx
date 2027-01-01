@@ -114,7 +114,7 @@ function DetailSkeleton() {
 export function DetailHero({ figure, unit, caption, chips, gauge }: { figure: ReactNode; unit?: string; caption: ReactNode; chips?: ReactNode; /** The figure drawn against its reference (decorative; the figure says it). */ gauge?: ReactNode }) {
   return (
     <div className="ch-shs-d-hero">
-      <span className="ch-shs-d-hero__fig ch-num">
+      <span className="ch-shs-d-hero__fig">
         {figure}
         {unit && <small>{unit}</small>}
       </span>

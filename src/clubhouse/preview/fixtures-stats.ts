@@ -499,6 +499,17 @@ export const PREVIEW_PLAYER: ChPlayerProfile = {
         { label: 'Putts per round', last: 29.8, previous: 30.6, unit: '', digits: 1, lowerIsBetter: true, se: 0.7 },
       ],
     },
+    sgCompare: {
+      last: { total: -0.9, tee: 0.3, approach: -1.2, around: -0.1, putting: 0.2, rounds: 10 },
+      previous: { total: -0.6, tee: 0.1, approach: -0.7, around: -0.2, putting: 0.2, rounds: 10 },
+    },
+    // Jonah's ten rounds by kind, from JONAH_ROUNDS and the kinds on `rounds` below.
+    byType: [
+      { type: 'tournament', rounds: 1, avg: 75, toPar: 3, sg: -1.4, sgRounds: 1, gir: { made: 13, of: 18 }, fairways: null, scrambling: null, putts: 32, puttRounds: 1 },
+      { type: 'qualifier', rounds: 3, avg: 73.7, toPar: 1.7, sg: -0.4, sgRounds: 3, gir: null, fairways: null, scrambling: null, putts: 30.7, puttRounds: 3 },
+      { type: 'practice', rounds: 6, avg: 73.3, toPar: 1.3, sg: -0.4, sgRounds: 6, gir: null, fairways: null, scrambling: null, putts: 29.3, puttRounds: 6 },
+    ],
+    holeSplits: { birdieConversion: { made: 18, of: 77 }, parOrBetter: { made: 120, of: 180 }, bounceBack: { made: 6, of: 54 }, rounds: 10 },
     pressure: { gap: 0.8, pressureRounds: 4, practiceRounds: 6 },
     opening: { delta: 0.3, rounds: 10 },
     toughest: {

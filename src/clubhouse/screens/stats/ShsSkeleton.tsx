@@ -3,6 +3,7 @@ import { filterFor, hasRange, rangeOf, type ChFilter } from '../../data/stats-fi
 import { WindowSwitch } from './WindowSwitch';
 import { LargeTitleSkeleton } from '../../ui/LargeTitle';
 import '../../styles/stats-redesign.css';
+import '../../styles/stats-player.css';
 import { LedgerPhoneSkeleton } from './ledger/LedgerSkeleton';
 
 /** Reserve the populated layout at default text size. Overview measured at 390px in Chromium, variable data can reflow. */
@@ -10,22 +11,32 @@ const SECTIONS: ReadonlyArray<{ name: string; cards: ReadonlyArray<{ title: stri
   {
     name: 'Overview',
     cards: [
-      { title: 'Scoring average', height: 702, feature: true },
-      { title: 'At a glance', height: 450 },
-      { title: 'What changed', height: 240 },
+      { title: 'Start here', height: 381 },
+      { title: 'Scoring average', height: 750, feature: true },
+      { title: 'Strokes gained', height: 475 },
+      { title: 'At a glance', height: 566 },
+      { title: 'What changed', height: 254 },
     ],
   },
   {
     name: 'Your game',
     cards: [
-      { title: 'Strokes gained', height: 406 },
-      { title: 'Off the tee', height: 275 },
-      { title: 'Approach', height: 439 },
-      { title: TERMS.shortGame.long, height: 285 },
-      { title: 'Putting', height: 355 },
+      { title: 'Off the tee', height: 330 },
+      { title: 'Approach', height: 466 },
+      { title: TERMS.shortGame.long, height: 369 },
+      { title: 'Putting', height: 526 },
     ],
   },
-  { name: 'Rounds', cards: [{ title: 'Round by round', height: 185 }] },
+  {
+    name: 'Hole by hole',
+    cards: [
+      { title: 'Taking the chances', height: 268 },
+      { title: 'By par', height: 316 },
+      { title: 'Toughest holes', height: 262 },
+      { title: 'By kind of round', height: 286 },
+    ],
+  },
+  { name: 'Rounds', cards: [{ title: 'Round by round', height: 388 }] },
   { name: 'Development', cards: [{ title: 'Goals and focus areas', height: 310 }] },
 ];
 
@@ -51,8 +62,9 @@ export function ShsTeamSkeleton({ filter, ledger = false }: { filter?: ChFilter;
 const still = () => {};
 
 function Skeleton({ sections, code, filter = filterFor(), head = false, ledger = false }: { sections: typeof SECTIONS; code?: string; filter?: ChFilter; ledger?: boolean; /** A coach's view of a player opens with the player's head (the avatar, the name as the page's large title, the facts): its block stands here so the switch and the cards do not drop 85px when the page lands. */ head?: boolean }) {
-  return (
-    <main className={sections === TEAM_SECTIONS ? 'ch-st is-phone ch-shs' : 'ch-st is-phone ch-shs ch-shs-player ch-num'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
+  const team = sections === TEAM_SECTIONS;
+  const body = (
+    <>
       {head && (
         <div className="ch-shs-skel-head" aria-hidden="true">
           <span className="ch-shs-skel ch-shs-skel--av" />
@@ -76,7 +88,7 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
           <section key={s.name} className="ch-shs-skel-sec">
             <h2 className="ch-shs-sech">{s.name}</h2>
             {s.cards.map((c) => (
-              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} data-ch-ground={c.feature ? 'paper' : undefined} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
+              <div key={c.title} className={'ch-shs-card ch-shs-skel-card' + (c.feature ? ' ch-shs-feature' : '')} data-go={c.title === 'Start here' ? 'start' : c.title === 'Strokes gained' ? 'sg' : undefined} data-ch-ground={c.feature ? 'paper' : undefined} style={{ height: `calc(${c.height} * var(--ch-type-k))` }}>
                 <div className="ch-shs-ah">
                   <h3>{c.title}</h3>
                   {!c.feature && <span className="ch-shs-skel ch-shs-skel--meta" aria-hidden="true" />}
@@ -93,6 +105,12 @@ function Skeleton({ sections, code, filter = filterFor(), head = false, ledger =
           </section>
         ))}
       </div>
+    </>
+  );
+  // The player page's styles hang on `.ch-shs-player` inside the page, so the loading page nests it the way the loaded one does.
+  return (
+    <main className={team ? 'ch-st is-phone ch-shs' : 'ch-st is-phone'} aria-busy="true" aria-label="Loading stats" data-ch-code={code}>
+      {team ? body : <div className="ch-shs ch-shs-player ch-num ch-br-seg">{body}</div>}
     </main>
   );
 }

@@ -1,0 +1,386 @@
+/*
+ * The player overview's own widgets (screens/stats/PlayerWidgets.tsx). Brass marks one thing on each: the figure to act on (the green
+ * Start here card), a part's seat, the Tour, the window before, and the best round. Colors are the player roles in tokens.css.
+ */
+/* The chosen window is the shared brass chip; the page's older flat gold (controls.css) outweighs .ch-br-seg. */
+:is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-br-seg .ch-shs-ctl__row .ch-seg.ch-well {
+  --ch-seg-on-bg:var(--ch-brass-foil);
+  --ch-seg-on-ink:var(--ch-brass-on);
+  --ch-seg-on-shadow:var(--ch-brass-chosen-edge);
+}
+/* `.ch-num` is on every one of these pages and puts these rules past stats-redesign.css's whichever file loads last. */
+:is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-shs-player.ch-num {
+  & .ch-shs-sum.ch-shs-feature .ch-shs-ah:has(h3 > .ch-br-seat) > .ch-shs-ah__meta { margin-inline-start:calc(30 * var(--ch-type-k) + var(--ch-space-2)); }
+
+  /* The page's own card depth outweighs the shared ranks. */
+  & .ch-shs-card.ch-shs-sum.ch-br-rim { box-shadow:var(--ch-brass-elevation-rim); }
+  & .ch-shs-card.ch-shs-sum.ch-br-frame { box-shadow:var(--ch-brass-elevation-frame); }
+  /* A card's head inks its marks; a seat keeps its own. */
+  & .ch-shs-ah .ch-shp-mark.is-wash { --ch-panel-head-accent:var(--ch-brass-ink); }
+  & .ch-shs-ah .ch-shp-mark.is-foil { --ch-panel-head-accent:var(--ch-brass-on); }
+  & .ch-shs-ah .ch-shp-mark.is-green { --ch-panel-head-accent:var(--ch-brass-bright); }
+  & .ch-shp-facts {
+    display:flex;
+    flex-wrap:wrap;
+    gap:var(--ch-space-3) var(--ch-space-8);
+    padding-block:var(--ch-space-3);
+    border-top:1px solid var(--ch-player-line);
+  }
+
+  /* One column a round, the newest solid. The brass line is the window's own rate. */
+  & .ch-shp-cols {
+    position:relative;
+    grid-column:1 / -1;
+    display:flex;
+    align-items:flex-end;
+    gap:var(--ch-space-1);
+    height:40px;
+    margin-block:var(--ch-space-1);
+    border-bottom:1px solid var(--ch-player-muted);
+  }
+  & .ch-shp-cols > i { flex:1 1 0; min-width:0; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:color-mix(in srgb, var(--ch-player-action) 62%, var(--ch-player-paper)); }
+  & .ch-shp-cols > i:nth-last-of-type(1) { background:var(--ch-player-action); }
+  & .ch-shp-cols > i.is-none { height:3px; background:var(--ch-player-track); }
+  & .ch-shp-cols > em { position:absolute; inset-inline:0; height:0; border-top:2px solid var(--ch-brass-mark); box-shadow:0 0 0 1px var(--ch-player-paper); }
+
+  & .ch-shs-glance + .ch-shp-say { margin-top:var(--ch-space-3); }
+
+  /* The window before, a ring so it reads over a bar and over an empty rail. */
+  & .ch-shp-was {
+    position:absolute;
+    top:50%;
+    translate:-50% -50%;
+    border-radius:var(--ch-radius-full);
+    box-shadow:var(--ch-brass-halo);
+    mask:none;
+    opacity:1;
+  }
+  & .ch-shs-rail:has(.ch-shp-was) { overflow:visible; }
+
+  /* Start here: the one green card after the score. */
+  & .ch-shs-card.ch-shs-sum[data-go='start'] {
+    display:flex;
+    flex-direction:column;
+    gap:var(--ch-space-3);
+    background:var(--ch-player-stage) var(--ch-player-key);
+    color:var(--ch-player-reverse);
+    --ch-border-focus:var(--ch-brass-bright);
+    --ch-brass-mark:var(--ch-brass);
+    --ch-brass-rim:var(--ch-brass-rim-on-green);
+  }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah {
+    --ch-panel-head-bg:transparent;
+    --ch-panel-head-ink:var(--ch-brass-bright);
+    --ch-panel-head-accent:var(--ch-player-soft);
+    background:transparent;
+    border-bottom:1px solid var(--ch-player-line);
+    margin-bottom:0;
+  }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] > .ch-shs-ah .ch-shs-chev { --ch-panel-head-accent:var(--ch-brass); color:var(--ch-brass); }
+  & .ch-shs-card.ch-shs-sum[data-go='start'] p { margin:0; }
+  /* Its champagne ring is drawn on the green, where it can be seen. */
+  & .ch-shs-card.ch-shs-sum[data-go='start'], & .ch-shs-card.ch-shs-sum[data-go='start'] .ch-shs-sum__key { outline-offset:-2px; }
+  /* While they load: the score's green half over its white one, and Start here in its green. */
+  & .ch-shs-card.ch-shs-skel-card.ch-shs-feature {
+    background:linear-gradient(var(--ch-player-paper),var(--ch-player-paper)) 0 calc(372 * var(--ch-type-k)) no-repeat, var(--ch-feature-bg) var(--ch-player-key);
+  }
+  & .ch-shs-card.ch-shs-skel-card.ch-shs-feature > .ch-shs-ah { --ch-panel-head-bg:transparent; background:transparent; }
+  & .ch-shs-card.ch-shs-skel-card.ch-shs-feature > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
+  & .ch-shs-skel-card[data-go='start'] {
+    background:var(--ch-feature-bg) var(--ch-player-key);
+  }
+  & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah { --ch-panel-head-bg:transparent; background:transparent; border-bottom:1px solid var(--ch-player-line); }
+  & .ch-shs-skel-card[data-go='start'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
+  & .ch-shs-skel-card[data-go='start'] .ch-shs-skel { background:var(--ch-feature-ink); opacity:.2; }
+  & .ch-shs-skel-card[data-go='sg'] { display:flex; }
+  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah { --ch-panel-head-bg:var(--ch-feature-bg); background:var(--ch-feature-bg); }
+  & .ch-shs-skel-card[data-go='sg'] > .ch-shs-ah h3 { color:var(--ch-brass-bright); }
+  & .ch-shs-skel-card .ch-shs-skel { opacity:.4; }
+  & .ch-shp-start__part { font:var(--ch-type-display); color:var(--ch-player-reverse); }
+  & .ch-shp-start__fig {
+    display:flex;
+    align-items:center;
+    gap:var(--ch-space-3);
+  }
+  & .ch-shp-start__fig > b { font:var(--ch-type-figure-hero); letter-spacing:var(--ch-track-figure-hero); color:var(--ch-brass); }
+  & .ch-shp-start__fig > span { font:var(--ch-type-headline); color:var(--ch-player-reverse); min-width:0; }
+  & .ch-shp-start__fig small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-soft); }
+  & .ch-shp-start__say, & .ch-shp-start__foot { font:var(--ch-type-subhead); color:var(--ch-player-soft); }
+  & .ch-shp-start__foot { display:flex; flex-wrap:wrap; gap:0 var(--ch-space-4); margin-top:auto; }
+  & .ch-shp-signed {
+    display:flex;
+    gap:var(--ch-space-1);
+    flex:1 1 64px;
+    min-height:64px;
+    max-height:120px;
+    background:linear-gradient(var(--ch-player-soft),var(--ch-player-soft)) center / 100% 1px no-repeat;
+  }
+  & .ch-shp-signed > span { position:relative; flex:1 1 0; min-width:0; }
+  & .ch-shp-signed > .is-none::after { content:""; position:absolute; top:50%; left:50%; width:5px; height:5px; translate:-50% -50%; border-radius:var(--ch-radius-full); background:var(--ch-player-soft); }
+  & .ch-shp-parts .ch-shp-signed > .is-none::after { background:var(--ch-player-muted); }
+  & .ch-shp-signed i { position:absolute; inset-inline:0; margin-inline:auto; max-width:24px; }
+  & .ch-shp-signed .is-lost { top:50%; border-radius:0 0 var(--ch-radius-sample) var(--ch-radius-sample); background:var(--ch-feature-loss); }
+  & .ch-shp-signed .is-won { bottom:50%; border-radius:var(--ch-radius-sample) var(--ch-radius-sample) 0 0; background:var(--ch-player-mint); }
+  & .ch-shp-spot {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:var(--ch-space-1) var(--ch-space-4);
+    margin:0;
+    padding-top:var(--ch-space-3);
+    border-top:1px solid var(--ch-player-line);
+  }
+  & .ch-shp-spot dt { font:var(--ch-type-headline); color:var(--ch-player-reverse); }
+  & .ch-shp-spot dd { display:flex; flex-wrap:wrap; gap:0 var(--ch-space-3); margin:0; font:var(--ch-type-subhead); color:var(--ch-player-soft); }
+  & .ch-shp-spot b { color:var(--ch-brass-bright); }
+  & .ch-shp-pips {
+    display:flex;
+    gap:var(--ch-space-2);
+  }
+  & .ch-shp-pips i { width:20px; height:20px; border:2px solid var(--ch-brass); border-radius:var(--ch-radius-full); }
+  & .ch-shp-pips i.is-have { background:var(--ch-brass); }
+
+  /* The hole by hole cards: two across on a desk, one under another on a phone. */
+  & .ch-shp-pair { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ch-space-4); }
+  & .ch-shp-pair ul, & .ch-shp-pair ol, & .ch-shp-rounds { list-style:none; margin:0; padding:0; }
+  & .ch-shp-pair .ch-shs-sum { display:flex; flex-direction:column; gap:var(--ch-space-1); }
+  & .ch-shp-pair .ch-shs-sum > .ch-shs-ah { margin-bottom:0; }
+  & .ch-shp-say { margin:auto 0 0; padding-top:var(--ch-space-2); font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  & .ch-shp-pair li, & .ch-shp-rounds li { font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  & .ch-shp-pair :is(.l,.v), & .ch-shp-pair .c > span, & .ch-shp-rounds :is(.c > span,.v) { font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+  & .ch-shp-pair small, & .ch-shp-rounds small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  & .ch-shp-pair .v, & .ch-shp-rounds .v { text-align:end; }
+  & .ch-shp-meter .ch-br-meter { margin-block:0; }
+  & .ch-shp-chances {
+    display:grid;
+    gap:var(--ch-space-4);
+  }
+  & .ch-shp-chances li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:var(--ch-space-1) var(--ch-space-3); }
+  & .ch-shp-chances .v { font:var(--ch-type-title); color:var(--ch-player-action); }
+  & .ch-shp-chances .v small { display:inline; }
+  & .ch-shp-chances .ch-shp-meter { align-self:center; }
+  & .ch-shp-chances .n { text-align:end; min-width:8ch; }
+  & .ch-shp-par {
+    display:grid;
+  }
+  & .ch-shp-par li { display:grid; grid-template-columns:6.5em minmax(0,1fr) 6em; align-items:center; gap:var(--ch-space-4); min-height:52px; }
+  & .ch-shp-par li + li:not(.is-key) { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-par .is-key { min-height:0; }
+  & .ch-shp-axis {
+    position:relative;
+    align-self:stretch;
+    background:linear-gradient(var(--ch-player-muted),var(--ch-player-muted)) var(--ch-shp-zero) 0 / 1px 100% no-repeat;
+  }
+  & .ch-shp-axis::before { content:""; position:absolute; inset-inline:0; top:50%; height:1px; background:var(--ch-player-track); }
+  & .ch-shp-axis > i { position:absolute; top:50%; width:14px; height:14px; translate:-50% -50%; border-radius:var(--ch-radius-full); background:var(--ch-player-action); border:2px solid var(--ch-player-action); box-shadow:0 0 0 2px var(--ch-player-paper); }
+  & .ch-shp-axis > i.is-early { background:var(--ch-player-paper); }
+  & .ch-shp-axis > em { position:absolute; top:50%; width:3px; height:22px; translate:-50% -50%; background:var(--ch-brass-mark); }
+  & .ch-shp-par .is-key .ch-shp-axis {
+    min-height:20px;
+    background:none;
+  }
+  & .ch-shp-par .is-key .ch-shp-axis::before { display:none; }
+  & .ch-shp-par .is-key .ch-shp-axis > span { position:absolute; inset-inline-start:var(--ch-shp-zero); transform:translateX(-50%); }
+  & .ch-shp-seat {
+    display:grid;
+    place-items:center;
+    width:calc(36 * var(--ch-type-k));
+    height:calc(36 * var(--ch-type-k));
+    border:1px solid var(--ch-brass-mark);
+    border-radius:var(--ch-radius-full);
+    color:var(--ch-player-action);
+    font:var(--ch-type-figure);
+  }
+  & .ch-shp-holes li {
+    display:grid;
+    grid-template-columns:auto minmax(0,3fr) minmax(0,2fr) 4ch;
+    align-items:center;
+    gap:var(--ch-space-3);
+    padding-block:var(--ch-space-2);
+  }
+  & .ch-shp-holes li + li { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-pair .ch-shs-sum li:first-child { padding-top:0; }
+  /* What changed keeps its card while it waits for a fourth round; the waiting strokes gained rows keep their edge. */
+  & .ch-shs-card.ch-shs-sum[data-go='scoring']:not(.ch-shs-feature) {
+    background:var(--ch-player-paper);
+    box-shadow:var(--ch-player-shadow);
+    border:0;
+    border-radius:var(--ch-radius-lg);
+    padding-block:var(--ch-space-4);
+  }
+  & .ch-shs-card.ch-shs-sum[data-go='scoring']:not(.ch-shs-feature) > .ch-shs-ah { min-height:0; margin-block:0 var(--ch-space-2); padding-block:0; }
+  & .ch-shs-contribution .is-wait .ch-shs-mrow { grid-template-columns:minmax(0,1fr) auto; }
+  & .ch-shp-rounds {
+    margin-top:var(--ch-space-3);
+  }
+  & .ch-shp-rounds li { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-rounds li > * {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    align-items:center;
+    gap:var(--ch-space-3);
+    min-height:56px;
+    padding-block:var(--ch-space-2);
+    margin-inline:calc(-1 * var(--ch-space-2));
+    padding-inline:var(--ch-space-2);
+    border-radius:var(--ch-radius-sm);
+    color:inherit;
+    text-decoration:none;
+  }
+  & .ch-shp-rounds a[data-ch-pressed] { background:var(--ch-player-tint); }
+  & .ch-shp-rounds a:focus-visible { outline:2px solid var(--ch-border-focus); outline-offset:2px; }
+  & .ch-shp-rounds .ch-shp-seat { border-color:var(--ch-player-edge); }
+  & .ch-shp-rounds .ch-shp-seat.is-best { border:2px solid var(--ch-brass-mark); }
+  & .ch-shp-rounds .ch-shs-chev { color:var(--ch-brass-mark); }
+  & .ch-shp-done {
+    list-style:none;
+    margin:0;
+    padding:0 var(--ch-space-4) var(--ch-space-2);
+  }
+  & .ch-shp-done li { display:flex; align-items:center; gap:var(--ch-space-3); min-height:56px; padding-block:var(--ch-space-2); }
+  & .ch-shp-done li + li { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-ended { margin-top:var(--ch-space-4); }
+  & .ch-shp-ended > small { color:var(--ch-player-text); font:var(--ch-type-subhead); }
+  & .ch-shp-ended .ch-shp-done { padding:0; }
+  & .ch-shp-done b { display:block; font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+  & .ch-shp-done .c > span { font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  /* The pages behind the cards: each opens on its figure, on the same green card the overview leads with. */
+  & .ch-shs-d-sheet .ch-shs-d-hero {
+    padding:var(--ch-space-5) var(--ch-space-4);
+    border-radius:var(--ch-radius-lg);
+    background:var(--ch-player-stage) var(--ch-player-key);
+    box-shadow:var(--ch-player-lift);
+    color:var(--ch-player-soft);
+    align-content:center;
+    --ch-chart-gain:var(--ch-player-mint);
+    --ch-chart-loss:var(--ch-feature-loss);
+    --ch-border-focus:var(--ch-brass-bright);
+  }
+  & .ch-shs-d-sheet .ch-shs-d-hero :is(.ch-shs-d-hero__fig,.ch-shs-d-hero__fig small) { color:var(--ch-brass); }
+  & .ch-shs-d-sheet .ch-shs-card:has(> .ch-shs-ah + .ch-shs-hl) { padding-top:0; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__cap { color:var(--ch-player-reverse); flex:1 1 14ch; min-width:0; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips { color:var(--ch-player-soft); gap:var(--ch-space-1) var(--ch-space-3); }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips span:not([class*='pill'],[class*='delta'],[class*='chip']) { color:inherit; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-shs-d-hero__chips :is(.ch-delta,.ch-shs-pill) { background:var(--ch-player-soft); color:var(--ch-brass-on); box-shadow:none; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__gauge { max-width:320px; height:auto; min-height:26px; padding-top:var(--ch-space-3); }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__gauge::after { content:"\00a0"; font:var(--ch-type-caption); }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__track { background:var(--ch-player-line); box-shadow:none; }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__track b { background:var(--ch-player-reverse); }
+  & .ch-shs-d-sheet .ch-shs-d-hero .ch-fg__gauge em { color:var(--ch-player-soft); }
+  /* One title bar for every card on these pages, white like the overview's. */
+  & .ch-shs-screen .ch-gm-p .ch-gm-p__t.ch-gm-p__t.ch-gm-p__t {
+    background:transparent;
+    color:var(--ch-player-action);
+    border-bottom:1px solid var(--ch-player-edge);
+    border-radius:0;
+  }
+  & .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h {
+    background:transparent;
+    border-bottom:1px solid var(--ch-player-edge);
+  }
+  & .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h :is(h2,h3) { color:var(--ch-player-action); }
+  & .ch-stm-panel > .ch-stm-panel__h.ch-stm-panel__h span { color:var(--ch-player-text); }
+  /* Records are the brass figures on the page that lists them. */
+  & .ch-stm-panel:has(> .ch-bestcard__act) .ch-gx-tiles dd.ch-num { color:var(--ch-brass-ink); }
+  /* The toughest holes: the over-par figure stays at the end of its row on a phone too. */
+  & .ch-gx-rank li {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;
+    column-gap:var(--ch-space-3);
+    row-gap:0;
+  }
+  & .ch-gx-rank li > em { grid-column:2; grid-row:2; font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  & .ch-gx-rank li > :last-child { grid-column:3; grid-row:1 / span 2; font:var(--ch-type-figure); }
+  & .ch-gx-rank li > .ch-gx-rank__n { grid-row:1 / span 2; display:grid; place-items:center; width:calc(28 * var(--ch-type-k)); height:calc(28 * var(--ch-type-k)); border:1px solid var(--ch-brass-mark); border-radius:var(--ch-radius-full); color:var(--ch-player-action); }
+  & .ch-gx-rank li b { font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+  & .ch-cmp__bar { background:var(--ch-player-track); box-shadow:none; border:0; }
+  & .ch-cmp__bar > i { background:var(--ch-player-action); }
+  & .ch-shs-gbar__t::after { background:var(--ch-brass-mark); }
+  & .ch-shs-rrow.is-part { grid-template-columns:auto minmax(0,1fr) auto 13px; }
+  & .ch-shs-rrow .ch-shs-chev { color:var(--ch-brass-mark); }
+  & .ch-shs-rrow .ch-shs-score.is-best { box-shadow:inset 0 0 0 2px var(--ch-brass-mark); }
+  & .ch-shs-dev .ch-shs-gbar__k { display:flex; }
+  & .ch-shs-card > .ch-btn + dialog + * { margin-top:var(--ch-space-4); }
+  /* The round chart's words stay caption size when a desk card stretches the drawing. */
+  & .ch-sv-rt { container-type:inline-size; }
+  @container (min-width:440px) {
+    & .ch-sv-rt__t { transform:scale(.72); transform-box:fill-box; transform-origin:center; }
+  }
+  & .ch-shp-parts {
+    list-style:none;
+    margin:0 0 var(--ch-space-2);
+    padding:0;
+  }
+  & .ch-shp-parts li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); align-items:center; gap:var(--ch-space-4); min-height:64px; padding-block:var(--ch-space-2); }
+  & .ch-shp-parts li + li { border-top:1px solid var(--ch-player-edge); }
+  & .ch-shp-parts b { display:block; font:var(--ch-type-body); font-weight:var(--ch-fw-600); color:var(--ch-player-ink); }
+  & .ch-shp-parts small { display:block; font:var(--ch-type-subhead); color:var(--ch-player-text); }
+  & .ch-shp-parts .ch-shp-signed { min-height:48px; height:48px; background-image:linear-gradient(var(--ch-player-muted),var(--ch-player-muted)); }
+  & .ch-shp-parts .is-lost { background:var(--ch-chart-loss); }
+  & .ch-shp-parts .is-won { background:var(--ch-player-action); }
+  @media (hover: hover) {
+    & .ch-shp-rounds a:hover { background:var(--ch-player-tint); }
+  }
+  /* Strokes gained: the figure, and beside it what it is measured against. */
+  & .ch-shs-sum[data-go='sg'] {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    align-content:start;
+    gap:var(--ch-space-1) var(--ch-space-4);
+  }
+  & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-ah,.ch-shs-contribution,.ch-shs-sumfoot) { grid-column:1 / -1; grid-row:auto; }
+  & .ch-shs-sum[data-go='sg'] > .ch-shs-sb { grid-column:1; grid-row:2 / span 3; align-self:center; margin:0; }
+  & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-mini-cap,.ch-shs-cap) { grid-column:2; margin:0; }
+  & .ch-shs-card.ch-shs-sum[data-go='sg'] > .ch-shs-ah { margin-bottom:var(--ch-space-3); }
+  & .ch-shs-sum[data-go='sg'] > .ch-shs-contribution { margin-top:var(--ch-space-3); }
+  & .ch-shs-sum[data-go='sg'] .ch-shs-bigv { font:var(--ch-type-figure-lead); }
+  @media (min-width:1060px) {
+    /* Three records to a row: the shared tile pads by odd and even, which only lines up two by two. */
+    & .ch-shs-dfull .ch-gx-tiles > div { padding-inline:0 var(--ch-space-3); box-shadow:inset 0 -1px 0 var(--ch-player-edge); }
+    & .ch-shs-card.ch-shs-skel-card.ch-shs-feature { background-position:460px 0, 0 0; }
+    & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shs-trend { grid-row:1 / span 6; }
+    & .ch-shs-card.ch-shs-feature.ch-shs-sum:has(.ch-shs-trend[open]) > .ch-shp-facts { grid-column:1; }
+    & .ch-shs-dfull__body > .ch-shs-d-hero, & .ch-shs-dfull__body > .ch-shs-card:last-child:has(> .ch-shs-how-t) { grid-column:1 / -1; }
+    /* Two cards side by side end on one line. */
+    & .ch-shs-dfull__body > .ch-shs-card:not(:has(.ch-shs-history)), & .ch-shs-dfull .ch-gm.is-detail :is(.ch-shs-card,.ch-gm-p) { align-self:stretch; }
+    & .ch-shp-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    & .ch-shp-pair > :last-child:nth-child(odd) { grid-column:1 / -1; }
+    & .ch-shs-desk__sum > .ch-shs-skel-card:nth-of-type(-n+5) { grid-column:1 / -1; }
+    & .ch-shs-desk__sum > .ch-shs-skel-card[data-go]:nth-of-type(n) { grid-column:auto; }
+    /* Strokes gained stands beside Start here, so its figure leads and the four parts run under it. */
+    & .ch-shs-desk__sum > .ch-shs-sum[data-go='sg'] { grid-column:auto; }
+    & .ch-shs-sum[data-go='sg'] > .ch-shs-contribution { border-left:0; padding-left:0; }
+  }
+  /* Largest text on an iPhone: words first, the mark on its own line. */
+  &.is-big, & .ch-shs-screen.is-big {
+    & .ch-shs-contribution .ch-shs-mrow, & .ch-shp-par.ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shs-sum[data-go='sg'] { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-sum[data-go='sg'] > :is(.ch-shs-sb,.ch-shs-mini-cap,.ch-shs-cap) { grid-column:1; grid-row:auto; }
+    & .ch-shs-contribution .ch-shs-rail, & .ch-shp-par .ch-shp-axis { grid-column:1 / -1; grid-row:2; }
+    & .ch-shp-par .ch-shp-axis { min-height:28px; }
+    & .ch-shp-par .is-key { padding:0; }
+    & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
+    & .ch-shp-parts li { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-outcomes dl { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:var(--ch-space-2); }
+    & .ch-shs-glance { grid-template-columns:minmax(0,1fr); }
+    & .ch-shs-glance > * { grid-column:1; }
+  }
+  @media (max-width:650px) {
+    & .ch-shp-holes li { grid-template-columns:auto minmax(0,1fr) auto; }
+    & .ch-shp-holes .ch-shp-meter { display:none; }
+    & .ch-shp-par li { grid-template-columns:5.5em minmax(0,1fr) 5em; gap:var(--ch-space-3); }
+    & .ch-shp-kinds li { grid-template-columns:7em minmax(0,1fr) 4em; }
+  }
+  @media (max-width:340px) {
+    & .ch-shp-par.ch-shp-par li { grid-template-columns:minmax(0,1fr) auto; padding-block:var(--ch-space-2); }
+    & .ch-shp-par .ch-shp-axis { grid-column:1/-1; grid-row:2; min-height:28px; }
+    & .ch-shp-par .is-key { padding:0; }
+    & .ch-shp-par .is-key .ch-shp-axis { grid-row:1; min-height:20px; }
+  }
+  @media (forced-colors:active) {
+    & :is(.ch-shp-cols > i,.ch-shp-axis > i,.ch-shp-signed i) { background:CanvasText; forced-color-adjust:none; }
+    & :is(.ch-shp-axis > em,.ch-shp-cols > em) { background:Highlight; forced-color-adjust:none; }
+  }
+}

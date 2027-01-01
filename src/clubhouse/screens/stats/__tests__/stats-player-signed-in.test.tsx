@@ -70,7 +70,7 @@ describe('a player signed in, flag on', () => {
   it('keeps every section of the page in the drawn order', async () => {
     showPlayer(self());
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Development' })).toBeTruthy());
-    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Rounds', 'Development']);
+    expect([...document.querySelectorAll('.ch-shs-sech')].map((h) => h.textContent)).toEqual(['Overview', 'Your game', 'Hole by hole', 'Rounds', 'Development']);
     // Criterion 1: no large title on Stats phone.
     expect(document.querySelector('.ch-large-title')).toBeNull();
   });

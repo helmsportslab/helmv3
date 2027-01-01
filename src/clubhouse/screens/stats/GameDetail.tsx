@@ -327,6 +327,8 @@ function Sec({
 
 /** What a redesigned detail draws around a section's own panels. */
 export interface GameAreaDetail {
+  /** Practice is out of the window's average, though By round type still looks for it. */
+  practiceExcluded?: boolean;
   hero: ReactNode;
   bench?: ReactNode;
   before?: ReactNode;
@@ -620,7 +622,7 @@ export function GameDetail({
         id="scoring"
         detail={asDetail}
         extra={
-          <Panel title="Scoring by par" wide>
+          <Panel title="Scoring by par" anchor="by-par" wide>
             <ParTiles rows={pars} mark={sgBaseline(tour).mark} />
           </Panel>
         }
@@ -650,7 +652,7 @@ export function GameDetail({
         ]}
         more={
           <More>
-            <ScoringMore s={s} x={x} onRetry={onRetry} />
+            <ScoringMore s={s} x={x} practiceExcluded={asDetail?.practiceExcluded} onRetry={onRetry} />
           </More>
         }
       >
@@ -681,7 +683,7 @@ export function GameDetail({
           </Panel>
         )}
         {!asDetail && (
-          <Panel title="Scoring by par" wide>
+          <Panel title="Scoring by par" anchor="by-par" wide>
             <ParTiles rows={pars} mark={sgBaseline(tour).mark} />
           </Panel>
         )}

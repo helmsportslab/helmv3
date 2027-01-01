@@ -3,10 +3,10 @@ import { formatSigned } from '../../lib/format';
 import { NoData } from '../../ui/NoData';
 import { sgScale } from '../../lib/sg';
 import { POOLED_SD } from '../../lib/stats-signal';
-import { divergeBar, sgTone, type ShsTone } from './shs-figures';
+import { divergeAt, divergeBar, sgTone, type ShsTone } from './shs-figures';
 
 /** Four mini diverging rows: label, a bar from a centre zero, the signed value. The card is the tap, so no whisker and no pin. */
-export function MiniDiverging({ rows, ready = true, fixedScale }: { rows: ReadonlyArray<{ label: string; value: number | null; /** `early` draws the bar hollow and untoned. */ state?: string }>; ready?: boolean; fixedScale?: number }) {
+export function MiniDiverging({ rows, ready = true, fixedScale }: { rows: ReadonlyArray<{ label: string; value: number | null; /** `early` draws the bar hollow and untoned. */ state?: string; /** The same figure in the window before, drawn as a mark on the rail. */ was?: number | null }>; ready?: boolean; fixedScale?: number }) {
   if (!ready)
     return (
       <div className="ch-shs-mrows is-wait">
@@ -31,6 +31,7 @@ export function MiniDiverging({ rows, ready = true, fixedScale }: { rows: Readon
             <span className="ch-shs-rail" aria-hidden="true">
               <span className="ch-shs-zero" />
               {bar && <span className={`ch-shs-bar ch-shs-fill-${tone}${early ? ' is-early' : ''}`} style={{ left: `${bar.left}%`, width: `${bar.width}%`, transformOrigin: `${(r.value ?? 0) >= 0 ? '0' : '100%'} 50%` }} />}
+              {r.was != null && r.value != null && <span className="ch-br-pt ch-shp-was" style={{ left: `${divergeAt(r.was, scale)}%` }} />}
             </span>
             <span className={`val${tone === 'flat' ? '' : ` ch-shs-${tone}`}${r.value == null ? ' ch-shs-none' : ''}`}>{formatSigned(r.value)}</span>
           </div>
