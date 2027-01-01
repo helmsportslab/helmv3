@@ -224,7 +224,9 @@ export function ReadPage({
     return frame(
       titled(
         <>
+        <div className="ch-br-empty">
         <EmptyState
+        size="page"
         code="CH-13861"
         icon={Archive}
         title="This read is no longer open"
@@ -235,6 +237,7 @@ export function ReadPage({
           </Button>
         }
       />
+        </div>
         {/* What is still open, so a dead link is not a dead end. */}
         <NextReads view={data} current={id} voice={voice} hrefOf={to} />
         </>,
@@ -314,7 +317,7 @@ export function ReadPage({
       <>
         {lostNote}
         {dossier}
-        <div className="ch-hr-tabs">
+        <div className="ch-hr-tabs ch-br-seg">
           <Segmented block label="Parts of this read" value={open} options={tabs} onChange={(v) => setTab({ id, tab: v })} hook="read-tab" />
         </div>
         <Swap swapKey={`${id}:${open}`}>

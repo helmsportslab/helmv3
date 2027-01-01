@@ -2,6 +2,7 @@
 
 import '../../styles/coachhelm-gap.css';
 import type { CSSProperties } from 'react';
+import { formatFixed } from '../../lib/format';
 import { gapLabel } from './gap-marks';
 
 export interface GapMark {
@@ -61,7 +62,7 @@ export function GapScale({ marks, higherBetter, percent = false, cue = true }: {
   const anchor = rest.find((m) => m.id === 'tour') ?? rest[0];
   const to = anchor ? at(anchor.value) : me;
   const places = labelPlaces(rest.map((m) => at(m.value)));
-  const x = (v: number) => ({ '--x': `${v.toFixed(2)}%` }) as CSSProperties;
+  const x = (v: number) => ({ '--ch-x': `${formatFixed(v, 2)}%` }) as CSSProperties;
   if (rest.length === 0)
     return (
       <div className="ch-gap is-alone" data-ch-gap="">
@@ -79,7 +80,7 @@ export function GapScale({ marks, higherBetter, percent = false, cue = true }: {
         <span>{you.label}</span>
       </p>
       <div className="ch-gap__l" aria-hidden="true">
-        <i className="ch-gap__run" style={{ left: `${Math.min(me, to).toFixed(2)}%`, width: `${Math.abs(me - to).toFixed(2)}%` }} />
+        <i className="ch-gap__run" style={{ left: `${formatFixed(Math.min(me, to), 2)}%`, width: `${formatFixed(Math.abs(me - to), 2)}%` }} />
         {rest.map((m) => (
           <i key={m.id} className={`ch-gap__tick is-${m.id}`} style={x(at(m.value))} />
         ))}

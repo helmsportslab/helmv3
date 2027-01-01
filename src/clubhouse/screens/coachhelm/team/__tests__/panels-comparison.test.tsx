@@ -45,7 +45,7 @@ const ladder = (compare: NonNullable<ChInsight['compare']>) => {
       <Sheet read={{ ...BASE, value: compare.unit === '%' ? `${compare.own}%` : String(compare.own), compare }} />
     </Wrap>,
   );
-  const at = (sel: string) => parseFloat((container.querySelector(sel) as HTMLElement).style.getPropertyValue('--x'));
+  const at = (sel: string) => parseFloat((container.querySelector(sel) as HTMLElement).style.getPropertyValue('--ch-x'));
   const run = container.querySelector('.ch-gap__run') as HTMLElement;
   return { you: at('.ch-gap__you'), tour: at('.ch-gap__tick.is-tour'), team: container.querySelector('.ch-gap__tick.is-team') ? at('.ch-gap__tick.is-team') : null, run: { left: parseFloat(run.style.left), width: parseFloat(run.style.width) } };
 };

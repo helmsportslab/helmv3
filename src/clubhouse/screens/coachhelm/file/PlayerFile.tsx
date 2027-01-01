@@ -254,7 +254,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
 
   const drawn: Record<string, ReactNode> = {
     feat: isEmpty ? (
-      <section className="ch-hf-plain">
+      <section className="ch-hf-plain ch-br-empty">
         <EmptyState
           code="CH-13386"
           kind="first-run"
@@ -308,7 +308,7 @@ function Ready({ data, at, insight, roster, writes, saveIntent, initialLens }: {
     </Fold>
   );
 
-  const lensBar = data.lens ? <Segmented label={`Whose view of ${first}’s file`} value={lens} onChange={flipLens} block={phone} options={[{ value: 'coach', label: 'Coach view', data: { 'data-ch-lens': 'coach' } }, { value: 'player', label: `As ${first} sees it`, data: { 'data-ch-lens': 'player' } }]} /> : null;
+  const lensBar = data.lens ? <div className="ch-br-seg"><Segmented label={`Whose view of ${first}’s file`} value={lens} onChange={flipLens} block={phone} options={[{ value: 'coach', label: 'Coach view', data: { 'data-ch-lens': 'coach' } }, { value: 'player', label: `As ${first} sees it`, data: { 'data-ch-lens': 'player' } }]} /></div> : null;
 
   const columns = wide ? (
     <>

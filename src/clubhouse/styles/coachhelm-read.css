@@ -5,14 +5,12 @@
    (tabular figures, the spinner), so a rule here that restyles another lane's part (.ch-hd-*, .ch-hl-*) starts from
    .ch-hr-page, the same root element's own class: clubhouse:check then reads the rule as this lane's. */
 .ch-hr {
-  --ch-hr-brass: color-mix(in srgb, var(--ch-brass-glyph) 70%, var(--ch-on-brass-ink));
   /* The stance chip on the green card: the feature card's own gain and loss inks, on a 12% tint of themselves. */
   --ch-hr-st-warn: var(--ch-feature-loss);
   --ch-hr-st-warn-bg: color-mix(in srgb, var(--ch-feature-loss) 12%, transparent);
   --ch-hr-st-good: var(--ch-feature-gain);
   --ch-hr-st-good-bg: color-mix(in srgb, var(--ch-feature-gain) 12%, transparent);
 }
-html[data-fw-theme='dark'] .ch-hr { --ch-hr-brass: var(--ch-brass-glyph); }
 .ch-hr-page.ch-hl.is-phone { gap: 0; }
 
 /* ---------- the head: the green feature card, phone and desktop alike ---------- */
@@ -20,15 +18,16 @@ html[data-fw-theme='dark'] .ch-hr { --ch-hr-brass: var(--ch-brass-glyph); }
 /* The phone: 24px of paper sets the full-width green key apart from the green card (fix wave 2026-11-11). */
 .ch-hr-page.is-phone .ch-hr-dos { gap: 24px; }
 .ch-hr-page .ch-hd-dos__h {
-  position: relative; overflow: hidden; gap: 8px; padding: 16px; border: var(--ch-hairline-w) solid color-mix(in srgb, var(--ch-brass-glyph) 46%, transparent);
-  border-radius: var(--ch-radius-card); color: var(--ch-on-green-ink); background: var(--ch-feature-bg); box-shadow: var(--ch-elevation-card-feature);
+  position: relative; overflow: hidden; gap: var(--ch-space-2); padding: var(--ch-space-4); --ch-brass-rim: var(--ch-brass-rim-on-green);
+  border-radius: var(--ch-radius-card); color: var(--ch-on-green-ink); background: var(--ch-feature-bg);
   /* The desk's canopy inks every h2 through this one name (shell.css), so the claim says its own there. */
   --ch-section-ink: var(--ch-on-green-ink); --ch-skel-base: var(--ch-on-green-rule);
 }
 .ch-hr-page.is-desk .ch-hd-dos__h { padding: 20px; }
 .ch-hr-page .ch-hd-dos__h > * { position: relative; }
 .ch-hr-page .ch-hd-dos__h .ch-hl-focus__k { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: var(--ch-type-detail); }
-.ch-hr-page .ch-hd-dos__h .ch-hl-focus__k > span:first-child { font: var(--ch-type-detail); color: var(--ch-on-green-ink-muted); }
+.ch-hr-page .ch-hd-dos__h .ch-hl-focus__k > span:first-child { display: inline-flex; align-items: center; gap: var(--ch-space-2); font: var(--ch-type-detail); color: var(--ch-on-green-ink-muted); }
+.ch-hr-page .ch-hd-dos__h .ch-hl-focus__k .ch-br-seat.ch-br-seat, .ch-hr-page .ch-hd-dos__h .ch-hl-focus__k .ch-br-seat.ch-br-seat > svg { color: var(--ch-brass-bright); } /* over the head's own ink rule */
 .ch-hr-page .ch-hd-dos__h .ch-hl-pri { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: var(--ch-radius-sm); font: var(--ch-type-footnote); font-weight: var(--ch-fw-600); background: var(--ch-hr-st-warn-bg); color: var(--ch-hr-st-warn); }
 .ch-hr-page .ch-hd-dos__h .ch-hl-pri:is(.is-ok, .is-done) { background: var(--ch-hr-st-good-bg); color: var(--ch-hr-st-good); }
 .ch-hr-page .ch-hd-dos__h .ch-hl-pri:is(.is-low, .is-stale, .is-note) { background: var(--ch-on-green-rule); color: var(--ch-on-green-ink-soft); }
@@ -48,6 +47,7 @@ html[data-fw-theme='dark'] .ch-hr { --ch-hr-brass: var(--ch-brass-glyph); }
 .ch-hr-page .ch-hl-path.is-out_of_date .ch-hl-path__l b { color: var(--ch-hr-st-warn); }
 
 [data-ui='clubhouse'] main.ch-hr-page.is-desk[data-ch-screen] .ch-hl-h.ch-head--home h1 { font: var(--ch-type-display-xl); letter-spacing: var(--ch-track-34); font-variation-settings: normal; } /* over an older rule in shell.css */
+.ch-hr-page .ch-hd-grp__h h3 { margin-inline-end: auto; }
 
 /* ---------- actions, on the page's paper under the card ---------- */
 .ch-hr-page .ch-hl-cact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
@@ -84,7 +84,7 @@ html[data-fw-theme='dark'] .ch-hr { --ch-hr-brass: var(--ch-brass-glyph); }
 .ch-hr-page .ch-hd-main { position: relative; min-width: 0; }
 /* The rail stays in view under the top bar. Its own 4 of room for its cards' shadows is taken back, so they stand on the page's edges. */
 .ch-hr-page.is-desk :is(.ch-hd, .ch-hd-rail) { gap: 16px; }
-.ch-hr-page.is-desk .ch-hd-grp__h { align-items: center; gap: 8px; padding: 0 0 4px; box-shadow: none; }
+.ch-hr-page.is-desk .ch-hd-grp__h { align-items: center; gap: var(--ch-space-2); padding: 0 0 var(--ch-space-1); box-shadow: none; }
 .ch-hr.is-desk .ch-hd-rail { top: calc(var(--ch-topbar-h) + 16px); margin: calc(-1 * var(--ch-space-1)) 0 0 calc(-1 * var(--ch-space-1)); }
 .ch-hr-page .ch-hd-it { text-decoration: none; }
 .ch-hr-sec { min-width: 0; }

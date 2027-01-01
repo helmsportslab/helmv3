@@ -139,7 +139,7 @@ export function YourWeek({ load, writes = LIVE_PLAYER_WRITES }: { load: ChViewLo
           {!empty && <p className="ch-hf-ai">CoachHelm is AI and can be wrong. Check the numbers behind a read.</p>}
           {covered && <PageRefreshNotice parts={lost} />}
           {empty ? (
-            <section className="ch-hf-plain">
+            <section className="ch-hf-plain ch-br-empty">
               <EmptyState
                 code="CH-13386"
                 kind="first-run"

@@ -8,7 +8,7 @@ import { Badge, type BadgeTone } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
 
 import Link from 'next/link';
-import { Check, ChevronDown, ChevronRight, Eye, Flag, Lock, MessageCircleQuestion, MessageSquare, Target, Users, X } from 'lucide-react';
+import { ChartNoAxesColumn, Check, ChevronDown, ChevronRight, ClipboardCheck, Eye, Flag, Lock, MessageCircleQuestion, MessageSquare, Target, Users, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ChDeepInsight } from '../../../data/coachhelm-dive-shape';
 import { FILE_SG_FLOOR, FILE_SIGN, fileAimLabel, fileAlertLabel, fileAreaLabel, noReadsState, playerKicker, type ChFileCards, type ChFileField, type ChFileIntent, type ChFilePlan, type ChFileProgress, type ChFileSg, type ChFileStage, type ChFileTrack } from '../../../data/coachhelm-file-shape';
@@ -21,6 +21,7 @@ import { Icon } from '../../../ui/Icon';
 import { RefreshNotice } from '../../../ui/RefreshNotice';
 import { Swap } from '../../../ui/Swap';
 import { Tile } from '../../../ui/Tile';
+import { BrassSeat, Meter, StatFigure } from '../../../ui/Brass';
 import { AreaSeat } from '../AreaSeat';
 import { gapOf } from '../gap-marks';
 import { GapScale } from '../GapScale';
@@ -35,24 +36,17 @@ const AREA: Record<string, string> = { tee: 'Off the tee', approach: 'Approach',
 
 /**
  * One card of the file: the shared Tile, with its rows drawn to the card's sides. `anchor`: the part of the file a link opens at.
- * `lock`: the coach's own, said by the lock beside the title.
+ * `icon`: its brass seat; a card whose rows each have a seat of their own takes none.
  */
-export function FileCard({ title, meta, lock = false, anchor, children }: { title: string; meta?: ReactNode; lock?: boolean; anchor?: string; children: ReactNode }) {
+export function FileCard({ title, meta, icon, rank, anchor, children }: { title: string; meta?: ReactNode; icon?: LucideIcon; rank?: 'rim'; anchor?: string; children: ReactNode }) {
   return (
     <div className="ch-hf-card" data-ch-anchor={anchor}>
       <Tile
         flush
         meta={meta}
-        title={
-          lock ? (
-            <span className="ch-hf-lock">
-              <Icon icon={Lock} size={16} />
-              {title}
-            </span>
-          ) : (
-            title
-          )
-        }
+        title={title}
+        icon={icon}
+        rank={rank}
       >
         {children}
       </Tile>
@@ -98,7 +92,7 @@ export function FeatureCard({
     // A tap anywhere on the card opens the read; the title is the real button, so the actions aren't nested in one.
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title button is the keyboard path
     <section data-ctl="CTL-P013-158"
-      className="feat tap"
+      className="feat tap ch-br-frame ch-br-green"
       data-ch-pressable
       data-ch-hf-read="top"
       data-ch="file-feature"
@@ -176,7 +170,7 @@ export function EarlyFeature({ lens, first, rounds, progress, held = false }: { 
     state !== 'new' && progress?.lastRound ? `Last round ${progress.lastRound}` : null,
   ].filter((f): f is string => !!f);
   return (
-    <section className="feat" data-ch="file-feature" data-ch-noreads={state}>
+    <section className="feat ch-br-frame ch-br-green" data-ch="file-feature" data-ch-noreads={state}>
       {lens === 'coach' ? (
         <div className="feat__who">
           <span>
@@ -260,7 +254,7 @@ export function PlanCard({ plan, lens, first, onDrawn, ask, hasRead = true }: { 
   const declined = !!plan?.handshake.declined;
   const line = !plan ? '' : stage === 'accepted' ? `Accepted ${plan.since ?? ''}` : stage === 'declined' ? `You declined this on ${plan.handshake.declined ?? ''}` : 'Waiting for your answer';
   return (
-    <FileCard anchor="plan" title={mine ? `${first}’s plan` : 'Your plan'} meta={meta}>
+    <FileCard anchor="plan" icon={Flag} rank="rim" title={mine ? `${first}’s plan` : 'Your plan'} meta={meta}>
       <div className="ch-hf-b">
         {mine ? (
           <div className="hs" data-ch-hs={onDrawn}>
@@ -286,9 +280,7 @@ export function PlanCard({ plan, lens, first, onDrawn, ask, hasRead = true }: { 
         ) : (
           <div className="rows ch-hf-coachline">
             <div className="r static">
-              <span className="r__ic">
-                <Icon icon={Users} size={16} />
-              </span>
+              <BrassSeat icon={Users} />
               <span className="r__t">
                 <b>{plan?.coach ? `From ${plan.coach}` : 'From your coach'}</b>
                 <small>{line}</small>
@@ -299,9 +291,7 @@ export function PlanCard({ plan, lens, first, onDrawn, ask, hasRead = true }: { 
         {plan?.goal && <GoalBlock goal={plan.goal} />}
         {plan?.practice && (
           <div className="drill">
-            <span className="r__ic">
-              <Icon icon={Target} size={16} />
-            </span>
+            <BrassSeat icon={Target} />
             <span>
               <b>{plan.practice.drill}</b>
               <small>
@@ -399,7 +389,7 @@ export function FieldCard({ field }: { field: ChFileField }) {
   const stacked = (field.dots ?? []).map((v, i, all) => ({ v, up: all.slice(0, i).filter((x) => x === v).length * 11 + (v === field.me ? 15 : 0) }));
   const top = Math.max(0, ...stacked.map((d) => d.up));
   return (
-    <FileCard anchor="field" title="Last round in context" meta={field.meta}>
+    <FileCard anchor="field" icon={Users} title="Last round in context" meta={field.meta}>
       <div className="ch-hf-b">
         <div className="field">
           <div className="field__t">
@@ -468,7 +458,7 @@ export function SgCard({ sg, who, standingHref, reads = [], onOpen }: { sg: ChFi
                 {r.team != null && <i className="sg__team" style={{ left: `${50 + Math.max(-1, Math.min(1, r.team / scale)) * 50}%` }} />}
               </span>
               <b className={r.tone === 'none' ? 'none' : r.tone}>{r.figure}</b>
-              <span className="sg__go">{about.length > 0 && <Icon icon={ChevronRight} size={14} />}</span>
+              <span className="sg__go">{about.length > 0 && <Icon icon={ChevronRight} size={16} />}</span>
             </>
           );
           return about.length > 0 ? (
@@ -557,13 +547,10 @@ export function FormCard({ form }: { form: ChFileForm }) {
     );
   };
   return (
-    <FileCard title={`Last ${form.rounds.length} rounds`} meta="Against par">
+    <FileCard icon={ChartNoAxesColumn} title={`Last ${form.rounds.length} rounds`} meta="Against par">
       <div className="ch-hf-b form">
         <div className="form__h">
-          <p>
-            <b className="ch-num">{form.average}</b>
-            <span>Scoring average</span>
-          </p>
+          <StatFigure label="Scoring average" value={form.average} />
           {form.halves && (
             <p className="form__v">
               <b>{form.halves.word}</b>
@@ -609,9 +596,9 @@ function readRow(d: ChDeepInsight, lens: FileLens, assigned: boolean, onOpen: (i
             <b>{formatFixed(worth, 1)}</b> <small>strokes</small>
             <span className="ch-sr-only"> a round</span>
           </span>
-          <i aria-hidden="true">
-            <i style={{ width: `${formatFixed((worth / most) * 100, 1)}%` }} />
-          </i>
+          <span aria-hidden="true">
+            <Meter value={worth} max={most} label="" />
+          </span>
         </span>
       )}
       <span className="r__e">
@@ -701,14 +688,13 @@ export function ReadsCard({ cards, lens, fa, onOpen, moreLine, dismissedFailed =
       {firm.length === 0 && !(mine && dismissed.length > 0) ? null : (
         <Swap swapKey={rowsKey} glideAfter={CARD_BOX}>
           <div className="rows">
-            {firm.length > 0 && (cards.from || most > 0) && <h3 className="ch-hf-from ch-num">{[cards.from, most > 0 ? 'Worth in strokes a round' : null].filter(Boolean).join('. ')}</h3>}
+            {firm.length > 0 && cards.from && <h3 className="ch-hf-from ch-num">{cards.from}</h3>}
+            {most > 0 && <p className="ch-hf-scale">Worth in strokes a round</p>}
             {firm.map((d) => readRow(d, lens, !!fa?.assigned[d.base.id], onOpen, most))}
             {mine &&
               dismissed.map((x) => (
                 <div className="r static undo" key={x.id}>
-                  <span className="r__ic">
-                    <Icon icon={X} size={16} />
-                  </span>
+                  <BrassSeat icon={X} />
                   <span className="r__t">
                     <b className="l2 ch-num">Dismissed: {x.title}</b>
                     {(x.ins || x.by) && <small className="ch-num">{x.ins ? 'You, just now' : x.by}</small>}
@@ -771,7 +757,7 @@ export function IntentCard({ intent, first, onEdit }: { intent: ChFileIntent | n
     </span>
   );
   return (
-    <FileCard anchor="intent" lock title={`Your plan for ${first}`} meta={only}>
+    <FileCard anchor="intent" icon={Lock} title={`Your plan for ${first}`} meta={only}>
       {intent ? (
         <>
           <div className="ch-hf-b">
@@ -813,7 +799,7 @@ export function IntentCard({ intent, first, onEdit }: { intent: ChFileIntent | n
 export function TrackCard({ track, first }: { track: ChFileTrack; first: string }) {
   const measured = track.rows.length > 0;
   return (
-    <FileCard anchor="track" title={`${first}’s track record`} meta="This season">
+    <FileCard anchor="track" icon={ClipboardCheck} title={`${first}’s track record`} meta="This season">
       {track.assigned === 0 ? (
         <div className="ch-hf-b">
           <p className="cb-p">No focus assigned to {first} yet this season. Each one a coach assigns lands here with how it went.</p>

@@ -82,7 +82,7 @@ export function gapWords(gap: ReadGap): { toClose: string | null; ahead: string 
       .flatMap((m) => {
         if (m.id === 'you') return [];
         const theirs = printedValue(m.figure);
-        const by = Number((gap.higherBetter ? theirs - own : own - theirs).toFixed(places));
+        const by = Math.round((gap.higherBetter ? theirs - own : own - theirs) * 10 ** places) / 10 ** places;
         return by === 0 || by > 0 !== behind ? [] : [`${formatFixed(Math.abs(by), places)}${unit} ${word} the ${m.id === 'team' ? 'team' : 'Tour'}`];
       })
       .join(', ') || null;

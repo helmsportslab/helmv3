@@ -40,7 +40,7 @@ export function ScorePins({ rounds, fives = false }: { rounds: readonly ScorePin
   const halves = fives && rounds.length === 10 ? [rounds.slice(0, 5), rounds.slice(5)] : [];
   return (
     <div ref={box} className="ch-pins">
-      <svg viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={`Score against par, oldest to newest: ${rounds.map((r) => `${r.date} ${r.printed}`).join(', ')}`}>
+      <svg className="ch-num" viewBox={`0 0 ${W} ${H}`} height={H} role="img" aria-label={`Score against par, oldest to newest: ${rounds.map((r) => `${r.date} ${r.printed}`).join(', ')}`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={W} y1={y(t)} y2={y(t)} className={t === 0 ? 'ch-pins__par' : 'ch-pins__grid'} />
@@ -64,11 +64,11 @@ export function ScorePins({ rounds, fives = false }: { rounds: readonly ScorePin
             <circle cx={x(i)} cy={y(r.toPar)} r={i === last ? 5 : 4} />
           </g>
         ))}
-        <text x={L} y={H - 2}>
+        <text x={L} y={H - 4}>
           {rounds[0]?.date}
         </text>
         {last > 0 && (
-          <text x={W} y={H - 2} textAnchor="end">
+          <text x={W} y={H - 4} textAnchor="end">
             {rounds[last]?.date}
           </text>
         )}

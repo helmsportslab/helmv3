@@ -58,7 +58,7 @@ function Comparison({ read, first }: { read: ChInsight; first: string }) {
   if (!pair && (!c || c.own == null)) return null;
   const points = /\bpts?$/.test(read.value);
   return (
-    <section className="ch-gap-plate">
+    <section className="ch-gap-plate ch-br-green">
       <div className="ch-gap-plate__h">
         <h4>{read.evidence.label}</h4>
         <span>{points ? 'Smaller gap is better' : c?.higherBetter ? 'Higher is better' : 'Lower is better'}</span>

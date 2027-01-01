@@ -1,5 +1,6 @@
 'use client';
 
+import { Ruler, TrendingUp } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useBackTo } from '../../../lib/back-to';
 import { useChPhone } from '../../../lib/use-phone';
@@ -31,7 +32,7 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
   const goBack = useBackTo(back.href);
   const dos = (
     <article className="ch-hd-dos ch-hr-dos">
-      <header className="ch-hd-dos__h">
+      <header className="ch-hd-dos__h ch-br-frame ch-br-green">
         <div className="ch-hl-focus__k">
           <SkelLine width={120} line={27} bar={11} />
         </div>
@@ -66,8 +67,8 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
     </article>
   );
   const first = (
-    <div className="ch-hr-sec" data-ch-read-sec="measured">
-      <TileLoading title="What was measured">
+    <div className="ch-hr-sec ch-hr-card" data-ch-read-sec="measured">
+      <TileLoading icon={Ruler} rank="rim" title="What was measured">
         <div className="ch-hr-body">
           <div className="ch-hd-meas">
             <SkelLine width="52%" line={phone ? 35 : 45} bar={28} />
@@ -139,8 +140,8 @@ export function ReadSkeleton({ chained = false }: { chained?: boolean } = {}) {
         <div className="ch-hd-main">
           <div className="ch-hr-stack">
             {dos}
-            <div className="ch-hr-sec" data-ch-read-sec="moved">
-              <TileLoading title="How it has moved">
+            <div className="ch-hr-sec ch-hr-card" data-ch-read-sec="moved">
+              <TileLoading icon={TrendingUp} title="How it has moved">
                 <div className="ch-hr-body">
                   <SkelLine width="38%" line={18} bar={11} />
                   <Skeleton width="100%" height={168} shape="solid" />

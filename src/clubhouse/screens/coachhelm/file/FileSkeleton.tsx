@@ -22,6 +22,7 @@ export function FileSkeleton({ first, name = first, chained = false }: { first: 
   const wide = useWide();
   const goBack = useBackTo(PLAYER_HELM_HREF.board);
   const lens = (
+    <div className="ch-br-seg">
     <Segmented
       label={`Whose view of ${first ? `${first}’s` : 'this player’s'} file`}
       value="coach"
@@ -32,6 +33,7 @@ export function FileSkeleton({ first, name = first, chained = false }: { first: 
         { value: 'player', label: first ? `As ${first} sees it` : 'As they see it', disabled: true },
       ]}
     />
+    </div>
   );
   const plan = <PlanWaiting title={first ? `${first}’s plan` : 'Plan'} coach />;
   const reads = <ReadsWaiting title="All reads" rows={4} />;
