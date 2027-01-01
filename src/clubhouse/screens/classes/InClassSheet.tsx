@@ -207,7 +207,7 @@ function SheetBody({ day, status, now, opts, onRetry, onEditTerm, onBreaks, onCl
     <div className="ch-ca-body">
       {offline && updated && <p className="ch-ca-updated" data-ch-code="CH-2970">Updated {updated}</p>}
       {model.answer && (
-        <div className="ch-ca-answer" data-on-green="">
+        <div className="ch-ca-answer ch-br-frame" data-on-green="">
           <div className="ch-ca-answer__w">
             <span>{model.answer.lead}</span> {model.answer.time && <b className="ch-num">{model.answer.time}</b>} {model.answer.later && <span className="ch-num">{model.answer.later}</span>}
           </div>

@@ -1013,7 +1013,7 @@ html[data-fw-theme='dark'] .ch-cl-ok__ic {
 [data-ch-crh='on'] .ch-cl-term__soon dt {
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 [data-ch-crh='on'] .ch-cl-chip.is-warn {
   padding: 4px 8px;
@@ -1657,9 +1657,9 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 /* Brass where it meets today, amber where the team is in its way. */
 .ch-cl-card__week em.is-today {
-  background: var(--ch-band-accent);
-  border-color: var(--ch-chart-gilt);
-  color: var(--ch-on-brass-ink);
+  background: var(--ch-brass-foil);
+  border-color: var(--ch-brass-mark);
+  color: var(--ch-brass-on);
 }
 .ch-cl-card__week em.is-clash {
   border: 2px solid var(--ch-warn-icon);
@@ -1745,9 +1745,19 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 /* ── More detail (1 Jan 2027): next up, the timetable, golf during class, exams, open time ─────────────────
    Brass says one thing on this page: a time or a day to be somewhere. Next up, this week of the term, the days ahead, and now. */
-.ch-cl {
-  --ch-cl-brass: var(--ch-band-accent);
-  --ch-cl-brass-ink: var(--ch-on-brass-ink);
+/* Brass filled with the day or the time it marks: today's date, now, this week's exam. */
+:is(.ch-cl-tt__hrs > .ch-cl-tt__pill, .ch-cl-tt__day.is-today .ch-cl-tt__h b, .ch-cl-tr__now, .ch-cl-count[data-soon]) {
+  background: var(--ch-brass-foil);
+  box-shadow: var(--ch-brass-bevel);
+  color: var(--ch-brass-on);
+}
+/* Short titles: the head's fact stays beside them, and still drops under at large text. */
+[data-ui='clubhouse'] main.ch-cl .ch-tile.ch-tile .ch-br-seat + .ch-tile__title.ch-tile__title {
+  flex-basis: max-content;
+}
+/* The frame's keyline on the green card, in the brass made for green. */
+.ch-cl-term.ch-br-frame {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
 
 /* Next up, on the green. */
@@ -1798,7 +1808,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 .ch-cl-up__t {
   font: var(--ch-type-figure-lead);
   letter-spacing: var(--ch-track-34);
-  color: var(--ch-cl-brass);
+  color: var(--ch-brass-bright);
   white-space: nowrap;
 }
 .ch-cl-up__t em {
@@ -1862,7 +1872,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   }
 }
 .ch-cl-then__r > span {
-  color: var(--ch-cl-brass);
+  color: var(--ch-brass-bright);
 }
 .ch-cl-then__r em {
   font-style: normal;
@@ -1933,8 +1943,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   background: var(--ch-hero-mint-strong);
 }
 .ch-cl-weeks__bar > i.is-now {
-  background: var(--ch-cl-brass);
-  outline: 2px solid var(--ch-cl-brass);
+  background: var(--ch-brass);
+  outline: 2px solid var(--ch-brass);
 }
 /* The month that begins in a week, under it. */
 .ch-cl-weeks__bar > i > span {
@@ -2051,9 +2061,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   z-index: 2;
   padding: var(--ch-space-0_5) var(--ch-space-1);
   border-radius: var(--ch-radius-sm);
-  background: var(--ch-cl-brass);
   font: var(--ch-type-12-strong);
-  color: var(--ch-cl-brass-ink);
 }
 .ch-cl-tt__h {
   display: grid;
@@ -2070,10 +2078,6 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   border-radius: 50%;
   font: var(--ch-type-15-strong);
   color: var(--ch-text-primary);
-}
-.ch-cl-tt__day.is-today .ch-cl-tt__h b {
-  background: var(--ch-cl-brass);
-  color: var(--ch-cl-brass-ink);
 }
 .ch-cl-tt__day.is-past .ch-cl-tt__h b {
   color: var(--ch-text-secondary);
@@ -2120,7 +2124,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   background: repeating-linear-gradient(to bottom, var(--ch-separator) 0 var(--ch-hairline-w), transparent var(--ch-hairline-w) calc(100% / var(--hrs)));
 }
 .ch-cl-tt__day.is-today .ch-cl-tt__col {
-  background-color: color-mix(in srgb, var(--ch-cl-brass) 9%, transparent);
+  background-color: color-mix(in srgb, var(--ch-brass) 9%, transparent);
 }
 .ch-cl-tt__b {
   position: absolute;
@@ -2219,8 +2223,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 }
 /* The class that is on fills with brass from its start to now: the line runs on through it, behind its words. */
 .ch-cl-tt__b.is-class[data-on] {
-  border: 2px solid var(--ch-chart-gilt);
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--ch-cl-brass) 42%, var(--ch-cl-t)) calc(var(--gone) - 2px), var(--ch-chart-gilt) 0 var(--gone), var(--ch-cl-t) 0);
+  border: 2px solid var(--ch-brass-mark);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ch-brass) 42%, var(--ch-cl-t)) calc(var(--gone) - 2px), var(--ch-brass-mark) 0 var(--gone), var(--ch-cl-t) 0);
 }
 @media (hover: hover) {
   .ch-cl-tt__b.is-class:hover {
@@ -2265,7 +2269,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   left: 0;
   z-index: 0;
   height: 2px;
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
   pointer-events: none;
 }
 .ch-cl-tt__now::before {
@@ -2275,7 +2279,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
   border: 2px solid var(--ch-card-bg);
   content: '';
 }
@@ -2329,8 +2333,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   bottom: 0;
   width: 4px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-cl-brass);
-  outline: 1.5px solid var(--ch-cl-brass-ink);
+  background: var(--ch-brass);
+  outline: 1.5px solid var(--ch-brass-on);
   transform: translateX(-50%);
 }
 .ch-cl-tr__now {
@@ -2338,9 +2342,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   align-self: center;
   padding: var(--ch-space-0_5) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
-  background: var(--ch-cl-brass);
   font: var(--ch-type-12-strong);
-  color: var(--ch-cl-brass-ink);
 }
 @container chcl (max-width: 330px) {
   .ch-cl-tr__now ~ svg {
@@ -2426,13 +2428,13 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   width: calc(44 * var(--ch-type-k-read));
   min-height: calc(46 * var(--ch-type-k-read));
   border-radius: var(--ch-radius-md);
-  background: var(--ch-well-bg-flat);
-  border: var(--ch-hairline-w) solid var(--ch-cl-brass);
+  background: var(--ch-brass-wash);
+  box-shadow: var(--ch-brass-ring);
 }
 .ch-cl-plate em {
   font: var(--ch-type-caption);
   font-style: normal;
-  color: var(--ch-text-secondary);
+  color: var(--ch-brass-ink);
 }
 .ch-cl-plate b {
   font: var(--ch-type-headline);
@@ -2512,8 +2514,6 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 .ch-cl-count[data-soon] {
   padding-block: var(--ch-space-1);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-cl-brass);
-  color: var(--ch-cl-brass-ink);
 }
 .ch-cl-count[data-soon] em {
   color: inherit;

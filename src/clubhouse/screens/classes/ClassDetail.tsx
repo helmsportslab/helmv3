@@ -1,6 +1,6 @@
 'use client';
 
-import { Bus, CalendarDays, Pencil, RotateCw, TriangleAlert } from 'lucide-react';
+import { Bus, CalendarDays, Flag, Pencil, RotateCw, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   calendarGap,
@@ -209,7 +209,7 @@ export function ClassDetail({
             )}
           </dl>
           {missed.length > 0 && (
-            <Tile level={3} title="Meets during golf" meta={plural(missed.reduce((n, m) => n + m.dates.length, 0), 'meeting')} flush>
+            <Tile level={3} icon={Flag} title="Meets during golf" meta={plural(missed.reduce((n, m) => n + m.dates.length, 0), 'meeting')} flush>
               <GroupList inset="var(--ch-tile-inset)">
                 {missed.map(({ t, dates }) => (
                   <GroupRow key={t.key} className="ch-cl-wk">
@@ -222,7 +222,7 @@ export function ClassDetail({
               </GroupList>
             </Tile>
           )}
-          <Tile level={3} title="This week" meta={plural(thisWeek.length, 'meeting')} flush>
+          <Tile level={3} icon={CalendarDays} title="This week" meta={plural(thisWeek.length, 'meeting')} flush>
             {thisWeek.length > 0 ? (
               <GroupList inset="var(--ch-tile-inset)">
                 {thisWeek.map((d) => {

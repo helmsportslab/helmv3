@@ -357,7 +357,7 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
 }
 .ch-ca-strip__axis {
   position: relative;
@@ -401,6 +401,7 @@
   border-radius: var(--ch-radius-lg);
   background: var(--ch-feature-bg);
   color: var(--ch-on-green-plate);
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
 }
 .ch-ca-answer__w {
   display: grid;
@@ -410,7 +411,7 @@
 .ch-ca-answer__w b {
   font: var(--ch-type-display);
   letter-spacing: var(--ch-track-28);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-ca-answer dl {
   display: flex;

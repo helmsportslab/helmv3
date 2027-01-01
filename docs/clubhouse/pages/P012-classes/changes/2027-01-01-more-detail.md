@@ -43,6 +43,8 @@ Held items:     the two Classes migrations stay held
 - What your coach sees says a player's state once, and says No class right now
   instead of No class status when sharing is on and nothing is on.
 - A class saved twice by an import counts once in the week and its hours.
+- The shared brass parts are in: the term card and the coach's answer wear the
+  brass frame, Your week the rim, and every card's icon sits in a brass seat.
 - Brass marks time on this page: the next time, today, now, this week. Amber
   stays for a clash, with its sign.
 - A class's sheet starts with the class; the status switch and exams follow.

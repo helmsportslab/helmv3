@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useId, type ReactNode } from 'react';
-import { AlertTriangle, CalendarDays, ChevronRight } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, Layers2, Sun } from 'lucide-react';
 import { formatWith } from '../../lib/dates';
 import { useChClock } from '../../lib/use-clock';
 import {
@@ -93,7 +93,7 @@ export function TermCard({ term, classes, week, exams, todayIso, overlaps, overl
   const headingId = useId();
   const pct = `${Math.max(0, Math.min(1, term.progress)) * 100}%`;
   return (
-    <section className={'ch-cl-term' + (desk ? ' is-desk' : '')} aria-labelledby={headingId} data-on-green="">
+    <section className={'ch-cl-term ch-br-frame' + (desk ? ' is-desk' : '')} aria-labelledby={headingId} data-on-green="">
       {lead && <div className="ch-cl-term__lead">{lead}</div>}
       <div className="ch-cl-term__main">
         <div className="ch-cl-term__top">
@@ -361,7 +361,7 @@ export function TodayCard({ classes, term, todayIso, week, covered = false, minu
       </GroupList>
     );
   return (
-    <Tile title="Today" meta={weekday} flush className="ch-cl-today">
+    <Tile icon={Sun} title="Today" meta={weekday} flush className="ch-cl-today">
       {first ? (
         // A class day: how many, when the first one starts, and where they fall over the day. Nothing here reads a clock, so
         // the server and the phone draw the same line.
@@ -409,7 +409,7 @@ export function OverlapsCardCrh({ groups, clashes: allClashes = [], error, cover
   if (!groups.length && !clashes.length && !error) return null;
   const count = groups.length + clashes.length;
   return (
-    <Tile title="Overlaps" flush className="ch-cl-overlaps" meta={count > 0 ? <span className="ch-cl-chip is-warn ch-num">{count}{groups.length ? ` ${when}` : ''}</span> : undefined}>
+    <Tile icon={Layers2} title="Overlaps" flush className="ch-cl-overlaps" meta={count > 0 ? <span className="ch-cl-chip is-warn ch-num">{count}{groups.length ? ` ${when}` : ''}</span> : undefined}>
       {error && (
         <div className="ch-cl-tilenote">
           <RefreshNotice code="CH-12202" title="The team’s events didn’t load" body="Overlaps with practice and travel can’t be checked right now. Nothing has changed. Try again." covered={covered} />

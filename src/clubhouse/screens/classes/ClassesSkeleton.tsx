@@ -1,5 +1,6 @@
 import '../../styles/classes.css';
 import type { CSSProperties } from 'react';
+import { CalendarDays, Flag, Hourglass, NotebookPen, Sun, UserRoundCheck } from 'lucide-react';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { PageLoading } from '../../ui/PageLoading';
 import { Skeleton, SkelLine, SkelRows } from '../../ui/States';
@@ -17,7 +18,7 @@ function GreenBar({ line, bar, width }: { line: number; bar: number; width: numb
 /** The term card, green while it waits, with ivory bars where its words land. */
 function TermWaiting({ desk }: { desk: boolean }) {
   return (
-    <div className={'ch-cl-term' + (desk ? ' is-desk' : '')}>
+    <div className={'ch-cl-term ch-br-frame' + (desk ? ' is-desk' : '')}>
       <div className="ch-cl-term__lead">
         <span className="ch-cl-up">
           <span className="ch-cl-up__k">
@@ -68,7 +69,7 @@ function TermWaiting({ desk }: { desk: boolean }) {
 /** The timetable in waiting: its own columns and hours, with a few blocks where classes fall. */
 function WeekWaiting() {
   return (
-    <TileLoading title="Your week" flush className="ch-cl-week">
+    <TileLoading rank="rim" icon={CalendarDays} title="Your week" flush className="ch-cl-week">
       <div className="ch-cl-tt" style={{ '--n': 5, '--hrs': 8 } as CSSProperties}>
         <div className="ch-cl-tt__rail" />
         {[0, 1, 2, 3, 4].map((d) => (
@@ -169,24 +170,24 @@ export function ClassesSkeleton() {
         <div className="ch-cl-dgrid is-week">
           <WeekWaiting />
           <div className="ch-cl-dgrid__side">
-            <TileLoading title="Today" rows={3} lead flush className="ch-cl-today" />
-            <TileLoading title="Open time" rows={5} lead flush />
+            <TileLoading icon={Sun} title="Today" rows={3} lead flush className="ch-cl-today" />
+            <TileLoading icon={Hourglass} title="Open time" rows={5} lead flush />
           </div>
         </div>
         <div className="ch-cl-dgrid is-ahead">
-          <TileLoading title="Golf during class" rows={2} lead flush />
-          <TileLoading title="Exams" rows={2} lead flush />
+          <TileLoading icon={Flag} title="Golf during class" rows={2} lead flush />
+          <TileLoading icon={NotebookPen} title="Exams" rows={2} lead flush />
         </div>
         <div className="ch-cl-dgrid">
           <Deck cards={5} />
           <div className="ch-cl-dgrid__side">
-            <TileLoading title="What your coach sees" rows={3} flush className="ch-cl-status" />
+            <TileLoading icon={UserRoundCheck} title="What your coach sees" rows={3} flush className="ch-cl-status" />
           </div>
         </div>
       </div>
       <div className="ch-cl-sk is-phone" data-ch-crh="on" aria-hidden="true">
         <TermWaiting desk={false} />
-        <TileLoading title="Today" flush className="ch-cl-today">
+        <TileLoading icon={Sun} title="Today" flush className="ch-cl-today">
           <div className="ch-cl-today2">
             <SkelLine line={18} bar={12} width={160} />
             <div className="ch-cl-ribbon-wrap">
@@ -197,9 +198,9 @@ export function ClassesSkeleton() {
           <SkelRows rows={3} lead />
         </TileLoading>
         <WeekWaiting />
-        <TileLoading title="Golf during class" rows={2} lead flush />
-        <TileLoading title="Exams" rows={2} lead flush />
-        <TileLoading title="Open time" rows={5} lead flush />
+        <TileLoading icon={Flag} title="Golf during class" rows={2} lead flush />
+        <TileLoading icon={NotebookPen} title="Exams" rows={2} lead flush />
+        <TileLoading icon={Hourglass} title="Open time" rows={5} lead flush />
         <Deck cards={5} />
       </div>
     </PageLoading>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, GraduationCap, Ellipsis, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { ChevronDown, Ellipsis, GraduationCap, Plus, Trash2, TriangleAlert, Upload, UserRoundCheck } from 'lucide-react';
 import { clashLines, classClashes, classNameOf, conflictsOf, daysLabel, groupConflicts, importKey, inOwnTerm, meetsOn, orderClasses, sameTerm, shortDay, splitByTerm, syncStartFor, termNamer, termUnderWay, toChClass, zonedParts, type ChClass, type ChClassesPage, type ChClassInput, type ChClassRow, type ChImportRow } from '../../data/classes-shape';
 import { chTrail } from '../../lib/track';
 import { friendlyReason, normalise, useAction, type ServerResult } from '../../lib/use-action';
@@ -604,7 +604,7 @@ export function ClassesView({ data, writes, statusWrites }: { data: ChClassesPag
     </SectionBoundary>
   );
   const crhStatus = (
-    <Tile title="What your coach sees" flush className="ch-cl-status">
+    <Tile icon={UserRoundCheck} title="What your coach sees" flush className="ch-cl-status">
       {statusWrites && (
         <SectionBoundary surface="classes.status" label="Class status" code="CH-12203">
           <ClassStatusPanel

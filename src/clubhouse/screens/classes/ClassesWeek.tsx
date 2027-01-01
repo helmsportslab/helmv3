@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, ChevronRight, MapPin, Plus, TriangleAlert } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight, Flag, Hourglass, MapPin, NotebookPen, Plus, TriangleAlert } from 'lucide-react';
 import { clockLabel, dateOf, DAY_LONG, eventLabel, eventWhen, eventWindowOn, inTerm, isFlexible, shortDay, tabParts, timeLabel, timeRange, toMinutes, DAY_SHORT, dayToken, longDay, type ChClass, type ChTeamEvent, type ChTerm } from '../../data/classes-shape';
 import { dayHref, daysBetween, eventHref, isAway, longestOpen, meetingsHit, nextUpName, OPEN_FROM, OPEN_TO, spanWords, type ChGrid, type ChGridDay, type ChNextUp, type ChTrip, type ChTripClasses } from '../../data/classes-week';
 import type { ChClock } from '../../lib/clock-cookie';
@@ -150,7 +150,7 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
   }, [todayIso]);
   const meta = grid.inClass > 0 ? `${spanWords(grid.inClass)} in class` : undefined;
   return (
-    <Tile title={title} meta={meta} flush className="ch-cl-week">
+    <Tile rank="rim" icon={CalendarDays} title={title} meta={meta} flush className="ch-cl-week">
       <div ref={box} className={'ch-cl-tt' + (allDay ? ' has-all' : '')} style={{ '--n': grid.days.length, '--hrs': (grid.to - grid.from) / 60 } as CSSProperties}>
         <div className="ch-cl-tt__rail ch-num" aria-hidden="true">
           <div className="ch-cl-tt__hrs">
@@ -284,13 +284,13 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
   const clear = list.filter((t) => !rows.includes(t));
   const shown = all ? rows : rows.slice(0, TRIPS_SHOWN);
   return (
-    <Tile title="Golf during class" meta={total > 0 ? `${plural(total, 'class meeting')} affected` : undefined} flush list={!error && list.length > 0} className="ch-cl-trips">
+    <Tile icon={Flag} title="Golf during class" meta={total > 0 ? `${plural(total, 'class meeting')} affected` : undefined} flush list={!error && list.length > 0} className="ch-cl-trips">
       {error ? (
         <div className="ch-cl-tilenote">
           <RefreshNotice code="CH-12207" title="The team’s trips didn’t load" body="Your classes are right. The trips and competition that meet them are missing. Try again." covered={covered} />
         </div>
       ) : list.length === 0 ? (
-        <div className="ch-cl-tilenote">
+        <div className="ch-cl-tilenote ch-br-empty">
           <EmptyState kind="first-run" shape="rows" shapeCount={2} title="No trips or competition yet" body={`What your coach adds before ${shortDay(term.end)} shows here with the classes it meets.`} />
         </div>
       ) : (
@@ -338,7 +338,7 @@ export function TripsTile({ list, term, error, covered }: { list: readonly ChTri
 /** The exams still to come, soonest first, each counted down and checked against the trips. Adding one starts from its class. */
 export function ExamsTile({ exams, ready, failed, loading, onRetry, classes, trips, term, todayIso, onOpen, onAdd }: { exams: readonly ChExam[]; /** The read has answered once. Until then nothing is said about there being none. */ ready: boolean; failed: boolean; loading: boolean; onRetry: () => void; classes: readonly ChClass[]; trips: readonly ChTrip[]; term: ChTerm; todayIso: string; onOpen: (c: ChClass) => void; /** Opens the class with its exam form up. */ onAdd: (c: ChClass) => void }) {
   const hours = useChClock();
-  if (!ready) return <TileLoading title="Exams" rows={2} lead flush className="ch-cl-exams" />;
+  if (!ready) return <TileLoading icon={NotebookPen} title="Exams" rows={2} lead flush className="ch-cl-exams" />;
   const mine = classes.filter((c) => inTerm(c, term));
   const rows = [...exams].filter((x) => x.on >= todayIso).sort((a, b) => a.on.localeCompare(b.on) || a.start.localeCompare(b.start));
   const awayFor = (x: ChExam) =>
@@ -358,7 +358,7 @@ export function ExamsTile({ exams, ready, failed, loading, onRetry, classes, tri
     />
   );
   return (
-    <Tile title="Exams" meta={rows.length ? `${rows.length} to come` : undefined} flush list={!failed && rows.length > 0} className="ch-cl-exams">
+    <Tile icon={NotebookPen} title="Exams" meta={rows.length ? `${rows.length} to come` : undefined} flush list={!failed && rows.length > 0} className="ch-cl-exams">
       {failed ? (
         <div className="ch-cl-tilenote">
           <InlineNotice code="CH-12210" title="Your exams didn’t load" body="Nothing you saved is lost. Try again." onRetry={onRetry} retrying={loading} />
@@ -420,7 +420,7 @@ export function OpenTile({ days, todayIso, minute, error, covered, examsMissing 
   const hours = useChClock();
   const rows = days.map((d) => ({ d, open: longestOpen(d, d.iso === todayIso ? minute : undefined) }));
   return (
-    <Tile title="Open time" meta={error ? undefined : 'Next five weekdays'} flush list={!error} className="ch-cl-open">
+    <Tile icon={Hourglass} title="Open time" meta={error ? undefined : 'Next five weekdays'} flush list={!error} className="ch-cl-open">
       {error ? (
         <div className="ch-cl-tilenote">
           <RefreshNotice code="CH-12207" title="The team’s events didn’t load" body="Open time can’t be worked out without them. Try again." covered={covered} />
