@@ -2192,7 +2192,6 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   --ch-rd-lead-12: calc(14 * var(--ch-type-k));
 }
 .ch-rd-lib {
-  --ch-type-rd-lead: 600 calc(40 * var(--ch-type-k)) / calc(44 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-type-rd-low: 600 calc(60 * var(--ch-type-k)) / calc(60 * var(--ch-type-k)) var(--ch-font-sans);
   --ch-rf-gap: var(--ch-space-4);
   /* The list card's inner margin. */
@@ -2611,7 +2610,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   color: var(--ch-text-primary);
   text-decoration: none;
 }
-:is(.ch-rd-move, .ch-rd-kind, .ch-rd-crs, .ch-rd-usual, .ch-rd-tik).is-link[data-ch-pressed] {
+:is(.ch-rd-move, .ch-rd-kind, .ch-rd-crs, .ch-rd-usual).is-link[data-ch-pressed] {
   background: var(--ch-sel);
 }
 :is(.ch-rd-move, .ch-rd-kind, .ch-rd-crs, .ch-rd-usual, .ch-rd-tik, .ch-rd-allcourses):focus-visible {
@@ -2619,7 +2618,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   outline-offset: -2px;
 }
 @media (hover: hover) {
-  :is(.ch-rd-move, .ch-rd-kind, .ch-rd-crs, .ch-rd-usual, .ch-rd-tik).is-link:hover,
+  :is(.ch-rd-move, .ch-rd-kind, .ch-rd-crs, .ch-rd-usual).is-link:hover,
   .ch-rd-allcourses:hover {
     background: var(--ch-sel);
   }
@@ -2650,29 +2649,6 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
   justify-content: space-between;
   gap: var(--ch-space-4);
   min-width: 0;
-}
-.ch-rd-recent__lead {
-  display: flex;
-  align-items: center;
-  gap: var(--ch-space-4);
-}
-.ch-rd-recent__lead > b {
-  flex: none;
-  font: var(--ch-type-rd-lead);
-  letter-spacing: var(--ch-track-28);
-  color: var(--ch-text-primary);
-}
-.ch-rd-recent__lead > span {
-  display: grid;
-  justify-items: start;
-  gap: var(--ch-space-1);
-  min-width: 0;
-}
-.ch-rd-recent__say {
-  font: var(--ch-type-15);
-  letter-spacing: var(--ch-track-15);
-  color: var(--ch-text-secondary);
-  text-wrap: pretty;
 }
 .ch-rd-tix {
   flex: 1;
@@ -2920,6 +2896,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-res__r > b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
 }
 .ch-rd-nines {
   display: flex;
@@ -2935,6 +2912,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 .ch-rd-nines b {
   margin-inline-start: var(--ch-space-1);
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-text-primary);
 }
 
@@ -3103,6 +3081,7 @@ html:not([data-fw-theme='dark']) .ch-trl.is-loading .ch-trl-card {
 }
 .ch-rd-low__f b {
   font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
   color: var(--ch-on-green-ink);
 }
 .ch-rd-low__w {
@@ -3127,8 +3106,8 @@ a.ch-rd-low__go[data-ch-pressed] {
   }
 }
 a.ch-rd-low__go:focus-visible {
-  outline: 2px solid var(--ch-on-green-ink);
-  outline-offset: -4px;
+  outline: 2px solid var(--ch-border-focus-on-dark);
+  outline-offset: -2px;
 }
 
 /* Its own eighteen, in brass and ivory. */
@@ -3251,7 +3230,7 @@ a.ch-rd-low__go:focus-visible {
     grid-row: 1 / span 2;
   }
   .ch-rd-low__n > b {
-    font: var(--ch-type-rd-lead);
+    font: var(--ch-type-display-xl);
   }
   .ch-rd-low__c {
     align-self: end;

@@ -9,6 +9,7 @@ import { filterFor, statsHref, withTypes } from '../../data/stats-filter';
 import { formatFixed, formatToPar } from '../../lib/format';
 import { plural, pluralWord } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
+import { StatFigure } from '../../ui/Brass';
 import type { ContextMenuBind } from '../../ui/ContextMenu';
 import { DeltaChip, deltaState } from '../../ui/DeltaChip';
 import { GolfGlyph, type GolfGlyphName } from '../../ui/golf-glyphs';
@@ -184,18 +185,18 @@ export function RecentRounds({ story, open, phone }: { story: SeasonStoryData; o
     <Tile className="ch-rd-recent" rank="lead" title={`Last ${n} counted rounds`} list>
       <div className="ch-rd-recent__in">
         <div className="ch-rd-recent__l">
-          <div className="ch-rd-recent__lead">
-            {/* Until there is something to compare, their average is the season's, which the masthead has already said: how far apart they are is new. */}
-            <b className="ch-num">{compared ? formatFixed(recent.avg, 1) : lo === hi ? lo : `${lo} to ${hi}`}</b>
-            <span>
-              {compared && <DeltaChip value={recent.before.delta} se={recent.before.se} better="lower" against="against the rounds before" />}
-              <span className="ch-rd-recent__say ch-num">{recentLine(recent, counted.length)}</span>
-            </span>
-          </div>
+          {/* Until there is something to compare, their average is the season's, which the masthead has already said: how far apart they are is new. */}
+          <StatFigure
+            size="lg"
+            label={compared ? 'Average score' : 'Low to high'}
+            value={compared ? formatFixed(recent.avg, 1) : lo === hi ? lo : `${lo} to ${hi}`}
+            delta={compared && <DeltaChip value={recent.before.delta} se={recent.before.se} better="lower" against="against the rounds before" />}
+            context={<span className="ch-num">{recentLine(recent, counted.length)}</span>}
+          />
           <ol className="ch-rd-tix">
             {[...recent.rounds].reverse().map((r) => (
               <li key={r.id}>
-                <Go data-ctl="CTL-P011-302" href={open.href(r)} className="ch-rd-tik" bind={open.bind(r)} onClick={() => open.onOpen(r)}>
+                <Go data-ctl="CTL-P011-302" href={open.href(r)} className="ch-rd-tik ch-br-press" bind={open.bind(r)} onClick={() => open.onOpen(r)}>
                   <span className="ch-rd-tik__d ch-num">{shortDay(r.date)}</span> <b className="ch-num">{r.score}</b>{' '}
                   <ScorePlate toPar={r.toPar} text={formatToPar(r.toPar)} label={r.toPar == null ? 'no score to par' : formatToPar(r.toPar)} /> <span className="ch-rd-tik__c">{r.course}</span>
                 </Go>
@@ -251,7 +252,7 @@ const aheadText = (low: ChSeasonLow) =>
 export function SeasonLow({ low, open }: { low: ChSeasonLow; open: Opening }) {
   const { round: r, holes } = low;
   return (
-    <section className="ch-rd-low" aria-labelledby="ch-rd-low-t">
+    <section className="ch-rd-low ch-br-green" aria-labelledby="ch-rd-low-t">
       <h2 id="ch-rd-low-t">{low.only ? 'First counted round' : 'Season best'}</h2>
       <Go data-ctl="CTL-P011-303" href={open.href(r)} className="ch-rd-low__go" bind={open.bind(r)} onClick={() => open.onOpen(r)}>
         <span className="ch-rd-low__n">
@@ -489,9 +490,10 @@ export function StorySkeleton() {
       <Tile className="ch-rd-recent" rank="lead" title={`Last ${RECENT} counted rounds`} list>
         <div className="ch-rd-recent__in">
           <div className="ch-rd-recent__l">
-            <div className="ch-rd-recent__lead">
-              <Skeleton width={82} height={40} />
-              <Skeleton width={150} height={12} />
+            <div className="ch-br-fig">
+              <Skeleton width={84} height={12} />
+              <Skeleton width={96} height={41} />
+              <Skeleton width={170} height={12} />
             </div>
             <div className="ch-rd-tix">
               {Array.from({ length: RECENT }, (_, i) => (

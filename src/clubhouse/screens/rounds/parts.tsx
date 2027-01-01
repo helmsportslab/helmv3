@@ -459,7 +459,7 @@ export function RoundRow({ r, href, onOpen, bind, season = false, event, mark, '
         )}
       </span>{' '}
       <span className="ch-rd-sc__nines ch-num" aria-hidden="true">
-        {r.out != null && r.inn != null ? `${r.out}, ${r.inn}` : NO_DATA}
+        {r.out != null && r.inn != null ? `${r.out}, ${r.inn}` : <NoData />}
       </span>
       <span className="ch-rd-sc__m">
         <Meter label="Fairways" value={ofText(r.fairways)} share={ofShare(r.fairways)} /> <Meter label="Greens" value={ofText(r.greens)} share={ofShare(r.greens)} />{' '}
