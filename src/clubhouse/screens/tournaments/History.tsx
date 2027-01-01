@@ -17,6 +17,7 @@ import { barAxis, barLength, ratingGap, seasonRuns, trendNote, trendPoints, tren
 import { HEAD_LINE, TourCard, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourViewSwitch, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { SeasonsSideBySide, TeamsWeMeet } from './SeasonWidgets';
 import { SeasonLedger } from './SeasonLedger';
 import type { ChTourHistoryData, ChTourHistorySearch, HistoryProps } from './types';
 import '../../styles/tournaments-review.css';
@@ -151,6 +152,12 @@ function HistoryReady({ data, search, phone }: { data: ChTourHistoryData; search
               </SectionBoundary>
             )}
           </TourCard>
+          <SectionBoundary surface="tournaments.history.seasons" label="Season by season" code="CH-16294">
+            <div className="ch-tour-cols is-two">
+              <SeasonsSideBySide data={data} phone={phone} />
+              <TeamsWeMeet data={data} />
+            </div>
+          </SectionBoundary>
           {!phone && (
             <TourCard id="ch-tour-hist-every" title="Every event" note="Graduated players stay with the events they played">
               <SectionBoundary surface="tournaments.history.ledger" label="Every event" code="CH-16294">

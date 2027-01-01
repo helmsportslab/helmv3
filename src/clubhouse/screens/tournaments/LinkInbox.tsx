@@ -22,10 +22,13 @@ import { CONFIDENCE_WORDS, dayMismatch, openCandidates, PICK_WORDS, roundOption,
 import { HEAD_LINE, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
+import '../../styles/tournaments-season.css';
 import type { ChTourAsideRound, ChTourLinkCandidate, ChTourLinksData, ChTourPlayer, LinkInboxProps } from './types';
 import '../../styles/tournaments-review.css';
 
 const TITLE_ID = 'ch-tour-links-title';
+/** How many of the three notches a match fills. */
+const SURE = { high: 3, medium: 2, low: 1 } as const;
 const NONE = '';
 
 /**
@@ -375,7 +378,14 @@ function LinkRow({
               <TourChip>{PICK_WORDS}</TourChip>
             ) : (
               <>
-                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>{conf.label} match</TourChip>
+                <TourChip tone={c.suggestion.confidence === 'high' ? 'ok' : undefined}>
+                  <span className="ch-tour-sure" aria-hidden="true">
+                    {[0, 1, 2].map((i) => (
+                      <i key={i} className={i < SURE[c.suggestion!.confidence] ? 'is-in' : undefined} />
+                    ))}
+                  </span>
+                  {conf.label} match
+                </TourChip>
                 <span className="ch-tour-links-muted">{conf.why}</span>
               </>
             )}

@@ -22,12 +22,14 @@ import { EmptyState } from '../../ui/States';
 import { TrustChip } from '../../ui/TrustChip';
 import { openEvents } from './event-order';
 import { LiveStamp, useLiveRefresh } from './live-refresh';
-import { daysUntil, firstTeeLabel, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
+import { daysUntil, firstTeeLabel, formatToPar, inDays, playerShowChip, teamToday, tourDay, tourDayTime, tourRange } from './format';
 import { cardLine, HoleSheet } from './HoleSheet';
 import { STATUS_WORDS } from './score-entry';
 import { OfficialResults, ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, TourState, useTourPhone } from './parts';
 import { useTourPaths } from './paths';
 import { TourBars } from './TourBars';
+import { DaysOut, MyScoring } from './SeasonWidgets';
+import { LeadFigure, ParChart } from './ParChart';
 import { useSheet } from './use-sheet';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
 import { TripSection } from './trip-row';
@@ -116,6 +118,7 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
       {rest}
     </TourCard>
   );
+  const scoring = played.length > 0 && <MyScoring rows={shown} before={played.filter((x) => seasonLabelOf(x.startDate) === seasons[seasons.indexOf(season ?? '') + 1])} season={season ?? ''} phone={phone} />;
   return (
     <TourMain view="player" phone={phone} labelledBy={TITLE_ID} className="ch-tour-pl">
       <TourPhoneTop phone={phone} title="Tournaments" />
@@ -146,37 +149,43 @@ function ListPage({ data, phone }: { data: ChTourPlayerData; phone: boolean }) {
               {card}
               {comingUp}
               {onCalendar}
+              {scoring}
             </>
           ) : (
             (card || onCalendar) && (
+              // Their next event and how they score, beside what follows and what is done.
               <div className="ch-tour-pl-col">
                 {card}
-                {comingUp}
-                {onCalendar}
+                {played.length > 0 ? scoring : comingUp}
+                {!card || !played.length ? onCalendar : null}
               </div>
             )
           )}
           {played.length > 0 && (
-            <TourCard
-              id="ch-tour-pl-played"
-              title="Played"
-              note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
-              actions={
-                seasons.length > 1 ? (
-                  <Select
-                    label="Season"
-                    value={season ?? ''}
-                    options={seasons.map((x) => ({ value: x, label: x }))}
-                    onChange={(v) => {
-                      haptic('select');
-                      setPicked(v);
-                    }}
-                  />
-                ) : undefined
-              }
-            >
-              {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
-            </TourCard>
+            <div className="ch-tour-pl-col">
+              {!phone && (card || onCalendar ? comingUp : scoring)}
+              {!phone && card && onCalendar}
+              <TourCard
+                id="ch-tour-pl-played"
+                title="Played"
+                note={phone ? 'Your total, to par' : 'Your own scores, round by round'}
+                actions={
+                  seasons.length > 1 ? (
+                    <Select
+                      label="Season"
+                      value={season ?? ''}
+                      options={seasons.map((x) => ({ value: x, label: x }))}
+                      onChange={(v) => {
+                        haptic('select');
+                        setPicked(v);
+                      }}
+                    />
+                  ) : undefined
+                }
+              >
+                {phone ? <PlayedRows data-ctl="CTL-P016-092" rows={shown} href={paths.player} /> : <PlayedTable data-ctl="CTL-P016-093" rows={shown} href={paths.player} />}
+              </TourCard>
+            </div>
           )}
         </div>
       )}
@@ -199,7 +208,7 @@ function NextCard({ row: x, today, timezone, href, phone, then }: { row: ListRow
       href={phone ? undefined : href}
       label={phone ? `Up next: ${x.name}` : undefined}
       kicker={<Bits items={[tourRange(x.startDate, x.endDate), x.courseName]} />}
-      chip={playerShowChip(x, today)}
+      chip={!live && x.status === 'upcoming' && days > 1 ? <DaysOut days={days} /> : playerShowChip(x, today)}
       soon={live || (days >= 0 && days <= 1)}
       title={
         phone ? (
@@ -412,14 +421,33 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
       {data.errors.finals && <InlineNotice code="CH-16293" title="Whether your scores counted didn’t load" body={FAILURE_COPY.shown} {...retry} />}
     </>
   );
+  const own = e.playerRounds.filter((p) => p.playerId === data.me.id);
+  // Rounds that stand: a cancelled one counts for nothing, and a withdrawal has no score to draw.
+  const scored = own
+    .filter((p) => p.status === 'ok' && p.total != null && p.toPar != null && !e.rounds.find((r) => r.roundEventId === p.roundEventId)?.cancelled)
+    .sort((a, b) => a.roundNumber - b.roundNumber);
+  const low = scored.reduce<(typeof scored)[number] | null>((b, p) => (b == null || p.toPar! < b.toPar! ? p : b), null);
   const rounds = (
     <TourCard id="ch-tour-pl-rounds" title="Your rounds" note="Days, tee times and your own score">
       {e.rounds.length === 0 ? (
         <EmptyState compact kind="first-run" code="CH-16391" title="No rounds set yet" body="Your coach hasn’t added the days. They show here once they do." />
       ) : (
+        <>
+        {scored.length > 1 && (
+          <>
+            <LeadFigure value={scored.reduce((n, p) => n + p.total!, 0)} unit={`${formatToPar(scored.reduce((n, p) => n + p.toPar!, 0))} over ${plural(scored.length, 'round')}`}>
+              {`Best round ${low!.total}, round ${low!.roundNumber}`}
+            </LeadFigure>
+            <ParChart
+              label="My rounds to par"
+              height={phone ? 120 : 132}
+              groups={scored.map((p) => ({ key: p.roundEventId, name: `Round ${p.roundNumber}`, label: `Round ${p.roundNumber}: ${p.total}, ${formatToPar(p.toPar)}`, bars: [{ key: p.roundEventId, value: p.toPar!, text: formatToPar(p.toPar), mark: p === low }] }))}
+            />
+          </>
+        )}
         <ul className="ch-tour-pl-rounds">
           {e.rounds.map((r) => {
-            const mine = e.playerRounds.find((p) => p.roundEventId === r.roundEventId);
+            const mine = own.find((p) => p.roundEventId === r.roundEventId);
             const tee = firstTeeLabel(r.startType, r.firstTeeAt, data.team.timezone);
             return (
               <li key={r.roundEventId} className="ch-tour-pl-round" data-ch-round={r.number}>
@@ -447,6 +475,7 @@ function EventPage({ data, ev, phone }: { data: ChTourPlayerData; ev: ChTourPlay
             );
           })}
         </ul>
+        </>
       )}
     </TourCard>
   );

@@ -152,7 +152,7 @@ describe('Tournaments home, phone', () => {
     const more = c.querySelector('.ch-tour-home-others') as HTMLElement;
     expect(text(more)).toContain('Holly Ridge · 36 holes · Qualifier opens Oct 24');
     expect(text(more)).not.toContain('Upcoming');
-    const oak = within(c).getByRole('link', { name: /Oakmont Fall Classic/ });
+    const oak = within(c).getAllByRole('link', { name: /Oakmont Fall Classic/ }).find((a) => a.closest('.ch-tour-led')) as HTMLElement;
     expect(text(oak)).toBe('Oakmont Fall Classic Oct 5 · Oakmont CC 3 of 14 858 · −6');
     const past = within(c).getByRole('link', { name: /Conference Championship/ });
     // Last season shows the month and year, the finish and the to-par alone, and says scorecards only.

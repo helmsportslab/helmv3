@@ -43,6 +43,9 @@ import { TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoad
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import { useLeaveGuard } from '../../ui/use-leave-guard';
+import { LeadFigure, ParChart } from './ParChart';
+import { lineupForm } from './season-model';
+import { perRound } from './SeasonWidgets';
 import type { ChTourCandidate, ChTourLineupData, ChTourPlayer, LineupBuilderProps } from './types';
 import '../../styles/tournaments-lineup.css';
 import { TourWash } from './TourWash';
@@ -535,6 +538,7 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
               )}
             </div>
             <div className="ch-tour-lu-col ch-tour-lu-side">
+              {!showB && <PickedForm ids={individual ? draft.individuals : draft.slots.filter((x): x is string => !!x)} stats={stats} first={(id) => player(id)?.first ?? 'Player'} course={null} phone={phone} />}
               <TourCard id="ch-tour-lu-roster" title="Roster" note="Form is the last five team rounds; counts is how often a score counted">
                 <SectionBoundary surface="tournaments.lineup.roster" label="Roster" code="CH-16294">
                   <ul className="ch-tour-lu-roster">
@@ -608,6 +612,25 @@ function LineupPage({ data, phone }: { data: ChTourLineupData; phone: boolean })
         }
       />
     </TourMain>
+  );
+}
+
+/** The lineup as it is picked, in figures: each player's average over their last team rounds, and the rounds they have at this course. */
+function PickedForm({ ids, stats, first, course, phone }: { ids: readonly string[]; stats: ReadonlyMap<string, ChTourCandidate>; first: (id: string) => string; course: string | null; phone: boolean }) {
+  const f = lineupForm(ids, stats);
+  if (f.rows.length < 2 || f.average == null) return null;
+  const low = f.rows.reduce((a, r) => (r.average < a.average ? r : a));
+  return (
+    <TourCard id="ch-tour-lu-form" title="This lineup" count={`${f.rows.length} with scores`}>
+      <LeadFigure value={perRound(f.average)} unit="to par, average of their last five">
+        {f.course.rounds > 0 ? `${f.course.players} of ${ids.length} have played ${course ?? 'this course'}${f.course.average != null ? `, averaging ${perRound(f.course.average)}` : ''}` : `Nobody picked has a round at ${course ?? 'this course'} yet`}
+      </LeadFigure>
+      <ParChart
+        label="Each picked player’s average to par over their last five team rounds"
+        height={phone ? 110 : 118}
+        groups={f.rows.map((r) => ({ key: r.playerId, name: first(r.playerId), label: `${first(r.playerId)}: ${perRound(r.average)} over ${plural(r.rounds, 'round')}`, bars: [{ key: r.playerId, value: r.average, text: perRound(r.average), mark: r === low }] }))}
+      />
+    </TourCard>
   );
 }
 

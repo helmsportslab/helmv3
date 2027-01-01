@@ -13,6 +13,7 @@ so the files stay separable:
 | View | File | Sheet | Class prefix | Catalog serials |
 | --- | --- | --- | --- | --- |
 | shared pieces | `parts.tsx`, `paths.tsx`, `format.ts`, `SeasonLedger.tsx` (Home and History), `TourBars.tsx` (loading bodies) | `tournaments.css` | `.ch-tour-` | 01–09 |
+| season and event cards (More detail, 1 Jan 2027) | `season-model.ts` (pure sums over what the loaders give), `ParChart.tsx`, `SeasonWidgets.tsx`, `DeskWidgets.tsx` | `tournaments-season.css`; phone rules at the end of `tournaments.css` | `.ch-tour-` | none |
 | season home | `TournamentsHome.tsx` | `tournaments-home.css` | `.ch-tour-home-` | 10–19 |
 | event desk, who counted, holes, evidence drawer | `EventDesk.tsx`, `WhoCounted.tsx`, `HoleGrid.tsx`, `EvidenceDrawer.tsx`, `desk-model.ts` | `tournaments-desk.css` | `.ch-tour-desk-` | 20–34 |
 | review, history, link inbox | `Review.tsx`, `History.tsx`, `history-model.ts`, `LinkInbox.tsx` | `tournaments-review.css` | `.ch-tour-rev-` | 35–44 |

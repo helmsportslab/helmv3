@@ -7,6 +7,7 @@ import { pluralWord } from '../../lib/plural';
 import { useRefresh } from '../../lib/use-refresh';
 import { andList, tourRange } from './format';
 import { HEAD_LINE, TourCard, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
+import { EventFacts, FieldCard, RoundsCard } from './DeskWidgets';
 import { TourBars } from './TourBars';
 import { useTourPaths } from './paths';
 import type { ChTourReviewData, ReviewProps } from './types';
@@ -66,35 +67,47 @@ function ReviewPage({ data, phone }: { data: ChTourReviewData; phone: boolean })
 export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boolean }) {
   const { refresh, refreshing } = useRefresh();
   const r = data.review;
+  const e = data.event;
+  const paths = useTourPaths();
   if (data.errors.review)
     return <InlineNotice code="CH-16235" title="The review didn’t load" body="Nothing has changed. Try again." onRetry={refresh} retrying={refreshing} />;
   if (!r) return <EmptyState compact kind="first-run" code="CH-16336" title="Nothing to review yet" body="The review is written once the event has scores." />;
   if (!r.open) return <EmptyState compact kind="first-run" code="CH-16335" title="The review opens when every round is final" body="Until then the scores can still change, so nothing is concluded from them." />;
   const missing = r.missingReflections.map((id) => data.players.find((p) => p.id === id)?.first ?? '').filter(Boolean);
   const names = andList(missing);
+  const rounds = (n: number | 'all') => {
+    const base = paths.desk(e.id, 'counted');
+    return n === 'all' ? base : `${base}${base.includes('?') ? '&' : '?'}round=${n}`;
+  };
   return (
-    <div className="ch-tour-rev-body">
-      <TourCard id="ch-tour-rev-layers" title="What the rounds show" note="Observation, evidence, then a possible explanation">
-        <div className="ch-tour-rev-layers">
+    <div className="ch-tour-cols is-two is-table">
+    <div className="ch-tour-col">
+      <TourCard id="ch-tour-rev-layers" title="What the rounds show" note={r.layers.length ? 'Observation, evidence, then a possible explanation' : 'From the scores themselves'}>
+        <EventFacts event={e} players={data.players} to={rounds} />
+        {r.layers.length > 0 && <div className="ch-tour-rev-layers">
           {r.layers.map((l) => (
             <article key={l.id} className="ch-tour-rev-layer">
               <dl>
                 <div>
                   <dt>Observation</dt>
-                  <dd>{l.observation}</dd>
+                  <dd className="ch-tour-rev-layer__ob">{l.observation}</dd>
                 </div>
-                <div>
-                  <dt>Evidence</dt>
-                  <dd className="ch-tour-rev-layer__ev">{l.evidence}</dd>
-                </div>
-                <div className="is-hyp">
-                  <dt>Possible reason</dt>
-                  <dd>{l.hypothesis}</dd>
-                </div>
+                {l.evidence && (
+                  <div>
+                    <dt>Evidence</dt>
+                    <dd className="ch-tour-rev-layer__ev">{l.evidence}</dd>
+                  </div>
+                )}
+                {l.hypothesis && (
+                  <div className="is-hyp">
+                    <dt>Possible reason</dt>
+                    <dd>{l.hypothesis}</dd>
+                  </div>
+                )}
               </dl>
             </article>
           ))}
-        </div>
+        </div>}
       </TourCard>
       <TourCard id="ch-tour-rev-notes" title="Notes and reflections" note="Private to coaches until you share">
         {r.notes.length === 0 ? (
@@ -117,6 +130,11 @@ export function ReviewBody({ data, phone }: { data: ChTourReviewData; phone: boo
         )}
         {missing.length > 0 && <p className="ch-tour-rev-missing">{names} {missing.length === 1 ? 'hasn’t' : 'haven’t'} added {pluralWord(missing.length, 'a reflection', 'reflections')}.</p>}
       </TourCard>
+    </div>
+    <div className="ch-tour-col">
+      <FieldCard event={e} />
+      <RoundsCard event={e} phone={phone} to={rounds} />
+    </div>
     </div>
   );
 }

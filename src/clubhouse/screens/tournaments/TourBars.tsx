@@ -5,6 +5,7 @@ import { SkelRows, Skeleton } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
 import '../../styles/tournaments-lineup.css';
 import '../../styles/tournaments-player.css';
+import '../../styles/tournaments-season.css';
 
 export type TourBarsView = 'home' | 'desk' | 'review' | 'form' | 'lineup' | 'live' | 'compare' | 'history' | 'links' | 'player' | 'player-event';
 
@@ -18,6 +19,19 @@ const Card = ({ height, children }: { height: number; children: ReactNode }) => 
   </div>
 );
 
+const Cols = ({ table = false, left, right }: { table?: boolean; left: ReactNode; right: ReactNode }) => (
+  <div className={'ch-tour-cols is-two' + (table ? ' is-table' : '')}>
+    <div className="ch-tour-col">{left}</div>
+    <div className="ch-tour-col">{right}</div>
+  </div>
+);
+/** A card that opens on a figure and its chart. */
+const ChartCard = ({ title, height }: { title: string; height: number }) => (
+  <TileLoading title={title}>
+    <Plot height={height} />
+  </TileLoading>
+);
+
 /**
  * Each view in waiting: the cards it opens on, in their loaded order, with the titles that are already known. The route's
  * loading.tsx and the screen's own loading state both draw these, so the page never changes shape between the two.
@@ -25,22 +39,45 @@ const Card = ({ height, children }: { height: number; children: ReactNode }) => 
 const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNode> = {
   home: (phone) => (
     <>
-      <Feature height={phone ? 240 : 248} />
-      <TileLoading title={phone ? 'This season' : 'Season ledger'} rows={phone ? 3 : 4} trail />
+      {phone ? (
+        <>
+          <Feature height={380} />
+          <TileLoading title="Coming up" rows={1} trail />
+          <ChartCard title="Team scoring" height={280} />
+        </>
+      ) : (
+        <Cols
+          left={
+            <>
+              <Feature height={300} />
+              <ChartCard title="Team scoring" height={320} />
+            </>
+          }
+          right={
+            <>
+              <TileLoading title="Coming up" rows={1} trail />
+              <TileLoading title="Who counts" rows={6} lead trail />
+            </>
+          }
+        />
+      )}
     </>
   ),
   desk: (phone) => (
     <>
       <Strip width={phone ? '100%' : 460} height={phone ? 44 : 42} />
-      <TileLoading title="Who counted" rows={phone ? 5 : 7} trail />
+      {phone ? <TileLoading title="Who counted" rows={5} trail /> : <Cols table left={<TileLoading title="Who counted" rows={7} trail />} right={<Card height={220}><SkelRows rows={4} trail /></Card>} />}
     </>
   ),
-  review: () => (
-    <>
-      <TileLoading title="What the rounds show" rows={4} />
-      <TileLoading title="Notes and reflections" rows={3} lead />
-    </>
-  ),
+  review: (phone) => {
+    const main = (
+      <>
+        <TileLoading title="What the rounds show" rows={4} trail />
+        <TileLoading title="Notes and reflections" rows={3} lead />
+      </>
+    );
+    return phone ? main : <Cols table left={main} right={<Card height={220}><SkelRows rows={4} trail /></Card>} />;
+  },
   form: (phone, editing) => (
     <div className="ch-tour-lu-form__body">
       <TileLoading title="Details">
@@ -56,15 +93,16 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
   lineup: () => (
     <div className="ch-tour-lu-cols">
       <TileLoading title="Playing" rows={5} lead trail />
-      <TileLoading title="Roster" rows={5} lead trail />
+      <div className="ch-tour-col">
+        <ChartCard title="This lineup" height={190} />
+        <TileLoading title="Roster" rows={5} lead trail />
+      </div>
     </div>
   ),
   live: (phone) => (
     <>
-      <Card height={phone ? 74 : 81}>
-        <Skeleton width={140} height={24} />
-      </Card>
-      <TileLoading title="Lineup" rows={5} lead trail />
+      <Feature height={phone ? 212 : 88} />
+      {phone ? <TileLoading title="Lineup" rows={5} lead trail /> : <Cols table left={<TileLoading title="Lineup" rows={5} lead trail />} right={<TileLoading title="The field" rows={6} trail />} />}
     </>
   ),
   compare: (phone) => (
@@ -91,13 +129,17 @@ const BODIES: Record<TourBarsView, (phone: boolean, editing: boolean) => ReactNo
           <Plot height={398} />
         </TileLoading>
       )}
+      <Cols left={<TileLoading title="Season by season" rows={2} trail />} right={<TileLoading title="Teams we meet" rows={phone ? 4 : 6} trail />} />
       {!phone && <TileLoading title="Every event" rows={5} trail />}
     </>
   ),
   links: () => <TileLoading title="Rounds to link" rows={4} lead trail />,
   player: (phone) => (
     <div className="ch-tour-pl-body ch-tour-pl-body--list is-two">
-      <Feature height={phone ? 242 : 187} />
+      <div className="ch-tour-pl-col">
+        <Feature height={phone ? 242 : 187} />
+        <ChartCard title="My scoring" height={290} />
+      </div>
       <TileLoading title="Played" rows={3} trail />
     </div>
   ),

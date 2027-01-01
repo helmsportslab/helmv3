@@ -34,7 +34,8 @@ const draw = (d: ChTourPlayerData, opts: { phone?: boolean; load?: ChTourLoad } 
 const unwritten = (d: ChTourPlayerData): ChTourPlayerData => ({ ...d, event: { ...d.event!, reflection: { state: 'unwritten', body: '', updatedAt: null } } });
 
 describe('PlayerEvent, the list', () => {
-  const links = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')];
+  // The list's own links; My scoring's chart opens the played events too.
+  const links = (c: HTMLElement) => [...c.querySelectorAll<HTMLAnchorElement>('a[href^="/golf/dashboard/tournaments/"]')].filter((a) => !a.closest('#ch-tour-pl-score, .ch-tour-par'));
   const coming = fx.list.list.filter((x) => x.status !== 'complete');
   const played = fx.list.list.filter((x) => x.status === 'complete');
 
@@ -189,8 +190,9 @@ describe('PlayerEvent, an event', () => {
     expect(c.querySelector('h1')?.textContent).toBe(oakmont.event!.event.name);
     const rounds = c.querySelectorAll('.ch-tour-pl-round');
     expect(rounds).toHaveLength(oakmont.event!.event.rounds.length);
-    const scored = oakmont.event!.event.playerRounds.find((p) => p.total != null);
-    if (scored) expect(c.querySelector(`[data-ch-round="${scored.roundNumber}"]`)?.textContent).toContain(String(scored.total));
+    const own = oakmont.event!.event.playerRounds.filter((p) => p.playerId === oakmont.me.id && p.total != null);
+    expect(own).toHaveLength(rounds.length);
+    for (const p of own) expect(c.querySelector(`[data-ch-round="${p.roundNumber}"]`)?.textContent).toContain(String(p.total));
     expect(c.querySelector('.ch-tour-pl-note')?.textContent).toContain('Par 3 club selection');
   });
 

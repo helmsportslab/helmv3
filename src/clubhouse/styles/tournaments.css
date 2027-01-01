@@ -7,12 +7,17 @@
      tournaments-lineup.css  .ch-tour-lu-*       event form and lineup builder
      tournaments-live.css    .ch-tour-live-*     the live round
      tournaments-player.css  .ch-tour-pl-*       the player's event view
+     tournaments-season.css  the figures, charts and lists several views draw (.ch-tour-par, -fig, -carry, -finish,
+                             -cols, -stand, -mix, -seasons, -factlist); their phone shapes are at this sheet's end
    A class is anchored by one sheet only (clubhouse:check, css-owners.mjs). Tokens only, no literal durations. */
 
 /* A view's root. The desktop page is the same frame the other Ledger pages use (the gutter, the head's top and the
    page width come from tokens.css); the phone takes the shared --ch-page-x-phone gutter. Cards and menus take
    --ch-radius-lg, the sheets --ch-radius-xl. */
 .ch-tour {
+  /* Brass: one for paper, one for green. */
+  --ch-tour-brass: var(--ch-chart-gilt);
+  --ch-tour-brass-on-green: var(--ch-brass-glyph);
   display: flex;
   flex-direction: column;
   gap: var(--ch-space-4);
@@ -502,4 +507,92 @@
 }
 .ch-tour-field-sheet__name {
   grid-column: 1 / -1;
+}
+
+/* The shared widgets on a phone (tournaments-season.css): one column, names on a line of their own, the run in down the
+   card. */
+.ch-tour.is-phone .ch-tour-carry__row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  min-height: 60px;
+}
+.ch-tour.is-phone .ch-tour-carry__row > .ch-avatar,
+.ch-tour.is-phone .ch-tour-carry__v,
+.ch-tour.is-phone .ch-tour-carry__go {
+  grid-row: 1 / 3;
+}
+.ch-tour.is-phone .ch-tour-carry__n {
+  white-space: normal;
+  align-self: end;
+  grid-column: 2;
+}
+.ch-tour.is-phone .ch-tour-carry__m {
+  align-self: start;
+  grid-row: 2;
+  grid-column: 2;
+}
+.ch-tour.is-phone .ch-tour-carry__m i {
+  height: 12px;
+}
+.ch-tour.is-phone .ch-tour-week {
+  flex-direction: column;
+  gap: var(--ch-space-3);
+}
+.ch-tour.is-phone .ch-tour-week__t {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  padding: 0 0 0 var(--ch-space-6);
+}
+.ch-tour.is-phone .ch-tour-week__t::after {
+  top: 4px;
+}
+.ch-tour.is-phone .ch-tour-week__t::before {
+  top: 8px;
+  right: auto;
+  bottom: calc(-1 * var(--ch-space-5));
+  left: 5px;
+  border-top: 0;
+  border-left: 1px solid var(--ch-on-green-mark);
+}
+.ch-tour.is-phone .ch-tour-week__t:last-child::before {
+  content: none;
+}
+.ch-tour.is-phone .ch-tour-cols.is-two {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-tour.is-phone .ch-tour-cols,
+.ch-tour.is-phone .ch-tour-col {
+  gap: var(--ch-space-3);
+}
+.ch-tour.is-phone .ch-tour-mix {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-tour.is-phone .ch-tour-mix__key {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ch-tour.is-phone .ch-tour-mix__figs {
+  justify-content: space-between;
+  padding: var(--ch-space-3) 0 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
+  border-left: 0;
+}
+.ch-tour.is-phone .ch-tour-holes {
+  flex-direction: column;
+}
+.ch-tour.is-phone .ch-tour-met {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ch-tour.is-phone .ch-tour-met__g {
+  grid-row: 2;
+}
+.ch-tour.is-phone .ch-tour-met .ch-tour-finish__v {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+.ch-tour.is-phone .ch-tour-stand__row {
+  grid-template-columns: calc(20px * var(--ch-type-scale, 1)) minmax(0, 1fr) auto minmax(calc(32px * var(--ch-type-scale, 1)), auto);
+}
+.ch-tour.is-phone .ch-tour-stand__g {
+  grid-row: 2;
+  grid-column: 2;
 }

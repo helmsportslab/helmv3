@@ -22,7 +22,7 @@ import { Select } from '../../ui/Select';
 import { EmptyState } from '../../ui/States';
 import { useToast } from '../../ui/Toast';
 import { TrustChip, type TrustState } from '../../ui/TrustChip';
-import { plural, tourDay } from './format';
+import { formatToPar, plural, tourDay } from './format';
 import { HoleSheet, type SheetHole } from './HoleSheet';
 import { stillOut } from './live-model';
 import { ReasonSheet, SwapSheet } from './round-actions';
@@ -30,6 +30,8 @@ import { hasTeamScore } from './scoring';
 import { changedScore, emptyForm, fillNines, formOf, STATUS_OPTIONS, STATUS_WORDS, unusualTotal, validateScore, type NineKey, type NinesFill, type ScoreErrors, type ScoreForm } from './score-entry';
 import { ToPar, TourCard, TourChip, TourCrumb, TourFailed, tourGate, TourHead, TourLoading, TourMain, TourPhoneTop, useTourPhone } from './parts';
 import { TourBars } from './TourBars';
+import { HolesSoFar } from './DeskWidgets';
+import { countEdge, holesLeft } from './season-model';
 import { useSheet } from './use-sheet';
 import { useTourPaths } from './paths';
 import type { ChTourCount, ChTourLivePlayer, ChTourLiveSnapshot, ChTourRoundStatus, ChTourScoreSheet, LiveRoundProps } from './types';
@@ -262,7 +264,8 @@ function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: bo
       {nobody ? (
         <EmptyState size="page" kind="first-run" code="CH-16370" title="Nobody is in this round yet" body="Set the lineup, then the lanes show here as scores come in." action={<Button data-ctl="CTL-P016-079" href={paths.lineup(e.id)}>Open the lineup</Button>} />
       ) : (
-        <div className="ch-tour-live-body" data-turned={turned || undefined} aria-busy={turning || undefined} inert={turning}>
+        <div className="ch-tour-live-body ch-tour-cols is-two is-table" data-turned={turned || undefined} aria-busy={turning || undefined} inert={turning}>
+          <div className="ch-tour-col">
           {!solo && (
             <TourCard id="ch-tour-live-lineup" title="Lineup" count={hasTeamScore(e.format) ? `${e.format.counting} of ${e.format.players} count` : undefined}>
               <SectionBoundary surface="tournaments.live.lineup" label="The lineup" code="CH-16294">
@@ -277,9 +280,13 @@ function LivePage({ data, phone, turned }: { data: ChTourLiveSnapshot; phone: bo
               </SectionBoundary>
             </TourCard>
           )}
-          <SectionBoundary surface="tournaments.live.field" label="The field" code="CH-16294">
-            <Field data={data} />
-          </SectionBoundary>
+          </div>
+          <div className="ch-tour-col">
+            <SectionBoundary surface="tournaments.live.field" label="The field" code="CH-16294">
+              <Field data={data} />
+              {!solo && <HolesSoFar lanes={data.lanes} />}
+            </SectionBoundary>
+          </div>
         </div>
       )}
       <ReasonSheet
@@ -431,7 +438,53 @@ function TeamLine({ data }: { data: ChTourLiveSnapshot }) {
           {t.kind === 'incomplete' && `${finished && missing ? `Finished, ${plural(missing, 'card')} missing. ` : ''}${valid ? `Only ${valid} can count` : 'No score can count'}, no team score. A team score takes ${need}.`}
         </span>
       </div>
+      <LiveFacts data={data} />
     </section>
+  );
+}
+
+/** Beside the score: where it stands in the field, the golf still to play, and who is on the edge of the count. */
+function LiveFacts({ data }: { data: ChTourLiveSnapshot }) {
+  const playing = data.round.status === 'live' || data.round.status === 'suspended';
+  const first = (id: string) => data.players.find((p) => p.id === id)?.first ?? 'Player';
+  const scored = (data.field?.teams ?? []).filter((t) => t.toPar != null && t.placeN != null);
+  const us = scored.find((t) => t.us);
+  const top = scored.find((t) => t.placeN === 1 && !t.us);
+  const left = playing ? holesLeft(data.lanes, data.event.format.holes) : null;
+  const edge = countEdge(data.lanes);
+  if (data.round.cancelled || data.team.kind === 'none') return null;
+  const facts = [
+    us && scored.length > 1 && { k: 'In the field', v: `${us.place}`, s: us.placeN === 1 ? `of ${scored.length} teams in` : top ? `${plural(us.toPar! - top.toPar!, 'stroke')} behind ${top.name}` : `of ${scored.length} teams in` },
+    left && left.left > 0 && { k: 'Left to play', v: `${left.left}`, s: `of ${left.of} holes` },
+    edge && { k: 'Last score to count', v: formatToPar(edge.last.toPar), s: edge.gap > 0 ? `${first(edge.next.playerId)} is ${plural(edge.gap, 'stroke')} back` : `${first(edge.next.playerId)} is level with it` },
+  ].filter((x): x is { k: string; v: string; s: string } => !!x);
+  if (!facts.length) return null;
+  return (
+    <dl className="ch-tour-live-facts">
+      {facts.map((f) => (
+        <div key={f.k}>
+          <dt>{f.k}</dt>
+          <dd>
+            <b className="ch-num">{f.v}</b>
+            <span>{f.s}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A player's round so far, a mark a hole from the first to the last: under par in brass, over par hollow. Read out as "Thru". */
+function HoleStrip({ lane: l, holes }: { lane: ChTourLivePlayer; holes: number }) {
+  if (!l.holes.some((h) => h.strokes != null)) return null;
+  return (
+    <span className="ch-tour-strip" aria-hidden="true">
+      {Array.from({ length: holes }, (_, i) => {
+        const h = l.holes.find((x) => x.n === i + 1);
+        const d = h?.strokes == null ? null : h.strokes - h.par;
+        return <i key={i} data-d={d == null ? undefined : d < 0 ? 'under' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'worse'} />;
+      })}
+    </span>
   );
 }
 
@@ -470,8 +523,9 @@ function Lane({ lane: l, name, phone, onEnter, onHoles, editable, holes }: { lan
         </span>
         <span className="ch-tour-live-muted">
           {thruWords(l, holes)}
-          {l.holes.length > 0 ? ' · from their GolfHelm round' : ''}
+          {l.holes.length > 0 ? ' · from GolfHelm' : ''}
         </span>
+        <HoleStrip lane={l} holes={holes} />
       </span>
       <span className="ch-tour-live-lane__chips">
         {l.status !== 'ok' && <TourChip tone="warn">{STATUS_WORDS[l.status]}</TourChip>}

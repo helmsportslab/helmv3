@@ -50,6 +50,9 @@
   gap: 4px;
   padding: 6px 0;
 }
+.ch-tour-rev-layer dd.ch-tour-rev-layer__ob {
+  font: var(--ch-type-15-strong);
+}
 .ch-tour-rev-notes {
   margin: 0;
   padding: 0;

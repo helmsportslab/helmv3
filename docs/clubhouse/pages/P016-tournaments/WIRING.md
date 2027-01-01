@@ -63,6 +63,11 @@ counting ladder and heat map, findings and the story, review leaks and season
 comparisons, history splits, travel, count chance and projections. The player
 loader reads events, dates and the player's own rows only (D-85).
 
+The cards added on 2027-01-01 read nothing new: `season-model.ts` works each
+figure out from the event rows a page already has. Which card uses what is in
+`changes/2027-01-01-more-detail.md`. A player's cards use the player's own
+rounds only.
+
 ## Actions
 
 `src/app/golf/actions/tournaments.ts`, coach only, each behind the flag and

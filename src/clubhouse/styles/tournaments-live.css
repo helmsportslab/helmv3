@@ -23,13 +23,7 @@
   max-width: none;
 }
 .ch-tour-live-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ch-space-4);
   min-width: 0;
-}
-.ch-tour-live.is-phone .ch-tour-live-body {
-  gap: var(--ch-space-3);
 }
 .ch-tour-live-keys {
   display: contents;
@@ -59,15 +53,22 @@
   }
 }
 
-/* The counting line: the team's to par now, large, with how many counting scores are in beside it. */
+/* The counting line, the page's one green card: the team's to par now in brass, how many counting scores are in, and
+   beside it where that stands. */
 .ch-tour-live-team {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
+  gap: var(--ch-space-4) var(--ch-space-5);
+  padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
-  background: var(--ch-card-bg);
-  box-shadow: var(--ch-elevation-card-banded);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-feature-shadow);
+  color: var(--ch-feature-ink);
+}
+.ch-tour-live-team__v,
+.ch-tour-live-team__v .ch-num {
+  color: var(--ch-tour-brass-on-green);
 }
 .ch-tour-live-team__v {
   min-width: 72px;
@@ -75,20 +76,76 @@
   border-radius: var(--ch-radius-md);
   font: var(--ch-type-display-xl);
   letter-spacing: -0.02em;
-  color: var(--ch-text-primary);
 }
 .ch-tour-live.is-phone .ch-tour-live-team__v {
-  font: var(--ch-type-display);
-  letter-spacing: var(--ch-track-28);
+  min-width: 0;
 }
 .ch-tour-live-team__t {
   display: flex;
+  flex: 1 1 180px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font: var(--ch-type-detail);
-  font-weight: var(--ch-fw-600);
-  color: var(--ch-text-primary);
+  font: var(--ch-type-15-strong);
+  color: var(--ch-feature-ink);
+}
+.ch-tour-live-team .ch-tour-live-muted {
+  color: var(--ch-feature-ink-2);
+}
+.ch-tour-live-facts {
+  display: flex;
+  flex: 2 1 420px;
+  flex-wrap: wrap;
+  gap: var(--ch-space-3) 0;
+  margin: 0;
+}
+.ch-tour-live-facts > div {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 0 var(--ch-space-4);
+  border-left: 1px solid var(--ch-feature-sep);
+}
+.ch-tour-live-facts dt {
+  font: var(--ch-type-13);
+  color: var(--ch-feature-ink-2);
+}
+.ch-tour-live-facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-feature-ink-2);
+}
+.ch-tour-live-facts dd b {
+  font: var(--ch-type-20-strong);
+  letter-spacing: -0.02em;
+  color: var(--ch-feature-ink);
+}
+/* A phone reads them down the card, a line each. */
+.ch-tour-live.is-phone .ch-tour-live-facts {
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: 0;
+}
+.ch-tour-live.is-phone .ch-tour-live-facts > div {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--ch-space-3);
+  padding: var(--ch-space-2) 0;
+  border-top: 1px solid var(--ch-feature-sep);
+  border-left: 0;
+}
+.ch-tour-live.is-phone .ch-tour-live-facts dd {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 var(--ch-space-2);
+}
+.ch-tour-live.is-phone .ch-tour-live-facts dd b {
+  font: var(--ch-type-15-strong);
 }
 
 /* A lane per player. The score cell takes the changed-wash.

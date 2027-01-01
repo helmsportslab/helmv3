@@ -1,0 +1,994 @@
+/* P016 Tournaments, the season's widgets and the score-to-par chart (ParChart, SeasonWidgets, and every view that draws
+   them): .ch-tour-par, .ch-tour-fig, .ch-tour-carry, .ch-tour-finish, .ch-tour-track, .ch-tour-more. Tokens only.
+
+   Brass marks the one thing to find on a card: the newest or best result, our own place, a hole under par. On paper it is
+   never words. The paper and
+   the green take different brasses, so the pair is named once. */
+
+/* A page's two columns (Events, an event, History). Each column
+   runs at its own height, so no card is stretched to match its neighbor. */
+.ch-tour-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-space-4);
+  align-items: start;
+}
+.ch-tour-cols.is-two {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.ch-tour-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .ch-tour-cols.is-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A card's lead figure: the number, then what it is and what it is read against. */
+.ch-tour-fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  margin-bottom: var(--ch-space-4);
+}
+.ch-tour-fig > b {
+  font: var(--ch-type-34-strong);
+  letter-spacing: -0.03em;
+  color: var(--ch-text-primary);
+}
+.ch-tour-fig.ch-tour-fig > p {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+}
+.ch-tour-fig em {
+  font-style: normal;
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+
+/* The chart. The scale's words stand in a gutter at the left; the columns take the rest. */
+.ch-tour-par {
+  --ch-tour-par-gutter: calc(34px * var(--ch-type-scale-read, 1));
+  --ch-tour-par-room: calc(22px * var(--ch-type-scale-read, 1));
+  margin: 0;
+}
+.ch-tour-par__box {
+  position: relative;
+}
+.ch-tour-par__scale {
+  position: absolute;
+  top: var(--ch-tour-par-room);
+  right: 0;
+  left: 0;
+  height: var(--ch-tour-par-h);
+}
+.ch-tour-par__tick {
+  position: absolute;
+  right: 0;
+  left: var(--ch-tour-par-gutter);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-hairline);
+}
+.ch-tour-par__tick.is-par {
+  border-top: 1px solid var(--ch-separator-chart);
+}
+.ch-tour-par__tick i {
+  position: absolute;
+  right: calc(100% + var(--ch-space-2));
+  font: var(--ch-type-12);
+  font-style: normal;
+  white-space: nowrap;
+  color: var(--ch-text-tertiary);
+  transform: translateY(-50%);
+}
+.ch-tour-par__tick.is-par i {
+  font: var(--ch-type-12-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-par__avg {
+  position: absolute;
+  right: 0;
+  left: var(--ch-tour-par-gutter);
+  border-top: 1px dashed var(--ch-tour-brass);
+}
+.ch-tour-par__cols {
+  position: relative;
+  display: grid;
+  margin: 0 0 0 var(--ch-tour-par-gutter);
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-par__cols > li {
+  display: grid;
+  min-width: 0;
+}
+.ch-tour-par__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--ch-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.ch-tour-par__col.is-link {
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-tour-par__col.is-link:hover {
+    background: color-mix(in oklab, var(--ch-green-500) 7%, transparent);
+  }
+}
+.ch-tour-par__col.is-link[data-ch-pressed],
+.ch-tour-par__col.is-link:active {
+  background: color-mix(in oklab, var(--ch-green-500) 13%, transparent);
+}
+.ch-tour-par__col.is-link:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-tour-par__bars {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: var(--ch-tour-par-h);
+  margin: var(--ch-tour-par-room) 0;
+}
+.ch-tour-par__bar {
+  position: relative;
+}
+.ch-tour-par__bar > i {
+  position: absolute;
+  left: 50%;
+  width: min(14px, 46%);
+  border-radius: var(--ch-radius-xs);
+  background: color-mix(in oklab, var(--ch-chart-line) 34%, var(--ch-chart-flat));
+  transform: translateX(-50%);
+}
+.ch-tour-par__bar[data-side='under'] > i {
+  background: var(--ch-chart-line);
+}
+/* The bar's end: a small cap so level par still shows as a score, and the newest one in brass. */
+.ch-tour-par__bar > em {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+}
+.ch-tour-par__bar[data-side='even'] > em {
+  background: var(--ch-separator-chart);
+}
+.ch-tour-par__bar.is-mark > em {
+  width: 14px;
+  height: 14px;
+  background: var(--ch-tour-brass);
+  outline: 3px solid var(--ch-card-bg);
+}
+.ch-tour-par__bar > b {
+  position: absolute;
+  left: 50%;
+  font: var(--ch-type-13-strong);
+  line-height: 1;
+  padding: var(--ch-space-px);
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-card-bg);
+  white-space: nowrap;
+  color: var(--ch-text-primary);
+  transform: translate(-50%, 6px);
+}
+.ch-tour-par__bar:is([data-side='under'], [data-side='even']) > b {
+  transform: translate(-50%, calc(-100% - 6px));
+}
+.ch-tour-par__bar.is-mark > b {
+  transform: translate(-50%, 11px);
+}
+.ch-tour-par__bar.is-mark:is([data-side='under'], [data-side='even']) > b {
+  transform: translate(-50%, calc(-100% - 10px));
+}
+.ch-tour-par__x {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--ch-space-1) var(--ch-space-px) var(--ch-space-2);
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-par__x > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-tour-par__x b {
+  font: var(--ch-type-12-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-par__key {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  margin-top: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-par__key i {
+  flex: none;
+  width: 20px;
+  border-top: 1px dashed var(--ch-tour-brass);
+}
+
+/* Who counts: a player a row, a mark a round, a gap between events. */
+.ch-tour-carry,
+.ch-tour-finish {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-carry__row,
+.ch-tour-finish__row {
+  display: grid;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  min-height: 44px;
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding: var(--ch-space-1) var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-tour-carry__row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+.ch-tour-finish__row {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(calc(56px * var(--ch-type-scale-read, 1)), auto);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.ch-tour-carry__row, .ch-tour-finish__row):hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+:is(.ch-tour-carry__row, .ch-tour-finish__row):is([data-ch-pressed], :active) {
+  background: var(--ch-bg-selected);
+}
+:is(.ch-tour-carry__row, .ch-tour-finish__row, .ch-tour-more):focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-tour-carry__n,
+.ch-tour-finish__n {
+  overflow: hidden;
+  font: var(--ch-type-14-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-tour-carry__m {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ch-space-1) - var(--ch-space-px));
+}
+.ch-tour-carry__m i {
+  width: 8px;
+  height: 16px;
+  border-radius: var(--ch-radius-xs);
+  border: 1.5px solid var(--ch-separator-chart);
+  box-sizing: border-box;
+}
+.ch-tour-carry__m i.is-in {
+  border-color: var(--ch-chart-line);
+  background: var(--ch-chart-line);
+}
+.ch-tour-carry__m i.is-next {
+  margin-left: var(--ch-space-1);
+}
+.ch-tour-carry__v,
+.ch-tour-finish__v {
+  min-width: calc(48px * var(--ch-type-scale-read, 1));
+  font: var(--ch-type-13);
+  text-align: end;
+  color: var(--ch-text-secondary);
+}
+.ch-tour-carry__v b,
+.ch-tour-finish__v b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-carry__go {
+  color: var(--ch-text-tertiary);
+}
+.ch-tour-more {
+  min-height: 44px;
+  margin: var(--ch-space-1) 0 calc(-1 * var(--ch-space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-sm);
+  background: none;
+  font: var(--ch-type-14-strong);
+  color: var(--ch-accent-ink);
+  cursor: pointer;
+}
+
+/* A finish on its field. */
+.ch-tour-track {
+  position: relative;
+  display: block;
+  height: 16px;
+  margin-inline: var(--ch-space-2);
+}
+.ch-tour-track::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px solid var(--ch-border-strong);
+  content: '';
+}
+.ch-tour-track i {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ch-separator-chart);
+  transform: translate(-50%, -50%);
+}
+.ch-tour-track b {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ch-tour-brass);
+  outline: 3px solid var(--ch-card-bg);
+  transform: translate(-50%, -50%);
+}
+.ch-tour-finish__key.ch-tour-finish__key {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(calc(56px * var(--ch-type-scale-read, 1)), auto);
+  gap: 0 var(--ch-space-3);
+  margin: 0;
+  font: var(--ch-type-12);
+  color: var(--ch-text-tertiary);
+}
+.ch-tour-finish__key span:first-child {
+  grid-row: 1;
+  grid-column: 2;
+}
+.ch-tour-finish__key span:last-child {
+  grid-row: 1;
+  grid-column: 2;
+  text-align: end;
+}
+
+/* How long until the next event, on the green card: the number is the card's figure. */
+.ch-feat__chip:has(.ch-tour-days) {
+  padding: 0;
+  background: none;
+  font: var(--ch-type-footnote);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-tour-days {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ch-space-2);
+  white-space: nowrap;
+}
+.ch-tour-days b {
+  font: var(--ch-type-34-strong);
+  line-height: var(--ch-lead-figure);
+  letter-spacing: -0.03em;
+  color: var(--ch-tour-brass-on-green);
+}
+
+/* The run in: a line through each thing in order, the next one marked in brass. */
+.ch-tour-week {
+  display: flex;
+  margin-top: var(--ch-space-5);
+}
+.ch-tour-week__t {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ch-space-5) var(--ch-space-2) 0 0;
+  font: var(--ch-type-13);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-tour-week__t b {
+  font: var(--ch-type-14-strong);
+  color: var(--ch-on-green-ink);
+}
+.ch-tour-week__t::before {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--ch-on-green-mark);
+  content: '';
+}
+.ch-tour-week__t:last-child::before {
+  right: auto;
+  width: 12px;
+}
+.ch-tour-week__t::after {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--ch-on-green-ink-muted);
+  border-radius: 50%;
+  background: var(--ch-feature-solid);
+  content: '';
+}
+.ch-tour-week__t.is-done::after {
+  background: var(--ch-on-green-ink-muted);
+}
+.ch-tour-week__t.is-next::after {
+  border-color: var(--ch-tour-brass-on-green);
+  background: var(--ch-tour-brass-on-green);
+  outline: 4px solid color-mix(in oklab, var(--ch-tour-brass-on-green) 26%, transparent);
+}
+
+/* What is set and what is not. */
+.ch-tour-ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  margin-top: var(--ch-space-5);
+}
+.ch-tour-ready__i {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-14-strong);
+  color: var(--ch-on-green-ink);
+}
+.ch-tour-ready__i.is-done {
+  font: var(--ch-type-14);
+  color: var(--ch-on-green-ink-soft);
+}
+.ch-tour-ready__i i {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ch-tour-brass-on-green);
+  border-radius: 50%;
+}
+.ch-tour-ready__i.is-done i {
+  background: var(--ch-tour-brass-on-green);
+  color: var(--ch-on-brass-ink);
+}
+
+/* An event's Overview: the score table takes the wider column. */
+.ch-tour-cols.is-two.is-table {
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+@media (max-width: 1240px) {
+  .ch-tour-cols.is-two.is-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ch-tour-quiet.ch-tour-quiet {
+  margin: var(--ch-space-3) 0;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-text-secondary);
+  text-wrap: pretty;
+}
+.ch-tour-quiet.ch-tour-quiet:last-child {
+  margin-bottom: 0;
+}
+.ch-tour-track.is-blank {
+  height: 24px;
+}
+
+/* The field around us: place, team, the strokes between, the total. */
+.ch-tour-stand,
+.ch-tour-spots,
+.ch-tour-daylist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-stand li {
+  display: grid;
+  grid-template-columns: calc(28px * var(--ch-type-scale-read, 1)) minmax(0, 1fr) auto auto minmax(calc(32px * var(--ch-type-scale-read, 1)), auto);
+  align-items: baseline;
+  gap: 0 var(--ch-space-3);
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding: var(--ch-space-2);
+  font: var(--ch-type-14);
+  color: var(--ch-text-primary);
+}
+.ch-tour-stand li + li {
+  box-shadow: var(--ch-rule-top);
+}
+/* Places left out between the winner and the run around us. */
+.ch-tour-stand li.is-cut {
+  box-shadow: none;
+  border-top: 1px dashed var(--ch-border-strong);
+}
+.ch-tour-stand li.is-us,
+.ch-tour-stand li.is-us + li {
+  box-shadow: none;
+}
+.ch-tour-stand li.is-us {
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  outline: 1.5px solid var(--ch-tour-brass);
+  outline-offset: -1px;
+  font: var(--ch-type-14-strong);
+}
+.ch-tour-stand li > :last-child {
+  text-align: end;
+}
+.ch-tour-stand__n {
+  overflow-wrap: anywhere;
+}
+.ch-tour-stand__p,
+.ch-tour-stand__g {
+  color: var(--ch-text-secondary);
+}
+.ch-tour-stand li.is-us .ch-tour-stand__p {
+  color: var(--ch-text-primary);
+}
+
+/* How the holes played. */
+.ch-tour-mix {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) auto auto;
+  gap: var(--ch-space-4) var(--ch-space-8);
+  align-items: start;
+}
+.ch-tour-mix__bar {
+  display: flex;
+  gap: calc(var(--ch-space-1) / 2);
+  height: 20px;
+}
+.ch-tour-mix__bar i {
+  flex: 0 1 0;
+  min-width: 4px;
+  border-radius: var(--ch-radius-xs);
+}
+.ch-tour-mix i[data-mix='under'] {
+  background: var(--ch-tour-brass);
+}
+.ch-tour-mix i[data-mix='par'] {
+  background: var(--ch-chart-line);
+}
+.ch-tour-mix i[data-mix='bogey'] {
+  background: color-mix(in oklab, var(--ch-chart-line) 34%, var(--ch-chart-flat));
+}
+.ch-tour-mix i[data-mix='worse'] {
+  background: var(--ch-chart-loss);
+}
+.ch-tour-mix dl,
+.ch-tour-mix dd,
+.ch-tour-facts,
+.ch-tour-facts dd {
+  margin: 0;
+}
+.ch-tour-mix .ch-tour-mix__key {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: var(--ch-space-2) var(--ch-space-4);
+  margin-top: var(--ch-space-3);
+}
+.ch-tour-mix__key dt {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-mix__key dt i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ch-radius-xs);
+}
+.ch-tour-mix__key dd {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-mix__key dd b {
+  margin-right: var(--ch-space-px);
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-mix__figs {
+  display: flex;
+  gap: var(--ch-space-5);
+  padding-left: var(--ch-space-6);
+  border-left: var(--ch-hairline-w) solid var(--ch-border-strong);
+}
+:is(.ch-tour-mix__figs, .ch-tour-facts) dt {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+:is(.ch-tour-mix__figs, .ch-tour-facts) dd {
+  font: var(--ch-type-20-strong);
+  letter-spacing: -0.02em;
+  color: var(--ch-text-primary);
+}
+.ch-tour-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  min-height: 44px;
+  margin: var(--ch-space-1) 0 calc(-1 * var(--ch-space-3));
+  border-radius: var(--ch-radius-sm);
+  font: var(--ch-type-14-strong);
+  color: var(--ch-accent-ink);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-tour-open:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.ch-tour-open:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: 2px;
+}
+
+/* Before it is played: the spots, the days, the course. */
+.ch-tour-spots {
+  margin-bottom: var(--ch-space-3);
+}
+.ch-tour-spots li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 46px;
+  font: var(--ch-type-15-medium);
+  color: var(--ch-text-primary);
+}
+.ch-tour-spots li + li {
+  box-shadow: var(--ch-rule-top);
+}
+.ch-tour-spots__n {
+  flex: none;
+  width: calc(14px * var(--ch-type-scale-read, 1));
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-spots em {
+  margin-left: auto;
+  font: var(--ch-type-13);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-tour-spots li.is-open {
+  color: var(--ch-text-secondary);
+}
+.ch-tour-spots li.is-open > i {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 1.5px dashed var(--ch-tour-brass);
+  border-radius: 50%;
+}
+.ch-tour-daylist li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-3);
+  padding: var(--ch-space-2) 0;
+}
+.ch-tour-daylist li + li {
+  box-shadow: var(--ch-rule-top);
+}
+.ch-tour-daylist__d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: var(--ch-space-1);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-bg-subtle);
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-daylist__d b {
+  font: var(--ch-type-17-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-daylist li > span:nth-child(2) {
+  display: flex;
+  flex: 1 1 88px;
+  flex-direction: column;
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-daylist em {
+  font: var(--ch-type-13);
+  font-style: normal;
+  color: var(--ch-text-secondary);
+}
+.ch-tour-daylist__t {
+  margin-left: auto;
+  font: var(--ch-type-14-medium);
+  text-align: end;
+  color: var(--ch-text-primary);
+}
+.ch-tour-daylist__t.is-open {
+  font: var(--ch-type-14);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-2) var(--ch-space-8);
+  margin-bottom: var(--ch-space-4);
+}
+.ch-tour-holes {
+  display: flex;
+  gap: var(--ch-space-3);
+}
+.ch-tour-holes ol {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--ch-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-holes li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  font: var(--ch-type-12);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-holes[data-drawn] li {
+  height: calc(96px + 34px * var(--ch-type-scale-read, 1));
+}
+.ch-tour-holes li i {
+  width: 100%;
+  max-width: 18px;
+  min-height: 4px;
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+  background: color-mix(in oklab, var(--ch-chart-line) 62%, var(--ch-card-bg));
+}
+.ch-tour-holes li[data-par='3'] i {
+  background: color-mix(in oklab, var(--ch-chart-line) 45%, var(--ch-card-bg));
+}
+.ch-tour-holes li[data-par='5'] i {
+  background: var(--ch-chart-line);
+}
+.ch-tour-holes li.is-hard i {
+  background: var(--ch-tour-brass);
+}
+.ch-tour-holes li b {
+  margin-top: var(--ch-space-1);
+  font: var(--ch-type-14-strong);
+  color: var(--ch-text-primary);
+}
+
+.ch-tour-mix.is-narrow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-tour-mix.is-narrow .ch-tour-mix__key {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ch-tour-mix.is-narrow .ch-tour-mix__figs {
+  justify-content: space-between;
+  padding: var(--ch-space-3) 0 0;
+  border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
+  border-left: 0;
+}
+
+/* A card, hole by hole. */
+.ch-tour-strip {
+  display: flex;
+  gap: calc(var(--ch-space-1) / 2);
+  margin-top: var(--ch-space-2);
+}
+.ch-tour-strip i {
+  box-sizing: border-box;
+  flex: 0 1 9px;
+  height: 12px;
+  border-radius: var(--ch-radius-sample);
+  background: var(--ch-border-hairline);
+}
+.ch-tour-strip i:nth-child(10) {
+  margin-left: var(--ch-space-1);
+}
+.ch-tour-strip i[data-d='under'] {
+  background: var(--ch-tour-brass);
+}
+.ch-tour-strip i[data-d='par'] {
+  background: var(--ch-chart-line);
+}
+.ch-tour-strip i[data-d='bogey'] {
+  border: 1.5px solid var(--ch-chart-line);
+  background: none;
+}
+.ch-tour-strip i[data-d='worse'] {
+  border: 1.5px solid var(--ch-chart-loss);
+  background: none;
+}
+
+/* Seasons side by side. */
+.ch-tour-seasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-seasons__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) calc(76px * var(--ch-type-scale-read, 1)) minmax(0, 1.4fr);
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-5);
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding: var(--ch-space-3) var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-text-primary);
+  text-decoration: none;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-tour-seasons li + li {
+  box-shadow: var(--ch-rule-top);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-tour-seasons__row.is-link:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-tour-seasons__row.is-link:is([data-ch-pressed], :active) {
+  background: var(--ch-bg-selected);
+}
+.ch-tour-seasons__row:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-tour-seasons__n,
+.ch-tour-seasons__f {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-seasons__n b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+.ch-tour-seasons__v {
+  font: var(--ch-type-20-strong);
+  letter-spacing: -0.02em;
+}
+.ch-tour-seasons .is-now .ch-tour-seasons__v {
+  font: var(--ch-type-34-strong);
+}
+.ch-tour-seasons__f .ch-tour-track {
+  margin-bottom: var(--ch-space-1);
+}
+.ch-tour-seasons.is-phone .ch-tour-seasons__row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ch-tour-seasons.is-phone .ch-tour-seasons__f {
+  grid-column: 1 / -1;
+}
+.ch-tour-met {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.ch-tour-met__g {
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+
+/* Figures at a card's foot. */
+.ch-tour-facts--foot {
+  margin: var(--ch-space-3) 0 0;
+  padding-top: var(--ch-space-3);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
+}
+.ch-tour-facts dd:has(.ch-tour-dot) {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-tour-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ch-tour-brass);
+}
+
+/* What the scores say: the figure, what it is, and the round behind it. */
+.ch-tour-factlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-tour-factlist + * {
+  margin-top: var(--ch-space-2);
+  padding-top: var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-border-strong);
+}
+.ch-tour-factlist li + li {
+  box-shadow: var(--ch-rule-top);
+}
+.ch-tour-factlist__row {
+  display: grid;
+  grid-template-columns: calc(52px * var(--ch-type-scale-read, 1)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 60px;
+  margin-inline: calc(-1 * var(--ch-space-2));
+  padding: var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-text-tertiary);
+  text-decoration: none;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-tour-factlist__row > b {
+  font: var(--ch-type-20-strong);
+  letter-spacing: -0.02em;
+  color: var(--ch-text-primary);
+}
+.ch-tour-factlist__row > span {
+  display: flex;
+  flex-direction: column;
+  font: var(--ch-type-13);
+  color: var(--ch-text-secondary);
+}
+.ch-tour-factlist__row > span b {
+  font: var(--ch-type-15-strong);
+  color: var(--ch-text-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ch-tour-factlist__row:hover {
+    background: var(--ch-bg-subtle);
+  }
+}
+.ch-tour-factlist__row:is([data-ch-pressed], :active) {
+  background: var(--ch-bg-selected);
+}
+.ch-tour-factlist__row:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+
+/* How sure a match is: three notches, as many filled as it earned. */
+.ch-tour-sure {
+  display: inline-flex;
+  gap: calc(var(--ch-space-1) / 2);
+  margin-right: var(--ch-space-2);
+}
+.ch-tour-sure i {
+  width: 5px;
+  height: 10px;
+  border-radius: var(--ch-radius-sample);
+  border: 1.5px solid var(--ch-separator-chart);
+  box-sizing: border-box;
+}
+.ch-tour-sure i.is-in {
+  border-color: var(--ch-tour-brass);
+  background: var(--ch-tour-brass);
+}

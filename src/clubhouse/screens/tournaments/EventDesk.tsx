@@ -16,6 +16,7 @@ import { plural } from '../../lib/plural';
 import { useChReducedMotion } from '../../lib/reduced-motion';
 import { useRefresh } from '../../lib/use-refresh';
 import { deskRows, roundSets, type DeskRow, type HoleCardRow } from './desk-model';
+import { CourseCard, DaysCard, FieldCard, HolesCard, LineupCard, RoundsCard } from './DeskWidgets';
 import { EvidenceDrawer, type DeskEvidence } from './EvidenceDrawer';
 import { closeLabel, countLabel, countsEachRound, formatToPar, holesLabel, playLabel, roundToStart, startLabel, teamFigure, tourDayTime, tourRange, tourRangeYear } from './format';
 import { HoleEntry } from './HoleEntry';
@@ -134,6 +135,10 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
   const [cancelling, setCancelling] = useState(false);
   const cancelled = !!e.cancelled || cancelling;
   const canImport = !data.track?.official && e.trust !== 'official' && !e.legacy && !cancelled && e.rounds.length > 0;
+  const canField = canImport && !data.errors.field;
+  // What stands beside Who counted: our place (or the way to add the field), and the rounds once there are two to compare.
+  const placed = !!e.finish || (canField && e.status === 'complete');
+  const rounded = e.team.rounds.filter((r) => r.kind === 'complete').length > 1;
   const openScore = (row: DeskRow | null, pr: ChTourPlayerRound) => setEvidence(scoreEvidence(data, row, pr));
   const openHole = (r: HoleCardRow) => {
     const pr = e.playerRounds.find((p) => p.playerId === r.playerId && p.roundNumber === r.card.roundNumber);
@@ -301,19 +306,50 @@ function DeskReady({ data, search, phone }: { data: ChTourDeskData; search: ChTo
       <div role="tabpanel" id={`ch-tour-desk-panel-${tab}`} aria-labelledby={`ch-tour-desk-tab-${tab}`} className="ch-tour-desk-panel" data-swapped={panel.swapped || undefined}>
         {tab === 'overview' && (
           <>
-            <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
-              {data.errors.rounds ? <RoundsFailed onRetry={refresh} retrying={refreshing} /> : hasScores ? <WhoCounted event={e} rows={rows} round="all" view="team" phone={phone} onOpen={openScore} /> : <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />}
-            </TourCard>
-            {data.findings.length > 0 && (
-              <TourCard id="ch-tour-desk-find" title="Where the event turned" note="Each finding opens its rounds">
-                <div className="ch-tour-desk-find">
-                  {data.findings.map((f) => (
-                    <FindingCard key={f.id} finding={f} onOpen={open} onEvidence={(ref) => setEvidence({ ref, card: null })} />
+            {hasScores || data.errors.rounds ? (
+              <>
+                <div className={'ch-tour-cols' + (placed || rounded ? ' is-two is-table' : '')}>
+                  <div className="ch-tour-col">
+                    <TourCard id="ch-tour-desk-who" title="Who counted" note={hasScores ? `Lowest ${e.format.counting} whole-round scores each round make the team total` : undefined} actions={exportKey || undefined}>
+                      {data.errors.rounds ? <RoundsFailed onRetry={refresh} retrying={refreshing} /> : <WhoCounted event={e} rows={rows} round="all" view="team" phone={phone} onOpen={openScore} />}
+                    </TourCard>
+                  </div>
+                  {(placed || rounded) && (
+                    <div className="ch-tour-col">
+                      <FieldCard event={e} onAdd={canField ? () => field.show(true) : undefined} />
+                      <RoundsCard event={e} phone={phone} to={(n) => deskHref(paths, e.id, { ...state, tab: 'counted', round: n })} />
+                    </div>
+                  )}
+                </div>
+                <HolesCard event={e} ledger={data.holes} to={deskHref(paths, e.id, { ...state, tab: 'holes' })} />
+                {data.findings.length > 0 && (
+                  <TourCard id="ch-tour-desk-find" title="Where the event turned" note="Each finding opens its rounds">
+                    <div className="ch-tour-desk-find">
+                      {data.findings.map((f) => (
+                        <FindingCard key={f.id} finding={f} onOpen={open} onEvidence={(ref) => setEvidence({ ref, card: null })} />
+                      ))}
+                    </div>
+                  </TourCard>
+                )}
+                {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
+              </>
+            ) : (
+              <div className="ch-tour-cols is-two">
+                <div className="ch-tour-col">
+                  {!e.legacy && <LineupCard event={e} players={data.players} timezone={data.timezone} />}
+                  {courses.slice(0, 2).map((c) => (
+                    <CourseCard key={c.id} course={c} />
                   ))}
                 </div>
-              </TourCard>
+                <div className="ch-tour-col">
+                  <DaysCard event={e} courses={data.courses} timezone={data.timezone} />
+                  {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
+                  <TourCard id="ch-tour-desk-who" title="Who counted">
+                    <NoScores event={e} timezone={data.timezone} onImport={canImport ? () => setImporting(true) : undefined} />
+                  </TourCard>
+                </div>
+              </div>
             )}
-            {data.travel ? <TripSection trip={data.travel} /> : data.errors.travel && <InlineNotice code="CH-16223" title="The trip didn’t load" body={FAILURE_COPY.shown} onRetry={refresh} retrying={refreshing} />}
           </>
         )}
         {tab === 'counted' && (

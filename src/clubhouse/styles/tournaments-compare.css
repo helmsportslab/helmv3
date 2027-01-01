@@ -98,7 +98,7 @@
   box-shadow: var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-target {
-  box-shadow: 0 0 0 2px var(--ch-green-600), var(--ch-elevation-card-banded);
+  box-shadow: 0 0 0 2px var(--ch-chart-gilt), var(--ch-elevation-card-banded);
 }
 .ch-tour-cmp-scope.is-phone {
   gap: 4px;
