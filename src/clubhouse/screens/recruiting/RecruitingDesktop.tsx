@@ -131,7 +131,7 @@ export const showAll = (c: RecCtx) => {
 export function ClassOnly({ c }: { c: RecCtx }) {
   if (!c.classYear) return null;
   return (
-    <p className="ch-rec-only ch-num">
+    <p className="ch-rec-only ch-num" tabIndex={-1}>
       Class of {c.classYear}
       <Button data-ctl="CTL-P014-047" variant="ghost" size="sm" onClick={() => c.setClassYear(null)}>
         Show every class

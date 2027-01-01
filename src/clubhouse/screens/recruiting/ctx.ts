@@ -37,6 +37,8 @@ export interface RecCtx {
   /** One class year the list is narrowed to, from the Classes card; null shows every class. */
   classYear: number | null;
   setClassYear: (y: number | null) => void;
+  /** A press on the Classes card: narrows the list, and on the phone goes to it. */
+  showClass: (y: number | null) => void;
   /** How many active players finish in each year; absent when the roster could not be read. */
   leaving: Record<number, number> | undefined;
   /** Counts the stage changes the coach makes (not the kept stage coming back as the page opens): the list swaps on it (CH-14603). */

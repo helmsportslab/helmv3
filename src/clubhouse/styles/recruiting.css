@@ -2202,6 +2202,7 @@ button.ch-rec-cl__row {
 
 /* The open row and the contact glyphs carry brass seats, so the page's working parts read as one set. */
 .ch-rec-panel .ch-rec-row > svg,
+.ch-recm-det .ch-rec-row > svg,
 .ch-recm-tile > svg {
   box-sizing: border-box;
   width: 32px;

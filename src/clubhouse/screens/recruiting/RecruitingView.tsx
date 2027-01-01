@@ -386,7 +386,7 @@ export function RecruitingView({
   const comeToSheet = (id?: string) =>
     requestAnimationFrame(() => {
       // Letting a filter go swaps the list: the copy on its way out is inert, and can't be gone to.
-      const sheet = [...document.querySelectorAll<HTMLElement>(phone ? '.ch-recm-count' : '.ch-rec-body')].find((el) => !el.closest('[inert]'));
+      const sheet = [...document.querySelectorAll<HTMLElement>(phone ? '.ch-rec-only, .ch-recm-count' : '.ch-rec-body')].find((el) => !el.closest('[inert]'));
       if (!sheet) return;
       chScrollIntoView(sheet, chMotionModeNow() !== 'full');
       (id ? sheet.querySelector<HTMLElement>('.ch-rec-panel') : sheet)?.focus({ preventScroll: true });
@@ -413,6 +413,11 @@ export function RecruitingView({
     setStage,
     classYear,
     setClassYear,
+    showClass: (y) => {
+      setClassYear(y);
+      // On the phone the list is a screen further down, so the press goes to what it did.
+      if (phone && y) comeToSheet();
+    },
     leaving: data.leaving,
     stageTurn,
     sort,

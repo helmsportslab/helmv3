@@ -80,7 +80,8 @@ function UpNextRow({ x, c }: { x: ChUpNext; c: RecCtx }) {
         <span className="ch-rec-un__what">{x.kind === 'unplanned' ? 'No next step yet' : x.label}</span>
         <span className="ch-rec-un__who">
           {x.p.name}
-          <span className="ch-rec-un__stage"> · {stageMeta(x.p.stage).label}</span>
+          {/* The dot stays with the name, so a wrapped line never starts on it. */}
+          <span className="ch-rec-un__stage">{'\u00a0'}· {stageMeta(x.p.stage).label}</span>
         </span>
       </span>
       <span className="ch-rec-un__when ch-num">{x.kind === 'dated' ? dayAway(x.days) : x.kind === 'undated' ? 'No day set' : plan ? 'Plan one' : ''}</span>
@@ -180,7 +181,7 @@ function ClassRow({ l, c }: { l: ChClassLine; c: RecCtx }) {
       aria-pressed={on}
       onClick={() => {
         haptic('select');
-        c.setClassYear(on ? null : l.year);
+        c.showClass(on ? null : l.year);
       }}
     >
       {body}
