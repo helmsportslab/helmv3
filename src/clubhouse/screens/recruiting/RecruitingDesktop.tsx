@@ -145,16 +145,17 @@ export function NoMatch({ query, stage, classYear = null, onClear, onAll, phone 
   const q = query.trim();
   const inStage = (stage ? ` in ${stageMeta(stage).label}` : '') + (classYear ? ` in the class of ${classYear}` : '');
   const title = q ? (phone ? `No match for “${q}”${inStage}` : `No prospects match “${q}”${inStage}`) : `No prospects${inStage}`;
+  const across = classYear ? ', or search everyone' : stage ? ', or look across every stage' : '';
   const body = q
     ? phone
-      ? `Try another word${stage ? ', or look across every stage' : ''}.`
-      : `Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word${stage ? ', or look across every stage' : ''}.`
+      ? `Try another word${across}.`
+      : `Search looks at names, class years, hometowns, states, stages, contact details, next steps and notes. Try another word${across}.`
     : classYear
       ? 'Look across every stage and class to see the whole list.'
       : `Nothing has reached this stage yet. ${phone ? 'Open a prospect to move them here' : 'Move a prospect here from their panel'}, or look across every stage.`;
   const all = stage || classYear ? (
     <Button data-ctl="CTL-P014-019" variant={phone || !q ? 'primary' : 'secondary'} onClick={onAll}>
-      {classYear ? 'Show everyone' : q ? 'Search all stages' : 'Show all stages'}
+      {classYear ? (q ? 'Search everyone' : 'Show everyone') : q ? 'Search all stages' : 'Show all stages'}
     </Button>
   ) : undefined;
   const clear = q ? <Button data-ctl="CTL-P014-020" onClick={onClear}>Clear search</Button> : undefined;

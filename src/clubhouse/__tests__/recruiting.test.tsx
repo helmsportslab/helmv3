@@ -1792,7 +1792,7 @@ describe('Recruiting · phone', () => {
     const w = { ...fakeWrites(), nextStepWrites: true };
     wrap(PREVIEW_RECRUITING_NEXT, w, { sort: 'next' });
     const plate = (name: string) => within(screen.getByRole('list', { name: 'Prospects' })).getByRole('button', { name: new RegExp(`^${name}`) }).querySelector('.ch-rec-plate');
-    expect(names().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
+    expect(names().slice(0, 6)).toEqual(['Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Lila Brennan', 'Hannah Duarte']);
     expect(plate('Jack Whitfield')?.className).toContain('is-late');
     expect(plate('Jack Whitfield')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
     // REC-C14: Lila has committed, so her old step is never late.
@@ -1897,7 +1897,7 @@ describe('Recruiting · next step (C1)', () => {
     // Sorted by the soonest step: Lila (past), Jack (late), Mason, Caleb, then Owen (a step with no day), then everyone without a
     // step by recency. Each row carries its step for a list too narrow for the column; Jack's is overdue.
     await user.click(screen.getByRole('radio', { name: 'Next step due' }));
-    expect(rowNames().slice(0, 6)).toEqual(['Lila Brennan', 'Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Hannah Duarte']);
+    expect(rowNames().slice(0, 6)).toEqual(['Jack Whitfield', 'Mason Reilly', 'Caleb Nguyen', 'Owen Park', 'Lila Brennan', 'Hannah Duarte']);
     const jackRow = within(screen.getByRole('table')).getByRole('button', { name: /^Jack Whitfield/ });
     expect(jackRow.querySelector('.ch-rec-plate.is-late')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');
     expect(jackRow.closest('tr')!.querySelector('td.is-next.is-late')?.textContent).toBe('Overdue: Call\u00a0· Sep 22');

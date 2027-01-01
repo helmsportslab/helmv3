@@ -2,9 +2,9 @@
 
 import { CalendarPlus, ChevronRight, CircleHelp } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { CH_STAGES, dayLabelOf, stageMeta } from '../../data/recruiting-shape';
-import { classLines, dayAway, noteLog, plateOf, seasonTrack, upNext, type ChClassLine, type ChUpNext } from '../../data/recruiting-widgets';
-import type { ChPeriodKind } from '../../data/recruiting-calendar';
+import { CH_STAGES, dayLabelOf, isNextStepLate, stageMeta } from '../../data/recruiting-shape';
+import { classLines, dayAway, daysSince, daysUntil, noteLog, plateOf, seasonTrack, upNext, type ChClassLine, type ChUpNext } from '../../data/recruiting-widgets';
+import { localDay, type ChPeriodKind } from '../../data/recruiting-calendar';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
 import { Button } from '../../ui/Button';
@@ -139,7 +139,7 @@ export function Classes({ c }: { c: RecCtx }) {
         </>
       ) : null}
       {(unknown > 0 || rest > 0) && (
-        <p className="ch-rec-w__foot">{[rest > 0 ? `${plural(rest, 'later class', 'later classes')}` : null, unknown > 0 ? `${unknown} with no class year` : null].filter(Boolean).join(' · ')}</p>
+        <p className="ch-rec-w__foot">{[rest > 0 ? `${plural(rest, 'more class', 'more classes')}` : null, unknown > 0 ? `${unknown} with no class year` : null].filter(Boolean).join(' · ')}</p>
       )}
     </Tile>
   );
@@ -258,12 +258,15 @@ export function StagePath() {
 
 /** Three facts under the stage: how far off the next step is, when somebody last wrote a note, how long they've been followed. */
 export function Glance({ p, c }: { p: NonNullable<RecCtx['open']>; c: RecCtx }) {
-  const step = upNext([p], c.now, c.tz)[0];
+  const today = localDay(c.now, c.tz).day;
+  const day = p.nextStepDate;
+  // A committed prospect's step whose day has passed is over, not owed: it gives its day.
+  const step = day ? (p.stage === 'committed' && day < today ? dayLabelOf(day, c.now, c.tz) : dayAway(daysUntil(day, c.now, c.tz))) : p.nextStepLabel?.trim() ? 'No day set' : 'None set';
   const note = noteLog(p.notes).find((n) => n.day);
-  const since = Math.max(0, Math.floor((c.now.getTime() - Date.parse(p.createdAt)) / 86_400_000));
+  const since = daysSince(p.createdAt, c.now, c.tz);
   const facts: Array<{ k: string; v: string; late?: boolean }> = [
-    ...(c.nextStep ? [{ k: 'Next step', v: step?.kind === 'dated' ? dayAway(step.days) : step?.kind === 'undated' ? 'No day set' : 'None set', late: step?.kind === 'dated' && step.late }] : []),
-    { k: 'Last note', v: note ? note.day!.replace(`, ${c.now.getFullYear()}`, '') : p.notes ? 'Not dated' : 'None yet' },
+    ...(c.nextStep ? [{ k: 'Next step', v: step, late: isNextStepLate(p, c.now, c.tz) }] : []),
+    { k: 'Last note', v: note ? note.day!.replace(`, ${today.slice(0, 4)}`, '') : p.notes ? 'Not dated' : 'None yet' },
     { k: 'On your list', v: since === 0 ? 'Since today' : since < 60 ? plural(since, 'day') : plural(Math.round(since / 30.4), 'month') },
   ];
   return (

@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { calendarLine, isDivision, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
+import { calendarLine, isDivision, localDay, remoteContactHint, type ChDivision } from '../../data/recruiting-calendar';
 import {
   countByStage,
   fullName,
@@ -184,7 +184,7 @@ export function RecruitingView({
 
   const counts = useMemo(() => countByStage(prospects), [prospects]);
   const shares = useMemo(() => sharesOf(counts), [counts]);
-  const rows = useMemo(() => visibleProspects(prospects, { stage, query, sort, classYear }), [prospects, stage, query, sort, classYear]);
+  const rows = useMemo(() => visibleProspects(prospects, { stage, query, sort, classYear, today: localDay(now, tz).day }), [prospects, stage, query, sort, classYear, now, tz]);
 
   // Desktop: the open prospect stays open while a search or stage hides it, and the first one shows when nobody is picked.
   // Phone: the detail is a pushed screen and opens only when a prospect is tapped.
@@ -385,7 +385,8 @@ export function RecruitingView({
   // A card over the list opens something under it: the page goes there, and so does the keyboard.
   const comeToSheet = (id?: string) =>
     requestAnimationFrame(() => {
-      const sheet = document.querySelector<HTMLElement>(phone ? '.ch-recm-count' : '.ch-rec-body');
+      // Letting a filter go swaps the list: the copy on its way out is inert, and can't be gone to.
+      const sheet = [...document.querySelectorAll<HTMLElement>(phone ? '.ch-recm-count' : '.ch-rec-body')].find((el) => !el.closest('[inert]'));
       if (!sheet) return;
       chScrollIntoView(sheet, chMotionModeNow() !== 'full');
       (id ? sheet.querySelector<HTMLElement>('.ch-rec-panel') : sheet)?.focus({ preventScroll: true });
@@ -426,7 +427,8 @@ export function RecruitingView({
       setQuery('');
       setStage(null);
       setClassYear(null);
-      setSort('next');
+      // For this look only: the sort the coach picked is still theirs next time.
+      setSortState('next');
       comeToSheet();
     },
     closeDetail: () => setDetailId(null),

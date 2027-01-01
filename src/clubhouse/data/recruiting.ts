@@ -29,22 +29,34 @@ async function hasNextStepColumns(supabase: Supabase): Promise<boolean> {
   return !(error?.code === '42703' || error?.code === 'PGRST204');
 }
 
-async function programOf(supabase: Supabase): Promise<(NonNullable<ChRecruiting['program']> & { teamId: string }) | null> {
+/** The team the page is for, answered from one look at who is signed in: its program, and who is graduating from it. */
+async function teamExtras(supabase: Supabase): Promise<Pick<ChRecruiting, 'program' | 'leaving'>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return {};
   const { data: coach, error: coachError } = await supabase.from('golf_coaches').select('id, organization_id').eq('user_id', user.id).maybeSingle();
   // "Program unknown" hides the calendar's program line, so a failed read is reported, not just read as no program.
   if (coachError) chLogServer('recruiting', 'program', coachError, 'recruiting');
-  if (coachError || !coach?.organization_id) return null;
+  if (coachError || !coach?.organization_id) return {};
   const teamId = await resolveCoachTeamIdWithCookie(supabase, coach.organization_id, coach.id);
-  if (!teamId) return null;
+  if (!teamId) return {};
+  const [program, leaving] = await Promise.all([
+    programOf(supabase, teamId),
+    leavingOf(supabase, teamId).catch((err: unknown) => {
+      chLogServer('recruiting', 'leaving', err, 'recruiting');
+      return null;
+    }),
+  ]);
+  return { ...(program ? { program } : {}), ...(leaving ? { leaving } : {}) };
+}
+
+async function programOf(supabase: Supabase, teamId: string): Promise<NonNullable<ChRecruiting['program']> | null> {
   const { data: team, error } = await supabase.from('golf_teams').select('gender, organization:organizations(division)').eq('id', teamId).maybeSingle();
   if (error) chLogServer('recruiting', 'program', error, 'recruiting');
   if (error || !team) return null;
   const t = team as { gender: string | null; organization: { division: string | null } | null };
-  return { division: parseDivision(t.organization?.division), gender: isProgramGender(t.gender) ? t.gender : null, teamId };
+  return { division: parseDivision(t.organization?.division), gender: isProgramGender(t.gender) ? t.gender : null };
 }
 
 /**
@@ -79,18 +91,12 @@ async function extras(): Promise<Pick<ChRecruiting, 'nextStep' | 'program' | 'le
       chLogServer('recruiting', 'nextStepColumns', err, 'recruiting');
       return false;
     }),
-    programOf(supabase).catch((err: unknown) => {
+    teamExtras(supabase).catch((err: unknown) => {
       chLogServer('recruiting', 'program', err, 'recruiting');
-      return null;
+      return {};
     }),
   ]);
-  const more: Pick<ChRecruiting, 'nextStep' | 'program' | 'leaving'> = nextStep ? { nextStep: true } : {};
-  if (!team) return more;
-  const leaving = await leavingOf(supabase, team.teamId).catch((err: unknown) => {
-    chLogServer('recruiting', 'leaving', err, 'recruiting');
-    return null;
-  });
-  return { ...more, program: { division: team.division, gender: team.gender }, ...(leaving ? { leaving } : {}) };
+  return { ...(nextStep ? { nextStep: true } : {}), ...team };
 }
 
 export async function loadRecruiting(now: Date = new Date()): Promise<ChRecruitingLoad> {

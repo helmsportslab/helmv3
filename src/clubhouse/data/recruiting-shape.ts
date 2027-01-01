@@ -202,9 +202,13 @@ export function matchesQuery(p: ChProspect, query: string): boolean {
   return words.every((w) => text.includes(w) || (/^[\d()+.-]+$/.test(w) && phoneDigits(w).length >= 3 && digits.includes(phoneDigits(w))));
 }
 
-const nextSortKey = (p: ChProspect) => p.nextStepDate ?? (p.nextStepLabel?.trim() ? '9999-12-30' : '9999-12-31');
+/** With today known, a committed prospect's step whose day has passed is finished, so it sorts with those who have none. */
+const nextSortKey = (p: ChProspect, today?: string) => {
+  if (p.nextStepDate) return today && p.stage === 'committed' && p.nextStepDate < today ? '9999-12-31' : p.nextStepDate;
+  return p.nextStepLabel?.trim() ? '9999-12-30' : '9999-12-31';
+};
 
-export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChProspect[] {
+export function sortProspects(list: readonly ChProspect[], sort: ChSort, today?: string): ChProspect[] {
   return [...list].sort((a, b) => {
     // Last name first, as Roster lists people (REC-C18).
     if (sort === 'name') return byLastName(a, b);
@@ -213,8 +217,8 @@ export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChPros
     // The soonest next step first; a step with a label and no day after every dated one; a prospect with none goes
     // last; then most recently updated.
     if (sort === 'next') {
-      const x = nextSortKey(a);
-      const y = nextSortKey(b);
+      const x = nextSortKey(a, today);
+      const y = nextSortKey(b, today);
       if (x !== y) return x < y ? -1 : 1;
     }
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
@@ -222,10 +226,11 @@ export function sortProspects(list: readonly ChProspect[], sort: ChSort): ChPros
 }
 
 /** The rows the list shows: the stage and class filters, then the search, then the sort. The pipeline's counts ignore the search. */
-export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort; classYear?: number | null }): ChProspect[] {
+export function visibleProspects(list: readonly ChProspect[], opts: { stage: ChStage | null; query: string; sort: ChSort; classYear?: number | null; today?: string }): ChProspect[] {
   return sortProspects(
     list.filter((p) => (!opts.stage || p.stage === opts.stage) && (!opts.classYear || p.classYear === opts.classYear) && matchesQuery(p, opts.query)),
     opts.sort,
+    opts.today,
   );
 }
 

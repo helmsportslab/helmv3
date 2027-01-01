@@ -73,7 +73,7 @@ const CLOSEST: readonly ChStage[] = [...CH_STAGES].reverse().map((s) => s.value)
 
 /**
  * A line for each class with a prospect in it, and for each year players leave that is still ahead, soonest first: a year
- * somebody graduates and nobody is being recruited for is the gap worth seeing. `unknown` counts prospects with no year.
+ * somebody graduates and nobody is being recruited for is the gap worth seeing. Classes already gone come after. `unknown` counts prospects with no year.
  */
 export function classLines(list: readonly ChProspect[], leaving: Record<number, number> | undefined, now: Date, tz?: string): { lines: ChClassLine[]; unknown: number } {
   const years = new Set<number>();
@@ -84,7 +84,7 @@ export function classLines(list: readonly ChProspect[], leaving: Record<number, 
   }
   for (const y of Object.keys(leaving ?? {}).map(Number)) if (!isPastClass(y, now, tz)) years.add(y);
   const lines = [...years]
-    .sort((a, b) => a - b)
+    .sort((a, b) => Number(isPastClass(a, now, tz)) - Number(isPastClass(b, now, tz)) || a - b)
     .map((year) => {
       const inClass = list.filter((p) => p.classYear === year);
       return {
@@ -119,6 +119,8 @@ export interface ChSeasonTrack {
 }
 
 const SEASON_DAYS = daysBetween(RECRUITING_SEASON.from, RECRUITING_SEASON.to) + 1;
+/** The first of every third month, from the one the season opens in. */
+const SEASON_MONTHS = [0, 3, 6, 9].map((n) => new Date(Date.UTC(Number(RECRUITING_SEASON.from.slice(0, 4)), Number(RECRUITING_SEASON.from.slice(5, 7)) - 1 + n, 1)).toISOString().slice(0, 10));
 const at = (day: string) => (daysBetween(RECRUITING_SEASON.from, day) * 100) / SEASON_DAYS;
 
 /** Today's place in the season's periods; null where the rule books set none, the program isn't known, or the day is outside them. */
@@ -134,10 +136,15 @@ export function seasonTrack(division: ChDivision | null, gender: ChProgramGender
   return {
     parts: cal.periods.map((p) => ({ kind: p.kind, from: at(p.from), width: ((daysBetween(p.from, p.to) + 1) * 100) / SEASON_DAYS })),
     today: at(today.day),
-    months: ['2026-08', '2026-11', '2027-02', '2027-05'].map((m) => ({ label: plateOf(`${m}-01`).month, at: at(`${m}-01`) })),
+    months: SEASON_MONTHS.map((day) => ({ label: plateOf(day).month, at: at(day) })),
     coming: coming.map((p) => ({ kind: p.kind, from: p.from, days: daysBetween(today.day, p.from) })),
   };
 }
+
+/** How many calendar days off a yyyy-mm-dd day is; negative once it has passed. */
+export const daysUntil = (day: string, now: Date, tz?: string) => daysBetween(localDay(now, tz).day, day);
+/** How many calendar days ago a moment was, in the coach's own days. */
+export const daysSince = (iso: string, now: Date, tz?: string) => Math.max(0, daysBetween(localDay(new Date(iso), tz).day, localDay(now, tz).day));
 
 // ── Notes as a log ─────────────────────────────────────────────────────────
 

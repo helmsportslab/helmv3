@@ -13,8 +13,8 @@ vi.mock('../../../lib/use-phone', () => ({ useChPhone: () => phone.on }));
 
 import '../../../__tests__/dialog-polyfill';
 import { calendarLine } from '../../../data/recruiting-calendar';
-import { notedLine, withNote, type ChProspect, type ChRecruiting } from '../../../data/recruiting-shape';
-import { classLines, dayAway, noteLog, quietIn, seasonTrack, upNext } from '../../../data/recruiting-widgets';
+import { notedLine, visibleProspects, withNote, type ChProspect, type ChRecruiting } from '../../../data/recruiting-shape';
+import { classLines, dayAway, daysSince, noteLog, quietIn, seasonTrack, upNext } from '../../../data/recruiting-widgets';
 import { PREVIEW_RECRUITING, PREVIEW_RECRUITING_NEXT, PREVIEW_RECRUITING_NOW } from '../../../preview/fixtures-recruiting';
 import { ClubhouseMarker } from '../../../shell/context';
 import { PhoneChromeProvider } from '../../../shell/phone-chrome';
@@ -70,6 +70,22 @@ describe('Recruiting · what the cards say', () => {
     expect(unknown).toBe(1);
     // The roster could not be read: nothing is said of it, never "0 graduating".
     expect(classLines(list, undefined, now, 'UTC').lines.every((l) => l.leaving === null)).toBe(true);
+  });
+
+  it('a class already gone comes after the ones still to play for, so it never takes their place on the card', () => {
+    const gone = [2024, 2025, 2026].map((classYear) => ({ ...list[0]!, id: `g${classYear}`, classYear, stage: 'committed' as const }));
+    expect(classLines([...gone, ...list], undefined, new Date('2027-01-05T12:00:00Z'), 'UTC').lines.map((l) => l.year)).toEqual([2027, 2028, 2029, 2024, 2025, 2026]);
+  });
+
+  it('a committed prospect’s finished step sorts below every step still owed', () => {
+    const order = (today?: string) => visibleProspects(list, { stage: null, query: '', sort: 'next', today }).map((p) => p.firstName);
+    expect(order('2026-09-25')[0]).toBe('Jack');
+    expect(order('2026-09-20')[0]).toBe('Lila');
+  });
+
+  it('days on the list are calendar days, not blocks of 24 hours', () => {
+    expect(daysSince('2026-12-31T23:00:00Z', new Date('2027-01-01T09:00:00Z'), 'UTC')).toBe(1);
+    expect(daysSince('2027-01-01T01:00:00Z', new Date('2027-01-01T09:00:00Z'), 'UTC')).toBe(0);
   });
 
   it('quiet counts nobody who has committed', () => {
@@ -149,6 +165,15 @@ describe('Recruiting · where the cards go', () => {
     expect(within(screen.getByRole('list', { name: 'Prospects' })).getAllByRole('button')).toHaveLength(2);
     await user.click(card('Up next').getByRole('button', { name: /Mason Reilly/ }));
     expect(await screen.findByRole('dialog', { name: 'Mason Reilly' }).catch(() => screen.getByRole('heading', { name: 'Mason Reilly' }))).toBeTruthy();
+  });
+
+  it('a committed prospect keeps the day of a finished step: never "None set", never overdue', async () => {
+    const user = userEvent.setup();
+    page();
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: /^Lila Brennan/ }));
+    const facts = screen.getByRole('complementary', { name: 'Lila Brennan' }).querySelector('.ch-rec-gl')!;
+    expect(facts.textContent).toContain('Next stepSep 20');
+    expect(facts.querySelector('.is-late')).toBeNull();
   });
 
   it('with no next-step columns there is no Up next card, and the page still draws', () => {
