@@ -1,6 +1,7 @@
 'use client';
 
 import { plural } from '../../lib/plural';
+import { CalendarDays } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyGolfEventsToNextWeek, type CopyWeekResult } from '@/app/golf/actions/calendar-events';
 import { Button } from '../../ui/Button';
@@ -10,7 +11,9 @@ import { Switch } from '../../ui/Switch';
 import { DiscardAsk, useDiscardGuard } from '../../ui/DiscardAsk';
 import { SaveFailed, usePopupSave } from './save-failed';
 import { useChClock } from '../../lib/use-clock';
-import { addDays, dayNum, dowOf, rangeLabel, type ChCalEvent, type ChCalPerson } from './model';
+import { addDays, dayNum, dowOf, rangeLabel, weekDates, type ChCalEvent, type ChCalPerson } from './model';
+import { loadOf } from './panel-model';
+import { Part, WeekLoad } from './panel-widgets';
 import { copyClashes, copyRows, copyWeeksLine } from './copy-week-model';
 
 /**
@@ -61,6 +64,11 @@ export function CopyWeekSheet({
   const checked = range.from <= next && range.to >= addDays(next, 6);
   const clashes = useMemo(() => (checked ? copyClashes(events, chosen, people) : new Map<string, string>()), [checked, events, chosen, people]);
   const n = chosen.length;
+  const landing = useMemo(() => {
+    const on = new Map<string, number>();
+    for (const e of chosen) on.set(addDays(e.date, 7), (on.get(addDays(e.date, 7)) ?? 0) + 1);
+    return on;
+  }, [chosen]);
   const noun = (k: number) => plural(k, 'event');
   // The week a partial copy made, owed to the page once the sheet closes (a whole copy goes there at once).
   const landed = useRef<string | null>(null);
@@ -142,6 +150,11 @@ export function CopyWeekSheet({
       }
     >
       <div className="ch-copy">
+        {checked && rows.length > 0 && (
+          <Part icon={CalendarDays} title="Next week, with the copies" meta={n ? <><i className="ch-pw-landing" aria-hidden="true" />{n} landing</> : undefined}>
+            <WeekLoad days={loadOf(events, weekDates(next))} landing={landing} label="Next week" />
+          </Part>
+        )}
         {rows.length === 0 ? (
           <p className="ch-copy__empty">Nothing on this week to copy. Classes, busy time and cancelled events stay where they are.</p>
         ) : (
