@@ -61,7 +61,7 @@ describe.each(forms)('Settings, Team: School calendar on %s (CH-8321, CAL-C30)',
   it('lists the terms still to come, soonest first, and opens the one that was tapped', async () => {
     data.terms = [SPRING, FALL];
     open();
-    await screen.findByText('Fall 2026');
+    await screen.findByText('Fall 2026', { ignore: 'em' });
     const text = document.body.textContent ?? '';
     expect(text.indexOf('Fall 2026')).toBeLessThan(text.indexOf('Spring 2027'));
     expect(text).toContain('Aug 24 to Dec 18');
@@ -89,7 +89,7 @@ describe.each(forms)('Settings, Team: School calendar on %s (CH-8321, CAL-C30)',
     expect(screen.queryByRole('button', { name: /Add a term/ })).toBeNull();
     data.terms = [FALL];
     await userEvent.click(screen.getByRole('button', { name: /Try again/ }));
-    expect(await screen.findByText('Fall 2026')).toBeTruthy();
+    expect(await screen.findByText('Fall 2026', { ignore: 'em' })).toBeTruthy();
   });
 });
 
@@ -111,7 +111,7 @@ describe('Settings, Team holds it', () => {
     const { TeamPhone } = await import('../screens/settings/phone/TeamPhone');
     const writes = { refresh: vi.fn(), staff: { list: async () => ({ success: true, data: [] }), pending: async () => ({ success: true, data: [] }) } } as never;
     for (const View of [TeamSection, TeamPhone]) {
-      const { unmount } = render(<View data={coachData()} writes={writes} />, { wrapper: wrap });
+      const { unmount } = render(<View data={coachData()} writes={writes} onSection={() => {}} />, { wrapper: wrap });
       expect(screen.getByRole('heading', { name: 'School calendar' })).toBeTruthy();
       expect(document.body.textContent).not.toContain('new rounds and events');
       unmount();

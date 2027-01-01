@@ -2,11 +2,13 @@
 
 import { Copy, Link2, Share, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
 import { InlineNotice } from '../../ui/Notices';
 import { Segmented } from '../../ui/Segmented';
+import { CARD_ICON } from './section-look';
 import { DECLINE_NOTE, distinctStaffTitle, pendingCoachName, staffInviteNote, staffRoleLabel, STAFF_ROLE_HELP, STAFF_ROLE_OPTIONS, type ChPendingCoach, type ChSettingsWrites } from './model';
 import { useCoachingStaff, useStaffInvite } from './hooks';
 import { Card, Row } from './parts';
@@ -33,7 +35,7 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
   return (
     <>
       {!members && !membersFailed && (
-        <TileLoading title={STAFF_TITLE} className="ch-set-card">
+        <TileLoading title={STAFF_TITLE} icon={CARD_ICON[STAFF_TITLE]} className="ch-set-card">
           <div className="ch-set-card__sub">{STAFF_SUB}</div>
           <div className="ch-set-stackbody" aria-hidden>
             {[0, 1].map((i) => (
@@ -54,7 +56,7 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
           {members.map((m) => {
             const label = staffRoleLabel(m.role);
             return (
-              <Row key={m.coachId} label={m.fullName?.trim() || '—'} help={distinctStaffTitle(m.title, label)}>
+              <Row key={m.coachId} label={<><Avatar name={m.fullName?.trim() || 'Coach'} size="sm" /> {m.fullName?.trim() || '—'}</>} help={distinctStaffTitle(m.title, label)}>
                 <Badge tone={m.role === 'head_coach' ? 'accent' : 'neutral'}>{label}</Badge>
               </Row>
             );

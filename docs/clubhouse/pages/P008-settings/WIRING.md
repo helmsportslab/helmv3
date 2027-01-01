@@ -230,6 +230,41 @@ Read path:  the server loader (RLS-scoped client, no service role)
 Write path: the writes above; forms save on Save changes, switches save on change
 ```
 
+### DATA-SETTINGS-FACTS (1 January 2027)
+
+`data/settings-facts.ts` `loadSettingsFacts`, called by `loadSettings` in the
+same pass with the signed-in client. Each fact is read on its own: one that
+fails is logged as `facts.<name>` and only its card says so. None is ever
+written back.
+
+| Fact | Who | Source | Drawn in | Opens |
+| --- | --- | --- | --- | --- |
+| `account` | both | the sign-in record | Account lead | none |
+| `phones` | both, own | `device_tokens`, active | Account lead, Your phones | none |
+| `inbox` | both, own | `notifications`, `golf_calendar_notifications`, 28 days | Notifications lead | CTL-P008-157 |
+| `next` | both, own team | `golf_events`, next, no class or cancelled event | Preferences lead | CTL-P008-159 |
+| `roster` | coach | `golf_team_members`, active | Team lead, section bar | CTL-P008-150 |
+| `rounds` | coach | `golf_rounds`, a year, the engine's own filters | CoachHelm lead | CTL-P008-155, CTL-P008-156 |
+| `reminder` | coach | `golf_events` that ask for a reply, `golf_event_attendance` | Event reminders | CTL-P008-154, CTL-P008-153 |
+| `setUp` | coach | the team's terms, `golf_team_settings.course_latitude` | Team set-up | CTL-P008-151, CTL-P008-152 |
+
+The line in the CoachHelm lead is `max(ABSOLUTE_MIN_ROUNDS, Minimum rounds)`,
+what the pattern miner needs inside the lookback. The first note of any kind
+needs only Minimum rounds, of any age, so the card names both. The engine uses
+one coach's numbers for the whole team (`resolveEngineOwner`). When they are
+another coach's, `rounds.runsOn` carries that coach's minimum and lookback, and
+the card counts with them and says whose they are.
+
+Reminder times are the runs the hourly job sends on, not the lead itself: a
+3:30 start with a one hour reminder goes out at 3:00.
+
+CTL-P008-160, "Still to add" in the Golf profile lead, names what the roster
+still lacks and goes where it is added: the Golf details card or sheet, or
+Account when only a photo is missing.
+
+A coach's round counts follow row level security: rounds a player posted for a
+former team are not in them, though the engine reads those too.
+
 ## Held dependencies
 
 None. `status.data` is existing and the manifest lists no held plan.

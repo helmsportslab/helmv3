@@ -3,12 +3,14 @@
 import { useMemo, useState } from 'react';
 import type { ChDevice, ChNativePush, ChResult, ChSettingsData, ChSettingsSection, ChSettingsWrites } from '../screens/settings/model';
 import { SchoolCalendarContext, type ChSchoolCalendarRead } from '../screens/settings/school-calendar';
+import { SettingsSkeleton } from '../screens/settings/SettingsSkeleton';
+import { parseSection } from '../screens/settings/model';
 import { SettingsView } from '../screens/settings/SettingsView';
 import { coachData, failedRead as failed, playerData, PREVIEW_PENDING_COACHES, PREVIEW_STAFF, PREVIEW_STAFF_AS_ASSISTANT } from './fixtures-settings';
 
 /**
  * Settings with the handoff's people and fake writes, for the dev preview.
- *   ?state= player | noteam | failed | partial | assistant | twoteams | failwrites | nativeprompt | nativeon | nativeoff
+ *   ?state= loadingcoach | loadingplayer | player | noteam | new | factsfailed | failed | partial | assistant | twoteams | failwrites | nativeprompt | nativeon | nativeoff
  *   (assistant: the viewer is not the head coach, so Team has no requests or invites; failed: Team's staff reads fail)
  *   &section= account | notifications | team | golf | coachhelm | preferences
  */
@@ -29,10 +31,22 @@ const school = (): Promise<ChSchoolCalendarRead> =>
 const schoolFailed = (): Promise<ChSchoolCalendarRead> => wait({ status: 'failed' });
 
 export function PreviewSettings({ state, section }: { state?: string; section?: string }) {
+  if (state === 'loadingcoach' || state === 'loadingplayer') {
+    const role = state === 'loadingcoach' ? 'coach' : 'player';
+    return <SettingsSkeleton role={role} section={parseSection(section, role)} opened={!!section} />;
+  }
+  return <LoadedPreview state={state} section={section} />;
+}
+
+function LoadedPreview({ state, section }: { state?: string; section?: string }) {
   const data = useMemo<ChSettingsData>(() => {
     if (state === 'player') return playerData(true);
     if (state === 'noteam') return playerData(false);
     const d = coachData();
+    // The facts' own states: none of them loaded, and a team on its first day.
+    if (state === 'factsfailed') return { ...d, facts: { ...d.facts!, phones: failed, inbox: failed, next: failed, roster: failed, reminder: failed, rounds: failed, setUp: failed } };
+    if (state === 'new')
+      return { ...d, facts: { ...d.facts!, phones: ok([]), inbox: ok({ total: 0, kinds: [] }), next: ok(null), roster: ok({ players: 0, latest: null }), reminder: ok(null), rounds: ok({ engineMin: 4, runsOn: null, players: [] }), setUp: ok({ term: false, course: false }) } };
     if (state === 'failed') return { ...d, profile: failed, delivery: failed, digest: failed, scoring: failed, reminders: failed, team: failed, joinCode: failed, coachhelm: failed };
     if (state === 'partial') return { ...d, delivery: failed, reminders: failed, digest: failed };
     // A men's and women's head coach: both codes on Team, each named.

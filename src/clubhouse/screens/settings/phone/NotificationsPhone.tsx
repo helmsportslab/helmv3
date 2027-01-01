@@ -11,6 +11,7 @@ import { InlineNotice } from '../../../ui/Notices';
 import { LateGroup } from '../waiting';
 import { EmailPaused, ReadFailed, ReadsFailed } from '../parts';
 import { notificationReadsFailed } from '../Notifications';
+import { InboxLead, PhonesCard } from '../widgets';
 import { ActionSheet, ListSheet } from './sheets';
 import { ActionRow, Group, InfoRow, NavRow, SwitchRow } from './ui';
 
@@ -32,6 +33,7 @@ export function NotificationsPhone({ data, writes, device }: { data: ChSettingsD
         Which updates reach you, and how. Changes save as you make them.{data.role === 'coach' && !data.delivery.error && ` ${BELL_ONLY_FOR_COACH}`}{data.emailPaused && <> <EmailPaused /></>}
       </p>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
+      <InboxLead data={data} onRetry={writes.refresh} />
       {data.delivery.error ? (
         <Group title="Email and push">
           <ReadFailed bare what="Your email and push settings" code="CH-8202" onRetry={writes.refresh} covered={covered} />
@@ -47,6 +49,7 @@ export function NotificationsPhone({ data, writes, device }: { data: ChSettingsD
         ) : (
           <RoutingPhone initial={data.playerRouting.value} writes={writes} emailPaused={data.emailPaused} />
         ))}
+      {data.facts && <PhonesCard fact={data.facts.phones} at={data.facts.at} onRetry={writes.refresh} />}
     </>
   );
 }

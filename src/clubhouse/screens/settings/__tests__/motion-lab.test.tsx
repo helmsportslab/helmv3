@@ -1,3 +1,4 @@
+import { coachData } from '../../../preview/fixtures-settings';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CH_SETTLE_KEY, chSettleMode } from '../../../lib/motion';
@@ -22,7 +23,7 @@ afterEach(() => cleanup());
 /** Task 11 (motion audit 2026-12-03): a testing row picks the gesture settle curve on this device only. */
 describe('the motion lab toggle', () => {
   it('is hidden on an ordinary device', () => {
-    render(<PreferencesPhone device={device} />);
+    render(<PreferencesPhone data={coachData()} device={device} />);
     expect(screen.queryByText('Gesture curve (testing)')).toBeNull();
   });
 
@@ -57,7 +58,7 @@ describe('the motion lab toggle', () => {
 
   it('a device that already picked a curve shows the row with that pick', () => {
     window.localStorage.setItem(CH_SETTLE_KEY, 'linear');
-    render(<PreferencesPhone device={device} />);
+    render(<PreferencesPhone data={coachData()} device={device} />);
     expect(screen.getByText('Gesture curve (testing)')).toBeTruthy();
   });
 });

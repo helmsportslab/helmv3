@@ -1,5 +1,6 @@
 'use client';
 
+import { UserRound } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 import { privacyWords } from '../privacy-words';
@@ -16,6 +17,7 @@ import { DeleteWords } from '../DeleteWords';
 import { SoleCoachQuestion } from '../SoleCoachQuestion';
 import { BlockedPeopleGroup } from '../BlockedPeople';
 import { UsageShareGroup } from '../UsageShare';
+import { AccountLead } from '../widgets';
 
 /**
  * Account on the phone: Profile, the sign-in details and Delete account. The edit sheets (Profile, Email, Password) are
@@ -51,6 +53,7 @@ export function AccountPhone({
   const alone = del.soleCoachOf;
   return (
     <>
+      <AccountLead data={data} icon={UserRound} />
       <Group title="Profile" note={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'}>
         {data.profile.error ? (
           <ReadFailed bare what="Your profile" code="CH-8201" onRetry={writes.refresh} />

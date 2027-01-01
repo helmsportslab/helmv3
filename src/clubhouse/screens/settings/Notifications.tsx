@@ -1,12 +1,11 @@
 'use client';
 
-import { BellOff, BookOpen, Moon, RotateCcw, Smartphone } from 'lucide-react';
+import { BellOff, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
 import { haptic } from '../../lib/haptics';
@@ -15,6 +14,7 @@ import { useHoldDuringClass } from './hold-during-class';
 import { refetchMyClassDay } from '../../lib/use-class-day';
 import { InlineNotice } from '../../ui/Notices';
 import { LateCard } from './waiting';
+import { Columns, InboxLead, PhonesCard } from './widgets';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
 
 /** Notifications' reads that failed, for its one section notice (shared with NotificationsPhone). */
@@ -27,21 +27,33 @@ export const notificationReadsFailed = (data: ChSettingsData) =>
 export function NotificationsSection({ data, writes, device }: { data: ChSettingsData; writes: ChSettingsWrites; device: ChDevice }) {
   const failed = notificationReadsFailed(data);
   const covered = failed.length > 1;
-  return (
-    <>
-      <ReadsFailed parts={failed} onRetry={writes.refresh} />
-      {data.delivery.error ? (
+  const player = data.role === 'player';
+  const delivery = data.delivery.error ? (
         <ReadFailed what="Your email and push settings" code="CH-8202" onRetry={writes.refresh} title="Email and push" description="Which updates reach you, and how. Changes save as you make them." covered={covered} />
       ) : (
         <DeliveryCard role={data.role} noPhone={data.phoneSetUp === false} prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
-      )}
-      <HoldCard data={data} />
-      {data.playerRouting &&
+      );
+  const phones = data.facts && <PhonesCard fact={data.facts.phones} at={data.facts.at} onRetry={writes.refresh} />;
+  const routing = data.playerRouting &&
         (data.playerRouting.error ? (
           <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you." covered={covered} />
         ) : (
           <RoutingCard initial={data.playerRouting.value} writes={writes} emailPaused={data.emailPaused} />
-        ))}
+        ));
+  return (
+    <>
+      <ReadsFailed parts={failed} onRetry={writes.refresh} />
+      <Columns
+        main={<>
+          <InboxLead data={data} onRetry={writes.refresh} />
+          {player ? routing : phones}
+        </>}
+        side={<>
+          {player && phones}
+          {delivery}
+          <HoldCard data={data} />
+        </>}
+      />
     </>
   );
 }
@@ -57,7 +69,7 @@ function HoldCard({ data }: { data: ChSettingsData }) {
   if (!hold) return null;
   return (
     <Card id="set-class-hold" title="During class" description="Pushes can wait until class ends.">
-      <Row label={<><Icon icon={BookOpen} size={15} /> Hold during class</>} help={hold.help} saved={hold.saved} code="CH-8216">
+      <Row label="Hold during class" help={hold.help} saved={hold.saved} code="CH-8216">
         <SettingSwitch label="Hold during class" hideLabel checked={hold.checked} disabled={hold.disabled} busy={hold.busy} onChange={hold.onChange} />
       </Row>
     </Card>
@@ -105,13 +117,13 @@ function DeliveryCard({
         )
       }
     >
-      <Row label={<><Icon icon={Moon} size={15} /> Quiet mode</>} help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
+      <Row label="Quiet mode" help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
         <SettingSwitch label="Quiet mode" hideLabel checked={quiet} busy={pending.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Row>
       {/* The iOS app's own push (CH-8902, CH-8903), on the wide layout too: the app in landscape on a large iPhone. */}
       {native ? (
         <Row
-          label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
+          label="Push on this device"
           help={
             native.status === 'granted' ? `${nativePushWords(native).value}. ${nativePushWords(native).help}` : nativePushWords(native).help
           }
@@ -142,7 +154,7 @@ function DeliveryCard({
         </Row>
       ) : push.status !== 'unsupported' && (
         <Row
-          label={<><Icon icon={Smartphone} size={15} /> Push on this device</>}
+          label="Push on this device"
           help={push.status === 'denied' ? 'Notifications are blocked for GolfHelm in this browser. Allow them in its site settings, then come back.' : 'Lets this browser show push notifications.'}
         >
           <span className="ch-set-pair">
@@ -258,7 +270,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         </div>
       }
     >
-      <Row label={<><Icon icon={Moon} size={15} /> Quiet mode for CoachHelm</>} help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
+      <Row label="Quiet mode for CoachHelm" help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
         <SettingSwitch
           label="Quiet mode for CoachHelm"
           hideLabel
