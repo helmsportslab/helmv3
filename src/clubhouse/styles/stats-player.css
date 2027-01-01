@@ -12,6 +12,9 @@
 :is([data-ui='clubhouse'], #ch-look) main:has(.ch-shs-player) .ch-shs-player.ch-num {
   & .ch-shs-sum.ch-shs-feature .ch-shs-ah:has(h3 > .ch-br-seat) > .ch-shs-ah__meta { margin-inline-start:calc(30 * var(--ch-type-k) + var(--ch-space-2)); }
 
+  /* The page's own card depth outweighs the shared ranks. */
+  & .ch-shs-card.ch-shs-sum.ch-br-rim { box-shadow:var(--ch-brass-elevation-rim); }
+  & .ch-shs-card.ch-shs-sum.ch-br-frame { box-shadow:var(--ch-brass-elevation-frame); }
   /* A card's head inks its marks; a seat keeps its own. */
   & .ch-shs-ah .ch-shp-mark.is-wash { --ch-panel-head-accent:var(--ch-brass-ink); }
   & .ch-shs-ah .ch-shp-mark.is-foil { --ch-panel-head-accent:var(--ch-brass-on); }
