@@ -4091,3 +4091,23 @@ html[data-fw-theme='dark'] .ch-hw--dark {
 }
 .ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n,
 .ch-hb.is-next [aria-selected='true'] .ch-hb-seg__n.is-warn { color: inherit; }
+
+/* Plan a trip: each event leads with its day; the one chosen turns forest. */
+.ch-hb-evpick button:has(> .ch-br-date) {
+  display: grid;
+  row-gap: var(--ch-space-px);
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--ch-space-3);
+}
+.ch-hb-evpick button > .ch-br-date {
+  grid-row: 1 / span 2;
+}
+.ch-hb-evpick button .ch-br-date,
+.ch-hb-evpick button .ch-br-date > * {
+  color: var(--ch-brass-ink);
+}
+.ch-hb-evpick button .ch-br-seat--foil,
+.ch-hb-evpick button .ch-br-seat--foil > * {
+  color: var(--ch-brass-on);
+}

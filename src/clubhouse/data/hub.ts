@@ -52,6 +52,8 @@ export interface ChHubRsvp {
   mine: ChRsvp | null;
   /** Coach: replies so far; null when the replies didn't load. */
   counts: { going: number; maybe: number; no: number; none: number } | null;
+  /** Coach: everyone asked who has not accepted, by name; null when the replies didn't load. An old Maybe or Can't counts. */
+  notAccepted?: string[] | null;
 }
 
 export type ChHubUrgency = 'low' | 'normal' | 'high' | 'urgent';
@@ -703,6 +705,7 @@ export async function loadTeamHub(input: { role: ChHubRole; teamId: string; user
           mine: null,
           // Without the roster a departed player can't be told apart, so the count is unknown, never a long one (DF-C-06).
           counts: attendance.error || rosterRes.error ? null : rsvpCounts(rows),
+          notAccepted: attendance.error || rosterRes.error ? null : rows.filter((r) => r.status !== 'accepted').flatMap((r) => names.get(r.player) ?? []).sort((a, b) => a.localeCompare(b)),
         };
       }),
       error: !!eventsRes.error,
@@ -821,9 +824,10 @@ export function goingTo(rows: ReadonlyArray<{ player: string; status: ChRsvp }>)
 }
 
 /** An event's replies so far, by answer (the coach's RSVPs section); `none` is who hasn't replied. */
-export function rsvpCounts(rows: ReadonlyArray<{ status: ChRsvp }>): NonNullable<ChHubRsvp['counts']> {
-  const count = (s: ChRsvp) => rows.filter((r) => r.status === s).length;
-  return { going: count('accepted'), maybe: count('tentative'), no: count('declined'), none: count('pending') };
+export function rsvpCounts(rows: ReadonlyArray<{ status: string }>): NonNullable<ChHubRsvp['counts']> {
+  const count = (...s: string[]) => rows.filter((r) => s.includes(r.status)).length;
+  // rsvpOf (calendar.ts) reads a stored 'tentative' as 'maybe', so both words are an older Maybe.
+  return { going: count('accepted'), maybe: count('tentative', 'maybe'), no: count('declined'), none: count('pending') };
 }
 
 /** A task whose assignees have all left the team: nobody can finish it, so it is never late and stays out of every count. */

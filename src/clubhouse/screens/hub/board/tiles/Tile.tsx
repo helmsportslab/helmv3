@@ -7,9 +7,10 @@
  * from `is-pressed`, set only by a press on the open layer and cancelled by a move of more than 10px (a scroll under the
  * finger), so a press on an inner control never sinks the tile.
  */
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import type { ChHubTab } from '../../../../lib/hub-tabs';
+import { BrassSeat } from '../../../../ui/Brass';
 import { Icon } from '../../../../ui/Icon';
 import { RefreshNotice } from '../../../../ui/RefreshNotice';
 import { hubLoadFailed } from '../../next/cards';
@@ -22,6 +23,7 @@ export function Tile({
   index,
   tab,
   title,
+  icon,
   aside,
   open,
   className,
@@ -34,6 +36,8 @@ export function Tile({
   index: number;
   tab: ChHubTab;
   title: string;
+  /** What the tile holds, in the shared brass seat before its title. */
+  icon?: LucideIcon;
   /** The one small grey word or count beside the title. */
   aside?: ReactNode;
   open: OpenTile;
@@ -74,6 +78,7 @@ export function Tile({
       onPointerLeave={end}
     >
       <div className="ch-sl-h">
+        {icon ? <BrassSeat icon={icon} size="sm" /> : null}
         <h2 id={`ch-sl-${tab}-t`} className="ch-sl-title">
           <button data-ctl="CTL-P010-115" type="button" className="ch-sl-open" aria-label={label} onClick={() => ref.current && open(tab, ref.current)}>
             {title}

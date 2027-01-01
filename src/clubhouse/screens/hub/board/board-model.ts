@@ -145,10 +145,10 @@ export function weekStrip(days: ChHubDay[]): StripDay[] {
 }
 
 /** The next event across the week, or the one on now: its time, title and place (null when nothing is left). One that has finished is passed over (HUB-C19). */
-export function nextEvent(days: ChHubDay[]): { time: string; title: string; place: string | null; day: ChHubDay; now: boolean } | null {
+export function nextEvent(days: ChHubDay[]): { id: string; time: string; title: string; place: string | null; day: ChHubDay; now: boolean } | null {
   for (const d of days) {
     const e = d.events.find((x) => x.phase !== 'over');
-    if (e) return { time: e.time, title: e.title, place: e.place, day: d, now: e.phase === 'now' };
+    if (e) return { id: e.id, time: e.time, title: e.title, place: e.place, day: d, now: e.phase === 'now' };
   }
   return null;
 }

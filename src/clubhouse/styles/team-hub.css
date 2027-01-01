@@ -1282,26 +1282,29 @@
     gap: 0;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 387px;
+    min-height: 635px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
-    min-height: 256px;
+    min-height: 343px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='week'] {
-    min-height: 198px;
+    min-height: 276px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='tasks'],
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 250px;
+    min-height: 316px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='rounds'] {
+    min-height: 677px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='travel'] {
-    min-height: 266px;
+    min-height: 385px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 248px;
+    min-height: 340px;
   }
 }
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -1310,27 +1313,33 @@
     display: none;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='rounds'] {
-    min-height: 391px;
+    min-height: 601px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='travel'] {
-    min-height: 252px;
+    min-height: 339px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='week'] {
-    min-height: 194px;
+    min-height: 272px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='tasks'] {
-    min-height: 244px;
+    min-height: 293px;
   }
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 246px;
+    min-height: 349px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='rounds'] {
+    min-height: 681px;
+  }
+  main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='tasks'] {
+    min-height: 312px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='travel'] {
-    min-height: 314px;
+    min-height: 381px;
   }
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='ann'],
   main.ch-hn-skel[data-role='coach'] .ch-sl-tile[data-slips-tab='docs'] {
-    min-height: 226px;
+    min-height: 407px;
   }
 }
 
@@ -1842,8 +1851,8 @@ html[data-motion='off'] .ch-sl-tile {
   font: var(--ch-type-footnote);
 }
 .ch-sl-pager button {
-  inline-size: 36px;
-  block-size: 36px;
+  inline-size: 44px;
+  block-size: 44px;
   display: grid;
   place-items: center;
   border: 0;
@@ -2197,6 +2206,13 @@ html[data-motion='off'] .ch-sl-tile {
 .ch-sl-faces {
   display: inline-flex;
   gap: var(--ch-space-1);
+}
+/* One row of whole faces: one that would not fit the half-width card wraps out of sight, and the count says the rest. */
+.ch-sl-notice .ch-sl-faces {
+  flex-wrap: wrap;
+  block-size: max(28px, 2.4em);
+  overflow: hidden;
+  font: var(--ch-type-caption);
 }
 .ch-sl-faces i {
   display: grid;
@@ -2811,8 +2827,8 @@ html[data-motion='off'] .ch-sl-tile {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: max(32px, 2.4em);
+  block-size: max(32px, 2.4em);
   border-radius: var(--ch-radius-full);
   background: var(--ch-hn-fill);
   font: var(--ch-type-caption);
@@ -3032,4 +3048,680 @@ html[data-motion='off'] .ch-sl-tile {
   .ch-sl-ws.is-phone .ch-sl-ws__scroll {
     padding-inline: var(--ch-space-5);
   }
+}
+
+/* ---------- Detail (1 Jan 2027: more brass, more to read on each screen) ----------
+   Brass marks what leads, what is chosen or newest, and what still waits. Values and parts: tokens.css --ch-brass* and
+   ui/Brass. */
+/* Seats: what kind of thing a row is, or the day it falls on. */
+/* Scores against par */
+.ch-hd-run,
+.ch-hd-runbody {
+  display: grid;
+  gap: var(--ch-space-2);
+  min-inline-size: 0;
+}
+.ch-hd-run {
+  padding-block-start: var(--ch-space-3);
+  border-block-start: 1px solid var(--ch-hn-line);
+}
+.ch-hd-run p {
+  margin: 0;
+}
+.ch-hd-run__t {
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-hd-run__n {
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-footnote);
+}
+.ch-hd-spread {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+.ch-hd-spread__plot {
+  display: flex;
+  align-items: flex-start;
+}
+.ch-hd-spread__axis {
+  flex: none;
+  inline-size: 2.25em;
+}
+.ch-hd-bar {
+  flex: 1 1 0;
+  display: grid;
+  justify-items: stretch;
+  gap: var(--ch-space-1);
+  min-inline-size: 0;
+  text-align: center;
+}
+/* The figure above a bar, or below one under par, has its own line outside the plot. */
+.ch-hd-spread__col {
+  position: relative;
+  display: block;
+  block-size: 84px;
+  margin-block: var(--ch-space-5);
+}
+.ch-hd-spread__col::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--ch-hd-par);
+  border-block-end: 1px solid var(--ch-hn-ink-3);
+}
+.ch-hd-spread__axis .ch-hd-spread__col b {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: calc(var(--ch-hd-par) + var(--ch-space-0_5));
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-caption);
+}
+.ch-hd-bar i {
+  position: absolute;
+  inset-block-end: var(--ch-hd-par);
+  inset-inline-start: 50%;
+  inline-size: min(28px, 62%);
+  block-size: var(--ch-hd-size);
+  transform: translateX(-50%);
+  border-radius: var(--ch-radius-xs) var(--ch-radius-xs) 0 0;
+  background: var(--ch-hn-track);
+}
+.ch-hd-bar.is-under i {
+  inset-block-end: calc(var(--ch-hd-par) - var(--ch-hd-size));
+  border-radius: 0 0 var(--ch-radius-xs) var(--ch-radius-xs);
+  background: var(--ch-hn-accent);
+}
+.ch-hd-bar.is-newest i {
+  background: var(--ch-brass-mark);
+}
+.ch-hd-bar .ch-hd-spread__col b {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--ch-hd-par) + var(--ch-hd-size) + var(--ch-space-0_5));
+  color: var(--ch-hn-ink-2);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+.ch-hd-bar.is-under .ch-hd-spread__col b {
+  inset-block: calc(100% - var(--ch-hd-par) + var(--ch-hd-size) + var(--ch-space-0_5)) auto;
+  color: var(--ch-hn-accent);
+}
+.ch-hd-bar em {
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-caption);
+  font-style: normal;
+}
+.ch-hd-bar.is-newest em,
+.ch-hd-bar.is-newest .ch-hd-spread__col b {
+  color: var(--ch-brass-ink);
+  font-weight: var(--ch-fw-700);
+}
+/* At a large text size a bar's tag has no room: its figure stays. */
+@container (max-width: 23em) {
+  .ch-hd-bar em,
+  .ch-hd-spread__axis {
+    display: none;
+  }
+  .ch-hd-spread__col {
+    margin-block: var(--ch-space-8);
+  }
+}
+.ch-hd-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  gap: var(--ch-space-3);
+  margin: 0;
+  padding-block-start: var(--ch-space-3);
+  padding-block-end: var(--ch-space-2);
+  border-block-start: 1px solid var(--ch-hn-line);
+}
+.ch-hd-quietly {
+  display: grid;
+  gap: var(--ch-space-0_5);
+  margin: var(--ch-space-3) 0 0;
+  padding: var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-footnote);
+}
+.ch-hd-quietly b {
+  color: var(--ch-brass-ink);
+  font-weight: var(--ch-fw-700);
+}
+
+/* A tile's last line */
+.ch-hd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+  padding-block-start: var(--ch-space-3);
+  border-block-start: 1px solid var(--ch-hn-line);
+  color: var(--ch-hn-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-hd-foot > svg {
+  flex: none;
+  color: var(--ch-brass-ink);
+}
+.ch-hd-foot > span:last-child {
+  flex: 1 1 6em;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ch-sl-pass .ch-hd-foot {
+  border-color: color-mix(in srgb, var(--ch-hn-countdown) 32%, transparent);
+  color: var(--ch-hn-forest-ink);
+}
+.ch-sl-pass .ch-hd-foot > svg {
+  color: var(--ch-hn-countdown);
+}
+.ch-hd-foot__faces {
+  display: inline-flex;
+  flex: none;
+}
+.ch-hd-foot__faces i {
+  display: grid;
+  place-items: center;
+  inline-size: max(28px, 2.5em);
+  block-size: max(28px, 2.5em);
+  margin-inline-start: calc(-1 * var(--ch-space-px));
+  border-radius: var(--ch-radius-full);
+  outline: var(--ch-space-0_5) solid var(--ch-hn-card);
+  background: var(--ch-brass-wash);
+  color: var(--ch-brass-ink);
+  font: var(--ch-type-caption);
+  font-style: normal;
+  font-weight: var(--ch-fw-700);
+}
+.ch-hd-foot__faces i:first-child {
+  margin-inline-start: 0;
+}
+
+/* This week's tile */
+.ch-sl-week__what em.ch-hd-answer {
+  color: var(--ch-hn-accent);
+  font: var(--ch-type-footnote);
+  font-style: normal;
+  font-weight: var(--ch-fw-600);
+}
+.ch-sl-week__what em.ch-hd-answer.is-open {
+  color: var(--ch-brass-ink);
+}
+.ch-hd-later {
+  display: grid;
+  gap: var(--ch-space-1_5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--ch-type-footnote);
+}
+.ch-hd-later li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ch-space-2);
+}
+.ch-hd-later span {
+  flex: 0 0 8.5em;
+  color: var(--ch-hn-ink-3);
+}
+.ch-hd-later b {
+  flex: 1 1 8em;
+  overflow-wrap: anywhere;
+  font-weight: var(--ch-fw-600);
+}
+.ch-sl-days li.is-today :is(svg, i) {
+  color: inherit;
+  opacity: 1;
+}
+
+/* Announcements' tile */
+.ch-hd-excerpt {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--ch-hn-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-hd-still,
+.ch-ws-ev__b > .ch-hd-still {
+  overflow-wrap: anywhere;
+  color: var(--ch-brass-ink);
+  font: var(--ch-type-footnote);
+}
+
+/* Documents' tile */
+.ch-hd-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-hd-files li {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  padding-block: var(--ch-space-2);
+  border-block-start: 1px solid var(--ch-hn-line);
+  font: var(--ch-type-footnote);
+}
+.ch-hd-files li > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-hd-files em {
+  color: var(--ch-hn-ink-3);
+  font-style: normal;
+}
+.ch-sl-badge {
+  border: 1px solid var(--ch-brass-rim);
+}
+
+/* Waiting on */
+.ch-hd-count {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: max(28px, 2.2em);
+  min-block-size: max(28px, 2.2em);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-brass-ink);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-700);
+}
+.ch-hd-items {
+  margin: 0;
+  padding: 0 0 var(--ch-space-3);
+  list-style: none;
+}
+.ch-hd-items button {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: var(--ch-space-1_5) var(--ch-space-3);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-hn-fill);
+  color: var(--ch-hn-ink-3);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-hd-items li + li {
+  margin-block-start: var(--ch-space-1);
+}
+.ch-hd-items svg {
+  flex: none;
+}
+.ch-hd-items button > span {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.ch-hd-items b {
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+}
+.ch-hd-items em {
+  font: var(--ch-type-footnote);
+  font-style: normal;
+}
+.ch-hd-items em.is-late {
+  color: var(--ch-brass-ink);
+  font-weight: var(--ch-fw-600);
+}
+
+/* This week, Travel and Documents opened */
+.ch-hd-dayhead {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+}
+.ch-hd-dayhead h3 {
+  flex: 1;
+}
+.ch-ws-trip {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-ws-trip.is-link {
+  min-block-size: 44px;
+  padding: 0 var(--ch-space-3);
+  border-radius: var(--ch-radius-md);
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  font-weight: var(--ch-fw-600);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-ws-trip.is-link > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ch-ws-facts dt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ch-space-3);
+}
+.ch-ws-facts dt .ch-br-seat svg {
+  margin: 0;
+}
+.ch-hd-subhead {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-2);
+  margin: var(--ch-space-5) 0 var(--ch-space-3);
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-headline);
+}
+.ch-hd-subhead svg {
+  color: var(--ch-brass-ink);
+}
+.ch-hd-mine,
+.ch-hn.is-phone .ch-hd-mine {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-3);
+  inline-size: 100%;
+  min-block-size: 56px;
+  border: 0;
+  color: var(--ch-hn-ink-3);
+  text-align: start;
+  cursor: pointer;
+}
+.ch-hd-mine > span:not(.ch-br-seat) {
+  display: grid;
+  flex: 1;
+  font: var(--ch-type-footnote);
+}
+.ch-hd-mine b {
+  color: var(--ch-hn-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+/* At the largest text the name drops under its date, so no word is split. */
+.ch-ws-trips__b {
+  flex-wrap: wrap;
+}
+.ch-ws-trips__b > span:not(.ch-br-date) {
+  flex: 1 1 10em;
+}
+.ch-hd-doctop {
+  display: flex;
+  gap: var(--ch-space-1);
+}
+.ch-ws-doc__page em.is-new {
+  background: var(--ch-brass-wash);
+  border: 1px solid var(--ch-brass-rim);
+  color: var(--ch-brass-ink);
+}
+.ch-hd-docsize {
+  margin-block-start: auto;
+  color: var(--ch-hn-ink-3);
+  font: var(--ch-type-caption);
+}
+.ch-ws-earlier__n {
+  display: grid;
+  gap: var(--ch-space-1);
+  max-inline-size: 16rem;
+}
+.ch-ws-trips__b .ch-br-date b {
+  color: inherit;
+}
+.ch-hn .ch-hd-quietly {
+  margin-block-start: var(--ch-space-4);
+}
+.ch-sl-tile .ch-hd-foot {
+  margin-block-start: auto;
+}
+.ch-hn .ch-hn-post__t {
+  margin-block: var(--ch-space-2);
+}
+.ch-ws-ev__b > .ch-hd-still {
+  color: var(--ch-hn-ink-3);
+}
+/* Late and still waiting are brass; red is kept for what failed. */
+.ch-hn :is(.ch-hn-meta, .ch-hn-meter, .ch-hn-st).is-warn,
+.ch-hn .ch-hn-row__b span.is-warn {
+  color: var(--ch-brass-ink);
+}
+/* The days of a trip: brass rings on the thread. */
+.ch-hn-itin__dot {
+  background: var(--ch-hn-card);
+  border: 3px solid var(--ch-brass-mark);
+}
+/* A white tile's title needs no band's room under it. */
+.ch-sl-tile:not(.ch-sl-pass) > .ch-sl-h + * {
+  margin-block-start: calc(-1 * var(--ch-space-4));
+}
+/* On the phone a task keeps its name on one or two lines: the meter stands under it. */
+.ch-hn.is-phone .ch-ws-tasks .ch-hn-row,
+.ch-hn.is-phone .ch-hn-trow > .ch-hn-row:has(> .ch-hn-meter) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: var(--ch-space-1);
+}
+.ch-hn.is-phone .ch-hn-row > .ch-hn-meter {
+  grid-area: 2 / 2;
+  justify-self: start;
+  margin: 0;
+}
+.ch-hn.is-phone .ch-hn-row > .ch-hn-cv {
+  grid-column: 3;
+  grid-row: 1;
+}
+@media (min-width: 1024px) {
+  .ch-sl-board > [data-slips-tab='rounds']:not(.is-empty, .is-failed) {
+    align-self: stretch;
+  }
+  .ch-hd-run {
+    margin-block-start: auto;
+  }
+}
+@media (max-width: 1023px) {
+  .ch-sl-notice__title {
+    -webkit-line-clamp: 4;
+  }
+  .ch-hd-run__dates em {
+    visibility: hidden;
+  }
+  .ch-hd-run__dates .ch-hd-bar:is(:nth-child(2), .is-newest) em {
+    visibility: visible;
+  }
+}
+
+.ch-hd-dayhead > .ch-br-date {
+  order: -1;
+}
+/* At the largest text a label and its value stack, and nothing runs past its card. */
+.ch-ws-facts {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 18em) {
+  .ch-ws-facts dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-ws-facts dt {
+    border-block-end: 0;
+    padding-block-end: 0;
+  }
+}
+.ch-hn-card__h,
+.ch-hd-doctop,
+.ch-hd-dayhead,
+.ch-sl-pass__left,
+.ch-ws-ev__b > .ch-hn-meter {
+  flex-wrap: wrap;
+}
+.ch-hn-card__h h2,
+.ch-hn-card__h h3 {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.ch-hn-row__b {
+  overflow-wrap: anywhere;
+}
+.ch-ws-ev__b {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-ws-doc__page {
+  overflow: clip;
+}
+.ch-sl-previous summary {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--ch-space-3);
+}
+.ch-sl-previous summary > b {
+  flex: 1 1 6em;
+}
+
+/* Review, 1 Jan: whole task names, the lead round on the card's own edge, and who has not signed in brass. */
+.ch-sl-tasklist__t b {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ch-sl-notice__ack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ch-sl-notice__n {
+  overflow-wrap: anywhere;
+}
+.ch-sl-scorecard .ch-sl-slip {
+  border-radius: 0;
+  overflow: visible;
+}
+.ch-sl-scorecard .ch-sl-slip__main {
+  padding-inline: 0;
+  padding-block-start: 0;
+}
+.ch-sl-scorecard .ch-sl-slip__foot div:first-child {
+  padding-inline-start: 0;
+}
+.ch-ws-section[aria-label='Who has acknowledged it'] .ch-ws-chip.is-out i {
+  border-color: var(--ch-brass-mark);
+  color: var(--ch-brass-ink);
+}
+.ch-hn.is-phone .ch-hn-qi:has(> .ch-hn-st):not(.is-done) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: var(--ch-space-1);
+}
+.ch-hn.is-phone .ch-hn-qi:not(.is-done) > .ch-hn-st {
+  grid-column: 2;
+  justify-self: start;
+}
+@media (max-width: 1023px) {
+  .ch-hd-files em {
+    display: none;
+  }
+  .ch-hd-files li > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* The desktop panel is wide: people stand in two columns, files are wider sheets, and a trip's days sit beside its facts. */
+.ch-sl-ws.is-desk .ch-hd-waiting .ch-hn-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--ch-space-8);
+  align-items: start;
+}
+.ch-sl-ws.is-desk .ch-hd-waiting .ch-hn-rows > li:nth-child(2) {
+  border-block-start: 0;
+}
+.ch-sl-ws.is-desk .ch-ws-pages {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+.ch-sl-ws.is-desk .ch-ws-doc__page {
+  aspect-ratio: 5 / 3;
+}
+.ch-sl-ws.is-desk .ch-ws-facts:has(> dl):has(> .ch-hd-days) {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  column-gap: var(--ch-space-8);
+  align-items: start;
+}
+.ch-sl-ws.is-desk .ch-ws-facts > dl + .ch-hd-days .ch-hd-subhead {
+  margin-block-start: 0;
+}
+/* Largest text on the narrowest phone: a name keeps the row; the initials and the count, which the line says, step aside. */
+.ch-hd-waiting {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 18em) {
+  .ch-hd-waiting .ch-hn-row > :is(.ch-hn-coin, .ch-hd-count) {
+    display: none;
+  }
+}
+.ch-ws-ev__b > .ch-hn-meter {
+  white-space: normal;
+}
+.ch-sl-week__next {
+  flex-wrap: wrap;
+}
+.ch-sl-week__what {
+  flex: 1 1 6em;
+}
+.ch-sl-tile:not(.ch-sl-pass) > .ch-sl-h > .ch-sl-title {
+  flex-shrink: 0;
+  max-inline-size: calc(100% - var(--ch-space-8));
+}
+.ch-hd-files {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+/* No room for a badge and a name side by side: the stack and the count stand alone. */
+@container (max-width: 7em) {
+  .ch-hd-files li {
+    display: none;
+  }
+}
+.ch-sl-aside:not(.is-end) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-sl-h:has(> .ch-br-seat) {
+  align-items: center;
+}
+/* A half-width card on the phone has room for its name alone. */
+@media (max-width: 1023px) {
+  .ch-sl-tile:is([data-slips-tab='ann'], [data-slips-tab='docs']) > .ch-sl-h > :first-child:not(h2, h3) {
+    display: none;
+  }
+}
+/* The lead card's brass edge. The banded card shadow (ui.css) outranks .ch-br-frame through its #ch-look, so the frame
+   is asked for again here at a rank above it. */
+:is([data-ui='clubhouse'], #ch-look) .ch-sl-tile.ch-sl-t-rounds.ch-br-frame.ch-br-frame.ch-br-frame {
+  box-shadow: var(--ch-brass-elevation-frame);
+}
+.ch-sl-tile.ch-sl-t-rounds {
+  padding-block-end: var(--ch-space-5);
+}
+/* Room for the first card's edge under the panel's head, which cuts what scrolls. */
+.ch-sl-ws.is-desk .ch-sl-ws__scroll {
+  padding-block-start: var(--ch-space-0_5);
 }

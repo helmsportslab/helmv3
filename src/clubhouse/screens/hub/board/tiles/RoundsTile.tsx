@@ -17,6 +17,8 @@ import { HubFigure } from '../../next/HubFigure';
 import { useBoardArrival } from '../arrival';
 import { slipView, type SlipView } from '../board-model';
 import { GreensStrip } from '../GreensStrip';
+import { parSpread, quietPlayers } from '../../detail/model';
+import { ParSpread, spreadLine } from '../../detail/ParSpread';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
 /** The score to par: the sign and E are drawn, the number counts (RD-003). The full text is its name from the first frame. */
@@ -90,13 +92,31 @@ function Slip({ r, coach, tile }: { r: ChHubRound; coach: boolean; tile: number 
   );
 }
 
-export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub['rounds']; role: ChTeamHub['role']; covered: boolean; open: OpenTile }) {
+/** Under the slips: how the last full rounds stand against par, and for a coach how many of the team have been out. */
+function RoundsRun({ rounds, pulse, coach }: { rounds: ChHubRound[]; pulse: ChTeamHub['pulse']; coach: boolean }) {
+  const spread = parSpread(rounds, coach);
+  const out = coach ? quietPlayers(pulse) : null;
+  if (!spread && !out) return null;
+  return (
+    <div className="ch-hd-run">
+      {spread ? (
+        <>
+          <p className="ch-hd-run__t">{spreadLine(spread)}</p>
+          <ParSpread spread={spread} coach={coach} />
+        </>
+      ) : null}
+      {out ? <p className="ch-hd-run__n ch-num">{`${out.active ? `${out.active} of ${out.players} players have a scoring round in the last 14 days` : 'No scoring rounds in the last 14 days'}. Practice rounds don’t count.`}</p> : null}
+    </div>
+  );
+}
+
+export function RoundsTile({ rounds, pulse, role, covered, open }: { rounds: ChTeamHub['rounds']; pulse?: ChTeamHub['pulse']; role: ChTeamHub['role']; covered: boolean; open: OpenTile }) {
   const coach = role === 'coach';
   const aside = coach ? 'Team rounds' : 'My rounds';
   const post = rebuiltHref('/golf/dashboard/rounds/new', role);
   if (rounds.error) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="is-failed">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="is-failed">
         <TileFailed what="rounds" code="CH-10213" covered={covered} warn />
       </Tile>
     );
@@ -104,7 +124,7 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
   const [first, ...rest] = rounds.rows;
   if (!first) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="is-empty">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="is-empty">
         <div className="ch-sl-empty">
           <span className="ch-sl-outline ch-sl-outline--slip" aria-hidden="true" />
           <b>{coach ? 'No rounds posted yet' : 'No rounds posted yet'}</b>
@@ -122,7 +142,7 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
   const peek = rest.slice(0, 2);
   if (coach) {
     return (
-      <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
+      <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds ch-br-frame">
         <div className="ch-sl-scorecard">
           <Slip r={first} coach tile={0} />
           {peek.map((r) => {
@@ -139,11 +159,12 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
             );
           })}
         </div>
+        <RoundsRun rounds={rounds.rows} pulse={pulse} coach />
       </Tile>
     );
   }
   return (
-    <Tile index={0} tab="rounds" title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds">
+    <Tile index={0} tab="rounds" icon={Flag} title="Recent rounds" aside={aside} open={open} className="ch-sl-t-rounds ch-br-frame">
       <div className={'ch-sl-tray' + (peek.length ? ` has-peek-${peek.length}` : '')}>
         {peek
           .slice()
@@ -160,6 +181,7 @@ export function RoundsTile({ rounds, role, covered, open }: { rounds: ChTeamHub[
           })}
         <Slip r={first} coach={coach} tile={0} />
       </div>
+      <RoundsRun rounds={rounds.rows} pulse={pulse} coach={false} />
     </Tile>
   );
 }

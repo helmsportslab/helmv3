@@ -11,6 +11,7 @@ import { Icon } from '../../../ui/Icon';
 import { haptic } from '../../../lib/haptics';
 import { plural } from '../../../lib/plural';
 import { countdownWords } from '../../../lib/hub-tab-logic';
+import { categoryWord } from '../detail/Seat';
 import { tripStay } from '../hub-summary';
 import { useTaskSave } from '../parts';
 import { HubFaces, keepTokens } from './cards';
@@ -199,4 +200,4 @@ export function TaskSaving({ t, className }: { t: ChHubTask; className?: string 
 }
 
 /** A task's own words in one line: what the coach wrote, else its category. */
-export const taskLine = (t: ChHubTask): string | null => t.description?.split('\n').find((l) => l.trim())?.trim() ?? t.category;
+export const taskLine = (t: ChHubTask): string | null => t.description?.split('\n').find((l) => l.trim())?.trim() ?? categoryWord(t.category);

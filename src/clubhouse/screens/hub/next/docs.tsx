@@ -13,6 +13,7 @@ import { Icon } from '../../../ui/Icon';
 import { Menu, type MenuItem } from '../../../ui/Menu';
 import { plural } from '../../../lib/plural';
 import { HUB_UPLOAD_ACCEPT } from '../upload-rules';
+import { isNewFile } from '../detail/model';
 import { HubFailed } from './cards';
 import type { HubNextProps } from './types';
 
@@ -55,6 +56,7 @@ function fileMenu(p: HubNextProps, d: ChHubFile, folder: string, pickReplacement
 function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p: HubNextProps; onReplace: (f: ChHubFile) => void }) {
   const coach = p.data.role === 'coach';
   const line = fileLine(d, coach);
+  const fresh = isNewFile(d.at, p.data.week.days[0]?.date);
   return (
     <li className="ch-ws-doc">
       <button
@@ -64,13 +66,17 @@ function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p
         onClick={() => p.onOpen(d)}
         disabled={p.opening === d.id}
         aria-label={`Open ${d.title}, ${line.label}`}
+        aria-describedby={[fresh ? `ch-hd-new-${d.id}` : null, d.size ? `ch-hd-size-${d.id}` : null].filter(Boolean).join(' ') || undefined}
       >
         <span className="ch-ws-doc__page">
-          <em>{d.type}</em>
+          <span className="ch-hd-doctop">
+            <em>{d.type}</em>
+            {fresh ? <em id={`ch-hd-new-${d.id}`} className="is-new">New</em> : null}
+          </span>
           <b>{d.title}</b>
           <i aria-hidden="true" />
           <i aria-hidden="true" />
-          <i aria-hidden="true" />
+          {d.size ? <span id={`ch-hd-size-${d.id}`} className="ch-hd-docsize ch-num">{d.size}</span> : null}
         </span>
         <span className={'ch-ws-doc__line ch-num' + (line.draft ? ' is-brass' : '')}>{line.text}</span>
       </button>
@@ -88,6 +94,14 @@ function FilePage({ d, folder, p, onReplace }: { d: ChHubFile; folder: string; p
       ) : null}
     </li>
   );
+}
+
+/** "7 files in 3 folders · 2 new this week · 1 for coaches only". */
+function docsLine(folders: ReadonlyArray<{ files: ChHubFile[] }>, coach: boolean, today: string | undefined): string {
+  const files = folders.flatMap((f) => f.files);
+  const fresh = files.filter((f) => isNewFile(f.at, today)).length;
+  const own = coach ? files.filter((f) => !f.isPublic).length : 0;
+  return [`${plural(files.length, 'file')} in ${plural(folders.length, 'folder')}`, fresh ? `${fresh} new this week` : null, own ? `${own} for coaches only` : null].filter(Boolean).join(' · ');
 }
 
 export function HubDocs({ p }: { p: HubNextProps }) {
@@ -122,7 +136,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
       }
     : {};
   return (
-    <div className="ch-hn-stack ch-ws-docs" data-over={over || undefined} data-testid="hub-docs" {...drop}>
+    <div className="ch-hn-stack ch-ws-docs ch-br-empty" data-over={over || undefined} data-testid="hub-docs" {...drop}>
       {coach ? (
         <input
           ref={replacement}
@@ -144,6 +158,7 @@ export function HubDocs({ p }: { p: HubNextProps }) {
           Uploading…
         </p>
       ) : null}
+      {folders.length ? <p className="ch-ws-lead">{docsLine(folders, coach, p.data.week.days[0]?.date)}</p> : null}
       {!folders.length ? (
         <EmptyState
           size="page"

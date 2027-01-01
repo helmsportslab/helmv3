@@ -5,11 +5,14 @@
  * order the hub reads them, each with a meter, done of assigned ("4/6"). Player: "To do" with "3 open", up to three tasks with
  * a circle tick (the hub's one TaskTick), late first. A tick acts in place and never opens the workspace.
  */
+import { Hourglass, ListTodo } from 'lucide-react';
 import type { ChHubTask, ChTeamHub } from '../../../../data/hub';
 import { TaskTick } from '../../next/home';
 import { HubFigure } from '../../next/HubFigure';
 import type { HubNextProps } from '../../next/types';
 import { useBoardArrival } from '../arrival';
+import { waitingLine, waitingOn } from '../../detail/model';
+import { TileFoot } from '../../detail/TileFoot';
 import { meterShare, taskSub, tasksAside } from '../board-model';
 import { Tile, TileFailed, type OpenTile } from './Tile';
 
@@ -17,6 +20,8 @@ const ROWS = 3;
 
 export function TasksTile({
   tasks,
+  ledger,
+  also,
   role,
   covered,
   open,
@@ -28,6 +33,9 @@ export function TasksTile({
   onAssign,
 }: {
   tasks: ChTeamHub['tasks'];
+  ledger?: ChTeamHub['ledger'];
+  /** A player's other open things, in words: "2 events to accept · 1 post to sign". */
+  also?: string | null;
   role: ChTeamHub['role'];
   covered: boolean;
   open: OpenTile;
@@ -41,19 +49,29 @@ export function TasksTile({
   const coach = role === 'coach';
   const { first } = useBoardArrival();
   const title = coach ? 'Tasks' : 'To do';
+  const waiting = coach ? waitingOn(ledger) : null;
+  const owing = waitingLine(waiting, 'player');
+  // Replies and sign offs stand on their own: they show with no tasks, and when the tasks did not load.
+  const foot = (
+    <>
+      {owing ? <TileFoot names={waiting?.rows.map((r) => r.name)}>{owing}</TileFoot> : null}
+      {!coach && also ? <TileFoot icon={Hourglass}>{`Also waiting: ${also}`}</TileFoot> : null}
+    </>
+  );
   const aside = tasksAside({ coach, late, open: openCount });
   if (tasks.error) {
     return (
-      <Tile index={3} tab="tasks" title={title} open={open} className="is-failed">
+      <Tile index={3} tab="tasks" icon={ListTodo} title={title} open={open} className="is-failed">
         <TileFailed what={coach ? 'tasks' : 'your tasks'} code="CH-10203" covered={covered} />
+        {coach ? null : foot}
       </Tile>
     );
   }
   if (!tasks.rows.length) {
     return (
-      <Tile index={3} tab="tasks" title={title} open={open} className="is-empty">
+      <Tile index={3} tab="tasks" icon={ListTodo} title={title} open={open} className="is-empty">
         <div className="ch-sl-empty is-left">
-          <b>{coach ? 'No tasks right now' : 'Nothing to do'}</b>
+          <b>{coach || also ? 'No tasks right now' : 'Nothing to do'}</b>
           {coach ? <span>Tasks you assign land on each player’s calendar as a deadline.</span> : null}
           {coach && onAssign ? (
             <button data-ctl="CTL-P010-113" type="button" className="ch-sl-btn" data-slips-act onClick={onAssign}>
@@ -61,6 +79,7 @@ export function TasksTile({
             </button>
           ) : null}
         </div>
+        {waiting?.rows.length || also ? foot : null}
       </Tile>
     );
   }
@@ -70,6 +89,7 @@ export function TasksTile({
     <Tile
       index={3}
       tab="tasks"
+      icon={ListTodo}
       title={title}
       aside={aside ? <span className={aside.late ? 'ch-sl-late' : undefined}>{aside.word}</span> : undefined}
       open={open}
@@ -104,6 +124,7 @@ export function TasksTile({
           );
         })}
       </ul>
+      {foot}
     </Tile>
   );
 }
