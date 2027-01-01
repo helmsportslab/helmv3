@@ -19,8 +19,8 @@ const Head = ({ w = 120 }: { w?: number }) => (
 );
 
 /** Rows in waiting at the loaded rows' pitch: a coin, a name, a value. */
-const Rows = ({ n }: { n: number }) => (
-  <div className="sklc">
+const Rows = ({ n, tall = false }: { n: number; tall?: boolean }) => (
+  <div className={'sklc' + (tall ? ' is-tall' : '')}>
     {Array.from({ length: n }, (_, i) => (
       <div className="sklrow" key={i}>
         <Bar w={30} h={30} r={15} />
@@ -33,7 +33,7 @@ const Rows = ({ n }: { n: number }) => (
 
 /**
  * One card of the board in waiting, on the loaded card's own classes (`cls`), so it takes the same grid slot, padding and
- * ground; `h` is the loaded card's height (WebKit 1440, staging Demo University Golf, 2026-11-19) and holds the card's
+ * ground; `h` is the loaded card's height (1440, a made-up nine-player team, 2027-01-01) and holds the card's
  * place until it lands. `data-ch-team-wait` names the slot (never `data-ch-team-card`, which the board queries).
  */
 function Wait({ cls, slot, h, head, children }: { cls: string; slot: TeamBoardSlot; h?: number; head?: number; children?: ReactNode }) {
@@ -45,8 +45,8 @@ function Wait({ cls, slot, h, head, children }: { cls: string; slot: TeamBoardSl
   );
 }
 
-/** The board's slots in the order the desk grid draws them (TeamBoard.tsx: two columns, then the roster and the record). */
-export const TEAM_BOARD_DESK_SLOTS = ['hole', 'spot', 'today', 'work', 'huddle', 'roster', 'record'] as const;
+/** The board's slots in the order the desk grid draws them (TeamBoard.tsx: the left column, then the right). */
+export const TEAM_BOARD_DESK_SLOTS = ['hole', 'spot', 'roster', 'today', 'work', 'huddle', 'record'] as const;
 /** The phone's order (TeamBoard.tsx): This week, the hole, the spot, the huddle, the roster, Working on, the record. */
 export const TEAM_BOARD_PHONE_SLOTS = ['today', 'hole', 'spot', 'huddle', 'roster', 'work', 'record'] as const;
 export type TeamBoardSlot = (typeof TEAM_BOARD_DESK_SLOTS)[number];
@@ -55,14 +55,14 @@ export type TeamBoardSlot = (typeof TEAM_BOARD_DESK_SLOTS)[number];
 export function TodayWait() {
   const phone = useChPhone();
   return (
-    <Wait cls="card today" slot="today" h={phone ? 260 : 311} head={90}>
+    <Wait cls="card today" slot="today" h={phone ? 382 : 520} head={90}>
       <Rows n={3} />
     </Wait>
   );
 }
 export function WorkWait() {
   return (
-    <Wait cls="card work" slot="work" h={592} head={96}>
+    <Wait cls="card work" slot="work" h={443} head={96}>
       <Rows n={6} />
     </Wait>
   );
@@ -83,7 +83,7 @@ export function RecordWait() {
 function HoleWait({ phone = false }: { phone?: boolean }) {
   const H = HOLE[phone ? 'v' : 'h'];
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-wait="hole" style={phone ? { minHeight: 680 } : undefined} aria-hidden="true">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-wait="hole" style={phone ? { minHeight: 793 } : undefined} aria-hidden="true">
       {!phone && (
         <div className="hk ch-htb-skn">
           <Bar w={220} h={14} />
@@ -102,6 +102,14 @@ function HoleWait({ phone = false }: { phone?: boolean }) {
           <Bar w="44%" h={11} />
         </p>
       )}
+      {/* The hole's answer: its seat, its two lines and the player to start with. */}
+      <div className="leak">
+        <Bar w={30} h={30} r={8} />
+        <p>
+          <Bar w={170} h={14} />
+        </p>
+        <Bar w={150} h={44} r={12} />
+      </div>
       <div className="hole">
         <span className="skl" style={{ display: 'block', width: '100%', aspectRatio: `${H.w} / ${H.h}`, height: 'auto', borderRadius: 14 }} />
       </div>
@@ -116,7 +124,7 @@ function HoleWait({ phone = false }: { phone?: boolean }) {
 
 /**
  * The Team page in waiting, in the loaded board's shape (AC-TEAM-10, AC-HOLE-16): the same `.ch-htb` main, the same desk grid
- * (`.dgrid`, two `.dcol`s, then the roster and the record) and the same cards in the same order, each at its loaded height, so
+ * (`.dgrid`, two `.dcol`s) and the same cards in the same order, each at its loaded height, so
  * nothing moves when the board lands; the scope line waits in the glass top bar where the board writes it (CoachHelmHead). It is
  * the one skeleton of the page: the route's `loading.tsx` draws it, the route's Suspense draws it again `chained` in the same
  * place (its blocks do not wait the busy delay a second time), and the switch draws it on the way back to Team. It leaves by
@@ -137,20 +145,20 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
               <span className="skl" style={{ width: '72%', height: 16, margin: '2px 0' }} />
             </div>
           </header>
-          {/* The loaded cards' heights (WebKit 390, 2026-12-23), in the phone's order, so nothing jumps when they land (TEAM-28). */}
-          <Wait cls="card today" slot="today" h={260} head={90}>
+          {/* The loaded cards' heights (402, a made-up nine-player team, 2027-01-01), in the phone's order, so nothing jumps when they land (TEAM-28). */}
+          <Wait cls="card today" slot="today" h={382} head={90}>
             <div className="sklc">
               <Bar h={130} r={12} />
             </div>
           </Wait>
           <HoleWait phone />
-          <Wait cls="card spot" slot="spot" h={815} head={110}>
+          <Wait cls="card spot" slot="spot" h={1150} head={110}>
             <Rows n={4} />
           </Wait>
-          <Wait cls="card huddle" slot="huddle" h={408} head={96}>
+          <Wait cls="card huddle" slot="huddle" h={502} head={96}>
             <Rows n={3} />
           </Wait>
-          <Wait cls="card" slot="roster" h={544} head={70}>
+          <Wait cls="card" slot="roster" h={1150} head={70}>
             <Rows n={5} />
           </Wait>
         </div>
@@ -164,8 +172,18 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
         <div className="dgrid">
           <div className="dcol">
             <HoleWait />
-            <Wait cls="card spot" slot="spot" h={381} head={110}>
-              <Rows n={5} />
+            <Wait cls="card spot" slot="spot" h={690} head={110}>
+              <div className="spl">
+                <div className="spl-l">
+                  <Rows n={9} />
+                </div>
+                <div className="spl-r">
+                  <Rows n={4} tall />
+                </div>
+              </div>
+            </Wait>
+            <Wait cls="card rost" slot="roster" h={900} head={70}>
+              <Rows n={9} tall />
             </Wait>
           </div>
           <div className="dcol">
@@ -174,11 +192,8 @@ export function TeamBoardSkeleton({ chained = false }: { chained?: boolean }) {
             <Wait cls="card huddle" slot="huddle" head={96}>
               <span className="skl ch-htb-skplot" />
             </Wait>
+            <RecordWait />
           </div>
-          <Wait cls="card rost" slot="roster" h={617} head={70}>
-            <Rows n={8} />
-          </Wait>
-          <RecordWait />
         </div>
       </div>
     </main>

@@ -489,13 +489,15 @@
   opacity:.65;
   transition:opacity var(--ch-dur-base) var(--ch-ease-out);
 }
-.ch-htb .stchips button[aria-pressed="true"] {
-  background:color-mix(in srgb, var(--ch-feature-ink) 10%, transparent);
-  box-shadow:inset 0 0 0 var(--ch-hairline-w) color-mix(in srgb, var(--ch-feature-ink) 18%, transparent);
-  color:var(--ch-feature-ink);
+/* On the green a press warms to brass: the paper's pale press tint hid the light words. */
+.ch-htb .stchips button[data-ch-pressed] {
+  background:color-mix(in srgb, var(--ch-brass) 20%, transparent);
 }
 .ch-htb .stchips button[aria-pressed="true"] b {
-  color:var(--ch-feature-ink);
+  color:var(--ch-brass-on);
+}
+.ch-htb .stchips button:focus-visible {
+  outline-color:var(--ch-border-focus-on-dark);
 }
 .ch-htb .hfoot {
   display:flex;
@@ -1161,33 +1163,10 @@
 .ch-htb .wk .st {
   color:var(--ch-ink-600);
 }
-/* A focus's bar to its target (look-09): filled to now, the target the firm tick at its end. */
+/* A focus's bar to its target: the shared meter, filled to now, the target its brass tick. */
 .ch-htb .tgtbar {
-  position:relative;
   display:block;
   width:72px;
-  height:10px;
-  border-radius:var(--ch-radius-full);
-  background:var(--ch-chart-track);
-}
-.ch-htb .tgtbar::after {
-  content:'';
-  position:absolute;
-  top:-3px;
-  bottom:-3px;
-  right:0;
-  width:2px;
-  border-radius:var(--ch-radius-full);
-  background:var(--ch-text-primary);
-}
-.ch-htb .tgtbar i {
-  display:block;
-  height:100%;
-  border-radius:inherit;
-  background:var(--ch-chart-gain-fill);
-}
-.ch-htb .tgtbar i.mid {
-  background:var(--ch-chart-flat);
 }
 .ch-htb .rec {
   padding:0 16px 16px;
@@ -1728,7 +1707,7 @@
 }
 .ch-htb.is-desk .spl-r .pat,
 .ch-htb.is-desk .spl-r .nopat {
-  margin-top:auto;
+  margin-top:16px;
 }
 .ch-htb.is-desk .huddle {
   display:flex;
@@ -1777,7 +1756,7 @@
   flex:none;
 }
 /* A narrow window has no room for the figure's words beside the parts: the parts take the row under it. */
-@media (max-width: 1279px) {
+@media (max-width: 1359px) {
   .ch-htb.is-desk .feat .top {
     flex-wrap:wrap;
     row-gap:var(--ch-space-3);
@@ -2416,7 +2395,7 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb.is-desk .hk.ch-htb-skn {
   min-height: 20px;
 }
-@media (max-width: 1279px) {
+@media (max-width: 1359px) {
   .ch-htb.is-desk .ch-htb-skt {
     min-height: 136px;
   }
@@ -2507,4 +2486,437 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
   .ch-root .ch-htb .tiles { display: grid; grid-template-columns: minmax(0, 1fr); }
   .ch-root .ch-htb .tiles .tile { width: 100%; max-width: 100%; height: auto; }
   .ch-root .ch-htb .recfoot { flex-wrap: wrap; }
+}
+
+/* More detail (Nick, 1 Jan 2027: "more brass ... more widgets and detail"). The brass is the shared one (brass.css, ui/Brass.tsx):
+   the hole is the card that leads, the chosen spot, the seats, and Tour on every chart. */
+.ch-htb .feat.hero {
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
+}
+/* The card's one figure is brass on the green, as the shared StatFigure's is. */
+.ch-htb .feat.hero .hn > b {
+  color: var(--ch-brass-bright);
+}
+.ch-htb .holesvg .flag {
+  fill: var(--ch-brass);
+}
+.ch-htb .leak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ch-brass) 32%, transparent);
+}
+.ch-htb .leak p {
+  flex: 1 1 calc(180 * var(--ch-type-k, 1));
+  min-width: 0;
+  margin: 0;
+}
+.ch-htb .leak p b {
+  display: block;
+  font: var(--ch-type-headline);
+  letter-spacing: var(--ch-track-16);
+}
+.ch-htb .leak p span {
+  display: block;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-feature-ink-2);
+}
+.ch-htb .leak__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--ch-radius-md);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ch-brass) 60%, transparent);
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-htb .leak__go b {
+  font-weight: inherit;
+  color: var(--ch-feature-loss);
+}
+.ch-htb .leak__go .chev {
+  color: var(--ch-brass-bright);
+}
+.ch-htb .leak__go.tapp[data-ch-pressed] {
+  background: color-mix(in srgb, var(--ch-brass) 20%, transparent);
+}
+@media (hover: hover) {
+  .ch-htb .leak__go:hover {
+    background: color-mix(in srgb, var(--ch-brass) 12%, transparent);
+  }
+}
+.ch-htb .leak__go:focus-visible {
+  outline-color: var(--ch-border-focus-on-dark);
+}
+
+/* Tour is the brass mark on every chart; the team's average stays dashed ink. */
+.ch-htb .br .bt .z {
+  z-index: 1;
+  width: 2px;
+  background: var(--ch-brass-mark);
+  /* The card's own colour either side, so brass never melts into an amber bar. */
+  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+}
+.ch-htb .br .bt .avg {
+  z-index: 1;
+  border-color: var(--ch-ink-900);
+}
+.ch-htb .axis .tourkey,
+.ch-htb .legend .tourkey {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--ch-brass-mark);
+}
+.ch-htb .hudsvg .tour {
+  stroke: var(--ch-brass-mark);
+}
+.ch-htb .hudsvg .tl {
+  fill: var(--ch-brass-ink);
+}
+.ch-htb .hudsvg .tk {
+  fill: var(--ch-ink-600);
+  font: var(--ch-type-caption);
+}
+.ch-htb .huds {
+  margin: 0;
+  padding: 4px 16px 8px;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-400);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-ink-600);
+}
+.ch-htb .huds b {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-900);
+}
+.ch-htb .huddle > .ch-values,
+.ch-htb .huddle > .nordss {
+  margin-inline: 16px;
+}
+.ch-htb .huddle > .nordss {
+  padding: 4px 0 16px;
+}
+
+/* A spot: its figures, then who is moving. */
+.ch-htb .spf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.4em), 1fr));
+  gap: 12px;
+  margin: 0 16px 16px;
+  font: var(--ch-type-footnote);
+}
+/* A label that takes two lines pushes up, so the three figures stay on one line. */
+.ch-htb .spf > div {
+  justify-content: flex-end;
+}
+.ch-htb .mov {
+  margin-top: 4px;
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+}
+/* Rows of three lines in waiting, at their loaded pitch. */
+.ch-htb .sklc.is-tall {
+  gap: 48px;
+  padding-block: 32px;
+}
+.ch-htb .mov__w1 {
+  width: 52%;
+  height: 14px;
+}
+.ch-htb .mov__w2 {
+  width: 84%;
+  height: 12px;
+}
+.ch-htb h3.subh {
+  margin: 0;
+  padding-top: 12px;
+}
+.ch-htb .mov .rds {
+  border-top: 0;
+}
+.ch-htb .mov .nordss {
+  padding-block: 0 16px;
+}
+.ch-htb .mv {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ch-warn-bg);
+  color: var(--ch-loss);
+}
+.ch-htb .mv.is-improving {
+  background: var(--ch-accent-tint);
+  color: var(--ch-gain);
+}
+.ch-htb .rd .nx {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-500);
+  color: var(--ch-ink-700, var(--ch-ink-600));
+}
+.ch-htb .rd .nx svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ch-ink-600);
+}
+
+/* This week's foot. */
+.ch-htb .wkf {
+  padding: 0 16px 8px;
+}
+.ch-htb .wkf .subh {
+  padding: 0 0 8px;
+}
+.ch-htb .wkf ul {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.ch-htb .wkf li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ch-htb .wkf li b {
+  display: block;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-htb .wkf li b + span {
+  display: block;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-ink-600);
+}
+.ch-htb :is(.wkf, .recc) .lk {
+  min-height: 44px;
+  text-decoration: none;
+}
+.ch-htb .reclk {
+  align-self: flex-start;
+  margin: 0 16px;
+}
+
+/* Working on: a row's words are its button and the whole row is its press area. Goals follow under their own head. */
+.ch-htb .wk {
+  position: relative;
+}
+.ch-htb .wkgo {
+  display: inline;
+  padding: 0;
+  letter-spacing: var(--ch-track-15);
+}
+.ch-htb .wkgo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.ch-htb .wk:has(.wkgo) {
+  transition: background-color var(--ch-dur-release) var(--ch-ease-out);
+}
+/* A row that opens closes on a chevron, past its bar when it has one. */
+.ch-htb .wk:has(.wkgo) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.ch-htb .wk > .chev {
+  grid-column: -2 / -1;
+}
+@media (hover: hover) {
+  .ch-htb :is(.gl, .rd, .rr):hover:not([data-ch-pressed]) {
+    background: color-mix(in srgb, var(--ch-sel) 45%, transparent);
+  }
+  .ch-htb .wk:has(.wkgo:not([data-ch-pressed])):hover {
+    background: color-mix(in srgb, var(--ch-sel) 45%, transparent);
+  }
+  .ch-htb :is(.wkf, .recc) .lk:hover {
+    text-decoration: underline;
+  }
+}
+.ch-htb .wkgo[data-ch-pressed] {
+  transform: none;
+}
+/* The tint is the row's own, under its words: the press area lies over them. */
+.ch-htb .wk:has(.wkgo[data-ch-pressed]) {
+  background: var(--ch-sel);
+  transition-duration: var(--ch-dur-press);
+}
+.ch-htb .wkgo:focus-visible {
+  outline: 0;
+}
+.ch-htb .wkgo:focus-visible::after {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-htb .gls {
+  border-top: var(--ch-hairline-w) solid var(--ch-separator);
+  padding-bottom: 8px;
+}
+.ch-htb .gl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.ch-htb .gl b {
+  display: block;
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-500);
+  letter-spacing: var(--ch-track-15);
+}
+.ch-htb .gl span span {
+  display: block;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-ink-600);
+}
+.ch-htb .gls .more {
+  margin-bottom: 0;
+}
+
+/* The roster's column heads and each player's first read. */
+.ch-htb .rost .rh {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px 78px 64px;
+  gap: 16px;
+  padding: 4px 16px 6px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-ink-600);
+}
+.ch-htb .rost .rh span:last-child {
+  text-align: right;
+}
+/* A player's first read runs the row's own width under their figures, from the name's edge. */
+.ch-htb .rr.has-read {
+  row-gap: 4px;
+}
+.ch-htb .rr .rl {
+  grid-column: 2 / -1;
+  font: var(--ch-type-detail);
+  font-weight: var(--ch-fw-400);
+  color: var(--ch-ink-700);
+  text-wrap: pretty;
+}
+.ch-htb.is-desk .rost {
+  display: flex;
+  flex-direction: column;
+}
+/* The board's two columns end together: a short roster gives its rows the room. */
+.ch-htb .rr .m {
+  text-wrap: pretty;
+}
+.ch-htb .pat strong {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-ink-900);
+}
+.ch-htb.is-desk .rost .rr {
+  flex: 1 0 auto;
+  align-content: center;
+}
+
+/* One mark a check. */
+.ch-htb .marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ch-htb .marks i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ch-brass-mark);
+}
+.ch-htb .marks i.is-wrong {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--ch-ink-500);
+}
+.ch-htb .ins .glc .bars {
+  gap: 12px;
+  padding: 8px 16px 12px;
+}
+.ch-htb [data-ch-team-glance] h4 {
+  margin: 0;
+  font: var(--ch-type-headline);
+  letter-spacing: var(--ch-track-16);
+}
+
+/* Each part takes the width of its own word, so the brass seat never touches the letters. */
+.ch-htb.is-phone .stchips button {
+  flex: 1 1 auto;
+  padding-inline: 4px;
+}
+/* The panel is one player's: their coin stands at its top, not on each row. */
+.ch-htb [data-ch-team-glance='reads'] .rds {
+  border-top: 0;
+}
+.ch-htb [data-ch-team-glance='reads'] .rd {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.ch-htb [data-ch-team-glance='reads'] .rd > :first-child {
+  display: none;
+}
+
+.ch-htb [data-ch-team-glance='reads'] .rd + .rd::before {
+  left: 16px;
+}
+.ch-htb.is-desk .spl-l .axis {
+  padding-left: 16px;
+}
+/* A column's last card fills it only where its rows can use the room: a full roster. */
+.ch-htb .dcol > .card:last-child:is(.recc, .rost:not(.is-full)) {
+  flex: none;
+}
+.ch-htb .dgrid > .recc {
+  align-self: start;
+}
+/* The card's head already draws its rule; the two halves meet it. */
+.ch-htb.is-desk .spl {
+  margin-top: -8px;
+  border-top: 0;
+}
+.ch-htb.is-desk .spl-l {
+  padding-top: 20px;
+}
+.ch-htb.is-desk .spl-r {
+  padding-top: 12px;
+}
+@media (min-width: 1360px) {
+  .ch-htb.is-desk .feat .stchips {
+    width: min(500px, 61%);
+  }
+}
+
+@media (forced-colors: active) {
+  .ch-htb .stchips button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .ch-htb .marks i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .ch-htb .marks i.is-wrong {
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
 }

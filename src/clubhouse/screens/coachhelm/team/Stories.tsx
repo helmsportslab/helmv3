@@ -18,6 +18,7 @@ import { useOverlayScrollLock } from '../../../lib/overlay-scroll';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { Coin, Notice } from './parts';
+import { WeekFoot } from './Detail';
 
 /** A true minus on a negative, and no plus: these are measures, not changes (TEAM-23). */
 const signed = (v: number) => formatFixed(v).replace('-', '\u2212');
@@ -352,7 +353,7 @@ export function StoriesCard({
         <Notice title="The weekly brief didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
       </section>
     );
-  if (!all.length) return null;
+  if (!all.length && !brief?.cleared.length) return null;
   return (
     <section className="card today" data-ch-team-card="today" aria-label="This week">
       <div className="ch">
@@ -377,7 +378,7 @@ export function StoriesCard({
           </span>
         )}
       </div>
-      <div className="tiles">
+      {all.length > 0 && <div className="tiles">
         {all.map((s, i) => {
           const p = coin(s);
           const text = (
@@ -430,7 +431,8 @@ export function StoriesCard({
             </button>
           );
         })}
-      </div>
+      </div>}
+      {brief && <WeekFoot brief={brief} />}
       {phone && open != null && typeof document !== 'undefined' &&
         // Out of the card: its surface would otherwise hold the full-screen viewer inside it.
         createPortal(

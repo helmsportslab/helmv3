@@ -137,6 +137,16 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
   },
   // Each read's worth as the themes part hands it over: the cascade's figure, to the team where the read has a team figure.
   worth: { status: 'ok', value: Object.fromEntries(LIST.flatMap((p) => p.reads.needs).filter((r) => r.stakes).map((r) => [r.id, { strokes: formatFixed(Number(r.stakes), 1), anchor: r.compare?.team != null ? ('team' as const) : ('tour' as const) }])) },
+  themes: {
+    status: 'ok',
+    value: {
+      // Read, with nothing to compare yet.
+      ...Object.fromEntries(Object.values(PLAYERS).map((p) => [p.id, {}])),
+      [PLAYERS.jonah.id]: { approach: { label: 'Approach', state: 'leak', sg: null, trend: { word: 'Slipping', tone: 'warn', text: 'Approach: strokes gained averaged \u22121.6 a round over the last 8 rounds, against \u22120.7 over the 8 before' } } },
+      [PLAYERS.ava.id]: { approach: { label: 'Approach', state: 'strength', sg: null, trend: { word: 'Improving', tone: 'good', text: 'Approach: strokes gained averaged +0.5 a round over the last 8 rounds, against \u22120.1 over the 8 before' } } },
+      [PLAYERS.eli.id]: { putting: { label: 'Putting', state: 'thin', sg: null, trend: { word: 'No clear change', tone: 'plain', text: 'Putting: strokes gained averaged 0.0 a round over the last 8 rounds, against +0.1 over the 8 before' } } },
+    },
+  },
   patterns: {
     rows: [
       {
@@ -168,7 +178,7 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
       week: 'Oct 26 to Nov 1',
       reads: [{ id: 'r1', kind: 'read', playerId: PLAYERS.eli.id, who: PLAYERS.eli.name, title: 'Two doubles from penalties', tag: 'Likely', strokes: null, next: null, behind: 'Holes 7 and 14: both drives went into the hazard, then a penalty drop. That’s the same leak as Eli’s open penalty read.', href: '#' }],
       counts: '4 rounds · 2 new reads · 1 cleared',
-      cleared: [],
+      cleared: [`${PLAYERS.sofia.name} · Three-putts from 30 feet and out`],
       outOfDate: null,
       patterns: null,
       working: [
@@ -176,8 +186,11 @@ export const PREVIEW_TEAM_BOARD: ChTeamBoardData = {
         { id: 'w2', who: PLAYERS.priya.name, playerId: PLAYERS.priya.id, title: 'Wedges from 50 to 100 yd', word: 'In progress', line: 'Proximity 24 ft to 21 ft · target 18 ft', since: '3 rounds in', href: '#', progress: { from: 24, now: 21, target: 18 } },
       ],
       record: null,
-      goals: [],
-      goalsNone: null,
+      goals: [
+        { id: PLAYERS.jonah.id, name: PLAYERS.jonah.name, href: '#', goals: [{ id: 'g1', title: 'Greens in regulation', line: 'Now 58%, target 64%, by Nov 30', standing: 'Team 61% · Tour 66%' }] },
+        { id: PLAYERS.priya.id, name: PLAYERS.priya.name, href: '#', goals: [{ id: 'g2', title: 'Scrambling', line: 'Now 44%, target 50%', standing: 'Team 48% · Tour 59%' }] },
+      ],
+      goalsNone: '5 players have no active goal.',
     } as never,
   },
 };

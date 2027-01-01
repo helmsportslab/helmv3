@@ -6,7 +6,7 @@ vi.mock('../../../../lib/use-phone', () => ({ useChPhone: () => true }));
 
 const brief = {
   week: 'Week of Nov 6',
-  counts: null,
+  counts: null, cleared: [],
   reads: [
     { id: 'r1', kind: 'read', who: 'Cole Bennett', title: 'Lag putts', href: '/x', behind: 'Three three-putts.', next: null },
     { id: 'r2', kind: 'read', who: 'Eli Brandt', title: 'Two doubles from penalties', href: '/y', behind: 'Both drives went into the hazard.', next: null },

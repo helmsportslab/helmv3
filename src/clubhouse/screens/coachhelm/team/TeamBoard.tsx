@@ -4,7 +4,6 @@ import { FAILURE_COPY } from '../../../ui/Notices';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { boardRoundsWords, courseReads, stationOrder, readsDrawn, STATIONS, type ChReadWorth, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { haptic } from '../../../lib/haptics';
-import { STATION_NAME } from './hole-geometry';
 import { formatSigned } from '../../../lib/format';
 import { useChangedValue } from '../../../lib/changed-value';
 import { useChPhone } from '../../../lib/use-phone';
@@ -31,6 +30,7 @@ import type { ChCoachBrief } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChDiveTheme } from '../../../data/coachhelm-dive-shape';
 import { playerFileHref } from '../../../data/coachhelm-views-shape';
 import { RecordCard, RosterCard, WorkingCard } from './Cards';
+import { LeakLine, PlayerGlance, ThemesContext, useLanded } from './Detail';
 import { CourseCard } from './CourseCard';
 import { Huddle } from './Huddle';
 import { Part } from './Part';
@@ -74,6 +74,7 @@ function Hero({
   phone,
   course,
   courseTab,
+  onPlayer,
 }: {
   data: ChTeamBoardData;
   station: TeamStation;
@@ -81,6 +82,7 @@ function Hero({
   phone: boolean;
   course: number;
   courseTab: boolean;
+  onPlayer: (id: string) => void;
 }) {
   const list = data.players.list;
   // A choice made here, as against the station the page opened on or brought back from the last visit: the hole's pulse answers it.
@@ -99,9 +101,7 @@ function Hero({
   // line under the figure says that window; it is not "this season", and the head's round count is not the rounds behind the figure.
   const lowest = stationOrder(data.stations)[0];
   const gap = lowest && data.stations[lowest];
-  const takeaway = lowest && gap && gap.team != null && gap.team < 0 && gap.n > 0
-    ? `${STATION_NAME[lowest]} costs the most · ${formatSigned(gap.team)} a round across ${plural(gap.n, 'player')}`
-    : null;
+  const takeaway = lowest && gap && gap.team != null && gap.team < 0 && gap.n > 0 ? <LeakLine station={lowest} team={gap.team} players={list} onPlayer={onPlayer} /> : null;
   const windowLine = 'Each player’s last 10';
   // Where those rounds' strokes gained came from (stats-sg-mix.ts): all estimate, the figure is marked; mixed, a third line says how
   // many were shot-tracked. Nothing is added when every round was.
@@ -140,7 +140,7 @@ function Hero({
   ) : null;
   const chips = <StationControl value={station} onChange={pick} stations={data.stations} courseReads={course} courseTab={courseTab} />;
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-card="hole" aria-label="Where the team gives back strokes">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-card="hole" aria-label="Where the team gives back strokes">
       {phone ? (
         <>
           <div className="hk">Where the team gives back strokes</div>
@@ -157,7 +157,7 @@ function Hero({
         </>
       )}
       {!phone && roundNote}
-      {takeaway && <p className="hn-note">{takeaway}</p>}
+      {takeaway}
       <div className={'hole' + (station === 'course' ? ' offh' : '')}>
         <TeamHole stations={data.stations} players={list} station={station} onStation={pick} orientation={phone ? 'v' : 'h'} event={holeEvent} picks={picks} />
       </div>
@@ -176,7 +176,7 @@ function Hero({
 
 function EmptyHero({ data, phone }: { data: ChTeamBoardData; phone: boolean }) {
   return (
-    <section className="feat hero ch-htb-feat" data-ch-team-card="hole">
+    <section className="feat hero ch-htb-feat ch-br-frame ch-br-green" data-ch-team-card="hole">
       <div className="hk">Where the team gives back strokes</div>
       <div className="hn">
         <b>No rounds yet</b>
@@ -267,6 +267,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
       live = false;
     };
   }, [data.brief]);
+  const themes = useLanded(data.themes);
   const close = useCallback(() => setOpen(null), []);
   const fa = useFocusActions(writes);
   // `?player=` and `?open=read&insight=`: once, after first paint, and off the address by replace (AC-TEAM-23, W-TEAM-14). An id not on the board opens
@@ -305,10 +306,10 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     <SectionBoundary surface="coachhelm.team.week" label="This week" code="CH-13204">
     <Part value={data.brief} fallback={<TodayWait />}>
       {(b) => {
-        const card = (themes: Record<string, Record<string, ChDiveTheme>> | null) => (
+        const card = (moving: Record<string, Record<string, ChDiveTheme>> | null) => (
           <StoriesCard
             brief={b.status === 'ok' ? b.value : null}
-            themes={themes}
+            themes={moving}
             failed={b.status === 'failed'}
             onRetry={retry}
             players={list}
@@ -336,7 +337,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
   const working = (
     <SectionBoundary surface="coachhelm.team.working" label="Working on" code="CH-13204">
       <Part value={data.brief} fallback={<WorkWait />}>
-        {(b) => <WorkingCard working={b.status === 'ok' ? b.value.working : []} proposed={proposed} failed={b.status === 'failed'} onRetry={retry} />}
+        {(b) => <WorkingCard working={b.status === 'ok' ? b.value.working : []} proposed={proposed} failed={b.status === 'failed'} onRetry={retry} goals={b.status === 'ok' ? b.value.goals : []} goalsNone={b.status === 'ok' ? b.value.goalsNone : null} onPlayer={openPlayer} onRead={openRead} />}
       </Part>
     </SectionBoundary>
   );
@@ -418,7 +419,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     body = (
       <>
         {today}
-        <Hero data={data} station={station} setStation={setStation} phone course={course} courseTab={courseTab} />
+        <Hero data={data} station={station} setStation={setStation} phone course={course} courseTab={courseTab} onPlayer={openPlayer} />
         {spot}
         {huddle}
         {roster}
@@ -430,16 +431,16 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     body = (
       <div className="dgrid">
         <div className="dcol">
-          <Hero data={data} station={station} setStation={setStation} phone={false} course={course} courseTab={courseTab} />
+          <Hero data={data} station={station} setStation={setStation} phone={false} course={course} courseTab={courseTab} onPlayer={openPlayer} />
           {spot}
+          {roster}
         </div>
         <div className="dcol">
           {today}
           {working}
           {huddle}
+          {record}
         </div>
-        {roster}
-        {record}
       </div>
     );
   }
@@ -455,7 +456,12 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
     }
     if (open.kind === 'player') {
       const p = list2.find((x) => x.id === open.id);
-      return p ? <PlayerPanel player={p} onClose={close} /> : null;
+      return p ? (
+        <>
+          <PlayerPanel player={p} onClose={close} />
+          <PlayerGlance player={p} stations={data.stations} brief={weekBrief} onRead={openRead} />
+        </>
+      ) : null;
     }
     // A phone tells its story in the viewer, the tile's own (StoriesCard).
     if (open.kind === 'story' && phone) return null;
@@ -505,6 +511,7 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
   const orphanRecheck = !data.record && !failed && recheck ? <section className="card recfoot ch-htb-orphan-rck">{recheck}</section> : null;
   return (
     <ReadWorthContext.Provider value={worth}>
+    <ThemesContext.Provider value={{ byPlayer: themes.value, pending: themes.pending }}>
     <main ref={top} className={'ch-htb ' + (phone ? 'is-phone' : 'is-desk')} data-ch-screen="coachhelm-team">
       {phone && <PhoneTop start title="CoachHelm" />}
       {phone ? (
@@ -525,11 +532,12 @@ export function TeamBoard({ data, courseTab = true, writes = LIVE_COACHHELM_WRIT
           <div className="ins">{openPanel}</div>
         </Modal>
       ) : (
-        <Inspector open={!!openPanel} onClose={close} label={panelTitle}>
+        <Inspector open={!!openPanel} onClose={close} label={panelTitle} at={open ? `${open.kind}:${open.id}` : undefined}>
           {openPanel}
         </Inspector>
       )}
     </main>
+    </ThemesContext.Provider>
     </ReadWorthContext.Provider>
   );
 }

@@ -188,7 +188,7 @@ export function CourseCard({ data, initialAll = false, onRead, onCourse, onRetry
       <div className="rds">
         {shownReads.map((r) => {
           const p = byId.get(r.playerId);
-          return p ? <ReadRow key={r.id} player={p} read={r} onOpen={onRead} /> : null;
+          return p ? <ReadRow key={r.id} player={p} read={r} onOpen={onRead} drill /> : null;
         })}
         {!reads.length && <p className="nordss">No course or scoring reads yet. Penalties, big numbers, par scoring and the first hole get read once a player has enough rounds to stand behind it.</p>}
       </div>
