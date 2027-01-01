@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarPlus, ChevronRight, CircleHelp } from 'lucide-react';
+import { CalendarPlus, CalendarRange, ChevronRight, CircleHelp, GraduationCap, ListTodo } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { CH_STAGES, dayLabelOf, isNextStepLate, stageMeta } from '../../data/recruiting-shape';
 import { classLines, dayAway, daysSince, daysUntil, noteLog, plateOf, seasonTrack, upNext, visitAhead, type ChClassLine, type ChUpNext } from '../../data/recruiting-widgets';
@@ -35,7 +35,9 @@ export function UpNext({ c, phone = false }: { c: RecCtx; phone?: boolean }) {
   const more = all.length - rows.length;
   return (
     <Tile
-      className="ch-rec-w ch-rec-up-next"
+      className="ch-rec-w ch-rec-up-next ch-br-green"
+      rank="lead"
+      icon={ListTodo}
       title="Up next"
       list
       meta={meta || undefined}
@@ -119,7 +121,7 @@ export function Classes({ c }: { c: RecCtx }) {
   const shown = lines.filter((l, i) => i < MAX_CLASSES || l.year === c.classYear);
   const rest = lines.length - shown.length;
   return (
-    <Tile className="ch-rec-w ch-rec-cls" title="Classes" list>
+    <Tile className="ch-rec-w ch-rec-cls" icon={GraduationCap} title="Classes" list>
       {shown.length ? (
         <>
           <ul className="ch-rec-cl">
@@ -177,7 +179,7 @@ function ClassRow({ l, c }: { l: ChClassLine; c: RecCtx }) {
     <button
       data-ctl="CTL-P014-046"
       type="button"
-      className="ch-rec-cl__row"
+      className={'ch-rec-cl__row' + (on ? ' ch-br-chosen' : '')}
       aria-pressed={on}
       onClick={() => {
         haptic('select');
@@ -202,7 +204,7 @@ export function Calendar({ c }: { c: RecCtx }) {
   const visit = c.nextStep ? visitAhead(c.prospects, division, gender, c.now, c.tz) : null;
   if (!hasCalendar(c)) return null;
   return (
-    <Tile className="ch-rec-w ch-rec-season" title="Contact periods">
+    <Tile className="ch-rec-w ch-rec-season" icon={CalendarRange} title="Contact periods">
       <CalendarLine c={c} />
       {track && (
         <>

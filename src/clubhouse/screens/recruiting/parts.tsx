@@ -7,6 +7,7 @@ import { dateLabel, FIELD_LIMITS, isNextStepDue, isNextStepLate, mailHref, nextS
 import { formatWhole, initials } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { AVATAR_SIZES, type AvatarSize } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
@@ -95,7 +96,7 @@ export function NextStepSection({ p, now, tz, onEdit, level }: { p: ChProspect; 
         <SecHeading level={level}>Next step</SecHeading>
         <div className="ch-rec-rows">
           <p className={'ch-rec-next is-static' + (late ? ' is-late' : '')}>
-            <Icon icon={CalendarClock} size={17} />
+            <BrassSeat icon={CalendarClock} />
             {value}
           </p>
         </div>
@@ -108,7 +109,7 @@ export function NextStepSection({ p, now, tz, onEdit, level }: { p: ChProspect; 
       {line ? (
         <div className="ch-rec-rows">
           <button data-ctl="CTL-P014-035" type="button" className={'ch-rec-row ch-rec-next' + (late ? ' is-late' : '')} onClick={onEdit}>
-            <Icon icon={CalendarClock} size={17} />
+            <BrassSeat icon={CalendarClock} />
             {value}
             <span className="ch-rec-row__a">Change</span>
           </button>
@@ -141,9 +142,7 @@ export function EmptyRow({
   const more = useId();
   return (
     <div className="ch-rec-empty" data-ch-code={code}>
-      <span className="ch-rec-empty__ic" aria-hidden="true">
-        <Icon icon={icon} size={18} />
-      </span>
+      <BrassSeat icon={icon} />
       <span className="ch-rec-empty__t">
         <b>{title}</b>
         <span id={more}>{body}</span>
@@ -162,14 +161,14 @@ export function ContactRows({ p, hint, note }: { p: ChProspect; hint?: string | 
       <div className="ch-rec-rows">
         {p.email && (
           <a data-ctl="CTL-P014-037" className="ch-rec-row" href={mailHref(p.email)} onClick={() => note?.reach(p, 'email')}>
-            <Icon icon={Mail} size={17} />
+            <BrassSeat icon={Mail} />
             <span className="ch-rec-row__v">{p.email}</span>
             <span className="ch-rec-row__a">Email</span>
           </a>
         )}
         {p.phone && (
           <a data-ctl="CTL-P014-038" className="ch-rec-row" href={telHref(p.phone)} onClick={() => note?.reach(p, 'call')}>
-            <Icon icon={Phone} size={17} />
+            <BrassSeat icon={Phone} />
             <span className="ch-rec-row__v">{p.phone}</span>
             <span className="ch-rec-row__a">Call</span>
           </a>

@@ -1,4 +1,5 @@
 import { CH_STAGES } from '../../data/recruiting-shape';
+import { CalendarRange, GraduationCap, ListTodo, Milestone } from 'lucide-react';
 import { PageHeader } from '../../ui/Header';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { PageLoading } from '../../ui/PageLoading';
@@ -10,7 +11,7 @@ import '../../styles/recruiting.css';
 /** The cards over the list, each with its own title and the shape of what lands in it: leaves and lines, classes, the season. */
 function UpNextLoading({ rows }: { rows: number }) {
   return (
-    <TileLoading className="ch-rec-w ch-rec-up-next" title="Up next" list>
+    <TileLoading className="ch-rec-w ch-rec-up-next ch-br-green" rank="lead" icon={ListTodo} title="Up next" list>
       <ul className="ch-rec-un" aria-hidden="true">
         {Array.from({ length: rows }, (_, i) => (
           <li key={i}>
@@ -29,7 +30,7 @@ function UpNextLoading({ rows }: { rows: number }) {
 }
 function ClassesLoading() {
   return (
-    <TileLoading className="ch-rec-w ch-rec-cls" title="Classes" list>
+    <TileLoading className="ch-rec-w ch-rec-cls" icon={GraduationCap} title="Classes" list>
       <ul className="ch-rec-cl" aria-hidden="true">
         {Array.from({ length: 4 }, (_, i) => (
           <li key={i}>
@@ -59,7 +60,7 @@ function ClassesLoading() {
 }
 function CalendarLoading() {
   return (
-    <TileLoading className="ch-rec-w ch-rec-season" title="Contact periods">
+    <TileLoading className="ch-rec-w ch-rec-season" icon={CalendarRange} title="Contact periods">
       <div className="ch-rec-cal" aria-hidden="true">
         <span className="ch-rec-cal__t">
           <SkelLine line={20} bar={12} width="88%" />
@@ -135,7 +136,7 @@ export function RecruitingSkeleton() {
           <ClassesLoading />
           <CalendarLoading />
         </div>
-        <TileLoading className="ch-rec-pipe" title="Pipeline" meta={<SkelLine line={20} bar={11} width={260} />}>
+        <TileLoading className="ch-rec-pipe" icon={Milestone} rank="rim" title="Pipeline" meta={<SkelLine line={20} bar={11} width={260} />}>
           <StagesLoading />
         </TileLoading>
         <div className="ch-rec-body has-panel" aria-hidden="true">

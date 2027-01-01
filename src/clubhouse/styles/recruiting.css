@@ -142,10 +142,10 @@
 /* The stage the list is showing: its coin turns brass inside a forest ring that stands off it, so it is seen by shape as
    well as by colour. */
 .ch-rec-pipe__stage[aria-pressed='true'] > .ch-rec-pipe__dot {
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
   /* One ring says chosen: the column's on the desk, and the coin's on the phone, which has no column. */
   box-shadow: 0 0 0 2px var(--ch-rec-coin-gap, transparent), 0 0 0 4px var(--ch-rec-coin-edge, transparent);
-  color: var(--ch-on-brass-ink);
+  color: var(--ch-brass-on);
 }
 .ch-rec-pipe__txt {
   display: flex;
@@ -476,7 +476,6 @@
   white-space: nowrap;
 }
 .ch-rec-tb .is-next.is-late,
-.ch-rec-next.is-late > svg,
 .ch-rec-next.is-late .ch-rec-row__v {
   color: var(--ch-warning-600);
 }
@@ -676,7 +675,7 @@
     background: var(--ch-bg-hover);
   }
 }
-.ch-rec-row svg {
+.ch-rec-row > svg {
   flex: none;
   color: var(--ch-green-600);
 }
@@ -709,10 +708,6 @@
   min-height: 48px;
   padding: 0 8px;
   cursor: default;
-}
-.ch-rec-next.is-static svg {
-  flex: none;
-  color: var(--ch-green-600);
 }
 .ch-rec-next:focus-visible {
   outline: 2px solid var(--ch-border-focus);
@@ -849,17 +844,6 @@
   align-items: center;
   gap: 12px;
 }
-.ch-rec-empty__ic {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-rec-brass-soft);
-  box-shadow: inset 0 0 0 1px var(--ch-rec-brass-rule);
-  color: var(--ch-green-700);
-}
 .ch-rec-empty__t {
   display: flex;
   flex: 1;
@@ -897,11 +881,6 @@
 /* W42 (12 Nov): in the desk's pane, under its heading, an empty part is one line, so the pane reads as a form waiting to
    be filled; the longer line describes the Add for a screen reader (aria-describedby). W19 B: glyph first, in the
    section's small tinted tile. */
-.ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__ic {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--ch-radius-sm);
-}
 .ch-rec[data-canopy] .ch-rec-panel .ch-rec-empty__t b {
   font: var(--ch-type-detail);
   font-weight: var(--ch-fw-400);
@@ -1404,10 +1383,6 @@
     z-index: 1;
     margin: 0;
   }
-  .ch-recm-tile > svg {
-    flex: none;
-    color: var(--ch-green-600);
-  }
   .ch-recm-tile__t {
     display: flex;
     flex: 1;
@@ -1726,13 +1701,8 @@
 /* ── The cards over the list (1 Jan 2027): up next leads, the classes and the calendar beside it ─────────── */
 .ch-rec,
 .ch-recm {
-  /* One place names the page's brass: fills, rims and marks. Words on a light card take the ink. */
-  --ch-rec-brass: var(--ch-champagne-500);
-  --ch-rec-brass-soft: var(--ch-champagne-100);
-  --ch-rec-brass-rule: var(--ch-champagne-rule-strong);
-  --ch-rec-brass-ink: var(--ch-champagne-ink);
   /* The rim on a brass thing, the line between rows, and the ring that lifts a mark off what it lies over. */
-  --ch-rec-rim: inset 0 0 0 1.5px var(--ch-rec-brass);
+  --ch-rec-rim: inset 0 0 0 1.5px var(--ch-brass-mark);
   --ch-rec-seam: inset 0 var(--ch-hairline-w) 0 var(--ch-ledger-rule-soft);
   --ch-rec-cut: 0 0 0 2px var(--ch-card-bg);
 }
@@ -1830,10 +1800,10 @@ button.ch-rec-cl__row[data-ch-pressed],
 }
 .ch-rec-leaf > span:first-child {
   width: 100%;
-  background: var(--ch-rec-brass);
+  background: var(--ch-brass);
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-on-brass-ink);
+  color: var(--ch-brass-on);
 }
 .ch-rec-leaf > b {
   font: var(--ch-type-title);
@@ -1841,10 +1811,10 @@ button.ch-rec-cl__row[data-ch-pressed],
 .ch-rec-leaf.is-blank {
   justify-content: center;
   height: calc(50 * var(--ch-type-k));
-  border: 1.5px dashed var(--ch-rec-brass);
+  border: 1.5px dashed var(--ch-brass-mark);
   background: none;
   box-shadow: none;
-  color: var(--ch-rec-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-rec-un__t {
   display: flex;
@@ -1903,8 +1873,8 @@ button.ch-rec-cl__row[data-ch-pressed],
   background: var(--ch-green-600);
 }
 .ch-rec-mark.is-committed {
-  border-color: var(--ch-rec-brass-ink);
-  background: var(--ch-rec-brass);
+  border-color: var(--ch-brass-ink);
+  background: var(--ch-brass);
 }
 .ch-rec-cl {
   display: grid;
@@ -1932,9 +1902,11 @@ button.ch-rec-cl__row[data-ch-pressed],
 button.ch-rec-cl__row {
   cursor: pointer;
 }
-.ch-rec-cl__row[aria-pressed='true'] {
-  background: var(--ch-bg-selected);
-  box-shadow: inset 0 0 0 2px var(--ch-accent-ink);
+/* On brass every word takes brass's own ink, and the marks keep their shapes in it. */
+.ch-rec-cl__row.ch-br-chosen {
+  --ch-text-primary: var(--ch-brass-on);
+  --ch-text-secondary: var(--ch-brass-on);
+  --ch-ink-500: var(--ch-brass-on);
 }
 .ch-rec-cl__y {
   flex: none;
@@ -1967,7 +1939,7 @@ button.ch-rec-cl__row {
 }
 .ch-rec-cl__gap {
   width: 32px;
-  border-top: 1.5px dashed var(--ch-rec-brass);
+  border-top: 1.5px dashed var(--ch-brass-mark);
 }
 .ch-rec-cl__f {
   font: var(--ch-type-footnote);
@@ -2043,7 +2015,7 @@ button.ch-rec-cl__row {
   width: 2px;
   height: 18px;
   transform: translateX(-50%);
-  background: var(--ch-rec-brass-ink);
+  background: var(--ch-brass-ink);
 }
 /* A brass pin over the bar, its stem through it, so the period under today stays in sight. */
 .ch-rec-tr__now::before {
@@ -2055,9 +2027,9 @@ button.ch-rec-cl__row {
   width: 10px;
   height: 10px;
   transform: translateX(-50%);
-  border: 1.5px solid var(--ch-rec-brass-ink);
+  border: 1.5px solid var(--ch-brass-ink);
   border-radius: 50%;
-  background: var(--ch-rec-brass);
+  background: var(--ch-brass);
 }
 .ch-rec-tr__x {
   position: relative;
@@ -2175,7 +2147,7 @@ button.ch-rec-cl__row {
   flex: 1;
 }
 .ch-rec-pipe__stage.is-committed[aria-pressed='false']:not(.is-zero) > .ch-rec-pipe__dot {
-  box-shadow: var(--ch-rec-cut), 0 0 0 4px var(--ch-rec-brass);
+  box-shadow: var(--ch-rec-cut), 0 0 0 4px var(--ch-brass-mark);
 }
 
 /* The class the list is narrowed to, with the way back. */
@@ -2200,7 +2172,7 @@ button.ch-rec-cl__row {
   margin: 0;
   padding: var(--ch-space-3) var(--ch-space-4);
   border-radius: var(--ch-radius-md);
-  background: var(--ch-rec-brass-soft);
+  background: var(--ch-brass-wash);
   box-shadow: var(--ch-rec-rim);
 }
 .ch-rec-gl > div {
@@ -2211,7 +2183,7 @@ button.ch-rec-cl__row {
 .ch-rec-gl dt {
   font: var(--ch-type-caption);
   font-weight: var(--ch-fw-400);
-  color: var(--ch-rec-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-rec-gl dd {
   margin: 0;
@@ -2241,7 +2213,7 @@ button.ch-rec-cl__row {
   bottom: -22px;
   left: 4px;
   width: 1.5px;
-  background: var(--ch-rec-brass);
+  background: var(--ch-brass);
   content: '';
 }
 .ch-rec-nl > li:last-child::before {
@@ -2254,7 +2226,7 @@ button.ch-rec-cl__row {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--ch-rec-brass);
+  background: var(--ch-brass);
   box-shadow: var(--ch-rec-cut);
   content: '';
 }
@@ -2266,20 +2238,7 @@ button.ch-rec-cl__row {
 }
 .ch-rec-nl__h b {
   font-weight: var(--ch-fw-600);
-  color: var(--ch-rec-brass-ink);
-}
-
-/* The open row and the contact glyphs carry brass seats, so the page's working parts read as one set. */
-.ch-rec-panel .ch-rec-row > svg,
-.ch-recm-det .ch-rec-row > svg,
-.ch-recm-tile > svg {
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  padding: calc(var(--ch-space-3) / 2);
-  border: 1px solid var(--ch-rec-brass-rule);
-  border-radius: var(--ch-radius-sm);
-  background: var(--ch-rec-brass-soft);
+  color: var(--ch-brass-ink);
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
@@ -2345,37 +2304,38 @@ button.ch-rec-cl__row {
   --ch-text-secondary: var(--ch-feature-ink-2);
   --ch-skel-base: var(--ch-feature-icon-bg);
   /* Under a pointer or a finger the green deepens: a lighter wash took the brass and amber words under 4.5:1. */
-  --ch-rec-shade: color-mix(in srgb, var(--ch-on-brass-ink) 20%, transparent);
-  --ch-rec-rim: inset 0 0 0 1.5px var(--ch-band-accent);
+  --ch-rec-shade: color-mix(in srgb, var(--ch-brass-on) 20%, transparent);
+  --ch-rec-rim: inset 0 0 0 1.5px var(--ch-brass);
   --ch-rec-seam: inset 0 var(--ch-hairline-w) 0 var(--ch-feature-sep);
+  /* The shared lead frame, in the brass made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
   background: var(--ch-feature-bg);
-  box-shadow: var(--ch-elevation-card-feature);
   color: var(--ch-feature-ink);
 }
 .ch-rec-up-next .ch-btn,
 .ch-rec-up-next .ch-rec-un__go,
 .ch-rec-up-next .ch-rec-un__row.is-unplanned .ch-rec-un__when {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-rec-up-next .ch-rec-leaf {
   background: var(--ch-feature-ink);
-  color: var(--ch-on-brass-ink);
+  color: var(--ch-brass-on);
 }
 .ch-rec-up-next .ch-rec-leaf > span:first-child {
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
 }
 .ch-rec-up-next .ch-rec-leaf.is-blank {
-  border-color: var(--ch-band-accent);
+  border-color: var(--ch-brass);
   background: none;
   box-shadow: none;
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 /* Overdue: the whole leaf is amber, and the words say by how much. */
 .ch-rec-up-next .is-late .ch-rec-leaf,
 .ch-rec-up-next .is-late .ch-rec-leaf > span:first-child {
   background: var(--ch-feature-loss-fill);
   box-shadow: none;
-  color: var(--ch-on-brass-ink);
+  color: var(--ch-brass-on);
 }
 .ch-rec-up-next .ch-rec-un__row.is-late .ch-rec-un__when {
   font-weight: var(--ch-fw-600);
@@ -2413,13 +2373,17 @@ button.ch-rec-cl__row {
   right: calc(50% + 20px);
   left: calc(-50% + 20px);
   height: 1.5px;
-  background: var(--ch-rec-brass-rule);
+  background: var(--ch-brass-rim);
 }
 .ch-rec-path .ch-rec-mark {
   width: 28px;
   height: 28px;
 }
 
+/* Two short words: the count and See all keep the title's line, where the shared nine ems would drop them under it. */
+[data-ui='clubhouse'] main .ch-rec-up-next.ch-tile .ch-br-seat + .ch-tile__title.ch-tile__title {
+  flex-basis: 4em;
+}
 /* See all ends where the rows do. */
 .ch-rec-up-next .ch-tile__act {
   margin-right: calc(-1 * var(--ch-space-3));

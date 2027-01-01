@@ -69,24 +69,26 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
             </SectionBoundary>
           )}
           {nothing ? (
-            <EmptyState
-              size="page"
-              code="CH-14301"
-              shape="columns"
-              icon={UserSearch}
-              title="Your prospect list starts here"
-              body={
-                <>
-                  Add the golfers you’re watching. Keep their contact details, notes and documents in one place, and move them through Watched, Recruiting, Offered and Committed. Only coaches see this page.
-                  <StagePath />
-                </>
-              }
-              action={
-                <Button data-ctl="CTL-P014-018" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
-                  Add your first prospect
-                </Button>
-              }
-            />
+            <div className="ch-br-empty">
+              <EmptyState
+                size="page"
+                code="CH-14301"
+                shape="columns"
+                icon={UserSearch}
+                title="Your prospect list starts here"
+                body={
+                  <>
+                    Add the golfers you’re watching. Keep their contact details, notes and documents in one place, and move them through Watched, Recruiting, Offered and Committed. Only coaches see this page.
+                    <StagePath />
+                  </>
+                }
+                action={
+                  <Button data-ctl="CTL-P014-018" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
+                    Add your first prospect
+                  </Button>
+                }
+              />
+            </div>
           ) : (
             <div className={'ch-rec-body' + (c.open ? ' has-panel' : '')} tabIndex={-1}>
               <SectionBoundary surface="recruiting.list" label="The prospect list" code="CH-14203">
@@ -94,7 +96,7 @@ export function RecruitingDesktop({ c }: { c: RecCtx }) {
                   <div className="ch-rec-bar">
                     <SearchField className="ch-rec-search" value={c.query} onChange={c.setQuery} placeholder="Search prospects" label="Search prospects" />
                     {/* With nothing to sort it is out of sight and out of reach, but keeps its place, so the search field doesn't change size under the words being typed. */}
-                    <div className={'ch-rec-sort' + (c.rows.length ? '' : ' is-idle')} aria-hidden={!c.rows.length || undefined} inert={!c.rows.length}>
+                    <div className={'ch-rec-sort ch-br-seg' + (c.rows.length ? '' : ' is-idle')} aria-hidden={!c.rows.length || undefined} inert={!c.rows.length}>
                       <Segmented size="sm" label="Sort prospects" value={c.sort} onChange={c.setSort} options={c.sorts.map((s) => ({ value: s.value, label: s.label }))} />
                     </div>
                   </div>
@@ -160,8 +162,8 @@ export function NoMatch({ query, stage, classYear = null, onClear, onAll, phone 
   ) : undefined;
   const clear = q ? <Button data-ctl="CTL-P014-020" onClick={onClear}>Clear search</Button> : undefined;
   // The phone's whole list is this state, so it takes the page's own card; on the desk it sits inside the sheet.
-  if (phone) return <EmptyState size="page" kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={all ?? clear} secondaryAction={all && clear} />;
-  return <EmptyState kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={clear} secondaryAction={all} />;
+  if (phone) return <div className="ch-br-empty"><EmptyState size="page" kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={all ?? clear} secondaryAction={all && clear} /></div>;
+  return <div className="ch-br-empty"><EmptyState kind="filtered" code="CH-14302" icon={SearchX} title={title} body={body} action={clear} secondaryAction={all} /></div>;
 }
 
 const ROW_KEYS: readonly ChPageKey[] = [{ label: 'Move between prospects', keys: ['Up', 'Down'] }];

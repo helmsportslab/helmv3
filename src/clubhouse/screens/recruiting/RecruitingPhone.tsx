@@ -8,6 +8,7 @@ import { haptic } from '../../lib/haptics';
 import { roving } from '../../ui/use-roving';
 import { PhoneScreen } from '../../shell/PhoneScreen';
 import { PhoneTop, usePhoneStackHistory } from '../../shell/phone-chrome';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Menu } from '../../ui/Menu';
@@ -62,24 +63,26 @@ export function RecruitingPhone({ c }: { c: RecCtx }) {
         {c.error ? (
           <LoadFailed />
         ) : nothing ? (
-          <EmptyState
-            size="page"
-            code="CH-14301"
-            shape="rows"
-            icon={UserSearch}
-            title="Your prospect list starts here"
-            body={
-              <>
-                Add the golfers you’re watching and move them through Watched, Recruiting, Offered and Committed.
-                <StagePath />
-              </>
-            }
-            action={
-              <Button data-ctl="CTL-P014-025" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
-                Add your first prospect
-              </Button>
-            }
-          />
+          <div className="ch-br-empty">
+            <EmptyState
+              size="page"
+              code="CH-14301"
+              shape="rows"
+              icon={UserSearch}
+              title="Your prospect list starts here"
+              body={
+                <>
+                  Add the golfers you’re watching and move them through Watched, Recruiting, Offered and Committed.
+                  <StagePath />
+                </>
+              }
+              action={
+                <Button data-ctl="CTL-P014-025" variant="primary" leftIcon={Plus} onClick={c.startAdd}>
+                  Add your first prospect
+                </Button>
+              }
+            />
+          </div>
         ) : (
           <>
             {c.nextStep && (
@@ -197,7 +200,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
           <div className="ch-recm-tiles">
             {p.email && (
               <a data-ctl="CTL-P014-030" className="ch-recm-tile" href={mailHref(p.email)} onClick={() => c.note.reach(p, 'email')}>
-                <Icon icon={Mail} size={18} />
+                <BrassSeat icon={Mail} />
                 <span className="ch-recm-tile__t">
                   Email{' '}
                   <span className="ch-recm-tile__v">{p.email}</span>
@@ -206,7 +209,7 @@ function Detail({ p, c, picking, onPickStage }: { p: ChProspect; c: RecCtx; pick
             )}
             {p.phone && (
               <a data-ctl="CTL-P014-031" className="ch-recm-tile" href={telHref(p.phone)} onClick={() => c.note.reach(p, 'call')}>
-                <Icon icon={Phone} size={18} />
+                <BrassSeat icon={Phone} />
                 <span className="ch-recm-tile__t">
                   Call{' '}
                   <span className="ch-recm-tile__v ch-num">{p.phone}</span>

@@ -4,6 +4,7 @@ import { CH_STAGES, stageMeta, type ChProspect, type ChStage } from '../../data/
 import { quietIn, QUIET_DAYS } from '../../data/recruiting-widgets';
 import { haptic } from '../../lib/haptics';
 import { plural } from '../../lib/plural';
+import { Milestone } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Tile } from '../../ui/Tile';
 import { ProspectAvatar } from './parts';
@@ -92,6 +93,8 @@ export function Pipeline({
   return (
     <Tile
       className="ch-rec-pipe"
+      icon={Milestone}
+      rank="rim"
       code="CH-14601"
       title="Pipeline"
       meta={
