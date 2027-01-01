@@ -12,9 +12,10 @@ const bodies = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filte
 
 describe('the phone Day row’s time column follows Dynamic Type', () => {
   // 64, not 60, since the approved Calendar (design A, 30 Dec 2026).
+  // The rail holds a seat with the event's picture since 1 Jan 2027, so its width is named; the time's is the same.
   it('is 64 type units wide, not a fixed width', () => {
     const cols = bodies('.ch-calm-ev').map((b) => /grid-template-columns:\s*([^;]+);/.exec(b)?.[1]?.trim()).filter(Boolean);
-    expect(cols).toEqual(['calc(64 * var(--ch-type-k)) 14px minmax(0, 1fr) auto']);
+    expect(cols).toEqual(['calc(64 * var(--ch-type-k)) var(--ch-calm-rail, 14px) minmax(0, 1fr) auto']);
   });
 
   it('never wraps a time, on the Day row or the List row', () => {

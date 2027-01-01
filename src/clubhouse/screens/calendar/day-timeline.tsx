@@ -495,7 +495,7 @@ export function usePhoneDayDrag(opts: {
     }
     // Until Cancel or Done the page is this one event's: another day or view under it would leave the time in hand behind.
     const root = live.current.root.current;
-    const rest = [...(root?.closest('.ch-calm')?.querySelectorAll<HTMLElement>(':scope > :is(.ch-calm-mast, .ch-calm-today)') ?? []), ...(root?.querySelectorAll<HTMLElement>(':scope > :not(.ch-tl)') ?? [])].filter((x) => !x.inert);
+    const rest = [...(root?.closest('.ch-calm')?.querySelectorAll<HTMLElement>(':scope > :is(.ch-calm-mast, .ch-calm-today)') ?? []), ...(root?.querySelectorAll<HTMLElement>(':scope > :not(.ch-tl)') ?? []), ...(root?.closest('.ch-calm')?.querySelectorAll<HTMLElement>('.ch-calm-under') ?? [])].filter((x) => !x.inert);
     for (const x of rest) x.inert = true;
     const key = bar.current?.querySelector<HTMLElement>('button:last-child');
     if (key) chFocusQuietly(key);

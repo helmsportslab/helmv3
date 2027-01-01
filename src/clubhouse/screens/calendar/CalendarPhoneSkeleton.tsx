@@ -9,7 +9,9 @@ import { Segmented } from '../../ui/Segmented';
 import { Skeleton, SkelLine } from '../../ui/States';
 import { WeekStrip } from '../../ui/WeekStrip';
 import { dayNum, dowOf, monthName, weekDates, yearOf, type ChCalView } from './model';
+import { DayLightSkeleton } from './day-light';
 import { dateOfDay, dayOfDate, MonthGrid } from './month';
+import { WeekHoursSkeleton } from './phone-widgets';
 import type { ChCalPhoneView } from './phone-head';
 
 const none = () => () => {};
@@ -31,7 +33,7 @@ function Rows({ n }: { n: number }) {
               <SkelLine line={16} bar={10} width={52} />
             </span>
             <span className="ch-calm-ev__rail">
-              <i />
+              <i className="ch-calm-ev__seat" />
             </span>
             <span className="ch-calm-ev__b">
               <SkelLine line={20} bar={13} width={`${[66, 46, 76, 56, 68][i % 5]}%`} />
@@ -158,6 +160,7 @@ function View({ pv, day, player }: { pv: ChCalPhoneView; day: string | null; pla
   // The strip's days are known before anything loads: no dots until the events say so.
   const days = day ? weekDates(day) : [];
   return (
+    <>
     <div className="ch-calm-dayv">
       <div className="ch-wks-pager">
         <div className="ch-wks-page">
@@ -168,14 +171,19 @@ function View({ pv, day, player }: { pv: ChCalPhoneView; day: string | null; pla
           />
         </div>
       </div>
+      <DayLightSkeleton />
       <div className="ch-calm-needs">
         <Line />
         <Arrows />
       </div>
       <div className="ch-calm-skel__day">
-        <Rows n={5} />
+        <Rows n={4} />
       </div>
     </div>
+    <div className="ch-calm-under">
+      <WeekHoursSkeleton />
+    </div>
+    </>
   );
 }
 
