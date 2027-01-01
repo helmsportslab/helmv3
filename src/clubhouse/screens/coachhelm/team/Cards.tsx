@@ -6,7 +6,7 @@ import { Badge } from '../../../ui/Badge';
 import { plural, pluralWord } from '../../../lib/plural';
 
 import { STATIONS, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
-import type { ChBriefWorking } from '../../../data/coachhelm-coach-brief-shape';
+import type { ChBriefGoalPlayer, ChBriefWorking } from '../../../data/coachhelm-coach-brief-shape';
 import type { ChInsight } from '../../../data/coachhelm-shape';
 import type { ChTeamPart } from '../../../data/coachhelm-team-shape';
 import type { ChTrackRecord } from '../../../data/coachhelm-track-record-shape';
@@ -14,6 +14,10 @@ import { formatSigned } from '../../../lib/format';
 import { Coin, Notice, readTitle } from './parts';
 import { STATION_SHORT } from './hole-geometry';
 import { sgIsEstimate } from '../../../data/stats-sg-mix';
+import Link from 'next/link';
+import { COACH_TRACK_RECORD_HREF } from '../../../data/coachhelm-track-record-shape';
+import { CheckMarks, GoalsPart } from './Detail';
+import { Chevron } from './parts';
 
 /** The fingerprint's height, and its most points a stroke: 20pt is 1.1 strokes (AC-ROSTER-03). */
 const FP_H = 34;
@@ -65,19 +69,32 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   );
 }
 
+/** From this many players the desktop roster grows its rows to end level with the column beside it. */
+const FULL_ROSTER = 6;
+
 export function RosterCard({ players, phone, onPlayer }: { players: readonly ChTeamPlayer[]; phone: boolean; onPlayer: (id: string) => void }) {
   const sorted = [...players].sort((a, b) => (a.total ?? Infinity) - (b.total ?? Infinity));
   const ruler = fingerScale(players);
+  // With no figure yet there is no order and nothing under the column heads.
+  const ranked = sorted.some((p) => p.total != null);
   return (
-    <section className={'card' + (phone ? '' : ' rost')} data-ch-team-card="roster" aria-label="Roster">
+    <section className={'card' + (phone ? '' : ' rost') + (sorted.length >= FULL_ROSTER ? ' is-full' : '')} data-ch-team-card="roster" aria-label="Roster">
       <div className="ch">
         <h2>Roster</h2>
-        <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : 'Fingerprint: off the tee, approach, around the green, putting'}</span>
+        <span className="meta">{phone ? STATIONS.map((s) => STATION_SHORT[s]).join(' · ') : ranked ? 'T tee · A approach · S short game · P putting' : null}</span>
       </div>
+      {!phone && ranked && (
+        <div className="rh" aria-hidden="true">
+          <span>Furthest behind first</span>
+          <span>Loses most</span>
+          <span>Each part</span>
+          <span>To Tour</span>
+        </div>
+      )}
       {sorted.map((p) => {
         const open = p.reads.needs.length + p.reads.working.length;
         return (
-          <button data-ctl="CTL-P013-241" type="button" className="rr tapp" key={p.id} onClick={() => onPlayer(p.id)}>
+          <button data-ctl="CTL-P013-241" type="button" className={'rr tapp' + (p.reads.needs[0] ? ' has-read' : '')} key={p.id} onClick={() => onPlayer(p.id)}>
             <Coin player={p} />
             <span>
               <b>{p.name}</b>
@@ -104,6 +121,7 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
                 <span />
               </>
             )}
+            {p.reads.needs[0] && <span className="rl">{readTitle(p, p.reads.needs[0].title)}</span>}
           </button>
         );
       })}
@@ -155,7 +173,7 @@ export function workingRows(working: readonly ChBriefWorking[]): Array<{ key: st
  * fill toward (AC-WORK-02, rings until look-09), so a focus without one, or a proposal whose player sets it, has none. A focus several
  * players share is one row with their names and no bar, since one bar for several targets would be a figure nobody measured. The state line is quiet ink.
  */
-export function WorkingCard({ working, proposed, failed, onRetry }: { working: readonly ChBriefWorking[]; proposed: ReadonlyArray<{ player: ChTeamPlayer; read: ChInsight }>; failed: boolean; onRetry?: () => void }) {
+export function WorkingCard({ working, proposed, failed, onRetry, goals = [], goalsNone = null, onPlayer, onRead }: { goals?: readonly ChBriefGoalPlayer[]; goalsNone?: string | null; onPlayer?: (id: string) => void; onRead?: (id: string) => void; working: readonly ChBriefWorking[]; proposed: ReadonlyArray<{ player: ChTeamPlayer; read: ChInsight }>; failed: boolean; onRetry?: () => void }) {
   const n = working.length + proposed.length;
   return (
     <section className="card work" data-ch-team-card="work" aria-label="Working on">
@@ -189,12 +207,15 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
               <div className="wk" key={w.id}>
                 <div>
                   <b className="ch-num">
-                    {w.who.split(' ')[0]} · {title}
+                    <RowGo ctl="CTL-P013-445" onGo={onPlayer && w.playerId ? () => onPlayer(w.playerId as string) : undefined}>
+                      {w.who.split(' ')[0]} · {title}
+                    </RowGo>
                   </b>
                   {w.line && <span>{w.line}</span>}
                   <span className="st">{[w.word, w.since].filter(Boolean).join(' · ')}</span>
                 </div>
                 {w.progress && <TargetBar v={ringValue(w.progress)} />}
+                {onPlayer && w.playerId && <Chevron />}
               </div>
             );
           })}
@@ -202,19 +223,33 @@ export function WorkingCard({ working, proposed, failed, onRetry }: { working: r
             <div className="wk" key={read.id}>
               <div>
                 <b className="ch-num">
-                  {player.first} · {readTitle(player, read.title)}
+                  <RowGo ctl="CTL-P013-446" onGo={onRead ? () => onRead(read.id) : undefined}>
+                    {player.first} · {readTitle(player, read.title)}
+                  </RowGo>
                 </b>
                 <span>
                   From {read.value} now · {player.first} sets the target
                 </span>
                 <span className="st">Proposed · {player.first} accepts it in their app</span>
               </div>
+              {onRead && <Chevron />}
             </div>
           ))}
           {!n && <p className="nordss ch-htb-workempty">Nothing in progress yet. Assign a read as a focus and it shows here.</p>}
+          {onPlayer && <GoalsPart goals={goals} none={goalsNone} onPlayer={onPlayer} />}
         </div>
       )}
     </section>
+  );
+}
+
+/** A row's words as its button, its press area the whole row (.wk::after); plain words where there is nowhere to go. */
+function RowGo({ ctl, onGo, children }: { ctl: string; onGo?: () => void; children: ReactNode }) {
+  if (!onGo) return <>{children}</>;
+  return (
+    <button data-ctl={ctl} type="button" className="wkgo" onClick={onGo}>
+      {children}
+    </button>
   );
 }
 
@@ -248,6 +283,7 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
           )}
           <span className={score ? undefined : 'ch-num'}>{score ? 'reads were not wrong when re-checked' : progress}</span>
         </div>
+        {score && <CheckMarks right={score.notWrong} of={score.rechecked} />}
         {score && <p className="n ch-num" data-ch-record-split="">{score.split}</p>}
         {/* L-002: with no level drawn there is nothing to list; say it once, not five times. */}
         {r.rungs.every((g) => !g.bar) && (
@@ -274,6 +310,9 @@ export function RecordCard({ part, desk = false, recheck = null }: { part: ChTea
           </div>
         ))}
       </div>
+      <Link data-ctl="CTL-P013-447" className="lk reclk" prefetch={false} href={COACH_TRACK_RECORD_HREF}>
+        Open the Track record <Chevron />
+      </Link>
       <div className="recfoot">
         {r.rungs.some((g) => g.bar) && <span>Line: the target for that level</span>}
         {recheck}

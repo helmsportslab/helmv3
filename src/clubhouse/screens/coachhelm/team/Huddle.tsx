@@ -2,7 +2,8 @@
 
 import { ChartValues } from '../../../ui/charts/ChartValues';
 import { ChartText } from '../../../ui/charts/ChartText';
-import { formatSigned } from '../../../lib/format';
+import { formatSigned, MINUS } from '../../../lib/format';
+import { pluralWord } from '../../../lib/plural';
 import { initials } from '../../../lib/names';
 import { huddlePoint, STATIONS, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { coinYear } from './TeamHole';
@@ -55,6 +56,15 @@ export function huddleYRange(ys: ReadonlyArray<number>): { lo: number; hi: numbe
 
 /** Coordinates are rendered rounded: trig-free maths still differs in the last digit between Node and Safari (hydration mismatch, 18 Nov). */
 export const r2 = (v: number) => Math.round(v * 100) / 100;
+
+/** Whole strokes inside a window, every second one once there would be more than five. */
+export function ticksOf(lo: number, hi: number): number[] {
+  const step = hi - lo > 5 ? 2 : 1;
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(v === 0 ? 0 : v);
+  return out;
+}
+const tickWords = (v: number) => (v === 0 ? '0' : `${v < 0 ? MINUS : '+'}${Math.abs(v)}`);
 
 /** A coin's drawn radius. */
 const COIN = 13;
@@ -165,6 +175,21 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
   const ac = st.short_game.team == null || st.putting.team == null ? null : st.short_game.team + st.putting.team;
   const labelWide = (t: string) => t.length * 12 * 0.54;
   const clear = (x: number, y: number, t: string) => !drawn.some((p) => p.x + COIN > x && p.x - COIN < x + labelWide(t) && p.y + COIN > y && p.y - COIN < y + 14);
+  // The Tour lines' one label: the first end of a line where no coin stands.
+  const spots = [
+    { x: W - R, y: Y(0) - 5, left: W - R - labelWide('Tour'), top: Y(0) - 16, anchor: 'end' },
+    { x: L + 5, y: Y(0) - 5, left: L + 5, top: Y(0) - 16, anchor: 'start' },
+    { x: X(0) - 5, y: T + 10, left: X(0) - 5 - labelWide('Tour'), top: T - 2, anchor: 'end' },
+    { x: X(0) + 5, y: T + 10, left: X(0) + 5, top: T - 2, anchor: 'start' },
+  ] as const;
+  // A corner's words belong to one side of Tour, so they shorten before they cross its line.
+  const scores = L + 8 + labelWide('Scores well, strikes poorly') < X(0) - 4 ? 'Scores well, strikes poorly' : 'Scores well';
+  const leaks = W - R - 6 - labelWide('Strikes well, leaks scoring') > X(0) + 4 ? 'Strikes well, leaks scoring' : 'Leaks scoring';
+  const tour = spots.find((s) => clear(s.left, s.top, 'Tour')) ?? spots[0];
+  // As the figures print: a value that rounds to 0.0 is level.
+  const tenths = (v: number) => Math.round(v * 10);
+  const ahead = plotted.filter(({ at }) => tenths(at.x) > 0 && tenths(at.y) > 0).length;
+  const behind = plotted.filter(({ at }) => tenths(at.x) < 0 && tenths(at.y) < 0).length;
   // Inside the plot, under the Tour line it would otherwise strike through (R-1).
   const qy = Math.max(T + 16, Y(0) + 18);
   const firstMissing = (p: ChTeamPlayer): ChStation | undefined => STATIONS.find((s) => p.legs[s].strokes == null);
@@ -174,6 +199,11 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
         <h2>The huddle</h2>
         <span className="meta">Strokes to Tour a round</span>
       </div>
+      {plotted.length > 1 && (
+        <p className="huds ch-num">
+          <b>{ahead}</b> {pluralWord(ahead, 'player', 'players')} ahead of Tour on both, <b>{behind}</b> behind on both.
+        </p>
+      )}
       <div className="hud">
         {/* A named group, not an image: an image's children are hidden from a screen reader, and the coins are buttons (SWP-10, as F-0007 for the hole). */}
         <svg className="hudsvg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Huddle chart: ball striking against scoring for each player.">
@@ -181,15 +211,25 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
           <line className="ax" x1={L} x2={L} y1={T} y2={H - B} />
           <line className="tour" x1={X(0)} x2={X(0)} y1={T} y2={H - B} />
           <line className="tour" x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} />
-          <ChartText className="tl" size={12} x={X(0) - 4} y={Y(0) - 5} textAnchor="end">
+          <ChartText className="tl" size={12} x={tour.x} y={tour.y} textAnchor={tour.anchor}>
             Tour
           </ChartText>
+          {ticksOf(lo, hi).map((v) => (
+            <ChartText key={`x${v}`} className="tk ch-num" size={12} x={X(v)} y={H - B + 14} textAnchor="middle">
+              {tickWords(v)}
+            </ChartText>
+          ))}
+          {ticksOf(yr.lo, yr.hi).map((v) => (
+            <ChartText key={`y${v}`} className="tk ch-num" size={12} x={L - 5} y={Y(v) + 4} textAnchor="end">
+              {tickWords(v)}
+            </ChartText>
+          ))}
           {as != null && <line className="avg" x1={X(as)} x2={X(as)} y1={T} y2={H - B} />}
           {ac != null && <line className="avg" x1={L} x2={W - R} y1={Y(ac)} y2={Y(ac)} />}
           {/* Against the plot's own edges, whatever the averages are, and only where no coin stands (TEAM-14). */}
-          {clear(L + 8, qy - 12, 'Scores well, strikes poorly') && (
+          {L + 8 + labelWide(scores) < X(0) - 4 && clear(L + 8, qy - 12, scores) && (
             <ChartText className="q" size={12} x={L + 8} y={qy}>
-              Scores well, strikes poorly
+              {scores}
             </ChartText>
           )}
           {clear(L + 6, H - B - 20, 'Behind on both') && (
@@ -197,12 +237,12 @@ export function Huddle({ data, onPlayer }: { data: ChTeamBoardData; onPlayer: (i
               Behind on both
             </ChartText>
           )}
-          {clear(W - R - 6 - labelWide('Strikes well, leaks scoring'), H - B - 20, 'Strikes well, leaks scoring') && (
+          {W - R - 6 - labelWide(leaks) > X(0) + 4 && clear(W - R - 6 - labelWide(leaks), H - B - 20, leaks) && (
             <ChartText className="q" size={12} x={W - R - 6} y={H - B - 8} textAnchor="end">
-              Strikes well, leaks scoring
+              {leaks}
             </ChartText>
           )}
-          <ChartText className="axl" size={12} x={(L + W - R) / 2} y={H - 12} textAnchor="middle">
+          <ChartText className="axl" size={12} x={(L + W - R) / 2} y={H - 8} textAnchor="middle">
             Ball striking: tee and approach
           </ChartText>
           <ChartText className="axl" size={12} transform={`translate(12 ${(T + H - B) / 2}) rotate(-90)`} textAnchor="middle">

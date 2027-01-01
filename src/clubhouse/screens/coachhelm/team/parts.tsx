@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Target, TriangleAlert } from 'lucide-react';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Button';
@@ -36,7 +36,7 @@ export function Chevron() {
 }
 
 /** One read row, on a spot or on Course: size chip only with an estimate; the read's own sample; sureness in the app's words (AC-SPOT-07, 12, 13). */
-export function ReadRow({ player, read, onOpen }: { player: ChTeamPlayer; read: ChInsight; onOpen: (id: string) => void }) {
+export function ReadRow({ player, read, onOpen, drill = false }: { player: ChTeamPlayer; read: ChInsight; onOpen: (id: string) => void; /** Say the read's drill under it, when it has one. */ drill?: boolean }) {
   const word = read.evidence.read?.word;
   const { byRead, pending } = useContext(ReadWorthContext);
   const worth = byRead?.[read.id] ?? null;
@@ -64,6 +64,15 @@ export function ReadRow({ player, read, onOpen }: { player: ChTeamPlayer; read: 
             )
           )}
         </span>
+        {drill && read.week?.title && (
+          <span className="nx">
+            <Icon icon={Target} size={14} />
+            <span>
+              Drill: {read.week.title}
+              {read.week.meta ? ` · ${read.week.meta.split(' · ')[0]}` : ''}
+            </span>
+          </span>
+        )}
       </span>
       <Chevron />
     </button>

@@ -6,7 +6,7 @@ import { StoriesCard } from '../Stories';
 const brief = (over = {}) =>
   ({
     week: 'Week of Oct 26',
-    counts: null,
+    counts: null, cleared: [],
     reads: [{ id: 'r1', kind: 'read', playerId: 'pl-eli', who: 'Eli Brandt', title: 'Two doubles from penalties', href: '/x', behind: 'Both drives went into the hazard.', next: null }],
     working: [],
     ...over,

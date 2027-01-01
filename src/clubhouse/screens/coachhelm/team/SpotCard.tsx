@@ -1,32 +1,16 @@
 'use client';
 import { pluralWord } from '../../../lib/plural';
 
-import { useRef, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { formatSigned } from '../../../lib/format';
 import { patternAt, readsAt, stationOrder, type ChStation, type ChTeamBoardData, type ChTeamPlayer } from '../../../data/coachhelm-team-shape';
 import { STATION_NAME } from './hole-geometry';
 import { Coin, Notice, ReadRow } from './parts';
 import { useContentIn, useRowFlip } from './team-motion';
+import { SpotFigures, SpotMoving } from './Detail';
+import { barScale, spotScales, zeroAt } from './spot-scale';
 
-const LOSS_SCALE = 1.3;
-const GAIN_SCALE = 0.25;
-
-/** How much of its own side of Tour a bar fills. The side is as wide as its largest figure on the card's one ruler (`zeroAt`). */
-export const barScale = (v: number, lossScale = LOSS_SCALE, gainScale = GAIN_SCALE): number => (v < 0 ? Math.min(Math.abs(v) / lossScale, 1) : Math.min(v / gainScale, 1));
-
-/**
- * The strokes the track has to hold on each side of Tour: the card's largest loss and gain, team average included, never less than
- * the design's 1.30 and 0.25. With a fixed 1.30, a real team at −2.0 to −4.4 drew every bar the same length (owner's preview, 11 Nov 2026).
- */
-export function spotScales(values: number[]): { loss: number; gain: number } {
-  return { loss: Math.max(LOSS_SCALE, ...values.map((v) => -v)), gain: Math.max(GAIN_SCALE, ...values) };
-}
-
-/**
- * Where Tour sits along the track, in percent. One stroke is one length on both sides (CH-C44): the line stands where the largest
- * loss and the largest gain both fit, as the roster's fingerprints do. At the design's 1.30 and 0.25 that is its 84% (AC-SPOT-03).
- */
-export const zeroAt = (scales: { loss: number; gain: number }): number => (100 * scales.loss) / (scales.loss + scales.gain);
+export { barScale, spotScales, zeroAt };
 
 function BarRow({ player, station, teamValue, scales, onPlayer }: { player: ChTeamPlayer; station: ChStation; teamValue: number | null; scales: { loss: number; gain: number }; onPlayer: (id: string) => void }) {
   const leg = player.legs[station];
@@ -65,6 +49,16 @@ function BarRow({ player, station, teamValue, scales, onPlayer }: { player: ChTe
   );
 }
 
+/** The first reads and shared patterns a spot lists; the rest open in place. */
+const READS_SHOWN = 4;
+const PATTERNS_SHOWN = 2;
+
+/** A pattern's step without the writer's own label, which the line's words already say. */
+const stepWords = (next: string) => {
+  const t = next.replace(/^Recommended:\s*/i, '');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
 /** One spot on the hole: bars worst first, the reads in the feed's order, the shared pattern or why there isn't one (AC-SPOT). */
 export function SpotCard({
   data,
@@ -90,8 +84,13 @@ export function SpotCard({
   const names = new Map(list.map((p) => [p.id, p]));
   const card = useRef<HTMLElement | null>(null);
   useRowFlip(card, station);
-  useContentIn(card, station, '.ch, .subh, .rds, .pat, .nopat');
+  useContentIn(card, station, '.ch, .spf, .subh, .rds, .pat, .nopat, .mov .nordss');
   const status = data.patternsStatus ?? 'ok';
+  // Held by spot, so another spot opens with its own first reads.
+  const [allReads, setAllReads] = useState<ChStation | null>(null);
+  const [allPatterns, setAllPatterns] = useState<ChStation | null>(null);
+  const shownReads = allReads === station ? reads : reads.slice(0, READS_SHOWN);
+  const shownPatterns = allPatterns === station ? patterns : patterns.slice(0, PATTERNS_SHOWN);
   return (
     <section ref={card} className="card spot" data-spot="" data-ch-team-card="spot" aria-label={STATION_NAME[station]}>
       <div className="ch">
@@ -102,6 +101,7 @@ export function SpotCard({
       </div>
       <div className="spl">
         <div className="spl-l" style={{ '--ch-spot-zero': zeroAt(scales) / 100 } as CSSProperties}>
+          <SpotFigures players={list} station={station} />
           {!rows.length && <p className="nordss">No player has enough rounds here yet.</p>}
           <div className="bars">
             {rows.map((p) => (
@@ -115,26 +115,36 @@ export function SpotCard({
                 <i aria-hidden="true" />
                 Team average
               </span>
-              <span>Tour</span>
+              <span>
+                <i className="tourkey" aria-hidden="true" />
+                Tour
+              </span>
             </div>
           )}
+          {rows.length > 0 && <SpotMoving players={list} station={station} onPlayer={onPlayer} />}
         </div>
         <div className="spl-r">
           <div className="subh">
             What CoachHelm sees here · {reads.length} open {pluralWord(reads.length, 'read', 'reads')}
           </div>
           <div className="rds">
-            {reads.map(({ player, read }) => (
-              <ReadRow key={read.id} player={player} read={read} onOpen={onRead} />
+            {shownReads.map(({ player, read }) => (
+              <ReadRow key={read.id} player={player} read={read} onOpen={onRead} drill />
             ))}
             {!reads.length && <p className="nordss">No open reads here yet. CoachHelm reads a spot once a player has enough rounds to stand behind it.</p>}
           </div>
+          {reads.length > READS_SHOWN && (
+            <button data-ctl="CTL-P013-448" type="button" className="more" aria-expanded={allReads === station} onClick={() => setAllReads((v) => (v === station ? null : station))}>
+              {allReads === station ? 'Show fewer' : `Show all ${reads.length} reads`}
+            </button>
+          )}
           {status === 'failed' ? (
             <div className="nopat" role="status">
               <Notice title="This part didn’t load" onRetry={onRetry} />
             </div>
           ) : patterns.length ? (
-            patterns.map((row) => (
+            <>
+            {shownPatterns.map((row) => (
               <div className="pat" key={row.id}>
                 <div className="pc">
                   {(row.memberIds ?? []).map((id) => {
@@ -145,10 +155,21 @@ export function SpotCard({
                 <b className="ch-num">{row.title}</b>
                 <span>
                   {row.members}
-                  {row.next ? ` · common step: ${row.next}` : ''}
+                  {row.strokes ? ` · ${row.strokes}` : ''}
                 </span>
+                {row.next && (
+                  <span>
+                    <strong>Common step:</strong> {stepWords(row.next)}
+                  </span>
+                )}
               </div>
-            ))
+            ))}
+            {patterns.length > PATTERNS_SHOWN && (
+              <button data-ctl="CTL-P013-449" type="button" className="more" aria-expanded={allPatterns === station} onClick={() => setAllPatterns((v) => (v === station ? null : station))}>
+                {allPatterns === station ? 'Show fewer' : `Show all ${patterns.length} shared patterns`}
+              </button>
+            )}
+            </>
           ) : (
             <p className="nopat">No shared pattern here yet. CoachHelm needs three players with the same step before it calls one.</p>
           )}

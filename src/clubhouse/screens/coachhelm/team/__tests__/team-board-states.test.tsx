@@ -117,7 +117,7 @@ describe('addresses that open a sheet (W-TEAM-14)', () => {
     expect(await screen.findByRole('link', { name: new RegExp(`Open ${p.first}’s page`) })).toBeTruthy();
   });
 
-  it('the sheet is a peek: one line and the way into the file, with no bars or reads of its own', async () => {
+  it('the sheet leads with one line and the way into the file, and never repeats the file’s own section (its glance: team-detail.test.tsx)', async () => {
     const p = PREVIEW_TEAM_BOARD.players.list.find((x) => x.rounds > 0)!;
     window.history.replaceState(null, '', `${BOARD}?player=${p.id}`);
     render(ui({ initialPlayer: p.id }));

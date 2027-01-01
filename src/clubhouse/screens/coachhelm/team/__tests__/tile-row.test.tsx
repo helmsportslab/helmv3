@@ -12,7 +12,7 @@ afterEach(cleanup);
 
 const brief = {
   week: 'Week of Oct 26',
-  counts: '4 rounds · 2 new reads · 1 cleared',
+  counts: '4 rounds · 2 new reads · 1 cleared', cleared: [],
   reads: [{ id: 'r1', kind: 'read', who: 'Eli Brandt', title: 'Two doubles from penalties', tag: 'Likely', strokes: null, next: null, behind: null, href: '#' }],
   working: [
     { id: 'w1', who: 'Jonah Okafor', playerId: 'p-jonah', title: 'Lag putting from 30 ft and out', word: 'Active', line: 'Three-putts 0.9 to 0.5 a round · target 0.4', since: '5 rounds in', href: '#', progress: { from: 0.9, now: 0.5, target: 0.4 } },
