@@ -149,7 +149,7 @@ export function useRosterLimit(data: ChRoster, players: ChRosterPlayer[], setPla
         }
       >
         <div className="ch-rs-limitf">
-          <div className="ch-field">
+          <div className="ch-field ch-br-seg">
             <span className="ch-field__label" aria-hidden="true">
               Count the roster against a limit
             </span>

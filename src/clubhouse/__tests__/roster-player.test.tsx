@@ -284,8 +284,9 @@ describe('Player roster · desktop', () => {
   it('is the coach\'s page header with the player\'s words: Your team, the count, no invite, export or requests', () => {
     wrap(TEAM);
     expect(screen.getByRole('heading', { level: 1, name: 'Roster' })).toBeTruthy();
-    expect(screen.getByText('Varsity · Fall 2026')).toBeTruthy();
-    expect(document.querySelector('.ch-rs-head p')!.textContent).toBe('4 players on the roster.');
+    // More detail (Nick, 1 Jan 2027): the season and the count are on the season card, once.
+    expect(document.querySelector('.ch-rs-team')!.textContent).toBe('Varsity');
+    expect(document.querySelector('.ch-rs-tcard')!.getAttribute('aria-label')).toBe('Fall 2026 season. 4 players.');
     for (const gone of [/Invite players/, /Export/, /Approve/, /Decline/, /join request/i, /Needs a look/, /Actions for/, /Remove/])
       expect(screen.queryByText(gone) ?? screen.queryByRole('button', { name: gone })).toBeNull();
   });
@@ -384,7 +385,7 @@ describe('Player roster · desktop', () => {
     expect(screen.queryByRole('searchbox', { name: 'Search players' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Sort players' }) ?? screen.queryByRole('radio', { name: 'Class' })).toBeNull();
-    expect(document.querySelector('.ch-rs-head p')!.textContent).toBe('1 player on the roster.');
+    expect(document.querySelector('.ch-rs-tcard')!.getAttribute('aria-label')).toBe('Fall 2026 season. 1 player.');
   });
 
   it('CH-3309 one teammate who is not you is an ordinary roster, controls and all', () => {

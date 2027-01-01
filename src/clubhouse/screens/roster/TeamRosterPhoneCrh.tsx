@@ -22,7 +22,7 @@ import { useChSessionState } from '../../lib/session-state';
 import { useFlipRows } from '../../lib/use-flip-rows';
 import { RosterTeamCard } from './RosterTeamCard';
 import { CLASS_NOT_SET, updatedAtLabel, yearKeyOf, yearLineOf, type RosterClock } from './format';
-import { SORT_HCP, sortTeammates, type TeamSort } from './team';
+import { classmatesOf, SORT_HCP, sortTeammates, type TeamSort } from './team';
 
 /**
  * The player's phone Roster behind the lane's flag (06 10): the team card with active and class mix only, a sticky sort, then Coaches and
@@ -46,7 +46,7 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
     [capture, setSort],
   );
   return (
-    <main className="ch-rsm ch-rsx" data-ch-crh="on" aria-label="Roster">
+    <main className="ch-rsm ch-rsx ch-br-empty" data-ch-crh="on" aria-label="Roster">
       <PhoneTop title="Roster" start />
       <div className="ch-rsm-page">
         <header className="ch-rsm-head">
@@ -77,10 +77,10 @@ export function TeamRosterPhoneCrh({ data, onRetry }: { data: ChPlayerRoster; on
           </Surface>
         ) : (
           <>
-            <RosterTeamCard viewer="player" season={data.season} players={data.players} clock={clock} />
+            <RosterTeamCard viewer="player" season={data.season} players={data.players} classmates={classmatesOf(data.players)} clock={clock} />
             {/* Directly above the players it sorts, not riding over the coaches (CRH-30). */}
             {!solo && (
-              <div className="ch-stickybar ch-rsx-sort">
+              <div className="ch-stickybar ch-rsx-sort ch-br-seg">
                 <Segmented<TeamSort>
                   block
                   label="Sort by"
@@ -185,7 +185,7 @@ function TeammateRowCrh({ p, clock }: { p: ChTeammate; clock: RosterClock }) {
         <span className="ch-rsx-row__b">
           <b>{p.name}</b>
           <span>
-            {p.isYou && <span className="ch-rsx-chip">You</span>}
+            {p.isYou && <span className="ch-rsx-chip is-you">You</span>}
             {line ?? CLASS_NOT_SET}
           </span>
         </span>

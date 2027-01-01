@@ -56,6 +56,12 @@ export const STALE_INJURY_DAYS = 21;
 const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const WEEKDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
+/** "Nov 12" from a round's date (YYYY-MM-DD), the same text on the server and in the browser. */
+export function shortDate(day: string): string {
+  const [, m, d] = day.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return `${MONTH[m - 1]} ${d}`;
+}
+
 /** Whole calendar days from `iso` to `now` in the team's zone (the product default when there is none); 0 for today. */
 export function daysSince(iso: string, now: Date, tz?: string): number {
   const a = Date.parse(`${isoDay(iso, tz)}T12:00:00Z`);
@@ -340,4 +346,16 @@ export function inShow(p: Pick<ChRosterPlayer, 'status' | 'availability'>, show:
 export function availabilityQuiet(rows: ReadonlyArray<Pick<ChRosterPlayer, 'status' | 'availability'>>, show: RosterShow): boolean {
   if (show === 'inactive') return true;
   return rows.every((p) => p.status === 'active' && !isOut(p));
+}
+
+/** "Grace Liu", "Grace Liu and Owen Park", "Grace Liu, Owen Park and Sam Reyes". */
+export function nameList(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** How far a scoring average sits from another, from the two as they print: "1.7 under", "0.4 over", or null when they print level. */
+export function strokesApart(avg: number, against: number): string | null {
+  const by = Math.round((Number(formatFixed(against)) - Number(formatFixed(avg))) * 10) / 10;
+  return by === 0 ? null : `${formatFixed(Math.abs(by))} ${by > 0 ? 'under' : 'over'}`;
 }

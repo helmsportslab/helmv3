@@ -40,9 +40,10 @@ import { SwipeRow, type SwipeAction } from '../../ui/SwipeRow';
 import { SWIPE_ACTION_WIDE_PX } from '../../lib/swipe-row';
 import { useChClock } from '../../lib/use-clock';
 import { classNoteFor, NO_CLASS_LINES, type RosterClassLine, type RosterClassLines } from './class-line';
-import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
+import { AVAILABILITY_WORD, availabilitySince, earlyNeed, isOut, isStaleInjury, lastFive, nameList, requestAsked, requestFacts, rosterFailedParts, rosterPeek, rowNote, updatedAtLabel, yearKeyOf, type RosterClock } from './format';
 import type { AvailabilityControl, NoteSaved } from './RosterPeek';
 import { RosterLeaders } from './RosterLeaders';
+import { TeamParts } from './RosterParts';
 import { RosterQuietLine } from './RosterQuietLine';
 import { RosterProfileCrh } from './RosterProfileCrh';
 import { RosterTeamCard } from './RosterTeamCard';
@@ -51,7 +52,7 @@ import { useRosterSort, type PhoneSort } from './sort';
 import { useFlipRows } from '../../lib/use-flip-rows';
 import { captureShare } from '../../lib/share-morph';
 import { useGuardedPhoneHistory } from './use-guarded-history';
-import { nameList, type ChJoinRequestsState } from './useJoinRequests';
+import type { ChJoinRequestsState } from './useJoinRequests';
 import { useCopyText, useInviteShare } from './useCopyText';
 
 /** Bars and coins hold one size at XXL, so rows stay on the row; 06 7.6. */
@@ -196,7 +197,7 @@ export function RosterPhoneCrh({
   const empty = !data.playersError && players.length === 0;
 
   return (
-    <main className="ch-rsm ch-rsx" data-ch-crh="on" aria-label="Roster" data-ch-pull-hold={pullHold || availability.pending || jr.busy != null || undefined}>
+    <main className="ch-rsm ch-rsx ch-br-empty" data-ch-crh="on" aria-label="Roster" data-ch-pull-hold={pullHold || availability.pending || jr.busy != null || undefined}>
       <PhoneTop title="Roster" start action={!empty ? <PhoneIconAction data-ctl="CTL-P003-030" icon={UserPlus} label="Invite players" onClick={onInvite} /> : undefined} />
       <div className="ch-rsm-page" inert={open ? true : undefined}>
         <header className="ch-rsm-head">
@@ -250,7 +251,7 @@ export function RosterPhoneCrh({
               </div>
             )}
             <div className="ch-rsx-sec is-tight">
-              <RosterLeaders players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} />
+              <RosterLeaders players={players} statsError={data.statsError} clock={clock} teamAvg={data.teamAvg} onOpen={onOpen} />
             </div>
             <SectionBoundary surface="roster.requests" label="Join requests" code="CH-3204">
               <RequestsRow jr={jr} error={data.requestsError} covered={covered} clock={clock} onRetry={onRetry} onOpen={() => setTapped(true)} />
@@ -268,7 +269,7 @@ export function RosterPhoneCrh({
             {/* Without season stats there is one order, by name, so there is nothing to choose and no control is drawn
                 (a one-option control read as a broken bar). */}
             {!data.statsError && (
-              <div className="ch-stickybar ch-rsx-sort">
+              <div className="ch-stickybar ch-rsx-sort ch-br-seg">
                 <Segmented<PhoneSort>
                   block
                   label="Sort by"
@@ -338,6 +339,9 @@ export function RosterPhoneCrh({
                 <p className="ch-rsx-hint">Swipe a player for Message or availability. Hold for a peek.</p>
               </div>
             </SectionBoundary>
+            <SectionBoundary surface="roster.parts" label="Best in each part of the game" code="CH-3205">
+              <TeamParts players={players} statsError={data.statsError} clock={clock} onOpen={onOpen} sgBasisUnknown={!!data.sgBasisUnknown} />
+            </SectionBoundary>
           </>
         )}
       </div>
@@ -361,6 +365,7 @@ export function RosterPhoneCrh({
                   helm={data.helm}
                   clock={clock}
                   sgVs={data.sgVs ?? 'vs Tour'}
+                  teamAvg={data.teamAvg}
                   sgBasisUnknown={!!data.sgBasisUnknown}
                   onNoteDirty={(d) => {
                     noteDirty.current = d;

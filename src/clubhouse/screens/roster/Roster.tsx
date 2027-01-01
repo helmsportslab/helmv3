@@ -42,6 +42,7 @@ import { useCopyText, useInviteShare } from './useCopyText';
 import { availabilityCopy, RosterPeek, type AvailabilityControl } from './RosterPeek';
 import { FirstRunCard, RequestsRow, RequestsSheetCrh, RosterPhoneCrh } from './RosterPhoneCrh';
 import { RosterLeaders } from './RosterLeaders';
+import { TeamParts } from './RosterParts';
 import { RosterQuietLine } from './RosterQuietLine';
 import { RosterTeamCard } from './RosterTeamCard';
 import { RosterLimitLine, useRosterLimit } from './RosterLimit';
@@ -242,6 +243,19 @@ export function Roster({ data }: { data: ChRoster; }) {
     setSel(id);
   }, []);
 
+  /** From the card under the list: the player's own row comes back into view beside their panel when the list holds it. */
+  const openFromParts = useCallback(
+    (id: string) => {
+      openSel(id);
+      requestAnimationFrame(() => {
+        document.querySelector(`[data-ch-player="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+        // And the panel turns to the part of their game the card is about, also when theirs is the panel already open.
+        document.getElementById(`ch-rs-parts-${id}`)?.scrollIntoView?.({ block: 'nearest' });
+      });
+    },
+    [openSel],
+  );
+
   // What a removal changes on this screen happens inside the action, so the toast's Retry finishes the job as well (31403).
   const remove = useAction(
     'roster.removePlayer',
@@ -327,7 +341,7 @@ export function Roster({ data }: { data: ChRoster; }) {
         p.classYear ?? '',
         p.status,
         AVAILABILITY_WORD[p.availability ?? 'available'],
-        roundsPlayed(p),
+        data.statsError ? '' : roundsPlayed(p),
         p.avg?.toFixed(1) ?? '',
         p.sgPerRound?.toFixed(2) ?? '',
         p.handicap ?? '',
@@ -482,7 +496,7 @@ export function Roster({ data }: { data: ChRoster; }) {
   const failed = rosterFailedParts(data);
   const covered = failed.length > 1;
   return (
-    <main className={'ch-rs' + ' ch-rsd'} data-canopy={undefined} data-ch-crh="on">
+    <main className={'ch-rs ch-rsd ch-br-empty'} data-canopy={undefined} data-ch-crh="on">
       <RosterDayRollover clock={data.clock} />
       <header className="ch-rs-head" data-canopy-head="tight" data-canopy-tight-always="">
         <div>
@@ -533,9 +547,9 @@ export function Roster({ data }: { data: ChRoster; }) {
       <PageRefreshNotice parts={failed} />
 
       {!data.playersError && players.length > 0 && (
-        <div className="ch-rs-top">
+        <div className="ch-rs-top ch-br-rim">
           <RosterTeamCard viewer="coach" season={data.season} players={players} waiting={data.requestsError ? null : jr.reqs.length} statsError={data.statsError} clock={data.clock} />
-          <RosterLeaders players={players} statsError={data.statsError} clock={data.clock} onOpen={openSel} />
+          <RosterLeaders players={players} statsError={data.statsError} clock={data.clock} teamAvg={teamAvg} onOpen={openSel} />
         </div>
       )}
 
@@ -592,7 +606,7 @@ export function Roster({ data }: { data: ChRoster; }) {
           {!data.statsError && <RosterQuietLine text={data.quietLine} />}
           <div className="ch-rs-bar">
             <SearchField className="ch-rs-search" value={q} onChange={setQ} placeholder="Search players by name" label="Search players" />
-            <div className="ch-rs-bar__r">
+            <div className="ch-rs-bar__r ch-br-seg">
               <Segmented<Show>
                 size="sm"
                 label="Status"
@@ -623,6 +637,7 @@ export function Roster({ data }: { data: ChRoster; }) {
           </div>
 
           <div className={'ch-rs-body' + (cur ? ' has-peek' : '')}>
+            <div className="ch-rs-main">
             <SectionBoundary surface="roster.list" label="The roster" code="CH-3205">
               <RosterList
                 rows={rows}
@@ -647,8 +662,13 @@ export function Roster({ data }: { data: ChRoster; }) {
                 }}
               />
             </SectionBoundary>
+            {/* Whole-team, so it stands apart from the search and the filter above the list. */}
+            <SectionBoundary surface="roster.parts" label="Best in each part of the game" code="CH-3205">
+              <TeamParts players={players} statsError={data.statsError} clock={data.clock} onOpen={openFromParts} sgBasisUnknown={!!data.sgBasisUnknown} />
+            </SectionBoundary>
+            </div>
             <SectionBoundary surface="roster.peek" label="The player panel" code="CH-3206">
-              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} />
+              <RosterPeek p={cur} notesLocked={data.notesError} onClose={() => setSel(null)} onNoteSaved={noteSaved} availability={availability} helm={data.helm} classLine={classNoteFor(cur ?? { availability: 'available' }, cur ? classLines.get(cur.id) : undefined)} clock={data.clock} sgBasisUnknown={!!data.sgBasisUnknown} sgVs={data.sgVs} statsError={data.statsError} teamAvg={teamAvg} />
             </SectionBoundary>
           </div>
         </>
@@ -816,7 +836,7 @@ function RosterList({
       // Data bug 3 (audit 10 Dec 2026): SG/rd beside Rds read as the same rounds. Strokes gained is each player's last ten
       // counted rounds (F-0005), which can reach back before the season Rds counts, so the header names its window.
       header: <span title="Strokes gained per round, each player’s last 10 counted rounds">SG/rd <span className="ch-rs-sgh">last 10</span></span>,
-      headerLabel: 'SG/rd, strokes gained per round over the last 10 counted rounds',
+      headerLabel: 'SG/rd last 10, strokes gained per round over each player’s last 10 counted rounds',
       align: 'end',
       sortKey: sortableAvg ? 'sg' : undefined,
       sortDirection: ROSTER_SORT_DIRECTION.sg,
@@ -832,7 +852,8 @@ function RosterList({
       sortKey: 'rounds',
       sortDirection: ROSTER_SORT_DIRECTION.rounds,
       className: 'ch-num ch-rs-num2',
-      cell: (p) => roundsPlayed(p),
+      // A count that didn't load is never a zero.
+      cell: (p) => (sortableAvg ? roundsPlayed(p) : NO_DATA),
     },
     {
       id: 'actions',

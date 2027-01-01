@@ -4,11 +4,10 @@ import { CircleAlert, TrendingUp, type LucideIcon } from 'lucide-react';
 import { CH_SECTION_ICON } from '../../shell/nav';
 import type { ChRosterPlayer } from '../../data/roster';
 import { Avatar } from '../../ui/Avatar';
-import { Icon } from '../../ui/Icon';
+import { BrassSeat } from '../../ui/Brass';
 import { formatFixed, formatSigned } from '../../lib/format';
 import { FormRange } from '../../ui/FormLine';
-import { lastFive, leaderPicks, ROSTER_EARLY_FLOOR, yearKeyOf, type RosterClock, type RosterLeader } from './format';
-import { nameList } from './useJoinRequests';
+import { lastFive, leaderPicks, nameList, ROSTER_EARLY_FLOOR, strokesApart, yearKeyOf, type RosterClock, type RosterLeader } from './format';
 
 /**
  * Each card's name and the window its figure covers, on the card itself (prod audit 2026-11-15, ROSTER-01 and ROSTER-08):
@@ -21,11 +20,20 @@ const KIND: Record<RosterLeader['kind'], { label: string; icon: LucideIcon; unit
   look: { label: 'Needs a look', icon: CircleAlert, unit: 'SG a round' },
 };
 
+/** What a leader's figure is read against: the team's season average, or the player's own. Left out when the two print level. */
+export function leaderContext(kind: RosterLeader['kind'], p: Pick<ChRosterPlayer, 'avg'>, value: number, teamAvg: number | null): string | null {
+  const against = kind === 'low' ? teamAvg : kind === 'heater' ? p.avg : null;
+  if (against == null) return null;
+  const words = strokesApart(value, against);
+  if (!words) return null;
+  return kind === 'low' ? `${words} the team average` : `${words} their season average`;
+}
+
 /**
  * The leaders row, coach only (06 7.3): cards in each player's year colour, a sideways snap row on the phone and across the top on
  * desktop. Tapping one opens that player. Absent when nobody qualifies.
  */
-export function RosterLeaders({ players, statsError, clock, onOpen }: { players: ChRosterPlayer[]; statsError: boolean; clock: RosterClock; onOpen: (id: string) => void }) {
+export function RosterLeaders({ players, statsError, clock, teamAvg = null, onOpen }: { players: ChRosterPlayer[]; statsError: boolean; clock: RosterClock; /** The team's season average, which the lowest average is read against. */ teamAvg?: number | null; onOpen: (id: string) => void }) {
   const picks = leaderPicks(players, statsError);
   if (picks.length === 0) return null;
   // W24: the cards count only active players with three counting rounds, so a player with a lower average and fewer rounds
@@ -41,6 +49,8 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
         // 2026-11-15, ROSTER-08: the reason set as a 24px amber "figure" read as a number and was cut at the edge).
         const reason = kind === 'look' && tied.length === 1 ? (p.attention?.text ?? null) : null;
         const figure = kind === 'look' ? formatSigned(value) : formatFixed(value);
+        // Players tied on their last three each have their own season average, so a shared card names none.
+        const context = reason ?? (kind === 'heater' && tied.length > 1 ? null : leaderContext(kind, p, value, teamAvg));
         return (
           // Named by its face, in the order it is drawn (MAC-09, N13C-19: Voice Control): the label, the figure and its unit,
           // the player; "Open profile" for a screen reader only. No aria-label to disagree with what it shows. A plain card
@@ -52,9 +62,9 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
                 {/* REC-C39: players level at the figure shown share the card. */}
                 {tied.length > 1 && <span className="ch-num"> · T1</span>}
               </span>
-              <Icon icon={k.icon} size={15} />
+              <BrassSeat icon={k.icon} />
             </span>{' '}
-            <span className={'ch-rs-ldr__v ch-num' + (kind === 'look' ? ' is-loss' : '')}>
+            <span className={'ch-rs-ldr__v' + (kind === 'look' ? ' is-loss' : ' ch-num')}>
               {figure}
               <span className="ch-sr-only"> </span>
               {/* Strokes gained reads each player's last ten counted rounds, across the season start, so the card says how many (REC-C20). */}
@@ -64,7 +74,7 @@ export function RosterLeaders({ players, statsError, clock, onOpen }: { players:
               <Avatar name={p.name} id={p.id} size="sm" year={year} />
               <b>{tied.length > 3 ? `${tied[0]!.name}, ${tied[1]!.name} and ${tied.length - 2} more` : nameList(tied.map((x) => x.name))}</b>
             </span>
-            {reason && <span className="ch-rs-ldr__why">{reason}</span>}
+            {context && <span className={'ch-rs-ldr__why' + (reason ? '' : ' is-plain')}>{context}</span>}
             <span className="ch-sr-only">{tied.length > 1 ? `. Open ${p.name}` : '. Open profile'}</span>
             <span className="ch-press-well" aria-hidden="true" />
           </button>
