@@ -9,6 +9,7 @@ import { useChMotionMode } from '../lib/reduced-motion';
 import { chLiveX, chLiveY } from '../lib/sheet-drag';
 import { Icon } from '../ui/Icon';
 import { BellAvatar, BellModule } from './BellCards';
+import { BellTicket } from './BellTicket';
 import { BellViewSwitch } from './BellViewSwitch';
 import {
   CARD_COMMIT_PX,
@@ -25,7 +26,8 @@ import {
   focusSummary,
   moreAfter,
 } from './bell-briefing';
-import { headlineFor, metaLine, previewFor, senderFor } from './bell-preview';
+import { headlineFor, previewFor, rowWords, senderFor, sourceWords, wordsFor } from './bell-preview';
+import { useChClock } from '../lib/use-clock';
 import { ago, notificationKey } from './notification-stacks';
 import { otherTeamOf } from './notification-team';
 
@@ -80,6 +82,7 @@ export function BellFocus({
    */
   glass?: boolean;
 }) {
+  const clock = useChClock();
   const [state, dispatch] = useReducer(focusReducer, undefined, () => buildFocusQueue(items, kept));
   const byKey = useMemo(() => new Map(items.map((i) => [notificationKey(i), i])), [items]);
   const current = state.queue[0] ? byKey.get(state.queue[0]) : undefined;
@@ -236,14 +239,14 @@ export function BellFocus({
               <div className="ch-bf__next" aria-label="Up next" role="group">
                 <h4>Up next</h4>
                 {rest.map((it) => {
-                  const p = previewFor(it);
                   const sender = senderFor(it, KIND_WORDS[it.category].label);
+                  const { lead, news, more, fact } = rowWords(it, sender, clock);
                   return (
                     <div key={notificationKey(it)} className="ch-bf__nrow">
                       <BellAvatar sender={sender} kind={it.category} size={28} />
                       <span className="ch-bf__nrow-t">
-                        <b>{sender.name}</b>
-                        <span>{headlineFor(it, p)}</span>
+                        <b>{lead}</b>
+                        <span>{news ?? fact ?? more ?? sender.name}</span>
                       </span>
                       <time className="ch-num" dateTime={it.created_at}>
                         {ago(it.created_at)}
@@ -318,7 +321,7 @@ function FocusCard({
   const p = previewFor(item);
   const sender = senderFor(item, kind.label);
   const word = buttonWordFor(item);
-  const meta = metaLine(p) ?? (p.t === 'plain' ? item.body : null);
+  const meta = wordsFor(item, p);
   const headline = headlineFor(item, p);
   const other = otherTeamOf(item, activeTeamId);
   const timers = useRef<number[]>([]);
@@ -463,7 +466,8 @@ function FocusCard({
   return (
     <article data-ctl="CTL-P001-071"
       ref={card}
-      className="ch-bf-card"
+      // The one card that leads the bell: the shared brass frame.
+      className="ch-bf-card ch-br-frame"
       data-hidden={hidden || undefined}
       data-motion={mode}
       aria-labelledby={`bf-h-${item.id}`}
@@ -484,7 +488,7 @@ function FocusCard({
         <span className="ch-bf-who">
           <b>{sender.name}</b>
           <span>
-            {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
+            {sender.name === kind.label ? agoLong(item.created_at) : `${sourceWords(item, kind.label)} · ${agoLong(item.created_at)}`}
           </span>
         </span>
       </div>
@@ -494,6 +498,7 @@ function FocusCard({
         {headline}
       </h3>
       {meta && meta !== headline && <p className="ch-bf-card__meta">{meta}</p>}
+      {item.detail && <BellTicket detail={item.detail} />}
       <div className="ch-bf-card__acts">
         <button data-ctl="CTL-P001-072" ref={moreRef} type="button" className="ch-bf-btn ch-bf-btn--quiet" aria-haspopup="dialog" onClick={onMore}>
           More
@@ -681,7 +686,7 @@ function FullView({
           <span className="ch-bf-who">
             <b>{sender.name}</b>
             <span>
-              {sender.name === kind.label ? agoLong(item.created_at) : `${kind.label} · ${agoLong(item.created_at)}`}
+              {sender.name === kind.label ? agoLong(item.created_at) : `${sourceWords(item, kind.label)} · ${agoLong(item.created_at)}`}
             </span>
           </span>
           <button data-ctl="CTL-P001-078" ref={closeBtn} type="button" className="ch-bf-x__close" aria-label="Close" onClick={() => close()}>
@@ -691,7 +696,8 @@ function FullView({
         <div ref={body} className="ch-bf-x__body">
           {other && <span className="ch-bf-team">{other.name}</span>}
           {p.t !== 'message' && <p className="ch-bf-x__hl">{headline}</p>}
-          <BellModule preview={p} body={item.body} />
+          <BellModule preview={p} body={wordsFor(item, p)} />
+          {item.detail && <BellTicket detail={item.detail} />}
           {p.t !== 'plain' && p.t !== 'message' && item.body && <p className="ch-bf-xbody">{item.body}</p>}
         </div>
         <div className="ch-bf-x__foot">

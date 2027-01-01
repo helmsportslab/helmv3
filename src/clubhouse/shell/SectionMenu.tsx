@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bus, CalendarDays, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, GraduationCap, MapPin, Medal, Search, Target, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { Bus, Check, ChevronLeft, ChevronRight, CircleUserRound, Clock, MapPin, Search } from 'lucide-react';
+import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { DigitRoll } from '../ui/DigitRoll';
 import { Icon } from '../ui/Icon';
@@ -12,6 +13,7 @@ import { useChMotionMode } from '../lib/reduced-motion';
 import { useHydrated } from '../lib/use-hydrated';
 import { releaseSpeed } from '../lib/sheet-drag';
 import { CoachHelmGlyph } from './CoachHelmGlyph';
+import { FigureLine, RepliesRing, WeekStrip, kindIcon } from './menu-marks';
 import { navLinkPrefetch } from './link-prefetch';
 import { badgeText, countdownText, type MenuRow, type MenuTile, type MenuUpNext } from './menu-data';
 import { openCommandPalette } from './command/palette-open';
@@ -34,7 +36,7 @@ const SWITCH_GIVE_UP_MS = 5000;
  * contents as one piece, and a figure rolls only when its value changes (motion audit I-3, I-19). Reduce Motion fades
  * only; Animations off is instant. Shut, the panel stays in the document, hidden and inert.
  */
-export function SectionMenu() {
+export function SectionMenu({ name }: { /** Who is signed in: their coin stands on the Account row. */ name?: string } = {}) {
   const menu = useSectionMenu();
   const sw = useSectionSwitch();
   const router = useRouter();
@@ -115,18 +117,10 @@ export function SectionMenu() {
       onAccount={() => sw?.setAccountOpen(true)}
       coach={role === 'coach'}
       back={menu.back}
+      name={name}
     />
   );
 }
-
-const KIND_ICON: Record<string, LucideIcon> = {
-  Practice: Target,
-  Qualifier: Trophy,
-  'Tournament round': Medal,
-  'Team meeting': Users,
-  Travel: Bus,
-  Class: GraduationCap,
-};
 
 function Panel({
   open,
@@ -142,7 +136,9 @@ function Panel({
   onAccount,
   coach,
   back,
+  name,
 }: {
+  name?: string;
   coach: boolean;
   /** The page's own way back, the first row (useSectionMenuBack). */
   back: ChMenuBack | null;
@@ -374,16 +370,24 @@ function Panel({
                 onClick={(e) => onGo(e, items[t.id])}
               >
                 <span className="ch-smenu-tile__head">
-                  <span className="ch-smenu-tile__well">{glyph(t.id, 21)}</span>
+                  <span className="ch-smenu-tile__well ch-br-seat">{glyph(t.id, 21)}</span>
                   <span className="ch-smenu-tile__label">{t.label}</span>
                   <Icon icon={ChevronRight} className="ch-smenu-tile__chev" size={16} stroke={1.5} />
                 </span>
                 <span className="ch-smenu-tile__fig ch-num" aria-hidden="true">
                   {/^\d+(\.\d+)?$/.test(t.figure) ? <DigitRoll value={t.figure} point={t.figure.includes('.')} still={mode !== 'full'} /> : t.figure}
                   {t.unit && <small>{t.unit}</small>}
+                  {t.scores && <FigureLine points={t.scores} />}
                 </span>
                 <span className="ch-smenu-tile__line" data-hot={t.hot} aria-hidden="true">
-                  {t.line}
+                  {t.coming ? <i className="ch-smenu-tile__sk" /> : t.line}
+                  {t.faces && (
+                    <span className="ch-smenu-tile__faces">
+                      {t.faces.map((f) => (
+                        <Avatar key={f.id} name={f.name} id={f.id} size="xs" />
+                      ))}
+                    </span>
+                  )}
                 </span>
                 <span className="ch-press-well" aria-hidden="true" />
               </Link>
@@ -425,9 +429,13 @@ function Panel({
                 onAccount();
               }}
             >
-              <span className="ch-smenu-row__well">
-                <Icon icon={CircleUserRound} size={17} />
-              </span>
+              {name ? (
+                <Avatar name={name} size="sm" />
+              ) : (
+                <span className="ch-smenu-row__well">
+                  <Icon icon={CircleUserRound} size={17} />
+                </span>
+              )}
               <span className="ch-smenu-row__label">Account</span>
               <Icon icon={ChevronRight} className="ch-smenu-row__chev" size={16} stroke={1.5} />
             </button>
@@ -468,7 +476,6 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
   // so without this its hidden pill moved every time a page opened.
   const [first, setFirst] = useState(left);
   if (first === null && left !== null) setFirst(left);
-  const kindIcon = KIND_ICON[next.kind.replace(/^Up next · /, '')] ?? CalendarDays;
   return (
     // The menu is always in the document, so a card that opens the page on screen (Calendar's fallback) is not prefetched
     // (MAC-12, link-prefetch.ts).
@@ -484,8 +491,9 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
         )}
       </span>
       <span className="ch-smenu-next__body">
-        <span className="ch-smenu-next__well">
-          <Icon icon={kindIcon} size={22} />
+        <span className="ch-smenu-next__well" data-ring={next.replies ? '' : undefined}>
+          {next.replies && <RepliesRing {...next.replies} />}
+          <Icon icon={kindIcon(next)} size={22} />
         </span>
         <span className="ch-smenu-next__text">
           <span className="ch-smenu-next__kind">{next.kind}</span>
@@ -498,6 +506,7 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
               </span>
             )}
           </span>
+          {next.coming && <i className="ch-smenu-next__sk" />}
           {(next.when || next.where) && (
             <span className="ch-smenu-next__meta">
               {next.when && (
@@ -516,6 +525,12 @@ export function UpNextCard({ next, pathname, onGo }: { next: MenuUpNext; pathnam
           )}
         </span>
       </span>
+      {next.replies && (
+        <span className="ch-smenu-next__replies">
+          <b className="ch-num">{next.replies.going}</b> of {next.replies.invited} going
+        </span>
+      )}
+      {next.week.length > 0 && <WeekStrip days={next.week} />}
       {next.waits.length > 0 && (
         <span className="ch-smenu-next__waits">
           {next.waits.slice(0, 2).map((w) => (

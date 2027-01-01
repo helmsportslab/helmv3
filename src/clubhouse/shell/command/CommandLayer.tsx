@@ -8,6 +8,7 @@ import { useToast } from '../../ui/Toast';
 import { chTrail } from '../../lib/track';
 import { CH_SETTINGS_ITEM, type ChRole } from '../nav';
 import type { ChPaletteEvent, ChPerson, ChRecent } from './commands';
+import { getPlayerFigures } from '../../data/palette-figures';
 import { getPaletteEvents, getPalettePeople } from '../../data/palette-people';
 import { clearPeople, seedPeople, setPeopleScope, usePeople } from './people';
 import { isRealUpNext } from '../menu-data';
@@ -44,6 +45,7 @@ export function CommandLayer({
   teamId,
   loadPeople = getPalettePeople,
   loadEvents = getPaletteEvents,
+  loadFigures = getPlayerFigures,
 }: {
   role: ChRole;
   pathname: string;
@@ -58,6 +60,8 @@ export function CommandLayer({
   loadPeople?: () => Promise<readonly ChPerson[] | null>;
   /** A coach's tournaments and qualifiers by name, read with the players (coach audit 13 Nov 2026, §2). Injected in tests. */
   loadEvents?: () => Promise<readonly ChPaletteEvent[] | null>;
+  /** One player's scoring, read when they are the top hit. Injected in tests. */
+  loadFigures?: typeof getPlayerFigures;
 }) {
   const router = useRouter();
   const desktop = useCommandDesktop();
@@ -307,6 +311,9 @@ export function CommandLayer({
           recent={recent}
           recentPlayers={players}
           nextEvent={upNext && isRealUpNext(upNext) ? upNext : null}
+          figures={menu.model?.tiles}
+          loadFigures={role === 'coach' ? loadFigures : undefined}
+          scope={peopleScope}
           keyword={opens}
         />
       )}

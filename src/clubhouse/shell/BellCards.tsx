@@ -91,7 +91,7 @@ export function BellModule({ preview, body }: { preview: BellPreview; body: stri
     case 'message':
       return (
         <figure className="ch-bf-msg">
-          <figcaption>{preview.context}</figcaption>
+          {preview.context && <figcaption>{preview.context}</figcaption>}
           <blockquote>{preview.quote}</blockquote>
         </figure>
       );

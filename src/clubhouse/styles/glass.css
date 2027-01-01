@@ -139,6 +139,7 @@
 }
 .ch-gl-row[data-selected='true'],
 .ch-gl-tile[data-selected='true'],
+.ch-gl-start[data-selected='true'],
 .ch-gl-hit[data-selected='true'] {
   background: var(--ch-gl-sel);
   box-shadow: var(--ch-gl-sel-edge);
@@ -227,8 +228,101 @@
   right: var(--ch-space-2);
 }
 
-/* The top hit: the best match when it is a person. Figures only from a read that exists; none does in the browser yet,
-   so the card carries the name, its line and the two ways on. */
+/* The next event, on the feature card's green (More detail, 1 Jan 2027): its marks are section-menu.css's. */
+.ch-gl-next {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-3);
+  margin: var(--ch-space-0_5) var(--ch-space-1);
+  padding: var(--ch-space-3) var(--ch-space-4);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-feature-bg);
+  color: var(--ch-feature-ink);
+  cursor: pointer;
+}
+.ch-gl-next[data-selected='true'] {
+  outline: 2px solid var(--ch-brass);
+  outline-offset: -2px;
+}
+.ch-gl-cmd[data-unlit] .ch-gl-next[data-selected='true'] {
+  outline: 0;
+}
+.ch-gl-next__i {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-feature-icon-bg);
+}
+.ch-gl-next__tx {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-gl-next__tx small {
+  color: var(--ch-brass-bright);
+  font: var(--ch-type-footnote);
+}
+.ch-gl-next__tx > b {
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-headline);
+}
+.ch-gl-next__tx span > b {
+  color: var(--ch-brass-bright);
+}
+.ch-gl-next .ch-mweek {
+  flex: 1 1 220px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* Start: what a person makes from here, each on a brass seat. */
+.ch-gl-starts [cmdk-group-items] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ch-space-1) var(--ch-space-2);
+  padding: 0 var(--ch-space-1);
+}
+.ch-gl-start {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ch-space-3);
+  min-height: 46px;
+  padding: var(--ch-space-1) var(--ch-space-2);
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-gl-ink);
+  font: var(--ch-type-figure);
+  cursor: pointer;
+}
+.ch-gl-hit__fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-1) var(--ch-space-2);
+}
+.ch-gl-hit__fig > b {
+  font: var(--ch-type-display);
+  letter-spacing: -0.02em;
+}
+.ch-gl-hit__fig > small {
+  color: var(--ch-gl-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-gl-hit__fig .ch-mline {
+  margin-left: 0;
+}
+
+/* The top hit: the best match when it is a person. Their scoring joins once it is read (data/palette-figures.ts). */
 .ch-gl-hit {
   display: flex;
   align-items: center;
@@ -241,6 +335,25 @@
 .ch-gl-hit__m {
   flex: 1;
   min-width: 0;
+}
+.ch-gl-hit__m[data-reads] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(80px * var(--ch-type-scale, 1));
+}
+.ch-gl-hit__fig,
+.ch-gl-hit__in {
+  transition: opacity var(--ch-dur-quick) linear;
+}
+@starting-style {
+  .ch-gl-hit__fig,
+  .ch-gl-hit__in {
+    opacity: 0;
+  }
+}
+[data-motion='off'] :is(.ch-gl-hit__fig, .ch-gl-hit__in) {
+  transition: none;
 }
 .ch-gl-hit__m > b {
   display: block;
@@ -391,19 +504,39 @@
   color: var(--ch-accent-ink);
   font: var(--ch-type-callout);
 }
-.ch-gl-cmd[data-unlit] :is(.ch-gl-row, .ch-gl-hit)[data-selected='true'] {
+.ch-gl-cmd[data-unlit] :is(.ch-gl-row, .ch-gl-start, .ch-gl-hit)[data-selected='true'] {
   background: transparent;
   box-shadow: none;
+}
+.ch-gl-cmd[data-unlit] :is(.ch-gl-row, .ch-gl-start, .ch-gl-hit, .ch-gl-tile)[data-selected='true'] {
+  outline: 0;
 }
 .ch-gl-cmd[data-unlit] .ch-gl-tile[data-selected='true'] {
   background: var(--ch-gl-fill-2);
   box-shadow: var(--ch-gl-edge);
 }
-.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
+/* On green the press is the card's own lighter wash. */
+.ch-gl-next::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ch-gl-next-press, transparent);
+  pointer-events: none;
+  content: '';
+}
+.ch-gl-next[data-ch-pressed] {
+  --ch-gl-next-press: var(--ch-feature-icon-bg);
+}
+@media (hover: hover) {
+  .ch-gl-next:active {
+    --ch-gl-next-press: var(--ch-feature-icon-bg);
+  }
+}
+.ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-start, .ch-gl-tile, .ch-gl-hit)[data-ch-pressed] {
   background: var(--ch-gl-sel);
 }
 @media (hover: hover) {
-  .ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-tile, .ch-gl-hit):active {
+  .ch-gl-cmd[data-touch] :is(.ch-gl-row, .ch-gl-start, .ch-gl-tile, .ch-gl-hit):active {
     background: var(--ch-gl-sel);
   }
 }
@@ -434,6 +567,12 @@
   .ch-gl-sheet .ch-gl-cmd {
     flex: 1;
     min-height: 0;
+  }
+  .ch-gl-sheet .ch-gl-starts [cmdk-group-items] {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(150px * var(--ch-type-scale-read, var(--ch-type-scale, 1)))), 1fr));
+  }
+  .ch-gl-sheet .ch-gl-start {
+    font: var(--ch-type-callout);
   }
   .ch-gl-sheet .ch-gl-tiles [cmdk-group-items] {
     grid-template-columns: repeat(2, minmax(0, 1fr));

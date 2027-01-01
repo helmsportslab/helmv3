@@ -9,6 +9,8 @@ import { CommandLayer } from '../CommandLayer';
 import { markMatch } from '../GlassSearch';
 import { clearPeople } from '../people';
 import { resetRecent } from '../recent';
+import type { ChPlayerFigures } from '../../../data/palette-figures';
+import { FIGURES_WAIT_MS } from '../player-figures';
 import { QcCtx, type Ctx } from '../../quick-chat/qc-context';
 
 /**
@@ -54,7 +56,7 @@ function Qc({ on, ask, children }: { on: boolean; ask: (t: string) => void; chil
   return <QcCtx.Provider value={{ on, ask } as unknown as Ctx}>{children}</QcCtx.Provider>;
 }
 
-function mount({ coach = true, on = true, people = [THEO] }: { coach?: boolean; on?: boolean; people?: { id: string; name: string; detail?: string }[] } = {}) {
+function mount({ coach = true, on = true, people = [THEO], loadFigures = async () => null }: { loadFigures?: (id: string) => Promise<ChPlayerFigures | null>; coach?: boolean; on?: boolean; people?: { id: string; name: string; detail?: string }[] } = {}) {
   const ask = vi.fn();
   const view = render(
     <LazyMotion features={domAnimation}>
@@ -64,7 +66,7 @@ function mount({ coach = true, on = true, people = [THEO] }: { coach?: boolean; 
             <button type="button">opener</button>
             <main id="ch-canvas" />
           </div>
-          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => people} loadEvents={async () => []} />
+          <CommandLayer role={coach ? COACH : PLAYER} pathname="/golf/dashboard" userId="u1" teamId="t1" loadPeople={async () => people} loadEvents={async () => []} loadFigures={loadFigures} />
         </div>
       </Qc>
     </LazyMotion>,
@@ -176,13 +178,36 @@ describe('Glass search: missing data hides, never invents', () => {
     expect(tiles).toEqual([null, null, null, '2 unread']);
   });
 
-  it('the top hit shows no figures: no read in the browser supplies them, so none are drawn', async () => {
+  it('the top hit shows no figures until they are read, and none when they can’t be', async () => {
     mount();
     await openWithKeys();
     type('theo');
     const hit = document.querySelector('.ch-gl-hit') as HTMLElement;
     expect(hit.textContent).not.toMatch(/Avg|Handicap|SG a round|Last 5/);
     expect(hit.textContent).toMatch(/Senior/);
+  });
+
+  it('the top hit’s figures are read once for the player it settles on', async () => {
+    const loadFigures = vi.fn(async () => ({ average: { value: 74.2, rounds: 10 }, scores: [{ day: '2026-10-10', value: 76 }, { day: '2026-10-12', value: 73 }], last: { score: 73, toPar: 1, day: '2026-10-12', course: 'Pine' } }));
+    mount({ loadFigures });
+    await openWithKeys();
+    type('th');
+    type('theo');
+    await act(() => new Promise<void>((r) => setTimeout(r, FIGURES_WAIT_MS + 40)));
+    expect(loadFigures.mock.calls).toEqual([['p-theo']]);
+    const hit = document.querySelector('.ch-gl-hit') as HTMLElement;
+    expect(hit.textContent).toMatch(/74\.2average, last 10/);
+    expect(hit.textContent).toMatch(/Last round 73 \(\+1\), 12 Oct at Pine|Last round 73 \(\+1\), Oct 12 at Pine/);
+    expect(hit.querySelector('.ch-mline')).not.toBeNull();
+  });
+
+  it('what a person starts most is there before anything is typed', async () => {
+    mount();
+    await openWithKeys();
+    const starts = [...document.querySelectorAll('.ch-gl-start')].map((e) => e.textContent);
+    expect(starts).toEqual(['New event', 'New message', 'Post announcement', 'New qualifier']);
+    type('theo');
+    expect(document.querySelector('.ch-gl-start')).toBeNull();
   });
 
   it('with nothing typed there is no made-up CoachHelm question', async () => {

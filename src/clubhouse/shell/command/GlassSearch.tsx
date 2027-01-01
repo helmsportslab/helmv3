@@ -1,7 +1,7 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { ArrowRight, ArrowDown, ArrowUp, CalendarDays, Command as CommandKey, CornerDownLeft, RotateCw, Search } from 'lucide-react';
+import { ArrowRight, ArrowDown, ArrowUp, Command as CommandKey, CornerDownLeft, RotateCw, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Fragment, useContext, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNotificationBadges } from '@/contexts/notification-badge-context';
@@ -9,6 +9,7 @@ import { QcCtx } from '../quick-chat/qc-context';
 import { chTrail } from '../../lib/track';
 import { rebuiltHref, type ChRole } from '../nav';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat } from '../../ui/Brass';
 import { HelmGlyph } from '../../ui/HelmGlyph';
 import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
@@ -16,7 +17,13 @@ import { Spinner } from '../../ui/Spinner';
 import { buildCommands, nearestSection, shellActions, type ChCmdGroup, type ChCommand, type ChPaletteEvent, type ChPerson, type ChRecent } from './commands';
 import type { ChSearchPlace } from './palette-open';
 import { rankCommands } from './rank';
-import type { MenuUpNext } from '../menu-data';
+import type { MenuTile, MenuUpNext } from '../menu-data';
+import { FigureLine, RepliesRing, WeekStrip, kindIcon, kindOf } from '../menu-marks';
+import { formatAvg } from '../../lib/format';
+import { toParFigure } from '../bell-detail';
+import { dayMonth } from '../menu-data';
+import type { ChPlayerFigures } from '../../data/palette-figures';
+import { usePlayerFigures } from './player-figures';
 import { useGlassBlur } from '../glass-blur';
 
 
@@ -57,6 +64,9 @@ export function GlassSearch({
   recent,
   recentPlayers = [],
   nextEvent = null,
+  figures = [],
+  loadFigures,
+  scope = '',
   place = 'desk',
   keyword,
 }: {
@@ -75,13 +85,19 @@ export function GlassSearch({
   /** The ids of the players a coach opened last (recent.ts); each is named from `people`. */
   recentPlayers?: readonly string[];
   nextEvent?: MenuUpNext | null;
+  /** The section menu's tiles, for the live figure under each of Jump to. */
+  figures?: readonly MenuTile[];
+  /** Reads the top hit's figures (data/palette-figures.ts); injected in tests. */
+  loadFigures?: (playerId: string) => Promise<ChPlayerFigures | null>;
+  /** The team the figures are for: another team's are never shown. */
+  scope?: string;
   keyword: number;
 }) {
   const sheet = place === 'sheet';
   useGlassBlur(open && !sheet);
   return (
     <Modal open={open} onClose={onClose} title="Search Clubhouse" width={640} initialFocus=".ch-gl-input" pop={sheet ? undefined : 'palette'} className={sheet ? 'ch-cmd-dialog ch-gl-sheet' : 'ch-cmd-dialog ch-gl-dialog'} fallbackFocus={menuButton} panelClassName="ch-cmd-panel ch-gl-panel ch-gl-search">
-      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} eventsState={eventsState} onRetry={onRetry} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} />
+      <GlassBody key={keyword} onClose={onClose} touch={place !== 'desk'} role={role} pathname={pathname} people={people} peopleState={peopleState} eventsState={eventsState} onRetry={onRetry} events={events} recent={recent} recentPlayers={recentPlayers} nextEvent={nextEvent} figures={figures} loadFigures={loadFigures} scope={scope} />
     </Modal>
   );
 }
@@ -118,6 +134,9 @@ function GlassBody({
   recent,
   recentPlayers,
   nextEvent,
+  figures,
+  loadFigures,
+  scope,
 }: {
   onClose: () => void;
   touch: boolean;
@@ -131,6 +150,9 @@ function GlassBody({
   recent: readonly ChRecent[];
   recentPlayers: readonly string[];
   nextEvent: MenuUpNext | null;
+  figures: readonly MenuTile[];
+  loadFigures?: (playerId: string) => Promise<ChPlayerFigures | null>;
+  scope: string;
 }) {
   const router = useRouter();
   const qc = useContext(QcCtx);
@@ -143,12 +165,20 @@ function GlassBody({
   const goto = commands.filter((c) => c.group === 'goto');
   const tiles = TILES.flatMap((id) => goto.filter((c) => c.id === `goto:${id}`));
   const recents = rankCommands(commands, '', ['recent'])[0]?.rows ?? [];
-  // The last players opened and the next event (SET-C32), on a phone or a tablet before anything is typed.
+  // What this person starts most (More detail, 1 Jan 2027), before anything is typed: the same actions a search finds.
+  const starts = searching ? [] : commands.filter((c) => c.group === 'actions' && !c.run && c.id !== 'action:whats-new').slice(0, 4);
+  // The last players opened (SET-C32), on a phone or a tablet before anything is typed; the next event everywhere.
   const opening = touch && !searching;
   const players = opening ? recentPlayers.flatMap((id) => commands.filter((c) => c.id === `person:${id}`)) : [];
   const playersComing = opening && recentPlayers.length > 0 && players.length === 0 && peopleState === 'loading';
   const next: ChCommand | null =
-    opening && nextEvent ? { id: 'next-event', group: 'events', label: nextEvent.title, href: nextEvent.href, icon: CalendarDays, keywords: [], detail: [nextEvent.when, nextEvent.where].filter(Boolean).join(' · ') || undefined } : null;
+    !searching && nextEvent ? { id: 'next-event', group: 'events', label: nextEvent.title, href: nextEvent.href, icon: kindIcon(nextEvent), keywords: [], detail: [nextEvent.when, nextEvent.where].filter(Boolean).join(' · ') || undefined } : null;
+  // It stands under what the keyboard or a thumb goes to first, last of all on a phone, so its read landing moves nothing.
+  const ahead = next && nextEvent && (
+    <Command.Group heading="Next event">
+      <NextCard c={next} next={nextEvent} onGo={(c) => go(c)} />
+    </Command.Group>
+  );
   const groups = searching ? rankCommands(commands, q, SEARCHING) : [];
   // A coach's players still on their way: the waiting group shows, and "no matches" waits until they are here.
   const waiting = role === 'coach' && searching && peopleState === 'loading';
@@ -162,6 +192,7 @@ function GlassBody({
   // The top hit is the best match when it is a person (SPEC 3, Results).
   const first = groups[0]?.rows[0];
   const hit = first?.group === 'people' ? first : null;
+  const hitFigures = usePlayerFigures(hit?.avatarId ?? null, scope, loadFigures);
   const asking = !!askTo && searching;
   const top = searching ? (first?.id ?? (asking ? ASK : near ? NEAREST : missing ? AGAIN : '')) : (tiles[0]?.id ?? recents[0]?.id ?? '');
   const [lit, setLit] = useState(top);
@@ -217,8 +248,11 @@ function GlassBody({
     }
   };
   const tileLine = (id: string): string | null => {
-    if (id === 'goto:messages' && badges.messages) return `${badges.messages} unread`;
-    return null;
+    if (id === 'goto:messages') return badges.messages ? `${badges.messages} unread` : null;
+    // A player's own average is on their Rounds tile in the menu; here it stands under My stats.
+    const t = figures.find((f) => `goto:${f.id}` === id) ?? (role === 'player' && id === 'goto:stats' ? figures.find((f) => f.id === 'rounds' && f.brief) : undefined);
+    if (!t || t.figure === '—') return null;
+    return t.brief ?? [t.figure, t.unit].filter(Boolean).join(' ');
   };
 
   return (
@@ -245,11 +279,6 @@ function GlassBody({
                 {playersComing && <WaitingRows />}
               </Command.Group>
             )}
-            {next && (
-              <Command.Group heading="Next event">
-                <Row c={next} query="" onGo={go} />
-              </Command.Group>
-            )}
             {tiles.length > 0 && (
               <Command.Group heading="Jump to" className="ch-gl-tiles">
                 {tiles.map((c) => {
@@ -267,6 +296,17 @@ function GlassBody({
                 })}
               </Command.Group>
             )}
+            {starts.length > 0 && (
+              <Command.Group heading="Start" className="ch-gl-starts">
+                {starts.map((c) => (
+                  <Command.Item key={c.id} value={c.id} className="ch-gl-start" onSelect={() => go(c)}>
+                    <BrassSeat icon={c.icon} />
+                    {c.label}
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            )}
+            {!touch && ahead}
             {recents.length > 0 && (
               <Command.Group heading="Recent">
                 {recents.map((c) => (
@@ -274,13 +314,14 @@ function GlassBody({
                 ))}
               </Command.Group>
             )}
+            {touch && ahead}
           </>
         )}
         {groups.map(({ group, rows }) => (
           <Command.Group key={group} heading={hit && group === 'people' ? 'Top hit' : HEADINGS[group]}>
             {rows.map((c) =>
               c === hit ? (
-                <TopHit key={c.id} c={c} query={query} keys={!touch} onOpen={() => go(c)} onMessage={messageHref(c) ? () => message(c) : null} />
+                <TopHit key={c.id} c={c} figures={hitFigures} reads={!!loadFigures && !!c.avatarId} query={query} keys={!touch} onOpen={() => go(c)} onMessage={messageHref(c) ? () => message(c) : null} />
               ) : (
                 <Row key={c.id} c={c} query={query} keys={!touch} onGo={go} />
               ),
@@ -436,17 +477,59 @@ function WaitingRows() {
   );
 }
 
+/** The next event on the feature card's green: what, when and where, who is coming, and the week it sits in. */
+function NextCard({ c, next, onGo }: { c: ChCommand; next: MenuUpNext; onGo: (c: ChCommand) => void }) {
+  return (
+    <Command.Item value={c.id} className="ch-gl-next" onSelect={() => onGo(c)}>
+      <span className="ch-gl-next__i">
+        {next.replies && <RepliesRing {...next.replies} />}
+        <Icon icon={c.icon} size={20} />
+      </span>
+      <span className="ch-gl-next__tx">
+        <small>{kindOf(next)}</small>
+        <b>{c.label}</b>
+        <span>{c.detail}</span>
+        {next.replies ? (
+          <span>
+            <b className="ch-num">{next.replies.going}</b> of {next.replies.invited} going
+          </span>
+        ) : (
+          next.status && <span>{next.status.text}</span>
+        )}
+      </span>
+      {next.week.length > 0 && <WeekStrip days={next.week} />}
+    </Command.Item>
+  );
+}
+
 /**
- * The best match when it is a person. Its figures (Avg, SG a round, Handicap, Last 5) wait for a read the browser has:
- * none does today, so the card shows the name, its line and the two ways on, never a placeholder (data contract).
+ * The best match when it is a person, with how they are scoring: their average, the line of their newest round days and
+ * their last round, read for this one player once they are the match (data/palette-figures.ts). The card keeps the height
+ * the figures take from its first frame, so Open profile never moves under a thumb as they land.
  */
-function TopHit({ c, query, keys, onOpen, onMessage }: { c: ChCommand; query: string; keys: boolean; onOpen: () => void; onMessage: (() => void) | null }) {
+function TopHit({ c, figures: f, reads, query, keys, onOpen, onMessage }: { c: ChCommand; figures: ChPlayerFigures | null; /** Figures are asked for: their room is held. */ reads: boolean; query: string; keys: boolean; onOpen: () => void; onMessage: (() => void) | null }) {
   return (
     <Command.Item value={c.id} className="ch-gl-hit" onSelect={onOpen}>
       <Avatar name={c.avatarName ?? c.label} id={c.avatarId} size="xl" />
-      <span className="ch-gl-hit__m">
+      <span className="ch-gl-hit__m" data-reads={reads || undefined}>
         <b>{markMatch(c.label, query)}</b>
-        {c.detail && <small>{c.detail}</small>}
+        {f?.average ? (
+          <span className="ch-gl-hit__fig">
+            <b className="ch-num">{formatAvg(f.average.value)}</b>
+            <small>{f.average.rounds > 1 ? `average, last ${f.average.rounds}` : 'one 18-hole round'}</small>
+            <FigureLine points={f.scores} />
+          </span>
+        ) : (
+          (f || c.detail) && <small className={f ? 'ch-gl-hit__in' : undefined}>{f ? (f.last ? 'No 18-hole average yet' : 'No rounds yet') : c.detail}</small>
+        )}
+        {f?.last && (
+          <small className="ch-gl-hit__in">
+            Last round {f.last.score}
+            {f.last.toPar === null ? '' : ` (${toParFigure(f.last.toPar)})`}
+            {f.last.holes ? `, ${f.last.holes} holes` : ''}, {dayMonth(f.last.day)}
+            {f.last.course ? ` at ${f.last.course}` : ''}
+          </small>
+        )}
       </span>
       <span className="ch-gl-acts">
         <span className="ch-gl-act ch-gl-act--pri">

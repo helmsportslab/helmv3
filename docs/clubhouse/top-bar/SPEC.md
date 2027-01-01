@@ -109,3 +109,18 @@ more.
 All pass WCAG AA. Meta text is under the 7:1 phone body stretch goal, which
 applies to phone body text, not desktop
 meta lines.
+
+## 7. Search, more detail (1 Jan 2027)
+
+Where this section and section 3 differ, this section wins.
+
+- **Jump to**: each tile says the phone menu's figure for its section (`11 players`, `30-day avg 78.7`), from the same read,
+  asked for as the search opens.
+- **Start**: the role's own actions, before anything is typed.
+- **Next event**: on every screen, with the week and how many are going. On a desktop it stands below
+  the starts and on a phone last of all, so its read landing never moves what the keyboard or a thumb reaches first.
+- **Top hit** (a coach's player): the average of their last ten 18-hole rounds (or as many as there
+  are, and it says how many), the line behind it and the last round, read for that one player once they have
+  been the match for 180 ms (`data/palette-figures.ts`). The list itself stays names and ids (decision 16). The server takes
+  the team from the session and answers only for an active player on it.
+- **Switch team**: the current team says its size and its 30-day average, named so because Home's own is the last ten rounds.

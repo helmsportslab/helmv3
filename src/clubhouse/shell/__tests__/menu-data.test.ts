@@ -229,6 +229,12 @@ describe('the menu reads (PLACEMENT.md step 4)', () => {
     expect(tileOf(one, 'stats')).toMatchObject({ line: 'Last round Oct 5' });
   });
 
+  it('names its thirty days where it stands beside Home’s own average, the last ten rounds', () => {
+    const at = (lastOn?: string) => tileOf(menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 78.8, toPar: 6.8, lastOn } }, NOW), 'stats');
+    expect(at()).toMatchObject({ says: '30-day average', brief: '30-day avg 78.8' });
+    expect(at('2026-10-05')).toMatchObject({ says: 'team average', brief: '78.8 average' });
+  });
+
   it('an average with no par read says the average alone', () => {
     const tiles = menuTiles('coach', coachItems, SHELL, NO_BADGES, { average: { value: 73.4, toPar: null } }, NOW);
     expect(tileOf(tiles, 'stats')).toMatchObject({ figure: '73.4', line: 'Team average' });

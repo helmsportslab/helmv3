@@ -50,7 +50,6 @@ const ALLOW_NUMERIC: Record<string, number> = {
   'screens/stats/StatsPlayer.tsx': 1,
   'screens/stats/SeasonBests.tsx': 1, // moved here from StatsTeam.tsx with the list it draws
   'screens/stats/StatsTeamIslands.tsx': 2,
-  'shell/AccountSheet.tsx': 1,
   'shell/Sidebar.tsx': 1,
   'ui/PlayerPeek.tsx': 1,
 };

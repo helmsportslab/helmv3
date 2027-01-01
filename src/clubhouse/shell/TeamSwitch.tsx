@@ -5,10 +5,12 @@ import { Check, ChevronsUpDown, Users } from 'lucide-react';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CountPill } from '../ui/CountPill';
+import { BrassSeat } from '../ui/Brass';
 import { Icon } from '../ui/Icon';
 import { haptic } from '../lib/haptics';
 import { chMenuMotion } from '../lib/menu-motion';
 import { useChReducedMotion } from '../lib/reduced-motion';
+import { useSectionMenu } from './section-menu-state';
 import { unreadCount, useOtherTeamsUnread, useTeamSwitch, type ChTeamSwitch } from './team-switch';
 import { HelmGlyph } from '../ui/HelmGlyph';
 
@@ -35,6 +37,16 @@ export function TeamSwitch({
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
   const unread = useOtherTeamsUnread(open);
+  // The team on screen says what it is now, from the reads the search and the phone's menu share.
+  const menu = useSectionMenu();
+  const { warm } = menu;
+  useEffect(() => {
+    if (open) warm();
+  }, [open, warm]);
+  const about = ['roster', 'stats'].flatMap((t) => {
+    const tile = menu.model?.tiles.find((x) => x.id === t);
+    return !tile || tile.figure === '—' ? [] : [tile.brief ?? `${tile.figure} ${tile.unit ?? ''}`.trim()];
+  });
   const btn = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const current = model.choices.find((c) => c.id === sw.shownId)?.label ?? teamName;
@@ -160,10 +172,23 @@ export function TeamSwitch({
                     const waiting = on ? undefined : unread[c.id];
                     return (
                       <button data-ctl="CTL-P001-038" key={c.id} type="button" role="option" aria-selected={on} tabIndex={-1} className="ch-tsw__opt" onClick={() => choose(c.id)}>
-                        <span className="ch-tsw__ic">
-                          <Icon icon={Users} size={15} />
+                        {on ? (
+                          <BrassSeat icon={Users} size={28} />
+                        ) : (
+                          <span className="ch-tsw__ic">
+                            <Icon icon={Users} size={15} />
+                          </span>
+                        )}
+                        <span className="ch-tsw__name">
+                          {c.label}
+                          {on && about.length > 0 && !sw.pending && (
+                            <small>
+                              {about.map((words, i) => (
+                                <span key={words}>{i < about.length - 1 ? `${words} · ` : words}</span>
+                              ))}
+                            </small>
+                          )}
                         </span>
-                        <span className="ch-tsw__name">{c.label}</span>
                         {waiting && <CountPill {...unreadCount(waiting)} />}
                         {on && <Icon icon={Check} size={16} className="ch-tsw__tick" />}
                       </button>

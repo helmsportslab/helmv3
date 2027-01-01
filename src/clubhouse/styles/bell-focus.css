@@ -318,7 +318,7 @@
   justify-content: space-between;
 }
 .ch-bs .ch-bb__kick {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass);
   font: var(--ch-type-footnote);
 }
 .ch-bs .ch-bb__t2 {
@@ -402,7 +402,7 @@
   gap: var(--ch-space-2);
   min-height: 46px;
   border-radius: var(--ch-radius-full);
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
   color: var(--ch-on-champagne-ink);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
@@ -444,7 +444,7 @@
   letter-spacing: 0.01em;
 }
 .ch-bs .ch-bb__sec--kept {
-  color: var(--ch-bell-brass-ink);
+  color: var(--ch-brass-ink);
 }
 .ch-bs .ch-bb__list {
   margin: 0;
@@ -512,6 +512,13 @@
   font-weight: var(--ch-fw-600);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* The news itself leads a kind's row: two lines of it before it is cut. */
+.ch-bs .ch-bb__l1[data-headline] b {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .ch-bs .ch-bb__row[data-unread] .ch-bb__l1 b {
   font-weight: var(--ch-fw-700);
@@ -721,7 +728,8 @@
 .ch-bs .ch-bf__deck {
   display: grid;
   flex: none;
-  padding-bottom: var(--ch-space-5);
+  /* A pixel all round for the front card's brass keyline, which stands outside its box: the panel's scroller cut it. */
+  padding: var(--ch-space-px) var(--ch-space-px) var(--ch-space-5);
 }
 .ch-bs .ch-bf__deck > * {
   grid-area: 1 / 1;
@@ -912,6 +920,9 @@
   min-width: 0;
 }
 .ch-bs .ch-bf__nrow-t b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ch-text-primary);
   font: var(--ch-type-callout);
   font-weight: var(--ch-fw-600);
@@ -1480,6 +1491,189 @@
 }
 .ch-bs .ch-bf-ack__bar i[data-on] {
   background: var(--ch-accent-ink);
+}
+
+/* The ticket (BellTicket.tsx): a green stub with the one figure in brass, a brass perforation, then the facts. */
+.ch-bs .ch-bt {
+  display: grid;
+  overflow: hidden;
+  margin-top: var(--ch-space-3);
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-well-bg-flat);
+  box-shadow: var(--ch-bell-edge);
+}
+.ch-bs .ch-bt[data-stub] {
+  grid-template-columns: auto 1fr;
+}
+.ch-bs .ch-bt__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  padding: var(--ch-space-3) var(--ch-space-3);
+  border-right: 2px dotted var(--ch-brass);
+  background: var(--ch-feature-solid);
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  text-align: center;
+}
+.ch-bs .ch-bt__stub b {
+  color: var(--ch-brass-bright);
+  font: var(--ch-type-display);
+  font-weight: var(--ch-fw-700);
+  letter-spacing: -0.02em;
+}
+.ch-bs .ch-bt__stub[data-long] b {
+  font: var(--ch-type-title);
+  font-weight: var(--ch-fw-700);
+}
+.ch-bs .ch-bt[data-off] .ch-bt__stub b,
+.ch-bs .ch-bt[data-off] .ch-bt__lead {
+  text-decoration: line-through;
+}
+.ch-bs .ch-bt__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--ch-space-1);
+  min-width: 0;
+  padding: var(--ch-space-3);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-subhead);
+}
+.ch-bs .ch-bt__lead {
+  font: var(--ch-type-headline);
+}
+.ch-bs .ch-bt__sub,
+.ch-bs .ch-bt__place,
+.ch-bs .ch-bt__replies small {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__place {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-1);
+  overflow-wrap: anywhere;
+}
+.ch-bs .ch-bt__place svg {
+  flex: none;
+}
+.ch-bs .ch-bt__body .ch-bf-chip {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__alone {
+  margin-top: var(--ch-space-3);
+}
+.ch-bs .ch-bt__replies {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-1);
+}
+.ch-bs .ch-bt__lead ~ .ch-bt__replies {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__going {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+}
+.ch-bs .ch-bt__faces {
+  display: flex;
+}
+.ch-bs .ch-bt__faces .ch-avatar {
+  outline: 2px solid var(--ch-well-bg-flat);
+}
+.ch-bs .ch-bt__faces .ch-avatar + .ch-avatar {
+  margin-left: calc(-1 * var(--ch-space-1));
+}
+.ch-bs .ch-bt__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ch-space-1) var(--ch-space-4);
+  margin: 0;
+}
+.ch-bs .ch-bt__facts dt {
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__facts dd {
+  margin: 0;
+  font-weight: var(--ch-fw-600);
+}
+.ch-bs .ch-bt__head {
+  margin-top: var(--ch-space-1);
+}
+.ch-bs .ch-bt__sg {
+  container-type: inline-size;
+  margin: var(--ch-space-1) 0 0;
+}
+.ch-bs .ch-bt__sg > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
+  align-items: center;
+  gap: var(--ch-space-2);
+  font: var(--ch-type-footnote);
+}
+.ch-bs .ch-bt__sg dt {
+  color: var(--ch-text-secondary);
+}
+.ch-bs .ch-bt__sg dd {
+  margin: 0;
+  font-weight: var(--ch-fw-600);
+  text-align: right;
+}
+.ch-bs .ch-bt__axis {
+  position: relative;
+  height: 14px;
+}
+/* Largest text on a small phone: the part's name takes its own row, its bar and figure the next. */
+@container (max-width: 15em) {
+  .ch-bs .ch-bt__sg > div {
+    grid-template-columns: minmax(0, 1fr) calc(36px * var(--ch-type-scale-read, var(--ch-type-scale, 1)));
+    margin-bottom: var(--ch-space-1);
+  }
+  .ch-bs .ch-bt__sg dt {
+    grid-column: 1 / -1;
+  }
+}
+/* The even line: what the Tour averages. Gains go right of it, losses left. */
+.ch-bs .ch-bt__axis::before {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: var(--ch-hairline-w);
+  background: var(--ch-brass-mark);
+  content: '';
+}
+.ch-bs .ch-bt__axis i {
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  width: var(--ch-bt-w);
+  height: 6px;
+  border-radius: var(--ch-radius-full) 0 0 var(--ch-radius-full);
+  background: var(--ch-loss);
+}
+.ch-bs .ch-bt__axis i[data-up] {
+  right: auto;
+  left: 50%;
+  border-radius: 0 var(--ch-radius-full) var(--ch-radius-full) 0;
+  background: var(--ch-accent-ink);
+}
+.ch-bs .ch-bb__fact {
+  margin-top: var(--ch-space-0_5);
+  color: var(--ch-text-primary);
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+}
+@media (forced-colors: active) {
+  .ch-bs .ch-bt__stub,
+  .ch-bs .ch-bt__axis i {
+    border: 1px solid CanvasText;
+  }
 }
 
 /* Animations off: everything is instant (MOTION.md). */

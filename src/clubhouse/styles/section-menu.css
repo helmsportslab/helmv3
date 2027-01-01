@@ -128,7 +128,7 @@
   .ch-smenu-next__pill {
     padding: var(--ch-space-1) var(--ch-space-3);
     border-radius: var(--ch-radius-full);
-    background: var(--ch-band-accent);
+    background: var(--ch-brass);
     color: var(--ch-on-champagne-ink);
     font: var(--ch-type-footnote);
     font-weight: var(--ch-fw-700);
@@ -176,10 +176,11 @@
   }
   .ch-smenu-next__kind {
     font: var(--ch-type-footnote);
-    color: var(--ch-band-accent);
+    color: var(--ch-brass);
   }
   .ch-smenu-next__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ch-space-2);
     min-width: 0;
@@ -203,7 +204,7 @@
     color: var(--ch-menu-hero-ink-2);
     white-space: nowrap;
   }
-  /* No item is wider than the card: at 320 or the largest text a long time ends in an ellipsis, not past the edge. */
+  /* No item is wider than the card: at 320 or the largest text a long time takes a second row, a long place an ellipsis. */
   .ch-smenu-next__meta > span {
     display: inline-flex;
     flex: none;
@@ -215,6 +216,9 @@
   /* The second item (the place, or the trip's first leg) gives way: it ends in an ellipsis at the card's edge. */
   .ch-smenu-next__meta > span:last-child:not(:first-child) {
     flex: 0 1 auto;
+  }
+  .ch-smenu-next__meta > span:first-child > span {
+    white-space: normal;
   }
   .ch-smenu-next__meta > span > span {
     overflow: hidden;
@@ -236,7 +240,7 @@
     font-weight: var(--ch-fw-600);
   }
   .ch-smenu-next__status[data-attention] {
-    background: var(--ch-band-accent);
+    background: var(--ch-brass);
     color: var(--ch-on-champagne-ink);
   }
   .ch-smenu-next__waits {
@@ -277,6 +281,62 @@
     padding: 0 var(--ch-space-3);
   }
 
+  /* ---------- The card's marks (menu-marks.tsx) ---------- */
+  .ch-smenu-next__well[data-ring] {
+    position: relative;
+    border-radius: var(--ch-radius-full);
+    box-shadow: none;
+  }
+  .ch-smenu-next__replies {
+    display: block;
+    margin-top: var(--ch-space-1);
+    padding-left: calc(var(--ch-space-12) + var(--ch-space-2) + var(--ch-space-0_5));
+    color: var(--ch-menu-hero-ink-2);
+    font: var(--ch-type-subhead);
+  }
+  .ch-smenu-next__replies b {
+    color: var(--ch-brass-bright);
+  }
+  /* Two faces at the line's end: a third ran past the card's edge on an iPhone. */
+  .ch-smenu-tile__line:has(.ch-smenu-tile__faces) {
+    display: flex;
+    gap: var(--ch-space-1);
+    align-items: center;
+    margin-top: 0;
+    overflow: visible;
+  }
+  .ch-smenu-tile__faces {
+    display: flex;
+    margin-right: var(--ch-space-1_5);
+    margin-left: auto;
+    letter-spacing: 0;
+  }
+  /* A wider overlap cuts the last letter of the initials beneath, at this size. */
+  .ch-smenu-tile__faces .ch-avatar {
+    outline: 2px solid var(--ch-card-bg);
+  }
+  .ch-smenu-tile__faces .ch-avatar + .ch-avatar {
+    margin-left: calc(-1 * var(--ch-space-0_5));
+  }
+  .ch-smenu-tile__fig .ch-mline {
+    margin-right: var(--ch-space-1_5);
+  }
+  /* Before the first reads answer: a line's room, not a claim. */
+  .ch-smenu-tile__sk,
+  .ch-smenu-next__sk {
+    display: inline-block;
+    width: 7em;
+    height: 0.7em;
+    border-radius: var(--ch-radius-xs);
+    background: var(--ch-skel-base);
+  }
+  .ch-smenu-next__sk {
+    display: block;
+    width: 60%;
+    margin-top: var(--ch-space-2);
+    background: var(--ch-feature-track);
+  }
+
   /* ---------- Big tiles ---------- */
   .ch-smenu-tiles {
     display: grid;
@@ -309,11 +369,11 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: var(--ch-radius-sm);
-    background: var(--ch-menu-well);
-    color: var(--ch-menu-well-ink);
+  }
+  /* The shared brass seat (ui/Brass), at the tile's own size. */
+  .ch-smenu .ch-smenu-tile__well.ch-br-seat.ch-br-seat {
+    --ch-br-seat-d: 34;
+    --ch-br-seat-i: 21;
   }
   .ch-smenu-tile__label {
     flex: 1;
@@ -358,17 +418,19 @@
     font-weight: var(--ch-fw-600);
   }
 
-  /* The narrowest phones: the label and its line come before the chevron, and the line may take two rows. */
-  @media (max-width: 374px) {
+  /* The narrow phones (375 and under cut "CoachHelm"): the label and its line come before the chevron, and the line may
+     take two rows. */
+  @media (max-width: 389px) {
     .ch-smenu-tile {
       padding-inline: var(--ch-space-3) var(--ch-space-2);
     }
-    .ch-smenu-tile__chev {
+    .ch-smenu-tile__chev,
+    .ch-smenu-tile__faces {
       display: none;
     }
-    .ch-smenu-tile__well {
-      width: 28px;
-      height: 28px;
+    .ch-smenu .ch-smenu-tile__well.ch-br-seat.ch-br-seat {
+      --ch-br-seat-d: 28;
+      --ch-br-seat-i: 17;
     }
     .ch-smenu-tile__fig {
       margin-top: 0;
@@ -609,6 +671,13 @@
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+  .ch-mweek__d[data-today] {
+    outline: 2px solid Highlight;
+  }
+  .ch-mweek__m i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 /* ---------- Reduce Motion (the OS setting, or the in-app one: data-motion='fade'): fades only, over 180 ms ---------- */
@@ -660,4 +729,190 @@
     transition: none;
     animation: none;
   }
+}
+
+/* The marks (shell/menu-marks.tsx): the phone's menu and the search at every width draw them. */
+.ch-mring {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: var(--ch-feature-track);
+  stroke-width: 3;
+}
+.ch-mring [data-on] {
+  stroke: var(--ch-brass);
+  stroke-linecap: round;
+}
+.ch-mweek {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--ch-space-3);
+  padding-top: var(--ch-space-3);
+  box-shadow: var(--ch-menu-hero-rule);
+}
+.ch-mweek__d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--ch-space-1) 0;
+  border-radius: var(--ch-radius-md);
+  color: var(--ch-menu-hero-ink);
+}
+.ch-mweek__d small {
+  color: var(--ch-menu-hero-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-mweek__d b {
+  font: var(--ch-type-figure);
+}
+.ch-mweek__d[data-past] b {
+  color: var(--ch-menu-hero-ink-2);
+  font-weight: var(--ch-fw-400);
+}
+.ch-mweek__d[data-today] small {
+  color: inherit;
+}
+.ch-mweek__m {
+  display: flex;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  height: 14px;
+  color: var(--ch-brass-bright);
+}
+.ch-mweek__d[data-today] .ch-mweek__m {
+  color: inherit;
+}
+.ch-mweek__m i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ch-mline {
+  display: block;
+  flex: none;
+  align-self: center;
+  width: 64px;
+  margin-left: auto;
+}
+.ch-mline .ch-br-spark {
+  height: 28px;
+  margin: 0;
+}
+
+/* Who is signed in, at the head of the account sheet (shell/AccountCard.tsx): the coin in a brass rim on the green. */
+.ch-acard {
+  margin-bottom: var(--ch-space-3);
+  overflow: hidden;
+  border-radius: var(--ch-radius-lg);
+  background: var(--ch-feature-bg);
+  box-shadow: var(--ch-brass-elevation-green);
+  color: var(--ch-feature-ink);
+}
+.ch-acard a {
+  color: inherit;
+  text-decoration: none;
+}
+.ch-acard a:focus-visible {
+  border-radius: var(--ch-radius-lg);
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-acard__me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2) var(--ch-space-3);
+  padding: var(--ch-space-4);
+}
+.ch-acard__coin {
+  display: grid;
+  flex: none;
+  padding: var(--ch-space-0_5);
+  border: 2px solid var(--ch-brass);
+  border-radius: var(--ch-radius-full);
+}
+.ch-acard__tx {
+  display: flex;
+  flex: 1 1 calc(120px * var(--ch-type-scale, 1));
+  flex-direction: column;
+  min-width: 0;
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-acard__tx b {
+  color: var(--ch-feature-ink);
+  font: var(--ch-type-headline);
+}
+.ch-acard__go {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ch-space-0_5);
+  color: var(--ch-feature-ink-2);
+  font: var(--ch-type-footnote);
+}
+.ch-acard__figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ch-space-3);
+  margin: 0 var(--ch-space-4);
+  border-top: var(--ch-hairline-w) solid var(--ch-feature-sep);
+}
+.ch-acard__fig {
+  display: flex;
+  flex: 1 1 calc(72px * var(--ch-type-scale, 1));
+  flex-direction: column;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--ch-space-3) 0;
+}
+.ch-acard a[data-ch-pressed] {
+  background: var(--ch-feature-icon-bg);
+}
+@media (hover: hover) {
+  .ch-acard a:active {
+    background: var(--ch-feature-icon-bg);
+  }
+}
+.ch-acard__sk i {
+  display: inline-block;
+  width: 2.4em;
+  height: 0.7em;
+  border-radius: var(--ch-radius-xs);
+  background: var(--ch-feature-track);
+}
+/* In the desktop's account menu it is a picture over the rows: the same card, drawn in to the popover's width. */
+.ch-acard .ch-br-fig__label::first-letter {
+  text-transform: uppercase;
+}
+.ch-acard[data-picture] {
+  margin-bottom: var(--ch-space-1);
+  cursor: default;
+}
+.ch-acard[data-picture] .ch-acard__me {
+  padding: var(--ch-space-3);
+}
+.ch-acard[data-picture] .ch-acard__figs {
+  margin: 0 var(--ch-space-3);
+}
+.ch-acard[data-picture] .ch-acard__fig {
+  flex: 1 1 auto;
+}
+
+/* The sidebar's team list and identity: the team you are on and who you are carry the brass. */
+.ch-tsw .ch-tsw__name small {
+  display: block;
+  color: var(--ch-text-secondary);
+  font: var(--ch-type-footnote);
+  white-space: normal;
+}
+/* A row that wraps breaks between the figures, never inside one. */
+.ch-tsw .ch-tsw__name small span {
+  display: inline-block;
+  white-space: pre;
+}
+.ch-sidebar .ch-identity .ch-avatar {
+  outline: 1.5px solid var(--ch-brass);
+  outline-offset: 1.5px;
 }
