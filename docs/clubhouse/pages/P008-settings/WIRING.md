@@ -230,6 +230,27 @@ Read path:  the server loader (RLS-scoped client, no service role)
 Write path: the writes above; forms save on Save changes, switches save on change
 ```
 
+### DATA-SETTINGS-FACTS (1 January 2027)
+
+`data/settings-facts.ts` `loadSettingsFacts`, called by `loadSettings` in the
+same pass with the signed-in client. Each fact is read on its own: one that
+fails is logged as `facts.<name>` and only its card says so. None is ever
+written back.
+
+| Fact | Who | Source | Drawn in | Opens |
+| --- | --- | --- | --- | --- |
+| `account` | both | the sign-in record | Account lead | none |
+| `phones` | both, own | `device_tokens`, active | Account lead, Your phones | none |
+| `inbox` | both, own | `notifications`, `golf_calendar_notifications`, 28 days | Notifications lead | CTL-P008-157 |
+| `next` | both, own team | `golf_events`, next, no class or cancelled event | Preferences lead | CTL-P008-159 |
+| `roster` | coach | `golf_team_members`, active | Team lead, section bar | CTL-P008-150 |
+| `rounds` | coach | `golf_rounds`, a year, the engine's own filters | CoachHelm lead | CTL-P008-155, CTL-P008-156 |
+| `reminder` | coach | `golf_events` that ask for a reply, `golf_event_attendance` | Event reminders | CTL-P008-154, CTL-P008-153 |
+| `setUp` | coach | the team's terms, `golf_team_settings.course_latitude` | Team set-up | CTL-P008-151, CTL-P008-152 |
+
+The line in the CoachHelm lead is `max(ABSOLUTE_MIN_ROUNDS, Minimum rounds)`:
+the engine never speaks about a player with fewer than its own minimum.
+
 ## Held dependencies
 
 None. `status.data` is existing and the manifest lists no held plan.

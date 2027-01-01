@@ -18,6 +18,7 @@ import {
   type ChReminders,
   type ChResult,
   type ChSettingsData,
+  type ChSettingsSection,
   type ChSettingsWrites,
   type ChTeamInfo,
 } from '../model';
@@ -33,22 +34,24 @@ import { StaffPhone } from './StaffPhone';
 import { CourseLocationPhone } from '../course-location';
 import { SchoolCalendarPhone } from '../school-calendar';
 import { FieldRow, Group, InfoRow, NavRow, PickerRow, Problem, SliderRow, SwitchRow } from './ui';
+import { REMINDERS_NOTE } from '../skeleton-shape';
+import { ReminderLine, SetUpCard, TeamFigures } from '../widgets';
 import { NoTeam } from '../../../ui/NoTeam';
 
 /**
  * Team on the phone (coach): the team code, team details, scoring and reminders. Text edits open a sheet; choices
  * open a bottom sheet and save as they are picked (the same writes as desktop's Save).
  */
-export function TeamPhone({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+export function TeamPhone({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   if (!data.teamId) {
     return (
       <NoTeam code="CH-8301" coach body="Team settings appear once your program is set up and you’re on its staff." action={false} inline />
     );
   }
-  return <TeamBody data={data} writes={writes} />;
+  return <TeamBody data={data} writes={writes} onSection={onSection} />;
 }
 
-function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
+function TeamBody({ data, writes, onSection }: { data: ChSettingsData; writes: ChSettingsWrites; onSection: (s: ChSettingsSection) => void }) {
   const team = data.team && !data.team.error ? data.team.value : null;
   // The timezone and the default tees are one saved record, so they share one state and one save at a time.
   const scoring = useScoring(data.scoring && !data.scoring.error ? data.scoring.value : null, writes);
@@ -63,8 +66,9 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
           <ReadFailed bare what="Your team code" code="CH-8206" onRetry={writes.refresh} covered={covered} />
         </Group>
       ) : (
-        data.joinCode && <InvitePhone code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />
+        data.joinCode && <InvitePhone data={data} code={data.joinCode.value} writes={writes} program={splitProgramCodes(data.programCodes, data.teamId)} readOnly={readOnly} />
       )}
+      <SetUpCard data={data} onSection={onSection} onRetry={writes.refresh} />
       {data.team?.error && (
         <Group title="Team details">
           <ReadFailed bare what="Team details" code="CH-8205" onRetry={writes.refresh} covered={covered} />
@@ -84,9 +88,9 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
           <ReadFailed bare what="Event reminders" code="CH-8208" onRetry={writes.refresh} covered={covered} />
         </Group>
       ) : (
-        data.reminders && <RemindersPhone reminders={data.reminders.value} writes={writes} />
+        data.reminders && <RemindersPhone data={data} reminders={data.reminders.value} writes={writes} />
       )}
-      {data.teamId && <SchoolCalendarPhone teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} />}
+      {data.teamId && <SchoolCalendarPhone teamId={data.teamId} teamTimeZone={data.scoring && !data.scoring.error ? data.scoring.value.timezone : null} onTermsChange={writes.refresh} />}
       {data.teamId && <CourseLocationPhone teamId={data.teamId} />}
     </>
   );
@@ -97,7 +101,7 @@ function TeamBody({ data, writes }: { data: ChSettingsData; writes: ChSettingsWr
  * (the Mobile clubhouse pass, owner 2026-10-08): the code is what a coach most often opens Team for, so it sits first,
  * on the frame's green, with Share as its action and New code as the quiet way to replace it.
  */
-function InvitePhone({ code: initial, writes, program = null, readOnly }: { code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
+function InvitePhone({ data, code: initial, writes, program = null, readOnly }: { data: ChSettingsData; code: string; writes: ChSettingsWrites; program?: ReturnType<typeof splitProgramCodes>; readOnly: boolean }) {
   const { code, canShare, regen, copy, copied, share } = useInvite(initial, writes);
   const [asking, setAsking] = useState(false);
   const labelId = useId();
@@ -105,7 +109,7 @@ function InvitePhone({ code: initial, writes, program = null, readOnly }: { code
   const activeLabel = program?.active ? programCodeLabel(program.active) : null;
   return (
     <>
-      <section className="ch-feat ch-setm-code" aria-labelledby={labelId} data-team-code={program?.active?.gender ?? undefined}>
+      <section id="set-invite" className="ch-feat ch-set-lead ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={program?.active?.gender ?? undefined}>
         <span className="ch-feat__k">
           <span className="ch-feat__kicker" id={labelId}>
             {activeLabel ? `${activeLabel} code` : 'Invite players'}
@@ -120,6 +124,7 @@ function InvitePhone({ code: initial, writes, program = null, readOnly }: { code
             ? `Players who sign up with this code join ${programCodePhrase(program!.active!)} right away.`
             : 'Players who sign up with this code or open the invite link join right away.'}
         </span>
+        <TeamFigures data={data} />
         <span className="ch-feat__foot">
           <button data-ctl="CTL-P008-085" type="button" className="ch-setm-link is-on-green" onClick={() => void copy('code')}>
             {copied === 'code' ? 'Copied' : 'Copy code'}
@@ -177,7 +182,7 @@ function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
   const { canShare, copy, copied, share } = useTeamCodeActions(team.code, label);
   const labelId = useId();
   return (
-    <section className="ch-feat ch-setm-code" aria-labelledby={labelId} data-team-code={team.gender ?? undefined}>
+    <section className="ch-feat ch-set-lead ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={team.gender ?? undefined}>
       <span className="ch-feat__k">
         <span className="ch-feat__kicker" id={labelId}>
           {label} code
@@ -208,7 +213,7 @@ function DetailsPhone({ team, scoring, writes, season, readOnly }: { team: ChTea
   return (
     <>
       {/* The timezone row is here, so the sentence about it is too (wave-6 #19). */}
-      <Group title="Team details" note={scoring.s ? 'The timezone sets when every event and reminder happens.' : undefined}>
+      <Group id="set-team" title="Team details" note={scoring.s ? 'The timezone sets when every event and reminder happens.' : undefined}>
         {team && !readOnly && <NavRow data-ctl="CTL-P008-090" label="Team name" value={team.name} onClick={() => setEditing(true)} />}
         {/* An assistant reads the name and school here: there is no sheet to open that they could save. */}
         {team && readOnly && <InfoRow label="Team name" value={team.name} help={HEAD_COACH_ONLY} />}
@@ -295,7 +300,7 @@ type ReminderField = 'earlyHours' | 'lateMinutes';
  * Event reminders: Send reminders saves as it flips; the two times open a sheet with a slider each. The first reminder
  * has to come before the final one (CH-8111), so a schedule that isn't valid is never sent.
  */
-export function RemindersPhone({ reminders, writes }: { reminders: ChReminders; writes: ChSettingsWrites }) {
+export function RemindersPhone({ data, reminders, writes }: { data?: ChSettingsData; reminders: ChReminders; writes: ChSettingsWrites }) {
   const [r, setR] = useState(reminders);
   const [field, setField] = useState<ReminderField | null>(null);
   const [refused, setRefused] = useState<ChProblem | null>(null);
@@ -317,7 +322,7 @@ export function RemindersPhone({ reminders, writes }: { reminders: ChReminders; 
   };
   return (
     <>
-      <Group title="Event reminders" note="Players who haven’t replied get a nudge before each event.">
+      <Group id="set-reminders" title="Event reminders" note={REMINDERS_NOTE}>
         <SwitchRow label="Send reminders" checked={r.enabled} busy={save.pending.has('enabled')} saved={save.saved.has('enabled')} onChange={flip} />
         <ListPresence>
           {r.enabled && [
@@ -325,6 +330,11 @@ export function RemindersPhone({ reminders, writes }: { reminders: ChReminders; 
             <NavRow key="final" data-ctl="CTL-P008-092" label="Final reminder" value={minutesLabel(r.lateMinutes)} onClick={() => setField('lateMinutes')} />,
           ]}
         </ListPresence>
+        {data?.facts?.reminder && (
+          <div className="ch-setm-row is-info ch-setm-draw">
+            <ReminderLine fact={data.facts.reminder} reminders={r} at={data.facts.at} onRetry={writes.refresh} />
+          </div>
+        )}
       </Group>
       {refused && <Problem problem={refused} />}
       <ReminderSheet
@@ -379,7 +389,7 @@ function ReminderSheet({ field, reminders, writes, onClose, onSaved }: { field: 
       dirty={dirty}
       actionDisabled={!dirty || !!invalid}
       onAction={() => void save.run(f, draft)}
-      note={f === 'earlyHours' ? 'How long before an event players who haven’t replied get the first nudge.' : 'How long before an event the last nudge goes out.'}
+      note={f === 'earlyHours' ? 'How long before an event the first reminder goes out.' : 'How long before an event the last reminder goes out.'}
     >
       <div className="ch-setm-card">
         {f === 'earlyHours' ? (

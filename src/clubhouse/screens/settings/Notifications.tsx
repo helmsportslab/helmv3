@@ -15,6 +15,7 @@ import { useHoldDuringClass } from './hold-during-class';
 import { refetchMyClassDay } from '../../lib/use-class-day';
 import { InlineNotice } from '../../ui/Notices';
 import { LateCard } from './waiting';
+import { Columns, InboxLead, PhonesCard } from './widgets';
 import { Card, EmailPaused, failedReads, ReadFailed, ReadsFailed, Row, SavedMark, SettingSwitch } from './parts';
 
 /** Notifications' reads that failed, for its one section notice (shared with NotificationsPhone). */
@@ -27,21 +28,32 @@ export const notificationReadsFailed = (data: ChSettingsData) =>
 export function NotificationsSection({ data, writes, device }: { data: ChSettingsData; writes: ChSettingsWrites; device: ChDevice }) {
   const failed = notificationReadsFailed(data);
   const covered = failed.length > 1;
-  return (
-    <>
-      <ReadsFailed parts={failed} onRetry={writes.refresh} />
-      {data.delivery.error ? (
+  const player = data.role === 'player';
+  const delivery = data.delivery.error ? (
         <ReadFailed what="Your email and push settings" code="CH-8202" onRetry={writes.refresh} title="Email and push" description="Which updates reach you, and how. Changes save as you make them." covered={covered} />
       ) : (
         <DeliveryCard role={data.role} noPhone={data.phoneSetUp === false} prefs={data.delivery.value} writes={writes} device={device} digest={data.digest} emailPaused={data.emailPaused} />
-      )}
-      <HoldCard data={data} />
-      {data.playerRouting &&
+      );
+  const routing = data.playerRouting &&
         (data.playerRouting.error ? (
           <ReadFailed what="Your CoachHelm update settings" code="CH-8203" onRetry={writes.refresh} title="CoachHelm updates" description="Round reviews, goals and insights from CoachHelm. Choose how each kind reaches you." covered={covered} />
         ) : (
           <RoutingCard initial={data.playerRouting.value} writes={writes} emailPaused={data.emailPaused} />
-        ))}
+        ));
+  return (
+    <>
+      <ReadsFailed parts={failed} onRetry={writes.refresh} />
+      <Columns
+        main={<>
+          <InboxLead data={data} onRetry={writes.refresh} />
+          {player ? routing : delivery}
+        </>}
+        side={<>
+          {data.facts && <PhonesCard fact={data.facts.phones} at={data.facts.at} onRetry={writes.refresh} />}
+          {player && delivery}
+          <HoldCard data={data} />
+        </>}
+      />
     </>
   );
 }

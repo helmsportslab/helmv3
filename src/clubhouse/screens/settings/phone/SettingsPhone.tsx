@@ -24,6 +24,7 @@ import { HeldSheetsContext, type ChHeldSheet } from './sheets';
 import { ActionRow, Group, InfoRow, LinkRow, NavRow } from './ui';
 import { canvasScrollNow } from '../../../lib/smooth-scroll';
 import { poppedByUA } from '../../../lib/ua-pop';
+import { GlanceFigures, sectionNow } from '../widgets';
 import { LargeTitle } from '../../../ui/LargeTitle';
 
 /**
@@ -277,10 +278,10 @@ export function SettingsPhone({
                     />
                   )}
                   {section === 'notifications' && <NotificationsPhone data={data} writes={writes} device={device} />}
-                  {section === 'team' && <TeamPhone data={data} writes={writes} />}
+                  {section === 'team' && <TeamPhone data={data} writes={writes} onSection={open} />}
                   {section === 'golf' && <GolfPhone data={data} writes={writes} />}
                   {section === 'coachhelm' && <CoachHelmPhone data={data} writes={writes} />}
-                  {section === 'preferences' && <PreferencesPhone device={device} />}
+                  {section === 'preferences' && <PreferencesPhone data={data} device={device} />}
                 </SectionBoundary>
               )}
             </PushPage>
@@ -318,11 +319,12 @@ function Root({ data, writes, onOpen, onProfile }: { data: ChSettingsData; write
   const hcp = data.golf && !data.golf.error ? shownHandicapIndex(data.golf.value) : '';
   const line = coach
     ? [head ? 'Head coach' : 'Coach', data.teamName].filter(Boolean).join(' · ')
-    : ['Player', data.teamName, hcp ? `Handicap ${hcp}` : null].filter(Boolean).join(' · ');
+    : ['Player', data.teamName, hcp && !data.facts ? `Handicap ${hcp}` : null].filter(Boolean).join(' · ');
   return (
     <>
       {everyReadFailed(data) && <InlineNotice code="CH-8214" title="Settings didn’t load" body="Nothing was changed. Try again." onRetry={writes.refresh} />}
       {/* A profile that didn't load opens Account, where the notice and Try again are. */}
+      <section className="ch-feat ch-set-lead ch-setm-me" aria-label="You" data-on-green="">
       <button data-ctl="CTL-P008-072" type="button" className="ch-setm-id" onClick={profile ? onProfile : () => onOpen('account')}>
         <span className={'ch-setm-coin' + (coach ? '' : ' is-player')} aria-hidden="true">
           {photo ? (
@@ -337,11 +339,13 @@ function Root({ data, writes, onOpen, onProfile }: { data: ChSettingsData; write
         </span>
         <Icon icon={ChevronRight} size={18} className="ch-setm-chev" />
       </button>
+      <GlanceFigures data={data} />
+      </section>
 
       <nav className="ch-setm-group" aria-label="Settings sections">
         <div className="ch-setm-card">
           {SECTIONS[data.role].map((s) => (
-            <NavRow data-ctl="CTL-P008-073" key={s.id} label={s.label} value={SECTION_SUMMARY[data.role][s.id]} icon={SECTION_ICON[s.id]} onClick={() => onOpen(s.id)} />
+            <NavRow data-ctl="CTL-P008-073" key={s.id} label={s.label} value={sectionNow(s.id, data) ?? SECTION_SUMMARY[data.role][s.id]} icon={SECTION_ICON[s.id]} onClick={() => onOpen(s.id)} />
           ))}
         </div>
       </nav>

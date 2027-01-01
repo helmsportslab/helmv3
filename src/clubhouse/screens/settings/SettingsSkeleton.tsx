@@ -5,13 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { PageHeader } from '../../ui/Header';
 import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
-import { Skeleton, SkelLine } from '../../ui/States';
+import { SkelLine } from '../../ui/States';
 import '../../styles/settings.css';
 import { useClubhouseRole } from '../../shell/context';
 import { parseSection, SECTIONS, type ChSettingsSection } from './model';
 import { SECTION_ICON, SECTION_SUMMARY } from './section-look';
 import { DESK_SHAPE, PHONE_SHAPE } from './skeleton-shape';
-import { Lines, PhoneGroup, WaitingCard } from './waiting';
+import { Lines, PhoneGroup, tall, WaitingCard } from './waiting';
+import { Columns } from './widgets';
 
 /**
  * The route's loading.tsx. `?section=` (or the route's own section: Notifications, a coach's CoachHelm) decides which
@@ -44,7 +45,9 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
           <div className="ch-set-rail" aria-hidden>
             {rail.map((s) => (
               <div key={s.id} className={'ch-set-rail__i' + (s.id === section ? ' is-on' : '')}>
-                <Icon icon={SECTION_ICON[s.id]} size={16} />
+                <span className="ch-set-rail__seat">
+                  <Icon icon={SECTION_ICON[s.id]} size={16} />
+                </span>
                 <span>
                   <b>{s.label}</b>
                   <span>{s.hint}</span>
@@ -53,9 +56,7 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
             ))}
           </div>
           <div className="ch-set-stack">
-            {cards.map((c) => (
-              <WaitingCard key={c.title} c={c} />
-            ))}
+            <Columns main={cards.filter((c) => !c.side).map((c) => <WaitingCard key={c.title} c={c} />)} side={cards.filter((c) => c.side).map((c) => <WaitingCard key={c.title} c={c} />)} />
           </div>
         </div>
       </div>
@@ -74,20 +75,14 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
                   <Lines n={phone.lead} line={20} />
                 </div>
               )}
-              {phone.invite && <Skeleton shape="feature" width="100%" height={188} radius={16} />}
+              <div className="ch-feat ch-set-lead" style={tall(phone.green)} />
               {phone.groups.map((g, i) => (
                 <PhoneGroup key={i} g={g} />
               ))}
             </>
           ) : (
             <>
-              <div className="ch-setm-id" style={{ cursor: 'default' }}>
-                <Skeleton width={56} height={56} radius={28} />
-                <span className="ch-setm-id__b">
-                  <SkelLine line={22} bar={15} width={140} />
-                  <SkelLine line={20} bar={12} width={190} />
-                </span>
-              </div>
+              <div className="ch-feat ch-set-lead ch-setm-me" style={tall(154)} />
               <div className="ch-setm-group">
                 <div className="ch-setm-card">
                   {rail.map((s) => (

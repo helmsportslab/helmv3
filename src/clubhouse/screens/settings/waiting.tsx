@@ -10,7 +10,7 @@ import { DESK_SHAPE, PHONE_SHAPE, type SkelBlock, type SkelCard, type SkelGroup 
  */
 
 /** A height the loaded words take, which grows with the reader's text size as they do. */
-const tall = (h: number): CSSProperties => ({ height: `calc(${h} * var(--ch-type-k))` });
+export const tall = (h: number): CSSProperties => ({ height: `calc(${h} * var(--ch-type-k))` });
 
 function Block({ b }: { b: SkelBlock }) {
   if (b.as === 'photo') {
@@ -113,6 +113,15 @@ export const Lines = ({ n, line }: { n: number; line: number }) => Array.from({ 
 
 /** Desktop: one card in waiting. */
 export function WaitingCard({ c }: { c: SkelCard }) {
+  if (c.lead)
+    return (
+      <section className="ch-feat ch-set-lead" style={{ ...tall(c.lead), boxSizing: 'border-box' }} aria-busy="true">
+        <div className="ch-set-lead__k">
+          <span className="ch-set-seat" />
+          <h2 className="ch-set-lead__t">{c.title}</h2>
+        </div>
+      </section>
+    );
   return (
     <TileLoading title={c.title} className={'ch-set-card' + (c.title === 'Danger zone' ? ' is-danger' : '')}>
       {c.sub && <div className="ch-set-card__sub">{c.sub}</div>}

@@ -8,9 +8,11 @@ import { Icon } from '../../ui/Icon';
 import { useCommandDesktop } from '../../shell/command/palette-open';
 import { isApple, modKey } from '../../shell/command/shortcuts';
 import { Segmented } from '../../ui/Segmented';
-import { CLOCK_OPTIONS, DISTANCE_OPTIONS, THEME_OPTIONS, type ChDevice } from './model';
+import { CLOCK_OPTIONS, DISTANCE_OPTIONS, THEME_OPTIONS, type ChDevice, type ChSettingsData } from './model';
 import { useDevicePrefs } from './hooks';
 import { Card, Row, SettingSwitch } from './parts';
+import { SECTION_ICON } from './section-look';
+import { Columns, ReadsLead } from './widgets';
 import { MOTION_LAB_HELP, SETTLE_OPTIONS, SIGNATURE_HAPTICS_HELP, useMotionLab, useSignatureHaptics } from './motion-lab';
 
 /**
@@ -19,13 +21,16 @@ import { MOTION_LAB_HELP, SETTLE_OPTIONS, SIGNATURE_HAPTICS_HELP, useMotionLab, 
  * transition), the distance unit (the shot screen), the clock (every time, 12 or
  * 24 hours), one-key shortcuts (desk, where the command layer runs; WCAG 2.1.4) and haptics (the native app).
  */
-export function PreferencesSection({ device }: { device: ChDevice }) {
+export function PreferencesSection({ data, device }: { data: ChSettingsData; device: ChDevice }) {
   const { animations, setAnimations, distance, setDistance, clock, setClock, oneKey, setOneKey, haptics, setHaptics } = useDevicePrefs();
   const desk = useCommandDesktop();
   const { theme, setTheme } = useGolfTheme();
   const lab = useMotionLab();
   const signatures = useSignatureHaptics();
   return (
+    <Columns
+      side={<ReadsLead next={data.facts?.next} clock={clock} distance={distance} icon={SECTION_ICON.preferences} />}
+      main={
     <Card id="set-prefs" title="This device" description="Saved on this device only. Changes apply right away.">
       <Row label={<><Icon icon={SunMoon} size={15} /> Appearance</>} help="System follows this device’s light or dark setting.">
         <Segmented label="Appearance" size="sm" value={theme} options={THEME_OPTIONS} onChange={setTheme} />
@@ -78,5 +83,7 @@ export function PreferencesSection({ device }: { device: ChDevice }) {
         </Row>
       )}
     </Card>
+      }
+    />
   );
 }

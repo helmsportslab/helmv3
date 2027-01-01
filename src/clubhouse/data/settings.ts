@@ -16,6 +16,7 @@ import { isCustomerEmailEnabled } from '@/lib/email/outbound-gate';
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@/lib/notifications/types';
 import { chLogServer } from '../lib/track-server';
 import { currentSeasonLabel } from './season';
+import { loadSettingsFacts } from './settings-facts';
 import { readPlayerPrivateFields } from '@/lib/golf/player-private-fields';
 import type { ChCoachHelmSettings, ChProgramCode, ChScoring, ChSettingsData } from '../screens/settings/model';
 
@@ -115,8 +116,11 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
             supabase.from('golf_team_coach_staff').select('team:golf_teams(id, name, gender, join_code)').eq('coach_id', coachId!),
           ]),
         );
+  const userRead = handled(supabase.auth.getUser());
+  // What the lead cards are drawn from: beside everything else, so the page waits for it once.
+  const factsRead = handled(loadSettingsFacts(supabase, { role, userId: session.userId, teamId }, userRead));
   const [userRes, deliveryRes, savedPrefsRes, profileRes, contactRes, phonesRes] = await Promise.all([
-    supabase.auth.getUser(),
+    userRead,
     getNotificationPreferences().catch((e: unknown) => ({ data: null, error: String(e) })),
     // Which switches this account has saved, to tell a saved "off" from one never touched (see withDeliveryDefaults).
     supabase.from('users').select('notification_preferences').eq('id', session.userId).maybeSingle(),
@@ -179,6 +183,7 @@ export async function loadSettings(session: GolfSessionProfile, teamId: string |
     golf: null,
     membership: null,
     coachhelm: null,
+    facts: await factsRead,
   };
 
   if (role === 'player') {

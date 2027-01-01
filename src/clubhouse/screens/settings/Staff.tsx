@@ -2,6 +2,7 @@
 
 import { Copy, Link2, Share, UserMinus, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { Avatar } from '../../ui/Avatar';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -54,7 +55,7 @@ export function StaffCards({ coachId, assistant, writes }: { coachId: string | n
           {members.map((m) => {
             const label = staffRoleLabel(m.role);
             return (
-              <Row key={m.coachId} label={m.fullName?.trim() || '—'} help={distinctStaffTitle(m.title, label)}>
+              <Row key={m.coachId} label={<><Avatar name={m.fullName?.trim() || 'Coach'} size="sm" /> {m.fullName?.trim() || '—'}</>} help={distinctStaffTitle(m.title, label)}>
                 <Badge tone={m.role === 'head_coach' ? 'accent' : 'neutral'}>{label}</Badge>
               </Row>
             );

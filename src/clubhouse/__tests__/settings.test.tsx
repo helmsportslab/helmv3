@@ -1972,7 +1972,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
     expect(screen.getByRole('button', { name: 'Maya Reyes Head coach · Varsity' })).toBeTruthy();
     const rows = within(list()).getAllByRole('button');
     expect(rows.map((b) => b.querySelector('.ch-setm-row__l')?.textContent)).toEqual(['Account', 'Notifications', 'Team', 'CoachHelm', 'Preferences']);
-    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Profile, email', 'Email, push', 'Tees, invites', 'On or off, confidence', 'Motion, units']);
+    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Head coach', '1 of 3 on', '9 players', 'On', 'Motion, units']);
     expect(screen.getByRole('button', { name: 'Report a problem' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy policy' }).getAttribute('href')).toBe('/privacy');
     expect(screen.getByRole('link', { name: 'Terms of service' }).getAttribute('href')).toBe('/terms');
@@ -1987,10 +1987,11 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
   it('81901 the player root has Golf profile in place of Team and CoachHelm, and the handicap on the identity row', () => {
     phone({ data: playerData(true) });
     // The index (2.1) wins over the handicap (2.4), as on the roster (displayHandicap).
-    expect(screen.getByRole('button', { name: 'Jonah Okafor Player · Varsity · Handicap 2.1' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Jonah Okafor Player · Varsity' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'You' })).getByText('Handicap').nextElementSibling!.textContent).toBe('2.1');
     const rows = within(list()).getAllByRole('button');
     expect(rows.map((b) => b.querySelector('.ch-setm-row__l')?.textContent)).toEqual(['Account', 'Golf profile', 'Notifications', 'Preferences']);
-    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['Profile, email', 'Handicap, team', 'Push, CoachHelm', 'Motion, units']);
+    expect(rows.map((b) => b.querySelector('.ch-setm-row__v')?.textContent)).toEqual(['jonah.okafor@unc.edu', 'Handicap 2.1', 'Everything on', 'Motion, units']);
   });
 
   it('81901 CH-8801 a row pushes its section, the bar reads "Settings", and Back and the edge swipe pop it (CH-1906)', async () => {
@@ -3181,7 +3182,7 @@ describe('Settings · phone (docs/clubhouse/phone/settings.md)', () => {
   it('81901 Golf profile on the phone shows one handicap, "Handicap index", with Home\'s number, and the sheet edits only that one', async () => {
     // No index stored: Home shows the handicap (data/player-home.ts), so Settings does too.
     const { user, writes } = phone({ data: withGolf({ handicap: '-0.8', handicapIndex: '' }) });
-    expect(screen.getByRole('button', { name: 'Jonah Okafor Player · Varsity · Handicap +0.8' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'You' })).getByText('Handicap').nextElementSibling!.textContent).toBe('+0.8');
     await openRow(user, /^Golf profile/);
     const group = await screen.findByRole('region', { name: 'Golf details' });
     const hcpRows = within(group).getAllByRole('button').filter((b) => /^Handicap/.test(b.getAttribute('aria-label') ?? b.textContent ?? ''));

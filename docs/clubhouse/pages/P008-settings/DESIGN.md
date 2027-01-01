@@ -52,7 +52,33 @@ asking, and deleted an account without a typed confirmation (D-18).
 
 Change one thing, see that it took, and leave.
 
+## What each section leads with (1 January 2027)
+
+Settings answers "is this set up, and what is it doing?" before it asks for a
+change. Every section opens with one green card drawn from facts the app
+already stores (`screens/settings/facts.ts`), in brass figures, with the forms
+around it:
+
+| Section | The lead | Opens |
+| --- | --- | --- |
+| Account | Member since, last sign-in, phones, email confirmed | none |
+| Notifications | Four weeks of notices by kind, and how each kind arrives now | the page each kind is about |
+| Team (coach) | The team code, who is on, who joined last | Roster |
+| CoachHelm (coach) | Each player's rounds against the number CoachHelm needs | CoachHelm, the closest player's file |
+| Golf profile (player) | The player as the roster shows them | My stats |
+| Preferences | The next event in the clock and units chosen here | Calendar |
+
+The Team section also has the set-up list (six things a team needs, each going
+to the card that settles it), the next event's reminder times and the school
+year. They move as the settings beside them change. A fact that did not load
+says so in its own card; the forms never wait for it, and nothing is estimated.
+
 ## Visual hierarchy
+
+Since 1 January 2027 the sections are a bar across the top (a brass seat, the
+name and what the section holds now; the open one is solid green with a lit
+seat) and the cards fill the page in two columns, 1.62 to 1, folding to one
+under an 860px canvas. The paragraph below is the layout before that.
 
 Header (Settings; role, team and email), the rail (208px, sticky), a 48px gap,
 then one section at up to 760px, the reading measure (`--ch-measure-reading`;
@@ -117,8 +143,8 @@ feedback, 80902). Turning Haptics back on gives one selection tick.
 
 ## Desktop
 
-The rail and one section side by side on a canvas up to 1016px plus the page
-gutters. Unsaved changes
+The section bar over the section's two columns. Left and Right move along the
+bar. Unsaved changes
 on any card are guarded: switching section asks (CH-8507), following a link asks
 (CH-8506), closing the tab asks (CH-8508).
 

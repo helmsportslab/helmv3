@@ -122,7 +122,7 @@ describe('page widths (row 39)', () => {
     ['classes.css', '.ch-cl', 'page'],
     ['calendar.css', '.ch-cal', 'wide'],
     ['rounds-recover.css', '.ch-rcv', 'reading'],
-    ['settings.css', '.ch-set-stack', 'reading'],
+    ['settings.css', '.ch-set', 'page'],
     ['coachhelm-thread.css', '.ch-th-col', 'reading'],
   ];
   it('there are three, and only three', () => {

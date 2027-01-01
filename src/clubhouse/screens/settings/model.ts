@@ -7,6 +7,7 @@ import { zoneLabel } from '@/lib/golf/team-zone-options';
 import { formatClock } from '../../lib/dates';
 import { formatHcp } from '../../lib/format';
 import { plural } from '../../lib/plural';
+import type { ChSettingsFacts } from './facts';
 import { passwordProblem as newPasswordProblem } from '../onboard/logic';
 
 /**
@@ -164,6 +165,8 @@ export interface ChSettingsData {
    *  `inactiveOn`: with no active team, the one that still holds the player's place, marked inactive (login-04). */
   membership: Section<{ team: { id: string; name: string; orgName: string | null; rounds?: number | null } | null; inactiveOn?: { name: string | null } | null; requests: ChJoinRequest[] }> | null;
   coachhelm: Section<ChCoachHelmSettings> | null;
+  /** What the lead cards are drawn from (facts.ts). Absent, each section opens on its forms. */
+  facts?: ChSettingsFacts;
 }
 
 /** A player's team and pending join requests (a read that worked). */

@@ -19,7 +19,7 @@ import { PickerSheet } from './sheets';
  */
 
 /** A group of rows: heading, card, footnote. */
-export function Group({ title, note, code, saved, busy, children }: { title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
+export function Group({ id: anchor, title, note, code, saved, busy, children }: { /** For a link that brings the group into view (reveal.ts). */ id?: string; title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
   return (
     <PresenceRow as="section" className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
@@ -31,7 +31,7 @@ export function Group({ title, note, code, saved, busy, children }: { title?: st
           {saved !== undefined && <SavedMark show={saved} />}
         </div>
       )}
-      <div className="ch-setm-card">{children}</div>
+      <div id={anchor} className="ch-setm-card">{children}</div>
       {note && <p className="ch-setm-note">{note}</p>}
     </PresenceRow>
   );

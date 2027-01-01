@@ -8,6 +8,7 @@ import { golfDetailsProblem, golfDetailsReady, golfDetailsShown, golfDetailsToSa
 import { continueRoundHref, SAVE_COPY, useMembership } from '../hooks';
 import { ReadFailed, ReadsFailed, useSaveAction, useWrongField } from '../parts';
 import { golfReadsFailed } from '../Golf';
+import { PlayerLead } from '../widgets';
 import { LiveRoundsGroup } from '../LiveRounds';
 import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
 import { FieldRow, Group, NavRow } from './ui';
@@ -20,6 +21,7 @@ export function GolfPhone({ data, writes }: { data: ChSettingsData; writes: ChSe
   return (
     <>
       <ReadsFailed parts={failed} onRetry={writes.refresh} />
+      {data.golf && !data.golf.error && <PlayerLead data={data} details={data.golf.value} />}
       {data.golf?.error ? (
         <Group title="Golf details">
           <ReadFailed bare what="Your golf details" code="CH-8209" onRetry={writes.refresh} covered={covered} />

@@ -14,6 +14,7 @@ import { TermSheet } from '../classes/TermSheet';
 import { breakLine } from '../classes/term-form';
 import { Card, ReadFailed, Row } from './parts';
 import { Group, NavRow } from './phone/ui';
+import { SchoolYearBar } from './widgets';
 
 /**
  * CAL-C30: the team's term dates and no-class days, in Settings, Team (CH-8321). Home's class line opens the same two
@@ -63,7 +64,7 @@ const termRange = (t: ChClassTerm) => breakLine({ startsOn: t.classesStart, ends
 
 type Sheet = { kind: 'none' } | { kind: 'term'; id: string | null } | { kind: 'breaks' };
 
-function useSchoolCalendar(teamId: string, teamTimeZone: string | null) {
+function useSchoolCalendar(teamId: string, teamTimeZone: string | null, onTermsChange?: () => void) {
   const load = useContext(SchoolCalendarContext);
   const [read, setRead] = useState<ChSchoolCalendarRead | null>(null);
   const [sheet, setSheet] = useState<Sheet>({ kind: 'none' });
@@ -72,10 +73,19 @@ function useSchoolCalendar(teamId: string, teamTimeZone: string | null) {
   const today = todayIsoInZone(zone);
   // The newest read wins: one sheet closing right after another never shows the older answer.
   const latest = useRef(0);
+  const had = useRef<boolean | null>(null);
+  const changed = useRef(onTermsChange);
+  changed.current = onTermsChange;
   const refresh = useCallback(async () => {
     const mine = ++latest.current;
     const next = await load(teamId, today);
-    if (mine === latest.current) setRead(next);
+    if (mine !== latest.current) return;
+    setRead(next);
+    if (next.status !== 'ok') return;
+    // A first term added (or the last one taken away) changes the team's set-up list, which the page read.
+    const open = next.value.terms.some((t) => t.examsEnd >= today);
+    if (had.current !== null && had.current !== open) changed.current?.();
+    had.current = open;
   }, [load, teamId, today]);
   useEffect(() => {
     void refresh();
@@ -110,6 +120,8 @@ function useSchoolCalendar(teamId: string, teamTimeZone: string | null) {
   return {
     read,
     ready: value !== null,
+    terms,
+    today,
     shown: termsToShow(terms, today),
     breaks: value?.breaks ?? [],
     refresh: () => void refresh(),
@@ -120,12 +132,13 @@ function useSchoolCalendar(teamId: string, teamTimeZone: string | null) {
 }
 
 /** Desktop: a Settings card under Event reminders. */
-export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; teamTimeZone: string | null }) {
-  const c = useSchoolCalendar(teamId, teamTimeZone);
+export function SchoolCalendarCard({ teamId, teamTimeZone, onTermsChange }: { teamId: string; teamTimeZone: string | null; onTermsChange?: () => void }) {
+  const c = useSchoolCalendar(teamId, teamTimeZone, onTermsChange);
   if (c.read?.status === 'off') return null;
   if (c.read?.status === 'failed') return <ReadFailed what="The school calendar" code="CH-8219" onRetry={c.refresh} title="School calendar" description={NOTE} />;
   return (
     <Card id="set-school" code="CH-8321" title="School calendar" description={NOTE}>
+      <SchoolYearBar terms={c.terms} breaks={c.breaks} today={c.today} waiting={!c.ready} />
       {/* A term added or taken away comes and goes in place. The rows under it slide. The first read is a swap: a team with one term sees nothing move. */}
       {!c.ready && (
         <Row label={<SkelLine line={20} bar={12} width={96} />} help={<SkelLine line={19} bar={11} width={120} />}>
@@ -157,8 +170,8 @@ export function SchoolCalendarCard({ teamId, teamTimeZone }: { teamId: string; t
 }
 
 /** Phone: a Settings group with a row for each term, one to add a term, and one for the days with no classes. */
-export function SchoolCalendarPhone({ teamId, teamTimeZone }: { teamId: string; teamTimeZone: string | null }) {
-  const c = useSchoolCalendar(teamId, teamTimeZone);
+export function SchoolCalendarPhone({ teamId, teamTimeZone, onTermsChange }: { teamId: string; teamTimeZone: string | null; onTermsChange?: () => void }) {
+  const c = useSchoolCalendar(teamId, teamTimeZone, onTermsChange);
   if (c.read?.status === 'off') return null;
   if (c.read?.status === 'failed')
     return (
@@ -169,7 +182,10 @@ export function SchoolCalendarPhone({ teamId, teamTimeZone }: { teamId: string; 
   const next = c.breaks[0];
   return (
     <>
-      <Group title="School calendar" note={NOTE} code="CH-8321">
+      <Group id="set-school" title="School calendar" note={NOTE} code="CH-8321">
+        <div className="ch-setm-row is-info ch-setm-draw">
+          <SchoolYearBar terms={c.terms} breaks={c.breaks} today={c.today} waiting={!c.ready} />
+        </div>
         {!c.ready && (
           <div className="ch-setm-row is-info" aria-hidden>
             <span className="ch-setm-row__l">

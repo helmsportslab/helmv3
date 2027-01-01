@@ -20,6 +20,7 @@ import { openInAppBrowser } from '../../lib/in-app-browser';
 import { chTrail } from '../../lib/track';
 import { emailProblem, passwordProblem, profileProblem, type ChProfileInput, type ChSettingsData, type ChSettingsWrites } from './model';
 import { SAVE_COPY, useAppVersion, useAvatarUpload, useDeleteAccount, useReportProblem, useSignOut } from './hooks';
+import { AccountLead, Columns } from './widgets';
 import { Card, Field, focusProblemField, ReadFailed, Row, useDraft, useReportDirty, useSaveAction, useWrongField } from './parts';
 
 export function AccountSection({
@@ -35,16 +36,21 @@ export function AccountSection({
   onInvite: () => void;
 }) {
   return (
-    <>
+    <Columns
+      main={<>
+      <AccountLead data={data} icon={UserRound} />
       {data.profile.error ? <ReadFailed what="Your profile" code="CH-8201" onRetry={writes.refresh} title="Profile" description={data.role === 'coach' ? 'How players and staff see you across GolfHelm.' : 'How your coaches and teammates see you.'} /> : <ProfileCard data={data} profile={data.profile.value} writes={writes} />}
       <EmailCard email={data.email} writes={writes} />
       <PasswordCard writes={writes} hasEmail={!!data.email} />
+      </>}
+      side={<>
       <HelpCard />
       <PrivacyCard />
       <BlockedPeopleCard />
       <SessionCard writes={writes} />
       <DangerCard role={data.role} writes={writes} onDeleted={onDeleted} onInvite={onInvite} />
-    </>
+      </>}
+    />
   );
 }
 

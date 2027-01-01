@@ -16,13 +16,14 @@ import type { ChCoachHelmSettings, ChSettingsData, ChSettingsWrites } from './mo
 import { useCoachHelmPower } from './hooks';
 import { Card, instantFailureBody, ReadFailed, Row, SavedMark, SettingSwitch, useSavedKeys } from './parts';
 import { plural } from '../../lib/plural';
+import { Columns, CoverageLead } from './widgets';
 
 export type Phil = CoachPhilosophy & { id: string | null };
 
 export function CoachHelmSection({ data, writes }: { data: ChSettingsData; writes: ChSettingsWrites }) {
   if (!data.coachhelm) return null;
   if (data.coachhelm.error) return <ReadFailed what="Your CoachHelm settings" code="CH-8211" onRetry={writes.refresh} title="CoachHelm" description="The AI coaching assistant on your dashboards." />;
-  return <CoachHelmBody initial={data.coachhelm.value} writes={writes} />;
+  return <CoachHelmBody data={data} initial={data.coachhelm.value} writes={writes} />;
 }
 
 /**
@@ -132,14 +133,14 @@ export function usePhilosophy(initial: Phil, writes: ChSettingsWrites) {
   return { p, change, status, saved, any };
 }
 
-function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
+function CoachHelmBody({ data, initial, writes }: { data: ChSettingsData; initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
   const { p, change, saved, any } = usePhilosophy(initial.philosophy, writes);
   const floor = confidenceFloorForSensitivity(p.alertSensitivity);
 
   return (
-    <>
-      <PowerCard initial={initial} writes={writes} />
-
+    <Columns
+      main={<>
+      <CoverageLead fact={data.facts?.rounds} minRounds={p.minRoundsForSignal} lookbackDays={p.patternLookbackDays} sure={Math.max(floor, p.minInsightConfidence)} paused={pausedWords(initial)} onRetry={writes.refresh} />
       {/* Every control on this page is one CoachHelm or Stats reads (coachhelm-settings-read.test.ts). The priority order, the
           alert kinds, their thresholds, the delivery choice and the insight, prediction and pattern switches were saved and read
           by nothing, so they are gone; their saved columns stay. */}
@@ -181,6 +182,9 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
         </div>
       </Card>
 
+      </>}
+      side={<>
+      <PowerCard initial={initial} writes={writes} />
       <Card id="set-windows" title="Analysis windows" description="How far back CoachHelm and Stats look." aside={<SavedMark show={any('minHolePlaysForRanking', 'patternLookbackDays')} />}>
         <div className="ch-set-sliders">
           <Slider
@@ -210,7 +214,6 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
           />
         </Row>
       </Card>
-
       <Card id="set-display" title="Display" description="How much each CoachHelm note says. The strokes-gained baseline follows your team: the Tour for men’s teams, the women’s tour for women’s.">
         {/* DF-C-11: "Show strokes gained" and "Show advanced statistics" were saved but no screen or CoachHelm read either, so
             turning one off changed nothing. They are gone until a screen honours them; the columns stay. */}
@@ -227,9 +230,13 @@ function CoachHelmBody({ initial, writes }: { initial: ChCoachHelmSettings; writ
           />
         </Row>
       </Card>
-    </>
+      </>}
+    />
   );
 }
+
+/** Why CoachHelm is quiet whatever the sliders say, or null while it is on. */
+export const pausedWords = (c: ChCoachHelmSettings): string | null => (c.team && !c.team.enabled ? 'Paused for the team' : c.coach.enabled ? null : 'Off on your pages');
 
 function PowerCard({ initial, writes }: { initial: ChCoachHelmSettings; writes: ChSettingsWrites }) {
   const { coach, team, pending, saved, setCoachOn, setTeamOn } = useCoachHelmPower(initial, writes);
