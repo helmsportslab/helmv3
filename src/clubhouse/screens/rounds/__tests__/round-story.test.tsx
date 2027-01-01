@@ -14,7 +14,7 @@ import { PREVIEW_REVIEW, PREVIEW_REVIEW_COACH, PREVIEW_REVIEW_HISTORY, PREVIEW_R
 import { ToastProvider } from '../../../ui/Toast';
 import { RoundReview } from '../RoundReview';
 import { headFigures, rankWords, scoreAxis } from '../RoundStory';
-import { againstUsual, decided, missedGreens, whyOver, whyWon } from '../round-story';
+import { againstUsual, decided, missedGreens, pattern, whyOver, whyWon } from '../round-story';
 
 Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
@@ -55,6 +55,32 @@ describe('why a hole went the way it did, from its own shots', () => {
     expect(won(shot('Tee', 'rough', '300 yds'), shot('Around green', 'green', '20 yds'), shot('Putt', 'hole', '3 ft'))).toBe('Up and down from 20 yds in the rough');
     expect(won(shot('Tee', 'fairway', '400 yds'), shot('Approach', 'hole', '150 yds'))).toBe('Holed out from 150 yds');
   });
+  it('one bad shot is told once, as the penalty it took', () => {
+    const ob = [shot('Tee', 'other' as never, '400 yds', { miss: 'missed right' }), shot('Penalty', 'penalty', null, { penalty: true }), shot('Tee', 'fairway', '400 yds'), shot('Approach', 'green', '150 yds'), shot('Putt', 'green', '30 ft'), shot('Putt', 'hole', '2 ft')];
+    expect(whyOver(hole(1, 4, 6, ob, { fairway: false, gir: false }))).toBe('Penalty off the tee');
+    const wet = [shot('Tee', 'fairway', '400 yds'), shot('Approach', 'other' as never, '150 yds', { miss: 'missed right' }), shot('Penalty', 'penalty', null, { penalty: true }), shot('Around green', 'green', '40 yds'), shot('Putt', 'hole', '4 ft')];
+    expect(whyOver(hole(1, 4, 5, wet, { fairway: true, gir: false }))).toBe('Penalty on the approach');
+  });
+  it('a par 5’s second shot is not called a miss, and a chip after a putt is not one to reach the green', () => {
+    const layUp = [shot('Tee', 'fairway', '520 yds'), shot('Approach', 'fairway', '250 yds', { miss: 'missed short' }), shot('Around green', 'rough', '45 yds'), shot('Around green', 'green', '10 yds'), shot('Putt', 'green', '20 ft'), shot('Putt', 'hole', '2 ft')];
+    expect(whyOver(hole(1, 5, 6, layUp, { gir: false }))).toBe('2 shots to reach the green from 45 yds');
+    const off = [shot('Tee', 'rough', '180 yds'), shot('Around green', 'green', '20 yds'), shot('Putt', 'rough', '40 ft'), shot('Around green', 'green', '10 yds'), shot('Putt', 'hole', '2 ft')];
+    expect(whyOver(hole(1, 3, 5, off, { gir: false }))).toBe('No up and down from 20 yds');
+  });
+  it('an up and down is the last chip and one putt, and only a holed putt was holed', () => {
+    expect(whyWon(hole(1, 4, 4, [shot('Tee', 'rough', '400 yds'), shot('Around green', 'rough', '45 yds'), shot('Around green', 'green', '15 yds'), shot('Putt', 'hole', '3 ft')], { gir: false }))).toBe('Up and down from 15 yds in the rough');
+    expect(whyWon(hole(1, 4, 3, [shot('Tee', 'fairway', '400 yds'), shot('Approach', 'green', '150 yds'), shot('Putt', 'green', '40 ft')]))).toBeNull();
+  });
+  it('a par after a missed green is a save with or without its shots', () => {
+    expect(decided([hole(1, 4, 4, [], { gir: false })]).won.map((h) => [h.n, h.saved, h.why])).toEqual([[1, true, null]]);
+  });
+  it('names what most of the strokes have in common, and nothing when they have nothing', () => {
+    const bogey = (n: number, more: Partial<ChReviewHole>) => hole(n, 4, 5, [], more);
+    expect(pattern([bogey(1, { gir: false }), bogey(2, { gir: false }), bogey(3, { gir: true })])).toBe('2 of the 3 strokes given away came after a missed green');
+    expect(pattern([bogey(1, { gir: false, putts: 3 }), bogey(2, { gir: false, putts: 3 })])).toBe('Both strokes given away came on holes with three putts or more');
+    expect(pattern([bogey(1, { gir: false }), bogey(2, { gir: true }), bogey(3, { gir: true })])).toBeNull();
+    expect(pattern([hole(1, 4, 4, [])])).toBeNull();
+  });
   it('the strokes on both sides add up to the score against par', () => {
     const { gave, earned } = decided(PREVIEW_REVIEW.holes);
     expect(gave - earned).toBe(PREVIEW_REVIEW.holes.reduce((a, h) => a + h.score! - h.par!, 0));
@@ -91,8 +117,15 @@ describe('the usual and the rounds here, from the other rounds', () => {
     expect([p.rank, p.tied, p.of, p.average]).toEqual([2, true, 6, 76]);
     expect(rankWords(p)).toBe('Ties the 2nd lowest of 6 rounds here');
     expect(rankWords({ rank: 1, tied: false, of: 6 })).toBe('Lowest of 6 rounds here');
+    expect(rankWords({ rank: 6, tied: false, of: 6 })).toBe('Highest of 6 rounds here');
+    expect(rankWords({ rank: 5, tied: true, of: 6 })).toBe('Ties the highest of 6 rounds here');
     expect(p.rounds.at(-1)).toEqual({ id: 'me', date: '2026-11-01', score: 75, here: true });
     expect(build(1).played).toBeNull();
+  });
+  it('a score with a nine missing is not compared', () => {
+    const h = build(6, { total_score: 40, front_nine: 40, back_nine: null });
+    expect(h.played).toBeNull();
+    expect(h.figures!.score).toBeNull();
   });
   it('a nine has neither', () => {
     const h = build(6, { holes_played: 9 });
@@ -114,6 +147,18 @@ const FIGURES: ChUsualFigures = { rounds: 9, practice: false, score: 76.3, fairw
 const history = { ...(PREVIEW_REVIEW_HISTORY.history as ChReviewHistory), figures: FIGURES };
 
 describe('the round’s story on the page', () => {
+  it('By par keeps par on its axis whatever the averages', () => {
+    const holes = PREVIEW_REVIEW.holes.map((h, i) => ({ ...h, score: h.par === 3 ? h.par - (i < 4 ? 1 : 0) : h.par! + 2 }));
+    show({ ...PREVIEW_REVIEW, holes });
+    expect(card('By par').querySelector('.ch-rv-pars__axis')!.textContent).toBe('−1Par+1+2');
+  });
+
+  it('the open hole is marked in both lists', () => {
+    show(PREVIEW_REVIEW);
+    const open = holeTitle().match(/\d+/)![0];
+    expect(card('What decided it').querySelector('[aria-current="true"]')!.textContent).toMatch(new RegExp(`^Hole ${open},`));
+  });
+
   it('a hole in What decided it, and one in Around the green, opens that hole', async () => {
     const user = userEvent.setup();
     show(PREVIEW_REVIEW);
@@ -145,6 +190,9 @@ describe('the round’s story on the page', () => {
     cleanup();
     show({ ...PREVIEW_REVIEW_COACH, playerName: null, playerFormer: true, coachView: true });
     expect(document.querySelector('[data-ctl="CTL-P011-275"]')).toBeNull();
+    cleanup();
+    show({ ...PREVIEW_REVIEW_COACH, history, playerName: null, playerFormer: true, coachView: true });
+    expect(document.querySelector('[data-ctl="CTL-P011-274"]')).toBeNull();
   });
 
   it('Rounds here: every other round is a link, this one is not, and the course opens for the same player', () => {

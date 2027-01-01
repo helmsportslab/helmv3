@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Flag } from 'lucide-react';
-import { distribution, type ChReviewHole, type ChReviewTypeEdit, type ChRoundReview } from '../../data/round-review-shape';
+import { type ChReviewHole, type ChReviewTypeEdit, type ChRoundReview } from '../../data/round-review-shape';
 import { HISTORY_FAILED, type ChReviewHistory, type ChUsualFigures } from '../../data/round-history-shape';
 import type { ChDebrief } from '../../data/round-debrief-shape';
 import { courseHref } from '../../data/course-key';
@@ -91,18 +91,9 @@ function gameHref(leg: (typeof SG_LEGS)[number][0], r: ChRoundReview, coach: boo
   return rebuiltHref(`/golf/dashboard/stats?${coach ? `player=${encodeURIComponent(r.playerId)}&` : ''}tab=game#gm-${part}`, coach ? 'coach' : 'player');
 }
 
-/** The scoring bar's segments, best first. A bar holds only what the round has. */
-const RESULTS: Array<{ of: string; one: string; many: string; is: string }> = [
-  { of: 'Eagle+', one: 'Eagle or better', many: 'Eagles or better', is: 'eagle' },
-  { of: 'Birdie', one: 'Birdie', many: 'Birdies', is: 'birdie' },
-  { of: 'Par', one: 'Par', many: 'Pars', is: 'par' },
-  { of: 'Bogey', one: 'Bogey', many: 'Bogeys', is: 'bogey' },
-  { of: 'Double+', one: 'Double or worse', many: 'Doubles or worse', is: 'double' },
-];
-
 /**
  * The round's strokes gained: the total, then the four legs as bars either side of zero on a scale the round sets (its
- * longest leg, at least 1). Under them, how the holes were scored and every hole that cost a stroke. A round
+ * longest leg, at least 1), with the player's usual marked on each. A round
  * posted without shots has no strokes gained, and says so in one line.
  */
 function StrokesCard({ review: r, coach, usual, whose, waiting, onRetry, retrying }: { review: ChRoundReview; coach: boolean; usual: ChUsualFigures | null; whose: string; waiting: boolean; onRetry: () => void; retrying: boolean }) {
@@ -113,10 +104,6 @@ function StrokesCard({ review: r, coach, usual, whose, waiting, onRetry, retryin
   const dearest = sg ? SG_LEGS.reduce((a, b) => ((sg[b[0]] ?? 0) < (sg[a[0]] ?? 0) ? b : a)) : null;
   const season = dearest && (sg?.[dearest[0]] ?? 0) <= -0.05 ? gameHref(dearest[0], r, coach) : null;
   const tone = (v: number | null) => ' ' + changeTone(v, false, 1);
-  const results = useMemo(() => {
-    const counts = distribution(r.holes);
-    return RESULTS.map((k) => ({ ...k, count: counts.find((d) => d.label === k.of)?.count ?? 0 })).filter((k) => k.count > 0);
-  }, [r.holes]);
   return (
     <Tile
       className="ch-rv-tile ch-rv-sg"
@@ -173,23 +160,6 @@ function StrokesCard({ review: r, coach, usual, whose, waiting, onRetry, retryin
           No strokes gained for this round. It is worked out from shots tracked hole by hole.
         </p>
       )}
-      {results.length > 0 && !r.holesError && (
-        <div className="ch-rv-dist">
-          <span className="ch-rv-dist__b" aria-hidden="true">
-            {results.map((k) => (
-              <i key={k.of} className={`is-${k.is}`} style={{ '--ch-rv-p': k.count } as CSSProperties} />
-            ))}
-          </span>
-          <ul className="ch-rv-dist__k" aria-label="Scoring distribution">
-            {results.map((k) => (
-              <li key={k.of}>
-                <i className={`is-${k.is}`} aria-hidden="true" />
-                <b className="ch-num">{k.count}</b> {k.count === 1 ? k.one : k.many}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       {season && dearest && (
         <Link data-ctl="CTL-P011-275" href={season} className="ch-rv-go is-foot">
           <span>{`${dearest[1]} cost the most`}</span>
@@ -203,22 +173,32 @@ function StrokesCard({ review: r, coach, usual, whose, waiting, onRetry, retryin
   );
 }
 
+/** The usual under a card's own line, its place held while the other rounds are on their way. */
+function UsualLine({ said, waiting }: { said: string | null; waiting: boolean }) {
+  if (!said && !waiting) return null;
+  return (
+    <p className={'ch-rv-tousual is-line ch-num' + (said ? '' : ' is-waiting')} aria-hidden={said ? undefined : true}>
+      {said ? `Usually ${said}` : '\u00a0'}
+    </p>
+  );
+}
+
 const COUNT_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
-function PuttingCard({ review: r, usual }: { review: ChRoundReview; /** Only where the masthead has no room for it. */ usual: ChUsualFigures | null }) {
+function PuttingCard({ review: r, usual, waiting }: { review: ChRoundReview; /** Only where the masthead has no room for it. */ usual: ChUsualFigures | null; waiting: boolean }) {
   const split = puttSplit(r.holes);
   const threes = split?.three ?? 0;
   const sub = r.putts == null ? null : [plural(r.putts, 'putt'), threes > 0 ? `${COUNT_WORD[threes] ?? threes} ${pluralWord(threes, 'three-putt')}` : null].filter(Boolean).join(', ');
   return (
     <Tile title="Putting" className="ch-rv-tile ch-rv-pic">
       {sub && <p className="ch-rv-sub ch-num">{sub}</p>}
-      {r.putts != null && usual?.putts != null && <p className="ch-rv-tousual is-line ch-num">{`Usually ${formatFixed(usual.putts, 1)}`}</p>}
+      <UsualLine said={r.putts != null && usual?.putts != null ? formatFixed(usual.putts, 1) : null} waiting={waiting} />
       <PuttingViz holes={r.holes} />
     </Tile>
   );
 }
 
-function TeeToGreenCard({ review: r, usual }: { review: ChRoundReview; /** Only where the masthead has no room for it. */ usual: ChUsualFigures | null }) {
+function TeeToGreenCard({ review: r, usual, waiting }: { review: ChRoundReview; /** Only where the masthead has no room for it. */ usual: ChUsualFigures | null; waiting: boolean }) {
   const usually = [r.fairways && usual?.fairways != null ? `${formatFixed(usual.fairways * r.fairways.of, 1)} fairways` : null, r.greens && usual?.greens != null ? `${formatFixed(usual.greens * r.greens.of, 1)} greens` : null].filter(Boolean).join(', ');
   const approach = approachFinish(r.holes);
   const misses = teeMisses(r.holes);
@@ -236,7 +216,7 @@ function TeeToGreenCard({ review: r, usual }: { review: ChRoundReview; /** Only 
           )}
         </p>
       )}
-      {usually && <p className="ch-rv-tousual is-line ch-num">{`Usually ${usually}`}</p>}
+      <UsualLine said={usually || null} waiting={waiting} />
       <TeeToGreen holes={r.holes} />
       {((misses.left > 0 || misses.right > 0) || approach) && (
         <dl className="ch-rv-facts ch-num">
@@ -686,7 +666,7 @@ export function RoundReview({
   };
   const decidedCard = card && (
     <SectionBoundary surface="rounds.review.decided" label="What decided it" code="CH-11203">
-      <DecidedCard key={r.id} review={r} onHole={openHole} />
+      <DecidedCard key={r.id} review={r} sel={sel} onHole={openHole} />
     </SectionBoundary>
   );
   const byPar = card && (
@@ -696,7 +676,7 @@ export function RoundReview({
   );
   const around = card && (
     <SectionBoundary surface="rounds.review.around" label="Around the green" code="CH-11203">
-      <AroundGreenCard key={r.id} review={r} usual={usual} onHole={openHole} />
+      <AroundGreenCard key={r.id} review={r} usual={usual} waiting={waitsHistory} sel={sel} onHole={openHole} />
     </SectionBoundary>
   );
   const here = r.history?.played && (
@@ -717,8 +697,8 @@ export function RoundReview({
       />
     </SectionBoundary>
   );
-  const tee = card && <TeeToGreenCard review={r} usual={phone ? usual : null} />;
-  const putts = card && <PuttingCard review={r} usual={phone ? usual : null} />;
+  const tee = card && <TeeToGreenCard review={r} usual={phone ? usual : null} waiting={phone && waitsHistory} />;
+  const putts = card && <PuttingCard review={r} usual={phone ? usual : null} waiting={phone && waitsHistory} />;
   const saying = card && says.length > 0 && <RoundSays figures={says} />;
   const words = (debriefPending || r.debrief || recap || r.notes) && <WordsCard review={r} recap={recap} pending={debriefPending} coach={coach} holesScored={holesScored} />;
   const empty = !card && !r.holesError && (
@@ -813,10 +793,11 @@ export function RoundReview({
       ) : (
         <>
           {empty}
+          {coach && decidedCard}
           {scorecard}
           {!coach && note}
           {!coach && fixes}
-          {decidedCard}
+          {!coach && decidedCard}
           {!coach ? (
             playerCols
           ) : card ? (

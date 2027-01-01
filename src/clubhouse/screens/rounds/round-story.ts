@@ -1,5 +1,4 @@
 import type { ChReviewHole, ChReviewShot } from '../../data/round-review-shape';
-import { plural } from '../../lib/plural';
 import { feetOf, flow, type FlowPoint } from './round-insights';
 
 /**
@@ -13,12 +12,11 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const puttsOf = (h: ChReviewHole) => h.putts ?? (h.shots.filter((s) => s.kind === 'Putt' && !s.penalty).length || null);
 const played = (h: ChReviewHole) => h.shots.filter((s) => !s.penalty);
 
-/** The first shot from around the green: how far out, and what it lay in (where the shot before it finished). */
-function chip(h: ChReviewHole): { from: string | null; lie: string | null; count: number } | null {
+/** The shots from around the green before the first putt: each one's distance, and what it lay in (where the shot before it finished). */
+function chips(h: ChReviewHole): Array<{ from: string | null; lie: string | null }> {
   const shots = played(h);
-  const i = shots.findIndex((s) => s.kind === 'Around green');
-  if (i < 0) return null;
-  return { from: shots[i]!.from, lie: i > 0 ? (LIE[shots[i - 1]!.lie] ?? null) : null, count: shots.filter((s) => s.kind === 'Around green').length };
+  const putt = shots.findIndex((s) => s.kind === 'Putt');
+  return shots.flatMap((s, i) => (s.kind === 'Around green' && (putt < 0 || i < putt) ? [{ from: s.from, lie: i > 0 ? (LIE[shots[i - 1]!.lie] ?? null) : null }] : []));
 }
 
 const missed = (s: ChReviewShot | undefined) => s?.miss?.replace(/^missed /, '') ?? null;
@@ -28,25 +26,28 @@ export function whyOver(h: ChReviewHole): string | null {
   if (!h.shots.length) return null;
   const shots = played(h);
   const putts = puttsOf(h);
-  const c = chip(h);
+  const near = chips(h);
+  const c = near[0];
   // `cost` ranks the reasons; `at` is the order of play.
   const why: Array<{ cost: number; at: number; words: string }> = [];
   const lost = h.shots.findIndex((s) => s.lie === 'penalty' || s.penalty);
+  // The stroke that took the penalty: its own row, or the one before the penalty's. It is one bad shot, so it gives one reason.
+  const by = lost < 0 ? undefined : h.shots[lost]!.kind === 'Penalty' ? h.shots[lost - 1] : h.shots[lost];
   if (lost >= 0) {
-    const s = h.shots[lost]!;
-    const by = s.penalty && s.kind === 'Penalty' ? h.shots[lost - 1] : s;
     why.push({ cost: 6, at: lost, words: `penalty ${OFF[by?.kind ?? ''] ?? ''}`.trim() });
   }
   const tee = shots.find((s) => s.kind === 'Tee');
-  if (h.fairway === false && lost !== 0 && tee) why.push({ cost: 1, at: 0, words: `missed the fairway${missed(tee) ? ` ${missed(tee)}` : ''}` });
+  if (h.fairway === false && tee && tee !== by) why.push({ cost: 1, at: 0, words: `missed the fairway${missed(tee) ? ` ${missed(tee)}` : ''}` });
   // The last approach is the one that had the green to find; one before it was a lay-up.
   const approach = shots.findLastIndex((s) => s.kind === 'Approach');
-  if (h.gir === false && approach >= 0 && shots[approach]!.lie !== 'green' && missed(shots[approach])) why.push({ cost: 2, at: approach, words: `approach missed ${missed(shots[approach])}` });
-  if (c && c.count >= 2) why.push({ cost: 4, at: 50, words: `${c.count} shots to reach the green${c.from ? ` from ${c.from}` : ''}` });
+  // A par 5's second shot that left a chip may have been a lay-up, which the tracker also asks a side of.
+  const layUp = h.par === 5 && approach === 1 && near.length > 0;
+  if (h.gir === false && approach >= 0 && !layUp && shots[approach] !== by && shots[approach]!.lie !== 'green' && missed(shots[approach])) why.push({ cost: 2, at: approach, words: `approach missed ${missed(shots[approach])}` });
+  if (c && near.length >= 2) why.push({ cost: 4, at: 50, words: `${near.length} shots to reach the green${c.from ? ` from ${c.from}` : ''}` });
   if (putts != null && putts >= 3) {
     const first = shots.find((s) => s.kind === 'Putt');
     why.push({ cost: 5, at: 60, words: `${putts} putts${first?.from ? ` from ${first.from}` : ''}` });
-  } else if (c && c.count === 1 && putts === 2) why.push({ cost: 3, at: 50, words: `no up and down${c.from ? ` from ${c.from}` : ''}` });
+  } else if (c && near.length === 1 && putts === 2) why.push({ cost: 3, at: 50, words: `no up and down${c.from ? ` from ${c.from}` : ''}` });
   if (!why.length) return null;
   const two = why.sort((a, b) => b.cost - a.cost).slice(0, 2).sort((a, b) => a.at - b.at);
   return upper(two.map((w) => w.words).join(', then '));
@@ -59,14 +60,14 @@ const KICK_IN_FT = 6;
 export function whyWon(h: ChReviewHole): string | null {
   const shots = played(h);
   const end = shots[shots.length - 1];
-  if (!end) return null;
-  const c = chip(h);
+  if (end?.lie !== 'hole') return null;
+  const c = chips(h).at(-1);
   const from = c?.from ? ` from ${c.from}${c.lie ? ` in ${c.lie}` : ''}` : '';
-  if (end.kind !== 'Putt') return end.lie === 'hole' && end.from ? `Holed out from ${end.from}` : null;
+  if (end.kind !== 'Putt') return end.from ? `Holed out from ${end.from}` : null;
   const putts = shots.filter((s) => s.kind === 'Putt').length;
   const ft = feetOf(end.from);
   if (putts === 1 && c) return `Up and down${from}${ft != null && ft > KICK_IN_FT ? `, holing ${end.from}` : ''}`;
-  if (putts === 1 && ft != null) return ft <= KICK_IN_FT ? `Hit it to ${end.from}` : `Holed a putt from ${end.from}`;
+  if (putts === 1 && ft != null) return ft <= KICK_IN_FT && h.gir !== false ? `Hit it to ${end.from}` : `Holed a putt from ${end.from}`;
   const on = shots.findIndex((s) => s.lie === 'green') + 1;
   return putts === 2 && on > 0 && h.par != null && on < h.par - 2 ? `On the green in ${on}` : null;
 }
@@ -87,7 +88,7 @@ export function decided(holes: readonly ChReviewHole[]): { lost: DecidedHole[]; 
     const putt = at.get(p.n)!.shots.findLast((s) => s.kind === 'Putt');
     return feetOf(putt?.from ?? null) ?? 0;
   };
-  const saves = points.filter((p) => p.delta === 0 && at.get(p.n)!.gir === false && chip(at.get(p.n)!) != null).sort((a, b) => far(b) - far(a) || a.n - b.n);
+  const saves = points.filter((p) => p.delta === 0 && at.get(p.n)!.gir === false).sort((a, b) => far(b) - far(a) || a.n - b.n);
   return {
     lost: lost.map((p) => ({ ...p, why: whyOver(at.get(p.n)!) })),
     won: [...under.map((p) => ({ ...p, why: whyWon(at.get(p.n)!) })), ...saves.map((p) => ({ ...p, why: whyWon(at.get(p.n)!), saved: true }))],
@@ -112,7 +113,7 @@ export interface MissedGreen {
 export function missedGreens(holes: readonly ChReviewHole[]): MissedGreen[] {
   return holes.flatMap((h) => {
     if (h.gir !== false || h.score == null || h.par == null) return [];
-    const c = chip(h);
+    const c = chips(h)[0];
     const putt = played(h).find((s) => s.kind === 'Putt');
     return [{ n: h.n, score: h.score, par: h.par, saved: h.score <= h.par, from: c?.from ? [c.from, c.lie?.replace(/^the /, '')].filter(Boolean).join(', ') : null, left: feetOf(putt?.from ?? null), putts: puttsOf(h) }];
   });
@@ -125,4 +126,20 @@ export function againstUsual(value: number, usual: number, whose: string): { wor
   return { words: `${Math.abs(d).toFixed(1).replace(/\.0$/, '')} ${d > 0 ? 'better' : 'worse'} than usual`, is: d > 0 ? 'better' : 'worse' };
 }
 
-export const savedWords = (saved: number, of: number) => `${saved} of ${plural(of, 'missed green')} saved`;
+/**
+ * The one thing behind most of the strokes given away, in a sentence: what the player works on and what the coach says. Half of
+ * them or more, and two at least; when two causes cover the same strokes, the narrower one is named.
+ */
+export function pattern(holes: readonly ChReviewHole[]): string | null {
+  const lost = holes.flatMap((h) => (h.score != null && h.par != null && h.score > h.par ? [{ h, by: h.score - h.par }] : []));
+  const gave = lost.reduce((a, l) => a + l.by, 0);
+  const causes: Array<[(h: ChReviewHole) => boolean, string]> = [
+    [(h) => h.shots.some((s) => s.lie === 'penalty' || s.penalty), 'on holes with a penalty'],
+    [(h) => (puttsOf(h) ?? 0) >= 3, 'on holes with three putts or more'],
+    [(h) => h.gir === false, 'after a missed green'],
+  ];
+  const counted = causes.map(([is, words]) => ({ words, n: lost.filter((l) => is(l.h)).reduce((a, l) => a + l.by, 0) }));
+  const top = counted.reduce((a, b) => (b.n > a.n ? b : a));
+  if (top.n < 2 || top.n * 2 < gave) return null;
+  return `${top.n === gave ? (gave === 2 ? 'Both' : `All ${gave}`) : `${top.n} of the ${gave}`} strokes given away came ${top.words}`;
+}

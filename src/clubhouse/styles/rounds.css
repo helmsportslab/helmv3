@@ -3977,12 +3977,12 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-usual {
   position: absolute;
   top: 50%;
-  width: 3px;
-  height: 24px;
-  margin: -12px 0 0 -1.5px;
+  width: 4px;
+  height: 28px;
+  margin: -14px 0 0 -2px;
   border-radius: var(--ch-radius-full);
   background: var(--ch-rv-brass);
-  box-shadow: 0 0 0 1.5px var(--ch-card-bg);
+  box-shadow: 0 0 0 2px var(--ch-card-bg);
   animation: ch-rv-land var(--ch-dur-base) var(--ch-ease-out);
 }
 @keyframes ch-rv-land {
@@ -4064,8 +4064,8 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-why > li + li {
   border-top: var(--ch-hairline-w) solid var(--ch-ledger-rule);
 }
-.ch-rv-why > li {
-  animation: ch-rv-land var(--ch-dur-base) var(--ch-ease-out);
+.ch-rv-why > li[style] {
+  animation: ch-rv-land var(--ch-dur-base) var(--ch-ease-out) calc(var(--ch-rv-late) * 20ms) backwards;
 }
 .ch-rv-why__row {
   display: flex;
@@ -4085,9 +4085,15 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   background: var(--ch-press-wash);
 }
 @media (hover: hover) {
-  .ch-rv-why__row:hover {
-    background: var(--ch-press-wash);
+  :is(.ch-rv-why__row, .ch-rv-morebtn, .ch-rv-plot li > a):hover:not(:active, [data-ch-pressed]) {
+    background: color-mix(in srgb, var(--ch-press-wash) 50%, transparent);
   }
+}
+.ch-rv-morebtn:is(:active, [data-ch-pressed]) {
+  background: var(--ch-press-wash);
+}
+.ch-rv-plate.is-open {
+  background: color-mix(in srgb, var(--ch-band-accent) 30%, transparent);
 }
 .ch-rv-plate {
   flex: none;
@@ -4123,14 +4129,71 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   display: block;
   text-wrap: pretty;
 }
-.ch-rv-tag {
+/* How far a chip finished from the hole, on one scale for every row. */
+.ch-rv-left {
   flex: none;
-  font: var(--ch-type-13-strong);
-  letter-spacing: var(--ch-track-13);
-  color: var(--ch-chart-loss);
+  display: grid;
+  grid-template-columns: min(30cqi, 132px) calc(42 * var(--ch-type-k));
+  align-items: center;
+  gap: var(--ch-space-2);
 }
-.ch-rv-tag.is-saved {
+.ch-rv-left > b {
+  font: var(--ch-type-15-strong);
+  letter-spacing: var(--ch-track-15);
+  text-align: end;
+}
+.ch-rv-left__t {
+  position: relative;
+  height: 20px;
+  border-inline-start: 1.5px solid var(--ch-text-primary);
+}
+.ch-rv-left__t::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: var(--ch-ledger-rule-strong);
+}
+.ch-rv-left__t > i {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border: 2px solid var(--ch-chart-loss);
+  border-radius: var(--ch-radius-full);
+  background: var(--ch-card-bg);
+}
+.ch-rv-left__t > .is-saved {
+  border-color: var(--ch-chart-gain);
+  background: var(--ch-chart-gain);
+}
+.ch-rv .ch-rv-left.is-axis {
+  justify-content: end;
+  margin: 0;
+  font: var(--ch-type-13);
+  letter-spacing: var(--ch-track-13);
+  color: var(--ch-text-secondary);
+}
+.is-axis > .ch-rv-left__t {
+  display: flex;
+  justify-content: space-between;
+  height: auto;
+  border: 0;
+}
+.is-axis > .ch-rv-left__t::before {
+  content: none;
+}
+.ch-rv-why__t em {
+  font: var(--ch-type-15-strong);
   color: var(--ch-chart-gain);
+}
+.ch-rv .ch-rv-saves__avg {
+  margin: 0;
+  font: var(--ch-type-15);
+  letter-spacing: var(--ch-track-15);
+  color: var(--ch-text-primary);
 }
 .ch-rv-morebtn {
   min-height: var(--ch-target-min);
@@ -4146,6 +4209,13 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 
 /* What decided it: strokes given away against strokes earned back. */
+.ch-rv .ch-rv-point {
+  margin: var(--ch-space-1) 0 0;
+  font: var(--ch-type-17-strong);
+  letter-spacing: var(--ch-track-17);
+  text-wrap: pretty;
+  color: var(--ch-text-primary);
+}
 .ch-rv-scale {
   display: flex;
   gap: 2px;
@@ -4205,7 +4275,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-pars > div,
 .ch-rv-pars__axis {
   display: grid;
-  grid-template-columns: calc(72 * var(--ch-type-k)) minmax(0, 1fr);
+  grid-template-columns: calc(92 * var(--ch-type-k)) minmax(0, 1fr);
   align-items: center;
 }
 .ch-rv .ch-rv-pars dt {
@@ -4304,7 +4374,7 @@ html[data-fw-theme='dark'] .ch-rd-lib {
   letter-spacing: var(--ch-track-13);
   color: var(--ch-text-secondary);
 }
-.ch-rv-tousual::before {
+.ch-rv-tousual:not(.is-waiting)::before {
   content: '';
   width: 3px;
   height: 14px;
@@ -4401,11 +4471,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 .ch-rv-plot li > a:is(:active, [data-ch-pressed]) {
   background: var(--ch-press-wash);
 }
-@media (hover: hover) {
-  .ch-rv-plot li > a:hover {
-    background: var(--ch-press-wash);
-  }
-}
 .ch-rv-plot li :is(b, i) {
   position: absolute;
   inset-inline: 0;
@@ -4447,12 +4512,6 @@ html[data-fw-theme='dark'] .ch-rd-lib {
 }
 .ch-rv.is-phone .ch-rv-plot li small {
   font-size: min(calc(13 * var(--ch-type-k)), 3.9cqi);
-}
-/* The narrowest phone: the open round's date keeps its neighbors' room. */
-@container chrv (max-width: 340px) {
-  .ch-rv-plot :is(li:has(+ .is-here), .is-here + li) small {
-    visibility: hidden;
-  }
 }
 .ch-rv-plot .is-here small {
   font: var(--ch-type-13-strong);

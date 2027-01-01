@@ -7,9 +7,9 @@ import { courseHref } from '../../data/course-key';
 import { shortDate } from '../../data/course-page-shape';
 import { holeLabel } from '../../data/hole-label';
 import type { ChReviewHistory, ChRoundsHere, ChUsualFigures } from '../../data/round-history-shape';
-import type { ChRoundReview } from '../../data/round-review-shape';
+import { distribution, type ChRoundReview } from '../../data/round-review-shape';
 import { scoreName } from './track/labels';
-import { formatFixed, formatSigned } from '../../lib/format';
+import { formatFixed, formatSigned, formatToPar } from '../../lib/format';
 import { haptic } from '../../lib/haptics';
 import { plural, pluralWord } from '../../lib/plural';
 import { rebuiltHref } from '../../shell/nav';
@@ -18,7 +18,7 @@ import { ScoreMark } from '../../ui/ScoreMark';
 import { Tile } from '../../ui/Tile';
 import type { HeadFigure } from './frame/RoundsHead';
 import { parSplit } from './round-insights';
-import { againstUsual, decided, missedGreens, type DecidedHole } from './round-story';
+import { againstUsual, decided, missedGreens, pattern, type DecidedHole } from './round-story';
 
 /**
  * The round's story, under its card (Nick, 1 Jan 2027: "more detail and intentionality on each screen"): the holes that made
@@ -26,9 +26,9 @@ import { againstUsual, decided, missedGreens, type DecidedHole } from './round-s
  * On this page brass marks the player's own usual, and nothing else drawn in a chart is brass.
  */
 
-/** A hole's number as the plate at its tee. */
-const Plate = ({ n }: { n: number | string }) => (
-  <span className="ch-rv-plate ch-num" aria-hidden="true">
+/** A hole's number as the plate at its tee; filled for the hole the page has open, as on the scorecard. */
+const Plate = ({ n, open }: { n: number | string; open: boolean }) => (
+  <span className={'ch-rv-plate ch-num' + (open ? ' is-open' : '')} aria-hidden="true">
     {n}
   </span>
 );
@@ -53,23 +53,26 @@ function useMore<T>(rows: readonly T[], first: number) {
     if (all) list.current?.querySelectorAll('button')[first]?.focus({ preventScroll: true });
   }, [all, first]);
   const over = rows.length > first + 1;
-  return { list, shown: all || !over ? rows : rows.slice(0, first), rest: all || !over ? 0 : rows.length - first, open: () => setAll(true) };
+  /** The rows a press brought in follow each other by a frame or so; the rest were already there. */
+  const late = (i: number) => (all && i >= first ? ({ '--ch-rv-late': Math.min(i - first, 6) } as CSSProperties) : undefined);
+  return { list, late, shown: all || !over ? rows : rows.slice(0, first), rest: all || !over ? 0 : rows.length - first, open: () => setAll(true) };
 }
 
 const ROWS = 4;
 
-function DecidedRows({ rows, label, nineStart, onHole }: { rows: readonly DecidedHole[]; label: string; nineStart: ChRoundReview['nineStart']; onHole: (n: number) => void }) {
-  const { list, shown, rest, open } = useMore(rows, ROWS);
+function DecidedRows({ rows, label, nineStart, sel, onHole }: { rows: readonly DecidedHole[]; label: string; nineStart: ChRoundReview['nineStart']; sel: number; onHole: (n: number) => void }) {
+  const { list, late, shown, rest, open } = useMore(rows, ROWS);
   return (
     <>
       <ul ref={list} className="ch-rv-why" aria-label={label}>
-        {shown.map((h) => {
-          const name = h.saved ? 'Par saved' : scoreName(h.score, h.par);
+        {shown.map((h, i) => {
+          // Past a triple there is no name for it, and "+4 Par 3" reads as a sum.
+          const name = h.saved ? 'Par saved' : h.delta > 3 ? `${h.delta} over` : scoreName(h.score, h.par);
           return (
-            <li key={h.n}>
-              <button data-ctl="CTL-P011-042" type="button" data-ch-press="" className="ch-rv-why__row" onClick={() => onHole(h.n)}>
+            <li key={h.n} style={late(i)}>
+              <button data-ctl="CTL-P011-042" type="button" data-ch-press="" className="ch-rv-why__row" aria-current={h.n === sel || undefined} onClick={() => onHole(h.n)}>
                 <span className="ch-sr-only">{`Hole ${holeLabel(h.n, nineStart)}, `}</span>
-                <Plate n={holeLabel(h.n, nineStart)} />
+                <Plate n={holeLabel(h.n, nineStart)} open={h.n === sel} />
                 <span className="ch-rv-why__t">
                   <b>{name}</b> <small>{`Par ${h.par}`}</small>
                   {h.why && <span>{h.why}</span>}
@@ -90,18 +93,56 @@ function DecidedRows({ rows, label, nineStart, onHole }: { rows: readonly Decide
   );
 }
 
+/** The scoring bar's segments, best first. A bar holds only what the round has. */
+const RESULTS: Array<{ of: string; one: string; many: string; is: string }> = [
+  { of: 'Eagle+', one: 'Eagle or better', many: 'Eagles or better', is: 'eagle' },
+  { of: 'Birdie', one: 'Birdie', many: 'Birdies', is: 'birdie' },
+  { of: 'Par', one: 'Par', many: 'Pars', is: 'par' },
+  { of: 'Bogey', one: 'Bogey', many: 'Bogeys', is: 'bogey' },
+  { of: 'Double+', one: 'Double or worse', many: 'Doubles or worse', is: 'double' },
+];
+
+/** How the holes were scored, as one bar and its key. */
+function Scored({ holes }: { holes: ChRoundReview['holes'] }) {
+  const results = useMemo(() => {
+    const counts = distribution(holes);
+    return RESULTS.map((k) => ({ ...k, count: counts.find((d) => d.label === k.of)?.count ?? 0 })).filter((k) => k.count > 0);
+  }, [holes]);
+  if (!results.length) return null;
+  return (
+    <div className="ch-rv-dist">
+      <span className="ch-rv-dist__b" aria-hidden="true">
+        {results.map((k) => (
+          <i key={k.of} className={`is-${k.is}`} style={{ '--ch-rv-p': k.count } as CSSProperties} />
+        ))}
+      </span>
+      <ul className="ch-rv-dist__k" aria-label="Scoring distribution">
+        {results.map((k) => (
+          <li key={k.of}>
+            <i className={`is-${k.is}`} aria-hidden="true" />
+            <b className="ch-num">{k.count}</b> {k.count === 1 ? k.one : k.many}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** What decided it: the strokes given away on one side, the strokes won on the other, each hole with what happened there. */
-export function DecidedCard({ review: r, onHole }: { review: ChRoundReview; onHole: (n: number) => void }) {
+export function DecidedCard({ review: r, sel, onHole }: { review: ChRoundReview; sel: number; onHole: (n: number) => void }) {
   const { lost, won, gave, earned } = useMemo(() => decided(r.holes), [r.holes]);
-  if (!lost.length && !won.length) return null;
+  const why = useMemo(() => pattern(r.holes), [r.holes]);
+  if (!r.holes.some((h) => h.score != null && h.par != null)) return null;
   const pick = (n: number) => {
     haptic('select');
     onHole(n);
   };
+  // How the holes were scored stands on the side with fewer rows, where there is room for it.
+  const scored = <Scored holes={r.holes} />;
   const saves = won.filter((h) => h.saved).length;
   return (
     <Tile title="What decided it" className="ch-rv-tile ch-rv-decided">
-      <p className="ch-rv-sub">{r.shotsError || r.holes.every((h) => !h.shots.length) ? 'The holes that made the score' : 'The holes that made the score, and what happened on them'}</p>
+      <p className={why ? 'ch-rv-point ch-num' : 'ch-rv-sub'}>{why ?? 'The holes that made the score'}</p>
       {(gave > 0 || earned > 0) && (
         <span className="ch-rv-scale" aria-hidden="true">
           {gave > 0 && <i className="is-loss" style={{ flexGrow: gave }} />}
@@ -113,13 +154,15 @@ export function DecidedCard({ review: r, onHole }: { review: ChRoundReview; onHo
           <h3>
             <b className="ch-num">{gave}</b> {pluralWord(gave, 'stroke')} given away
           </h3>
-          {lost.length ? <DecidedRows rows={lost} nineStart={r.nineStart} label="Holes over par" onHole={pick} /> : <p className="ch-rv-side0">No hole over par.</p>}
+          {lost.length ? <DecidedRows rows={lost} nineStart={r.nineStart} sel={sel} label="Holes over par" onHole={pick} /> : <p className="ch-rv-side0">No hole over par.</p>}
+          {won.length > lost.length && scored}
         </section>
         <section aria-label="Earned back">
           <h3>
             <b className="ch-num">{earned}</b> earned back{saves > 0 && <small className="ch-num">{`, ${plural(saves, 'par')} saved`}</small>}
           </h3>
-          {won.length ? <DecidedRows rows={won} nineStart={r.nineStart} label="Holes won or saved" onHole={pick} /> : <p className="ch-rv-side0">No birdies, and no par saved from off the green.</p>}
+          {won.length ? <DecidedRows rows={won} nineStart={r.nineStart} sel={sel} label="Holes won or saved" onHole={pick} /> : <p className="ch-rv-side0">No birdies, and no par saved from off the green.</p>}
+          {won.length <= lost.length && scored}
         </section>
       </div>
     </Tile>
@@ -134,16 +177,18 @@ export function ByParCard({ review: r, usual, whose, waiting }: { review: ChRoun
   const rows = useMemo(() => parSplit(r.holes).filter((p) => p.avg != null), [r.holes]);
   if (rows.length < 2) return null;
   const values = rows.flatMap((p) => [p.avg as number, usual?.par[p.par] ?? 0]);
-  const half = (v: number) => Math.ceil(v * 2 - 1e-9) / 2;
-  const hi = Math.max(0.5, half(Math.max(...values)));
-  const lo = -half(Math.max(0, -Math.min(...values)));
-  const step = hi - lo > 2 ? 1 : 0.5;
+  const up = (v: number, to: number) => Math.ceil(v / to - 1e-9) * to;
+  const [low, high] = [Math.max(0, -Math.min(...values)), Math.max(0.5, ...values)];
+  // Every line of the axis is a whole step from par, so par is always one of them.
+  const step = up(high, 0.5) + up(low, 0.5) > 2 ? 1 : 0.5;
+  const hi = up(high, step);
+  const lo = -up(low, step);
   const ticks = Array.from({ length: Math.floor((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
   const strokes = rows.map((p) => ({ ...p, sum: Math.round((p.avg as number) * p.holes) }));
-  const worst = strokes.reduce((a, b) => (b.sum > a.sum ? b : a));
+  const worst = strokes.reduce((a, b) => ((b.avg as number) > (a.avg as number) ? b : a));
   return (
     <Tile title="By par" className="ch-rv-tile ch-rv-bypar">
-      <p className="ch-rv-sub ch-num">{worst.sum > 0 ? `The par ${worst.par}s cost most, ${plural(worst.sum, 'stroke')} over ${plural(worst.holes, 'hole')}` : 'No kind of hole over par'}</p>
+      <p className="ch-rv-sub ch-num">{(worst.avg as number) > 0 ? `The par ${worst.par}s were hardest, ${formatSigned(worst.avg, 2)} a hole` : 'No kind of hole over par'}</p>
       <dl className="ch-rv-pars">
         {strokes.map((p) => {
           const v = p.avg as number;
@@ -153,7 +198,7 @@ export function ByParCard({ review: r, usual, whose, waiting }: { review: ChRoun
             <div key={p.par}>
               <dt>
                 {`Par ${p.par}s`}
-                <small className="ch-num">{plural(p.holes, 'hole')}</small>
+                <small className="ch-num">{`${plural(p.holes, 'hole')}, ${formatToPar(p.sum)}`}</small>
               </dt>
               <dd>
                 <span className="ch-rv-pars__track" aria-hidden="true">
@@ -186,47 +231,84 @@ export function ByParCard({ review: r, usual, whose, waiting }: { review: ChRoun
   );
 }
 
-/** Around the green: every green missed, where the next shot came from, what it left, and whether the par was saved. */
-export function AroundGreenCard({ review: r, usual, onHole }: { review: ChRoundReview; usual: ChUsualFigures | null; onHole: (n: number) => void }) {
+/** Around the green: every green missed, where the next shot came from, how far it left the first putt, and whether the par was saved. */
+export function AroundGreenCard({ review: r, usual, waiting, sel, onHole }: { review: ChRoundReview; usual: ChUsualFigures | null; waiting: boolean; sel: number; onHole: (n: number) => void }) {
   const rows = useMemo(() => missedGreens(r.holes), [r.holes]);
-  const { list, shown, rest, open } = useMore(rows, 5);
+  const { list, late, shown, rest, open } = useMore(rows, 5);
   if (!rows.length) return null;
   const saved = rows.filter((g) => g.saved).length;
+  const lefts = rows.flatMap((g) => (g.left == null ? [] : [g.left]));
+  const far = Math.max(30, Math.ceil(Math.max(0, ...lefts) / 10) * 10);
   return (
     <Tile title="Around the green" className="ch-rv-tile ch-rv-saves">
       <p className="ch-rv-sub">Par saved after a missed green</p>
       <p className="ch-rv-big">
         <b className="ch-num">{`${saved} of ${rows.length}`}</b>
-        {usual?.saves != null && <span className="ch-rv-tousual ch-num">{`Usually ${Math.round(usual.saves * 100)}%`}</span>}
+        {usual?.saves != null ? <span className="ch-rv-tousual ch-num">{`Usually ${Math.round(usual.saves * 100)}%`}</span> : waiting && <span aria-hidden="true">{'\u00a0'}</span>}
       </p>
-      <ul ref={list} className="ch-rv-why" aria-label="Greens missed">
-        {shown.map((g) => (
-          <li key={g.n}>
-            <button
-              data-ctl="CTL-P011-271"
-              type="button"
-              data-ch-press=""
-              className="ch-rv-why__row"
-              onClick={() => {
-                haptic('select');
-                onHole(g.n);
-              }}
-            >
-              <span className="ch-sr-only">{`Hole ${holeLabel(g.n, r.nineStart)}, `}</span>
-              <Plate n={holeLabel(g.n, r.nineStart)} />
-              <span className="ch-rv-why__t ch-num">
-                <b>{g.from ?? scoreName(g.score, g.par)}</b>
-                {(g.left != null || g.putts != null) && <span>{[g.left != null ? `${g.left} ft left` : null, g.putts != null ? (g.putts ? plural(g.putts, 'putt') : 'no putt needed') : null].filter(Boolean).join(', ')}</span>}
+      {/* Without shots the rows would only say again what the card above does. */}
+      {(lefts.length > 0 || rows.some((g) => g.from)) && (
+        <>
+          {lefts.length > 1 && <p className="ch-rv-saves__avg ch-num">{`${Math.round(lefts.reduce((a, b) => a + b, 0) / lefts.length)} ft left for the first putt, on average`}</p>}
+          <ul ref={list} className="ch-rv-why" aria-label="Greens missed">
+            {shown.map((g, i) => (
+              <li key={g.n} style={late(i)}>
+                <button
+                  data-ctl="CTL-P011-271"
+                  type="button"
+                  data-ch-press=""
+                  className="ch-rv-why__row"
+                  aria-current={g.n === sel || undefined}
+                  onClick={() => {
+                    haptic('select');
+                    onHole(g.n);
+                  }}
+                >
+                  <span className="ch-sr-only">{`Hole ${holeLabel(g.n, r.nineStart)}, `}</span>
+                  <Plate n={holeLabel(g.n, r.nineStart)} open={g.n === sel} />
+                  <span className="ch-rv-why__t ch-num">
+                    <b>{g.from ?? scoreName(g.score, g.par)}</b>
+                    <span>
+                      {g.saved ? <em>Saved</em> : <span className="ch-sr-only">Not saved</span>}
+                      {g.putts != null && (
+                        <>
+                          {g.saved ? ', ' : <span className="ch-sr-only">, </span>}
+                          {g.putts ? plural(g.putts, 'putt') : 'no putt needed'}
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  {g.left != null && (
+                    <span className="ch-rv-left ch-num">
+                      <span className="ch-rv-left__t" aria-hidden="true">
+                        <i className={g.saved ? 'is-saved' : undefined} style={{ left: `${(g.left / far) * 100}%` }} />
+                      </span>
+                      <b>
+                        <span className="ch-sr-only">, </span>
+                        {`${g.left} ft`}
+                        <span className="ch-sr-only"> left</span>
+                      </b>
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {lefts.length > 0 && (
+            <p className="ch-rv-left is-axis ch-num" aria-hidden="true">
+              <span className="ch-rv-left__t">
+                <span>Hole</span>
+                <span>{`${far} ft`}</span>
               </span>
-              <span className={'ch-rv-tag ' + (g.saved ? 'is-saved' : 'is-lost')}>{g.saved ? 'Saved' : 'Not saved'}</span>
+              <b />
+            </p>
+          )}
+          {rest > 0 && (
+            <button data-ctl="CTL-P011-272" type="button" data-ch-press="" className="ch-rv-morebtn" onClick={open}>
+              {`Show ${rest} more`}
             </button>
-          </li>
-        ))}
-      </ul>
-      {rest > 0 && (
-        <button data-ctl="CTL-P011-272" type="button" data-ch-press="" className="ch-rv-morebtn" onClick={open}>
-          {`Show ${rest} more`}
-        </button>
+          )}
+        </>
       )}
     </Tile>
   );
@@ -238,7 +320,8 @@ const ordinal = (n: number) => `${n}${SUFFIX[ORDINAL.select(n)] ?? 'th'}`;
 
 /** "Lowest of 10 rounds here", "4th lowest of 10 rounds here", "Ties 2nd lowest of 10 rounds here". */
 export function rankWords(p: Pick<ChRoundsHere, 'rank' | 'tied' | 'of'>): string {
-  const place = p.rank === 1 ? 'lowest' : `${ordinal(p.rank)} lowest`;
+  const last = p.rank > 1 && p.rank === p.of - (p.tied ? 1 : 0);
+  const place = last ? 'highest' : p.rank === 1 ? 'lowest' : `${ordinal(p.rank)} lowest`;
   return p.tied ? `Ties the ${place} of ${p.of} rounds here` : `${place.charAt(0).toUpperCase()}${place.slice(1)} of ${p.of} rounds here`;
 }
 
@@ -270,7 +353,8 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
   const d = againstUsual(own.score, played.average, '');
   const diff = Math.abs(played.average - own.score);
   const name = course?.name ?? r.course;
-  const href = course && rebuiltHref(courseHref(course.key, coach ? { player: r.playerId } : {}), coach ? 'coach' : 'player');
+  // The course page is for players on the team.
+  const href = course && !(coach && r.playerFormer) && rebuiltHref(courseHref(course.key, coach ? { player: r.playerId } : {}), coach ? 'coach' : 'player');
   return (
     <Tile
       title="Rounds here"
@@ -296,6 +380,7 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
             <i className="is-line" aria-hidden="true" />
             {`Average of the other ${played.of - 1}: ${formatFixed(played.average, 1)}`}
           </p>
+          {rounds.length < played.of && <p className="ch-rv-sub ch-num">{`${rounds.length} of the ${played.of} drawn`}</p>}
         </div>
         <div className="ch-rv-plot ch-num" role="group" aria-labelledby={id}>
           <span id={id} className="ch-sr-only">{`Scores here, oldest first. Average ${formatFixed(played.average, 1)}.`}</span>
@@ -335,7 +420,7 @@ export function RoundsHereCard({ review: r, course, played, coach, phone }: { re
                         <span className="ch-sr-only">, this round</span>
                       </span>
                     ) : (
-                      <Link data-ctl="CTL-P011-273" href={`/golf/dashboard/rounds/${h.id}`} prefetch={false}>
+                      <Link data-ctl="CTL-P011-273" href={`/golf/dashboard/rounds/${h.id}`} prefetch={false} data-ch-press="">
                         {face}
                       </Link>
                     )}

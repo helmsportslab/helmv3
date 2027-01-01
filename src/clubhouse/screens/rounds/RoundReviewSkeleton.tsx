@@ -175,6 +175,14 @@ export function RoundReviewSkeleton() {
                 </li>
               ))}
             </ul>
+            {rows === 2 && (
+              <div className="ch-rv-dist">
+                <W is="scores" />
+                <p className="ch-rv-dist__k">
+                  <W is="sub" />
+                </p>
+              </div>
+            )}
           </section>
         ))}
       </div>
@@ -198,12 +206,6 @@ export function RoundReviewSkeleton() {
           </div>
         ))}
       </dl>
-      <div className="ch-rv-dist" aria-hidden="true">
-        <W is="scores" />
-        <p className="ch-rv-dist__k">
-          <W is="sub" />
-        </p>
-      </div>
     </Card>
   );
   return (
@@ -222,8 +224,9 @@ export function RoundReviewSkeleton() {
       ) : (
         <>
           {note}
+          {coach && decided}
           {scorecard}
-          {decided}
+          {!coach && decided}
           <div className="ch-rv-cols">
             <div>{coach ? strokes : hole}</div>
             <div>{coach ? hole : strokes}</div>

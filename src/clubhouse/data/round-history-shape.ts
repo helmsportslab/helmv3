@@ -127,20 +127,23 @@ const mean = (xs: readonly number[]): number | null => (xs.length ? xs.reduce((a
 const numbers = (xs: ReadonlyArray<number | null | undefined>) => xs.filter((x): x is number => x != null);
 /** A figure stored on each round is a usual only from as many rounds as the usual itself needs. */
 const floored = (xs: ReadonlyArray<number | null | undefined>) => (numbers(xs).length >= USUAL_MIN_ROUNDS ? mean(numbers(xs)) : null);
-const share = (xs: ReadonlyArray<boolean | null>) => mean(xs.filter((x): x is boolean => x != null).map(Number));
+/** The mean over every hole that has the figure, when enough of the rounds have one. */
+const across = (cards: ReadonlyArray<readonly ChPlayHole[]>, of: (h: ChPlayHole) => number | boolean | null) => {
+  const each = cards.map((c) => numbers(c.map((h) => { const v = of(h); return v == null ? null : Number(v); })));
+  return each.filter((xs) => xs.length).length >= USUAL_MIN_ROUNDS ? mean(each.flat()) : null;
+};
 
 function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray<readonly ChPlayHole[]>, practice: boolean): ChUsualFigures | null {
   if (rounds.length < USUAL_MIN_ROUNDS) return null;
-  const holes = cards.flat();
-  const toPar = (par: number) => mean(holes.filter((h) => h.par === par && h.score != null).map((h) => (h.score as number) - h.par));
+  const toPar = (par: number) => across(cards, (h) => (h.par === par && h.score != null ? h.score - h.par : null));
   return {
     rounds: rounds.length,
     practice,
     score: floored(rounds.map((r) => r.total_score)),
-    fairways: share(holes.filter((h) => h.par !== 3).map((h) => h.fairway)),
-    greens: share(holes.map((h) => h.gir)),
+    fairways: across(cards, (h) => (h.par === 3 ? null : h.fairway)),
+    greens: across(cards, (h) => h.gir),
     putts: floored(rounds.map((r) => recordedPutts(r.total_putts))),
-    saves: share(holes.filter((h) => h.gir === false && h.score != null).map((h) => (h.score as number) <= h.par)),
+    saves: across(cards, (h) => (h.gir === false && h.score != null ? h.score <= h.par : null)),
     sg: {
       total: floored(rounds.map((r) => r.strokes_gained_total)),
       tee: floored(rounds.map((r) => r.strokes_gained_tee)),
@@ -154,7 +157,7 @@ function usualFigures(rounds: readonly ChHistoryRoundRow[], cards: ReadonlyArray
 
 /** This round among the player's 18-hole rounds here, by date; the drawn ones always hold this round. */
 function roundsHere(round: ChHistoryRound, courseOthers: readonly ChHistoryRoundRow[]): ChRoundsHere | null {
-  if ((round.holes_played ?? 18) !== 18 || round.total_score == null) return null;
+  if ((round.holes_played ?? 18) !== 18 || round.total_score == null || !countable(round)) return null;
   const others = courseOthers.filter((r) => (r.holes_played ?? 18) === 18 && countable(r) && r.total_score != null);
   if (others.length + 1 < PLAYED_MIN) return null;
   const score = round.total_score;
@@ -264,6 +267,8 @@ export function toReviewHistory(input: {
     : null;
 
   const figures = eighteen ? usualFigures(usualRounds, usualRounds.map((r) => holes.get(r.id)!), practice) : null;
+  // A score that can't count (a nine missing) is not compared with ones that do; the record marks leave it out the same way.
+  if (figures && !countable(round)) figures.score = null;
   return { course, records, usual, figures, played: roundsHere(round, courseOthers), hereBefore, ghosts: { average: arc?.mean ?? null, best } };
 }
 
