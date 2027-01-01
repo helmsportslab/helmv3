@@ -7356,7 +7356,7 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
 .ch-pw-day__axis [data-end='to'] { transform: translateX(-100%); }
 
 /* rows that open what is beside it */
-.ch-pw-rows { display: grid; }
+.ch-pw-rows { display: grid; grid-template-columns: minmax(0, 1fr); }
 .ch-pw-row { display: grid; grid-template-columns: minmax(calc(48 * var(--ch-type-k)), auto) minmax(0, 1fr) 14px; align-items: center; gap: var(--ch-space-2); min-height: 48px; margin-inline: calc(-1 * var(--ch-space-2)); padding: var(--ch-space-1) var(--ch-space-2); border: 0; border-radius: var(--ch-radius-md); background: none; color: inherit; text-align: left; cursor: pointer; transition: background-color var(--ch-dur-quick) var(--ch-ease-out); }
 .ch-pw-row[data-ch-pressed] { background: var(--ch-sel); }
 @media (hover: hover) {

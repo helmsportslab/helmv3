@@ -115,7 +115,7 @@ export function AroundIt({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
         <b>{n.e.title}</b>
         <span className="ch-num">
           <span>{n.e.allDay || n.e.start == null ? TYPE_LABEL[n.e.type] : rangeLabel(n.e, clock)}</span>
-          {gapWords(n.gap) && <span> · {gapWords(n.gap)}</span>}
+          {gapWords(n.gap) && <> <span>· {gapWords(n.gap)}</span></>}
         </span>
       </span>
       <Icon icon={ChevronRight} size={14} />
@@ -148,6 +148,8 @@ export function ClearToCome({ e, ctx, terms, nameOf, told }: { e: ChCalEvent; ct
   // Nobody's day is known, or it has been: a count of no one would say something false.
   const known = c ? c.of - c.unknown.length : 0;
   if (!c || !known || !howSoon(e, ctx.now)) return null;
+  // Who isn't known is counted apart, so a short count never reads as a busy team.
+  const held = [c.busy.length && `${c.busy.length} busy`, c.away.length && `${c.away.length} away`, c.unknown.length && `${c.unknown.length} not known`].filter(Boolean);
   const lines = [
     ...(c.busy.length && !told ? [`${some(c.busy.map(nameOf))}: busy then`] : []),
     ...[...new Set(c.away.map((a) => a.title))].map((t) => `${some(c.away.filter((a) => a.title === t).map((a) => nameOf(a.id)))}: ${t}`),
@@ -159,7 +161,7 @@ export function ClearToCome({ e, ctx, terms, nameOf, told }: { e: ChCalEvent; ct
   return (
     <div className="ch-pw-free">
       <p className="ch-pw-fig">
-        <b className="ch-num">{`${c.clear} of ${c.of}`}</b> <span>{terms ? 'with nothing else then' : 'with no other team event then'}</span>
+        <b className="ch-num">{terms ? `${c.clear} free then` : `${c.clear} with no other team event then`}</b> {held.length > 0 && <span className="ch-num">{held.join(' · ')}</span>}
       </p>
       {lines.length > 0 && (
         <ul className="ch-pw-lines">
@@ -315,7 +317,8 @@ export function WeekLoad({ days, chosen, onPick, landing, label }: { days: LoadD
   const clock = useChClock();
   const cell = (d: LoadDay) => {
     const more = landing?.get(d.date) ?? 0;
-    const shown = Math.min(3, d.events.length);
+    // Three marks, or two and how many more: as wide as the narrowest column.
+    const shown = d.events.length > 3 ? 2 : d.events.length;
     return (
       <>
         <small>{dowOf(d.date)}</small>
@@ -324,7 +327,7 @@ export function WeekLoad({ days, chosen, onPick, landing, label }: { days: LoadD
           {d.events.slice(0, shown).map((x) => (
             <i key={x.id + x.date} className={x.type === 'busy' ? 'is-busy' : undefined} />
           ))}
-          {d.events.length > 3 && <em className="ch-num">+{d.events.length - 3}</em>}
+          {d.events.length > 3 && <em className="ch-num">+{d.events.length - 2}</em>}
           {Array.from({ length: Math.min(3, more) }, (_, i) => (
             <i key={`l${i}`} className="is-landing" />
           ))}

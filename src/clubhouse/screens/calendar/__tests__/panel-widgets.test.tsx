@@ -37,7 +37,7 @@ describe('the panel’s widgets', () => {
   });
   it('classes that didn’t load are said, not read as free', () => {
     render(<ClearToCome e={ev()} ctx={ctx({ events: [ev()] })} terms={null} nameOf={nameOf} told={false} />);
-    expect(screen.getByText('with no other team event then')).toBeTruthy();
+    expect(screen.getByText(/with no other team event then/)).toBeTruthy();
     expect(screen.getByText(/didn’t load/)).toBeTruthy();
   });
   it('a player reads only their own classes under an event', () => {
