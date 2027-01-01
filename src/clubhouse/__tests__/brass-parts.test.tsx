@@ -4,8 +4,8 @@ import { render } from '@testing-library/react';
 import { Flag } from 'lucide-react';
 import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { BrassSeat, Meter, Spark, StatFigure } from '../ui/Brass';
-import { Tile } from '../ui/Tile';
+import { BrassSeat, DateSeat, Meter, Spark, StatFigure } from '../ui/Brass';
+import { Tile, TileLoading } from '../ui/Tile';
 import { tokenHex, type Theme } from './_tokens';
 
 /**
@@ -44,6 +44,7 @@ describe('brass reads in both themes', () => {
     for (const fill of [tokenHex('--ch-brass', 'light'), FOIL_DEEP]) {
       expect(contrast(tokenHex('--ch-brass-on', 'light'), fill)).toBeGreaterThanOrEqual(4.5);
     }
+    for (const theme of THEMES) expect(contrast(tokenHex('--ch-brass-on', 'light'), tokenHex('--ch-brass-mark', theme))).toBeGreaterThanOrEqual(4.5);
     for (const green of GREENS) expect(contrast(tokenHex('--ch-brass-bright', 'light'), green)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(tokenHex('--ch-brass-ink', 'light'), tokenHex('--ch-brass-wash', 'light'))).toBeGreaterThanOrEqual(4.5);
   });
@@ -103,6 +104,29 @@ describe('the parts draw only what they are given', () => {
     const { container } = render(<StatFigure label="Putts" value={null} unit="per round" />);
     expect(container.textContent).toContain('No data');
     expect(container.textContent).not.toContain('per round');
+  });
+
+  it('a seat holds a lucide icon or a part of the game, at the sizes tabs asked for', () => {
+    const { container } = render(<BrassSeat icon="putt" size={28} />);
+    expect(container.querySelector('.ch-br-seat--28 > svg')!.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(render(<BrassSeat icon={Flag} size={36} tone="quiet" />).container.querySelector('.ch-br-seat--36.ch-br-seat--quiet')).not.toBeNull();
+  });
+
+  it('a date seat is decoration unless it is named, and puts the word where it is told', () => {
+    const plain = render(<DateSeat value="17" word="Jan" />).container.firstElementChild!;
+    expect(plain.getAttribute('aria-hidden')).toBe('true');
+    expect(plain.textContent).toBe('17Jan');
+    const named = render(<DateSeat value="17" word="Jan" wordFirst label="January 17" />).container.firstElementChild!;
+    expect(named.textContent).toBe('Jan17');
+    expect([named.getAttribute('role'), named.getAttribute('aria-label'), named.getAttribute('aria-hidden')]).toEqual(['img', 'January 17', null]);
+  });
+
+  it('a green tile is a green surface, loading too, and its seat is the green one', () => {
+    for (const el of [<Tile key="a" title="A" tone="green" icon="tee" />, <TileLoading key="b" title="A" tone="green" icon="tee" />]) {
+      const tile = render(el).container.querySelector('section')!;
+      expect(tile.className).toContain('ch-br-green ch-br-tile');
+      expect(tile.querySelector('.ch-br-seat--green')).not.toBeNull();
+    }
   });
 
   it('a lone percent sits against its figure, any other unit a space away', () => {

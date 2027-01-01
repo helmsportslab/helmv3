@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import '../styles/brass.css';
 import { Icon } from './Icon';
+import { GolfGlyph, type GolfGlyphName } from './golf-glyphs';
 import { NoData } from './NoData';
 
 /*
@@ -10,13 +11,36 @@ import { NoData } from './NoData';
  * with fewer than two points draws nothing, a meter with no value is an empty track.
  */
 
-const SEAT_ICON = { sm: 14, md: 16, lg: 22 } as const;
+/** What a seat holds: a lucide icon, or the name of a part of the game (`GolfGlyph`: flag, tee, target, chip, putt). */
+export type SeatIcon = LucideIcon | GolfGlyphName;
+export type SeatTone = 'wash' | 'foil' | 'green' | 'quiet';
 
-/** The seat an icon sits in. `wash` on paper (the default), `foil` for the one that leads, `green` for a green disc. */
-export function BrassSeat({ icon, tone = 'wash', size = 'md' }: { icon: LucideIcon; tone?: 'wash' | 'foil' | 'green'; size?: 'sm' | 'md' | 'lg' }) {
+const SEAT_ICON = { sm: 14, 28: 15, md: 16, 32: 17, 36: 18, lg: 22 } as const;
+
+/**
+ * The seat an icon sits in. `wash` on paper (the default), `foil` for the one that leads, `green` for a green disc,
+ * `quiet` for a thing that is settled and asks for nothing. 24 (`sm`), 28, 30 (`md`), 32, 36 and 44 (`lg`).
+ */
+export function BrassSeat({ icon, tone = 'wash', size = 'md' }: { icon: SeatIcon; tone?: SeatTone; size?: keyof typeof SEAT_ICON }) {
   return (
     <span className={`ch-br-seat ch-br-seat--${tone} ch-br-seat--${size}`} aria-hidden="true">
-      <Icon icon={icon} size={SEAT_ICON[size]} />
+      {typeof icon === 'string' ? <GolfGlyph name={icon} size={SEAT_ICON[size]} /> : <Icon icon={icon} size={SEAT_ICON[size]} />}
+    </span>
+  );
+}
+
+/**
+ * BrassSeat's other form: a number over a short word ("17" over "Jan", "6" over "players"). `wordFirst` puts the word on
+ * top, as a calendar leaf does. 40 (`sm`), 48 (`md`) and 56 (`lg`) square, wider for a longer word. Decoration unless
+ * `label` is given: say the date or the count in the words beside it.
+ */
+export function DateSeat({ value, word, wordFirst = false, tone = 'wash', size = 'md', label }: { value: ReactNode; word: ReactNode; wordFirst?: boolean; tone?: SeatTone; size?: 'sm' | 'md' | 'lg'; label?: string }) {
+  const number = <b className="ch-br-date__v ch-num">{value}</b>;
+  const short = <span className="ch-br-date__w">{word}</span>;
+  return (
+    <span className={`ch-br-date ch-br-date--${size} ch-br-seat--${tone}`} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
+      {wordFirst ? short : number}
+      {wordFirst ? number : short}
     </span>
   );
 }
