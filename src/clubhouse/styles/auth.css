@@ -3304,6 +3304,11 @@ html[data-fw-theme='dark'] .ch-au-wl-auto {
     box-shadow: none;
   }
 }
+@media (prefers-contrast: more) {
+  .ch-au[data-sheet='hug'] .ch-au-field + .ch-au-field {
+    border-top-color: var(--ch-au-field-edge);
+  }
+}
 .ch-au[data-sheet='hug'] .ch-au-foot {
   border-top-color: var(--ch-brass-rim);
 }

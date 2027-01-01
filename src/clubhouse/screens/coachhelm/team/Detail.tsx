@@ -13,7 +13,7 @@ import { plural } from '../../../lib/plural';
 import { Icon } from '../../../ui/Icon';
 import { BrassSeat, StatFigure } from '../../../ui/Brass';
 import { STATION_GLYPH, STATION_NAME, STATION_SHORT } from './hole-geometry';
-import { Chevron, ReadRow, readTitle } from './parts';
+import { anyGauge, Chevron, readRulers, ReadRow, readTitle } from './parts';
 import { barScale, spotScales, zeroAt } from './spot-scale';
 
 /** What the board's cards say beyond their chart: the parts that draw figures the board already loads (More detail, 1 Jan 2027). */
@@ -269,6 +269,8 @@ export function PlayerGlance({ player, stations, brief, onRead }: { player: ChTe
   const measured = STATIONS.some((s) => player.legs[s].strokes != null);
   const at = (v: number) => (v < 0 ? zero - barScale(v, scales.loss, scales.gain) * zero : zero + barScale(v, scales.loss, scales.gain) * (100 - zero));
   const reads = player.reads.needs.slice(0, GLANCE_READS);
+  const lines = reads.map((read) => ({ player, read }));
+  const rulers = readRulers(lines);
   const working = (brief?.working ?? []).filter((w) => w.playerId === player.id);
   const goals = brief?.goals.find((g) => g.id === player.id)?.goals ?? [];
   return (
@@ -317,9 +319,10 @@ export function PlayerGlance({ player, stations, brief, onRead }: { player: ChTe
           </div>
           <div className="rds">
             {reads.map((r) => (
-              <ReadRow key={r.id} player={player} read={r} onOpen={onRead} drill />
+              <ReadRow key={r.id} player={player} read={r} onOpen={onRead} drill rulers={rulers} />
             ))}
           </div>
+          {anyGauge(lines) && <p className="rgk">On each line, better is to the right.</p>}
         </section>
       )}
       {(working.length > 0 || goals.length > 0) && (

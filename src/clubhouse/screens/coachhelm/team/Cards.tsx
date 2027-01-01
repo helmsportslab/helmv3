@@ -71,8 +71,11 @@ export function FingerPrint({ player, labels = false, scale }: { player: ChTeamP
   );
 }
 
-/** A line that breaks between its parts, never inside one ("since / Oct 27"): the spaces inside a part hold. */
-const whole = (text: string) => text.replace(/(?<![,·]) (?!·)/g, '\u00a0');
+/** A line that breaks between its parts, never inside one ("since / Oct 27"), and never ahead of a dot. No lookbehind: Safari before 16.4 can't read one. */
+const whole = (text: string) => text.replace(/([,·])? /g, (space, after) => (after ? space : '\u00a0'));
+
+/** Whether the weakest part prints as a loss: "0.0" is none. */
+const loses = (p: ChTeamPlayer) => !!p.worst && (p.legs[p.worst].strokes ?? 0) <= -0.05;
 
 /** From this many players the desktop roster grows its rows to end level with the column beside it. */
 const FULL_ROSTER = 6;
@@ -118,17 +121,17 @@ export function RosterCard({ players, phone, onPlayer }: { players: readonly ChT
               <b>{p.name}</b>
               <span className="m">
                 {whole([phone ? shortYear(p.classYear) : p.classYear, p.rounds ? stretchWords(p) : 'no rounds yet'].filter(Boolean).join(' · '))}
-                {p.early && p.rounds ? ' · early' : ''}
-                {p.total != null && sgIsEstimate(p.sgMix) ? ' · estimated' : ''}
+                {p.early && p.rounds ? '\u00a0· early' : ''}
+                {p.total != null && sgIsEstimate(p.sgMix) ? '\u00a0· estimated' : ''}
               </span>
             </span>
             {/* L-075: a player with no rounds says so once, in the line under the name; a chip in the stat column repeated it off-centre. */}
-            {!phone && (p.rounds && p.worst ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}</Badge></span> : <span />)}
+            {!phone && (p.rounds && p.worst && loses(p) ? <span className="lm"><Badge tone="warning">{STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}</Badge></span> : <span />)}
             {p.rounds ? (
               <>
                 <FingerPrint player={p} labels scale={ruler} />
                 <span className={'tot' + (p.total == null || Math.abs(p.total) < 0.05 ? ' is-even' : p.total > 0 ? ' g' : '')}>
-                  {phone && p.worst && <span className="ch-sr-only">Loses most: {STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}. </span>}
+                  {phone && p.worst && loses(p) && <span className="ch-sr-only">Loses most: {STATION_SHORT[p.worst]} {formatSigned(p.legs[p.worst].strokes)}. </span>}
                   {formatSigned(p.total)}
                   {p.total != null && <span className="ch-sr-only"> to Tour, </span>}
                   <span>{open} open</span>

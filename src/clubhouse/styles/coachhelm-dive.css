@@ -826,7 +826,8 @@ button.ch-hd-game__p:focus-visible {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   height: 148px;
-  margin: var(--ch-space-6) 0;
+  /* The figures stand in this room, over and under the bars, so it grows with them. */
+  margin: calc(var(--ch-space-6) * var(--ch-type-scale-read, 1)) 0;
   padding: 0;
   list-style: none;
 }

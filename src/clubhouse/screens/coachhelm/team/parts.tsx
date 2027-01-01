@@ -46,16 +46,28 @@ function gaugeOf(read: ChInsight, first: string) {
   return you && (team || tour) ? { gap, you, team, tour, to: (tour ?? team)! } : null;
 }
 
-/** What a read counts in ("ft"), from its figure: reads in one unit share one ruler. */
-const unitOf = (read: ChInsight) => read.value.replace(/[\d.,+\u2212-]/g, '').trim();
+/** What a read counts in ("ft avg", "per round"), from its figure without its aside in brackets: reads in one unit share one ruler. */
+const unitOf = (read: ChInsight) => read.value.replace(/\([^)]*\)/g, '').replace(/[\d.,+\u2212-]/g, '').trim();
+
+/** The unit said once on a line, after the player's own figure, when that is the figure the read states and the scale prints it bare. */
+function unitWords(read: ChInsight, figure: string): string {
+  const num = (t: string) => parseFloat(t.replace('\u2212', '-'));
+  const word = unitOf(read).match(/^(ft|yds?|per \w+)\b/)?.[1];
+  return word && /^[\d.,+\u2212-]+$/.test(figure) && Math.abs(num(read.value) - num(figure)) < 0.1 ? ` ${word}` : '';
+}
+
+/** One unit's ruler: its furthest figure, and whether any figure on it is below zero. */
+export type ReadRuler = { top: number; below: boolean };
 
 /** One ruler a unit for a list of reads, so two lines one under the other can be compared as the bars beside them can. */
-export function readRulers(rows: ReadonlyArray<{ player: Pick<ChTeamPlayer, 'first'>; read: ChInsight }>): ReadonlyMap<string, number> {
-  const tops = new Map<string, number>();
+export function readRulers(rows: ReadonlyArray<{ player: Pick<ChTeamPlayer, 'first'>; read: ChInsight }>): ReadonlyMap<string, ReadRuler> {
+  const tops = new Map<string, ReadRuler>();
   for (const { player, read } of rows) {
     const g = gaugeOf(read, player.first);
     if (!g || g.gap.percent) continue;
-    tops.set(unitOf(read), Math.max(tops.get(unitOf(read)) ?? 0, ...g.gap.marks.map((m) => Math.abs(m.value))));
+    const values = g.gap.marks.map((m) => m.value);
+    const so = tops.get(unitOf(read));
+    tops.set(unitOf(read), { top: Math.max(so?.top ?? 0, ...values.map(Math.abs)), below: !!so?.below || values.some((v) => v < 0) });
   }
   return tops;
 }
@@ -67,13 +79,14 @@ export const anyGauge = (rows: ReadonlyArray<{ player: Pick<ChTeamPlayer, 'first
  * A read's figure between the teammates' and the Tour's, better to the right: the same figures its own sheet draws (`gapOf`). The team
  * figure leaves the player out (the team pool), so it is the teammates', not the whole team's average on the bars beside it.
  */
-function ReadLine({ read, first, rulers }: { read: ChInsight; first: string; rulers?: ReadonlyMap<string, number> }) {
+function ReadLine({ read, first, rulers }: { read: ChInsight; first: string; rulers?: ReadonlyMap<string, ReadRuler> }) {
   const g = gaugeOf(read, first);
   if (!g) return null;
   const { gap, you, team, tour, to } = g;
   const values = gap.marks.map((m) => m.value);
-  const top = gap.percent ? 100 : (rulers?.get(unitOf(read)) ?? Math.max(...values.map(Math.abs))) * 1.08 || 1;
-  const low = !gap.percent && values.some((v) => v < 0) ? -top : 0;
+  const ruler = rulers?.get(unitOf(read)) ?? { top: Math.max(...values.map(Math.abs)), below: values.some((v) => v < 0) };
+  const top = gap.percent ? 100 : ruler.top * 1.08 || 1;
+  const low = !gap.percent && ruler.below ? -top : 0;
   const at = (v: number) => {
     const share = ((Math.min(top, Math.max(low, v)) - low) / (top - low)) * 100;
     return gap.higherBetter ? share : 100 - share;
@@ -92,6 +105,7 @@ function ReadLine({ read, first, rulers }: { read: ChInsight; first: string; rul
         <span>
           <i className="rg__ky" aria-hidden="true" />
           {first} {you.figure}
+          {unitWords(read, you.figure)}
         </span>{' '}
         {team && (
           <span>
@@ -111,7 +125,7 @@ function ReadLine({ read, first, rulers }: { read: ChInsight; first: string; rul
 }
 
 /** One read row, on a spot or on Course: size chip only with an estimate; the read's own sample; sureness in the app's words (AC-SPOT-07, 12, 13). */
-export function ReadRow({ player, read, onOpen, drill = false, rulers }: { /** The list's rulers (`readRulers`); alone, a read takes its own. */ rulers?: ReadonlyMap<string, number>; player: ChTeamPlayer; read: ChInsight; onOpen: (id: string) => void; /** On a spot: the read's figure against the team and Tour, and its drill when it has one. */ drill?: boolean }) {
+export function ReadRow({ player, read, onOpen, drill = false, rulers }: { /** The list's rulers (`readRulers`); alone, a read takes its own. */ rulers?: ReadonlyMap<string, ReadRuler>; player: ChTeamPlayer; read: ChInsight; onOpen: (id: string) => void; /** On a spot: the read's figure against the team and Tour, and its drill when it has one. */ drill?: boolean }) {
   const word = read.evidence.read?.word;
   const { byRead, pending } = useContext(ReadWorthContext);
   const worth = byRead?.[read.id] ?? null;

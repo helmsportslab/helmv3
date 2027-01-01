@@ -259,11 +259,29 @@ describe('the figures under the hole', () => {
     expect(x('.rg__you')[0]).toBeLessThan(x('.rg__you')[1]!);
     expect(screen.getAllByText('On each line, better is to the right.')).toHaveLength(1);
   });
+  it('a read above zero beside one below it stands on the same ruler, and an aside in the figure starts no second one', () => {
+    const p = by('Eli');
+    const at = (id: string, value: string, own: number, team: number, tour: number, higherBetter = true) => ({ ...p.reads.needs[0]!, id, area: 'approach' as const, value, compare: { own, team, tour, higherBetter, unit: '' } });
+    const draw = (needs: unknown[]) => {
+      const data = { ...PREVIEW_TEAM_BOARD, players: { error: false, list: [{ ...p, reads: { needs, working: [] } }] } } as typeof PREVIEW_TEAM_BOARD;
+      const { container, unmount } = render(<SpotCard data={data} station="approach" onRead={vi.fn()} onPlayer={vi.fn()} />);
+      const x = (s: string) => [...container.querySelectorAll<HTMLElement>(s)].map((e) => parseFloat(e.style.left));
+      const out = { you: x('.rg__you'), team: x('.rg__team'), tour: x('.rg__tour') };
+      unmount();
+      return out;
+    };
+    const signed = draw([at('a', '\u22120.12 per shot', -0.12, -0.05, 0), at('b', '+0.02 per shot', 0.02, 0.06, 0)]);
+    expect(signed.you[1]).toBeGreaterThan(signed.team[0]!);
+    expect(new Set(signed.tour).size).toBe(1);
+    const putts = draw([at('c', '3.0 per round', 3, 1, 0.5, false), at('d', '1.5 per round (lag 40% inside 5 ft)', 1.5, 1, 0.5, false)]);
+    expect(new Set(putts.tour).size).toBe(1);
+    expect(putts.you[0]).toBeLessThan(putts.you[1]!);
+  });
   it('a read draws its figure between the team and the Tour, and nothing with neither on file', () => {
     const p = by('Eli');
     const read = { ...p.reads.needs[0]!, value: '31 ft', compare: { own: 31, team: 27, tour: 19, higherBetter: false, unit: '' } };
     const { container, rerender } = render(<ReadRow player={p} read={read} onOpen={vi.fn()} drill />);
-    expect(container.querySelector('.rg__w')!.textContent).toBe('Eli 31 Teammates 27 Tour 19');
+    expect(container.querySelector('.rg__w')!.textContent).toBe('Eli 31 ft Teammates 27 Tour 19');
     const x = (s: string) => parseFloat(container.querySelector<HTMLElement>(s)!.style.left);
     expect(x('.rg__you')).toBeLessThan(x('.rg__team'));
     expect(x('.rg__team')).toBeLessThan(x('.rg__tour'));

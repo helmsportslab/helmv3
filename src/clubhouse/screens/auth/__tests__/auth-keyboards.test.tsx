@@ -80,6 +80,18 @@ describe('sign in', () => {
     expect(signIn).toHaveBeenCalledTimes(1);
     await act(async () => answer.resolve({ success: false, error: 'Invalid login credentials' }));
   });
+
+  it('Return sends what a password manager put in the boxes without an input event', async () => {
+    const signIn = vi.fn(async () => ({ success: false, error: 'Invalid login credentials' }));
+    render(<SignInForm onOpening={() => {}} signIn={signIn as never} />);
+    const u = user();
+    await u.click(screen.getByLabelText('Password'));
+    const fill = (label: string, value: string) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(screen.getByLabelText(label), value);
+    fill('Email', 'coach@school.edu');
+    fill('Password', 'hunter22!');
+    await u.keyboard('{Enter}');
+    expect(signIn).toHaveBeenCalledWith('coach@school.edu', 'hunter22!', undefined);
+  });
 });
 
 describe('join a team', () => {

@@ -244,8 +244,11 @@ export function SignInForm({
     if (inFlight.current) return;
     // Never hand the server an empty credential pair: it would say the password is wrong when nothing was sent, and
     // `login_attempts` would accrue a failure under a blank email, a bucket shared by everyone who hits this.
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) {
+    // A password manager can fill the boxes without an input event, and Return sends the form with no press first: read them.
+    const trimmedEmail = (email || emailRef.current?.value || '').trim();
+    const sentPassword = password || passwordRef.current?.value || '';
+    adoptDomValues();
+    if (!trimmedEmail || !sentPassword) {
       fail({ message: EMPTY_FIELDS_MESSAGE, tone: 'danger', haptic: null, field: !trimmedEmail ? 'email' : 'password', code: 'CH-15101' });
       return;
     }
@@ -265,7 +268,7 @@ export function SignInForm({
 
     try {
       const storedRef = sessionStorage.getItem('golf_login_ref') ?? undefined;
-      const result = await signIn(trimmedEmail, password, storedRef);
+      const result = await signIn(trimmedEmail, sentPassword, storedRef);
 
       if (!result.success) {
         fail(failureForServer(result.error || 'Login failed', getErrorMessage(result.error || 'Login failed')));

@@ -595,7 +595,7 @@
 /* Tour sits under its line, wherever the card's ruler puts it (TEAM-27, CH-C44). */
 .ch-htb .axis > span:last-child {
   position:absolute;
-  left:calc(16px + 48*var(--ch-type-k, 1) + (100% - 16px - 48*var(--ch-type-k, 1) - 16px - 52px) * var(--ch-spot-zero, .84));
+  left:calc(24px + 92 * var(--ch-type-k, 1) + (100% - 100px - 92 * var(--ch-type-k, 1)) * var(--ch-spot-zero, .84));
   transform:translateX(-50%);
 }
 .ch-htb .rds {
@@ -2219,7 +2219,7 @@
     white-space:nowrap;
   }
   .ch-htb .axis > span:last-child {
-    left:calc(24px + 108 * var(--ch-type-k, 1) + (100% - 48px - 160 * var(--ch-type-k, 1)) * .84);
+    left:calc(24px + 108 * var(--ch-type-k, 1) + (100% - 48px - 160 * var(--ch-type-k, 1)) * var(--ch-spot-zero, .84));
   }
   /* The last-four chip takes its own row, at the right, as the design draws it. */
   .ch-htb .cmk {
@@ -2909,6 +2909,14 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
 .ch-htb .card > .ch > h2 {
   margin-inline-end: auto;
 }
+/* A title too wide to share its line sends the words beside it under it, whole. */
+.ch-htb.is-phone .card > .ch {
+  flex-wrap: wrap;
+}
+.ch-htb.is-phone .card > .ch > h2 {
+  flex: 1 1 min-content;
+  white-space: normal;
+}
 .ch-htb .card:is(.spot, .rost, [data-ch-team-card='roster']) > .ch {
   border-bottom-color: var(--ch-brass-rim);
 }
@@ -3144,8 +3152,53 @@ html[data-fw-theme='dark'] .ch-htb .scn circle {
     grid-row: 3;
   }
 }
+/* At the largest text a name takes the line over its bar, so the bar keeps the card's width; Tour stays under its line and the
+   team's key takes the next one. */
+@container ch-htb-list (max-width: 12em) {
+  .ch-htb.is-phone .br {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--ch-space-2);
+  }
+  .ch-htb.is-phone .br .bn {
+    max-width: none;
+  }
+  .ch-htb.is-phone .rr > :nth-child(2) {
+    grid-column: 2 / -1;
+  }
+  .ch-htb.is-phone .rr .fp {
+    grid-column: 2;
+  }
+  .ch-htb.is-phone .rr .tot {
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .ch-htb.is-phone .card > .ch .meta {
+    text-align: start;
+  }
+  .ch-htb.is-phone .br .bt {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .ch-htb.is-phone .axis {
+    padding-top: calc(28 * var(--ch-type-k-read));
+    padding-inline: var(--ch-space-4);
+  }
+  .ch-htb.is-phone .axis > span:last-child {
+    top: var(--ch-space-1);
+    left: min(calc(var(--ch-space-4) + (100% - var(--ch-space-8)) * var(--ch-spot-zero, .84)), calc(100% - 36 * var(--ch-type-k-read)));
+  }
+}
 
 @media (forced-colors: active) {
+  .ch-htb .br .bt .z,
+  .ch-htb .rg__tour,
+  .ch-htb .rg__you,
+  .ch-htb :is(.axis, .legend, .rg) .tourkey,
+  .ch-htb .rk .tourline {
+    outline: 0;
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
   .ch-htb .stchips button[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
