@@ -108,7 +108,7 @@ it('rounds: every one of the same tournament, in order, and none for one alone',
 
 it('series: the dates after this one', () => {
   const s = (id: string, date: string) => ev({ id, date, seriesId: 's' });
-  expect(seriesNext([s('3', '2026-10-28'), s('1', DAY), s('2', '2026-10-21'), ev({ id: 'n', date: '2026-10-20' })], s('1', DAY)).map((x) => x.id)).toEqual(['2', '3']);
+  expect(seriesNext([s('3', '2026-10-28'), s('1', DAY), s('2', '2026-10-21'), ev({ id: 'n', date: '2026-10-20' })], s('1', DAY), DAY).map((x) => x.id)).toEqual(['2', '3']);
 });
 
 it('other next steps: two weeks, prospects only', () => {
@@ -119,4 +119,35 @@ it('other next steps: two weeks, prospects only', () => {
 it('a day’s load leaves out classes, cancelled events and the event being edited', () => {
   const [d, empty] = loadOf([ev(), ev({ id: 'f', start: 9 }), ev({ id: 'x', cancelled: true }), cls('c', 'ava', DAY, 9, 10), ev({ id: 'me' })], [DAY, '2026-10-15'], 'me');
   expect([d!.events.map((e) => e.id), loadWords(d!), loadWords(empty!)]).toEqual([['f', 'e'], '2 events', 'Nothing on']);
+});
+
+describe('what it can’t know, it says', () => {
+  const allDay = (o: Partial<ChCalEvent> = {}) => ev({ id: 'inv', type: 'tournament', title: 'Fall Invite', allDay: true, start: null, end: null, ...o });
+  const trip = ev({ id: 't', type: 'travel', title: 'Island trip', allDay: true, start: null, end: null, people: [], trip: { id: 't', leaves: null, returns: null } });
+  it('a day with something all day is never read as empty', () => {
+    expect(dayAround([ev(), allDay()], ev(), 'coach')!.allDay.map((x) => x.id)).toEqual(['inv']);
+    expect(dayAround([ev(), allDay({ notInvited: true })], ev(), 'player')!.allDay).toEqual([]);
+  });
+  it('a class whose player isn’t known takes in nobody else’s', () => {
+    const c = { ...cls('stat', 'ava', DAY, 9, 10), owner: null };
+    expect(dayAround([c, { ...cls('biol', 'eli', DAY, 11, 12), owner: null }], c, 'coach')!.blocks).toHaveLength(1);
+  });
+  it('a trip with no travellers saved is named beside who is free', () => expect(clearToCome({ events: [ev(), trip], e: ev(), people, terms })!.trips).toEqual(['Island trip']));
+  it('a trip that covers part of an event leaves the event’s other days in', () => {
+    const e = allDay({ date: '2026-10-16', span: { from: '2026-10-16', to: '2026-10-18' } });
+    const away = { from: '2026-10-17', to: '2026-10-17', leaves: 7, returns: 20 };
+    expect(missedClasses([cls('chem', 'ava', '2026-10-16', 9, 10)], e, ['ava'], range, away)!.total).toBe(1);
+  });
+  it('an all-day event reads its trip’s hours on the day they share', () => {
+    const away = { from: DAY, to: DAY, leaves: 13, returns: 20 };
+    expect(missedClasses([cls('am', 'ava', DAY, 9, 10), cls('pm', 'ava', DAY, 14, 15)], allDay(), ['ava'], range, away)!.rows[0]!.classes.map((c) => c.id)).toEqual(['pm']);
+  });
+  it('whole days of busy time count from their first', () => {
+    const b = ev({ type: 'busy', allDay: true, start: null, end: null, date: '2026-10-15', busy: { from: '2026-10-13', to: '2026-10-15', rule: null } });
+    expect(howSoon(b, { date: DAY, hour: 9 })).toMatchObject({ lead: 'On now', rest: 'Day 2 of 3' });
+  });
+  it('a past date of a series lists only what is still to come', () => {
+    const s = (id: string, date: string) => ev({ id, date, seriesId: 'x' });
+    expect(seriesNext([s('1', '2026-10-07'), s('2', DAY), s('3', '2026-10-21')], s('1', '2026-10-07'), '2026-10-15').map((x) => x.id)).toEqual(['3']);
+  });
 });

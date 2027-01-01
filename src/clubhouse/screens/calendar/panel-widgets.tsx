@@ -1,15 +1,15 @@
 'use client';
 
-import { CalendarDays, ChevronRight, GraduationCap, Repeat, Trophy, UserCheck, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChevronRight, GraduationCap, Repeat, Trophy, type LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { Avatar } from '../../ui/Avatar';
 import { Icon } from '../../ui/Icon';
 import { useChClock } from '../../lib/use-clock';
 import { clockAxisLabel } from '../../lib/clock-format';
 import { plural } from '../../lib/plural';
-import type { ChClassTerms } from './free-check';
+import { noScheduleOn, type ChClassTerms } from './free-check';
 import type { ChInsp, InspCtx } from './inspector';
-import { dayNum, dowOf, fmtHour, monthName, rangeLabel, type ChCalEvent } from './model';
+import { addDays, dayNum, dowOf, fmtHour, monthName, rangeLabel, TYPE_LABEL, type ChCalEvent } from './model';
 import { clearToCome, dayAround, gapWords, howSoon, lengthWords, loadWords, missedClasses, otherSteps, roundsOf, seriesNext, type HowSoon, type LoadDay } from './panel-model';
 import type { ChNow } from './views';
 import type { TripAway } from './extras';
@@ -80,6 +80,11 @@ export function DayLine({ from, to, blocks, now }: { from: number; to: number; b
         {[...blocks].sort((a, b) => Number(a.kind === 'this') - Number(b.kind === 'this')).map((b, i) => (
           <span key={`${b.id}${i}`} className={`ch-pw-day__b is-${b.kind}`} style={{ left: `${pct(b.start)}%`, width: `${Math.max(0, pct(b.end) - pct(b.start))}%` }} />
         ))}
+        {/* Where this one and another share the hour, said again by the row under it. */}
+        {blocks.filter((b) => b.kind !== 'this').flatMap((b, i) => blocks.filter((t) => t.kind === 'this' && t.start < b.end && b.start < t.end).map((t) => {
+          const [s, n] = [Math.max(t.start, b.start), Math.min(t.end, b.end)];
+          return <span key={`x${b.id}${i}`} className="ch-pw-day__b is-clash" style={{ left: `${pct(s)}%`, width: `${pct(n) - pct(s)}%` }} />;
+        }))}
         {now != null && now > from && now < to && <i className="ch-pw-day__now" style={{ left: `${pct(now)}%` }} />}
       </div>
       <div className="ch-pw-day__axis ch-num">
@@ -98,16 +103,18 @@ export function AroundIt({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
   const clock = useChClock();
   const d = dayAround(ctx.events, e, ctx.role);
   if (!d) return null;
+  // A coach's day with nothing else in it has nothing to show; a player is told that theirs is clear.
+  if (ctx.role === 'coach' && d.blocks.length === 1 && !d.allDay.length) return null;
   const today = e.date === ctx.now.date;
   // Classes that didn't load are said, never read as a free day.
   const missing = ctx.role === 'player' && ctx.classTerms === null;
   const row = (word: string, n: NonNullable<typeof d.before>, ctl: string) => (
-    <button key={word} data-ctl={ctl} type="button" className="ch-pw-row" onClick={() => ctx.go({ kind: 'event', id: n.e.id, date: n.e.date })}>
+    <button key={word + n.e.id} data-ctl={ctl} type="button" className="ch-pw-row" onClick={() => ctx.go({ kind: 'event', id: n.e.id, date: n.e.date })}>
       <span className="ch-pw-row__k">{word}</span>
       <span className="ch-pw-row__m">
         <b>{n.e.title}</b>
         <span className="ch-num">
-          <span>{rangeLabel(n.e, clock)}</span>
+          <span>{n.e.allDay || n.e.start == null ? TYPE_LABEL[n.e.type] : rangeLabel(n.e, clock)}</span>
           {gapWords(n.gap) && <span> · {gapWords(n.gap)}</span>}
         </span>
       </span>
@@ -118,14 +125,15 @@ export function AroundIt({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
   const title = whose ? `${whose}’s day` : ctx.role === 'player' ? 'Your day' : 'The day around it';
   return (
     <Part icon={CalendarDays} title={title} meta={shortDay(e.date)}>
-      <DayLine {...d} now={today ? ctx.now.hour : null} />
-      {d.before || d.after ? (
+      {d.blocks.length > 1 && <DayLine {...d} now={today ? ctx.now.hour : null} />}
+      {d.before || d.after || d.allDay.length ? (
         <div className="ch-pw-rows">
+          {d.allDay.map((x) => row('All day', { e: x, gap: NaN }, 'CTL-P006-247'))}
           {d.before && row('Before', d.before, 'CTL-P006-240')}
           {d.after && row('After', d.after, 'CTL-P006-241')}
         </div>
       ) : (
-        <p className="ch-in__quiet">{ctx.role !== 'player' ? 'The only event that day.' : missing ? 'No other event of yours that day.' : 'Nothing else of yours that day.'}</p>
+        <p className="ch-in__quiet">{missing ? 'No other event of yours that day.' : 'Nothing else of yours that day.'}</p>
       )}
       {missing && <p className="ch-in__quiet">Your classes didn’t load, so they aren’t shown here.</p>}
     </Part>
@@ -139,17 +147,20 @@ export function ClearToCome({ e, ctx, terms, nameOf, told }: { e: ChCalEvent; ct
   const c = clearToCome({ events: ctx.events, e, people: ctx.people, terms });
   // Nobody's day is known, or it has been: a count of no one would say something false.
   const known = c ? c.of - c.unknown.length : 0;
-  if (!c || !known || e.date < ctx.now.date) return null;
+  if (!c || !known || !howSoon(e, ctx.now)) return null;
   const lines = [
     ...(c.busy.length && !told ? [`${some(c.busy.map(nameOf))}: busy then`] : []),
     ...[...new Set(c.away.map((a) => a.title))].map((t) => `${some(c.away.filter((a) => a.title === t).map((a) => nameOf(a.id)))}: ${t}`),
     ...(c.unknown.length ? [`${some(c.unknown.map(nameOf))}: no class schedule saved`] : []),
     ...(c.out.length ? [`${some(c.out.map(nameOf))}: marked out on the roster`] : []),
+    ...(c.trips.length ? [`${some(c.trips)}: who travels isn’t saved, so it wasn’t checked`] : []),
     ...(terms ? [] : ['Class schedules didn’t load, so only team events were checked.']),
   ];
   return (
-    <Part icon={UserCheck} title="Free to come">
-      <Share figure={`${c.clear} of ${known}`} word={terms ? 'with nothing else then' : 'with no other team event then'} parts={[{ n: c.clear, kind: 'yes' }, { n: c.busy.length + c.away.length, kind: 'clash' }, { n: c.unknown.length, kind: 'open' }]} />
+    <div className="ch-pw-free">
+      <p className="ch-pw-fig">
+        <b className="ch-num">{`${c.clear} of ${c.of}`}</b> <span>{terms ? 'with nothing else then' : 'with no other team event then'}</span>
+      </p>
       {lines.length > 0 && (
         <ul className="ch-pw-lines">
           {lines.map((l) => (
@@ -157,7 +168,7 @@ export function ClearToCome({ e, ctx, terms, nameOf, told }: { e: ChCalEvent; ct
           ))}
         </ul>
       )}
-    </Part>
+    </div>
   );
 }
 
@@ -168,12 +179,20 @@ export function Share({ figure, word, parts }: { figure: string; word: string; p
       <p>
         <b className="ch-num">{figure}</b> <span>{word}</span>
       </p>
-      <span className="ch-pw-share__bar" aria-hidden="true">
-        {parts.map((p) => (
-          <i key={p.kind} className={`is-${p.kind}`} style={{ flexGrow: p.n }} data-none={p.n ? undefined : ''} />
-        ))}
-      </span>
+      <ShareBar parts={parts} />
     </div>
+  );
+}
+
+/** The bar on its own, under figures that are already there. Nothing answered yet draws none: an empty bar reads as a control. */
+export function ShareBar({ parts }: { parts: ReadonlyArray<{ n: number; kind: 'yes' | 'late' | 'clash' | 'open' }> }) {
+  if (!parts.some((p) => p.n && p.kind !== 'open')) return null;
+  return (
+    <span className="ch-pw-share__bar" aria-hidden="true">
+      {parts.map((p) => (
+        <i key={p.kind} className={`is-${p.kind}`} style={{ flexGrow: p.n }} data-none={p.n ? undefined : ''} />
+      ))}
+    </span>
   );
 }
 
@@ -183,9 +202,11 @@ export function ClassesUnder({ e, ctx, nameOf, away = null }: { e: ChCalEvent; c
   // The classes didn't load: unknown is not none.
   if (coach && ctx.classTerms === null) return null;
   if (e.type === 'class' || e.type === 'busy' || e.notInvited) return null;
-  const who = e.trip ? null : coach ? e.people : ctx.viewerPlayerId ? [ctx.viewerPlayerId] : [];
-  const m = who && !who.length ? null : missedClasses(ctx.events, e, who, ctx.range, away);
+  // A trip saves no travellers: the whole roster as it is today, never a player who has left.
+  const who = e.trip && coach ? [...ctx.people.keys()] : coach ? e.people : ctx.viewerPlayerId ? [ctx.viewerPlayerId] : [];
+  const m = !who.length ? null : missedClasses(ctx.events, e, who, ctx.range, away);
   if (!m || !m.total) return null;
+  const unsaved = coach ? who.filter((p) => noScheduleOn((ctx.classTerms ?? {})[p], e.date)).length : 0;
   const names = (cs: ChCalEvent[]) => cs.map((c) => `${dowOf(c.date)} ${dayNum(c.date)}, ${c.title}`).join(' · ');
   return (
     <Part icon={GraduationCap} title={coach ? 'Classes under it' : 'Classes you’d miss'} meta={coach ? plural(m.rows.length, 'player') : undefined}>
@@ -204,6 +225,7 @@ export function ClassesUnder({ e, ctx, nameOf, away = null }: { e: ChCalEvent; c
           </li>
         ))}
       </ul>
+      {unsaved > 0 && <p className="ch-in__quiet">{`${plural(unsaved, 'player')} with no class schedule saved ${unsaved === 1 ? 'isn’t' : 'aren’t'} counted.`}</p>}
     </Part>
   );
 }
@@ -247,7 +269,7 @@ export function Rounds({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
 
 export function Series({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
   const clock = useChClock();
-  const next = seriesNext(ctx.events, e);
+  const next = seriesNext(ctx.events, e, ctx.now.date);
   if (!next.length) return null;
   return (
     <Part icon={Repeat} title="Coming up again">
@@ -257,8 +279,10 @@ export function Series({ e, ctx }: { e: ChCalEvent; ctx: InspCtx }) {
 }
 
 /** Coach: what else Recruiting has dated in the two weeks from this step. */
-export function OtherSteps({ e, events, go }: { e: ChCalEvent; events: ChCalEvent[]; go: (i: ChInsp) => void }) {
+export function OtherSteps({ e, events, range, go }: { e: ChCalEvent; events: ChCalEvent[]; range: { from: string; to: string }; go: (i: ChInsp) => void }) {
   const rows = otherSteps(events, e);
+  // Days past what was read: "no other" would be a guess.
+  if (!rows.length && addDays(e.date, 14) > range.to) return null;
   return (
     <Part icon={CalendarDays} title="Other next steps" meta="Two weeks">
       {rows.length ? (

@@ -275,20 +275,26 @@ function FindTime({
 const nearTimes = (times: Array<[number, number]>, at: number) => [...times].sort((a, b) => Math.abs(a[0] - at) - Math.abs(b[0] - at)).slice(0, 3).sort((a, b) => a[0] - b[0]);
 
 /** The times that day nothing known stands in the way of, for everyone invited; pressing one sets it. */
-function OpenTimes({ events, invited, date, ignoreId, after, win, setWin }: { events: ChCalEvent[]; invited: string[]; date: string; ignoreId?: string; /** Today: nothing that has gone by. */ after: number; win: [number, number]; setWin: (w: [number, number]) => void }) {
+function OpenTimes({ events, terms, invited, date, ignoreId, after, win, setWin }: { events: ChCalEvent[]; /** Null when the classes didn't load. */ terms: ChClassTerms | null; invited: string[]; date: string; ignoreId?: string; /** Today: nothing that has gone by. */ after: number; win: [number, number]; setWin: (w: [number, number]) => void }) {
   const clock = useChClock();
   const len = win[1] - win[0];
   const times = useMemo(
-    () => nearTimes(openTimes(events, invited, date, len, ignoreId, win[0], 99).filter((t) => t[0] >= after), win[0]),
+    () => nearTimes(openTimes(events, invited, date, len, ignoreId, Math.max(win[0], Math.ceil(after * 4) / 4), 99).filter((t) => t[0] >= after), win[0]),
     // Nearest the time it had when the day, the length or the list last changed: a press or a drag never moves the keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, invited, date, len, ignoreId, after],
   );
+  // What holds for the whole day whatever the hour: who is gone, and what could not be checked. "Everyone" only when neither.
+  const day = freeCheck({ events, terms, invited, date, win: times[0] ?? win, ignoreId });
+  const rest = invited.length - day.away.length;
+  const unsure = !terms || day.unscheduled.length > 0 || day.trips.length > 0;
+  if (!rest) return null;
+  const word = !times.length ? 'No open time this long that day.' : `${unsure ? 'No clash found' : 'Open'} for ${day.away.length ? `the other ${rest}` : 'everyone'}`;
   return (
     <div className="ch-pw-open">
-      <span>{times.length ? 'Open for everyone' : 'No time this long is open for everyone that day.'}</span>
+      <span>{unsure && times.length && !day.away.length ? 'Times with no clash found' : word}</span>
       {times.length > 0 && (
-        <div className="ch-pw-open__t" role="group" aria-label="Open for everyone">
+        <div className="ch-pw-open__t" role="group" aria-label="Open times">
           {times.map((t) => (
             <button key={t[0]} type="button" data-ctl="CTL-P006-246" className="ch-pw-open__b ch-num" aria-pressed={t[0] === win[0] && t[1] === win[1]} onClick={() => (haptic('select'), setWin(t))}>
               {rangeLabel({ allDay: false, start: t[0], end: t[1] }, clock)}
@@ -577,7 +583,7 @@ export function EventEditor({
   const minutes = Math.round((win[1] - win[0]) * 60);
   const whenLabel = multiTimed
     ? `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)} ${fmtHour(win[0], true, clock)} – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)} ${fmtHour(win[1], true, clock)}`
-    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : `${fmtHour(win[0], false, clock)} – ${fmtHour(win[1], true, clock)}`}`;
+    : `${dowOf(date)}, ${monthName(date).slice(0, 3)} ${dayNum(date)}${endDate !== date ? ` – ${dowOf(endDate)}, ${monthName(endDate).slice(0, 3)} ${dayNum(endDate)}` : ''} · ${allDay ? 'All day' : noEnd ? fmtHour(win[0], true, clock) : rangeLabel({ allDay: false, start: win[0], end: win[1] }, clock)}`;
 
   // One request id per opening of the editor and set of contents: the same form with the same contents sends the
   // same id, whether the toast's Retry replays it or Publish is pressed again, so a reply that was lost after the
@@ -1298,7 +1304,7 @@ export function EventEditor({
           </label>
           <DraftKept at={draftable ? draftKeptAt : null}>Draft kept · not sent to anyone until you add it</DraftKept>
           {/* What a choice above opens or closes: a day, an end, a scope, the tournament's fields, a missing title, a longer line. */}
-          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
+          <Settle on={[tourOn, tracked, allDay, repeat, scope, offering, touched && invalidTitle, rsvp, !!week].join()} within="form" of=".ch-ed__col, .ch-ed__col > *, .ch-ed-grp > *, .ch-ed__opts > *" frame />
         </div>
 
         <div className="ch-ed__col">
@@ -1364,7 +1370,7 @@ export function EventEditor({
                 <>
                   <FindTime rows={invited} events={events} date={date} win={win} setWin={setWin} ignoreId={base?.id} people={byId} />
                   {(!range || (date >= range.from && date <= range.to)) && win[1] > win[0] && (
-                    <OpenTimes events={events} invited={invited} date={date} ignoreId={base?.id} after={date === today ? (nowHour ?? 0) : 0} win={win} setWin={setWin} />
+                    <OpenTimes events={events} terms={classTerms ?? null} invited={invited} date={date} ignoreId={base?.id} after={date === today ? (nowHour ?? 0) : 0} win={win} setWin={(w) => (setWin(w), setEndPicked(true))} />
                   )}
                 </>
               )}

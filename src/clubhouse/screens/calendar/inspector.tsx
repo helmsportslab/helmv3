@@ -91,7 +91,8 @@ import { FORMER_MEMBER } from '../../lib/person-fallback';
 import { nudgeLink, nudgeTargets, directionsHref } from './peek';
 import { useDeviceZone } from './device-zone';
 import { reportTally, tallyKey } from './attendance-tally';
-import { AroundIt, ClassesUnder, ClearToCome, Rounds, Seat, Series, Share, Soon } from './panel-widgets';
+import { howSoon } from './panel-model';
+import { AroundIt, ClassesUnder, ClearToCome, Rounds, Seat, Series, Share, ShareBar, Soon } from './panel-widgets';
 
 type Overlaps = { kind: 'overlaps'; event?: string; /** The day of it, for one that runs over several. */ date?: string };
 type OverlapFrom = Overlaps | { kind: 'event'; id: string; date: string };
@@ -347,11 +348,7 @@ function Responses({ e }: { e: ChCalEvent }) {
   ];
   return (
     <>
-    <span className="ch-pw-share__bar" aria-hidden="true">
-      <i className="is-yes" style={{ flexGrow: c.accepted }} data-none={c.accepted ? undefined : ''} />
-      <i className="is-clash" style={{ flexGrow: before }} data-none={before ? undefined : ''} />
-      <i className="is-open" style={{ flexGrow: c.pending }} data-none={c.pending ? undefined : ''} />
-    </span>
+    <ShareBar parts={[{ n: c.accepted, kind: 'yes' }, { n: before, kind: 'clash' }, { n: c.pending, kind: 'open' }]} />
     <dl className="ch-in__resp">
       {cells.map(([l, v], i) => (
         <div key={l} className={i === 0 && v > 0 ? 'is-lead' : ''}>
@@ -551,7 +548,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
     );
   }
   if (e.type === 'class') return <ClassDetail ctx={ctx} e={e} />;
-  if (e.prospect) return <ProspectDetail e={e} prospect={e.prospect} now={ctx.now} onBack={() => ctx.go(null)} events={ctx.events} go={ctx.go} />;
+  if (e.prospect) return <ProspectDetail e={e} prospect={e.prospect} now={ctx.now} onBack={() => ctx.go(null)} events={ctx.events} range={ctx.range} go={ctx.go} />;
   if (e.type === 'busy') return <BusyDetail e={e} day={<AroundIt e={e} ctx={ctx} />} now={ctx.now} zoneLabel={ctx.zoneLabel} onBack={() => ctx.go(null)} onEdit={ctx.onEditBusy} onDeleted={() => (ctx.go(null), ctx.refresh())} />;
   if (e.trip) return <TripDetail ctx={ctx} e={e} trip={e.trip} />;
   // Both events of a pair say so, not only the one to move (EAR-C32).
@@ -569,8 +566,12 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
   const roundOpen = !!round && round.status === 'upcoming' && !round.tournamentCancelled;
   const desk = round ? `/golf/dashboard/tournaments/${round.tournamentId}` : null;
   const untracked = coach && !!ctx.tournamentsEnabled && !!ctx.onSetUp && e.type === 'tournament' && !round && !e.roundRefFailed && e.canEdit && !e.cancelled && !e.recurring;
+  const trip = away?.eventId === e.id ? away : null;
+  // Until it starts, when the team leaves matters more than how long it runs; the plate says it once, and the facts don't.
+  const soon = howSoon(e, ctx.now);
+  const leaving = trip?.leaves != null && soon && !soon.rest ? `Leaves ${dowOf(trip.from)} ${dayNum(trip.from)}, ${fmtHour(trip.leaves, true, clock)}` : null;
   // When the server stops taking replies, where the coach set a time (an older event can hold one).
-  const closes = e.rsvpDeadline && !replyLock(e, ctx.now) ? `replies close ${closesAt(e.rsvpDeadline, ctx.timezone, clock)}` : null;
+  const closes = e.rsvpDeadline && !e.cancelled && Date.parse(e.rsvpDeadline) < Date.parse(e.startIso) && !replyLock(e, ctx.now) ? `replies close ${closesAt(e.rsvpDeadline, ctx.timezone, clock)}` : null;
   // Owner, 2026-10-08: a player answers only an event that asks for replies; any other shows no reply control.
   const reply =
     !coach && e.rsvpRequired && ctx.viewerPlayerId && (e.people.includes(ctx.viewerPlayerId) || e.openReply) ? (
@@ -638,7 +639,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         </Fact>
         {place && <Place type={e.type} name={place} address={e.location ?? place} />}
       </div>
-      <Soon e={e} now={ctx.now} beside={coach && e.rsvpRequired && !ctx.rsvpError && e.people.length ? `${rsvpCounts(e).accepted} of ${e.people.length} accepted` : null} />
+      <Soon e={e} now={ctx.now} beside={leaving} />
       </div>
       {/* CAL-4: the reply the player owes leads, above what changed and the facts. */}
       {replyFirst && reply}
@@ -654,7 +655,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
           </>
         )}
         {e.notInvited && <Fact icon={Users}>Not on your list</Fact>}
-        <LinkedTrip eventId={e.id} preview={ctx.preview} onAway={setAway} />
+        <LinkedTrip eventId={e.id} preview={ctx.preview} onAway={setAway} leavesSaid={!!leaving} />
         {e.recurring && <Fact icon={Repeat}>{e.recurring}</Fact>}
         {e.notes && <Fact icon={Text}>{e.notes}</Fact>}
       </div>
@@ -706,10 +707,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
         </Warn>
       )}
       {!replyFirst && reply}
-      {/* The days it belongs to, then what stands around it and who that leaves free, then who has said yes. */}
-      <Rounds e={e} ctx={ctx} />
-      <AroundIt e={e} ctx={ctx} />
-      {coach && !ctx.rsvpError && <ClearToCome e={e} ctx={ctx} terms={ctx.classTerms === null ? null : (ctx.classTerms ?? {})} nameOf={nameOf} told={!!overlap} />}
+      {/* Who is coming leads, then what it costs them, then the days it belongs to and what stands around it. */}
       {coach && e.people.length > 0 && (
         <div className="ch-in__sec">
           <div className="ch-in__sechead">
@@ -729,6 +727,7 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
           ) : (
             <>
               {e.rsvpRequired && <Responses e={e} />}
+              <ClearToCome e={e} ctx={ctx} terms={ctx.classTerms === null ? null : (ctx.classTerms ?? {})} nameOf={nameOf} told={!!overlap} />
               <InviteList e={e} ctx={ctx} coach={coach} />
             </>
           )}
@@ -744,7 +743,9 @@ export function EventDetail({ ctx, id, date }: { ctx: InspCtx; id: string; date:
           )}
         </div>
       )}
-      <ClassesUnder e={e} ctx={ctx} nameOf={nameOf} away={away?.eventId === e.id ? away : null} />
+      <ClassesUnder e={e} ctx={ctx} nameOf={nameOf} away={trip} />
+      <Rounds e={e} ctx={ctx} />
+      <AroundIt e={e} ctx={ctx} />
       <Series e={e} ctx={ctx} />
       <EventFiles eventId={e.id} teamId={ctx.teamId} canEdit={coach && e.canEdit && !e.cancelled} preview={ctx.preview} />
       {/* P-5 E4: an event of type Tournament that isn't tracked yet, for a coach with the flag on. */}
@@ -878,7 +879,7 @@ function TripDetail({ ctx, e, trip }: { ctx: InspCtx; e: ChCalEvent; trip: NonNu
           </Fact>
           {e.location && <Place type={e.type} name={e.location} />}
         </div>
-        <Soon e={{ ...e, start: trip.leaves, end: trip.returns, allDay: trip.leaves == null, span: { from, to, ...(trip.leaves != null && { start: trip.leaves }), ...(trip.returns != null && { end: trip.returns }) } }} now={ctx.now} beside={from === to ? 'Day trip' : `${Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1} days away`} />
+        <Soon e={{ ...e, start: trip.leaves, end: trip.returns, allDay: trip.leaves == null, span: { from, to, ...(trip.leaves != null && { start: trip.leaves }), ...(trip.returns != null && { end: trip.returns }) } }} now={ctx.now} beside={from === to ? 'Day trip' : `${Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1} days long`} />
       </div>
       <div className="ch-in__facts">
         <TripLink data-ctl="CTL-P006-137" id={trip.id} place={e.location || e.title} />
@@ -1072,6 +1073,7 @@ export function Attendance({ ctx, id, date }: { ctx: InspCtx; id: string; date: 
       ) : !saved ? (
         // As tall as the list it stands in for, so the names land where the lines were.
         <div className="ch-in__facts" aria-busy="true" data-ch-code="CH-6405">
+          <Skeleton height={52} />
           <Skeleton height={36} />
           {e.people.map((p) => (
             <Skeleton key={p} height={40} />
@@ -1336,12 +1338,14 @@ export function Overlap({ ctx, id, from }: { ctx: InspCtx; id: string; from?: Ov
           {!run && <span>{away ? `${away} away all day` : 'No clash found'}</span>}
         </div>
         {sugg.length ? (
+          <div className="ch-pw-open">
           <PillGroup<string>
             label="Open times"
             value={String(pick)}
             onChange={(v) => setPick(Number(v))}
             options={sugg.map((s, i) => ({ value: String(i), label: rangeLabel({ allDay: false, start: s[0], end: s[1] }, clock) }))}
           />
+          </div>
         ) : run ? (
           <p className="ch-in__quiet">This event runs over several days. Set its new time in the editor.</p>
         ) : (

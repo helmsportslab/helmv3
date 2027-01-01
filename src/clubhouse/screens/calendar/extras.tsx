@@ -170,7 +170,7 @@ export interface TripAway {
   leaves: number | null;
   returns: number | null;
 }
-export function LinkedTrip({ eventId, preview, onAway }: { eventId: string; preview?: boolean; /** The days the trip takes, once read, for the classes under them. */ onAway?: (a: TripAway | null) => void }) {
+export function LinkedTrip({ eventId, preview, onAway, leavesSaid = false }: { eventId: string; preview?: boolean; /** The days the trip takes, once read, for the classes under them. */ onAway?: (a: TripAway | null) => void; /** The plate already says when it leaves. */ leavesSaid?: boolean }) {
   const trip = useLinkedTrip(eventId, preview);
   // Before the paint, so the trip's facts and the classes under it land together.
   useLayoutEffect(() => {
@@ -185,11 +185,11 @@ export function LinkedTrip({ eventId, preview, onAway }: { eventId: string; prev
   };
   return (
     <>
-      {(leaves || returns) && (
+      {((leaves && !leavesSaid) || returns) && (
         <div className="ch-in__fact">
           <Icon icon={Bus} size={15} />
           <div className="ch-num">
-            {leaves && <div>{at('Leaves', leaves)}</div>}
+            {leaves && !leavesSaid && <div>{at('Leaves', leaves)}</div>}
             {returns && <div>{at('Back', returns)}</div>}
           </div>
         </div>
@@ -202,13 +202,13 @@ export function LinkedTrip({ eventId, preview, onAway }: { eventId: string; prev
       )}
       {trip && <TripLink data-ctl="CTL-P006-094" id={trip.id} place={trip.destination || trip.event_name || 'the trip'} />}
       {/* Read after the panel is up: what is under it makes room rather than jumping. */}
-      <Settle on={trip?.id ?? ''} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
+      <Settle on={[trip?.id, trip?.details?.leaves?.date, trip?.details?.returns?.date].join()} within=".ch-in" of=".ch-in > *, .ch-in__facts > *" frame />
     </>
   );
 }
 
 /** A prospect's dated next step (REC-C3), on a coach's calendar alone. It is written and changed in Recruiting. */
-export function ProspectDetail({ e, prospect, now, onBack, events, go }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void; events: ChCalEvent[]; go: (i: ChInsp) => void }) {
+export function ProspectDetail({ e, prospect, now, onBack, events, range, go }: { e: ChCalEvent; prospect: NonNullable<ChCalEvent['prospect']>; now: ChNow; onBack: () => void; events: ChCalEvent[]; range: { from: string; to: string }; go: (i: ChInsp) => void }) {
   return (
     <div className="ch-in">
       <BackLink data-ctl="CTL-P006-188" className="ch-in__up is-close" onClick={onBack}>
@@ -243,7 +243,7 @@ export function ProspectDetail({ e, prospect, now, onBack, events, go }: { e: Ch
           </div>
         </div>
       </div>
-      <OtherSteps e={e} events={events} go={go} />
+      <OtherSteps e={e} events={events} range={range} go={go} />
       <p className="ch-in__quiet">Only coaches see this. Change the date or the step in Recruiting.</p>
     </div>
   );
@@ -496,7 +496,7 @@ export function BusySheet({ open, onClose, onSaved, today, block = null, events,
           )}
         </div>
         </div>
-        <Settle on={[allDay, repeat, touched && bad].join()} of=".ch-field, .ch-ed-grp, .ch-ed-grp > *, .ch-ed__opts > *" frame />
+        <Settle on={[allDay, repeat, touched && bad, !!week].join()} of=".ch-field, .ch-ed-grp, .ch-ed-grp > *, .ch-ed__opts > *" frame />
       </div>
     </Modal>
     <DiscardAsk guard={guard} />

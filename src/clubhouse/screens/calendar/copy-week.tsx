@@ -66,7 +66,8 @@ export function CopyWeekSheet({
   const n = chosen.length;
   const landing = useMemo(() => {
     const on = new Map<string, number>();
-    for (const e of chosen) on.set(addDays(e.date, 7), (on.get(addDays(e.date, 7)) ?? 0) + 1);
+    // An event over several days lands on each of them.
+    for (const e of chosen) for (let d = e.span?.from ?? e.date; d <= (e.span?.to ?? e.date); d = addDays(d, 1)) on.set(addDays(d, 7), (on.get(addDays(d, 7)) ?? 0) + 1);
     return on;
   }, [chosen]);
   const noun = (k: number) => plural(k, 'event');

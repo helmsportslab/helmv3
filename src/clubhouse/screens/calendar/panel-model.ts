@@ -28,10 +28,12 @@ export interface HowSoon {
 }
 
 /** How soon it starts, or how much of it is left. Null once it is over, and for a cancelled one: there is nothing to wait for. */
-export function howSoon(e: Pick<ChCalEvent, 'date' | 'start' | 'end' | 'allDay' | 'noEnd' | 'span' | 'cancelled'>, now: Now): HowSoon | null {
+export function howSoon(e: Pick<ChCalEvent, 'date' | 'start' | 'end' | 'allDay' | 'noEnd' | 'span' | 'cancelled' | 'busy'>, now: Now): HowSoon | null {
   if (e.cancelled) return null;
-  const from = e.span?.from ?? e.date;
-  const to = e.span?.to ?? e.date;
+  // Busy time over whole days keeps its own first and last day; one with hours has those hours on each of them.
+  const block = e.allDay && e.busy && !e.busy.rule ? e.busy : null;
+  const from = e.span?.from ?? block?.from ?? e.date;
+  const to = e.span?.to ?? block?.to ?? e.date;
   const start = e.allDay ? null : e.span ? (e.span.start ?? null) : e.start;
   const end = e.allDay ? null : e.span ? (e.span.end ?? null) : e.noEnd ? null : e.end;
   const out = daysBetween(now.date, from);
@@ -68,6 +70,8 @@ export interface DayAround {
   blocks: DayBlock[];
   before: { e: ChCalEvent; gap: number } | null;
   after: { e: ChCalEvent; gap: number } | null;
+  /** What takes the whole of that day, and so stands over this one too. */
+  allDay: ChCalEvent[];
 }
 
 /**
@@ -78,11 +82,14 @@ export interface DayAround {
 export function dayAround(events: ChCalEvent[], e: ChCalEvent, role: 'coach' | 'player'): DayAround | null {
   if (e.allDay || e.span || e.start == null || e.end == null) return null;
   const mine = (x: ChCalEvent) => {
-    if (x.date !== e.date || x.cancelled || x.allDay || x.prospect || x.start == null || x.end == null || (x.id === e.id && x.date === e.date)) return false;
+    if (x.date !== e.date || x.cancelled || x.prospect || x.id === e.id) return false;
     if (role === 'player') return !x.notInvited;
-    return e.type === 'class' ? (x.type === 'class' ? x.owner === e.owner : !!e.owner && x.people.includes(e.owner)) : x.type !== 'class';
+    // A trip with no event saves no travellers, so it is shown rather than ruled out.
+    return e.type === 'class' ? !!e.owner && (x.type === 'class' ? x.owner === e.owner : !!x.trip || x.people.includes(e.owner)) : x.type !== 'class';
   };
-  const others = events.filter(mine).sort((a, b) => a.start! - b.start! || a.end! - b.end!);
+  const timed = (x: ChCalEvent) => !x.allDay && x.start != null && x.end != null;
+  const day = events.filter(mine);
+  const others = day.filter(timed).sort((a, b) => a.start! - b.start! || a.end! - b.end!);
   const before = others.filter((x) => x.start! < e.start!).sort((a, b) => b.end! - a.end!)[0];
   const after = others.find((x) => x.start! >= e.start! && x !== before);
   const all = [e, ...others];
@@ -94,6 +101,7 @@ export function dayAround(events: ChCalEvent[], e: ChCalEvent, role: 'coach' | '
     blocks: all.map((x) => ({ id: x.id, title: x.title, start: x.start!, end: x.end!, kind: x === e ? 'this' : x.type === 'class' ? 'class' : x.type === 'busy' ? 'busy' : 'event' })),
     before: before ? { e: before, gap: before.noEnd ? NaN : e.start - before.end! } : null,
     after: after ? { e: after, gap: e.noEnd ? NaN : after.start! - e.end } : null,
+    allDay: day.filter((x) => !timed(x)),
   };
 }
 
@@ -113,6 +121,8 @@ export interface ClearCheck {
   unknown: string[];
   /** Marked injured or away on the roster today: they may still come. */
   out: string[];
+  /** Trips that day with no event: who travels isn't saved, so nobody can be ruled out. */
+  trips: string[];
 }
 
 /** Who on the list has nothing else at this event's time. Only where the whole day was read and the event has hours. */
@@ -129,6 +139,7 @@ export function clearToCome(o: { events: ChCalEvent[]; e: ChCalEvent; people: Re
     away: c.away.map(({ id, title }) => ({ id, title })),
     unknown: c.unscheduled,
     out: invited.filter((p) => (o.people.get(p)?.availability ?? 'available') !== 'available'),
+    trips: c.trips,
   };
 }
 
@@ -144,15 +155,19 @@ export interface MissedClasses {
  * Null where it can't be answered: a day outside what was read.
  */
 export function missedClasses(events: ChCalEvent[], e: ChCalEvent, who: readonly string[] | null, range: { from: string; to: string }, away: { from: string; to: string; leaves: number | null; returns: number | null } | null = null): MissedClasses | null {
-  const from = away?.from ?? e.trip?.dates?.from ?? e.span?.from ?? e.date;
-  const to = away?.to ?? e.trip?.dates?.to ?? e.span?.to ?? e.date;
+  // The event's own days and its trip's together: a trip that covers only the Saturday doesn't take the Friday out.
+  const own = { from: e.trip?.dates?.from ?? e.span?.from ?? e.date, to: e.trip?.dates?.to ?? e.span?.to ?? e.date, leaves: e.trip ? e.trip.leaves : e.allDay ? null : (e.span ? (e.span.start ?? null) : e.start), returns: e.trip ? e.trip.returns : e.allDay ? null : (e.span ? (e.span.end ?? null) : e.noEnd ? null : e.end) };
+  const parts = away ? [own, away] : [own];
+  const from = parts.map((p) => p.from).sort()[0]!;
+  const to = parts.map((p) => p.to).sort().at(-1)!;
   if (e.cancelled || (!e.allDay && !e.span && !e.trip && !away) || from < range.from || to > range.to) return null;
-  const start = away ? away.leaves : e.trip ? e.trip.leaves : e.allDay ? null : e.span?.start;
-  const end = away ? away.returns : e.trip ? e.trip.returns : e.allDay ? null : e.span?.end;
+  // No hour saved takes the whole of that day.
+  const start = Math.min(...parts.filter((p) => p.from === from).map((p) => p.leaves ?? (p === own && away?.from === from ? away.leaves : null) ?? 0));
+  const end = Math.max(...parts.filter((p) => p.to === to).map((p) => p.returns ?? (p === own && away?.to === to ? away.returns : null) ?? 24));
   const by = new Map<string, ChCalEvent[]>();
   for (const c of events) {
     if (c.type !== 'class' || c.cancelled || !c.owner || c.date < from || c.date > to || (who && !who.includes(c.owner))) continue;
-    const day: [number, number] = [c.date === from ? (start ?? 0) : 0, c.date === to ? (end ?? 24) : 24];
+    const day: [number, number] = [c.date === from ? start : 0, c.date === to ? end : 24];
     if (c.start != null && c.end != null && !overlaps([c.start, c.end], day)) continue;
     by.set(c.owner, [...(by.get(c.owner) ?? []), c]);
   }
@@ -160,11 +175,11 @@ export function missedClasses(events: ChCalEvent[], e: ChCalEvent, who: readonly
   return { total: rows.reduce((n, r) => n + r.classes.length, 0), rows };
 }
 
-/** The rest of a repeating event, soonest first, from the day after this one; only the loaded days. */
-export function seriesNext(events: ChCalEvent[], e: ChCalEvent, max = 4): ChCalEvent[] {
+/** The rest of a repeating event still to come, soonest first; only the loaded days. */
+export function seriesNext(events: ChCalEvent[], e: ChCalEvent, today: string, max = 4): ChCalEvent[] {
   if (!e.seriesId) return [];
   return events
-    .filter((x) => x.seriesId === e.seriesId && x.date > e.date && x.id !== e.id)
+    .filter((x) => x.seriesId === e.seriesId && x.date > e.date && x.date >= today && x.id !== e.id)
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, max);
 }
