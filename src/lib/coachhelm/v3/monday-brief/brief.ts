@@ -22,6 +22,7 @@
  *
  * Pure: reads, rounds and the pattern in, the brief out.
  */
+import { strokesBasis, type StrokesBasis } from '../support/strokes-basis';
 import type { LadderRung } from '@/lib/coachhelm/v3/support/ladder';
 import type { TeamPattern } from '@/lib/coachhelm/v3/team-pattern/pattern';
 
@@ -92,6 +93,8 @@ export interface MondayBriefPatternItem {
   title: string;
   /** "5 of 6 players with enough rounds". */
   members: string;
+  /** The members by name, as the roster has them; one no longer on it is left out. */
+  member_names: string[];
   /** Summed shrunk strokes a round across the members; null when under 0.1. */
   strokes: number | null;
   next: string | null;
@@ -106,6 +109,8 @@ export interface MondayBriefReadItem {
   ladder: LadderRung;
   /** Raw strokes a round, one decimal, unsigned (cards print raw strokes). */
   strokes: number;
+  /** What those strokes are measured against; absent on a brief made before it was written, null when the read names nothing. */
+  basis?: StrokesBasis | null;
   /** Countable rounds played since the read was last refreshed (0 or 1 here). */
   rounds_behind: number;
 }
@@ -137,6 +142,8 @@ export interface MondayBrief {
   with_enough_rounds: number;
   /** Countable rounds the roster played in the week. */
   rounds_last_week: number;
+  /** The same rounds by the day they were played, Monday to Sunday: seven counts that add up to `rounds_last_week`. */
+  rounds_by_day: number[];
   items: MondayBriefItem[];
   counts: MondayBriefCounts;
   /** "Cleared this week" below the fold: name and the read. */
@@ -285,7 +292,7 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     if (!title || strokes === null) continue;
 
     const cand: Candidate = {
-      item: { kind: 'read', insight_id: read.id, player_id: read.player_id, player_name: name, title, ladder: rung, strokes, rounds_behind: behind },
+      item: { kind: 'read', insight_id: read.id, player_id: read.player_id, player_name: name, title, ladder: rung, strokes, basis: strokesBasis(ev), rounds_behind: behind },
       rank: rankStrokes(ev, strokes),
       rung: RUNG_ORDER[rung] ?? 0,
     };
@@ -301,6 +308,7 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
       kind: 'team_pattern',
       id: p.family,
       title: p.label,
+      member_names: p.members.map((id) => names.get(id)).filter((n): n is string => n !== undefined),
       members: `${p.members.length} of ${p.roster_with_reads} players with enough rounds`,
       strokes: p.strokes_sum >= 0.1 ? p.strokes_sum : null,
       next: p.common_next,
@@ -321,6 +329,10 @@ export function computeMondayBrief(input: MondayBriefInput): MondayBrief {
     roster_total: input.roster.length,
     with_enough_rounds: input.withEnoughRounds,
     rounds_last_week: input.rounds.filter((r) => r.day >= weekStart && r.day <= weekEnd).length,
+    rounds_by_day: Array.from({ length: MONDAY_BRIEF_WEEK_DAYS }, (_, i) => {
+      const day = daysBefore(monday, MONDAY_BRIEF_WEEK_DAYS - i);
+      return input.rounds.filter((r) => r.day === day).length;
+    }),
     items,
     counts,
     cleared,

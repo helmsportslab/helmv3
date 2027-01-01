@@ -7,7 +7,7 @@ import type { CorrectionForPrecision } from '@/lib/coachhelm/v3/corrections/prec
 import type { CorrectionKind } from '@/lib/coachhelm/v3/corrections/types';
 import type { ReadLifecycleMeta } from '@/lib/coachhelm/v3/lifecycle/types';
 import { buildTrackRecord, type ShownRead } from '@/lib/coachhelm/v3/track-record/track-record';
-import { toChTrackRecord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
+import { latestChecks, toChTrackRecord, type ChTrackRecord } from '../data/coachhelm-track-record-shape';
 import type { ChViewLoad } from '../data/coachhelm-views-shape';
 
 type Outcome = 'held' | 'cleared' | 'contradicted' | null;
@@ -62,8 +62,12 @@ function corrections(list: { read: ShownRead; kind: CorrectionKind; at?: string 
   }));
 }
 
+const NAMES = ['Maya Chen', 'Jonah Okafor', 'Priya Shah', 'Theo Marchetti'];
+const TITLES: Record<string, string> = { putt_distance: 'Short second putts turn into three-putts', approach_miss: 'Wedges from 50 to 125 yd finish short', tee_strategy: 'Tee shots miss right on par 5s', par_scoring: 'Bogeys after a missed green' };
+
 function make(shown: ShownRead[], corr: CorrectionForPrecision[], correctionsAvailable = true): ChTrackRecord {
-  return toChTrackRecord(buildTrackRecord({ reads: shown, corrections: corr }), { since: SINCE, correctionsAvailable });
+  const named = shown.map((r, i) => ({ insight_id: r.insight_id, title: TITLES[r.family] ?? 'Sand saves', player_id: `pv-${i % NAMES.length}`, player_name: NAMES[i % NAMES.length]!, lifecycle: r.lifecycle }));
+  return toChTrackRecord(buildTrackRecord({ reads: shown, corrections: corr }), { since: SINCE, correctionsAvailable, checks: latestChecks(named, 'America/New_York') });
 }
 
 /** A season in: three levels with enough rechecked reads (one below target), two still short, a few reads from before the ladder. */

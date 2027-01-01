@@ -1,25 +1,27 @@
 'use client';
 
 import { FAILURE_COPY } from '../../../ui/Notices';
-import { ArrowRight, ChevronDown, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Flag, Plus, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ladderHeadlineFor, type ChLadderRow } from '../../../data/coachhelm-ladder-shape';
-import type { ChStandRow, ChStanding, ChStandSense } from '../../../data/coachhelm-standing-shape';
+import { worthMost, type ChStandRow, type ChStanding, type ChStandPart, type ChStandSense } from '../../../data/coachhelm-standing-shape';
+import { useChReducedMotion } from '../../../lib/reduced-motion';
 import type { ChGameLoad } from '../../../data/coachhelm-profile-shape';
 import { diveReadHref, helmViewHref, PLAYER_HELM_HREF, PLAYER_VOICE, STANDING_GAME_ID, type ChViewLoad, type ChViewVoice } from '../../../data/coachhelm-views-shape';
-import { useChPhone } from '../../../lib/use-phone';
 import { Button } from '../../../ui/Button';
 import { Icon } from '../../../ui/Icon';
 import { PageRefreshNotice, RefreshNotice } from '../../../ui/RefreshNotice';
 import { SectionBoundary } from '../../../ui/SectionBoundary';
 import { EmptyState } from '../../../ui/States';
+import { Meter, StatFigure } from '../../../ui/Brass';
 import { Tile } from '../../../ui/Tile';
 import { coachHelmLinks } from '../links';
 import { Figures } from './Figures';
 import { HelmOff, PlayerHelmFrame } from './Frame';
 import { HowYouPlay } from './HowYouPlay';
 import { KeepReading } from './KeepReading';
+import { groupChart } from './StandingCharts';
 import { plural, pluralWord } from '../../../lib/plural';
 
 /** Below this many rounds the ladder's bars are drawn hollow: a figure, but not one to lean on yet (the studio's under-5 rule). */
@@ -73,6 +75,130 @@ export const readHrefFor = (s: Pick<ChStanding, 'reads'>, voice: ChViewVoice) =>
 /** The row's colour: against the Tour, the only benchmark (Q-88); against the team when the Tour has no comparable value. */
 const senseOf = (r: ChStandRow): ChStandSense | 'none' => r.vsTour?.sense ?? r.vsTeam?.sense ?? 'none';
 
+/** Where a part's card and a stat's row are on the page, for the board and "Worth the most" to go to. */
+const partId = (id: string) => `ch-hs-part-${id}`;
+const rowId = (id: string) => `ch-hs-row-${id}`;
+
+/**
+ * A way down the page: the card or the row comes to the top (smoothly, unless motion is reduced) and takes the focus, so a keyboard
+ * and a screen reader are where the eye is. It writes nothing to the address.
+ */
+function useGoTo() {
+  const reduced = useChReducedMotion();
+  return (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+  };
+}
+
+/** One mark for each stat: brass when ahead, hollow when behind, a dash when level. The words say the same. */
+function Marks({ of, against }: { of: readonly ChStandSense[]; against: string }) {
+  const n = (s: ChStandSense) => of.filter((v) => v === s).length;
+  const order: ChStandSense[] = ['ahead', 'level', 'behind'];
+  return (
+    <span className="ch-hs-marks">
+      <span className="ch-sr-only">
+        {of.length === 0 ? `Nothing to compare with ${against}` : `Against ${against}: ${order.filter((s) => n(s) > 0).map((s) => `${n(s)} ${s}`).join(', ')}`}
+      </span>
+      {of.length === 0 ? (
+        <i className="is-none" aria-hidden="true" />
+      ) : (
+        order.flatMap((s) => Array.from({ length: n(s) }, (_, i) => <i key={`${s}${i}`} className={'is-' + s} aria-hidden="true" />))
+      )}
+    </span>
+  );
+}
+
+/**
+ * "Part by part", on the board: every stat as a mark, by part of the game, against the Tour and against the team. The marks add up to
+ * the board's own "ahead on 4 of 22". Each part goes to its card.
+ */
+function Parts({ parts, tourName, teamName }: { parts: readonly ChStandPart[]; tourName: string; teamName: string }) {
+  const go = useGoTo();
+  return (
+    <div className="ch-hs-parts">
+      <div className="ch-hs-parts__h" aria-hidden="true">
+        <span>Part by part</span>
+        <span>Tour</span>
+        <span>Team</span>
+      </div>
+      <ul aria-label="Part by part">
+        {parts.map((p) => (
+          <li key={p.id}>
+            <button type="button" data-ctl="CTL-P013-380" className="ch-hs-parts__r" onClick={() => go(partId(p.id))}>
+              <span>{p.label}</span>
+              <Marks of={p.tour} against={tourName} />
+              <Marks of={p.team} against={teamName} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="ch-hs-parts__k" aria-hidden="true">
+        <i className="is-ahead" /> Ahead <i className="is-level" /> Level <i className="is-behind" /> Behind
+      </p>
+    </div>
+  );
+}
+
+/**
+ * "Worth the most": the three stats that would take the most off the scoring average, each with the average it would leave. One at a
+ * time, said on the card, because they overlap. A row goes to the stat; a coach's goes to the open read on it where there is one.
+ */
+function Worth({ s, voice, readHref }: { s: ChStanding; voice: ChViewVoice; readHref: (metric: string) => string | null }) {
+  const go = useGoTo();
+  const list = worthMost(s.groups);
+  if (list.length === 0 || !s.scoringAverage) return null;
+  const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
+  return (
+    <Tile title="Worth the most" icon={TrendingDown} rank="rim" meta={`From ${s.scoringAverage}`} className="ch-hs-worth" flush>
+      <p className="ch-hs-worth__p">
+        {voice.role === 'coach' ? `${voice.first}’s` : 'Your'} scoring average if one stat matched {tourName}. These are single stats, not whole parts of the game, so they don’t add up.
+      </p>
+      <ol>
+        {list.map((r) => {
+          const href = readHref(r.id);
+          const body = (
+            <>
+              <span className="ch-hs-worth__l">
+                <b>
+                  <Figures text={r.label} />
+                </b>
+                <em className="ch-num">
+                  {r.projection.clamped ? 'Up to ' : ''}
+                  {r.projection.strokes} strokes a round
+                </em>
+              </span>
+              <span className="ch-hs-worth__b" aria-hidden="true">
+                <Meter value={r.pct} label="" />
+              </span>
+              <span className="ch-hs-worth__v ch-num">
+                <span className="ch-sr-only">would be </span>
+                {r.projection.to}
+              </span>
+              <Icon icon={ArrowRight} size={15} />
+            </>
+          );
+          return (
+            <li key={r.id}>
+              {href ? (
+                <Link data-ctl="CTL-P013-382" className="ch-hs-worth__r" href={href}>
+                  {body}
+                </Link>
+              ) : (
+                <button type="button" data-ctl="CTL-P013-381" className="ch-hs-worth__r" onClick={() => go(rowId(r.id))}>
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </Tile>
+  );
+}
+
 /** "4 of 22", the count drawn in its own colour so the sentence does not read as plain black numbers. */
 function Count({ ahead, of }: { ahead: number; of: number }) {
   return (
@@ -100,9 +226,11 @@ function Tally({ rows, by }: { rows: ChStandRow[]; by: 'vsTour' | 'vsTeam' }) {
 
 function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voice?: ChViewVoice; readHref?: string | null }) {
   const sense = senseOf(r);
+  // Better is always to the right: a stat where lower is better is drawn turned.
+  const at = (pct: number) => (r.lowerBetter ? 100 - pct : pct);
   const w = wordsFor(voice);
   return (
-    <li className={'ch-hs-r is-' + sense}>
+    <li id={rowId(r.id)} tabIndex={-1} className={'ch-hs-r is-' + sense}>
       <div className="ch-hs-r__h">
         <h3>
           <Figures text={r.label} />
@@ -118,11 +246,11 @@ function Row({ r, voice = PLAYER_VOICE, readHref = null }: { r: ChStandRow; voic
       <div className="ch-hs-tr" aria-hidden="true">
         {/* The gap to the Tour, filled in the row's colour so how far you sit from it reads at a glance (owner, 2026-10-16). */}
         {r.tour && (
-          <i className="ch-hs-tr__gap" style={{ left: `${Math.min(r.tour.pct, r.youPct)}%`, width: `${Math.abs(r.youPct - r.tour.pct)}%` }} />
+          <i className="ch-hs-tr__gap" style={{ left: `${Math.min(at(r.tour.pct), at(r.youPct))}%`, width: `${Math.abs(r.youPct - r.tour.pct)}%` }} />
         )}
-        {r.team && <i className="ch-hs-tr__team" style={{ left: `${r.team.pct}%` }} />}
-        {r.tour && <i className="ch-hs-tr__tour" style={{ left: `${r.tour.pct}%` }} />}
-        <i className="ch-hs-tr__you" style={{ left: `${r.youPct}%` }} />
+        {r.team && <i className="ch-hs-tr__team" style={{ left: `${at(r.team.pct)}%` }} />}
+        {r.tour && <i className="ch-hs-tr__tour" style={{ left: `${at(r.tour.pct)}%` }} />}
+        <i className="ch-hs-tr__you" style={{ left: `${at(r.youPct)}%` }} />
       </div>
       <dl className="ch-hs-r__f">
         <div className="is-you">
@@ -189,14 +317,15 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
   ].filter(Boolean);
   const { tour, team } = s.counts;
   const top = s.ladder.top;
+  const go = useGoTo();
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
-  // Desktop: the four parts of the round as figures beside the sentence, in the half of the board the sentence leaves empty
-  // (fix wave 2026-11-11). The phone's board is the sentence alone, and the ladder under it carries the figures.
-  const phone = useChPhone();
-  const figs = !phone && s.ladder.rows.some((r) => r.strokes != null);
+  // The round's total against the Tour, in brass: the figure the four rows of Where strokes go add up to.
+  const costly = s.ladder.rows.find((r) => r.id === top) ?? null;
+  const seeId = top === 'approach' || top === 'putting' ? partId(top) : top ? partId('sg') : null;
+  const total = s.groups.find((g) => g.id === 'sg')?.rows.find((r) => r.id === 'sg_total') ?? null;
   return (
     // On the team board's green (Nick, 2026-10-16: "same with standing"): one sentence, then the ladder under it.
-    <section className={'ch-hs-hero ch-scoreboard' + (figs ? ' has-figs' : ' is-solo')} aria-labelledby="ch-hs-hero-t">
+    <section className={'ch-hs-hero ch-scoreboard' + (s.parts.length > 0 ? '' : ' is-solo')} aria-labelledby="ch-hs-hero-t">
       <div className="ch-hs-hero__main">
         <div className="ch-hs-hero__k">
           <span>{w.where}</span>
@@ -224,26 +353,33 @@ function Hero({ s, voice = PLAYER_VOICE }: { s: ChStanding; voice?: ChViewVoice 
           {top && tour.of > 0 ? `Ahead of ${tourName} on ${tour.ahead} of ${tour.of} stats. ` : top && team.of > 0 ? `Ahead of ${w.team} on ${team.ahead} of ${team.of} stats. ` : ''}
           Every stat, strokes gained included, is measured against {tourName}.
         </p>
+        {costly && seeId && (
+          <button type="button" data-ctl="CTL-P013-387" className="ch-hs-hero__go" onClick={() => go(seeId)}>
+            {seeId === partId('sg') ? 'See where strokes go' : `See ${costly.label.toLowerCase()}`}
+            <Icon icon={ArrowRight} size={16} />
+          </button>
+        )}
       </div>
-      {figs && (
-        <div className="ch-hs-hero__figs">
-          <p id="ch-hs-hero-f">Strokes a round against {tourName}</p>
-          <dl aria-labelledby="ch-hs-hero-f">
-            {s.ladder.rows.map((r) => (
-              <div key={r.id} className={r.sense ? 'is-' + r.sense : 'is-none'}>
-                <dt>{r.label}</dt>
-                <dd className="ch-num">{r.strokes ?? '—'}</dd>
-              </div>
-            ))}
-          </dl>
+      {total?.vsTour && (
+        <div className="ch-hs-hero__tot">
+          {costly?.strokes && (
+            <div className="ch-br-green">
+              <StatFigure size="lg" label={costly.label} value={costly.strokes} context="strokes a round" />
+            </div>
+          )}
+          <StatFigure label="All four parts" value={total.you} context={`against ${tourName}`} />
+          {total.team && <StatFigure label="Team average" value={total.team.text} context="all four parts" />}
         </div>
       )}
+      {s.parts.length > 0 && <Parts parts={s.parts} tourName={tourName} teamName={w.team} />}
     </section>
   );
 }
 
 /** One part of the round: its strokes against the Tour on a bar either side of zero, and "Because" opening the reads behind it in place. */
-function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadderRow; open: boolean; onToggle: () => void; readsFailed: boolean; voice: ChViewVoice; thin: boolean }) {
+function LadderRow({ r, open, onToggle, readsFailed, voice, thin, zero }: { r: ChLadderRow; open: boolean; onToggle: () => void; readsFailed: boolean; voice: ChViewVoice; thin: boolean; zero: number }) {
+  const room = r.sense === 'loss' ? zero : 100 - zero;
+  const length = `${(r.pct / 100) * room}%`;
   const id = `ch-hs-ld-${r.id}`;
   const canOpen = !readsFailed && r.causes.length > 0;
   return (
@@ -255,11 +391,12 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
         <span className="ch-hs-ld__v ch-num">{r.strokes ?? '—'}</span>
       </div>
       {r.strokes != null ? (
-        // Strokes gained is signed, so the bar runs from a zero line at its centre: a gain to the right, a loss to the left
-        // (look-09: each card's chart fits what it shows). Its length is against the largest of the four. No track behind it, the
-        // zero marked, and hollow while the page stands on fewer than 5 rounds (the yardage-book bars of Ask, audit 2026-12-02).
+        // Strokes gained is signed, so the bar runs from the Tour's own line, in brass: a gain to the right, a loss to the left
+        // (look-09: each card's chart fits what it shows). Its length is against the largest of the four, and the line stands where
+        // the four leave it (`zeroOf`), so four losses use the whole row. No track behind it, and hollow while the page stands on fewer than 5 rounds (the yardage-book bars of Ask, audit 2026-12-02).
         <div className="ch-hs-ld__bar" aria-hidden="true" data-hollow={thin ? '' : undefined}>
-          <i style={r.sense === 'loss' ? { right: '50%', width: `${r.pct / 2}%` } : { left: '50%', width: `${r.pct / 2}%` }} />
+          <i style={r.sense === 'loss' ? { right: `${100 - zero}%`, width: length } : { left: `${zero}%`, width: length }} />
+          <b style={{ left: `${zero}%` }} />
         </div>
       ) : (
         <p className="ch-hs-ld__miss" data-ch-code="CH-13374">
@@ -302,6 +439,13 @@ function LadderRow({ r, open, onToggle, readsFailed, voice, thin }: { r: ChLadde
   );
 }
 
+/** Where the Tour's line stands across the bars: the middle when some parts gain and some lose, near one end when all go one way. */
+const zeroOf = (rows: readonly ChLadderRow[]): number => {
+  const gain = rows.some((r) => r.sense === 'gain');
+  const loss = rows.some((r) => r.sense === 'loss');
+  return gain === loss ? 50 : loss ? 92 : 8;
+};
+
 /**
  * Where strokes go (design call, Standing; review 7.4): four flush rows, Off the tee, Approach, Around the green and Putting, each
  * the strokes a round it gains or loses against the Tour, with a true minus, a bar either side of zero (losses amber to the left, gains green to the right) and "Because"
@@ -311,34 +455,50 @@ function Ladder({ s, voice = PLAYER_VOICE, covered = false }: { s: ChStanding; v
   const [open, setOpen] = useState<string | null>(null);
   const tourName = s.tour === 'Tour' ? 'the Tour' : 'the LPGA Tour';
   const thin = s.rounds != null && s.rounds < THIN_ROUNDS;
+  const zero = zeroOf(s.ladder.rows);
   return (
-    <Tile title="Where strokes go" className="ch-hs-g ch-hs-ld">
+    <div id={partId('sg')} tabIndex={-1} className="ch-hs-part">
+    <Tile title="Where strokes go" icon={Flag} className="ch-hs-g ch-hs-ld">
       <p className="ch-hs-g__p">
         Strokes a round against {tourName}, from {voice.role === 'coach' ? `${voice.first}’s` : 'your'} strokes gained.
         {thin && ` Hollow bars stand on fewer than ${THIN_ROUNDS} rounds, so read them as a first look.`}
       </p>
+      <p className="ch-hs-ld__axis" aria-hidden="true">
+        <b style={{ left: `${zero}%` }} className={zero > 60 ? 'is-end' : zero < 40 ? 'is-start' : undefined}>
+          {s.tour}
+        </b>
+      </p>
       <ol className="ch-hs-rows">
         {s.ladder.rows.map((r) => (
-          <LadderRow key={r.id} r={r} open={open === r.id} readsFailed={s.ladder.readsFailed} voice={voice} thin={thin} onToggle={() => setOpen((v) => (v === r.id ? null : r.id))} />
+          <LadderRow key={r.id} r={r} zero={zero} open={open === r.id} readsFailed={s.ladder.readsFailed} voice={voice} thin={thin} onToggle={() => setOpen((v) => (v === r.id ? null : r.id))} />
         ))}
       </ol>
       {s.ladder.readsFailed && (
         <RefreshNotice code="CH-13273" title="The reads behind these didn’t load" body="The strokes are not affected; only what is behind them is missing. Try again." covered={covered} />
       )}
     </Tile>
+    </div>
   );
 }
 
 /** A group of stats: a card, its name and tally, then its rows. `about`: the note on how the figures are made, behind a disclosure at the card's foot (#2902). */
-function Group({ g, by, voice, readHref, about }: { g: ChStanding['groups'][number]; by: 'vsTour' | 'vsTeam'; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
+function Group({ g, by, voice, readHref, about, tour }: { tour: string; g: ChStanding['groups'][number]; by: 'vsTour' | 'vsTeam'; voice: ChViewVoice; readHref: (metric: string) => string | null; about?: string }) {
+  const chart = groupChart(g, wordsFor(voice).you, tour);
   return (
+    // Strokes gained's part of the board is Where strokes go; the id is that card's.
+    <div id={g.id === 'sg' ? undefined : partId(g.id)} tabIndex={-1} className={'ch-hs-part' + (chart ? ' has-viz' : '')}>
     <Tile title={g.label} meta={<Tally rows={g.rows} by={by} />} className="ch-hs-g">
-      <p className="ch-hs-g__p">{g.description}</p>
+      <p className="ch-hs-g__p">
+        {g.description} {g.rows.length > 1 && <span className="ch-hs-dir">Better is to the right.</span>}
+      </p>
+      <div className={chart ? 'ch-hs-split' : undefined}>
+      {chart}
       <ol className="ch-hs-rows">
         {g.rows.map((r) => (
           <Row key={r.id} r={r} voice={voice} readHref={readHref(r.id)} />
         ))}
       </ol>
+      </div>
       {about && (
         <details className="ch-hs-about">
           <summary data-ctl="CTL-P013-308">
@@ -349,6 +509,7 @@ function Group({ g, by, voice, readHref, about }: { g: ChStanding['groups'][numb
         </details>
       )}
     </Tile>
+    </div>
   );
 }
 
@@ -414,26 +575,28 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           <PageRefreshNotice parts={s.baselineFailed && game?.status === 'failed' ? (f ? [`${f}’s scoring average`, `how ${f} plays`] : ['your scoring average', 'how you play']) : []} />
           {s.baselineFailed && <RefreshNotice code="CH-13271" title={f ? `${f}’s scoring average didn’t load` : 'Your scoring average didn’t load'} body="Standing is empty for now, and projections need it. Try again." covered={game?.status === 'failed'} />}
           {/* The whole view is empty, so it is the page's empty state. A coach has nothing to press: the player's rounds fill it. */}
-          <EmptyState
-            code="CH-13370"
-            size="page"
-            shape="rows"
-            title="Standing starts with a few rounds"
-            body={
-              f
-                ? `Standing puts ${f}’s stats next to the Tour and the team, and refreshes overnight.${s.rounds ? ` ${f} has posted ${plural(s.rounds, 'round')} so far.` : ''} It fills in once ${f}’s first rounds are in.`
-                : `Standing puts your stats next to the Tour and your team. It fills in once your first rounds are in, and refreshes overnight.${s.rounds ? ` You have posted ${plural(s.rounds, 'round')}.` : ''}`
-            }
-            {...(startHref
-              ? {
-                  action: (
-                    <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
-                      {startHref.label}
-                    </Button>
-                  ),
-                }
-              : { next: 'none' as const })}
-          />
+          <div className="ch-br-empty">
+            <EmptyState
+              code="CH-13370"
+              size="page"
+              shape="rows"
+              title="Standing starts with a few rounds"
+              body={
+                f
+                  ? `Standing puts ${f}’s stats next to the Tour and the team, and refreshes overnight.${s.rounds ? ` ${f} has posted ${plural(s.rounds, 'round')} so far.` : ''} It fills in once ${f}’s first rounds are in.`
+                  : `Standing puts your stats next to the Tour and your team. It fills in once your first rounds are in, and refreshes overnight.${s.rounds ? ` You have posted ${plural(s.rounds, 'round')}.` : ''}`
+              }
+              {...(startHref
+                ? {
+                    action: (
+                      <Button data-ctl="CTL-P013-296" variant="primary" leftIcon={Plus} href={startHref.href}>
+                        {startHref.label}
+                      </Button>
+                    ),
+                  }
+                : { next: 'none' as const })}
+            />
+          </div>
           {/* With no stats yet the page is its empty state; how they play is drawn under it once a measure has a read, or when its
               read failed, so a failed read is said (CH-13260) and never shown as nothing to read. */}
           {game && (game.status === 'failed' || game.data.state !== 'empty') && <HowYouPlay load={game} voice={voice} covered={s.baselineFailed} />}
@@ -468,14 +631,22 @@ export function Standing({ load, voice = PLAYER_VOICE, game, at }: { load: ChVie
           {s.groups[0]?.id === 'sg' ? (
             <div className="ch-hs-pair">
               <Ladder s={s} voice={voice} covered={covered} />
-              <Group g={s.groups[0]} by={by} voice={voice} readHref={readHref} about={about} />
+              <div className="ch-hs-pair__c ch-tiles">
+                <Group g={s.groups[0]} by={by} voice={voice} readHref={readHref} about={about} tour={s.tour} />
+                <Worth s={s} voice={voice} readHref={readHref} />
+              </div>
             </div>
           ) : (
-            <Ladder s={s} voice={voice} covered={covered} />
+            <div className="ch-hs-pair">
+              <Ladder s={s} voice={voice} covered={covered} />
+              <Worth s={s} voice={voice} readHref={readHref} />
+            </div>
           )}
+          <div className="ch-hs-groups ch-tiles">
           {(s.groups[0]?.id === 'sg' ? s.groups.slice(1) : s.groups).map((g, i) => (
-            <Group key={g.id} g={g} by={by} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} />
+            <Group key={g.id} g={g} by={by} voice={voice} readHref={readHref} about={s.groups[0]?.id !== 'sg' && i === 0 ? about : undefined} tour={s.tour} />
           ))}
+          </div>
           {game && <HowYouPlay load={game} voice={voice} covered={covered} />}
           {f ? (
             <KeepReading

@@ -1,4 +1,5 @@
 import type { EvidenceInsight } from '@/app/golf/actions/insight-delivery';
+import { strokesBasis } from '@/lib/coachhelm/v3/support/strokes-basis';
 import { fmtShortDate } from '@/lib/coachhelm/player-hub/buildPlayerHubViewModel';
 import type { InsightEvidence, InsightMovement, InsightUnit } from '@/lib/coachhelm/core/insights/types';
 import { isPlaceholderCause } from '@/lib/coachhelm/reads/placeholder-cause';
@@ -10,6 +11,8 @@ import type { AssembledThemes, ThemeNode } from '@/lib/coachhelm/v3/themes/types
 import { formatFixed, formatSG, formatToPar } from '../lib/format';
 import { diffSe, halvesTone, POOLED_LEG_SD, POOLED_SD, standardError } from '../lib/stats-signal';
 import { rebuiltHref } from '../shell/nav';
+import type { ChLadderRow } from './coachhelm-ladder-shape';
+import { COLLEGE_SOURCES } from './coachhelm-classify';
 import { formatComparison } from './coachhelm-map';
 import { toChRead, writeUpFor, type ChRead } from './coachhelm-read-shape';
 import { playerSeesCause } from '@/lib/coachhelm/reads/player-cause';
@@ -163,6 +166,23 @@ export interface ChDiveWhere {
   holes: ChDiveHole[];
 }
 
+/** One figure of "What was measured", drawn from zero beside the others. `who`: the Tour is the brass one wherever a figure is the Tour's. */
+export interface ChDiveMark {
+  who: 'you' | 'other' | 'tour';
+  /** "Teammates’ median (8 players)", "Tour"; empty for the player's own, which the page names. */
+  label: string;
+  /** "0.9", "62%". */
+  text: string;
+  /** Its bar's length, 0 to 100 of the card's shared scale. */
+  pct: number;
+}
+
+export interface ChDiveAgainst {
+  marks: ChDiveMark[];
+  /** Which way is better, when the stat says. */
+  better: 'higher' | 'lower' | null;
+}
+
 export interface ChDeepInsight {
   /** The Board's own card: title, lede, why, evidence (gauge or bars, sample, window, read, as-of), the week's drill and the stance. */
   base: ChInsight;
@@ -178,6 +198,8 @@ export interface ChDeepInsight {
     /** "Jul 5 to Oct 3", or "All rounds"; null when the row says neither. */
     span: string | null;
   };
+  /** The same comparison the Board's ledger words (`base.evidence.gauge`), as figures to draw; null with nothing to compare, or below zero. */
+  against: ChDiveAgainst | null;
   diagnosis: ChDiveDiagnosis | null;
   movement: ChDiveMovement | null;
   outcome: ChDiveOutcome | null;
@@ -185,7 +207,7 @@ export interface ChDeepInsight {
    * What closing the gap is worth, strokes a round ("0.4"), and what it is closed to: the team's average, or the Tour when the
    * cascade had no team average to anchor on (it then carries the whole Tour gap). Null when the cascade carries none.
    */
-  closes: { strokes: string; anchor: 'team' | 'tour' } | null;
+  closes: { strokes: string; anchor: 'team' | 'tour'; basis?: 'teammates' | 'own' | 'target' } | null;
   rounds: ChDiveRounds;
   plan: ChDivePlan;
   /** The read in four lines, What, Why, Next and When, from the fields above and the Board's card (`coachhelm-read-shape.ts`). */
@@ -216,6 +238,11 @@ export interface ChDeepDive {
   counts: { insights: number; needs: number; working: number; inPlan: number };
   /** What the reads were drawn without because a read beside them failed (the Tour's values, the drills, which are Assigned, which are out of date). */
   missing?: ChBoardMissing;
+  /**
+   * The four parts of the game against the Tour, for the page's board: Standing's own rows (`readGame`), so the two pages never state
+   * two figures for one part. `failed`: they did not load, and the board says so. Absent with no standing to draw.
+   */
+  game?: { rows: ChLadderRow[]; /** The part Standing's headline names, the costliest; null when none loses. */ top: ChLadderRow['id'] | null; window: 'season' | 'all_time' } | 'failed';
   /** Reads the recheck found cleared, each kept in its area (04 example 5, D6). Absent when none. */
   cleared?: ChDiveCleared[];
 }
@@ -420,7 +447,10 @@ export function closesFor(raw: EvidenceInsight, themes: AssembledThemes | null):
   // Worth under 0.05 prints "0.0", and "worth 0.0 strokes a round" is no claim at all: leave the sentence out (L-013).
   const strokes = formatFixed(cause.strokesSavedPerRound, 1);
   if (!(Number(strokes) > 0)) return null;
-  return { strokes, anchor: team ? 'team' : 'tour' };
+  if (team) return { strokes, anchor: 'team' };
+  // Without that average it is the read's own sizing, and a read sized on teammates or on the player's own shots is not a gap to the Tour.
+  const basis = strokesBasis(raw.evidence);
+  return basis === 'teammates' || basis === 'own' || basis === 'target' ? { strokes, anchor: 'tour', basis } : { strokes, anchor: 'tour' };
 }
 
 /** Each strokes-gained theme's leg spread (`POOLED_LEG_SD`); a theme with no leg of its own falls back to the total's. */
@@ -559,6 +589,70 @@ export function clearedShown(cleared: readonly ChDiveCleared[], all: boolean): S
 }
 
 /**
+ * "What was measured" as figures on one scale from zero: the player's, the comparison the read was made against, and the Tour's. Only
+ * where the Board's ledger draws the same comparison (`gauge`), so the page never shows one the Board leaves out; its own rule for a
+ * college comparison holds here too (the Tour's value stands in its place, Q-88). A figure below zero has no bar from zero: null.
+ */
+function againstFor(ev: InsightEvidence, base: ChInsight, say: (t: string) => string): ChDiveAgainst | null {
+  const gauge = base.evidence.gauge;
+  const you = num(ev.your_value);
+  if (!gauge || you == null) return null;
+  const pct = (v: number) => (ev.unit === 'percent' && Math.abs(v) <= 1 ? v * 100 : v);
+  const text = (v: number) => (ev.unit === 'percent' ? `${Math.round(pct(v))}%` : formatComparison(v, ev.unit));
+  const tour = base.compare?.tour ?? null;
+  const isTour = ev.comparison_source === 'pga_baseline' || COLLEGE_SOURCES.has(ev.comparison_source);
+  const rows: Array<{ who: ChDiveMark['who']; label: string; text: string; v: number }> = [{ who: 'you', label: '', text: gauge.you, v: pct(you) }];
+  const other = num(ev.comparison_value);
+  const label = (ev.comparison_label ?? '').trim().replace(/\s+make % avg$/i, '');
+  // The stored label may carry its own figure ("… your level putts 81%"): the figure has its own place here.
+  const named = label.replace(/\s+\d+(?:\.\d+)?%?$/, '');
+  if (!isTour && other != null && named) rows.push({ who: 'other', label: say(named), text: text(other), v: pct(other) });
+  const tourName = /^LPGA Tour/.test(gauge.cmp) ? 'LPGA Tour' : 'Tour';
+  if (tour != null) rows.push({ who: 'tour', label: tourName, text: text(tour), v: pct(tour) });
+  const top = Math.max(...rows.map((r) => r.v));
+  if (rows.length < 2 || !(top > 0) || rows.some((r) => r.v < 0)) return null;
+  const dir = ev.polarity ?? getMetricRenderConfig(ev.metric)?.direction;
+  return {
+    marks: rows.map((r) => ({ who: r.who, label: r.label, text: r.text, pct: (r.v / (ev.unit === 'percent' ? Math.max(100, top) : top)) * 100 })),
+    better: dir === 'higher_better' ? 'higher' : dir === 'lower_better' ? 'lower' : null,
+  };
+}
+
+/** One part of the game on the page's board: its strokes against the Tour as a column from the Tour's line, and the reads it holds. */
+export interface ChDivePart {
+  id: ChDiveArea;
+  label: string;
+  /** "−2.2", as Standing's ladder states it; null with no figure, and for Course and scoring, which has none of its own. */
+  sg: string | null;
+  /** Its column, 0 to 100 of the largest; `gain` is above the line. */
+  pct: number;
+  gain: boolean;
+  /** The one that costs the most, as the ladder's own headline picks it. */
+  most: boolean;
+  reads: number;
+  /** The first read in it, which the column opens. */
+  first: string | null;
+}
+
+/** The board's parts, in the order a hole is played. A part with no figure and no read is left out. */
+export function diveParts(list: readonly ChDeepInsight[], rows: readonly ChLadderRow[], top: ChLadderRow['id'] | null): ChDivePart[] {
+  return DIVE_AREAS.map((a): ChDivePart => {
+    const row = rows.find((r) => areaOf(r.id) === a.id);
+    const reads = list.filter((i) => i.area === a.id);
+    return {
+      id: a.id,
+      label: a.label,
+      sg: row?.strokes ?? null,
+      pct: row?.strokes ? row.pct : 0,
+      gain: row?.sense === 'gain',
+      most: row != null && row.id === top,
+      reads: reads.length,
+      first: reads[0]?.base.id ?? null,
+    };
+  }).filter((a) => a.sg != null || a.reads > 0);
+}
+
+/**
  * One insight in full. `base`: the Board's own mapping of `raw` (`toChInsight`), so the card, its numbers and its words are the Board's;
  * `inputs`: the rounds, focus areas, goals and category reads the loader read beside it. `say` and `role` are the one viewer `base`
  * was mapped for: the Deep dive is the player's own (130104), so the role is the player's unless a coach's rendering says otherwise.
@@ -582,6 +676,7 @@ export function toChDeepInsight(
     cat: raw.category ?? 'other',
     stance: stanceOf(base),
     measured: { label: base.evidence.label || ev.metric_label, value: base.value, span: spanOf(ev) },
+    against: againstFor(ev, base, say),
     diagnosis,
     movement: movementFor(raw),
     outcome: outcomeFor(raw),
