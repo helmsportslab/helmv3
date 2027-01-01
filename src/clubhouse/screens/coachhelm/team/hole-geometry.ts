@@ -143,6 +143,9 @@ export function coinSlots(H: HoleGeometry, s: ChStation, r: number, drawn: numbe
   return slots.map(([x, y]) => [x + dx, y + dy]);
 }
 
+/** Each part's glyph, one set across the board. */
+export const STATION_GLYPH: Record<ChStation, 'tee' | 'target' | 'chip' | 'putt'> = { tee: 'tee', approach: 'target', short_game: 'chip', putting: 'putt' };
+
 export const STATION_NAME: Record<ChStation, string> = { tee: SG_LEG_LABEL.tee, approach: SG_LEG_LABEL.approach, short_game: SG_LEG_LABEL.around, putting: SG_LEG_LABEL.putting };
 // The worm's compact names (its drawing sizes to them, and the leg picker reads their first letters): `STATION_NAME` is the one full name.
 export const STATION_SHORT: Record<ChStation, string> = { tee: 'Tee', approach: 'Approach', short_game: TERMS.shortGame.short, putting: 'Putting' };

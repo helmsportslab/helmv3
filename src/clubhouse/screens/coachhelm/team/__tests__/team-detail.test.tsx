@@ -8,7 +8,7 @@ import type { ChBriefGoalPlayer, ChCoachBrief } from '../../../../data/coachhelm
 import type { ChTeamPlayer } from '../../../../data/coachhelm-team-shape';
 import { PREVIEW_TEAM_BOARD } from '../../../../preview/fixtures-coachhelm-team';
 import { RecordCard, RosterCard, WorkingCard } from '../Cards';
-import { CheckMarks, GoalsPart, LeakLine, PlayerGlance, SpotFigures, SpotMoving, ThemesContext, WeekFoot } from '../Detail';
+import { CheckMarks, GoalsPart, LeakLine, PlayerGlance, SpotFigures, SpotMoving, ThemesContext, WeekFoot, RosterFigures } from '../Detail';
 import { ticksOf } from '../Huddle';
 import { Inspector } from '../Inspector';
 import { ReadRow } from '../parts';
@@ -236,4 +236,41 @@ describe('the roster, a read and the player panel', () => {
 it('the huddle’s axis counts whole strokes, every second one on a wide range', () => {
   expect(ticksOf(-1.8, 1.2)).toEqual([-1, 0, 1]);
   expect(ticksOf(-4.3, 4.2)).toEqual([-4, -2, 0, 2, 4]);
+});
+
+describe('the figures under the hole', () => {
+  const figures = (el: HTMLElement) => [...el.querySelectorAll('.spf > div')].map((d) => d.textContent);
+  const at = (id: string, total: number | null, worst: 'tee' | 'putting') => ({ ...by('Eli'), id, name: `${id} Last`, first: id, total, worst, rounds: total == null ? 0 : 10 });
+  it('the roster says both ends and the part most players lose most in, and no such part on a tie', () => {
+    const { container, rerender } = render(<RosterFigures players={[at('Ann', -3, 'tee'), at('Bo', -1, 'putting'), at('Cy', 0.4, 'tee')]} />);
+    expect(figures(container)).toEqual(['Behind Tour2 of 3players', 'Weakest−3.0Ann', 'Strongest+0.4Cy', 'Most often weakestTeefor 2 of 3 players']);
+    rerender(<RosterFigures players={[at('Ann', -3, 'tee'), at('Bo', -1, 'putting'), at('Cy', 0.4, 'tee'), at('Di', -2, 'putting')]} />);
+    expect(figures(container)).toHaveLength(3);
+    rerender(<RosterFigures players={[at('Ann', -3, 'tee'), at('Bo', null, 'tee')]} />);
+    expect(container.innerHTML).toBe('');
+  });
+  it('reads in one unit share one ruler, so the further one stands further off', () => {
+    const p = by('Eli');
+    const at = (id: string, own: number) => ({ ...p.reads.needs[0]!, id, area: 'approach' as const, value: `${own} ft`, compare: { own, team: 27, tour: 19, higherBetter: false, unit: '' } });
+    const data = { ...PREVIEW_TEAM_BOARD, players: { error: false, list: [{ ...p, reads: { needs: [at('a', 43), at('b', 23)], working: [] } }] } };
+    const { container } = render(<SpotCard data={data} station="approach" onRead={vi.fn()} onPlayer={vi.fn()} />);
+    const x = (s: string) => [...container.querySelectorAll<HTMLElement>(s)].map((e) => parseFloat(e.style.left));
+    expect(new Set(x('.rg__tour')).size).toBe(1);
+    expect(x('.rg__you')[0]).toBeLessThan(x('.rg__you')[1]!);
+    expect(screen.getAllByText('On each line, better is to the right.')).toHaveLength(1);
+  });
+  it('a read draws its figure between the team and the Tour, and nothing with neither on file', () => {
+    const p = by('Eli');
+    const read = { ...p.reads.needs[0]!, value: '31 ft', compare: { own: 31, team: 27, tour: 19, higherBetter: false, unit: '' } };
+    const { container, rerender } = render(<ReadRow player={p} read={read} onOpen={vi.fn()} drill />);
+    expect(container.querySelector('.rg__w')!.textContent).toBe('Eli 31 Teammates 27 Tour 19');
+    const x = (s: string) => parseFloat(container.querySelector<HTMLElement>(s)!.style.left);
+    expect(x('.rg__you')).toBeLessThan(x('.rg__team'));
+    expect(x('.rg__team')).toBeLessThan(x('.rg__tour'));
+    expect(container.querySelector('.rg__run.is-ahead')).toBeNull();
+    rerender(<ReadRow player={p} read={{ ...read, compare: { ...read.compare, team: null, tour: null } }} onOpen={vi.fn()} drill />);
+    expect(container.querySelector('.rg')).toBeNull();
+    rerender(<ReadRow player={p} read={read} onOpen={vi.fn()} />);
+    expect(container.querySelector('.rg')).toBeNull();
+  });
 });

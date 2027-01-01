@@ -3,7 +3,7 @@
 import { FAILURE_COPY } from '../../../ui/Notices';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import { storiesOf, storyRoundOf, type ChStoryRound, type ChTeamPlayer, type ChTeamStory } from '../../../data/coachhelm-team-shape';
 import { formatWith } from '../../../lib/dates';
 import { formatFixed } from '../../../lib/format';
@@ -16,6 +16,7 @@ import { chDialogOpener } from '../../../lib/dialog-lifetime';
 import { useSheetDrag } from '../../../lib/sheet-drag';
 import { useOverlayScrollLock } from '../../../lib/overlay-scroll';
 import { Button } from '../../../ui/Button';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import { Coin, Notice } from './parts';
 import { WeekFoot } from './Detail';
@@ -348,6 +349,7 @@ export function StoriesCard({
     return (
       <section className="card today" data-ch-team-card="today">
         <div className="ch">
+          <BrassSeat icon={CalendarDays} />
           <h2>This week</h2>
         </div>
         <Notice title="The weekly brief didn’t load" body={FAILURE_COPY.shown} onRetry={onRetry} />
@@ -357,6 +359,7 @@ export function StoriesCard({
   return (
     <section className="card today" data-ch-team-card="today" aria-label="This week">
       <div className="ch">
+        <BrassSeat icon={CalendarDays} />
         <h2>This week</h2>
         {/* Four zeros in a row say nothing (QA-8). */}
         {brief?.counts && /[1-9]/.test(brief.counts) && (
