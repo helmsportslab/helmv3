@@ -52,6 +52,31 @@ export interface PulseItem {
   ask?: string;
 }
 
+/** A player whose last three rounds moved against the three before, and by how much: the same comparison the movement items speak from. */
+export interface PulseMover {
+  player_id: string;
+  name: string;
+  /** Strokes to par a round, the last three against the three before. Below zero is better. */
+  delta: number;
+  /** "Sep 26 to Sep 28": the days of the last three. */
+  days: string;
+  /** The six rounds compared, to par, oldest first. */
+  rounds: number[];
+}
+
+/** The team's next event in the coming two weeks, with its replies when it asks for them. */
+export interface PulseNextEvent {
+  id: string;
+  title: string;
+  start_time: string;
+  /** Its `start_time` is a calendar day, not a clock time. */
+  all_day?: boolean;
+  location?: string | null;
+  event_type: string | null;
+  /** Absent when it asks for no reply, or when the replies did not read. */
+  replies?: { asked: number; replied: number; going: number };
+}
+
 /** The reads the pulse is made from, by the name `ProgramPulse.failed` uses. */
 export type PulseSource = 'rounds' | 'events' | 'attendance' | 'tasks' | 'focus' | 'signals';
 
@@ -69,6 +94,10 @@ export interface ProgramPulse {
   /** Team events (not cancelled, classes left out) starting in the next seven days. Absent when the events read failed: an unread
    *  calendar is not an empty one. */
   upcoming_week_events?: number;
+  /** Players whose last three rounds moved, the biggest move first. Absent when the rounds did not read. */
+  movers?: PulseMover[];
+  /** The next team event, or null with none in two weeks. Absent when the events did not read. */
+  next_event?: PulseNextEvent | null;
   /** When this read ran. */
   as_of: string;
   /**
@@ -223,7 +252,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
   const eventsQuery = safeRows(
     sb
       .from('golf_events')
-      .select('id, title, start_time, event_type, requires_rsvp, status')
+      .select('id, title, start_time, all_day, location, event_type, requires_rsvp, status')
       .eq('team_id', ctx.team_id)
       // Team events only — a player's class schedule is not the program's
       // next two weeks (see read-tools.ts).
@@ -390,7 +419,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   let improved = 0;
   let declined = 0;
-  const movers: { name: string; delta: number; days: string }[] = [];
+  const movers: PulseMover[] = [];
   for (const [pid, list] of byPlayer) {
     const newest = list[0];
     const oldestOfThree = list[2];
@@ -402,7 +431,7 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     if (Math.abs(delta) < 1) continue;
     if (delta < 0) improved += 1;
     else declined += 1;
-    movers.push({ name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date) });
+    movers.push({ player_id: pid, name: nameById.get(pid) ?? 'Player', delta, days: daySpan(oldestOfThree.date, newest.date), rounds: list.slice(0, 6).map((r) => r.toPar).reverse() });
   }
 
   if (declined >= 2 && declined > improved) {
@@ -517,6 +546,9 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
 
   items.sort((a, b) => b.weight - a.weight);
 
+  const next = events.find((e) => e.status !== 'cancelled');
+  const asked = next?.requires_rsvp && !attendanceRead.failed ? attendance.filter((a) => a.event_id === next.id) : [];
+
   return {
     items,
     latest_round_at: latestRoundAt,
@@ -525,6 +557,24 @@ export async function getProgramPulse(sb: Sb, ctx: CoachChatContext): Promise<Pr
     recent_window_days: RECENT_PLAYER_WINDOW_DAYS,
     active_roster: ctx.roster.length,
     ...(eventsRead.failed ? {} : { upcoming_week_events: events.filter((e) => e.status !== 'cancelled' && Date.parse(e.start_time) <= now + 7 * DAY).length }),
+    ...(completedRoundsRead.failed ? {} : { movers: [...movers].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)) }),
+    ...(eventsRead.failed
+      ? {}
+      : {
+          next_event: next
+            ? {
+                id: next.id,
+                title: next.title,
+                start_time: next.start_time,
+                all_day: !!next.all_day,
+                location: next.location,
+                event_type: next.event_type,
+                ...(asked.length > 0
+                  ? { replies: { asked: asked.length, replied: asked.filter((a) => a.status === 'accepted' || a.status === 'declined').length, going: asked.filter((a) => a.status === 'accepted').length } }
+                  : {}),
+              }
+            : null,
+        }),
     as_of: asOf,
     ...(failed.length > 0 ? { failed } : {}),
   };

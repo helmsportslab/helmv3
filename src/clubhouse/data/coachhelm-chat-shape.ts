@@ -197,6 +197,78 @@ export interface ChAskPulse {
   missing?: ChPulseMissing[];
 }
 
+export type ChAskLegKey = 'tee' | 'approach' | 'around' | 'putting';
+
+/** Strokes gained a round against Tour and its four parts, over the last ten rounds: Team stats' own figure, or the player's My stats one. */
+export interface ChAskStrokes {
+  total: number | null;
+  /** `worst`: the player losing the most there, for a coach. Null where nobody is losing strokes, and always for a player. */
+  legs: Array<{ key: ChAskLegKey; label: string; value: number | null; worst: { name: string; value: number } | null }>;
+  /** The rounds the total rests on. */
+  rounds: number;
+  /** The players those rounds belong to. Null on a player's own page. */
+  players: number | null;
+}
+
+/** The scoring average over the same window, and how each day (a team) or round (a player) finished against par, oldest first. */
+export interface ChAskScoring {
+  avg: number;
+  rounds: number;
+  points: Array<{ id: string; label: string; toPar: number; rounds: number }>;
+}
+
+/** A player whose last three rounds moved: to par a round against the three before, with the six rounds, oldest first. */
+export interface ChAskMover {
+  id: string;
+  name: string;
+  delta: number;
+  days: string;
+  rounds: number[];
+}
+
+export interface ChAskNextEvent {
+  id: string;
+  title: string;
+  /** Where it is, when the event says. */
+  place: string | null;
+  month: string;
+  day: string;
+  /** "Tue, 9:00 AM" in the team's zone; "Tue, all day". */
+  when: string;
+  /** "Today", "Tomorrow", "In 5 days". */
+  away: string;
+  href: string;
+  /** Null when it asks for no reply or the replies did not read. */
+  replies: { asked: number; replied: number; going: number } | null;
+}
+
+export interface ChAskLastRound {
+  id: string;
+  course: string;
+  date: string;
+  score: number;
+  toPar: number | null;
+  /** The part that gained the most and the one that lost the most that day. Null with no strokes gained. */
+  best: { label: string; value: number } | null;
+  worst: { label: string; value: number } | null;
+}
+
+/**
+ * The home's figures (Nick, 1 Jan 2027: "more widgets and detail"). Each is the same number another page shows, so Ask never disagrees with
+ * it. `failed` means the rounds did not read: the home says so, and never draws that as no rounds.
+ */
+export interface ChAskBoard {
+  failed: boolean;
+  strokes: ChAskStrokes | null;
+  scoring: ChAskScoring | null;
+  /** Coach only. Absent when the summary's rounds did not read. */
+  movers?: ChAskMover[];
+  /** Coach only. Null: nothing in two weeks. Absent when the calendar did not read. */
+  next?: ChAskNextEvent | null;
+  /** Player only. */
+  last?: ChAskLastRound | null;
+}
+
 export interface ChAskThread {
   id: string;
   title: string;
@@ -242,6 +314,8 @@ export interface ChAskData {
   focus?: Array<{ text: string; ask: string | null; trend?: 'up' | 'warn' }>;
   /** The coach's newest post-event digest (finished in the last week). Absent or null: no card (none yet, the table not set up, or the read failed). */
   digest?: ChAskDigest | null;
+  /** The home's figures. Absent in a page that draws none. */
+  board?: ChAskBoard;
 }
 
 /**

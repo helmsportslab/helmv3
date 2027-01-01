@@ -1249,14 +1249,6 @@ body.keyboard-open .ch-ask-hist.is-drawer {
   margin: auto auto 0;
   padding: 12px 20px;
 }
-.ch-ask-sk__line {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--ch-space-4);
-}
-.ch-aka-home:not(.is-desk) > .ch-ask-sk__line {
-  margin-top: calc(var(--ch-space-3) + var(--ch-space-0_5));
-}
 /* The room the home's two-line note takes over the box. */
 .ch-ask-sk__ph > .ch-skel {
   flex: none;
