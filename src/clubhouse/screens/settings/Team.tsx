@@ -223,7 +223,7 @@ function CodeBox({ label, code, live = false, gender, named = false, actions }: 
       </div>
       <div className="ch-set-codebox__acts">
         {/* The key's own done face crossfades to a check and "Copied" (W1); the toast says it, so the key doesn't. */}
-        <Button data-ctl="CTL-P008-040" size="sm" className="ch-set-gold" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
+        <Button data-ctl="CTL-P008-040" size="sm" className="ch-br-chosen" leftIcon={Copy} done={copied === 'code'} doneLabel="Copied" announceDone={false} onClick={() => void copy('code')} aria={aria(`Copy ${name}`)}>
           Copy code
         </Button>
         <Button data-ctl="CTL-P008-041" size="sm" variant="ghost" className="ch-btn--on-green" leftIcon={Link2} done={copied === 'link'} doneLabel="Copied" announceDone={false} onClick={() => void copy('link')} aria={aria(`Copy ${name} link`)}>

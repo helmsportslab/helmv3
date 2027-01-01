@@ -36,11 +36,11 @@
 
 /* ── The lead ── */
 .ch-feat.ch-set-lead {
+  /* The shared frame (brass.css), in the rim made for green. */
+  --ch-brass-rim: var(--ch-brass-rim-on-green);
   gap: var(--ch-space-4);
   padding: var(--ch-space-5);
   border-radius: var(--ch-radius-card);
-  border: 1px solid color-mix(in srgb, var(--ch-band-accent) 45%, transparent);
-  box-shadow: var(--ch-elevation-card-feature);
   container-type: inline-size;
 }
 .ch-set-lead__k {
@@ -48,23 +48,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ch-space-2) var(--ch-space-3);
-}
-.ch-set-seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-on-green-wash-10);
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--ch-band-accent) 55%, transparent);
-  color: var(--ch-band-accent);
-}
-.ch-set-seat.is-light {
-  border: 0;
-  background: var(--ch-hn-brass-bg);
-  color: var(--ch-hn-brass);
 }
 [data-ui='clubhouse'] .ch-set-lead .ch-set-lead__t {
   flex: 1 1 7.5em;
@@ -81,7 +64,7 @@
   gap: var(--ch-space-0_5);
   font: var(--ch-type-footnote);
   font-weight: var(--ch-fw-600);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   text-decoration: none;
 }
 .ch-set-lead__go::after {
@@ -108,7 +91,7 @@
 }
 .ch-set-lead__big > b {
   font: var(--ch-type-figure-lead);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 .ch-set-lead__big > span {
   min-width: 0;
@@ -147,7 +130,7 @@
 }
 .ch-set-lead__row > svg {
   flex: none;
-  color: var(--ch-band-accent);
+  color: var(--ch-brass);
 }
 @media (hover: hover) {
   .ch-set-lead__row:hover {
@@ -177,9 +160,7 @@
 .ch-set-figs > div {
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: var(--ch-space-0_5);
+  flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
   padding: 0 var(--ch-space-3) 0 var(--ch-space-4);
@@ -194,27 +175,14 @@
     grid-column: 1 / -1;
   }
 }
-.ch-set-figs dt {
-  font: var(--ch-type-footnote);
-  color: var(--ch-on-green-ink-muted);
-}
-.ch-set-figs dd {
-  margin: 0;
+/* Words answer in the title's size: a name or a zone at the figure's would shout over the numbers. */
+[data-ui='clubhouse'] .ch-set-figs .is-words .ch-br-fig__v {
   font: var(--ch-type-title);
-  color: var(--ch-band-accent);
   overflow-wrap: anywhere;
 }
-.ch-set-figs dd .ch-nodata {
-  color: var(--ch-on-green-ink-muted);
-}
-.ch-set-figs dd.is-words {
-  font: var(--ch-type-subhead);
-  padding-block: var(--ch-space-1);
-  color: var(--ch-on-green-ink);
-}
-.ch-set-figs small {
-  font: var(--ch-type-footnote);
-  color: var(--ch-on-green-ink-muted);
+/* Its line is as tall as the figure's beside it, so both stand on one line. */
+[data-ui='clubhouse'] .ch-set-figs .is-words .ch-br-fig__row {
+  padding-top: var(--ch-space-1);
 }
 
 /* ── Team pass ── */
@@ -227,11 +195,7 @@
 }
 [data-ui='clubhouse'] .ch-set-pass .ch-set-code {
   font: var(--ch-type-display);
-  color: var(--ch-band-accent);
-}
-.ch-btn.ch-set-gold {
-  background: var(--ch-champagne-300);
-  color: var(--ch-on-champagne-ink);
+  color: var(--ch-brass-bright);
 }
 .ch-set-pass__new {
   display: flex;
@@ -267,11 +231,11 @@
 }
 .ch-set-ring circle {
   fill: none;
-  stroke: color-mix(in srgb, var(--ch-brass-glyph) 38%, transparent);
+  stroke: var(--ch-brass-rim);
   stroke-width: 5;
 }
 .ch-set-ring circle.is-done {
-  stroke: var(--ch-chart-gilt);
+  stroke: var(--ch-brass-mark);
   stroke-linecap: round;
   transition: stroke-dashoffset var(--ch-dur-reveal) var(--ch-ease-out);
 }
@@ -347,15 +311,15 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--ch-chart-gilt);
+  border: 1.5px solid var(--ch-brass-mark);
   border-radius: 50%;
 }
 .ch-set-tick.is-done {
-  border: 1px solid var(--ch-band-accent);
+  border: 1px solid var(--ch-brass);
   background: var(--ch-feature-solid);
 }
 .ch-set-tick svg {
-  color: var(--ch-band-accent);
+  color: var(--ch-brass);
 }
 
 /* The default tees, by their colour. */
@@ -378,7 +342,7 @@
   background: var(--ch-on-fill-0);
 }
 .ch-set-tee.is-gold {
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
 }
 
 /* ── When the reminders go ── */
@@ -450,7 +414,7 @@
   left: 50%;
   width: 100%;
   height: 2px;
-  background: var(--ch-chart-gilt);
+  background: var(--ch-brass-mark);
   content: '';
 }
 .ch-set-line__t em {
@@ -460,7 +424,7 @@
   width: 100%;
   font: var(--ch-type-footnote);
   font-style: normal;
-  color: var(--ch-hn-brass);
+  color: var(--ch-brass-ink);
   white-space: nowrap;
 }
 .ch-set-line__t i {
@@ -472,8 +436,8 @@
   height: 14px;
   border: 3px solid var(--ch-bg-subtle);
   border-radius: 50%;
-  background: var(--ch-brass-glyph);
-  outline: 1.5px solid var(--ch-hn-brass);
+  background: var(--ch-brass-mark);
+  outline: 1.5px solid var(--ch-brass-ink);
 }
 .ch-set-line__t .is-starts i {
   background: var(--ch-green-700);
@@ -561,7 +525,7 @@
 .ch-set-year__b .is-off {
   inset-block: auto 0;
   height: 7px;
-  background: var(--ch-brass-glyph);
+  background: var(--ch-brass);
 }
 .ch-set-year__b > i {
   position: absolute;
@@ -604,7 +568,7 @@
 }
 .ch-set-sun :is(path, line) {
   fill: none;
-  stroke: color-mix(in srgb, var(--ch-brass-glyph) 38%, transparent);
+  stroke: var(--ch-brass-rim);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -613,10 +577,10 @@
   stroke-width: 1;
 }
 .ch-set-sun path.is-gone {
-  stroke: var(--ch-chart-gilt);
+  stroke: var(--ch-brass-mark);
 }
 .ch-set-sun circle {
-  fill: var(--ch-chart-gilt);
+  fill: var(--ch-brass-mark);
   stroke: var(--ch-bg-surface);
   stroke-width: 2.5;
 }
@@ -707,7 +671,7 @@
   box-sizing: border-box;
   height: 6px;
   border-block: 2px solid var(--ch-feature-solid);
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
   content: '';
 }
 .ch-set-cover em > span {
@@ -717,7 +681,7 @@
   font: var(--ch-type-footnote);
   font-style: normal;
   font-weight: var(--ch-fw-600);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
 }
 
 /* ── What reached you ── */
@@ -773,11 +737,11 @@
   transform-origin: bottom;
 }
 .ch-set-kinds__w i.is-now {
-  background: var(--ch-band-accent);
+  background: var(--ch-brass);
 }
 .ch-set-kinds__n {
   font: var(--ch-type-title);
-  color: var(--ch-band-accent);
+  color: var(--ch-brass-bright);
   text-align: right;
 }
 
@@ -835,7 +799,7 @@
   height: 64px;
   overflow: hidden;
   border-radius: 50%;
-  outline: 1.5px solid var(--ch-band-accent);
+  outline: 1.5px solid var(--ch-brass);
   outline-offset: 2px;
 }
 .ch-set-face.is-busy > * {
@@ -884,10 +848,10 @@
     color: var(--ch-on-green-ink-soft);
   }
   .ch-setm-me .ch-setm-chev {
-    color: var(--ch-band-accent);
+    color: var(--ch-brass);
   }
   .ch-setm-me .ch-setm-coin {
-    outline: 1.5px solid var(--ch-band-accent);
+    outline: 1.5px solid var(--ch-brass);
     outline-offset: 2px;
   }
   .ch-setm-who {

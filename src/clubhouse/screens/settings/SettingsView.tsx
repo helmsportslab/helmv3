@@ -2,9 +2,9 @@
 
 import { AnimatePresence, m } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BrassSeat } from '../../ui/Brass';
 import { Button } from '../../ui/Button';
 import { PageHeader } from '../../ui/Header';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { SectionBoundary } from '../../ui/SectionBoundary';
 import { haptic } from '../../lib/haptics';
@@ -187,9 +187,7 @@ export function SettingsView({
                 }}
                 onClick={() => go(s.id)}
               >
-                <span className="ch-set-rail__seat" aria-hidden="true">
-                  <Icon icon={SECTION_ICON[s.id]} size={16} />
-                </span>
+                <BrassSeat icon={SECTION_ICON[s.id]} tone={s.id === section ? 'foil' : 'wash'} />
                 <span>
                   <b>{s.label}</b>
                   <span>{sectionNow(s.id, data) ?? s.hint}</span>
@@ -197,7 +195,7 @@ export function SettingsView({
               </button>
             ))}
           </nav>
-          <div className="ch-set-body">
+          <div className="ch-set-body ch-br-seg">
             {/* CH-8601: the new section mounts immediately and settles in; the old exits at once. Reduce Motion fades it in, as the iPhone's does. */}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.div

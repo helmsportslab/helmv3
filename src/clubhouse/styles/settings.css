@@ -84,16 +84,6 @@
   cursor: pointer;
   transition: background-color var(--ch-dur-quick) var(--ch-ease-out), color var(--ch-dur-quick) var(--ch-ease-out);
 }
-.ch-set-rail__seat {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ch-radius-md);
-  background: var(--ch-hn-brass-bg);
-  color: var(--ch-hn-brass);
-}
 .ch-set-rail__i > span:last-child {
   display: grid;
   gap: 2px;
@@ -131,10 +121,6 @@
 .ch-set-rail__i.is-on:hover {
   background: var(--ch-feature-solid);
 }
-.ch-set-rail__i.is-on .ch-set-rail__seat {
-  background: var(--ch-band-accent);
-  color: var(--ch-on-champagne-ink);
-}
 .ch-set-rail__i.is-on b {
   color: var(--ch-on-green-ink);
 }
@@ -164,6 +150,10 @@
   letter-spacing: var(--ch-track-15);
   color: var(--ch-text-secondary);
   text-wrap: pretty;
+}
+/* Under a seat the caption keeps clear of it: the seat fills more of the head than a title does. */
+.ch-set-card:has(> header > .ch-br-seat) .ch-set-card__sub {
+  margin-top: calc(-1 * var(--ch-space-2));
 }
 .ch-set-card__foot {
   display: flex;
@@ -295,13 +285,13 @@
   color: var(--ch-text-primary);
 }
 /* A setting with a mark of its own: the brass seat holds both lines. */
-.ch-set-row__txt:has(.ch-set-seat) {
+.ch-set-row__txt:has(.ch-br-seat) {
   position: relative;
   align-content: center;
   min-height: 32px;
   padding-left: 44px;
 }
-.ch-set-row__txt .ch-set-seat {
+.ch-set-row__txt .ch-br-seat {
   position: absolute;
   top: 2px;
   left: 0;
@@ -702,6 +692,12 @@
 }
 
 /* Narrow canvas: the rail becomes a scrolling strip above the section. */
+@container (max-width: 1000px) {
+  .ch-set-rail__i {
+    gap: var(--ch-space-2);
+    padding-inline: var(--ch-space-2);
+  }
+}
 @container (max-width: 860px) {
   /* The side gutter stays the page's own on a narrow canvas too (it was a flat 16px, 12px inside every other page). */
   .ch-set {
@@ -710,9 +706,15 @@
   .ch-set-layout {
     gap: var(--ch-space-4);
   }
-  .ch-set-rail {
-    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-    grid-auto-flow: row;
+  /* Too narrow for the seat beside the words: it goes over them, so the sections stay on one line and say all they hold. */
+  .ch-set-rail__i {
+    flex-direction: column;
+    gap: var(--ch-space-1_5);
+    padding-inline: var(--ch-space-1);
+    text-align: center;
+  }
+  .ch-set-rail__i > span:last-child {
+    max-width: 100%;
   }
 }
 @container (max-width: 560px) {
@@ -957,7 +959,12 @@
     justify-content: space-between;
     gap: var(--ch-space-2);
   }
+  /* A sheet's small headings go without the mark their group has on the page. */
+  .ch-setm-group .ch-setm-ghead > .ch-br-seat {
+    display: none;
+  }
   .ch-setm-gh {
+    flex: 1;
     min-width: 0;
     margin: 0;
     padding: 0 16px 6px;
@@ -1101,8 +1108,8 @@
     width: 30px;
     height: 30px;
     border-radius: var(--ch-radius-sm);
-    background: var(--ch-hn-brass-bg);
-    color: var(--ch-hn-brass);
+    background: var(--ch-brass-wash);
+    color: var(--ch-brass-ink);
   }
   .ch-setm-tile.is-dark {
     background: var(--ch-green-800);
@@ -1457,6 +1464,10 @@
     min-height: 52px;
     padding-block: var(--ch-space-2);
   }
+  .ch-setm-page > .ch-setm-group > .ch-setm-ghead > .ch-br-seat {
+    display: inline-grid;
+    margin-right: var(--ch-space-1);
+  }
   .ch-setm-page > .ch-setm-group > .ch-setm-ghead > .ch-setm-gh {
     padding: 0;
     overflow-wrap: anywhere;
@@ -1568,6 +1579,13 @@
   .ch-setm-code .ch-feat__k:has(.ch-setm-pill) {
     margin: -6px -6px 0 0;
   }
+  .ch-setm-code .ch-feat__kicker {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--ch-space-1);
+    font: var(--ch-type-band-title);
+    color: var(--ch-on-green-ink);
+  }
   .ch-setm-code .ch-feat__foot {
     display: flex;
     gap: 20px;
@@ -1580,7 +1598,7 @@
   .ch-setm-link.is-on-green {
     margin-left: -4px;
     font-weight: 600;
-    color: var(--ch-champagne-300);
+    color: var(--ch-brass-bright);
   }
   /* L-038: New code stops the code players hold, so it is not Copy code's twin: quieter ink and set apart at the far edge,
      where a thumb going for Copy code does not land on it. The sheet behind it still says the old code stops working. */
@@ -1714,7 +1732,7 @@
     gap: var(--ch-space-2);
   }
   [data-ui='clubhouse'] .ch-setm-code .ch-setm-code__v {
-    color: var(--ch-band-accent);
+    color: var(--ch-brass-bright);
   }
   .ch-setm-code .ch-set-figs {
     margin-top: var(--ch-space-2);

@@ -16,7 +16,8 @@ assistive-technology acceptance.
 Route `/golf/dashboard/settings` · code `src/clubhouse/screens/settings/` (the
 phone screen: `phone/`) · tests `src/clubhouse/__tests__/settings.test.tsx`
 (each test is named by its number) · preview `/clubhouse-preview/settings`
-(`?state=failed|partial|failwrites|player|noteam|assistant|loading|new|factsfailed|loadingcoach|loadingplayer`).
+(`?state=failed|partial|failwrites|player|noteam|assistant|loading|new`, `factsfailed`,
+`loadingcoach`, `loadingplayer`).
 
 A green card's figures that didn't load are named in that card with Try again
 ("Your next event didn’t load" and the like, no number of their own); every

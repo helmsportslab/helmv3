@@ -7,7 +7,7 @@ title: P008 shows what its settings do
 ```text
 Design package: the "more detail" round (owner, 1 January 2027)
 PR/commit:      claude/more-detail-settings
-Contract IDs:   none new
+Contract IDs:   CTL-P008-150 to CTL-P008-160
 Actions:        none
 Data impact:    reads only, DATA-SETTINGS-FACTS in WIRING.md
 Held items:     none
@@ -25,6 +25,10 @@ Held items:     none
 - Team: a set-up list, the next event's reminder times, the school year drawn
   August to July, and today's light for the course.
 - Notifications: the phones push goes to.
+- Golf profile: the lead names what the roster still lacks and opens it.
+- Preferences: units and time format have a card of their own.
+- Brass: the shared brass parts for the lead's frame, every card's mark, the
+  figures and the chosen option.
 
 ### Corrected
 

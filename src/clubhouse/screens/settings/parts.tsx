@@ -21,6 +21,7 @@ import { Input } from '../../ui/Input';
 import type { ChInputKind } from '../../ui/keyboard';
 import { useDelayedToast, useToast } from '../../ui/Toast';
 import type { ChProblem, ChResult } from './model';
+import { CARD_ICON } from './section-look';
 import { PresenceRow } from '../../ui/ListPresence';
 import { Tile } from '../../ui/Tile';
 
@@ -78,7 +79,7 @@ export function Card({
     return () => el.removeEventListener('keydown', onKeyDown);
   }, [keyed]);
   return (
-    <Tile title={title} action={aside} code={code} className={'ch-set-card' + (tone === 'danger' ? ' is-danger' : '')}>
+    <Tile title={title} icon={CARD_ICON[title]} action={aside} code={code} className={'ch-set-card' + (tone === 'danger' ? ' is-danger' : '')}>
       <div ref={body} id={id}>
         {description && <div className="ch-set-card__sub">{description}</div>}
         {children && <div className="ch-set-stackbody">{children}</div>}

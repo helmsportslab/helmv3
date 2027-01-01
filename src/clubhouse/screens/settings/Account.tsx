@@ -8,9 +8,9 @@ import { Camera, FileText, ShieldCheck, LifeBuoy, LogOut, Trash2, UserRound } fr
 import { useEffect, useRef, useState } from 'react';
 import { useCoachHelmConsent } from '@/hooks/coachhelm/coachhelm-consent';
 import { privacyWords } from './privacy-words';
+import { BrassSeat } from '../../ui/Brass';
 import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { InlineNotice } from '../../ui/Notices';
 import { ListPresence, PresenceRow } from '../../ui/ListPresence';
 import { Modal } from '../../ui/Modal';
@@ -277,20 +277,20 @@ function HelpCard() {
     <Card id="set-help" title="Help and legal">
       <div className="ch-set-links">
         <button data-ctl="CTL-P008-003" type="button" className="ch-set-link" onClick={report} disabled={opening}>
-          <span className="ch-set-seat is-light"><Icon icon={LifeBuoy} size={16} /></span>
+          <BrassSeat icon={LifeBuoy} />
           <span>
             <b>Report a problem</b>
             <span>Tell us what went wrong. Screenshots help.</span>
           </span>
         </button>
         <a data-ctl="CTL-P008-004" className="ch-set-link" href="/privacy" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
-          <span className="ch-set-seat is-light"><Icon icon={ShieldCheck} size={16} /></span>
+          <BrassSeat icon={ShieldCheck} />
           <span>
             <b>Privacy policy</b>
           </span>
         </a>
         <a data-ctl="CTL-P008-005" className="ch-set-link" href="/terms" target="_blank" rel="noreferrer" onClick={openInAppBrowser}>
-          <span className="ch-set-seat is-light"><Icon icon={FileText} size={16} /></span>
+          <BrassSeat icon={FileText} />
           <span>
             <b>Terms of service</b>
           </span>

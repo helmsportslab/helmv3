@@ -331,7 +331,7 @@ function Root({ data, writes, onOpen, onProfile }: { data: ChSettingsData; write
     <>
       {everyReadFailed(data) && <InlineNotice code="CH-8214" title="Settings didn’t load" body="Nothing was changed. Try again." onRetry={writes.refresh} />}
       {/* A profile that didn't load opens Account, where the notice and Try again are. */}
-      <section className="ch-feat ch-set-lead ch-setm-me" aria-label="You" data-on-green="">
+      <section className="ch-feat ch-set-lead ch-br-green ch-br-frame ch-setm-me" aria-label="You" data-on-green="">
       <button data-ctl="CTL-P008-072" type="button" className="ch-setm-id" onClick={profile ? onProfile : () => onOpen('account')}>
         <span className={'ch-setm-coin' + (coach ? '' : ' is-player')} aria-hidden="true">
           {photo ? (

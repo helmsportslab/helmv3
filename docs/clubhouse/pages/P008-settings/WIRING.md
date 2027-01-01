@@ -258,6 +258,10 @@ the card counts with them and says whose they are.
 Reminder times are the runs the hourly job sends on, not the lead itself: a
 3:30 start with a one hour reminder goes out at 3:00.
 
+CTL-P008-160, "Still to add" in the Golf profile lead, names what the roster
+still lacks and goes where it is added: the Golf details card or sheet, or
+Account when only a photo is missing.
+
 A coach's round counts follow row level security: rounds a player posted for a
 former team are not in them, though the engine reads those too.
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { Users } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import {
   HEAD_COACH_ONLY,
@@ -27,6 +28,7 @@ import { SAVE_COPY, useFollowRead, useInvite, useScoring, useTeamCodeActions, us
 import { ReadFailed, ReadsFailed, useInstantSave, useSaveAction, useWrongField } from '../parts';
 import { teamReadsFailed } from '../Team';
 import { TEES } from '../Team';
+import { BrassSeat } from '../../../ui/Brass';
 import { ListPresence } from '../../../ui/ListPresence';
 import { ActionSheet, FormSheet, useOpened, useSheetDraft } from './sheets';
 import { DIVISIONS } from '../../onboard/logic';
@@ -109,8 +111,9 @@ function InvitePhone({ data, code: initial, writes, program = null, readOnly }: 
   const activeLabel = program?.active ? programCodeLabel(program.active) : null;
   return (
     <>
-      <section id="set-invite" className="ch-feat ch-set-lead ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={program?.active?.gender ?? undefined}>
+      <section id="set-invite" className="ch-feat ch-set-lead ch-br-green ch-br-frame ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={program?.active?.gender ?? undefined}>
         <span className="ch-feat__k">
+        <BrassSeat icon={Users} tone="foil" />
           <span className="ch-feat__kicker" id={labelId}>
             {activeLabel ? `${activeLabel} code` : 'Invite players'}
           </span>
@@ -182,8 +185,9 @@ function OtherTeamCodePhone({ team }: { team: ChProgramCode }) {
   const { canShare, copy, copied, share } = useTeamCodeActions(team.code, label);
   const labelId = useId();
   return (
-    <section className="ch-feat ch-set-lead ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={team.gender ?? undefined}>
+    <section className="ch-feat ch-set-lead ch-br-green ch-br-frame ch-setm-code" aria-labelledby={labelId} data-on-green="" data-team-code={team.gender ?? undefined}>
       <span className="ch-feat__k">
+        <BrassSeat icon={Users} tone="foil" />
         <span className="ch-feat__kicker" id={labelId}>
           {label} code
         </span>

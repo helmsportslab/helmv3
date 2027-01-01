@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
+import { BrassSeat } from '../../ui/Brass';
 import { Skeleton, SkelLine } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
+import { CARD_ICON, groupIcon } from './section-look';
 import { DESK_SHAPE, PHONE_SHAPE, type SkelBlock, type SkelCard, type SkelGroup } from './skeleton-shape';
 
 /**
@@ -83,10 +85,12 @@ function Block({ b }: { b: SkelBlock }) {
 }
 
 export function PhoneGroup({ g }: { g: SkelGroup }) {
+  const GroupMark = g.title ? groupIcon(g.title) : undefined;
   return (
     <div className="ch-setm-group" aria-busy="true">
       {g.title && (
         <div className="ch-setm-ghead">
+          {GroupMark && <BrassSeat icon={GroupMark} />}
           <h2 className="ch-setm-gh">{g.title}</h2>
         </div>
       )}
@@ -113,17 +117,18 @@ export const Lines = ({ n, line }: { n: number; line: number }) => Array.from({ 
 
 /** Desktop: one card in waiting. */
 export function WaitingCard({ c }: { c: SkelCard }) {
+  const LeadMark = CARD_ICON[c.title];
   if (c.lead)
     return (
-      <section className="ch-feat ch-set-lead" style={{ ...tall(c.lead), boxSizing: 'border-box' }} aria-busy="true">
+      <section className="ch-feat ch-set-lead ch-br-green ch-br-frame" style={{ ...tall(c.lead), boxSizing: 'border-box' }} aria-busy="true">
         <div className="ch-set-lead__k">
-          <span className="ch-set-seat" />
+          {LeadMark && <BrassSeat icon={LeadMark} tone="foil" />}
           <h2 className="ch-set-lead__t">{c.title}</h2>
         </div>
       </section>
     );
   return (
-    <TileLoading title={c.title} className={'ch-set-card' + (c.title === 'Danger zone' ? ' is-danger' : '')}>
+    <TileLoading title={c.title} icon={CARD_ICON[c.title]} rank={c.title === 'Team set-up' ? 'rim' : undefined} className={'ch-set-card' + (c.title === 'Danger zone' ? ' is-danger' : '')}>
       {c.sub && <div className="ch-set-card__sub">{c.sub}</div>}
       <div className="ch-set-stackbody" aria-hidden>
         {c.body.map((b, i) => (

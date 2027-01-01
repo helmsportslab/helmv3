@@ -1,12 +1,11 @@
 'use client';
 
-import { BellOff, BookOpen, Moon, RotateCcw, Smartphone } from 'lucide-react';
+import { BellOff, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { BELL_ONLY_FOR_COACH, noticeRowsFor } from '@/lib/coachhelm/v3/notifications/notice-rows';
 import type { ChannelPref, PrefsByCategory } from '@/lib/coachhelm/v3/notifications/router';
 import { Badge } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
-import { Icon } from '../../ui/Icon';
 import { Modal } from '../../ui/Modal';
 import { channelsFor, mutedPrefs, RESET_UPDATES, resetPrefs, ROUTING_GROUPS, ROUTING_LABEL, ROUTING_QUIET_EXEMPT, type ChDevice, type ChSettingsData, type ChSettingsWrites } from './model';
 import { haptic } from '../../lib/haptics';
@@ -70,7 +69,7 @@ function HoldCard({ data }: { data: ChSettingsData }) {
   if (!hold) return null;
   return (
     <Card id="set-class-hold" title="During class" description="Pushes can wait until class ends.">
-      <Row label={<><span className="ch-set-seat is-light"><Icon icon={BookOpen} size={16} /></span> Hold during class</>} help={hold.help} saved={hold.saved} code="CH-8216">
+      <Row label="Hold during class" help={hold.help} saved={hold.saved} code="CH-8216">
         <SettingSwitch label="Hold during class" hideLabel checked={hold.checked} disabled={hold.disabled} busy={hold.busy} onChange={hold.onChange} />
       </Row>
     </Card>
@@ -118,13 +117,13 @@ function DeliveryCard({
         )
       }
     >
-      <Row label={<><span className="ch-set-seat is-light"><Icon icon={Moon} size={16} /></span> Quiet mode</>} help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
+      <Row label="Quiet mode" help="Pauses everything except messages from your team." saved={saved.has('quiet_mode')}>
         <SettingSwitch label="Quiet mode" hideLabel checked={quiet} busy={pending.has('quiet_mode')} onChange={flip('quiet_mode', 'quiet mode')} />
       </Row>
       {/* The iOS app's own push (CH-8902, CH-8903), on the wide layout too: the app in landscape on a large iPhone. */}
       {native ? (
         <Row
-          label={<><span className="ch-set-seat is-light"><Icon icon={Smartphone} size={16} /></span> Push on this device</>}
+          label="Push on this device"
           help={
             native.status === 'granted' ? `${nativePushWords(native).value}. ${nativePushWords(native).help}` : nativePushWords(native).help
           }
@@ -155,7 +154,7 @@ function DeliveryCard({
         </Row>
       ) : push.status !== 'unsupported' && (
         <Row
-          label={<><span className="ch-set-seat is-light"><Icon icon={Smartphone} size={16} /></span> Push on this device</>}
+          label="Push on this device"
           help={push.status === 'denied' ? 'Notifications are blocked for GolfHelm in this browser. Allow them in its site settings, then come back.' : 'Lets this browser show push notifications.'}
         >
           <span className="ch-set-pair">
@@ -271,7 +270,7 @@ function RoutingCard({ initial, writes, emailPaused }: { initial: { prefs: Prefs
         </div>
       }
     >
-      <Row label={<><span className="ch-set-seat is-light"><Icon icon={Moon} size={16} /></span> Quiet mode for CoachHelm</>} help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
+      <Row label="Quiet mode for CoachHelm" help="Pauses these except round reviews and goals from your coach." saved={saved.has('quiet')}>
         <SettingSwitch
           label="Quiet mode for CoachHelm"
           hideLabel

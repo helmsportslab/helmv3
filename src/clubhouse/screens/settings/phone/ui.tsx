@@ -3,6 +3,8 @@
 import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ComponentProps, type InputHTMLAttributes, type ReactNode } from 'react';
 import { openInAppBrowser } from '../../../lib/in-app-browser';
+import { BrassSeat } from '../../../ui/Brass';
+import { groupIcon } from '../section-look';
 import { Icon } from '../../../ui/Icon';
 import { Input } from '../../../ui/Input';
 import type { ChInputKind } from '../../../ui/keyboard';
@@ -21,10 +23,12 @@ import { PickerSheet } from './sheets';
 /** A group of rows: heading, card, footnote. */
 export function Group({ id: anchor, title, note, code, saved, busy, children }: { /** For a link that brings the group into view (reveal.ts). */ id?: string; title?: string; note?: ReactNode; code?: string; /** Its rows are still being read. */ busy?: boolean; /** Sliders in it just saved: the heading says so (their own rows are full). */ saved?: boolean; children: ReactNode }) {
   const id = useId();
+  const GroupMark = title ? groupIcon(title) : undefined;
   return (
     <PresenceRow as="section" className="ch-setm-group" aria-labelledby={title ? id : undefined} aria-busy={busy || undefined} data-ch-code={code}>
       {title && (
         <div className="ch-setm-ghead">
+          {GroupMark && <BrassSeat icon={GroupMark} />}
           <h2 id={id} className="ch-setm-gh">
             {title}
           </h2>

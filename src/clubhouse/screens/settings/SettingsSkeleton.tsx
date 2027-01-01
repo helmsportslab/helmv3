@@ -2,6 +2,7 @@
 
 import { ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { BrassSeat } from '../../ui/Brass';
 import { PageHeader } from '../../ui/Header';
 import { Icon } from '../../ui/Icon';
 import { LargeTitle } from '../../ui/LargeTitle';
@@ -45,9 +46,7 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
           <div className="ch-set-rail" aria-hidden>
             {rail.map((s) => (
               <div key={s.id} className={'ch-set-rail__i' + (s.id === section ? ' is-on' : '')}>
-                <span className="ch-set-rail__seat">
-                  <Icon icon={SECTION_ICON[s.id]} size={16} />
-                </span>
+                <BrassSeat icon={SECTION_ICON[s.id]} tone={s.id === section ? 'foil' : 'wash'} />
                 <span>
                   <b>{s.label}</b>
                   <span>{s.hint}</span>
@@ -75,14 +74,14 @@ export function SettingsSkeleton({ role = 'coach', section = 'account', opened =
                   <Lines n={phone.lead} line={20} />
                 </div>
               )}
-              <div className="ch-feat ch-set-lead" style={tall(phone.green)} />
+              <div className="ch-feat ch-set-lead ch-br-frame" style={tall(phone.green)} />
               {phone.groups.map((g, i) => (
                 <PhoneGroup key={i} g={g} />
               ))}
             </>
           ) : (
             <>
-              <div className="ch-feat ch-set-lead ch-setm-me" style={tall(154)} />
+              <div className="ch-feat ch-set-lead ch-br-frame ch-setm-me" style={tall(154)} />
               <div className="ch-setm-group">
                 <div className="ch-setm-card">
                   {rail.map((s) => (

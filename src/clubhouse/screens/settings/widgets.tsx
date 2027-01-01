@@ -18,14 +18,15 @@ import { useChClock } from '../../lib/use-clock';
 import { useHydrated } from '../../lib/use-hydrated';
 import { useLightPlace } from '../../shell/light';
 import { Avatar } from '../../ui/Avatar';
+import { BrassSeat, StatFigure } from '../../ui/Brass';
 import { Icon } from '../../ui/Icon';
-import { NoData } from '../../ui/NoData';
 import { InlineNotice } from '../../ui/Notices';
 import { SkelLine } from '../../ui/States';
 import { Tile } from '../../ui/Tile';
 import { coverage, reminderTimes, schoolYear, setUpItems, type ChEventFact, type ChFact, type ChInboxFact, type ChPhoneFact, type ChReminderEventFact, type ChRoundsFact, type ChSetUpItem } from './facts';
 import { ROUTING_GROUPS, shownHandicapIndex, viewerRoleLabel, type ChGolfDetails, type ChReminders, type ChSettingsData, type ChSettingsSection } from './model';
 import { revealCard } from './reveal';
+import { CARD_ICON } from './section-look';
 import '../../styles/settings-widgets.css';
 
 /**
@@ -53,11 +54,9 @@ export function Columns({ main, side }: { main: ReactNode; side: ReactNode }) {
 export function Lead({ icon, title, go, children, className, code }: { icon: LucideIcon; title: string; go?: ReactNode; children: ReactNode; className?: string; code?: string }) {
   const id = useId();
   return (
-    <section className={'ch-feat ch-set-lead' + (className ? ` ${className}` : '')} aria-labelledby={id} data-ch-code={code} data-on-green="">
+    <section className={'ch-feat ch-set-lead ch-br-green ch-br-frame' + (className ? ` ${className}` : '')} aria-labelledby={id} data-ch-code={code} data-on-green="">
       <div className="ch-set-lead__k">
-        <span className="ch-set-seat" aria-hidden="true">
-          <Icon icon={icon} size={16} />
-        </span>
+        <BrassSeat icon={icon} tone="foil" />
         <h2 id={id} className="ch-set-lead__t">
           {title}
         </h2>
@@ -78,22 +77,29 @@ export function LeadLink({ children, ...link }: { href: string; children: ReactN
   );
 }
 
-/** Two to four figures on the green, the number in brass over what it counts. */
-export function Figures({ items }: { items: ReadonlyArray<{ k: string; v: ReactNode; words?: boolean; /** Takes a line of its own where there is little room. */ wide?: boolean } | null | false | undefined> }) {
+export interface ChFigure {
+  k: string;
+  v: string | number | null;
+  /** Beside the number: what it is out of, or when. */
+  unit?: string;
+  /** An answer in words, drawn smaller than a number. */
+  words?: boolean;
+  /** Takes a line of its own where there is little room. */
+  wide?: boolean;
+}
+
+/** Two to four of the shared figures in a row on the green, each ruled off from the one before it. */
+export function Figures({ items }: { items: ReadonlyArray<ChFigure | null | false | undefined> }) {
   const shown = items.filter((i) => !!i);
   const beside = shown.filter((i) => !i.wide).length;
   return (
-    <dl className="ch-set-figs" style={{ '--ch-set-n': beside > 3 ? 2 : Math.max(1, beside) } as CSSProperties}>
-      {shown.map(
-        (i) =>
-          (
-            <div key={i.k} className={i.wide ? 'is-wide' : undefined}>
-              <dt>{i.k}</dt>
-              <dd className={'ch-num' + (i.words ? ' is-words' : '')}>{i.v}</dd>
-            </div>
-          ),
-      )}
-    </dl>
+    <div className="ch-set-figs" style={{ '--ch-set-n': beside > 3 ? 2 : Math.max(1, beside) } as CSSProperties}>
+      {shown.map((i) => (
+        <div key={i.k} className={[i.wide && 'is-wide', i.words && 'is-words'].filter(Boolean).join(' ') || undefined}>
+          <StatFigure label={i.k} value={i.v} unit={i.unit} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -174,12 +180,12 @@ export function GlanceFigures({ data }: { data: ChSettingsData }) {
   if (data.role === 'player') {
     const team = data.membership && !data.membership.error ? data.membership.value.team : null;
     const hcp = data.golf && !data.golf.error ? shownHandicapIndex(data.golf.value) : '';
-    return <Figures items={[{ k: 'Handicap', v: hcp || <NoData label="Not set" /> }, team?.rounds != null && { k: 'Rounds posted', v: team.rounds }, notices]} />;
+    return <Figures items={[{ k: 'Handicap', v: hcp || null }, team?.rounds != null && { k: 'Rounds posted', v: team.rounds }, notices]} />;
   }
   const p = data.coachhelm && !data.coachhelm.error ? data.coachhelm.value.philosophy : null;
   const c = p && f.rounds && !f.rounds.error ? coverage(f.rounds.value, p.minRoundsForSignal, p.patternLookbackDays) : null;
   const roster = f.roster && !f.roster.error ? f.roster.value : null;
-  return <Figures items={[roster && { k: roster.players === 1 ? 'Player' : 'Players', v: roster.players }, c && c.players.length > 0 && { k: 'Ready for patterns', v: <>{c.ready} <small>of {c.players.length}</small></> }, notices]} />;
+  return <Figures items={[roster && { k: roster.players === 1 ? 'Player' : 'Players', v: roster.players }, c && c.players.length > 0 && { k: 'Ready for patterns', v: c.ready, unit: `of ${c.players.length}` }, notices]} />;
 }
 
 // ── Team ──
@@ -188,14 +194,14 @@ export function GlanceFigures({ data }: { data: ChSettingsData }) {
 export function TeamFigures({ data }: { data: ChSettingsData }) {
   const { timeZone } = useLightPlace();
   const f = data.facts;
-  if (!f?.roster || f.roster.error) return <Figures items={[{ k: 'Season', v: data.seasonLabel }]} />;
+  if (!f?.roster || f.roster.error) return <Figures items={[{ k: 'Season', v: data.seasonLabel, words: true }]} />;
   const { players, latest } = f.roster.value;
   return (
     <Figures
       items={[
         { k: players === 1 ? 'Player' : 'Players', v: players },
-        { k: 'Season', v: data.seasonLabel },
-        latest && { k: 'Latest to join', v: <>{latest.name} <small>{sinceWords(latest.at, f.at, timeZone)}</small></>, words: true, wide: true },
+        { k: 'Season', v: data.seasonLabel, words: true },
+        latest && { k: 'Latest to join', v: latest.name, unit: sinceWords(latest.at, f.at, timeZone), words: true, wide: true },
       ]}
     />
   );
@@ -238,7 +244,7 @@ export function SetUpCard({ data, onSection, onRetry }: { data: ChSettingsData; 
     </>
   );
   return (
-    <Tile title="Team set-up" className="ch-set-card ch-set-setup">
+    <Tile title="Team set-up" icon={CARD_ICON['Team set-up']} rank="rim" className="ch-set-card ch-set-setup">
       <div className="ch-set-setup__p">
         <Ring done={done} of={items.length} />
         <p>{done === items.length ? 'Everything GolfHelm needs is in place.' : `${plural(items.length - done, 'thing')} left to set up.`}</p>
@@ -555,9 +561,7 @@ export function InboxLead({ data, onRetry }: { data: ChSettingsData; onRetry: ()
               const n = k.weeks.reduce((a, b) => a + b, 0);
               const inner = (
                 <>
-                  <span className="ch-set-seat" aria-hidden="true">
-                    <Icon icon={kind.icon} size={15} />
-                  </span>
+                  <BrassSeat icon={kind.icon} tone="green" />
                   <span className="ch-set-kinds__l">
                     <b>{kind.label}</b>
                     <span>{reachWords(k.id, data)}</span>
@@ -596,7 +600,7 @@ export function PhonesCard({ fact, at, onRetry }: { fact: ChFact<ChPhoneFact[]> 
   const { timeZone } = useLightPlace();
   if (!fact) return null;
   return (
-    <Tile title="Your phones" className="ch-set-card">
+    <Tile title="Your phones" icon={CARD_ICON['Your phones']} className="ch-set-card">
       {fact.error ? (
         <Missed what="Your phones" onRetry={onRetry} />
       ) : fact.value.length === 0 ? (
@@ -605,9 +609,7 @@ export function PhonesCard({ fact, at, onRetry }: { fact: ChFact<ChPhoneFact[]> 
         <ul className="ch-set-phones">
           {fact.value.map((p) => (
             <li key={p.id}>
-              <span className="ch-set-seat is-light" aria-hidden="true">
-                <Icon icon={Smartphone} size={16} />
-              </span>
+              <BrassSeat icon={Smartphone} />
               <span>
                 <b>{p.name}</b>
                 <span>{p.lastPushAt ? `Last push ${sinceWords(p.lastPushAt, at, timeZone).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}` : 'No push sent yet'}</span>
@@ -651,7 +653,7 @@ export function PlayerLead({ data, details, onAdd }: { data: ChSettingsData; det
       </div>
       <Figures
         items={[
-          { k: 'Handicap', v: hcp || <NoData label="Not set" /> },
+          { k: 'Handicap', v: hcp || null },
           team && team.rounds != null && { k: 'Rounds posted', v: team.rounds },
           { k: 'Team', v: team?.name ?? 'None yet', words: true, wide: true },
         ]}

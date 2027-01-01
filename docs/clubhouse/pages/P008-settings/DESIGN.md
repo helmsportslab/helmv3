@@ -78,7 +78,23 @@ says so in its own card; the forms never wait for it, and nothing is estimated.
 Since 1 January 2027 the sections are a bar across the top (a brass seat, the
 name and what the section holds now; the open one is solid green with a lit
 seat) and the cards fill the page in two columns, 1.62 to 1, folding to one
-under an 860px canvas. The paragraph below is the layout before that.
+under an 860px canvas, where a section's seat sits over its words so all stay
+on one line.
+
+The brass is the shared parts (`ui/Brass.tsx`, `styles/brass.css`): each green
+card wears the lead card's frame with a foil seat, Team set-up the rim, each
+card's head a seat (`CARD_ICON` and `groupIcon` in `section-look.ts`, so a card
+in waiting has the mark it loads with), figures are `StatFigure`, and a chosen
+option is the brass chip. A card whose rows have marks of their own
+(Preferences, Help and legal on desktop) has none at its head, and a danger
+zone never has one. Settings keeps its own drawings where no shared part fits:
+the players' bars with their line, the four weeks of notices, the reminder
+line, the school year, the sun's arc and the set-up ring.
+
+Units and time are a card of their own in Preferences. On desktop the name and
+photo being typed in Profile show in the Account lead (CH-8304). CoachHelm's
+Minimum rounds comes first, since the lead counts with it. The
+paragraph below is the layout before that.
 
 Header (Settings; role, team and email), the rail (208px, sticky), a 48px gap,
 then one section at up to 760px, the reading measure (`--ch-measure-reading`;
