@@ -10,6 +10,7 @@ import { zoneLabel } from '@/lib/golf/team-zone-options';
 import type { ChClassTerm } from '@/lib/golf/class-day-shape';
 import type { ChTeamBreak } from '../../data/class-day';
 import { playerFileHref } from '../../data/coachhelm-views-shape';
+import { initials } from '../../lib/names';
 import { formatClock, formatWith, isoDay } from '../../lib/dates';
 import { plural } from '../../lib/plural';
 import { sunTimes } from '../../lib/sun';
@@ -406,6 +407,9 @@ export function SunArc() {
 // ── CoachHelm ──
 
 const MAX_BARS = 30;
+/** The most bars with a name and a count under each: on a desktop, and on a phone. */
+const NAMED_BARS = 16;
+const NAMED_BARS_PHONE = 10;
 const COVER_TITLE = 'Ready for patterns';
 
 /** Whose rounds CoachHelm can find patterns in, moving with Minimum rounds and Pattern lookback. */
@@ -429,10 +433,14 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
               of {plural(c.players.length, 'player')} {c.players.length === 1 ? 'has' : 'have'} {plural(c.need, 'round')} in the last {c.lookbackDays} days
             </span>
           </p>
-          <div className="ch-set-cover" aria-hidden="true" style={{ '--ch-set-need': `${(c.need / top) * 100}%` } as CSSProperties}>
+          <div className={`ch-set-cover${bars.length <= NAMED_BARS ? ` is-named${bars.length > NAMED_BARS_PHONE ? ' is-many' : ''}` : ''}`} aria-hidden="true" style={{ '--ch-set-need': `${(c.need / top) * 100}%` } as CSSProperties}>
             {bars.map((p) => (
               <span key={p.id} title={`${p.name}: ${plural(p.rounds, 'round')}`} className={p.rounds >= c.need ? 'is-ready' : undefined}>
                 <i style={{ transform: `scaleY(${Math.min(1, p.rounds / top)})` }} />
+                <small>
+                  <b className="ch-num">{p.rounds}</b>
+                  {initials(p.name)}
+                </small>
               </span>
             ))}
             <em>
@@ -456,7 +464,7 @@ export function CoverageLead({ fact, minRounds, lookbackDays, sure, paused, onRe
         items={[
           !runsOn && { k: 'Sure enough at', v: `${Math.round(sure * 100)}%` },
           { k: 'Looks back', v: `${c.lookbackDays} days` },
-          { k: 'First note after', v: plural(c.minRounds, 'round') },
+          { k: 'Rounds to a first note', v: c.minRounds },
           paused ? { k: 'Right now', v: paused, words: true, wide: true } : null,
         ]}
       />
@@ -622,7 +630,7 @@ export function PlayerLead({ data, details }: { data: ChSettingsData; details: C
         items={[
           { k: 'Handicap', v: hcp || <NoData label="Not set" /> },
           team && team.rounds != null && { k: 'Rounds posted', v: team.rounds },
-          { k: 'Team', v: team?.name ?? 'None yet', words: true },
+          { k: 'Team', v: team?.name ?? 'None yet', words: true, wide: true },
         ]}
       />
       {missing.length > 0 && <p className="ch-set-lead__f">Still to add: {missing.length > 1 ? `${missing.slice(0, -1).join(', ')} and ${missing.at(-1)}` : missing[0]}.</p>}

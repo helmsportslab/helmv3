@@ -258,7 +258,7 @@
 }
 .ch-set-ring circle {
   fill: none;
-  stroke: var(--ch-hn-brass-bg);
+  stroke: color-mix(in srgb, var(--ch-brass-glyph) 38%, transparent);
   stroke-width: 5;
 }
 .ch-set-ring circle.is-done {
@@ -359,7 +359,8 @@
   outline: 1px solid color-mix(in srgb, currentcolor 55%, transparent);
 }
 .ch-set-tee.is-black {
-  background: var(--ch-ink-950);
+  /* The one dark ink that stays dark in both themes. */
+  background: var(--ch-on-brass-ink);
 }
 .ch-set-tee.is-blue {
   background: var(--ch-leg-tee);
@@ -569,7 +570,7 @@
 }
 .ch-set-sun :is(path, line) {
   fill: none;
-  stroke: var(--ch-hn-brass-bg);
+  stroke: color-mix(in srgb, var(--ch-brass-glyph) 38%, transparent);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -615,6 +616,31 @@
   position: relative;
   flex: 1;
   max-width: 28px;
+}
+.ch-set-cover small {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  padding-top: var(--ch-space-1);
+  font: var(--ch-type-caption);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ch-on-green-ink-soft);
+  transform: translateX(-50%);
+}
+.ch-set-cover small b {
+  display: block;
+  color: var(--ch-on-green-ink);
+}
+.ch-set-cover.is-named {
+  margin-bottom: var(--ch-space-10);
+}
+.ch-set-cover.is-named > span {
+  max-width: 56px;
+}
+.ch-set-cover.is-named small {
+  display: block;
 }
 /* Room at the end for the line's own words. */
 .ch-set-cover::after {
@@ -780,6 +806,12 @@
   }
   .ch-set-cover {
     height: 104px;
+  }
+  .ch-set-cover.is-many {
+    margin-bottom: 0;
+  }
+  .ch-set-cover.is-many small {
+    display: none;
   }
 }
 
