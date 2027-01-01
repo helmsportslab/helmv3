@@ -12,7 +12,8 @@ describe('Rounds skeletons mirror the loaded pages (B9)', () => {
     const head = idle.querySelector('main > .ch-rf')!;
     expect(head.querySelectorAll('.ch-rf__acts a').length).toBe(1);
     expect(head.querySelector('.ch-rf__panel')).toBeNull();
-    expect(head.nextElementSibling!.classList.contains('ch-rd-list')).toBe(true);
+    // The cards about the season, in the loaded page's order, then the list (1 Jan 2027).
+    expect([...idle.querySelectorAll('main > .ch-rf ~ *')].map((e) => e.className.split(' ')[0])).toEqual(['ch-rd-story', 'ch-rd-parts', 'ch-rd-list']);
     const open = render(<RoundsSkeleton idle={false} />).container;
     expect(open.querySelector('.ch-rf__panel')).not.toBeNull();
   });

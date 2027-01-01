@@ -14,6 +14,7 @@ import '../../styles/rounds-track.css';
 import { RoundsBarTitle, RoundsHead } from './frame/RoundsHead';
 import { rebuiltHref } from '../../shell/nav';
 import { groupSeen, openRoundSeen, RoundsTableHead } from './parts';
+import { PartsSkeleton, storySeen, StorySkeleton } from './SeasonStory';
 
 export { CourseHistorySkeleton } from './CourseHistorySkeleton';
 export { RoundReviewSkeleton } from './RoundReviewSkeleton';
@@ -69,6 +70,9 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
           <Skeleton width={c} height={14} />
           <Skeleton width={k} height={10} />
         </span>
+        <span className="ch-rd-sc__nines">
+          <Skeleton width={42} height={12} />
+        </span>
         <span className="ch-rd-sc__m">
           <Skeleton width={30} height={4} />
           <Skeleton width={30} height={4} />
@@ -107,7 +111,7 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
           )
         }
         panel={idle ? undefined : <PanelBars />}
-        figures={['Best', 'Putts', 'Greens'].map((label) => ({ label, value: '' }))}
+        figures={['Fairways', 'Greens', 'Putts'].map((label) => ({ label, value: '' }))}
         chart={
           <div className={'ch-rd-par ch-rd-sk-par' + (idle ? '' : ' has-panel')} aria-hidden="true">
             {CHART_BARS.map((h, i) => (
@@ -116,6 +120,8 @@ export function RoundsSkeleton({ idle = !openRoundSeen.current }: { idle?: boole
           </div>
         }
       />
+      {storySeen.current !== 'none' && <StorySkeleton />}
+      {storySeen.current === 'many' && !phone && <PartsSkeleton />}
       <div className="ch-rd-list" aria-hidden="true" inert>
         {!idle && (
           <div className="ch-rd-more">

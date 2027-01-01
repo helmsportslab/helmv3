@@ -33,7 +33,8 @@ import { Segmented } from '../../ui/Segmented';
 import { EmptyState } from '../../ui/States';
 import { Swap } from '../../ui/Swap';
 import { Tooltip } from '../../ui/Tooltip';
-import { groupSeen, inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
+import { fairwayPct, groupSeen, inSeasonFigures, monthLabel, MonthSpark, openRoundSeen, ParChart, parBars, RoundRow, RoundsTableHead, seasonFigures, shortDay, UnfinishedCard } from './parts';
+import { LowMark, RecentRounds, SeasonLow, SeasonParts, StoryFault, storySeen, useSeasonStory } from './SeasonStory';
 import { noteOpenedFromLibrary, takeOpenedRound } from './return-state';
 import { COUNTED_ROLL_DELAY_MS, useCountedRise, useNewCounted } from './counted-rise';
 import { DigitRoll } from '../../ui/DigitRoll';
@@ -54,6 +55,9 @@ type Group = 'month' | 'course';
 
 /** Both reads landed: a library worth keeping while a later refresh of it fails (`useLastGood`). A half-read one is shown as it is, with its own notices. */
 const libraryLanded = (d: ChRoundsLibrary) => !d.rounds.error && !d.unfinished.error;
+
+/** A read beside the list landed (null is one that failed, undefined one that was never asked for). */
+const readLanded = (v: unknown) => v != null;
 
 /** Where each control goes. A target that isn't rebuilt yet isn't drawn (nav.rebuiltHref), never a dead button. */
 export const roundsLinks = {
@@ -271,8 +275,8 @@ function useLastRoundLeaves(root: { current: HTMLElement | null }) {
 }
 
 /** The season's bars, worked out inside the chart's own boundary, so a round it can't read costs the chart and not the page. */
-function SeasonChart({ list, season, nothing, hasPanel }: { list: readonly ChLibraryRound[]; season: ChRoundsLibrary['season']; nothing: boolean; hasPanel: boolean }) {
-  const bars = useMemo(() => (season.rounds > 0 ? parBars(list, season) : []), [list, season]);
+function SeasonChart({ list, season, nothing, hasPanel, bestId }: { bestId?: string; list: readonly ChLibraryRound[]; season: ChRoundsLibrary['season']; nothing: boolean; hasPanel: boolean }) {
+  const bars = useMemo(() => (season.rounds > 0 ? parBars(list, season, bestId) : []), [list, season, bestId]);
   return <ParChart bars={bars} avg={season.toPar} slots={nothing ? 18 : 9} className={nothing ? 'is-none' : hasPanel ? 'has-panel' : undefined} none={nothing ? undefined : 'no counted rounds yet'} />;
 }
 
@@ -301,7 +305,11 @@ export function RoundsLibrary({
   usePageKeys('Rounds', phone ? null : ROW_KEYS);
   // Rule 2: a refresh that fails does not replace what the player was looking at with an error. The last library that landed in full
   // stays (`stale`) and says it may be out of date; a first load that fails, or another player's, is the error as it came.
-  const { value: data, stale } = useLastGood(playerId, fresh, libraryLanded);
+  const { value: landed, stale } = useLastGood(playerId, fresh, libraryLanded);
+  // The two reads beside the list fail on their own, so each keeps its own last good answer and neither holds a new round back.
+  const { value: holes } = useLastGood(playerId, landed.extras?.holes, readLanded);
+  const { value: events } = useLastGood(playerId, landed.extras?.events, readLanded);
+  const data = useMemo(() => (landed.extras ? { ...landed, extras: { holes: holes ?? null, events: events ?? null } } : landed), [landed, holes, events]);
   // Rule 8: the search and the grouping come back with the page when the player returns from a round (the shell's session state, per
   // route and team), and so does the place in the list (RouteFrame restores the scroll on Back). A review opened from here notes it, so its
   // Back is a real Back (screens/rounds/return-state.ts).
@@ -317,6 +325,9 @@ export function RoundsLibrary({
   const list = data.rounds.list;
   const unfinished = useMemo(() => data.unfinished.list.filter((r) => !discarded.has(r.id)), [data.unfinished.list, discarded]);
   const groups = useMemo(() => groupRounds(list, group, q), [list, group, q]);
+  // The cards around the list read every round, whatever the search leaves.
+  const byCourse = useMemo(() => groupRounds(list, 'course', ''), [list]);
+  const story = useSeasonStory(data, byCourse);
   // Export takes the rounds the search leaves, newest first whatever the grouping (F-02).
   const shown = useMemo(() => {
     const ids = new Set(groups.flatMap((g) => g.rounds.map((r) => r.id)));
@@ -414,11 +425,37 @@ export function RoundsLibrary({
   const open = current ?? left;
   const sharing = useRoundSharing(open && open.type !== 'tournament' ? { roundId: open.id, type: open.type ?? 'practice', ports: sharePorts } : undefined);
 
+  const opening = { href: (r: ChLibraryRound) => roundsLinks.review(r.id), onOpen: (r: ChLibraryRound) => openingRound(r, roundsLinks.review(r.id)), bind: postedCtx.bind };
+  const told = story.low != null;
+  // "All courses" turns the list to courses, clears a search that would hide some, and goes to it.
+  const [toCourses, setToCourses] = useState(0);
+  const showCourses = () => {
+    setQ('');
+    setGroup('course');
+    setToCourses((n) => n + 1);
+  };
+  // Once the list stands by course: iPhone drops a scroll that is under way when the list under it changes height, and stops partway.
+  useLayoutEffect(() => {
+    if (!toCourses) return;
+    const tools = reach('.ch-rd-tools');
+    tools?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    Array.from(tools?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])
+      .at(-1)
+      ?.focus({ preventScroll: true });
+  }, [toCourses]);
+  // One round has no usual, no spread and nothing to compare: its plaque says it all.
+  const many = story.recent != null;
+  const partCards = many && (
+    <SectionBoundary surface="rounds.parts" label="More about your rounds" code="CH-11203">
+      <SeasonParts story={story} phone={phone} onAll={showCourses} onRetry={refresh} retrying={refreshing} />
+    </SectionBoundary>
+  );
   const hasPanel = !!current || data.unfinished.error;
   useEffect(() => {
     openRoundSeen.current = hasPanel;
     groupSeen.current = group;
-  }, [hasPanel, group]);
+    storySeen.current = many ? 'many' : told ? 'one' : 'none';
+  }, [hasPanel, group, many, told]);
   const idle = !current && !data.unfinished.error;
   const listed = season.listed ?? season.rounds;
   const roll = (what: string, value: string | number) => <DigitRoll value={value} persistKey={`${seenKey}:${what}`} delay={rollDelay} />;
@@ -513,11 +550,11 @@ export function RoundsLibrary({
           ) : undefined
         }
         lead={lead}
-        figures={!phone && lead && season.rounds > 0 ? seasonFigures(season) : undefined}
+        figures={!phone && lead && season.rounds > 0 ? seasonFigures(season, fairwayPct(story.counted)) : undefined}
         chart={
           data.rounds.error ? undefined : (
             <SectionBoundary surface="rounds.season" label="Season scoring" code="CH-11203">
-              <SeasonChart list={list} season={season} nothing={nothing} hasPanel={!!open || data.unfinished.error} />
+              <SeasonChart list={list} season={season} nothing={nothing} hasPanel={!!open || data.unfinished.error} bestId={story.counted.length > 1 ? story.low?.round.id : undefined} />
             </SectionBoundary>
           )
         }
@@ -529,7 +566,23 @@ export function RoundsLibrary({
         </div>
       )}
 
-      {nothing && <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newHref ? <NewRoundButton data-ctl="CTL-P011-051" variant="primary" href={newHref} /> : undefined} />}
+      {nothing && (
+        <div className="ch-br-empty">
+          <EmptyState size="page" code="CH-11301" icon={Flag} title="No rounds yet" body="Track your first round shot by shot. Your scores, stats and every round you post show up here." action={newHref ? <NewRoundButton data-ctl="CTL-P011-051" variant="primary" href={newHref} /> : undefined} />
+        </div>
+      )}
+
+      {(told || !!story.fault) && (
+        <SectionBoundary surface="rounds.story" label="Your last rounds" code="CH-11203">
+          <StoryFault story={story} />
+          <div className="ch-rd-story" data-n={story.recent ? 2 : 1}>
+            <RecentRounds story={story} open={opening} phone={phone} />
+            {story.low && <SeasonLow low={story.low} open={opening} />}
+          </div>
+        </SectionBoundary>
+      )}
+      {/* On a desk they stand above the table; on the phone the rounds come first. */}
+      {!phone && partCards}
 
       {(more.length > 0 || hasList) && (
         <div className="ch-rd-list" data-by={group}>
@@ -645,7 +698,7 @@ export function RoundsLibrary({
                         </div>
                         <div className="ch-rd-book">
                           {rows.map((r) => (
-                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
+                            <RoundRow data-ctl="CTL-P011-055" season key={r.id} r={r} event={data.extras?.events?.[r.id]} mark={many && r.id === story.low?.round.id ? <LowMark /> : undefined} href={roundsLinks.review(r.id)} onOpen={() => openingRound(r, roundsLinks.review(r.id))} bind={postedCtx.bind(r)} />
                           ))}
                         </div>
                       </section>
@@ -658,6 +711,8 @@ export function RoundsLibrary({
           )}
         </div>
       )}
+
+      {phone && partCards}
 
       {data.rounds.error && <EmptyState size="page" tone="danger" code="CH-11201" title="Your rounds didn’t load" body="Nothing is lost. Your posted rounds are still saved; try again." />}
 

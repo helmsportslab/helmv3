@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Ellipsis, Trash2 } from 'lucide-react';
 import { holeLabel } from '../../data/hole-label';
 import { countsTowardAverage, type ChLibraryRound, type ChRoundsSeason, type ChRoundType, type ChTeeColor, type ChUnfinishedRound } from '../../data/rounds-shape';
+import type { ChRoundEvent } from '../../data/rounds-story';
 import { formatFixed, formatToPar, NO_DATA } from '../../lib/format';
 import { CH_EASE_IOS_CSS } from '../../lib/motion';
 import { chReturning } from '../../lib/pop-mark';
@@ -234,19 +235,21 @@ export interface ChParBar {
   type: ChRoundType | null;
   holes: number;
   counted: boolean;
+  /** The season's low: the one brass bar. */
+  best?: boolean;
 }
 
 /** The most rounds the chart draws, and the most a narrow one does, so every bar keeps its score. */
 export const PAR_BARS = { wide: 20, narrow: 10 } as const;
 
 /** The season's rounds with a score to par, oldest first. `list` is newest first and `listed` counts the season's. */
-export function parBars(list: readonly ChLibraryRound[], season: ChRoundsSeason): ChParBar[] {
+export function parBars(list: readonly ChLibraryRound[], season: ChRoundsSeason, bestId?: string): ChParBar[] {
   return list
     .slice(0, season.listed ?? season.rounds)
     .filter((r): r is ChLibraryRound & { toPar: number } => r.toPar != null)
     .slice(0, PAR_BARS.wide)
     .reverse()
-    .map((r) => ({ id: r.id, date: r.date, score: r.score, toPar: r.toPar, type: r.type, holes: r.holes, counted: inSeasonFigures(r) }));
+    .map((r) => ({ id: r.id, date: r.date, score: r.score, toPar: r.toPar, type: r.type, holes: r.holes, counted: inSeasonFigures(r), ...(r.id === bestId ? { best: true } : {}) }));
 }
 
 /** Bars grow over 280ms, the oldest first, at most 22 apart and all done by 450, 96 after the page lands (plan, section 7). */
@@ -293,7 +296,7 @@ export function ParChart({ bars, avg, slots = 9, className, none = 'no rounds ye
   const label =
     bars.length === 0
       ? `Every round against par: ${none}`
-      : `Every round this season against par, oldest to newest: ${bars.map((b) => `${shortDay(b.date)} ${b.score}, ${toParWords(b.toPar)}${b.counted ? '' : ', not counted'}`).join('; ')}${avg == null ? '' : `. Average ${formatToPar(avg, 1)}`}`;
+      : `Every round this season against par, oldest to newest: ${bars.map((b) => `${shortDay(b.date)} ${b.score}, ${toParWords(b.toPar)}${b.counted ? '' : ', not counted'}${b.best ? ', season best' : ''}`).join('; ')}${avg == null ? '' : `. Average ${formatToPar(avg, 1)}`}`;
   return (
     <div ref={root} className={'ch-rd-par' + (few ? ' is-few' : '') + (className ? ` ${className}` : '')} style={vars} role="img" aria-label={label}>
       <div className="ch-rd-par__in">
@@ -311,9 +314,9 @@ export function ParChart({ bars, avg, slots = 9, className, none = 'no rounds ye
           {bars.map((b) => (
             <span
               key={b.id}
-              className={'ch-rd-par__s ' + (b.toPar < 0 ? 'is-under' : b.toPar > 0 ? 'is-over' : 'is-even') + (b.counted ? '' : ' is-out') + (!few && crossed(b, avg, span) ? ' is-cut' : '')}
+              className={'ch-rd-par__s ' + (b.toPar < 0 ? 'is-under' : b.toPar > 0 ? 'is-over' : 'is-even') + (b.counted ? '' : ' is-out') + (b.best ? ' is-best' : '') + (!few && crossed(b, avg, span) ? ' is-cut' : '')}
               style={{ '--ch-rd-v': Math.abs(b.toPar) } as CSSProperties}
-              title={`${shortDay(b.date)} · ${b.score} (${formatToPar(b.toPar)}) · ${kindOf(b)}${b.counted ? '' : ' · Not counted'}`}
+              title={`${shortDay(b.date)} · ${b.score} (${formatToPar(b.toPar)}) · ${kindOf(b)}${b.counted ? '' : ' · Not counted'}${b.best ? ' · Season best' : ''}`}
             >
               <i className="ch-rd-par__b" />
               <span className="ch-rd-par__n ch-num">
@@ -332,12 +335,18 @@ export function ParChart({ bars, avg, slots = 9, className, none = 'no rounds ye
 /** Up to `digits` decimals, without the zeros at the end: 30.25, 33. */
 export const trimmed = (v: number | null, digits: number) => (v == null ? null : formatFixed(v, digits).replace(/\.?0+$/, ''));
 
-/** Best, Putts and Greens beside the season's average (desktop). */
-export function seasonFigures(season: ChRoundsSeason): Array<{ label: string; value: ReactNode }> {
+/** The share of fairways hit over the season's counted rounds, pooled; null when none recorded one. */
+export function fairwayPct(counted: readonly ChLibraryRound[]): number | null {
+  const of = counted.reduce((a, r) => a + (r.fairways?.of ?? 0), 0);
+  return of > 0 ? (counted.reduce((a, r) => a + (r.fairways?.hit ?? 0), 0) / of) * 100 : null;
+}
+
+/** Fairways, Greens and Putts beside the season's average (desktop). The season's best has its own plaque under the masthead (SeasonStory.tsx). */
+export function seasonFigures(season: ChRoundsSeason, fairways: number | null): Array<{ label: string; value: ReactNode }> {
   return [
-    { label: 'Best', value: season.best ? String(season.best.score) : <NoData /> },
-    { label: 'Putts', value: trimmed(season.putts, 2) ?? <NoData /> },
+    { label: 'Fairways', value: fairways == null ? <NoData /> : `${Math.round(fairways)}%` },
     { label: 'Greens', value: season.girPct == null ? <NoData /> : `${Math.round(season.girPct)}%` },
+    { label: 'Putts', value: trimmed(season.putts, 2) ?? <NoData /> },
   ];
 }
 
@@ -355,6 +364,7 @@ export function RoundsTableHead({ by }: { by: 'month' | 'course' }) {
     <div className="ch-rd-cols" aria-hidden="true">
       <span>Date</span>
       <span>{by === 'course' ? 'Type' : 'Course'}</span>
+      <span>Out, in</span>
       <span>Fairways</span>
       <span>Greens</span>
       <span>Putts</span>
@@ -422,7 +432,7 @@ const ofShare = (v: { hit: number; of: number } | null) => (v && v.of > 0 ? v.hi
  * fairways, greens and putts between them, as a table row. CH-11801: one link (or one group) named by what it shows.
  * CH-11702: opening it is silent. CH-11601: on the desktop a round that opens its review takes the row tint on hover. What the two lines have no room for, the tees and the two nines, is read out.
  */
-export function RoundRow({ r, href, onOpen, bind, season = false, 'data-ctl': ctl }: { 'data-ctl'?: string; r: ChLibraryRound; href: string | null; /** The list the season's average is read from: a round outside it says Not counted. A course's own average counts practice too. */ season?: boolean; /** Called as the review opens (the library notes it, so the review's Back is a step back). */ onOpen?: () => void; /** The library's right-click menu (desktop). */ bind?: ContextMenuBind }) {
+export function RoundRow({ r, href, onOpen, bind, season = false, event, mark, 'data-ctl': ctl }: { /** The tournament or qualifier it was played in. */ event?: ChRoundEvent; /** What sets this round apart in the list: the season's low. */ mark?: ReactNode; 'data-ctl'?: string; r: ChLibraryRound; href: string | null; /** The list the season's average is read from: a round outside it says Not counted. A course's own average counts practice too. */ season?: boolean; /** Called as the review opens (the library notes it, so the review's Back is a step back). */ onOpen?: () => void; /** The library's right-click menu (desktop). */ bind?: ContextMenuBind }) {
   // The review is fetched whole as a finger lands on the card, so it opens without its skeleton (A13).
   const press = usePressPrefetch();
   const said = [r.tee, r.inn != null ? `out ${r.out ?? NO_DATA}, in ${r.inn}` : null].filter(Boolean).join(', ');
@@ -432,7 +442,14 @@ export function RoundRow({ r, href, onOpen, bind, season = false, 'data-ctl': ct
       <span className="ch-rd-sc__c">
         <b>{r.course}</b>{' '}
         <span className="ch-rd-sc__k">
-          <span>{kindOf(r)}</span> {season && !inSeasonFigures(r) && <Badge>Not counted</Badge>}
+          <span>
+            <span className={event ? 'ch-rd-sc__type' : undefined}>
+              {kindOf(r)}
+              {event && ', '}
+            </span>
+            {event && (event.round == null ? event.name : `${event.name}, round\u00a0${event.round}`)}
+          </span>{' '}
+          {mark} {season && !inSeasonFigures(r) && <Badge>Not counted</Badge>}
         </span>
         {said && (
           <>
@@ -441,6 +458,9 @@ export function RoundRow({ r, href, onOpen, bind, season = false, 'data-ctl': ct
           </>
         )}
       </span>{' '}
+      <span className="ch-rd-sc__nines ch-num" aria-hidden="true">
+        {r.out != null && r.inn != null ? `${r.out}, ${r.inn}` : <NoData />}
+      </span>
       <span className="ch-rd-sc__m">
         <Meter label="Fairways" value={ofText(r.fairways)} share={ofShare(r.fairways)} /> <Meter label="Greens" value={ofText(r.greens)} share={ofShare(r.greens)} />{' '}
         <Meter label="Putts" value={r.putts == null ? NO_DATA : String(r.putts)} />

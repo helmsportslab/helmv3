@@ -2,6 +2,7 @@ import { tidyCourseName } from '../lib/course-name';
 import { countsInAverages, isScoreCountable, isTotalOnlyCountable, recordedPutts } from './round-scope';
 import { withCanonicalRoundTotal } from '@/lib/golf/round-total';
 import { mean } from '../lib/stats-signal';
+import type { ChRoundsExtras } from './rounds-story';
 
 /**
  * The Rounds library's data shapes and the pure steps that build them, kept
@@ -111,6 +112,8 @@ export interface ChRoundsLibrary {
   rounds: { list: ChLibraryRound[]; error: boolean; unscored?: number };
   season: ChRoundsSeason;
   unfinished: { list: ChUnfinishedRound[]; error: boolean };
+  /** Holes by result and event names (data/rounds-extras.ts), which only the player's own page reads; absent elsewhere. */
+  extras?: ChRoundsExtras;
 }
 
 export type ChTeeColor = 'black' | 'blue' | 'white' | 'gold' | 'red' | 'green' | 'silver';
