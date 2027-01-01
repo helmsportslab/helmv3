@@ -153,13 +153,18 @@ describe('A-11 · ?player=', () => {
     show();
     expect(masthead()).toContain('Cole Bennett, since August 1');
   });
-  it('writes a pick with replace, never push, and drops the parameter on clear', () => {
+  it('writes a pick over the address, never as a new step, and drops the parameter on clear', () => {
+    window.history.replaceState(null, '', '/golf/dashboard/rounds');
+    const steps = window.history.length;
     show();
     pickByName('Owen Cole');
+    expect(window.location.pathname + window.location.search).toBe('/golf/dashboard/rounds?player=owen');
+    // The router hears of it too, or a later Back onto this step loads the page again and lands at its top.
     expect(nav.replace).toHaveBeenLastCalledWith('/golf/dashboard/rounds?player=owen', { scroll: false });
-    pickByName('All players');
-    expect(nav.replace).toHaveBeenLastCalledWith('/golf/dashboard/rounds', { scroll: false });
     expect(nav.push).not.toHaveBeenCalled();
+    pickByName('All players');
+    expect(window.location.pathname + window.location.search).toBe('/golf/dashboard/rounds');
+    expect(window.history.length).toBe(steps);
   });
   it('announces the pick and the clear in a polite live region', () => {
     show();
