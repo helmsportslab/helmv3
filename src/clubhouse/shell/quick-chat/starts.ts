@@ -22,6 +22,26 @@ export interface QuickStart {
   does: string;
 }
 
+/** What a start does, for the mark beside it: it reads the record, makes something, writes to people, or answers about itself. */
+export type QuickStartMark = 'rounds' | 'putting' | 'strokes' | 'tasks' | 'message' | 'event' | 'trip' | 'recruit' | 'qualifier' | 'focus' | 'list';
+
+const MARK: ReadonlyArray<[RegExp, QuickStartMark]> = [
+  [/^Drafts|announcement$/, 'message'],
+  [/task$|^Tasks$/, 'tasks'],
+  [/focus area$/, 'focus'],
+  [/trip$/, 'trip'],
+  [/recruit$|^Recruiting$/, 'recruit'],
+  [/qualifier$|^Qualifiers$/, 'qualifier'],
+  [/^Makes|^Calendar$/, 'event'],
+  [/^Putting/, 'putting'],
+  [/^Strokes gained/, 'strokes'],
+  [/^Rounds/, 'rounds'],
+];
+
+export function quickStartMark(s: QuickStart): QuickStartMark {
+  return MARK.find(([re]) => re.test(s.does))?.[1] ?? 'list';
+}
+
 const SECTION: ReadonlyArray<[RegExp, QcScreen]> = [
   [/^\/golf\/dashboard\/(roster|players)(\/|$)/, 'roster'],
   [/^\/golf\/dashboard\/calendar(\/|$)/, 'calendar'],

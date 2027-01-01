@@ -1,11 +1,6 @@
 /* CoachHelm Ask's home: the greeting, the box and the cards under it (HomeA, HomeBoard). Nick, 1 Jan 2027: "more brass", "more widgets and
    detail". Brass points at one thing in a card: the biggest loss, the newest point, the next date. */
 .ch-ask.ch-ask-a .ch-aka-home {
-  /* On a card, brass that reads at 3:1; on the green, the band's own. Ink for brass words, and its tint. */
-  --ch-akb-brass: var(--ch-chart-gilt);
-  --ch-akb-brass-green: var(--ch-band-accent);
-  --ch-akb-brass-ink: var(--ch-hn-brass);
-  --ch-akb-brass-tint: var(--ch-hn-brass-bg);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;

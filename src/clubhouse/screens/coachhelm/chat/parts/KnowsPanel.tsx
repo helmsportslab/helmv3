@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { BookOpenText, CalendarDays, ChartColumn, ChevronRight, ClipboardList, Crosshair, Eye, FileText, Flag, LifeBuoy, type LucideIcon, MessageSquareOff, Plus, Rows3, Target, Trophy } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Button } from '../../../../ui/Button';
 import { deleteCoachFact, saveCoachFact, setChatTone } from '@/app/golf/actions/coachhelm-ask';
 import type { ChAskData } from '../../../../data/coachhelm-chat-shape';
+import { Icon } from '../../../../ui/Icon';
 import { Modal } from '../../../../ui/Modal';
 import { Segmented } from '../../../../ui/Segmented';
 import { haptic } from '../../../../lib/haptics';
@@ -19,31 +21,59 @@ const TONES = [
 ] as const;
 
 /** The design's reach table, as this build's tools have it. Reads only what is already stored; Messages stay out. */
-const CAN_SEE: ReadonlyArray<{ area: string; what: string }> = [
-  { area: 'Strokes gained and core stats', what: 'Metrics, trends, rankings and comparisons, by player or team.' },
-  { area: 'Shots', what: 'Miss direction and distance left, putts by distance. Shots store a direction, not a map position.' },
-  { area: 'CoachHelm engine', what: 'Open reads and root causes per player, and what the team shares where the Board shows it.' },
-  { area: 'Rounds', what: 'Recent rounds and hole by hole for a round.' },
-  { area: 'Practice', what: 'Practices held, plans, the drill bank and the sessions players log. It writes a plan only after you confirm.' },
-  { area: 'Calendar and classes', what: 'Any event with replies and check-ins, and who is in class. It adds an event only after you confirm.' },
-  { area: 'Qualifiers and tournaments', what: 'Entries, selections and results; reviews and notes where tournaments are on for your team.' },
-  { area: 'Attendance, goals and focus areas', what: 'Attendance by player, goals a coach set or a player shared, and the practice logged toward each focus area.' },
-  { area: 'Benchmarks and golf knowledge', what: 'The Tour’s figures with their sources, where each player stands against them, and a sourced golf reference. It keeps these apart from your team’s own numbers.' },
-  { area: 'Other team records', what: 'Rounds, events, replies and seasons beyond the reads above, from a fixed list of tables. Never contact details, academics or messages.' },
-  { area: 'Documents', what: 'Titles and folders, never a file’s contents. It saves a draft only when you tap Save.' },
-  { area: 'Messages', what: 'Stays out. It drafts a board or poll you send yourself from Messages.' },
+const CAN_SEE: ReadonlyArray<{ title: string; rows: ReadonlyArray<{ icon: LucideIcon; area: string; what: string }> }> = [
+  {
+    title: 'Reads',
+    rows: [
+      { icon: ChartColumn, area: 'Strokes gained and core stats', what: 'Metrics, trends, rankings and comparisons, by player or team.' },
+      { icon: Crosshair, area: 'Shots', what: 'Miss direction and distance left, putts by distance. Shots store a direction, not a map position.' },
+      { icon: LifeBuoy, area: 'CoachHelm engine', what: 'Open reads and root causes per player, and what the team shares where the Board shows it.' },
+      { icon: Flag, area: 'Rounds', what: 'Recent rounds and hole by hole for a round.' },
+      { icon: Trophy, area: 'Qualifiers and tournaments', what: 'Entries, selections and results; reviews and notes where tournaments are on for your team.' },
+      { icon: Target, area: 'Attendance, goals and focus areas', what: 'Attendance by player, goals a coach set or a player shared, and the practice logged toward each focus area.' },
+      { icon: BookOpenText, area: 'Benchmarks and golf knowledge', what: 'The Tour’s figures with their sources, where each player stands against them, and a sourced golf reference. It keeps these apart from your team’s own numbers.' },
+      { icon: Rows3, area: 'Other team records', what: 'Rounds, events, replies and seasons beyond the reads above, from a fixed list of tables. Never contact details, academics or messages.' },
+    ],
+  },
+  {
+    title: 'Reads, and adds to only when you say so',
+    rows: [
+      { icon: ClipboardList, area: 'Practice', what: 'Practices held, plans, the drill bank and the sessions players log. It writes a plan only after you confirm.' },
+      { icon: CalendarDays, area: 'Calendar and classes', what: 'Any event with replies and check-ins, and who is in class. It adds an event only after you confirm.' },
+      { icon: FileText, area: 'Documents', what: 'Titles and folders, never a file’s contents. It saves a draft only when you tap Save.' },
+    ],
+  },
+  {
+    title: 'Stays out',
+    rows: [
+      { icon: MessageSquareOff, area: 'Messages', what: 'Stays out. It drafts a board or poll you send yourself from Messages.' },
+    ],
+  },
 ];
 
+/** Grouped by what CoachHelm does there: the coach's question is what it can touch, not the order the tools were built in. */
 function AskCanSee() {
   return (
-    <dl className="ch-ak-see">
-      {CAN_SEE.map((r) => (
-        <div key={r.area}>
-          <dt>{r.area}</dt>
-          <dd>{r.what}</dd>
-        </div>
+    <div className="ch-ak-see">
+      {CAN_SEE.map((g) => (
+        <section key={g.title}>
+          <h3>{g.title}</h3>
+          <dl>
+            {g.rows.map((r) => (
+              <div key={r.area}>
+                <dt>
+                  <span className="ch-ak-seat">
+                    <Icon icon={r.icon} size={16} />
+                  </span>
+                  {r.area}
+                </dt>
+                <dd>{r.what}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       ))}
-    </dl>
+    </div>
   );
 }
 
@@ -86,6 +116,7 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [seeing, setSeeing] = useState(false);
+  const seeId = useId();
   const toast = useToast();
   const held = useRef(new Set<Removal>());
   useEffect(() => {
@@ -206,6 +237,9 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
           audit 2026-11-15, CHATSET-01). Interim, until a coach-wide default tone exists: the control shows only on an open chat, and a
           save that fails puts the pill back and says so. */}
       {conversationId && (
+        <section className="ch-ak-knows__card">
+          <h3>Tone</h3>
+          <p className="ch-ak-knows__d">How it talks in this chat.</p>
         <Segmented
           label="Tone"
           block
@@ -227,8 +261,11 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
             );
           }}
         />
+        </section>
       )}
-      {facts.length > 0 && <h3>CoachHelm knows</h3>}
+      <section className="ch-ak-knows__card">
+      <h3>CoachHelm knows</h3>
+      <p className="ch-ak-knows__d">{facts.length > 0 ? 'Kept in mind in every chat. Press one to change it.' : 'Nothing yet. Tell it how your team works and it keeps that in mind in every chat.'}</p>
       <ul hidden={facts.length === 0}>
         {facts.map((f) => (
           <li key={f.id}>
@@ -250,13 +287,24 @@ export function AskKnowsPanel({ knows, kept, conversationId }: { knows: Knows; k
       {editing === 'new' ? (
         form
       ) : (
-        <button data-ctl="CTL-P013-090" type="button" className="ed" onClick={() => start('new')}>
+        <button data-ctl="CTL-P013-090" type="button" className="ch-ak-knows__row" onClick={() => start('new')}>
+          <span className="ch-ak-seat">
+            <Icon icon={Plus} size={16} />
+          </span>
           Tell it something
         </button>
       )}
-      <button data-ctl="CTL-P013-091" type="button" className="ed is-quiet" onClick={() => setSeeing(true)}>
-        What CoachHelm can see
-      </button>
+      </section>
+      <section className="ch-ak-knows__card">
+        <button data-ctl="CTL-P013-091" type="button" className="ch-ak-knows__row" aria-describedby={seeId} onClick={() => setSeeing(true)}>
+          <span className="ch-ak-seat">
+            <Icon icon={Eye} size={16} />
+          </span>
+          What CoachHelm can see
+          <Icon icon={ChevronRight} size={16} className="ch-ak-knows__go" />
+        </button>
+        <p id={seeId} className="ch-ak-knows__d">What it reads, what it adds only when you say so, and what stays out.</p>
+      </section>
       <Modal head="large" open={seeing} title="What CoachHelm can see" onClose={() => setSeeing(false)}>
         <AskCanSee />
       </Modal>
