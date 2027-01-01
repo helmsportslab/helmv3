@@ -72,8 +72,12 @@ export function setupGroups(events: readonly ChTourCalendarEvent[], today: strin
   return groups.sort((a, b) => Number(past(a)) - Number(past(b)) || (past(a) ? b.first.localeCompare(a.first) : a.first.localeCompare(b.first)));
 }
 
-/** The entries of the group `id` is in, in day order: what the calendar's editor sets up together. Empty when it isn't among them. */
+/**
+ * The entries of the group `id` is in, in day order: what the calendar's editor sets up together. Empty when it isn't among
+ * them. The calendar draws an event over several days once a day, under one id: that is one entry, the first drawn.
+ */
 export function setupDays<T extends ChTourCalendarEvent>(events: readonly T[], id: string): T[] {
-  const group = setupGroups(events, '').find((g) => g.eventIds.includes(id));
-  return group ? group.eventIds.map((x) => events.find((e) => e.id === x)!) : [];
+  const entries = events.filter((e, i) => events.findIndex((x) => x.id === e.id) === i);
+  const group = setupGroups(entries, '').find((g) => g.eventIds.includes(id));
+  return group ? group.eventIds.map((x) => entries.find((e) => e.id === x)!) : [];
 }
