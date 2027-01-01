@@ -76,7 +76,13 @@
   margin-bottom: calc(-1 * var(--ch-space-2));
 }
 /* The time is the row's lead: one width for every time ("9:20 AM", "10:05 AM"), so the titles line up, and titles wrap. */
-.ch-wn .ch-lgr__lead {
+.ch-wn-main .ch-lgr__lead {
+  display: inline-flex;
+  gap: var(--ch-space-3);
+  align-items: baseline;
+  min-width: 0;
+}
+.ch-wn-time {
   min-width: 68px;
 }
 /* B22: on a title that wraps, the time sits on its first line, not in the middle of the row. */
@@ -101,8 +107,8 @@
 }
 
 @media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
-  .ch-wn-tools > * {
-    flex: 1;
+  .ch-wn-tools > :first-child {
+    flex: 1 0 100%;
   }
   .ch-wn .ch-wn-tools--wait {
     width: auto;
@@ -124,11 +130,360 @@
   }
 }
 
-/* Desktop: the feed is a reading column, not the page's width (design review, 10 Nov 2026): the filter, the days and their rows
-   stop at the reading measure while the head keeps the page's. */
-@media (min-width: 821px) and ((min-height: 501px) or (pointer: fine)) {
-  .ch-wn[data-canopy] > :not(.ch-head, .ch-es, .ch-empty-page, .ch-wn-tools--wait) {
-    width: 100%;
-    max-width: var(--ch-measure-reading);
+/* ---- The week's widgets ------------------------------------------------------------------------------------------ */
+
+/* Brass marks what the page points at: today, the figure to start on, the part of the game picked. Shared values only. */
+.ch-wn {
+  --ch-wn-brass: var(--ch-chart-gilt);
+  --ch-wn-rim: color-mix(in srgb, var(--ch-wn-brass) 44%, transparent);
+}
+.ch-wn-feed,
+.ch-wn-top,
+.ch-wn-cols,
+.ch-wn-main,
+.ch-wn-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ch-wn-gap);
+  align-content: start;
+  min-width: 0;
+}
+/* A day the coach is taken to from the week's bars takes the focus without a ring: it is a place, not a control. */
+.ch-wn-day {
+  min-width: 0;
+  scroll-margin-top: var(--ch-space-5);
+}
+.ch-wn-day:focus {
+  outline: none;
+}
+.ch-wn-tools {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ch-space-2);
+  scroll-margin-top: var(--ch-space-5);
+}
+
+/* A part of the game, or what happened, in a small brass-rimmed seat. */
+.ch-wn-seat {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ch-radius-sm);
+  box-shadow: inset 0 0 0 1px var(--ch-wn-rim);
+  color: var(--ch-text-primary);
+}
+
+/* Start here: the figure leads, in brass on the green. */
+.ch-wn-start {
+  gap: var(--ch-space-2);
+  padding: var(--ch-space-5);
+}
+.ch-wn-start .ch-feat__title {
+  display: block;
+}
+.ch-wn-start__head {
+  display: grid;
+  gap: var(--ch-space-2);
+}
+.ch-wn-start__fig {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--ch-space-2);
+  font: var(--ch-type-subhead);
+  letter-spacing: 0;
+  color: var(--ch-on-green-ink);
+}
+.ch-wn-start__fig b {
+  font: var(--ch-type-figure-hero);
+  line-height: var(--ch-lead-tight);
+  letter-spacing: -0.03em;
+  color: var(--ch-band-accent);
+}
+.ch-wn-start__title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ch-wn-start .ch-feat__line {
+  max-width: var(--ch-measure-text);
+}
+.ch-wn-start .ch-feat__foot {
+  margin-top: auto;
+}
+.ch-wn-start__who {
+  min-width: 0;
+}
+.ch-wn-start__who b {
+  display: block;
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-on-green-ink);
+}
+
+/* The week: a bar a day on one baseline, today's in brass. */
+.ch-wn-week .ch-tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ch-space-4);
+}
+.ch-wn-bars {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-wn-bars > li {
+  display: flex;
+  min-width: 0;
+}
+.ch-wn-bars__c,
+.ch-wn-bars__face {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto minmax(84px, 1fr) auto;
+  justify-items: center;
+  min-width: 0;
+}
+.ch-wn-bars__c.is-none {
+  display: flex;
+}
+button.ch-wn-bars__c {
+  padding: 0;
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+button.ch-wn-bars__c:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-wn-bars__n {
+  min-height: 1lh;
+  font: var(--ch-type-footnote);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-bars__bar {
+  position: relative;
+  width: 100%;
+  border-bottom: 1px solid var(--ch-ledger-rule);
+}
+.ch-wn-bars__bar::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(28px, 62%);
+  height: calc(var(--ch-wn-h) * 100%);
+  border-radius: 4px 4px 0 0;
+  background: var(--ch-chart-line);
+  content: '';
+  translate: -50% 0;
+}
+.ch-wn-bars__c.is-today .ch-wn-bars__bar::after {
+  background: var(--ch-wn-brass);
+}
+.ch-wn-bars__d {
+  padding-block: 6px 4px;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  white-space: nowrap;
+}
+/* Measured in the day's own text size: at large text the letters stand in for the words. */
+.ch-wn-week .ch-tile__body {
+  container-type: inline-size;
+  font: var(--ch-type-footnote);
+}
+@container (max-width: 20em) {
+  .ch-wn-bars__rest {
+    display: none;
+  }
+}
+.ch-wn-bars__c.is-today .ch-wn-bars__d {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--ch-space-4);
+  margin: 0;
+  padding: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+  list-style: none;
+}
+.ch-wn-tally b {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-text-primary);
+}
+.ch-wn-week__note,
+.ch-wn-quiet {
+  margin: 0;
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-wn-quiet {
+  padding-top: var(--ch-space-3);
+}
+
+/* What an open insight is worth, on its own line. */
+.ch-wn-worth {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-primary);
+  white-space: normal;
+}
+.ch-wn-worth b {
+  font-weight: var(--ch-fw-700);
+}
+
+/* The side cards' rows wrap: a name or a title is never cut. */
+.ch-wn-side {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ch-text-secondary);
+  white-space: normal;
+}
+.ch-wn-side__when {
+  color: var(--ch-text-primary);
+}
+.ch-wn-side__when.is-due {
+  font-weight: var(--ch-fw-600);
+  color: var(--ch-warning-600);
+}
+.ch-wn-run {
+  position: relative;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--ch-ledger-rule);
+}
+.ch-wn-run::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--ch-wn-ran) * 100%);
+  min-width: 4px;
+  border-radius: inherit;
+  background: var(--ch-wn-brass);
+  content: '';
+}
+.ch-wn-all {
+  justify-self: center;
+}
+.ch-tile .ch-wn-all {
+  margin-top: var(--ch-space-3);
+}
+
+/* A portrait stands in the middle of its row. */
+.ch-wn .ch-wn-aside .ch-lgr__lead {
+  align-self: center;
+}
+
+/* Where it points: each part of the game is a switch for the list. */
+.ch-wn-areas {
+  display: grid;
+  gap: 4px;
+  margin: 0 calc(-1 * var(--ch-space-2));
+  padding: 0;
+  list-style: none;
+}
+.ch-wn-area {
+  display: flex;
+  gap: var(--ch-space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--ch-space-2);
+  border: 0;
+  border-radius: var(--ch-radius-md);
+  background: none;
+  color: var(--ch-text-primary);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--ch-dur-press) var(--ch-ease-out);
+}
+.ch-wn-area:focus-visible {
+  outline: 2px solid var(--ch-border-focus);
+  outline-offset: -2px;
+}
+.ch-wn-area[aria-pressed='true'] {
+  background: var(--ch-sel);
+  box-shadow: inset 0 0 0 1.5px var(--ch-wn-brass);
+}
+.ch-wn-area__txt {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-wn-area__name {
+  font: var(--ch-type-subhead);
+  font-weight: var(--ch-fw-600);
+}
+.ch-wn-area__who {
+  font: var(--ch-type-footnote);
+  color: var(--ch-text-secondary);
+}
+.ch-wn-area__bar {
+  width: calc(var(--ch-wn-h) * 100%);
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--ch-chart-line);
+}
+.ch-wn-area[aria-pressed='true'] .ch-wn-area__bar {
+  background: var(--ch-wn-brass);
+}
+.ch-wn-area__n {
+  flex: none;
+  font: var(--ch-type-headline);
+}
+@media (hover: hover) {
+  button.ch-wn-bars__c:hover,
+  .ch-wn-area:not([aria-pressed='true']):hover {
+    background: var(--ch-sel);
+  }
+}
+button.ch-wn-bars__c[data-ch-pressed],
+.ch-wn-area[data-ch-pressed] {
+  background: var(--ch-sel);
+}
+
+/* In waiting, the week's bars stand in the loading tone, and nothing is brass before it is known. */
+.ch-wn-bars__bar.is-wait::after {
+  background: var(--ch-skel-base);
+}
+.ch-wn-seat.is-wait {
+  background: var(--ch-skel-base);
+  box-shadow: none;
+}
+
+/* The phone's bar lies over the page, so what the coach is taken to stops below it. */
+@media (max-width: 820px), (max-height: 500px) and (pointer: coarse) {
+  .ch-wn-day,
+  .ch-wn-tools {
+    scroll-margin-top: calc(var(--ch-phone-topbar-h) + env(safe-area-inset-top) + var(--ch-space-3));
+  }
+}
+
+/* Desktop: the answer and the week side by side, then the list beside what is still running. */
+@media (min-width: 1100px) and ((min-height: 501px) or (pointer: fine)) {
+  .ch-wn-top:not(.is-one) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: stretch;
+  }
+  .ch-wn-cols:not(.is-one) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
   }
 }

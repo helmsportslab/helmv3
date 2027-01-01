@@ -4,34 +4,66 @@ import { resolveCoachActiveTeamForRequest } from '@/lib/golf/dashboard-request-c
 import { createClient } from '@/lib/supabase/server';
 import { chLogServer } from '../lib/track-server';
 import { loadTeamZone } from './season';
-import { toWhatsNew, WHATS_NEW_FAILED, WHATS_NEW_NO_TEAM, type ChWhatsNew } from './whats-new-shape';
+import { openFocus, toWhatsNew, WHATS_NEW_FAILED, WHATS_NEW_NO_TEAM, type ChWhatsNew, type ChWhatsNewFocusRow } from './whats-new-shape';
 
 /** Who the page is read for: the signed-in coach, never one named in the address. */
 type Coach = { id: string; organization_id: string | null };
 
+type Client = Awaited<ReturnType<typeof createClient>>;
+/** The players on the team now, by id. */
+type Names = ReadonlyMap<string, string>;
+interface TeamNow {
+  players: Names | null;
+  focus: ChWhatsNewFocusRow[] | null;
+  zone: string | null;
+}
+
 /**
- * The coach's active team now: its players (null when they couldn't be read, so no row loses its link over it) and its
- * clock, the zone set in Settings that every Clubhouse page reads (`loadTeamZone`; DF-C-07, never `golf_teams.timezone`,
- * which the feed itself carries).
+ * The coach's active team now: its players (null when they couldn't be read, so no row loses its link over it), their focus
+ * areas, and its clock, the zone set in Settings that every Clubhouse page reads (`loadTeamZone`; DF-C-07, never
+ * `golf_teams.timezone`, which the feed itself carries). Each part can fail without the others.
  */
-async function teamNow(coach: Coach): Promise<{ players: ReadonlySet<string> | null; zone: string | null }> {
+async function teamNow(coach: Coach): Promise<TeamNow> {
   const team = await resolveCoachActiveTeamForRequest(coach.organization_id, coach.id).catch((err: unknown) => {
     chLogServer('whats-new', 'team', err, 'teams');
     return null;
   });
-  if (team?.status !== 'ok') return { players: null, zone: null };
+  if (team?.status !== 'ok') return { players: null, focus: null, zone: null };
   const supabase = await createClient();
-  const [players, zone] = await Promise.all([playersOn(supabase, team.teamId), loadTeamZone(supabase, team.teamId, 'whats-new')]);
-  return { players, zone };
+  const roster = playersOn(supabase, team.teamId);
+  const [players, focus, zone] = await Promise.all([roster, roster.then((on) => (on ? focusOf(supabase, [...on.keys()]) : null)), loadTeamZone(supabase, team.teamId, 'whats-new')]);
+  return { players, focus, zone };
 }
 
-async function playersOn(supabase: Awaited<ReturnType<typeof createClient>>, teamId: string): Promise<ReadonlySet<string> | null> {
+async function playersOn(supabase: Client, teamId: string): Promise<Names | null> {
   try {
-    const { data, error } = await supabase.from('golf_team_members').select('player_id').eq('team_id', teamId).eq('status', 'active');
+    const { data, error } = await supabase.from('golf_team_members').select('player_id, player:golf_players(first_name, last_name)').eq('team_id', teamId).eq('status', 'active');
     if (error) throw error;
-    return new Set((data ?? []).map((r) => r.player_id));
+    return new Map((data ?? []).map((r) => [r.player_id, [r.player?.first_name, r.player?.last_name].filter(Boolean).join(' ') || 'A player']));
   } catch (err) {
     chLogServer('whats-new', 'roster', err, 'golf_team_members');
+    return null;
+  }
+}
+
+/** More than a season of focus areas for a full roster; the newest are read first. */
+const FOCUS_CAP = 500;
+
+/** The players' focus areas that became work: those still open, and the finished ones, whose insight needs nothing more. */
+async function focusOf(supabase: Client, playerIds: string[]): Promise<ChWhatsNewFocusRow[] | null> {
+  if (playerIds.length === 0) return [];
+  try {
+    const { data, error } = await supabase
+      .from('golf_player_focus_areas')
+      .select('id, player_id, title, status, created_at, started_at, target_date, from_insight_id')
+      .in('player_id', playerIds)
+      .in('status', ['active', 'proposed', 'paused', 'completed'])
+      .order('created_at', { ascending: false })
+      .limit(FOCUS_CAP);
+    if (error) throw error;
+    return data ?? [];
+  } catch (err) {
+    chLogServer('whats-new', 'focus', err, 'golf_player_focus_areas');
     return null;
   }
 }
@@ -50,5 +82,15 @@ export async function loadWhatsNew(coach: Coach): Promise<ChWhatsNew> {
   }
   if (res.noTeam) return WHATS_NEW_NO_TEAM;
   if (res.failed?.length) chLogServer('whats-new', 'feed', { message: `part of the feed failed: ${res.failed.join(', ')}` }, 'teams');
-  return toWhatsNew(res.items ?? [], { nowMs: Date.now(), zone: team.zone ?? res.timeZone, truncated: res.truncated, failed: res.failed, team: team.players });
+  const nowMs = Date.now();
+  const zone = team.zone ?? res.timeZone;
+  const week = toWhatsNew(res.items ?? [], { nowMs, zone, truncated: res.truncated, failed: res.failed, team: team.players && new Set(team.players.keys()) });
+  const going = team.focus?.filter((f) => f.status === 'active' || f.status === 'proposed');
+  return {
+    ...week,
+    side: {
+      roster: team.players?.size ?? null,
+      focus: going && team.players ? { open: openFocus(going, team.players, { nowMs, zone }), madeFrom: (team.focus ?? []).flatMap((f) => f.from_insight_id ?? []) } : null,
+    },
+  };
 }

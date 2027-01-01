@@ -2,7 +2,7 @@
 
 import { useChPhone } from '../../lib/use-phone';
 import { PageHeader } from '../../ui/Header';
-import { LedgerList, LedgerRow } from '../../ui/Ledger';
+import { FeatureCard, LedgerList, LedgerRow } from '../../ui/Ledger';
 import { PageLoading } from '../../ui/PageLoading';
 import { Skeleton } from '../../ui/States';
 import { TileLoading } from '../../ui/Tile';
@@ -37,6 +37,51 @@ export function WhatsNewSkeleton() {
       canopy={!phone}
       head={<PageHeader look="home" tight title="What’s new" eyebrow="Past 7 days" />}
     >
+      <div className="ch-wn-feed">
+        <div className="ch-wn-top">
+          {/* The one green card keeps its place in its own green, so the page doesn't change color as it lands. */}
+          <FeatureCard
+            className="ch-wn-start ch-wn-start--wait"
+            kicker="Start here"
+            title={
+              <span className="ch-wn-start__head">
+                <span className="ch-wn-start__fig">
+                  <b>{'\u200b'}</b>
+                </span>
+                <span className="ch-wn-start__title">{'\u200b'}</span>
+              </span>
+            }
+            line={
+              <>
+                {'\u200b'}
+                <br />
+                {'\u200b'}
+              </>
+            }
+            foot={
+              <span className="ch-wn-start__who">
+                <b>{'\u200b'}</b>
+                {'\u200b'}
+              </span>
+            }
+          />
+          <TileLoading title="The week" className="ch-wn-week">
+            <div className="ch-wn-bars">
+              {[0.3, 0.5, 0.2, 0.4, 0.3, 0.7, 1].map((h, i) => (
+                <span key={i} className="ch-wn-bars__face">
+                  <span className="ch-wn-bars__n">{'\u200b'}</span>
+                  <span className="ch-wn-bars__bar is-wait" style={{ ['--ch-wn-h' as string]: h }} />
+                  <span className="ch-wn-bars__d">{'\u200b'}</span>
+                </span>
+              ))}
+            </div>
+            <div className="ch-wn-tally">
+              <Line width={220} />
+            </div>
+          </TileLoading>
+        </div>
+        <div className="ch-wn-cols">
+          <div className="ch-wn-main">
       <div className="ch-wn-tools ch-wn-tools--wait">
         {/* The filter's own labels, unseen, give the bar its size at any width and Text Size. */}
         <span className={'ch-seg ch-seg--md' + (phone ? ' ch-seg--block' : '')} aria-hidden="true">
@@ -54,7 +99,16 @@ export function WhatsNewSkeleton() {
             {rows.map((lines, r) => (
               <LedgerRow
                 key={r}
-                lead={phone ? undefined : <Line width={52} />}
+                lead={
+                  <>
+                    {!phone && (
+                      <span className="ch-wn-time">
+                        <Line width={52} />
+                      </span>
+                    )}
+                    <span className="ch-wn-seat is-wait" />
+                  </>
+                }
                 title={<Line width={`${62 - (r % 3) * 9}%`} bar={13} />}
                 meta={
                   <span className="ch-wn-meta">
@@ -74,6 +128,14 @@ export function WhatsNewSkeleton() {
           </LedgerList>
         </TileLoading>
       ))}
+          </div>
+          <div className="ch-wn-aside">
+            <TileLoading list title="In progress" rows={3} />
+            <TileLoading title="Where it points" rows={3} lead />
+            <TileLoading list title="Players" rows={4} lead />
+          </div>
+        </div>
+      </div>
     </PageLoading>
   );
 }
