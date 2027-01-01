@@ -6,18 +6,20 @@ import { PrefetchKind } from 'next/dist/client/components/router-reducer/router-
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { markNotificationRead } from '@/app/golf/actions/unified-notifications';
 import type { NotificationCategoryId } from '@/app/golf/actions/unified-notifications-model';
 import type { ChArrival } from '../../data/arrival-shape';
 import { isDashboardDestination, welcomeDestination, type ChWelcome, type ChWelcomeItem } from '../../data/welcome-shape';
 import { haptic } from '../../lib/haptics';
 import { useChMotionMode } from '../../lib/reduced-motion';
 import { useChPhone } from '../../lib/use-phone';
+import { chReport } from '../../lib/track';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { dropHandoffCurtain } from '../../lib/handoff';
 import { markBrandWrite } from '../../shell/BrandWord';
 import { HANDOFF_MS, WELCOME_PHONE_AUTO_MS, welcomeBody, welcomeCard, welcomeDate, welcomeHint, welcomeItem, welcomeLine1, welcomeMark, welcomeName, welcomeScrim, type AuthCustom } from './auth-motion';
-import { Arrival, ArrivalShapes, handOver, type ArrivalGo } from './Arrival';
+import { Arrival, ArrivalBoundary, ArrivalShapes, handOver, type ArrivalGo } from './Arrival';
 import { greetingWord, isDarkSky } from './scene-sky';
 import { useLastHereLabel, useLocalDateLabel, useLocalHour, useSkyHour } from './use-hour';
 import { useQueryParam } from './use-query-param';
@@ -44,6 +46,15 @@ function WelcomeIcon({ icon }: { icon: LucideIcon }) {
   );
 }
 
+/** Opening it here is opening it: the bell stops counting it, and it isn't new next time. Never waited for. */
+function markRead(read: ChWelcomeItem['read']) {
+  if (!read) return;
+  const failed = (err: unknown) => chReport(err, { surface: 'auth.welcome', action: 'markRead', severity: 'low' });
+  markNotificationRead(read.id, read.source).then((r) => {
+    if (!r.success) failed(new Error(r.error ?? 'mark read failed'));
+  }, failed);
+}
+
 function Item({ item, custom, go }: { item: ChWelcomeItem; custom: AuthCustom; go: ArrivalGo }) {
   const words = (
     <>
@@ -57,7 +68,10 @@ function Item({ item, custom, go }: { item: ChWelcomeItem; custom: AuthCustom; g
   return (
     <m.li variants={welcomeItem} custom={custom}>
       {item.href ? (
-        <Link data-ctl="CTL-P015-112" href={item.href} prefetch={false} className="ch-au-wl-row" data-ch-press="" onClick={handOver(go, item.href)}>
+        <Link data-ctl="CTL-P015-112" href={item.href} prefetch={false} className="ch-au-wl-row" data-ch-press="" onClick={(e) => {
+            markRead(item.read);
+            handOver(go, item.href!)(e);
+          }}>
           {words}
           <Icon icon={ChevronRight} size={16} className="ch-au-wg__go" />
         </Link>
@@ -221,9 +235,11 @@ export function Welcome({ data, arrival = null, navigate }: { data: ChWelcome; /
         </m.div>
         <m.div className="ch-au-wl-board" variants={welcomeCard} custom={custom} {...reading}>
           <div className="ch-au-wl-widgets">
-            <Suspense fallback={<ArrivalShapes />}>
-              <Arrival load={arrival} go={leaveFor} />
-            </Suspense>
+            <ArrivalBoundary>
+              <Suspense fallback={<ArrivalShapes />}>
+                <Arrival load={arrival} go={leaveFor} />
+              </Suspense>
+            </ArrivalBoundary>
           </div>
           <div className="ch-au-wl-news">
             <div className="ch-au-wl-news__h">

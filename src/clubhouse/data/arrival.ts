@@ -14,6 +14,8 @@ import { toLibraryRound, type ChLibraryRound, type ChRoundListRow } from './roun
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const ROUND_COLUMNS = 'id, course_name, tees_played, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways';
+/** The week counts what Rounds lists: a finished round with a score. */
+const WEEK_COLUMNS = 'id, course_name, tees_played, round_date, round_type, total_score, score_to_par, front_nine, back_nine, holes_played, total_putts, total_gir, total_gir_possible, total_fairways_hit, total_fairways, player_id';
 /** Enough to find a round of the same length before the newest one. */
 const ROUNDS_LOOK = 12;
 
@@ -34,9 +36,11 @@ async function readNext(supabase: Supabase, team: { teamId: string; playerId?: s
 
 async function readRound(supabase: Supabase, playerId: string): Promise<ChArrivalRound> {
   try {
-    const { data, error } = await supabase.from('golf_rounds').select(ROUND_COLUMNS).eq('player_id', playerId).eq('is_test', false).eq('status', 'completed').order('round_date', { ascending: false }).order('id', { ascending: false }).limit(ROUNDS_LOOK);
+    const { data, error } = await supabase.from('golf_rounds').select(ROUND_COLUMNS).eq('player_id', playerId).eq('is_test', false).eq('status', 'completed').order('round_date', { ascending: false }).order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(ROUNDS_LOOK);
     if (error) throw error;
-    return shapeRound(((data ?? []) as ChRoundListRow[]).map(toLibraryRound).filter((r): r is ChLibraryRound => r !== null));
+    const rows = (data ?? []) as ChRoundListRow[];
+    // Rounds with no score at all are finished rounds: Rounds lists them as unscored, so they are never "no rounds yet".
+    return shapeRound(rows.map(toLibraryRound).filter((r): r is ChLibraryRound => r !== null), rows.length > 0);
   } catch (error) {
     log('round', error);
     return { status: 'failed' };
@@ -51,14 +55,14 @@ async function readWeek(supabase: Supabase, teamId: string, day: Promise<string>
     const ids = [...new Set((members.data ?? []).filter((m) => (m.player as { is_test?: boolean | null } | null)?.is_test !== true).map((m) => m.player_id))];
     const chunks = await Promise.all(
       chunkIds(ids).map((some) =>
-        fetchAllRowsResult<{ id: string; player_id: string; round_date: string }>((from, to) =>
-          supabase.from('golf_rounds').select('id, player_id, round_date').in('player_id', some).eq('is_test', false).eq('status', 'completed').gte('round_date', shiftDay(today, -6)).lte('round_date', today).order('id', { ascending: true }).range(from, to),
+        fetchAllRowsResult<ChRoundListRow & { player_id: string }>((from, to) =>
+          supabase.from('golf_rounds').select(WEEK_COLUMNS).in('player_id', some).eq('is_test', false).eq('status', 'completed').gte('round_date', shiftDay(today, -6)).lte('round_date', today).order('id', { ascending: true }).range(from, to),
         ),
       ),
     );
     const failed = chunks.find((c) => c.error);
     if (failed) throw failed.error;
-    return shapeWeek(chunks.flatMap((c) => c.data ?? []), ids.length, today);
+    return shapeWeek(chunks.flatMap((c) => c.data ?? []).filter((r) => toLibraryRound(r) !== null), ids.length, today);
   } catch (error) {
     log('week', error);
     return { status: 'failed' };

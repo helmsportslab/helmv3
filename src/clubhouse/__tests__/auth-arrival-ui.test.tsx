@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), back: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+const markRead = vi.hoisted(() => vi.fn());
+vi.mock('@/app/golf/actions/unified-notifications', () => ({ markNotificationRead: markRead }));
 vi.mock('../lib/haptics', () => ({ haptic: vi.fn() }));
 vi.mock('../lib/track', () => ({ chReport: vi.fn(), chTrail: vi.fn(), chTagSession: vi.fn() }));
 vi.mock('../screens/auth/SceneMount', () => ({ SceneMount: () => null }));
@@ -113,10 +115,33 @@ describe('the welcome’s widgets', () => {
   it('CH-15202 CH-15203 CH-15204 a read that failed says so and is never drawn as nothing', () => {
     const { unmount } = open(PREVIEW_ARRIVAL_FAILED);
     expect(widgets().map((a) => a.getAttribute('data-ch-code'))).toEqual(['CH-15202', 'CH-15203']);
-    expect(screen.queryByText(/No rounds yet|Nothing on the calendar/)).toBeNull();
+    expect(screen.queryByText(/No rounds yet|Nothing coming up/)).toBeNull();
     unmount();
     open({ role: 'coach', next: { status: 'failed' }, week: { status: 'failed' } });
     expect(widgets().map((a) => a.getAttribute('data-ch-code'))).toEqual(['CH-15202', 'CH-15204']);
+  });
+
+  it('the cards cut off on their way take only themselves: the greeting, the news and Continue stay', async () => {
+    vi.useRealTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let drop = (_: Error) => {};
+    const load = new Promise<ChArrival | null>((_ok, no) => (drop = no));
+    await act(async () => void open(load));
+    await act(async () => drop(new Error('Connection closed.')));
+    await waitFor(() => expect(document.querySelector('.ch-au-wg')).toBeNull());
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Good morning');
+    expect(screen.getByText('Since you last signed in')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue/ })).toBeEnabled();
+  });
+
+  it('opening a news row marks it read in the bell, and leaves for it whatever the answer', () => {
+    markRead.mockReturnValue(new Promise(() => {}));
+    const item = { id: 'notifications:n9', category: 'messages' as const, title: 'A message', body: null, href: '/golf/dashboard/messages', read: { id: 'n9', source: 'notifications' as const } };
+    const { navigate } = open(null, { ...PREVIEW_WELCOME_COACH, news: { ...PREVIEW_WELCOME_COACH.news, items: [item] } });
+    fireEvent.click(screen.getByRole('link', { name: /A message/ }));
+    expect(markRead).toHaveBeenCalledExactlyOnceWith('n9', 'notifications');
+    act(() => void vi.advanceTimersByTime(HANDOFF_MS.navigate + 100));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/golf/dashboard/messages');
   });
 
   it('with no team the greeting and the news stand alone', () => {

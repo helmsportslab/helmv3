@@ -2,10 +2,11 @@
 
 import { ChevronRight, CircleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { use, type MouseEvent, type ReactNode } from 'react';
+import { Component, use, type MouseEvent, type ReactNode } from 'react';
 import { changeWords, leafOf, type ChArrival, type ChArrivalNext, type ChArrivalRound, type ChArrivalWeek } from '../../data/arrival-shape';
 import { formatToPar } from '../../lib/format';
 import { plural } from '../../lib/plural';
+import { chReport } from '../../lib/track';
 import { useChClockText } from '../../lib/use-clock';
 import { Icon } from '../../ui/Icon';
 
@@ -41,7 +42,7 @@ function Quiet({ k, title, body, failed, code, href, go, 'data-ctl': ctl }: { k:
 export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArrival['role']; go: ArrivalGo }) {
   const clock = useChClockText();
   if (next.status === 'failed') return <Quiet data-ctl="CTL-P015-113" go={go} href="/golf/dashboard/calendar" k="Next up" failed code="CH-15202" title="The calendar didn’t load" body="Open Calendar to try again." />;
-  if (next.status === 'none') return <Quiet data-ctl="CTL-P015-114" go={go} href={role === 'coach' ? '/golf/dashboard/calendar?new=1' : '/golf/dashboard/calendar'} k="Next up" code="CH-15304" title="Nothing on the calendar yet" body={role === 'coach' ? 'Add the first event and it shows here.' : 'The next event your coach adds shows here.'} />;
+  if (next.status === 'none') return <Quiet data-ctl="CTL-P015-114" go={go} href={role === 'coach' ? '/golf/dashboard/calendar?new=1' : '/golf/dashboard/calendar'} k="Next up" code="CH-15304" title="Nothing coming up" body={role === 'coach' ? 'Add an event and it shows here.' : 'The next event your coach adds shows here.'} />;
   const leaf = leafOf(next.date);
   return (
     <Link data-ctl="CTL-P015-109" href={next.href} prefetch={false} className="ch-au-wg" data-feature="" data-ch-press-scale=".98" onClick={handOver(go, next.href)}>
@@ -64,7 +65,8 @@ export function NextUp({ next, role, go }: { next: ChArrivalNext; role: ChArriva
 function LastRound({ round, go }: { round: ChArrivalRound; go: ArrivalGo }) {
   if (round.status === 'failed') return <Quiet data-ctl="CTL-P015-115" go={go} href="/golf/dashboard/rounds" k="Your last round" failed code="CH-15203" title="Your rounds didn’t load" body="They’re safe. Open Rounds to try again." />;
   if (round.status === 'none') return <Quiet data-ctl="CTL-P015-116" go={go} href="/golf/dashboard/rounds/new" k="Your last round" code="CH-15305" title="No rounds yet" body="Post your first one. It starts your stats." />;
-  const change = changeWords(round.change);
+  if (round.status === 'unscored') return <Quiet data-ctl="CTL-P015-119" go={go} href="/golf/dashboard/rounds" k="Your last round" code="CH-15307" title="No score saved" body="Your finished rounds are in Rounds." />;
+  const change = changeWords(round.change, round.holes);
   return (
     <Link data-ctl="CTL-P015-110" href={round.href} prefetch={false} className="ch-au-wg" data-ch-press-scale=".98" onClick={handOver(go, round.href)}>
       <span className="ch-au-wg__main">
@@ -122,6 +124,23 @@ function TeamWeek({ week, go }: { week: ChArrivalWeek; go: ArrivalGo }) {
       <Opens />
     </Link>
   );
+}
+
+/**
+ * The cards arrive in the same response as the greeting. If that response is cut off before they do, the page keeps its
+ * greeting, its news and Continue, and only the cards go.
+ */
+export class ArrivalBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown) {
+    chReport(error, { surface: 'auth.welcome', action: 'arrival', severity: 'low' });
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 /** The two widgets, once read. Null (no team, or the team couldn't be told) draws nothing and the greeting stands alone. */

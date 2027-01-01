@@ -46,10 +46,10 @@ describe('a player’s last round', () => {
     expect(shapeRound(null)).toEqual({ status: 'failed' });
   });
   it('words', () => {
-    expect(changeWords(-1)).toBe('1 better to par than the round before');
-    expect(changeWords(4)).toBe('4 worse to par than the round before');
-    expect(changeWords(0)).toBe('Level to par with the round before');
-    expect(changeWords(null)).toBeNull();
+    expect(changeWords(-1, 18)).toBe('1 better to par than your last 18 holes');
+    expect(changeWords(4, 9)).toBe('4 worse to par than your last 9 holes');
+    expect(changeWords(0, 18)).toBe('Level to par with your last 18 holes');
+    expect(changeWords(null, 18)).toBeNull();
   });
 });
 
@@ -110,9 +110,19 @@ describe('loadArrival', () => {
   });
   it('a coach: the team’s active players, and the week as a coach', async () => {
     src.team.mockResolvedValue({ role: 'coach', teamId: 't', coachId: 'c' });
-    src.rounds = { data: [{ id: '1', player_id: 'a', round_date: '2026-10-14' }], error: null };
+    // The second is finished with no score: Rounds, which the card opens, doesn't count it either.
+    src.rounds = { data: [{ id: '1', player_id: 'a', round_date: '2026-10-14', total_score: 72 }, { id: '2', player_id: 'b', round_date: '2026-10-14', total_score: null }], error: null };
     expect(await loadArrival()).toMatchObject({ role: 'coach', week: { status: 'week', rounds: 1, posted: 1, roster: 2 } });
     expect(src.asked).toContainEqual(['golf_rounds.in', ['player_id', ['a', 'b']]]);
+  });
+  it('two rounds in a day: the one posted later is the last', async () => {
+    await loadArrival();
+    const orders = src.asked.filter(([what]: [string, unknown[]]) => what === 'golf_rounds.order').map(([, a]: [string, unknown[]]) => a[0]);
+    expect(orders).toEqual(['round_date', 'created_at', 'id']);
+  });
+  it('CH-15307 finished rounds with no score are never called no rounds', async () => {
+    src.rounds = { data: [{ id: '1', round_date: '2026-10-14', total_score: null, holes_played: 18 }], error: null };
+    expect(await loadArrival()).toMatchObject({ round: { status: 'unscored' } });
   });
   it('one failed read leaves the other standing, and is logged', async () => {
     src.rounds = { data: null, error: { message: 'boom' } };

@@ -141,9 +141,10 @@ in flight it steps back to half strength, and the answer replaces it in place
 | CH-15301 | There is an earlier visit and nothing new since | "You’re all caught up" + "Nothing new since your last visit." under "Since you last signed in" and when that was | `NewsEmpty` | auth.test › CH-15301 |
 | CH-15302 | No earlier visit on record | The header reads "Your first time in" with no time; "Your team’s updates will show up here" + "Messages, posted rounds and RSVPs land here each time you sign in." | `NewsEmpty` | auth.test › CH-15302 |
 | CH-15303 | The name could not be read, or sanitises to nothing | The greeting stands alone ("Good evening.", no second line). Never "Coach Coach" or a bare "Coach" | `resolveWelcomeName`; the `h1` carries the number | auth.test › CH-15303; auth-logic.test › CH-15303 |
-| CH-15304 | Nothing is ahead on the team's calendar, and everything loaded | "Nothing on the calendar yet". A coach's card opens the new event form; a player's opens Calendar | `NextUp` | auth-arrival-ui.test › CH-15304 |
+| CH-15304 | Nothing is ahead on the team's calendar, and everything loaded | "Nothing coming up". A coach's card opens the new event form; a player's opens Calendar | `NextUp` | auth-arrival-ui.test › CH-15304 |
 | CH-15305 | The player has no finished round | "No rounds yet", and the card opens New round | `LastRound` | auth-arrival-ui.test › CH-15305 |
 | CH-15306 | The coach's team has no players | "No players yet", and the card opens Roster | `TeamWeek` | auth-arrival-ui.test › CH-15306 |
+| CH-15307 | The player's finished rounds have no score saved | "No score saved", and the card opens Rounds, which lists them. Never "No rounds yet" | `LastRound` | auth-arrival.test › CH-15307 |
 
 ## 154xx Loading
 

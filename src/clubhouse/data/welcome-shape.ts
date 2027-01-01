@@ -1,4 +1,4 @@
-import type { NotificationCategoryId, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
+import type { NotificationCategoryId, NotificationSource, UnifiedNotificationItem } from '@/app/golf/actions/unified-notifications-model';
 import { resolveAdminPostLoginPath } from '@/lib/golf/admin-redirect';
 import { extractFirstName, extractLastName } from '@/lib/utils/names';
 import { isSafeInternalPath } from '@/lib/utils/safe-redirect';
@@ -20,8 +20,13 @@ export interface ChWelcomeItem {
   category: NotificationCategoryId;
   title: string;
   body: string | null;
-  /** Where the bell opens it, when that is a page of ours; null draws the row without a link. */
+  /**
+   * Where the bell opens it, when that is a page of ours and of the team on screen; null draws the row without a link. Another
+   * team's item isn't opened from here: the page would open on the wrong team with nothing in it, and the bell switches first.
+   */
   href?: string | null;
+  /** The bell's own key for it, so opening it here marks it read there. */
+  read?: { id: string; source: NotificationSource };
 }
 
 export interface ChWelcomeNews {
@@ -69,15 +74,26 @@ export function resolveWelcomeName(src: { coachFullName?: string | null; playerF
 }
 
 /** The newest unread items, at most three. The feed is newest first already. */
-export function pickWelcomeItems(feed: readonly UnifiedNotificationItem[]): ChWelcomeItem[] {
+export function pickWelcomeItems(feed: readonly UnifiedNotificationItem[], activeTeamId: string | null = null): ChWelcomeItem[] {
   return feed
     .filter((n) => n.read_at === null && n.title.trim())
     .slice(0, WELCOME_ITEM_LIMIT)
-    .map((n) => ({ id: `${n.source}:${n.id}`, category: n.category, title: n.title.trim(), body: n.body?.trim() || null, href: isSafeInternalPath(n.action_url) ? n.action_url : null }));
+    .map((n) => {
+      // A team that isn't known to be the one on screen counts as another.
+      const away = n.team && n.team.id !== activeTeamId ? n.team.name : null;
+      return {
+        id: `${n.source}:${n.id}`,
+        category: n.category,
+        title: n.title.trim(),
+        body: [away, n.body?.trim()].filter(Boolean).join(' · ') || null,
+        href: !away && isSafeInternalPath(n.action_url) ? n.action_url : null,
+        read: { id: n.id, source: n.source },
+      };
+    });
 }
 
-export function shapeWelcomeNews(args: { feed: readonly UnifiedNotificationItem[] | null; lastSeenAt: string | null }): ChWelcomeNews {
-  return { items: args.feed ? pickWelcomeItems(args.feed) : [], first: args.lastSeenAt === null, failed: args.feed === null };
+export function shapeWelcomeNews(args: { feed: readonly UnifiedNotificationItem[] | null; activeTeamId?: string | null; lastSeenAt: string | null }): ChWelcomeNews {
+  return { items: args.feed ? pickWelcomeItems(args.feed, args.activeTeamId) : [], first: args.lastSeenAt === null, failed: args.feed === null };
 }
 
 /** Where Continue goes: the sign-in's `next` when it is a safe internal path, else the dashboard (or the admin console for the legacy admin). */

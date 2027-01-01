@@ -17,7 +17,7 @@ export type ChArrivalNext =
       date: string;
       /** "Today", "Tomorrow", "Friday", "Sat, Oct 24", or "Under way". */
       when: string;
-      /** "3:30 PM", or null for an all-day event or a trip with no time. */
+      /** "3:30 PM", or null for an all-day event and for a trip, whose days are what this says (its departure is on Team Hub, which it opens). */
       time: string | null;
       place: string | null;
       /** A player's own reply on an event that asks for one. */
@@ -29,6 +29,8 @@ export type ChArrivalNext =
 
 export type ChArrivalRound =
   | { status: 'round'; href: string; score: number; toPar: number | null; holes: number; course: string; /** "Sun, Oct 11" */ day: string; /** Strokes against par, this round less the one before of the same length: negative is better. */ change: number | null }
+  /** Finished rounds, none with a score: not "no rounds". */
+  | { status: 'unscored' }
   | { status: 'none' }
   | { status: 'failed' };
 
@@ -89,10 +91,10 @@ export function shapeNext(week: { today: string; week: { error: boolean }; next:
 }
 
 /** `rounds` newest first. The change compares against par and only with a round of the same length, so nine holes never read as a record 18. */
-export function shapeRound(rounds: readonly Pick<ChLibraryRound, 'id' | 'score' | 'toPar' | 'holes' | 'course' | 'date'>[] | null): ChArrivalRound {
+export function shapeRound(rounds: readonly Pick<ChLibraryRound, 'id' | 'score' | 'toPar' | 'holes' | 'course' | 'date'>[] | null, unscored = false): ChArrivalRound {
   if (!rounds) return { status: 'failed' };
   const last = rounds[0];
-  if (!last) return { status: 'none' };
+  if (!last) return unscored ? { status: 'unscored' } : { status: 'none' };
   const before = rounds.slice(1).find((r) => r.holes === last.holes && r.toPar !== null);
   return {
     status: 'round',
@@ -106,11 +108,12 @@ export function shapeRound(rounds: readonly Pick<ChLibraryRound, 'id' | 'score' 
   };
 }
 
-/** "3 better to par than the round before". Level says so; nothing to compare says nothing. */
-export function changeWords(change: number | null): string | null {
+/** "3 better to par than your last 18 holes": it names the length, because a nine between the two is skipped. Nothing to compare says nothing. */
+export function changeWords(change: number | null, holes: number): string | null {
   if (change === null) return null;
-  if (change === 0) return 'Level to par with the round before';
-  return `${Math.abs(change)} ${change < 0 ? 'better' : 'worse'} to par than the round before`;
+  const before = `your last ${holes} holes`;
+  if (change === 0) return `Level to par with ${before}`;
+  return `${Math.abs(change)} ${change < 0 ? 'better' : 'worse'} to par than ${before}`;
 }
 
 /** The last seven days to today, every day drawn (a day with no round is a real zero once the read has answered). */

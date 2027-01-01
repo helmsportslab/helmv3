@@ -17,14 +17,14 @@ export function qrPath(qr: { getModuleCount: () => number; isDark: (row: number,
  * no other sign-up page carries it. Until it lands the square is held empty, and if it never does the square goes: the
  * team code and the link above it are the same invitation.
  */
-export function InviteQr({ url, label }: { url: string; label: string }) {
+export function InviteQr({ path, label }: { path: string; label: string }) {
   const [code, setCode] = useState<Code | 'failed' | null>(null);
   useEffect(() => {
     let live = true;
     import('qrcode-generator')
       .then((lib) => {
         const qr = lib.default(0, 'M');
-        qr.addData(url);
+        qr.addData(`${window.location.origin}${path}`);
         qr.make();
         if (live) setCode(qrPath(qr));
       })
@@ -32,7 +32,7 @@ export function InviteQr({ url, label }: { url: string; label: string }) {
     return () => {
       live = false;
     };
-  }, [url]);
+  }, [path]);
   if (code === 'failed') return null;
   return (
     <svg className="ch-ox-getapp__code ch-ox-qr" viewBox={code ? `0 0 ${code.size} ${code.size}` : '0 0 1 1'} role="img" aria-label={label} shapeRendering="crispEdges" data-ready={code ? '' : undefined}>

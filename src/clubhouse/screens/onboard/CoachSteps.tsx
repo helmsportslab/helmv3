@@ -432,7 +432,7 @@ export function CDone({ d, finish, dir }: StepProps) {
               <b>Hold this up at your next meeting</b>
               <em>Players scan it with their phone’s camera and land on your team.</em>
             </span>
-            <InviteQr url={`${window.location.origin}${COACH_INVITE_PATH(code)}`} label="Code that opens your team’s invite link" />
+            <InviteQr path={COACH_INVITE_PATH(code)} label="Code that opens your team’s invite link" />
           </li>
         )}
         {COACH_STEPS.map((step) => (

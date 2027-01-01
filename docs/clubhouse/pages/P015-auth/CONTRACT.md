@@ -88,6 +88,7 @@ The welcome card has three empty states, each true to what was read: nothing new
 | 150404 | CH-15304 | `NOTHING_IS_AHEAD_ON_THE_TEAMS_CALENDAR` | Nothing is ahead on the team's calendar, and everything loaded |
 | 150405 | CH-15305 | `THE_PLAYER_HAS_NO_FINISHED_ROUND` | The player has no finished round |
 | 150406 | CH-15306 | `THE_COACHS_TEAM_HAS_NO_PLAYERS` | The coach's team has no players |
+| 150407 | CH-15307 | `THE_PLAYERS_FINISHED_ROUNDS_HAVE_NO_SCORE` | The player's finished rounds have no score saved |
 
 ## 05 — Validation
 

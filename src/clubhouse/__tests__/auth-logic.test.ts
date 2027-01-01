@@ -244,6 +244,15 @@ describe('CH-15303 CH-15301 CH-15302 CH-15201 what the welcome shows', () => {
     expect(pickWelcomeItems([item({ title: '   ' })])).toEqual([]);
   });
 
+  it('another team’s news says whose it is and is not opened on this team’s page; unknown is treated as another', () => {
+    const team = { id: 'b', name: 'Women’s golf' };
+    const feed = [item({ id: '1', body: 'Range at 3', action_url: '/golf/dashboard/calendar', team })];
+    expect(pickWelcomeItems(feed, 'a')[0]).toMatchObject({ body: 'Women’s golf · Range at 3', href: null });
+    expect(pickWelcomeItems(feed, null)[0]).toMatchObject({ href: null });
+    expect(pickWelcomeItems(feed, 'b')[0]).toMatchObject({ body: 'Range at 3', href: '/golf/dashboard/calendar' });
+    expect(pickWelcomeItems([item({ action_url: '/golf/dashboard/messages', team: null })], 'a')[0]).toMatchObject({ href: '/golf/dashboard/messages' });
+  });
+
   it('says nothing new when the read worked and found nothing, and the first time when there is no earlier visit', () => {
     expect(shapeWelcomeNews({ feed: [], lastSeenAt: '2025-10-12T21:12:00Z' })).toEqual({ items: [], first: false, failed: false });
     expect(shapeWelcomeNews({ feed: [], lastSeenAt: null })).toEqual({ items: [], first: true, failed: false });

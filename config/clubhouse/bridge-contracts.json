@@ -22553,6 +22553,17 @@
     "catalog": "docs/clubhouse/catalog/auth.md"
   },
   {
+    "id": 150407,
+    "page": "P015",
+    "category": 4,
+    "item": 7,
+    "name": "THE_PLAYERS_FINISHED_ROUNDS_HAVE_NO_SCORE",
+    "chCode": "CH-15307",
+    "meaning": "The player's finished rounds have no score saved",
+    "status": "implemented",
+    "catalog": "docs/clubhouse/catalog/auth.md"
+  },
+  {
     "id": 150501,
     "page": "P015",
     "category": 5,
