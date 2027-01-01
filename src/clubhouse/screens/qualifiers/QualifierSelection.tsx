@@ -27,7 +27,10 @@ import { useStepBack } from './return-state';
 import { LIVE_SELECTION_WRITES, startSelecting, type ChQSelectionWrites } from './writes';
 import { AdjustSheet } from './AdjustSheet';
 import { ENTRY_OUT_LABEL } from '@/lib/golf/qualifier-adjustments';
+import { formShort } from './brief';
+import { SquadBoard, SquadSeats, type SeatTaken } from './QualifierWidgets';
 import '../../styles/qualifiers.css';
+import '../../styles/qualifier-widgets.css';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { Textarea } from '../../ui/Input';
 
@@ -317,6 +320,10 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         tie={tied.length && !tieReady ? tiePlaces - tieChosen : 0}
       />
 
+      <SectionBoundary surface="qualifiers.squad-board" label="The squad" code="CH-09219">
+        <SquadBoard onScore={onScore.map(seatOf)} picks={picks.map(seatOf)} scoreSeats={topN} pickSeats={data.picks} confirmed={stage === 2} />
+      </SectionBoundary>
+
       <SectionBoundary surface="qualifiers.selection" label="Selections" code="CH-09219">
         <div className="ch-qf-body">
           <div className="ch-qf-col">
@@ -550,7 +557,7 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
         width={480}
         icon={Lock}
         title="Confirm the squad?"
-        description={`${plural(onScore.length + picks.length, 'player')} make the trip: ${[...onScore, ...picks].map((c) => c.name).join(', ')}. Every entrant is told whether they made it. To change the squad afterwards, reopen it.${owed > 0 ? ` ${plural(owed, 'round is', 'rounds are')} still to be played: confirm anyway, or wait for them.` : ''}`}
+        description={`${plural(onScore.length + picks.length, 'player')} make the trip. Every entrant is told whether they made it. To change the squad afterwards, reopen it.${owed > 0 ? ` ${plural(owed, 'round is', 'rounds are')} still to be played: confirm anyway, or wait for them.` : ''}`}
         footer={
           <>
             <Button data-ctl="CTL-P009-047" variant="ghost" onClick={() => setAsking(null)}>
@@ -566,7 +573,9 @@ export function QualifierSelection({ data, writes = LIVE_SELECTION_WRITES }: { d
             </Button>
           </>
         }
-      />
+      >
+        <SquadSeats onScore={onScore.map(seatOf)} picks={picks.map(seatOf)} scoreSeats={onScore.length} pickSeats={picks.length} />
+      </Modal>
       <Modal
         head="large"
         code="CH-09504"
@@ -743,10 +752,37 @@ function TieReasonDialog({ qualifierId, c, open, onClose, choose }: { qualifierI
   );
 }
 
+const seatOf = (c: ChQCandidate): SeatTaken => ({ playerId: c.playerId, name: c.name, place: c.place ?? (c.rank != null ? String(c.rank) : null), toPar: c.toPar });
+
+/** What a coach weighs a player on, under their row: each round here, then their recent form (both already read for the page). */
+function CandidateForm({ c }: { c: ChQCandidate }) {
+  const rounds = (c.slots ?? []).flatMap((t, i) => (t == null ? [] : [{ n: i + 1, t }]));
+  const form = formShort(c.form, rounds.map((r) => r.t))?.split(' · ');
+  if (!rounds.length && !form) return null;
+  return (
+    <p className="ch-qfs-form ch-num">
+      {rounds.length > 0 && (
+        <span className="ch-qfs-form__r">
+          {rounds.map((r) => (
+            <span key={r.n}>
+              <small>R{r.n}</small> {r.t}
+            </span>
+          ))}
+        </span>
+      )}
+      {form?.map((f) => (
+        <span key={f} data-avg={f.startsWith('season') || undefined}>
+          {f[0]!.toUpperCase() + f.slice(1)}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 /** `why`: the reason a place at the cut was given is said here, when no tie row above says it. */
 function Row({ c, onPick, why = false }: { c: ChQCandidate; onPick?: () => void; why?: boolean }) {
   return (
-    <PresenceRow className={why && c.tieReason ? 'has-why' : undefined}>
+    <PresenceRow className="has-why">
       <span className="ch-qf-list__n ch-num">{c.place ?? c.rank ?? '—'}</span>
       <Avatar name={c.name} id={c.playerId} size={26} />
       <b>{c.name}</b>
@@ -759,6 +795,7 @@ function Row({ c, onPick, why = false }: { c: ChQCandidate; onPick?: () => void;
           <p className="ch-qf-why">{c.tieReason}</p>
         </div>
       )}
+      <CandidateForm c={c} />
     </PresenceRow>
   );
 }

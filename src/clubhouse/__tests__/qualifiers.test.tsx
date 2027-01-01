@@ -215,6 +215,11 @@ describe('Qualifiers · the standings model', () => {
       const v = viewerVsLines(level, 'b', 'open')!;
       expect(lineGapText(v.gaps[0]!, v.me, 3, firstName)).toBe('Outside, level with Ava on to par: total strokes decide.');
     });
+    it('a last place two players share is not said to be held by one of them', () => {
+      const shared = { rows: [{ ...r('a', 'Ava Chen', 1), state: 'tie' as const }, { ...r('b', 'Eli Park', 1), state: 'tie' as const }, r('c', 'Mia Okafor', 4)], topScore: 1, squad: 1 };
+      const v = viewerVsLines(shared, 'c', 'open')!;
+      expect(lineGapText(v.gaps[0]!, v.me, 3, firstName)).toBe('Outside by 3 strokes. Ava is level for the last place above it.');
+    });
 
     // The card follows the board's row state and, after confirm, the squad (selectionOutcomeFor's rule), never the index
     // its lines are drawn at. Built with buildBoard, so each row carries the state the board draws.
@@ -1005,7 +1010,7 @@ describe('Qualifiers · one qualifier', () => {
     expect([...document.querySelectorAll('.ch-qf-facts dt')].map((t) => t.textContent)).toEqual(['Dates', 'Entrants', 'Rounds submitted', 'Course', 'Spots']);
     expect(fact('Dates')).toMatch(/2026 · 3 rounds$/);
     expect(fact('Entrants')).toBe('Entrants8players');
-    expect(fact('Rounds submitted')).toBe('Rounds submitted13of 24');
+    expect(fact('Rounds submitted')).toBe('Rounds submitted13 of 24 ');
     expect(fact('Course')).toBe('CourseFinley GCPar by round');
     expect(fact('Spots')).toBe('Spots54 on score · 1 pick');
     // Two facts drawn (decorative): 13 of 24 rounds along a bar, and five seats, four won on score and one pick.
@@ -1179,13 +1184,15 @@ describe('Qualifiers · one qualifier', () => {
     expect(screen.queryByText(/Two top-10s last spring/)).toBeNull();
   });
 
-  it('CH-09212 CH-09213 CH-09214 CH-09215 CH-09223 CH-09283 a crash stays inside its section', () => {
+  it('CH-09212 CH-09213 CH-09214 CH-09215 CH-09223 CH-09228 CH-09229 CH-09283 a crash stays inside its section', () => {
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     const d = detail();
     const broken = { ...d, roundCourses: d.roundCourses.map((c) => ({ ...c, course: {} as never })), board: { ...d.board!, rows: d.board!.rows.map((r, i) => (i === 0 ? { ...r, name: null as never, rounds: null as never } : r)) } };
     wrap(<QualifierDetail data={broken} writes={fakeWrites()} live={false} />);
     expect(code('CH-09212')!.textContent).toMatch(/The leaderboard couldn’t be shown/);
     expect(code('CH-09213')!.textContent).toMatch(/Round-by-round scores couldn’t be shown/);
+    expect(code('CH-09228')!.textContent).toMatch(/The highlights couldn’t be shown/);
+    expect(code('CH-09229')!.textContent).toMatch(/How each round played couldn’t be shown/);
     expect(code('CH-09214')!.textContent).toMatch(/Selections couldn’t be shown/);
     expect(code('CH-09215')!.textContent).toMatch(/Course per round couldn’t be shown/);
     // The coach's panel falls back to the first row, the one broken above.
@@ -2779,7 +2786,7 @@ describe('Qualifiers · Manage selections', () => {
     const w = selWrites({ confirm: vi.fn(() => new Promise((r) => (settle = r))) });
     wrap(<QualifierSelection data={previewSelection('picked')} writes={w} />);
     await user.click(open('Confirm squad'));
-    await expectCode('CH-09505', /5 players make the trip: Sofia Alvarez, Theo Marchetti, .*Eli Brandt/);
+    await expectCode('CH-09505', /5 players make the trip\..*Sofia Alvarez.*Theo Marchetti.*Eli Brandt/);
     await user.click(inDialog('CH-09505', 'Confirm squad'));
     await expectCode('CH-09408', /Confirming…/);
     await act(async () => settle({ success: false }));

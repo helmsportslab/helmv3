@@ -54,6 +54,7 @@ import {
   type ChQSelectionState,
   type ChQStatus,
 } from '../screens/qualifiers/model';
+import { briefOf, type ChQBrief } from '../screens/qualifiers/brief';
 
 /**
  * Qualifiers (Clubhouse), coach and player. Server-read in one pass, final on
@@ -127,6 +128,8 @@ export interface ChQListItem {
     /** Withdrawn, disqualified or off the team: no place, and no next round. */
     out?: EntryOut;
   } | null;
+  /** The line, what is still to come, the low round, the result and the squad (brief.ts). Left out when the standings didn't load. */
+  brief?: ChQBrief | null;
 }
 
 export interface ChQList {
@@ -147,6 +150,8 @@ export interface ChQList {
   today?: string;
   /** Q15: the tie rules didn't load, so the list ranked on the default rule; the detail may order a tie differently. */
   rulesError?: boolean;
+  /** The signed-in player, so a drawing can ring their own mark; left out for a coach. */
+  viewerId?: string;
   /**
    * The squad and the season a player's list head opens with ("Varsity · 2026–27", as the Tournaments head): read for a player
    * only. Left out (a coach, a fixture) or null (the team's name didn't load), the head names the page instead.
@@ -537,10 +542,11 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
   const ids = qs.map((q) => q.id);
   const playerId = input.role === 'player' ? input.playerId : null;
   // A player's own squad results and the live qualifiers' round courses read beside the standings (wave 7).
-  const [entries, rounds, mySquad, nextCourses, rulesRead] = await Promise.all([
+  const [entries, rounds, mySquad, squads, nextCourses, rulesRead] = await Promise.all([
     ids.length ? readEntries(supabase, ids, input.teamId, 'qualifiers', profilesRead) : { rows: [], error: false },
     ids.length ? readRounds(supabase, ids, 'qualifiers', input.role) : { rows: [] as RoundRow[], error: false },
     playerId ? readOwnSelections(supabase, qs, playerId) : null,
+    input.role === 'coach' ? readSquads(supabase, qs) : null,
     playerId ? readRoundCourses(supabase, qs.filter((q) => parseStatus(q.status) === 'in_progress').map((q) => q.id)) : null,
     // Each qualifier's tie rule (F-04): a failed read ranks on the default and is logged; the detail says so.
     readQualifierRulesMany(supabase, ids),
@@ -591,6 +597,16 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
               ...(me?.out ? { out: me.out } : {}),
             }
           : null,
+      brief: standingsError
+        ? null
+        : briefOf(board, {
+            status,
+            selectionState: parseSelectionState(q.selection_state),
+            numRounds: q.num_rounds,
+            coach: input.role === 'coach',
+            viewerId: playerId,
+            squadIds: parseSelectionState(q.selection_state) === 'selected' ? (squads?.get(q.id) ?? null) : null,
+          }),
     };
   });
 
@@ -604,6 +620,7 @@ export async function loadQualifierList(input: { role: Role; teamId: string; pla
     entriesError: entries.error,
     today: endDayFor(now, tz),
     ...(rulesRead.error ? { rulesError: true } : {}),
+    ...(playerId ? { viewerId: playerId } : {}),
     ...(labelRead ? { teamLabel: await labelRead } : {}),
   };
 }
@@ -640,6 +657,27 @@ async function readOwnSelections(supabase: Supabase, qs: QRow[], playerId: strin
     for (const r of data ?? []) picked.add(r.qualifier_id);
   }
   return picked;
+}
+
+/**
+ * Who is on each confirmed squad, by qualifier, for a coach's list: never a pick's reason, and never read for a player,
+ * whose list asks only for their own place (`readOwnSelections`). Null when the read failed, so a squad is left out, never guessed. Read in pages: a season of squads
+ * can pass the row limit.
+ */
+async function readSquads(supabase: Supabase, qs: QRow[]): Promise<Map<string, string[]> | null> {
+  const ids = qs.filter((q) => parseSelectionState(q.selection_state) === 'selected').map((q) => q.id);
+  const squads = new Map<string, string[]>();
+  for (const chunk of chunkIds(ids)) {
+    const { data, error } = await fetchAllRowsResult<{ qualifier_id: string; player_id: string }>((from, to) =>
+      supabase.from('golf_qualifier_selections').select('qualifier_id, player_id').in('qualifier_id', chunk).order('qualifier_id').order('player_id').range(from, to),
+    );
+    if (error) {
+      chLogServer('qualifiers', 'squads', error, 'qualifiers');
+      return null;
+    }
+    for (const r of data ?? []) squads.set(r.qualifier_id, [...(squads.get(r.qualifier_id) ?? []), r.player_id]);
+  }
+  return squads;
 }
 
 /** The course set for each round of these qualifiers, keyed `qualifierId:round`. Null when the read failed (the qualifier's course stands in). */

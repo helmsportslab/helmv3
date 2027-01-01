@@ -1,5 +1,6 @@
 import type { ChQDetail, ChQFormData, ChQList, ChQListItem, ChQSelectionData } from '../data/qualifiers';
 import { buildBoard, nextRoundNumber, roundPars, type ChQEntrant, type ChQHole, type ChQRound, type ChQSelection, type ChQSelectionState, type ChQStatus } from '../screens/qualifiers/model';
+import { briefOf } from '../screens/qualifiers/brief';
 
 /**
  * The Qualifiers handoff's sample program (design/handoff/qual-data.js), run
@@ -313,10 +314,19 @@ export function previewList(role: 'coach' | 'player' = 'coach', viewer: keyof ty
               squad: me && s.selectionState === 'selected' ? !!d.selections?.some((x) => x.playerId === me.playerId) : null,
             }
           : null,
+      brief: briefOf(d.board!, {
+        status: s.status,
+        selectionState: s.selectionState,
+        numRounds: s.numRounds,
+        coach: role === 'coach',
+        viewerId: d.viewerPlayerId,
+        squadIds: role === 'coach' && s.selectionState === 'selected' ? (d.selections ?? []).map((x) => x.playerId) : null,
+      }),
+      owed: d.board!.owed ?? null,
     };
   });
   // As the loader: a player's own qualifiers first (D-30), and their head opens with the squad and the season.
-  return { role, items: role === 'player' ? [...items.filter((i) => i.mine?.entered), ...items.filter((i) => !i.mine?.entered)] : items, listError: false, standingsError: false, ...(role === 'player' ? { teamLabel: 'Varsity · 2026–27' } : {}) };
+  return { role, items: role === 'player' ? [...items.filter((i) => i.mine?.entered), ...items.filter((i) => !i.mine?.entered)] : items, listError: false, standingsError: false, ...(role === 'player' ? { teamLabel: 'Varsity · 2026–27', viewerId: PLAYER_ID[viewer] } : {}) };
 }
 
 const ROSTER = Object.entries(P)

@@ -29,7 +29,9 @@ import { enteredExempt, FIELD_ORDER, FORM_HELP, FORM_LEDE, plural, ruleMoves, ru
 import { CoursePicker, type ChQPickedCourse } from './CoursePicker';
 import { LIVE_WRITES, type ChQEditPlan, type ChQWrites } from './writes';
 import { pluralWord } from '../../lib/plural';
+import { FormPreview } from './QualifierWidgets';
 import '../../styles/qualifiers.css';
+import '../../styles/qualifier-widgets.css';
 import { LargeTitle } from '../../ui/LargeTitle';
 import { Select } from '../../ui/Select';
 import type { QualifierTieRule } from '@/lib/coachhelm/v3/qualifying/ranking';
@@ -624,6 +626,7 @@ export function QualifierForm({ data, writes = LIVE_WRITES }: { data: ChQFormDat
                   </span>
                 </span>
               </div>
+              <FormPreview squad={squad} picks={picks} players={v.playerIds.length} rounds={rounds} countBest={v.countBest} startDate={v.startDate} endDate={v.endDate} />
             </fieldset>
             <div className="ch-qf-formact">
               <Button data-ctl="CTL-P009-032" variant="ghost" onClick={cancel}>

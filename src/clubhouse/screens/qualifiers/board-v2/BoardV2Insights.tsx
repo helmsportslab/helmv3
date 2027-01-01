@@ -1,24 +1,26 @@
 'use client';
 
-import { ChevronDown, Info, Medal, Radio, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
+import { ChevronDown, Info, ListOrdered, Medal, Radio, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { haptic } from '../../../lib/haptics';
 import { chTrail } from '../../../lib/track';
 import type { LiveLane } from '../../../live/model';
+import { BrassSeat } from '../../../ui/Brass';
 import { Icon } from '../../../ui/Icon';
 import type { ChQBoard, ChQStatus } from '../model';
 import { insightsOf, widgetsOf, type ChInsightKind } from './derive';
 import '../../../styles/qualifier-board-v2.css';
 
 /** SPEC §3: On course (or Won by), Low round, Biggest climb (or Improved). Hidden until two players have a completed round. */
-export function BoardV2Widgets({ board, status, lanes, qualifierId, now }: { board: Pick<ChQBoard, 'rows'>; status: ChQStatus; lanes: readonly LiveLane[]; qualifierId: string; now: number | null }) {
+export function BoardV2Widgets({ board, status, numRounds, lanes, qualifierId, now }: { board: Pick<ChQBoard, 'rows'>; status: ChQStatus; numRounds: number; lanes: readonly LiveLane[]; qualifierId: string; now: number | null }) {
   // The clock is null until the page has mounted, so the first paint never guesses who is on the course.
-  const w = widgetsOf(board, status, lanes, qualifierId, now ?? 0);
+  const w = widgetsOf(board, status, lanes, qualifierId, now ?? 0, numRounds);
   if (!w) return null;
   return (
     <ul className="ch-qv2-widgets" data-kind={w.kind} aria-label="Highlights">
-      {[w.first, w.second, w.third].map((t) => (
+      {[w.first, w.second, w.third].map((t, i) => (
         <li key={t.label} className="ch-qv2-widget">
+          <BrassSeat size="sm" icon={[w.kind === 'live' ? Radio : ListOrdered, Medal, TrendingUp][i]!} />
           <span className="ch-qv2-widget__k">{t.label}</span>
           <b className="ch-qv2-widget__v ch-num">{t.value}</b>
           <span className="ch-qv2-widget__s">{t.sub}</span>
