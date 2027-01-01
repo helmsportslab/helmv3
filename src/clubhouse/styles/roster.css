@@ -3137,7 +3137,7 @@ html:has([data-ui='clubhouse'])::view-transition-new(.ch-rsm-reorder) {
 
 /* More detail on every screen (Nick, 1 Jan 2027). Brass has one job each time: a part of the game's seat, the best of a set, the
    average on green, and the reader's own row. Every brass here reads one of these four names. */
-[data-ch-crh='on'] {
+.ch-root [data-ch-crh='on'] {
   --ch-rs-brass: var(--ch-hn-brass);
   --ch-rs-brass-bg: var(--ch-hn-brass-bg);
   --ch-rs-brass-mark: color-mix(in srgb, var(--ch-hn-brass) 55%, var(--ch-champagne-500));
