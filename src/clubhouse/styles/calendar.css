@@ -7708,6 +7708,10 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm {
     --ch-calm-rail: 28px;
   }
+  .ch-calm-dayv,
+  .ch-calm-monthday {
+    --ch-chart-knockout: var(--ch-card-bg);
+  }
   .ch-calm-ev__rail i.ch-calm-ev__seat {
     display: grid;
     place-items: center;
@@ -7740,6 +7744,11 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   .ch-calm-ev__rail i.ch-calm-ev__seat:is(.ch-dot-class, .ch-dot-busy) {
     background: var(--ch-chart-knockout);
     color: var(--ch-text-secondary);
+  }
+
+  /* Room for the ring round the event that is on. */
+  .ch-calm-ev__rail:has(.ch-calm-ev__seat) + .ch-calm-ev__b {
+    margin-inline-start: var(--ch-space-1);
   }
 
   /* What stands on a row: who is coming, and the practice's plan. */
@@ -7842,6 +7851,11 @@ html .ch-cal-ft .ch-lane__b.is-ev:not(.is-prop, .is-clash) { background: var(--c
   }
   .ch-calm-month__c[data-run] > * {
     position: relative;
+  }
+  /* A competition is brass here as it is on the day's rail. */
+  :is(.ch-calm-month__c, .ch-calm-month__lg) i.ch-dot-tournament.is-major,
+  html[data-fw-theme='dark'] :is(.ch-calm-month__c, .ch-calm-month__lg) i.ch-dot-tournament.is-major {
+    background: var(--ch-calm-brass-mark);
   }
   .ch-calm-month__lg b {
     font-weight: 600;
