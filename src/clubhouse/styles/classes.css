@@ -1755,6 +1755,10 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 [data-ui='clubhouse'] main.ch-cl .ch-tile.ch-tile .ch-br-seat + .ch-tile__title.ch-tile__title {
   flex-basis: max-content;
 }
+/* Words in a fixed frame, a day's column or a week's bar, keep the cap the week strip has (tokens.css, NA-9). */
+:is(.ch-cl-tt, .ch-cl-weeks__bar) {
+  --ch-type-caption: var(--ch-fw-500) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+}
 /* The frame's keyline on the green card, in the brass made for green. */
 .ch-cl-term.ch-br-frame {
   --ch-brass-rim: var(--ch-brass-rim-on-green);
@@ -1951,7 +1955,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   position: absolute;
   top: calc(100% + var(--ch-space-1));
   left: 0;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   font-style: normal;
   color: var(--ch-on-green-2);
 }
@@ -2051,7 +2056,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   position: absolute;
   top: calc(var(--a) / var(--hrs) * 100%);
   right: var(--ch-space-2);
-  font: var(--ch-type-11);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   white-space: nowrap;
   color: var(--ch-text-tertiary);
   transform: translateY(-50%);
@@ -2061,13 +2067,15 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   z-index: 2;
   padding: var(--ch-space-0_5) var(--ch-space-1);
   border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
 }
 .ch-cl-tt__h {
   display: grid;
   justify-items: center;
   align-content: start;
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   color: var(--ch-text-secondary);
 }
 .ch-cl-tt__h b {
@@ -2076,7 +2084,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   min-width: 26px;
   height: 26px;
   border-radius: 50%;
-  font: var(--ch-type-15-strong);
+  font: var(--ch-type-figure);
   color: var(--ch-text-primary);
 }
 .ch-cl-tt__day.is-past .ch-cl-tt__h b {
@@ -2098,7 +2106,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   border-radius: var(--ch-radius-sm);
   background: var(--ch-cl-team-mark);
   color: var(--ch-card-bg);
-  font: var(--ch-type-12-medium);
+  font: var(--ch-type-caption);
   text-decoration: none;
 }
 .ch-cl-tt__trip::after {
@@ -2141,7 +2149,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   padding: var(--ch-space-0_5) var(--ch-space-1);
   border: 0;
   border-radius: var(--ch-radius-sm);
-  font: var(--ch-type-12);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-400);
   text-align: start;
   text-decoration: none;
   transition: transform var(--ch-dur-release) var(--ch-ease-ios);
@@ -2154,12 +2163,23 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   white-space: nowrap;
 }
 .ch-cl-tt__b b {
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   font-variation-settings: var(--ch-wdth-dense);
 }
 .ch-cl-tt__b b i {
   display: block;
   font-style: normal;
+}
+/* A start time shows whole or not at all: with no room, it wraps past the one line drawn. The hours at the side still say it. */
+.ch-cl-tt__b > .ch-num {
+  height: 1lh;
+  text-overflow: clip;
+  white-space: normal;
+  font-variation-settings: var(--ch-wdth-dense);
+}
+.ch-cl-tt__b > .ch-num::before {
+  content: '\200b';
 }
 .ch-cl-tt__b.is-class[data-size='m'] .ch-cl-tt__w {
   display: none;
@@ -2214,6 +2234,7 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 .ch-cl-tt__b.is-class.is-clash {
   left: calc(6px + (100% - 12px) / var(--ls) * var(--l));
   width: calc((100% - 12px) / var(--ls));
+  padding-inline: var(--ch-space-0_5);
   border: 2px solid var(--ch-warn-icon);
 }
 .ch-cl-tt__b.is-exam {
@@ -2286,7 +2307,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
 .ch-cl-tt__f {
   padding: var(--ch-space-3) 0 var(--ch-space-4);
   border-top: var(--ch-hairline-w) solid var(--ch-separator);
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
   font-variation-settings: var(--ch-wdth-dense);
   text-align: center;
   color: var(--ch-text-primary);
@@ -2342,7 +2364,8 @@ html [data-ui='clubhouse'] .ch-cl .ch-cl-yours .ch-cl-deck > .ch-cl-card[data-ch
   align-self: center;
   padding: var(--ch-space-0_5) var(--ch-space-2);
   border-radius: var(--ch-radius-full);
-  font: var(--ch-type-12-strong);
+  font: var(--ch-type-caption);
+  font-weight: var(--ch-fw-600);
 }
 @container chcl (max-width: 330px) {
   .ch-cl-tr__now ~ svg {

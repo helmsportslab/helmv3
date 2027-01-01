@@ -299,7 +299,8 @@
   position: absolute;
   top: 50%;
   right: calc(100% + var(--ch-space-2));
-  font: var(--ch-type-12);
+  --ch-type-caption: var(--ch-fw-400) calc(12 * var(--ch-type-k)) / calc(16 * var(--ch-type-k)) var(--ch-font-sans);
+  font: var(--ch-type-caption);
   color: var(--ch-text-secondary);
   transform: translateY(-50%);
 }

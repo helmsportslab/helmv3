@@ -9,7 +9,7 @@ import type { ChClock } from '../../lib/clock-cookie';
 import { clockFromMinutes } from '../../lib/clock-format';
 import { formatWith } from '../../lib/dates';
 import { haptic } from '../../lib/haptics';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { useChClock } from '../../lib/use-clock';
 import { GroupList, GroupRow } from '../../ui/GroupList';
 import { Icon } from '../../ui/Icon';
@@ -238,7 +238,8 @@ export function WeekTile({ title = 'Your week', grid, todayIso, minute, partial,
                 <>
                   <span className="ch-sr-only">In class </span>
                   {spanWords(d.inClass)
-                    .split(/(?<=h) /)
+                    .replace('h ', 'h|')
+                    .split('|')
                     .map((part, i) => (
                       <Fragment key={part}>
                         {i > 0 && ' '}
@@ -374,7 +375,7 @@ export function ExamsTile({ exams, ready, failed, loading, onRetry, classes, tri
                 const body = (
                   <>
                     <span className="ch-cl-count ch-num" data-soon={days <= 7 ? '' : undefined}>
-                      <b>{days === 0 ? 'Today' : days}</b> {days > 0 && <em>{days === 1 ? 'day' : 'days'}</em>}
+                      <b>{days === 0 ? 'Today' : days}</b> {days > 0 && <em>{pluralWord(days, 'day')}</em>}
                     </span>{' '}
                     <span className="ch-cl-wr__b">
                       <b>{x.label || 'Exam'}</b>{' '}
@@ -466,7 +467,7 @@ export function LeftLine({ c, left, next, todayIso, minute }: { c: ChClass; left
       {next ? (
         <>
           <span>
-            <b>{left}</b> {left === 1 ? 'meeting left' : 'meetings left'}
+            <b>{left}</b> {pluralWord(left, 'meeting')} left
           </span>{' '}
           <span>
             {next === todayIso && (toMinutes(c.start) ?? 1440) <= minute ? `On now, until ${timeLabel(c.end, hours)}` : <>Next {next === todayIso ? 'today' : daysBetween(todayIso, next) < 7 ? DAY_LONG[dayToken(next)] : shortDay(next)}, {timeLabel(c.start, hours)}</>}

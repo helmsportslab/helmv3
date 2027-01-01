@@ -34,7 +34,7 @@ import { Icon } from '../../ui/Icon';
 import { GroupList, GroupRow } from '../../ui/GroupList';
 import { RefreshNotice } from '../../ui/RefreshNotice';
 import { Tile } from '../../ui/Tile';
-import { plural } from '../../lib/plural';
+import { plural, pluralWord } from '../../lib/plural';
 import { TYPE_ICON } from '../calendar/type-icon';
 import { eventHref, type ChTermWeek, type ChTrip } from '../../data/classes-week';
 import { termFigures } from './parts';
@@ -177,7 +177,7 @@ function TermWeeks({ weeks }: { weeks: readonly ChTermWeek[] }) {
               {x.name}
               <span className="ch-sr-only">
                 {' '}
-                in {x.on.length === 1 ? 'week' : 'weeks'} {x.on.join(', ')}
+                in {pluralWord(x.on.length, 'week')} {x.on.join(', ')}
               </span>
             </li>
           ))}
